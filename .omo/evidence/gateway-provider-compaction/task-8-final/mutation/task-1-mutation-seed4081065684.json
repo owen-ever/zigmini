@@ -1,0 +1,97 @@
+{
+  "seed": 4081065684,
+  "count": 8,
+  "candidates": 15,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-model.patch#logical-flip#0#+            return model.contextWindow > 0 && inputTokens + Math.max(settings.reserveTokens, output) <= model.contextWindow;",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-model.patch",
+      "line": 54,
+      "operator": "logical-flip",
+      "before": "+            return model.contextWindow > 0 && inputTokens + Math.max(settings.reserveTokens, output) <= model.contextWindow;",
+      "after": "+            return model.contextWindow > 0 || inputTokens + Math.max(settings.reserveTokens, output) <= model.contextWindow;",
+      "killedBy": "small preferred model is skipped with full user assistant and tool input intact: Compaction request exceeds the selected model context budget",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-model.patch#equality-flip#0#+        if (typeof override === \"string\" && /^[^/\\s]+\\/\\S+$/.test(override))",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-model.patch",
+      "line": 151,
+      "operator": "equality-flip",
+      "before": "+        if (typeof override === \"string\" && /^[^/\\s]+\\/\\S+$/.test(override))",
+      "after": "+        if (typeof override !== \"string\" && /^[^/\\s]+\\/\\S+$/.test(override))",
+      "killedBy": "SDK-owned threshold with chatgpt-subscription/gpt-5.6-luna preserves ownership: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-model.patch#provider-identity-removal#0#+            : [\"openai\", \"chatgpt-subscription\"].includes(sessionModel.provider) && /^gpt-/.test(sessionModel.id) ? /^gpt-.*-luna(?:-fast)?$/ : undefined;",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-model.patch",
+      "line": 74,
+      "operator": "provider-identity-removal",
+      "before": "+            : [\"openai\", \"chatgpt-subscription\"].includes(sessionModel.provider) && /^gpt-/.test(sessionModel.id) ? /^gpt-.*-luna(?:-fast)?$/ : undefined;",
+      "after": "+            : /^gpt-/.test(sessionModel.id) ? /^gpt-.*-luna(?:-fast)?$/ : undefined;",
+      "killedBy": "unknown provider with GPT names keeps its current model: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-model.patch#logical-flip#1#+            if (candidate.provider === sessionModel.provider && usable(candidate) && fits(candidate))",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-model.patch",
+      "line": 81,
+      "operator": "logical-flip",
+      "before": "+            if (candidate.provider === sessionModel.provider && usable(candidate) && fits(candidate))",
+      "after": "+            if (candidate.provider === sessionModel.provider && usable(candidate) || fits(candidate))",
+      "killedBy": "small preferred model is skipped with full user assistant and tool input intact: Compaction request exceeds the selected model context budget",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-model.patch#logical-flip#0#+        if (typeof override === \"string\" && /^[^/\\s]+\\/\\S+$/.test(override))",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-model.patch",
+      "line": 151,
+      "operator": "logical-flip",
+      "before": "+        if (typeof override === \"string\" && /^[^/\\s]+\\/\\S+$/.test(override))",
+      "after": "+        if (typeof override === \"string\" || /^[^/\\s]+\\/\\S+$/.test(override))",
+      "killedBy": "SDK-owned threshold with auto preserves ownership: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-model.patch#equality-flip#0#+            if (candidate.provider === sessionModel.provider && usable(candidate) && fits(candidate))",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-model.patch",
+      "line": 81,
+      "operator": "equality-flip",
+      "before": "+            if (candidate.provider === sessionModel.provider && usable(candidate) && fits(candidate))",
+      "after": "+            if (candidate.provider !== sessionModel.provider && usable(candidate) && fits(candidate))",
+      "killedBy": "fresh Claude-only selects Sonnet: No usable compaction model within the active provider.",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-model.patch#oldest-input-removal#0#+    const messages = [...snapshot.preparation.messagesToSummarize, ...snapshot.preparation.turnPrefixMessages];",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-model.patch",
+      "line": 191,
+      "operator": "oldest-input-removal",
+      "before": "+    const messages = [...snapshot.preparation.messagesToSummarize, ...snapshot.preparation.turnPrefixMessages];",
+      "after": "+    const messages = [...snapshot.preparation.messagesToSummarize, ...snapshot.preparation.turnPrefixMessages].slice(1);",
+      "killedBy": "small preferred model is skipped with full user assistant and tool input intact: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-model.patch#logical-flip#0#+        const family = [\"anthropic\", \"anthropic-subscription\"].includes(sessionModel.provider) && /^claude-/.test(sessionModel.id) ? /^claude-sonnet-/",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-model.patch",
+      "line": 73,
+      "operator": "logical-flip",
+      "before": "+        const family = [\"anthropic\", \"anthropic-subscription\"].includes(sessionModel.provider) && /^claude-/.test(sessionModel.id) ? /^claude-sonnet-/",
+      "after": "+        const family = [\"anthropic\", \"anthropic-subscription\"].includes(sessionModel.provider) || /^claude-/.test(sessionModel.id) ? /^claude-sonnet-/",
+      "killedBy": "unknown model family uses only the current model: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    }
+  ],
+  "survivors": [],
+  "equivalentExclusions": []
+}

@@ -1,0 +1,21 @@
+    static loadFromStorage(storage, scope, projectTrusted = true) {
+        if (scope === "project" && !projectTrusted) {
+            return {};
+        }
+        let content;
+        storage.withLock(scope, (current) => {
+            content = current;
+            return undefined;
+        });
+        const raw = content ? parseSettingsJson(content) : {};
+        // A project file belongs to the user's repository: its retired keys are ignored, never rewritten.
+        if (removeRetiredSettingsKeys(raw) && scope === "global")
+            writeRawScopedSettings(storage, scope);
+        if (scope === "global" && storage.withStateLock) {
+            // TODO(PR #3213 follow-up: state-fallback-removal): remove config fallback after the first migration release.
+            if ([...STATE_KEYS].some((key) => Object.hasOwn(raw, key)))
+                migrateSettingsState(storage);
+            Object.assign(raw, readSettingsState(storage));
+        }
+        return SettingsManager.migrateSettings(raw);
+    }

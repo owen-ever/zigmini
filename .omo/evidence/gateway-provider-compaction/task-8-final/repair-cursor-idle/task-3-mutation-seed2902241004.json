@@ -1,0 +1,104 @@
+{
+  "seed": 2902241004,
+  "count": 8,
+  "guardCount": 81,
+  "guardRatio": 1,
+  "candidates": 38,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#negation-removal#1#+    if (!response || !isAssistantMessage(response) || response.stopReason !== \"stop\" ||",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 34,
+      "operator": "negation-removal",
+      "before": "+    if (!response || !isAssistantMessage(response) || response.stopReason !== \"stop\" ||",
+      "after": "+    if (!response || isAssistantMessage(response) || response.stopReason !== \"stop\" ||",
+      "killedBy": "final active fit includes large pending input arriving duringFit=false: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#boolean-flip#1#+        throw new SummaryRequestError(\"Compaction summary refused\", false, undefined, true);",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 33,
+      "operator": "boolean-flip",
+      "before": "+        throw new SummaryRequestError(\"Compaction summary refused\", false, undefined, true);",
+      "after": "+        throw new SummaryRequestError(\"Compaction summary refused\", false, undefined, false);",
+      "killedBy": "core default rejects refusal metadata even with a normal stop: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 153
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#logical-flip#0#+            if (this._limitsModel() !== fitModel || this._messageRevision !== lifecycleState.startedRevision + compactionOwnedDiagnosticMessages.size ||",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 906,
+      "operator": "logical-flip",
+      "before": "+            if (this._limitsModel() !== fitModel || this._messageRevision !== lifecycleState.startedRevision + compactionOwnedDiagnosticMessages.size ||",
+      "after": "+            if (this._limitsModel() !== fitModel && this._messageRevision !== lifecycleState.startedRevision + compactionOwnedDiagnosticMessages.size ||",
+      "killedBy": "routed physical model change during asynchronous fit is stale: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#logical-flip#0#+            if (typeof compactionResult.summary !== \"string\" || !compactionResult.summary.trim())",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 883,
+      "operator": "logical-flip",
+      "before": "+            if (typeof compactionResult.summary !== \"string\" || !compactionResult.summary.trim())",
+      "after": "+            if (typeof compactionResult.summary !== \"string\" && !compactionResult.summary.trim())",
+      "killedBy": "common apply rejects an empty precomputed candidate: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 244
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#logical-flip#1#+            if ((provider === \"cursor\" || provider === \"cursor-cli-oauth\") && !ctx.isIdle())",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 316,
+      "operator": "logical-flip",
+      "before": "+            if ((provider === \"cursor\" || provider === \"cursor-cli-oauth\") && !ctx.isIdle())",
+      "after": "+            if ((provider === \"cursor\" || provider === \"cursor-cli-oauth\") || !ctx.isIdle())",
+      "killedBy": "idle cursor reaches dispatch instead of the busy rejection: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#negation-removal#0#+            if ((provider === \"cursor\" || provider === \"cursor-cli-oauth\") && !ctx.isIdle())",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 316,
+      "operator": "negation-removal",
+      "before": "+            if ((provider === \"cursor\" || provider === \"cursor-cli-oauth\") && !ctx.isIdle())",
+      "after": "+            if ((provider === \"cursor\" || provider === \"cursor-cli-oauth\") && ctx.isIdle())",
+      "killedBy": "non-idle cursor stands down without summary dispatch: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#equality-flip#1#+                    throw new SummaryRequestError(attempt.errorMessage || \"Compaction summary request failed\", attempt.content.length === 0 && failureKind === undefined && isRetryableAssistantError(attempt), failureKind, isRefusalStop(attempt));",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 80,
+      "operator": "equality-flip",
+      "before": "+                    throw new SummaryRequestError(attempt.errorMessage || \"Compaction summary request failed\", attempt.content.length === 0 && failureKind === undefined && isRetryableAssistantError(attempt), failureKind, isRefusalStop(attempt));",
+      "after": "+                    throw new SummaryRequestError(attempt.errorMessage || \"Compaction summary request failed\", attempt.content.length === 0 && failureKind !== undefined && isRetryableAssistantError(attempt), failureKind, isRefusalStop(attempt));",
+      "killedBy": "actual producer retains bounded same-model retries before any output: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#refusal-acceptance#0#+    if (response && isRefusalStop(response))",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 32,
+      "operator": "refusal-acceptance",
+      "before": "+    if (response && isRefusalStop(response))",
+      "after": "+    if (false)",
+      "killedBy": "core default rejects refusal metadata even with a normal stop: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 149
+    }
+  ],
+  "survivors": [],
+  "equivalentExclusions": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#boolean-flip#0#+        throw new SummaryRequestError(\"Compaction summary refused\", false, undefined, true);",
+      "reason": "The refused flag remains true. Structured refusal and the refusal-first retry/fallback gates dominate the redundant transient flag on every compaction route."
+    }
+  ]
+}

@@ -1,0 +1,233 @@
+{
+  "target": "plan Todo 23 update pre-check, helper, rollback, state events and target (src/update/*.ts)",
+  "seed": 4081065684,
+  "count": 20,
+  "candidates": 288,
+  "excluded": {
+    "src/update/target.ts#statement-deletion#0#if (text === null) return null;": "without the line JSON.parse(null) parses the string \"null\" to null, reading .omo of null throws inside the try, and the catch returns null: the same result"
+  },
+  "ms": 2041,
+  "results": [
+    {
+      "id": "src/update/request.ts#statement-deletion#0#if (input.running) return refuse(\"in_progress\", \"업데이트가 이미 진행 중입니다\");",
+      "file": "src/update/request.ts",
+      "line": 83,
+      "operator": "statement-deletion",
+      "before": "\tif (input.running) return refuse(\"in_progress\", \"업데이트가 이미 진행 중입니다\");",
+      "after": "",
+      "killedBy": "precheck-refuses-checkout-running-and-same-version-in-that-order: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "src/update/helper.ts#statement-deletion#0#if (deps.now() >= deadline) return probe;",
+      "file": "src/update/helper.ts",
+      "line": 92,
+      "operator": "statement-deletion",
+      "before": "\t\tif (deps.now() >= deadline) return probe;",
+      "after": "",
+      "killedBy": "a-new-version-that-never-gets-ready-is-rolled-back-with-db-package-and-engine: only the new version's ready wait (5 s) takes time: the stop and the old version answer at once",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/update/state.ts#equality-flip#3#if (typeof s.id !== \"string\" || typeof s.from !== \"string\" || typeof s.to !== \"string\" || typeof s.at !== \"string\") return null;",
+      "file": "src/update/state.ts",
+      "line": 100,
+      "operator": "equality-flip",
+      "before": "\tif (typeof s.id !== \"string\" || typeof s.from !== \"string\" || typeof s.to !== \"string\" || typeof s.at !== \"string\") return null;",
+      "after": "\tif (typeof s.id !== \"string\" || typeof s.from !== \"string\" || typeof s.to !== \"string\" || typeof s.at === \"string\") return null;",
+      "killedBy": "an-accepted-request-backs-up-writes-the-request-and-starts-the-helper: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/update/request.ts#logical-flip#0#if (body === null || typeof body !== \"object\") return null;",
+      "file": "src/update/request.ts",
+      "line": 102,
+      "operator": "logical-flip",
+      "before": "\tif (body === null || typeof body !== \"object\") return null;",
+      "after": "\tif (body === null && typeof body !== \"object\") return null;",
+      "killedBy": "the-update-body-defaults-to-latest-and-rejects-wrong-types: Cannot destructure property 'version' from null or undefined value",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "src/update/target.ts#logical-flip#0#if (typeof version !== \"string\" || parseVersion(version) === null) throw new TargetError(\"레지스트리에 latest 버전이 없습니다\");",
+      "file": "src/update/target.ts",
+      "line": 108,
+      "operator": "logical-flip",
+      "before": "\tif (typeof version !== \"string\" || parseVersion(version) === null) throw new TargetError(\"레지스트리에 latest 버전이 없습니다\");",
+      "after": "\tif (typeof version !== \"string\" && parseVersion(version) === null) throw new TargetError(\"레지스트리에 latest 버전이 없습니다\");",
+      "killedBy": "resolveTarget-uses-the-local-source-or-a-verified-registry-download: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/update/state.ts#return-change#0#if (typeof value !== \"object\" || value === null) return null;",
+      "file": "src/update/state.ts",
+      "line": 98,
+      "operator": "return-change",
+      "before": "\tif (typeof value !== \"object\" || value === null) return null;",
+      "after": "\tif (typeof value !== \"object\" || value === null) return \"context_changed\";",
+      "killedBy": "state-runs-until-a-result-or-staleness-and-parses-strictly: null",
+      "verdict": "killed",
+      "ms": 127
+    },
+    {
+      "id": "src/update/request.ts#return-change#0#if (version !== undefined && typeof version !== \"string\") return null;",
+      "file": "src/update/request.ts",
+      "line": 104,
+      "operator": "return-change",
+      "before": "\tif (version !== undefined && typeof version !== \"string\") return null;",
+      "after": "\tif (version !== undefined && typeof version !== \"string\") return \"context_changed\";",
+      "killedBy": "the-update-body-defaults-to-latest-and-rejects-wrong-types: {\"version\":1}",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/update/request.ts#boolean-flip#0#if (deps.draining?.() === true) return { status: 409, body: refuse(\"in_progress\", DRAINING_MESSAGE) };",
+      "file": "src/update/request.ts",
+      "line": 143,
+      "operator": "boolean-flip",
+      "before": "\tif (deps.draining?.() === true) return { status: 409, body: refuse(\"in_progress\", DRAINING_MESSAGE) };",
+      "after": "\tif (deps.draining?.() === false) return { status: 409, body: refuse(\"in_progress\", DRAINING_MESSAGE) };",
+      "killedBy": "improvement-77-an-update-is-refused-while-the-previous-handoff-drains: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "src/update/target.ts#negation-removal#0#if (!res.ok) throw new TargetError(`레지스트리 HTTP ${res.status}`);",
+      "file": "src/update/target.ts",
+      "line": 105,
+      "operator": "negation-removal",
+      "before": "\tif (!res.ok) throw new TargetError(`레지스트리 HTTP ${res.status}`);",
+      "after": "\tif (res.ok) throw new TargetError(`레지스트리 HTTP ${res.status}`);",
+      "killedBy": "resolveTarget-uses-the-local-source-or-a-verified-registry-download: 레지스트리 HTTP 200",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#0#return pending !== null && pending.noticeVersion === notice.version && pending.noticeSha256 === noticeSha256(notice.text);",
+      "file": "src/update/request.ts",
+      "line": 70,
+      "operator": "equality-flip",
+      "before": "\treturn pending !== null && pending.noticeVersion === notice.version && pending.noticeSha256 === noticeSha256(notice.text);",
+      "after": "\treturn pending === null && pending.noticeVersion === notice.version && pending.noticeSha256 === noticeSha256(notice.text);",
+      "killedBy": "a-new-notice-needs-a-matching-pending-consent-and-the-app-is-sent-to-the-mac: null is not an object (evaluating 'pending.noticeVersion')",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "src/update/target.ts#equality-flip#0#if (requested !== \"latest\" && parseVersion(requested) === null) throw new TargetError(`버전 형식이 아닙니다: ${requested}`);",
+      "file": "src/update/target.ts",
+      "line": 94,
+      "operator": "equality-flip",
+      "before": "\tif (requested !== \"latest\" && parseVersion(requested) === null) throw new TargetError(`버전 형식이 아닙니다: ${requested}`);",
+      "after": "\tif (requested === \"latest\" && parseVersion(requested) === null) throw new TargetError(`버전 형식이 아닙니다: ${requested}`);",
+      "killedBy": "resolveTarget-uses-the-local-source-or-a-verified-registry-download: 버전 형식이 아닙니다: latest",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#1#return pending !== null && pending.noticeVersion === notice.version && pending.noticeSha256 === noticeSha256(notice.text);",
+      "file": "src/update/request.ts",
+      "line": 70,
+      "operator": "equality-flip",
+      "before": "\treturn pending !== null && pending.noticeVersion === notice.version && pending.noticeSha256 === noticeSha256(notice.text);",
+      "after": "\treturn pending !== null && pending.noticeVersion !== notice.version && pending.noticeSha256 === noticeSha256(notice.text);",
+      "killedBy": "a-new-notice-needs-a-matching-pending-consent-and-the-app-is-sent-to-the-mac: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/update/target.ts#statement-deletion#0#if (requested !== \"latest\" && parseVersion(requested) === null) throw new TargetError(`버전 형식이 아닙니다: ${requested}`);",
+      "file": "src/update/target.ts",
+      "line": 94,
+      "operator": "statement-deletion",
+      "before": "\tif (requested !== \"latest\" && parseVersion(requested) === null) throw new TargetError(`버전 형식이 아닙니다: ${requested}`);",
+      "after": "",
+      "killedBy": "resolveTarget-uses-the-local-source-or-a-verified-registry-download: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/update/target.ts#negation-removal#0#if (!integrityMatches(bytes, dist.integrity)) throw new TargetError(`${version} 패키지의 무결성 값이 맞지 않습니다`);",
+      "file": "src/update/target.ts",
+      "line": 114,
+      "operator": "negation-removal",
+      "before": "\tif (!integrityMatches(bytes, dist.integrity)) throw new TargetError(`${version} 패키지의 무결성 값이 맞지 않습니다`);",
+      "after": "\tif (integrityMatches(bytes, dist.integrity)) throw new TargetError(`${version} 패키지의 무결성 값이 맞지 않습니다`);",
+      "killedBy": "resolveTarget-uses-the-local-source-or-a-verified-registry-download: 1.0.1 패키지의 무결성 값이 맞지 않습니다",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/update/request.ts#statement-deletion#0#return { status: 400, body: { ok: false, code: \"bad_request\", message: \"본문은 { version, noticeVersion, answer } 입니다\" } };",
+      "file": "src/update/request.ts",
+      "line": 183,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { status: 400, body: { ok: false, code: \"bad_request\", message: \"본문은 { version, noticeVersion, answer } 입니다\" } };",
+      "after": "",
+      "killedBy": "consent-for-an-update-is-written-pending-only-for-the-exact-word-and-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/update/state.ts#equality-flip#1#if (typeof s.id !== \"string\" || typeof s.from !== \"string\" || typeof s.to !== \"string\" || typeof s.at !== \"string\") return null;",
+      "file": "src/update/state.ts",
+      "line": 100,
+      "operator": "equality-flip",
+      "before": "\tif (typeof s.id !== \"string\" || typeof s.from !== \"string\" || typeof s.to !== \"string\" || typeof s.at !== \"string\") return null;",
+      "after": "\tif (typeof s.id !== \"string\" || typeof s.from === \"string\" || typeof s.to !== \"string\" || typeof s.at !== \"string\") return null;",
+      "killedBy": "an-accepted-request-backs-up-writes-the-request-and-starts-the-helper: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/update/target.ts#logical-flip#0#const handoff = Array.isArray(strategies) && strategies.includes(HANDOFF_STRATEGY);",
+      "file": "src/update/target.ts",
+      "line": 65,
+      "operator": "logical-flip",
+      "before": "\tconst handoff = Array.isArray(strategies) && strategies.includes(HANDOFF_STRATEGY);",
+      "after": "\tconst handoff = Array.isArray(strategies) || strategies.includes(HANDOFF_STRATEGY);",
+      "killedBy": "the-target-needs-zigmini-a-version-and-a-notice-and-reads-the-engine-pin: undefined is not an object (evaluating 'strategies.includes')",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/update/request.ts#statement-deletion#0#return refuse(\"consent_required\", `새 권한 안내(안내문 버전 ${notice.version})에 동의해야 업데이트합니다`, { notice });",
+      "file": "src/update/request.ts",
+      "line": 90,
+      "operator": "statement-deletion",
+      "before": "\t\treturn refuse(\"consent_required\", `새 권한 안내(안내문 버전 ${notice.version})에 동의해야 업데이트합니다`, { notice });",
+      "after": "",
+      "killedBy": "a-new-notice-needs-a-matching-pending-consent-and-the-app-is-sent-to-the-mac: false == true",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/update/target.ts#equality-flip#0#if (pkg.name !== \"zigmini\") throw new TargetError(\"대상 패키지가 zigmini가 아닙니다\");",
+      "file": "src/update/target.ts",
+      "line": 48,
+      "operator": "equality-flip",
+      "before": "\tif (pkg.name !== \"zigmini\") throw new TargetError(\"대상 패키지가 zigmini가 아닙니다\");",
+      "after": "\tif (pkg.name === \"zigmini\") throw new TargetError(\"대상 패키지가 zigmini가 아닙니다\");",
+      "killedBy": "the-target-needs-zigmini-a-version-and-a-notice-and-reads-the-engine-pin: 대상 패키지가 zigmini가 아닙니다",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#0#if (titles.length === 0) return null;",
+      "file": "src/update/request.ts",
+      "line": 43,
+      "operator": "equality-flip",
+      "before": "\tif (titles.length === 0) return null;",
+      "after": "\tif (titles.length !== 0) return null;",
+      "killedBy": "an-accepted-request-backs-up-writes-the-request-and-starts-the-helper: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    }
+  ],
+  "survivors": []
+}

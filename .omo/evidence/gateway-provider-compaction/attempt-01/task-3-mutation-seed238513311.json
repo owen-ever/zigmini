@@ -1,0 +1,99 @@
+{
+  "seed": 238513311,
+  "count": 8,
+  "guardCount": 65,
+  "guardRatio": 1,
+  "candidates": 20,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#negation-removal#0#+    if (!response || !isAssistantMessage(response) || response.stopReason !== \"stop\" ||",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 34,
+      "operator": "negation-removal",
+      "before": "+    if (!response || !isAssistantMessage(response) || response.stopReason !== \"stop\" ||",
+      "after": "+    if (response || !isAssistantMessage(response) || response.stopReason !== \"stop\" ||",
+      "killedBy": "core default accepts a normal body through common fit and pending checks: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 114
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#logical-flip#2#+    if (!response || !isAssistantMessage(response) || response.stopReason !== \"stop\" ||",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 34,
+      "operator": "logical-flip",
+      "before": "+    if (!response || !isAssistantMessage(response) || response.stopReason !== \"stop\" ||",
+      "after": "+    if (!response || !isAssistantMessage(response) || response.stopReason !== \"stop\" &&",
+      "killedBy": "core default rejects length at the actual stream result boundary: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 101
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#logical-flip#1#+    if (!response || !isAssistantMessage(response) || response.stopReason !== \"stop\" ||",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 34,
+      "operator": "logical-flip",
+      "before": "+    if (!response || !isAssistantMessage(response) || response.stopReason !== \"stop\" ||",
+      "after": "+    if (!response || !isAssistantMessage(response) && response.stopReason !== \"stop\" ||",
+      "killedBy": "core default rejects length at the actual stream result boundary: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#equality-flip#0#+            if (typeof compactionResult.summary !== \"string\" || !compactionResult.summary.trim())",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 1025,
+      "operator": "equality-flip",
+      "before": "+            if (typeof compactionResult.summary !== \"string\" || !compactionResult.summary.trim())",
+      "after": "+            if (typeof compactionResult.summary === \"string\" || !compactionResult.summary.trim())",
+      "killedBy": "core default accepts a normal body through common fit and pending checks: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#equality-flip#0#+                    if (failure !== undefined)",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 551,
+      "operator": "equality-flip",
+      "before": "+                    if (failure !== undefined)",
+      "after": "+                    if (failure === undefined)",
+      "killedBy": "blocking inherits failed idle warm work without a second dispatch: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 273
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#negation-removal#0#+            if (typeof compactionResult.summary !== \"string\" || !compactionResult.summary.trim())",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 1025,
+      "operator": "negation-removal",
+      "before": "+            if (typeof compactionResult.summary !== \"string\" || !compactionResult.summary.trim())",
+      "after": "+            if (typeof compactionResult.summary !== \"string\" || compactionResult.summary.trim())",
+      "killedBy": "core default accepts a normal body through common fit and pending checks: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#refusal-acceptance#0#+    if (response && isRefusalStop(response))",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 32,
+      "operator": "refusal-acceptance",
+      "before": "+    if (response && isRefusalStop(response))",
+      "after": "+    if (false)",
+      "killedBy": "core default rejects refusal metadata even with a normal stop: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 115
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#negation-removal#1#+    if (!response || !isAssistantMessage(response) || response.stopReason !== \"stop\" ||",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 34,
+      "operator": "negation-removal",
+      "before": "+    if (!response || !isAssistantMessage(response) || response.stopReason !== \"stop\" ||",
+      "after": "+    if (!response || isAssistantMessage(response) || response.stopReason !== \"stop\" ||",
+      "killedBy": "core default accepts a normal body through common fit and pending checks: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 113
+    }
+  ],
+  "survivors": [],
+  "equivalentExclusions": []
+}

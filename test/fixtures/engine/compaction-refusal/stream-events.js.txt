@@ -1,0 +1,92 @@
+import { parseStreamingJson } from "@earendil-works/pi-ai";
+import { asRecord, mapStopReason, mapToolArguments, updateUsage, } from "./stream-protocol.js";
+import { mapSdkToolNameToPi } from "./tools.js";
+function openBlock(context, block, kind) {
+    context.blocks.push(block);
+    context.output.content.push(block);
+    context.stream.push({
+        type: `${kind}_start`,
+        contentIndex: context.output.content.length - 1,
+        partial: context.output,
+    });
+}
+function startContentBlock(context, event) {
+    if (event.content_block.type === "text") {
+        openBlock(context, { type: "text", text: "", index: event.index }, "text");
+        return;
+    }
+    if (event.content_block.type === "thinking") {
+        const block = { type: "thinking", thinking: "", thinkingSignature: "", index: event.index };
+        openBlock(context, block, "thinking");
+        return;
+    }
+    if (event.content_block.type === "tool_use") {
+        const block = {
+            type: "toolCall",
+            id: event.content_block.id,
+            name: mapSdkToolNameToPi(event.content_block.name, context.customToolNameToPi),
+            arguments: asRecord(event.content_block.input),
+            partialJson: "",
+            index: event.index,
+        };
+        openBlock(context, block, "toolcall");
+    }
+}
+function applyDelta(context, event) {
+    const { blocks, stream, output } = context;
+    const contentIndex = blocks.findIndex((candidate) => candidate.index === event.index);
+    const block = blocks[contentIndex];
+    if (event.delta.type === "text_delta" && block?.type === "text") {
+        block.text += event.delta.text;
+        stream.push({ type: "text_delta", contentIndex, delta: event.delta.text, partial: output });
+    }
+    else if (event.delta.type === "thinking_delta" && block?.type === "thinking") {
+        block.thinking += event.delta.thinking;
+        stream.push({ type: "thinking_delta", contentIndex, delta: event.delta.thinking, partial: output });
+    }
+    else if (event.delta.type === "signature_delta" && block?.type === "thinking") {
+        block.thinkingSignature += event.delta.signature;
+    }
+    else if (event.delta.type === "input_json_delta" && block?.type === "toolCall") {
+        block.partialJson = `${block.partialJson ?? ""}${event.delta.partial_json}`;
+        block.arguments = parseStreamingJson(block.partialJson);
+        stream.push({ type: "toolcall_delta", contentIndex, delta: event.delta.partial_json, partial: output });
+    }
+}
+function closeContentBlock(context, event) {
+    const { blocks, stream, output } = context;
+    const contentIndex = blocks.findIndex((candidate) => candidate.index === event.index);
+    const block = blocks[contentIndex];
+    if (block?.type === "text") {
+        stream.push({ type: "text_end", contentIndex, content: block.text, partial: output });
+    }
+    else if (block?.type === "thinking") {
+        stream.push({ type: "thinking_end", contentIndex, content: block.thinking, partial: output });
+    }
+    else if (block?.type === "toolCall") {
+        block.arguments = mapToolArguments(block.name, parseStreamingJson(block.partialJson));
+        delete block.partialJson;
+        stream.push({ type: "toolcall_end", contentIndex, toolCall: block, partial: output });
+    }
+    if (block)
+        delete block.index;
+}
+export function applyStreamEvent(context, event) {
+    if (event.type === "message_start") {
+        updateUsage(context.model, context.output, event.message.usage);
+    }
+    else if (event.type === "content_block_start") {
+        startContentBlock(context, event);
+    }
+    else if (event.type === "content_block_delta") {
+        applyDelta(context, event);
+    }
+    else if (event.type === "content_block_stop") {
+        closeContentBlock(context, event);
+    }
+    else if (event.type === "message_delta") {
+        context.output.stopReason = mapStopReason(event.delta.stop_reason);
+        updateUsage(context.model, context.output, event.usage);
+    }
+}
+//# sourceMappingURL=stream-events.js.map

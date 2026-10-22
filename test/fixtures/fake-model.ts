@@ -125,6 +125,7 @@ Bun.serve({
 		const body = (await req.json().catch(() => ({}))) as {
 			messages?: ChatMessage[];
 			tools?: { function?: { name?: string } }[];
+			tool_choice?: string;
 		};
 		const messages = body.messages ?? [];
 		if (logPath) {
@@ -145,6 +146,11 @@ Bun.serve({
 				workUpdateNotificationIds,
 				tools,
 			})}\n`);
+		}
+		if (body.tool_choice === "none") {
+			return new Response(`${chunk({ role: "assistant", content: "<summary>Continue the public contract fixture without repeating accepted input or tools.</summary>" }, null)}${chunk({}, "stop")}${usage}data: [DONE]\n\n`, {
+				headers: { "content-type": "text/event-stream" },
+			});
 		}
 		const prefixes = [
 			"ZGW_TEST_WORK_START ", "ZGW_WORK_COMMAND ", "ZGW_TEST_MAIN_PING ",

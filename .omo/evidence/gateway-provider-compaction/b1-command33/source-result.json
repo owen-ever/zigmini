@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "baseline": "745e1205878fe3a4e8476b34aa5e9af40b7b1381",
+  "sourceKind": "projected corrected full actual .6 dist source; not an actual .7 binary",
+  "candidateInput": "/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.6",
+  "patch": "host/omo-check/patches/omo-5.1.35-compaction-idle.patch",
+  "commands": [
+    {
+      "command": "bun test test/unit/engine-compaction-preservation.test.ts test/unit/engine-compaction-intent.test.ts test/unit/hub.test.ts test/unit/work-watch.test.ts",
+      "exitCode": 0,
+      "passed": 266,
+      "failed": 0,
+      "expectCalls": 568,
+      "reportedDurationMs": 1259
+    },
+    {"command": "bun run typecheck", "exitCode": 0},
+    {"command": "git diff --check", "exitCode": 0}
+  ],
+  "wrapper": "env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT bun run heavy test -- env -i PATH=\"$PATH\" HOME=/tmp/zgw-b1-command33-engine/home TMPDIR=/tmp/zgw-b1-command33-engine/tmp ZGW_COMPACTION_SOURCE_ROOT=/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.6 ZGW_COMPACTION_EVIDENCE_DIR=.omo/evidence/gateway-provider-compaction/b1-command33/green sh -c 'bun test test/unit/engine-compaction-preservation.test.ts test/unit/engine-compaction-intent.test.ts test/unit/hub.test.ts test/unit/work-watch.test.ts; t=$?; printf \"B1_TEST_EXIT=%s\\n\" \"$t\"; bun run typecheck; c=$?; printf \"B1_TYPECHECK_EXIT=%s\\n\" \"$c\"; test \"$t\" -eq 0 && test \"$c\" -eq 0'",
+  "wrapperExitCode": 0,
+  "bounds": {"kind": "test", "monitorLimitMs": 600000, "sharedTotal": 2, "sharedTest": 2},
+  "scenarios": [
+    {"name": "idle success", "requestId": "public-request-0", "events": 2, "blocking": [false, false], "stored": 0, "transmitted": 0, "compactions": 1, "dispatches": 1, "accepted": true},
+    {"name": "idle stale", "requestId": "public-request-0", "events": 2, "blocking": [false, false], "stored": 0, "transmitted": 0, "compactions": 0, "dispatches": 1, "accepted": false, "failure": "stale"},
+    {"name": "idle abort", "requestId": "public-request-0", "events": 2, "blocking": [false, false], "stored": 0, "transmitted": 0, "compactions": 0, "dispatches": 1, "accepted": false, "aborted": true},
+    {"name": "idle exception", "requestId": "public-request-0", "events": 2, "blocking": [false, false], "stored": 0, "transmitted": 0, "compactions": 0, "dispatches": 1, "accepted": false, "failure": "provider"},
+    {"name": "manual success", "requestId": "public-request-0", "events": 2, "stored": 4, "transmitted": 4, "compactions": 1, "dispatches": 1, "accepted": true},
+    {"name": "blocking consumes warm speculative summary", "requestId": "public-request-0", "events": 2, "stored": 4, "transmitted": 4, "compactions": 1, "dispatches": 1, "accepted": true}
+  ],
+  "duplicateDelivery": "Each scenario forwards both actual frames twice; blocking controls persist/transmit only four records.",
+  "eventDetails": "green/idle-observations.json",
+  "completeSourceHashes": "green/idle-source-identity.json",
+  "mutation": {
+    "addedTests": 6,
+    "registeredExecutableGuards": 6,
+    "ratio": 1,
+    "idlePatchCandidates": 6,
+    "allCurrentCandidates": 45,
+    "candidateEnumerationOnly": true,
+    "freshRunOwner": "parent"
+  },
+  "scope": "No existing four compaction patches, manifest, packaging fixture, gateway runtime, renderer, docs or version changed.",
+  "lsp": "Unavailable as previously recorded; no installation. Actual tsc typecheck passed.",
+  "cleanup": "Wrapper and test process completed; real temporary Hub stores closed/removed. Final resource cleanup is recorded in engine-DoneClaim.md.",
+  "deferredToParent": ["actual .7 packaging/runtime", "full repository checks", "fresh complete mutation", "fixed security checks before commit", "independent final review"]
+}

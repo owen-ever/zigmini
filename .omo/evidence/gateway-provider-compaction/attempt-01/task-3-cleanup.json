@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "testAndMutationProcessesRemaining": 0,
+  "removedRoots": [
+    ".omo/task3-temp",
+    "/tmp/zgw-mutant-task3-2K4OmPMk"
+  ],
+  "rootExistenceAfterRemoval": [
+    false,
+    false
+  ],
+  "mutationSupervisorsCompleted": true,
+  "standingWatches": 0,
+  "browserTabs": 0,
+  "servers": 0,
+  "liveProviderCalls": 0,
+  "sourceCandidatesPreserved": true,
+  "worktreePreserved": true,
+  "artifactDirectory": ".omo/evidence/gateway-provider-compaction/attempt-01",
+  "diskFreeGiBBefore": 43,
+  "diskFreeGiBAfter": 44,
+  "fseventsdRssKiB": 7168,
+  "resourceAnomaly": false,
+  "partialOutputReview": {
+    "removedRoot": "/tmp/zgw-mutant-task3-review-JEPLGlp3",
+    "rootExistsAfterRemoval": false,
+    "ownedProcessesRemaining": 0,
+    "standingWatches": 0,
+    "liveProviderCalls": 0
+  }
+}

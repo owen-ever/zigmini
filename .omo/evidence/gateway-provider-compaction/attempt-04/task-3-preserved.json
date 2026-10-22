@@ -1,0 +1,2488 @@
+{
+  "schema": 1,
+  "scope": "actual-module synthetic boundaries; no live provider calls",
+  "rows": [
+    {
+      "scenario": {
+        "concurrent": "pending",
+        "pendingRepeats": 100000,
+        "pendingDuringFit": false
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "context_budget"
+      },
+      "manualFailureKind": "context_budget",
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "concurrent": "pending",
+        "pendingRepeats": 100000,
+        "pendingDuringFit": true
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "context_budget"
+      },
+      "manualFailureKind": "context_budget",
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "routedModelWindow": 100
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "context_budget"
+      },
+      "manualFailureKind": "context_budget",
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "routedModelWindow": 100,
+        "routeDuringFit": true
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "stale"
+      },
+      "manualFailureKind": "stale",
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "busyProvider": "cursor",
+        "blocking": true,
+        "providerFailure": "quota"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "provider",
+        "provider": "cursor",
+        "model": "claude-sonnet-4-6"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 0,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 1
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": []
+    },
+    {
+      "scenario": {
+        "busyProvider": "cursor-cli-oauth",
+        "blocking": true,
+        "providerFailure": "quota"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "provider",
+        "provider": "cursor-cli-oauth",
+        "model": "claude-sonnet-4-6"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 0,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 1
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": []
+    },
+    {
+      "scenario": {
+        "response": {
+          "stopReason": "error",
+          "errorMessage": "HTTP 503",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "public-partial-tool",
+              "name": "read",
+              "arguments": {}
+            }
+          ]
+        },
+        "concurrent": "pending"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "provider",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "manualFailureKind": "provider",
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "response": {
+          "stopReason": "error",
+          "errorMessage": "HTTP 503",
+          "content": [
+            {
+              "type": "toolUse",
+              "id": "public-partial-tool",
+              "name": "read",
+              "arguments": {}
+            }
+          ]
+        },
+        "concurrent": "pending"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "provider",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "manualFailureKind": "provider",
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "response": {
+          "stopReason": "error",
+          "errorMessage": "HTTP 503",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "PUBLIC_PARTIAL_REASONING"
+            }
+          ]
+        },
+        "concurrent": "pending"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "provider",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "manualFailureKind": "provider",
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "response": {
+          "stopReason": "error",
+          "errorMessage": "HTTP 503",
+          "content": [
+            {
+              "type": "text",
+              "text": " \n"
+            }
+          ]
+        },
+        "concurrent": "pending"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "provider",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "manualFailureKind": "provider",
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "response": {
+          "stopReason": "error",
+          "errorMessage": "HTTP 503",
+          "content": []
+        },
+        "concurrent": "pending"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "provider",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "manualFailureKind": "provider",
+      "counts": {
+        "remote": 0,
+        "text": 4,
+        "retries": 3,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        },
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        },
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        },
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "response": {
+          "stopReason": "error",
+          "errorMessage": "fixture-no-retry:HTTP 503",
+          "content": []
+        },
+        "concurrent": "pending"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "provider",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "manualFailureKind": "provider",
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "sdkRefusal": {
+          "output": false,
+          "prefix": false
+        },
+        "concurrent": "pending"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "refused",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "manualFailureKind": "refused",
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "sdkRefusal": {
+          "output": false,
+          "prefix": true
+        },
+        "concurrent": "pending"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "refused",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "manualFailureKind": "refused",
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "sdkRefusal": {
+          "output": true,
+          "prefix": false
+        },
+        "concurrent": "pending"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "refused",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "manualFailureKind": "refused",
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "sdkRefusal": {
+          "output": true,
+          "prefix": true
+        },
+        "concurrent": "pending"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "refused",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "manualFailureKind": "refused",
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "coreDefault": true,
+        "response": {
+          "stopReason": "length"
+        },
+        "concurrent": "pending"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "incomplete",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "manualFailureKind": "incomplete",
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 1
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "coreDefault": true,
+        "response": {
+          "stopReason": "toolUse"
+        },
+        "concurrent": "pending"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "incomplete",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "manualFailureKind": "incomplete",
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 1
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "coreDefault": true,
+        "response": {
+          "stopReason": "aborted"
+        },
+        "concurrent": "pending"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "incomplete",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "manualFailureKind": "incomplete",
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 1
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "coreDefault": true,
+        "response": {
+          "stopDetails": {
+            "type": "refusal"
+          }
+        }
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "refused",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "manualFailureKind": "refused",
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 1
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "response": {
+          "role": "user"
+        },
+        "concurrent": "pending",
+        "reason": "overflow"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "incomplete",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "response": {
+          "stopReason": "length"
+        },
+        "concurrent": "pending",
+        "reason": "overflow"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "incomplete",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "response": {
+          "stopReason": "error",
+          "errorMessage": "HTTP 503"
+        },
+        "concurrent": "pending",
+        "reason": "overflow"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "provider",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "response": {
+          "content": []
+        },
+        "concurrent": "pending",
+        "reason": "overflow"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "empty",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "response": {
+          "content": [
+            {
+              "type": "text",
+              "text": "<summary> </summary>"
+            }
+          ]
+        },
+        "concurrent": "pending",
+        "reason": "overflow"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "empty",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "response": {
+          "content": [
+            {
+              "type": "text",
+              "text": "<task-intent>PUBLIC_INTENT</task-intent>"
+            }
+          ]
+        },
+        "concurrent": "pending",
+        "reason": "overflow"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "empty",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "response": {
+          "stopReason": "toolUse",
+          "content": [
+            {
+              "type": "text",
+              "text": "PUBLIC_PARTIAL"
+            },
+            {
+              "type": "toolCall",
+              "id": "public-call",
+              "name": "read",
+              "arguments": {}
+            }
+          ]
+        },
+        "concurrent": "pending",
+        "reason": "overflow"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "incomplete",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "response": {
+          "content": [
+            {
+              "type": "text",
+              "text": "PUBLIC_PARTIAL"
+            },
+            {
+              "type": "toolCall",
+              "id": "public-call",
+              "name": "read",
+              "arguments": {}
+            }
+          ]
+        },
+        "concurrent": "pending",
+        "reason": "overflow"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "incomplete",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "response": {
+          "stopReason": "aborted"
+        },
+        "concurrent": "pending",
+        "reason": "overflow"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "incomplete",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "response": {
+          "stopReason": "error",
+          "stopDetails": {
+            "type": "refusal"
+          },
+          "errorMessage": "429 connection"
+        },
+        "concurrent": "pending",
+        "reason": "overflow"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "refused",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "response": {
+          "stopReason": "error",
+          "stopDetails": {
+            "type": "refusal"
+          },
+          "errorMessage": "fixture-no-retry:429 connection"
+        },
+        "concurrent": "pending",
+        "reason": "overflow"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "refused",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "response": {
+          "stopDetails": {
+            "type": "refusal"
+          }
+        },
+        "concurrent": "pending",
+        "reason": "overflow"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "refused",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "providerFailure": "timeout",
+        "concurrent": "pending",
+        "reason": "overflow"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "timeout",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "authFailure": "auth_missing",
+        "concurrent": "pending",
+        "reason": "overflow"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "auth_missing",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 0,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": []
+    },
+    {
+      "scenario": {
+        "authFailure": "auth_expired",
+        "concurrent": "pending",
+        "reason": "overflow"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "auth_expired",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 0,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": []
+    },
+    {
+      "scenario": {
+        "authFailure": "quota",
+        "concurrent": "pending",
+        "reason": "overflow"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "quota",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 0,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": []
+    },
+    {
+      "scenario": {
+        "authFailure": "org_denied",
+        "concurrent": "pending",
+        "reason": "overflow"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "org_denied",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 0,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": []
+    },
+    {
+      "scenario": {
+        "authFailure": "model_unavailable",
+        "concurrent": "pending",
+        "reason": "overflow"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "model_unavailable",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 0,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": []
+    },
+    {
+      "scenario": {
+        "providerFailure": "quota",
+        "concurrent": "pending",
+        "reason": "overflow"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "quota",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "providerFailure": "org_denied",
+        "concurrent": "pending",
+        "reason": "overflow"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "org_denied",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "providerFailure": "model_unavailable",
+        "concurrent": "pending",
+        "reason": "overflow"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "model_unavailable",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "providerFailure": "context_budget",
+        "concurrent": "pending",
+        "reason": "overflow"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "context_budget",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "response": {
+          "stopReason": "error",
+          "content": [],
+          "errorMessage": "HTTP 429 connection reset",
+          "failure": {
+            "kind": "quota"
+          }
+        },
+        "concurrent": "pending",
+        "reason": "overflow"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "quota",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "response": {
+          "stopReason": "error",
+          "content": [],
+          "errorMessage": "HTTP 429 connection reset",
+          "failure": {
+            "kind": "org_denied"
+          }
+        },
+        "concurrent": "pending",
+        "reason": "overflow"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "org_denied",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "response": {
+          "stopReason": "error",
+          "content": [],
+          "errorMessage": "HTTP 429 connection reset",
+          "failure": {
+            "kind": "auth_expired"
+          }
+        },
+        "concurrent": "pending",
+        "reason": "overflow"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "auth_expired",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "oversized": true,
+        "concurrent": "pending",
+        "reason": "overflow"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "context_budget"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "fitModelWindow": 100,
+        "concurrent": "pending",
+        "reason": "overflow"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "context_budget"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "concurrent": "persisted"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "stale"
+      },
+      "manualFailureKind": "stale",
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "providerFailure": "quota"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "quota",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "manualFailureKind": "quota",
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "precomputedEmpty": true
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "empty"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 0,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": []
+    },
+    {
+      "scenario": {
+        "concurrent": "replacement"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "stale"
+      },
+      "manualFailureKind": "stale",
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": false,
+      "pendingIdentityCounts": [],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "abort": true,
+        "concurrent": "pending",
+        "reason": "overflow"
+      },
+      "accepted": false,
+      "aborted": true,
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "remote": "endpoint",
+        "remoteFailure": "quota",
+        "concurrent": "pending"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "quota",
+        "provider": "openai",
+        "model": "gpt-5.6-luna"
+      },
+      "manualFailureKind": "quota",
+      "counts": {
+        "remote": 1,
+        "text": 0,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": []
+    },
+    {
+      "scenario": {
+        "remote": "endpoint",
+        "remoteFailure": "timeout",
+        "concurrent": "pending"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "timeout",
+        "provider": "openai",
+        "model": "gpt-5.6-luna"
+      },
+      "manualFailureKind": "timeout",
+      "counts": {
+        "remote": 1,
+        "text": 0,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": []
+    },
+    {
+      "scenario": {
+        "remote": "endpoint",
+        "remoteFailure": "malformed",
+        "concurrent": "pending"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "provider",
+        "provider": "openai",
+        "model": "gpt-5.6-luna"
+      },
+      "manualFailureKind": "provider",
+      "counts": {
+        "remote": 1,
+        "text": 0,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": []
+    },
+    {
+      "scenario": {
+        "remote": "v2",
+        "remoteFailure": "quota",
+        "concurrent": "pending"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "quota",
+        "provider": "chatgpt-subscription",
+        "model": "gpt-5.6-luna"
+      },
+      "manualFailureKind": "quota",
+      "counts": {
+        "remote": 1,
+        "text": 0,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": []
+    },
+    {
+      "scenario": {
+        "remote": "v2",
+        "remoteFailure": "timeout",
+        "concurrent": "pending"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "timeout",
+        "provider": "chatgpt-subscription",
+        "model": "gpt-5.6-luna"
+      },
+      "manualFailureKind": "timeout",
+      "counts": {
+        "remote": 1,
+        "text": 0,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": []
+    },
+    {
+      "scenario": {
+        "remote": "v2",
+        "remoteFailure": "malformed",
+        "concurrent": "pending"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "provider",
+        "provider": "chatgpt-subscription",
+        "model": "gpt-5.6-luna"
+      },
+      "manualFailureKind": "provider",
+      "counts": {
+        "remote": 1,
+        "text": 0,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": []
+    },
+    {
+      "scenario": {
+        "remote": "websocket",
+        "remoteFailure": "quota",
+        "concurrent": "pending"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "quota",
+        "provider": "openai",
+        "model": "gpt-5.6-luna"
+      },
+      "manualFailureKind": "quota",
+      "counts": {
+        "remote": 1,
+        "text": 0,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": []
+    },
+    {
+      "scenario": {
+        "remote": "websocket",
+        "remoteFailure": "timeout",
+        "concurrent": "pending"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "timeout",
+        "provider": "openai",
+        "model": "gpt-5.6-luna"
+      },
+      "manualFailureKind": "timeout",
+      "counts": {
+        "remote": 1,
+        "text": 0,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": []
+    },
+    {
+      "scenario": {
+        "remote": "websocket",
+        "remoteFailure": "malformed",
+        "concurrent": "pending"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "provider",
+        "provider": "openai",
+        "model": "gpt-5.6-luna"
+      },
+      "manualFailureKind": "provider",
+      "counts": {
+        "remote": 1,
+        "text": 0,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [
+        1
+      ],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": []
+    },
+    {
+      "scenario": {
+        "warm": true,
+        "providerFailure": "quota"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "quota",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "manualFailureKind": "quota",
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 0
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "blocking": true,
+        "providerFailure": "quota"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "quota",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 1
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "warm": true,
+        "blocking": true,
+        "providerFailure": "quota"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "quota",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "counts": {
+        "remote": 0,
+        "text": 1,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 1
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": [
+        {
+          "model": "claude-sonnet-4-6",
+          "purpose": "auxiliary",
+          "messageCount": 3
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "blocking": true,
+        "remote": "endpoint",
+        "remoteFailure": "quota"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "quota",
+        "provider": "openai",
+        "model": "gpt-5.6-luna"
+      },
+      "counts": {
+        "remote": 1,
+        "text": 0,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 1
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": []
+    },
+    {
+      "scenario": {
+        "blocking": true,
+        "remote": "endpoint",
+        "remoteFailure": "timeout"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "timeout",
+        "provider": "openai",
+        "model": "gpt-5.6-luna"
+      },
+      "counts": {
+        "remote": 1,
+        "text": 0,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 1
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": []
+    },
+    {
+      "scenario": {
+        "blocking": true,
+        "remote": "endpoint",
+        "remoteFailure": "malformed"
+      },
+      "accepted": false,
+      "aborted": false,
+      "failure": {
+        "kind": "provider",
+        "provider": "openai",
+        "model": "gpt-5.6-luna"
+      },
+      "counts": {
+        "remote": 1,
+        "text": 0,
+        "retries": 0,
+        "checkpoint": 0,
+        "invalidate": 0,
+        "continuation": 0,
+        "aborted": 1
+      },
+      "sourceRecordsUnchanged": true,
+      "oldProjectionUnchanged": true,
+      "pendingIdentityCounts": [],
+      "storedCompactions": 0,
+      "successEvents": 0,
+      "requests": []
+    }
+  ]
+}

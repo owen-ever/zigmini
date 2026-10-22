@@ -85,15 +85,16 @@ Bun.serve({
 			return Response.json({ summaryMode });
 		}
 		if (path.endsWith("/models")) return Response.json({ object: "list", data: [{ id: "fake-1" }] });
-		const body = (await request.json()) as { readonly messages?: Message[]; readonly tools?: unknown[] };
+		const body = (await request.json()) as { readonly messages?: Message[]; readonly tools?: unknown[]; readonly tool_choice?: string };
 		const messages = body.messages ?? [];
-		if (summaryMode === "fail") {
+		const summary = body.tool_choice === "none" || !body.tools?.length;
+		if (summary && summaryMode === "fail") {
 			return Response.json(
 				{ error: { message: "fixture summary provider rejected", type: "invalid_request_error" } },
 				{ status: 400 },
 			);
 		}
-		if (!body.tools?.length) return answer("Keep the native parent and await explicit input.");
+		if (summary) return answer("<summary>Keep the native parent and await explicit input.</summary>");
 		const latest = [...messages]
 			.reverse()
 			.find(

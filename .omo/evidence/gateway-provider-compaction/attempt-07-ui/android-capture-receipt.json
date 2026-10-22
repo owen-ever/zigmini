@@ -1,0 +1,96 @@
+{
+  "candidate": "5.1.35-zgw.6",
+  "command": "bash ./android/build.sh app-test dev.zigmini.app.CompactionNoticeScreenTest",
+  "exitCode": 0,
+  "tests": 2,
+  "failed": 0,
+  "skipped": 0,
+  "renderer": "Compose/Robolectric NATIVE SDK35, 390dp x844dp, xxhdpi",
+  "scope": "Synthetic shared envelopes; not phone or emulator installation. Existing fixed dark palette under both night configurations.",
+  "screenshots": [
+    {
+      "path": ".omo/evidence/gateway-provider-compaction/attempt-07-ui/android/compaction-cancelled-dark.png",
+      "sha256": "75e7e3d159583cc3f5f7a12a1114cd1b7b609c7887ca5a89b014d162fdd6ea57",
+      "width": 1170,
+      "height": 2532,
+      "inspected": true
+    },
+    {
+      "path": ".omo/evidence/gateway-provider-compaction/attempt-07-ui/android/compaction-cancelled-light.png",
+      "sha256": "75e7e3d159583cc3f5f7a12a1114cd1b7b609c7887ca5a89b014d162fdd6ea57",
+      "width": 1170,
+      "height": 2532,
+      "inspected": true
+    },
+    {
+      "path": ".omo/evidence/gateway-provider-compaction/attempt-07-ui/android/compaction-cancelled-reconnect-dark.png",
+      "sha256": "75e7e3d159583cc3f5f7a12a1114cd1b7b609c7887ca5a89b014d162fdd6ea57",
+      "width": 1170,
+      "height": 2532,
+      "inspected": true
+    },
+    {
+      "path": ".omo/evidence/gateway-provider-compaction/attempt-07-ui/android/compaction-cancelled-reconnect-light.png",
+      "sha256": "75e7e3d159583cc3f5f7a12a1114cd1b7b609c7887ca5a89b014d162fdd6ea57",
+      "width": 1170,
+      "height": 2532,
+      "inspected": true
+    },
+    {
+      "path": ".omo/evidence/gateway-provider-compaction/attempt-07-ui/android/compaction-failure-duplicate-dark.png",
+      "sha256": "03152198baf1a4739fbb397ca94608837172710b6c6827c71fcd2b897954184a",
+      "width": 1170,
+      "height": 2532,
+      "inspected": true
+    },
+    {
+      "path": ".omo/evidence/gateway-provider-compaction/attempt-07-ui/android/compaction-failure-duplicate-light.png",
+      "sha256": "03152198baf1a4739fbb397ca94608837172710b6c6827c71fcd2b897954184a",
+      "width": 1170,
+      "height": 2532,
+      "inspected": true
+    },
+    {
+      "path": ".omo/evidence/gateway-provider-compaction/attempt-07-ui/android/compaction-failure-duplicate-reconnect-dark.png",
+      "sha256": "03152198baf1a4739fbb397ca94608837172710b6c6827c71fcd2b897954184a",
+      "width": 1170,
+      "height": 2532,
+      "inspected": true
+    },
+    {
+      "path": ".omo/evidence/gateway-provider-compaction/attempt-07-ui/android/compaction-failure-duplicate-reconnect-light.png",
+      "sha256": "03152198baf1a4739fbb397ca94608837172710b6c6827c71fcd2b897954184a",
+      "width": 1170,
+      "height": 2532,
+      "inspected": true
+    },
+    {
+      "path": ".omo/evidence/gateway-provider-compaction/attempt-07-ui/android/compaction-success-dark.png",
+      "sha256": "f3427b97a2e3807ac5e40c6d82fbfa40fa228d1799a2da787c5f344120025a8b",
+      "width": 1170,
+      "height": 2532,
+      "inspected": true
+    },
+    {
+      "path": ".omo/evidence/gateway-provider-compaction/attempt-07-ui/android/compaction-success-light.png",
+      "sha256": "f3427b97a2e3807ac5e40c6d82fbfa40fa228d1799a2da787c5f344120025a8b",
+      "width": 1170,
+      "height": 2532,
+      "inspected": true
+    },
+    {
+      "path": ".omo/evidence/gateway-provider-compaction/attempt-07-ui/android/compaction-success-reconnect-dark.png",
+      "sha256": "f3427b97a2e3807ac5e40c6d82fbfa40fa228d1799a2da787c5f344120025a8b",
+      "width": 1170,
+      "height": 2532,
+      "inspected": true
+    },
+    {
+      "path": ".omo/evidence/gateway-provider-compaction/attempt-07-ui/android/compaction-success-reconnect-light.png",
+      "sha256": "f3427b97a2e3807ac5e40c6d82fbfa40fa228d1799a2da787c5f344120025a8b",
+      "width": 1170,
+      "height": 2532,
+      "inspected": true
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "scope": "task4 owned resources only",
+  "ownedTempRoot": "/tmp/zgw-mutant-task4-8c92f6c5",
+  "removalMethod": "node:fs/promises rm recursive force",
+  "removalCompleted": true,
+  "initialShellRemoval": "exit 1 with no diagnostic returned; filesystem API removal succeeded",
+  "ownedRuntimeProcessesBeforeRemoval": 0,
+  "ownedPersistentWatchers": 0,
+  "ownedPager": "bash_14 terminated; inspection only, no test result affected",
+  "testAndMutationMonitors": "all required runs exited before cleanup; no provider or service started",
+  "worktreePreserved": true,
+  "artifactsPreserved": true,
+  "productionTouched": false,
+  "memoryFreePercentBefore": 56,
+  "memoryFreePercentAfter": 55,
+  "diskAvailableGiBBefore": 43,
+  "diskAvailableGiBAfter": 44
+}

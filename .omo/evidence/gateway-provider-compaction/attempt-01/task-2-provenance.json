@@ -1,0 +1,49 @@
+{
+  "baselineCommit": "a547f246ff9a787bee9795b173dc2700424f7930",
+  "engineBaseline": "5.1.35-zgw.5",
+  "planSha256": "418926aa92b9a1eed95f77714e4aa6db725c4849318b01de7a06377bbda7ad14",
+  "pristineSource": "/tmp/zgw-request-rules-d7b6cc2e/5.1.35",
+  "candidateSource": "/tmp/zgw-request-rules-d7b6cc2e/5.1.35-zgw.5",
+  "readOnly": true,
+  "manifestVerification": [
+    {
+      "source": "5.1.35",
+      "exitCode": 0,
+      "files": 36,
+      "mismatches": []
+    },
+    {
+      "source": "5.1.35-zgw.5",
+      "exitCode": 0,
+      "files": 36,
+      "mismatches": []
+    }
+  ],
+  "requestRulesPatchSha256": "9ed4923c6e71cac914be7d06d313d6e992f1bf6fadef5a9ed81d9e18948d9256",
+  "refusalPatchSha256": "a9e6ee6c0f49faf195995d988948d9455fb218a52a369c64ab082db704328dae",
+  "files": [
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/refusal.js",
+      "baselineSha256": "d13ad77fff8128a833494dfd1eb95760bca3f57621c9e3cb36b0370407e58c46",
+      "patchedSha256": "1b4673286c40d615752ec4acfd0fdd17e645c3af275232d9c6b8fad2ace10445"
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/errors.js",
+      "baselineSha256": "e4fce0dbc87e7d9b19844319a5064c4fbc0681db8574279a67e2094285b41934",
+      "patchedSha256": "52efe8a368e29e425ba75453870f9c72a50889a60a9fdacdcc9339ac3fb75025"
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/stream.js",
+      "baselineSha256": "864fec74a6897a95f452631db3b51db1490f76491b4bb64e9a4ae33186daa0a4",
+      "patchedSha256": "edf9fc8a5779ddc92d81d879b7a18214e20be0ec7895c481c09d37d47b390892"
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/deterministic-fallback.js",
+      "baselineSha256": "2e33f9e1afc7320070e1566f5ef52a0b6ecb5e6adc59d9a0c4633773e8fb4b14",
+      "patchedSha256": "c00f5fadcf0d445a5fbe4e542a2a1b6e1c0dca5509822a65602d0fc32dbdde29"
+    }
+  ],
+  "fixtureHashes": "test/fixtures/engine/compaction-refusal/sources.json",
+  "manifestChanged": false,
+  "compatChanged": false
+}

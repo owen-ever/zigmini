@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "authorizationCommand": 30,
+  "coordinationCommand": 32,
+  "sourceCommit": "6d20ad41682a482a6438cd93cccc960e7ccfa83a",
+  "verifiedOriginDev": "a547f246ff9a787bee9795b173dc2700424f7930",
+  "originDevContained": true,
+  "seed": 1804153474,
+  "classification": "complete replay of the last randomly selected sample",
+  "newRandomSelection": false,
+  "actualReplayCount": 1,
+  "monitor": "mon_JGHJ8AXHQRN4FQWE",
+  "startedAt": "2026-10-22T06:52:10.446Z",
+  "runnerExitCode": 0,
+  "wrapperExitCode": 0,
+  "seconds": 668,
+  "bundles": {
+    "total": 99,
+    "passed": 99,
+    "failed": 0,
+    "timedOut": 0,
+    "notRun": 0
+  },
+  "identity": {
+    "preflight": "final-replay-preflight.json",
+    "receiptLists": 103,
+    "uniqueKeys": 103,
+    "selectedRecords": 1358,
+    "matchingOrderedSequences": 103,
+    "missing": 0,
+    "extra": 0,
+    "wrongSeed": 0,
+    "mismatched": 0,
+    "canonicalOriginalSha256": "52a4547549c3c8b55efcbda33100ff783904837684a96459d77d230d4ba55d6d",
+    "canonicalReplaySha256": "52a4547549c3c8b55efcbda33100ff783904837684a96459d77d230d4ba55d6d",
+    "canonicalForm": "JSON of key/count/sequenceSha256 rows sorted by key; each ordered sequence uses id/file/line/operator/before/after with absent values represented as null",
+    "mainReceiptDirectory": "task-8-final/approved-final-replay",
+    "additionalDefaultReceipt": "../mutation/2026-10-22T065602.481Z-device-list-refresh-seed1804153474.json"
+  },
+  "mutantVerdicts": {
+    "killed": 1231,
+    "timeout": 6,
+    "legacyKilledByWithoutVerdict": 121,
+    "missingKillReason": 0,
+    "survivors": 0,
+    "note": "Six individual mutants were killed by the existing bounded timeout rule. This is not a bundle timeout. The repository's unchanged survivor predicate is killedBy === null."
+  },
+  "slotProof": {
+    "beforeActiveOwners": 1,
+    "ownOwnerConfirmed": true,
+    "maximumOtherActiveOwners": 0,
+    "maximumOtherClaims": 0,
+    "samples": 2,
+    "observationError": false,
+    "watchClosed": true,
+    "mutationExitCode": 0
+  },
+  "cleanup": {
+    "sharedSlotEntriesAfterExit": 0,
+    "ownedEntryProcessesAfterExit": 0,
+    "temporaryRootRemoved": true,
+    "mainNotifiedToReleaseDiagnosticHold": true,
+    "candidateAndEvidencePreserved": true
+  },
+  "priorLauncherFailure": "final-replay-launcher-attempt-01.json",
+  "priorFailureLimitation": "The failed pre-run snapshot was not recorded. No retrospective assertion about another executor is made.",
+  "remainingGates": ["fixed security checks", "single independent final review", "F1-F4 audit", "authorized single dev integration and push"]
+}

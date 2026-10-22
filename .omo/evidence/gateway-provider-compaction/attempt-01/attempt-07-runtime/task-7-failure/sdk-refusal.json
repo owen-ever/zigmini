@@ -1,0 +1,30 @@
+{
+  "accepted": false,
+  "failure": {
+    "kind": "refused",
+    "provider": "anthropic-subscription",
+    "model": "claude-sonnet-5-5"
+  },
+  "residentBefore": {
+    "generation": 1,
+    "sdkSessionId": "01a15efe-0785-7f50-8cbc-f6aaf624b3e1",
+    "state": "IDLE_SYNCED",
+    "sentCount": 15,
+    "pendingForkReason": null,
+    "taintedReason": null
+  },
+  "residentAfter": {
+    "generation": 1,
+    "sdkSessionId": "01a15efe-0785-7f50-8cbc-f6aaf624b3e1",
+    "state": "IDLE_SYNCED",
+    "sentCount": 15,
+    "pendingForkReason": null,
+    "taintedReason": null
+  },
+  "startsBefore": 1,
+  "startsAfter": 2,
+  "auxiliaryQueries": 1,
+  "structuredRefusal": true,
+  "actualAdapter": true,
+  "fakeSdkBoundary": true
+}

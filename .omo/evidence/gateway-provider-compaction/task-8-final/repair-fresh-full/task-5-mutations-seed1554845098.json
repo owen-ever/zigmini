@@ -1,0 +1,100 @@
+{
+  "seed": 1554845098,
+  "candidates": 44,
+  "excluded": {},
+  "ms": 892,
+  "results": [
+    {
+      "id": "src/omo/client.ts#equality-flip#2#return event.blocking !== false && event.reason !== \"speculative\" && event.reason !== \"idle\";",
+      "file": "src/omo/client.ts",
+      "line": 24,
+      "operator": "equality-flip",
+      "before": "\treturn event.blocking !== false && event.reason !== \"speculative\" && event.reason !== \"idle\";",
+      "after": "\treturn event.blocking !== false && event.reason !== \"speculative\" && event.reason === \"idle\";",
+      "killedBy": "all-structured-failures-use-safe-recovery-actions: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/omo/client.ts#logical-flip#1#const failed = structured || typeof event.errorMessage === \"string\" || event.accepted === false ||",
+      "file": "src/omo/client.ts",
+      "line": 33,
+      "operator": "logical-flip",
+      "before": "\tconst failed = structured || typeof event.errorMessage === \"string\" || event.accepted === false ||",
+      "after": "\tconst failed = structured || typeof event.errorMessage === \"string\" && event.accepted === false ||",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 74
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#if (!blockingCompaction(event) || this.compactionSeen(conv, event, false)) return;",
+      "file": "src/hub.ts",
+      "line": 1836,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\tif (!blockingCompaction(event) || this.compactionSeen(conv, event, false)) return;",
+      "after": "\t\t\t\tif (!blockingCompaction(event) || this.compactionSeen(conv, event, true)) return;",
+      "killedBy": "request-dedup-survives-a-new-hub-and-separates-requests: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/omo/client.ts#logical-flip#0#const failed = structured || typeof event.errorMessage === \"string\" || event.accepted === false ||",
+      "file": "src/omo/client.ts",
+      "line": 33,
+      "operator": "logical-flip",
+      "before": "\tconst failed = structured || typeof event.errorMessage === \"string\" || event.accepted === false ||",
+      "after": "\tconst failed = structured && typeof event.errorMessage === \"string\" || event.accepted === false ||",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 75
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#typeof details.at !== \"number\" || !Number.isFinite(new Date(details.at).getTime())) continue;",
+      "file": "src/work-watch.ts",
+      "line": 277,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\ttypeof details.at !== \"number\" || !Number.isFinite(new Date(details.at).getTime())) continue;",
+      "after": "\t\t\t\t\ttypeof details.at !== \"number\" && !Number.isFinite(new Date(details.at).getTime())) continue;",
+      "killedBy": "watcher-restores-compaction-failure-after-reconnect-and-store-reopen: Invalid Date",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/omo/client.ts#logical-flip#2#const failed = structured || typeof event.errorMessage === \"string\" || event.accepted === false ||",
+      "file": "src/omo/client.ts",
+      "line": 33,
+      "operator": "logical-flip",
+      "before": "\tconst failed = structured || typeof event.errorMessage === \"string\" || event.accepted === false ||",
+      "after": "\tconst failed = structured || typeof event.errorMessage === \"string\" || event.accepted === false &&",
+      "killedBy": "actual-abort-differs-from-failed-extension-and-old-engine: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/omo/client.ts#statement-deletion#0#return event.blocking !== false && event.reason !== \"speculative\" && event.reason !== \"idle\";",
+      "file": "src/omo/client.ts",
+      "line": 24,
+      "operator": "statement-deletion",
+      "before": "\treturn event.blocking !== false && event.reason !== \"speculative\" && event.reason !== \"idle\";",
+      "after": "",
+      "killedBy": "all-structured-failures-use-safe-recovery-actions: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (!blockingCompaction(event) || this.compactionSeen(conv, event, false)) return;",
+      "file": "src/hub.ts",
+      "line": 1836,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!blockingCompaction(event) || this.compactionSeen(conv, event, false)) return;",
+      "after": "\t\t\t\tif (blockingCompaction(event) || this.compactionSeen(conv, event, false)) return;",
+      "killedBy": "all-structured-failures-use-safe-recovery-actions: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    }
+  ],
+  "survivors": [
+    "src/omo/client.ts#logical-flip#1#const failed = structured || typeof event.errorMessage === \"string\" || event.accepted === false ||",
+    "src/omo/client.ts#logical-flip#0#const failed = structured || typeof event.errorMessage === \"string\" || event.accepted === false ||"
+  ]
+}

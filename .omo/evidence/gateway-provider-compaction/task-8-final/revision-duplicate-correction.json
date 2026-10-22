@@ -1,0 +1,10 @@
+{
+  "finding": "The same revision-only guard and changelog line were accidentally applied twice during an earlier partial-patch recovery.",
+  "correction": "Remove one identical copy, retain the original guard and every assertion.",
+  "previousReportedPasses": 2,
+  "previousIndependentScenarios": 1,
+  "historicalResultChanged": false,
+  "failingTestRemoved": false,
+  "productOrCandidateChanged": false,
+  "verification": "The retained single guard remains included in the targeted Cursor/revision unit and exact-seed mutation checks."
+}

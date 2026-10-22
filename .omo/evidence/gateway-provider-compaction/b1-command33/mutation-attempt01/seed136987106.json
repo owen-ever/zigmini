@@ -1,0 +1,85 @@
+{
+  "seed": 136987106,
+  "count": 12,
+  "candidates": 7,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-request-rules.patch#callback-removal#0#+                const replacement = await options?.onPayload?.(queryOptions, model);",
+      "file": "host/omo-check/patches/omo-5.1.35-request-rules.patch",
+      "line": 74,
+      "operator": "callback-removal",
+      "before": "+                const replacement = await options?.onPayload?.(queryOptions, model);",
+      "after": "+                const replacement = await options?.missingPayload?.(queryOptions, model);",
+      "killedBy": "ambient awaits the final callback and uses its replacement: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-request-rules.patch#stream-kind-removal#0#+            streamKind: options.streamKind,",
+      "file": "host/omo-check/patches/omo-5.1.35-request-rules.patch",
+      "line": 9,
+      "operator": "stream-kind-removal",
+      "before": "+            streamKind: options.streamKind,",
+      "after": "+            streamKind: undefined,",
+      "killedBy": "request metadata reaches the extension when streamKind is main: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-request-rules.patch#await-removal#0#+            const options = await input.buildOptions(\"ambient\");",
+      "file": "host/omo-check/patches/omo-5.1.35-request-rules.patch",
+      "line": 86,
+      "operator": "await-removal",
+      "before": "+            const options = await input.buildOptions(\"ambient\");",
+      "after": "+            const options = input.buildOptions(\"ambient\");",
+      "killedBy": "ambient awaits the final callback and uses its replacement: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-request-rules.patch#stream-kind-removal#0#+                        ...(request ? { model: request.model, headers: request.headers, streamKind: request.streamKind } : {}),",
+      "file": "host/omo-check/patches/omo-5.1.35-request-rules.patch",
+      "line": 36,
+      "operator": "stream-kind-removal",
+      "before": "+                        ...(request ? { model: request.model, headers: request.headers, streamKind: request.streamKind } : {}),",
+      "after": "+                        ...(request ? { model: request.model, headers: request.headers, streamKind: undefined } : {}),",
+      "killedBy": "request metadata reaches the extension when streamKind is main: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-request-rules.patch#equality-flip#0#+                return replacement === undefined ? queryOptions : replacement;",
+      "file": "host/omo-check/patches/omo-5.1.35-request-rules.patch",
+      "line": 75,
+      "operator": "equality-flip",
+      "before": "+                return replacement === undefined ? queryOptions : replacement;",
+      "after": "+                return replacement !== undefined ? queryOptions : replacement;",
+      "killedBy": "ambient awaits the final callback and uses its replacement: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-request-rules.patch#await-removal#0#+                const replacement = await options?.onPayload?.(queryOptions, model);",
+      "file": "host/omo-check/patches/omo-5.1.35-request-rules.patch",
+      "line": 74,
+      "operator": "await-removal",
+      "before": "+                const replacement = await options?.onPayload?.(queryOptions, model);",
+      "after": "+                const replacement = options?.onPayload?.(queryOptions, model);",
+      "killedBy": "ambient keeps in-place changes when the async callback returns undefined: undefined is not an object (evaluating 'options.env')",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-request-rules.patch#await-removal#0#+            const options = await input.buildOptions(pool.lane);",
+      "file": "host/omo-check/patches/omo-5.1.35-request-rules.patch",
+      "line": 95,
+      "operator": "await-removal",
+      "before": "+            const options = await input.buildOptions(pool.lane);",
+      "after": "+            const options = input.buildOptions(pool.lane);",
+      "killedBy": "oauth-slots awaits the final callback and uses its replacement: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 35
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,190 @@
+{
+  "target": "todo 14 QR enrollment (src/enroll.ts, src/devices.ts, src/store.ts)",
+  "seed": 2783708738,
+  "count": 16,
+  "candidates": 153,
+  "excluded": {
+    "src/enroll.ts#number-shift#0#export function appPortGate(store: Store, headers: Headers): { readonly device: DeviceRecord } | { readonly status: 401 | 403; readonly error: string } {": "type annotation only (401 -> 402 in the return type); Bun strips types, so runtime behavior is identical",
+    "src/enroll.ts#number-shift#1#export function appPortGate(store: Store, headers: Headers): { readonly device: DeviceRecord } | { readonly status: 401 | 403; readonly error: string } {": "type annotation only (403 -> 404 in the return type); Bun strips types, so runtime behavior is identical"
+  },
+  "ms": 1884,
+  "results": [
+    {
+      "id": "src/store.ts#negation-removal#0#if (!deviceColumns.some((c) => c.name === \"model\")) this.db.exec(\"ALTER TABLE devices ADD COLUMN model TEXT\");",
+      "file": "src/store.ts",
+      "line": 568,
+      "operator": "negation-removal",
+      "before": "\t\tif (!deviceColumns.some((c) => c.name === \"model\")) this.db.exec(\"ALTER TABLE devices ADD COLUMN model TEXT\");",
+      "after": "\t\tif (deviceColumns.some((c) => c.name === \"model\")) this.db.exec(\"ALTER TABLE devices ADD COLUMN model TEXT\");",
+      "killedBy": "enrollment-notification-fires-once-after-the-approved-device-is-stored: table devices has no column named model",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/enroll.ts#equality-flip#0#const createdBy = typeof body?.createdBy === \"string\" && /^[a-z-]{1,16}$/.test(body.createdBy) ? body.createdBy : \"web\";",
+      "file": "src/enroll.ts",
+      "line": 111,
+      "operator": "equality-flip",
+      "before": "\tconst createdBy = typeof body?.createdBy === \"string\" && /^[a-z-]{1,16}$/.test(body.createdBy) ? body.createdBy : \"web\";",
+      "after": "\tconst createdBy = typeof body?.createdBy !== \"string\" && /^[a-z-]{1,16}$/.test(body.createdBy) ? body.createdBy : \"web\";",
+      "killedBy": "enrollment-notification-fires-once-after-the-approved-device-is-stored: null is not an object (evaluating 'body.createdBy')",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/enroll.ts#logical-flip#0#if (typeof body !== \"object\" || body === null) return null;",
+      "file": "src/enroll.ts",
+      "line": 120,
+      "operator": "logical-flip",
+      "before": "\tif (typeof body !== \"object\" || body === null) return null;",
+      "after": "\tif (typeof body !== \"object\" && body === null) return null;",
+      "killedBy": "unknown-malformed-browser-and-wrong-method-exchanges-create-nothing: Cannot destructure property 'token' from null or undefined value",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/enroll.ts#statement-deletion#0#if (refusedAsBrowser(headers)) return { status: 403, error: \"app_only\" };",
+      "file": "src/enroll.ts",
+      "line": 171,
+      "operator": "statement-deletion",
+      "before": "\tif (refusedAsBrowser(headers)) return { status: 403, error: \"app_only\" };",
+      "after": "",
+      "killedBy": "the-app-port-gate-wants-an-approved-credential-then-the-app-headers: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/enroll.ts#statement-deletion#0#return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);",
+      "file": "src/enroll.ts",
+      "line": 55,
+      "operator": "statement-deletion",
+      "before": "\treturn a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);",
+      "after": "",
+      "killedBy": "the-access-url-comes-from-access-json-else-the-default-route-private-ipv4: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/enroll.ts#number-shift#3#return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);",
+      "file": "src/enroll.ts",
+      "line": 55,
+      "operator": "number-shift",
+      "before": "\treturn a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);",
+      "after": "\treturn a === 10 || (a === 172 && b >= 16 && b <= 32) || (a === 192 && b === 168);",
+      "killedBy": "the-access-url-comes-from-access-json-else-the-default-route-private-ipv4: 172.32.0.1",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "src/enroll.ts#number-shift#0#const a = Number(m[1]);",
+      "file": "src/enroll.ts",
+      "line": 53,
+      "operator": "number-shift",
+      "before": "\tconst a = Number(m[1]);",
+      "after": "\tconst a = Number(m[2]);",
+      "killedBy": "the-access-url-comes-from-access-json-else-the-default-route-private-ipv4: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "src/enroll.ts#relational-flip#0#return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);",
+      "file": "src/enroll.ts",
+      "line": 55,
+      "operator": "relational-flip",
+      "before": "\treturn a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);",
+      "after": "\treturn a === 10 || (a === 172 && b > 16 && b <= 31) || (a === 192 && b === 168);",
+      "killedBy": "the-access-url-comes-from-access-json-else-the-default-route-private-ipv4: 172.16.0.1",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "src/enroll.ts#equality-flip#3#return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);",
+      "file": "src/enroll.ts",
+      "line": 55,
+      "operator": "equality-flip",
+      "before": "\treturn a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);",
+      "after": "\treturn a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b !== 168);",
+      "killedBy": "the-access-url-comes-from-access-json-else-the-default-route-private-ipv4: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 93
+    },
+    {
+      "id": "src/enroll.ts#return-change#0#if (typeof body !== \"object\" || body === null) return null;",
+      "file": "src/enroll.ts",
+      "line": 120,
+      "operator": "return-change",
+      "before": "\tif (typeof body !== \"object\" || body === null) return null;",
+      "after": "\tif (typeof body !== \"object\" || body === null) return \"context_changed\";",
+      "killedBy": "unknown-malformed-browser-and-wrong-method-exchanges-create-nothing: The \"data\" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received undefined",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/enroll.ts#number-shift#0#if (!deps.limiter.allow(ip, deps.now())) return Response.json({ error: \"rate_limited\" }, { status: 429 });",
+      "file": "src/enroll.ts",
+      "line": 147,
+      "operator": "number-shift",
+      "before": "\tif (!deps.limiter.allow(ip, deps.now())) return Response.json({ error: \"rate_limited\" }, { status: 429 });",
+      "after": "\tif (!deps.limiter.allow(ip, deps.now())) return Response.json({ error: \"rate_limited\" }, { status: 430 });",
+      "killedBy": "enrollment-notification-does-not-fire-for-rate-limited: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/devices.ts#logical-flip#0#return a.length === b.length && timingSafeEqual(a, b) ? device : null;",
+      "file": "src/devices.ts",
+      "line": 73,
+      "operator": "logical-flip",
+      "before": "\treturn a.length === b.length && timingSafeEqual(a, b) ? device : null;",
+      "after": "\treturn a.length === b.length || timingSafeEqual(a, b) ? device : null;",
+      "killedBy": "the-app-port-gate-wants-an-approved-credential-then-the-app-headers: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/enroll.ts#relational-flip#1#return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);",
+      "file": "src/enroll.ts",
+      "line": 55,
+      "operator": "relational-flip",
+      "before": "\treturn a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);",
+      "after": "\treturn a === 10 || (a === 172 && b >= 16 && b < 31) || (a === 192 && b === 168);",
+      "killedBy": "the-access-url-comes-from-access-json-else-the-default-route-private-ipv4: 172.31.255.255",
+      "verdict": "killed",
+      "ms": 93
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#if (row.used_at !== null) return \"used\";",
+      "file": "src/store.ts",
+      "line": 1168,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (row.used_at !== null) return \"used\";",
+      "after": "\t\t\tif (row.used_at === null) return \"used\";",
+      "killedBy": "enrollment-notification-fires-once-after-the-approved-device-is-stored: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/enroll.ts#return-change#0#if (!name || name.length > NAME_MAX || kind.length > NAME_MAX) return null;",
+      "file": "src/enroll.ts",
+      "line": 126,
+      "operator": "return-change",
+      "before": "\tif (!name || name.length > NAME_MAX || kind.length > NAME_MAX) return null;",
+      "after": "\tif (!name || name.length > NAME_MAX || kind.length > NAME_MAX) return \"context_changed\";",
+      "killedBy": "unknown-malformed-browser-and-wrong-method-exchanges-create-nothing: The \"data\" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received undefined",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#return expiresAt;",
+      "file": "src/store.ts",
+      "line": 1158,
+      "operator": "statement-deletion",
+      "before": "\t\treturn expiresAt;",
+      "after": "",
+      "killedBy": "a-minted-token-is-43-chars-valid-ten-minutes-stored-only-as-its-hash-and-put-in-the-payload: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 64
+    }
+  ],
+  "survivors": []
+}

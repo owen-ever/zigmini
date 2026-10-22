@@ -1,0 +1,143 @@
+{
+  "target": "improvement 42 web/shortcuts.js",
+  "seed": 1554845098,
+  "count": 12,
+  "candidates": 24,
+  "excluded": {},
+  "ms": 550,
+  "results": [
+    {
+      "id": "web/shortcuts.js#logical-flip#3#if (!ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey || ev.isComposing) return null;",
+      "file": "web/shortcuts.js",
+      "line": 7,
+      "operator": "logical-flip",
+      "before": "\tif (!ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey || ev.isComposing) return null;",
+      "after": "\tif (!ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey && ev.isComposing) return null;",
+      "killedBy": "composition-and-modifiers-ignored: shiftKey",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/shortcuts.js#equality-flip#1#if (active && typeof active.selectionStart === \"number\" && active.selectionStart !== active.selectionEnd) return true;",
+      "file": "web/shortcuts.js",
+      "line": 15,
+      "operator": "equality-flip",
+      "before": "\tif (active && typeof active.selectionStart === \"number\" && active.selectionStart !== active.selectionEnd) return true;",
+      "after": "\tif (active && typeof active.selectionStart === \"number\" && active.selectionStart === active.selectionEnd) return true;",
+      "killedBy": "input-selection-detected: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 30
+    },
+    {
+      "id": "web/shortcuts.js#logical-flip#1#if (active && typeof active.selectionStart === \"number\" && active.selectionStart !== active.selectionEnd) return true;",
+      "file": "web/shortcuts.js",
+      "line": 15,
+      "operator": "logical-flip",
+      "before": "\tif (active && typeof active.selectionStart === \"number\" && active.selectionStart !== active.selectionEnd) return true;",
+      "after": "\tif (active && typeof active.selectionStart === \"number\" || active.selectionStart !== active.selectionEnd) return true;",
+      "killedBy": "page-selection-detected: null is not an object (evaluating 'active.selectionStart')",
+      "verdict": "killed",
+      "ms": 30
+    },
+    {
+      "id": "web/shortcuts.js#equality-flip#0#if (panel === \"inbox\" && textSelected) return null;",
+      "file": "web/shortcuts.js",
+      "line": 9,
+      "operator": "equality-flip",
+      "before": "\tif (panel === \"inbox\" && textSelected) return null;",
+      "after": "\tif (panel !== \"inbox\" && textSelected) return null;",
+      "killedBy": "ctrl-c-with-selection-is-not-intercepted: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/shortcuts.js#statement-deletion#0#return !!selection && selection.rangeCount > 0 && !selection.isCollapsed;",
+      "file": "web/shortcuts.js",
+      "line": 16,
+      "operator": "statement-deletion",
+      "before": "\treturn !!selection && selection.rangeCount > 0 && !selection.isCollapsed;",
+      "after": "",
+      "killedBy": "page-selection-detected: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/shortcuts.js#return-change#0#if (!ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey || ev.isComposing) return null;",
+      "file": "web/shortcuts.js",
+      "line": 7,
+      "operator": "return-change",
+      "before": "\tif (!ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey || ev.isComposing) return null;",
+      "after": "\tif (!ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey || ev.isComposing) return \"context_changed\";",
+      "killedBy": "composition-and-modifiers-ignored: metaKey",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/shortcuts.js#equality-flip#0#if (active && typeof active.selectionStart === \"number\" && active.selectionStart !== active.selectionEnd) return true;",
+      "file": "web/shortcuts.js",
+      "line": 15,
+      "operator": "equality-flip",
+      "before": "\tif (active && typeof active.selectionStart === \"number\" && active.selectionStart !== active.selectionEnd) return true;",
+      "after": "\tif (active && typeof active.selectionStart !== \"number\" && active.selectionStart !== active.selectionEnd) return true;",
+      "killedBy": "input-selection-detected: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/shortcuts.js#logical-flip#0#if (panel === \"inbox\" && textSelected) return null;",
+      "file": "web/shortcuts.js",
+      "line": 9,
+      "operator": "logical-flip",
+      "before": "\tif (panel === \"inbox\" && textSelected) return null;",
+      "after": "\tif (panel === \"inbox\" || textSelected) return null;",
+      "killedBy": "ctrl-c-without-selection-opens-inbox: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/shortcuts.js#negation-removal#1#return !!selection && selection.rangeCount > 0 && !selection.isCollapsed;",
+      "file": "web/shortcuts.js",
+      "line": 16,
+      "operator": "negation-removal",
+      "before": "\treturn !!selection && selection.rangeCount > 0 && !selection.isCollapsed;",
+      "after": "\treturn !!selection && selection.rangeCount > 0 && selection.isCollapsed;",
+      "killedBy": "page-selection-detected: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/shortcuts.js#negation-removal#0#if (!ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey || ev.isComposing) return null;",
+      "file": "web/shortcuts.js",
+      "line": 7,
+      "operator": "negation-removal",
+      "before": "\tif (!ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey || ev.isComposing) return null;",
+      "after": "\tif (ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey || ev.isComposing) return null;",
+      "killedBy": "ctrl-c-without-selection-opens-inbox: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/shortcuts.js#negation-removal#0#return !!selection && selection.rangeCount > 0 && !selection.isCollapsed;",
+      "file": "web/shortcuts.js",
+      "line": 16,
+      "operator": "negation-removal",
+      "before": "\treturn !!selection && selection.rangeCount > 0 && !selection.isCollapsed;",
+      "after": "\treturn !selection && selection.rangeCount > 0 && !selection.isCollapsed;",
+      "killedBy": "page-selection-detected: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/shortcuts.js#logical-flip#0#return !!selection && selection.rangeCount > 0 && !selection.isCollapsed;",
+      "file": "web/shortcuts.js",
+      "line": 16,
+      "operator": "logical-flip",
+      "before": "\treturn !!selection && selection.rangeCount > 0 && !selection.isCollapsed;",
+      "after": "\treturn !!selection || selection.rangeCount > 0 && !selection.isCollapsed;",
+      "killedBy": "page-selection-detected: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 32
+    }
+  ],
+  "survivors": []
+}

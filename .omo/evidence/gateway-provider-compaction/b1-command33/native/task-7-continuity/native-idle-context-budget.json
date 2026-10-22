@@ -1,0 +1,131 @@
+{
+  "execution": "actual revision7 native CLI/bridge/gateway",
+  "geometry": {
+    "model": {
+      "provider": "fake",
+      "id": "fake-1",
+      "contextWindow": 1000000,
+      "maxTokens": 128000
+    },
+    "usage": {
+      "tokens": 700000,
+      "contextWindow": 1000000,
+      "percent": 70
+    },
+    "settings": {
+      "enabled": true,
+      "reserveTokens": 16384,
+      "keepRecentTokens": 20000,
+      "speculativeEnabled": true,
+      "speculativeFraction": 0.75,
+      "speculativeCooldownMs": 30000,
+      "restorationEnabled": true,
+      "restorationMaxItems": 10,
+      "restorationMaxTokensPerItem": 5000,
+      "restorationMaxTotalTokens": 50000,
+      "restorationContextRatio": 0.15,
+      "idleCompactionEnabled": true,
+      "graceBandEnabled": true,
+      "toolAdmissionEnabled": true,
+      "reminderEnabled": true,
+      "reserveScalingEnabled": true
+    }
+  },
+  "usage": {
+    "clientInputIdentity": true,
+    "atomicQueuedResume": true,
+    "queueEpoch": "dc89bef7-a890-4dfc-9bd0-e251c8291875",
+    "pendingQuestions": [],
+    "model": {
+      "id": "fake-1",
+      "name": "fake-1",
+      "api": "openai-completions",
+      "provider": "fake",
+      "baseUrl": "http://127.0.0.1:55643/v1",
+      "reasoning": true,
+      "input": [
+        "text"
+      ],
+      "cost": {
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 128000
+    },
+    "pendingModelSwitch": null,
+    "thinkingLevel": "medium",
+    "fastMode": false,
+    "isStreaming": false,
+    "isCompacting": false,
+    "retryAttempt": 0,
+    "isBashRunning": false,
+    "steeringMode": "all",
+    "followUpMode": "one-at-a-time",
+    "sessionFile": "/private/tmp/zgw-c33-runtime-784504a7/tmp/zgw-contract-nWJZn0/gateway/omo-agent/sessions/zgw-main.jsonl",
+    "sessionId": "01a162d6-13da-7211-bb64-8b923420e6e5",
+    "cwd": "/private/tmp/zgw-c33-runtime-784504a7/tmp/zgw-contract-nWJZn0/work",
+    "projectTrusted": false,
+    "steering": [],
+    "followUp": [],
+    "ordered": [],
+    "autoCompactionEnabled": true,
+    "messageCount": 135,
+    "pendingMessageCount": 0,
+    "usageTotals": {
+      "input": 800001,
+      "output": 10,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "cost": 0,
+      "latestCacheHitRate": 0
+    },
+    "contextUsage": {
+      "tokens": 800011,
+      "contextWindow": 1000000,
+      "percent": 80.00110000000001
+    },
+    "favoriteModels": [],
+    "scopedModels": []
+  },
+  "frames": [
+    {
+      "type": "compaction_start",
+      "reason": "extension",
+      "blocking": false,
+      "requestId": "bb9c5d4e-a4e4-4e9a-a65c-8a2f638482b7",
+      "sessionId": "rpc-1",
+      "resultPresent": false
+    },
+    {
+      "type": "compaction_end",
+      "reason": "extension",
+      "blocking": false,
+      "aborted": false,
+      "willRetry": false,
+      "requestId": "bb9c5d4e-a4e4-4e9a-a65c-8a2f638482b7",
+      "accepted": false,
+      "rejectionCause": "would-overflow",
+      "failure": {
+        "kind": "context_budget"
+      },
+      "errorMessage": "Compaction rejected: the produced summary would still overflow the model context window. Reduce context (e.g. /new, drop attachments) or switch to a larger-context model.",
+      "sessionId": "rpc-1",
+      "resultPresent": false
+    }
+  ],
+  "stored": [],
+  "transmitted": [],
+  "counts": {
+    "native": 2,
+    "replayed": 2,
+    "stored": 0,
+    "transmitted": 0
+  },
+  "watcher": {
+    "reason": "stopped",
+    "compactionFailures": 0
+  }
+}

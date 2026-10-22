@@ -1,0 +1,19 @@
+{
+  "mode": "normal",
+  "accepted": true,
+  "aborted": false,
+  "sameNativeIdentity": true,
+  "sameDurablePath": true,
+  "originalRecordsPreserved": 134,
+  "activePrefixPreserved": false,
+  "pendingSourceCount": 1,
+  "nextPayloadFacts": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "restartedGateway": true,
+  "explicitRecovery": true,
+  "summaryRequests": 1
+}

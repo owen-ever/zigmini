@@ -1,0 +1,37 @@
+{
+  "scope": "task7 live utility offline lane",
+  "before": {
+    "diskAvailableGiB": 44,
+    "largestObservedBunRssKiB": 2358480,
+    "existingVmRssKiB": 1869072,
+    "ownedRuntimeProcesses": 0,
+    "visibleFseventsdRows": 0
+  },
+  "afterOfflineRuns": {
+    "diskAvailableGiB": 44,
+    "largestObservedBunRssKiB": 2892048,
+    "existingVmRssKiB": 2205008,
+    "ownedNativeOrMutationChildren": 0,
+    "ownedLiveTemporaryRootsRemaining": 0,
+    "visibleFseventsdRows": 0
+  },
+  "cleanup": {
+    "nativeHandlerDispose": "Executed in success, dispatch-exhaustion and query-exhaustion offline runs.",
+    "sdkQueryClose": "Executed by the synthetic Claude boundary proof.",
+    "loopbackServerStop": "Awaited after the synthetic HTTP observer proof.",
+    "fetchAndEnvironment": "Restored in each offline finally.",
+    "eventListeners": "RPC listeners removed; bounded abort listeners removed.",
+    "temporaryRoots": "Offline and mutation roots removed by finally and existing supervisor machinery.",
+    "mutationLock": "Task-local lock released by existing mutation runner.",
+    "candidate": "Read only and retained for parent; final tree is unchanged from prepared input.",
+    "gitPager": "An interactive pager was stopped; the final GIT_PAGER=cat whitespace checks exited 0.",
+    "dependencies": "Temporary node_modules link removed after fixed security checks; shared dependency target unchanged."
+  },
+  "candidateTreeSha256After": "4bdfdbd56d6869a38555941baadda336120e19920d5b14797f23a2a6722a2792",
+  "realProviderRequests": 0,
+  "operationalServiceChanges": 0,
+  "operationalDatabaseAccesses": 0,
+  "installedEngineChanges": 0,
+  "pendingLiveSemanticEvidence": true,
+  "limitations": "Largest process RSS is a shared-machine snapshot, not this lane's allocation. No fseventsd row was visible to ps; this is not a claim about its memory."
+}

@@ -475,7 +475,7 @@ export class WorkRouter {
 		const saved = this.store.getSetting("omo.model");
 		const model: { provider: string; modelId: string } | null = saved ? JSON.parse(saved) : null;
 		const promise = this.omo.command<{ sessionId: string; attached?: boolean; state?: State }>("open_session", {
-			sessionPath: work.sessionPath, cwd: work.cwd, permissionPreset: this.options.permissionPreset, kind: "worker", retain_on_disconnect: true, auto_title: false,
+			sessionPath: work.sessionPath, cwd: work.cwd, permissionPreset: this.options.permissionPreset, kind: "worker", promptSurface: "app", retain_on_disconnect: true, auto_title: false,
 			// Native applies these only on first creation, never on a persisted resume.
 			...(model ? { provider: model.provider, modelId: model.modelId } : {}),
 			context: { zgw_role: "work", zgw_work: work.id, zgw_conv: work.ownerConv },

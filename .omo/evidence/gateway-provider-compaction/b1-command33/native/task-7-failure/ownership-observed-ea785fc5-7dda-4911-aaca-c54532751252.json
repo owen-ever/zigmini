@@ -1,0 +1,40 @@
+{
+  "terminal": [
+    {
+      "accepted": false,
+      "reason": "extension",
+      "failure": {
+        "kind": "provider",
+        "provider": "fake",
+        "model": "fake-1"
+      },
+      "aborted": false
+    },
+    {
+      "accepted": true,
+      "reason": "extension",
+      "aborted": false
+    }
+  ],
+  "gatewayCompaction": [
+    {
+      "status": "running",
+      "requestId": "b1dc6380-6789-4f49-9e18-619607edbd00"
+    },
+    {
+      "status": "failed",
+      "failureKind": "provider",
+      "requestId": "b1dc6380-6789-4f49-9e18-619607edbd00",
+      "accepted": false
+    },
+    {
+      "status": "running",
+      "requestId": "190c44ca-8a60-4d84-878d-d267a68fa01b"
+    },
+    {
+      "status": "completed",
+      "requestId": "190c44ca-8a60-4d84-878d-d267a68fa01b",
+      "accepted": true
+    }
+  ]
+}

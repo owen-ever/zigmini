@@ -742,6 +742,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([b.calls.at(-1), b.calls.filter((call) => call === "selfCleanup").length], ["selfCleanup", 1]);
 		});
 		strictEqual(m.migrate.finishedOutcome("/nonexistent-qa-home"), null);
+		// bug 135: finishedOutcome needs BOTH done === true and a string outcome; a state with only one of them is unfinished.
+		await withBox(m, {}, (b) => {
+			const read = (state: unknown) => {
+				writeFileSync(join(b.home, "migrate-state.json"), JSON.stringify(state));
+				return m.migrate.finishedOutcome(b.home);
+			};
+			strictEqual(read({ done: true, outcome: "migrated" }), "migrated");
+			strictEqual(read({ outcome: "rolled_back" }), null);
+			strictEqual(read({ done: false, outcome: "rolled_back" }), null);
+			strictEqual(read({ done: "true", outcome: "migrated" }), null);
+			strictEqual(read({ done: true }), null);
+			strictEqual(read({ done: true, outcome: 1 }), null);
+		});
 	} },
 	{ name: "migrate-run dry-run prints the sequence and calls nothing", run: async (m) => {
 		await withBox(m, {}, async (b) => {

@@ -1,0 +1,131 @@
+{
+  "target": "setup hint",
+  "seed": 3287967925,
+  "count": 12,
+  "candidates": 11,
+  "excluded": {},
+  "results": [
+    {
+      "id": "src/cli/setup-hint.ts#equality-flip#0#if (command !== undefined && UNHINTED_COMMANDS.includes(command)) return null;",
+      "file": "src/cli/setup-hint.ts",
+      "line": 23,
+      "operator": "equality-flip",
+      "before": "\tif (command !== undefined && UNHINTED_COMMANDS.includes(command)) return null;",
+      "after": "\tif (command === undefined && UNHINTED_COMMANDS.includes(command)) return null;",
+      "killedBy": "setup, consent, migrate, version, help and the internal helpers never hint: setup",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/cli/setup-hint.ts#return-change#0#if (kind === \"checkout\") return null;",
+      "file": "src/cli/setup-hint.ts",
+      "line": 22,
+      "operator": "return-change",
+      "before": "\tif (kind === \"checkout\") return null;",
+      "after": "\tif (kind === \"checkout\") return \"context_changed\";",
+      "killedBy": "after setup and for a checkout there is no hint: undefined",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/cli/setup-hint.ts#statement-deletion#0#return existsSync(join(home, \"config.env\")) && readConsent(home) !== null;",
+      "file": "src/cli/setup-hint.ts",
+      "line": 18,
+      "operator": "statement-deletion",
+      "before": "\treturn existsSync(join(home, \"config.env\")) && readConsent(home) !== null;",
+      "after": "",
+      "killedBy": "setup is done only with both config.env and a consent record in the home: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/cli/setup-hint.ts#equality-flip#0#if (kind === \"checkout\") return null;",
+      "file": "src/cli/setup-hint.ts",
+      "line": 22,
+      "operator": "equality-flip",
+      "before": "\tif (kind === \"checkout\") return null;",
+      "after": "\tif (kind !== \"checkout\") return null;",
+      "killedBy": "an npm install before setup hints for no command and every user command: undefined",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/cli/setup-hint.ts#statement-deletion#0#return setupDone(home) ? null : SETUP_HINT;",
+      "file": "src/cli/setup-hint.ts",
+      "line": 24,
+      "operator": "statement-deletion",
+      "before": "\treturn setupDone(home) ? null : SETUP_HINT;",
+      "after": "",
+      "killedBy": "an npm install before setup hints for no command and every user command: undefined",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/cli/setup-hint.ts#return-change#0#if (command !== undefined && UNHINTED_COMMANDS.includes(command)) return null;",
+      "file": "src/cli/setup-hint.ts",
+      "line": 23,
+      "operator": "return-change",
+      "before": "\tif (command !== undefined && UNHINTED_COMMANDS.includes(command)) return null;",
+      "after": "\tif (command !== undefined && UNHINTED_COMMANDS.includes(command)) return \"context_changed\";",
+      "killedBy": "setup, consent, migrate, version, help and the internal helpers never hint: setup",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/cli/setup-hint.ts#logical-flip#0#return existsSync(join(home, \"config.env\")) && readConsent(home) !== null;",
+      "file": "src/cli/setup-hint.ts",
+      "line": 18,
+      "operator": "logical-flip",
+      "before": "\treturn existsSync(join(home, \"config.env\")) && readConsent(home) !== null;",
+      "after": "\treturn existsSync(join(home, \"config.env\")) || readConsent(home) !== null;",
+      "killedBy": "setup is done only with both config.env and a consent record in the home: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/cli/setup-hint.ts#statement-deletion#0#if (command !== undefined && UNHINTED_COMMANDS.includes(command)) return null;",
+      "file": "src/cli/setup-hint.ts",
+      "line": 23,
+      "operator": "statement-deletion",
+      "before": "\tif (command !== undefined && UNHINTED_COMMANDS.includes(command)) return null;",
+      "after": "",
+      "killedBy": "setup, consent, migrate, version, help and the internal helpers never hint: setup",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/cli/setup-hint.ts#equality-flip#0#return existsSync(join(home, \"config.env\")) && readConsent(home) !== null;",
+      "file": "src/cli/setup-hint.ts",
+      "line": 18,
+      "operator": "equality-flip",
+      "before": "\treturn existsSync(join(home, \"config.env\")) && readConsent(home) !== null;",
+      "after": "\treturn existsSync(join(home, \"config.env\")) && readConsent(home) === null;",
+      "killedBy": "setup is done only with both config.env and a consent record in the home: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/cli/setup-hint.ts#statement-deletion#0#if (kind === \"checkout\") return null;",
+      "file": "src/cli/setup-hint.ts",
+      "line": 22,
+      "operator": "statement-deletion",
+      "before": "\tif (kind === \"checkout\") return null;",
+      "after": "",
+      "killedBy": "after setup and for a checkout there is no hint: undefined",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/cli/setup-hint.ts#logical-flip#0#if (command !== undefined && UNHINTED_COMMANDS.includes(command)) return null;",
+      "file": "src/cli/setup-hint.ts",
+      "line": 23,
+      "operator": "logical-flip",
+      "before": "\tif (command !== undefined && UNHINTED_COMMANDS.includes(command)) return null;",
+      "after": "\tif (command !== undefined || UNHINTED_COMMANDS.includes(command)) return null;",
+      "killedBy": "an npm install before setup hints for no command and every user command: start",
+      "verdict": "killed",
+      "ms": 39
+    }
+  ],
+  "survivors": []
+}

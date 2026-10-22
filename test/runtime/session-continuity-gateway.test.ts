@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { DecisionUpdatedData } from "../../src/protocol.ts";
 import { cleanupInbox, startInboxServer, type InboxSocket } from "../fixtures/inbox-server.ts";
+import { appendContinuityHistory, evidence, workingProjection, type Message } from "../fixtures/compaction-policy.ts";
 
 test("gateway reconnect keeps a running native parent and does not repeat accepted input or tools", async () => {
 	const server = await startInboxServer();
@@ -126,13 +127,21 @@ test("gateway compaction failure and restart retain native goal todo child and e
 		const before = await server.harness.omo.command<State>("extension_request", { sessionId, name: "zgw.contract.continuity_state" });
 		await control("/__summary/fail");
 		for (let index = 0; index < 20; index++) await server.harness.omo.command("append_user_message", {
-			sessionId, content: `gateway-history-${index}\n${"x".repeat(30_000)}`,
+			sessionId, content: `gateway-history-${index}\n${"x".repeat(30)}`,
 		});
-		// A failed summary ends as "failed" on OMO 5.0.1 and as a completed deterministic fallback on OMO 5.1.
+		await appendContinuityHistory(server.harness, sessionId);
+		const recordsBefore = await server.harness.omo.command<{ entries: { id: string; type: string }[] }>("get_entries", { sessionId });
+		const contextBefore = await server.harness.omo.command<{ messages: Message[] }>("get_messages", { sessionId });
+		// A failed provider attempt must never become a completed deterministic fallback.
 		const compactionEnded = socket.wait((event) => event.type === "session.compaction" &&
-			["failed", "completed"].includes((event.data as { status?: string }).status ?? ""), socket.events.length);
+			(event.data as { status?: string }).status === "failed", socket.events.length);
 		socket.socket.send(JSON.stringify({ type: "input.text", conv: "main", data: { text: "CONTINUITY_CONTINUE" } }));
 		await compactionEnded;
+		const recordsAfter = await server.harness.omo.command<{ entries: { id: string; type: string }[] }>("get_entries", { sessionId });
+		const contextAfter = await server.harness.omo.command<{ messages: Message[] }>("get_messages", { sessionId });
+		for (const entry of recordsBefore.entries) expect(recordsAfter.entries.find((current) => current.id === entry.id)).toEqual(entry);
+		expect(recordsAfter.entries.filter((entry) => entry.type === "compaction")).toHaveLength(0);
+		expect(workingProjection(contextAfter.messages.slice(0, contextBefore.messages.length))).toEqual(workingProjection(contextBefore.messages));
 		await server.restart();
 		expect(server.mainSessionId).toBe(sessionId);
 		const after = await server.harness.omo.command<State>("extension_request", { sessionId, name: "zgw.contract.continuity_state" });
@@ -160,6 +169,13 @@ test("gateway compaction failure and restart retain native goal todo child and e
 		console.log("GATEWAY_FAILURE_RECOVERY", JSON.stringify({ nativeSessionId: before.sessionId, goalId: before.goal.goal.id, childId: child.task_id }));
 	} finally {
 		try {
+			evidence("task-7-failure", `ownership-observed-${crypto.randomUUID()}`, {
+				terminal: server.rpcEvents.filter((event) => event.type === "compaction_end").map((event) => ({
+					accepted: event.accepted, reason: event.reason, failure: event.failure, aborted: event.aborted,
+				})),
+				gatewayCompaction: sockets.flatMap((socket) => socket.events).filter((event) =>
+					event.type === "session.compaction").map((event) => event.data),
+			});
 			if (process.env.ZGW_TEST_EVIDENCE_DIR) {
 				mkdirSync(process.env.ZGW_TEST_EVIDENCE_DIR, { recursive: true });
 				writeFileSync(join(process.env.ZGW_TEST_EVIDENCE_DIR, "gateway-failure-reconnect.json"),

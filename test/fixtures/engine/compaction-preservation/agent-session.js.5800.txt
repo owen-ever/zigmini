@@ -1,0 +1,2151 @@
+        if (requestedLevel !== undefined && !selection)
+            selection = { level: requestedLevel, source: "explicit" };
+        if (requestedLevel === undefined) {
+            const remembered = this.settingsManager.getModelThinkingLevel(model.provider, model.id);
+            if (remembered !== undefined) {
+                requestedLevel = remembered;
+                selection = { level: remembered, source: "explicit" };
+            }
+        }
+        // senpi#2196: the model's own default outranks the global last-used level and carries no provenance.
+        requestedLevel ??= model.defaultThinkingLevel;
+        let fromGlobalDefault = false;
+        if (requestedLevel === undefined) {
+            const configuredDefault = this._lastManualThinkingLevel ?? this.settingsManager.getDefaultThinkingLevel();
+            if (configuredDefault !== undefined) {
+                requestedLevel = configuredDefault;
+                selection = { level: configuredDefault, source: "explicit" };
+                fromGlobalDefault = true;
+            }
+        }
+        requestedLevel ??= DEFAULT_THINKING_LEVEL;
+        const level = this._clampThinkingLevel(requestedLevel, getSupportedThinkingLevels(model));
+        return {
+            level,
+            // senpi#2395: the global default is a default, not a request, so its clamp records and warns nothing.
+            selection: clampThinkingSelection(selection, fromGlobalDefault ? level : requestedLevel, level, model),
+        };
+    }
+    _clampThinkingLevel(level, availableLevels) {
+        const available = new Set(availableLevels);
+        const requestedIndex = THINKING_LEVELS_WITH_MAX.indexOf(level);
+        if (requestedIndex === -1)
+            return availableLevels[0] ?? "off";
+        for (let index = requestedIndex; index < THINKING_LEVELS_WITH_MAX.length; index++) {
+            const candidate = THINKING_LEVELS_WITH_MAX[index];
+            if (candidate && available.has(candidate))
+                return candidate;
+        }
+        for (let index = requestedIndex - 1; index >= 0; index--) {
+            const candidate = THINKING_LEVELS_WITH_MAX[index];
+            if (candidate && available.has(candidate))
+                return candidate;
+        }
+        return availableLevels[0] ?? "off";
+    }
+    // =========================================================================
+    // Queue Mode Management
+    // =========================================================================
+    syncQueueModesFromSettings() {
+        this.agent.steeringMode = this.settingsManager.getSteeringMode();
+        this.agent.followUpMode = this.settingsManager.getFollowUpMode();
+    }
+    /**
+     * Set steering message mode.
+     * Saves to settings.
+     */
+    setSteeringMode(mode) {
+        this.agent.steeringMode = mode;
+        this.settingsManager.setSteeringMode(mode);
+        this._emitSessionSettingsChanged();
+    }
+    /**
+     * Set follow-up message mode.
+     * Saves to settings.
+     */
+    setFollowUpMode(mode) {
+        this.agent.followUpMode = mode;
+        this.settingsManager.setFollowUpMode(mode);
+        this._emitSessionSettingsChanged();
+    }
+    // =========================================================================
+    // Compaction
+    // =========================================================================
+    _claimCompactionController(controller, owner) {
+        const supersedesCurrentOperation = (this._compactionAbortController !== undefined && this._compactionAbortController !== controller) ||
+            (this._autoCompactionAbortController !== undefined && this._autoCompactionAbortController !== controller);
+        if (supersedesCurrentOperation) {
+            // Supersession has no public terminal event: the stale operation no
+            // longer owns the route. Finishing its lifecycle state here prevents a
+            // missing late feedback end from keeping isCompacting true.
+            this._compactionLifecycle.abort(this._messageRevision);
+        }
+        if (this._compactionAbortController && this._compactionAbortController !== controller) {
+            this._compactionAbortController.abort();
+            this._compactionAbortController = undefined;
+        }
+        if (this._autoCompactionAbortController && this._autoCompactionAbortController !== controller) {
+            this._autoCompactionAbortController.abort();
+            this._autoCompactionAbortController = undefined;
+        }
+        if (owner === "auto") {
+            this._autoCompactionAbortController = controller;
+        }
+        else {
+            this._compactionAbortController = controller;
+        }
+    }
+    _ownsCompactionController(controller, owner) {
+        return (!controller.signal.aborted &&
+            (owner === "auto"
+                ? this._autoCompactionAbortController === controller
+                : this._compactionAbortController === controller));
+    }
+    _releaseCompactionController(signal) {
+        if (this._compactionAbortController?.signal === signal) {
+            this._compactionAbortController = undefined;
+        }
+        if (this._autoCompactionAbortController?.signal === signal) {
+            this._autoCompactionAbortController = undefined;
+        }
+    }
+    _claimPendingCompactionAdmission() {
+        const priorAdmission = this._pendingCompactionAdmission;
+        if (priorAdmission) {
+            priorAdmission.controller.abort();
+            priorAdmission.outcome = "aborted";
+            priorAdmission.finishSessionWork();
+        }
+        const controller = new AbortController();
+        const admission = {
+            controller,
+            finishSessionWork: this._sessionWorkBarrier.begin(),
+        };
+        this._pendingCompactionAdmission = admission;
+        this._claimCompactionController(controller, "compaction");
+        return admission;
+    }
+    _releasePendingCompactionAdmission(admission, outcome) {
+        admission.outcome = outcome;
+        if (this._pendingCompactionAdmission !== admission)
+            return;
+        this._pendingCompactionAdmission = undefined;
+        admission.finishSessionWork();
+    }
+    _recordUserAbort() {
+        this._suppressQueuedContinuationAfterUserAbort = true;
+        this._userAbortGeneration += 1;
+    }
+    async _abortActiveAgentAndRetry(source) {
+        this.abortRetry();
+        this.abortBranchSummary();
+        if (this._userAbortPromise === undefined) {
+            const boundaryJoin = this._abortProvenance.joinOpenBoundary(source);
+            if (boundaryJoin !== undefined) {
+                if (boundaryJoin.userOwned)
+                    this._recordUserAbort();
+                return;
+            }
+        }
+        if (this._userAbortPromise) {
+            const joined = this._abortProvenance.join(source, this.isStreaming);
+            if (joined.userOwned)
+                this._recordUserAbort();
+            if (joined.abortCurrentAgent)
+                this.agent.abort();
+            await this._userAbortPromise;
+            return;
+        }
+        if (this.isStreaming && this._abortProvenance.begin(source))
+            this._recordUserAbort();
+        const abortPromise = (async () => {
+            this.agent.abort();
+            await this.waitForIdle();
+        })();
+        this._userAbortPromise = abortPromise;
+        try {
+            await abortPromise;
+        }
+        finally {
+            if (this._userAbortPromise === abortPromise) {
+                this._userAbortPromise = undefined;
+            }
+        }
+    }
+    /** Generate the built-in summary while preserving fork routing identity and transforms. */
+    async _runDefaultCompaction(preparation, requestModel, apiKey, headers, extraBody, customInstructions, signal, env, reason, thinkingLevel) {
+        let cacheFriendly;
+        if (areExperimentalFeaturesEnabled()) {
+            const systemPrompt = this.agent.state.systemPrompt;
+            const tools = this.agent.state.tools.slice();
+            const buildSourceContext = (messages) => this.agent.buildProviderContext({ systemPrompt, messages: messages.slice(), tools: tools.slice() }, signal);
+            const fullContext = await buildSourceContext(this.agent.state.messages);
+            const isExactPrefix = (candidate) => candidate.messages.length > 0 &&
+                candidate.messages.length <= fullContext.messages.length &&
+                isDeepStrictEqual(candidate.messages, fullContext.messages.slice(0, candidate.messages.length));
+            let sourceContext;
+            if (preparation.messagesToSummarize.length > 0 && preparation.sourceMessages) {
+                const candidate = await buildSourceContext(preparation.sourceMessages);
+                if (isExactPrefix(candidate))
+                    sourceContext = candidate;
+            }
+            let turnPrefixSourceContext;
+            if (preparation.isSplitTurn &&
+                preparation.turnPrefixMessages.length > 0 &&
+                preparation.turnPrefixSourceMessages) {
+                const candidate = await buildSourceContext(preparation.turnPrefixSourceMessages);
+                const providerTurnPrefix = await this.agent.convertToLlm(preparation.turnPrefixMessages.slice());
+                if (isExactPrefix(candidate) &&
+                    providerTurnPrefix.length > 0 &&
+                    providerTurnPrefix.length <= candidate.messages.length &&
+                    isDeepStrictEqual(candidate.messages.slice(-providerTurnPrefix.length), providerTurnPrefix)) {
+                    turnPrefixSourceContext = candidate;
+                }
+            }
+            if (sourceContext || turnPrefixSourceContext) {
+                cacheFriendly = {
+                    sourceContext,
+                    turnPrefixSourceContext,
+                    requestOptions: {
+                        sessionId: this.agent.sessionId,
+                        onPayload: this.agent.onPayload,
+                        onResponse: this.agent.onResponse,
+                        transport: this.agent.transport,
+                        thinkingBudgets: this.agent.thinkingBudgets,
+                        maxRetryDelayMs: this.agent.maxRetryDelayMs,
+                    },
+                };
+            }
+        }
+        return compact(preparation, requestModel, apiKey, headers, customInstructions, signal, extraBody,
+        // The routed thinking level under a virtual selection, the session's otherwise.
+        thinkingLevel, this.agent.streamFunction, env, this.agent.transformContext, this.settingsManager.getRetrySettings(), this._summarizationRetryCallbacks({ source: "compaction", reason }), this.sessionManager.getSessionId(), cacheFriendly);
+    }
+    /**
+     * Manually compact the session context.
+     *
+     * This is the manual entry point used by `/compact`, RPC, and extensions. It is
+     * separate from automatic threshold/overflow compaction, which enters through
+     * `_checkCompaction()` and `_runAutoCompaction()`. After preparation and the
+     * `session_before_compact` hook, both paths call the lower-level `compact()`
+     * function imported from `./compaction/index.ts`, unless the hook cancels or
+     * supplies a custom result.
+     *
+     * Aborts the current agent operation first. Manual compaction never retries or
+     * continues the interrupted agent turn.
+     *
+     * @param customInstructions Optional instructions for the compaction summary
+     */
+    async compact(customInstructions) {
+        const model = this.model;
+        if (!model)
+            throw new Error(formatNoModelSelectedMessage());
+        // Manual compaction is the user's explicit remedy for a blocked admission
+        // (#7921 case 6).
+        this._releaseBlockedPostCompactionAdmission();
+        const pathEntries = this.sessionManager.getBranch();
+        const settings = cursorOverflowCompactionSettings(this._getCompactionSettings(model), model.provider, "manual");
+        if (!prepareCompaction(pathEntries, settings)) {
+            const requestId = randomUUID();
+            const lastEntry = pathEntries[pathEntries.length - 1];
+            const error = new Error(lastEntry?.type === "compaction" ? "Already compacted" : "Nothing to compact (session too small)");
+            const errorMessage = `Compaction failed: ${error.message}`;
+            this._emit({ type: "compaction_start", reason: "manual", requestId });
+            this._emit({
+                type: "compaction_end",
+                reason: "manual",
+                result: undefined,
+                aborted: false,
+                willRetry: false,
+                requestId,
+                errorMessage,
+            });
+            await this._emitSessionCompactFailed({
+                reason: "manual",
+                errorMessage,
+                aborted: false,
+                willRetry: false,
+                fromExtension: false,
+            });
+            throw error;
+        }
+        const admission = this._claimPendingCompactionAdmission();
+        const controller = admission.controller;
+        const requestId = randomUUID();
+        let outcome = "failed";
+        let disconnected = false;
+        try {
+            // Keep the session subscriber attached until the aborted run emits
+            // agent_end. That event clears the active-run and retry state that
+            // waitForIdle() depends on.
+            await this._abortActiveAgentAndRetry("system");
+            this._disconnectFromAgent();
+            disconnected = true;
+            this._emit({ type: "compaction_start", reason: "manual", requestId });
+            const execution = await this._executeCompaction({
+                controller,
+                owner: "compaction",
+                reason: "manual",
+                requestId,
+                customInstructions,
+                willRetry: false,
+            });
+            if (!execution.accepted) {
+                throw new CompactionRejectedError(execution.rejectionCause);
+            }
+            outcome = "completed";
+            this._clearResumeCompactionRequirementIfFits();
+            return execution.result;
+        }
+        catch (error) {
+            outcome = isCompactionExecutionAborted(error) ? "aborted" : "failed";
+            if (error instanceof CompactionRejectedError) {
+                throw new Error(error.message);
+            }
+            if (!compactionExecutionOwnsTerminalTransition(error)) {
+                throw error;
+            }
+            const message = error instanceof Error ? error.message : String(error);
+            const aborted = isCompactionExecutionAborted(error);
+            const errorMessage = aborted ? undefined : `Compaction failed: ${message}`;
+            this._emit({
+                type: "compaction_end",
+                reason: "manual",
+                result: undefined,
+                aborted,
+                willRetry: false,
+                requestId,
+                errorMessage,
+            });
+            await this._emitSessionCompactFailed({
+                reason: "manual",
+                errorMessage,
+                aborted,
+                willRetry: false,
+                fromExtension: false,
+            });
+            throw error;
+        }
+        finally {
+            if (this._compactionAbortController === controller && this._compactionLifecycle.state.status !== "running") {
+                this._compactionAbortController = undefined;
+            }
+            this._releasePendingCompactionAdmission(admission, outcome);
+            if (disconnected && !this.isCompacting)
+                this._reconnectToAgent();
+            if (outcome === "completed")
+                this._resumeQueuedMessagesAfterCompaction();
+        }
+    }
+    async applyCompaction(precomputed, options) {
+        if (options.signal !== undefined && options.signal !== this._compactionAbortController?.signal) {
+            return { applied: false, reason: "stale" };
+        }
+        if (options.expectedRevision !== undefined && options.expectedRevision !== this._messageRevision) {
+            return { applied: false, reason: "stale" };
+        }
+        if (options.expectedWarmAnchor !== undefined &&
+            !isWarmSummaryAnchorValid(options.expectedWarmAnchor, this.sessionManager.getBranch())) {
+            return { applied: false, reason: "stale" };
+        }
+        const ownsController = this._compactionAbortController === undefined;
+        const lifecycleState = this._compactionLifecycle.state;
+        const requestId = !ownsController && lifecycleState.status === "running" && lifecycleState.stage === "feedback"
+            ? lifecycleState.operationId
+            : randomUUID();
+        if (ownsController) {
+            this._claimCompactionController(new AbortController(), "compaction");
+            this._emit({
+                type: "compaction_start",
+                reason: options.reason,
+                requestId,
+            });
+        }
+        const controller = this._compactionAbortController;
+        if (!controller)
+            return { applied: false, reason: "rejected" };
+        this._claimCompactionController(controller, "compaction");
+        try {
+            const execution = await this._executeCompaction({
+                controller,
+                owner: "compaction",
+                reason: options.reason,
+                requestId,
+                willRetry: false,
+                precomputed,
+            });
+            if (!execution.accepted) {
+                return { applied: false, reason: "rejected" };
+            }
+            this._clearResumeCompactionRequirementIfFits();
+            this._resumeQueuedMessagesAfterCompaction();
+            return { applied: true, reason: "ok" };
+        }
+        catch (error) {
+            if (!compactionExecutionOwnsTerminalTransition(error)) {
+                return { applied: false, reason: "rejected" };
+            }
+            const message = error instanceof Error ? error.message : String(error);
+            const aborted = isCompactionExecutionAborted(error);
+            this._emit({
+                type: "compaction_end",
+                reason: options.reason,
+                result: undefined,
+                aborted,
+                willRetry: false,
+                requestId,
+                errorMessage: aborted ? undefined : `Compaction failed: ${message}`,
+            });
+            return { applied: false, reason: "rejected" };
+        }
+        finally {
+            if (this._compactionAbortController === controller && this._compactionLifecycle.state.status !== "running") {
+                this._compactionAbortController = undefined;
+            }
+        }
+    }
+    _beginExtensionCompactionFeedback(reason) {
+        const controller = new AbortController();
+        this._claimCompactionController(controller, "compaction");
+        const model = this.model;
+        const requestId = randomUUID();
+        this._compactionLifecycle.begin({
+            operationId: requestId,
+            stage: "feedback",
+            reason,
+            model: model ? { provider: model.provider, id: model.id } : undefined,
+            startedRevision: this._messageRevision,
+        }, controller);
+        this._emit({ type: "compaction_start", reason, requestId });
+        return controller.signal;
+    }
+    _updateExtensionCompactionFeedback(options) {
+        if (!options.signal || !this._compactionLifecycle.hasCurrentSignal(options.signal))
+            return;
+        this._emit({
+            type: "compaction_progress",
+            reason: options.reason,
+            ...(options.delta !== undefined ? { delta: options.delta } : {}),
+            ...(options.text !== undefined ? { text: options.text } : {}),
+        });
+    }
+    _endExtensionCompactionFeedback(options) {
+        if (!options.signal)
+            return;
+        if (!this._compactionLifecycle.hasCurrentSignal(options.signal)) {
+            this._releaseCompactionController(options.signal);
+            return;
+        }
+        const operation = this._compactionLifecycle.state;
+        if (operation.status !== "running" || operation.stage !== "feedback")
+            return;
+        const aborted = options.aborted ?? options.signal.aborted;
+        this._compactionLifecycle.finish({
+            operationId: operation.operationId,
+            status: aborted ? "aborted" : "failed",
+            endedRevision: this._messageRevision,
+            ...(aborted
+                ? { errorMessage: "Compaction cancelled" }
+                : { errorMessage: options.errorMessage ?? "Compaction did not apply" }),
+        });
+        this._emit({
+            type: "compaction_end",
+            reason: options.reason,
+            result: undefined,
+            aborted,
+            willRetry: false,
+            requestId: operation.operationId,
+            errorMessage: aborted ? undefined : (options.errorMessage ?? "Compaction did not apply"),
+        });
+        this._releaseCompactionController(options.signal);
+        if (!aborted)
+            this._resumeQueuedMessagesAfterCompaction();
+    }
+    async _executeCompaction(request) {
+        const model = this.model;
+        if (!model)
+            throw new Error(formatNoModelSelectedMessage());
+        const controller = request.controller;
+        // Async auth and provider preparation may yield to a newer route. A stale
+        // controller must never promote itself into a lifecycle generation.
+        if (!this._ownsCompactionController(controller, request.owner)) {
+            throw new CompactionExecutionError(new CompactionCancelledError(), false, true);
+        }
+        const requestId = request.requestId ?? randomUUID();
+        const operationId = this._compactionLifecycle.begin({
+            operationId: requestId,
+            stage: "execution",
+            reason: request.reason,
+            model: { provider: model.provider, id: model.id },
+            startedRevision: this._messageRevision,
+        }, controller);
+        const finishCompactionWork = this._sessionWorkBarrier.begin();
+        const agentMessagesAtStart = request.agentMessagesAtStart ?? this.agent.state.messages.slice();
+        const compactionOwnedDiagnosticMessages = new Set();
+        const signal = controller.signal;
+        try {
+            if (signal.aborted) {
+                throw new CompactionCancelledError();
+            }
+            const pathEntries = this.sessionManager.getBranch();
+            const resolvedSettings = this._getCompactionSettings();
+            const settings = cursorOverflowCompactionSettings(request.keepRecentTokensOverride === undefined
+                ? resolvedSettings
+                : { ...resolvedSettings, keepRecentTokens: request.keepRecentTokensOverride }, this.model?.provider, request.reason);
+            let compactionResult = request.precomputed;
+            let fromExtension = request.precomputed !== undefined;
+            if (!compactionResult) {
+                const preparation = prepareCompaction(pathEntries, settings, request.reason === "overflow", request.allowSummaryOnly);
+                if (!preparation) {
+                    const lastEntry = pathEntries[pathEntries.length - 1];
+                    if (lastEntry?.type === "compaction") {
+                        throw new Error("Already compacted");
+                    }
+                    throw new Error("Nothing to compact (session too small)");
+                }
+                const compactionModel = this._resolveCompactionModel(model);
+                if (this._extensionRunner.hasHandlers("session_before_compact")) {
+                    const messagesBeforeExtension = new Set(this.agent.state.messages);
+                    const extensionResult = (await this._extensionRunner.emit({
+                        type: "session_before_compact",
+                        reason: request.reason,
+                        willRetry: request.willRetry,
+                        requestId,
+                        preparation,
+                        branchEntries: pathEntries,
+                        customInstructions: request.customInstructions,
+                        signal,
+                    }));
+                    for (const message of this.agent.state.messages) {
+                        if (!messagesBeforeExtension.has(message) &&
+                            isCompactionOwnedPreCompactDiagnostic(message, requestId)) {
+                            compactionOwnedDiagnosticMessages.add(message);
+                        }
+                    }
+                    if (!this._compactionLifecycle.isCurrent(operationId, controller)) {
+                        throw new CompactionCancelledError();
+                    }
+                    if (extensionResult?.cancel) {
+                        return await this._rejectCompaction(request, requestId, operationId, extensionResult.rejectionCause ?? "cancelled-by-extension", true, extensionResult.reason);
+                    }
+                    if (extensionResult?.compaction) {
+                        compactionResult = extensionResult.compaction;
+                        fromExtension = true;
+                    }
+                }
+                if (!compactionResult) {
+                    // A configured compaction.model override redirects only the
+                    // summarization call to that model; every other part of the session
+                    // (lifecycle record, preparation, branch) still tracks the session
+                    // model. Falls back to the session model when the override is unset
+                    // or cannot be resolved.
+                    const { model: requestModel, apiKey, headers, extraBody, env, thinkingLevel, } = await this._getCompactionRequestAuth(compactionModel, signal, this._summarizationRetryCallbacks({ source: "compaction", reason: request.reason }));
+                    compactionResult = await this._runDefaultCompaction(preparation, requestModel, apiKey, headers, extraBody, request.customInstructions, signal, env, request.reason, thinkingLevel);
+                }
+            }
+            if (signal.aborted) {
+                throw new CompactionCancelledError();
+            }
+            if (!this._compactionLifecycle.isCurrent(operationId, controller)) {
+                throw new CompactionCancelledError();
+            }
+            const lifecycleState = this._compactionLifecycle.state;
+            const currentMessagesAtCheck = this.agent.state.messages;
+            const startPrefixIntact = agentMessagesAtStart.every((message, index) => currentMessagesAtCheck[index] === message);
+            // Appends after the start snapshot are fresh only while they are exact
+            // message_end identities still awaiting persistence. Any revision change,
+            // other append, replacement, or reorder still makes this compaction stale.
+            const onlyPendingPersistenceAppends = startPrefixIntact &&
+                currentMessagesAtCheck
+                    .slice(agentMessagesAtStart.length)
+                    .every((message) => this._messageEndsAwaitingPersistence.has(message) ||
+                    compactionOwnedDiagnosticMessages.has(message));
+            const sourceChanged = lifecycleState.status !== "running" ||
+                lifecycleState.operationId !== operationId ||
+                lifecycleState.startedRevision + compactionOwnedDiagnosticMessages.size !== this._messageRevision ||
+                !onlyPendingPersistenceAppends;
+            if (sourceChanged) {
+                return await this._rejectCompaction(request, requestId, operationId, "stale-revision", false);
+            }
+            if (await this._wouldCompactionOverflow(pathEntries, compactionResult, fromExtension, model)) {
+                return await this._rejectCompaction(request, requestId, operationId, "would-overflow", false);
+            }
+            const latestConfigurationEffort = this.sessionManager
+                .getBranch()
+                .findLast((entry) => entry.type === "configuration_update")?.reasoning.effort;
+            const compactionEntryId = this.sessionManager.appendCompaction(compactionResult.summary, compactionResult.firstKeptEntryId, compactionResult.tokensBefore, compactionResult.details, fromExtension, compactionResult.usage);
+            const savedEntry = this.sessionManager.getEntry(compactionEntryId);
+            if (savedEntry?.type !== "compaction") {
+                throw new Error("Compaction entry was not saved");
+            }
+            const modelAfterCompaction = this.model;
+            if (latestConfigurationEffort !== undefined &&
+                modelAfterCompaction !== undefined &&
+                supportsConfigurationUpdate(modelAfterCompaction)) {
+                this.sessionManager.appendConfigurationUpdate(latestConfigurationEffort);
+            }
+            const sessionContext = this.sessionManager.buildSessionContext();
+            const currentAgentMessages = this.agent.state.messages;
+            const hasUnchangedPrefix = agentMessagesAtStart.every((message, index) => currentAgentMessages[index] === message);
+            const messagesAppendedDuringCompaction = hasUnchangedPrefix
+                ? currentAgentMessages.slice(agentMessagesAtStart.length)
+                : [];
+            // Preserve an identity-deduped, agent-ordered union of the append-during-
+            // compaction suffix and exact messages still awaiting persistence. Their
+            // queued message_end owns exactly-once persistence, so they are kept in
+            // agent state only and never persisted here.
+            const preservedIdentities = new Set(messagesAppendedDuringCompaction);
+            for (const message of currentAgentMessages) {
+                if (this._messageEndsAwaitingPersistence.has(message)) {
+                    preservedIdentities.add(message);
+                }
+            }
+            const preservedPendingMessages = currentAgentMessages.filter((message) => preservedIdentities.delete(message));
+            this._skipNextPostCompactionAssistantCheck = true;
+            for (const message of preservedPendingMessages) {
+                if (message.role === "assistant") {
+                    this._assistantsPendingAtCompaction.add(message);
+                }
+            }
+            this.agent.state.messages = [...sessionContext.messages, ...preservedPendingMessages];
+            compactionResult.estimatedTokensAfter = estimateMessagesTokens(sessionContext.messages);
+            this._incrementMessageRevision();
+            if (!this._compactionLifecycle.finish({
+                operationId,
+                status: "completed",
+                endedRevision: this._messageRevision,
+            })) {
+                throw new CompactionCancelledError();
+            }
+            this._delegatedCompactionKey = undefined;
+            if (request.owner === "compaction" && this._compactionAbortController === request.controller) {
+                this._compactionAbortController = undefined;
+            }
+            this._emit({
+                type: "compaction_end",
+                reason: request.reason,
+                result: compactionResult,
+                aborted: false,
+                willRetry: request.willRetry,
+                requestId,
+                accepted: true,
+            });
+            await this._extensionRunner.emit({
+                type: "session_compact",
+                reason: request.reason,
+                requestId,
+                accepted: true,
+                compactionEntry: savedEntry,
+                fromExtension,
+                willRetry: request.willRetry,
+            });
+            // Shared success seam: every senpi-owned compaction apply (manual /compact,
+            // extension applyCompaction, pre-prompt and auto compaction) funnels through
+            // here after the compaction entry is appended and the success event emitted.
+            await this._onCompactionContextChanged();
+            return {
+                accepted: true,
+                requestId,
+                result: compactionResult,
+                compactionEntry: savedEntry,
+                fromExtension,
+            };
+        }
+        catch (error) {
+            if (error instanceof CompactionExecutionError) {
+                throw error;
+            }
+            const lifecycleState = this._compactionLifecycle.state;
+            const ownsTerminalTransition = lifecycleState.status !== "idle" && lifecycleState.operationId === operationId;
+            const aborted = signal.aborted || isCompactionExecutionAborted(error);
+            if (ownsTerminalTransition && lifecycleState.status === "running") {
+                this._compactionLifecycle.finish({
+                    operationId,
+                    status: aborted ? "aborted" : "failed",
+                    endedRevision: this._messageRevision,
+                    errorMessage: error instanceof Error ? error.message : String(error),
+                });
+            }
+            throw new CompactionExecutionError(error, ownsTerminalTransition, aborted);
+        }
+        finally {
+            finishCompactionWork();
+        }
+    }
+    async _wouldCompactionOverflow(pathEntries, compactionResult, fromExtension, model) {
+        return wouldCompactionOverflow(pathEntries, compactionResult, fromExtension, model, this._getCompactionSettings());
+    }
+    /**
+     * Replaces agent state with the canonical session context while keeping exact
+     * message objects whose message_end persistence is still queued. Identities
+     * already present in the session context are kept from the context only, so
+     * nothing is duplicated; the queued message_end still owns exactly-once
+     * persistence for the rest.
+     */
+    _stripTrailingFailedAssistants() {
+        const messages = this.agent.state.messages;
+        let end = messages.length;
+        while (end > 0) {
+            const candidate = messages[end - 1];
+            if (candidate?.role !== "assistant")
+                break;
+            const stopReason = candidate.stopReason;
+            if (stopReason !== "error" && stopReason !== "length")
+                break;
+            end -= 1;
+        }
+        const stripped = messages.length - end;
+        if (stripped > 0) {
+            this.agent.state.messages = messages.slice(0, end);
+            this._incrementMessageRevision();
+        }
+        return stripped;
+    }
+    _restoreAgentMessagesFromSession() {
+        const sessionMessages = this.sessionManager.buildSessionContext().messages;
+        const seen = new Set(sessionMessages);
+        const pendingMessages = [];
+        for (const message of this.agent.state.messages) {
+            if (seen.has(message) || !this._messageEndsAwaitingPersistence.has(message))
+                continue;
+            seen.add(message);
+            pendingMessages.push(message);
+        }
+        this.agent.state.messages = [...sessionMessages, ...pendingMessages];
+    }
+    async _rejectCompaction(request, requestId, operationId, rejectionCause, aborted, extensionReason) {
+        // Per plan Section 1: rejection must never be silent. The compaction_end event
+        // carries a non-empty human-readable errorMessage (unless the user aborted, where
+        // the aborted branch already renders "Compaction cancelled"). session_compact is
+        // also emitted with accepted:false so the compaction extension's circuit-breaker
+        // bookkeeping stops being dead code; other builtin session_compact handlers guard
+        // on event.accepted.
+        if (rejectionCause === "external-owner" && this.model) {
+            this._delegatedCompactionKey = { provider: this.model.provider, id: this.model.id };
+        }
+        const trimmedExtensionReason = extensionReason?.trim();
+        const detailedMessage = trimmedExtensionReason
+            ? `Compaction rejected: ${trimmedExtensionReason}`
+            : describeCompactionRejection(rejectionCause);
+        const errorMessage = aborted && !trimmedExtensionReason ? undefined : detailedMessage;
+        if (!this._compactionLifecycle.finish({
+            operationId,
+            status: "failed",
+            endedRevision: this._messageRevision,
+            rejectionCause,
+            ...(trimmedExtensionReason !== undefined ? { errorMessage: trimmedExtensionReason } : {}),
+        })) {
+            throw new CompactionCancelledError();
+        }
+        this._emit({
+            type: "compaction_end",
+            reason: request.reason,
+            result: undefined,
+            aborted,
+            willRetry: false,
+            requestId,
+            accepted: false,
+            rejectionCause,
+            errorMessage,
+        });
+        await this._extensionRunner.emit({
+            type: "session_compact",
+            reason: request.reason,
+            requestId,
+            accepted: false,
+            rejectionCause,
+            fromExtension: false,
+            willRetry: false,
+        });
+        return { accepted: false, requestId, rejectionCause };
+    }
+    /**
+     * Cancel in-progress compaction (manual or auto).
+     */
+    abortCompaction() {
+        const lifecycleState = this._compactionLifecycle.state;
+        const activeFeedbackRequestId = lifecycleState.status === "running" && lifecycleState.stage === "feedback"
+            ? lifecycleState.operationId
+            : undefined;
+        const feedbackOperation = this._compactionLifecycle.abort(this._messageRevision);
+        this._compactionAbortController?.abort();
+        this._autoCompactionAbortController?.abort();
+        if (feedbackOperation?.stage === "feedback") {
+            this._compactionAbortController = undefined;
+            this._emit({
+                type: "compaction_end",
+                reason: feedbackOperation.reason,
+                result: undefined,
+                aborted: true,
+                willRetry: false,
+                requestId: activeFeedbackRequestId,
+            });
+        }
+    }
+    /**
+     * Cancel in-progress branch summarization.
+     */
+    abortBranchSummary() {
+        this._branchSummaryAbortController?.abort();
+    }
+    /**
+     * A turn needs a selected model whose provider has credentials. Every path that starts a turn checks
+     * this before admission, so a first run with no provider reports how to log in instead of failing
+     * deeper in compaction or the provider request.
+     */
+    async _assertModelReadyForTurn() {
+        if (!this.model) {
+            throw new ModelNotReadyError(formatNoModelSelectedMessage());
+        }
+        const hasConfiguredAuth = this._modelRuntime.hasConfiguredAuth(this.model.provider) ||
+            (await this._modelRuntime.checkAuth(this.model.provider)) !== undefined;
+        if (hasConfiguredAuth) {
+            // A provider is ready again: a later refusal is a new episode the user should hear about.
+            this._providerRequiredNoticed = false;
+            return;
+        }
+        if (this._modelRuntime.isUsingOAuth(this.model.provider)) {
+            throw new ModelNotReadyError(`Authentication failed for "${this.model.provider}". ` +
+                `Credentials may have expired or network is unavailable. ` +
+                `Run '/login ${this.model.provider}' to re-authenticate.`);
+        }
+        throw new ModelNotReadyError(formatNoApiKeyFoundMessage(this.model.provider));
+    }
+    /** Shows the provider guidance for a refused background turn once until a turn is admitted again. */
+    _noticeProviderRequired(notice) {
+        if (this._providerRequiredNoticed)
+            return;
+        this._providerRequiredNoticed = true;
+        this._emit({ type: "provider_required", notice });
+    }
+    /**
+     * Dispatch automatic compaction after `agent_end` or before prompt submission.
+     * Manual compaction does not call this method; it enters through `compact()`.
+     *
+     * Two cases:
+     * 1. Overflow: LLM returned context overflow error, remove error message from agent state, compact, auto-retry
+     * 2. Threshold: Context over threshold, compact, NO auto-retry (user continues manually)
+     *
+     * @param assistantMessage The assistant message to check
+     * @param skipAbortedCheck If false, include aborted messages (for pre-prompt check). Default: true
+     * @returns Whether the post-run loop should call `agent.continue()` for overflow recovery or queued messages
+     */
+    async _enforceCompactionBeforeProvider(assistantMessage, skipAbortedCheck, inlineReason, retryAfterCompaction = false) {
+        this._releaseBlockedPostCompactionAdmissionIfReduced();
+        const blockedAdmission = this._blockedPostCompactionAssistant;
+        if (blockedAdmission !== undefined && blockedAdmission.assistant === assistantMessage) {
+            throw new RequiredCompactionError();
+        }
+        const settings = this._getCompactionSettings();
+        const model = this.model;
+        if (this._pendingModelSwitch !== undefined) {
+            return await this._applyPendingModelSwitch(assistantMessage, skipAbortedCheck, inlineReason);
+        }
+        if (this._resumeCompactionRequirement !== undefined) {
+            if (!model)
+                throw new RequiredCompactionError();
+            // The requirement was projected at resume, possibly on another model or before a manual
+            // /compact (#2589, #2488). It only blocks while the CURRENT context still does not fit the
+            // CURRENT model; otherwise the normal threshold path below decides, so a provider lane that
+            // owns compaction (#1174) is never asked to compact a context that already fits.
+            if (this._resumeRequirementStillBlocks(model, settings)) {
+                const compacted = await this._runPrePromptCompaction(assistantMessage, skipAbortedCheck, inlineReason);
+                if (!compacted)
+                    throw new RequiredCompactionError();
+                if (this._resumeRequirementStillBlocks(model, settings))
+                    throw new RequiredCompactionError();
+                this._resumeCompactionRequirement = undefined;
+                return true;
+            }
+            this._resumeCompactionRequirement = undefined;
+        }
+        const compacted = assistantMessage
+            ? await this._checkCompaction(assistantMessage, skipAbortedCheck, inlineReason, retryAfterCompaction)
+            : false;
+        if (compacted || (assistantMessage && this._postCompactionUsageExemptAssistants.has(assistantMessage))) {
+            return compacted;
+        }
+        const contextTokens = this._estimatePrePromptContextTokens();
+        // Under a virtual selection, the physical model of the latest response supplies the limits;
+        // before one, the virtual model's declared limits apply. An undeclared window (<= 0) is unknown, so
+        // admission never refuses a turn as "already over the threshold" (#2677). Compaction after a turn
+        // (`_checkCompaction`) still runs and rejects against a 0 window, as it did before.
+        const limitsModel = this._limitsModel();
+        if (!settings.enabled ||
+            !limitsModel ||
+            limitsModel.contextWindow <= 0 ||
+            !shouldCompact(contextTokens, limitsModel.contextWindow, settings)) {
+            return false;
+        }
+        const assistantBeforeLatestCompaction = assistantMessage !== undefined && this._isAssistantFromBeforeLatestCompaction(assistantMessage);
+        if (assistantBeforeLatestCompaction && assistantMessage) {
+            const compacted = await this._runPrePromptCompaction(assistantMessage, skipAbortedCheck, inlineReason);
+            if (compacted)
+                return true;
+        }
+        if (this._isCompactionOnCooldown() || this._isCompactionDelegated() || this._hasSupersedingCompactionClaim()) {
+            return false;
+        }
+        throw new RequiredCompactionError();
+    }
+    /** Share resume's branch provenance rule without projecting trusted usage on every request. */
+    _estimatePrePromptContextTokens(additions = []) {
+        const branch = this.sessionManager.getBranch();
+        const messages = [...this.sessionManager.buildSessionContext().messages, ...additions];
+        const estimate = estimateContextTokens(messages);
+        const usageMessage = estimate.lastUsageIndex === null ? undefined : messages[estimate.lastUsageIndex];
+        const usageEntryId = usageMessage ? getSessionContextEntryId(usageMessage) : undefined;
+        let needsProjection = false;
+        for (let i = branch.length - 1; i >= 0; i--) {
+            const entry = branch[i];
+            if (usageEntryId !== undefined && entry.id === usageEntryId)
+                break;
+            if (entry.type === "compaction" || entry.type === "context_edit") {
+                needsProjection = true;
+                break;
+            }
+        }
+        if (!needsProjection)
+            return estimate.tokens;
+        if (this._prePromptProjection?.branch !== branch) {
+            this._prePromptProjection = { branch, projection: this.sessionManager.buildSessionProjection() };
+        }
+        const { projection } = this._prePromptProjection;
+        return estimateProjectedContextTokens({ ...projection, messages: [...projection.messages, ...additions] }, branch)
+            .tokens;
+    }
+    /**
+     * Pending queued input the provider will also carry on this turn. Steering and
+     * follow-up text enqueued after the admission projection was assembled - by a
+     * `before_agent_start` handler, an extension action, or the user racing the
+     * gate - is drained into the same run, so the final gate must measure it
+     * (#7921 case 5).
+     */
+    _pendingQueuedInputMessages() {
+        const timestamp = Date.now();
+        return [...this._steeringMessages, ...this._followUpMessages].map((text) => ({
+            role: "user",
+            content: [{ type: "text", text }],
+            timestamp,
+        }));
+    }
+    /**
+     * The normal pre-prompt check only estimates persisted session context. This
+     * final gate also includes turn-local messages which the provider will see:
+     * the current prompt, next-turn custom messages, before_agent_start additions,
+     * and steering or follow-up input queued after that projection was assembled.
+     * Compaction rewrites only session context, so callers retain and reapply
+     * their already-assembled one-shot additions after it succeeds.
+     */
+    async _enforceFinalProviderAdmission(messages) {
+        // User-only prompts are deliberately admitted without this gate: prompt
+        // admission must never brick on a rejected or cooled-down compaction
+        // (issues #531/#886), so oversized user prompts rely on threshold
+        // compaction — which also samples the local transcript estimate — and on
+        // provider-overflow recovery. This gate closes the separate gap opened by
+        // turn-local custom additions and by late queued input, neither of which the
+        // pre-prompt check can observe.
+        const lateQueuedMessages = this._pendingQueuedInputMessages();
+        if (!messages.some((message) => message.role === "custom") && lateQueuedMessages.length === 0)
+            return;
+        // Same limits rule as the pre-provider threshold check: an undeclared window is unknown, so this gate
+        // never refuses a turn as oversized (#2677).
+        const model = this._limitsModel();
+        if (!model || model.contextWindow <= 0)
+            return;
+        const settings = this._getCompactionSettings();
+        const reserveTokens = resolveEffectiveReserveTokens(model.contextWindow, settings);
+        const isOversized = () => {
+            const contextTokens = this._estimatePrePromptContextTokens([
+                ...messages,
+                // Re-read the queues on every sample: this closure is evaluated again
+                // after compaction, when more input may have arrived.
+                ...this._pendingQueuedInputMessages(),
+            ]);
+            return contextTokens > model.contextWindow - reserveTokens;
+        };
+        if (!settings.enabled || !isOversized())
+            return;
+        const lastAssistantMessage = this._findLastAssistantMessage();
+        if (!lastAssistantMessage) {
+            throw new RequiredCompactionError();
+        }
+        const compacted = await this._runPrePromptCompaction(lastAssistantMessage, false, "pre_prompt");
+        if (!compacted && this._isCompactionDelegated())
+            return;
+        if (!compacted && this._hasSupersedingCompactionClaim())
+            return;
+        if (!compacted && !isOversized() && this._isCompactionOnCooldown())
+            return;
+        if (!compacted || isOversized()) {
+            throw new RequiredCompactionError();
+        }
+    }
+    async _checkCompaction(assistantMessage, skipAbortedCheck = true, inlineReason, retryAfterCompaction = false) {
+        const settings = this._getCompactionSettings();
+        // Skip if message was aborted (user cancelled) - unless skipAbortedCheck is false
+        if (skipAbortedCheck && assistantMessage.stopReason === "aborted")
+            return false;
+        // Skip overflow check if the message came from a different model.
+        // This handles the case where user switched from a smaller-context model (e.g. opus)
+        // to a larger-context model (e.g. codex) - the overflow error from the old model
+        // shouldn't trigger compaction for the new model. Under a virtual selection, the
+        // physical model that produced the message supplies the limits.
+        const limitsModel = this.model && isVirtualModel(this.model)
+            ? this._modelRuntime.getPhysicalModel(assistantMessage.provider, assistantMessage.model)
+            : this.model;
+        const sameModel = limitsModel &&
+            isSameOverflowSource(assistantMessage, limitsModel, this._modelRuntime.getCompatibilityRequestConfig(limitsModel).upstreamModelId);
+        const contextWindow = (limitsModel ?? this.model)?.contextWindow ?? 0;
+        // Skip compaction checks if this assistant message is older than the latest
+        // compaction boundary. This prevents a stale pre-compaction usage/error
+        // from retriggering compaction on the first prompt after compaction.
+        const compactionEntry = getLatestCompactionEntry(this.sessionManager.getBranch());
+        // The inline (pre-prompt) caller re-samples the current context itself and
+        // owns the fail-closed rejection, so only the automatic route needs the
+        // narrowed exemption here: fresh post-boundary content still counts even
+        // though this message's own usage predates the boundary (#7921 case 5).
+        if (this._isAssistantFromBeforeLatestCompaction(assistantMessage) &&
+            (inlineReason !== undefined || !this._exceedsPolicyByContentEstimate())) {
+            return false;
+        }
+        // Case 1: Overflow - LLM returned context overflow error.
+        // If the saved assistant provider differs from the currently selected provider alias,
+        // still recover as overflow when the current context is also at the compaction limit.
+        const contextUsage = this.getContextUsage();
+        const currentContextNeedsCompaction = contextUsage !== undefined &&
+            contextUsage.tokens !== null &&
+            shouldCompact(contextUsage.tokens, contextUsage.contextWindow, settings);
+        // A boundary context_edit can omit this assistant or change the context its usage measured.
+        const branch = this.sessionManager.getBranch();
+        let projection;
+        const buildProjection = () => (projection ??= this.sessionManager.buildSessionProjection());
+        const usageScope = resolveAssistantUsageScope(branch, buildProjection, this._findPersistedMessageEntryId(assistantMessage));
+        const overflowEvidenceApplies = assistantMessage.stopReason === "error"
+            ? usageScope.retainedForExplicitRecovery
+            : usageScope.usageMatchesProjection;
+        // Pre-admission ("threshold") runs only before a natural next request: the truncated response's
+        // failed tool results or queued input follow it, so there is no truncated final attempt to retry.
+        // The desired output limit is the one of the model that produced the message (the physical model under a virtual selection).
+        const recoverableLength = inlineReason !== "threshold" &&
+            sameModel &&
+            usageScope.projected &&
+            isRecoverableLength(assistantMessage, limitsModel?.maxTokens ?? 0);
+        const isOverflow = (overflowEvidenceApplies &&
+            isContextOverflow(assistantMessage, contextWindow) &&
+            (sameModel || currentContextNeedsCompaction)) ||
+            recoverableLength ||
+            this._isCursorPayloadOverflow(assistantMessage);
+        if (isOverflow && !settings.enabled && !isTurnStuckOnContextOverflow(assistantMessage, contextWindow)) {
+            return false;
+        }
+        if (isOverflow &&
+            assistantMessage.stopReason === "stop" &&
+            this._consumePostCompactionUsageExemption(assistantMessage)) {
+            return false;
+        }
+        if (isOverflow) {
+            this._flushPostCompactionDeferredMessages();
+            const willRetry = retryAfterCompaction || assistantMessage.stopReason !== "stop";
+            // Case 2: the response completed successfully. Compact, but do not retry because
+            // agent.continue() cannot continue from a completed assistant response.
+            if (!willRetry) {
+                const compacted = await this._runAutoCompaction("overflow", false);
+                if (!compacted &&
+                    this._compactionLifecycle.state.status === "failed" &&
+                    this._compactionLifecycle.state.rejectionCause !== "external-owner" &&
+                    getLatestCompactionEntry(this.sessionManager.getBranch()) !== null) {
+                    this._blockedPostCompactionAssistant = {
+                        assistant: assistantMessage,
+                        contentTokens: this._blockedAdmissionContentTokens(),
+                    };
+                }
+                return compacted;
+            }
+            // A new turn admission is a fresh overflow episode, whatever an earlier turn spent:
+            // the prompt or continuation it admits must reach a compaction, not a stale latch.
+            if (inlineReason === "pre_prompt")
+                this._overflowRecoveryRungs = 0;
+            if (this._overflowRecoveryRungs >= OVERFLOW_RECOVERY_RUNGS) {
+                const errorMessage = OVERFLOW_RECOVERY_EXHAUSTED_MESSAGE;
+                this._emit({
+                    type: "compaction_end",
+                    reason: "overflow",
+                    result: undefined,
+                    aborted: false,
+                    willRetry: false,
+                    errorMessage,
+                });
+                if (inlineReason === "pre_prompt") {
+                    throw new Error(errorMessage);
+                }
+                return false;
+            }
+            // Case 1: remove the failed or truncated message from agent state, compact, and
+            // retry. The message remains in session history but is excluded from retry context.
+            // The second rung keeps nothing but the summary and the turn being answered: a
+            // retry that is still too long after the configured tail was kept needs a
+            // smaller re-send, not the same one.
+            this._overflowRecoveryRungs += 1;
+            const keepRecentTokensOverride = this._overflowRecoveryRungs >= 2 ? 0 : undefined;
+            // Remove the error message from agent state (it IS saved to session for history,
+            // but we don't want it in context for the retry)
+            const messages = this.agent.state.messages;
+            let removedOverflowAssistant = false;
+            if (messages.length > 0 && messages[messages.length - 1].role === "assistant") {
+                this.agent.state.messages = messages.slice(0, -1);
+                removedOverflowAssistant = true;
+                this._incrementMessageRevision();
+            }
+            const compacted = inlineReason
+                ? await this._runPrePromptCompaction(assistantMessage, skipAbortedCheck, "overflow", willRetry, false, keepRecentTokensOverride)
+                : keepRecentTokensOverride === undefined
+                    ? await this._runAutoCompaction("overflow", willRetry)
+                    : await this._runAutoCompaction("overflow", willRetry, { keepRecentTokensOverride });
+            if (!compacted && removedOverflowAssistant) {
+                this._restoreAgentMessagesFromSession();
+                this._incrementMessageRevision();
+            }
+            if (!compacted && inlineReason && !this._isCompactionDelegated() && !this._hasSupersedingCompactionClaim()) {
+                if (this._compactionSkippedTooSmall) {
+                    this._compactionSkippedTooSmall = false;
+                    const provider = this.model?.provider;
+                    if (provider === "cursor" || provider === "cursor-cli-oauth") {
+                        this._truncateAgentMessagesToLastUserTurn();
+                    }
+                    return true;
+                }
+                throw new RequiredCompactionError();
+            }
+            if (compacted && willRetry)
+                this._failedResponse = assistantMessage;
+            return compacted;
+        }
+        // Stuck-overflow recovery above runs regardless of the flag; threshold
+        // compaction below is the proactive path the user switched off (#1422).
+        if (!settings.enabled)
+            return false;
+        // The first ordinary response can carry provider usage calculated before
+        // compaction. Consume that exemption only after proving this is not an
+        // overflow, then retain the decision for later admission re-sampling.
+        if (this._consumePostCompactionUsageExemption(assistantMessage))
+            return false;
+        // Case 2: Threshold - context is getting large
+        // For error messages or all-zero usage messages, estimate from the last valid response.
+        // This ensures sessions that hit persistent API errors (e.g. 529) or malformed zero-usage
+        // responses can still compact and do not reset context accounting.
+        let contextTokens;
+        let staleUsageContentTokens;
+        if (inlineReason) {
+            contextTokens = this._estimatePrePromptContextTokens();
+        }
+        else {
+            const directContextTokens = assistantMessage.usage ? calculateContextTokens(assistantMessage.usage) : 0;
+            if (!usageScope.usageMatchesProjection) {
+                contextTokens = estimateProjectedContextTokens(buildProjection(), branch).tokens;
+            }
+            else if (assistantMessage.stopReason !== "error" && directContextTokens !== 0) {
+                contextTokens = this._resolveThresholdContextTokens(directContextTokens);
+            }
+            else {
+                const messages = filterContextExcludedMessages(this.agent.state.messages);
+                const estimate = estimateContextTokens(messages);
+                if (estimate.lastUsageIndex !== null) {
+                    // Verify the usage source is post-compaction. Kept pre-compaction messages
+                    // have stale usage reflecting the old (larger) context and would falsely
+                    // trigger compaction right after one just finished.
+                    const usageMsg = messages[estimate.lastUsageIndex];
+                    if (compactionEntry &&
+                        usageMsg.role === "assistant" &&
+                        this._isAssistantFromBeforeLatestCompaction(usageMsg)) {
+                        // Drop only the stale usage number; the messages themselves still count.
+                        staleUsageContentTokens = estimateMessagesTokens(messages);
+                        if (!shouldCompact(staleUsageContentTokens, contextWindow, settings))
+                            return false;
+                    }
+                }
+                contextTokens = staleUsageContentTokens ?? estimate.tokens;
+            }
+        }
+        if (shouldCompact(contextTokens, contextWindow, settings)) {
+            if (inlineReason) {
+                const compacted = await this._runPrePromptCompaction(assistantMessage, skipAbortedCheck, inlineReason, retryAfterCompaction);
+                if (compacted || !this._compactionSkippedTooSmall)
+                    return compacted;
+                // Everything compactable sits inside the recent window, typically one long tool-heavy turn on a
+                // small window whose system prompt and tool schemas already fill most of it (senpi#2925). Split
+                // the current turn: summarize its earlier steps and keep only the latest one, as the overflow
+                // path's second rung does.
+                this._compactionSkippedTooSmall = false;
+                return await this._runPrePromptCompaction(assistantMessage, skipAbortedCheck, inlineReason, retryAfterCompaction, false, 0);
+            }
+            else {
+                const compacted = await this._runAutoCompaction("threshold", retryAfterCompaction);
+                if (!compacted &&
+                    this._compactionLifecycle.state.status === "failed" &&
+                    this._compactionLifecycle.state.rejectionCause !== "external-owner" &&
+                    getLatestCompactionEntry(this.sessionManager.getBranch()) !== null) {
+                    this._blockedPostCompactionAssistant = {
+                        assistant: assistantMessage,
+                        contentTokens: this._blockedAdmissionContentTokens(),
+                    };
+                }
+                return compacted;
+            }
+        }
+        return false;
+    }
+    _isCompactionOnCooldown() {
+        const state = this._compactionLifecycle.state;
+        return state.status === "failed" && state.rejectionCause === "circuit-breaker";
+    }
+    /**
+     * Compaction claims are last-writer-wins: a newer admission aborts the
+     * incumbent controller (_claimCompactionController). When the failed attempt
+     * lost that race, a live claimant now owns the route and re-gates admission
+     * itself, so the loser must not surface RequiredCompactionError (issue #886).
+     * A user abort leaves no live claimant behind and keeps throwing.
+     */
+    _hasSupersedingCompactionClaim() {
+        const claimant = this._compactionAbortController ?? this._autoCompactionAbortController;
+        return claimant !== undefined && !claimant.signal.aborted;
+    }
+    _isCompactionDelegated() {
+        const model = this.model;
+        return (this._delegatedCompactionKey !== undefined &&
+            model !== undefined &&
+            this._delegatedCompactionKey.provider === model.provider &&
+            this._delegatedCompactionKey.id === model.id);
+    }
+    async _runPrePromptCompaction(lastAssistantMessage, skipAbortedCheck, reason = "pre_prompt", willRetry = false, allowSummaryOnly = false, keepRecentTokensOverride) {
+        // The flag reports THIS attempt's "nothing to compact" outcome only; a value left by an earlier attempt
+        // must not make a caller treat a cancelled or rejected compaction as too small (senpi#2925 review).
+        this._compactionSkippedTooSmall = false;
+        if (isAutomaticCompactionBlocked(this.sessionManager.getBranch(), this.model, this._getCompactionSettings())) {
+            return false;
+        }
+        // An earlier external-owner rejection never answers for a rejected request
+        // awaiting its retry: whether the owner can recover it depends on the request
+        // that failed, so ask again. A completed turn keeps the sticky delegation (#1174).
+        if (!(reason === "overflow" && willRetry) && this._isCompactionDelegated())
+            return false;
+        const controller = new AbortController();
+        const requestId = randomUUID();
+        this._claimCompactionController(controller, "compaction");
+        this._emit({ type: "compaction_start", reason, requestId });
+        try {
+            const execution = await this._executeCompaction({
+                controller,
+                owner: "compaction",
+                reason,
+                requestId,
+                willRetry,
+                lastAssistantMessage,
+                skipAbortedCheck,
+                allowSummaryOnly,
+                keepRecentTokensOverride,
+            });
+            if (!execution.accepted &&
+                lastAssistantMessage &&
+                isContextOverflow(lastAssistantMessage, this.model?.contextWindow ?? 0)) {
+                this._overflowRecoveryRungs = 0;
+            }
+            return execution.accepted;
+        }
+        catch (error) {
+            if (!compactionExecutionOwnsTerminalTransition(error)) {
+                return false;
+            }
+            if (lastAssistantMessage && isContextOverflow(lastAssistantMessage, this.model?.contextWindow ?? 0)) {
+                this._overflowRecoveryRungs = 0;
+            }
+            const errorMessage = error instanceof Error ? error.message : "compaction failed";
+            this._compactionSkippedTooSmall = shouldRetryOverflowWithoutCompact(false, errorMessage);
+            const aborted = isCompactionExecutionAborted(error);
+            this._emit({
+                type: "compaction_end",
+                reason,
+                result: undefined,
+                aborted,
+                willRetry: false,
+                requestId,
+                errorMessage: aborted ? undefined : `Pre-prompt compaction failed: ${errorMessage}`,
+            });
+            return false;
+        }
+        finally {
+            if (this._compactionAbortController === controller && this._compactionLifecycle.state.status !== "running") {
+                this._compactionAbortController = undefined;
+            }
+        }
+    }
+    async _revalidateScheduledContinuationAdmission() {
+        const model = this.model;
+        const settings = this._getCompactionSettings();
+        if (!model || !settings.enabled)
+            return;
+        const contextTokens = this._estimatePrePromptContextTokens();
+        // An explicit user prompt passes the proactive policy in the compaction
+        // extension's before_agent_start, which automatic continuations never emit.
+        // Sampling the same predicate here makes both routes compact at the same
+        // usage instead of letting a continuation ride past the threshold up to the
+        // hard valve (#7921 case 4).
+        const atHardLimit = shouldCompact(contextTokens, model.contextWindow, settings);
+        const overProactiveThreshold = shouldTriggerCompaction({
+            tokens: contextTokens,
+            contextWindow: model.contextWindow,
+            percent: model.contextWindow > 0 ? (contextTokens / model.contextWindow) * 100 : 0,
+        }, model.contextWindow, settings);
+        if (!atHardLimit && !overProactiveThreshold)
+            return;
+        const compacted = await this._runPrePromptCompaction(this._findLastAssistantMessage(), true, "pre_prompt");
+        if (!compacted) {
+            // Proactive pressure alone must never brick an automatic continuation:
+            // only the hard reserve valve stays fail-closed (#531/#886).
+            if (!atHardLimit ||
+                this._isCompactionOnCooldown() ||
+                this._isCompactionDelegated() ||
+                this._hasSupersedingCompactionClaim()) {
+                return;
+            }
+            throw new RequiredCompactionError();
+        }
+        this._scheduledContinuationRecompacted = true;
+    }
+    async _continueAgentAfterCurrentRun(options = {}, retryTimeoutMs) {
+        await this.agent.waitForIdle();
+        try {
+            if (this.agent.state.isStreaming)
+                return "taken-over";
+            // Pre-admission restore point. A senpi-owned compaction that succeeds
+            // while a run is still active releases its refusal pin through
+            // _onCompactionContextChanged() but cannot restore there: model-select
+            // work must stay ordered behind the session-work barrier while the run
+            // owns it. Every post-compaction continuation admission - auto/overflow
+            // compaction recovery, _resumeQueuedMessagesAfterCompaction(), the
+            // agent_end queued continuation and the retry continuation - is scheduled
+            // through _scheduleContinuationAfterCurrentEvent() and funnels here, so
+            // this is the single choke point every such request passes before
+            // reaching the provider. Restoring here (a no-op when nothing is pending)
+            // keeps the guarantee that the very next request after a compaction runs
+            // on the primary, and precedes the admission revalidation below so that
+            // check samples the restored model's context window - the same ordering
+            // the retry-continuation restore uses.
+            await this._maybeRestoreFallbackPrimary("continuation");
+            await this._revalidateScheduledContinuationAdmission();
+            if (this.agent.state.isStreaming)
+                return "taken-over";
+            if (!this._promptOwnsRun)
+                this._transcriptWriteFailures.startRun();
+            await runBoundedRetryContinuation({
+                continueRun: async () => {
+                    if (options.retainedInput) {
+                        const { retainedInput, ...continuationOptions } = options;
+                        const disposition = retainedInput.queueEpoch !== this.queueEpoch
+                            ? "stale_epoch"
+                            : await this.agent.continueQueuedInput(retainedInput.clientInputId, {
+                                ...continuationOptions,
+                                onStart: () => {
+                                    this._isAgentRunActive = true;
+                                },
+                            });
+                        this._emit({
+                            type: "queued_input_resume",
+                            clientInputId: retainedInput.clientInputId,
+                            disposition,
+                        });
+                        return;
+                    }
+                    if (this._continueWithQueuedInput) {
+                        // Joined input of a start that never ran: the transcript tail may be anything, even empty.
+                        this._continueWithQueuedInput = false;
+                        await this.agent.continueWithQueuedMessages(options);
+                    }
+                    else if (this._scheduledContinuationRecompacted) {
+                        const tail = this.agent.state.messages.at(-1);
+                        if (tail?.role === "assistant" && (tail.stopReason === "error" || tail.stopReason === "aborted")) {
+                            this._retireFailedRetryAssistant(tail);
+                            if (this.agent.state.messages.at(-1) === tail) {
+                                this.agent.state.messages = this.agent.state.messages.slice(0, -1);
+                                this._incrementMessageRevision();
+                            }
+                        }
+                        await this.agent.continueWithQueuedMessages(options);
+                    }
+                    else {
+                        await this.agent.continue(options);
+                    }
+                },
+                getActiveSignal: () => this.agent.signal,
+                abortActive: () => this.agent.abort(new ProviderRetryWatchdogAbortError(providerRetryWatchdogAbortMessage(retryTimeoutMs, this.agent.streamStartTimeoutMs))),
+                timeoutMs: retryTimeoutMs,
+                onStreamStarted: (listener) => {
+                    const unsubscribe = this.agent.subscribe((event) => {
+                        if (event.type !== "message_start" || event.message.role !== "assistant")
+                            return;
+                        unsubscribe();
+                        listener();
+                    });
+                    return unsubscribe;
+                },
+            });
+            return "continued";
+        }
+        catch (error) {
+            if (this.agent.state.isStreaming &&
+                error instanceof Error &&
+                error.message.startsWith("Agent is already processing")) {
+                return "taken-over";
+            }
+            throw error;
+        }
+        finally {
+            this._scheduledContinuationRecompacted = false;
+            this._continueWithQueuedInput = false;
+        }
+    }
+    /**
+     * Mirror _runAutoCompaction's post-success recovery for non-auto compaction
+     * owners (manual, extension action, extension apply): a custom triggerTurn
+     * message sent while the compaction was running is parked in the agent-level
+     * queues without starting a turn, so a settled compaction must deliver it or
+     * hidden continuations (e.g. goal) wedge until manual user input.
+     */
+    _resumeQueuedMessagesAfterCompaction() {
+        if (this.pendingMessageCount > 0 || this.agent.hasQueuedMessages()) {
+            this._scheduleContinuationAfterCurrentEvent();
+        }
+    }
+    /** A continuation run has no prompt to reject, so a message write it lost is reported like a failed continuation. */
+    _reportContinuationTranscriptFailure() {
+        const failure = this._transcriptWriteFailures.takeReport();
+        if (!failure)
+            return;
+        const message = failure.error instanceof Error ? failure.error.message : String(failure.error);
+        this._emit({ type: "continuation_error", errorMessage: `The session file did not save this run: ${message}` });
+    }
+    /** Runs input that joined a start which never ran: the transcript tail may be anything, even empty. */
+    _drainJoinedInput() {
+        if (!this.agent.hasQueuedMessages())
+            return;
+        this._continueWithQueuedInput = true;
+        this._scheduleContinuationAfterCurrentEvent();
+    }
+    _scheduleContinuationAfterCurrentEvent(options = {}, retryContinuation = false, retryTimeoutMs) {
+        // Tool hooks wait for queued message persistence, so continue() cannot run inside this event promise.
+        const currentEventQueue = this._agentEventQueue;
+        const finishContinuationWork = this._sessionWorkBarrier.begin();
+        const continueAfterEvent = async () => {
+            try {
+                const outcome = await this._continueAgentAfterCurrentRun(options, retryTimeoutMs);
+                if (retryContinuation && outcome === "taken-over") {
+                    DEFERRED_RETRY_QUEUE_OWNERS.delete(this);
+                }
+            }
+            catch (error) {
+                if (retryContinuation) {
+                    DEFERRED_RETRY_QUEUE_OWNERS.delete(this);
+                }
+                const message = error instanceof Error ? error.message : String(error);
+                this._emit({
+                    type: "continuation_error",
+                    errorMessage: `Failed to continue queued messages: ${message}`,
+                });
+                if (!this.agent.state.isStreaming) {
+                    await this._emitAgentSettled();
+                }
+                if (retryContinuation)
+                    this._resolveRetry();
+            }
+        };
+        void currentEventQueue
+            .then(continueAfterEvent, continueAfterEvent)
+            .finally(finishContinuationWork)
+            .catch(() => undefined);
+    }
+    /**
+     * Execute threshold or overflow compaction. Manual compaction uses
+     * `AgentSession.compact()` instead. Both paths call the lower-level `compact()`
+     * function imported from `./compaction/index.ts` after preparation and extension
+     * interception.
+     *
+     * @param reason Automatic trigger selected by `_checkCompaction()`
+     * @param willRetry Whether to continue the interrupted turn after overflow compaction
+     * @returns Whether the post-run loop should call `agent.continue()`
+     */
+    async _runAutoCompaction(reason, willRetry, options = {}) {
+        if (isAutomaticCompactionBlocked(this.sessionManager.getBranch(), this.model, this._getCompactionSettings())) {
+            return false;
+        }
+        if (!(reason === "overflow" && willRetry) && this._isCompactionDelegated())
+            return false;
+        const { keepRecentTokensOverride } = options;
+        // Model identity is captured before the auth await below: a model switch during
+        // that await must not change the token budgets this compaction was admitted with.
+        const model = this.model;
+        const finishCompactionWork = this._sessionWorkBarrier.begin();
+        const agentMessagesAtStart = this.agent.state.messages.slice();
+        const autoCompactionController = new AbortController();
+        const requestId = randomUUID();
+        this._claimCompactionController(autoCompactionController, "auto");
+        const endBeforeExecution = () => {
+            this._emit({ type: "compaction_start", reason, requestId });
+            return endStarted();
+        };
+        const endStarted = () => {
+            if (reason === "overflow" && this._autoCompactionAbortController === autoCompactionController) {
+                this._overflowRecoveryRungs = 0;
+            }
+            // A synchronous compaction_start listener can supersede this controller with a new
+            // operation, which then owns its own start/end lifecycle; publishing another terminal
+            // event here would be stale. A listener can instead abort this very controller, and
+            // that still needs a terminal event: consumers open UI state on compaction_start and
+            // close it only on compaction_end.
+            if (this._autoCompactionAbortController !== autoCompactionController)
+                return false;
+            this._emit({
+                type: "compaction_end",
+                reason,
+                result: undefined,
+                aborted: autoCompactionController.signal.aborted,
+                willRetry: false,
+                requestId,
+            });
+            return false;
+        };
+        // A superseded operation owns no public events (the newer one owns its own
+        // start/end); an abort of this very controller still ends it as aborted.
+        const isSuperseded = () => this._autoCompactionAbortController !== autoCompactionController;
+        try {
+            if (!this.model) {
+                return endBeforeExecution();
+            }
+            try {
+                // Resolve once before admission so a pending auth refresh remains a
+                // cancellable boundary: the controller signal lets abort()/abortCompaction()
+                // cancel it (#9777). _executeCompaction resolves the policy-specific
+                // auth after extension compaction hooks have had a chance to provide a
+                // summary without credentials.
+                await this._modelRuntime.getAuth(this.model, { signal: autoCompactionController.signal });
+            }
+            catch (error) {
+                if (isSuperseded())
+                    return false;
+                if (autoCompactionController.signal.aborted)
+                    return endBeforeExecution();
+                // A failed auth is a compaction failure, reported like an execution error;
+                // only this controller's abort (not the error's name or text) marks it aborted.
+                this._emit({ type: "compaction_start", reason, requestId });
+                if (isSuperseded())
+                    return false;
+                throw new CompactionExecutionError(error, true, false);
+            }
+            if (isSuperseded())
+                return false;
+            if (autoCompactionController.signal.aborted)
+                return endBeforeExecution();
+            const resolvedSettings = this._getCompactionSettings(model);
+            const preparation = prepareCompaction(this.sessionManager.getBranch(), cursorOverflowCompactionSettings(keepRecentTokensOverride === undefined
+                ? resolvedSettings
+                : { ...resolvedSettings, keepRecentTokens: keepRecentTokensOverride }, model?.provider, reason), reason === "overflow");
+            if (!preparation) {
+                return endBeforeExecution();
+            }
+            this._emit({ type: "compaction_start", reason, requestId });
+            // A synchronous compaction_start listener can supersede or abort this operation.
+            if (isSuperseded())
+                return false;
+            if (autoCompactionController.signal.aborted)
+                return endStarted();
+            const execution = await this._executeCompaction({
+                controller: autoCompactionController,
+                owner: "auto",
+                reason,
+                requestId,
+                willRetry,
+                agentMessagesAtStart,
+                keepRecentTokensOverride,
+            });
+            if (!execution.accepted) {
+                if (reason === "overflow")
+                    this._overflowRecoveryRungs = 0;
+                return false;
+            }
+            if (this._autoCompactionAbortController === autoCompactionController) {
+                this._autoCompactionAbortController = undefined;
+            }
+            if (willRetry) {
+                // The rebuilt context ends with every rejected attempt of this turn that the
+                // kept tail still covers (one per rung climbed so far); the retry must
+                // continue from the turn they failed to answer, so strip the whole run.
+                this._stripTrailingFailedAssistants();
+                this._scheduleContinuationAfterCurrentEvent();
+                return true;
+            }
+            else if (this.pendingMessageCount > 0) {
+                this._scheduleContinuationAfterCurrentEvent();
+                return true;
+            }
+            else if (this.agent.hasQueuedMessages()) {
+                this._scheduleContinuationAfterCurrentEvent();
+                return true;
+            }
+            return false;
+        }
+        catch (error) {
+            if (!compactionExecutionOwnsTerminalTransition(error)) {
+                return false;
+            }
+            if (reason === "overflow")
+                this._overflowRecoveryRungs = 0;
+            const errorMessage = error instanceof Error ? error.message : "compaction failed";
+            const aborted = isCompactionExecutionAborted(error);
+            const formattedErrorMessage = aborted
+                ? undefined
+                : reason === "overflow"
+                    ? `Context overflow recovery failed: ${errorMessage}`
+                    : `Auto-compaction failed: ${errorMessage}`;
+            this._emit({
+                type: "compaction_end",
+                reason,
+                result: undefined,
+                aborted,
+                willRetry: false,
+                requestId,
+                errorMessage: formattedErrorMessage,
+            });
+            await this._emitSessionCompactFailed({
+                reason,
+                errorMessage: formattedErrorMessage,
+                aborted,
+                willRetry: false,
+                fromExtension: false,
+            });
+            return false;
+        }
+        finally {
+            if (this._autoCompactionAbortController === autoCompactionController) {
+                this._autoCompactionAbortController = undefined;
+            }
+            finishCompactionWork();
+        }
+    }
+    /**
+     * Toggle auto-compaction for this session only. Persisting the flag is a
+     * settings-editor concern; a session-level command (RPC `set_auto_compaction`,
+     * one thread of a multi-session host) must never rewrite the global setting
+     * for every other session on the machine (#1422).
+     */
+    setAutoCompactionEnabled(enabled) {
+        this._autoCompactionSessionOverride = enabled;
+        this._emitSessionSettingsChanged();
+    }
+    /**
+     * Compaction settings for a model, defaulting to the session model so per-model
+     * token budgets (`compaction.modelOverrides`) apply to every compaction read here.
+     * Callers that captured a model before an await pass it explicitly, so a model
+     * switch during that await cannot change the budget the operation started with.
+     */
+    _getCompactionSettings(forModel = this.model) {
+        const settings = this.settingsManager.getCompactionSettings(forModel);
+        if (this._autoCompactionSessionOverride === undefined)
+            return settings;
+        return { ...settings, enabled: this._autoCompactionSessionOverride };
+    }
+    _emitSessionSettingsChanged() {
+        this._emit({
+            type: "session_settings_changed",
+            steeringMode: this.steeringMode,
+            followUpMode: this.followUpMode,
+            autoCompactionEnabled: this.autoCompactionEnabled,
+        });
+    }
+    /** Whether auto-compaction is enabled for this session */
+    get autoCompactionEnabled() {
+        return this._autoCompactionSessionOverride ?? this.settingsManager.getCompactionEnabled();
+    }
+    async bindExtensions(bindings) {
+        const finishBindingWork = this._sessionWorkBarrier.begin();
+        const settleSessionStart = this._beginSessionStartSettlement();
+        const bindingPromptReadiness = new Set();
+        this._extensionBindingPromptReadiness = bindingPromptReadiness;
+        try {
+            if (bindings.uiContext !== undefined) {
+                this._extensionUIContext = bindings.uiContext;
+            }
+            if (bindings.mode !== undefined) {
+                this._extensionMode = bindings.mode;
+            }
+            if (bindings.commandContextActions !== undefined) {
+                this._extensionCommandContextActions = bindings.commandContextActions;
+            }
+            if (bindings.abortHandler !== undefined) {
+                this._extensionAbortHandler = bindings.abortHandler;
+            }
+            if (bindings.shutdownHandler !== undefined) {
+                this._extensionShutdownHandler = bindings.shutdownHandler;
+            }
+            if (bindings.onError !== undefined) {
+                this._extensionErrorListener = bindings.onError;
+            }
+            this._applyExtensionBindings(this._extensionRunner);
+            this.syncPromptCacheSafeWaitEnv();
+            await this._extensionRunner.emit(this._sessionStartEvent);
+            this._enforceConfiguredDefaultTools();
+            await this.extendResourcesFromExtensions(this._sessionStartEvent.reason === "reload" ? "reload" : "startup");
+        }
+        finally {
+            if (this._extensionBindingPromptReadiness === bindingPromptReadiness) {
+                this._extensionBindingPromptReadiness = undefined;
+            }
+            finishBindingWork();
+            void Promise.allSettled(bindingPromptReadiness).then(settleSessionStart);
+        }
+        await Promise.all(bindingPromptReadiness);
+    }
+    _beginSessionStartSettlement() {
+        let settle;
+        this._sessionStartSettled = new Promise((resolve) => {
+            settle = resolve;
+        });
+        return settle;
+    }
+    async extendResourcesFromExtensions(reason) {
+        if (!this._extensionRunner.hasHandlers("resources_discover")) {
+            return;
+        }
+        const { skillPaths, promptPaths, themePaths, hookPaths } = await this._extensionRunner.emitResourcesDiscover(this._cwd, reason);
+        if (skillPaths.length === 0 && promptPaths.length === 0 && themePaths.length === 0 && hookPaths.length === 0) {
+            return;
+        }
+        const extensions = this._resourceLoader.getExtensions().extensions;
+        const extensionPaths = {
+            skillPaths: resolveDiscoveredResourcePaths(skillPaths, extensions),
+            promptPaths: resolveDiscoveredResourcePaths(promptPaths, extensions),
+            themePaths: resolveDiscoveredResourcePaths(themePaths, extensions),
+            hookPaths: resolveDiscoveredResourcePaths(hookPaths, extensions),
+        };
+        this._resourceLoader.extendResources(extensionPaths);
+        if (skillPaths.length > 0 || promptPaths.length > 0 || themePaths.length > 0) {
+            this._baseSystemPrompt = this._rebuildSystemPrompt(this._toolDeclarationNames(this.getActiveToolNames()));
+            this.agent.state.systemPrompt = this._baseSystemPrompt;
+        }
+    }
+    _applyExtensionBindings(runner) {
+        runner.setUIContext(this._extensionUIContext, this._extensionMode);
+        runner.setToolHookLifecycleObserver((event) => {
+            this._emit(event);
+        });
+        runner.bindCommandContext(this._extensionCommandContextActions);
+        this._extensionErrorUnsubscriber?.();
+        this._extensionErrorUnsubscriber = this._extensionErrorListener
+            ? runner.onError(this._extensionErrorListener)
+            : undefined;
+    }
+    _refreshCurrentModelFromRegistry() {
+        this._delegatedCompactionKey = undefined;
+        const currentModel = this.model;
+        if (!currentModel) {
+            return;
+        }
+        const refreshedModel = this._modelRuntime.getModel(currentModel.provider, currentModel.id);
+        if (!refreshedModel || refreshedModel === currentModel) {
+            return;
+        }
+        this.agent.state.model = refreshedModel;
+    }
+    _bindExtensionCore(runner) {
+        // Activity extensions publish about work outliving a turn (background
+        // terminal jobs, monitors, holds) feeds the session-busy contract. Re-bound
+        // per runner; counts survive the swap so a reload cannot make live work
+        // look idle to an occupancy sweep.
+        this._unsubscribeWakeSources?.();
+        this._unsubscribeWakeSources = runner.onBusEvent(WAKE_SOURCE_STATE_EVENT, (data) => this._wakeSources.observe(data));
+        const getCommands = () => {
+            const extensionCommands = runner.getRegisteredCommands().map((command) => ({
+                name: command.invocationName,
+                description: command.description,
+                source: "extension",
+                sourceInfo: command.sourceInfo,
+            }));
+            const templates = this.promptTemplates.map((template) => ({
+                name: template.name,
+                description: template.description,
+                source: "prompt",
+                sourceInfo: template.sourceInfo,
+            }));
+            const skills = this._resourceLoader.getSkills().skills.map((skill) => ({
+                name: `skill:${skill.name}`,
+                description: skill.description,
+                source: "skill",
+                sourceInfo: skill.sourceInfo,
+            }));
+            return [...extensionCommands, ...templates, ...skills];
+        };
+        runner.bindCore({
+            sendMessage: (message, options) => {
+                const reportError = (err) => {
+                    if (err instanceof ModelNotReadyError) {
+                        this._noticeProviderRequired(err.message);
+                        return;
+                    }
+                    runner.emitError({
+                        extensionPath: RUNTIME_EXTENSION_PATH,
+                        event: "send_message",
+                        error: err instanceof Error ? err.message : String(err),
+                    });
+                };
+                if (options?.triggerTurn === true) {
+                    if (this._agentSettledDelivery.deferTriggerTurn((claim) => {
+                        this.sendCustomMessage(message, options, claim).catch(reportError);
+                    })) {
+                        return;
+                    }
+                }
+                const send = () => this.sendCustomMessage(message, options).catch(reportError);
+                if (this._agentSettledDelivery.defer(send))
+                    return;
+                send();
+            },
+            sendUserMessage: (content, options) => {
+                const reportError = (err) => {
+                    if (err instanceof ModelNotReadyError) {
+                        this._noticeProviderRequired(err.message);
+                        return;
+                    }
+                    runner.emitError({
+                        extensionPath: RUNTIME_EXTENSION_PATH,
+                        event: "send_user_message",
+                        error: err instanceof Error ? err.message : String(err),
+                    });
+                };
+                // sendUserMessage always triggers a turn; register a settlement-deferred
+                // turn claim so agent_idle is not emitted before its deferred agent_start.
+                if (this._agentSettledDelivery.deferTriggerTurn((claim) => {
+                    this.sendUserMessage(content, options, claim).catch(reportError);
+                })) {
+                    return;
+                }
+                this.sendUserMessage(content, options).catch(reportError);
+            },
+            appendEntry: (customType, data, options) => {
+                const entryId = this.sessionManager.appendCustomEntry(customType, data, options);
+                const entry = this.sessionManager.getEntry(entryId);
+                if (entry) {
+                    this._emit({ type: "entry_appended", entry });
+                }
+            },
+            setSessionName: (name) => {
+                this.setSessionName(name);
+            },
+            getSessionName: () => {
+                return this.sessionManager.getSessionName();
+            },
+            setLabel: (entryId, label) => {
+                this.sessionManager.appendLabelChange(entryId, label);
+            },
+            executeTool: (toolName, params, options) => this.executeTool(toolName, params, options),
+            getActiveTools: () => this.getActiveToolNames(),
+            getAllTools: () => this.getAllTools(),
+            getSettings: () => this.settingsManager.getSettings(),
+            setActiveTools: (toolNames) => this.setActiveToolsByName(toolNames),
+            refreshTools: () => this._refreshToolRegistry(),
+            registerRemovedToolHint: (name, hint) => {
+                this.agent.removedToolHints[name] = hint;
+            },
+            registerLazyToolActivator: (activator) => {
+                this._lazyToolActivation.register(activator);
+            },
+            getCommands,
+            setModel: async (model, origin) => {
+                if (!this._modelRuntime.hasConfiguredAuth(model.provider))
+                    return false;
+                await this.setModel(model, origin ?? { source: "extension" });
+                return true;
+            },
+            getThinkingLevel: () => this.thinkingLevel,
+            setThinkingLevel: (level) => this.setThinkingLevel(level),
+            setSessionModel: async (model, origin) => {
+                if (!this._modelRuntime.hasConfiguredAuth(model.provider))
+                    return false;
+                await this.setSessionModel(model, origin ?? { source: "extension" });
+                return true;
+            },
+            setSessionThinkingLevel: (level) => this.setSessionThinkingLevel(level),
+            setSessionFastMode: (enabled) => this.setSessionFastMode(enabled),
+            sessionControl: createSessionControlActions({
+                admission: this.externalAdmission,
+                sessionManager: this.sessionManager,
+                host: () => this._controlEndpointHost,
+            }),
+        }, {
+            getModel: () => this.model,
+            getServiceTier: () => this.serviceTier,
+            getEffectiveServiceTier: () => this.effectiveServiceTier,
+            getScopedModels: () => this._scopedModels,
+            isIdle: () => this.isIdle,
+            getAgentDir: () => this._agentDir,
+            isProjectTrusted: () => this.settingsManager.isProjectTrusted(),
+            getSignal: () => this._extensionEventSignal ?? this.agent.signal,
+            abort: (source = "user") => {
+                if (source === "system")
+                    return void this._abortActiveAgentAndRetry("system");
+                if (this._extensionAbortHandler)
+                    return this._extensionAbortHandler();
+                void this.abort();
+            },
+            hasPendingMessages: () => this.pendingMessageCount > 0,
+            isCompacting: () => this.isCompacting,
+            checkReloadVeto: () => this.checkReloadVeto(),
+            shutdown: () => {
+                this._extensionShutdownHandler?.();
+            },
+            getContextUsage: () => this.getContextUsage(),
+            getCompactionSettings: () => this._getCompactionSettings(),
+            getCompactionModel: () => this.model && this._retryFallback.isProviderSpent(this.model.provider)
+                ? this._resolveCompactionModel(this.model)
+                : this.model,
+            getPromptCacheSafeWaitSeconds: () => this.resolvePromptCacheSafeWaitSeconds(),
+            getPromptCacheGoalBackstopMaxSeconds: () => this.settingsManager.getPromptCacheGoalBackstopMaxSeconds(),
+            getPromptCacheKeepAliveSettings: () => this.settingsManager.getPromptCacheKeepAliveSettings(),
+            onUserActivity: (listener) => this._userActivity.subscribe(listener),
+            getLookAtSettings: () => {
+                const global = this.settingsManager.getGlobalSettings().lookAt;
+                const project = this.settingsManager.getProjectSettings().lookAt;
+                return {
+                    enabled: project?.enabled ?? global?.enabled ?? true,
+                    models: project?.models ?? global?.models,
+                };
+            },
+            getAskUserSettings: () => this.settingsManager.getAskUserSettings(),
+            getBrowserEngine: () => this._browserEngine,
+            getImageSettings: () => ({
+                autoResize: this.settingsManager.getImageAutoResize(),
+                blockImages: this.settingsManager.getBlockImages(),
+            }),
+            sessionSettings: {
+                getRetryFallbackSettings: () => this.settingsManager.getRetryFallbackSettings(),
+                setFallbackChain: async (key, entries) => {
+                    this.settingsManager.setFallbackChain(key, [...entries]);
+                    await this.settingsManager.flush();
+                },
+                removeFallbackChain: async (key) => {
+                    this.settingsManager.removeFallbackChain(key);
+                    await this.settingsManager.flush();
+                },
+                setModelFallbackEnabled: async (enabled) => {
+                    this.settingsManager.setModelFallbackEnabled(enabled);
+                    await this.settingsManager.flush();
+                },
+                setFallbackRevertPolicy: async (policy) => {
+                    this.settingsManager.setFallbackRevertPolicy(policy);
+                    await this.settingsManager.flush();
+                },
+                reload: () => this.settingsManager.reload(),
+                getFallbackStatus: () => {
+                    const active = this._retryFallback.activeState;
+                    if (!active)
+                        return undefined;
+                    return {
+                        active: true,
+                        currentModel: this.model ? `${this.model.provider}/${this.model.id}` : undefined,
+                        originalSelector: active.originalSelector,
+                        pinned: active.pinned,
+                    };
+                },
+            },
+            compact: (options) => {
+                const admission = this._claimPendingCompactionAdmission();
+                const controller = admission.controller;
+                const requestId = randomUUID();
+                void (async () => {
+                    let outcome = "failed";
+                    let compactionCompleted = false;
+                    let disconnected = false;
+                    try {
+                        await this._abortActiveAgentAndRetry("system");
+                        this._disconnectFromAgent();
+                        disconnected = true;
+                        this._emit({
+                            type: "compaction_start",
+                            reason: "extension",
+                            requestId,
+                        });
+                        const execution = await this._executeCompaction({
+                            controller,
+                            owner: "compaction",
+                            reason: "extension",
+                            requestId,
+                            customInstructions: options?.customInstructions,
+                            willRetry: false,
+                        });
+                        if (execution.accepted) {
+                            outcome = "completed";
+                            compactionCompleted = true;
+                            options?.onComplete?.(execution.result);
+                        }
+                        else {
+                            outcome = "failed";
+                            options?.onError?.(new CompactionRejectedError(execution.rejectionCause));
+                        }
+                    }
+                    catch (error) {
+                        outcome = isCompactionExecutionAborted(error) ? "aborted" : "failed";
+                        if (!compactionExecutionOwnsTerminalTransition(error)) {
+                            return;
+                        }
+                        const message = error instanceof Error ? error.message : String(error);
+                        const aborted = isCompactionExecutionAborted(error);
+                        this._emit({
+                            type: "compaction_end",
+                            reason: "extension",
+                            result: undefined,
+                            aborted,
+                            willRetry: false,
+                            requestId,
+                            errorMessage: aborted ? undefined : `Compaction failed: ${message}`,
+                        });
+                        const err = error instanceof Error ? error : new Error(String(error));
+                        options?.onError?.(err);
+                    }
+                    finally {
+                        if (this._compactionAbortController === controller &&
+                            this._compactionLifecycle.state.status !== "running") {
+                            this._compactionAbortController = undefined;
+                        }
+                        this._releasePendingCompactionAdmission(admission, outcome);
+                        if (disconnected && !this.isCompacting)
+                            this._reconnectToAgent();
+                        // A throwing onComplete consumer overwrites outcome in the catch
+                        // block, so recovery keys off whether compaction itself succeeded.
+                        if (compactionCompleted)
+                            this._resumeQueuedMessagesAfterCompaction();
+                    }
+                })();
+            },
+            beginCompaction: (options) => this._beginExtensionCompactionFeedback(options.reason),
+            updateCompaction: (options) => this._updateExtensionCompactionFeedback(options),
+            endCompaction: (options) => this._endExtensionCompactionFeedback(options),
+            getMessageRevision: () => this.getMessageRevision(),
+            applyCompaction: (precomputed, options) => this.applyCompaction(precomputed, options),
+            getSystemPrompt: () => this.systemPrompt,
+            getLoadedHookSources: () => this._resourceLoader.getLoadedHookSources?.() ?? {
+                agentDir: this._cwd,
+                cwd: this._cwd,
+                globalHookSourcePaths: [],
+                globalHooksPath: `${this._cwd}/hooks.json`,
+                preSessionHookSourcePaths: [],
+                projectHookSourcePaths: [],
+                projectHooksPath: `${this._cwd}/.senpi/hooks.json`,
+                runtimeHookSourcePaths: [],
+            },
+            getSystemPromptOptions: () => this._baseSystemPromptOptions,
+            getPromptCachePrefixRequest: (options) => this._promptCachePrefixBuilds.build({
+                agent: this.agent,
+                runner: this._extensionRunner,
+                modelRuntime: this._modelRuntime,
+                ready: this._sessionStartSettled,
+                getServiceTier: () => this.effectiveServiceTier,
+                getBaseSystemPrompt: () => this._baseSystemPrompt,
+                getBaseSystemPromptOptions: () => this._baseSystemPromptOptions,
+            }, options),
+            executeTool: (callerId, name, args, options) => this._executeNestedToolCall(callerId, name, args, options),
+            getCallableTools: () => this._getCallableTools(),
+        }, {
+            registerProvider: (name, config) => {
+                this._modelRuntime.registerProvider(name, config);
+                this._refreshCurrentModelFromRegistry();
+            },
+            registerNativeProvider: (provider) => {
+                this._modelRuntime.registerNativeProvider(provider);
+                this._refreshCurrentModelFromRegistry();
+            },
+            unregisterProvider: (name) => {
+                this._modelRuntime.unregisterProvider(name);
+                this._refreshCurrentModelFromRegistry();
+            },
+            registerVirtualModel: (definition) => {
+                this._modelRuntime.registerVirtualModel(definition);
+                this._refreshCurrentModelFromRegistry();
+            },
+            unregisterVirtualModel: (provider, id) => {
+                this._modelRuntime.unregisterVirtualModel(provider, id);
+                this._refreshCurrentModelFromRegistry();
+            },
+        });
+        this._bindToolSearchRemovedHints();
+    }
+    /** Fallback-chain configuration warnings calculated when this session started. */
+    get fallbackValidationWarnings() {
+        return this._fallbackValidationWarnings;
+    }
+    _isBuiltinExtensionPath(path) {
+        return (path.startsWith("<builtin:") || path.startsWith(BUILTIN_PATH_PREFIX) || /[\\/]senpi-codemode[\\/]/u.test(path));
+    }
+    _enforceConfiguredDefaultTools() {
+        const defaultToolNames = this._defaultToolNames;
+        if (defaultToolNames === undefined)
+            return;
+        this.setActiveToolsByName(this.getActiveToolNames().filter((name) => {
+            if (defaultToolNames.has(name))
+                return true;
+            const entry = this._toolDefinitions.get(name);
+            return (entry !== undefined &&
+                !this._isBuiltinExtensionPath(entry.sourceInfo.path) &&
+                entry.sourceInfo.source !== "builtin");
+        }));
+    }
+    _refreshToolRegistry(options) {
+        const previousRegistryNames = new Set(this._toolRegistry.keys());
+        const previousActiveToolNames = this.getActiveToolNames();
+        const allowedToolNames = this._allowedToolNames;
+        const excludedToolNames = this._excludedToolNames;
+        const isAllowedTool = (name) => (!allowedToolNames || allowedToolNames.has(name)) && !excludedToolNames?.has(name);
+        const registeredTools = this._extensionRunner.getAllRegisteredTools();
+        const defaultToolNames = this._defaultToolNames;
+        const isConfiguredBuiltinTool = (tool) => (tool.sourceInfo.source !== "builtin" && !this._isBuiltinExtensionPath(tool.sourceInfo.path)) ||
+            defaultToolNames === undefined ||
+            defaultToolNames.has(tool.definition.name);
+        const allCustomTools = [
+            ...registeredTools.filter(isConfiguredBuiltinTool),
+            ...this._customTools.map((definition) => ({
+                definition,
+                sourceInfo: createSyntheticSourceInfo(`<sdk:${definition.name}>`, {
+                    source: "sdk",
+                }),
+            })),
+        ].filter((tool) => isAllowedTool(tool.definition.name));
+        const definitionRegistry = new Map(Array.from(this._baseToolDefinitions.entries())
+            .filter(([name]) => isAllowedTool(name))
+            .map(([name, definition]) => [
+            name,
+            {
+                definition,
+                sourceInfo: createSyntheticSourceInfo(`${BUILTIN_PATH_PREFIX}${name}`, {
+                    source: "builtin",
+                }),
+            },
+        ]));
+        for (const tool of allCustomTools) {
+            definitionRegistry.set(tool.definition.name, {
+                definition: tool.definition,
+                sourceInfo: tool.sourceInfo,
+            });
+        }
+        this._toolDefinitions = definitionRegistry;
+        this._toolPromptSnippets = new Map(Array.from(definitionRegistry.values())
+            .map(({ definition }) => {
+            const snippet = this._normalizePromptSnippet(definition.promptSnippet);
+            return snippet ? [definition.name, snippet] : undefined;
+        })
+            .filter((entry) => entry !== undefined));
+        this._toolPromptGuidelines = new Map(Array.from(definitionRegistry.values())
+            .map(({ definition }) => {
+            const guidelines = this._normalizePromptGuidelines(definition.promptGuidelines);
+            return guidelines.length > 0 ? [definition.name, guidelines] : undefined;
+        })
+            .filter((entry) => entry !== undefined));
+        const runner = this._extensionRunner;
+        const createToolContext = (signal) => this._createToolContext(signal);
+        const wrappedExtensionTools = wrapRegisteredTools(allCustomTools, runner, createToolContext);
+        const wrappedBuiltInTools = wrapRegisteredTools(Array.from(this._baseToolDefinitions.values())

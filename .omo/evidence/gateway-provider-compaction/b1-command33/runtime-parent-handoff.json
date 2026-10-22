@@ -1,0 +1,698 @@
+{
+  "schema": 1,
+  "work": "784504a7",
+  "command": 33,
+  "owner": "runtime",
+  "worktree": "~/Developer/zigmini-gateway-compaction-784504a7-runtime",
+  "branch": "test/compaction-idle-784504a7",
+  "baseCommit": "f85e76382b8f0a5b77582cb0d51f6af7a1282416",
+  "status": "부모 인계 완료. 추가 구현과 반복 검사는 중단했습니다.",
+  "sourceOwnership": {
+    "released": true,
+    "nextOwner": "parent",
+    "noFurtherEditsOrCommands": true
+  },
+  "latestOutcome": {
+    "native": "이미 실행 중이던 최신 수정 실행이 11/11 통과했습니다. 재실행하지 않았습니다.",
+    "monitor": "mon_442SY02RKB2HEDYQ",
+    "exitCode": 0,
+    "passed": 11,
+    "failed": 0,
+    "expectCalls": 886,
+    "seconds": 37.86,
+    "originalEightGroupsPreserved": true,
+    "finalTypecheck": {
+      "monitor": "mon_BYDCKEY7R3DRERMF",
+      "exitCode": 0,
+      "command": "bun run typecheck",
+      "runtime": "Bun1.4.2 / TypeScript7.0.2"
+    },
+    "targetedUnit": {
+      "monitor": "mon_Z0WM4PPFHWXT8DHS",
+      "passed": 109,
+      "failed": 0,
+      "exitCode": 0,
+      "reuseReason": "Final edits are limited to native runtime/model/inbox fixtures; targeted preservation and WorkWatcher source inputs did not change."
+    }
+  },
+  "sourceHashes": [
+    {
+      "path": "test/runtime/compaction-gateway.test.ts",
+      "sha256": "05a6f41639b3d184a2dc0a22ddad6f14640c85d15da115b3930fd32a764fe694",
+      "pureLines": 217
+    },
+    {
+      "path": "test/fixtures/compaction-runtime-model.ts",
+      "sha256": "97cd7cb6f794dfccdc0b83dfc9bed8ba46efbab21a8680a66586aaaacee51082",
+      "pureLines": 81
+    },
+    {
+      "path": "test/fixtures/inbox-server.ts",
+      "sha256": "e3d0dfd18c582b3f4df1a9e49fbffc144940b26cf5b28b7cd223ee91a2705a92",
+      "pureLines": 394
+    }
+  ],
+  "importedPackageInputs": {
+    "consumption": "Exact unchanged five-file packet copied with apply_patch before candidate-dependent checks; not a Git merge.",
+    "packetPath": "../zigmini-gateway-compaction-784504a7-package/.omo/evidence/gateway-provider-compaction/b1-command33/package-source-packet.json",
+    "packetSha256": "fc6082ec0dcf1c0c4c6026af6625787c1ec2f9236345912b0fd19611bdeecbc6",
+    "files": [
+      {
+        "path": "host/omo-check/patches/omo-5.1.35-gateway-port.manifest.json",
+        "sha256": "03d28eece123677f0043c81454c0715d7b55685de384589bcec800d89d5f3c76",
+        "verifiedEqualAtImport": true,
+        "authoredHere": false
+      },
+      {
+        "path": "host/omo-check/patches/README.md",
+        "sha256": "85b989b11e0608fe3022c69e604e32ab5829439d47b16c4625bfdfc742c48359",
+        "verifiedEqualAtImport": true,
+        "authoredHere": false
+      },
+      {
+        "path": "test/fixtures/engine-compaction-package.ts",
+        "sha256": "2a3e8f0ad9495c10db08e7bc2a4a55e043fd7edf1673967a95a0fca178f88110",
+        "verifiedEqualAtImport": true,
+        "authoredHere": false
+      },
+      {
+        "path": "test/fixtures/engine-compaction-package.hashes.json",
+        "sha256": "917574e077bf48eb4cdaf24629275e1919ee36f456bf073783ba2cd0957aabb1",
+        "verifiedEqualAtImport": true,
+        "authoredHere": false
+      },
+      {
+        "path": "test/unit/engine-compaction-package.guards.ts",
+        "sha256": "56a92cd3c02baf8bb85d781cc4b52513832f8aa1a891338b73916d37e41dadf6",
+        "verifiedEqualAtImport": true,
+        "authoredHere": false
+      }
+    ]
+  },
+  "candidate": {
+    "path": "/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7",
+    "executable": "/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7/node_modules/omo-ai/bin/omo.js",
+    "actualRevision": 7,
+    "manifestSha256": "03d28eece123677f0043c81454c0715d7b55685de384589bcec800d89d5f3c76",
+    "manifestFileCount": 61,
+    "manifestFullFileHashesVerified": true,
+    "preparedTree": {
+      "algorithm": "sha256(sorted recursive JSON-lines [relative path,type,mode/content hash or link target])",
+      "sha256": "1fd985e3a533e94fa0b368b498fafc581db138fe5b2f43a62d5c49e3cb208eba",
+      "files": 28593,
+      "links": 13,
+      "bytes": 459067832
+    },
+    "preparedGraph": {
+      "sha256": "b238c2d49af0ebb07b8724875c27e2b315c965575f5ffc2ae0a67e462848d75f",
+      "nodeCount": 1745,
+      "edgeCount": 5915,
+      "cli": "node_modules/@code-yeongyu/senpi/dist/cli.js",
+      "executable": "node_modules/omo-ai/bin/omo.js"
+    },
+    "bindingTime": "Before native checks; matched completed package candidate7.json receipt.",
+    "candidateEdits": 0,
+    "previousCandidateEdits": 0,
+    "postRunRebinding": "Not repeated after parent takeover directive."
+  },
+  "nativeExecution": {
+    "path": "actual .7 native CLI -> bridge -> owning RPC proxy -> real gateway Hub/Store -> app WebSocket",
+    "syntheticBoundary": "Existing fake HTTP provider only; no real credentials/provider calls.",
+    "geometry": {
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "thresholdTokens": 800000,
+      "initialSourceTokens": 700000,
+      "reserveTokens": 16384,
+      "keepRecentTokens": 20000,
+      "fakeCompletedMainUsage": {
+        "input": 800001,
+        "output": 10
+      },
+      "policyChanged": false,
+      "existingProbeChanged": false
+    },
+    "idleTrigger": "Actual completed main agent_end arms native armIdleApply. No compact RPC or invented idle frames in idle cases.",
+    "idleFailure": "Explicit oversized fake summary reaches native unchanged active-fit rejection: would-overflow/context_budget, not cancellation.",
+    "blockingControl": "After the first turn settles, append200000 tokens of public user history through existing native RPC; next prompt starts actual pre_prompt compaction and consumes the held summary.",
+    "serialization": "Actual received start/end both retain blocking=false in both idle cases.",
+    "dedupe": "Replay actual observed start/end through existing injectRpc; real get_commands response on same owning RPC connection is the ordering barrier before history.get.",
+    "persistence": "Gateway history protocol reads actual stored events; no external production DB reader.",
+    "cases": [
+      {
+        "name": "idle-success",
+        "frames": [
+          {
+            "type": "compaction_start",
+            "reason": "extension",
+            "blocking": false,
+            "requestId": "49e4d6e0-1c95-4265-b8cc-8ee48cacb20f",
+            "sessionId": "rpc-1",
+            "resultPresent": false
+          },
+          {
+            "type": "compaction_end",
+            "reason": "extension",
+            "blocking": false,
+            "aborted": false,
+            "willRetry": false,
+            "requestId": "49e4d6e0-1c95-4265-b8cc-8ee48cacb20f",
+            "accepted": true,
+            "sessionId": "rpc-1",
+            "resultPresent": true
+          }
+        ],
+        "stored": [],
+        "transmitted": [],
+        "counts": {
+          "native": 2,
+          "replayed": 2,
+          "stored": 0,
+          "transmitted": 0
+        },
+        "watcher": {
+          "reason": "stopped",
+          "compactionFailures": 0
+        }
+      },
+      {
+        "name": "idle-context-budget",
+        "frames": [
+          {
+            "type": "compaction_start",
+            "reason": "extension",
+            "blocking": false,
+            "requestId": "bb9c5d4e-a4e4-4e9a-a65c-8a2f638482b7",
+            "sessionId": "rpc-1",
+            "resultPresent": false
+          },
+          {
+            "type": "compaction_end",
+            "reason": "extension",
+            "blocking": false,
+            "aborted": false,
+            "willRetry": false,
+            "requestId": "bb9c5d4e-a4e4-4e9a-a65c-8a2f638482b7",
+            "accepted": false,
+            "rejectionCause": "would-overflow",
+            "failure": {
+              "kind": "context_budget"
+            },
+            "errorMessage": "Compaction rejected: the produced summary would still overflow the model context window. Reduce context (e.g. /new, drop attachments) or switch to a larger-context model.",
+            "sessionId": "rpc-1",
+            "resultPresent": false
+          }
+        ],
+        "stored": [],
+        "transmitted": [],
+        "counts": {
+          "native": 2,
+          "replayed": 2,
+          "stored": 0,
+          "transmitted": 0
+        },
+        "watcher": {
+          "reason": "stopped",
+          "compactionFailures": 0
+        }
+      },
+      {
+        "name": "blocking-warm",
+        "frames": [
+          {
+            "type": "compaction_start",
+            "reason": "pre_prompt",
+            "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7",
+            "sessionId": "rpc-1",
+            "resultPresent": false
+          },
+          {
+            "type": "compaction_end",
+            "reason": "pre_prompt",
+            "aborted": false,
+            "willRetry": false,
+            "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7",
+            "accepted": true,
+            "sessionId": "rpc-1",
+            "resultPresent": true
+          }
+        ],
+        "stored": [
+          {
+            "v": 1,
+            "id": "h14",
+            "ts": "2026-10-22T08:59:22.823Z",
+            "conv": "main",
+            "type": "session.compaction",
+            "data": {
+              "status": "running",
+              "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7"
+            },
+            "seq": 14
+          },
+          {
+            "v": 1,
+            "id": "h15",
+            "ts": "2026-10-22T08:59:22.823Z",
+            "conv": "main",
+            "type": "notice",
+            "data": {
+              "kind": "compaction-started",
+              "level": "info",
+              "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7",
+              "message": "대화 내용을 요약하고 있습니다. 완료될 때까지 기다려 주세요."
+            },
+            "seq": 15
+          },
+          {
+            "v": 1,
+            "id": "h16",
+            "ts": "2026-10-22T08:59:22.828Z",
+            "conv": "main",
+            "type": "session.compaction",
+            "data": {
+              "status": "completed",
+              "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7",
+              "accepted": true
+            },
+            "seq": 16
+          },
+          {
+            "v": 1,
+            "id": "h17",
+            "ts": "2026-10-22T08:59:22.828Z",
+            "conv": "main",
+            "type": "notice",
+            "data": {
+              "kind": "compaction-completed",
+              "level": "info",
+              "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7",
+              "message": "대화 요약을 완료했습니다. 같은 세션에서 계속합니다."
+            },
+            "seq": 17
+          }
+        ],
+        "transmitted": [
+          {
+            "v": 1,
+            "id": "emvjb7vbbg",
+            "ts": "2026-10-22T08:59:22.823Z",
+            "conv": "main",
+            "type": "session.compaction",
+            "data": {
+              "status": "running",
+              "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7"
+            },
+            "seq": 14
+          },
+          {
+            "v": 1,
+            "id": "emvjb7vbbh",
+            "ts": "2026-10-22T08:59:22.823Z",
+            "conv": "main",
+            "type": "notice",
+            "data": {
+              "kind": "compaction-started",
+              "level": "info",
+              "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7",
+              "message": "대화 내용을 요약하고 있습니다. 완료될 때까지 기다려 주세요."
+            },
+            "seq": 15
+          },
+          {
+            "v": 1,
+            "id": "emvjb7vbgi",
+            "ts": "2026-10-22T08:59:22.828Z",
+            "conv": "main",
+            "type": "session.compaction",
+            "data": {
+              "status": "completed",
+              "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7",
+              "accepted": true
+            },
+            "seq": 16
+          },
+          {
+            "v": 1,
+            "id": "emvjb7vbgj",
+            "ts": "2026-10-22T08:59:22.828Z",
+            "conv": "main",
+            "type": "notice",
+            "data": {
+              "kind": "compaction-completed",
+              "level": "info",
+              "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7",
+              "message": "대화 요약을 완료했습니다. 같은 세션에서 계속합니다."
+            },
+            "seq": 17
+          }
+        ],
+        "counts": {
+          "native": 2,
+          "replayed": 2,
+          "stored": 4,
+          "transmitted": 4
+        },
+        "watcher": {
+          "reason": "stopped",
+          "compactionFailures": 0
+        }
+      }
+    ],
+    "manual": [
+      {
+        "mode": "normal",
+        "accepted": true,
+        "aborted": false,
+        "sameNativeIdentity": true,
+        "sameDurablePath": true,
+        "originalRecordsPreserved": 134,
+        "activePrefixPreserved": false,
+        "pendingSourceCount": 1,
+        "nextPayloadFacts": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "restartedGateway": true,
+        "explicitRecovery": true,
+        "summaryRequests": 1,
+        "waitCounts": {
+          "stored": 4,
+          "transmitted": 4,
+          "replayedActualFrames": 2
+        }
+      },
+      {
+        "mode": "refusal",
+        "accepted": false,
+        "aborted": false,
+        "failure": {
+          "kind": "provider",
+          "provider": "fake",
+          "model": "fake-1"
+        },
+        "sameNativeIdentity": true,
+        "sameDurablePath": true,
+        "originalRecordsPreserved": 134,
+        "activePrefixPreserved": true,
+        "pendingSourceCount": 1,
+        "nextPayloadFacts": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "restartedGateway": true,
+        "explicitRecovery": true,
+        "summaryRequests": 1,
+        "waitCounts": {
+          "stored": 4,
+          "transmitted": 4,
+          "replayedActualFrames": 2
+        }
+      },
+      {
+        "mode": "timeout",
+        "accepted": false,
+        "aborted": false,
+        "failure": {
+          "kind": "provider",
+          "provider": "fake",
+          "model": "fake-1"
+        },
+        "sameNativeIdentity": true,
+        "sameDurablePath": true,
+        "originalRecordsPreserved": 134,
+        "activePrefixPreserved": true,
+        "pendingSourceCount": 1,
+        "nextPayloadFacts": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "restartedGateway": true,
+        "explicitRecovery": true,
+        "summaryRequests": 4,
+        "waitCounts": {
+          "stored": 4,
+          "transmitted": 4,
+          "replayedActualFrames": 2
+        }
+      },
+      {
+        "mode": "partial",
+        "accepted": false,
+        "aborted": false,
+        "failure": {
+          "kind": "incomplete",
+          "provider": "fake",
+          "model": "fake-1"
+        },
+        "sameNativeIdentity": true,
+        "sameDurablePath": true,
+        "originalRecordsPreserved": 134,
+        "activePrefixPreserved": true,
+        "pendingSourceCount": 1,
+        "nextPayloadFacts": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "restartedGateway": true,
+        "explicitRecovery": true,
+        "summaryRequests": 1,
+        "waitCounts": {
+          "stored": 4,
+          "transmitted": 4,
+          "replayedActualFrames": 2
+        }
+      },
+      {
+        "mode": "empty",
+        "accepted": false,
+        "aborted": false,
+        "failure": {
+          "kind": "empty",
+          "provider": "fake",
+          "model": "fake-1"
+        },
+        "sameNativeIdentity": true,
+        "sameDurablePath": true,
+        "originalRecordsPreserved": 134,
+        "activePrefixPreserved": true,
+        "pendingSourceCount": 1,
+        "nextPayloadFacts": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "restartedGateway": true,
+        "explicitRecovery": true,
+        "summaryRequests": 1,
+        "waitCounts": {
+          "stored": 4,
+          "transmitted": 4,
+          "replayedActualFrames": 2
+        }
+      }
+    ],
+    "watcher": "Actual WorkWatcher with isolated Store receives observed native frames twice. Idle context-budget failure records no compaction-watcher update and verdict is stopped. Existing blocking failure/new-run recovery unit guards pass."
+  },
+  "sourceFixtureExecution": {
+    "label": "In-process full actual revision7 source-body execution at synthetic boundaries; NOT native CLI execution and NOT revision6 projection.",
+    "sourceRoot": "/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7",
+    "ZGW_COMPACTION_IDLE_BASELINE": "1 skips only idle patch reapplication; assertions remain active.",
+    "sixExistingGuards": [
+      "idle success",
+      "idle stale",
+      "idle abort",
+      "idle exception",
+      "manual success",
+      "blocking warm consumption"
+    ],
+    "mutationDesignation": "Existing six behavior guards and existing mutation harness retained; three new native tests supplement them. No new mutation driver or full mutation run.",
+    "classification": {
+      "idleAbort": "accepted=false, aborted=true, no failure kind, zero notices",
+      "idleException": "accepted=false, aborted=false, failure.kind=provider, zero notices"
+    },
+    "evidence": "actual7-source/idle-observations.json"
+  },
+  "commands": [
+    {
+      "name": "native-attempt01-directory-instead-of-executable",
+      "command": "cd ~/Developer/zigmini-gateway-compaction-784504a7-runtime && env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT -u ZGW_HEAVY_SLOTS -u CI bun host/heavy-slot.ts run test -- env -i PATH=\"$PATH\" HOME=/tmp/zgw-c33-runtime-784504a7/home TMPDIR=/tmp/zgw-c33-runtime-784504a7/tmp OMO_AGENT_DIR=/tmp/zgw-c33-runtime-784504a7/agent OMO_MEMORY_HOME=/tmp/zgw-c33-runtime-784504a7/memory ZGW_HEAVY_SLOT=test ZGW_OMO_BIN=/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7 ZGW_COMPACTION_RUNTIME_EVIDENCE=~/Developer/zigmini-gateway-compaction-784504a7-runtime/.omo/evidence/gateway-provider-compaction/b1-command33/native bun test test/runtime/compaction-gateway.test.ts test/runtime/session-continuity-gateway.test.ts",
+      "monitor": "mon_E2GSTYQ4X8FPVR74",
+      "exitCode": 1,
+      "tests": {
+        "passed": 0,
+        "failed": 11
+      },
+      "cause": "EACCES candidate directory; no native producer executed",
+      "evidence": "gateway-attempt01-failure.txt"
+    },
+    {
+      "name": "native-attempt02-bound-launcher",
+      "command": "cd ~/Developer/zigmini-gateway-compaction-784504a7-runtime && env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT -u ZGW_HEAVY_SLOTS -u CI bun host/heavy-slot.ts run test -- env -i PATH=\"$PATH\" HOME=/tmp/zgw-c33-runtime-784504a7/home TMPDIR=/tmp/zgw-c33-runtime-784504a7/tmp OMO_AGENT_DIR=/tmp/zgw-c33-runtime-784504a7/agent OMO_MEMORY_HOME=/tmp/zgw-c33-runtime-784504a7/memory ZGW_HEAVY_SLOT=test ZGW_OMO_BIN=/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7/node_modules/omo-ai/bin/omo.js ZGW_COMPACTION_RUNTIME_EVIDENCE=~/Developer/zigmini-gateway-compaction-784504a7-runtime/.omo/evidence/gateway-provider-compaction/b1-command33/native bun test test/runtime/compaction-gateway.test.ts test/runtime/session-continuity-gateway.test.ts",
+      "monitor": "mon_YZD2Z60K5N1VXEA6",
+      "exitCode": 1,
+      "status": "cancelled after observed idle setup timeout",
+      "evidence": "gateway-attempt02-observed-failure.txt"
+    },
+    {
+      "name": "genuine-typecheck-and-actual7-source-guards",
+      "command": "cd ~/Developer/zigmini-gateway-compaction-784504a7-runtime && env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT -u ZGW_HEAVY_SLOTS -u CI bun host/heavy-slot.ts run test -- env -i PATH=\"$PATH\" HOME=/tmp/zgw-c33-runtime-784504a7/home TMPDIR=/tmp/zgw-c33-runtime-784504a7/tmp OMO_AGENT_DIR=/tmp/zgw-c33-runtime-784504a7/agent OMO_MEMORY_HOME=/tmp/zgw-c33-runtime-784504a7/memory ZGW_HEAVY_SLOT=test ZGW_OMO_BIN=/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7/node_modules/omo-ai/bin/omo.js ZGW_COMPACTION_RUNTIME_EVIDENCE=~/Developer/zigmini-gateway-compaction-784504a7-runtime/.omo/evidence/gateway-provider-compaction/b1-command33/unit-runtime ZGW_COMPACTION_SOURCE_ROOT=/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7 ZGW_COMPACTION_IDLE_BASELINE=1 ZGW_COMPACTION_EVIDENCE_DIR=~/Developer/zigmini-gateway-compaction-784504a7-runtime/.omo/evidence/gateway-provider-compaction/b1-command33/actual7-source sh -c 'bun run typecheck && bun test test/unit/engine-compaction-preservation.test.ts test/unit/work-watch.test.ts'",
+      "monitor": "mon_Z0WM4PPFHWXT8DHS",
+      "exitCode": 0,
+      "tests": {
+        "passed": 109,
+        "failed": 0
+      },
+      "typecheck": "tsc --noEmit exit0",
+      "evidence": "gateway-checks-output.txt",
+      "scope": "In-process full actual7 source bodies at synthetic boundaries, not native CLI execution; IDLE_BASELINE=1 skips reapplying idle patch only."
+    },
+    {
+      "name": "native-attempt03-idle-passes-blocking-input-insufficient",
+      "command": "cd ~/Developer/zigmini-gateway-compaction-784504a7-runtime && env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT -u ZGW_HEAVY_SLOTS -u CI bun host/heavy-slot.ts run test -- env -i PATH=\"$PATH\" HOME=/tmp/zgw-c33-runtime-784504a7/home TMPDIR=/tmp/zgw-c33-runtime-784504a7/tmp OMO_AGENT_DIR=/tmp/zgw-c33-runtime-784504a7/agent OMO_MEMORY_HOME=/tmp/zgw-c33-runtime-784504a7/memory ZGW_HEAVY_SLOT=test ZGW_OMO_BIN=/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7/node_modules/omo-ai/bin/omo.js ZGW_COMPACTION_RUNTIME_EVIDENCE=~/Developer/zigmini-gateway-compaction-784504a7-runtime/.omo/evidence/gateway-provider-compaction/b1-command33/native bun test test/runtime/compaction-gateway.test.ts test/runtime/session-continuity-gateway.test.ts",
+      "monitor": "mon_6S3RAAQPT38WYFYV",
+      "exitCode": 1,
+      "tests": {
+        "passed": 10,
+        "failed": 1
+      },
+      "seconds": 127.96,
+      "evidence": "gateway-attempt03-output.txt",
+      "cause": "Second input alone did not trigger blocking admission; source remained below actual pre-turn threshold."
+    },
+    {
+      "name": "native-attempt04-actual-blocking-source-and-replay-barrier",
+      "command": "cd ~/Developer/zigmini-gateway-compaction-784504a7-runtime && env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT -u ZGW_HEAVY_SLOTS -u CI bun host/heavy-slot.ts run test -- env -i PATH=\"$PATH\" HOME=/tmp/zgw-c33-runtime-784504a7/home TMPDIR=/tmp/zgw-c33-runtime-784504a7/tmp OMO_AGENT_DIR=/tmp/zgw-c33-runtime-784504a7/agent OMO_MEMORY_HOME=/tmp/zgw-c33-runtime-784504a7/memory ZGW_HEAVY_SLOT=test ZGW_OMO_BIN=/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7/node_modules/omo-ai/bin/omo.js ZGW_COMPACTION_RUNTIME_EVIDENCE=~/Developer/zigmini-gateway-compaction-784504a7-runtime/.omo/evidence/gateway-provider-compaction/b1-command33/native bun test test/runtime/compaction-gateway.test.ts test/runtime/session-continuity-gateway.test.ts",
+      "monitor": "mon_442SY02RKB2HEDYQ",
+      "exitCode": 0,
+      "tests": {
+        "passed": 11,
+        "failed": 0,
+        "expectCalls": 886
+      },
+      "seconds": 37.86,
+      "sourceHashes": [
+        {
+          "path": "test/runtime/compaction-gateway.test.ts",
+          "sha256": "05a6f41639b3d184a2dc0a22ddad6f14640c85d15da115b3930fd32a764fe694",
+          "pureLines": 217
+        },
+        {
+          "path": "test/fixtures/compaction-runtime-model.ts",
+          "sha256": "97cd7cb6f794dfccdc0b83dfc9bed8ba46efbab21a8680a66586aaaacee51082",
+          "pureLines": 81
+        },
+        {
+          "path": "test/fixtures/inbox-server.ts",
+          "sha256": "e3d0dfd18c582b3f4df1a9e49fbffc144940b26cf5b28b7cd223ee91a2705a92",
+          "pureLines": 394
+        }
+      ]
+    },
+    {
+      "name": "typecheck-after-provider-usage-fixture-correction",
+      "command": "cd ~/Developer/zigmini-gateway-compaction-784504a7-runtime && env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT -u ZGW_HEAVY_SLOTS -u CI bun host/heavy-slot.ts run test -- env -i PATH=\"$PATH\" HOME=/tmp/zgw-c33-runtime-784504a7/home TMPDIR=/tmp/zgw-c33-runtime-784504a7/tmp OMO_AGENT_DIR=/tmp/zgw-c33-runtime-784504a7/agent OMO_MEMORY_HOME=/tmp/zgw-c33-runtime-784504a7/memory ZGW_HEAVY_SLOT=test ZGW_OMO_BIN=/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7/node_modules/omo-ai/bin/omo.js ZGW_COMPACTION_RUNTIME_EVIDENCE=~/Developer/zigmini-gateway-compaction-784504a7-runtime/.omo/evidence/gateway-provider-compaction/b1-command33/native bun run typecheck",
+      "monitor": "mon_W3SNSZRNED8J3SGD",
+      "exitCode": 0
+    },
+    {
+      "name": "typecheck-final-source-and-owning-rpc-barrier",
+      "command": "cd ~/Developer/zigmini-gateway-compaction-784504a7-runtime && env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT -u ZGW_HEAVY_SLOTS -u CI bun host/heavy-slot.ts run test -- env -i PATH=\"$PATH\" HOME=/tmp/zgw-c33-runtime-784504a7/home TMPDIR=/tmp/zgw-c33-runtime-784504a7/tmp OMO_AGENT_DIR=/tmp/zgw-c33-runtime-784504a7/agent OMO_MEMORY_HOME=/tmp/zgw-c33-runtime-784504a7/memory ZGW_HEAVY_SLOT=test ZGW_OMO_BIN=/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7/node_modules/omo-ai/bin/omo.js ZGW_COMPACTION_RUNTIME_EVIDENCE=~/Developer/zigmini-gateway-compaction-784504a7-runtime/.omo/evidence/gateway-provider-compaction/b1-command33/native bun run typecheck",
+      "monitor": "mon_BYDCKEY7R3DRERMF",
+      "exitCode": 0
+    }
+  ],
+  "additionalMonitors": [
+    {
+      "id": "mon_2F7WY8N1E6PVR363",
+      "purpose": "Cancelled fixture cleanup",
+      "exitCode": 0,
+      "stoppedPids": [
+        12190,
+        12210,
+        12188,
+        12208
+      ]
+    },
+    {
+      "id": "mon_CBBJTX8GM6DR9ZY6",
+      "purpose": "Parent handoff final cleanup only",
+      "exitCode": 0,
+      "command": "cd ~/Developer/zigmini-gateway-compaction-784504a7-runtime && for d in /tmp/zgw-c33-runtime-784504a7/tmp/zgw-contract-* /tmp/zgw-c33-runtime-784504a7/tmp/zgw-inbox-server-*; do if [ -d \"$d\" ]; then python3 test/fixtures/owned-processes.py \"$d\" --stop || exit $?; rm -rf \"$d\" || exit $?; fi; done; rm -rf /tmp/zgw-c33-runtime-784504a7 && if [ -L ~/Developer/zigmini-gateway-compaction-784504a7-runtime/node_modules ]; then unlink ~/Developer/zigmini-gateway-compaction-784504a7-runtime/node_modules || exit $?; fi; printf \"C33_PARENT_CLEANUP_EXIT=0\\n\""
+    }
+  ],
+  "rawOutputs": {
+    "latestNative": "status: completed exit_code: 0\nbun test v1.4.2 (744846f84)\n\ntest/runtime/session-continuity-gateway.test.ts:\nGATEWAY_RECONNECT {\"nativeSessionId\":\"01a162d5-e50a-7a4f-b971-8b1f645b2291\",\"sessionPath\":\"/private/tmp/zgw-c33-runtime-784504a7/tmp/zgw-contract-e3ZGT7/gateway/omo-agent/sessions/zgw-main.jsonl\",\"originalInputs\":1,\"writes\":1}\n✓ gateway reconnect keeps a running native parent and does not repeat accepted input or tools [3552.58ms]\nGATEWAY_FAILURE_RECOVERY {\"nativeSessionId\":\"01a162d5-f2e4-7e90-9eea-98841692ff2f\",\"goalId\":\"d3864f0d-42bd-4425-90f6-e2352d212d83\",\"childId\":\"st_01a162d5\"}\n✓ gateway compaction failure and restart retain native goal todo child and explicit recovery [2828.03ms]\nGATEWAY_IDLE_RETIREMENT {\"before\":{\"clientInputIdentity\":true,\"atomicQueuedResume\":true,\"queueEpoch\":\"6dc042cd-229e-4510-9eb6-0106fcd1b367\",\"pendingQuestions\":[],\"model\":{\"id\":\"fake-1\",\"name\":\"fake-1\",\"api\":\"openai-completions\",\"provider\":\"fake\",\"baseUrl\":\"http://127.0.0.1:55581/v1\",\"reasoning\":true,\"input\":[\"text\"],\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0},\"contextWindow\":128000,\"maxTokens\":16384},\"pendingModelSwitch\":null,\"thinkingLevel\":\"medium\",\"fastMode\":false,\"isStreaming\":false,\"isCompacting\":false,\"retryAttempt\":0,\"isBashRunning\":false,\"steeringMode\":\"all\",\"followUpMode\":\"one-at-a-time\",\"sessionFile\":\"/private/tmp/zgw-c33-runtime-784504a7/tmp/zgw-contract-4xWSdL/gateway/omo-agent/sessions/zgw-cmvjb7olk4.jsonl\",\"sessionId\":\"01a162d5-ff4b-7da1-b02f-56ad07ef2f3c\",\"cwd\":\"/private/tmp/zgw-c33-runtime-784504a7/tmp/zgw-contract-4xWSdL/work\",\"projectTrusted\":false,\"steering\":[],\"followUp\":[],\"ordered\":[],\"autoCompactionEnabled\":true,\"messageCount\":7,\"pendingMessageCount\":0,\"usageTotals\":{\"input\":10,\"output\":5,\"cacheRead\":0,\"cacheWrite\":0,\"cost\":0,\"latestCacheHitRate\":0},\"contextUsage\":{\"tokens\":15,\"contextWindow\":128000,\"percent\":0.01171875},\"favoriteModels\":[],\"scopedModels\":[]},\"after\":{\"clientInputIdentity\":true,\"atomicQueuedResume\":true,\"queueEpoch\":\"d0a193e3-a087-466e-9ff8-332ef7a037fa\",\"pendingQuestions\":[],\"model\":{\"id\":\"fake-1\",\"name\":\"fake-1\",\"api\":\"openai-completions\",\"provider\":\"fake\",\"baseUrl\":\"http://127.0.0.1:55581/v1\",\"reasoning\":true,\"input\":[\"text\"],\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0},\"contextWindow\":128000,\"maxTokens\":16384},\"pendingModelSwitch\":null,\"thinkingLevel\":\"medium\",\"fastMode\":false,\"isStreaming\":false,\"isCompacting\":false,\"retryAttempt\":0,\"isBashRunning\":false,\"steeringMode\":\"all\",\"followUpMode\":\"one-at-a-time\",\"sessionFile\":\"/private/tmp/zgw-c33-runtime-784504a7/tmp/zgw-contract-4xWSdL/gateway/omo-agent/sessions/zgw-cmvjb7olk4-20261022T085914Z-0971f044.jsonl\",\"sessionId\":\"01a162d6-0287-75fb-b862-fa467def93dd\",\"cwd\":\"/private/tmp/zgw-c33-runtime-784504a7/tmp/zgw-contract-4xWSdL/work\",\"projectTrusted\":false,\"steering\":[],\"followUp\":[],\"ordered\":[],\"autoCompactionEnabled\":true,\"messageCount\":6,\"pendingMessageCount\":0,\"usageTotals\":{\"input\":10,\"output\":5,\"cacheRead\":0,\"cacheWrite\":0,\"cost\":0,\"latestCacheHitRate\":0},\"contextUsage\":{\"tokens\":15,\"contextWindow\":128000,\"percent\":0.01171875},\"favoriteModels\":[],\"scopedModels\":[]}}\n✓ gateway replaces a positively quiet conversation and retains its unrelated pending main approvals [3025.63ms]\n\ntest/runtime/compaction-gateway.test.ts:\n✓ gateway actual native producer idle-success preserves nonblocking ownership [2729.84ms]\n✓ gateway actual native producer idle-context-budget preserves nonblocking ownership [2623.18ms]\n✓ gateway actual native producer blocking-warm preserves nonblocking ownership [2727.29ms]\n✓ gateway manual normal retains native ownership and queued input through restart [2702.63ms]\n✓ gateway manual refusal retains native ownership and queued input through restart [2706.00ms]\n✓ gateway manual timeout retains native ownership and queued input through restart [9351.11ms]\n✓ gateway manual partial retains native ownership and queued input through restart [2876.05ms]\n✓ gateway manual empty retains native ownership and queued input through restart [2723.19ms]\n\n 11 pass\n 0 fail\n 886 expect() calls\nRan 11 tests across 2 files. [37.86s]\nC33_NATIVE_EXIT=0",
+    "latestTypecheck": "status: completed exit_code: 0\n$ tsc --noEmit\nC33_FINAL_TYPE_EXIT=0",
+    "cleanup": "status: completed exit_code: 0\nC33_PARENT_CLEANUP_EXIT=0",
+    "sourceChecks": "gateway-checks-output.txt",
+    "failedAttempt01": "gateway-attempt01-failure.txt",
+    "failedAttempt02": "gateway-attempt02-observed-failure.txt",
+    "failedAttempt03": "gateway-attempt03-output.txt"
+  },
+  "preservedEvidence": {
+    "currentPassing": "native/task-7-continuity/native-idle-success.json, native-idle-context-budget.json, native-blocking-warm.json; native/*/gateway-*.json",
+    "priorPassingActual7": {
+      "attempt03": {
+        "nativeIdleSuccessRequestId": "66f5a3b8-860c-4c9b-b47e-3e05bdef00d5",
+        "nativeIdleFailureRequestId": "c8a3d0a3-c4b4-4d70-bec0-f7e2a4f3fe54",
+        "countsForEach": {
+          "native": 2,
+          "replayed": 2,
+          "stored": 0,
+          "transmitted": 0
+        },
+        "nativeTotalPassed": 10,
+        "nativeTotalFailed": 1
+      }
+    },
+    "oldRecordsPreserved": true,
+    "originalFinalReview": "final-review-01.md remains REJECT; no final review claim."
+  },
+  "cleanup": {
+    "complete": true,
+    "finalCleanupExitCode": 0,
+    "remainingOwnedPids": [],
+    "remainingOwnedExecutionPaths": [],
+    "remainingOwnedSlots": [],
+    "slotObservation": "No heavy-slots/**/pid files after all bounded test commands exited.",
+    "temporaryRootRemoved": "/tmp/zgw-c33-runtime-784504a7",
+    "dependencyLinkRemoved": "~/Developer/zigmini-gateway-compaction-784504a7-runtime/node_modules",
+    "dependencyTargetPreserved": "~/Developer/zigmini-gateway/node_modules",
+    "fixtureCleanup": "Normal test finally closed sockets, gateway, bridge, native, fake provider, watcher Stores and disposable fixture roots. Final cleanup used existing owned-processes.py only for any remaining task-owned fixture roots, then removed private command root and symlink.",
+    "candidatesRetained": true,
+    "sourceAndEvidenceRetained": true,
+    "servicesCurrentLinkAndProductionDbUnchanged": true
+  },
+  "remainingForParent": [
+    "Inspect latest corrected source and passing native evidence; parent owns needs-fix resolution.",
+    "gateway-result.json and gateway-DoneClaim.md were not authored before takeover; this final parent handoff carries the latest actual evidence instead.",
+    "gateway-commands.json is an earlier partial ledger; canonical final exits and additional attempts are in this handoff.",
+    "Full test:all, complete mutation, fixed security/history gates, original-reviewer follow-up, commits and integration remain parent-owned."
+  ],
+  "scopeReview": {
+    "authoredOnly": [
+      "test/runtime/compaction-gateway.test.ts",
+      "test/fixtures/compaction-runtime-model.ts",
+      "test/fixtures/inbox-server.ts"
+    ],
+    "productionChanges": 0,
+    "commits": 0,
+    "merges": 0,
+    "pushes": 0,
+    "liveProviderCalls": 0,
+    "newCandidateBuilds": 0,
+    "lsps": "Unavailable: no tsserver.js; Biome absent. No install attempted. Genuine final tsc passed.",
+    "fileSize": "Runtime217 pure lines (warning band); fake model81. Existing inbox harness394; only production-geometry option forwarding added, no broad refactor.",
+    "responsibilities": "Native runtime behavioral assertions, fake HTTP boundary controls, existing inbox harness geometry forwarding. No new tagged-variant logic, casts, type suppression, logger or one-off mutation driver."
+  }
+}

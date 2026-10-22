@@ -1,0 +1,66 @@
+{
+  "target": "bug 52 deploy.sh install step + Todo 55 health wait",
+  "seed": 4081065684,
+  "slice": null,
+  "count": 6,
+  "candidates": 22,
+  "excluded": {},
+  "ms": 37402,
+  "results": [
+    {
+      "id": "deploy.sh#statement-deletion#lsof -nP -iTCP:18990 -sTCP:LISTEN >/dev/null 2>&1 && want='\"omo\":\"ready\"'",
+      "file": "deploy.sh",
+      "line": 45,
+      "operator": "statement-deletion",
+      "before": "\tlsof -nP -iTCP:18990 -sTCP:LISTEN >/dev/null 2>&1 && want='\"omo\":\"ready\"'",
+      "after": "\t:",
+      "killedBy": "default-health-wait-outlasts-a-slow-recovery-with-progress"
+    },
+    {
+      "id": "deploy.sh#constant-change#if [ $((waited / 30)) -gt \"$shown\" ]; then",
+      "file": "deploy.sh",
+      "line": 54,
+      "operator": "constant-change",
+      "before": "\t\tif [ $((waited / 30)) -gt \"$shown\" ]; then",
+      "after": "\t\tif [ $((waited / 60)) -gt \"$shown\" ]; then",
+      "killedBy": "default-health-wait-outlasts-a-slow-recovery-with-progress"
+    },
+    {
+      "id": "deploy.sh#statement-deletion#[ -n \"$last\" ] || { [ -n \"$reply\" ] && last=\"응답 받음\" || last=\"응답 없음\"; }",
+      "file": "deploy.sh",
+      "line": 51,
+      "operator": "statement-deletion",
+      "before": "\t\t[ -n \"$last\" ] || { [ -n \"$reply\" ] && last=\"응답 받음\" || last=\"응답 없음\"; }",
+      "after": "\t\t:",
+      "killedBy": "health-wait-ends-at-the-limit-and-the-rollback-waits-as-long"
+    },
+    {
+      "id": "deploy.sh#constant-change#if healthy \"$HEALTH_WAIT_SECONDS\"; then",
+      "file": "deploy.sh",
+      "line": 117,
+      "operator": "constant-change",
+      "before": "if healthy \"$HEALTH_WAIT_SECONDS\"; then",
+      "after": "if healthy 60; then",
+      "killedBy": "default-health-wait-outlasts-a-slow-recovery-with-progress"
+    },
+    {
+      "id": "deploy.sh#statement-deletion#last=\"$(sed -n 's/.*\"omo\":\"\\([^\"]*\\)\".*/omo=\\1/p' <<<\"$reply\")\"",
+      "file": "deploy.sh",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "\t\tlast=\"$(sed -n 's/.*\"omo\":\"\\([^\"]*\\)\".*/omo=\\1/p' <<<\"$reply\")\"",
+      "after": "\t\t:",
+      "killedBy": "default-health-wait-outlasts-a-slow-recovery-with-progress"
+    },
+    {
+      "id": "deploy.sh#statement-deletion#echo \"  의존성 설치(bun install --frozen-lockfile)에 실패해 배포를 멈춥니다. bun.lock 이 package.json 과 맞는지 확인하세요. 떠 있는 컨테이너는 그대로입니다.\" >&2",
+      "file": "deploy.sh",
+      "line": 70,
+      "operator": "statement-deletion",
+      "before": "\techo \"  의존성 설치(bun install --frozen-lockfile)에 실패해 배포를 멈춥니다. bun.lock 이 package.json 과 맞는지 확인하세요. 떠 있는 컨테이너는 그대로입니다.\" >&2",
+      "after": "\t:",
+      "killedBy": "failed-install-stops-before-checks-and-docker"
+    }
+  ],
+  "survivors": []
+}

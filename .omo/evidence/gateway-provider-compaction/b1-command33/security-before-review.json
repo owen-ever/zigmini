@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "commandSeq": 1,
+  "sourceCommit": "c176fed7347d4cb41fd38c7967ec05983d5fa277",
+  "sourceTree": "7774ad5ce4fcf53427eb2145461797908f83a86c",
+  "initialFixedSuite": {
+    "command": "bun test test/unit/private-strings.test.ts",
+    "monitor": "mon_54MRHQ7MGEKV3X6W",
+    "exitCode": 1,
+    "passed": 18,
+    "failed": 1,
+    "findings": 112,
+    "historyPassed": true,
+    "packagePassed": true,
+    "failureAndCorrection": "security-attempt01-redaction.json"
+  },
+  "correctedSubmittedFiles": {
+    "command": "bun test test/unit/private-strings.test.ts -t 'every file git tracks'",
+    "monitor": "mon_6RQ4B6V13G41JFW0",
+    "exitCode": 0,
+    "passed": 1,
+    "seconds": 8.08,
+    "findings": 0,
+    "scope": "All staged/tracked submitted files, including sanitized synthetic contract evidence and redaction provenance."
+  },
+  "newCommittedHistory": {
+    "command": "bun test test/unit/private-strings.test.ts -t 'every commit, tag'",
+    "monitor": "mon_NJ3MMR28HACR0VS6",
+    "exitCode": 0,
+    "passed": 1,
+    "seconds": 37.22,
+    "findings": 0,
+    "scope": "Every object reachable from the actual refs, including c176fed7."
+  },
+  "reuse": "The other 18 fixed cases passed in the original invocation. No scanner, rule or allowlist changed. Package-source inputs did not change during evidence sanitization.",
+  "originalEvidence": "All exact original bytes remain in ignored execution evidence. Five newline-less wire logs additionally have hash-verified base64 originals.",
+  "scopeLimit": "Any later committed review/status documentation and the final merge commit receive the relevant fixed tracked/history check before push."
+}

@@ -1,0 +1,79 @@
+{
+  "geometryBefore": {
+    "model": {
+      "id": "fake-1",
+      "name": "fake-1",
+      "api": "openai-completions",
+      "provider": "fake",
+      "baseUrl": "http://127.0.0.1:53927/v1",
+      "reasoning": true,
+      "input": [
+        "text"
+      ],
+      "cost": {
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 128000
+    },
+    "usage": {
+      "tokens": 800001,
+      "contextWindow": 1000000,
+      "percent": 80.0001
+    },
+    "settings": {
+      "enabled": true,
+      "reserveTokens": 16384,
+      "keepRecentTokens": 20000,
+      "speculativeEnabled": true,
+      "speculativeFraction": 0.75,
+      "speculativeCooldownMs": 30000,
+      "restorationEnabled": true,
+      "restorationMaxItems": 10,
+      "restorationMaxTokensPerItem": 5000,
+      "restorationMaxTotalTokens": 50000,
+      "restorationContextRatio": 0.15,
+      "idleCompactionEnabled": true,
+      "graceBandEnabled": true,
+      "toolAdmissionEnabled": true,
+      "reminderEnabled": true,
+      "reserveScalingEnabled": true
+    }
+  },
+  "seededTokens": 800001,
+  "triggers": [
+    {
+      "ts": "2026-10-21T14:56:48.663Z",
+      "level": "debug",
+      "event": "threshold_trigger",
+      "contextWindow": 1000000,
+      "tokens": 800001,
+      "threshold": 16384,
+      "sessionId": "01a15ef6-fff3-76d5-8149-acf0435fae99"
+    },
+    {
+      "ts": "2026-10-21T14:56:48.757Z",
+      "level": "debug",
+      "event": "speculative_invalidated",
+      "generation": 1,
+      "sessionId": "01a15ef6-fff3-76d5-8149-acf0435fae99"
+    },
+    {
+      "ts": "2026-10-21T14:56:48.770Z",
+      "level": "debug",
+      "event": "speculative_invalidated",
+      "generation": 2,
+      "sessionId": "01a15ef6-fff3-76d5-8149-acf0435fae99"
+    },
+    {
+      "ts": "2026-10-21T14:56:48.794Z",
+      "level": "debug",
+      "event": "speculative_invalidated",
+      "generation": 4,
+      "sessionId": "01a15ef6-fff3-76d5-8149-acf0435fae99"
+    }
+  ]
+}

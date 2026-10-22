@@ -476,6 +476,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(router.sessionPathRetryMs(pathInUse({ retry_after_ms: 0 })), router.SESSION_PATH_RETRY_MS);
 		strictEqual(router.sessionPathRetryMs(pathInUse({ retry_after_ms: "2000" })), router.SESSION_PATH_RETRY_MS);
 		strictEqual(router.sessionPathRetryMs(pathInUse({ retry_after_ms: 700 })), 700);
+		strictEqual(router.sessionPathRetryMs(pathInUse({ retry_after_ms: 1 })), 1);
 		const h = harness(router, ["a"], "a");
 		h.a().openErrors = [pathInUse()];
 		await h.r.command("open_session", { sessionPath: "/s/main.jsonl" });

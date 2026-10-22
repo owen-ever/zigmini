@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "reason": "The existing device-list-refresh mutation suite writes to its fixed default evidence path, not ZGW_MUTATION_EVIDENCE_DIR. The final status check located its two original receipts after the first aggregate and independent review.",
+  "files": [
+    {
+      "originalPath": ".omo/evidence/mutation/2026-10-22T102524.612Z-device-list-refresh-seed136987106.json",
+      "publishedPath": ".omo/evidence/gateway-provider-compaction/b1-command33/mutation-attempt01/2026-10-22T102524.612Z-device-list-refresh-seed136987106.json",
+      "sha256": "961e252c963ec885df642eb4cec47372a2a3fc43889884a585be10953cfd9ed2",
+      "seed": 136987106,
+      "mutants": 7,
+      "survivors": 0,
+      "verdicts": [
+        "killed",
+        "killed",
+        "killed",
+        "killed",
+        "killed",
+        "killed",
+        "killed"
+      ]
+    },
+    {
+      "originalPath": ".omo/evidence/mutation/2026-10-22T103824.013Z-device-list-refresh-seed2196999886.json",
+      "publishedPath": ".omo/evidence/gateway-provider-compaction/b1-command33/mutation-attempt02/2026-10-22T103824.013Z-device-list-refresh-seed2196999886.json",
+      "sha256": "f18e270689e51b4353c305a31dc677fb013a1466a99f02e590fdaf014006d3a9",
+      "seed": 2196999886,
+      "mutants": 7,
+      "survivors": 0,
+      "verdicts": [
+        "killed",
+        "killed",
+        "killed",
+        "killed",
+        "killed",
+        "killed",
+        "killed"
+      ]
+    }
+  ],
+  "originalFilesRetained": true,
+  "runnerOrTestsChanged": false,
+  "rerunPerformed": false,
+  "originalRunExitCodesUnchanged": true,
+  "correctedFirstRun": {
+    "seed": 136987106,
+    "receiptFiles": 103,
+    "recordedMutants": 1358,
+    "survivors": 3,
+    "files": 99,
+    "passed": 97,
+    "failed": 2,
+    "exitCode": 1
+  },
+  "correctedFinalRun": {
+    "seed": 2196999886,
+    "receiptFiles": 103,
+    "recordedMutants": 1358,
+    "survivors": 0,
+    "files": 99,
+    "passed": 99,
+    "failed": 0,
+    "exitCode": 0
+  },
+  "scope": "Completeness and aggregate correction only; the previously recorded 102 receipts and 1351 records were a subtotal, not the full saved set. Original independent report remains unchanged; the same reviewer receives this supplement."
+}

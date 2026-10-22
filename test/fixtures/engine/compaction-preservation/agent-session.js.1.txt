@@ -1,0 +1,250 @@
+/**
+ * AgentSession - Core abstraction for agent lifecycle and session management.
+ *
+ * This class is shared between all run modes (interactive, print, rpc).
+ * It encapsulates:
+ * - Agent state access
+ * - Event subscription with automatic session persistence
+ * - Model and thinking level management
+ * - Compaction (manual and auto)
+ * - Bash execution
+ * - Session switching and branching
+ *
+ * Modes use this class and add their own I/O layer on top.
+ */
+import { randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
+import { dirname } from "node:path";
+import { isDeepStrictEqual } from "node:util";
+import { ProviderRetryWatchdogAbortError, prepareAgentToolCall, resolveToolNameAlias, runToolCall, } from "@earendil-works/pi-agent-core";
+import { contentText, providerNotConfiguredMessage, SERVER_FALLBACK_ABORTED_DIAGNOSTIC, supportsAllowedToolChoice, supportsConfigurationUpdate, } from "@earendil-works/pi-ai";
+import { cleanupSessionResources, cursorOverflowCompactionSettings, describeProviderFailureForUser, isClassifierRefusal, isContextOverflow, isCursorPayloadResourceExhausted, isCursorQuotaResourceExhausted, isCursorZeroTokenResourceExhausted, isProviderStreamStallError, isProviderTimeoutError, isRecoverableLength, isRetryableAssistantError, modelsAreEqual, resetApiProviders, shouldRetryOverflowWithoutCompact, streamSimple, stripTurnRetrySuppressionPrefix, } from "@earendil-works/pi-ai/compat";
+import { getCursorContextLimit } from "@earendil-works/pi-ai/utils/cursor-context-limit";
+import { isOAuthRefreshUnavailableError } from "@earendil-works/pi-ai/utils/oauth-refresh-error";
+import { retryTransientCall } from "@earendil-works/pi-ai/utils/retry";
+import { extract429RetryAfterMs, parseRetryAfterMsMarker } from "@earendil-works/pi-ai/utils/retry-hint";
+import { retryBackoffDelayMs } from "@earendil-works/pi-ai/utils/retry-profile/backoff";
+import { getAgentDir } from "../config.js";
+import { getThemeByName, theme } from "../modes/interactive/theme/theme.js";
+import { stripFrontmatter } from "../utils/frontmatter.js";
+import { resolvePath } from "../utils/paths.js";
+import { sleep } from "../utils/sleep.js";
+import { normalizeToolResultImages } from "../utils/tool-result-images.js";
+import { AgentAbortProvenance } from "./agent-abort-provenance.js";
+import { AgentBusyError } from "./agent-busy-error.js";
+import { AgentSettledDelivery, DeferredTurnClaim } from "./agent-settled-delivery.js";
+import { resolveAssistantUsageScope } from "./assistant-usage-scope.js";
+import { formatNoApiKeyFoundMessage, formatNoModelSelectedMessage } from "./auth-guidance.js";
+import { executeBashWithOperations } from "./bash-executor.js";
+import { envValue } from "./brand.js";
+import { clientMessageIdentity, readClientMessageIdentity, } from "./client-message-identity.js";
+import { calculateContextTokens, collectEntriesForBranchSummary, compact, estimateContextTokens, estimateProjectedContextTokens, estimateTokens, generateBranchSummary, prepareCompaction, resolveThresholdContextTokens, shouldCompact, } from "./compaction/index.js";
+import { CompactionLifecycleCoordinator } from "./compaction/lifecycle.js";
+import { isTurnStuckOnContextOverflow } from "./compaction/stuck-overflow.js";
+import { isWarmSummaryAnchorValid } from "./compaction/warm-anchor.js";
+import { CONTINUE_FROM_LEAF_CUSTOM_TYPE, CONTINUE_FROM_LEAF_DIRECTIVE, ContinueFromLeafError, trackTurnAdmission, } from "./continue-from-leaf.js";
+import { admitCursorHistory, cursorAdmissionBudgetBytes } from "./cursor-history-admission.js";
+import { DEFAULT_THINKING_LEVEL } from "./defaults.js";
+import { resolveDiscoveredResourcePaths } from "./discovered-resource-scope.js";
+import { buildDynamicSystemPrompt, resolvePromptSurface, } from "./dynamic-prompt/index.js";
+import { AssistantEditError, assertExpectedLeaf, assistantTextEquals, buildEditedAssistantMessage, SessionStreamingError, } from "./edited-assistant-message.js";
+import { assertExpectedUserLeaf, buildEditedUserMessage, UserEditError, userTextEquals, } from "./edited-user-message.js";
+import { ENGINE_PAUSED_ENTRY_TYPE, enginePauseSinceLastTurn, settledRepetitiveTurnPause } from "./engine-paused.js";
+import { ENGINE_TURN_LIMIT_ENTRY_TYPE, ENGINE_TURN_LIMIT_EVENT, ENGINE_TURN_START_ENTRY_TYPE, engineTurnLimitNotice, engineTurnStop, isUserDirectedTurn, } from "./engine-turn-limit.js";
+import { environmentContextMessageIfChanged, resolveEnvironmentContext, } from "./environment-context.js";
+import { areExperimentalFeaturesEnabled } from "./experimental.js";
+import { exportSessionToHtml } from "./export-html/index.js";
+import { createToolHtmlRenderer } from "./export-html/tool-renderer.js";
+import { ANTHROPIC_SUBSCRIPTION_PROVIDER_ID } from "./extensions/builtin/anthropic-subscription/account-management.js";
+import { askUserAnswerDisplayText } from "./extensions/builtin/ask-user/format.js";
+import { getPromptCachePrewarmUsage } from "./extensions/builtin/cache-keepalive/prewarm-entry.js";
+import { ModelUsabilityBudgetError, projectModelUsabilityBudget, } from "./extensions/builtin/compaction/model-usability-budget.js";
+import { resolveEffectiveReserveTokens, shouldTriggerCompaction } from "./extensions/builtin/compaction/policy.js";
+import { isAutomaticCompactionBlocked, wouldCompactionOverflow, } from "./extensions/builtin/compaction/rejected-recovery.js";
+import { createResumeCompactionRequirement, } from "./extensions/builtin/compaction/resume-admission.js";
+import { planResumeSlice, RESUME_SLICE_ORIGIN, RESUME_SLICE_SCHEMA, resumeSliceNotice, } from "./extensions/builtin/compaction/resume-slice.js";
+import { createPendingModelSwitch, pendingSwitchKeepRecentTokens, } from "./extensions/builtin/compaction/switch-admission.js";
+import { WAKE_SOURCE_STATE_EVENT } from "./extensions/builtin/monitor-state-event.js";
+import { CODEX_RESPONSES_API } from "./extensions/builtin/service-tier.js";
+import { deriveExtensionRegistrationId } from "./extensions/builtin/tool-search/engine/marker.js";
+import { adoptToolSearchServiceForSession } from "./extensions/builtin/tool-search/service.js";
+import { ExecuteToolError, ExtensionRunner, wrapRegisteredTools, } from "./extensions/index.js";
+import { projectKernelPrelude } from "./extensions/kernel-prelude.js";
+import { emitSessionShutdownEvent } from "./extensions/runner.js";
+import { normalizeToolExposure, RUNTIME_EXTENSION_PATH } from "./extensions/types.js";
+import { createUserActivitySource, emitUserActivity } from "./extensions/user-activity.js";
+import { deliveryIdOf, ExternalAdmission } from "./external-admission.js";
+import { shouldWarnHighReasoning } from "./high-reasoning-warning.js";
+import { LazyToolActivation } from "./lazy-tool-activation.js";
+import { isManualContinueSubmission, MANUAL_CONTINUE_CUSTOM_TYPE, MANUAL_CONTINUE_DIRECTIVE, } from "./manual-continue.js";
+import { registerMemoryReportSession } from "./memory-report/memory-report-registry.js";
+import { convertToLlm, filterContextExcludedMessages, } from "./messages.js";
+import { heldSwitchOrigin, modelChangeLogFields, SDK_MODEL_CHANGE, } from "./model-change-origin.js";
+import { ModelRegistry } from "./model-registry.js";
+import { getModelNarrowingPatterns, resolveModelScope } from "./model-resolver.js";
+import { ModelSwitchAuthError } from "./model-switch-auth-error.js";
+import { NestedToolCallRunner } from "./nested-tool-calls.js";
+import { PROMPT_CACHE_SAFE_WAIT_ENV, resolvePromptCacheSafeWaitSeconds } from "./prompt-cache-budget.js";
+import { PromptCachePrefixBuilds } from "./prompt-cache-prefix-request.js";
+import { expandPromptTemplateWithMetadata } from "./prompt-templates.js";
+import { rejectedImageSources } from "./provider-rejected-images.js";
+import { createProviderTimeoutRetryPlan, runBoundedRetryContinuation } from "./provider-timeout-retry.js";
+import { checkSessionReloadVeto } from "./reload-veto.js";
+import { isBillingErrorMessage } from "./retry-fallback/billing.js";
+import { formatSelector } from "./retry-fallback/chains.js";
+import { acquireFallbackCircuits, createFallbackCircuitAccess, monotonicNow, } from "./retry-fallback/circuit.js";
+import { isHealthExhaustionFailure } from "./retry-fallback/circuit-probes.js";
+import { RetryFallbackController } from "./retry-fallback/controller.js";
+import { SelectorCooldowns } from "./retry-fallback/cooldown.js";
+import { classifyRateLimitedWait, degradeWithoutFallback, nextInTurnDelayMs, probeBackSchedule, } from "./retry-fallback/hint-policy.js";
+import { createFallbackLogger } from "./retry-fallback/log.js";
+import { ProbeBackScheduler } from "./retry-fallback/probe-scheduler.js";
+import { AccountUsageLimitError, describeUsageLimitEntry, describeUsageLimitMessage, usageLimitScope, } from "./retry-fallback/usage-limit.js";
+import { validateFallbackChains } from "./retry-fallback/validate.js";
+import { isSessionBusySnapshot, WakeSourceTracker } from "./session-activity.js";
+import { createSessionControlActions } from "./session-control-actions.js";
+import { computeSessionFailureReport } from "./session-failure-report.js";
+import { createSessionLogger } from "./session-log.js";
+import { CURRENT_SESSION_VERSION, getLatestCompactionEntry, getSessionContextEntryId, SessionManager, } from "./session-manager.js";
+import { generateSessionTitle, sessionTitleRetryPolicy, shouldSkipSessionTitle } from "./session-title-generator.js";
+import { SessionWorkBarrier } from "./session-work-barrier.js";
+import { DEFAULT_STREAM_START_TIMEOUT_MS, DEFAULT_TOOL_NAMES, } from "./settings-manager.js";
+import { formatSkillInvocationPrompt, parseSkillInvocationTokens, removeSkillInvocationTokens, } from "./skill-invocation.js";
+import { BUILTIN_SLASH_COMMANDS } from "./slash-commands.js";
+import { BUILTIN_PATH_PREFIX, createSyntheticSourceInfo } from "./source-info.js";
+import { clampThinkingSelection, getSupportedThinkingLevels, getThinkingClampNotice, supportsMax, supportsXhigh, } from "./thinking-levels.js";
+import { resetTimings, time } from "./timings.js";
+import { withResolvedToolName } from "./tool-call-display-name.js";
+import { createLocalBashOperations } from "./tools/bash.js";
+import { composeFilesystemPolicies } from "./tools/filesystem-policy.js";
+import { createAllToolDefinitions } from "./tools/index.js";
+import { createToolDefinitionFromAgentTool } from "./tools/tool-definition-wrapper.js";
+import { TranscriptWriteFailures } from "./transcript-write-failures.js";
+import { commandShapedName, findUnknownCommand } from "./unknown-command.js";
+import { addUsageToTotals, combineUsage, createUsageTotals } from "./usage-totals.js";
+import { keepsTextBlocksVerbatim, userTextContent } from "./user-text-blocks.js";
+import { findLatestResponse, getBranchSelection, getVirtualModelState, isVirtualModel, VIRTUAL_MODEL_STATE_ENTRY, } from "./virtual-models.js";
+/** Externally registered tools routed through eval in addition to declared eval exposure. */
+const EVAL_ONLY_TOOL_NAMES = new Set(["workflow", "monitor"]);
+/** Sample eval-cell call for an eval-only tool, using the argument name that tool actually takes. */
+function evalHelperCall(name) {
+    if (name === "bash" || name === "powershell")
+        return `tool.${name}({ command: "..." })`;
+    if (name === "grep" || name === "glob")
+        return `tool.${name}({ pattern: "...", path: "..." })`;
+    if (name === "workflow")
+        return `tool.${name}({ action: "..." })`;
+    if (name === "monitor")
+        return `tool.monitor({ description: "...", command: "...", filter: "..." })`;
+    return `tool.${name}({ ... })`;
+}
+const TURN_RETRY_SUPPRESSION_PREFIX = "senpi:no-turn-retry:";
+/**
+ * Compact-and-retry rungs one overflow may climb before the turn gives up: the first
+ * keeps the configured recent tail, the second keeps only the summary and the turn
+ * being answered. A new turn
+ * admission starts over, so a user prompt or goal continuation is never refused by a
+ * rung spent in an earlier turn (oh-my-openagent#8411, senpi#2480).
+ */
+const OVERFLOW_RECOVERY_RUNGS = 2;
+const OVERFLOW_RECOVERY_EXHAUSTED_MESSAGE = "Context overflow recovery failed after two compact-and-retry attempts. Try reducing context or switching to a larger-context model.";
+const DEFERRED_RETRY_QUEUE_OWNERS = new WeakSet();
+// ============================================================================
+// Skill Invocation Formatting and Parsing (see ./skill-invocation.ts)
+// ============================================================================
+/** The turn_end boundary report for a turn still unwinding after dispose() (senpi#2995). */
+export const TURN_END_SKIPPED_AFTER_SHUTDOWN = "turn_end skipped: the session shut down during this turn, so its last response was not saved";
+export { formatSkillInvocationPrompt, MAX_SKILL_EXPANSIONS_PER_PROMPT, MAX_SKILL_INVOCATION_TOKENS_PER_PROMPT, parseSkillBlock, parseSkillInvocationTokens, } from "./skill-invocation.js";
+// ============================================================================
+// Types
+// ============================================================================
+function withoutDeletedHeaders(headers) {
+    return headers
+        ? Object.fromEntries(Object.entries(headers).filter((entry) => entry[1] !== null))
+        : undefined;
+}
+function isCompactionOwnedPreCompactDiagnostic(message, requestId) {
+    if (message.role !== "custom" || message.customType !== "senpi.hook")
+        return false;
+    const details = message.details;
+    if (!details || typeof details !== "object")
+        return false;
+    const diagnostic = details;
+    return diagnostic.event === "PreCompact" && diagnostic.compactionRequestId === requestId;
+}
+/**
+ * Human-readable rejection message paired with a `CompactionRejectionCause`.
+ *
+ * Kept exhaustive over the union so the compiler flags any new cause that would
+ * otherwise reintroduce silent failures at the `compaction_end` UI seam.
+ */
+function describeCompactionRejection(cause) {
+    switch (cause) {
+        case "would-overflow":
+            return "Compaction rejected: the produced summary would still overflow the model context window. Reduce context (e.g. /new, drop attachments) or switch to a larger-context model.";
+        case "cancelled-by-extension":
+            return "Compaction rejected: cancelled by an extension.";
+        case "external-owner":
+            return "Compaction rejected: the active provider owns compaction for this session.";
+        case "circuit-breaker":
+            return "Compaction rejected: the compaction circuit breaker is open after repeated failures. Wait for the cooldown and retry.";
+        case "per-turn-cap":
+            // Historical cause identifier kept for extension-API stability; since the
+            // per-turn soft cap was removed it fires only at the absolute session cap.
+            return "Compaction rejected: absolute compaction cap reached for this session.";
+        case "stale-revision":
+            return "Compaction rejected: the session changed while the summary was being prepared. Retry compaction against the latest context.";
+    }
+}
+class CompactionRejectedError extends Error {
+    constructor(rejectionCause) {
+        super(rejectionCause === "cancelled-by-extension"
+            ? "Compaction cancelled"
+            : describeCompactionRejection(rejectionCause));
+        this.name = "CompactionRejectedError";
+        this.rejectionCause = rejectionCause;
+    }
+}
+class CompactionCancelledError extends Error {
+    constructor() {
+        super("Compaction cancelled");
+        this.name = "CompactionCancelledError";
+    }
+}
+/**
+ * An execution failure annotated with whether this operation still owns its
+ * terminal transition. Callers must not publish a terminal event for an
+ * operation that a newer compaction generation has superseded.
+ */
+class CompactionExecutionError extends Error {
+    constructor(error, ownsTerminalTransition, aborted) {
+        super(error instanceof Error ? error.message : String(error));
+        this.name = "CompactionExecutionError";
+        this.ownsTerminalTransition = ownsTerminalTransition;
+        this.aborted = aborted;
+    }
+}
+function compactionExecutionOwnsTerminalTransition(error) {
+    return !(error instanceof CompactionExecutionError) || error.ownsTerminalTransition;
+}
+function isCompactionExecutionAborted(error) {
+    return ((error instanceof CompactionExecutionError && error.aborted) ||
+        error instanceof CompactionCancelledError ||
+        (error instanceof Error && error.name === "AbortError"));
+}
+/** A turn cannot start: no model is selected, or its provider has no credentials. */
+class ModelNotReadyError extends Error {
+    constructor(message) {
+        super(message);
+        this.name = "ModelNotReadyError";
+    }
+}
+/** The error a turn ends with when a required compaction could not bring the context back under the window. */
+export const REQUIRED_COMPACTION_ERROR_MESSAGE = "Context remains above the compaction threshold because compaction did not complete";
+class RequiredCompactionError extends Error {
+    constructor() {
+        super(REQUIRED_COMPACTION_ERROR_MESSAGE);
+        this.name = "RequiredCompactionError";
+    }
+}

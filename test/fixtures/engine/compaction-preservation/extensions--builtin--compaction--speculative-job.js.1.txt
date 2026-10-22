@@ -1,0 +1,16 @@
+export function trackSpeculativeJob(input) {
+    const job = {
+        generation: input.generation,
+        snapshot: input.snapshot,
+        controller: input.controller,
+        promise: input.settled.then(({ result }) => result),
+        failure: input.settled.then(({ error }) => error),
+        armedAtTokens: input.armedAtTokens,
+        completed: false,
+    };
+    void input.settled.then(() => {
+        job.completed = true;
+    });
+    return job;
+}
+//# sourceMappingURL=speculative-job.js.map

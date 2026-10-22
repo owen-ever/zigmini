@@ -4,6 +4,7 @@ import type * as MainModule from "../../src/cli/main.ts";
 import { type Env, runtimePaths } from "../../src/runtime/paths.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { join } from "node:path";
+import { message } from "../../src/cli/messages.ts";
 
 // Mutation guard tests for plan Todo 9 (src/cli/launchd.ts, the command dispatch in src/cli/main.ts). They take the
 // modules as parameters so the mutation run can execute them against a mutated copy of src/. node:assert keeps a killed
@@ -402,10 +403,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const progress = fake.stdout.split("\n").filter((line) => line.startsWith("아직 준비 중"));
 		deepStrictEqual([progress.length, progress[0]], [9, "아직 준비 중 (30초 경과): health 응답 없음"]);
 		ok(fake.stdout.endsWith("준비됨: http://127.0.0.1:18180\n"), fake.stdout);
+		const gatewayPid = fake.loaded.get("com.zigmini.qa-9.gateway");
+		ok(typeof gatewayPid === "number");
+		ok(fake.stdout.includes(message("ko", "launchState", {
+			state: message("ko", "running"), pid: gatewayPid, exit: 0,
+		})), fake.stdout);
 		const restarted = fakeSystem({ files: { ...Object.fromEntries(fake.files) }, loaded: { "com.zigmini.qa-9.gateway": 7, "com.zigmini.qa-9.bridge": 8 },
 			health: (_call, now) => now >= 200_000 ? READY : { status: 200, omo: "connecting", voice: "off" } });
 		strictEqual(await launchd.restartCommand(restarted.deps, context(), undefined), 0, restarted.stderr);
 		strictEqual(restarted.now, 200_000);
+	} },
+	{ name: "start-reports-a-bridge-that-has-been-disconnected-for-exactly-10-seconds", run: async ({ launchd }) => {
+		// OMO is disconnected from the first check (t=0); the injected clock reaches exactly 10 000 ms and the gateway turns ready at 11 000 ms.
+		for (const state of ["disconnected", "connecting"] as const) {
+			const fake = fakeSystem({ files: { "/z/logs/bridge.log": "old\nbridge lost omo\n" },
+				health: (_call, now) => now >= 11_000 ? READY : { status: 200, omo: state, voice: "off" } });
+			strictEqual(await launchd.startCommand(fake.deps, context()), 0, fake.stderr);
+			strictEqual(fake.now, 11_000);
+			const expectedLog = message("ko", "logLine", { service: "bridge", line: "bridge lost omo" });
+			strictEqual(fake.stdout.split(expectedLog).length - 1, state === "disconnected" ? 1 : 0, fake.stdout);
+			strictEqual(fake.stdout.includes(message("ko", "engineRepair")), state === "disconnected", fake.stdout);
+		}
 	} },
 	{ name: "bug-104-the-readiness-wait-is-600-seconds-and-one-health-request-may-take-15-seconds", run: ({ launchd }) => {
 		deepStrictEqual([launchd.HEALTH_WAIT_MS, launchd.HEALTH_REQUEST_MS, launchd.PROGRESS_EVERY_MS], [600_000, 15_000, 30_000]);
@@ -559,6 +577,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(await launchd.startCommand(started.deps, ctx), 0);
 		ok(started.calls.includes(`bootstrap gui/501 ${B_PLIST}`));
 		strictEqual(started.writes.includes(BRIDGE_PLIST), false);
+		const delayed = fakeSystem({
+			files: { ...files, "/z/logs/bridge.log": "PUBLIC_DRAINING_LOG\n", "/z/logs/bridge-b.log": "PUBLIC_ACTIVE_LOG\n" },
+			health: (_call, now) => now >= 11_000 ? READY : { status: 200, omo: "disconnected", voice: "off" },
+		});
+		strictEqual(await launchd.startCommand(delayed.deps, ctx), 0);
+		ok(delayed.stdout.includes(message("ko", "logLine", { service: "bridge", line: "PUBLIC_ACTIVE_LOG" })));
+		strictEqual(delayed.stdout.includes("PUBLIC_DRAINING_LOG"), false);
 		const stopped = fakeSystem({ files, loaded: { "com.zigmini.qa-9.bridge-b": 41, "com.zigmini.qa-9.bridge": 42, "com.zigmini.qa-9.gateway": 43 } });
 		strictEqual(await launchd.stopCommand(stopped.deps, ctx, false), 0);
 		deepStrictEqual(stopped.calls.filter((call) => call.startsWith("bootout")).sort(),

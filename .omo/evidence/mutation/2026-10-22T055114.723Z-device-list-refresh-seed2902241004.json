@@ -1,0 +1,88 @@
+{
+  "target": "bug 100 enrollment device.list notification",
+  "seed": 2902241004,
+  "count": 16,
+  "candidates": 7,
+  "excluded": {},
+  "ms": 671,
+  "results": [
+    {
+      "id": "src/enroll.ts#notification-removal#0#deps.onEnrolled();",
+      "file": "src/enroll.ts",
+      "line": 156,
+      "operator": "notification-removal",
+      "before": "\t\t\tdeps.onEnrolled();",
+      "after": "\t\t\t",
+      "killedBy": "enrollment-notification-fires-once-after-the-approved-device-is-stored: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/enroll.ts#literal-swap#0#case \"unknown\": return Response.json({ error: \"invalid_token\" }, { status: 401 });",
+      "file": "src/enroll.ts",
+      "line": 158,
+      "operator": "literal-swap",
+      "before": "\t\tcase \"unknown\": return Response.json({ error: \"invalid_token\" }, { status: 401 });",
+      "after": "\t\tcase \"live\": return Response.json({ error: \"invalid_token\" }, { status: 401 });",
+      "killedBy": "enrollment-notification-does-not-fire-for-unknown: undefined is not an object (evaluating 'res.status')",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/enroll.ts#notification-duplication#0#deps.onEnrolled();",
+      "file": "src/enroll.ts",
+      "line": 156,
+      "operator": "notification-duplication",
+      "before": "\t\t\tdeps.onEnrolled();",
+      "after": "\t\t\tdeps.onEnrolled(); deps.onEnrolled();",
+      "killedBy": "enrollment-notification-fires-once-after-the-approved-device-is-stored: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/enroll.ts#number-shift#0#case \"expired\": return Response.json({ error: \"token_expired\" }, { status: 410 });",
+      "file": "src/enroll.ts",
+      "line": 160,
+      "operator": "number-shift",
+      "before": "\t\tcase \"expired\": return Response.json({ error: \"token_expired\" }, { status: 410 });",
+      "after": "\t\tcase \"expired\": return Response.json({ error: \"token_expired\" }, { status: 411 });",
+      "killedBy": "enrollment-notification-does-not-fire-for-expired: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/enroll.ts#statement-deletion#0#return Response.json({ deviceId: cred.id, credential: `${cred.id}.${cred.secret}`, gatewayId: deps.gatewayId });",
+      "file": "src/enroll.ts",
+      "line": 157,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn Response.json({ deviceId: cred.id, credential: `${cred.id}.${cred.secret}`, gatewayId: deps.gatewayId });",
+      "after": "",
+      "killedBy": "enrollment-notification-fires-once-after-the-approved-device-is-stored: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/enroll.ts#number-shift#0#case \"unknown\": return Response.json({ error: \"invalid_token\" }, { status: 401 });",
+      "file": "src/enroll.ts",
+      "line": 158,
+      "operator": "number-shift",
+      "before": "\t\tcase \"unknown\": return Response.json({ error: \"invalid_token\" }, { status: 401 });",
+      "after": "\t\tcase \"unknown\": return Response.json({ error: \"invalid_token\" }, { status: 402 });",
+      "killedBy": "enrollment-notification-does-not-fire-for-unknown: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/enroll.ts#number-shift#0#case \"used\": return Response.json({ error: \"token_used\" }, { status: 410 });",
+      "file": "src/enroll.ts",
+      "line": 159,
+      "operator": "number-shift",
+      "before": "\t\tcase \"used\": return Response.json({ error: \"token_used\" }, { status: 410 });",
+      "after": "\t\tcase \"used\": return Response.json({ error: \"token_used\" }, { status: 411 });",
+      "killedBy": "enrollment-notification-does-not-fire-for-used: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 58
+    }
+  ],
+  "survivors": []
+}

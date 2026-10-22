@@ -14,6 +14,10 @@ import { MessageGuard, SecurityChecker } from "../../src/security-check.ts";
 import { ALLOW, RULES, SAMPLES } from "./security-check.guards.ts";
 import { TranscriptLog } from "../../src/transcript.ts";
 import { ReplyNotifications } from "../../src/reply-notifications.ts";
+import { HUB_GUARDS, load as loadCompactionGuards } from "./compaction-notices.guards.ts";
+
+for (const guard of HUB_GUARDS) test(`compaction notice guard: ${guard.name}`, async () =>
+	guard.run(await loadCompactionGuards(join(import.meta.dir, "../../src"))));
 
 /** Real omo links each appended entry to the previous one and answers `since` strictly after that id. */
 function nativeEntries(entries: Record<string, unknown>[], since: unknown): { entries: Record<string, unknown>[]; leafId: string | null } {
@@ -807,6 +811,7 @@ describe("Hub (native omo RPC)", () => {
 				permissionPreset: "read-only",
 				retain_on_disconnect: true,
 				kind: "interactive",
+				promptSurface: "app",
 				context: { zgw_conv: "main", zgw_role: "main" },
 			},
 		});
@@ -1243,7 +1248,7 @@ describe("Hub recovery after a gateway restart", () => {
 			omo.entries = [msg("e1", "user", { content: text("긴 작업 해줘") }), msg("e2", "assistant", { content: text("시작할게요"), stopReason: "toolUse" }), msg("e3", "toolResult"), msg("e4", "assistant", { content: text("중간 보고"), stopReason: "toolUse" })];
 		});
 		await hub.onOmoStatus("ready");
-		expect(omo.commands[0]).toMatchObject({ type: "open_session", params: { sessionPath: PATH } });
+		expect(omo.commands[0]).toMatchObject({ type: "open_session", params: { sessionPath: PATH, promptSurface: "app" } });
 		expect(finals(events)).toEqual(["중간 보고"]);
 		expect(noticeKinds(events)).toEqual(["reattached"]);
 		expect(prompts(omo)).toEqual([]);
@@ -1718,6 +1723,62 @@ describe("Hub session rotation", () => {
 		expect(events.filter((e) => e.type === "error").at(-1)?.data).toMatchObject({ kind: "continuity-protected" });
 	});
 
+	test("public Android envelopes match notices emitted by the real Hub", async () => {
+		// Given: the public shared display fixture, not an alternate notice renderer.
+		const fixture: unknown = JSON.parse(readFileSync(join(import.meta.dir, "../../android/core/src/test/resources/compaction-envelopes.json"), "utf8"));
+		if (typeof fixture !== "object" || fixture === null) throw new Error("invalid_public_compaction_fixture");
+		const { hub, events } = rotating();
+		await hub.models();
+		for (const [scenario, expected] of Object.entries(fixture)) {
+			if (!Array.isArray(expected)) throw new Error("invalid_public_compaction_envelopes");
+			const first: unknown = expected[0];
+			if (typeof first !== "object" || first === null || !("data" in first) || typeof first.data !== "object" ||
+				first.data === null || !("requestId" in first.data) || typeof first.data.requestId !== "string") throw new Error("missing_public_request_id");
+			const requestId = first.data.requestId;
+			const at = events.length;
+			// When: native start and terminal events traverse the normal Hub path.
+			hub.onEvent({ type: "compaction_start", sessionId: "rpc-1", requestId, reason: "threshold" });
+			const end = { type: "compaction_end", sessionId: "rpc-1", requestId, reason: "threshold",
+				accepted: scenario === "success", aborted: scenario === "cancelled",
+				...(scenario === "failure-duplicate" ? { failure: { kind: "refused" }, errorMessage: "PRIVATE_FIXTURE" } : {}) };
+			hub.onEvent(end);
+			if (scenario === "failure-duplicate") hub.onEvent(end);
+			// Then: shipped-copy equality keeps Android fixtures tied to actual gateway output.
+			const shape = (event: unknown) => {
+				if (typeof event !== "object" || event === null || !("type" in event) || !("data" in event)) throw new Error("invalid_public_envelope");
+				return { type: event.type, data: event.data };
+			};
+			expect(events.slice(at).filter((event) => event.type === "notice" || event.type === "error").map(shape)).toEqual(expected.map(shape));
+		}
+	});
+
+	test("blocking compaction deduplicates safe progress and structured failure through reconnect", async () => {
+		// Given: the normal Hub fixture owns a native session.
+		const { hub, events, prompts } = rotating();
+		await hub.sendText("main", "public fixture input", src, "owner");
+		const start = { type: "compaction_start", sessionId: "rpc-1", reason: "threshold", requestId: "compact-safe" };
+		const end = { ...start, type: "compaction_end", aborted: true, accepted: false,
+			rejectionCause: "cancelled-by-extension", failure: { kind: "refused", provider: "PRIVATE_FIXTURE", model: "PRIVATE_FIXTURE" },
+			errorMessage: "PRIVATE_FIXTURE" };
+		// When: a failed extension cancellation and its duplicates arrive.
+		hub.onEvent(start);
+		hub.onEvent(start);
+		hub.onEvent(end);
+		hub.onEvent(end);
+		await hub.onOmoStatus("disconnected");
+		await hub.onOmoStatus("ready");
+		hub.onEvent(end);
+		// Then: one start and one failure reach both live consumers and history.
+		const notices = events.filter((event) => ["notice", "error"].includes(event.type) &&
+			String((event.data as { kind?: string }).kind).startsWith("compaction-"));
+		expect(notices.map((event) => event.type)).toEqual(["notice", "error"]);
+		expect(notices.map((event) => (event.data as { kind: string }).kind)).toEqual(["compaction-started", "compaction-failed"]);
+		expect(notices[1]?.data).toMatchObject({ failureKind: "refused", requestId: "compact-safe", action: "retry" });
+		expect(events.filter((event) => event.type === "session.compaction").map((event) => (event.data as { status: string }).status)).toEqual(["running", "failed"]);
+		expect(JSON.stringify(events)).not.toContain("PRIVATE_FIXTURE");
+		expect(prompts()).toEqual(["public fixture input"]);
+	});
+
 	test("compaction cancellation and failure are surfaced without replacing the session", async () => {
 		const { hub, omo, store, events, prompts } = rotating();
 		await hub.sendText("main", "hello", src, "owner");
@@ -1730,7 +1791,7 @@ describe("Hub session rotation", () => {
 		hub.onEvent({ type: "compaction_end", sessionId: "rpc-1", accepted: true, aborted: false });
 		hub.onEvent({ type: "compaction_end", sessionId: "rpc-1", aborted: false, result: { summary: "retained", firstKeptEntryId: "entry", tokensBefore: 100 } });
 		expect(events.filter((e) => e.type === "session.compaction").map((e) => (e.data as { status: string }).status)).toEqual(["running", "cancelled", "failed", "failed", "failed", "completed", "completed"]);
-		expect(events.filter((e) => e.type === "notice").at(-1)?.data).toMatchObject({ kind: "compaction-cancelled" });
+		expect(events.filter((e) => e.type === "notice" && (e.data as { kind?: string }).kind === "compaction-cancelled")).toHaveLength(1);
 		expect(events.filter((e) => e.type === "error").at(-1)?.data).toMatchObject({ kind: "compaction-failed" });
 		expect(store.getConversation("main")?.threadId).toBe(before);
 		expect(omo.commands.some((c) => c.type === "close_session")).toBe(false);

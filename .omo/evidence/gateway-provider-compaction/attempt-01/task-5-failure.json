@@ -1,0 +1,51 @@
+{
+  "task": 5,
+  "baseline": "a547f246ff9a787bee9795b173dc2700424f7930",
+  "originalSourceReproduction": {
+    "source": "git archive of the baseline src, scripts, assets and package.json in an owned temporary root",
+    "guards": "test/unit/compaction-notices.guards.ts",
+    "observedExitCode": 1,
+    "expectedFailure": true,
+    "reproduced": 5,
+    "totalGuards": 5,
+    "failures": [
+      "all-structured-failures-use-safe-recovery-actions",
+      "request-dedup-survives-a-new-hub-and-separates-requests",
+      "warmup-never-emits-chat-or-completion-records",
+      "actual-abort-differs-from-failed-extension-and-old-engine",
+      "watcher-keeps-failure-safe-and-new-run-recovers"
+    ]
+  },
+  "failureKindsChecked": [
+    "invalid_model", "auth_missing", "auth_expired", "quota", "org_denied",
+    "model_unavailable", "refused", "timeout", "incomplete", "empty",
+    "context_budget", "stale", "provider"
+  ],
+  "recoveryActions": {
+    "invalid_model": "settings",
+    "auth_missing": "login",
+    "auth_expired": "login",
+    "quota": "quota",
+    "org_denied": "account",
+    "model_unavailable": "settings",
+    "remainingKnownKinds": "retry"
+  },
+  "observed": {
+    "actualAbortIsCancellation": true,
+    "structuredExtensionFailureIsNotCancellation": true,
+    "oldUnstructuredErrorIsGenericProviderFailure": true,
+    "unknownStructuredKindIsGenericProviderFailure": true,
+    "rawErrorDoesNotDetermineFailureKind": true,
+    "privateFixtureMarkerInPublicEvents": 0,
+    "duplicateTerminalNotices": 0,
+    "speculativeIdleOrNonblockingChatEvents": 0,
+    "gatewayPromptReplayOrSessionReplacement": 0
+  },
+  "developmentFailuresResolved": [
+    "A first regression invocation reached its 150-second monitor deadline while waiting for shared test slots; it produced no baseline verdict.",
+    "A preliminary unit run found two assertions made stale by safe generic errors and the new success notice; both now assert the intended public behavior.",
+    "An intermediate typecheck rejected the nullable proxy session ID; the fixture now narrows it before insertion.",
+    "An intermediate unit run found a guard helper shadowed by a numeric local; the helper was renamed and all 138 scoped tests now pass."
+  ],
+  "notClaimed": "No candidate, UI, Android, actual provider, installed service or production DB verification was executed."
+}

@@ -1,0 +1,85 @@
+{
+  "baseline": "a547f246ff9a787bee9795b173dc2700424f7930",
+  "engine": "5.1.35-zgw.5",
+  "patchSha256": "9277d3d8bfb59a56f4c39e84cf68a66cb058309dfe0007fd3ff347858d38cdcd",
+  "unitCommand": "bun test test/unit/engine-compaction-model.test.ts test/unit/engine-request-rules.test.ts",
+  "unitExit": 0,
+  "newModelTests": 74,
+  "existingRequestRuleTests": 14,
+  "combinedTests": 88,
+  "guards": 74,
+  "mutation": {
+    "seed": 4063377976,
+    "killed": 8,
+    "survivors": 0,
+    "internalDeadlineMs": 120000,
+    "outerDeadlineMs": 150000
+  },
+  "manifestVerifiedPairs": 36,
+  "planSha256": "418926aa92b9a1eed95f77714e4aa6db725c4849318b01de7a06377bbda7ad14",
+  "files": [
+    {
+      "path": "@code-yeongyu/senpi/dist/core/agent-session.js",
+      "inputSha256": "8843671f6eff07ceaeb7d90cca3617321fe926efd8e1d48941075f9e6e36d761",
+      "outputSha256": "beed55e2da03e4d8505bf430d3e7e0586879d63485ff1973399c94675fd1690f",
+      "syntax": "pass"
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/runner.js",
+      "inputSha256": "69d648543ed552818ce59c8c1e66802f6aa6e003a34818c835a6f6c8b3ca5059",
+      "outputSha256": "d1fab450b98c832239424fbffa616690678e44527e36ce6299a300fccb123778",
+      "syntax": "pass"
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/types.d.ts",
+      "inputSha256": "36e63e37e29bdab664e9980269b958c35e51066b3de80e04be0f13c56713b80f",
+      "outputSha256": "c40a8539c70deaa9f25adf826c258115f0f52a24a09dcec7bd126d2981d43045",
+      "syntax": "pass"
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/lane-policy.js",
+      "inputSha256": "e701d15afac3e70e880b544e761c378b8a1d7bf7b68f6e21495a010c3bad3406",
+      "outputSha256": "d16359d291f4c1ddce5f5a2c8d48f09e4c0b14418f3ffc5293a2c22814cbb316",
+      "syntax": "pass"
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js",
+      "inputSha256": "99ac70e0088f2b66538b76c4b2acef5c13e5290e3e1645fea71b8a70c41799b4",
+      "outputSha256": "9d92e41eed16c277dfb4490b9c4c955841ec9ba7b65dbcad09bbbb159e2a91d3",
+      "syntax": "pass"
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js",
+      "inputSha256": "25dc617e8b999f7b38e638287df81790768279aa78a607e692ccd2b108b88ada",
+      "outputSha256": "ea31110fdc12aee77dc47114efd9d7d230443b735cef300f60e03a27bfbe4779",
+      "syntax": "pass"
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/compaction/compaction.js",
+      "inputSha256": "1c24c48064542867c58371cf469af8e98984bd44861c464dbd122b79683c4a21",
+      "outputSha256": "655797b41847962657bc355835d1f08e88d06f21c4b00535aa2d693685c72660",
+      "syntax": "pass"
+    }
+  ],
+  "fixtureSource": "Read-only pristine 5.1.35 and verified 5.1.35-zgw.5 sibling. Test windows are untouched input to this patch, not installed .4.",
+  "baselineFailures": [
+    {
+      "guard": "fresh Claude-only selects Sonnet",
+      "outcome": "expected_failure",
+      "type": "AssertionError",
+      "message": "Expected values to be strictly deep-equal:"
+    },
+    {
+      "guard": "invalid explicit \"invalid\" fails without fallback or dispatch",
+      "outcome": "expected_failure",
+      "type": "AssertionError",
+      "message": "Missing expected rejection."
+    }
+  ],
+  "followup": {
+    "reason": "Unknown providers must keep the current model even when IDs resemble Claude/GPT",
+    "parentOwned": true,
+    "unitExit": 0,
+    "typecheckExit": 0
+  }
+}

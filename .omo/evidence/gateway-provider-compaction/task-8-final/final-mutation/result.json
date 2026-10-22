@@ -1,0 +1,17 @@
+{
+  "seed": 2783708738,
+  "exitCode": 1,
+  "files": 99,
+  "passed": 96,
+  "failed": 3,
+  "timedOut": 0,
+  "notRun": 0,
+  "seconds": 645,
+  "failures": {
+    "engine-compaction-preservation.test.ts": "Revision-only final-fit guard gap; exact mutant separately killed after the test-only correction.",
+    "rotation-hold.test.ts": "Serialized default maxAttempts3-to4 survivor; scope decision requested, no correction applied yet.",
+    "rpc-host-gc.test.ts": "Unmutated control1009ms exceeded1000ms budget. No threshold change; serial exact-seed recheck separates concurrent load."
+  },
+  "originalFailurePreserved": true,
+  "notACompletePassingMutationGate": true
+}
