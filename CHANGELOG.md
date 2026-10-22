@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Extend the existing multi-generation launchd guard to check delayed diagnosis reads the active bridge's log rather than the draining bridge's log (bug 195). Use the existing injected clock and distinct synthetic log values; keep product agent ordering and diagnostic behavior unchanged.
+
 - Cover the real update-helper startup-failure shape with an empty string log path in the existing web update guard (bug 194). The displayed result must equal the supplied synthetic message without a log suffix. Keep the normal-path display, other status checks and product code unchanged.
 
 - Extend the existing rotation-status guard to verify the public close-recovery default of three attempts in both recovering and exhausted states (bug 193). Keep explicit-setting coverage, product defaults and retry behavior unchanged; the test uses in-memory state and no elapsed-time wait.

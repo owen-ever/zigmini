@@ -1,0 +1,187 @@
+{
+  "target": "improvement 165 message security check (src/security-check.ts)",
+  "seed": 441203370,
+  "count": 16,
+  "candidates": 76,
+  "excluded": {},
+  "ms": 1230,
+  "results": [
+    {
+      "id": "src/security-check.ts#number-shift#0#if (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "file": "src/security-check.ts",
+      "line": 214,
+      "operator": "number-shift",
+      "before": "\tif (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "after": "\tif (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 401 });",
+      "killedBy": "setting-api-get-put-and-errors: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/security-check.ts#negation-removal#0#if (!this.on) return null;",
+      "file": "src/security-check.ts",
+      "line": 166,
+      "operator": "negation-removal",
+      "before": "\t\tif (!this.on) return null;",
+      "after": "\t\tif (this.on) return null;",
+      "killedBy": "guard-default-on-off-file-and-persisted-set: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/security-check.ts#number-shift#0#const before = text.slice(0, at);",
+      "file": "src/security-check.ts",
+      "line": 107,
+      "operator": "number-shift",
+      "before": "\t\t\t\t\tconst before = text.slice(0, at);",
+      "after": "\t\t\t\t\tconst before = text.slice(1, at);",
+      "killedBy": "occurrences-carry-value-line-and-column: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/security-check.ts#equality-flip#0#if (rule.minEntropy !== undefined && entropy(value) < rule.minEntropy) continue;",
+      "file": "src/security-check.ts",
+      "line": 104,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (rule.minEntropy !== undefined && entropy(value) < rule.minEntropy) continue;",
+      "after": "\t\t\t\t\tif (rule.minEntropy === undefined && entropy(value) < rule.minEntropy) continue;",
+      "killedBy": "allow-list-and-entropy-filter: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#if (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "file": "src/security-check.ts",
+      "line": 214,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "after": "",
+      "killedBy": "setting-api-get-put-and-errors: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/security-check.ts#number-shift#0#const id = decodeURIComponent(url.pathname.slice(SECURITY_HELD_PATH.length + 1));",
+      "file": "src/security-check.ts",
+      "line": 229,
+      "operator": "number-shift",
+      "before": "\tconst id = decodeURIComponent(url.pathname.slice(SECURITY_HELD_PATH.length + 1));",
+      "after": "\tconst id = decodeURIComponent(url.pathname.slice(SECURITY_HELD_PATH.length + 2));",
+      "killedBy": "held-api-lists-sends-drops-and-refuses: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/security-check.ts#equality-flip#0#...(rule.minEntropy === undefined ? {} : { minEntropy: rule.minEntropy }),",
+      "file": "src/security-check.ts",
+      "line": 82,
+      "operator": "equality-flip",
+      "before": "\t\t\t...(rule.minEntropy === undefined ? {} : { minEntropy: rule.minEntropy }),",
+      "after": "\t\t\t...(rule.minEntropy !== undefined ? {} : { minEntropy: rule.minEntropy }),",
+      "killedBy": "allow-list-and-entropy-filter: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/security-check.ts#relational-flip#0#return found.length > 0 ? found : null;",
+      "file": "src/security-check.ts",
+      "line": 168,
+      "operator": "relational-flip",
+      "before": "\t\treturn found.length > 0 ? found : null;",
+      "after": "\t\treturn found.length >= 0 ? found : null;",
+      "killedBy": "guard-default-on-off-file-and-persisted-set: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#return countFindings(this.occurrences(texts));",
+      "file": "src/security-check.ts",
+      "line": 88,
+      "operator": "statement-deletion",
+      "before": "\t\treturn countFindings(this.occurrences(texts));",
+      "after": "",
+      "killedBy": "clean-text-has-no-findings: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/security-check.ts#number-shift#2#const at = match.index + (rule.group === 0 ? 0 : match[0].indexOf(value));",
+      "file": "src/security-check.ts",
+      "line": 106,
+      "operator": "number-shift",
+      "before": "\t\t\t\t\tconst at = match.index + (rule.group === 0 ? 0 : match[0].indexOf(value));",
+      "after": "\t\t\t\t\tconst at = match.index + (rule.group === 0 ? 0 : match[1].indexOf(value));",
+      "killedBy": "occurrences-carry-value-line-and-column: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#return enabled;",
+      "file": "src/security-check.ts",
+      "line": 161,
+      "operator": "statement-deletion",
+      "before": "\t\treturn enabled;",
+      "after": "",
+      "killedBy": "guard-default-on-off-file-and-persisted-set: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/security-check.ts#return-change#0#if (!this.on) return null;",
+      "file": "src/security-check.ts",
+      "line": 166,
+      "operator": "return-change",
+      "before": "\t\tif (!this.on) return null;",
+      "after": "\t\tif (!this.on) return \"context_changed\";",
+      "killedBy": "guard-default-on-off-file-and-persisted-set: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/security-check.ts#number-shift#0#regex.lastIndex = 0;",
+      "file": "src/security-check.ts",
+      "line": 98,
+      "operator": "number-shift",
+      "before": "\t\t\t\tregex.lastIndex = 0;",
+      "after": "\t\t\t\tregex.lastIndex = 1;",
+      "killedBy": "each-kind-is-counted-without-values: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/security-check.ts#boolean-flip#0#this.on = file === null ? true : readVoiceSetting(file);",
+      "file": "src/security-check.ts",
+      "line": 151,
+      "operator": "boolean-flip",
+      "before": "\t\tthis.on = file === null ? true : readVoiceSetting(file);",
+      "after": "\t\tthis.on = file === null ? false : readVoiceSetting(file);",
+      "killedBy": "guard-default-on-off-file-and-persisted-set: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#return found;",
+      "file": "src/security-check.ts",
+      "line": 113,
+      "operator": "statement-deletion",
+      "before": "\t\treturn found;",
+      "after": "",
+      "killedBy": "clean-text-has-no-findings: undefined is not an object (evaluating 'occurrence of occurrences')",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "src/security-check.ts#relational-flip#0#if (rule.minEntropy !== undefined && entropy(value) < rule.minEntropy) continue;",
+      "file": "src/security-check.ts",
+      "line": 104,
+      "operator": "relational-flip",
+      "before": "\t\t\t\t\tif (rule.minEntropy !== undefined && entropy(value) < rule.minEntropy) continue;",
+      "after": "\t\t\t\t\tif (rule.minEntropy !== undefined && entropy(value) <= rule.minEntropy) continue;",
+      "killedBy": "allow-list-and-entropy-filter: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    }
+  ],
+  "survivors": []
+}

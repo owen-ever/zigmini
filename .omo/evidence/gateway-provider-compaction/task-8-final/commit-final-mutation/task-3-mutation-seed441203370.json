@@ -1,0 +1,104 @@
+{
+  "seed": 441203370,
+  "count": 8,
+  "guardCount": 80,
+  "guardRatio": 1,
+  "candidates": 38,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#negation-removal#0#+            if (typeof compactionResult.summary !== \"string\" || !compactionResult.summary.trim())",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 883,
+      "operator": "negation-removal",
+      "before": "+            if (typeof compactionResult.summary !== \"string\" || !compactionResult.summary.trim())",
+      "after": "+            if (typeof compactionResult.summary !== \"string\" || compactionResult.summary.trim())",
+      "killedBy": "final active fit includes large pending input arriving duringFit=false: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#pending-fit-removal#0#+    messages = [...messages, ...pendingMessages];",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 1058,
+      "operator": "pending-fit-removal",
+      "before": "+    messages = [...messages, ...pendingMessages];",
+      "after": "+    messages = [...messages];",
+      "killedBy": "final active fit includes large pending input arriving duringFit=false: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#equality-flip#0#+            if (this._limitsModel() !== fitModel || this._messageRevision !== lifecycleState.startedRevision + compactionOwnedDiagnosticMessages.size ||",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 906,
+      "operator": "equality-flip",
+      "before": "+            if (this._limitsModel() !== fitModel || this._messageRevision !== lifecycleState.startedRevision + compactionOwnedDiagnosticMessages.size ||",
+      "after": "+            if (this._limitsModel() === fitModel || this._messageRevision !== lifecycleState.startedRevision + compactionOwnedDiagnosticMessages.size ||",
+      "killedBy": "final active fit includes large pending input arriving duringFit=false: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#physical-fit-model-removal#0#+            const fitModel = this._limitsModel() ?? model;",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 886,
+      "operator": "physical-fit-model-removal",
+      "before": "+            const fitModel = this._limitsModel() ?? model;",
+      "after": "+            const fitModel = this.model ?? model;",
+      "killedBy": "final active fit uses the routed physical model with an unchanged selector: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#equality-flip#0#+            if (typeof compactionResult.summary !== \"string\" || !compactionResult.summary.trim())",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 883,
+      "operator": "equality-flip",
+      "before": "+            if (typeof compactionResult.summary !== \"string\" || !compactionResult.summary.trim())",
+      "after": "+            if (typeof compactionResult.summary === \"string\" || !compactionResult.summary.trim())",
+      "killedBy": "final active fit includes large pending input arriving duringFit=false: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#equality-flip#0#+            if ((provider === \"cursor\" || provider === \"cursor-cli-oauth\") && !ctx.isIdle())",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 316,
+      "operator": "equality-flip",
+      "before": "+            if ((provider === \"cursor\" || provider === \"cursor-cli-oauth\") && !ctx.isIdle())",
+      "after": "+            if ((provider !== \"cursor\" || provider === \"cursor-cli-oauth\") && !ctx.isIdle())",
+      "killedBy": "non-idle cursor stands down without summary dispatch: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#source-prefix-removal#0#+    const marked = markOpenAiRemoteReplayBoundary(input.event.messages, {",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 760,
+      "operator": "source-prefix-removal",
+      "before": "+    const marked = markOpenAiRemoteReplayBoundary(input.event.messages, {",
+      "after": "+    const marked = markOpenAiRemoteReplayBoundary(input.event.messages.slice(1), {",
+      "killedBy": "context handoff with breaker=false never truncates or resumes after failure: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 302
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#equality-flip#0#+                    if (remote.status === \"failed\")",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 430,
+      "operator": "equality-flip",
+      "before": "+                    if (remote.status === \"failed\")",
+      "after": "+                    if (remote.status !== \"failed\")",
+      "killedBy": "blocking remote quota is terminal after exactly one dispatch: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 295
+    }
+  ],
+  "survivors": [],
+  "equivalentExclusions": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#boolean-flip#0#+        throw new SummaryRequestError(\"Compaction summary refused\", false, undefined, true);",
+      "reason": "The refused flag remains true. Structured refusal and the refusal-first retry/fallback gates dominate the redundant transient flag on every compaction route."
+    }
+  ]
+}

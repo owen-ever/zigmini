@@ -572,6 +572,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(await launchd.startCommand(started.deps, ctx), 0);
 		ok(started.calls.includes(`bootstrap gui/501 ${B_PLIST}`));
 		strictEqual(started.writes.includes(BRIDGE_PLIST), false);
+		const delayed = fakeSystem({
+			files: { ...files, "/z/logs/bridge.log": "PUBLIC_DRAINING_LOG\n", "/z/logs/bridge-b.log": "PUBLIC_ACTIVE_LOG\n" },
+			health: (_call, now) => now >= 11_000 ? READY : { status: 200, omo: "disconnected", voice: "off" },
+		});
+		strictEqual(await launchd.startCommand(delayed.deps, ctx), 0);
+		ok(delayed.stdout.includes(message("ko", "logLine", { service: "bridge", line: "PUBLIC_ACTIVE_LOG" })));
+		strictEqual(delayed.stdout.includes("PUBLIC_DRAINING_LOG"), false);
 		const stopped = fakeSystem({ files, loaded: { "com.zigmini.qa-9.bridge-b": 41, "com.zigmini.qa-9.bridge": 42, "com.zigmini.qa-9.gateway": 43 } });
 		strictEqual(await launchd.stopCommand(stopped.deps, ctx, false), 0);
 		deepStrictEqual(stopped.calls.filter((call) => call.startsWith("bootout")).sort(),
