@@ -48,11 +48,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		preserved(await modules.run({ routedModelWindow: 100, routeDuringFit: true }), "stale") },
 	{ name: "message revision change alone during asynchronous fit is stale", run: async (modules) =>
 		preserved(await modules.run({ revisionDuringFit: true }), "stale") },
-	{ name: "message revision change alone during asynchronous fit is stale", run: async (modules) =>
-		preserved(await modules.run({ revisionDuringFit: true }), "stale") },
 	...(["cursor", "cursor-cli-oauth"] as const).map((busyProvider) => ({
 		name: `non-idle ${busyProvider} stands down without summary dispatch`,
 		run: async (modules: Modules) => preserved(await modules.run({ busyProvider, blocking: true, providerFailure: "quota" }), "provider", 0),
+	})),
+	...(["cursor", "cursor-cli-oauth"] as const).map((busyProvider) => ({
+		name: `idle ${busyProvider} reaches dispatch instead of the busy rejection`,
+		run: async (modules: Modules) => preserved(
+			await modules.run({ busyProvider, idle: true, blocking: true, providerFailure: "quota" }), "quota"),
 	})),
 	...([
 		{ type: "toolCall", id: "public-partial-tool", name: "read", arguments: {} },

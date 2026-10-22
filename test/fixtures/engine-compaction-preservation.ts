@@ -37,6 +37,7 @@ export type Scenario = {
 	readonly routeDuringFit?: boolean;
 	readonly revisionDuringFit?: boolean;
 	readonly busyProvider?: "cursor" | "cursor-cli-oauth";
+	readonly idle?: boolean;
 	readonly coreDefault?: boolean;
 	readonly sdkRefusal?: { readonly output: boolean; readonly prefix: boolean };
 	readonly precomputedEmpty?: boolean;
@@ -344,7 +345,7 @@ export async function load(_src: string, root: string, baseline = false): Promis
 				get model() { return holder.model; }, mode: "rpc", serviceTier: undefined, sessionManager: store,
 				getCompactionModel: () => holder.model, getCompactionSettings: () => settings, getMessageRevision: () => holder._messageRevision,
 				getSystemPrompt: () => "PUBLIC_SYSTEM", getContextUsage: () => ({ tokens: Math.floor(model.contextWindow * 0.9), contextWindow: model.contextWindow }),
-				isIdle: () => !scenario.busyProvider, hasPendingMessages: () => false,
+				isIdle: () => scenario.idle ?? !scenario.busyProvider, hasPendingMessages: () => false,
 				abort: () => { counts.aborted++; },
 				ui: { notify: () => {} },
 				modelRegistry: {

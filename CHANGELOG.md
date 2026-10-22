@@ -13,7 +13,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 - Add an actual-source compaction guard for a message revision change at the final asynchronous fit boundary while the model and pending input stay unchanged (bug 177). It must reject as stale without committing or replacing context. Preserve the product patch, candidate bytes and the original failed mutation receipt.
 - Cover an explicit legacy compaction error accompanying a partial result: the existing failure signal must still win (bug 177). This extends only the guard input and retains the product classifier and all prior cancellation/success assertions.
 
-- Add an actual-source compaction guard for a message revision change at the final asynchronous fit boundary while the model and pending input stay unchanged (bug 177). It must reject as stale without committing or replacing context. Preserve the product patch, candidate bytes and the original failed mutation receipt.
+- Cover idle Cursor reaching one provider dispatch, using the existing post-dispatch quota sentinel, alongside the non-idle zero-dispatch guards (bug 177). Keep the provider predicate, candidate and preservation assertions unchanged. Remove one accidentally duplicated identical revision guard and changelog line; preserve the single original assertion and all failed-run evidence.
 
 - Cover the accepted 1ms session-path retry hint in the existing generation-router guard (bug 192, around the shipped bug 118 behavior). Keep the product's positive-hint condition, 2000ms default and retry policy unchanged; no real-time wait is added.
 

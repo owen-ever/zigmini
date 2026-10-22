@@ -1,0 +1,44 @@
+{
+  "target": "bug 121 mutation runner (tree)",
+  "seed": 2902241004,
+  "count": 2,
+  "candidates": 9,
+  "excluded": {
+    "scripts/mutation-run.ts#boolean-flip#1#rmSync(LOCK, { recursive: true, force: true });": "the path was just created or read by this process; force only matters if another process removes it in between, a race no single-process guard can produce",
+    "scripts/mutation-run.ts#boolean-flip#1#if (lockOwner() === process.pid) rmSync(LOCK, { recursive: true, force: true });": "the path was just created or read by this process; force only matters if another process removes it in between, a race no single-process guard can produce",
+    "scripts/mutation-run.ts#boolean-flip#0#ownsLock = false;": "the flag only stops a second release; the second release reads the pid file, which no longer names this process once the lock was removed, so it removes nothing",
+    "scripts/mutation-run.ts#number-shift#0#}, limitS * 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const deadline = started + TOTAL_S * 1000;": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const remainingS = Math.floor((deadline - performance.now()) / 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const seconds = Math.round((performance.now() - started) / 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#relational-flip#0#if (owner > 0 && (await ancestors()).has(owner)) {": "owner 0 (no pid file) is never in the ancestor set: the ancestor walk stops at a parent pid of 0",
+    "scripts/mutation-run.ts#relational-flip#0#if (owner > 0 && !alive(owner)) {": "owner 0 reaches alive(0), and kill(0, 0) signals this process group, so 0 always counts as alive and is never reclaimed",
+    "scripts/mutation-run.ts#number-shift#0#if (owner > 0 && !alive(owner)) {": "owner 1 never reaches this line: pid 1 is an ancestor of every process, so the line before reuses the lock"
+  },
+  "ms": 17585,
+  "results": [
+    {
+      "id": "test/fixtures/mutation.ts#number-shift#0#lines[mutant.line - 1] = mutant.after;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 277,
+      "operator": "number-shift",
+      "before": "\t\tlines[mutant.line - 1] = mutant.after;",
+      "after": "\t\tlines[mutant.line - 2] = mutant.after;",
+      "killedBy": "killed-and-survived-verdicts-name-the-guard: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 11708
+    },
+    {
+      "id": "test/fixtures/mutation.ts#equality-flip#0#const dependencies = root === ROOT && copy.includes(\"src\")",
+      "file": "test/fixtures/mutation.ts",
+      "line": 266,
+      "operator": "equality-flip",
+      "before": "\tconst dependencies = root === ROOT && copy.includes(\"src\")",
+      "after": "\tconst dependencies = root !== ROOT && copy.includes(\"src\")",
+      "killedBy": "sync-spin-mutant-ends-as-timeout-within-limit: ENOENT: no such file or directory, lstat '/tmp/zgw-next-full-mut-OdYxB7/zgw-mutant-run-rVaNMN/zgw-mutation-runner-guard-GkLKQU/scripts/secret-rules.ts'",
+      "verdict": "killed",
+      "ms": 73
+    }
+  ],
+  "survivors": []
+}

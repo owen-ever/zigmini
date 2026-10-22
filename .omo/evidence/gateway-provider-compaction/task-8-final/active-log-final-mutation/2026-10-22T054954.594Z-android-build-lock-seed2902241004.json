@@ -1,0 +1,104 @@
+{
+  "target": "bug 53/67 android/build.sh lock",
+  "seed": 2902241004,
+  "count": 10,
+  "candidates": 23,
+  "excluded": {
+    "statement-deletion#0#told=1": "only repeats the waiting message once per second; no lock behavior changes",
+    "statement-deletion#0#sleep 1": "turns the bounded wait into a busy loop (CPU only); order, stale recovery and timeout are unchanged, and detecting it needs a timing assertion"
+  },
+  "ms": 78962,
+  "results": [
+    {
+      "id": "negation-removal#0#if [ -n \"$holder\" ] && ! kill -0 \"$holder\" 2>/dev/null; then",
+      "file": "android/build.sh",
+      "line": 37,
+      "operator": "negation-removal",
+      "before": "\t\tif [ -n \"$holder\" ] && ! kill -0 \"$holder\" 2>/dev/null; then",
+      "after": "\t\tif [ -n \"$holder\" ] && kill -0 \"$holder\" 2>/dev/null; then",
+      "killedBy": "a lock whose owner process is gone is removed and the build runs: exit code: expected 0, got 143"
+    },
+    {
+      "id": "status-change#0#return \"$status\"",
+      "file": "android/build.sh",
+      "line": 85,
+      "operator": "status-change",
+      "before": "\treturn \"$status\"",
+      "after": "\treturn 0",
+      "killedBy": "a failing container keeps its exit code and releases the lock: exit code: expected 3, got 0"
+    },
+    {
+      "id": "test-flip#0#while users=\"$(volume_users)\"; [ -n \"$users\" ]; do",
+      "file": "android/build.sh",
+      "line": 59,
+      "operator": "test-flip",
+      "before": "\twhile users=\"$(volume_users)\"; [ -n \"$users\" ]; do",
+      "after": "\twhile users=\"$(volume_users)\"; [ -z \"$users\" ]; do",
+      "killedBy": "concurrent builds run their containers one after another: timeout waiting for stdout \"STARTED A\" from A: {\"stdout\":\"\",\"stderr\":\"Gradle 볼륨(zigmini-android-gradle)을 쓰는 컨테이너()가 끝나기를 기다립니다. 강제 종료된 빌드가 남긴 컨테이너일 수 있습니다.\\n\"}"
+    },
+    {
+      "id": "compare-flip#0#if [ \"$SECONDS\" -ge \"$deadline\" ]; then",
+      "file": "android/build.sh",
+      "line": 47,
+      "operator": "compare-flip",
+      "before": "\t\tif [ \"$SECONDS\" -ge \"$deadline\" ]; then",
+      "after": "\t\tif [ \"$SECONDS\" -lt \"$deadline\" ]; then",
+      "killedBy": "concurrent builds run their containers one after another: B exited before stderr \"끝나기를 기다립니다\": {\"stdout\":\"\",\"stderr\":\"다른 Android 빌드(PID 31054)가 20초 넘게 Gradle 볼륨을 쓰고 있습니다. 잠금: /tmp/zgw-next-full-mut-OdYxB7/zgw-mutant-run-ugEpCT/zgw-build-lock-r8Yis3/gradle.lock\\n\"}"
+    },
+    {
+      "id": "statement-deletion#0#continue",
+      "file": "android/build.sh",
+      "line": 45,
+      "operator": "statement-deletion",
+      "before": "\t\t\tcontinue",
+      "after": "\t\t\t:",
+      "killedBy": "a lock whose owner process is gone is removed and the build runs: waited on a dead owner: expected false, got true"
+    },
+    {
+      "id": "statement-deletion#0#exit 75",
+      "file": "android/build.sh",
+      "line": 63,
+      "operator": "statement-deletion",
+      "before": "\t\t\texit 75",
+      "after": "\t\t\t:",
+      "killedBy": "no container starts while docker cannot list the volume's containers (bug 67): exit code: expected 75, got 143"
+    },
+    {
+      "id": "statement-deletion#0#echo $ids",
+      "file": "android/build.sh",
+      "line": 77,
+      "operator": "statement-deletion",
+      "before": "\techo $ids",
+      "after": "\t:",
+      "killedBy": "a container left by a killed build keeps the volume; the next build waits for it (bug 67): timeout waiting for stderr \"컨테이너(A)\" from B: {\"stdout\":\"STARTED B\\n\",\"stderr\":\"오래된 Android 빌드 잠금을 지웠습니다(주인 PID 31431 없음).\\n\"}"
+    },
+    {
+      "id": "statement-deletion#0#rm -rf \"$LOCK\"",
+      "file": "android/build.sh",
+      "line": 40,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\trm -rf \"$LOCK\"",
+      "after": "\t\t\t\t\t:",
+      "killedBy": "a lock whose owner process is gone is removed and the build runs: exit code: expected 0, got 143"
+    },
+    {
+      "id": "equality-flip#0#if [ \"$(cat \"$LOCK/pid\" 2>/dev/null || true)\" = \"$holder\" ]; then",
+      "file": "android/build.sh",
+      "line": 39,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif [ \"$(cat \"$LOCK/pid\" 2>/dev/null || true)\" = \"$holder\" ]; then",
+      "after": "\t\t\t\tif [ \"$(cat \"$LOCK/pid\" 2>/dev/null || true)\" != \"$holder\" ]; then",
+      "killedBy": "a lock whose owner process is gone is removed and the build runs: exit code: expected 0, got 143"
+    },
+    {
+      "id": "negation-removal#0#while ! mkdir \"$LOCK\" 2>/dev/null; do",
+      "file": "android/build.sh",
+      "line": 35,
+      "operator": "negation-removal",
+      "before": "\twhile ! mkdir \"$LOCK\" 2>/dev/null; do",
+      "after": "\twhile mkdir \"$LOCK\" 2>/dev/null; do",
+      "killedBy": "a lock whose owner process is gone is removed and the build runs: stale-lock message: expected true, got false"
+    }
+  ],
+  "survivors": []
+}
