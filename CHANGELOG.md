@@ -4,6 +4,11 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Record the completed combined TPS mutation gate: all 103 bundles pass with a
+  fresh seed, no surviving mutant and all generated receipts retained. Keep the
+  unresolved real-subscription gate distinct from code tests and dev integration.
+  No runtime or migration change.
+
 - Complete mutation sandboxes with the integrated turn-statistics fixture and
   DEX parser dependency, and cover DEX source-metadata classification in the
   private-string mutation guards. Give TPS mutation receipts a distinct name

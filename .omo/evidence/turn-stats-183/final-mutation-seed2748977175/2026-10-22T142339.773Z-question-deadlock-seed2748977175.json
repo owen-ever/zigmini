@@ -1,0 +1,143 @@
+{
+  "target": "bug 45/46 decision code",
+  "seed": 2748977175,
+  "count": 12,
+  "candidates": 50,
+  "excluded": {},
+  "ms": 1304,
+  "results": [
+    {
+      "id": "src/store.ts#equality-flip#0#return decision.workId === null && blockedQuestion(decision);",
+      "file": "src/store.ts",
+      "line": 346,
+      "operator": "equality-flip",
+      "before": "\treturn decision.workId === null && blockedQuestion(decision);",
+      "after": "\treturn decision.workId !== null && blockedQuestion(decision);",
+      "killedBy": "a live required question without an idle deadline blocks its owner, main or work: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#decision.bindingState === \"live\" && decision.deadlineAt === null;",
+      "file": "src/store.ts",
+      "line": 341,
+      "operator": "logical-flip",
+      "before": "\t\tdecision.bindingState === \"live\" && decision.deadlineAt === null;",
+      "after": "\t\tdecision.bindingState === \"live\" || decision.deadlineAt === null;",
+      "killedBy": "a live required question without an idle deadline blocks its owner, main or work: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (decision.sourceSessionPath !== work.sessionPath || decision.sourceCommandSeq === null) return \"owner_unknown\";",
+      "file": "src/store.ts",
+      "line": 1600,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (decision.sourceSessionPath !== work.sessionPath || decision.sourceCommandSeq === null) return \"owner_unknown\";",
+      "after": "",
+      "killedBy": "owner and ended-work checks still win over the blocked work question exemption: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/decisions.ts#literal-swap#0#blockedQuestion({ ...before, bindingState: \"live\" }) && !this.store.decisionContextReason(before)?.startsWith(\"work_\");",
+      "file": "src/decisions.ts",
+      "line": 216,
+      "operator": "literal-swap",
+      "before": "\t\t\tblockedQuestion({ ...before, bindingState: \"live\" }) && !this.store.decisionContextReason(before)?.startsWith(\"work_\");",
+      "after": "\t\t\tblockedQuestion({ ...before, bindingState: \"unknown\" }) && !this.store.decisionContextReason(before)?.startsWith(\"work_\");",
+      "killedBy": "a recheck of a blocked work question rebinds it in the gateway with no work command: status",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#status: binding.state === \"unknown\" ? \"needs_review\" as const : d.status, revision: d.revision + 1, updatedAt: new Date().toISOString() };",
+      "file": "src/store.ts",
+      "line": 2172,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tstatus: binding.state === \"unknown\" ? \"needs_review\" as const : d.status, revision: d.revision + 1, updatedAt: new Date().toISOString() };",
+      "after": "\t\t\t\tstatus: binding.state !== \"unknown\" ? \"needs_review\" as const : d.status, revision: d.revision + 1, updatedAt: new Date().toISOString() };",
+      "killedBy": "a question seen live again after an unknown binding is pending again, main or work: status",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/store.ts#logical-flip#1#if (binding.state === \"live\" && d.status === \"needs_review\" && d.submissionId === null && this.decisionContextReason(next) === null) {",
+      "file": "src/store.ts",
+      "line": 2173,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (binding.state === \"live\" && d.status === \"needs_review\" && d.submissionId === null && this.decisionContextReason(next) === null) {",
+      "after": "\t\t\tif (binding.state === \"live\" && d.status === \"needs_review\" || d.submissionId === null && this.decisionContextReason(next) === null) {",
+      "killedBy": "a question seen live again after an unknown binding is pending again, main or work: status",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#3#const local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState === \"unknown\") &&",
+      "file": "src/decisions.ts",
+      "line": 215,
+      "operator": "equality-flip",
+      "before": "\t\tconst local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState === \"unknown\") &&",
+      "after": "\t\tconst local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState !== \"unknown\") &&",
+      "killedBy": "a recheck of a blocked work question rebinds it in the gateway with no work command: status",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#blockedQuestion({ ...before, bindingState: \"live\" }) && !this.store.decisionContextReason(before)?.startsWith(\"work_\");",
+      "file": "src/decisions.ts",
+      "line": 216,
+      "operator": "logical-flip",
+      "before": "\t\t\tblockedQuestion({ ...before, bindingState: \"live\" }) && !this.store.decisionContextReason(before)?.startsWith(\"work_\");",
+      "after": "\t\t\tblockedQuestion({ ...before, bindingState: \"live\" }) || !this.store.decisionContextReason(before)?.startsWith(\"work_\");",
+      "killedBy": "a blocked work question stays answerable after a newer instruction and its answer goes to the pending request: invalid_decision_answer",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/store.ts#literal-swap#0#next = { ...next, status: \"pending\", reason: null };",
+      "file": "src/store.ts",
+      "line": 2174,
+      "operator": "literal-swap",
+      "before": "\t\t\t\tnext = { ...next, status: \"pending\", reason: null };",
+      "after": "\t\t\t\tnext = { ...next, status: \"needs_review\", reason: null };",
+      "killedBy": "a question seen live again after an unknown binding is pending again, main or work: status",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#decision.bindingState === \"live\" && decision.deadlineAt === null;",
+      "file": "src/store.ts",
+      "line": 341,
+      "operator": "equality-flip",
+      "before": "\t\tdecision.bindingState === \"live\" && decision.deadlineAt === null;",
+      "after": "\t\tdecision.bindingState !== \"live\" && decision.deadlineAt === null;",
+      "killedBy": "a live required question without an idle deadline blocks its owner, main or work: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/store.ts#return-change#0#if (blockedQuestion(decision)) return null;",
+      "file": "src/store.ts",
+      "line": 1601,
+      "operator": "return-change",
+      "before": "\t\t\tif (blockedQuestion(decision)) return null;",
+      "after": "\t\t\tif (blockedQuestion(decision)) return \"context_changed\";",
+      "killedBy": "a blocked work question stays answerable after a newer instruction and its answer goes to the pending request: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/store.ts#logical-flip#2#if (binding.state === \"live\" && d.status === \"needs_review\" && d.submissionId === null && this.decisionContextReason(next) === null) {",
+      "file": "src/store.ts",
+      "line": 2173,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (binding.state === \"live\" && d.status === \"needs_review\" && d.submissionId === null && this.decisionContextReason(next) === null) {",
+      "after": "\t\t\tif (binding.state === \"live\" && d.status === \"needs_review\" && d.submissionId === null || this.decisionContextReason(next) === null) {",
+      "killedBy": "a question seen live again after an unknown binding is pending again, main or work: status",
+      "verdict": "killed",
+      "ms": 85
+    }
+  ],
+  "survivors": []
+}
