@@ -34,7 +34,7 @@ The scenario definitions and detailed original artifacts are in `../final-qa-mat
 | 12 | Original 12 Compose captures and Android build/test receipts | Unchanged Android input; not a phone installation |
 | 13 | Original bug182 eight-scenario HTTP/WS receipt | Approved two stale enrollment expectations only |
 | 14 | `test-all-attempt02.json`, `mutation-guard-correction.json` | Complete exit0: 2280 unit tests executed, zero failures, 128 contracts; later test-only delta 178/178 and real typecheck |
-| 15 | `mutation-attempt02-result.json` and its 102 original receipts | Fresh seed2196999886, 99/99 bundles, 1351 recorded mutants, zero survivors/bundle timeouts/omissions, exit0; five individual mutant timeouts are kills under the unchanged existing predicate |
+| 15 | `mutation-attempt02-result.json`, `mutation-evidence-supplement.json` and 103 original receipts | Fresh seed2196999886, 99/99 bundles, 1358 recorded mutants, zero survivors/bundle timeouts/omissions, exit0; five individual mutant timeouts are kills under the unchanged existing predicate |
 | 16 | `security-before-review.json`; final delivery records cover later documentation and merge history | Submitted files, package and reachable history; no scanner/allowlist changes |
 | 17 | Original completed cleanup receipts and final coordinator handoff | No repeated live/native/UI execution; final owned temporary root removed after final checks |
 
