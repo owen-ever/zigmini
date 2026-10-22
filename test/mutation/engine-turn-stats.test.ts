@@ -33,7 +33,7 @@ test("turn stats guards kill a bounded fresh sample of real executable source mu
 	const survivors = results.filter((result) => result.killedBy === null);
 	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../fixtures/engine/turn-stats/evidence");
 	mkdirSync(dir, { recursive: true });
-	writeFileSync(join(dir, `seed${seed}.json`), `${JSON.stringify({ seed, count, sourcePatchSha256, candidates: candidates.length, results, survivors }, null, 2)}\n`);
+	writeFileSync(join(dir, `engine-turn-stats-seed${seed}.json`), `${JSON.stringify({ seed, count, sourcePatchSha256, candidates: candidates.length, results, survivors }, null, 2)}\n`);
 	console.log(`MUTATION_RESULT seed=${seed} killed=${results.length - survivors.length}/${results.length}`);
 	expect(survivors).toEqual([]);
 }, 90_000);

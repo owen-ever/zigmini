@@ -1,0 +1,99 @@
+{
+  "seed": 1369655356,
+  "count": 8,
+  "guardCount": 40,
+  "guardRatio": 0.975609756097561,
+  "candidates": 11,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-intent.patch#logical-flip#0#+        if (inheritedIntent && parsedSummary.taskIntent && parsedSummary.taskIntent !== inheritedIntent)",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-intent.patch",
+      "line": 9,
+      "operator": "logical-flip",
+      "before": "+        if (inheritedIntent && parsedSummary.taskIntent && parsedSummary.taskIntent !== inheritedIntent)",
+      "after": "+        if (inheritedIntent || parsedSummary.taskIntent && parsedSummary.taskIntent !== inheritedIntent)",
+      "killedBy": "actual whole-turn geometry preserves original intent through convertToLlm: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-intent.patch#logical-flip#0#+        if (protection.sources.some((source) => source.id === item.__senpiCompactionSourceId && source.text === text)) return false;",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-intent.patch",
+      "line": 192,
+      "operator": "logical-flip",
+      "before": "+        if (protection.sources.some((source) => source.id === item.__senpiCompactionSourceId && source.text === text)) return false;",
+      "after": "+        if (protection.sources.some((source) => source.id === item.__senpiCompactionSourceId || source.text === text)) return false;",
+      "killedBy": "source-ID equality alone cannot discard a transformed retained user item: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 188
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-intent.patch#equality-flip#0#+        if (protection.sources.some((source) => source.id === item.__senpiCompactionSourceId && source.text === text)) return false;",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-intent.patch",
+      "line": 192,
+      "operator": "equality-flip",
+      "before": "+        if (protection.sources.some((source) => source.id === item.__senpiCompactionSourceId && source.text === text)) return false;",
+      "after": "+        if (protection.sources.some((source) => source.id !== item.__senpiCompactionSourceId && source.text === text)) return false;",
+      "killedBy": "equal text without source identity cannot discard a foreign retained user item: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 188
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-intent.patch#equality-flip#1#+        if (protection.sources.some((source) => source.id === item.__senpiCompactionSourceId && source.text === text)) return false;",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-intent.patch",
+      "line": 192,
+      "operator": "equality-flip",
+      "before": "+        if (protection.sources.some((source) => source.id === item.__senpiCompactionSourceId && source.text === text)) return false;",
+      "after": "+        if (protection.sources.some((source) => source.id === item.__senpiCompactionSourceId && source.text !== text)) return false;",
+      "killedBy": "native websocket keeps opaque bytes and post-rewrite provenance with observed=false: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 144
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-intent.patch#intent-choice#0#+        const taskIntent = inheritedIntent ?? parsedSummary.taskIntent;",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-intent.patch",
+      "line": 11,
+      "operator": "intent-choice",
+      "before": "+        const taskIntent = inheritedIntent ?? parsedSummary.taskIntent;",
+      "after": "+        const taskIntent = inheritedIntent && parsedSummary.taskIntent;",
+      "killedBy": "actual whole-turn geometry preserves original intent through convertToLlm: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-intent.patch#logical-flip#0#+    if (model && protectionTokens > model.contextWindow - resolveEffectiveReserveTokens(model.contextWindow, settings))",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-intent.patch",
+      "line": 49,
+      "operator": "logical-flip",
+      "before": "+    if (model && protectionTokens > model.contextWindow - resolveEffectiveReserveTokens(model.contextWindow, settings))",
+      "after": "+    if (model || protectionTokens > model.contextWindow - resolveEffectiveReserveTokens(model.contextWindow, settings))",
+      "killedBy": "native endpoint keeps opaque bytes and post-rewrite provenance with observed=false: public-actual-rewrite-missing",
+      "verdict": "killed",
+      "ms": 126
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-intent.patch#logical-flip#1#+        if (inheritedIntent && parsedSummary.taskIntent && parsedSummary.taskIntent !== inheritedIntent)",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-intent.patch",
+      "line": 9,
+      "operator": "logical-flip",
+      "before": "+        if (inheritedIntent && parsedSummary.taskIntent && parsedSummary.taskIntent !== inheritedIntent)",
+      "after": "+        if (inheritedIntent && parsedSummary.taskIntent || parsedSummary.taskIntent !== inheritedIntent)",
+      "killedBy": "actual whole-turn geometry preserves original intent through convertToLlm: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-intent.patch#boolean-flip#0#+        if (protection.sources.some((source) => source.id === item.__senpiCompactionSourceId && source.text === text)) return false;",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-intent.patch",
+      "line": 192,
+      "operator": "boolean-flip",
+      "before": "+        if (protection.sources.some((source) => source.id === item.__senpiCompactionSourceId && source.text === text)) return false;",
+      "after": "+        if (protection.sources.some((source) => source.id === item.__senpiCompactionSourceId && source.text === text)) return true;",
+      "killedBy": "native websocket keeps opaque bytes and post-rewrite provenance with observed=false: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 144
+    }
+  ],
+  "survivors": [],
+  "equivalentExclusions": []
+}

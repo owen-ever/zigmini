@@ -4,6 +4,13 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Complete mutation sandboxes with the integrated turn-statistics fixture and
+  DEX parser dependency, and cover DEX source-metadata classification in the
+  private-string mutation guards. Give TPS mutation receipts a distinct name
+  so the common-rule receipt remains intact in a combined run.
+  Preserve the failing seed and keep scanner rules, candidate bytes and mutation
+  sampling unchanged. No user migration is required.
+
 - Combine the verified provider-compaction chain and completed-turn statistics
   in immutable engine candidate `5.1.35-zgw.8` (improvement 183). Add actual
   native transport contracts and a bounded subscription probe with explicit app
