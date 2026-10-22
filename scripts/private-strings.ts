@@ -14,6 +14,7 @@ import { existsSync, lstatSync, readFileSync } from "node:fs";
 import { homedir, userInfo } from "node:os";
 import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
+import { dexStrings } from "./dex-strings.ts";
 import { compileRules, scanLine, validateAllow } from "./secret-rules.ts";
 import ruleConfig from "./secret-scan.rules.json";
 import allowConfig from "./secret-scan.allow.json";
@@ -160,6 +161,10 @@ function isZip(file: string, bytes: Uint8Array): boolean {
 /** Findings of one file: text line by line, a binary as its strings, a zip entry by entry (file "a.apk!classes.dex"). */
 export function scanBytes(file: string, bytes: Uint8Array, set: PrivateSet): PrivateFinding[] {
 	if (isZip(file, bytes)) return zipEntries(bytes).flatMap((entry) => scanBytes(`${file}!${entry.name}`, entry.data, set));
+	const dex = dexStrings(bytes);
+	if (dex !== null) return dex.flatMap(({ text, sourcePackage }) => findPrivate(text, set, true, file)
+		// Only the proven source-package occurrence is metadata; private registrations and every other rule still apply.
+		.filter((hit) => hit.rule !== "internal-host" || hit.value !== sourcePackage).map((hit) => ({ ...hit, file })));
 	if (isBinary(bytes)) return findPrivate(binaryStrings(bytes).join("\n"), set, true, file).map((hit) => ({ ...hit, file }));
 	const findings: PrivateFinding[] = [];
 	new TextDecoder().decode(bytes).split("\n").forEach((text, index) => {

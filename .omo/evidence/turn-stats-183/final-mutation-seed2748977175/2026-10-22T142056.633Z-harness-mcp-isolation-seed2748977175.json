@@ -1,0 +1,48 @@
+{
+  "target": "bug 63 contract harness MCP switch",
+  "omo": "/tmp/zgw-tps-4e82ccb4/omo/5.1.35-zgw.8/node_modules/omo-ai/bin/omo.js",
+  "seed": 2748977175,
+  "count": 4,
+  "candidates": 4,
+  "excluded": {},
+  "ms": 10323,
+  "results": [
+    {
+      "id": "test/contract/harness.ts#key-rename#0#disabledBuiltinExtensions: [\"mcp\"],",
+      "file": "test/contract/harness.ts",
+      "line": 174,
+      "operator": "key-rename",
+      "before": "\t\tdisabledBuiltinExtensions: [\"mcp\"],",
+      "after": "\t\tdisabledExtensions: [\"mcp\"],",
+      "killedBy": "mcp-isolation guard: error: expect(received).toEqual(expected)"
+    },
+    {
+      "id": "test/contract/harness.ts#literal-swap#0#disabledBuiltinExtensions: [\"mcp\"],",
+      "file": "test/contract/harness.ts",
+      "line": 174,
+      "operator": "literal-swap",
+      "before": "\t\tdisabledBuiltinExtensions: [\"mcp\"],",
+      "after": "\t\tdisabledBuiltinExtensions: [\"mcp-servers\"],",
+      "killedBy": "mcp-isolation guard: error: expect(received).toEqual(expected)"
+    },
+    {
+      "id": "test/contract/harness.ts#array-empty#0#disabledBuiltinExtensions: [\"mcp\"],",
+      "file": "test/contract/harness.ts",
+      "line": 174,
+      "operator": "array-empty",
+      "before": "\t\tdisabledBuiltinExtensions: [\"mcp\"],",
+      "after": "\t\tdisabledBuiltinExtensions: [],",
+      "killedBy": "mcp-isolation guard: error: expect(received).toEqual(expected)"
+    },
+    {
+      "id": "test/contract/harness.ts#statement-deletion#0#disabledBuiltinExtensions: [\"mcp\"],",
+      "file": "test/contract/harness.ts",
+      "line": 174,
+      "operator": "statement-deletion",
+      "before": "\t\tdisabledBuiltinExtensions: [\"mcp\"],",
+      "after": "\t\t",
+      "killedBy": "mcp-isolation guard: error: expect(received).toEqual(expected)"
+    }
+  ],
+  "survivors": []
+}

@@ -19,6 +19,22 @@ export interface MessageReference {
 	readonly images?: readonly string[];
 }
 
+/** Measured across one native response turn, including its model calls around tools. */
+export interface TurnStats {
+	readonly tokensPerSecond?: number;
+	/** Sum of assistant/model processing intervals, not tool or total wall time. */
+	readonly modelDurationMs?: number;
+	/** Missing cache usage is unknown, not zero. */
+	readonly cacheHitPercent?: number;
+}
+
+export interface MessageStatsData {
+	readonly itemId: string;
+	readonly messageSeq: number;
+	readonly turnId: string;
+	readonly stats: TurnStats;
+}
+
 export interface Envelope<T extends string = string, D = unknown> {
 	v: typeof PROTOCOL_VERSION;
 	id: string;

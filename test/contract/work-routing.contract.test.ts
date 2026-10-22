@@ -519,7 +519,7 @@ test("a native main precomment reaches chat from the tool argument alone, before
 		await completed.promise;
 		expect(tool.isError).not.toBe(true);
 		// The fixture model also answers its default greeting to auxiliary requests; that reply is not part of this turn's contract.
-		const chat = broadcast.filter((event) => event.type.startsWith("message.") && event.type !== "message.delta" &&
+		const chat = broadcast.filter((event) => event.type.startsWith("message.") && event.type !== "message.delta" && event.type !== "message.stats" &&
 			(event.data as { text?: unknown }).text !== "Hello from the fake model. Done.");
 		expect(chat.map((event) => event.type)).toEqual(["message.user", "message.precomment", "message.final"]);
 		const precomment = chat[1]!;
@@ -527,6 +527,12 @@ test("a native main precomment reaches chat from the tool argument alone, before
 		// No assistant text carried the line: it exists only as the tool argument the gateway recorded.
 		expect(broadcast.filter((event) => event.type === "message.delta").map((event) => (event.data as { delta: string }).delta).join("")).not.toContain(line);
 		expect((chat[2]!.data as { text: string }).text).toBe(`ZGW_PRECOMMENT_FINAL ${JSON.stringify({ recorded: true, message_id: precomment.seq })}`);
+		const statistics = broadcast.filter((event) => event.type === "message.stats");
+		expect(statistics).toHaveLength(1);
+		expect(statistics[0]?.data).toMatchObject({
+			messageSeq: chat[2]!.seq,
+			itemId: (chat[2]!.data as { itemId: string }).itemId,
+		});
 		expect(db.recentEvents("main").filter((event) => event.type === "message.precomment").map((event) => event.seq)).toEqual([precomment.seq!]);
 	} finally {
 		const errors: unknown[] = [];

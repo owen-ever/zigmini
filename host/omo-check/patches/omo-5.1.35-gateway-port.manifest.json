@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "revision": 7,
+  "revision": 8,
   "upstream": {
     "omo": "5.1.35",
     "senpi": "2026.10.16"
   },
-  "candidate": "<zigmini home>/omo/5.1.35-zgw.7",
+  "candidate": "<zigmini home>/omo/5.1.35-zgw.8",
   "pristine": "<zigmini home>/omo/5.1.35",
   "entrypoint": "node_modules/@code-yeongyu/senpi/dist/cli.js",
   "patchRoot": "node_modules",
@@ -19,7 +19,8 @@
     "omo-5.1.35-compaction-refusal.patch",
     "omo-5.1.35-compaction-preservation.patch",
     "omo-5.1.35-compaction-intent.patch",
-    "omo-5.1.35-compaction-idle.patch"
+    "omo-5.1.35-compaction-idle.patch",
+    "omo-5.1.35-turn-stats.patch"
   ],
   "files": [
     {
@@ -326,6 +327,11 @@
       "path": "node_modules/omo-ai/bin/lib/package-paths.js",
       "originalSha256": "da57bd6016ab85a0f65f53cde53ca3b2e8606e2efc515bcb592d637c24401e67",
       "patchedSha256": "b99f4ea56abecc7950f06c67fb0f538148e9baae4027c9b55f5debf130479686"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/tps.js",
+      "originalSha256": "c1a22d2520e84f136aa91a770eb49bd42cfbcce57864bfa263e491f45bb08f65",
+      "patchedSha256": "c72d51910bf8e61452cc11d57702075be96d3b5e51c00c30678eb499f2551509"
     }
   ]
 }

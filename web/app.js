@@ -28,6 +28,7 @@ import { hasTextSelection, panelShortcut } from "./shortcuts.js";
 import { decisionCommand, lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
 import { installTooltips } from "./tooltip.js";
 import { placeRow, unseenEvents } from "./chatorder.js";
+import { createTurnStats } from "./turn-stats.js";
 import { cardsOfDecision } from "./cardbind.js";
 import { createRecall, recallKey, resetRecall } from "./recall.js";
 import {
@@ -61,6 +62,7 @@ const state = {
 // Work activity the gateway reports per conversation (snapshot + activity.updated). It drives the avatar only;
 // state.running stays the sole input of #interrupt, and history pages never write here.
 const activity = createActivity();
+const turnStats = createTurnStats();
 const HISTORY_PAGE = 100;
 // Loaded window of the current conversation's stored events (by seq), for resuming after a reconnect and paging back.
 let hist = { conv: null, oldest: null, newest: 0, hasMore: false, loading: false, seen: new Set() };
@@ -985,8 +987,12 @@ function renderEvent(e, fromHistory = false) {
 			}
 			const source = referenceSource(e);
 			if (source) markReferenceable(body.parentElement, source);
+			turnStats.accept(e, body);
 			break;
 		}
+		case "message.stats":
+			turnStats.accept(e);
+			break;
 		case "progress.update":
 			renderProgress(e);
 			break;
@@ -1097,6 +1103,7 @@ function rememberSent(e) {
 
 function clearMessages(conv) {
 	els.messages.innerHTML = "";
+	turnStats.reset(conv);
 	setLastSent(null);
 	recall.sent.length = 0;
 	resetRecall(recall.rec);

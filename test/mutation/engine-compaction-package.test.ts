@@ -7,7 +7,8 @@ import { GUARDS, MUTATION_OPERATORS, MUTATION_REGIONS } from "../unit/engine-com
 const SPEC: GuardSpec = {
 	module: join(import.meta.dir, "../unit/engine-compaction-package.guards.ts"),
 	copy: ["src", "host/omo-check/patches", "test/fixtures/engine-compaction-package.hashes.json",
-		"test/fixtures/engine/compaction-preservation", "test/fixtures/engine/compaction-intent"],
+		"test/fixtures/engine/compaction-preservation", "test/fixtures/engine/compaction-intent",
+		"test/fixtures/engine/turn-stats"],
 	timeoutMs: 10000,
 };
 

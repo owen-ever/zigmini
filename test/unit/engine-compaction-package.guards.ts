@@ -61,13 +61,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "shipping manifest binds complete pristine files to all ordered outputs", run({ root }) {
 		// Given independent full-package receipts, not sparse-window digests.
-		const receipt: { files: unknown; stages: { patch: string; sha256: string }[] } = JSON.parse(readFileSync(join(root, "test/fixtures/engine-compaction-package.hashes.json"), "utf8"));
+		const receipt: { files: Installer.PatchManifest["files"]; stages: { patch: string; sha256: string }[] } = JSON.parse(readFileSync(join(root, "test/fixtures/engine-compaction-package.hashes.json"), "utf8"));
+		const tps: Installer.PatchManifest["files"] = JSON.parse(readFileSync(join(root, "test/fixtures/engine/turn-stats/sources.json"), "utf8"));
 		const manifest = JSON.parse(readFileSync(join(root, MANIFEST), "utf8"));
 		// When the shipping manifest is read, then its revision, chain and hashes agree.
-		strictEqual(manifest.revision, 7);
-		deepStrictEqual(manifest.patches, receipt.stages.map((stage) => stage.patch));
-		deepStrictEqual(manifest.patches.slice(-5), PATCHES);
-		deepStrictEqual(manifest.files, receipt.files);
+		strictEqual(manifest.revision, 8);
+		deepStrictEqual(manifest.patches, [...receipt.stages.map((stage) => stage.patch), "omo-5.1.35-turn-stats.patch"]);
+		deepStrictEqual(manifest.patches.slice(-6, -1), PATCHES);
+		deepStrictEqual(manifest.files, [...receipt.files, ...tps.map((file) => ({ ...file, path: `node_modules/${file.path}` }))]);
 		for (const stage of receipt.stages) {
 			strictEqual(hash(readFileSync(join(root, "host/omo-check/patches", stage.patch), "utf8")), stage.sha256);
 		}

@@ -1,0 +1,41 @@
+{
+  "seed": 2748977175,
+  "count": 10,
+  "candidates": 3,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-image-replay.patch#logical-flip#0#+        else if (occurrence.answered && shownEarlier === undefined) {",
+      "file": "host/omo-check/patches/omo-5.1.35-image-replay.patch",
+      "line": 41,
+      "operator": "logical-flip",
+      "before": "+        else if (occurrence.answered && shownEarlier === undefined) {",
+      "after": "+        else if (occurrence.answered || shownEarlier === undefined) {",
+      "killedBy": "the upload of the turn in progress stays attached during that turn's tool calls: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-image-replay.patch#equality-flip#0#+            replacement = [{ type: \"text\", text: origin.kind === \"tool\" ? coldSeedImageText.answered(origin) : coldSeedImageText.userAnswered }];",
+      "file": "host/omo-check/patches/omo-5.1.35-image-replay.patch",
+      "line": 42,
+      "operator": "equality-flip",
+      "before": "+            replacement = [{ type: \"text\", text: origin.kind === \"tool\" ? coldSeedImageText.answered(origin) : coldSeedImageText.userAnswered }];",
+      "after": "+            replacement = [{ type: \"text\", text: origin.kind !== \"tool\" ? coldSeedImageText.answered(origin) : coldSeedImageText.userAnswered }];",
+      "killedBy": "an answered user upload is not re-sent to the model: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-image-replay.patch#equality-flip#0#+        else if (occurrence.answered && shownEarlier === undefined) {",
+      "file": "host/omo-check/patches/omo-5.1.35-image-replay.patch",
+      "line": 41,
+      "operator": "equality-flip",
+      "before": "+        else if (occurrence.answered && shownEarlier === undefined) {",
+      "after": "+        else if (occurrence.answered && shownEarlier !== undefined) {",
+      "killedBy": "an answered user upload is not re-sent to the model: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    }
+  ],
+  "survivors": []
+}

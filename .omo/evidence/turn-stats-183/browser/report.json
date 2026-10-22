@@ -1,0 +1,136 @@
+{
+  "source": "seeded display fixture; not native provider evidence",
+  "engine": "BrowserSkill",
+  "report": [
+    {
+      "name": "desktop",
+      "notes": [
+        {
+          "bounds": {
+            "height": 18,
+            "width": 796,
+            "x": 580,
+            "y": 247
+          },
+          "color": "rgb(148, 155, 164)",
+          "font": "12px",
+          "label": "모델 처리 0.1초 · 캐시 적중 0.0%",
+          "role": "note",
+          "text": ""
+        },
+        {
+          "bounds": {
+            "height": 18,
+            "width": 796,
+            "x": 580,
+            "y": 321.5
+          },
+          "color": "rgb(148, 155, 164)",
+          "font": "12px",
+          "label": "TPS 42.4 tok/s · 모델 처리 2.3초 · 캐시 적중 75.3%",
+          "role": "note",
+          "text": ""
+        }
+      ],
+      "overflow": false,
+      "overlappingNavigation": false,
+      "plainAnswerHasStats": false,
+      "selectedAnswer": "지그\n20:46\n참조\n확인을 마쳤습니다. 이 통계는 답변 본문과 별도로 표시합니다.",
+      "selectionContainsStats": false,
+      "viewport": {
+        "height": 900,
+        "width": 1440
+      },
+      "screenshot": "desktop.png",
+      "screenshotWidth": 2880,
+      "screenshotHeight": 1800
+    },
+    {
+      "name": "mobile",
+      "notes": [
+        {
+          "bounds": {
+            "height": 18,
+            "width": 258,
+            "x": 68,
+            "y": 400.5
+          },
+          "color": "rgb(148, 155, 164)",
+          "font": "12px",
+          "label": "모델 처리 0.1초 · 캐시 적중 0.0%",
+          "role": "note",
+          "text": ""
+        },
+        {
+          "bounds": {
+            "height": 36,
+            "width": 258,
+            "x": 68,
+            "y": 522.5
+          },
+          "color": "rgb(148, 155, 164)",
+          "font": "12px",
+          "label": "TPS 42.4 tok/s · 모델 처리 2.3초 · 캐시 적중 75.3%",
+          "role": "note",
+          "text": ""
+        }
+      ],
+      "overflow": false,
+      "overlappingNavigation": false,
+      "plainAnswerHasStats": false,
+      "selectedAnswer": "지그\n20:46\n참조\n확인을 마쳤습니다. 이 통계는 답변 본문과 별도로 표시합니다.",
+      "selectionContainsStats": false,
+      "viewport": {
+        "height": 844,
+        "width": 390
+      },
+      "screenshot": "mobile.png",
+      "screenshotWidth": 780,
+      "screenshotHeight": 1688
+    },
+    {
+      "name": "narrow",
+      "notes": [
+        {
+          "bounds": {
+            "height": 18,
+            "width": 188,
+            "x": 68,
+            "y": 453
+          },
+          "color": "rgb(148, 155, 164)",
+          "font": "12px",
+          "label": "모델 처리 0.1초 · 캐시 적중 0.0%",
+          "role": "note",
+          "text": ""
+        },
+        {
+          "bounds": {
+            "height": 36,
+            "width": 188,
+            "x": 68,
+            "y": 575
+          },
+          "color": "rgb(148, 155, 164)",
+          "font": "12px",
+          "label": "TPS 42.4 tok/s · 모델 처리 2.3초 · 캐시 적중 75.3%",
+          "role": "note",
+          "text": ""
+        }
+      ],
+      "overflow": false,
+      "overlappingNavigation": false,
+      "plainAnswerHasStats": false,
+      "selectedAnswer": "지그\n20:46\n참조\n확인을 마쳤습니다. 이 통계는 답변 본문과 별도로 표시합니다.",
+      "selectionContainsStats": false,
+      "viewport": {
+        "height": 740,
+        "width": 320
+      },
+      "screenshot": "narrow.png",
+      "screenshotWidth": 640,
+      "screenshotHeight": 1480
+    }
+  ],
+  "reloadNotes": 2
+}

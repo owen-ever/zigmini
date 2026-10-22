@@ -1,5 +1,20 @@
 # Gateway OMO patches
 
+## OMO 5.1.35 revision 8: completed-turn statistics
+
+Revision 8 builds the separate `5.1.35-zgw.8` candidate. It preserves all ten
+revision 7 patches and their 61 file bindings, then appends the existing
+`omo-5.1.35-turn-stats.patch` and its full-file `tps.js` binding.
+The combined manifest binds eleven patches and 62 files.
+The sparse compaction fixture remains revision 7; the shipping-manifest guard
+checks the combined chain against the compaction receipt plus the TPS binding.
+
+The package handoff is `.omo/evidence/turn-stats-183/candidate8/package.md`,
+with machine-readable provenance in `candidate.json` beside it. As-built and
+first-RPC prepared tree and launcher identities are recorded separately.
+Previous candidates and production current remain unchanged. This package
+handoff does not claim native statistics propagation or live-provider checks.
+
 ## OMO 5.1.35 revision 7: idle application event metadata
 
 Revision 7 builds the separate `5.1.35-zgw.7` candidate. It appends

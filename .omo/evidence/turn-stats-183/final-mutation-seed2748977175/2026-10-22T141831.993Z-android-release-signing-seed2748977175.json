@@ -1,0 +1,101 @@
+{
+  "target": "Todo 21 android release signing",
+  "seed": 2748977175,
+  "count": 10,
+  "candidates": 79,
+  "excluded": {},
+  "ms": 7759,
+  "results": [
+    {
+      "id": "release-to-debug#0#android/app/build.gradle.kts:signingConfig = signingConfigs.getByName(\"release\")",
+      "file": "android/app/build.gradle.kts",
+      "line": 53,
+      "operator": "release-to-debug",
+      "before": "            signingConfig = signingConfigs.getByName(\"release\")",
+      "after": "            signingConfig = signingConfigs.getByName(\"debug\")",
+      "killedBy": "build.gradle.kts reads exactly the four signing variables and treats an empty value as missing: debug signing referenced"
+    },
+    {
+      "id": "statement-deletion#0#android/build.sh:container_keystore=\"/signing/keystore-volume/${volume#*/}\"",
+      "file": "android/build.sh",
+      "line": 137,
+      "operator": "statement-deletion",
+      "before": "\t\tcontainer_keystore=\"/signing/keystore-volume/${volume#*/}\"",
+      "after": "\t\t:",
+      "killedBy": "release accepts keystore volume:<volume>/<file> and mounts that volume read-only: exit 1: /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-xufZ3U/zgw-release-sign-23AcMs/android/build.sh: line 147: container_keystore: unbound variable"
+    },
+    {
+      "id": "getenv-change#0#android/app/build.gradle.kts:val signingEnv = signingEnvNames.associateWith { System.getenv(it).orEmpty() }",
+      "file": "android/app/build.gradle.kts",
+      "line": 17,
+      "operator": "getenv-change",
+      "before": "val signingEnv = signingEnvNames.associateWith { System.getenv(it).orEmpty() }",
+      "after": "val signingEnv = signingEnvNames.associateWith { System.getenv(it).ifEmpty { \"x\" } }",
+      "killedBy": "build.gradle.kts reads exactly the four signing variables and treats an empty value as missing: variables are not read from the environment"
+    },
+    {
+      "id": "statement-deletion#0#android/build.sh:DOCKER_EXTRA=(-v \"$keystore\":/signing/release.keystore:ro)",
+      "file": "android/build.sh",
+      "line": 141,
+      "operator": "statement-deletion",
+      "before": "\t\tDOCKER_EXTRA=(-v \"$keystore\":/signing/release.keystore:ro)",
+      "after": "\t\t:",
+      "killedBy": "release mounts the keystore and both password files read-only and hands the container only container paths: keystore not mounted read-only"
+    },
+    {
+      "id": "arg-change#0#android/build.sh:run /opt/android-sdk/build-tools/35.0.0/apksigner verify --print-certs /work/dist/zigmini.apk",
+      "file": "android/build.sh",
+      "line": 153,
+      "operator": "arg-change",
+      "before": "\trun /opt/android-sdk/build-tools/35.0.0/apksigner verify --print-certs /work/dist/zigmini.apk",
+      "after": "\trun /opt/android-sdk/build-tools/35.0.0/apksigner verify /work/dist/zigmini.apk",
+      "killedBy": "release copies the APK to dist/zigmini.apk, prints its sha256 and runs apksigner verify --print-certs without the signing mounts: apksigner path or arguments wrong"
+    },
+    {
+      "id": "name-change#0#android/app/build.gradle.kts:keyPassword = File(signingEnv.getValue(\"ZIGMINI_ANDROID_KEY_PASSWORD_FILE\")).readText().trim()",
+      "file": "android/app/build.gradle.kts",
+      "line": 46,
+      "operator": "name-change",
+      "before": "                keyPassword = File(signingEnv.getValue(\"ZIGMINI_ANDROID_KEY_PASSWORD_FILE\")).readText().trim()",
+      "after": "                keyPassword = File(signingEnv.getValue(\"ZIGMINI_ANDROID_KEY_PASSWORD_FILE_X\")).readText().trim()",
+      "killedBy": "build.gradle.kts reads exactly the four signing variables and treats an empty value as missing: ZIGMINI_ANDROID_KEY_PASSWORD_FILE not used"
+    },
+    {
+      "id": "volume-pattern#0#android/build.sh:volume:*/*)",
+      "file": "android/build.sh",
+      "line": 134,
+      "operator": "volume-pattern",
+      "before": "\tvolume:*/*)",
+      "after": "\tvolume:*)",
+      "killedBy": "release with a password file that does not exist exits 1 without a container: volume without a file name: exit 0"
+    },
+    {
+      "id": "path-change#1#android/build.sh:run /opt/android-sdk/build-tools/35.0.0/apksigner verify --print-certs /work/dist/zigmini.apk",
+      "file": "android/build.sh",
+      "line": 153,
+      "operator": "path-change",
+      "before": "\trun /opt/android-sdk/build-tools/35.0.0/apksigner verify --print-certs /work/dist/zigmini.apk",
+      "after": "\trun /opt/android-sdk/build-tools/35.0.0/apksigner verify --print-certs /work/dist/zigmini.apkx",
+      "killedBy": "release copies the APK to dist/zigmini.apk, prints its sha256 and runs apksigner verify --print-certs without the signing mounts: apksigner path or arguments wrong"
+    },
+    {
+      "id": "variable-rename#2#android/build.sh:for name in ZIGMINI_ANDROID_KEYSTORE ZIGMINI_ANDROID_KEY_ALIAS ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do",
+      "file": "android/build.sh",
+      "line": 126,
+      "operator": "variable-rename",
+      "before": "\tfor name in ZIGMINI_ANDROID_KEYSTORE ZIGMINI_ANDROID_KEY_ALIAS ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do",
+      "after": "\tfor name in ZIGMINI_ANDROID_KEYSTORE ZIGMINI_ANDROID_KEY_ALIAS ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE_X; do",
+      "killedBy": "release with a password file that does not exist exits 1 without a container: ZIGMINI_ANDROID_STORE_PASSWORD_FILE: message does not name it"
+    },
+    {
+      "id": "and-or#0#android/app/build.gradle.kts:val releaseTask = allTasks.any { it.project == project && Regex(\"^(assemble|bundle|package|sign)Release$\").containsMatchIn(it.name) }",
+      "file": "android/app/build.gradle.kts",
+      "line": 21,
+      "operator": "and-or",
+      "before": "    val releaseTask = allTasks.any { it.project == project && Regex(\"^(assemble|bundle|package|sign)Release$\").containsMatchIn(it.name) }",
+      "after": "    val releaseTask = allTasks.any { it.project == project || Regex(\"^(assemble|bundle|package|sign)Release$\").containsMatchIn(it.name) }",
+      "killedBy": "build.gradle.kts fails a release task when a variable is missing, naming the variables: release task detection wrong"
+    }
+  ],
+  "survivors": []
+}

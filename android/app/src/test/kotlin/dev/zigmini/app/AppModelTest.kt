@@ -1418,6 +1418,29 @@ class AppModelTest {
     }
 
     @Test
+    fun improvement183StatsReachTheirAnswerOnceThroughLiveFramesReplayAndReconnect() {
+        val model = activityModel()
+        model.handleEnvelope(latestPage(storedEvent(10, "message.user", """{"text":"질문"}"""), storedEvent(12, "message.final", """{"itemId":"m1","text":"앞 답"}""")))
+        // Given: the answer streams and its stored statistics overtake its final.
+        model.handleEnvelope(frame("""{"v":1,"id":"d","ts":"2026-10-14T06:07:11.000Z","conv":"main","type":"message.delta","data":{"itemId":"m2","delta":"답의 앞"}}"""))
+        val stats = storedEvent(14, "message.stats", """{"itemId":"m2","messageSeq":13,"turnId":"t2","stats":{"tokensPerSecond":30,"cacheHitPercent":50}}""")
+        val final = storedEvent(13, "message.final", """{"itemId":"m2","text":"답"}""")
+        model.handleEnvelope(frame(stats))
+        model.handleEnvelope(frame(final))
+        // When: the frames come again live, in a reconnect page, from another conversation and in a rebuilt history.
+        model.handleEnvelope(frame(stats))
+        model.handleEnvelope(afterPage(final, stats))
+        model.handleEnvelope(frame(stats.replace("\"conv\":\"main\"", "\"conv\":\"other\"").replace("\"m2\"", "\"m1\"").replace(":13,", ":12,").replace("\"seq\":14", "\"seq\":15")))
+        // Then: only the matching answer has the statistics and its text stays the model's text.
+        val expected = dev.zigmini.core.TurnStats(30.0, null, 50.0)
+        fun bots() = model.ui.value.chat.items.filterIsInstance<dev.zigmini.core.ChatItem.Bot>().map { Triple(it.key, it.text, it.stats) }
+        assertEquals(listOf(Triple("m1", "앞 답", null), Triple("m2", "답", expected)), bots())
+        assertEquals("답", model.ui.value.chat.lastAnswer)
+        model.handleEnvelope(latestPage(storedEvent(10, "message.user", """{"text":"질문"}"""), storedEvent(12, "message.final", """{"itemId":"m1","text":"앞 답"}"""), final, stats))
+        assertEquals(listOf(Triple("m1", "앞 답", null), Triple("m2", "답", expected)), bots())
+    }
+
+    @Test
     fun onlyLiveMainUserMessagesIncrementTheSignalNotHistoryOrOtherConversations() {
         val model = activityModel()
         val message = storedTurn(1, "message.user")

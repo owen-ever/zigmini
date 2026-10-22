@@ -1,0 +1,17 @@
+{
+  "sourceCommit": "d73cb78a109f4f7b7137fba8194e6abf5dfef182",
+  "sourceTree": "ba1733174f317a81474629161dfb30871ee661b8",
+  "candidate": "5.1.35-zgw.8",
+  "manifestSha256": "10e0ba1b5358611c5224ed95827820f370b183febd97a05a43be2dfa5888ee4e",
+  "seed": 2748977175,
+  "seedSelection": "fresh crypto.getRandomValues before this run; no replay",
+  "bundleCount": 103,
+  "fileLimitSeconds": 300,
+  "wholeLimitSeconds": 1800,
+  "heavySlot": "mutation",
+  "legacyLockOverride": "/tmp/zgw-tps-4e82ccb4-mutation-2748977175.lock",
+  "evidenceDirectory": ".omo/evidence/turn-stats-183/final-mutation-seed2748977175",
+  "command": "bun run test:mutation",
+  "providerCalls": 0,
+  "status": "reserved"
+}

@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpath
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { makeDex } from "../fixtures/private-dex.ts";
 import { makeZip } from "./private-strings.guards.ts";
 
 // Mutation guard tests for scripts/release-pack.ts (npm distribution plan, Todo 28). They take the module as a parameter so
@@ -24,7 +25,7 @@ const ROOT_PKG = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as
 const NOTICE = JSON.parse(readFileSync(join(ROOT, "assets/permission-notice.json"), "utf8")) as { version: number; text: string };
 const REQUIRED = ["bin/zigmini", "src/main.ts", "src/cli/main.ts", "web/index.html", "host/omo-bridge/bridge.ts", "LICENSE.md", "THIRD_PARTY_NOTICES.md", "docs/manual.md", "docs/manual.ko.md",
 	"assets/agent/gateway-rules.md", "assets/agent/gateway-request-rules.md"];
-const APK_BYTES = makeZip([{ name: "classes.dex", data: new Uint8Array([0x64, 0x65, 0x78, 0x0a, 0x7a, 0x67, 0x77, 0x2d, 0x71, 0x61]) }]);
+const APK_BYTES = makeZip([{ name: "classes.dex", data: makeDex({ strings: ["zgw-qa"] }) }]);
 const NOT_LOGGED_IN = { code: 1, stdout: "", stderr: "npm error code ENEEDAUTH\n" };
 const NAME_FREE = { code: 1, stdout: '{"error":{"code":"E404","summary":"Not Found"}}', stderr: "npm error code E404\n" };
 const SECRET_LINE = `export const leaked = "ghp_${"a1B2c3D4e5".repeat(3)}a1B2c3";\n`;

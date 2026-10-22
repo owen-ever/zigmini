@@ -1,0 +1,141 @@
+{
+  "seed": 1369655356,
+  "count": 12,
+  "candidates": 26,
+  "excluded": {},
+  "results": [
+    {
+      "id": "private-dex-0",
+      "file": "scripts/dex-strings.ts",
+      "line": 119,
+      "operator": "semantic-change",
+      "before": "\tif (ids.count === 0 && (sections.size !== 2 || dataStart !== 112 || map !== dataStart || mapEnd !== map + 4 + mapCount * 12)) throw new DexFormatError(\"empty_strings\");",
+      "after": "",
+      "killedBy": "rejects zero string counts with retained map true zipped false: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "private-dex-1",
+      "file": "scripts/dex-strings.ts",
+      "line": 185,
+      "operator": "semantic-change",
+      "before": "\tconst declared = new Set<string>();",
+      "after": "const declared = new Set(references.flatMap((method) => { const source = sources.get(method.type); return source ? [`${source.packageName}\\n${source.file}\\n${method.name}`] : []; }));",
+      "killedBy": "retains host detection for a reference without an encoded declaration: false == true",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "private-dex-4",
+      "file": "scripts/dex-strings.ts",
+      "line": 156,
+      "operator": "semantic-change",
+      "before": "\t\tif (!/^[VZBSCIJFDL][ZBSCIJFDL]*$/.test(shorty) || textAt(uint(at)) !== shorty) throw new DexFormatError(\"prototype_shorty\");",
+      "after": "",
+      "killedBy": "rejects invalid declaration prototype shorty index: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "private-dex-15",
+      "file": "scripts/dex-strings.ts",
+      "line": 26,
+      "operator": "semantic-change",
+      "before": "\t\tif (part < 128) break;",
+      "after": "if (part === 0) break;",
+      "killedBy": "retains host detection for a reference without an encoded declaration: private_scan_dex_string_length",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "private-dex-8",
+      "file": "scripts/dex-strings.ts",
+      "line": 57,
+      "operator": "semantic-change",
+      "before": "\tif (bytes[0] !== 100 || bytes[1] !== 101 || bytes[2] !== 120 || bytes[3] !== 10) return null;",
+      "after": "return null;",
+      "killedBy": "rejects zero string counts with retained map false zipped false: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "private-dex-13",
+      "file": "scripts/dex-strings.ts",
+      "line": 32,
+      "operator": "semantic-change",
+      "before": "\t\tif (lead === 0) break;",
+      "after": "if (lead === 0) return \"\";",
+      "killedBy": "retains host detection for a reference without an encoded declaration: private_scan_dex_prototype_shorty",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "private-dex-21",
+      "file": "scripts/dex-strings.ts",
+      "line": 239,
+      "operator": "semantic-change",
+      "before": "\t\tconst sourcePackage = packageName !== undefined && file !== undefined && declared.has(`${packageName}\\n${file}\\n${getter}`) ? packageName : null;",
+      "after": "const sourcePackage = packageName !== undefined && [...declared].some((entry) => entry.endsWith(`\\n${getter}`)) ? packageName : null;",
+      "killedBy": "retains host detection with different package: false == true",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "private-dex-10",
+      "file": "scripts/dex-strings.ts",
+      "line": 63,
+      "operator": "semantic-change",
+      "before": "\tif (uint(32) !== bytes.length || uint(36) !== 112 || uint(40) !== 0x12345678) throw new DexFormatError(\"header\");",
+      "after": "",
+      "killedBy": "fails closed on wrong endian: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "private-dex-22",
+      "file": "scripts/dex-strings.ts",
+      "line": 240,
+      "operator": "semantic-change",
+      "before": "\t\treturn { text, sourcePackage };",
+      "after": "return { text, sourcePackage: null };",
+      "killedBy": "accepts a genuine virtual getter declaration: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "private-dex-9",
+      "file": "scripts/dex-strings.ts",
+      "line": 60,
+      "operator": "semantic-change",
+      "before": "\tif (!/^dex\\n0(?:35|37|38|39|40)\\0$/.test(magic)) throw new DexFormatError(\"version\");",
+      "after": "",
+      "killedBy": "fails closed on unsupported version: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "private-dex-17",
+      "file": "scripts/dex-strings.ts",
+      "line": 37,
+      "operator": "semantic-change",
+      "before": "\t\t\tif ((second & 0xc0) !== 0x80) throw new DexFormatError(\"mutf8\");",
+      "after": "",
+      "killedBy": "fails closed on bad continuation: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "private-dex-19",
+      "file": "scripts/dex-strings.ts",
+      "line": 182,
+      "operator": "semantic-change",
+      "before": "\t\tconst name = textAt(uint(at + 4));",
+      "after": "const name = \"getValue\";",
+      "killedBy": "retains host detection with different getter: false == true",
+      "verdict": "killed",
+      "ms": 42
+    }
+  ],
+  "survivors": []
+}

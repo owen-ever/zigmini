@@ -4,6 +4,82 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Record independent final approval of completed-turn statistics on the combined
+  revision-8 candidate, with no blockers. Preserve the real-call, screen,
+  regression, mutation and security evidence and their limits. Dev integration
+  remains distinct from operational deployment; no migration is required.
+
+- Permit the one explicitly authorized fourth TPS subscription probe reservation.
+  Preserve all three original attempts and keep the 120-second, 512-token,
+  single-query limits. This changes test tooling only; no migration is required.
+  The actual subscription response passed with 419 output tokens; measured
+  time/cache reached the matching stored event, while TPS was correctly omitted
+  for the sub-500 ms interval.
+
+- Record the completed combined TPS mutation gate: all 103 bundles pass with a
+  fresh seed, no surviving mutant and all generated receipts retained. Keep the
+  unresolved real-subscription gate distinct from code tests and dev integration.
+  No runtime or migration change.
+
+- Complete mutation sandboxes with the integrated turn-statistics fixture and
+  DEX parser dependency, and cover DEX source-metadata classification in the
+  private-string mutation guards. Give TPS mutation receipts a distinct name
+  so the common-rule receipt remains intact in a combined run.
+  Preserve the failing seed and keep scanner rules, candidate bytes and mutation
+  sampling unchanged. No user migration is required.
+
+- Combine the verified provider-compaction chain and completed-turn statistics
+  in immutable engine candidate `5.1.35-zgw.8` (improvement 183). Add actual
+  native transport contracts and a bounded subscription probe with explicit app
+  prompts, no model fallback and durable attempt receipts. Public gateway and
+  Android versions are unchanged; no migration is required.
+
+- Keep release-pack regression APKs structurally valid under the strict DEX
+  security scanner, using the existing DEX fixture builder. The scanner and
+  rejection criteria are unchanged.
+
+- Record the TPS branch's reuse of both verified DEX security corrections and
+  its passing type, file/history/package and frozen-APK checks. The APK was not
+  rebuilt, and security rules and allowlists are unchanged. Final engine
+  integration and release remain separate steps.
+
+- Reject DEX string-count/map inconsistencies and require same-class encoded method declarations with bounded prototype references before classifying getter traces as metadata (bugs 167, 178; review B1/B2). Add direct DEX/ZIP CLI regressions and fresh local source-mutation proof. Privacy rules and the retained APK are unchanged; no release version or migration change.
+
+- Read APK DEX strings through bounded MUTF-8 sections and classify getter source metadata against actual declarations. This removes fabricated instruction-byte email matches and compiler-package host false positives without changing detection rules or allowlists; malformed DEX fails closed and real sensitive strings remain blocking (bugs 167, 178). Add regression, CLI and local mutation proof. No product API, notification, release version or migration change.
+
+- Document turn-statistics timing, cache usage, omission and replay semantics in
+  the English/Korean README, operator guide and Android guide (improvement 183).
+  Record the independently observed large-font Android header clipping as
+  bug 184 without changing that header. No release or migration action is taken.
+
+- Show measured completed-turn statistics below Android answers with a separate
+  accessibility label (improvement 183). Keep values with the matching final
+  message and gateway through history and reconnect. Copies and references
+  remain model text only; unknown values do not create a row. Requires the
+  updated gateway and engine, without changing app settings or release versions.
+
+- Show available completed-turn TPS, model processing time and cache hit rate as
+  small web chat metadata, bound to the exact stored answer (improvement 183).
+  Reconnect and older history do not duplicate or reassign the line. Metadata
+  stays outside selected answer text and reserves space for navigation controls
+  on narrow screens. Requires the matching gateway/engine event; no setting or
+  data migration is needed.
+
+- Add the engine TPS patch and regression fixtures for
+  structured RPC turn measurements (improvement 183). Preserve the existing
+  standalone TUI footer and timing policy. Missing usage, tiny generation
+  windows, failed or cancelled runs do not produce misleading rates. Final
+  engine-manifest integration follows the compaction candidate. Bind the final
+  assistant position as well as its timestamp so same-millisecond replies cannot
+  inherit each other's measurements.
+
+- Bind engine-measured completed-turn statistics to the exact native answer and
+  persist a separate replay-safe `message.stats` event (improvement 183).
+  Measurements never become answer text or reply notifications. Missing and
+  invalid measurements are omitted; gateway-authored work publications do not
+  inherit another response's rate. The matching engine patch and updated clients
+  are required for display; existing history needs no manual migration.
+
 - Include the existing fixed-path device-list-refresh mutation receipt in the final evidence set. The complete fresh-run aggregate is 103 receipts and 1,358 mutants; all 99 bundles still pass with no survivor or omitted bundle. Preserve the earlier 102-receipt subtotal and original files. This is an evidence-count correction, not a new execution or product change.
 
 - Record independent approval of B1 and F1-F4 for bug 177 at `c176fed7`, with no blockers. Preserve the original REJECT and failed checks. Fixed submitted-file and committed-history scans pass after retaining byte-exact synthetic-log originals and sanitizing public home paths. Clarify that the full mutation run has zero bundle timeouts; five individual mutant timeouts are kills under the existing predicate. The authorized dev integration is distinct from operational deployment.

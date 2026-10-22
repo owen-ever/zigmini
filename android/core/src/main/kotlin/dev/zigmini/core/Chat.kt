@@ -42,8 +42,11 @@ sealed interface ChatItem {
 
     /** [images] are uploaded file names, served at `<server>/api/media/<name>`. */
     data class User(override val key: String, val ts: String, val text: String, val voice: Boolean, val images: List<String> = emptyList(), val sourceSeq: Long? = null, val references: List<MessageReference> = emptyList()) : ChatItem
-    /** [precomment] marks main's one-line notice before longer work; it is shown lighter and is never the answer. */
-    data class Bot(override val key: String, val ts: String, val text: String, val streaming: Boolean, val sourceSeq: Long? = null, val precomment: Boolean = false) : ChatItem
+    /**
+     * [precomment] marks main's one-line notice before longer work; it is shown lighter and is never the answer. [stats] are
+     * the completed answer's statistics (improvement 183), shown apart from [text] and never part of it.
+     */
+    data class Bot(override val key: String, val ts: String, val text: String, val streaming: Boolean, val sourceSeq: Long? = null, val precomment: Boolean = false, val stats: TurnStats? = null) : ChatItem
     data class System(override val key: String, val text: String, val error: Boolean) : ChatItem
     data class Action(override val key: String, val ts: String, val request: ActionRequest, val resolved: String?) : ChatItem
     /** Improvement 165: a message held by the security check; [values] come from the gateway only, never from the engine. */
@@ -89,6 +92,8 @@ data class ChatState(
     private val applied: Set<Long> = emptySet(),
     private val lastSeq: Long = 0,
     private val lastAnswerSeq: Long = 0,
+    /** `message.stats` that came before their answer's `message.final`, by item id. */
+    private val pendingStats: Map<String, MessageStats> = emptyMap(),
 ) {
     val pendingActions: List<ChatItem.Action> get() = items.filterIsInstance<ChatItem.Action>().filter { it.resolved == null }
 
@@ -139,16 +144,25 @@ data class ChatState(
             "message.final" -> {
                 val id = d.str("itemId") ?: key("b")
                 val text = d.str("text").orEmpty()
-                val existing = items.indexOfFirst { it is ChatItem.Bot && it.key == id }
-                val next = if (existing < 0) add(ChatItem.Bot(id, e.ts, text, streaming = false, sourceSeq = e.seq), e.seq)
+                val stats = statsForFinal(pendingStats[id], e.seq)
+                val base = if (stats == null) this else copy(pendingStats = pendingStats - id)
+                val existing = base.items.indexOfFirst { it is ChatItem.Bot && it.key == id }
+                val next = if (existing < 0) base.add(ChatItem.Bot(id, e.ts, text, streaming = false, sourceSeq = e.seq, stats = stats), e.seq)
                 else {
                     // The streaming row leaves the tail for its seq place, above anything stored after it.
-                    val row = (items[existing] as ChatItem.Bot).copy(text = text, streaming = false, sourceSeq = e.seq)
-                    copy(items = items.filterIndexed { i, _ -> i != existing }, orders = orders - id).add(row, e.seq)
+                    val row = (base.items[existing] as ChatItem.Bot).copy(text = text, streaming = false, sourceSeq = e.seq, stats = stats)
+                    base.copy(items = base.items.filterIndexed { i, _ -> i != existing }, orders = base.orders - id).add(row, e.seq)
                 }
                 // A missed older final that arrives late (bug 82) is shown but does not replace the newest answer.
                 val finalSeq = e.seq
                 if (finalSeq == null || finalSeq >= lastAnswerSeq) next.copy(lastAnswer = text, lastAnswerSeq = finalSeq ?: lastAnswerSeq) else next
+            }
+            // Improvement 183: only the matching completed answer takes the statistics; early ones wait for its final.
+            "message.stats" -> {
+                val stats = e.messageStats() ?: return this
+                val index = statsTargetIndex(items, stats)
+                if (index >= 0) replace(index) { (it as ChatItem.Bot).copy(stats = stats.stats) }
+                else copy(pendingStats = pendingStats + (stats.itemId to stats))
             }
             "message.precomment" -> add(ChatItem.Bot(key("p"), e.ts, d.str("text").orEmpty(), streaming = false, precomment = true), e.seq)
             "action.request" -> {

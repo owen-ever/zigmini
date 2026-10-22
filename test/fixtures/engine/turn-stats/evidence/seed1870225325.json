@@ -1,0 +1,196 @@
+{
+  "seed": 1870225325,
+  "count": 16,
+  "candidates": 23,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-turn-stats.patch#output-gate-removal#0#+            if (hasOutput) {",
+      "file": "host/omo-check/patches/omo-5.1.35-turn-stats.patch",
+      "line": 51,
+      "operator": "output-gate-removal",
+      "before": "+            if (hasOutput) {",
+      "after": "+            if (true) {",
+      "killedBy": "missing or invalid output 0 emits no empty stats row: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-turn-stats.patch#logical-flip#1#+        if (ctx.mode === \"rpc\" && completedTurnId !== null && !event.aborted && !event.willRetry && !event.abortSource && !ctx.signal?.aborted",
+      "file": "host/omo-check/patches/omo-5.1.35-turn-stats.patch",
+      "line": 44,
+      "operator": "logical-flip",
+      "before": "+        if (ctx.mode === \"rpc\" && completedTurnId !== null && !event.aborted && !event.willRetry && !event.abortSource && !ctx.signal?.aborted",
+      "after": "+        if (ctx.mode === \"rpc\" && completedTurnId !== null || !event.aborted && !event.willRetry && !event.abortSource && !ctx.signal?.aborted",
+      "killedBy": "invalid final timestamp 0 cannot emit an unbound stats event: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-turn-stats.patch#logical-flip#0#+            && Number.isFinite(finalMessage.timestamp) && finalMessage.timestamp > 0",
+      "file": "host/omo-check/patches/omo-5.1.35-turn-stats.patch",
+      "line": 46,
+      "operator": "logical-flip",
+      "before": "+            && Number.isFinite(finalMessage.timestamp) && finalMessage.timestamp > 0",
+      "after": "+            || Number.isFinite(finalMessage.timestamp) && finalMessage.timestamp > 0",
+      "killedBy": "invalid final timestamp 0 cannot emit an unbound stats event: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-turn-stats.patch#logical-flip#0#+                    .every((value) => Number.isFinite(value) && value >= 0))) {",
+      "file": "host/omo-check/patches/omo-5.1.35-turn-stats.patch",
+      "line": 59,
+      "operator": "logical-flip",
+      "before": "+                    .every((value) => Number.isFinite(value) && value >= 0))) {",
+      "after": "+                    .every((value) => Number.isFinite(value) || value >= 0))) {",
+      "killedBy": "invalid cache input 2 stays unknown instead of zero: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-turn-stats.patch#negation-removal#0#+        if (ctx.mode === \"rpc\" && completedTurnId !== null && !event.aborted && !event.willRetry && !event.abortSource && !ctx.signal?.aborted",
+      "file": "host/omo-check/patches/omo-5.1.35-turn-stats.patch",
+      "line": 44,
+      "operator": "negation-removal",
+      "before": "+        if (ctx.mode === \"rpc\" && completedTurnId !== null && !event.aborted && !event.willRetry && !event.abortSource && !ctx.signal?.aborted",
+      "after": "+        if (ctx.mode === \"rpc\" && completedTurnId !== null && event.aborted && !event.willRetry && !event.abortSource && !ctx.signal?.aborted",
+      "killedBy": "RPC emits structured stats after final message_end with exact source timestamp: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-turn-stats.patch#turn-reset-removal#0#+        turnId = null;",
+      "file": "host/omo-check/patches/omo-5.1.35-turn-stats.patch",
+      "line": 39,
+      "operator": "turn-reset-removal",
+      "before": "+        turnId = null;",
+      "after": "+        turnId = completedTurnId;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 42
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-turn-stats.patch#logical-flip#0#+            && lastAssistant?.timestamp === finalMessage.timestamp",
+      "file": "host/omo-check/patches/omo-5.1.35-turn-stats.patch",
+      "line": 47,
+      "operator": "logical-flip",
+      "before": "+            && lastAssistant?.timestamp === finalMessage.timestamp",
+      "after": "+            || lastAssistant?.timestamp === finalMessage.timestamp",
+      "killedBy": "invalid final timestamp 0 cannot emit an unbound stats event: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-turn-stats.patch#logical-flip#2#+        if (ctx.mode === \"rpc\" && completedTurnId !== null && !event.aborted && !event.willRetry && !event.abortSource && !ctx.signal?.aborted",
+      "file": "host/omo-check/patches/omo-5.1.35-turn-stats.patch",
+      "line": 44,
+      "operator": "logical-flip",
+      "before": "+        if (ctx.mode === \"rpc\" && completedTurnId !== null && !event.aborted && !event.willRetry && !event.abortSource && !ctx.signal?.aborted",
+      "after": "+        if (ctx.mode === \"rpc\" && completedTurnId !== null && !event.aborted || !event.willRetry && !event.abortSource && !ctx.signal?.aborted",
+      "killedBy": "invalid final timestamp 0 cannot emit an unbound stats event: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-turn-stats.patch#equality-flip#0#+            && lastAssistant?.timestamp === finalMessage.timestamp",
+      "file": "host/omo-check/patches/omo-5.1.35-turn-stats.patch",
+      "line": 47,
+      "operator": "equality-flip",
+      "before": "+            && lastAssistant?.timestamp === finalMessage.timestamp",
+      "after": "+            && lastAssistant?.timestamp !== finalMessage.timestamp",
+      "killedBy": "RPC emits structured stats after final message_end with exact source timestamp: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-turn-stats.patch#negation-removal#2#+        if (ctx.mode === \"rpc\" && completedTurnId !== null && !event.aborted && !event.willRetry && !event.abortSource && !ctx.signal?.aborted",
+      "file": "host/omo-check/patches/omo-5.1.35-turn-stats.patch",
+      "line": 44,
+      "operator": "negation-removal",
+      "before": "+        if (ctx.mode === \"rpc\" && completedTurnId !== null && !event.aborted && !event.willRetry && !event.abortSource && !ctx.signal?.aborted",
+      "after": "+        if (ctx.mode === \"rpc\" && completedTurnId !== null && !event.aborted && !event.willRetry && event.abortSource && !ctx.signal?.aborted",
+      "killedBy": "RPC emits structured stats after final message_end with exact source timestamp: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-turn-stats.patch#logical-flip#4#+        if (ctx.mode === \"rpc\" && completedTurnId !== null && !event.aborted && !event.willRetry && !event.abortSource && !ctx.signal?.aborted",
+      "file": "host/omo-check/patches/omo-5.1.35-turn-stats.patch",
+      "line": 44,
+      "operator": "logical-flip",
+      "before": "+        if (ctx.mode === \"rpc\" && completedTurnId !== null && !event.aborted && !event.willRetry && !event.abortSource && !ctx.signal?.aborted",
+      "after": "+        if (ctx.mode === \"rpc\" && completedTurnId !== null && !event.aborted && !event.willRetry && !event.abortSource || !ctx.signal?.aborted",
+      "killedBy": "invalid final timestamp 0 cannot emit an unbound stats event: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-turn-stats.patch#timestamp-validation-removal#0#+            && Number.isFinite(finalMessage.timestamp) && finalMessage.timestamp > 0",
+      "file": "host/omo-check/patches/omo-5.1.35-turn-stats.patch",
+      "line": 46,
+      "operator": "timestamp-validation-removal",
+      "before": "+            && Number.isFinite(finalMessage.timestamp) && finalMessage.timestamp > 0",
+      "after": "+            && true && finalMessage.timestamp > 0",
+      "killedBy": "invalid final timestamp 4 cannot emit an unbound stats event: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-turn-stats.patch#logical-flip#1#+            && Number.isFinite(finalMessage.timestamp) && finalMessage.timestamp > 0",
+      "file": "host/omo-check/patches/omo-5.1.35-turn-stats.patch",
+      "line": 46,
+      "operator": "logical-flip",
+      "before": "+            && Number.isFinite(finalMessage.timestamp) && finalMessage.timestamp > 0",
+      "after": "+            && Number.isFinite(finalMessage.timestamp) || finalMessage.timestamp > 0",
+      "killedBy": "invalid final timestamp 1 cannot emit an unbound stats event: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-turn-stats.patch#negation-removal#3#+        if (ctx.mode === \"rpc\" && completedTurnId !== null && !event.aborted && !event.willRetry && !event.abortSource && !ctx.signal?.aborted",
+      "file": "host/omo-check/patches/omo-5.1.35-turn-stats.patch",
+      "line": 44,
+      "operator": "negation-removal",
+      "before": "+        if (ctx.mode === \"rpc\" && completedTurnId !== null && !event.aborted && !event.willRetry && !event.abortSource && !ctx.signal?.aborted",
+      "after": "+        if (ctx.mode === \"rpc\" && completedTurnId !== null && !event.aborted && !event.willRetry && !event.abortSource && ctx.signal?.aborted",
+      "killedBy": "RPC emits structured stats after final message_end with exact source timestamp: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-turn-stats.patch#logical-flip#3#+        if (ctx.mode === \"rpc\" && completedTurnId !== null && !event.aborted && !event.willRetry && !event.abortSource && !ctx.signal?.aborted",
+      "file": "host/omo-check/patches/omo-5.1.35-turn-stats.patch",
+      "line": 44,
+      "operator": "logical-flip",
+      "before": "+        if (ctx.mode === \"rpc\" && completedTurnId !== null && !event.aborted && !event.willRetry && !event.abortSource && !ctx.signal?.aborted",
+      "after": "+        if (ctx.mode === \"rpc\" && completedTurnId !== null && !event.aborted && !event.willRetry || !event.abortSource && !ctx.signal?.aborted",
+      "killedBy": "invalid final timestamp 0 cannot emit an unbound stats event: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-turn-stats.patch#logical-flip#1#+                if (measuredGenerationMs >= MIN_GENERATION_MS && Number.isFinite(rate) && rate > 0)",
+      "file": "host/omo-check/patches/omo-5.1.35-turn-stats.patch",
+      "line": 55,
+      "operator": "logical-flip",
+      "before": "+                if (measuredGenerationMs >= MIN_GENERATION_MS && Number.isFinite(rate) && rate > 0)",
+      "after": "+                if (measuredGenerationMs >= MIN_GENERATION_MS && Number.isFinite(rate) || rate > 0)",
+      "killedBy": "generation window 499ms preserves exact minimum threshold: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 41
+    }
+  ],
+  "survivors": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-turn-stats.patch#turn-reset-removal#0#+        turnId = null;",
+      "file": "host/omo-check/patches/omo-5.1.35-turn-stats.patch",
+      "line": 39,
+      "operator": "turn-reset-removal",
+      "before": "+        turnId = null;",
+      "after": "+        turnId = completedTurnId;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 42
+    }
+  ]
+}
