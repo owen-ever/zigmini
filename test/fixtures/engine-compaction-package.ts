@@ -4,7 +4,7 @@ import { applyPatch } from "../../src/engine/apply-patch.ts";
 import { hash, installFixture } from "./engine-install.ts";
 import { readSources } from "./engine/compaction-intent/sources.ts";
 
-export const PATCHES = ["model", "refusal", "preservation", "intent"].map((name) => `omo-5.1.35-compaction-${name}.patch`);
+export const PATCHES = ["model", "refusal", "preservation", "intent", "idle"].map((name) => `omo-5.1.35-compaction-${name}.patch`);
 export const MANIFEST = "host/omo-check/patches/omo-5.1.35-gateway-port.manifest.json";
 export const ROOT = join(import.meta.dir, "../..");
 
@@ -36,9 +36,9 @@ export function packageFixture(root = ROOT) {
 			writeFileSync(file, input);
 			return { path: `node_modules/${path}`, originalSha256: hash(input), patchedSha256: hash(output) };
 		});
-		const manifest = { revision: 6, patchRoot: "node_modules", patches: [...PATCHES], files };
+		const manifest = { revision: 7, patchRoot: "node_modules", patches: [...PATCHES], files };
 		writeFileSync(f.manifestPath, JSON.stringify(manifest));
-		return { ...f, manifest, candidate: join(f.omo, "1.0.0-zgw.6") };
+		return { ...f, manifest, candidate: join(f.omo, "1.0.0-zgw.7") };
 	} catch (error) {
 		f.clean();
 		throw error;

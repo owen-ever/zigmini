@@ -1,5 +1,22 @@
 # Gateway OMO patches
 
+## OMO 5.1.35 revision 7: idle application event metadata
+
+Revision 7 builds the separate `5.1.35-zgw.7` candidate. It appends
+`omo-5.1.35-compaction-idle.patch` after the nine unchanged revision 6 patches.
+The patch changes six already listed files; the complete manifest still binds
+61 files. Full pristine-file replay supplies all intermediate and final hashes.
+The packaging fixture now applies five real compaction patches in order.
+
+Idle application carries `blocking: false` through generated application and
+AgentSession start/end events. Blocking application remains the default.
+Provider, summary, model, prompt, transport and acceptance policy do not change.
+Revision 6 provider evidence remains revision 6 execution, not revision 7 proof.
+The package handoff is
+`.omo/evidence/gateway-provider-compaction/b1-command33/candidate7.json`.
+It binds the as-built candidate separately from first-launch preparation.
+Previous candidates, installed engines, service state and public pins stay intact.
+
 ## OMO 5.1.35 revision 6: verified compaction package
 
 Revision 6 builds `5.1.35-zgw.6` from pristine `5.1.35`. The existing five

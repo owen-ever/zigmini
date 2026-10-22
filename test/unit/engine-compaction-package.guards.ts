@@ -10,17 +10,17 @@ type Modules = { readonly installer: typeof Installer; readonly root: string };
 export const mismatches: object[] = [];
 
 export const GUARDS: readonly Guard<Modules>[] = [
-	{ name: "ordered real patches publish revision six without changing stock", run({ installer, root }) {
-		// Given sparse .5 source windows and the four unchanged real patches.
+	{ name: "ordered real patches publish revision seven without changing stock", run({ installer, root }) {
+		// Given sparse .5 source windows and the five real compaction patches.
 		const f = packageFixture(root);
 		try {
 			// When the existing installer builds the fixture package.
-			strictEqual(installer.buildPatched("1.0.0", f.omo, f.patches), "1.0.0-zgw.6");
+			strictEqual(installer.buildPatched("1.0.0", f.omo, f.patches), "1.0.0-zgw.7");
 			// Then both stock and published hashes match their separate contracts.
 			installer.verifyHashes(f.stock, f.manifest, "originalSha256");
 			installer.verifyHashes(f.candidate, f.manifest, "patchedSha256");
 			strictEqual(installer.candidateExecutable(f.candidate), realpathSync(join(f.candidate, "node_modules/omo-ai/bin/omo.js")));
-			deepStrictEqual(readdirSync(f.omo).sort(), ["1.0.0", "1.0.0-zgw.6"]);
+			deepStrictEqual(readdirSync(f.omo).sort(), ["1.0.0", "1.0.0-zgw.7"]);
 		} finally { f.clean(); }
 	} },
 	...(["original", "order", "final"] as const).map((scenario) => ({
@@ -64,9 +64,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const receipt: { files: unknown; stages: { patch: string; sha256: string }[] } = JSON.parse(readFileSync(join(root, "test/fixtures/engine-compaction-package.hashes.json"), "utf8"));
 		const manifest = JSON.parse(readFileSync(join(root, MANIFEST), "utf8"));
 		// When the shipping manifest is read, then its revision, chain and hashes agree.
-		strictEqual(manifest.revision, 6);
+		strictEqual(manifest.revision, 7);
 		deepStrictEqual(manifest.patches, receipt.stages.map((stage) => stage.patch));
-		deepStrictEqual(manifest.patches.slice(-4), PATCHES);
+		deepStrictEqual(manifest.patches.slice(-5), PATCHES);
 		deepStrictEqual(manifest.files, receipt.files);
 		for (const stage of receipt.stages) {
 			strictEqual(hash(readFileSync(join(root, "host/omo-check/patches", stage.patch), "utf8")), stage.sha256);
