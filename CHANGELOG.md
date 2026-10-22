@@ -4,7 +4,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
-- Complete the recovered revision-7 local gates for bug 177: full type/unit/contract checks pass, the corrected existing guards pass 178 related unit cases, and fresh mutation seed 2196999886 passes all 99 bundles with zero survivors, timeouts or omissions. Keep the first full-check failure and the first fresh mutation failure. The earlier actual native 11/11 evidence is reused; real GPT/Claude evidence remains explicitly revision 6. Security/history, independent review and dev integration are separate delivery gates.
+- Record independent approval of B1 and F1-F4 for bug 177 at `c176fed7`, with no blockers. Preserve the original REJECT and failed checks. Fixed submitted-file and committed-history scans pass after retaining byte-exact synthetic-log originals and sanitizing public home paths. Clarify that the full mutation run has zero bundle timeouts; five individual mutant timeouts are kills under the existing predicate. The authorized dev integration is distinct from operational deployment.
+
+- Complete the recovered revision-7 local gates for bug 177: full type/unit/contract checks pass, the corrected existing guards pass 178 related unit cases, and fresh mutation seed 2196999886 passes all 99 bundles with zero survivors, bundle timeouts or omissions. Keep the first full-check failure and the first fresh mutation failure. The earlier actual native 11/11 evidence is reused; real GPT/Claude evidence remains explicitly revision 6. Security/history, independent review and dev integration are separate delivery gates.
 
 - Extend existing mutation guards after the fresh revision-7 final run exposed three observation gaps: verify launchd diagnostic state against the fixture's running process, reject duplicate compaction-state persistence, and reject verdict scheduling for duplicate terminals (bug 177 final gate). Preserve the failing random sample and all prior assertions; product code, candidate bytes, mutation selection and exclusions are unchanged.
 

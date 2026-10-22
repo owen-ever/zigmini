@@ -1,6 +1,6 @@
 # B1 and F1-F4 follow-up evidence
 
-This is the parent's evidence ledger, not an independent verdict. Preserve `../final-review-01.md` and `../final-F1.md` through `../final-F4.md`. The original review rejected B1. The completed source, package and runtime phases are bound by `f85e763`, `758d517` and `686374` respectively. Current uncommitted code deltas are two numeric revision expectations and two existing guard observation improvements, all covered below.
+This is the parent's evidence ledger, not an independent verdict. Preserve `../final-review-01.md` and `../final-F1.md` through `../final-F4.md`. The original review rejected B1. The completed source, package and runtime phases are bound by `f85e763`, `758d517` and `686374` respectively. The two numeric revision expectations and two existing guard observation improvements were committed as `c176fed7`. The separate complete independent APPROVE for B1 and F1-F4 is `final-review-02.md`.
 
 Baseline `origin/dev a547f246ff9a787bee9795b173dc2700424f7930` was fetched and is an ancestor. The original approved plan and execution deltas remain in `.omo/plans/gateway-provider-compaction.md`, `.omo/ulw-execute/compaction-execution.md`, `b1-command33.md` and `recovery-command1.md`. Completed mass-ulw nodes are reused; no previous coordinator or ownership record was resumed or changed.
 
@@ -34,8 +34,8 @@ The scenario definitions and detailed original artifacts are in `../final-qa-mat
 | 12 | Original 12 Compose captures and Android build/test receipts | Unchanged Android input; not a phone installation |
 | 13 | Original bug182 eight-scenario HTTP/WS receipt | Approved two stale enrollment expectations only |
 | 14 | `test-all-attempt02.json`, `mutation-guard-correction.json` | Complete exit0: 2280 unit tests executed, zero failures, 128 contracts; later test-only delta 178/178 and real typecheck |
-| 15 | `mutation-attempt02-result.json` and its 102 original receipts | Fresh seed2196999886, 99/99 bundles, 1351 recorded mutants, zero survivors/timeouts/omissions, exit0 |
-| 16 | Fixed scanner receipts produced before review and final integration | Submitted files, package and reachable history; no scanner/allowlist changes |
+| 15 | `mutation-attempt02-result.json` and its 102 original receipts | Fresh seed2196999886, 99/99 bundles, 1351 recorded mutants, zero survivors/bundle timeouts/omissions, exit0; five individual mutant timeouts are kills under the unchanged existing predicate |
+| 16 | `security-before-review.json`; final delivery records cover later documentation and merge history | Submitted files, package and reachable history; no scanner/allowlist changes |
 | 17 | Original completed cleanup receipts and final coordinator handoff | No repeated live/native/UI execution; final owned temporary root removed after final checks |
 
 ## Changes since the previous review
