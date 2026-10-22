@@ -1,0 +1,18 @@
+{
+  "schema": "zgw.compaction-live-contract-binding.v1",
+  "baselineCommit": "cd0ec851a089d8772078b19ae50d76ad0c6b134f",
+  "questionDeclaration": {
+    "unchanged": true,
+    "sha256": "aecb9742568bfec731b6063655916b863dd8cc34301a9245f28752f1d89d4b12"
+  },
+  "questionTextSha256": "f307e1de0d46580124536dc98472b1b700fc02c9266b9513cfac2decf6ac1699",
+  "expectedFactsDeclaration": {
+    "unchanged": true,
+    "sha256": "3d31a26f2f62182f5c1624f881e34563e8126c0519e5cccb00f8e002e6fde515"
+  },
+  "assertionDeclaration": {
+    "unchanged": true,
+    "sha256": "684aea9f6dfc231386ff9effcc35aed16261fe327fe1264cd4fd9aecf07d4972"
+  },
+  "evidence": "24 unit cases and explicit prefixed-exact-object rejection pass; no diagnostic field participates in acceptance"
+}

@@ -1,0 +1,40 @@
+{
+  "schema": "zgw.compaction-evidence-redaction.v1",
+  "findingCounts": {
+    "private-term": 4,
+    "private-list": 4
+  },
+  "locations": 4,
+  "files": [
+    {
+      "file": "01-chatgpt/result.json",
+      "redactedFields": [
+        "authSelection.label"
+      ],
+      "privateOriginal": ".omo/ulw-execute/live-resume-private/01-chatgpt-result.json",
+      "onlyAccountLabelChanged": true,
+      "originalRetainedWithoutEdits": true
+    },
+    {
+      "file": "02-chatgpt/result.json",
+      "redactedFields": [
+        "authSelection.label"
+      ],
+      "privateOriginal": ".omo/ulw-execute/live-resume-private/02-chatgpt-result.json",
+      "onlyAccountLabelChanged": true,
+      "originalRetainedWithoutEdits": true
+    },
+    {
+      "file": "ledger.json",
+      "redactedFields": [
+        "attempts[0].accountLabel",
+        "attempts[1].accountLabel"
+      ],
+      "privateOriginal": ".omo/ulw-execute/live-resume-private/ledger.json",
+      "onlyAccountLabelChanged": true,
+      "originalRetainedWithoutEdits": true
+    }
+  ],
+  "scannerChanged": false,
+  "acceptanceOrOutcomeChanged": false
+}

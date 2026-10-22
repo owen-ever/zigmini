@@ -21,6 +21,12 @@ function driver(live: typeof Live, budget: Live.LiveBudget, answer = JSON.string
 	};
 }
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "explicit account selection refuses missing and ambiguous labels without default fallback", run({ live }) {
+		const slots = [{ name: "default", displayName: "other" }, { name: "selected", displayName: "public-selected" }];
+		strictEqual(live.selectLiveAccount(slots, "public-selected"), slots[1]);
+		throws(() => live.selectLiveAccount(slots, "absent"), /account_label_not_unique/);
+		throws(() => live.selectLiveAccount([...slots, { name: "public-selected" }], "public-selected"), /account_label_not_unique/);
+	} },
 	{ name: "arguments reject missing invalid duplicate and excessive budgets before admission", run({ live }) {
 		// Given the complete finite CLI; when a boundary argument is invalid, then parsing fails.
 		for (const [flag, max] of [["--max-dispatches", 6], ["--max-queries", 6], ["--deadline-ms", 360000], ["--max-input-tokens", 120000]] as const) {
@@ -114,6 +120,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 ];
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "test/fixtures/compaction-live.ts", anchor: 'requireLive(matches.length === 1', lines: 1 },
 	{ file: "test/fixtures/compaction-live.ts", anchor: 'requireLive(this.now() - this.started <', lines: 1 },
 	{ file: "test/fixtures/compaction-live.ts", anchor: 'requireLive(this.dispatches <', lines: 1 },
 	{ file: "test/fixtures/compaction-live.ts", anchor: 'requireLive(this.queries <', lines: 1 },

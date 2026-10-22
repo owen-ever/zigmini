@@ -1,9 +1,9 @@
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { bindCandidate } from "./compaction-live-candidate.ts";
 import { LiveObserver, record } from "./compaction-live-boundaries.ts";
-import { createNativeDriver } from "./compaction-live-native.ts";
+import { createNativeDriver, loadLiveCredentials } from "./compaction-live-native.ts";
 import { FACTS, LiveBudget, LiveFailure, ORIGINAL, parseLiveArgs, requireLive, runLiveSequence } from "./compaction-live.ts";
 
 /** Offline-only native factory integration. Synthetic provider callbacks never reach an SDK. */
@@ -18,7 +18,8 @@ export async function proveNativeOffline(limit?: "dispatch" | "query"): Promise<
 	let networkAttempts = 0, providerStarts = 0;
 	const report: Record<string, unknown> = { offline: true, semanticLiveEvidence: false, candidate: receipt };
 	const options = parseLiveArgs(["--provider", "chatgpt-subscription", "--max-dispatches", "6", "--max-queries", "6",
-		"--deadline-ms", "360000", "--max-input-tokens", "120000", "--evidence-dir", "offline"], bin);
+		"--deadline-ms", "360000", "--max-input-tokens", "120000", "--evidence-dir", "offline",
+		"--account-label", "public-selected"], bin);
 	const budget = new LiveBudget({ ...options, ...(limit === "dispatch" ? { maxDispatches: 1 } : limit === "query" ? { maxQueries: 1 } : {}) });
 	const observer = new LiveObserver(budget);
 	const controller = new AbortController();
@@ -26,13 +27,40 @@ export async function proveNativeOffline(limit?: "dispatch" | "query"): Promise<
 	try {
 		process.chdir(temp);
 		Object.assign(process.env, { HOME: join(temp, "home"), OMO_CODING_AGENT_DIR: join(temp, "agent"),
-			SENPI_CODING_AGENT_DIR: join(temp, "agent"), OMO_OFFLINE: "1", SENPI_OFFLINE: "1" });
+			SENPI_CODING_AGENT_DIR: join(temp, "agent"), OMO_OFFLINE: "1", SENPI_OFFLINE: "1", SENPI_PROMPT_SURFACE: "terminal" });
 		mkdirSync(join(temp, "home"));
 		globalThis.fetch = Object.assign(async () => { networkAttempts++; throw new Error("offline_network_forbidden"); },
 			{ preconnect: realFetch.preconnect });
 		const { createAssistantMessageEventStream } = await import(join(candidate, "node_modules/@earendil-works/pi-ai/dist/utils/event-stream.js"));
+		const authPath = join(temp, "public-auth.json");
+		const expires = Date.now() + 3600000;
+		const authSource = JSON.stringify({ "chatgpt-subscription": {
+			type: "oauth", access: "public-default", refresh: "public-default-refresh", expires,
+			accounts: [
+				{ name: "default", displayName: "public-other", access: "public-default", refresh: "public-default-refresh", expires },
+				{ name: "selected", displayName: "public-selected", access: "public-selected", refresh: "public-selected-refresh", expires },
+			],
+		} });
+		writeFileSync(authPath, authSource);
+		const credentials = await loadLiveCredentials(dist, authPath, options.provider, options.accountLabel);
+		requireLive(credentials.getStoragePath() === undefined &&
+			credentials.listSlots(options.provider).length === 1 &&
+			credentials.get(options.provider).access === "public-selected", "offline_account_selection_failed");
+		credentials.setSlot(options.provider, { name: "selected", access: "public-refreshed", refresh: "public-refresh", expires });
+		requireLive(readFileSync(authPath, "utf8") === authSource, "offline_shared_auth_changed");
+		report.authIsolation = { selectedNonDefault: true, memoryUpdateLeavesSourceUnchanged: true };
+		// The synthetic provider below implements API-key auth, not the real provider's OAuth resolver.
+		const providerAuthPath = join(temp, "public-provider-auth.json");
+		const providerAuthSource = JSON.stringify({ "chatgpt-subscription": {
+			type: "api_key", key: "public-default",
+			accounts: [
+				{ name: "default", displayName: "public-other", key: "public-default" },
+				{ name: "selected", displayName: "public-selected", key: "public-selected" },
+			],
+		} });
+		writeFileSync(providerAuthPath, providerAuthSource);
 		observer.phase = "history";
-		const driver = await createNativeDriver({ dist, temp, sharedAuthPath: join(temp, "public-empty-auth.json"),
+		const driver = await createNativeDriver({ dist, temp, sharedAuthPath: providerAuthPath,
 			budget, observer, signal: controller.signal, report,
 			async configureModels(runtime) {
 				const original = runtime.getModels("chatgpt-subscription").find((model) =>
@@ -75,6 +103,9 @@ export async function proveNativeOffline(limit?: "dispatch" | "query"): Promise<
 			report.nativeFailureCode = error.code;
 		}
 		requireLive(networkAttempts === 0 && providerStarts === (limit ? 1 : 5) && report.nativeDisposed, "offline_assertions_failed");
+		requireLive(report.promptSurface === "terminal", "offline_prompt_surface");
+		requireLive(readFileSync(authPath, "utf8") === authSource, "offline_shared_auth_changed");
+		requireLive(readFileSync(providerAuthPath, "utf8") === providerAuthSource, "offline_shared_auth_changed");
 		return { ...report, networkAttempts, realProviderRequests: 0, providerStarts,
 			dispatches: budget.dispatches, queries: budget.queries, payloads: observer.payloads,
 			semanticLiveEvidence: false, cleanup: "native handler disposed, observer closed, temporary root removed in finally" };

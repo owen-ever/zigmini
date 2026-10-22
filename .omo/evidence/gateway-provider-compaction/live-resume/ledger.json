@@ -1,0 +1,118 @@
+{
+  "schema": "zgw.compaction-resume-budget.v1",
+  "authorizationCommand": 14,
+  "latestCommand": 20,
+  "maximumRunsAcrossBothProviders": 10,
+  "runsStarted": 3,
+  "remaining": 7,
+  "executionHold": "Await main's explicit user answer before production/verification surface changes or further provider calls.",
+  "previousBudgets": {
+    "originalRuns": 2,
+    "additionalRuns": 10,
+    "ledger": "../live-rechecks/ledger.json"
+  },
+  "baselineCommit": "cd0ec851a089d8772078b19ae50d76ad0c6b134f",
+  "questionSha256": "f307e1de0d46580124536dc98472b1b700fc02c9266b9513cfac2decf6ac1699",
+  "limits": {
+    "dispatches": 6,
+    "queries": 6,
+    "deadlineMs": 360000
+  },
+  "resetEvidence": "Main confirmed restored GPT allowance at 10:14 KST, October 22. No additional reset is authorized.",
+  "attempts": [
+    {
+      "number": 1,
+      "provider": "chatgpt-subscription",
+      "accountLabel": "requested-restored-account",
+      "status": "failed",
+      "failure": "next_real_payload_protection_missing",
+      "dispatches": 5,
+      "queries": 5,
+      "httpStatuses": [
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "compactionAccepted": true,
+      "firstAnswerExact": true,
+      "cleanupConfirmed": true,
+      "failureDiagnosis": "Integer observation false negative from nested source-record quote escaping; reproduced offline. Original failed receipt is retained.",
+      "changedCause": "Main confirmed allowance restoration; read-only preflight selects exactly the restored account in native memory-only credentials.",
+      "preflight": {
+        "networkRequests": 0,
+        "selectedSlots": 1,
+        "accessValidBeyondRun": true,
+        "unitPass": 21,
+        "typecheck": "pass",
+        "nativeOffline": "pass with source credential file unchanged",
+        "mutationSeed": 1215531068,
+        "mutantsKilled": 8
+      },
+      "receipt": "01-chatgpt/result.json",
+      "countsOnFailureOrCancellation": true
+    },
+    {
+      "number": 2,
+      "provider": "chatgpt-subscription",
+      "accountLabel": "requested-restored-account",
+      "status": "passed",
+      "semanticLiveEvidence": true,
+      "dispatches": 5,
+      "queries": 5,
+      "elapsedMs": 28507,
+      "compactionAccepted": true,
+      "firstAnswerExact": true,
+      "nativeEnvelopeForwarded": true,
+      "sameAccountOnNextRequest": true,
+      "originalRecordsUnchanged": 15,
+      "activeBefore": 25898,
+      "activeAfter": 51743,
+      "nextRequestEstimatedTokens": 33523,
+      "scope": "Bounded manual semantic/provenance check, not evidence of active-estimate reduction or actual automatic/large compaction.",
+      "cleanupConfirmed": true,
+      "changedCause": "Corrected the offline-reproduced nested JSON integer observation false negative. No outbound rewrite, question change or answer-parser relaxation.",
+      "promptSurface": "terminal",
+      "preflight": {
+        "unitPass": 22,
+        "missingAndWrongTypeRegression": "pass",
+        "typecheck": "pass",
+        "nativeOfflineTerminal": "pass; network0; shared auth source unchanged",
+        "appExperiment": "reverted before any provider call; not target-equivalent evidence"
+      },
+      "receipt": "02-chatgpt/result.json",
+      "countsOnFailureOrCancellation": true
+    },
+    {
+      "number": 3,
+      "provider": "anthropic-subscription",
+      "status": "failed",
+      "failure": "first_answer_not_json",
+      "dispatches": 5,
+      "queries": 3,
+      "elapsedMs": 22194,
+      "compactionAccepted": true,
+      "routingPrefix": true,
+      "prefixCharacters": 144,
+      "suffixCharacters": 0,
+      "embeddedObjectExactKeysValuesTypes": true,
+      "wholeAnswerAccepted": false,
+      "cleanupConfirmed": true,
+      "authorizationCommand": 19,
+      "purpose": "Classify the actual first-response formatting failure using finite diagnostics only.",
+      "changedObservation": "Routing-prefix boolean and embedded object's exact keys, values and types; these fields do not participate in acceptance.",
+      "promptSurface": "terminal",
+      "questionExpectedAndStrictParser": "unchanged",
+      "preflight": {
+        "unitPass": 24,
+        "prefixedExactObjectStillRejected": true,
+        "extraKeysAndWrongTypesRejected": true,
+        "privateValuesNotEmitted": true,
+        "typecheck": "pass"
+      },
+      "receipt": "03-anthropic/result.json",
+      "countsOnFailureOrCancellation": true
+    }
+  ]
+}

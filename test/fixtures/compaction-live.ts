@@ -26,7 +26,8 @@ export function publicTail(): string {
 			`Section ${i}: An immutable index maps artifact names to content digests. Readers use stable ordering. Writers validate input before publication. A manifest describes public build outputs.\n`).join("");
 }
 export function factPresence(value: unknown): readonly boolean[] {
-	const text = (typeof value === "string" ? value : JSON.stringify(value)).replaceAll('\\"', '"');
+	// Native protection embeds JSON source records inside a JSON request string.
+	const text = (typeof value === "string" ? value : JSON.stringify(value)).replace(/\\+"/g, '"');
 	return [text.includes(FACTS.artifactPrefix), text.includes(FACTS.cacheNamespace),
 		/"schemaRevision"\s*:\s*7\b/.test(text), text.includes(FACTS.pathPolicy)];
 }
@@ -39,14 +40,60 @@ export function assertFirstAnswer(text: string): void {
 export function firstAnswerProof(text: string) {
 	const format = text.trim() === "" ? "empty" : text.trim() === "ACK" ? "ack" :
 		text.trimStart().startsWith("```") ? "code_fence" : "other";
+	// Diagnostics never feed acceptance: only parsing the entire original answer can pass.
+	const opening = text.indexOf("{"), closing = text.lastIndexOf("}");
+	let embeddedObject: {
+		readonly present: boolean;
+		readonly exactKeys: boolean;
+		readonly exact: boolean;
+		readonly fields: readonly { readonly key: string; readonly exact: boolean; readonly typeMatches: boolean }[];
+	} = {
+		present: false, exactKeys: false, exact: false,
+		fields: [],
+	};
+	if (opening >= 0 && closing >= opening) {
+		try {
+			const embedded: unknown = JSON.parse(text.slice(opening, closing + 1));
+			if (embedded !== null && typeof embedded === "object" && !Array.isArray(embedded)) {
+				embeddedObject = {
+					present: true,
+					exactKeys: Object.keys(embedded).length === Object.keys(FACTS).length &&
+						Object.keys(FACTS).every((key) => Object.hasOwn(embedded, key)),
+					exact: isDeepStrictEqual(embedded, FACTS),
+					fields: Object.entries(FACTS).map(([key, expected]) => ({
+						key, exact: isDeepStrictEqual(Reflect.get(embedded, key), expected),
+						typeMatches: typeof Reflect.get(embedded, key) === typeof expected,
+					})),
+				};
+			}
+		} catch (error) {
+			if (!(error instanceof SyntaxError)) throw error;
+		}
+	}
+	const diagnostics = {
+		routingPrefix: /^I read this as\b/.test(text.trimStart()),
+		embeddedObject,
+		prefixCharacters: opening < 0 ? null : opening,
+		suffixCharacters: closing < 0 ? null : text.length - closing - 1,
+	};
 	let value: unknown;
-	try { value = JSON.parse(text); } catch { return { json: false, exact: false, fields: [], format, characters: text.length }; }
+	try { value = JSON.parse(text); } catch { return { json: false, exact: false, fields: [], format, characters: text.length, diagnostics }; }
 	const object = value !== null && typeof value === "object" && !Array.isArray(value)
 		? value as Record<string, unknown> : {};
-	return { json: true, exact: isDeepStrictEqual(value, FACTS), format: "json", characters: text.length,
+	return { json: true, exact: isDeepStrictEqual(value, FACTS), format: "json", characters: text.length, diagnostics,
 		fields: Object.entries(FACTS).map(([key, expected]) => ({ key, exact: isDeepStrictEqual(object[key], expected) })) };
 }
 export type Provider = "anthropic-subscription" | "chatgpt-subscription";
+/** Explicit labels must identify one slot; never silently use a default or a sibling. */
+export function selectLiveAccount<T extends { readonly name: string; readonly displayName?: string }>(
+	accounts: readonly T[], label: string,
+): T {
+	const matches = accounts.filter((account) => account.name === label || account.displayName === label);
+	requireLive(matches.length === 1, "account_label_not_unique");
+	const selected = matches[0];
+	requireLive(selected, "account_label_missing");
+	return selected;
+}
 /** Use a supported family alias rather than the oldest registry insertion. */
 export function selectLiveModel<T extends { readonly id: string; readonly provider: string }>(models: readonly T[], provider: Provider): T | undefined {
 	const available = models.filter((model) => model.provider === provider);
@@ -57,6 +104,7 @@ export function selectLiveModel<T extends { readonly id: string; readonly provid
 }
 export interface LiveOptions {
 	readonly provider: Provider;
+	readonly accountLabel?: string;
 	readonly maxDispatches: number;
 	readonly maxQueries: number;
 	readonly deadlineMs: number;
@@ -66,13 +114,14 @@ export interface LiveOptions {
 }
 export function parseLiveArgs(args: readonly string[], candidateBin: string | undefined): LiveOptions {
 	const flags = new Map<string, string>();
-	const allowed = ["--provider", "--max-dispatches", "--max-queries", "--deadline-ms", "--max-input-tokens", "--evidence-dir"];
+	const required = ["--provider", "--max-dispatches", "--max-queries", "--deadline-ms", "--max-input-tokens", "--evidence-dir"];
+	const allowed = [...required, "--account-label"];
 	for (let i = 0; i < args.length; i += 2) {
 		const key = args[i], value = args[i + 1];
 		requireLive(key && allowed.includes(key) && !flags.has(key) && value && !value.startsWith("--"), "invalid_arguments");
 		flags.set(key, value);
 	}
-	requireLive(flags.size === allowed.length && candidateBin, "missing_arguments_or_candidate");
+	requireLive(required.every((flag) => flags.has(flag)) && candidateBin, "missing_arguments_or_candidate");
 	const provider = flags.get("--provider");
 	requireLive(provider === "anthropic-subscription" || provider === "chatgpt-subscription", "invalid_provider");
 	const number = (flag: string, maximum: number): number => {
@@ -84,7 +133,9 @@ export function parseLiveArgs(args: readonly string[], candidateBin: string | un
 	};
 	const evidenceDir = flags.get("--evidence-dir");
 	requireLive(evidenceDir, "missing_evidence");
-	return { provider, candidateBin, evidenceDir, maxDispatches: number("--max-dispatches", 6),
+	const accountLabel = flags.get("--account-label");
+	requireLive(accountLabel === undefined || /^[a-zA-Z0-9_-]{1,64}$/.test(accountLabel), "invalid_account_label");
+	return { provider, candidateBin, evidenceDir, ...(accountLabel === undefined ? {} : { accountLabel }), maxDispatches: number("--max-dispatches", 6),
 		maxQueries: number("--max-queries", 6), deadlineMs: number("--deadline-ms", 360000),
 		maxInputTokens: number("--max-input-tokens", 120000) };
 }

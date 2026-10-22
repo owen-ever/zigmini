@@ -2,7 +2,7 @@ import { EventEmitter } from "node:events";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { factPresence, firstAnswerProof, LiveBudget, requireLive, selectLiveModel, type LiveDriver } from "./compaction-live.ts";
+import { factPresence, firstAnswerProof, FOLLOWUP, LiveBudget, requireLive, selectLiveAccount, selectLiveModel, type LiveDriver } from "./compaction-live.ts";
 import { assistantMetadata, jsonlRecords, LiveObserver, nativeItemHashes, record, safeModel } from "./compaction-live-boundaries.ts";
 import { sha256 } from "./engine-compaction-package-provenance.ts";
 
@@ -20,11 +20,26 @@ export interface NativeInput {
 		registerNativeProvider(provider: object): Promise<void>;
 	}) => Promise<void>;
 }
+/** Native credential normalization and refresh stay in memory, never in the shared file. */
+export async function loadLiveCredentials(dist: string, path: string, provider: string, label?: string) {
+	const { AuthStorage } = await import(`${dist}/core/auth-storage.js`);
+	const credentials = AuthStorage.inMemory(JSON.parse(readFileSync(path, "utf8")));
+	if (label !== undefined) {
+		const slots: { name: string; displayName?: string }[] = credentials.listSlots(provider);
+		const selected = selectLiveAccount(slots, label);
+		for (const slot of slots) {
+			if (slot.name !== selected.name) credentials.removeSlot(provider, slot.name);
+		}
+		const remaining: { name: string }[] = credentials.listSlots(provider);
+		requireLive(remaining.length === 1 && remaining[0]?.name === selected.name, "account_isolation_failed");
+	}
+	requireLive(credentials.getStoragePath() === undefined, "shared_auth_write_boundary");
+	return credentials;
+}
 /** The same exported CLI factory, AgentSession and RPC connection used by the real engine. */
 export async function createNativeDriver(input: NativeInput): Promise<LiveDriver> {
 	const { dist, temp, sharedAuthPath, budget, observer, signal, report } = input;
 	const core = `${dist}/core`;
-	const { AuthStorage } = await import(`${core}/auth-storage.js`);
 	const { ModelRuntime } = await import(`${core}/model-runtime.js`);
 	const { SessionManager } = await import(`${core}/session-manager.js`);
 	const { createAgentSessionRuntime } = await import(`${core}/agent-session-runtime.js`);
@@ -32,11 +47,12 @@ export async function createNativeDriver(input: NativeInput): Promise<LiveDriver
 	const { parseArgs } = await import(`${dist}/cli/args.js`);
 	const { createRpcConnectionHandler } = await import(`${dist}/modes/rpc/connection-handler.js`);
 	const { estimateTokens, prepareCompaction } = await import(`${core}/compaction/compaction.js`);
+	const { resolvePromptSurface } = await import(`${core}/dynamic-prompt/build.js`);
 	const catalog = await import(Bun.resolveSync("@earendil-works/pi-ai/providers/all", core));
 	const agentDir = join(temp, "agent");
 	mkdirSync(agentDir, { recursive: true });
 	mkdirSync(join(temp, "sessions"));
-	// Only isolated files are written. AuthStorage alone accesses existing subscription credentials.
+	// Only isolated files are written. The shared credential file is a read-only input.
 	writeFileSync(join(agentDir, "models.json"), JSON.stringify({ providers: {},
 		disabledProviders: [...catalog.builtinProviders().map((p: { id: string }) => p.id), "anthropic-subscription", "cursor-cli-oauth"]
 			.filter((id: string) => id !== budget.options.provider) }));
@@ -44,8 +60,11 @@ export async function createNativeDriver(input: NativeInput): Promise<LiveDriver
 		compaction: { model: "auto", speculativeEnabled: false, idleCompactionEnabled: false },
 		snapshot: false,
 	}));
+	const credentials = await loadLiveCredentials(dist, sharedAuthPath, budget.options.provider, budget.options.accountLabel);
+	report.authSelection = { label: budget.options.accountLabel ?? null, memoryOnly: true,
+		availableSlots: credentials.listSlots(budget.options.provider).length };
 	const modelRuntime = await ModelRuntime.create({
-		credentials: AuthStorage.create(sharedAuthPath), modelsPath: join(agentDir, "models.json"), agentDir,
+		credentials, modelsPath: join(agentDir, "models.json"), agentDir,
 		allowModelNetwork: false, refreshOnCreate: false, signal,
 	});
 	const authLane = budget.options.provider === "anthropic-subscription"
@@ -152,6 +171,9 @@ export async function createNativeDriver(input: NativeInput): Promise<LiveDriver
 		report.requestedModel = model.id;
 		report.contextWindow = model.contextWindow;
 		report.otherProviderModels = 0;
+		report.promptSurface = runtime.launchProfile?.promptSurface ?? resolvePromptSurface(process.env);
+		report.systemPromptSha256 = sha256(runtime.session.systemPrompt);
+		report.followupSha256 = sha256(FOLLOWUP);
 	} catch (error) { await close(); throw error; }
 	return {
 		async prompt(text) {

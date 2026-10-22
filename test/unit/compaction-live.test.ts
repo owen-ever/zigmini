@@ -5,9 +5,16 @@ import { join } from "node:path";
 import { gzipSync, zstdCompressSync } from "node:zlib";
 import * as live from "../fixtures/compaction-live.ts";
 import { assistantMetadata, LiveObserver } from "../fixtures/compaction-live-boundaries.ts";
-import { GUARDS, options } from "./compaction-live.guards.ts";
+import { ARGS, GUARDS, options } from "./compaction-live.guards.ts";
 
 for (const guard of GUARDS) test(`compaction live guard: ${guard.name}`, () => guard.run({ live }));
+
+test("explicit account label is optional and validated before credentials are loaded", () => {
+	expect(options(live).accountLabel).toBeUndefined();
+	expect(live.parseLiveArgs([...ARGS, "--account-label", "public-selected"], "candidate").accountLabel).toBe("public-selected");
+	expect(() => live.parseLiveArgs([...ARGS, "--account-label", "../invalid"], "candidate")).toThrow("invalid_account_label");
+	expect(() => live.parseLiveArgs([...ARGS, "--account-label", "one", "--account-label", "two"], "candidate")).toThrow("invalid_arguments");
+});
 
 test("live selection uses the newest supported family alias within the chosen provider", () => {
 	const models = [
@@ -32,11 +39,49 @@ test("first-answer proof keeps strict JSON equality without emitting answer valu
 	expect(JSON.stringify(proof)).not.toContain("PRIVATE_FIXTURE");
 });
 
+test("routing-prefix diagnostics cannot promote an exact embedded object to a passing answer", () => {
+	const answer = `I read this as a public fixture.\n${JSON.stringify(live.FACTS)}`;
+	const proof = live.firstAnswerProof(answer);
+	expect(proof.json).toBe(false);
+	expect(proof.exact).toBe(false);
+	expect(proof.diagnostics.routingPrefix).toBe(true);
+	expect(proof.diagnostics.embeddedObject.exactKeys).toBe(true);
+	expect(proof.diagnostics.embeddedObject.exact).toBe(true);
+	expect(proof.diagnostics.embeddedObject.fields.every((field) => field.exact && field.typeMatches)).toBe(true);
+	expect(() => live.assertFirstAnswer(answer)).toThrow("first_answer_not_json");
+});
+
+test("embedded diagnostics reject extra keys and wrong types without exposing their values", () => {
+	const answer = `prefix\n${JSON.stringify({ ...live.FACTS, schemaRevision: "7", privateField: "PRIVATE_FIXTURE" })}`;
+	const proof = live.firstAnswerProof(answer);
+	expect(proof.diagnostics.embeddedObject.exactKeys).toBe(false);
+	expect(proof.diagnostics.embeddedObject.exact).toBe(false);
+	expect(proof.diagnostics.embeddedObject.fields.find((field) => field.key === "schemaRevision")?.typeMatches).toBe(false);
+	expect(JSON.stringify(proof)).not.toContain("PRIVATE_FIXTURE");
+	expect(() => live.assertFirstAnswer(answer)).toThrow("first_answer_not_json");
+	expect(live.firstAnswerProof("prefix {broken}").diagnostics.embeddedObject.present).toBe(false);
+});
+
 test("payload receipt distinguishes current followup from only retained project facts", () => {
 	const observer = new LiveObserver(new live.LiveBudget(options(live), () => 0));
 	observer.payload({ messages: [{ role: "user", content: live.ORIGINAL }] }, "offline");
 	observer.payload({ messages: [{ role: "user", content: live.FOLLOWUP }] }, "offline");
 	expect(observer.payloads.map((payload) => payload.containsCurrentFollowup)).toEqual([false, true]);
+});
+
+test("nested native source records preserve integer observation without accepting a string or another value", () => {
+	const observer = new LiveObserver(new live.LiveBudget(options(live), () => 0));
+	for (const schemaRevision of [7, "7", 70, undefined]) {
+		const source = JSON.stringify({ ...live.FACTS, schemaRevision });
+		const payload = { input: [{ role: "user", content: [{ type: "input_text",
+			text: `<source-user-text>\n${JSON.stringify([{ id: "public-source", text: source }])}\n</source-user-text>` }] }] };
+		const before = JSON.stringify(payload);
+		observer.payload(payload, "offline-native");
+		expect(JSON.stringify(payload)).toBe(before);
+	}
+	expect(observer.payloads.map((payload) => payload.facts)).toEqual([
+		[true, true, true, true], [true, true, false, true], [true, true, false, true], [true, true, false, true],
+	]);
 });
 
 test("failed assistant diagnostics expose only finite metadata", () => {

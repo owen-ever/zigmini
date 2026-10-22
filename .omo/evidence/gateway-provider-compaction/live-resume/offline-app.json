@@ -1,0 +1,397 @@
+{
+  "offline": true,
+  "semanticLiveEvidence": false,
+  "candidate": {
+    "manifestSha256": "0d5edba12fd9db942eff4d1b3dc7f0aee587e2c18447201efa25eae0dc60c949",
+    "tree": {
+      "algorithm": "sha256(sorted recursive JSON-lines [relative path,type,mode/content hash or link target])",
+      "sha256": "4bdfdbd56d6869a38555941baadda336120e19920d5b14797f23a2a6722a2792",
+      "files": 28593,
+      "links": 13,
+      "bytes": 459067443
+    },
+    "launcherGraphSha256": "5f968bc0cae2824f4fcdbbfb0bcb43c9d6f403ff6b25122dcd6920d380c432eb",
+    "cli": "node_modules/@code-yeongyu/senpi/dist/cli.js",
+    "manifestFiles": 61,
+    "sourceCommit": "0ed126c20c7b107367f8db2e2f997d6e70d64109",
+    "asBuiltTreeSha256": "bda5d536432ccecccdf5c44205932f70daf9685f4cfecd896cd2a0835c50510d",
+    "asBuiltGraphSha256": "9f1e259c4e6a2118dedca3c1f9a6729f627b1e5896aee3b5385e1279f9490df6",
+    "preparationProof": "attempt-07-preparation/proof.json (parent evidence; exact upstream preparation, repeat unchanged)",
+    "utilityFiles": [
+      {
+        "path": "test/runtime/compaction-provider.live.ts",
+        "sha256": "a3848e8a9a10da5e060f9efb4c64e064989d523303e2a9228fcee4521236d629"
+      },
+      {
+        "path": "test/fixtures/compaction-live.ts",
+        "sha256": "1674307087ae5e47a6d144e1faf91f326d0c59bc86eabbd0dcbbc19b20f66d60"
+      },
+      {
+        "path": "test/fixtures/compaction-live-native.ts",
+        "sha256": "b5caed19e43b97bc51005d8937d7b4777bb6d50b6728cbb351186d72615e141d"
+      },
+      {
+        "path": "test/fixtures/compaction-live-boundaries.ts",
+        "sha256": "915fdb0a1c01531a7c4aa6e1942ee3f1d416d50c85db16ddd035fd5ba2bf56cc"
+      },
+      {
+        "path": "test/fixtures/compaction-live-candidate.ts",
+        "sha256": "cbb6c55529b66a977d7cc4e903fcfd4c97a422f33cfeb5d1e5b517ddfdfd6db3"
+      }
+    ]
+  },
+  "authIsolation": {
+    "selectedNonDefault": true,
+    "memoryUpdateLeavesSourceUnchanged": true
+  },
+  "authSelection": {
+    "label": "public-selected",
+    "memoryOnly": true,
+    "availableSlots": 1
+  },
+  "requestedModel": "gpt-5.6-luna",
+  "contextWindow": 272000,
+  "otherProviderModels": 0,
+  "promptSurface": "app",
+  "systemPromptSha256": "35015e3377a71ccec33162a9c59db75198f6d6196d4d33fce7fcddd5a5c1c95d",
+  "followupSha256": "f307e1de0d46580124536dc98472b1b700fc02c9266b9513cfac2decf6ac1699",
+  "lastAssistantDiagnostic": {
+    "present": true,
+    "stopReason": "stop",
+    "errorCategory": null,
+    "refused": false,
+    "contentBlocks": 1
+  },
+  "lastAssistantStop": "stop",
+  "activeBefore": 25894,
+  "preparation": {
+    "summarizedFacts": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "retainedFacts": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "inputTokens": 162
+  },
+  "summaryResponse": {
+    "stopReason": "stop",
+    "observedModel": null,
+    "diagnostic": {
+      "present": true,
+      "stopReason": "stop",
+      "errorCategory": null,
+      "refused": false,
+      "contentBlocks": 1
+    },
+    "refused": false,
+    "hasToolCall": false
+  },
+  "compaction": {
+    "schema": "senpi.compaction.summary.v1",
+    "route": "core",
+    "accepted": true,
+    "requestedModel": "gpt-5.6-luna",
+    "observedModel": null,
+    "summaryFacts": [
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "compactionOriginalPrefixPreserved": true,
+  "compactionOriginalRecordsPreserved": true,
+  "materializedLookupDiagnostics": [
+    {
+      "id": "5e28d537",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "2f7960cc",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "094bd395",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "5b2c4b5b",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "7988ce86",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "7cd7dec5",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "7b909b0c",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "309d3d46",
+      "present": true,
+      "equalJsonValues": false,
+      "changedFields": [
+        "parentId"
+      ]
+    },
+    {
+      "id": "22e84886",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "19949758",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "b21169a2",
+      "present": true,
+      "equalJsonValues": false,
+      "changedFields": [
+        "parentId"
+      ]
+    },
+    {
+      "id": "a011ffd9",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "cbd239ac",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "a9b79da0",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    }
+  ],
+  "activeAfter": 25825,
+  "firstAnswerProof": {
+    "json": true,
+    "exact": true,
+    "format": "json",
+    "characters": 174,
+    "fields": [
+      {
+        "key": "artifactPrefix",
+        "exact": true
+      },
+      {
+        "key": "cacheNamespace",
+        "exact": true
+      },
+      {
+        "key": "schemaRevision",
+        "exact": true
+      },
+      {
+        "key": "pathPolicy",
+        "exact": true
+      }
+    ]
+  },
+  "originalPrefix": {
+    "sha256": "19674834be34df2457e23ecea210f8fea891e4404e02e9b80cc220019ba2da1c",
+    "bytes": 108074,
+    "preserved": true
+  },
+  "records": [
+    {
+      "id": "01a16181-9d74-7d73-be82-9879f5e37a5f",
+      "sha256": "cdde2ccb46c9a4b108589dd69ef39aba24d864cbc5b16c8d1267d19d94870dc7",
+      "unchanged": true
+    },
+    {
+      "id": "5e28d537",
+      "sha256": "7f2e1ab27d6a67391fb9efd0f8cc1f1a89dadd90f2004687b5494c7d3d8ac354",
+      "unchanged": true
+    },
+    {
+      "id": "2f7960cc",
+      "sha256": "8de90c3f59f345045d1b1ab64ee1cecc2fc5558381f20b433d12e0278e3bf008",
+      "unchanged": true
+    },
+    {
+      "id": "094bd395",
+      "sha256": "45c0fb33882c97d969076c67791db8fe88f557454f6b73377e30a72fe9e22f2d",
+      "unchanged": true
+    },
+    {
+      "id": "5b2c4b5b",
+      "sha256": "77852eae13d68e7fdcb74fcc0daa6bde09b36b8bd2efe28c1e46a65c5d8aa0d9",
+      "unchanged": true
+    },
+    {
+      "id": "7988ce86",
+      "sha256": "7696f496dc04e46fc0adfb87cec4b8d490dc525afae4dabb2b684bbffc47b49e",
+      "unchanged": true
+    },
+    {
+      "id": "7cd7dec5",
+      "sha256": "acc5b22c8eb9ff8b34b8aa131c186118bc45ec6c0f9c57cda3576b3e8b329fcd",
+      "unchanged": true
+    },
+    {
+      "id": "7b909b0c",
+      "sha256": "61b099977c281dfa575f28bad222b8f2fdd84bacd2189624b4d25febcfc77cce",
+      "unchanged": true
+    },
+    {
+      "id": "309d3d46",
+      "sha256": "e5b4d169b8cd290cb8d7641f7b5aa1dead226540c686cbd08b534c82dbd68330",
+      "unchanged": true
+    },
+    {
+      "id": "22e84886",
+      "sha256": "56b277ec6c3c2ffa302b2a07341e7349a032ce91843e3dbeb78d8633299658f4",
+      "unchanged": true
+    },
+    {
+      "id": "19949758",
+      "sha256": "26f1869ad229a189e060604bfacda45ee452004e4296d6995492941d9a20489f",
+      "unchanged": true
+    },
+    {
+      "id": "b21169a2",
+      "sha256": "c254f43aca6f040bd07c06c5e68111d1fce724c03820f1187e3123705bd1e4ce",
+      "unchanged": true
+    },
+    {
+      "id": "a011ffd9",
+      "sha256": "6b8c4b597aac6b46b7535e5d6e94d1f8055dd27444db0c9d7c74695cd04ccb4a",
+      "unchanged": true
+    },
+    {
+      "id": "cbd239ac",
+      "sha256": "129ffa0acda7312ee76c74a7bd2fe63c4b1ffcbfa4158d770a6f54db683ff4e6",
+      "unchanged": true
+    },
+    {
+      "id": "a9b79da0",
+      "sha256": "7f0599330db6536c743d96b8cffd0cdf6e9a9c7c2051ec7c948cbb12f386dc0c",
+      "unchanged": true
+    }
+  ],
+  "firstAnswerExact": true,
+  "nativeEnvelope": null,
+  "nativeDisposed": true,
+  "networkAttempts": 0,
+  "realProviderRequests": 0,
+  "providerStarts": 5,
+  "dispatches": 5,
+  "queries": 5,
+  "payloads": [
+    {
+      "phase": "history",
+      "boundary": "offline-native-provider",
+      "model": "gpt-5.6-luna",
+      "facts": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "estimatedTokens": 6525,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": false
+    },
+    {
+      "phase": "history",
+      "boundary": "offline-native-provider",
+      "model": "gpt-5.6-luna",
+      "facts": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "estimatedTokens": 6658,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": false
+    },
+    {
+      "phase": "history",
+      "boundary": "offline-native-provider",
+      "model": "gpt-5.6-luna",
+      "facts": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "estimatedTokens": 32614,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": false
+    },
+    {
+      "phase": "compact",
+      "boundary": "offline-native-provider",
+      "model": "gpt-5.6-luna",
+      "facts": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "estimatedTokens": 7500,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": false
+    },
+    {
+      "phase": "continuation",
+      "boundary": "offline-native-provider",
+      "model": "gpt-5.6-luna",
+      "facts": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "estimatedTokens": 32665,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": true
+    }
+  ],
+  "cleanup": "native handler disposed, observer closed, temporary root removed in finally",
+  "claudeBoundary": {
+    "starts": 1,
+    "exhaustedStartPrevented": true,
+    "outputCapsUnchanged": true,
+    "internalHttpObserved": 1,
+    "auxiliaryHttpObserved": 1,
+    "realProviderRequests": 0,
+    "queryCloseExecuted": true
+  }
+}
