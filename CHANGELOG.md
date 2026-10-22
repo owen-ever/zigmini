@@ -4,6 +4,11 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Record independent final approval of completed-turn statistics on the combined
+  revision-8 candidate, with no blockers. Preserve the real-call, screen,
+  regression, mutation and security evidence and their limits. Dev integration
+  remains distinct from operational deployment; no migration is required.
+
 - Permit the one explicitly authorized fourth TPS subscription probe reservation.
   Preserve all three original attempts and keep the 120-second, 512-token,
   single-query limits. This changes test tooling only; no migration is required.
