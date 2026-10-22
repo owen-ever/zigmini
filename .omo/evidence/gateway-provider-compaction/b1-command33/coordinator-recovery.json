@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "commandSeq": 1,
+  "previousCoordinatorResumed": false,
+  "nativeOwnershipRecordsChanged": false,
+  "head": "686374af371f1eeec1b4aa63f869089eaf921cfa",
+  "headTree": "bcaf0fe67cc23cddf2547fe9c2a5c99a79aad404",
+  "fetchedOriginDev": "a547f246ff9a787bee9795b173dc2700424f7930",
+  "originDevAncestorExitCode": 0,
+  "correction": {
+    "files": [
+      "test/unit/engine-phantom-attach.test.ts",
+      "test/unit/engine-request-rules.test.ts"
+    ],
+    "change": "One current manifest expectation per file, 6 to 7.",
+    "otherAssertionsChanged": false,
+    "changelogPresent": true,
+    "newTestCases": 0
+  },
+  "reusedNativeEvidence": {
+    "receipt": "runtime-parent-handoff.json",
+    "sourceHashesMatched": 3,
+    "passed": 11,
+    "failed": 0,
+    "exitCode": 0,
+    "repeated": false
+  },
+  "candidate": {
+    "version": "5.1.35-zgw.7",
+    "path": "/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7",
+    "launcherPresent": true,
+    "manifestSha256": "03d28eece123677f0043c81454c0715d7b55685de384589bcec800d89d5f3c76",
+    "currentManifestMatched": true,
+    "preparedTreeSha256": "1fd985e3a533e94fa0b368b498fafc581db138fe5b2f43a62d5c49e3cb208eba",
+    "launcherGraphSha256": "b238c2d49af0ebb07b8724875c27e2b315c965575f5ffc2ae0a67e462848d75f",
+    "treeAndGraphEvidence": "Reused candidate7.json and candidate-verification.md; no repeated package/native/UI run.",
+    "modified": false
+  },
+  "preflight": {
+    "activeTestAllOrMutationProcesses": 0,
+    "occupiedHeavySlots": 0,
+    "fseventsdRssKiB": 8480,
+    "largestBunRssKiB": 1947728,
+    "diskAvailableGiB": 46
+  },
+  "lsp": {
+    "available": false,
+    "reason": "Workspace TypeScript 7.0.2 provides no tsserver.js; no alternate installation was found.",
+    "replacement": "Existing test:all invokes genuine tsc --noEmit."
+  },
+  "unrelatedMissingMetadata": {
+    "files": [
+      ".omo/senpi-task/tasks/st_01a0ea2d.json",
+      ".omo/senpi-task/tasks/st_01a0ea2e.json",
+      ".omo/senpi-task/tasks/st_01a0ea2f.json",
+      ".omo/senpi-task/tasks/st_01a0ea35.json",
+      ".omo/senpi-task/tasks/st_01a0ea36.json"
+    ],
+    "cause": "unknown",
+    "action": "Preserve observed absence, exclude deletions from commits, do not reconstruct or manipulate native task ownership."
+  },
+  "correctedTestAll": {
+    "command": "bun run test:all",
+    "monitor": "mon_ARVWGE4T9M5ZF8D6",
+    "stateAtRecording": "running",
+    "deadlineSeconds": 1800,
+    "candidateExplicit": true,
+    "cleanChildEnvironment": true,
+    "evidenceDirectory": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02",
+    "originalFailure": "test-all-attempt01.json"
+  }
+}

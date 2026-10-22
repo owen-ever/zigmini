@@ -1,0 +1,41 @@
+{
+  "sourceCommit": "1e8d7c4d3b0c358dbeeaa28c0804e22dd2b78299",
+  "seed": 4081065684,
+  "exitCode": 1,
+  "files": 99,
+  "passed": 82,
+  "failed": 17,
+  "timedOut": 0,
+  "notRun": 0,
+  "seconds": 491,
+  "failures": {
+    "survivorBundles": {
+      "agent-request-rules.test.ts": 1,
+      "cli-launchd.test.ts": 1,
+      "cli-migrate.test.ts": 1,
+      "cli-setup.test.ts": 2
+    },
+    "controlMissingSecretRulesModule": [
+      "blocked-main-question.test.ts",
+      "decision-reconcile.test.ts",
+      "forced-rotation.test.ts",
+      "inbox-chat-question.test.ts",
+      "main-question-release.test.ts",
+      "question-deadlock.test.ts",
+      "question-rebind.test.ts",
+      "replacement-question-ids.test.ts",
+      "rotation-ownership.test.ts",
+      "rotation-recovery.test.ts",
+      "work-question-handoff.test.ts"
+    ],
+    "controlMissingPrivateStringsModule": [
+      "mutation-runner.test.ts"
+    ],
+    "missingMutationAnchor": [
+      "work-reconnect.test.ts"
+    ]
+  },
+  "semantics": "Missing control dependencies are harness failures, not killed product mutants. The original failed run stays failed.",
+  "authorizedCorrection": "Command22 permits only the two missing request-rule boundary inputs, tracked as bug187. Other corrections require separate scope coordination.",
+  "devIntegrated": false
+}

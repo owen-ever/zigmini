@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "baseline": "745e1205878fe3a4e8476b34aa5e9af40b7b1381",
+  "sourceKind": "preserved actual 5.1.35-zgw.6 dist modules, evaluated unchanged by existing fixture",
+  "candidate": "/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.6",
+  "command": "env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT bun run heavy test -- env -i PATH=\"$PATH\" HOME=/tmp/zgw-b1-command33-engine/home TMPDIR=/tmp/zgw-b1-command33-engine/tmp ZGW_COMPACTION_SOURCE_ROOT=/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.6 ZGW_COMPACTION_EVIDENCE_DIR=.omo/evidence/gateway-provider-compaction/b1-command33/red bun test test/unit/engine-compaction-preservation.test.ts -t \"real producer idle success\"",
+  "exitCode": 1,
+  "passed": 0,
+  "failed": 1,
+  "failure": "AssertionError: idle producer must not transmit waiting notices",
+  "producer": "armIdleApply -> applyGeneratedCompaction -> AgentSession.applyCompaction -> _executeCompaction",
+  "gateway": "actual Hub.onEvent and Store, fake RPC transport only",
+  "requestIds": ["public-request-0"],
+  "events": [
+    {"type": "compaction_start", "reason": "extension", "requestId": "public-request-0"},
+    {"type": "compaction_end", "reason": "extension", "requestId": "public-request-0", "accepted": true, "aborted": false}
+  ],
+  "counts": {
+    "producerEvents": 2,
+    "stored": 4,
+    "transmitted": 4,
+    "storedWaitNotices": 1,
+    "transmittedWaitNotices": 1,
+    "compactions": 1,
+    "dispatches": 1
+  },
+  "details": "red/idle-observations.json",
+  "completeOriginalSourceHashes": "green/idle-source-identity.json (before fields; same read-only actual .6 files)",
+  "implementationPatchExistedAtRun": false,
+  "cleanup": "test wrapper exited; Hub temporary store closed and removed; owned dependency link and child home retained for planned green checks",
+  "limits": "10-minute monitor bound, existing shared test slot; no actual .7 binary or live provider execution"
+}

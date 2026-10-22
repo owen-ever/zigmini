@@ -1,0 +1,46 @@
+{
+  "terminal": [
+    {
+      "accepted": false,
+      "reason": "pre_prompt",
+      "failure": {
+        "kind": "context_budget",
+        "provider": "fake",
+        "model": "fake-1"
+      },
+      "aborted": false
+    },
+    {
+      "accepted": false,
+      "reason": "pre_prompt",
+      "failure": {
+        "kind": "context_budget",
+        "provider": "fake",
+        "model": "fake-1"
+      },
+      "aborted": false
+    }
+  ],
+  "gatewayCompaction": [
+    {
+      "status": "running",
+      "requestId": "4c1d9233-72fe-4e07-b7ce-5b85f9fdf2f0"
+    },
+    {
+      "status": "failed",
+      "failureKind": "context_budget",
+      "requestId": "4c1d9233-72fe-4e07-b7ce-5b85f9fdf2f0",
+      "accepted": false
+    },
+    {
+      "status": "running",
+      "requestId": "22835360-78ac-4cc8-965b-b3ede95fbc1e"
+    },
+    {
+      "status": "failed",
+      "failureKind": "context_budget",
+      "requestId": "22835360-78ac-4cc8-965b-b3ede95fbc1e",
+      "accepted": false
+    }
+  ]
+}

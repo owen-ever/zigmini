@@ -1,0 +1,48 @@
+{
+  "evidenceType": "passing unit assertions",
+  "source": "test/unit/engine-compaction-refusal.guards.ts",
+  "wireCases": 32,
+  "thrownWrapperCases": 6,
+  "classifierCases": 12,
+  "fallbackPriorityCases": 4,
+  "output": [
+    false,
+    true
+  ],
+  "wire": [
+    "system",
+    "assistant"
+  ],
+  "lanes": [
+    "ambient",
+    "oauth-slots"
+  ],
+  "explanations": [
+    "synthetic_refusal",
+    "HTTP 429 rate_limit",
+    "connection reset by peer",
+    "Extra usage is required for long context"
+  ],
+  "originalWrapperDepth": [
+    0,
+    1,
+    2
+  ],
+  "prefix": [
+    false,
+    true
+  ],
+  "asserted": {
+    "stopReason": "error",
+    "stopDetailsType": "refusal",
+    "summaryErrorName": "SummaryRequestError",
+    "refused": true,
+    "transient": false,
+    "dispatch": 1,
+    "retry": 0,
+    "accountSpent": 0,
+    "accountFailover": 0,
+    "fallback": 0
+  },
+  "liveProviderCalls": 0
+}

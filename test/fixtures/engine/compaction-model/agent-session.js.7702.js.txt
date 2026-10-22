@@ -1,0 +1,8 @@
+            getContextUsage: () => this.getContextUsage(),
+            getCompactionSettings: () => this._getCompactionSettings(),
+            getCompactionModel: () => this.model && this._retryFallback.isProviderSpent(this.model.provider)
+                ? this._resolveCompactionModel(this.model)
+                : this.model,
+            getPromptCacheSafeWaitSeconds: () => this.resolvePromptCacheSafeWaitSeconds(),
+            getPromptCacheGoalBackstopMaxSeconds: () => this.settingsManager.getPromptCacheGoalBackstopMaxSeconds(),
+            getPromptCacheKeepAliveSettings: () => this.settingsManager.getPromptCacheKeepAliveSettings(),

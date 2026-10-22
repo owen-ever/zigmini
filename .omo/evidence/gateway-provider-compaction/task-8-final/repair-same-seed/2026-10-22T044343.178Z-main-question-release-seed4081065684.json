@@ -1,0 +1,143 @@
+{
+  "target": "main question release code",
+  "seed": 4081065684,
+  "count": 12,
+  "candidates": 46,
+  "excluded": {},
+  "ms": 1217,
+  "results": [
+    {
+      "id": "src/decisions.ts#literal-swap#0#const released = decision.bindingState === \"closed\" && decision.reason === \"main_released\";",
+      "file": "src/decisions.ts",
+      "line": 302,
+      "operator": "literal-swap",
+      "before": "\t\tconst released = decision.bindingState === \"closed\" && decision.reason === \"main_released\";",
+      "after": "\t\tconst released = decision.bindingState === \"pending\" && decision.reason === \"main_released\";",
+      "killedBy": "a chat-card answer to a released question goes to main as a resume; a live one stays a native answer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/decisions.ts#boolean-flip#0#if (this.stopped) return false;",
+      "file": "src/decisions.ts",
+      "line": 370,
+      "operator": "boolean-flip",
+      "before": "\t\tif (this.stopped) return false;",
+      "after": "\t\tif (this.stopped) return true;",
+      "killedBy": "a live main question without an idle deadline is released into an open inbox item: a stopped service releases nothing",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/decisions.ts#statement-deletion#0#if (!supplied && !released && (decision.bindingState !== \"live\" || !this.ports.liveBinding(decision))) return false;",
+      "file": "src/decisions.ts",
+      "line": 303,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!supplied && !released && (decision.bindingState !== \"live\" || !this.ports.liveBinding(decision))) return false;",
+      "after": "",
+      "killedBy": "a chat-card answer to a released question goes to main as a resume; a live one stays a native answer: an unbound live card is not answered",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#1#const released = decision.bindingState === \"closed\" && decision.reason === \"main_released\";",
+      "file": "src/decisions.ts",
+      "line": 302,
+      "operator": "equality-flip",
+      "before": "\t\tconst released = decision.bindingState === \"closed\" && decision.reason === \"main_released\";",
+      "after": "\t\tconst released = decision.bindingState === \"closed\" && decision.reason !== \"main_released\";",
+      "killedBy": "only a resumable closed reason takes a resume answer; a closed native wait does not: Missing expected exception: a chat-card answer to a closed native wait is refused, not resumed",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/decisions.ts#negation-removal#2#if (!supplied && !released && (decision.bindingState !== \"live\" || !this.ports.liveBinding(decision))) return false;",
+      "file": "src/decisions.ts",
+      "line": 303,
+      "operator": "negation-removal",
+      "before": "\t\tif (!supplied && !released && (decision.bindingState !== \"live\" || !this.ports.liveBinding(decision))) return false;",
+      "after": "\t\tif (!supplied && !released && (decision.bindingState !== \"live\" || this.ports.liveBinding(decision))) return false;",
+      "killedBy": "a chat-card answer to a released question goes to main as a resume; a live one stays a native answer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/decisions.ts#negation-removal#0#if (!blockedMainQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;",
+      "file": "src/decisions.ts",
+      "line": 372,
+      "operator": "negation-removal",
+      "before": "\t\tif (!blockedMainQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;",
+      "after": "\t\tif (blockedMainQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;",
+      "killedBy": "a live main question without an idle deadline is released into an open inbox item: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#return { ...withIds, title, detail: typeof withIds.detail === \"string\" ? withIds.detail : \"\",",
+      "file": "src/store.ts",
+      "line": 419,
+      "operator": "equality-flip",
+      "before": "\treturn { ...withIds, title, detail: typeof withIds.detail === \"string\" ? withIds.detail : \"\",",
+      "after": "\treturn { ...withIds, title, detail: typeof withIds.detail !== \"string\" ? withIds.detail : \"\",",
+      "killedBy": "a reported replacement question is stored in the shape of an ask_user_question card: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#1#if (!blockedMainQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;",
+      "file": "src/decisions.ts",
+      "line": 372,
+      "operator": "logical-flip",
+      "before": "\t\tif (!blockedMainQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;",
+      "after": "\t\tif (!blockedMainQuestion(decision) || decision.status !== \"pending\" && decision.submissionId !== null) return false;",
+      "killedBy": "an optional main question, a work question, a dialog and an answered question are not released: a question under review is not released",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/decisions.ts#statement-deletion#0#if (this.stopped) return false;",
+      "file": "src/decisions.ts",
+      "line": 370,
+      "operator": "statement-deletion",
+      "before": "\t\tif (this.stopped) return false;",
+      "after": "",
+      "killedBy": "a live main question without an idle deadline is released into an open inbox item: a stopped service releases nothing",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/store.ts#equality-flip#1#const title = typeof withIds.title === \"string\" && withIds.title !== \"\" ? withIds.title",
+      "file": "src/store.ts",
+      "line": 417,
+      "operator": "equality-flip",
+      "before": "\tconst title = typeof withIds.title === \"string\" && withIds.title !== \"\" ? withIds.title",
+      "after": "\tconst title = typeof withIds.title === \"string\" && withIds.title === \"\" ? withIds.title",
+      "killedBy": "a reported replacement question is stored in the shape of an ask_user_question card: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#0#if (!blockedMainQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;",
+      "file": "src/decisions.ts",
+      "line": 372,
+      "operator": "equality-flip",
+      "before": "\t\tif (!blockedMainQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;",
+      "after": "\t\tif (!blockedMainQuestion(decision) || decision.status === \"pending\" || decision.submissionId !== null) return false;",
+      "killedBy": "a live main question without an idle deadline is released into an open inbox item: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/decisions.ts#statement-deletion#0#this.store.setDecisionBinding(decision.id, decision.revision, { state: \"closed\", reason: \"main_released\" });",
+      "file": "src/decisions.ts",
+      "line": 373,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.store.setDecisionBinding(decision.id, decision.revision, { state: \"closed\", reason: \"main_released\" });",
+      "after": "",
+      "killedBy": "a live main question without an idle deadline is released into an open inbox item: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    }
+  ],
+  "survivors": []
+}

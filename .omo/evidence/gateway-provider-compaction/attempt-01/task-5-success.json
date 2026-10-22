@@ -1,0 +1,73 @@
+{
+  "task": 5,
+  "baseline": "a547f246ff9a787bee9795b173dc2700424f7930",
+  "planSha256": "418926aa92b9a1eed95f77714e4aa6db725c4849318b01de7a06377bbda7ad14",
+  "engineProvenance": {
+    "candidate": "/tmp/zgw-request-rules-d7b6cc2e/5.1.35-zgw.5",
+    "pristine": "/tmp/zgw-request-rules-d7b6cc2e/5.1.35",
+    "manifestRevision": 5,
+    "originalHashMatches": 36,
+    "patchedHashMatches": 36,
+    "sourceReadOnly": true,
+    "engineFilesChanged": 0
+  },
+  "unit": {
+    "command": "env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_OMO_BIN -u ZGW_DATA_DIR -u ZGW_OMO_URL -u ZGW_OMO_TOKEN_FILE TMPDIR=/tmp/zgw-task5-notices bun run heavy test -- bun test test/unit/hub.test.ts test/unit/work-watch.test.ts",
+    "exitCode": 0,
+    "passed": 138,
+    "failed": 0,
+    "runtimeMs": 566
+  },
+  "typecheck": {
+    "command": "env -u ZIGMINI_HOME -u ZGW_HOME TMPDIR=/tmp/zgw-task5-notices bun run typecheck",
+    "compiler": "TypeScript 7.0.2, tsc --noEmit",
+    "exitCode": 0,
+    "lsp": "TypeScript 7 has no tsserver.js; no dependency was added"
+  },
+  "observations": {
+    "successNotice": true,
+    "startAndTerminalDeduplication": true,
+    "newHubReplaysWithoutNewNotices": true,
+    "separateRequestCanComplete": true,
+    "sharedAndroidFixtureEqualsRealHubOutput": true,
+    "newWorkRunClearsFailure": true
+  },
+  "mutations": {
+    "command": "env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_OMO_BIN -u ZGW_DATA_DIR -u ZGW_OMO_URL -u ZGW_OMO_TOKEN_FILE TMPDIR=/tmp/zgw-task5-notices ZGW_MUTATION_FILE_S=150 ZGW_MUTATION_TOTAL_S=150 ZGW_MUTATION_EVIDENCE_DIR=.omo/evidence/gateway-provider-compaction/attempt-01 bun run heavy mutation -- bun run test:mutation compaction-notices",
+    "exitCode": 0,
+    "seed": 1701652942,
+    "candidates": 35,
+    "sample": 8,
+    "killed": 8,
+    "survivors": 0,
+    "equivalentExclusions": 0,
+    "runtimeMs": 1122,
+    "controlPassed": true,
+    "internalLimitMs": 120000,
+    "outerLimitMs": 150000,
+    "newBehaviorTests": 8,
+    "mutationGuards": 5,
+    "unitGuardRatio": 0.625,
+    "includingDeferredAndroidTestsRatio": 0.5,
+    "details": "task-5-mutations-seed1701652942.json",
+    "strictSliceBoundCheck": {
+      "slice": "1/1",
+      "seed": 1527634371,
+      "sample": 8,
+      "killed": 8,
+      "survivors": 0,
+      "controlMs": 104,
+      "runtimeMs": 1096,
+      "exitCode": 0,
+      "typecheckExitCode": 0,
+      "details": "task-5-mutations-seed1527634371.json"
+    }
+  },
+  "deferredToTask7": [
+    "candidate-dependent web UI execution and screenshots",
+    "Android HTTP/WS live execution",
+    "Compose NATIVE rendering and screenshot inspection",
+    "full Android tests",
+    "provider live calls and engine runtime continuity"
+  ]
+}

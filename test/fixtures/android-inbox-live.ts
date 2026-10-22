@@ -1,5 +1,6 @@
 import { appendFileSync, existsSync, mkdirSync } from "node:fs";
 import { startInboxServer } from "./inbox-server.ts";
+import { runCompactionScenario } from "./compaction-ui.ts";
 
 const readyFifo = process.env.ZGW_ANDROID_READY_FIFO;
 if (!readyFifo) throw new Error("ZGW_ANDROID_READY_FIFO is required");
@@ -12,6 +13,10 @@ const control = Bun.serve({
 	port: 0,
 	async fetch(request) {
 		const url = new URL(request.url);
+		if (url.pathname === "/scenario" && request.method === "POST") {
+			await runCompactionScenario(server, await request.json());
+			return Response.json({ ok: true, syntheticDisplayOnly: true });
+		}
 		if (url.pathname === "/restart" && request.method === "POST") {
 			await server.restart();
 			return Response.json({ ok: true });

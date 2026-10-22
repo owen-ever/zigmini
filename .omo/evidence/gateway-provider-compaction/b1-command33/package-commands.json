@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "baseCommit": "f85e76382b8f0a5b77582cb0d51f6af7a1282416",
+  "pathNotation": "Only the private home prefix is rendered as ~. Expand that prefix in path arguments when replaying; all other command bytes are preserved.",
+  "runtime": "bun 1.4.2 (744846f84), darwin arm64",
+  "bounds": {
+    "total": 2,
+    "test": 2,
+    "mutation": 1,
+    "omoCheck": 1,
+    "monitorTimeoutMs": 600000
+  },
+  "commands": [
+    {
+      "name": "dependency-link",
+      "command": "cd ~/Developer/zigmini-gateway-compaction-784504a7-package && ln -s ~/Developer/zigmini-gateway/node_modules node_modules",
+      "exitCode": 0
+    },
+    {
+      "name": "build",
+      "command": "cd '~/Developer/zigmini-gateway-compaction-784504a7-package' && mkdir -p /tmp/zgw-c33-package-784504a7/{home,tmp,agent,memory} && env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT -u CI -u ZGW_HEAVY_SLOTS bun host/heavy-slot.ts run omo-check -- env -i PATH=\"$PATH\" HOME=/tmp/zgw-c33-package-784504a7/home TMPDIR=/tmp/zgw-c33-package-784504a7/tmp OMO_CODING_AGENT_DIR=/tmp/zgw-c33-package-784504a7/agent SENPI_CODING_AGENT_DIR=/tmp/zgw-c33-package-784504a7/agent OMO_MEMORY_HOME=/tmp/zgw-c33-package-784504a7/memory DO_NOT_TRACK=1 bun -e 'import {cpSync,existsSync,rmSync} from '\\''node:fs'\\''; import {buildPatched} from '\\''./src/engine/install.ts'\\''; import {fullChain,treeIdentity,launcherIdentity} from '\\''./test/fixtures/engine-compaction-package-provenance.ts'\\''; const omo=\"/tmp/zgw-compaction-task6-784504a7/omo\"; if(existsSync(omo+'\\''/5.1.35-zgw.7'\\'')||existsSync(omo+'\\''/5.1.35'\\''))throw new Error('\\''candidate_or_stock_collision'\\''); const chain=fullChain(process.cwd(),\"/tmp/zgw-request-rules-d7b6cc2e/5.1.35\"); try{cpSync(\"/tmp/zgw-request-rules-d7b6cc2e/5.1.35\",omo+'\\''/5.1.35'\\'',{recursive:true,dereference:false,verbatimSymlinks:true});const id=buildPatched('\\''5.1.35'\\'',omo);const tree=treeIdentity(omo+'\\''/'\\''+id);const graph=await launcherIdentity(omo+'\\''/'\\''+id);console.log('\\''BUILD7_OK '\\''+JSON.stringify({id,tree,graph:{sha256:graph.sha256,nodeCount:graph.nodeCount,edgeCount:graph.edgeCount},patches:chain.stages.length,files:chain.manifest.files.length}));}finally{rmSync(omo+'\\''/5.1.35'\\'',{recursive:true,force:true});} console.log('\\''BUILD7_EXIT=0'\\'');'",
+      "monitor": "mon_4H2QFK6STWZ4NDXV",
+      "exitCode": 0,
+      "rawDecisiveOutput": "BUILD7_OK {\"id\":\"5.1.35-zgw.7\",\"tree\":{\"algorithm\":\"sha256(sorted recursive JSON-lines [relative path,type,mode/content hash or link target])\",\"sha256\":\"ad7ba44ed326760ac5b91e92b4b9d368682ee666ba722a92ed7e54bc9c051606\",\"files\":28592,\"links\":13,\"bytes\":459067340},\"graph\":{\"sha256\":\"39e842ad5643280cb03df984276f61aa6f3fe3893401729c176d87b7f79141b1\",\"nodeCount\":1745,\"edgeCount\":5915},\"patches\":10,\"files\":61}\nBUILD7_EXIT=0"
+    },
+    {
+      "name": "package-revision-install-and-typecheck",
+      "command": "cd '~/Developer/zigmini-gateway-compaction-784504a7-package' && mkdir -p /tmp/zgw-c33-package-784504a7/{test-home,test-tmp,test-agent,test-memory} && env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT -u CI -u ZGW_HEAVY_SLOTS bun host/heavy-slot.ts run test -- env -i PATH=\"$PATH\" HOME=/tmp/zgw-c33-package-784504a7/test-home TMPDIR=/tmp/zgw-c33-package-784504a7/test-tmp OMO_CODING_AGENT_DIR=/tmp/zgw-c33-package-784504a7/test-agent SENPI_CODING_AGENT_DIR=/tmp/zgw-c33-package-784504a7/test-agent OMO_MEMORY_HOME=/tmp/zgw-c33-package-784504a7/test-memory DO_NOT_TRACK=1 /bin/sh -c 'bun test test/unit/engine-compaction-package.test.ts test/unit/engine-revision.test.ts test/unit/engine-install.test.ts; t=$?; printf \"PACKAGE_TEST_EXIT=%s\\n\" \"$t\"; [ \"$t\" -eq 0 ] || exit \"$t\"; bun run typecheck; c=$?; printf \"TYPECHECK_EXIT=%s\\n\" \"$c\"; exit \"$c\"'",
+      "monitor": "mon_V8AWFWRSGAE8TSF1",
+      "exitCode": 0,
+      "testExitCode": 0,
+      "typecheckExitCode": 0,
+      "rawDecisiveOutput": "bun test v1.4.2 (744846f84)\n✓ compaction package guard: ordered real patches publish revision seven without changing stock [49.69ms]\n✓ compaction package guard: installer rejects original mismatch before publication [12.87ms]\n✓ compaction package guard: installer rejects order mismatch before publication [24.76ms]\n✓ compaction package guard: installer rejects final mismatch before publication [36.23ms]\n✓ compaction package guard: cached candidate is rejected after a full-file hash changes [31.07ms]\n✓ compaction package guard: shipping manifest binds complete pristine files to all ordered outputs [1.29ms]\n 37 pass\n 0 fail\n 36 expect() calls\nRan 37 tests across 3 files. [604.00ms]\nPACKAGE_TEST_EXIT=0\n$ tsc --noEmit\nTYPECHECK_EXIT=0"
+    },
+    {
+      "name": "isolated-version-prelaunch",
+      "command": "cd '~/Developer/zigmini-gateway-compaction-784504a7-package' && env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT -u CI -u ZGW_HEAVY_SLOTS bun host/heavy-slot.ts run omo-check -- env -i PATH=\"$PATH\" HOME=/tmp/zgw-c33-package-784504a7/home TMPDIR=/tmp/zgw-c33-package-784504a7/tmp OMO_CODING_AGENT_DIR=/tmp/zgw-c33-package-784504a7/agent SENPI_CODING_AGENT_DIR=/tmp/zgw-c33-package-784504a7/agent OMO_MEMORY_HOME=/tmp/zgw-c33-package-784504a7/memory DO_NOT_TRACK=1 bun -e 'import {treeIdentity} from '\\''./test/fixtures/engine-compaction-package-provenance.ts'\\''; const candidate=\"/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7\"; const before=treeIdentity(candidate); const p=Bun.spawn([process.execPath,candidate+'\\''/node_modules/omo-ai/bin/omo.js'\\'','\\''--version'\\''],{env:process.env,stdout:'\\''pipe'\\'',stderr:'\\''pipe'\\'',signal:AbortSignal.timeout(60000)});const [out,err,code]=await Promise.all([new Response(p.stdout).text(),new Response(p.stderr).text(),p.exited]);console.log('\\''PREPARE_STDOUT '\\''+JSON.stringify(out));console.log('\\''PREPARE_STDERR '\\''+JSON.stringify(err));console.log('\\''PREPARE_EXIT='\\''+code);if(code!==0)process.exit(code); console.log('\\''PREPARE7_OK '\\''+JSON.stringify({before,after:treeIdentity(candidate)}));'",
+      "monitor": "mon_S10ED7BQ5C5AB7AY",
+      "exitCode": 0,
+      "rawDecisiveOutput": "PREPARE_STDOUT \"omo 5.1.35 (engine: senpi 2026.10.16)\\n\"\nPREPARE_STDERR \"\"\nPREPARE_EXIT=0",
+      "before": {
+        "algorithm": "sha256(sorted recursive JSON-lines [relative path,type,mode/content hash or link target])",
+        "sha256": "ad7ba44ed326760ac5b91e92b4b9d368682ee666ba722a92ed7e54bc9c051606",
+        "files": 28592,
+        "links": 13,
+        "bytes": 459067340
+      },
+      "after": {
+        "algorithm": "sha256(sorted recursive JSON-lines [relative path,type,mode/content hash or link target])",
+        "sha256": "ad7ba44ed326760ac5b91e92b4b9d368682ee666ba722a92ed7e54bc9c051606",
+        "files": 28592,
+        "links": 13,
+        "bytes": 459067340
+      },
+      "interpretation": "--version reports package versions but does not prepare the engine; actual preparation occurs during the following RPC launch."
+    },
+    {
+      "name": "private-installer-smoke",
+      "command": "cd '~/Developer/zigmini-gateway-compaction-784504a7-package' && env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT -u CI -u ZGW_HEAVY_SLOTS bun host/heavy-slot.ts run omo-check -- env -i PATH=\"$PATH\" HOME=/tmp/zgw-c33-package-784504a7/home TMPDIR=/tmp/zgw-c33-package-784504a7/tmp OMO_CODING_AGENT_DIR=/tmp/zgw-c33-package-784504a7/agent SENPI_CODING_AGENT_DIR=/tmp/zgw-c33-package-784504a7/agent OMO_MEMORY_HOME=/tmp/zgw-c33-package-784504a7/memory DO_NOT_TRACK=1 bun -e 'import {mkdirSync,readdirSync,existsSync} from '\\''node:fs'\\''; import {smokeEngine,manifestOf,verifyHashes} from '\\''./src/engine/install.ts'\\''; import {treeIdentity,launcherIdentity,requestRuleIdentity,assertPrevious} from '\\''./test/fixtures/engine-compaction-package-provenance.ts'\\''; const candidate=\"/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7\", home=\"/tmp/zgw-c33-package-784504a7/smoke-home\"; mkdirSync(home+'\\''/omo'\\'',{recursive:true});const before=treeIdentity(candidate); await smokeEngine(home,candidate); console.log('\\''SMOKE7_HANDSHAKE_SESSION_EXTENSION_CLOSE_OK'\\'');const manifest=manifestOf('\\''5.1.35'\\'');if(!manifest)throw new Error('\\''manifest_missing'\\'');verifyHashes(candidate,manifest,'\\''patchedSha256'\\'');const graph=await launcherIdentity(candidate);const rules=requestRuleIdentity(\"/tmp/zgw-request-rules-d7b6cc2e/5.1.35-zgw.5\",candidate);assertPrevious(process.cwd(),\"/tmp/zgw-request-rules-d7b6cc2e/5.1.35-zgw.5\");console.log('\\''SMOKE7_OK '\\''+JSON.stringify({before,after:treeIdentity(candidate),graph:{sha256:graph.sha256,nodeCount:graph.nodeCount,edgeCount:graph.edgeCount},manifestMatches:manifest.files.length,requestRules:rules.length,scratchEntries:readdirSync(home+'\\''/omo'\\''),currentExists:existsSync(home+'\\''/omo/current'\\''),providerDispatches:0}));console.log('\\''SMOKE7_EXIT=0'\\'');'",
+      "monitor": "mon_XJMSTC4X1FDA5QEP",
+      "exitCode": 0,
+      "rawDecisiveOutput": "SMOKE7_HANDSHAKE_SESSION_EXTENSION_CLOSE_OK\nSMOKE7_OK {\"before\":{\"algorithm\":\"sha256(sorted recursive JSON-lines [relative path,type,mode/content hash or link target])\",\"sha256\":\"ad7ba44ed326760ac5b91e92b4b9d368682ee666ba722a92ed7e54bc9c051606\",\"files\":28592,\"links\":13,\"bytes\":459067340},\"after\":{\"algorithm\":\"sha256(sorted recursive JSON-lines [relative path,type,mode/content hash or link target])\",\"sha256\":\"1fd985e3a533e94fa0b368b498fafc581db138fe5b2f43a62d5c49e3cb208eba\",\"files\":28593,\"links\":13,\"bytes\":459067832},\"graph\":{\"sha256\":\"b238c2d49af0ebb07b8724875c27e2b315c965575f5ffc2ae0a67e462848d75f\",\"nodeCount\":1745,\"edgeCount\":5915},\"manifestMatches\":61,\"requestRules\":4,\"scratchEntries\":[],\"currentExists\":false,\"providerDispatches\":0}\nSMOKE7_EXIT=0"
+    },
+    {
+      "name": "prepared-complete-tree-diff",
+      "command": "diff -qr /tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.6 /tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7; c=$?; printf 'PREPARED_DIFF_EXIT=%s\\n' \"$c\"; [ \"$c\" -le 1 ]",
+      "exitCode": 0,
+      "diffExitCode": 1,
+      "rawDecisiveOutput": "Files /tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.6/node_modules/@code-yeongyu/senpi/dist/core/agent-session.d.ts and /tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7/node_modules/@code-yeongyu/senpi/dist/core/agent-session.d.ts differ\nFiles /tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.6/node_modules/@code-yeongyu/senpi/dist/core/agent-session.js and /tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7/node_modules/@code-yeongyu/senpi/dist/core/agent-session.js differ\nFiles /tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.6/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js and /tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js differ\nFiles /tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.6/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.d.ts and /tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.d.ts differ\nFiles /tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.6/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js and /tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js differ\nFiles /tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.6/node_modules/@code-yeongyu/senpi/dist/core/extensions/types.d.ts and /tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7/node_modules/@code-yeongyu/senpi/dist/core/extensions/types.d.ts differ\nPREPARED_DIFF_EXIT=1",
+      "interpretation": "Exactly six pre-existing core files differ; no additional files or other content differences remain after both trees are prepared."
+    },
+    {
+      "name": "source-hashes-diff-and-owned-cleanup",
+      "command": "cd '~/Developer/zigmini-gateway-compaction-784504a7-package' && shasum -a 256 'host/omo-check/patches/omo-5.1.35-gateway-port.manifest.json' 'host/omo-check/patches/README.md' 'test/fixtures/engine-compaction-package.ts' 'test/fixtures/engine-compaction-package.hashes.json' 'test/unit/engine-compaction-package.guards.ts' && git --no-pager diff --check && if [ -L node_modules ] && [ \"$(readlink node_modules)\" = \"$HOME/Developer/zigmini-gateway/node_modules\" ]; then unlink node_modules; else exit 91; fi && rm -rf /tmp/zgw-c33-package-784504a7 && printf 'PACKAGE7_OWNED_RUNTIME_CLEANUP_EXIT=0\n'",
+      "exitCode": 0,
+      "rawDecisiveOutput": "03d28eece123677f0043c81454c0715d7b55685de384589bcec800d89d5f3c76  host/omo-check/patches/omo-5.1.35-gateway-port.manifest.json\n85b989b11e0608fe3022c69e604e32ab5829439d47b16c4625bfdfc742c48359  host/omo-check/patches/README.md\n2a3e8f0ad9495c10db08e7bc2a4a55e043fd7edf1673967a95a0fca178f88110  test/fixtures/engine-compaction-package.ts\n917574e077bf48eb4cdaf24629275e1919ee36f456bf073783ba2cd0957aabb1  test/fixtures/engine-compaction-package.hashes.json\n56a92cd3c02baf8bb85d781cc4b52513832f8aa1a891338b73916d37e41dadf6  test/unit/engine-compaction-package.guards.ts\nPACKAGE7_OWNED_RUNTIME_CLEANUP_EXIT=0"
+    }
+  ],
+  "tooling": {
+    "lsp": "Unavailable: installed TypeScript 7.0.2 has no tsserver.js; Biome not installed. No LSP installation was attempted. Actual bun run typecheck exited 0.",
+    "supersededPager": {
+      "session": "bash_6",
+      "command": "cd '~/Developer/zigmini-gateway-compaction-784504a7-package' && git diff --check && git diff --stat && git status --short --branch",
+      "exitCode": 1,
+      "reason": "Git pager waited for terminal input. Task-owned session killed; explicit --no-pager diff/check and source hash command passed."
+    },
+    "readOnlyIdentity": "Existing fullChain/treeIdentity/launcherIdentity/assertPrevious/requestRuleIdentity functions were invoked from the resident Bun eval kernel; no new runner was created."
+  },
+  "cleanup": {
+    "ownedStockClone": "/tmp/zgw-compaction-task6-784504a7/omo/5.1.35 removed in builder finally",
+    "privateRoot": "/tmp/zgw-c33-package-784504a7 removed",
+    "dependencyLink": "Only owned worktree/node_modules symlink removed; shared target retained.",
+    "nativeSmoke": "smokeEngine awaited child exit, closed sockets/server and removed its .smoke directory; no current link was created.",
+    "monitors": "All four finite monitors completed exit0; no standing watches retained.",
+    "retained": [
+      "/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7",
+      "All source changes and evidence",
+      "All previous candidates, failures, live receipts and original REJECT"
+    ],
+    "operationalWrites": 0
+  }
+}

@@ -261,9 +261,13 @@ export async function runGuardsInChild(spec: GuardSpec, dir: string): Promise<Pi
  */
 export async function runMutant(mutant: Mutant, spec: GuardSpec): Promise<MutantResult> {
 	const root = spec.root ?? ROOT;
+	const copy = spec.copy ?? ["src"];
+	// Repository src/security-check.ts imports these files; synthetic roots keep their explicit fixture contents.
+	const dependencies = root === ROOT && copy.includes("src")
+		? ["scripts/secret-rules.ts", "scripts/secret-scan.rules.json", "scripts/secret-scan.allow.json"] : [];
 	const dir = mkdtempSync(join(tmpdir(), "zgw-mutant-"));
 	try {
-		for (const path of spec.copy ?? ["src"]) {
+		for (const path of [...copy, ...dependencies]) {
 			mkdirSync(dirname(join(dir, path)), { recursive: true });
 			cpSync(join(root, path), join(dir, path), { recursive: true });
 		}

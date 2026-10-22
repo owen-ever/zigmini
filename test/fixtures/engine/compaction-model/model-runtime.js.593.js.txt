@@ -1,0 +1,55 @@
+    async prepareRequest(model, options, slotAuth) {
+        const provider = this.models.getProvider(model.provider);
+        if (!provider)
+            throw new ModelsError("provider", `Unknown provider: ${model.provider}`);
+        const resolution = await this.getAuth(model, {
+            apiKey: slotAuth?.apiKey ?? options?.apiKey,
+            env: options?.env,
+            signal: options?.signal,
+            ...(slotAuth?.slotName === undefined ? {} : { slotName: slotAuth.slotName }),
+            ...(slotAuth?.rejectedAccess === undefined ? {} : { rejectedAccess: slotAuth.rejectedAccess }),
+        });
+        if (!resolution)
+            throw new ModelsError("auth", providerNotConfiguredMessage(model.provider));
+        const { transformHeaders, ...rawProviderOptions } = options ?? {};
+        const providerOptions = rawProviderOptions;
+        let headers = mergeHeaders(resolution.auth.headers, providerOptions.headers);
+        if (transformHeaders)
+            headers = await transformHeaders(headers ?? {});
+        // Configured compatibility (extraBody, upstream model id) applies to chat models only.
+        const compatibility = isModelType(model, "chat")
+            ? this.getCompatibilityRequestConfig(model)
+            : {};
+        const extraBody = compatibility.extraBody || providerOptions.extraBody
+            ? { ...compatibility.extraBody, ...providerOptions.extraBody }
+            : undefined;
+        const env = resolution.env || providerOptions.env
+            ? { ...(resolution.env ?? {}), ...(providerOptions.env ?? {}) }
+            : undefined;
+        const upstreamModelId = compatibility.upstreamModelId;
+        const requestModel = resolution.auth.baseUrl || upstreamModelId
+            ? {
+                ...model,
+                ...(upstreamModelId ? { id: upstreamModelId } : {}),
+                ...(resolution.auth.baseUrl ? { baseUrl: resolution.auth.baseUrl } : {}),
+            }
+            : model;
+        const rejectedTokenStatuses = provider.auth.oauth?.rejectedTokenStatuses;
+        const storedOAuthAccess = resolution.source === "OAuth" && (slotAuth?.apiKey ?? providerOptions.apiKey) === undefined
+            ? resolution.auth.apiKey
+            : undefined;
+        return {
+            ...(rejectedTokenStatuses !== undefined && storedOAuthAccess !== undefined
+                ? { rejectableAccess: storedOAuthAccess, rejectedTokenStatuses }
+                : {}),
+            provider,
+            model: requestModel,
+            options: {
+                ...providerOptions,
+                apiKey: slotAuth?.apiKey ?? providerOptions.apiKey ?? resolution.auth.apiKey,
+                headers,
+                extraBody,
+                env,
+            },
+        };
+    }

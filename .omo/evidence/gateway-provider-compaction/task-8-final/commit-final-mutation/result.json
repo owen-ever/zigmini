@@ -1,0 +1,25 @@
+{
+  "sourceCommit": "446154e230f69767a4920ccf93728f056846decc",
+  "seed": 441203370,
+  "candidateExplicit": "5.1.35-zgw.6",
+  "exitCode": 1,
+  "files": 99,
+  "passed": 98,
+  "failed": 1,
+  "timedOut": 0,
+  "notRun": 0,
+  "seconds": 659,
+  "failedBundle": "cli-launchd.test.ts",
+  "survivor": "Diagnostic bridgeAgents index0 changed to1; active versus draining log selection was not covered.",
+  "sharedSlotObservation": {
+    "beforeOwners": 1,
+    "ownOwnerConfirmed": true,
+    "maximumOtherOwners": 1,
+    "samples": 8100,
+    "watchClosed": true
+  },
+  "observationLimit": "holders() includes temporary total-slot claims by waiting commands. Another owner is not proof of another command actively executing a heavy workload.",
+  "testOnlyFollowup": "The existing active/draining registry guard now covers delayed diagnosis; exact-seed replay is separate.",
+  "originalFailurePreserved": true,
+  "devIntegrated": false
+}

@@ -1,0 +1,64 @@
+import { convertToLlm } from "../../../messages.js";
+import { BUILTIN_CONTEXT_REDUCTION_OPTIONS, reduceContextMessages } from "./context-reduction.js";
+import { reduceContextWithFrontier } from "./context-reduction-frontier.js";
+import { createContextReductionState } from "./context-reduction-state.js";
+import { markOpenAiRemoteReplayBoundary } from "./openai-remote.js";
+import { isOpenAiRemoteCompactionModel } from "./openai-remote-model.js";
+import { admitContextToolResults, injectTokenBudgetReminder } from "./orchestration.js";
+import { estimateTotalTokens } from "./overflow-retry.js";
+import { repairOrphanedToolResults } from "./repair-tool-pairs.js";
+import { hardLimitEmergencyPrune } from "./speculative.js";
+export { createContextReductionState, readContextReductionState } from "./context-reduction-state.js";
+export function buildCompactionContext(input) {
+    if (input.laneOwnsCompaction) {
+        return repairOrphanedToolResults(convertToLlm(input.event.messages));
+    }
+    const admittedMessages = admitContextToolResults(input.event.messages, input.contextWindow, input.toolAdmissionEnabled);
+    const state = input.contextReductionState ?? createContextReductionState();
+    const native = isOpenAiRemoteCompactionModel(input.ctx.model);
+    const managed = input.appendOnlyTranscript !== true && !native;
+    const sourceMessages = managed
+        ? reduceContextWithFrontier(admittedMessages, state, {
+            unreducedMessages: input.event.messages,
+            contextWindow: input.contextWindow,
+            ceilingTokens: input.reductionCeilingTokens ?? input.promptContextWindow,
+            overheadTokens: input.contextOverheadTokens ?? 0,
+            blockBudgetRatio: input.contextReductionBlockBudgetRatio,
+            force: input.breakerFallback,
+        })
+        : native && input.breakerFallback && input.appendOnlyTranscript !== true
+            ? reduceContextMessages(admittedMessages, BUILTIN_CONTEXT_REDUCTION_OPTIONS).messages
+            : admittedMessages;
+    const emergency = input.laneOwnsCompaction
+        ? { messages: sourceMessages, needsAggressiveCompaction: false }
+        : hardLimitEmergencyPrune(sourceMessages, managed && state.engaged
+            ? Math.max(0, input.promptContextWindow - (input.contextOverheadTokens ?? 0))
+            : input.promptContextWindow, input.emergencyPruneLatch);
+    // This is the ONE site that actually prunes, so the emergency_prune counter must be
+    // emitted here. Engagement shows up either as a rewritten message array or as
+    // needsAggressiveCompaction when nothing prunable remained.
+    if (!input.laneOwnsCompaction && (emergency.needsAggressiveCompaction || emergency.messages !== sourceMessages)) {
+        input.logEmergencyPrune?.({
+            route: "context-event",
+            tokensBefore: estimateTotalTokens(sourceMessages),
+            tokens: estimateTotalTokens(emergency.messages),
+        });
+    }
+    const marked = markOpenAiRemoteReplayBoundary(emergency.messages, {
+        model: input.ctx.model,
+        branchEntries: input.ctx.sessionManager.getBranch(),
+    });
+    const reminded = injectTokenBudgetReminder(marked, input.reminder);
+    const outgoing = repairOrphanedToolResults(convertToLlm(reminded));
+    const overhead = input.contextOverheadTokens ?? 0;
+    const beforePrune = estimateTotalTokens(sourceMessages) + overhead;
+    const afterPrune = estimateTotalTokens(outgoing) + overhead;
+    if (managed &&
+        (state.engaged || emergency.messages !== sourceMessages) &&
+        (emergency.needsAggressiveCompaction ||
+            afterPrune > input.promptContextWindow ||
+            (afterPrune < beforePrune && input.emergencyPruneLatch.engaged)))
+        state.compactionRequired = true;
+    return outgoing;
+}
+//# sourceMappingURL=context-pipeline.js.map

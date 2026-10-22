@@ -1,0 +1,38 @@
+[
+  {
+    "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js",
+    "kind": "sparse fixture projected source",
+    "before": "52c8b1ca7df2b8a267d4d89127435cdc94adbc51504d85be4c9f6fc4bfe70edc",
+    "after": "a41786f41d838c679f8be6e14d8831458c7acb9d43e5aa44d7030e22470b47e3"
+  },
+  {
+    "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js",
+    "kind": "sparse fixture projected source",
+    "before": "5e574d513240e137a0bccb3f5f2b6994de37d3b9dc8a5664619877b14332937a",
+    "after": "aadd59a28f75ecd99b375ba2e2ca180b73dc3b6553f35508aec6590304f4e487"
+  },
+  {
+    "path": "@code-yeongyu/senpi/dist/core/agent-session.js",
+    "kind": "sparse fixture projected source",
+    "before": "1d6d66af1c0751250a6604a59bdc5f6c8bdbf40dac92e69de8915101af54e9a5",
+    "after": "3c04d48f692fa3fd943396c510ba8da6144fd059002cc6fad1f64b11eed53ac2"
+  },
+  {
+    "path": "@code-yeongyu/senpi/dist/core/extensions/types.d.ts",
+    "kind": "sparse fixture projected source",
+    "before": "ea6be97cbb2091704c63f22e7d10bb3169db96a03fa84343a291d4efbe1b9e60",
+    "after": "df8364b5dad384a78eb42de15ded4a8f845f148502fbc308136dcd889ec0155a"
+  },
+  {
+    "path": "@code-yeongyu/senpi/dist/core/agent-session.d.ts",
+    "kind": "sparse fixture projected source",
+    "before": "7e8e254b9c03929b306156fde5b91216df78a9da4f59c94ab184a6669362d6a7",
+    "after": "b2457c6da97d27285671cf38de1c2eb48f61a50cbcae6b79b42b0604d9f98bd5"
+  },
+  {
+    "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.d.ts",
+    "kind": "sparse fixture projected source",
+    "before": "b06418c8a6a51bc3af99017bdb04e818e1a37cf396cf6963948b5fafb9803f4d",
+    "after": "99d2702cf752b45c1d46ffbbf231a9bc1007cdeb919571f7d497b01cada7f931"
+  }
+]

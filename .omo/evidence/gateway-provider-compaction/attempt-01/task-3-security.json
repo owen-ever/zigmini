@@ -1,0 +1,25 @@
+{
+  "tool": "scripts/secret-scan.ts",
+  "inputs": {
+    "pack": {
+      "files": 89
+    }
+  },
+  "rules": 26,
+  "allowEntries": 151,
+  "privateStrings": {
+    "hashes": 16,
+    "list": true,
+    "listTerms": 44
+  },
+  "counts": {
+    "total": 0,
+    "failing": 0,
+    "secret": 0,
+    "personal": 0,
+    "byRule": {}
+  },
+  "findings": [],
+  "skipped": [],
+  "gitleaks": []
+}

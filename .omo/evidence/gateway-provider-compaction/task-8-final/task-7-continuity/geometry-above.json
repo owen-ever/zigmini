@@ -1,0 +1,42 @@
+{
+  "productionModel": "anthropic/claude-sonnet-5-5",
+  "transportModel": "fake/fake-1",
+  "window": 1000000,
+  "maxTokens": 128000,
+  "settings": {
+    "enabled": true,
+    "reserveTokens": 16384,
+    "keepRecentTokens": 20000,
+    "speculativeEnabled": true,
+    "speculativeFraction": 0.75,
+    "speculativeCooldownMs": 30000,
+    "restorationEnabled": true,
+    "restorationMaxItems": 10,
+    "restorationMaxTokensPerItem": 5000,
+    "restorationMaxTotalTokens": 50000,
+    "restorationContextRatio": 0.15,
+    "idleCompactionEnabled": true,
+    "graceBandEnabled": true,
+    "toolAdmissionEnabled": true,
+    "reminderEnabled": true,
+    "reserveScalingEnabled": true
+  },
+  "geometry": {
+    "reserveTokens": 40000,
+    "thresholdTokens": 800000,
+    "leadTokens": 32768
+  },
+  "measuredTokens": 800001,
+  "terminal": [
+    {
+      "accepted": true,
+      "reason": "extension"
+    }
+  ],
+  "sourceRecords": 134,
+  "preservedRecords": 134,
+  "firstKeptEntryId": "fcca3ca5",
+  "activeBefore": 130,
+  "activeAfter": 7,
+  "summaryRequests": 1
+}

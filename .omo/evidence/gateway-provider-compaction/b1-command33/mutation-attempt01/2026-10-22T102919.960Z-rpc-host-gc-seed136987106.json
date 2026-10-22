@@ -1,0 +1,143 @@
+{
+  "target": "bug 62 host/omo-bridge/rpc-host-gc.ts",
+  "seed": 136987106,
+  "count": 12,
+  "candidates": 62,
+  "excluded": {},
+  "ms": 1369,
+  "results": [
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#statement-deletion#0#if (sockets === null) return { unit, verdict: \"client-unknown\", clients: [] };",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 114,
+      "operator": "statement-deletion",
+      "before": "\t\tif (sockets === null) return { unit, verdict: \"client-unknown\", clients: [] };",
+      "after": "",
+      "killedBy": "stops-only-detached-idle-old-versions: null is not an object (evaluating 'socket of sockets')",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#statement-deletion#0#if (unit.version === current || live.has(unit.version)) return { unit, verdict: \"current-version\", clients: [] };",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 112,
+      "operator": "statement-deletion",
+      "before": "\t\tif (unit.version === current || live.has(unit.version)) return { unit, verdict: \"current-version\", clients: [] };",
+      "after": "",
+      "killedBy": "stops-only-detached-idle-old-versions: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#equality-flip#0#if (version === \"\" || version.startsWith(\"..\") || version.includes(sep)) return null;",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 138,
+      "operator": "equality-flip",
+      "before": "\tif (version === \"\" || version.startsWith(\"..\") || version.includes(sep)) return null;",
+      "after": "\tif (version !== \"\" || version.startsWith(\"..\") || version.includes(sep)) return null;",
+      "killedBy": "reads-current-version-link: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#equality-flip#0#if (now === undefined) return false;",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 170,
+      "operator": "equality-flip",
+      "before": "\tif (now === undefined) return false;",
+      "after": "\tif (now !== undefined) return false;",
+      "killedBy": "re-checks-the-process-before-a-signal: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#statement-deletion#0#return units;",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 66,
+      "operator": "statement-deletion",
+      "before": "\treturn units;",
+      "after": "",
+      "killedBy": "groups-hosts-with-children-and-lone-children: undefined is not an object (evaluating 'units(gc, procs).map')",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#equality-flip#1#return again !== null && again.version === before.version && again.role === before.role;",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 172,
+      "operator": "equality-flip",
+      "before": "\treturn again !== null && again.version === before.version && again.role === before.role;",
+      "after": "\treturn again !== null && again.version !== before.version && again.role === before.role;",
+      "killedBy": "re-checks-the-process-before-a-signal: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#equality-flip#0#if (script === \"cli-main.js\" && MULTI_SESSION.test(proc.command)) return { ...proc, version, role: \"child\" };",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 52,
+      "operator": "equality-flip",
+      "before": "\tif (script === \"cli-main.js\" && MULTI_SESSION.test(proc.command)) return { ...proc, version, role: \"child\" };",
+      "after": "\tif (script !== \"cli-main.js\" && MULTI_SESSION.test(proc.command)) return { ...proc, version, role: \"child\" };",
+      "killedBy": "matches-only-gateway-rpc-daemons: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#logical-flip#0#if (unit.version === current || live.has(unit.version)) return { unit, verdict: \"current-version\", clients: [] };",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 112,
+      "operator": "logical-flip",
+      "before": "\t\tif (unit.version === current || live.has(unit.version)) return { unit, verdict: \"current-version\", clients: [] };",
+      "after": "\t\tif (unit.version === current && live.has(unit.version)) return { unit, verdict: \"current-version\", clients: [] };",
+      "killedBy": "stops-only-detached-idle-old-versions: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#statement-deletion#0#return { unit, verdict: \"stop\", clients: [] };",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 117,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { unit, verdict: \"stop\", clients: [] };",
+      "after": "",
+      "killedBy": "stops-only-detached-idle-old-versions: undefined is not an object (evaluating 'd.unit')",
+      "verdict": "killed",
+      "ms": 30
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#equality-flip#1#if (tag === \"n\" && addr !== null) {",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 80,
+      "operator": "equality-flip",
+      "before": "\t\tif (tag === \"n\" && addr !== null) {",
+      "after": "\t\tif (tag === \"n\" && addr === null) {",
+      "killedBy": "parses-lsof-unix-peers: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#logical-flip#0#if (tag === \"n\" && addr !== null) {",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 80,
+      "operator": "logical-flip",
+      "before": "\t\tif (tag === \"n\" && addr !== null) {",
+      "after": "\t\tif (tag === \"n\" || addr !== null) {",
+      "killedBy": "parses-lsof-unix-peers: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#equality-flip#0#if (tag === \"p\" || tag === \"f\") addr = null;",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 78,
+      "operator": "equality-flip",
+      "before": "\t\tif (tag === \"p\" || tag === \"f\") addr = null;",
+      "after": "\t\tif (tag !== \"p\" || tag === \"f\") addr = null;",
+      "killedBy": "parses-lsof-unix-peers: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 34
+    }
+  ],
+  "survivors": []
+}

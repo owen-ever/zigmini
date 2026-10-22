@@ -1,0 +1,31 @@
+    accepted: true;
+    rejectionCause?: never;
+    /** Appended compaction entry. Always present on accepted events. */
+    compactionEntry: CompactionEntry;
+    fromExtension: boolean;
+    /** True when the aborted turn is retried after this compaction (overflow recovery) */
+    willRetry: boolean;
+}
+export interface SessionCompactRejectedEvent {
+    type: "session_compact";
+    reason: CompactionReason;
+    requestId: string;
+    accepted: false;
+    /**
+     * Why this compaction attempt was rejected. Example: an extension cancelling
+     * manual compaction emits
+     * `{ reason: "manual", accepted: false, rejectionCause: "cancelled-by-extension" }`,
+     * never `{ reason: "extension" }`.
+     */
+    rejectionCause: CompactionRejectionCause;
+    compactionEntry?: undefined;
+    fromExtension: false;
+    willRetry: false;
+}
+/** Fired after context compaction fails or is aborted */
+export interface SessionCompactFailedEvent {
+    type: "session_compact_failed";
+    /** What triggered the compaction: manual /compact, the context threshold, or context overflow recovery */
+    reason: "manual" | "threshold" | "overflow";
+    /** Error text when compaction failed for a non-abort reason. */
+    errorMessage?: string;

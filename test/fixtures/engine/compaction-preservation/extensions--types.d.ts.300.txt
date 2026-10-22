@@ -1,0 +1,46 @@
+    /**
+     * Content anchor for a warm summary: the compaction applies while this snapshot
+     * still describes an unrewritten summarized prefix, so idle-time appends after
+     * the cut no longer discard the summary the way the revision counter does.
+     */
+    expectedWarmAnchor?: WarmAnchorSnapshot;
+    /** The feedback operation that owns this apply, when one was begun. */
+    signal?: AbortSignal;
+}
+export type ApplyCompactionResult = {
+    applied: true;
+    reason: "ok";
+} | {
+    applied: false;
+    reason: "stale" | "rejected";
+};
+export interface BeginCompactionOptions {
+    reason: CompactionReason;
+}
+export interface UpdateCompactionOptions {
+    reason: CompactionReason;
+    signal?: AbortSignal;
+    delta?: string;
+    text?: string;
+}
+export interface EndCompactionOptions {
+    reason: CompactionReason;
+    signal?: AbortSignal;
+    aborted?: boolean;
+    errorMessage?: string;
+}
+/** Filesystem operation classes enforced by extension-registered policies. */
+export type FilesystemOperation = "read" | "enumerate" | "write";
+/** Canonical target presented to a filesystem policy immediately before tool I/O. */
+export interface FilesystemPolicyRequest {
+    operation: FilesystemOperation;
+    canonicalPath: string;
+    toolName: string;
+}
+/** A filesystem policy must explicitly allow or deny each request. */
+export type FilesystemPolicyDecision = {
+    allow: true;
+} | {
+    allow: false;
+    reason: string;
+};

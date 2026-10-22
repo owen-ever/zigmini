@@ -1,0 +1,138 @@
+import type { AgentMessage } from "@earendil-works/pi-agent-core";
+import { type Api, type AssistantMessage, type Model, type ProviderHeaders } from "@earendil-works/pi-ai";
+import type { CompactionResult } from "../../../compaction/index.ts";
+import { type SessionEntry } from "../../../session-manager.ts";
+import type { ProviderRequestPreparation, ServiceTier, SessionBeforeCompactEvent } from "../../types.ts";
+import type { OpenAiCompactBody, OpenAiRemoteCompactionDetails, OpenAiRemoteInputItem, OpenAiRemoteTransport } from "./openai-remote-convert.ts";
+import { type OpenAiRemoteCompactionModel, type OpenAiRemoteCompactionOrigin } from "./openai-remote-model.ts";
+import { type RemoteCompactionTimeout } from "./openai-remote-timeout.ts";
+export type { OpenAiRemoteCompactionDetails, OpenAiRemoteInputItem, } from "./openai-remote-convert.ts";
+export { getOpenAiRemoteCompactionDetails, OPENAI_REMOTE_COMPACTION_SCHEMA } from "./openai-remote-convert.ts";
+export declare const SENPI_COMPACTION_EVENT = "senpi:compaction";
+export type OpenAiRemoteCompactionRequest = {
+    body: OpenAiCompactBody;
+    inputItemCount: number;
+    tokensBefore: number;
+};
+export type OpenAiRemoteCompactionResult = CompactionResult<OpenAiRemoteCompactionDetails> & {
+    details: OpenAiRemoteCompactionDetails;
+};
+type OpenAiCompactedResponse = {
+    id: string;
+    created_at: number;
+    object: "response.compaction";
+    output: OpenAiRemoteInputItem[];
+    usage?: Record<string, unknown>;
+};
+import type { OpenAiResponsesStreamRunner, SpeculativeJobSettlement } from "./openai-remote-dependencies.ts";
+export type OpenAiRemoteCompactionDependencies = SpeculativeJobSettlement & {
+    fetch?: typeof fetch;
+    now?: () => number;
+    remoteTimeoutMs?: number;
+    streamRunner?: OpenAiResponsesStreamRunner;
+};
+type OpenAiRemoteCompactionContext = {
+    getSystemPrompt(): string;
+    model: Model<Api> | undefined;
+    modelRegistry: {
+        getApiKeyAndHeaders(model: Model<Api>): Promise<{
+            ok: true;
+            apiKey?: string;
+            headers?: ProviderHeaders;
+            extraBody?: Record<string, unknown>;
+            baseUrl?: string;
+            upstreamModelId?: string;
+            serviceTier?: ServiceTier;
+        } | {
+            ok: false;
+            error: string;
+        }>;
+        modelRuntime?: {
+            streamSimple: OpenAiResponsesStreamRunner;
+        };
+    };
+    serviceTier: ServiceTier | undefined;
+    sessionManager: {
+        getSessionId(): string;
+    };
+    prepareProviderRequest?(messages: AgentMessage[]): Promise<ProviderRequestPreparation>;
+};
+type OpenAiRemoteCompactionEvent = {
+    version: 1;
+    action: "remote_started";
+    route: "builtin.compaction.openai_remote";
+    requestId: string;
+    modelId: string;
+    inputItemCount: number;
+    transport: OpenAiRemoteTransport;
+} | {
+    version: 1;
+    action: "remote_completed";
+    route: "builtin.compaction.openai_remote";
+    requestId: string;
+    modelId: string;
+    responseId: string;
+    retainedInputItemCount: number;
+    transport: OpenAiRemoteTransport;
+} | {
+    version: 1;
+    action: "remote_fallback";
+    route: "builtin.compaction.openai_remote";
+    requestId: string;
+    modelId?: string;
+    reason: string;
+    transport?: OpenAiRemoteTransport;
+    /** Present when the attempt ran out of its budget, so the user can be told what happens next. */
+    timeout?: RemoteCompactionTimeout;
+} | {
+    version: 1;
+    action: "remote_payload_rewritten";
+    route: "builtin.compaction.openai_remote";
+    modelId: string;
+    compactionEntryId: string;
+    inputItemCount: number;
+};
+type EmitCompactionEvent = (event: OpenAiRemoteCompactionEvent) => void;
+export declare function createOpenAiRemoteCompactionRequest(options: {
+    model: Model<Api> | undefined;
+    systemPrompt: string;
+    branchEntries: SessionEntry[];
+    messages?: AgentMessage[];
+    tokensBefore: number;
+    promptCacheKey?: string;
+    serviceTier?: ServiceTier;
+}): OpenAiRemoteCompactionRequest | undefined;
+export declare function buildOpenAiRemoteCompactionResult(options: {
+    model: OpenAiRemoteCompactionModel;
+    firstKeptEntryId: string;
+    tokensBefore: number;
+    requestInputItemCount: number;
+    response: OpenAiCompactedResponse;
+    origin?: OpenAiRemoteCompactionOrigin;
+}): OpenAiRemoteCompactionResult;
+export declare function createOpenAiResponsesStreamCompactionPayload(payload: unknown, request: OpenAiRemoteCompactionRequest): unknown | undefined;
+export declare function buildOpenAiResponsesStreamCompactionResult(options: {
+    model: Model<"openai-responses">;
+    firstKeptEntryId: string;
+    tokensBefore: number;
+    requestInput: OpenAiRemoteInputItem[];
+    response: AssistantMessage;
+    now: () => number;
+    origin?: OpenAiRemoteCompactionOrigin;
+}): OpenAiRemoteCompactionResult;
+export declare function runOpenAiRemoteCompaction(ctx: OpenAiRemoteCompactionContext, event: SessionBeforeCompactEvent, emit?: EmitCompactionEvent, dependencies?: OpenAiRemoteCompactionDependencies): Promise<OpenAiRemoteCompactionResult | undefined>;
+/**
+ * Mark the exact checkpoint-owned messages before later context hooks run.
+ * The markers carry entry identity, not payload values; the Responses converter
+ * transports them as non-enumerable request-local metadata for final validation.
+ */
+export declare function markOpenAiRemoteReplayBoundary(messages: AgentMessage[], options: {
+    model: Model<Api> | undefined;
+    branchEntries: SessionEntry[];
+}): AgentMessage[];
+export declare function rewriteOpenAiPayloadWithRemoteCompaction(payload: unknown, options: {
+    model: Model<Api> | undefined;
+    branchEntries: SessionEntry[];
+    origin?: OpenAiRemoteCompactionOrigin;
+}, emit?: EmitCompactionEvent): unknown | undefined;
+//# sourceMappingURL=openai-remote.d.ts.map

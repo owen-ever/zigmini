@@ -1,0 +1,23 @@
+{
+  "schema": "zgw.compaction-launch.v1",
+  "provider": "chatgpt-subscription",
+  "status": "ABORTED",
+  "semanticLiveEvidence": false,
+  "exitCode": 143,
+  "resultDirectoryCreatedByUtility": false,
+  "providerPhaseReached": false,
+  "providerPhaseBasis": "The versioned CLI creates its evidence directory before launching the credentialed worker. The process ended before that directory existed.",
+  "countsTowardResumeBudget": true,
+  "lifetimeProbe": {
+    "realProviderRequests": 0,
+    "readyObserved": true,
+    "exitAfterEvalCell": 143,
+    "sameHeavyWrapperAwaitedInsideCell": 0
+  },
+  "cleanup": {
+    "ownedProcessExited": true,
+    "utilityTemporaryHomeCreated": false,
+    "probeExited": true
+  },
+  "correction": "Use the managed monitor for the actual command and the versioned private-selection receipt input. Do not repeat the direct detached spawn."
+}

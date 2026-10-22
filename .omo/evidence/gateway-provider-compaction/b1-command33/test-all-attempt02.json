@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "commandSeq": 1,
+  "sourceCommit": "686374af371f1eeec1b4aa63f869089eaf921cfa",
+  "workingDelta": "One current-manifest expectation changed from 6 to 7 in each of engine-request-rules.test.ts and engine-phantom-attach.test.ts; CHANGELOG records the correction.",
+  "originDev": "a547f246ff9a787bee9795b173dc2700424f7930",
+  "originDevAncestor": true,
+  "candidate": "5.1.35-zgw.7",
+  "executable": "/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7/node_modules/omo-ai/bin/omo.js",
+  "command": "bun run test:all",
+  "monitor": "mon_ARVWGE4T9M5ZF8D6",
+  "exitCode": 0,
+  "typecheck": {
+    "command": "tsc --noEmit",
+    "passed": true,
+    "evidence": "The unmodified && chain reached both unit and contract commands and exited 0."
+  },
+  "unit": {
+    "reportedTests": 2280,
+    "failed": 0,
+    "files": 150,
+    "seconds": 191.96,
+    "exactPassCount": null,
+    "exactPassCountReason": "The retained unit summary records the executed total and zero failures. No pass/skip split is inferred."
+  },
+  "contract": {
+    "passed": 128,
+    "failed": 0,
+    "files": 44,
+    "expectCalls": 2105,
+    "seconds": 363.56
+  },
+  "environment": "Shared test slot; clean child environment with PATH/HOME/USER, existing isolated TMPDIR, explicit .7 launcher and new evidence directories. No inherited operational ZGW_/ZIGMINI_ values.",
+  "evidenceDirectory": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02",
+  "originalFailurePreserved": "test-all-attempt01.json",
+  "postRun": {
+    "testAllOrContractProcesses": 0,
+    "occupiedHeavySlots": 0,
+    "fseventsdRssKiB": 9472,
+    "candidateAndEvidencePreserved": true
+  },
+  "remaining": ["fresh complete mutation", "final fixed security/history", "independent B1/F1-F4 follow-up", "single dev integration and push"]
+}

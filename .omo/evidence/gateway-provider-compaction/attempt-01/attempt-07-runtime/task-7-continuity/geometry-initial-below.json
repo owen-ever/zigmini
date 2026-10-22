@@ -1,0 +1,78 @@
+{
+  "geometryBefore": {
+    "model": {
+      "id": "fake-1",
+      "name": "fake-1",
+      "api": "openai-completions",
+      "provider": "fake",
+      "baseUrl": "http://127.0.0.1:53908/v1",
+      "reasoning": true,
+      "input": [
+        "text"
+      ],
+      "cost": {
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 128000
+    },
+    "usage": {
+      "tokens": 799999,
+      "contextWindow": 1000000,
+      "percent": 79.9999
+    },
+    "settings": {
+      "enabled": true,
+      "reserveTokens": 16384,
+      "keepRecentTokens": 20000,
+      "speculativeEnabled": true,
+      "speculativeFraction": 0.75,
+      "speculativeCooldownMs": 30000,
+      "restorationEnabled": true,
+      "restorationMaxItems": 10,
+      "restorationMaxTokensPerItem": 5000,
+      "restorationMaxTotalTokens": 50000,
+      "restorationContextRatio": 0.15,
+      "idleCompactionEnabled": true,
+      "graceBandEnabled": true,
+      "toolAdmissionEnabled": true,
+      "reminderEnabled": true,
+      "reserveScalingEnabled": true
+    }
+  },
+  "seededTokens": 799999,
+  "triggers": [
+    {
+      "ts": "2026-10-21T14:56:45.874Z",
+      "level": "debug",
+      "event": "speculative_started",
+      "generation": 1,
+      "origin": "speculative",
+      "sessionId": "01a15ef6-f507-7bde-b6dd-8b49079863f7"
+    },
+    {
+      "ts": "2026-10-21T14:56:45.962Z",
+      "level": "debug",
+      "event": "speculative_invalidated",
+      "generation": 1,
+      "sessionId": "01a15ef6-f507-7bde-b6dd-8b49079863f7"
+    },
+    {
+      "ts": "2026-10-21T14:56:45.976Z",
+      "level": "debug",
+      "event": "speculative_invalidated",
+      "generation": 2,
+      "sessionId": "01a15ef6-f507-7bde-b6dd-8b49079863f7"
+    },
+    {
+      "ts": "2026-10-21T14:56:46.000Z",
+      "level": "debug",
+      "event": "speculative_invalidated",
+      "generation": 4,
+      "sessionId": "01a15ef6-f507-7bde-b6dd-8b49079863f7"
+    }
+  ]
+}

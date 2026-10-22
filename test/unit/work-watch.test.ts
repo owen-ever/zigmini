@@ -5,6 +5,10 @@ import { join } from "node:path";
 import type { OmoEvent } from "../../src/omo/client.ts";
 import { Store } from "../../src/store.ts";
 import { DEFAULT_WATCH, isWatchAlert, type WatchConfig, watchConfigFromEnv, WorkWatcher } from "../../src/work-watch.ts";
+import { WATCH_GUARDS, load as loadCompactionGuards } from "./compaction-notices.guards.ts";
+
+for (const guard of WATCH_GUARDS) test(`compaction watcher guard: ${guard.name}`, async () =>
+	guard.run(await loadCompactionGuards(join(import.meta.dir, "../../src"))));
 
 const dirs: string[] = [];
 const cleanups: (() => void)[] = [];
@@ -236,7 +240,7 @@ test("a turn that ends on a model error or a failed compaction is broken at once
 	expect(t.verdict(id).state).toBe("running");
 	t.event(id, "compaction_end", { errorMessage: "summary too long" });
 	t.event(id, "agent_settled");
-	expect(t.verdict(id)).toMatchObject({ state: "broken", reason: "compaction_failed", note: "컨텍스트 압축 실패: summary too long" });
+	expect(t.verdict(id)).toMatchObject({ state: "broken", reason: "compaction_failed", evidence: { signal: "compaction_failed", message: "provider" } });
 	t.watcher.evaluate();
 	expect(t.calls.alerts).toBe(1);
 
@@ -248,6 +252,22 @@ test("a turn that ends on a model error or a failed compaction is broken at once
 	t.event(id, "auto_retry_end", { success: false, finalError: "Retry cancelled" });
 	t.event(id, "agent_settled");
 	expect(t.verdict(id)).toMatchObject({ state: "unknown", reason: "stopped" });
+});
+
+test("structured extension failure is broken without exposing raw values and a new run recovers", () => {
+	// Given: a running work observed by the normal watcher fixture.
+	const t = setup();
+	const id = t.start();
+	t.event(id, "agent_start");
+	// When: an extension cancels because compaction failed, not because the user aborted.
+	t.event(id, "compaction_end", { aborted: true, accepted: false, rejectionCause: "cancelled-by-extension",
+		failure: { kind: "auth_missing", provider: "PRIVATE_FIXTURE" }, errorMessage: "PRIVATE_FIXTURE" });
+	t.event(id, "agent_settled");
+	// Then: the failure is safe, and the next explicit run clears it.
+	expect(t.verdict(id)).toMatchObject({ state: "broken", reason: "compaction_failed" });
+	expect(JSON.stringify(t.verdict(id))).not.toContain("PRIVATE_FIXTURE");
+	t.event(id, "agent_start");
+	expect(t.verdict(id)).toMatchObject({ state: "running" });
 });
 
 test("an aborted reply is not a model error: a following run recovers with no alert, and silence still goes through the status request (bug 23)", () => {

@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "sessionId": "01a16320-aa6e-7a2f-a492-9213d7d6dab8",
+  "monitors": [
+    {
+      "monitorId": "mon_HERPTZJT6YYA7PPP",
+      "sessionId": "01a16320-aa6e-7a2f-a492-9213d7d6dab8",
+      "description": "rotation contract watch",
+      "runtimeKind": "file",
+      "durabilityClass": "checkpointed-file",
+      "path": "/private/tmp/zgw-compaction-c33-final-48BsZk/zgw-contract-tVUCqN/work/watch.txt",
+      "event": "modify",
+      "cwd": "/private/tmp/zgw-compaction-c33-final-48BsZk/zgw-contract-tVUCqN/work",
+      "approvedParent": "/private/tmp/zgw-compaction-c33-final-48BsZk/zgw-contract-tVUCqN/work",
+      "createdAt": 1792664447752,
+      "expiresAt": 1793269247752,
+      "persistent": true,
+      "suspended": true,
+      "lastCheckpoint": {
+        "dev": 16777230,
+        "ino": 269341725,
+        "size": 7,
+        "mtimeMs": 1792664446357.4841,
+        "digest": "7:ac1b5c0961a7269b6a053ee64276ed0e20a7f48aefb9f67519539d23aaf10149",
+        "present": true
+      },
+      "deliveryPaused": false,
+      "fireWindow": {
+        "startMs": 1792664447752,
+        "count": 0
+      }
+    }
+  ],
+  "backgroundSessions": [],
+  "updatedAt": 1792664447786
+}

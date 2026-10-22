@@ -1,0 +1,24 @@
+{
+  "mode": "refusal",
+  "accepted": false,
+  "aborted": false,
+  "failure": {
+    "kind": "provider",
+    "provider": "fake",
+    "model": "fake-1"
+  },
+  "sameNativeIdentity": true,
+  "sameDurablePath": true,
+  "originalRecordsPreserved": 134,
+  "activePrefixPreserved": true,
+  "pendingSourceCount": 1,
+  "nextPayloadFacts": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "restartedGateway": true,
+  "explicitRecovery": true,
+  "summaryRequests": 1
+}

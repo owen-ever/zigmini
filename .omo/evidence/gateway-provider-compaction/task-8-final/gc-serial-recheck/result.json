@@ -1,0 +1,20 @@
+{
+  "seed": 2783708738,
+  "command": "bun scripts/mutation-run.ts rpc-host-gc",
+  "exitCode": 0,
+  "unmutatedControlMs": 821,
+  "mutantLimitMs": 10000,
+  "controlBudgetMs": 1000,
+  "sampled": 12,
+  "killed": 12,
+  "survivors": 0,
+  "failed": 0,
+  "timedOut": 0,
+  "notRun": 0,
+  "changedCondition": "The concurrent full test-all and full mutation commands had both ended before this single-bundle check.",
+  "codeOrTimingThresholdChanged": false,
+  "previousControlMs": 1009,
+  "interpretation": "The failure did not recur under the serial condition. Concurrent load is a plausible explanation, not a measured causal proof.",
+  "originalFailedRun": "../final-mutation/result.json",
+  "temporaryRootRemoved": true
+}

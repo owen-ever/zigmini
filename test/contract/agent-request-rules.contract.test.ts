@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { PACKAGE_RULES_FILE, PACKAGE_RULES_HEADING, readRulesFile } from "../../src/agent-rules.ts";
 import { loadRequestRules, PACKAGE_REQUEST_RULES_FILE, REQUEST_RULES_TAG } from "../../src/agent-request-rules.ts";
 import { type Harness, startHarness, within } from "./harness.ts";
+import { appendContinuityHistory, candidatePolicy, type Message } from "../fixtures/compaction-policy.ts";
 
 // This is the actual openai-completions adapter, not GPT Codex or Claude SDK.
 // The parent supplies the patched candidate through ZGW_OMO_BIN.
@@ -17,6 +18,7 @@ type Capture = {
 	readonly model: string;
 	readonly steeringPresent: boolean;
 	readonly probeRead: boolean;
+	readonly streamKind: "main" | "auxiliary" | null;
 };
 let h: Harness;
 const rules = loadRequestRules(PACKAGE_REQUEST_RULES_FILE);
@@ -27,7 +29,11 @@ beforeEach(async () => {
 	if (!process.env.ZGW_OMO_BIN) throw new Error("request-rules contract requires an explicit patched ZGW_OMO_BIN candidate");
 	h = await startHarness({
 		modelFixture: new URL("../fixtures/request-rules-model.ts", import.meta.url).pathname,
+		extensions: [new URL("../fixtures/compaction-runtime-probe.ts", import.meta.url).pathname],
 	});
+	// This transport contract does not exercise the separate post-compaction memory collector.
+	mkdirSync(join(h.workDir, ".omo"), { recursive: true });
+	writeFileSync(join(h.workDir, ".omo", "omo.json"), JSON.stringify({ memory: { enabled: false } }));
 	writeFileSync(join(h.workDir, "request-rules-probe.txt"), "synthetic probe\n");
 }, 120_000);
 afterEach(async () => h?.stop(), 180_000);
@@ -46,6 +52,7 @@ async function captures(): Promise<Capture[]> {
 }
 
 function assertRequest(request: Capture): void {
+	expect(request.streamKind).toBe("main");
 	expect(request.path).toBe("/v1/chat/completions");
 	expect(request.model).toBe("fake-1");
 	expect(request.ruleBlocks).toBe(1);
@@ -148,8 +155,23 @@ for (const role of ["main", "work"] as const) {
 
 		// Exceed the native 20,000-token retention window without triggering overflow recovery.
 		for (let index = 0; index < 8; index++) {
-			await h.omo.command("append_user_message", { sessionId, content: `synthetic-history-${index}\n${"x".repeat(30_000)}` });
+			await h.omo.command("append_user_message", { sessionId, content: `synthetic-history-${index}` });
 		}
+		await appendContinuityHistory(h, sessionId);
+		const policy = await candidatePolicy();
+		const geometry = await h.omo.command<{ settings: { reserveTokens: number; keepRecentTokens: number } }>(
+			"extension_request", { sessionId, name: "zgw.compaction.geometry" });
+		const state = await h.omo.command<{ model: { contextWindow: number; maxTokens: number } }>("get_state", { sessionId });
+		const active = await h.omo.command<{ messages: Message[] }>("get_messages", { sessionId });
+		const inputTokens = policy.tokens.estimateContextTokens(active.messages).tokens;
+		const protectedUserTokens = policy.tokens.estimateContextTokens(active.messages.filter((message) => message.role === "user")).tokens;
+		expect(geometry.settings.keepRecentTokens).toBe(20_000);
+		expect(inputTokens).toBeGreaterThan(geometry.settings.keepRecentTokens);
+		expect(protectedUserTokens + geometry.settings.reserveTokens).toBeLessThan(state.model.contextWindow);
+		const original = await h.omo.command<{ entries: { id: string; type: string; message?: Message }[] }>("get_entries", { sessionId });
+		const markerEntries = original.entries.filter((entry) => entry.message?.role === "user" &&
+			JSON.stringify(entry.message.content).includes("synthetic-history-"));
+		expect(markerEntries).toHaveLength(8);
 		await control("arm", { id: `${role}-compact`, mode: "compact" });
 		const beforeCompact = (await captures()).length;
 		await within(h.omo.command("compact", { sessionId }), "normal request-rules compaction", 60_000);
@@ -160,8 +182,9 @@ for (const role of ["main", "work"] as const) {
 			expect(request.ruleBlocks).toBe(0);
 			expect(request.outsideRuleBlocks).toBe(0);
 		}
-		const entries = await h.omo.command<{ entries: { type: string }[] }>("get_entries", { sessionId });
+		const entries = await h.omo.command<{ entries: { id: string; type: string }[] }>("get_entries", { sessionId });
 		expect(entries.entries.some((entry) => entry.type === "compaction")).toBe(true);
+		for (const entry of original.entries) expect(entries.entries.find((after) => after.id === entry.id)).toEqual(entry);
 		const resumed = await prompt(sessionId, "REQUEST_RULES_AFTER_COMPACTION");
 		expect(resumed.length).toBe(1);
 		for (const request of resumed) assertRequest(request);
@@ -176,9 +199,48 @@ for (const role of ["main", "work"] as const) {
 			}));
 			writeFileSync(join(evidenceDir, `bridge-${role}.json`), `${JSON.stringify({
 				role, adapter: "openai-completions", requests,
+				isolation: { memoryFactsEnabled: false, onlyOwnedProjectConfig: true },
+				geometry: { inputTokens, protectedUserTokens, contextWindow: state.model.contextWindow,
+					maxTokens: state.model.maxTokens, reserveTokens: geometry.settings.reserveTokens,
+					keepRecentTokens: geometry.settings.keepRecentTokens, userMarkers: 8,
+					userMarkerIds: markerEntries.map((entry) => entry.id), userMarkerRecordsPreserved: true,
+					bulkAssistantRecords: 13, originalRecordsPreserved: original.entries.length },
 				persistence: { sessionJsonlRequestBlocks: 0, getMessagesRequestBlocks: 0 },
 				coverage: ["initial", "tool-continuation", "next-turn", "steering", "retry", "compaction", "post-compaction"],
 			}, null, 2)}\n`);
 		}
 	}, 240_000);
 }
+
+test("oversized original-user provenance rejects before summary dispatch and preserves records", async () => {
+	const opened = await h.omo.command<{ sessionId: string }>("open_session", {
+		sessionPath: join(h.sessionDir, "request-rules-overbudget.jsonl"), cwd: h.workDir,
+		kind: "interactive", auto_title: false, context: { zgw_role: "main", zgw_conv: "rules-budget" },
+	});
+	const { sessionId } = opened;
+	await h.omo.command("set_auto_compaction", { sessionId, enabled: false });
+	await prompt(sessionId, "REQUEST_RULES_BUDGET_BASE");
+	for (let index = 0; index < 8; index++) {
+		await h.omo.command("append_user_message", { sessionId, content: `synthetic-history-${index}\n${"x".repeat(30_000)}` });
+	}
+	const before = await h.omo.command<{ entries: { type: string }[] }>("get_entries", { sessionId });
+	const activeBefore = await h.omo.command<{ messages: Message[] }>("get_messages", { sessionId });
+	const requestCount = (await captures()).length;
+	const eventMark = h.events.length;
+	await expect(h.omo.command("compact", { sessionId })).rejects.toThrow();
+	const end = h.events.slice(eventMark).find((event) => event.sessionId === sessionId && event.type === "compaction_end");
+	expect(end).toMatchObject({ accepted: false, aborted: false, failure: { kind: "context_budget" } });
+	expect((await captures()).length).toBe(requestCount);
+	const after = await h.omo.command<{ entries: { type: string }[] }>("get_entries", { sessionId });
+	expect(after.entries).toEqual(before.entries);
+	expect(after.entries.some((entry) => entry.type === "compaction")).toBe(false);
+	expect(await h.omo.command<{ messages: Message[] }>("get_messages", { sessionId })).toEqual(activeBefore);
+	const evidenceDir = process.env.ZGW_REQUEST_RULES_EVIDENCE_DIR;
+	if (evidenceDir) {
+		mkdirSync(evidenceDir, { recursive: true });
+		writeFileSync(join(evidenceDir, "overbudget.json"), `${JSON.stringify({
+			userRecords: 8, paddingCharactersPerUser: 30000, accepted: false, failureKind: "context_budget",
+			summaryDispatches: 0, compactionRecords: 0, originalRecordsUnchanged: true, activeContextUnchanged: true,
+		}, null, 2)}\n`);
+	}
+}, 120_000);

@@ -1,0 +1,193 @@
+{
+  "target": "plan Todo 12 shared schema guard (src/engine/schema-guard.ts, src/cli/launchd.ts start path)",
+  "seed": 441203370,
+  "count": 16,
+  "candidates": 100,
+  "excluded": {
+    "src/engine/schema-guard.ts#boolean-flip#1#rmSync(dir, { recursive: true, force: true });": "dir was just created by mkdtempSync and nothing else removes it, so force never changes the result",
+    "src/engine/schema-guard.ts#number-shift#0#const [coreA = \"\", preA] = a.split(\"-\", 2);": "split with limit 3 only adds a third element that the two-element destructuring never reads",
+    "src/engine/schema-guard.ts#number-shift#0#const [coreB = \"\", preB] = b.split(\"-\", 2);": "split with limit 3 only adds a third element that the two-element destructuring never reads",
+    "src/engine/schema-guard.ts#statement-deletion#0#if (preA === undefined) return 1;": "without it a release still returns 1: preB is then a string and undefined < string is false",
+    "src/engine/schema-guard.ts#relational-flip#0#return preA < preB ? -1 : 1;": "equal prereleases already returned 0 above, so < and <= agree on every value that reaches this line"
+  },
+  "ms": 1610,
+  "results": [
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#if (store.state === \"missing\") return { state: \"missing\", store: null, supported, globalVersion, message: null };",
+      "file": "src/engine/schema-guard.ts",
+      "line": 126,
+      "operator": "statement-deletion",
+      "before": "\tif (store.state === \"missing\") return { state: \"missing\", store: null, supported, globalVersion, message: null };",
+      "after": "",
+      "killedBy": "check compares store and engine with the store-equals-engine boundary allowed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/engine/schema-guard.ts#boolean-flip#0#mkdirSync(input.run, { recursive: true, mode: 0o700 });",
+      "file": "src/engine/schema-guard.ts",
+      "line": 149,
+      "operator": "boolean-flip",
+      "before": "\t\tmkdirSync(input.run, { recursive: true, mode: 0o700 });",
+      "after": "\t\tmkdirSync(input.run, { recursive: false, mode: 0o700 });",
+      "killedBy": "enforce mode refuses a too-new store and records why in run/schema-guard.json (0600): ENOENT: no such file or directory, mkdir '/tmp/zgw-fixed-commit-mut-1QPkDQ/zgw-mutant-run-PoESNo/zgw-bug73-aSq5X8/home/run'",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#if (version === null || supported === null) return { state: \"unknown\", store: version, supported, globalVersion, message: null };",
+      "file": "src/engine/schema-guard.ts",
+      "line": 127,
+      "operator": "statement-deletion",
+      "before": "\tif (version === null || supported === null) return { state: \"unknown\", store: version, supported, globalVersion, message: null };",
+      "after": "",
+      "killedBy": "check compares store and engine with the store-equals-engine boundary allowed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/engine/schema-guard.ts#equality-flip#0#if (store.state === \"missing\") return { state: \"missing\", store: null, supported, globalVersion, message: null };",
+      "file": "src/engine/schema-guard.ts",
+      "line": 126,
+      "operator": "equality-flip",
+      "before": "\tif (store.state === \"missing\") return { state: \"missing\", store: null, supported, globalVersion, message: null };",
+      "after": "\tif (store.state !== \"missing\") return { state: \"missing\", store: null, supported, globalVersion, message: null };",
+      "killedBy": "check compares store and engine with the store-equals-engine boundary allowed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/engine/schema-guard.ts#logical-flip#1#return env.BUN_INSTALL || join(env.HOME || homedir(), \".bun\");",
+      "file": "src/engine/schema-guard.ts",
+      "line": 91,
+      "operator": "logical-flip",
+      "before": "\treturn env.BUN_INSTALL || join(env.HOME || homedir(), \".bun\");",
+      "after": "\treturn env.BUN_INSTALL || join(env.HOME && homedir(), \".bun\");",
+      "killedBy": "only ZGW_SCHEMA_GUARD=warn selects warn mode, and the Bun root follows BUN_INSTALL then HOME: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#return 1;",
+      "file": "src/cli/launchd.ts",
+      "line": 383,
+      "operator": "number-shift",
+      "before": "\treturn 1;",
+      "after": "\treturn 2;",
+      "killedBy": "zigmini start with a refused guard registers the gateway alone and exits 1 without waiting: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#if (!existsSync(store)) return { state: \"missing\" };",
+      "file": "src/engine/schema-guard.ts",
+      "line": 66,
+      "operator": "statement-deletion",
+      "before": "\tif (!existsSync(store)) return { state: \"missing\" };",
+      "after": "",
+      "killedBy": "fixture stores at schema 6, 7 and 8 are read from a copy and the original is not changed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#return { state: \"unreadable\", reason: message(error) };",
+      "file": "src/engine/schema-guard.ts",
+      "line": 80,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { state: \"unreadable\", reason: message(error) };",
+      "after": "",
+      "killedBy": "fixture stores at schema 6, 7 and 8 are read from a copy and the original is not changed: undefined is not an object (evaluating 'bad.state')",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/engine/schema-guard.ts#logical-flip#0#if (input.store.state !== \"ok\" || input.next <= input.store.version) return { confirm: false, lines: [] };",
+      "file": "src/engine/schema-guard.ts",
+      "line": 199,
+      "operator": "logical-flip",
+      "before": "\tif (input.store.state !== \"ok\" || input.next <= input.store.version) return { confirm: false, lines: [] };",
+      "after": "\tif (input.store.state !== \"ok\" && input.next <= input.store.version) return { confirm: false, lines: [] };",
+      "killedBy": "an update that raises the shared schema needs confirmation and says whether the other OMO follows: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#return typeof pkg?.version === \"string\" ? pkg.version : null;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 97,
+      "operator": "statement-deletion",
+      "before": "\t\treturn typeof pkg?.version === \"string\" ? pkg.version : null;",
+      "after": "",
+      "killedBy": "the global OMO version comes from the Bun global package.json and is null otherwise: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/engine/schema-guard.ts#boolean-flip#0#rmSync(dir, { recursive: true, force: true });",
+      "file": "src/engine/schema-guard.ts",
+      "line": 82,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(dir, { recursive: true, force: true });",
+      "after": "\t\trmSync(dir, { recursive: false, force: true });",
+      "killedBy": "fixture stores at schema 6, 7 and 8 are read from a copy and the original is not changed: Path is a directory: rm returned EISDIR (is a directory) /tmp/zgw-fixed-commit-mut-1QPkDQ/zgw-mutant-run-PoESNo/zgw-thread-gateway-OdR82T",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/engine/schema-guard.ts#number-shift#0#if (preA === preB) return 0;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 113,
+      "operator": "number-shift",
+      "before": "\tif (preA === preB) return 0;",
+      "after": "\tif (preA === preB) return 1;",
+      "killedBy": "versions compare by major, minor and patch, and a release beats its prerelease: 5.1.30 vs 5.1.30",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/engine/schema-guard.ts#boolean-flip#0#return { confirm: true, lines };",
+      "file": "src/engine/schema-guard.ts",
+      "line": 205,
+      "operator": "boolean-flip",
+      "before": "\treturn { confirm: true, lines };",
+      "after": "\treturn { confirm: false, lines };",
+      "killedBy": "an update that raises the shared schema needs confirmation and says whether the other OMO follows: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/engine/schema-guard.ts#equality-flip#0#if (saved === null || healthOmo(status, saved) !== SCHEMA_TOO_NEW || saved.at === sentAt) return null;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 180,
+      "operator": "equality-flip",
+      "before": "\tif (saved === null || healthOmo(status, saved) !== SCHEMA_TOO_NEW || saved.at === sentAt) return null;",
+      "after": "\tif (saved !== null || healthOmo(status, saved) !== SCHEMA_TOO_NEW || saved.at === sentAt) return null;",
+      "killedBy": "one notice is sent per refusal and none while the bridge is ready: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#return 1;",
+      "file": "src/cli/launchd.ts",
+      "line": 383,
+      "operator": "statement-deletion",
+      "before": "\treturn 1;",
+      "after": "",
+      "killedBy": "zigmini start with a refused guard registers the gateway alone and exits 1 without waiting: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/engine/schema-guard.ts#equality-flip#0#if (version === null || supported === null) return { state: \"unknown\", store: version, supported, globalVersion, message: null };",
+      "file": "src/engine/schema-guard.ts",
+      "line": 127,
+      "operator": "equality-flip",
+      "before": "\tif (version === null || supported === null) return { state: \"unknown\", store: version, supported, globalVersion, message: null };",
+      "after": "\tif (version !== null || supported === null) return { state: \"unknown\", store: version, supported, globalVersion, message: null };",
+      "killedBy": "check compares store and engine with the store-equals-engine boundary allowed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    }
+  ],
+  "survivors": []
+}

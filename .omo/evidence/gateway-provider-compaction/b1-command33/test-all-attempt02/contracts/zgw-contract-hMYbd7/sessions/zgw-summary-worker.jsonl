@@ -1,0 +1,5 @@
+{"type":"session","version":3,"id":"01a1631f-4aec-7c71-a509-9254277514b0","timestamp":"2026-10-22T10:19:17.612Z","cwd":"/private/tmp/zgw-compaction-c33-final-48BsZk/zgw-contract-hMYbd7/work"}
+{"type":"model_change","id":"a5f76627","parentId":null,"timestamp":"2026-10-22T10:19:17.646Z","provider":"fake","modelId":"fake-1"}
+{"type":"thinking_level_change","id":"10c300f8","parentId":"a5f76627","timestamp":"2026-10-22T10:19:17.646Z","thinkingLevel":"off","thinkingSelection":{"level":"off","source":"explicit"}}
+{"type":"custom","customType":"pi-rules.scan","data":{"cwd":"/private/tmp/zgw-compaction-c33-final-48BsZk/zgw-contract-hMYbd7/work","reason":"startup"},"startupBookkeeping":true,"id":"2c8b5464","parentId":"10c300f8","timestamp":"2026-10-22T10:19:17.662Z"}
+{"type":"custom","customType":"senpi-memory.session-binding","data":{"identity":"work-dba9c7d9","repoPathHash":"241d77c8a1d4b425a2167fded09e3c701ecdf57af3cb3da23dee1e39ccba017e","boundAt":1792664357676},"startupBookkeeping":true,"id":"dc202970","parentId":"2c8b5464","timestamp":"2026-10-22T10:19:17.676Z"}

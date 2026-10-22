@@ -1,0 +1,50 @@
+                throw error;
+            return { model, thinkingLevel };
+        }
+    }
+    /**
+     * Resolve the model used for compaction summarization. When the user sets a
+     * `compaction.model` override ("provider/model"), that model is used for the
+     * summarization call instead of the session model — this is what lets an
+     * SDK-owned lane (anthropic-subscription) compact on a cheaper/different model.
+     * Unset, malformed, or unknown overrides keep a usable session model.
+     * A spent account instead uses the held target or another authenticated model.
+     */
+    _resolveCompactionModel(sessionModel) {
+        const override = this._getCompactionSettings().model;
+        const slash = override?.indexOf("/") ?? -1;
+        const configured = override && slash > 0
+            ? this._modelRuntime.getModel(override.slice(0, slash), override.slice(slash + 1))
+            : undefined;
+        const usable = (model) => !this._retryFallback.isProviderSpent(model.provider);
+        // Preserve the explicit override and original-model geometry on healthy sessions.
+        // A held downswitch uses its target only when the original account cannot serve.
+        if (usable(sessionModel))
+            return configured && usable(configured) ? configured : sessionModel;
+        const pending = this._pendingModelSwitch?.model;
+        if (pending && usable(pending))
+            return pending;
+        if (configured && usable(configured))
+            return configured;
+        const requiredContextWindow = estimateMessagesTokens(filterContextExcludedMessages(this._runtimeMessages())) +
+            this._getCompactionSettings().reserveTokens;
+        const available = this._modelRuntime
+            .getModels()
+            .find((model) => usable(model) &&
+            model.contextWindow >= requiredContextWindow &&
+            this._modelRuntime.hasConfiguredAuth(model.provider));
+        if (available)
+            return available;
+        throw new AccountUsageLimitError(sessionModel.provider, this._retryFallback.accountError(sessionModel.provider));
+    }
+    async _getCompactionRequestAuth(model, signal, callbacks) {
+        const auth = await this._getSummarizationRequestAuth(model, signal, callbacks);
+        return {
+            ...auth,
+            extraBody: this._modelRuntime.getCompatibilityRequestConfig(model).extraBody,
+        };
+    }
+    /**
+     * The model whose limits apply to `message`, or undefined when the message came from another
+     * model. Under a virtual selection, that is the physical model that produced it.
+     */

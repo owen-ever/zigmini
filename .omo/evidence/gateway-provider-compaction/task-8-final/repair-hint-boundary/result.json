@@ -1,0 +1,18 @@
+{
+  "bug": 192,
+  "relatedShippedBehavior": 118,
+  "authorizationCommand": 26,
+  "change": "One assertion in the existing guard: retry_after_ms1 returns1.",
+  "unitPassed": 1,
+  "unitFailed": 0,
+  "seed": 1554845098,
+  "mutationSampled": 24,
+  "mutationKilled": 24,
+  "mutationFailed": 0,
+  "exitCode": 0,
+  "reportedPositiveBoundaryMutantKilled": true,
+  "productSourceChanged": false,
+  "defaultRetryMs": 2000,
+  "realTimeWaitAdded": false,
+  "originalFailedRun": "../repair-fresh-full/result.json"
+}

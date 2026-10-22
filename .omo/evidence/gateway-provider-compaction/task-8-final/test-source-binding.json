@@ -1,0 +1,63 @@
+{
+  "productBaseline": "1e8d7c4d3b0c358dbeeaa28c0804e22dd2b78299",
+  "finalMutationSeed": 3287967925,
+  "candidate": "5.1.35-zgw.6",
+  "files": [
+    {
+      "path": "test/contract/agent-request-rules.contract.test.ts",
+      "sha256": "2ab6ef3107a99a3e98715313f9b3596c8286aa5c31ed974c075584c77b455366"
+    },
+    {
+      "path": "test/fixtures/engine-compaction-preservation.ts",
+      "sha256": "bd41b2eea813b32f79aabe8684a8101fd9bdfe4ccfa463e7ead0a5603d790754"
+    },
+    {
+      "path": "test/fixtures/mutation.ts",
+      "sha256": "8371388903ca5db988bfcff32c863723c8dbff62dfc88a134a1b085d60bf5583"
+    },
+    {
+      "path": "test/fixtures/request-rules-model.ts",
+      "sha256": "5480401d065f6ca51ea7d8c2b971738ce45622224a3e2ce14ac85a428427c833"
+    },
+    {
+      "path": "test/unit/agent-request-rules.guards.ts",
+      "sha256": "1b1b95f6c450c5d92635ad46dbf137d76c7ae0728d5fd221c58c191853de718a"
+    },
+    {
+      "path": "test/unit/cli-launchd.guards.ts",
+      "sha256": "76aabf48dd59eb89a181d87a7d7d374c505c5173e0757dd07b93db2923d43eae"
+    },
+    {
+      "path": "test/unit/cli-migrate.guards.ts",
+      "sha256": "8ba8a382a13223d98a35e156db9dab3954ef3c7f4705514dead1ed58abdf17aa"
+    },
+    {
+      "path": "test/unit/cli-setup.guards.ts",
+      "sha256": "c95c32315ff172d557a25c89c01cf3ac08960dd5916b5d04d22ec7ccd49d6a80"
+    },
+    {
+      "path": "test/unit/compaction-notices.guards.ts",
+      "sha256": "4b28f805359060bb0e07f2bb11b20ea5163f86900535b88f5b2a304671ffeb98"
+    },
+    {
+      "path": "test/unit/engine-compaction-preservation.guards.ts",
+      "sha256": "e3c433a6da610e172cf2a8c26ed8e55413376256880cd7518c7d315fe3997894"
+    },
+    {
+      "path": "test/unit/mutation-runner.guards.ts",
+      "sha256": "547e6f31ccc3e6dffa92a520859736c6215dbaf6318ad7ed412fd688617c00a3"
+    },
+    {
+      "path": "test/unit/rotation-hold.guards.ts",
+      "sha256": "e68f1a156fdc40850630b829439908b3abff0a1d81ee133720090ca5d45b1e93"
+    },
+    {
+      "path": "test/unit/runtime-generations.guards.ts",
+      "sha256": "ac4362805fea46b16a80d90cd5e79269bf298074932138b7fa078da927ba1ea9"
+    },
+    {
+      "path": "test/unit/work-reconnect.guards.ts",
+      "sha256": "455b8d3cdd5bbf3383829c00431c0005ac9d7b595c91e0e6f395b4daf128c91d"
+    }
+  ]
+}

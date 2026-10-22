@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "commandSeq": 1,
+  "candidate": "5.1.35-zgw.7",
+  "sourceCommit": "686374af371f1eeec1b4aa63f869089eaf921cfa",
+  "workingDelta": "The two revision expectations and their CHANGELOG entry verified by test-all-attempt02.json.",
+  "command": "bun run test:mutation",
+  "filters": [],
+  "seed": 136987106,
+  "seedOrigin": "A new crypto.getRandomValues Uint32 value drawn by the recovery coordinator immediately before this run.",
+  "bundlesDiscovered": 99,
+  "fileLimitSeconds": 300,
+  "totalLimitSeconds": 1800,
+  "sampleCountOverride": false,
+  "sliceOverride": false,
+  "runnerModified": false,
+  "previousSeedReplayUsed": false,
+  "evidenceDirectory": ".omo/evidence/gateway-provider-compaction/b1-command33/mutation-attempt01",
+  "environment": "Existing shared mutation slot; clean child environment, explicit .7 launcher, owned temporary lock within the isolated final-check root, separate generated receipts.",
+  "monitor": "mon_9QWWPNSQZPB5152Y",
+  "stateAtRecording": "running; result must come from the actual monitor exit and generated receipts"
+}

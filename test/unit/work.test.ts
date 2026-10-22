@@ -608,7 +608,7 @@ test("same-work transmission serializes only to ACK and reuses the fixed worker 
 	h.omo.promptGate = null; ack.resolve({ disposition: "started" });
 	await dispatch;
 	expect(h.omo.count("open_session")).toBe(1);
-	expect(h.omo.calls.find((c) => c.type === "open_session")?.params).toMatchObject({ sessionPath: work.sessionPath, kind: "worker", permissionPreset: "read-only", context: { zgw_role: "work", zgw_work: work.id } });
+	expect(h.omo.calls.find((c) => c.type === "open_session")?.params).toMatchObject({ sessionPath: work.sessionPath, kind: "worker", promptSurface: "app", permissionPreset: "read-only", context: { zgw_role: "work", zgw_work: work.id } });
 	expect(h.omo.calls.filter((c) => c.type === "prompt").map((c) => JSON.parse(String(c.params.message).slice("ZGW_WORK_COMMAND ".length)).command_id)).toEqual([command.id, next.command.id]);
 	expect(h.omo.models.get(work.sessionPath)).toEqual({ provider: "fake", modelId: "chosen" });
 	expect(h.store.getWork(work.id)?.status).toBe("submitted"); // ACK is not execution or completion.
@@ -851,6 +851,7 @@ test("stale reports and stale runtime events do not complete a newer instruction
 	h.omo.sessions.delete(sid);
 	await h.router.reconcile(work.id);
 	expect(h.omo.calls.filter((c) => c.type === "open_session").map((c) => c.params.sessionPath)).toEqual([work.sessionPath, work.sessionPath]);
+	expect(h.omo.calls.filter((c) => c.type === "open_session").map((c) => c.params.promptSurface)).toEqual(["app", "app"]);
 });
 
 test("a terminal report on an older command_seq says the work was not closed and names the latest seq; the current one closes (bug 75)", async () => {

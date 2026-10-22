@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
 import { startHarness } from "./harness.ts";
+import { appendContinuityHistory } from "../fixtures/compaction-policy.ts";
 
 test("automatic threshold compaction preserves native identity and user-entry ownership", async () => {
 	const h = await startHarness();
@@ -47,10 +48,11 @@ test("automatic threshold compaction preserves native identity and user-entry ow
 		for (let index = 0; index < 20; index++) {
 			await h.omo.command("append_user_message", {
 				sessionId,
-				content: `fixture-history-${index}\n${"x".repeat(30_000)}`,
+				content: `fixture-history-${index}\n${"x".repeat(30)}`,
 			});
 		}
 		const mark = h.events.length;
+		await appendContinuityHistory(h, sessionId);
 		const compacted = h.waitForEvent(
 			"automatic compaction end",
 			(event) =>

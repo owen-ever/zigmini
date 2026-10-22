@@ -1,0 +1,23 @@
+{
+  "sourceCommitAtStart": "1e3d949a10ca380aa54f0866979f7440395ef11d",
+  "seed": 1804153474,
+  "candidateExplicit": "5.1.35-zgw.6",
+  "exitCode": 1,
+  "files": 99,
+  "passed": 98,
+  "failed": 1,
+  "timedOut": 0,
+  "notRun": 0,
+  "seconds": 670,
+  "failedBundle": "compaction-notices.test.ts",
+  "survivor": "Work watcher returns changed=true for a non-failure compaction terminal with no prior error, scheduling an unnecessary evaluation.",
+  "sharedSlotObservation": {
+    "beforeOwners": 1,
+    "ownOwnerConfirmed": true,
+    "maximumOtherOwners": 1,
+    "samples": 27,
+    "watchClosed": true
+  },
+  "originalFailurePreserved": true,
+  "devIntegrated": false
+}

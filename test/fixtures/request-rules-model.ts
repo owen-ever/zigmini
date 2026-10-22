@@ -6,6 +6,7 @@ type Action = { readonly id: string; readonly mode: "text" | "tool" | "hold-tool
 const captures: {
 	system: string; roles: string[]; outsideRuleBlocks: number; ruleBlocks: number;
 	action: string; path: string; model: unknown; steeringPresent: boolean; probeRead: boolean;
+	streamKind: "main" | "auxiliary" | null;
 }[] = [];
 let action: Action | undefined;
 const gates = new Map<string, {
@@ -74,7 +75,7 @@ Bun.serve({
 		action = undefined;
 		const instructions = messages.filter((message) => message.role === "system" || message.role === "developer");
 		const count = (value: string) => value.split("<zigmini-request-rules>").length - 1;
-		const capture = {
+		const capture: (typeof captures)[number] = {
 			system: instructions.map(text).join("\n"),
 			roles: messages.map((message) => message.role),
 			outsideRuleBlocks: count(JSON.stringify(messages.filter((message) => message.role !== "system" && message.role !== "developer"))),
@@ -84,6 +85,8 @@ Bun.serve({
 			model: body.model,
 			steeringPresent: messages.some((message) => message.role === "user" && text(message).includes("REQUEST_RULES_STEER")),
 			probeRead: messages.some((message) => message.role === "tool" && text(message).includes("synthetic probe")),
+			streamKind: body.zgw_fixture_stream_kind === "main" || body.zgw_fixture_stream_kind === "auxiliary"
+				? body.zgw_fixture_stream_kind : null,
 		};
 		captures.push(capture);
 		// Evidence contains counts and adapter identity, never prompts or session transcripts.
@@ -108,7 +111,7 @@ Bun.serve({
 				function: { name: "read", arguments: JSON.stringify({ path: "request-rules-probe.txt", limit: 1 }) },
 			}] }, null) + chunk({}, "tool_calls")
 			: chunk({ role: "assistant", content: selected?.mode === "compact"
-				? "## Goal\nRun the synthetic request-rules contract.\n## Progress\nThe fixture probe was read.\n## Next Steps\nContinue the contract."
+				? "<summary>\n## Goal\nRun the synthetic request-rules contract.\n## Progress\nThe fixture probe was read.\n## Next Steps\nContinue the contract.\n</summary>"
 				: "REQUEST_RULES_FIXTURE_DONE" }, null) + chunk({}, "stop");
 		return new Response(`${stream}data: [DONE]\n\n`, { headers: { "content-type": "text/event-stream" } });
 	},

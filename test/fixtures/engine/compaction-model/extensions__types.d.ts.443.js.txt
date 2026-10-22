@@ -1,0 +1,5 @@
+    /** Get resolved compaction settings from global/project/user overrides. */
+    getCompactionSettings(): CompactionPreparation["settings"];
+    /** Session-selected usable summarization model; throws when every authenticated account is spent. */
+    getCompactionModel?(): Model<Api> | undefined;
+    /**

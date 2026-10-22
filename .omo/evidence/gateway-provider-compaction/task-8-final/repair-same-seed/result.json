@@ -1,0 +1,12 @@
+{
+  "seed": 4081065684,
+  "files": 17,
+  "passed": 17,
+  "failed": 0,
+  "timedOut": 0,
+  "notRun": 0,
+  "seconds": 129,
+  "originalFailure": "mutation-summary.json",
+  "scope": "Commands22/23; original expectations and sample counts retained",
+  "productSourceChanged": false
+}

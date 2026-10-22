@@ -1,0 +1,16 @@
+{
+  "error": "inbox_rpc_event_timeout:actual application start; source=rpc-1; saw=queued,extension_ui_request,extension_ui_request,entry_appended,message_start,message_end,extension_event,entry_appended,entry_appended,extension_ui_request,agent_start,turn_start,message_start,message_end,message_start,message_end,entry_appended,message_start,message_end,message_start,message_update,message_update,message_update,message_end,entry_appended,turn_end,entry_appended,extension_ui_request,agent_end,extension_ui_request,extension_event,extension_ui_request,extension_event,agent_settled,agent_idle,queued,extension_ui_request,extension_ui_request,entry_appended,extension_ui_request,agent_start,turn_start,message_start,message_end,entry_appended,message_start,message_update,message_update,message_update,message_end,entry_appended,turn_end,entry_appended,extension_ui_request,agent_end,extension_ui_request,extension_event,agent_settled,agent_idle,extension_ui_request,extension_ui_request,extension_ui_request,extension_ui_request,extension_ui_request,extension_ui_request,extension_ui_request,extension_ui_request,extension_ui_request,entry_appended,extension_ui_request,entry_appended,extension_ui_request,extension_ui_request,extension_event",
+  "frames": [
+    {
+      "type": "agent_settled",
+      "sessionId": "rpc-1",
+      "resultPresent": false
+    },
+    {
+      "type": "agent_settled",
+      "sessionId": "rpc-1",
+      "resultPresent": false
+    }
+  ],
+  "transmitted": []
+}

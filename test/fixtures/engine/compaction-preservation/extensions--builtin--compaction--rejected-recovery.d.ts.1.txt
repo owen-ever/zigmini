@@ -1,0 +1,11 @@
+import type { Model } from "@earendil-works/pi-ai";
+import { type CompactionPreparation, type CompactionResult } from "../../../compaction/index.ts";
+import { type SessionEntry } from "../../../session-manager.ts";
+export declare const REJECTED_RECOVERY_ENTRY = "compaction-recovery-rejected";
+/** Shared with core admission: a fallback's conservative estimate cannot overrule a usable summary. */
+export declare function wouldCompactionOverflow(pathEntries: SessionEntry[], compactionResult: CompactionResult, fromExtension: boolean, model: Model<string>, settings: CompactionPreparation["settings"]): boolean;
+/** State, not elapsed time or a synthetic message revision, releases the latch. */
+export declare function compactionRecoveryStateKey(branch: readonly SessionEntry[], model: Model<string> | undefined, settings: CompactionPreparation["settings"]): string;
+/** Persisted on the branch, so extension reload and session reopen cannot retry it. */
+export declare function isAutomaticCompactionBlocked(branch: readonly SessionEntry[], model: Model<string> | undefined, settings: CompactionPreparation["settings"]): boolean;
+//# sourceMappingURL=rejected-recovery.d.ts.map

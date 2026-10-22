@@ -1,0 +1,190 @@
+{
+  "target": "todo 14 QR enrollment (src/enroll.ts, src/devices.ts, src/store.ts)",
+  "seed": 3287967925,
+  "count": 16,
+  "candidates": 153,
+  "excluded": {
+    "src/enroll.ts#number-shift#0#export function appPortGate(store: Store, headers: Headers): { readonly device: DeviceRecord } | { readonly status: 401 | 403; readonly error: string } {": "type annotation only (401 -> 402 in the return type); Bun strips types, so runtime behavior is identical",
+    "src/enroll.ts#number-shift#1#export function appPortGate(store: Store, headers: Headers): { readonly device: DeviceRecord } | { readonly status: 401 | 403; readonly error: string } {": "type annotation only (403 -> 404 in the return type); Bun strips types, so runtime behavior is identical"
+  },
+  "ms": 1878,
+  "results": [
+    {
+      "id": "src/store.ts#statement-deletion#0#if (Date.parse(row.expires_at) <= now) return \"expired\";",
+      "file": "src/store.ts",
+      "line": 1169,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (Date.parse(row.expires_at) <= now) return \"expired\";",
+      "after": "",
+      "killedBy": "enrollment-notification-does-not-fire-for-expired: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/enroll.ts#negation-removal#0#if (!name || name.length > NAME_MAX || kind.length > NAME_MAX) return null;",
+      "file": "src/enroll.ts",
+      "line": 126,
+      "operator": "negation-removal",
+      "before": "\tif (!name || name.length > NAME_MAX || kind.length > NAME_MAX) return null;",
+      "after": "\tif (name || name.length > NAME_MAX || kind.length > NAME_MAX) return null;",
+      "killedBy": "enrollment-notification-fires-once-after-the-approved-device-is-stored: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/enroll.ts#statement-deletion#0#if (!m) return false;",
+      "file": "src/enroll.ts",
+      "line": 52,
+      "operator": "statement-deletion",
+      "before": "\tif (!m) return false;",
+      "after": "",
+      "killedBy": "the-access-url-comes-from-access-json-else-the-default-route-private-ipv4: null is not an object (evaluating 'm[1]')",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/enroll.ts#statement-deletion#0#return Response.json({ token, expiresAt, payload: enrollPayload({ url, token, gatewayId: deps.gatewayId, agentName: deps.agentName() }) });",
+      "file": "src/enroll.ts",
+      "line": 116,
+      "operator": "statement-deletion",
+      "before": "\treturn Response.json({ token, expiresAt, payload: enrollPayload({ url, token, gatewayId: deps.gatewayId, agentName: deps.agentName() }) });",
+      "after": "",
+      "killedBy": "enrollment-notification-fires-once-after-the-approved-device-is-stored: undefined is not an object (evaluating 'res.status')",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/enroll.ts#statement-deletion#0#if (existing) return existing;",
+      "file": "src/enroll.ts",
+      "line": 24,
+      "operator": "statement-deletion",
+      "before": "\tif (existing) return existing;",
+      "after": "",
+      "killedBy": "the-gateway-id-is-made-once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 101
+    },
+    {
+      "id": "src/enroll.ts#logical-flip#0#? (network.interfaces()[name] ?? []).find((i) => i.family === \"IPv4\" && !i.internal && isPrivateIPv4(i.address))?.address",
+      "file": "src/enroll.ts",
+      "line": 92,
+      "operator": "logical-flip",
+      "before": "\t\t? (network.interfaces()[name] ?? []).find((i) => i.family === \"IPv4\" && !i.internal && isPrivateIPv4(i.address))?.address",
+      "after": "\t\t? (network.interfaces()[name] ?? []).find((i) => i.family === \"IPv4\" || !i.internal && isPrivateIPv4(i.address))?.address",
+      "killedBy": "the-access-url-comes-from-access-json-else-the-default-route-private-ipv4: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#if (this.db.query(\"UPDATE enroll_tokens SET used_at = ? WHERE id = ? AND used_at IS NULL\").run(at, row.id).changes !== 1) return \"used\";",
+      "file": "src/store.ts",
+      "line": 1171,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (this.db.query(\"UPDATE enroll_tokens SET used_at = ? WHERE id = ? AND used_at IS NULL\").run(at, row.id).changes !== 1) return \"used\";",
+      "after": "\t\t\tif (this.db.query(\"UPDATE enroll_tokens SET used_at = ? WHERE id = ? AND used_at IS NULL\").run(at, row.id).changes === 1) return \"used\";",
+      "killedBy": "enrollment-notification-fires-once-after-the-approved-device-is-stored: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/enroll.ts#number-shift#0#return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);",
+      "file": "src/enroll.ts",
+      "line": 55,
+      "operator": "number-shift",
+      "before": "\treturn a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);",
+      "after": "\treturn a === 11 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);",
+      "killedBy": "the-access-url-comes-from-access-json-else-the-default-route-private-ipv4: 10.0.0.1",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/enroll.ts#logical-flip#2#return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);",
+      "file": "src/enroll.ts",
+      "line": 55,
+      "operator": "logical-flip",
+      "before": "\treturn a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);",
+      "after": "\treturn a === 10 || (a === 172 && b >= 16 || b <= 31) || (a === 192 && b === 168);",
+      "killedBy": "the-access-url-comes-from-access-json-else-the-default-route-private-ipv4: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "src/enroll.ts#number-shift#1#export const EXCHANGE_WINDOW_MS = 60 * 1000;",
+      "file": "src/enroll.ts",
+      "line": 14,
+      "operator": "number-shift",
+      "before": "export const EXCHANGE_WINDOW_MS = 60 * 1000;",
+      "after": "export const EXCHANGE_WINDOW_MS = 60 * 1001;",
+      "killedBy": "the-shipped-limits-are-ten-per-minute-and-ten-minute-tokens: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/enroll.ts#number-shift#0#if (refusedAsBrowser(req.headers)) return Response.json({ error: \"app_only\" }, { status: 403 });",
+      "file": "src/enroll.ts",
+      "line": 146,
+      "operator": "number-shift",
+      "before": "\tif (refusedAsBrowser(req.headers)) return Response.json({ error: \"app_only\" }, { status: 403 });",
+      "after": "\tif (refusedAsBrowser(req.headers)) return Response.json({ error: \"app_only\" }, { status: 404 });",
+      "killedBy": "unknown-malformed-browser-and-wrong-method-exchanges-create-nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/enroll.ts#statement-deletion#0#return `zigmini://enroll?${new URLSearchParams({ v: \"1\", u: p.url, t: p.token, g: p.gatewayId, n: p.agentName })}`;",
+      "file": "src/enroll.ts",
+      "line": 31,
+      "operator": "statement-deletion",
+      "before": "\treturn `zigmini://enroll?${new URLSearchParams({ v: \"1\", u: p.url, t: p.token, g: p.gatewayId, n: p.agentName })}`;",
+      "after": "",
+      "killedBy": "a-minted-token-is-43-chars-valid-ten-minutes-stored-only-as-its-hash-and-put-in-the-payload: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/enroll.ts#number-shift#2#return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);",
+      "file": "src/enroll.ts",
+      "line": 55,
+      "operator": "number-shift",
+      "before": "\treturn a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);",
+      "after": "\treturn a === 10 || (a === 172 && b >= 17 && b <= 31) || (a === 192 && b === 168);",
+      "killedBy": "the-access-url-comes-from-access-json-else-the-default-route-private-ipv4: 172.16.0.1",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "src/enroll.ts#equality-flip#0#if (typeof deviceName !== \"string\" || typeof model !== \"string\") return null;",
+      "file": "src/enroll.ts",
+      "line": 123,
+      "operator": "equality-flip",
+      "before": "\tif (typeof deviceName !== \"string\" || typeof model !== \"string\") return null;",
+      "after": "\tif (typeof deviceName === \"string\" || typeof model !== \"string\") return null;",
+      "killedBy": "enrollment-notification-fires-once-after-the-approved-device-is-stored: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/enroll.ts#number-shift#0#id: randomBytes(8).toString(\"hex\"), tokenHash: hashSecret(token), createdBy, now: deps.now(), ttlMs: ENROLL_TOKEN_TTL_MS,",
+      "file": "src/enroll.ts",
+      "line": 114,
+      "operator": "number-shift",
+      "before": "\t\tid: randomBytes(8).toString(\"hex\"), tokenHash: hashSecret(token), createdBy, now: deps.now(), ttlMs: ENROLL_TOKEN_TTL_MS,",
+      "after": "\t\tid: randomBytes(9).toString(\"hex\"), tokenHash: hashSecret(token), createdBy, now: deps.now(), ttlMs: ENROLL_TOKEN_TTL_MS,",
+      "killedBy": "a-minted-token-is-43-chars-valid-ten-minutes-stored-only-as-its-hash-and-put-in-the-payload: 163ece061facb89d97",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/enroll.ts#logical-flip#1#? (network.interfaces()[name] ?? []).find((i) => i.family === \"IPv4\" && !i.internal && isPrivateIPv4(i.address))?.address",
+      "file": "src/enroll.ts",
+      "line": 92,
+      "operator": "logical-flip",
+      "before": "\t\t? (network.interfaces()[name] ?? []).find((i) => i.family === \"IPv4\" && !i.internal && isPrivateIPv4(i.address))?.address",
+      "after": "\t\t? (network.interfaces()[name] ?? []).find((i) => i.family === \"IPv4\" && !i.internal || isPrivateIPv4(i.address))?.address",
+      "killedBy": "the-access-url-comes-from-access-json-else-the-default-route-private-ipv4: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 91
+    }
+  ],
+  "survivors": []
+}

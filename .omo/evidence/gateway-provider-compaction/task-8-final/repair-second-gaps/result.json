@@ -1,0 +1,23 @@
+{
+  "seed": 1554845098,
+  "exitCode": 0,
+  "files": 2,
+  "passed": 2,
+  "failed": 0,
+  "timedOut": 0,
+  "notRun": 0,
+  "seconds": 3,
+  "bundles": {
+    "cli-launchd": { "sampled": 20, "killed": 20 },
+    "compaction-notices": { "sampled": 8, "killed": 8 }
+  },
+  "changes": [
+    "Existing fake-clock diagnostic guard also covers a connecting state, which must not emit the disconnected warning.",
+    "Existing compaction outcome guard includes an explicit legacy error with a partial result; the error remains a failure."
+  ],
+  "productSourceChanged": false,
+  "expectationsWeakened": false,
+  "sampleReduced": false,
+  "mutantsExcluded": false,
+  "originalFailedRun": "../repair-fresh-full/result.json"
+}

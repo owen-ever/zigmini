@@ -1,0 +1,80 @@
+[
+  {
+    "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/refusal.js",
+    "file": "refusal.js.txt",
+    "originalSha256": "d13ad77fff8128a833494dfd1eb95760bca3f57621c9e3cb36b0370407e58c46",
+    "baselineSha256": "d13ad77fff8128a833494dfd1eb95760bca3f57621c9e3cb36b0370407e58c46"
+  },
+  {
+    "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/errors.js",
+    "file": "errors.js.txt",
+    "originalSha256": "e4fce0dbc87e7d9b19844319a5064c4fbc0681db8574279a67e2094285b41934",
+    "baselineSha256": "e4fce0dbc87e7d9b19844319a5064c4fbc0681db8574279a67e2094285b41934"
+  },
+  {
+    "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/failover.js",
+    "file": "failover.js.txt",
+    "originalSha256": "0ea00092c0fdda8cf56241dc81450b39965eb2b39c5d15be44a5f611cad0e132",
+    "baselineSha256": "0ea00092c0fdda8cf56241dc81450b39965eb2b39c5d15be44a5f611cad0e132"
+  },
+  {
+    "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/stream.js",
+    "file": "stream.js.txt",
+    "originalSha256": "477ec59462bd11ab89b5fcbe018e8f505b7a79a2550aa23f76d0b04e48026d22",
+    "baselineSha256": "864fec74a6897a95f452631db3b51db1490f76491b4bb64e9a4ae33186daa0a4"
+  },
+  {
+    "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/auth-lane.js",
+    "file": "auth-lane.js.txt",
+    "originalSha256": "8fd122e765b0f8f395a1d1c14a41f538a46816b9d68b1404004cb604f17bf038",
+    "baselineSha256": "877361fa222bf908c735bc7c8e22028ad6604c36d07c11928c27217d3fb9dad6"
+  },
+  {
+    "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/auth-attempt.js",
+    "file": "auth-attempt.js.txt",
+    "originalSha256": "01ce0d1247a9e76ed84731b183f3c4ddef42864d27004fbe7c2df29fb2d9b93f",
+    "baselineSha256": "01ce0d1247a9e76ed84731b183f3c4ddef42864d27004fbe7c2df29fb2d9b93f"
+  },
+  {
+    "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/sdk-boundary.js",
+    "file": "sdk-boundary.js.txt",
+    "originalSha256": "a3a8bc4183bf9588b72b7dfb9c4d34af95cbe9fbe526f1fb6244f52aab53befa",
+    "baselineSha256": "a3a8bc4183bf9588b72b7dfb9c4d34af95cbe9fbe526f1fb6244f52aab53befa"
+  },
+  {
+    "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/stream-protocol.js",
+    "file": "stream-protocol.js.txt",
+    "originalSha256": "b4a24980a807b345aded73851ecced71701e58c4e44809bdc6ba2e99007637ed",
+    "baselineSha256": "b4a24980a807b345aded73851ecced71701e58c4e44809bdc6ba2e99007637ed"
+  },
+  {
+    "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/stream-events.js",
+    "file": "stream-events.js.txt",
+    "originalSha256": "6a178d272daf9828d13382d4bb815e2ee4992879048da45f71a711ed89b62d94",
+    "baselineSha256": "6a178d272daf9828d13382d4bb815e2ee4992879048da45f71a711ed89b62d94"
+  },
+  {
+    "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js",
+    "file": "speculative.js.txt",
+    "originalSha256": "99ac70e0088f2b66538b76c4b2acef5c13e5290e3e1645fea71b8a70c41799b4",
+    "baselineSha256": "99ac70e0088f2b66538b76c4b2acef5c13e5290e3e1645fea71b8a70c41799b4"
+  },
+  {
+    "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/deterministic-fallback.js",
+    "file": "deterministic-fallback.js.txt",
+    "originalSha256": "2e33f9e1afc7320070e1566f5ef52a0b6ecb5e6adc59d9a0c4633773e8fb4b14",
+    "baselineSha256": "2e33f9e1afc7320070e1566f5ef52a0b6ecb5e6adc59d9a0c4633773e8fb4b14"
+  },
+  {
+    "path": "@earendil-works/pi-ai/dist/utils/event-stream.js",
+    "file": "pi-event-stream.js.txt",
+    "originalSha256": "6776b51db83f38ed3fecaa9120541a9408776d65885a1b1731acaf8a059e1fa0",
+    "baselineSha256": "6776b51db83f38ed3fecaa9120541a9408776d65885a1b1731acaf8a059e1fa0"
+  },
+  {
+    "path": "@earendil-works/pi-ai/dist/utils/retry.js",
+    "file": "pi-retry.js.txt",
+    "originalSha256": "7b3c32c3afb8e5aff8e2c14f0751e4045c4cf88846d4872e8144f07c55981da0",
+    "baselineSha256": "7b3c32c3afb8e5aff8e2c14f0751e4045c4cf88846d4872e8144f07c55981da0"
+  }
+]
