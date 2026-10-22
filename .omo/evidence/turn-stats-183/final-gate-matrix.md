@@ -16,8 +16,8 @@ This matrix is not final approval.
 | Android build and tests | 522 passed, one existing live-only skip, zero failures/errors; unchanged frozen APK SHA in `android-final.md` | Pass |
 | Fresh complete source mutation gate | 103/103 bundles, 1474 detected mutants, no survivors, seed `2748977175`; `final-mutation.md` | Pass under existing verdict rules |
 | Fixed security gates | Unchanged scanner/policy and frozen APK proof in `security-integration.md`; full-check gates plus correction file/history scans | Pass for recorded inputs; new final receipts require file scan |
-| Actual subscription-model statistics | Three attempts consumed; final request reached the native SDK and returned normally but reported 644 output tokens against 512. Receipt lacks successful stats transport comparison | Unresolved; `live-provider/attempt-3.json` and `attempt-3-analysis.md` |
-| One independent final review | Not started while the actual-provider criterion remains unresolved | Pending |
+| Actual subscription-model statistics | Authorized fourth attempt: one native SDK query, 419 output tokens, measured time 488.209 ms and cache zero match stored `message.stats`; rate correctly omitted below 500 ms; no generic notification and cleanup complete | Pass within recorded scope; `live-provider/attempt-4.json` and `attempt-4-analysis.md`; not a numeric live TPS observation |
+| One independent final review | All behavior evidence is ready for a separate reviewer after the final receipt security check | Pending |
 | One final dev merge and push | Not performed | Pending |
 
 The old UI findings 184/185 remain record-only. No operating engine replacement,

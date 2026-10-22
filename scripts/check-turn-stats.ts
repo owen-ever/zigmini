@@ -7,8 +7,8 @@ import { candidateExecutable, manifestOf, verifyHashes } from "../src/engine/ins
 import { sha256 } from "../test/fixtures/engine-compaction-package-provenance.ts";
 
 const args = process.argv.slice(2);
-if (args.length !== 4 || args[0] !== "--live" || !/^[123]$/.test(args[3] ?? "")) {
-	throw new Error("usage: bun scripts/check-turn-stats.ts --live <candidate-root> <shared-auth-file> <attempt:1..3>");
+if (args.length !== 4 || args[0] !== "--live" || !/^[1234]$/.test(args[3] ?? "")) {
+	throw new Error("usage: bun scripts/check-turn-stats.ts --live <candidate-root> <shared-auth-file> <attempt:1..4>");
 }
 const candidate = resolve(args[1] ?? "");
 const sharedAuth = resolve(args[2] ?? "");
@@ -24,7 +24,7 @@ const attempt = Number(args[3]);
 const receipt = join(output, `attempt-${attempt}.json`);
 if (attempt > 1 && !existsSync(join(output, `attempt-${attempt - 1}.json`))) throw new Error("live_attempt_sequence_invalid");
 const report: Record<string, unknown> = {
-	attempt, maximumAttempts: 3, maxSeconds: 120, maxOutputTokens: 512,
+	attempt, maximumAttempts: 4, maxSeconds: 120, maxOutputTokens: 512,
 	status: "reserved", stage: "startup", provider: "anthropic-subscription", promptSurface: "app",
 	candidate: "5.1.35-zgw.8", manifestFiles: manifest.files.length,
 	manifestSha256: sha256(readFileSync(join(patchDir, "omo-5.1.35-gateway-port.manifest.json"))),

@@ -4,6 +4,13 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Permit the one explicitly authorized fourth TPS subscription probe reservation.
+  Preserve all three original attempts and keep the 120-second, 512-token,
+  single-query limits. This changes test tooling only; no migration is required.
+  The actual subscription response passed with 419 output tokens; measured
+  time/cache reached the matching stored event, while TPS was correctly omitted
+  for the sub-500 ms interval.
+
 - Record the completed combined TPS mutation gate: all 103 bundles pass with a
   fresh seed, no surviving mutant and all generated receipts retained. Keep the
   unresolved real-subscription gate distinct from code tests and dev integration.
