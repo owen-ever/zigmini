@@ -211,18 +211,31 @@ export const WATCH_GUARDS: readonly Guard<Modules>[] = [
 			rmSync(dir, { recursive: true, force: true });
 		}
 	} },
-	{ name: "watcher-keeps-failure-safe-and-new-run-recovers", run: (m) => {
+	{ name: "watcher-keeps-failure-safe-and-new-run-recovers", run: async (m) => {
 		const dir = mkdtempSync(join(tmpdir(), "zgw-compact-watch-"));
 		const store = new m.store.Store(dir);
 		store.createConversation("main", "main");
 		let now = 0;
-		const watcher = new m.watch.WorkWatcher(store, { requestStatus() {}, alerted() {}, changed() {} }, m.watch.DEFAULT_WATCH, () => now);
+		const initialEvaluation = Promise.withResolvers<void>();
+		const watcher = new m.watch.WorkWatcher(store, { requestStatus() {}, alerted() {}, changed() { initialEvaluation.resolve(); } }, m.watch.DEFAULT_WATCH, () => now);
 		const { work, command } = store.createWork({ ownerConv: "main", title: "public", goal: "fixture", cwd: "/work",
 			sessionPath: "/sessions/fixture.jsonl", requestKey: "fixture-work", sourceSessionPath: "/sessions/main.jsonl", payload: {} });
 		store.setWorkCommandDelivery(command.id, "accepted");
 		now = Date.parse(command.createdAt);
 		try {
 			watcher.resume();
+			let timer: ReturnType<typeof setTimeout> | undefined;
+			try {
+				await Promise.race([initialEvaluation.promise, new Promise<never>((_resolve, reject) => {
+					timer = setTimeout(() => reject(new Error("initial_watch_evaluation_timeout")), 1000);
+				})]);
+			} finally { if (timer !== undefined) clearTimeout(timer); }
+			const schedule = watcher.schedule.bind(watcher);
+			let scheduled = 0;
+			watcher.schedule = () => { scheduled += 1; schedule(); };
+			watcher.observe(work.id, { type: "compaction_end", accepted: true });
+			watcher.observe(work.id, { type: "compaction_end", aborted: true });
+			strictEqual(scheduled, 0, "non-failure terminals without a previous error do not schedule a verdict change");
 			for (const failureKind of Object.keys(RECOVERY)) {
 				watcher.observe(work.id, { type: "agent_start" });
 				watcher.observe(work.id, { type: "compaction_end", aborted: true, accepted: false,

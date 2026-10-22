@@ -1,0 +1,20 @@
+{
+  "relatedBug": 177,
+  "guard": "Existing watcher-keeps-failure-safe-and-new-run-recovers",
+  "input": "Success and cancellation terminals with no previous compaction error after the exact initial evaluation callback.",
+  "observation": "A wrapper delegates to the real schedule method and counts new calls; no new verdict evaluation should be scheduled.",
+  "initialEvaluation": "Subscribed before resume, awaited with a bounded timeout, timer cleared; no sleep or polling.",
+  "unitPassed": 1,
+  "unitFailed": 0,
+  "typecheck": "pass",
+  "seed": 1804153474,
+  "sampled": 8,
+  "killed": 8,
+  "survivors": 0,
+  "reportedBooleanMutantKilled": true,
+  "productCodeChanged": false,
+  "oldFailureAndRecoveryAssertionsRetained": true,
+  "newMutantExclusionsAdded": false,
+  "originalFailedRun": "../cursor-final-mutation/result.json",
+  "temporaryRootRemoved": true
+}
