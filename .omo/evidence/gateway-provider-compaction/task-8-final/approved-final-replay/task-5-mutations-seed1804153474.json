@@ -1,0 +1,97 @@
+{
+  "seed": 1804153474,
+  "candidates": 44,
+  "excluded": {},
+  "ms": 859,
+  "results": [
+    {
+      "id": "src/work-watch.ts#boolean-flip#0#if (outcome.status !== \"failed\") return false;",
+      "file": "src/work-watch.ts",
+      "line": 384,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\tif (outcome.status !== \"failed\") return false;",
+      "after": "\t\t\t\tif (outcome.status !== \"failed\") return true;",
+      "killedBy": "watcher-keeps-failure-safe-and-new-run-recovers: non-failure terminals without a previous error do not schedule a verdict change",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (!blockingCompaction(event) || this.compactionSeen(conv, event, true)) return;",
+      "file": "src/hub.ts",
+      "line": 1844,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (!blockingCompaction(event) || this.compactionSeen(conv, event, true)) return;",
+      "after": "\t\t\t\tif (!blockingCompaction(event) && this.compactionSeen(conv, event, true)) return;",
+      "killedBy": "request-dedup-survives-a-new-hub-and-separates-requests: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/omo/client.ts#logical-flip#0#if (event.aborted === true && !structured && event.rejectionCause !== \"cancelled-by-extension\") return { status: \"cancelled\" };",
+      "file": "src/omo/client.ts",
+      "line": 31,
+      "operator": "logical-flip",
+      "before": "\tif (event.aborted === true && !structured && event.rejectionCause !== \"cancelled-by-extension\") return { status: \"cancelled\" };",
+      "after": "\tif (event.aborted === true || !structured && event.rejectionCause !== \"cancelled-by-extension\") return { status: \"cancelled\" };",
+      "killedBy": "request-dedup-survives-a-new-hub-and-separates-requests: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#(previousError?.kind === \"compaction_failed\" || live.lastError?.kind === \"compaction_failed\")) {",
+      "file": "src/work-watch.ts",
+      "line": 322,
+      "operator": "equality-flip",
+      "before": "\t\t\t(previousError?.kind === \"compaction_failed\" || live.lastError?.kind === \"compaction_failed\")) {",
+      "after": "\t\t\t(previousError?.kind !== \"compaction_failed\" || live.lastError?.kind === \"compaction_failed\")) {",
+      "killedBy": "watcher-restores-compaction-failure-after-reconnect-and-store-reopen: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/omo/client.ts#equality-flip#1#return event.blocking !== false && event.reason !== \"speculative\" && event.reason !== \"idle\";",
+      "file": "src/omo/client.ts",
+      "line": 24,
+      "operator": "equality-flip",
+      "before": "\treturn event.blocking !== false && event.reason !== \"speculative\" && event.reason !== \"idle\";",
+      "after": "\treturn event.blocking !== false && event.reason === \"speculative\" && event.reason !== \"idle\";",
+      "killedBy": "all-structured-failures-use-safe-recovery-actions: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/omo/client.ts#logical-flip#0#(event.accepted !== true && !result);",
+      "file": "src/omo/client.ts",
+      "line": 34,
+      "operator": "logical-flip",
+      "before": "\t\t(event.accepted !== true && !result);",
+      "after": "\t\t(event.accepted !== true || !result);",
+      "killedBy": "request-dedup-survives-a-new-hub-and-separates-requests: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/omo/client.ts#equality-flip#1#if (event.aborted === true && !structured && event.rejectionCause !== \"cancelled-by-extension\") return { status: \"cancelled\" };",
+      "file": "src/omo/client.ts",
+      "line": 31,
+      "operator": "equality-flip",
+      "before": "\tif (event.aborted === true && !structured && event.rejectionCause !== \"cancelled-by-extension\") return { status: \"cancelled\" };",
+      "after": "\tif (event.aborted === true && !structured && event.rejectionCause === \"cancelled-by-extension\") return { status: \"cancelled\" };",
+      "killedBy": "request-dedup-survives-a-new-hub-and-separates-requests: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/omo/client.ts#logical-flip#1#if (event.aborted === true && !structured && event.rejectionCause !== \"cancelled-by-extension\") return { status: \"cancelled\" };",
+      "file": "src/omo/client.ts",
+      "line": 31,
+      "operator": "logical-flip",
+      "before": "\tif (event.aborted === true && !structured && event.rejectionCause !== \"cancelled-by-extension\") return { status: \"cancelled\" };",
+      "after": "\tif (event.aborted === true && !structured || event.rejectionCause !== \"cancelled-by-extension\") return { status: \"cancelled\" };",
+      "killedBy": "all-structured-failures-use-safe-recovery-actions: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    }
+  ],
+  "survivors": []
+}

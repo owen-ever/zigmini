@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Record the explicitly authorized full replay of the last random mutation sample: seed 1804153474, all 99 bundles passed, 103 ordered receipt lists and 1358 selected records matched, and zero survivors (bug 177). Preserve individual timeout-kill classifications and the failed pre-run launcher receipt. This is not a newly drawn random run; source, candidate, selection and acceptance rules are unchanged. Final review and dev integration remain separate gates.
+
 - Extend the existing compaction watcher guard to ensure a success or cancellation without a previous compaction error does not schedule a new verdict evaluation (bug 177). The observer delegates to the real scheduler and retains all prior failure/recovery assertions; product code is unchanged.
 
 - Extend the existing multi-generation launchd guard to check delayed diagnosis reads the active bridge's log rather than the draining bridge's log (bug 195). Use the existing injected clock and distinct synthetic log values; keep product agent ordering and diagnostic behavior unchanged.

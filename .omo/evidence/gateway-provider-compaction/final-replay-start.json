@@ -1,0 +1,25 @@
+{
+  "authorizationCommand": 30,
+  "coordinationCommand": 32,
+  "sourceCommit": "6d20ad41682a482a6438cd93cccc960e7ccfa83a",
+  "seed": 1804153474,
+  "bundles": 99,
+  "filters": [],
+  "actualRunnerStarts": 1,
+  "startedAt": "2026-10-22T06:52:10.446Z",
+  "monitor": "mon_JGHJ8AXHQRN4FQWE",
+  "preflight": {
+    "ownMutationKindSlot": 1,
+    "otherKindOwners": 0,
+    "slotOwnerMatchesObserverParent": true,
+    "readError": false,
+    "heavyBypass": false,
+    "ciBypass": false,
+    "conditionChanged": false
+  },
+  "priorLauncherFailure": "final-replay-launcher-attempt-01.json",
+  "priorSnapshotLimit": "The first failed snapshot was not recorded; no retrospective cause is asserted. The same condition passed both the observation-only check and the actual launch after coordination.",
+  "changesToExistingObserver": "Finite diagnostics before the unchanged condition, observation-only mode, and an actual child-start marker. The repository mutation runner is unchanged.",
+  "evidenceDirectory": ".omo/evidence/gateway-provider-compaction/task-8-final/approved-final-replay",
+  "gateLabel": "Full replay of the last randomly selected sample; not a fresh random run."
+}

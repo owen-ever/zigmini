@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "stage": "replay evidence staged before final review",
+  "sourceCommit": "6d20ad41682a482a6438cd93cccc960e7ccfa83a",
+  "command": "bun test test/unit/private-strings.test.ts --test-name-pattern 'every file git tracks|every commit, tag and file|the files npm would pack'",
+  "execution": "Existing shared test slot; scrubbed environment; original fixed scanner and private-list resolution",
+  "monitor": "mon_XM1EF7EQW64KWJ33",
+  "exitCode": 0,
+  "passed": 3,
+  "failed": 0,
+  "filteredUnselectedTests": 16,
+  "seconds": 42.72,
+  "coverage": ["all tracked and staged files", "reachable Git history", "npm package and APK source files"],
+  "scannerOrAllowlistChanged": false,
+  "findingValuesDisclosed": false,
+  "laterDocumentation": "Any later staged evidence is covered by the same fixed tracked-file check before commit; new history is checked before push.",
+  "diagnostics": "JSON Biome server unavailable. No dependency added. JSON syntax is checked directly; prior genuine TypeScript checks remain valid."
+}

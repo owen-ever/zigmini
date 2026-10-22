@@ -1,0 +1,189 @@
+{
+  "target": "bugs 86/72 main session readiness and rotation holds (host/omo-bridge/continuity-control.ts, src/hub.ts)",
+  "seed": 1804153474,
+  "count": 16,
+  "candidates": 62,
+  "excluded": {
+    "src/hub.ts#boolean-flip#0#return this.rotationBlockers(conv, false).filter((blocker) =>": "The flag only adds decision blockers, and the filter keeps main_turn, dialog and question; the result is the same."
+  },
+  "ms": 1598,
+  "results": [
+    {
+      "id": "src/hub.ts#relational-flip#0#...(open.length > 0",
+      "file": "src/hub.ts",
+      "line": 1541,
+      "operator": "relational-flip",
+      "before": "\t\t\t...(open.length > 0",
+      "after": "\t\t\t...(open.length >= 0",
+      "killedBy": "an-open-main-question-holds-age-and-manual-rotation-and-shows-in-the-health: no decision header without open decisions",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/hub.ts#relational-flip#0#this.workSummary(conv).length > 0",
+      "file": "src/hub.ts",
+      "line": 1538,
+      "operator": "relational-flip",
+      "before": "\t\t\tthis.workSummary(conv).length > 0",
+      "after": "\t\t\tthis.workSummary(conv).length >= 0",
+      "killedBy": "an-open-main-question-holds-age-and-manual-rotation-and-shows-in-the-health: no work note without open works",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#if (!used) return false;",
+      "file": "src/hub.ts",
+      "line": 1551,
+      "operator": "boolean-flip",
+      "before": "\t\tif (!used) return false;",
+      "after": "\t\tif (!used) return true;",
+      "killedBy": "an-age-or-manual-rotation-waits-only-for-a-main-turn: no user message in the new session yet: no age rotation",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#now - started >= (this.options.rotation?.maxAgeMs ?? ROTATE_MAX_AGE_MS) &&",
+      "file": "src/hub.ts",
+      "line": 1556,
+      "operator": "logical-flip",
+      "before": "\t\t\tnow - started >= (this.options.rotation?.maxAgeMs ?? ROTATE_MAX_AGE_MS) &&",
+      "after": "\t\t\tnow - started >= (this.options.rotation?.maxAgeMs ?? ROTATE_MAX_AGE_MS) ||",
+      "killedBy": "an-age-rotation-waits-the-full-quiet-time: one millisecond short of the quiet time",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (!used) return false;",
+      "file": "src/hub.ts",
+      "line": 1551,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!used) return false;",
+      "after": "",
+      "killedBy": "an-age-or-manual-rotation-waits-only-for-a-main-turn: no user message in the new session yet: no age rotation",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#1#if (!conv.threadId?.startsWith(\"/\") || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return false;",
+      "file": "src/hub.ts",
+      "line": 1548,
+      "operator": "boolean-flip",
+      "before": "\t\tif (!conv.threadId?.startsWith(\"/\") || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return false;",
+      "after": "\t\tif (!conv.threadId?.startsWith(\"/\") || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return true;",
+      "killedBy": "an-unconfirmed-session-close-holds-an-age-rotation-without-trying: no attempt, so no failure line",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#negation-removal#0#if (wakeEvidenceInvalid || !wakes.has(\"senpi-task\")) return result(\"task_registry_uninitialized\");",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 164,
+      "operator": "negation-removal",
+      "before": "\t\tif (wakeEvidenceInvalid || !wakes.has(\"senpi-task\")) return result(\"task_registry_uninitialized\");",
+      "after": "\t\tif (wakeEvidenceInvalid || wakes.has(\"senpi-task\")) return result(\"task_registry_uninitialized\");",
+      "killedBy": "a-main-that-used-eval-memory-and-task-is-ready-once-every-call-has-its-result: an empty session is ready",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#negation-removal#0#if (entry.message?.role !== \"assistant\" || !Array.isArray(entry.message.content)) continue;",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 110,
+      "operator": "negation-removal",
+      "before": "\t\tif (entry.message?.role !== \"assistant\" || !Array.isArray(entry.message.content)) continue;",
+      "after": "\t\tif (entry.message?.role !== \"assistant\" || Array.isArray(entry.message.content)) continue;",
+      "killedBy": "a-main-that-used-eval-memory-and-task-is-ready-once-every-call-has-its-result: eval without its result",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#return this.closeUncertain(conv) ? [{ kind: \"session_close_unknown\" }, ...holds] : holds;",
+      "file": "src/hub.ts",
+      "line": 1419,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.closeUncertain(conv) ? [{ kind: \"session_close_unknown\" }, ...holds] : holds;",
+      "after": "",
+      "killedBy": "an-age-rotation-carries-open-works-reports-and-decisions-to-the-next-session: undefined is not an object (evaluating 'blockers.length')",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#number-shift#0#if ([...wakes.entries()].some(([source, count]) => source !== \"terminal-monitors\" && count > 0)) return result(\"native_wake_ownership\");",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 166,
+      "operator": "number-shift",
+      "before": "\t\tif ([...wakes.entries()].some(([source, count]) => source !== \"terminal-monitors\" && count > 0)) return result(\"native_wake_ownership\");",
+      "after": "\t\tif ([...wakes.entries()].some(([source, count]) => source !== \"terminal-monitors\" && count > 1)) return result(\"native_wake_ownership\");",
+      "killedBy": "a-live-wake-owner-still-holds-the-main-session: a live senpi-codemode owner",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/hub.ts#relational-flip#0#quietFor >= (this.options.rotation?.idleMs ?? ROTATE_IDLE_MS)",
+      "file": "src/hub.ts",
+      "line": 1557,
+      "operator": "relational-flip",
+      "before": "\t\t\tquietFor >= (this.options.rotation?.idleMs ?? ROTATE_IDLE_MS)",
+      "after": "\t\t\tquietFor > (this.options.rotation?.idleMs ?? ROTATE_IDLE_MS)",
+      "killedBy": "an-age-rotation-waits-the-full-quiet-time: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#blocker.kind === \"main_turn\" || (!forced && (blocker.kind === \"dialog\" || blocker.kind === \"question\")));",
+      "file": "src/hub.ts",
+      "line": 1497,
+      "operator": "equality-flip",
+      "before": "\t\t\tblocker.kind === \"main_turn\" || (!forced && (blocker.kind === \"dialog\" || blocker.kind === \"question\")));",
+      "after": "\t\t\tblocker.kind === \"main_turn\" || (!forced && (blocker.kind !== \"dialog\" || blocker.kind === \"question\")));",
+      "killedBy": "an-age-rotation-carries-open-works-reports-and-decisions-to-the-next-session: works, reports and decisions do not hold rotation",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#number-shift#0#version: 1,",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 154,
+      "operator": "number-shift",
+      "before": "\t\t\tversion: 1,",
+      "after": "\t\t\tversion: 2,",
+      "killedBy": "a-main-that-used-eval-memory-and-task-is-ready-once-every-call-has-its-result: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#logical-flip#0#if (wakeEvidenceInvalid || !wakes.has(\"senpi-task\")) return result(\"task_registry_uninitialized\");",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 164,
+      "operator": "logical-flip",
+      "before": "\t\tif (wakeEvidenceInvalid || !wakes.has(\"senpi-task\")) return result(\"task_registry_uninitialized\");",
+      "after": "\t\tif (wakeEvidenceInvalid && !wakes.has(\"senpi-task\")) return result(\"task_registry_uninitialized\");",
+      "killedBy": "a-live-wake-owner-still-holds-the-main-session: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (!conv.threadId?.startsWith(\"/\") || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return false;",
+      "file": "src/hub.ts",
+      "line": 1548,
+      "operator": "negation-removal",
+      "before": "\t\tif (!conv.threadId?.startsWith(\"/\") || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return false;",
+      "after": "\t\tif (conv.threadId?.startsWith(\"/\") || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return false;",
+      "killedBy": "an-age-rotation-carries-open-works-reports-and-decisions-to-the-next-session: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#negation-removal#0#if (!runtime) return result(\"gateway_main_unavailable\");",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 160,
+      "operator": "negation-removal",
+      "before": "\t\tif (!runtime) return result(\"gateway_main_unavailable\");",
+      "after": "\t\tif (runtime) return result(\"gateway_main_unavailable\");",
+      "killedBy": "a-main-that-used-eval-memory-and-task-is-ready-once-every-call-has-its-result: undefined is not an object (evaluating 'runtime.isIdle')",
+      "verdict": "killed",
+      "ms": 40
+    }
+  ],
+  "survivors": []
+}
