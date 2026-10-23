@@ -4,6 +4,10 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Keep web scroll-navigation buttons outside the message viewport, so long
+  replies and compaction notices remain readable at narrow widths (185).
+  Previous/next and unread-message navigation remain available. No migration.
+
 ## 0.8.0-beta.7 - 2026-10-23
 
 Release scope: **0.8.0-beta.7**, Android versionCode **26**.
