@@ -72,7 +72,7 @@ export async function connectInboxSocket(url: string, headers: Record<string, st
 export interface InboxDevice {
 	readonly id: string;
 	request(path: string, init?: RequestInit): Promise<Response>;
-	connect(): Promise<InboxSocket>;
+	connect(notifyOnly?: boolean): Promise<InboxSocket>;
 }
 
 export interface InboxServer {
@@ -373,7 +373,7 @@ export async function startInboxServer(options: {
 						...init, headers: { ...auth, ...Object.fromEntries(new Headers(init.headers)) },
 						signal: init.signal ?? AbortSignal.timeout(30_000),
 					}),
-					connect: () => connectInboxSocket(appUrl.replace("http:", "ws:") + "/ws", auth),
+					connect: (notifyOnly = false) => connectInboxSocket(appUrl.replace("http:", "ws:") + "/ws" + (notifyOnly ? "?role=notify" : ""), auth),
 				};
 			},
 			async restart(whileStopped) {

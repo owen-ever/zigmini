@@ -1,6 +1,6 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { EventEmitter } from "node:events";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { OmoCommandError, type OmoClient, type OmoEvent, type OmoStatus } from "../../src/omo/client.ts";
@@ -153,7 +153,9 @@ function setup(ackTimeoutMs = 30_000, integrateHub = false, integrateDecisions =
 	const ui: { owner: WorkSessionOwner; event: OmoEvent }[] = [];
 	const lifecycle: string[] = [];
 	let decisions: DecisionService | null = null;
-	const router = new WorkRouter(store, omo, { sessionDir: "/sessions", permissionPreset: "read-only", ackTimeoutMs,
+	const sessionDir = replies ? join(dir, "sessions") : "/sessions";
+	if (replies) mkdirSync(sessionDir);
+	const router = new WorkRouter(store, omo, { sessionDir, permissionPreset: "read-only", ackTimeoutMs,
 		replies,
 		onPublished: (e) => {
 			published.push(e);
@@ -225,7 +227,12 @@ function notificationWorkRig() {
 	const sent: import("../../src/protocol.ts").ReplyNotification[] = [];
 	replies = new ReplyNotifications(t.store, (_connection, notification) => sent.push(notification));
 	replies.connectDevice({}, "phone");
-	return { ...t, replies, sent };
+	return { ...t, replies, sent, persist(sessionId: string) {
+		const path = t.omo.sessions.get(sessionId)?.sessionPath;
+		if (!path) throw new Error("missing_session_path");
+		writeFileSync(path, [{ type: "session", id: `durable-${sessionId}` }, ...(t.omo.entries.get(sessionId) ?? [])]
+			.map((entry) => JSON.stringify(entry)).join("\n") + "\n");
+	} };
 }
 
 test("work native completion collects every message with durable work attribution before turn settlement", async () => {
@@ -301,6 +308,9 @@ test("enabled startup recovers a final reply appended after a work was recorded 
 	t.router.stop();
 	t.omo.entries.set(sid, [{ id: "final-after-report", type: "message",
 		message: { role: "assistant", content: "completed reply", stopReason: "stop" } }]);
+	t.persist(sid);
+	const opens = t.omo.count("open_session");
+	const cursor = t.store.workEntryCursor(work.id);
 	const restarted = new WorkRouter(t.store, t.omo, {
 		sessionDir: "/sessions", permissionPreset: "read-only", replies: t.replies, onPublished() {},
 		onError: (error) => t.errors.push(error),
@@ -311,6 +321,8 @@ test("enabled startup recovers a final reply appended after a work was recorded 
 	// Then: completion state does not hide the final native message, and recovery stays idempotent.
 	expect(t.sent.map((notification) => notification.text)).toEqual(["completed reply"]);
 	expect(t.store.getWork(work.id)?.status).toBe("completed");
+	expect(t.omo.count("open_session")).toBe(opens);
+	expect(t.store.workEntryCursor(work.id)).toBe(cursor);
 	await restarted.onStatus("ready");
 	expect(t.sent).toHaveLength(1);
 	expect(t.errors).toEqual([]);
@@ -324,6 +336,7 @@ test("work activation seeds historical entries and stale or internal session fra
 	const sid = t.bound.at(-1)?.owner.sessionId;
 	if (!sid) throw new Error("missing_work_binding");
 	t.omo.entries.set(sid, [{ id: "old", type: "message", message: { role: "assistant", content: "old", stopReason: "stop" } }]);
+	t.persist(sid);
 	await t.router.notificationBaseline();
 	t.replies.setMode("all-replies");
 	// When: foreign frames and old-history recovery arrive.

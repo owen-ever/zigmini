@@ -4,6 +4,11 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix HTTP 500 when enabling all reply notifications with a large historical
+  session. Read notification history locally without opening dormant sessions,
+  while preserving historical suppression, completed-work tail recovery and
+  per-device acknowledgements. No settings migration is required (196).
+
 ## 0.8.0-beta.7 - 2026-10-23
 
 Release scope: **0.8.0-beta.7**, Android versionCode **26**.

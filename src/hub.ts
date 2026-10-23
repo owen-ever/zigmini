@@ -15,6 +15,7 @@ import { MessageReferenceError, referencedInput, resolveMessageReferences } from
 import { readProfile } from "./profile.ts";
 import type { MessageGuard } from "./security-check.ts";
 import { nativeReplyEntry, type NativeReplyObserver } from "./reply-notifications.ts";
+import { notificationHistory } from "./notification-history.ts";
 import { messageTimestamp, nativeTurnStarted, nativeTurnStats } from "./turn-stats.ts";
 
 export type Broadcast = (envelope: Envelope) => void;
@@ -371,13 +372,16 @@ export class Hub {
 	async notificationBaseline(): Promise<void> {
 		for (const conv of this.store.listConversations()) {
 			if (!conv.threadId) continue;
-			const { sessionId } = await this.ensureSession(conv);
+			const sessionPath = conv.threadId;
 			const generation = this.generation;
 			const revision = this.options.replies?.revision();
-			const result = await this.requireOmo().command<EntriesResult>("get_entries", { sessionId });
-			if (generation !== this.generation || this.omoStatus !== "ready" || this.rt(conv.id).sessionId !== sessionId ||
-				this.store.getConversation(conv.id)?.threadId !== conv.threadId) throw new Error("reply_baseline_discarded");
-			if (revision !== undefined) this.options.replies?.observe({ sessionPath: conv.threadId, conv: conv.id, title: conv.title }, result.entries, revision);
+			const current = () => generation === this.generation &&
+				this.store.getConversation(conv.id)?.threadId === conv.threadId;
+			await notificationHistory(conv.threadId, (entry) => {
+				if (!current()) throw new Error("reply_baseline_discarded");
+				if (revision !== undefined) this.options.replies?.observe({ sessionPath, conv: conv.id, title: conv.title }, [entry], revision);
+			}, true);
+			if (!current()) throw new Error("reply_baseline_discarded");
 		}
 	}
 
@@ -799,8 +803,16 @@ export class Hub {
 				else if (this.openQuestionCards(conv.id, this.conversationScope(conv.id)).size > 0) await this.ensureSession(current);
 				else if (this.store.unreportedWorkUpdates(conv.id).length > 0 || this.workSummary(conv.id).length > 0) await this.ensureSession(current);
 				if (this.options.replies?.settings().mode === "all-replies" && current.threadId) {
-					await this.ensureSession(this.store.getConversation(conv.id) ?? current);
-					await this.syncLedger(conv.id);
+					if (this.rt(conv.id).sessionId) await this.syncLedger(conv.id);
+					else {
+						const sessionPath = current.threadId;
+						const revision = this.options.replies.revision();
+						await notificationHistory(sessionPath, (entry) => {
+							if (generation !== this.generation || this.omoStatus !== "ready" ||
+								this.store.getConversation(conv.id)?.threadId !== sessionPath) throw new Error("reply_history_discarded");
+							this.options.replies?.observe({ sessionPath, conv: conv.id, title: current.title }, [entry], revision);
+						});
+					}
 				}
 				// Opening main comes first. A notification ACK or worker reconciliation cannot hold readiness.
 				void this.notifyWorkUpdates(conv.id);
