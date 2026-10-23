@@ -149,7 +149,7 @@ drivers in the denominator:
 
 | Component | New normal cases | New mutation driver cases | Designated guards | Guard share |
 | --- | --- | --- | --- | --- |
-| Backend, including Hub and real contract | 64 | 0 | 33 | 51.6% |
+| Backend, including Hub, rotation and real contract | 65 | 0 | 33 | 50.8% |
 | Web, including decision integration | 50 | 1 | 39 | 76.5% |
 | Android | 44 | 1 | 9 | 20.0% |
 
@@ -274,3 +274,43 @@ Tracked files, all reachable Git metadata/objects, npm inputs and Android
 sources again passed the fixed security checks with the real private list.
 The final fetch still found dev at
 `55fd077a29e5084f84123f5c6cd498918d93a984`.
+
+## Post-admission exhaustion correction
+
+While the second review audited `ec0067d3`, the parent traced the related
+post-admission exhausted-close branch. The existing rotation rig reproduced
+another incorrect terminal failure: pending input 1, recovery prompt 1, but
+the hold remained failed before and after recovery. The detecting red is
+`gate-exhaustion-red.log` (`mon_CGW6TP251DPYG6XF`, exit 1). The second reviewer
+independently confirmed this branch and rejected that immutable candidate;
+the complete report is preserved as `gate-review-ec0067d3.md`.
+
+The production correction changes only that held branch from dispatch_failed
+to dispatch_unknown. Ordinary sends retain session_close_recovery_exhausted.
+The regression uses real Hub/Store plus the established deterministic recovery
+ticks, then disconnects, restores inventory and reconnects. Its unchanged
+expectations now pass: unconfirmed before recovery, one pending input, one
+prompt and sent after the exact receipt. No additional approval or replay is
+created by the guard.
+
+Typecheck and the focused suite passed 197 cases, zero failures
+(`mon_2B270P06AN53S4CX`, exit 0, `gate-exhaustion-green.log`).
+The related rotation mutation gate passed a fresh seed 843930964, 16/16,
+zero survivors and zero exclusions (`mon_5HZFP1E9MSP8D6RW`, exit 0);
+the JSON is `mutation/2026-10-23T234530.176Z-rotation-recovery-seed843930964.json`.
+
+The required next checks are the full gateway suite and security gates on this
+new source, followed by a fresh independent delta review. Backend canonical
+mutation targets/guards, web and Android inputs are unchanged from their
+passing runs. The existing real unconfirmed-state UI QA remains applicable:
+this delta changes the backend classification, not the client contract or
+rendering. The regression now proves that this specific admitted-input path
+produces that state and later converges through its receipt.
+
+The final source tree `399a17719d687af4c4b9ee8f82981c48a79f2321`
+passed `bun run test:all` (`mon_7HRXXX9K45NRJ1P8`, exit 0,
+`gate-final-full-suite.log`): typecheck, 2,547 unit cases (zero failures,
+156 files, 196.97 seconds) and 133 contract cases (zero failures, 47 files,
+373.93 seconds). All fixed tracked-file, reachable-Git and npm/APK-source
+security gates passed with the real private list. This supersedes the earlier
+full-suite results for the final Hub classification.

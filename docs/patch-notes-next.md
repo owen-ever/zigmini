@@ -68,6 +68,7 @@
 
 ### 개선 204 후보의 검토 결함
 
+- **204-B3:** 접수 후 세션 복구 소진의 잘못된 실패 표시. **증상:** 접수된 원본이 재연결 뒤 전송되어도 실패 상태로 남습니다. **원인(확인됨):** durable 접수 뒤 복구 재시도 소진을 `dispatch_failed`로 분류했습니다. **영향:** 미배포 개선 204 후보의 복구 대기 전송 상태와 초안 복구 판단. **담당:** 9cecda8d. **예정 버전:** 미정. **상태:** 수정 중. **근거:** `test/unit/rotation-recovery.test.ts`의 admitted security input 회귀시험과 `.omo/evidence/security-inbox-9cecda8d/gate-exhaustion-red.log`(로컬).
 - **204-B1:** receipt 연결 실패 후 복구 전송. **증상:** 실패 표시 뒤 복구 큐의 원본이 전송됩니다. **원인(확인됨):** 메시지 접수와 receipt 연결이 별도 커밋입니다. **영향:** 미배포 개선 204 후보의 보류 메시지. **담당:** 9cecda8d. **예정 버전:** 미정. **상태:** 수정 중. **근거:** `.omo/evidence/security-inbox-9cecda8d/gate-review-b045bae1.md`, `test/unit/hub.test.ts`의 receipt 실패·복구·재시작 회귀시험.
 - **204-B2:** 독립된 인용 값의 경계 오류. **증상:** 앞선 경로와 중간 설명이 별개 주소의 기억 값에 포함됩니다. **원인(확인됨):** 현재 주소의 닫는 인용 위치를 앞선 경로에도 사용했습니다. **영향:** 미배포 개선 204 후보의 정확값 추출·표시·재사용. **담당:** 9cecda8d. **예정 버전:** 미정. **상태:** 수정 중. **근거:** 같은 검토 보고서와 `test/unit/security-check.backend.guards.ts`의 independently-quoted 두 회귀시험.
 

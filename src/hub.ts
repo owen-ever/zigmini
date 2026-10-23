@@ -856,7 +856,7 @@ export class Hub {
 			if (rotationDone) await rotationDone;
 			if (this.closeUncertain(convId)) {
 				if (this.closeRecoveries.get(convId)?.exhausted) {
-					if (receipt) throw new SecurityRuntimeError("dispatch_failed");
+					if (receipt) throw new SecurityRuntimeError("dispatch_unknown");
 					throw new Error("session_close_recovery_exhausted");
 				}
 				this.scheduleCloseRecovery(convId);

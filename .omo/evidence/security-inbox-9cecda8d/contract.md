@@ -113,6 +113,9 @@ not revoke an already-started transmission or auto-send an older hold.
   a late exact receipt may upgrade it to sent without another dispatch.
 - Main message acceptance, its pending marker and the hold receipt link share
   one transaction. A failed link leaves no input for later recovery to dispatch.
+- Exhausted session recovery after committed admission is unconfirmed, not
+  definitely failed. The pending input and receipt remain linked; subsequent
+  recovery may dispatch once and the exact ACK then confirms sent.
 - Failed claim/remember commit means no callback. Committed remembering followed
   by failed/unknown dispatch keeps remembered=true and reports both facts.
 - Failure to store a result does not reopen the reserved dispatch. It returns a

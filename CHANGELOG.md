@@ -7,6 +7,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 - Make security-held message acceptance and receipt linking atomic, so a failed
   receipt write cannot leave a recoverable message behind. Keep independently
   quoted values separate from earlier paths when remembering exact values.
+  An already-admitted message whose session recovery is exhausted stays
+  unconfirmed until its receipt arrives, rather than claiming definite failure.
   These corrections apply to the unpublished improvement 204 candidate.
 - Add gateway-controlled security transmission items to the existing web and
   Android confirmation inbox. Approval sends the original and remembers the
