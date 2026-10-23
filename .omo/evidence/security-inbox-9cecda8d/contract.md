@@ -111,6 +111,8 @@ not revoke an already-started transmission or auto-send an older hold.
   to match a delivered receipt. Another answer is never proof of this send.
 - Receipt subscription precedes dispatch. Unknown delivery stays unconfirmed;
   a late exact receipt may upgrade it to sent without another dispatch.
+- Main message acceptance, its pending marker and the hold receipt link share
+  one transaction. A failed link leaves no input for later recovery to dispatch.
 - Failed claim/remember commit means no callback. Committed remembering followed
   by failed/unknown dispatch keeps remembered=true and reports both facts.
 - Failure to store a result does not reopen the reserved dispatch. It returns a
@@ -125,8 +127,10 @@ Both surfaces lock synchronously before await/coroutine launch. HTTP and events
 share a revision-aware reducer; stale responses and prior gateway sessions are
 ignored. Reconnect reads the live list and dedicated detail for missing known
 IDs. No receipt, 404 or lost response is treated as sent. An uncertain approval
-is not automatically retried. A retry after authoritative pending confirmation
-retains the same request identity and intent.
+is not automatically retried. Web retains the intent request identity after
+authoritative pending confirmation. Android starts a new explicit selection
+with a new UUID. Both use the same hold ID and current revision; the gateway's
+durable claim prevents a second dispatch.
 
 Before selection, explain original transmission and remembering, cancellation
 of this transmission only, and unanswered original questions. Web restores a

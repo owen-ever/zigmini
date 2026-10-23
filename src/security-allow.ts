@@ -106,7 +106,8 @@ export function canonicalSecurityValue(text: string, rule: string, start: number
 	}
 	// A path owns nested host/token captures. Quoted paths may contain spaces.
 	for (const match of text.matchAll(/\/(?:Users|home)\/[^\s"'`<>]*/g)) {
-		const finish = enclosing?.end ?? match.index + match[0].length;
+		const finish = enclosing && enclosing.end !== null && match.index >= enclosing.start ?
+			enclosing.end : match.index + match[0].length;
 		if (start >= match.index && start < finish) return text.slice(match.index, finish);
 	}
 	if (["high-entropy-assignment", "credential-assignment", "device-serial", "authorization", "cookie-header"].includes(rule)) {

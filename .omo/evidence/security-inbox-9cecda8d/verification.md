@@ -149,7 +149,7 @@ drivers in the denominator:
 
 | Component | New normal cases | New mutation driver cases | Designated guards | Guard share |
 | --- | --- | --- | --- | --- |
-| Backend, including Hub and real contract | 61 | 0 | 31 | 50.8% |
+| Backend, including Hub and real contract | 64 | 0 | 33 | 51.6% |
 | Web, including decision integration | 50 | 1 | 39 | 76.5% |
 | Android | 44 | 1 | 9 | 20.0% |
 
@@ -191,7 +191,7 @@ The audited source SDK, APK build output and all evidence were preserved.
 The final remote fetch still reported dev
 `55fd077a29e5084f84123f5c6cd498918d93a984`, matching this feature's base.
 
-## Final full-suite result
+## Pre-review full-suite result
 
 `mon_48GSF8FGTDJ0K79W` completed with exit 0. The corrected wrapper explicitly
 retained the real private-list path, USER and LOGNAME while isolating HOME.
@@ -213,3 +213,64 @@ Its pre-existing untracked artifacts and tool-owned task records were left alone
 
 Pending: one independent gate review, one dev integration and normal push,
 the final remote SHA, and the final metadata security check after commits.
+
+## First independent gate and correction plan
+
+The gate rejected feature commit `b045bae17237be27ff30575b4eda796dca9a4834`.
+The complete report is preserved as `gate-review-b045bae1.md`. Its read-only
+review worktree was removed after the report was moved here.
+
+The parent's three regression cases reproduced both defects before production
+edits (`gate-regressions-red.log`, monitor `mon_DJQJFW54S9MYNEZC`, exit 1).
+The real Hub and isolated Store left one pending input and dispatched it once
+during recovery after receipt persistence failed. Both independent-quote cases
+also failed on their exact canonical-value assertions.
+
+The correction scope is `Store.acceptMainUser`, its Hub call site, and the
+path quote ownership condition in `canonicalSecurityValue`. Acceptance and
+receipt linking must share a transaction. Only a path inside the current quoted
+unit may use that unit's closing boundary.
+
+Verification planned before the correction: the three red cases must turn
+green; run typecheck, focused Hub/backend tests, a fresh backend mutation seed,
+and the full gateway suite with the real private list. Check the affected
+isolated gateway/browser scenarios and obtain a fresh independent delta review.
+Web and Android source/mutation inputs are unchanged, so their existing build,
+mutation and surface evidence remains valid. No detector, scanner rule,
+exception list, version, release or production changes are needed.
+
+The corrected typecheck and focused Hub/backend/rotation suite passed 196 cases
+with zero failures (`mon_7D9WQT809TMCNTF9`, exit 0,
+`gate-regressions-green.log`). All three red cases turned green without changing
+their assertions. The Hub case uses the actual Store and verifies that pending
+inputs, recovery dispatches, restart dispatches and stored user messages are
+all absent after the failed receipt write; the explicitly approved values
+remain remembered.
+
+The fresh backend mutation seed 1523557096 killed 16/16 with no survivors in
+11,938 ms (`mon_77BMBHVXDKCYVM8S`, exit 0). The result is
+`mutation/2026-10-23T232640.194Z-security-check-seed1523557096.json`.
+The six exact equivalent exclusions are unchanged. The three new regression
+cases include two designated mutation guards; accounting above is updated.
+
+`gate-correction-qa.md` and its JSON record the actual SQLite-trigger failure,
+web choice, restart, exact-value reuse and successful positive control. Aside
+CLI alone covered the affected delta. Provider counts were 0 before approval,
+0 after the failed receipt, 0 after restart, then 1/2 for separate value reuse
+and 3 after a new successful approval. The stopped fixture had zero pending
+marker rows before recovery. All five captures were read by the parent.
+
+Aside confirmed zero owned tabs and exited 0. The gateway fixture printed
+`SECURITY_QA_CLEANED` and exited 0. Its temporary HOME was removed, and the
+process scan found no remaining process for that HOME. The initial resource
+check showed 59% memory free, fseventsd at 12 MiB and 42 GiB disk available.
+
+The corrected full suite passed against staged tree
+`679dcb875d55eaf29941c37934eb12c206143bab`
+(`mon_XJCT1MP9J1MRDX6S`, exit 0, `gate-corrected-full-suite.log`).
+Typecheck passed, followed by 2,546 unit cases (zero failed, 156 files,
+199.44 seconds) and 133 contract cases (zero failed, 47 files, 374.15 seconds).
+Tracked files, all reachable Git metadata/objects, npm inputs and Android
+sources again passed the fixed security checks with the real private list.
+The final fetch still found dev at
+`55fd077a29e5084f84123f5c6cd498918d93a984`.

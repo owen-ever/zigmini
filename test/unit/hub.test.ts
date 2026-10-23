@@ -2058,6 +2058,64 @@ describe("Hub model choice", () => {
 });
 
 describe("Hub security check (improvement 165)", () => {
+	test("receipt write failure rolls back accepted input before recovery and restart", async () => {
+		const dir = mkdtempSync(join(tmpdir(), "zgw-hub-security-receipt-"));
+		dirs.push(dir);
+		let store = new Store(dir);
+		const failed = Promise.withResolvers<void>();
+		const timer = setTimeout(() => failed.reject(new Error("no_failed_security_state")), 2000);
+		let guard = new MessageGuard(new SecurityChecker(RULES, ALLOW), null, () => {}, {
+			store, state: (state) => { if (state.status === "failed") { clearTimeout(timer); failed.resolve(); } },
+		});
+		const connect = (current: Store, security: MessageGuard) => {
+			const omo = new FakeOmo();
+			const hub = new Hub(current, new DialogGate(60_000), stt, {
+				cwd: "/work", sessionDir: "/sessions", permissionPreset: "read-only", sttLanguage: "ko", guard: security,
+			}, () => {});
+			hub.attachOmo(omo as unknown as OmoClient);
+			return { hub, omo };
+		};
+		let { hub, omo } = connect(store, guard);
+		const update = store.updateSecurityHold.bind(store);
+		const receiptWrite = spyOn(store, "updateSecurityHold").mockImplementation((id, change, receipt, intent) => {
+			if (receipt) throw new Error("synthetic_receipt_write_failure");
+			return update(id, change, receipt, intent);
+		});
+		try {
+			await hub.onOmoStatus("ready");
+			await hub.sendText("main", SAMPLES.ip, src, "owner");
+			const id = guard.list()[0]!.id;
+			await guard.resolve(id, { send: true, remember: true, expectedRevision: 1, submissionId: crypto.randomUUID() },
+				{ client: "web", deviceId: null });
+			await failed.promise;
+			const pendingAfterFailure = store.pendingMainUsers("main").length;
+			receiptWrite.mockRestore();
+			await hub.recover();
+			const recoveryDispatches = omo.commands.filter((command) => command.type === "prompt").length;
+			await hub.onOmoStatus("disconnected");
+			guard.stop();
+			store.close();
+
+			store = new Store(dir);
+			guard = new MessageGuard(new SecurityChecker(RULES, ALLOW), null, () => {}, { store });
+			({ hub, omo } = connect(store, guard));
+			await hub.onOmoStatus("ready");
+			expect({ pendingAfterFailure, recoveryDispatches,
+				restartDispatches: omo.commands.filter((command) => command.type === "prompt").length,
+				pendingAfterRestart: store.pendingMainUsers("main").length,
+				storedMessages: store.recentEvents("main").filter((event) => event.type === "message.user").length,
+			}).toEqual({ pendingAfterFailure: 0, recoveryDispatches: 0, restartDispatches: 0, pendingAfterRestart: 0, storedMessages: 0 });
+			expect(guard.detail(id)).toMatchObject({ status: "failed", errorCode: "state_persist_failed", remembered: true });
+			expect(store.securityAllowedValues().values.map((entry) => entry.value)).toEqual([SAMPLES.ip]);
+		} finally {
+			clearTimeout(timer);
+			receiptWrite.mockRestore();
+			await hub.onOmoStatus("disconnected");
+			guard.stop();
+			store.close();
+		}
+	});
+
 	const guarded = (on = true) => {
 		const guard = new MessageGuard(new SecurityChecker(RULES, ALLOW), null);
 		guard.set(on);

@@ -66,6 +66,11 @@
 - **담당 작업:** 9cecda8d. **예정 버전:** 미정. **상태:** 수정 중.
 - **근거:** `android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:1128`, `android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt:1179`, `android/core/src/main/kotlin/dev/zigmini/core/Chat.kt:120`, `src/main.ts:656`.
 
+### 개선 204 후보의 검토 결함
+
+- **204-B1:** receipt 연결 실패 후 복구 전송. **증상:** 실패 표시 뒤 복구 큐의 원본이 전송됩니다. **원인(확인됨):** 메시지 접수와 receipt 연결이 별도 커밋입니다. **영향:** 미배포 개선 204 후보의 보류 메시지. **담당:** 9cecda8d. **예정 버전:** 미정. **상태:** 수정 중. **근거:** `.omo/evidence/security-inbox-9cecda8d/gate-review-b045bae1.md`, `test/unit/hub.test.ts`의 receipt 실패·복구·재시작 회귀시험.
+- **204-B2:** 독립된 인용 값의 경계 오류. **증상:** 앞선 경로와 중간 설명이 별개 주소의 기억 값에 포함됩니다. **원인(확인됨):** 현재 주소의 닫는 인용 위치를 앞선 경로에도 사용했습니다. **영향:** 미배포 개선 204 후보의 정확값 추출·표시·재사용. **담당:** 9cecda8d. **예정 버전:** 미정. **상태:** 수정 중. **근거:** 같은 검토 보고서와 `test/unit/security-check.backend.guards.ts`의 independently-quoted 두 회귀시험.
+
 ### 195. 지연 진단의 활성 브리지 로그 선택 검사 누락
 
 - **증상:** 시드 `441203370`에서 진단 로그의 브리지 인덱스 `0`을 `1`로 바꾼 변이가 살아남았습니다.

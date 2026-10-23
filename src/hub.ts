@@ -849,9 +849,7 @@ export class Hub {
 			const input = this.store.acceptMainUser(convId, {
 				text: body, src: source, trust, ...(attached.length ? { images: attached } : {}),
 				...(references.length ? { references } : {}),
-			});
-			// Install the opaque receipt link before the first external dispatch.
-			receipt?.({ kind: "message", conv: convId, messageSeq: input.seq });
+			}, receipt);
 			this.publishStored(input);
 			this.decisions?.refresh();
 			const rotationDone = this.rt(convId).rotationDone;

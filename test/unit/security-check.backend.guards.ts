@@ -43,6 +43,22 @@ export const intent = (remember: boolean, send = true) => ({
 	send, remember, expectedRevision: 1, submissionId: crypto.randomUUID(),
 });
 export const GUARDS: readonly Guard<Modules>[] = [
+	...(["same-line", "separate-lines"] as const).map((layout) => ({
+		name: `independently-quoted-address-after-path-${layout}`,
+		run: (m: Modules) => fixture(m, async ({ guard, store, hold }) => {
+			const text = layout === "same-line" ? `"${SAMPLES.home}" then "${SAMPLES.ip}"` :
+				`${SAMPLES.home}\nsecond "${SAMPLES.ip}"`;
+			const hits = m.check.defaultChecker().runtimeOccurrences([text]);
+			strictEqual(hits.find((hit) => hit.ruleId === "ipv4")?.canonicalValue, SAMPLES.ip);
+			strictEqual(hits.find((hit) => hit.ruleId === "user-home-path")?.canonicalValue, SAMPLES.home);
+			const held = hold(text);
+			await guard.resolve(held.id, intent(true), APPROVER);
+			deepStrictEqual(new Set(store.securityAllowedValues().values.map((entry) => entry.value)), new Set([SAMPLES.home, SAMPLES.ip]));
+			strictEqual(guard.check([SAMPLES.ip]), null);
+			strictEqual(guard.check([SAMPLES.home]), null);
+			ok(guard.check([SAMPLES.email]));
+		}),
+	})),
 	{ name: "path-end-delimiter-hit-is-not-owned-by-the-path", run: (m) => {
 		const checker = new m.check.SecurityChecker([{ id: "custom", severity: "secret", pattern: "<marker>" }]);
 		const text = `${SAMPLES.home}<marker>`;

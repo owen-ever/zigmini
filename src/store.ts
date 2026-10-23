@@ -1171,11 +1171,12 @@ export class Store {
 		}).immediate();
 	}
 
-	/** Acceptance and definitely-unsent intent precede every session-admission await. */
-	acceptMainUser(conv: string, data: unknown): StoredEvent {
+	/** Acceptance, unsent intent and the optional receipt link commit together before session admission. */
+	acceptMainUser(conv: string, data: unknown, receipt?: (ref: SecurityReceipt) => void): StoredEvent {
 		return this.db.transaction(() => {
 			const message = this.appendEvent(conv, "message.user", data);
 			this.appendEvent(conv, "main.user.pending", { message_seq: message.seq });
+			receipt?.({ kind: "message", conv, messageSeq: message.seq });
 			return message;
 		}).immediate();
 	}
