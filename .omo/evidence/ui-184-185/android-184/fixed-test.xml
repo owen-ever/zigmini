@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.zigmini.app.HeaderLayoutTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-10-23T10:20:09.138Z" hostname="5532fb007bf1" time="10.85">
+  <properties/>
+  <testcase name="absentVoiceKeepsTheModelAndItsReservedWidth" classname="dev.zigmini.app.HeaderLayoutTest" time="8.967"/>
+  <testcase name="largeFontControlsKeepTheirActionsAndAccessibleNames" classname="dev.zigmini.app.HeaderLayoutTest" time="0.741"/>
+  <testcase name="defaultFontKeepsEveryControlInOneRow" classname="dev.zigmini.app.HeaderLayoutTest" time="0.273"/>
+  <testcase name="absentModelKeepsVoiceAndInboxVisible" classname="dev.zigmini.app.HeaderLayoutTest" time="0.223"/>
+  <testcase name="reconnectingStatusCannotDisplaceTheOtherControls" classname="dev.zigmini.app.HeaderLayoutTest" time="0.278"/>
+  <testcase name="largeFontKeepsEveryControlInOneRow" classname="dev.zigmini.app.HeaderLayoutTest" time="0.182"/>
+  <testcase name="absentVoiceAndModelKeepRemainingControlsVisible" classname="dev.zigmini.app.HeaderLayoutTest" time="0.183"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[[Robolectric] WARN: Android SDK 36 requires Java 21 (have Java 17). Tests won't be run on SDK 36 unless explicitly requested.
+]]></system-err>
+</testsuite>

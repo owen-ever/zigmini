@@ -4,6 +4,10 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Reserve space for the Android header model picker before measuring the
+  connection-status group, keeping model selection usable with larger fonts
+  and an inbox badge (199). Preserve the single-row header and existing actions.
+  The earlier voice-button clipping report (184) remains unconfirmed.
 - Keep web scroll-navigation buttons outside the message viewport, so long
   replies and compaction notices remain readable at narrow widths (185).
   Previous/next and unread-message navigation remain available. No migration.
