@@ -1,0 +1,196 @@
+{
+  "target": "message security check and exact runtime consent (165, 204)",
+  "seed": 1170507593,
+  "count": 16,
+  "candidates": 283,
+  "excluded": {},
+  "ms": 11884,
+  "results": [
+    {
+      "id": "src/security-check.ts#equality-flip#0#if (req.method === \"GET\") return Response.json({ enabled: guard.enabled() });",
+      "file": "src/security-check.ts",
+      "line": 476,
+      "operator": "equality-flip",
+      "before": "\tif (req.method === \"GET\") return Response.json({ enabled: guard.enabled() });",
+      "after": "\tif (req.method !== \"GET\") return Response.json({ enabled: guard.enabled() });",
+      "killedBy": "setting-api-get-put-and-errors: null is not an object (evaluating '(await call(new Request(url))).json')",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#if (req.method !== \"PUT\") return null;",
+      "file": "src/security-check.ts",
+      "line": 477,
+      "operator": "statement-deletion",
+      "before": "\tif (req.method !== \"PUT\") return null;",
+      "after": "",
+      "killedBy": "setting-api-get-put-and-errors: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#if (!record || record.state.status !== \"processing\" || record.dispatchReserved) throw new SecurityRuntimeError(\"held_conflict\", record?.state);",
+      "file": "src/store.ts",
+      "line": 731,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (!record || record.state.status !== \"processing\" || record.dispatchReserved) throw new SecurityRuntimeError(\"held_conflict\", record?.state);",
+      "after": "\t\t\tif (!record || record.state.status === \"processing\" || record.dispatchReserved) throw new SecurityRuntimeError(\"held_conflict\", record?.state);",
+      "killedBy": "remember-is-exact-deduplicated-and-runtime-only: allowlist_persist_failed",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/security-check.ts#boolean-flip#0#return this.detect(texts, false);",
+      "file": "src/security-check.ts",
+      "line": 112,
+      "operator": "boolean-flip",
+      "before": "\t\treturn this.detect(texts, false);",
+      "after": "\t\treturn this.detect(texts, true);",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 90
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#if (!initial) return null;",
+      "file": "src/security-check.ts",
+      "line": 353,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!initial) return null;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 89
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#return enabled;",
+      "file": "src/security-check.ts",
+      "line": 211,
+      "operator": "statement-deletion",
+      "before": "\t\treturn enabled;",
+      "after": "",
+      "killedBy": "guard-default-on-off-file-and-persisted-set: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/security-check.ts#negation-removal#0#if (!this.held.has(id)) return null;",
+      "file": "src/security-check.ts",
+      "line": 463,
+      "operator": "negation-removal",
+      "before": "\t\tif (!this.held.has(id)) return null;",
+      "after": "\t\tif (this.held.has(id)) return null;",
+      "killedBy": "hold-keeps-the-send-until-the-user-decides: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/security-allow.ts#logical-flip#1#if (enclosing && enclosing.end !== null && /[:=]\\s*$/.test(text.slice(lineStart, enclosing.start - 1))) {",
+      "file": "src/security-allow.ts",
+      "line": 97,
+      "operator": "logical-flip",
+      "before": "\tif (enclosing && enclosing.end !== null && /[:=]\\s*$/.test(text.slice(lineStart, enclosing.start - 1))) {",
+      "after": "\tif (enclosing && enclosing.end !== null || /[:=]\\s*$/.test(text.slice(lineStart, enclosing.start - 1))) {",
+      "killedBy": "guard-default-on-off-file-and-persisted-set: undefined is not an object (evaluating 'enclosing.start')",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#this.unsubscribe?.();",
+      "file": "src/security-check.ts",
+      "line": 455,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.unsubscribe?.();",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 92
+    },
+    {
+      "id": "src/security-allow.ts#relational-flip#0#if (finish === null || finish >= end) { enclosing = { start: i + 1, end: finish }; break; }",
+      "file": "src/security-allow.ts",
+      "line": 88,
+      "operator": "relational-flip",
+      "before": "\t\tif (finish === null || finish >= end) { enclosing = { start: i + 1, end: finish }; break; }",
+      "after": "\t\tif (finish === null || finish > end) { enclosing = { start: i + 1, end: finish }; break; }",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 89
+    },
+    {
+      "id": "src/security-check.ts#equality-flip#0#const unsent = error instanceof SecurityRuntimeError && error.code === \"dispatch_failed\";",
+      "file": "src/security-check.ts",
+      "line": 449,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst unsent = error instanceof SecurityRuntimeError && error.code === \"dispatch_failed\";",
+      "after": "\t\t\tconst unsent = error instanceof SecurityRuntimeError && error.code !== \"dispatch_failed\";",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 95
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#this.failures.set(id, new SecurityRuntimeError(\"state_persist_failed\"));",
+      "file": "src/security-check.ts",
+      "line": 429,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tthis.failures.set(id, new SecurityRuntimeError(\"state_persist_failed\"));",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 90
+    },
+    {
+      "id": "src/store.ts#number-shift#1#this.db.query(\"UPDATE security_allow_revision SET revision = revision + 1 WHERE id = 1\").run();",
+      "file": "src/store.ts",
+      "line": 743,
+      "operator": "number-shift",
+      "before": "\t\t\t\t\tthis.db.query(\"UPDATE security_allow_revision SET revision = revision + 1 WHERE id = 1\").run();",
+      "after": "\t\t\t\t\tthis.db.query(\"UPDATE security_allow_revision SET revision = revision + 1 WHERE id = 2\").run();",
+      "killedBy": "allowlist-delete-cas-does-not-rewrite-remembered-history: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/security-allow.ts#number-shift#0#for (const match of text.matchAll(/-----BEGIN ([A-Z0-9 ]*PRIVATE KEY)-----/g)) {",
+      "file": "src/security-allow.ts",
+      "line": 73,
+      "operator": "number-shift",
+      "before": "\tfor (const match of text.matchAll(/-----BEGIN ([A-Z0-9 ]*PRIVATE KEY)-----/g)) {",
+      "after": "\tfor (const match of text.matchAll(/-----BEGIN ([A-Z0-10 ]*PRIVATE KEY)-----/g)) {",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 88
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#this.waiters.set(id, set);",
+      "file": "src/security-check.ts",
+      "line": 404,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tthis.waiters.set(id, set);",
+      "after": "",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10038
+    },
+    {
+      "id": "src/security-allow.ts#logical-flip#0#if (rule === \"authorization\" || rule === \"cookie-header\") return text.slice(start, lineEnd).replace(/\\r$/, \"\");",
+      "file": "src/security-allow.ts",
+      "line": 114,
+      "operator": "logical-flip",
+      "before": "\t\tif (rule === \"authorization\" || rule === \"cookie-header\") return text.slice(start, lineEnd).replace(/\\r$/, \"\");",
+      "after": "\t\tif (rule === \"authorization\" && rule === \"cookie-header\") return text.slice(start, lineEnd).replace(/\\r$/, \"\");",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 87
+    }
+  ],
+  "survivors": [
+    "src/security-check.ts#boolean-flip#0#return this.detect(texts, false);",
+    "src/security-check.ts#statement-deletion#0#if (!initial) return null;",
+    "src/security-check.ts#statement-deletion#0#this.unsubscribe?.();",
+    "src/security-allow.ts#relational-flip#0#if (finish === null || finish >= end) { enclosing = { start: i + 1, end: finish }; break; }",
+    "src/security-check.ts#equality-flip#0#const unsent = error instanceof SecurityRuntimeError && error.code === \"dispatch_failed\";",
+    "src/security-check.ts#statement-deletion#0#this.failures.set(id, new SecurityRuntimeError(\"state_persist_failed\"));",
+    "src/security-allow.ts#number-shift#0#for (const match of text.matchAll(/-----BEGIN ([A-Z0-9 ]*PRIVATE KEY)-----/g)) {",
+    "src/security-allow.ts#logical-flip#0#if (rule === \"authorization\" || rule === \"cookie-header\") return text.slice(start, lineEnd).replace(/\\r$/, \"\");"
+  ]
+}

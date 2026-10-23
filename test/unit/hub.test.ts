@@ -2104,4 +2104,42 @@ describe("Hub security check (improvement 165)", () => {
 		const prompt = off.omo.commands.find((command) => command.type === "prompt");
 		expect(String(prompt?.params.message)).toContain(SAMPLES.github);
 	});
+
+	test("held dispatch uses inspected references and never resolves edited reference ids", async () => {
+		const guard = new MessageGuard(new SecurityChecker(RULES, ALLOW), null);
+		const { hub, store, omo } = setup(undefined, { guard });
+		const original = store.appendEvent("main", "message.final", { text: SAMPLES.ip });
+		const references = [original.seq];
+		await hub.sendText("main", "inspect", src, "owner", [], references);
+		references.push(999999);
+		await guard.decide(guard.list()[0]!.id, true);
+		expect(omo.commands.filter((command) => command.type === "prompt")).toHaveLength(1);
+		expect(String(omo.commands.find((command) => command.type === "prompt")?.params.message)).toContain(SAMPLES.ip);
+		guard.stop();
+	});
+
+	test("same message submission returns its held identity before any second dispatch", async () => {
+		const guard = new MessageGuard(new SecurityChecker(RULES, ALLOW), null);
+		const { hub, omo } = setup(undefined, { guard });
+		const submission = crypto.randomUUID();
+		await hub.sendText("main", SAMPLES.ip, src, "owner", [], undefined, false, submission);
+		const id = guard.list()[0]!.id;
+		await hub.sendText("main", SAMPLES.ip, src, "owner", [], undefined, false, submission);
+		expect(guard.list().map((held) => held.id)).toEqual([id]);
+		await expect(hub.sendText("main", SAMPLES.email, src, "owner", [], undefined, false, submission)).rejects.toMatchObject({ code: "held_conflict" });
+		await guard.decide(id, true);
+		await hub.sendText("main", SAMPLES.ip, src, "owner", [], undefined, false, submission);
+		expect(omo.commands.filter((command) => command.type === "prompt")).toHaveLength(1);
+		guard.stop();
+	});
+
+	test("held provider errors never copy sensitive exception text into general events", async () => {
+		const guard = new MessageGuard(new SecurityChecker(RULES, ALLOW), null);
+		const { hub, omo, events } = setup(undefined, { guard });
+		await hub.sendText("main", SAMPLES.ip, src, "owner");
+		omo.failPrompts.push(SAMPLES.github);
+		await guard.decide(guard.list()[0]!.id, true);
+		expect(JSON.stringify(events)).not.toContain(SAMPLES.github);
+		guard.stop();
+	});
 });

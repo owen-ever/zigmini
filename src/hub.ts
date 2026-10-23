@@ -14,6 +14,7 @@ import { isUsageCommand, USAGE_COMMAND } from "./usage.ts";
 import { MessageReferenceError, referencedInput, resolveMessageReferences } from "./message-references.ts";
 import { readProfile } from "./profile.ts";
 import type { MessageGuard } from "./security-check.ts";
+import { SecurityRuntimeError, type SecurityReceipt } from "./security-allow.ts";
 import { nativeReplyEntry, type NativeReplyObserver } from "./reply-notifications.ts";
 import { messageTimestamp, nativeTurnStarted, nativeTurnStats } from "./turn-stats.ts";
 
@@ -64,7 +65,7 @@ export interface HubOptions {
 	/** Answers `/usage` (model account usage) as a notice; the command never reaches omo. */
 	usageReport?: () => Promise<string>;
 	/** Improvement 165: the security check of user text; a finding keeps the text from omo and the store. */
-	guard?: Pick<MessageGuard, "check" | "hold">;
+	guard?: Pick<MessageGuard, "check" | "hold" | "existing">;
 }
 
 /** Anthropic rejects images over 5 MB; bigger attachments reach the agent as a file path only. */
@@ -815,12 +816,17 @@ export class Hub {
 	}
 
 	/** `images` are names of files already uploaded to the media folder; unknown names are dropped. */
-	async sendText(convId: string, text: string, src: Source, trust: Trust, images: string[] = [], referenceIds?: unknown, checked = false): Promise<void> {
+	async sendText(convId: string, text: string, src: Source, trust: Trust, images: string[] = [], referenceIds?: unknown, checked = false, submissionId?: string): Promise<void> {
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
+		if (submissionId !== undefined && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(submissionId)) throw new SecurityRuntimeError("held_conflict");
+		const context = { ...(submissionId ? { key: JSON.stringify(["message", convId, submissionId]), submissionId } : {}),
+			snapshot: structuredClone({ text, src, trust, images, referenceIds }) };
+		if (this.options.guard?.existing(context)) return;
 		const conv = this.store.getConversation(convId);
 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
 		const body = text.trim();
-		const references = resolveMessageReferences(this.store, convId, referenceIds);
+		const source = structuredClone(src);
+		const references = structuredClone(resolveMessageReferences(this.store, convId, referenceIds));
 		if (this.options.versionReport && images.length === 0 && references.length === 0 && isVersionCommand(body)) {
 			this.emit(convId, "notice", { kind: "version", level: "info", message: await this.options.versionReport() });
 			return;
@@ -837,29 +843,38 @@ export class Hub {
 			throw new MessageReferenceError("message_reference_images_unavailable");
 		}
 		if (!body && attached.length === 0 && references.length === 0) return;
-		// Improvement 165: a finding holds the message in gateway memory. The guard sends the card with the values to the
-		// user's screens only (never stored, never in a prompt); the user's "send" runs this call again with checked.
+		const attachmentSnapshot = this.attachments(prompt.images);
+		const send = async (receipt?: (ref: SecurityReceipt) => void) => {
+			if (receipt && prompt.images.some((name) => !dir || !mediaFile(dir, name))) throw new SecurityRuntimeError("dispatch_failed");
+			const input = this.store.acceptMainUser(convId, {
+				text: body, src: source, trust, ...(attached.length ? { images: attached } : {}),
+				...(references.length ? { references } : {}),
+			});
+			// Install the opaque receipt link before the first external dispatch.
+			receipt?.({ kind: "message", conv: convId, messageSeq: input.seq });
+			this.publishStored(input);
+			this.decisions?.refresh();
+			const rotationDone = this.rt(convId).rotationDone;
+			if (rotationDone) await rotationDone;
+			if (this.closeUncertain(convId)) {
+				if (this.closeRecoveries.get(convId)?.exhausted) {
+					if (receipt) throw new SecurityRuntimeError("dispatch_failed");
+					throw new Error("session_close_recovery_exhausted");
+				}
+				this.scheduleCloseRecovery(convId);
+				this.emit(convId, "notice", { kind: "session-close-recovery", level: "info",
+					message: "세션 닫기 상태를 확인하고 있습니다. 메시지는 확인 후 전달합니다." });
+				return;
+			}
+			await this.prompt(convId, prompt.text, prompt.images, input.seq, true, attachmentSnapshot, receipt !== undefined);
+		};
+		// The approved closure owns the inspected references, body and image bytes. Never re-resolve reference ids.
 		const found = checked ? null : this.options.guard?.check([prompt.text]);
 		if (found) {
-			this.options.guard!.hold(convId, "message", found, () => this.sendText(convId, text, src, trust, images, referenceIds, true), body);
+			this.options.guard!.hold(convId, "message", found, send, body, context);
 			return;
 		}
-		const input = this.store.acceptMainUser(convId, {
-			text: body, src, trust, ...(attached.length ? { images: attached } : {}),
-			...(references.length ? { references } : {}),
-		});
-		this.publishStored(input);
-		this.decisions?.refresh();
-		const rotationDone = this.rt(convId).rotationDone;
-		if (rotationDone) await rotationDone;
-		if (this.closeUncertain(convId)) {
-			if (this.closeRecoveries.get(convId)?.exhausted) throw new Error("session_close_recovery_exhausted");
-			this.scheduleCloseRecovery(convId);
-			this.emit(convId, "notice", { kind: "session-close-recovery", level: "info",
-				message: "세션 닫기 상태를 확인하고 있습니다. 메시지는 확인 후 전달합니다." });
-			return;
-		}
-		await this.prompt(convId, prompt.text, prompt.images, input.seq, true);
+		await send();
 	}
 
 	/** Reserve gateway report admission before its HTTP body is parsed. The source
@@ -1604,7 +1619,7 @@ export class Hub {
 	}
 
 	/** Sends input once. Native same-session compaction owns overflow recovery, never gateway replay. */
-	private async prompt(convId: string, body: string, images: string[] = [], messageSeq?: number, admitted = false): Promise<void> {
+	private async prompt(convId: string, body: string, images: string[] = [], messageSeq?: number, admitted = false, attachmentSnapshot?: ReturnType<Hub["attachments"]>, protectedPayload = false): Promise<void> {
 		const conv = this.store.getConversation(convId);
 		if (!conv) return;
 		const rt = this.rt(convId);
@@ -1622,7 +1637,7 @@ export class Hub {
 			if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId) return;
 			if (admitted && this.store.mainUserDispatched(convId, reference)) return;
 			const handoff = nativeCommand ? null : this.store.getSessionMeta(convId).handoff;
-			const attached = this.attachments(images);
+			const attached = attachmentSnapshot ?? this.attachments(images);
 			const text = [body, attached.note].filter(Boolean).join("\n\n");
 			const context = handoff ? `${handoff}\n\nZGW_WORK_STATE ${JSON.stringify(this.workSummary(convId))}` : null;
 			const inputId = crypto.randomUUID();
@@ -1652,6 +1667,7 @@ export class Hub {
 			this.decisions?.refresh();
 		} catch (error) {
 			if (generation !== this.generation || this.omoStatus !== "ready") return;
+			if (protectedPayload) throw new SecurityRuntimeError("dispatch_unknown");
 			const message = errorMessage(error);
 			this.emit(convId, "error", this.continuityError(message));
 		}
