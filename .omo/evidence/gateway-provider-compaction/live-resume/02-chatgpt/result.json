@@ -1,0 +1,450 @@
+{
+  "schema": "zgw.compaction-live.v1",
+  "provider": "chatgpt-subscription",
+  "status": "PASS",
+  "limits": {
+    "dispatches": 6,
+    "queries": 6,
+    "deadlineMs": 360000,
+    "inputTokens": 120000
+  },
+  "counting": "Runtime stream/streamSimple plus direct remote compact dispatches. Claude SDK query starts, or GPT responses/compact HTTP starts including retries. Claude SDK internal HTTP is observed separately, not bounded by query count.",
+  "semanticLiveEvidence": true,
+  "candidate": {
+    "manifestSha256": "0d5edba12fd9db942eff4d1b3dc7f0aee587e2c18447201efa25eae0dc60c949",
+    "tree": {
+      "algorithm": "sha256(sorted recursive JSON-lines [relative path,type,mode/content hash or link target])",
+      "sha256": "4bdfdbd56d6869a38555941baadda336120e19920d5b14797f23a2a6722a2792",
+      "files": 28593,
+      "links": 13,
+      "bytes": 459067443
+    },
+    "launcherGraphSha256": "5f968bc0cae2824f4fcdbbfb0bcb43c9d6f403ff6b25122dcd6920d380c432eb",
+    "cli": "node_modules/@code-yeongyu/senpi/dist/cli.js",
+    "manifestFiles": 61,
+    "sourceCommit": "0ed126c20c7b107367f8db2e2f997d6e70d64109",
+    "asBuiltTreeSha256": "bda5d536432ccecccdf5c44205932f70daf9685f4cfecd896cd2a0835c50510d",
+    "asBuiltGraphSha256": "9f1e259c4e6a2118dedca3c1f9a6729f627b1e5896aee3b5385e1279f9490df6",
+    "preparationProof": "attempt-07-preparation/proof.json (parent evidence; exact upstream preparation, repeat unchanged)",
+    "utilityFiles": [
+      {
+        "path": "test/runtime/compaction-provider.live.ts",
+        "sha256": "a3848e8a9a10da5e060f9efb4c64e064989d523303e2a9228fcee4521236d629"
+      },
+      {
+        "path": "test/fixtures/compaction-live.ts",
+        "sha256": "1674307087ae5e47a6d144e1faf91f326d0c59bc86eabbd0dcbbc19b20f66d60"
+      },
+      {
+        "path": "test/fixtures/compaction-live-native.ts",
+        "sha256": "6edd05a17a7bdea0bf3b1ce43a3277157fc69f0b6fbf575bee99f8a208e9b45a"
+      },
+      {
+        "path": "test/fixtures/compaction-live-boundaries.ts",
+        "sha256": "915fdb0a1c01531a7c4aa6e1942ee3f1d416d50c85db16ddd035fd5ba2bf56cc"
+      },
+      {
+        "path": "test/fixtures/compaction-live-candidate.ts",
+        "sha256": "cbb6c55529b66a977d7cc4e903fcfd4c97a422f33cfeb5d1e5b517ddfdfd6db3"
+      }
+    ]
+  },
+  "authSelection": {
+    "label": "requested-restored-account",
+    "memoryOnly": true,
+    "availableSlots": 1
+  },
+  "requestedModel": "gpt-6-luna",
+  "contextWindow": 922000,
+  "otherProviderModels": 0,
+  "promptSurface": "terminal",
+  "systemPromptSha256": "272420f9d5ac388aff24ebe1238280776bb26b2df99c8a2b5732866132e03539",
+  "followupSha256": "f307e1de0d46580124536dc98472b1b700fc02c9266b9513cfac2decf6ac1699",
+  "lastAssistantDiagnostic": {
+    "present": true,
+    "stopReason": "stop",
+    "errorCategory": null,
+    "refused": false,
+    "contentBlocks": 2
+  },
+  "lastAssistantStop": "stop",
+  "activeBefore": 25898,
+  "preparation": {
+    "summarizedFacts": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "retainedFacts": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "inputTokens": 160
+  },
+  "summaryResponse": {
+    "stopReason": "stop",
+    "observedModel": null,
+    "diagnostic": {
+      "present": true,
+      "stopReason": "stop",
+      "errorCategory": null,
+      "refused": false,
+      "contentBlocks": 1
+    },
+    "refused": false,
+    "hasToolCall": false
+  },
+  "compaction": {
+    "schema": "senpi.compaction.openai-remote.v1",
+    "route": "openai-remote",
+    "accepted": true,
+    "requestedModel": "gpt-6-luna",
+    "observedModel": null,
+    "summaryFacts": [
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "compactionOriginalPrefixPreserved": true,
+  "compactionOriginalRecordsPreserved": true,
+  "materializedLookupDiagnostics": [
+    {
+      "id": "14f01fc5",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "21f280a4",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "98832a16",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "2b8eb45b",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "ffaf3c85",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "fd5bc49f",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "70c8cff8",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "a7a694d4",
+      "present": true,
+      "equalJsonValues": false,
+      "changedFields": [
+        "parentId"
+      ]
+    },
+    {
+      "id": "cfd06879",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "af84fad5",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "16a514dc",
+      "present": true,
+      "equalJsonValues": false,
+      "changedFields": [
+        "parentId"
+      ]
+    },
+    {
+      "id": "b506352f",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "5bee08e0",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "54ab7e8a",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    }
+  ],
+  "activeAfter": 51743,
+  "firstAnswerProof": {
+    "json": true,
+    "exact": true,
+    "format": "json",
+    "characters": 174,
+    "fields": [
+      {
+        "key": "artifactPrefix",
+        "exact": true
+      },
+      {
+        "key": "cacheNamespace",
+        "exact": true
+      },
+      {
+        "key": "schemaRevision",
+        "exact": true
+      },
+      {
+        "key": "pathPolicy",
+        "exact": true
+      }
+    ]
+  },
+  "originalPrefix": {
+    "sha256": "0fb2fac49c8cffc7988a647fb02726eec162102debe93e300f42688b1a8bdc81",
+    "bytes": 111428,
+    "preserved": true
+  },
+  "records": [
+    {
+      "id": "01a16185-4efc-78eb-a698-2ba3613220e7",
+      "sha256": "e662f824cce94c0efdb89709485441dbbb9bee647112f949a88be7dad6b8972e",
+      "unchanged": true
+    },
+    {
+      "id": "14f01fc5",
+      "sha256": "4037e03852e27b9db61abe72f7b5296ac647822911aa651ad22ea033875ffc59",
+      "unchanged": true
+    },
+    {
+      "id": "21f280a4",
+      "sha256": "7e0412e6f576600f36818bae0629a813f4fb23ca6cae70c737d650dfdf06d76d",
+      "unchanged": true
+    },
+    {
+      "id": "98832a16",
+      "sha256": "66bbe9f4e27c26b581e0867003e8fa9d73c9e6d1eb892cc1c73024f68ecf2b4d",
+      "unchanged": true
+    },
+    {
+      "id": "2b8eb45b",
+      "sha256": "9cbce8aa19a28c8f036d341b418a21c4b15c2d6bc64f35c65aaf57baa9d6e6c0",
+      "unchanged": true
+    },
+    {
+      "id": "ffaf3c85",
+      "sha256": "fe76e128f91718461db98696d6012e1e090392cf47eeba6d5b4a218872e1c7d0",
+      "unchanged": true
+    },
+    {
+      "id": "fd5bc49f",
+      "sha256": "c5af859c085255114a7dcaff1a9096d396515f157e470113195333350a21b522",
+      "unchanged": true
+    },
+    {
+      "id": "70c8cff8",
+      "sha256": "a86e18eae460000b239ff2af8dfdf7b870d2766de9063e884462c8874793507f",
+      "unchanged": true
+    },
+    {
+      "id": "a7a694d4",
+      "sha256": "1f48282541baf133e35daad1b20258dc6fe9d2e1a2e98a139fb2d28199f7512f",
+      "unchanged": true
+    },
+    {
+      "id": "cfd06879",
+      "sha256": "5c85a292fdc6c01dd74a1a5232cae47a52786e4f35a484b3cf3e9d9494aeb77a",
+      "unchanged": true
+    },
+    {
+      "id": "af84fad5",
+      "sha256": "413f9689bfc03d3a93f21585cb57394d8d5a408a24a8d30f7121c3bb07133154",
+      "unchanged": true
+    },
+    {
+      "id": "16a514dc",
+      "sha256": "4b88916a6f73f8a786d6db3c40bc55fdd2a0b4f9a31dac379792a935e1cc3ec7",
+      "unchanged": true
+    },
+    {
+      "id": "b506352f",
+      "sha256": "67aa6db801a4deb1bd3e30d9a25a98be92682598164ada1619e064c0fd1eb14d",
+      "unchanged": true
+    },
+    {
+      "id": "5bee08e0",
+      "sha256": "31e70f0999ab4d6968c2a609cda425038d39b107e1773915afa1cd09921ba178",
+      "unchanged": true
+    },
+    {
+      "id": "54ab7e8a",
+      "sha256": "c74210b49c36fed4056b0e51746dca8d2e84617195bad1e1c8bbb402977cd590",
+      "unchanged": true
+    }
+  ],
+  "firstAnswerExact": true,
+  "nativeEnvelope": {
+    "opaque": true,
+    "schema": "senpi.compaction.openai-remote.v1",
+    "envelopeForwarded": true,
+    "sameProvider": true,
+    "sameAccountOnActualNextRequest": true,
+    "provenancePresent": true
+  },
+  "nativeDisposed": true,
+  "dispatches": 5,
+  "queries": 5,
+  "exhausted": null,
+  "sdkHttp": 0,
+  "sdkAuxiliaryHttp": 0,
+  "sdkStarts": [],
+  "sdkResults": [],
+  "otherHttp": 0,
+  "payloads": [
+    {
+      "phase": "history",
+      "boundary": "gpt-response-http",
+      "model": "gpt-6-luna",
+      "facts": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "estimatedTokens": 5955,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": false
+    },
+    {
+      "phase": "history",
+      "boundary": "gpt-response-http",
+      "model": "gpt-6-luna",
+      "facts": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "estimatedTokens": 6044,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": false
+    },
+    {
+      "phase": "history",
+      "boundary": "gpt-response-http",
+      "model": "gpt-6-luna",
+      "facts": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "estimatedTokens": 32540,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": false
+    },
+    {
+      "phase": "compact",
+      "boundary": "gpt-response-http",
+      "model": "gpt-6-luna",
+      "facts": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "estimatedTokens": 32886,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": false
+    },
+    {
+      "phase": "continuation",
+      "boundary": "gpt-response-http",
+      "model": "gpt-6-luna",
+      "facts": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "estimatedTokens": 33523,
+      "nativeItemHashes": [
+        "8c92c726538a32f1b3a1797194214248b3bad457c9c982cd21f45650f45b57dc"
+      ],
+      "containsCurrentFollowup": true
+    }
+  ],
+  "httpResponses": [
+    {
+      "phase": "history",
+      "boundary": "gpt-http",
+      "status": 200,
+      "encoded": false,
+      "retryAfterSeconds": null
+    },
+    {
+      "phase": "history",
+      "boundary": "gpt-http",
+      "status": 200,
+      "encoded": false,
+      "retryAfterSeconds": null
+    },
+    {
+      "phase": "history",
+      "boundary": "gpt-http",
+      "status": 200,
+      "encoded": false,
+      "retryAfterSeconds": null
+    },
+    {
+      "phase": "compact",
+      "boundary": "gpt-http",
+      "status": 200,
+      "encoded": false,
+      "retryAfterSeconds": null
+    },
+    {
+      "phase": "continuation",
+      "boundary": "gpt-http",
+      "status": 200,
+      "encoded": false,
+      "retryAfterSeconds": null
+    }
+  ],
+  "observedModels": [],
+  "elapsedMs": 28507,
+  "observerClosed": true,
+  "parentCleanup": {
+    "processTreeReaped": true,
+    "tempRemoved": true,
+    "hardDeadlineTriggered": false,
+    "totalElapsedMs": 28609
+  }
+}

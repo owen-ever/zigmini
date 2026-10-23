@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "goal": {
+    "id": "f11455a4-8fc3-4241-b5a6-e48f12d1ab62",
+    "threadId": "01a16320-e1d5-7634-abf5-730e36e4f0b1",
+    "objective": "Keep the fixture child alive until explicit release.",
+    "status": "paused",
+    "tokensUsed": 30,
+    "timeUsedSeconds": 0,
+    "consecutiveContinuations": 0,
+    "unattendedContinuations": 0,
+    "createdAt": 1792664462,
+    "updatedAt": 1792664465
+  }
+}

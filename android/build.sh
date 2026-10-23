@@ -101,12 +101,14 @@ docker_run() {
 
 docker image inspect "$IMAGE" >/dev/null 2>&1 || { echo "빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요." >&2; exit 1; }
 
-# 무거운 명령 슬롯(개선 40): Gradle을 돌리는 명령은 호스트 슬롯(android 1, 전체 2)을 얻은 뒤 다시 실행됩니다.
-# 슬롯 실행기가 자식에 ZGW_HEAVY_SLOT=android를 넘기므로 두 번 얻지 않습니다. ZGW_HEAVY_SLOTS=off 또는 CI=true이면 슬롯 없이 돕니다.
+# Gradle builds use android; mutation uses mutation. Both retain the shared Gradle volume lock.
+# The outer slot is reused. ZGW_HEAVY_SLOTS=off or CI=true disables slot acquisition.
+HEAVY_KIND=android
+[ "${1:-apk}" != mutation ] || HEAVY_KIND=mutation
 case "${1:-apk}" in
-apk | test | release | mutation | app-test | test-live)
-	if [ "${ZGW_HEAVY_SLOT:-}" != android ] && [ "${ZGW_HEAVY_SLOTS:-}" != off ] && [ "${CI:-}" != true ]; then
-		exec bun "$ROOT/host/heavy-slot.ts" run android -- "$HERE/build.sh" "$@"
+apk | test | release | mutation | app-test | notification-test | test-live)
+	if [ "${ZGW_HEAVY_SLOT:-}" != "$HEAVY_KIND" ] && [ "${ZGW_HEAVY_SLOTS:-}" != off ] && [ "${CI:-}" != true ]; then
+		exec bun "$ROOT/host/heavy-slot.ts" run "$HEAVY_KIND" -- bash "$HERE/build.sh" "$@"
 	fi
 	;;
 esac
@@ -224,6 +226,20 @@ screens)
 app-test)
 	run gradle --console=plain :app:testDebugUnitTest --rerun ${2:+--tests "$2"}
 	;;
+notification-test)
+	# Focused notification contract, model, notifier and Compose regressions; no APK build or mutation run.
+	run gradle --console=plain :core:test --rerun \
+		--tests 'dev.zigmini.core.NotificationSettingsApiTest' \
+		--tests 'dev.zigmini.core.QuestionNotificationsTest' \
+		--tests 'dev.zigmini.core.ReminderTest' \
+		:app:testDebugUnitTest --rerun \
+		--tests 'dev.zigmini.app.NotificationSettings*' \
+		--tests 'dev.zigmini.app.ReminderNotifierTest' \
+		--tests 'dev.zigmini.app.StatusGateways*' \
+		--tests 'dev.zigmini.app.GatewayIsolationTest' \
+		--tests 'dev.zigmini.app.NotifyConnectionsTest' \
+		--tests 'dev.zigmini.app.NotifyRoutingGuardTest'
+	;;
 mutation)
 	export ZGW_MUTATION_SEED="${2:-${ZGW_MUTATION_SEED:-}}"
 	evidence="${ZGW_MUTATION_EVIDENCE_DIR:-$ROOT/.omo/evidence/mutation}"
@@ -231,7 +247,7 @@ mutation)
 	mkdir -p "$evidence"
 	rm -f "$logs"/*.txt
 	status=0
-	run gradle --console=plain :app:testDebugUnitTest -PzgwMutation --rerun || status=$?
+	run gradle --console=plain :app:testDebugUnitTest -PzgwMutation --rerun ${3:+--tests "$3"} || status=$?
 	for log in "$logs"/*.txt; do
 		[ -f "$log" ] || continue
 		seed="$(sed -n 's/^seed=\([0-9-]*\).*/\1/p' "$log")"

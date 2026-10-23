@@ -1,0 +1,69 @@
+{
+  "sourceCommit": "1e8d7c4d3b0c358dbeeaa28c0804e22dd2b78299",
+  "candidate": "5.1.35-zgw.6",
+  "command": "bun run test:all",
+  "environment": "Shared test slot; env-i PATH/HOME/USER and explicit prepared candidate.",
+  "monitor": "mon_W4C671BSHVX2STN8",
+  "exitCode": 1,
+  "typecheck": "Completed successfully before the unit stage.",
+  "unit": {
+    "exitCode": 0,
+    "exitBasis": "The shell && chain proceeded into the contract stage.",
+    "testsReportedRun": 2269,
+    "files": 150,
+    "seconds": 187.4,
+    "exactPassCount": null,
+    "exactPassCountReason": "The retained filtered summary has the executed total but not the pass/skip split; no count is inferred."
+  },
+  "contract": {
+    "passed": 125,
+    "failed": 2,
+    "testsReportedRun": 127,
+    "files": 44,
+    "seconds": 362.96,
+    "failedCases": [
+      "openai-completions main: request-only rules survive tools, next turn, steering, retry and normal compaction",
+      "openai-completions work: request-only rules survive tools, next turn, steering, retry and normal compaction"
+    ]
+  },
+  "reproduction": {
+    "monitor": "mon_JC9KK7FQJ402S2AB",
+    "passed": 0,
+    "failed": 2,
+    "error": "compact: Compaction failed; previous context retained"
+  },
+  "firstFixtureCorrection": {
+    "change": "Wrapped the same synthetic Goal/Progress/Next Steps body in a summary envelope.",
+    "monitor": "mon_D6HB0E41ZFXY1866",
+    "passed": 0,
+    "failed": 2,
+    "conclusion": "Envelope alone was insufficient. Structured failure observation is required; do not weaken assertions."
+  },
+  "structuredFixtureDiagnosis": {
+    "monitor": "mon_QDV8HS3EEDEXB7P9",
+    "passed": 0,
+    "failed": 1,
+    "accepted": false,
+    "failureKind": "context_budget",
+    "aborted": false,
+    "summaryRequests": 0,
+    "conclusion": "The existing bulk user-padding history is rejected before any fake summary response. Additional history-fixture correction was reported to main; no product limit or assertion changed.",
+    "temporaryDiagnosticCatchRemoved": true
+  },
+  "resolvedContractInputs": {
+    "authorizationCommands": [24, 25],
+    "source": "request-rules-contract/verification.md",
+    "monitor": "mon_W2J5NKQC7H2WGNFY",
+    "passed": 3,
+    "failed": 0,
+    "originalTwoCasesNowPass": true,
+    "oversizedOriginalUserRegressionPasses": true,
+    "sameModelWindowReserveKeep": true,
+    "userMarkersAndRecordIdsPreserved": true,
+    "capturedRequestsFilteredOut": false,
+    "separateFactsCollector": "Disabled only through existing config in the disposable fixture project.",
+    "typeOnlyFollowup": "mon_W79W85N7QCBQG2CW passed after explicit RPC return generics; runtime contract input unchanged."
+  },
+  "originalFailurePreserved": true,
+  "devIntegrated": false
+}

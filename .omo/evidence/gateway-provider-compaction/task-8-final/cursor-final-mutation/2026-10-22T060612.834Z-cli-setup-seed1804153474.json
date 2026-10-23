@@ -1,0 +1,234 @@
+{
+  "target": "plan todo 10 zigmini setup (src/cli/setup.ts, src/model-accounts.ts)",
+  "seed": 1804153474,
+  "slice": null,
+  "count": 20,
+  "candidates": 153,
+  "excluded": {
+    "src/model-accounts.ts#statement-deletion#0#return 0;": "providerCount's catch branch: without it auth stays undefined, and the next line returns the same 0 for a non-object"
+  },
+  "ms": 1827,
+  "results": [
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (access === null) deps.out(`${message(lang, \"setupAccessGuidance\")}\\n`);",
+      "file": "src/cli/setup.ts",
+      "line": 395,
+      "operator": "equality-flip",
+      "before": "\tif (access === null) deps.out(`${message(lang, \"setupAccessGuidance\")}\\n`);",
+      "after": "\tif (access !== null) deps.out(`${message(lang, \"setupAccessGuidance\")}\\n`);",
+      "killedBy": "a second setup leaves every file as it was and keeps operator keys and an existing PATH: false == true",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#return major > min[0] || (major === min[0] && minor >= min[1]);",
+      "file": "src/cli/setup.ts",
+      "line": 107,
+      "operator": "number-shift",
+      "before": "\treturn major > min[0] || (major === min[0] && minor >= min[1]);",
+      "after": "\treturn major > min[1] || (major === min[0] && minor >= min[1]);",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: 2.0.0",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/model-accounts.ts#logical-flip#0#return env.ZGW_OMO_AGENT_DIR || join(env.HOME || homedir(), \".omo\", \"agent\");",
+      "file": "src/model-accounts.ts",
+      "line": 9,
+      "operator": "logical-flip",
+      "before": "\treturn env.ZGW_OMO_AGENT_DIR || join(env.HOME || homedir(), \".omo\", \"agent\");",
+      "after": "\treturn env.ZGW_OMO_AGENT_DIR && join(env.HOME || homedir(), \".omo\", \"agent\");",
+      "killedBy": "with no provider setup prints the global login command for the agent folder and no account count: false == true",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "src/cli/setup.ts#boolean-flip#0#const options: Record<string, string | boolean> = { nonInteractive: false, acceptLicense: false, engineOnly: false };",
+      "file": "src/cli/setup.ts",
+      "line": 77,
+      "operator": "boolean-flip",
+      "before": "\tconst options: Record<string, string | boolean> = { nonInteractive: false, acceptLicense: false, engineOnly: false };",
+      "after": "\tconst options: Record<string, string | boolean> = { nonInteractive: true, acceptLicense: false, engineOnly: false };",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/cli/setup.ts#boolean-flip#0#if (!match) return false;",
+      "file": "src/cli/setup.ts",
+      "line": 104,
+      "operator": "boolean-flip",
+      "before": "\tif (!match) return false;",
+      "after": "\tif (!match) return true;",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: 1.",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/model-accounts.ts#equality-flip#0#return Object.values(auth).filter((entry) => typeof entry === \"object\" && entry !== null).length;",
+      "file": "src/model-accounts.ts",
+      "line": 21,
+      "operator": "equality-flip",
+      "before": "\treturn Object.values(auth).filter((entry) => typeof entry === \"object\" && entry !== null).length;",
+      "after": "\treturn Object.values(auth).filter((entry) => typeof entry !== \"object\" && entry !== null).length;",
+      "killedBy": "provider counting reads only object entries of auth.json and health reports it for npm installs only: {\"a\":{\"k\":1},\"b\":{},\"c\":\"x\",\"d\":null}",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#if (!(flag in VALUE_FLAGS)) return message(lang, \"unknownOption\", { flag });",
+      "file": "src/cli/setup.ts",
+      "line": 84,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!(flag in VALUE_FLAGS)) return message(lang, \"unknownOption\", { flag });",
+      "after": "",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: false == true",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (typeof access === \"number\") return access;",
+      "file": "src/cli/setup.ts",
+      "line": 366,
+      "operator": "equality-flip",
+      "before": "\tif (typeof access === \"number\") return access;",
+      "after": "\tif (typeof access !== \"number\") return access;",
+      "killedBy": "the interactive language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#1#if (platform.platform !== \"darwin\" || platform.arch !== \"arm64\") {",
+      "file": "src/cli/setup.ts",
+      "line": 111,
+      "operator": "equality-flip",
+      "before": "\tif (platform.platform !== \"darwin\" || platform.arch !== \"arm64\") {",
+      "after": "\tif (platform.platform !== \"darwin\" || platform.arch === \"arm64\") {",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#if (options.access !== undefined && !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return message(lang, \"badAccess\", { choices: ACCESS_CHOICES.join(\", \") });",
+      "file": "src/cli/setup.ts",
+      "line": 92,
+      "operator": "statement-deletion",
+      "before": "\tif (options.access !== undefined && !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return message(lang, \"badAccess\", { choices: ACCESS_CHOICES.join(\", \") });",
+      "after": "",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: --access wifi",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#if (options.access === \"domain\" && options.domain === undefined) return message(lang, \"domainRequired\");",
+      "file": "src/cli/setup.ts",
+      "line": 94,
+      "operator": "statement-deletion",
+      "before": "\tif (options.access === \"domain\" && options.domain === undefined) return message(lang, \"domainRequired\");",
+      "after": "",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: --access domain",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#export const EXIT_USAGE = 2;",
+      "file": "src/cli/setup.ts",
+      "line": 31,
+      "operator": "number-shift",
+      "before": "export const EXIT_USAGE = 2;",
+      "after": "export const EXIT_USAGE = 3;",
+      "killedBy": "Intel and Linux stop with exit code 2 before anything is written: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (problem !== null) {",
+      "file": "src/cli/setup.ts",
+      "line": 317,
+      "operator": "equality-flip",
+      "before": "\tif (problem !== null) {",
+      "after": "\tif (problem === null) {",
+      "killedBy": "Intel and Linux stop with exit code 2 before anything is written: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (folders.includes(dir) || !isDir(dir)) continue;",
+      "file": "src/cli/setup.ts",
+      "line": 123,
+      "operator": "negation-removal",
+      "before": "\t\tif (folders.includes(dir) || !isDir(dir)) continue;",
+      "after": "\t\tif (folders.includes(dir) || isDir(dir)) continue;",
+      "killedBy": "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (value === undefined || value === \"\" || value.startsWith(\"--\")) return message(lang, \"missingValue\", { flag });",
+      "file": "src/cli/setup.ts",
+      "line": 86,
+      "operator": "equality-flip",
+      "before": "\t\tif (value === undefined || value === \"\" || value.startsWith(\"--\")) return message(lang, \"missingValue\", { flag });",
+      "after": "\t\tif (value !== undefined || value === \"\" || value.startsWith(\"--\")) return message(lang, \"missingValue\", { flag });",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/cli/setup.ts#relational-flip#0#for (let i = 0; i < argv.length; i++) {",
+      "file": "src/cli/setup.ts",
+      "line": 78,
+      "operator": "relational-flip",
+      "before": "\tfor (let i = 0; i < argv.length; i++) {",
+      "after": "\tfor (let i = 0; i <= argv.length; i++) {",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (answer.trim() === \"1\" || answer.trim() === \"en\") { lang = \"en\"; break; }",
+      "file": "src/cli/setup.ts",
+      "line": 310,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (answer.trim() === \"1\" || answer.trim() === \"en\") { lang = \"en\"; break; }",
+      "after": "\t\t\tif (answer.trim() === \"1\" && answer.trim() === \"en\") { lang = \"en\"; break; }",
+      "killedBy": "the interactive language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose:  en ",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return 0;",
+      "file": "src/cli/setup.ts",
+      "line": 226,
+      "operator": "statement-deletion",
+      "before": "\t\treturn 0;",
+      "after": "",
+      "killedBy": "the interactive language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return options as unknown as SetupOptions;",
+      "file": "src/cli/setup.ts",
+      "line": 99,
+      "operator": "statement-deletion",
+      "before": "\treturn options as unknown as SetupOptions;",
+      "after": "",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#if (engineCode !== 0) return engineCode;",
+      "file": "src/cli/setup.ts",
+      "line": 343,
+      "operator": "number-shift",
+      "before": "\tif (engineCode !== 0) return engineCode;",
+      "after": "\tif (engineCode !== 1) return engineCode;",
+      "killedBy": "the interactive language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: ENOENT: no such file or directory, open '/tmp/zgw-cursor-final-mut-7R0Wdp/zgw-mutant-run-AiVSAx/zgw-cli-setup-DTUjnE/home/language'",
+      "verdict": "killed",
+      "ms": 44
+    }
+  ],
+  "survivors": []
+}

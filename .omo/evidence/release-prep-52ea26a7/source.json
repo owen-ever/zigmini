@@ -1,0 +1,59 @@
+{
+  "status": "uncommitted local preparation",
+  "commandSeq": 2,
+  "base": {
+    "ref": "origin/main",
+    "commit": "46f57dd257c4451fbc4f2d9f4022501e20798032",
+    "tree": "3cf95a18393844b68e1c29b763969c6b2fabdce0"
+  },
+  "source": {
+    "ref": "origin/dev",
+    "commit": "288e1f8c03e22b1cc5265cc8d05974b42035ba8c",
+    "tree": "45960109e9630e331fb935fc99b951f432b11989"
+  },
+  "packageVersion": "0.8.0-beta.7",
+  "androidVersionCode": 26,
+  "finalReleaseCommit": null,
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "gitBlob": "49dcee9bc14e2ea0b14a6890cff3afe5976bab66"
+    },
+    {
+      "path": "README.ko.md",
+      "gitBlob": "eb0709cb2aeb9b13839e52ffe42a01e1f0b4ce37"
+    },
+    {
+      "path": "README.md",
+      "gitBlob": "2d48c1e406dd335906ec4552ba68ededc982c55b"
+    },
+    {
+      "path": "android/app/build.gradle.kts",
+      "gitBlob": "c5f85babfe89de4f0e6ad61acc38f8be3f2282e8"
+    },
+    {
+      "path": "docs/operator.ko.md",
+      "gitBlob": "fe6b1f6ae35e9f678fb4c818f4ce801e54ec97f2"
+    },
+    {
+      "path": "docs/operator.md",
+      "gitBlob": "dac3231385983dd19792f4364139de8ee7026d1d"
+    },
+    {
+      "path": "docs/patch-notes-next.md",
+      "gitBlob": "1643b8b9bc81657e84309b5efa2b22c7586a0660"
+    },
+    {
+      "path": "docs/releases/0.8.0-beta.7.ko.md",
+      "gitBlob": "64c2fdfc8c6641f7da12636253e94848a49cf5ab"
+    },
+    {
+      "path": "docs/releases/0.8.0-beta.7.md",
+      "gitBlob": "a1d770d57ccad10dcfd70abbb5a0ca3479f3ec40"
+    },
+    {
+      "path": "package.json",
+      "gitBlob": "3ddf0419ec225c3972a9ba4f7e784279f1e69b2b"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "bug": 195,
+  "guard": "Existing multi-generation registry guard",
+  "input": "Active b and draining a with distinct public log lines; injected clock disconnected until11000ms.",
+  "expected": "The delayed diagnosis uses the active bridge log, not the draining bridge log.",
+  "unitPassed": 1,
+  "unitFailed": 0,
+  "typecheck": "pass",
+  "seed": 441203370,
+  "sampled": 20,
+  "killed": 20,
+  "survivors": 0,
+  "reportedIndexMutantKilled": true,
+  "productCodeChanged": false,
+  "realServicesStarted": false,
+  "realTimeWaitAdded": false,
+  "originalFailedRun": "../commit-final-mutation/result.json",
+  "temporaryRootsRemoved": true
+}

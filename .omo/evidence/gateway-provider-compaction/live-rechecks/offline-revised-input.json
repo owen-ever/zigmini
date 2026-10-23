@@ -1,0 +1,26 @@
+{
+  "networkAttempts": 0,
+  "semanticLiveEvidence": false,
+  "activeBefore": 25894,
+  "activeAfter": 25825,
+  "preparation": {
+    "summarizedFacts": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "retainedFacts": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "inputTokens": 162
+  },
+  "firstAnswerExact": true,
+  "nativeDisposed": true,
+  "retainedDefaultTokens": 20000,
+  "publicSections": 550,
+  "why": "Reduce unnecessary input load after observed GPT429 without lowering model context window or keeping original facts in retained tail"
+}

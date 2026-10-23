@@ -1,0 +1,37 @@
+{
+  "engineRevision": 5,
+  "upstream": "5.1.35",
+  "baseline": "5.1.35-zgw.4",
+  "patchSha256": "9ed4923c6e71cac914be7d06d313d6e992f1bf6fadef5a9ed81d9e18948d9256",
+  "manifestSha256": "edd25dcd9147b1553bf98b74ed7abfe1e7c2ad23392a1c88cef02f646d2dce93",
+  "exactFullFileApplications": 7,
+  "overlappingStockHashesVerifiedByReverseGatewayPort": 2,
+  "regression": {
+    "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/unit/engine-request-rules.test.ts",
+    "passed": 14,
+    "failed": 0,
+    "exitCode": 0
+  },
+  "mutation": {
+    "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun test test/mutation/engine-request-rules.test.ts",
+    "seed": 179190319,
+    "candidates": 7,
+    "executed": 7,
+    "killed": 7,
+    "survivors": 0,
+    "timeouts": 0,
+    "exitCode": 0,
+    "evidence": "seed179190319.json"
+  },
+  "typecheck": {
+    "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- node_modules/.bin/tsc --noEmit --ignoreConfig --target ES2022 --module ESNext --moduleResolution bundler --lib ES2022,DOM --types bun --strict --noUncheckedIndexedAccess --noImplicitOverride --skipLibCheck --allowImportingTsExtensions --verbatimModuleSyntax test/unit/engine-request-rules.test.ts test/mutation/engine-request-rules.test.ts",
+    "exitCode": 0
+  },
+  "boundaries": {
+    "authentication": "synthetic",
+    "residentCoverage": "residentAuthLaneMessages forwards per-attempt transformed options to createResidentAttempt",
+    "productionEngineModified": false,
+    "candidateBuild": "parent",
+    "outsideScopeRequiredEdit": "test/unit/engine-phantom-attach.test.ts pins revision 4 and the previous final patch"
+  }
+}

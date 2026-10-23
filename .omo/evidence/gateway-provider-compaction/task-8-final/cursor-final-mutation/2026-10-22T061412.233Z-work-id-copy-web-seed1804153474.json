@@ -1,0 +1,143 @@
+{
+  "target": "improvement 76 web/workid.js",
+  "seed": 1804153474,
+  "count": 12,
+  "candidates": 23,
+  "excluded": {},
+  "ms": 559,
+  "results": [
+    {
+      "id": "web/workid.js#boolean-flip#0#return execCopy(text) === true;",
+      "file": "web/workid.js",
+      "line": 52,
+      "operator": "boolean-flip",
+      "before": "\t\treturn execCopy(text) === true;",
+      "after": "\t\treturn execCopy(text) === false;",
+      "killedBy": "the-legacy-copy-takes-over-and-reports-honestly: missing/true",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/workid.js#equality-flip#0#return id === \"\" ? null : id;",
+      "file": "web/workid.js",
+      "line": 14,
+      "operator": "equality-flip",
+      "before": "\treturn id === \"\" ? null : id;",
+      "after": "\treturn id !== \"\" ? null : id;",
+      "killedBy": "a-work-card-yields-its-full-id: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/workid.js#return-change#0#if (id === null) return null;",
+      "file": "web/workid.js",
+      "line": 64,
+      "operator": "return-change",
+      "before": "\tif (id === null) return null;",
+      "after": "\tif (id === null) return \"context_changed\";",
+      "killedBy": "only-a-work-card-blocks-the-menu-and-copies: null",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/workid.js#boolean-flip#0#return false;",
+      "file": "web/workid.js",
+      "line": 34,
+      "operator": "boolean-flip",
+      "before": "\t\treturn false;",
+      "after": "\t\treturn true;",
+      "killedBy": "the-hidden-textarea-copy-selects-the-id-and-cleans-up: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/workid.js#return-change#0#if (!key.startsWith(WORK_PREFIX)) return null;",
+      "file": "web/workid.js",
+      "line": 12,
+      "operator": "return-change",
+      "before": "\tif (!key.startsWith(WORK_PREFIX)) return null;",
+      "after": "\tif (!key.startsWith(WORK_PREFIX)) return \"context_changed\";",
+      "killedBy": "other-elements-yield-no-id: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/workid.js#statement-deletion#0#return { id, ok: await copyWorkId(id, io) };",
+      "file": "web/workid.js",
+      "line": 66,
+      "operator": "statement-deletion",
+      "before": "\treturn { id, ok: await copyWorkId(id, io) };",
+      "after": "",
+      "killedBy": "only-a-work-card-blocks-the-menu-and-copies: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/workid.js#statement-deletion#0#return doc.execCommand(\"copy\") === true;",
+      "file": "web/workid.js",
+      "line": 32,
+      "operator": "statement-deletion",
+      "before": "\t\treturn doc.execCommand(\"copy\") === true;",
+      "after": "",
+      "killedBy": "the-hidden-textarea-copy-selects-the-id-and-cleans-up: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/workid.js#statement-deletion#0#if (id === null) return null;",
+      "file": "web/workid.js",
+      "line": 64,
+      "operator": "statement-deletion",
+      "before": "\tif (id === null) return null;",
+      "after": "",
+      "killedBy": "only-a-work-card-blocks-the-menu-and-copies: null",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/workid.js#equality-flip#0#return execCopy(text) === true;",
+      "file": "web/workid.js",
+      "line": 52,
+      "operator": "equality-flip",
+      "before": "\t\treturn execCopy(text) === true;",
+      "after": "\t\treturn execCopy(text) !== true;",
+      "killedBy": "the-legacy-copy-takes-over-and-reports-honestly: missing/true",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/workid.js#statement-deletion#0#if (!key.startsWith(WORK_PREFIX)) return null;",
+      "file": "web/workid.js",
+      "line": 12,
+      "operator": "statement-deletion",
+      "before": "\tif (!key.startsWith(WORK_PREFIX)) return null;",
+      "after": "",
+      "killedBy": "other-elements-yield-no-id: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/workid.js#statement-deletion#0#return execCopy(text) === true;",
+      "file": "web/workid.js",
+      "line": 52,
+      "operator": "statement-deletion",
+      "before": "\t\treturn execCopy(text) === true;",
+      "after": "",
+      "killedBy": "the-legacy-copy-takes-over-and-reports-honestly: missing/true",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/workid.js#negation-removal#0#if (!key.startsWith(WORK_PREFIX)) return null;",
+      "file": "web/workid.js",
+      "line": 12,
+      "operator": "negation-removal",
+      "before": "\tif (!key.startsWith(WORK_PREFIX)) return null;",
+      "after": "\tif (key.startsWith(WORK_PREFIX)) return null;",
+      "killedBy": "a-work-card-yields-its-full-id: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 32
+    }
+  ],
+  "survivors": []
+}

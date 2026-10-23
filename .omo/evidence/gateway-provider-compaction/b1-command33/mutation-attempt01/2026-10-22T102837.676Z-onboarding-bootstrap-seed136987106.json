@@ -1,0 +1,126 @@
+{
+  "target": "OMO 5.1.30 onboarding bootstrap version check",
+  "seed": 136987106,
+  "count": 10,
+  "candidates": 15,
+  "excluded": {
+    "boundary-shift#0#if (major !== 5) return major < 5;": "inside major !== 5, major <= 5 equals major < 5",
+    "constant-change#1#if (major !== 5) return major < 5;": "inside major !== 5, an integer major < 6 equals major < 5",
+    "boundary-shift#0#if (minor !== 1) return minor < 1;": "inside minor !== 1, minor <= 1 equals minor < 1",
+    "constant-change#1#if (minor !== 1) return minor < 1;": "inside minor !== 1, an integer minor < 2 equals minor < 1"
+  },
+  "ms": 442,
+  "results": [
+    {
+      "id": "constant-change#0#if (minor !== 1) return minor < 1;",
+      "file": "test/fixtures/onboarding.ts",
+      "line": 8,
+      "operator": "constant-change",
+      "before": "\tif (minor !== 1) return minor < 1;",
+      "after": "\tif (minor !== 2) return minor < 1;",
+      "killedBy": "startup bootstrap only before OMO 5.1.30: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 28
+    },
+    {
+      "id": "return-true#0#if (major !== 5) return major < 5;",
+      "file": "test/fixtures/onboarding.ts",
+      "line": 7,
+      "operator": "return-true",
+      "before": "\tif (major !== 5) return major < 5;",
+      "after": "\tif (major !== 5) return true;",
+      "killedBy": "startup bootstrap only before OMO 5.1.30: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 28
+    },
+    {
+      "id": "return-true#0#if (minor !== 1) return minor < 1;",
+      "file": "test/fixtures/onboarding.ts",
+      "line": 8,
+      "operator": "return-true",
+      "before": "\tif (minor !== 1) return minor < 1;",
+      "after": "\tif (minor !== 1) return true;",
+      "killedBy": "startup bootstrap only before OMO 5.1.30: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 29
+    },
+    {
+      "id": "equality-flip#0#if (major !== 5) return major < 5;",
+      "file": "test/fixtures/onboarding.ts",
+      "line": 7,
+      "operator": "equality-flip",
+      "before": "\tif (major !== 5) return major < 5;",
+      "after": "\tif (major === 5) return major < 5;",
+      "killedBy": "startup bootstrap only before OMO 5.1.30: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 28
+    },
+    {
+      "id": "compare-flip#0#return patch < 30;",
+      "file": "test/fixtures/onboarding.ts",
+      "line": 9,
+      "operator": "compare-flip",
+      "before": "\treturn patch < 30;",
+      "after": "\treturn patch >= 30;",
+      "killedBy": "startup bootstrap only before OMO 5.1.30: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 29
+    },
+    {
+      "id": "equality-flip#0#if (minor !== 1) return minor < 1;",
+      "file": "test/fixtures/onboarding.ts",
+      "line": 8,
+      "operator": "equality-flip",
+      "before": "\tif (minor !== 1) return minor < 1;",
+      "after": "\tif (minor === 1) return minor < 1;",
+      "killedBy": "startup bootstrap only before OMO 5.1.30: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 29
+    },
+    {
+      "id": "compare-flip#0#if (major !== 5) return major < 5;",
+      "file": "test/fixtures/onboarding.ts",
+      "line": 7,
+      "operator": "compare-flip",
+      "before": "\tif (major !== 5) return major < 5;",
+      "after": "\tif (major !== 5) return major >= 5;",
+      "killedBy": "startup bootstrap only before OMO 5.1.30: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 28
+    },
+    {
+      "id": "return-false#0#if (major !== 5) return major < 5;",
+      "file": "test/fixtures/onboarding.ts",
+      "line": 7,
+      "operator": "return-false",
+      "before": "\tif (major !== 5) return major < 5;",
+      "after": "\tif (major !== 5) return false;",
+      "killedBy": "startup bootstrap only before OMO 5.1.30: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 28
+    },
+    {
+      "id": "constant-change#0#return patch < 30;",
+      "file": "test/fixtures/onboarding.ts",
+      "line": 9,
+      "operator": "constant-change",
+      "before": "\treturn patch < 30;",
+      "after": "\treturn patch < 31;",
+      "killedBy": "startup bootstrap only before OMO 5.1.30: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 29
+    },
+    {
+      "id": "constant-change#0#if (major !== 5) return major < 5;",
+      "file": "test/fixtures/onboarding.ts",
+      "line": 7,
+      "operator": "constant-change",
+      "before": "\tif (major !== 5) return major < 5;",
+      "after": "\tif (major !== 6) return major < 5;",
+      "killedBy": "startup bootstrap only before OMO 5.1.30: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 29
+    }
+  ],
+  "survivors": []
+}

@@ -4,6 +4,7 @@ import { join, normalize } from "node:path";
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import { createSttProvider } from "./adapters/voice/stt.ts";
 import { createTtsProvider, speakableText, splitForTts } from "./adapters/voice/tts.ts";
+import { handleHeld, handleSecurityCheckSetting, MessageGuard, SECURITY_CHECK_PATH, SECURITY_HELD_PATH, SecurityCheckError, defaultChecker } from "./security-check.ts";
 import { handleVoiceInstall, handleVoiceSetting, routeVoiceApi, VOICE_INSTALL_PATH, VOICE_SETTING_PATH, voiceGate, voiceUpdated } from "./voice-api.ts";
 import { readVoiceSetting, VoiceSetting } from "./voice-setting.ts";
 import { applyVoiceAgents } from "./voice/agents.ts";
@@ -46,6 +47,7 @@ import { RECOVERY_RECEIPT_PREFIX } from "./omo/recovery-receipt.ts";
 import { fileScheduleSource, notionRoutineSource, ReminderLoop } from "./schedule/reminders.ts";
 import { type ClientMessage, type Envelope, PROTOCOL_VERSION, ROTATION_HELD_MESSAGE, type Source } from "./protocol.ts";
 import { QuestionNotifications } from "./question-notifications.ts";
+import { NotificationSettingsApi, ReplyNotifications } from "./reply-notifications.ts";
 import { DecisionStoreError, Store } from "./store.ts";
 import { TranscriptLog } from "./transcript.ts";
 import { WorkRouter } from "./work.ts";
@@ -145,11 +147,18 @@ const updateApi: UpdateApiDeps = {
 };
 
 let publish: (envelope: Envelope) => void = () => {};
+const replyNotifications = new ReplyNotifications<ServerWebSocket<Conn>>(store, (ws, notification) => {
+	if (ws.data.deviceId && store.getDevice(ws.data.deviceId)?.status === "approved") ws.send(envelope("reply.notification", notification, notification.conv));
+});
+const messageGuard = new MessageGuard(defaultChecker(), runtimePaths().securityCheckFile, (held) => publish({
+	v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: held.conv, type: "security-check.held", data: held,
+}));
 const hub = new Hub(
 	store,
 	dialogs,
 	stt,
 	{
+		replies: replyNotifications,
 		cwd: config.omoCwd,
 		sessionDir: config.omoSessionDir,
 		permissionPreset: config.omoPermissionPreset,
@@ -164,6 +173,7 @@ const hub = new Hub(
 			build: process.env.ZGW_BUILD_SHA,
 		}),
 		usageReport: createUsageReport({ dir: agentDir(), inContainer: existsSync("/.dockerenv") }),
+		guard: messageGuard,
 	},
 	(e) => publish(e),
 );
@@ -205,7 +215,7 @@ const omo = new GenerationRouter(startup.endpoints, startup.active, {
 	onEvent: (e) => {
 		if (work.onEvent(e)) return;
 		summarizer.onEvent(e, hub.ownsSession(e.sessionId));
-		hub.onEvent(e);
+		void Promise.resolve(hub.onEvent(e)).catch((error) => console.error("native event:", error));
 	},
 	onStatus: (s, d) => {
 		const generation = ++connectionGeneration;
@@ -249,10 +259,12 @@ function releaseRecovery(): void {
 	})().finally(() => { releaseRunning = null; });
 }
 const work = new WorkRouter(store, omo, {
+	replies: replyNotifications,
 	sessionDir: config.omoSessionDir,
 	permissionPreset: config.omoPermissionPreset,
 	onPublished(event) {
 		hub.publishStored(event);
+		replyNotifications.deliver();
 		// A published work report raises that work's `reported` in the work status.
 		workStatus.schedule();
 	},
@@ -285,6 +297,12 @@ const work = new WorkRouter(store, omo, {
 		else hub.handleScopedUiRequest(owner, event);
 	},
 });
+const notificationSettingsApi = new NotificationSettingsApi(replyNotifications, async () => {
+	await hub.notificationBaseline();
+	await work.notificationBaseline();
+}, (data) => publish({
+	v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "notifications.updated", data,
+}));
 hub.attachOmo(omo);
 const omoCheck = new OmoCheckScheduler(store, {
 	cwd: process.env.ZGW_OMO_CHECK_CWD ?? "",
@@ -302,7 +320,7 @@ const decisions = new DecisionService(store, {
 }, (data) => publish({
 	v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(),
 	conv: data.decision.ownerConv, type: "decision.updated", data,
-}), { onHistory: (event) => hub.publishStored(event) });
+}), { onHistory: (event) => hub.publishStored(event), guard: messageGuard });
 hub.attachDecisions(decisions);
 const summarizer = new SpeechSummarizer(omo, {
 	sessionDir: config.omoSessionDir,
@@ -373,6 +391,7 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 		ws.data.notifyOnly &&
 		msg.type !== "hello" &&
 		msg.type !== "reminder.ack" &&
+		msg.type !== "reply.notification.ack" &&
 		msg.type !== "question.notification.ack"
 	) return;
 	if (
@@ -403,6 +422,7 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 			if (state.omo === "ready") questionNotifications.sync(snapshot.approvals);
 			if (ws.data.notifyOnly) {
 				if (ws.data.deviceId) questionNotifications.connectDevice(ws, ws.data.deviceId);
+				if (ws.data.deviceId) replyNotifications.connectDevice(ws, ws.data.deviceId);
 				for (const r of reminders.pending(Date.now())) ws.send(envelope("reminder", r));
 				return;
 			}
@@ -422,6 +442,10 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 			return;
 		case "reminder.ack":
 			if (typeof msg.data?.id === "string") reminders.ack(msg.data.id, Date.now());
+			return;
+		case "reply.notification.ack":
+			if (ws.data.notifyOnly && ws.data.deviceId && typeof msg.data?.id === "string" &&
+				store.getDevice(ws.data.deviceId)?.status === "approved") replyNotifications.ack(ws, msg.data.id);
 			return;
 		case "question.notification.ack": {
 			const id = ws.data.deviceId;
@@ -461,6 +485,9 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 					ws.send(envelope("error", { message: "approval_not_pending", actionId: msg.data.actionId }, msg.conv));
 				}
 			} catch (error) {
+				if (error instanceof SecurityCheckError) {
+					return;
+				}
 				if (!(error instanceof DecisionStoreError)) throw error;
 				ws.send(envelope("error", {
 					message: error.code, actionId: msg.data.actionId,
@@ -610,6 +637,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		return srv.upgrade(req, { data: { trusted, deviceId, notifyOnly, webClient: false } }) ? undefined : new Response("upgrade failed", { status: 400 });
 	}
 	// Voice off answers 503 before native admission and before any body is read.
+	if (url.pathname === "/api/settings/notifications") return notificationSettingsApi.handle(req);
 	const voiceDisabled = voiceGate(req, url, voiceSetting);
 	if (voiceDisabled) return voiceDisabled;
 	if (url.pathname === VOICE_INSTALL_PATH) {
@@ -621,6 +649,18 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 			publish(e);
 			void syncVoiceAgents(e.data.enabled);
 		});
+		if (response) return response;
+	}
+	if (url.pathname === SECURITY_HELD_PATH || url.pathname.startsWith(`${SECURITY_HELD_PATH}/`)) {
+		const response = await handleHeld(req, url, messageGuard, (id, outcome) => publish({
+			v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "security-check.resolved", data: { id, outcome },
+		}));
+		if (response) return response;
+	}
+	if (url.pathname === SECURITY_CHECK_PATH) {
+		const response = await handleSecurityCheckSetting(req, trusted, messageGuard, (enabled) => publish({
+			v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "security-check.updated", data: { enabled },
+		}));
 		if (response) return response;
 	}
 	if (url.pathname === PROFILE_ICON_PATH) {
@@ -827,6 +867,7 @@ const websocket: WebSocketHandler<Conn> = {
 	close(ws) {
 		if (ws.data.deviceId) deviceSockets.get(ws.data.deviceId)?.delete(ws);
 		questionNotifications.disconnectDevice(ws);
+		replyNotifications.disconnectDevice(ws);
 		questionNotifications.disconnectWeb(ws);
 	},
 };

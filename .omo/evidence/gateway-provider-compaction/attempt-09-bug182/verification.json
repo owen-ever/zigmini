@@ -1,0 +1,35 @@
+{
+  "bug": 182,
+  "authorizationCommand": 9,
+  "decisionReceipt": "a237930f-f42c-465d-bee0-6f68f040ec2a",
+  "scope": "Only unregistered and revoked device status expectations changed to HTTP401/device_not_approved",
+  "serverOrAppAuthenticationChanged": false,
+  "newTestCases": 0,
+  "candidate": "5.1.35-zgw.6",
+  "command": "bash ./android/build.sh test-live",
+  "execution": "Shared heavy android slot, scrubbed environment, explicit isolated candidate",
+  "monitor": "mon_SKK4Q1DAKN82VDRF",
+  "exitCode": 0,
+  "build": "BUILD SUCCESSFUL in 36s",
+  "tests": 1,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "scenariosExecuted": 8,
+  "scenarios": [
+    "QR enrollment and successful approved status",
+    "Inbox counters and keyset paging",
+    "Socket chat and HTTP memo",
+    "CAS and idempotent native submission",
+    "Permission expiry and fresh native request",
+    "Restart and durable decision snapshot",
+    "Compaction duplicate terminal, cancellation and history replay",
+    "Revocation invalidates HTTP and socket credentials"
+  ],
+  "cleanup": {
+    "fixtureOwnedProcessesRemaining": 0,
+    "fixtureOwnedProcessesStopped": 2
+  },
+  "originalFailurePreserved": ".omo/evidence/gateway-provider-compaction/attempt-07-ui/android-live-attempt-01.md",
+  "noRealProviderCallOrPhoneInstall": true
+}

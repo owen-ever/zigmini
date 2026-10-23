@@ -10,7 +10,14 @@ import { OmoClient, OmoCommandError } from "../../src/omo/client.ts";
 import { saveProfile } from "../../src/profile.ts";
 import type { Envelope } from "../../src/protocol.ts";
 import { Store } from "../../src/store.ts";
+import { MessageGuard, SecurityChecker } from "../../src/security-check.ts";
+import { ALLOW, RULES, SAMPLES } from "./security-check.guards.ts";
 import { TranscriptLog } from "../../src/transcript.ts";
+import { ReplyNotifications } from "../../src/reply-notifications.ts";
+import { HUB_GUARDS, load as loadCompactionGuards } from "./compaction-notices.guards.ts";
+
+for (const guard of HUB_GUARDS) test(`compaction notice guard: ${guard.name}`, async () =>
+	guard.run(await loadCompactionGuards(join(import.meta.dir, "../../src"))));
 
 /** Real omo links each appended entry to the previous one and answers `since` strictly after that id. */
 function nativeEntries(entries: Record<string, unknown>[], since: unknown): { entries: Record<string, unknown>[]; leafId: string | null } {
@@ -184,6 +191,196 @@ function setup(questionGraceMs?: number, extra: Partial<HubOptions> = {}) {
 
 afterEach(() => {
 	for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+});
+
+describe("native completed-turn statistics", () => {
+	const stats = { tokensPerSecond: 24.5, modelDurationMs: 1800, cacheHitPercent: 75 };
+	const start = { type: "extension_event", sessionId: "rpc-1", name: "zgw.turn_started", data: { version: 1, turnId: "turn-one" } };
+	const measured = { type: "extension_event", sessionId: "rpc-1", name: "zgw.turn_stats",
+		data: { version: 1, turnId: "turn-one", finalMessageTimestamp: 1234, finalMessageIndex: 1, stats } };
+	const answer = { type: "message_end", sessionId: "rpc-1",
+		message: { role: "assistant", timestamp: 1234, stopReason: "stop", content: [{ type: "text", text: "answer only" }] } };
+
+	test("native stats persist once on the matching final and stay out of answer text", async () => {
+		const t = setup();
+		await t.hub.sendText("main", "input", src, "owner");
+		consumePrompt(t.hub, t.omo);
+		t.hub.onEvent(start);
+		t.hub.onEvent({ type: "agent_start", sessionId: "rpc-1" });
+		t.hub.onEvent(answer);
+		const final = t.events.find((event) => event.type === "message.final");
+		t.hub.onEvent(measured);
+		t.hub.onEvent(measured);
+		const rows = t.events.filter((event) => event.type === "message.stats");
+		expect(rows).toHaveLength(1);
+		expect(rows[0]?.data).toEqual({ itemId: (final?.data as { itemId: string }).itemId, messageSeq: final?.seq, turnId: "turn-one", stats });
+		expect((final?.data as { text: string }).text).toBe("answer only");
+		expect(t.hub.history("main").events.filter((event) => event.type === "message.stats")).toHaveLength(1);
+		expect(t.events.some((event) => event.type === "notice" || event.type === "progress.update")).toBe(false);
+	});
+
+	test("foreign sessions and timestamps cannot bind statistics to a registered answer", async () => {
+		const t = setup();
+		await t.hub.sendText("main", "input", src, "owner");
+		t.hub.onEvent(start);
+		t.hub.onEvent(answer);
+		t.hub.onEvent({ ...measured, sessionId: "foreign-session" });
+		t.hub.onEvent({ ...measured, data: { ...measured.data, finalMessageTimestamp: 1235 } });
+		t.hub.onEvent({ ...measured, data: { ...measured.data, turnId: "another-turn" } });
+		expect(t.events.filter((event) => event.type === "message.stats")).toHaveLength(0);
+	});
+
+	test("aborted and failed final answers cannot receive successful statistics", async () => {
+		for (const stopReason of ["aborted", "error"]) {
+			const t = setup();
+			await t.hub.sendText("main", "input", src, "owner");
+			t.hub.onEvent(start);
+			t.hub.onEvent({ ...answer, message: { ...answer.message, stopReason } });
+			t.hub.onEvent(measured);
+			expect(t.events.filter((event) => event.type === "message.stats")).toHaveLength(0);
+		}
+	});
+
+	test("a gateway publication cannot inherit the preceding native answer's statistics", async () => {
+		const t = setup();
+		await t.hub.sendText("main", "input", src, "owner");
+		t.hub.onEvent(start);
+		t.hub.onEvent(answer);
+		const native = t.events.find((event) => event.type === "message.final");
+		t.hub.publishStored(t.store.appendEvent("main", "message.final", { text: "published report", work_update_ids: ["work-update"] }));
+		t.hub.onEvent(measured);
+		const row = t.events.find((event) => event.type === "message.stats");
+		if (!native) throw new Error("missing_native_answer");
+		expect(row?.data).toMatchObject({ messageSeq: native.seq });
+	});
+
+	test("a textless final sharing a timestamp with an earlier tool reply cannot receive that reply's statistics", async () => {
+		const t = setup();
+		await t.hub.sendText("main", "input", src, "owner");
+		t.hub.onEvent(start);
+		t.hub.onEvent({ ...answer, message: { ...answer.message, stopReason: "toolUse", content: [{ type: "text", text: "intermediate" }] } });
+		t.hub.onEvent({ ...answer, message: { ...answer.message, content: [] } });
+		t.hub.onEvent({ ...measured, data: { ...measured.data, finalMessageIndex: 2 } });
+		expect(t.events.filter((event) => event.type === "message.stats")).toHaveLength(0);
+	});
+
+	test("same-millisecond tool and final replies attach statistics to the final position only", async () => {
+		const t = setup();
+		await t.hub.sendText("main", "input", src, "owner");
+		t.hub.onEvent(start);
+		t.hub.onEvent({ ...answer, message: { ...answer.message, stopReason: "toolUse" } });
+		t.hub.onEvent(answer);
+		t.hub.onEvent({ ...measured, data: { ...measured.data, finalMessageIndex: 2 } });
+		const finals = t.events.filter((event) => event.type === "message.final");
+		const rows = t.events.filter((event) => event.type === "message.stats");
+		expect(finals).toHaveLength(2);
+		expect(rows).toHaveLength(1);
+		expect(rows[0]?.data).toMatchObject({ messageSeq: finals[1]?.seq });
+	});
+});
+
+describe("native main reply notifications", () => {
+	function notificationRig() {
+		let replies: ReplyNotifications<object> | undefined;
+		const t = setup(undefined, { replies: {
+			settings: () => replies?.settings() ?? { mode: "inbox-only" },
+			revision: () => replies?.revision() ?? "0",
+			observe: (...args) => replies?.observe(...args),
+		} });
+		const sent: import("../../src/protocol.ts").ReplyNotification[] = [];
+		replies = new ReplyNotifications(t.store, (_connection, notification) => sent.push(notification));
+		replies.connectDevice({}, "phone");
+		return { ...t, replies, sent };
+	}
+	const assistant = (id: string, text: string, stopReason = "stop", errorMessage?: string) => ({
+		id, type: "message", message: { role: "assistant", stopReason, content: [{ type: "text", text }], ...(errorMessage ? { errorMessage } : {}) },
+	});
+
+	test("live completion reconciles every native message including identical tool-use replies", async () => {
+		// Given: an enabled owned main session.
+		const t = notificationRig();
+		await t.hub.sendText("main", "input", src, "owner");
+		consumePrompt(t.hub, t.omo);
+		await t.hub.notificationBaseline();
+		t.replies.setMode("all-replies");
+		// When: several completed messages occur in one turn, without a turn-end event.
+		for (const entry of [assistant("a", "same", "toolUse"), assistant("b", "same", "toolUse"), assistant("c", "final")]) {
+			t.omo.entries.push(entry);
+			t.hub.onEvent({ type: "message_start", sessionId: "rpc-1", message: { role: "assistant" } });
+			await t.hub.onEvent({ type: "message_end", sessionId: "rpc-1", message: entry.message });
+		}
+		await t.hub.onEvent({ type: "entry_appended", sessionId: "rpc-1" });
+		// Then: each native occurrence alerts once, and ordinary chat remains unchanged.
+		expect(t.sent.map((n) => n.text)).toEqual(["same", "same", "final"]);
+		expect(new Set(t.sent.map((n) => n.id)).size).toBe(3);
+		expect(t.events.filter((e) => e.type === "message.final")).toHaveLength(3);
+	});
+
+	test("post-persistence entry hook closes message_end identity gap and ignores foreign sessions", async () => {
+		// Given: a main message_end emitted before native persists the entry, as the native runtime does.
+		const t = notificationRig();
+		await t.hub.sendText("main", "input", src, "owner");
+		t.replies.setMode("all-replies");
+		const entry = assistant("after-persist", "native text");
+		await t.hub.onEvent({ type: "message_end", sessionId: "rpc-1", message: entry.message });
+		expect(t.sent).toHaveLength(0);
+		// When: native persistence completes and publishes the durable entry boundary.
+		t.omo.entries.push(entry);
+		await t.hub.onEvent({ type: "entry_appended", sessionId: "speech-summary-worker", entry });
+		expect(t.sent).toHaveLength(0);
+		await t.hub.onEvent({ type: "entry_appended", sessionId: "rpc-1", entry });
+		// Then: identity comes from acknowledged history, never frame text or arrival order.
+		expect(t.sent.map((n) => n.text)).toEqual(["native text"]);
+	});
+
+	test("recovery includes enabled downtime entries once and excludes native failures", async () => {
+		// Given: an unfinished owned turn and one already collected assistant message.
+		const t = notificationRig();
+		await t.hub.sendText("main", "input", src, "owner");
+		consumePrompt(t.hub, t.omo);
+		t.omo.entries.push({ id: "user", type: "message", message: { role: "user", content: "input" } });
+		await t.hub.notificationBaseline();
+		t.replies.setMode("all-replies");
+		const live = assistant("live", "same", "toolUse");
+		t.omo.entries.push(live);
+		await t.hub.onEvent({ type: "message_end", sessionId: "rpc-1", message: live.message });
+		await t.hub.onOmoStatus("disconnected");
+		// When: native completes multiple messages during gateway downtime.
+		t.omo.entries.push(assistant("down-a", "same", "toolUse"), assistant("abort", "partial", "aborted"),
+			assistant("error", "partial", "stop", "native failure"), assistant("down-b", "final"));
+		await t.hub.onOmoStatus("ready");
+		// Then: live/recovery overlap deduplicates by ID and raw error evidence is retained for selection.
+		expect(t.sent.map((n) => n.text)).toEqual(["same", "same", "final"]);
+	});
+
+	test("activation snapshots historical main entries even when the ledger was already populated", async () => {
+		// Given: an existing main session whose historical ledger predates mode activation.
+		const t = notificationRig();
+		await t.hub.sendText("main", "input", src, "owner");
+		t.omo.entries.push(assistant("old", "old"));
+		// When: activation snapshots the full acknowledged native source before enabling.
+		await t.hub.notificationBaseline();
+		t.replies.setMode("all-replies");
+		t.omo.entries.push(assistant("new", "new"));
+		await t.hub.onEvent({ type: "entry_appended", sessionId: "rpc-1" });
+		// Then: only the new occurrence is eligible.
+		expect(t.sent.map((n) => n.text)).toEqual(["new"]);
+	});
+
+	test("synthetic work publication and failed chat finals do not create reply notifications", async () => {
+		// Given: an enabled main session.
+		const t = notificationRig();
+		await t.hub.sendText("main", "input", src, "owner");
+		t.replies.setMode("all-replies");
+		// When: a synthetic work summary is published and a native error partial is rendered.
+		t.hub.publishStored(t.store.appendEvent("main", "message.final", { itemId: "published", text: "published work summary" }));
+		const failed = assistant("failed", "partial", "error");
+		t.omo.entries.push(failed);
+		await t.hub.onEvent({ type: "message_end", sessionId: "rpc-1", message: failed.message });
+		// Then: rendering is preserved but neither surface counts as a completed native reply.
+		expect(t.events.filter((e) => e.type === "message.final")).toHaveLength(2);
+		expect(t.sent).toHaveLength(0);
+	});
 });
 
 describe("Hub message references", () => {
@@ -700,6 +897,7 @@ describe("Hub (native omo RPC)", () => {
 				permissionPreset: "read-only",
 				retain_on_disconnect: true,
 				kind: "interactive",
+				promptSurface: "app",
 				context: { zgw_conv: "main", zgw_role: "main" },
 			},
 		});
@@ -1136,7 +1334,7 @@ describe("Hub recovery after a gateway restart", () => {
 			omo.entries = [msg("e1", "user", { content: text("긴 작업 해줘") }), msg("e2", "assistant", { content: text("시작할게요"), stopReason: "toolUse" }), msg("e3", "toolResult"), msg("e4", "assistant", { content: text("중간 보고"), stopReason: "toolUse" })];
 		});
 		await hub.onOmoStatus("ready");
-		expect(omo.commands[0]).toMatchObject({ type: "open_session", params: { sessionPath: PATH } });
+		expect(omo.commands[0]).toMatchObject({ type: "open_session", params: { sessionPath: PATH, promptSurface: "app" } });
 		expect(finals(events)).toEqual(["중간 보고"]);
 		expect(noticeKinds(events)).toEqual(["reattached"]);
 		expect(prompts(omo)).toEqual([]);
@@ -1611,6 +1809,62 @@ describe("Hub session rotation", () => {
 		expect(events.filter((e) => e.type === "error").at(-1)?.data).toMatchObject({ kind: "continuity-protected" });
 	});
 
+	test("public Android envelopes match notices emitted by the real Hub", async () => {
+		// Given: the public shared display fixture, not an alternate notice renderer.
+		const fixture: unknown = JSON.parse(readFileSync(join(import.meta.dir, "../../android/core/src/test/resources/compaction-envelopes.json"), "utf8"));
+		if (typeof fixture !== "object" || fixture === null) throw new Error("invalid_public_compaction_fixture");
+		const { hub, events } = rotating();
+		await hub.models();
+		for (const [scenario, expected] of Object.entries(fixture)) {
+			if (!Array.isArray(expected)) throw new Error("invalid_public_compaction_envelopes");
+			const first: unknown = expected[0];
+			if (typeof first !== "object" || first === null || !("data" in first) || typeof first.data !== "object" ||
+				first.data === null || !("requestId" in first.data) || typeof first.data.requestId !== "string") throw new Error("missing_public_request_id");
+			const requestId = first.data.requestId;
+			const at = events.length;
+			// When: native start and terminal events traverse the normal Hub path.
+			hub.onEvent({ type: "compaction_start", sessionId: "rpc-1", requestId, reason: "threshold" });
+			const end = { type: "compaction_end", sessionId: "rpc-1", requestId, reason: "threshold",
+				accepted: scenario === "success", aborted: scenario === "cancelled",
+				...(scenario === "failure-duplicate" ? { failure: { kind: "refused" }, errorMessage: "PRIVATE_FIXTURE" } : {}) };
+			hub.onEvent(end);
+			if (scenario === "failure-duplicate") hub.onEvent(end);
+			// Then: shipped-copy equality keeps Android fixtures tied to actual gateway output.
+			const shape = (event: unknown) => {
+				if (typeof event !== "object" || event === null || !("type" in event) || !("data" in event)) throw new Error("invalid_public_envelope");
+				return { type: event.type, data: event.data };
+			};
+			expect(events.slice(at).filter((event) => event.type === "notice" || event.type === "error").map(shape)).toEqual(expected.map(shape));
+		}
+	});
+
+	test("blocking compaction deduplicates safe progress and structured failure through reconnect", async () => {
+		// Given: the normal Hub fixture owns a native session.
+		const { hub, events, prompts } = rotating();
+		await hub.sendText("main", "public fixture input", src, "owner");
+		const start = { type: "compaction_start", sessionId: "rpc-1", reason: "threshold", requestId: "compact-safe" };
+		const end = { ...start, type: "compaction_end", aborted: true, accepted: false,
+			rejectionCause: "cancelled-by-extension", failure: { kind: "refused", provider: "PRIVATE_FIXTURE", model: "PRIVATE_FIXTURE" },
+			errorMessage: "PRIVATE_FIXTURE" };
+		// When: a failed extension cancellation and its duplicates arrive.
+		hub.onEvent(start);
+		hub.onEvent(start);
+		hub.onEvent(end);
+		hub.onEvent(end);
+		await hub.onOmoStatus("disconnected");
+		await hub.onOmoStatus("ready");
+		hub.onEvent(end);
+		// Then: one start and one failure reach both live consumers and history.
+		const notices = events.filter((event) => ["notice", "error"].includes(event.type) &&
+			String((event.data as { kind?: string }).kind).startsWith("compaction-"));
+		expect(notices.map((event) => event.type)).toEqual(["notice", "error"]);
+		expect(notices.map((event) => (event.data as { kind: string }).kind)).toEqual(["compaction-started", "compaction-failed"]);
+		expect(notices[1]?.data).toMatchObject({ failureKind: "refused", requestId: "compact-safe", action: "retry" });
+		expect(events.filter((event) => event.type === "session.compaction").map((event) => (event.data as { status: string }).status)).toEqual(["running", "failed"]);
+		expect(JSON.stringify(events)).not.toContain("PRIVATE_FIXTURE");
+		expect(prompts()).toEqual(["public fixture input"]);
+	});
+
 	test("compaction cancellation and failure are surfaced without replacing the session", async () => {
 		const { hub, omo, store, events, prompts } = rotating();
 		await hub.sendText("main", "hello", src, "owner");
@@ -1623,7 +1877,7 @@ describe("Hub session rotation", () => {
 		hub.onEvent({ type: "compaction_end", sessionId: "rpc-1", accepted: true, aborted: false });
 		hub.onEvent({ type: "compaction_end", sessionId: "rpc-1", aborted: false, result: { summary: "retained", firstKeptEntryId: "entry", tokensBefore: 100 } });
 		expect(events.filter((e) => e.type === "session.compaction").map((e) => (e.data as { status: string }).status)).toEqual(["running", "cancelled", "failed", "failed", "failed", "completed", "completed"]);
-		expect(events.filter((e) => e.type === "notice").at(-1)?.data).toMatchObject({ kind: "compaction-cancelled" });
+		expect(events.filter((e) => e.type === "notice" && (e.data as { kind?: string }).kind === "compaction-cancelled")).toHaveLength(1);
 		expect(events.filter((e) => e.type === "error").at(-1)?.data).toMatchObject({ kind: "compaction-failed" });
 		expect(store.getConversation("main")?.threadId).toBe(before);
 		expect(omo.commands.some((c) => c.type === "close_session")).toBe(false);
@@ -1800,5 +2054,54 @@ describe("Hub model choice", () => {
 		expect(omo.commands.some((c) => c.type === "extension_request")).toBe(false);
 		await hub.sendText("main", "안녕", src, "owner");
 		expect(omo.commands.some((c) => c.type === "extension_request")).toBe(false);
+	});
+});
+
+describe("Hub security check (improvement 165)", () => {
+	const guarded = (on = true) => {
+		const guard = new MessageGuard(new SecurityChecker(RULES, ALLOW), null);
+		guard.set(on);
+		return setup(undefined, { guard });
+	};
+
+	test("a message with a finding is held: no prompt, no stored event, the card goes out as a broadcast; send delivers it", async () => {
+		const cards: unknown[] = [];
+		const guard = new MessageGuard(new SecurityChecker(RULES, ALLOW), null, (held) => cards.push(held));
+		const { hub, store, omo, events } = setup(undefined, { guard });
+		const before = store.lastSeq("main", "message.user");
+		await hub.sendText("main", `deploy with ${SAMPLES.github}`, src, "owner");
+		expect(omo.commands.some((command) => command.type === "prompt")).toBe(false);
+		expect(store.lastSeq("main", "message.user")).toBe(before);
+		expect(JSON.stringify(events)).not.toContain(SAMPLES.github);
+		expect(cards[0]).toMatchObject({ conv: "main", source: "message", findings: [{ kind: "token", count: 1 }], occurrences: [{ value: SAMPLES.github, line: 1, column: 13 }] });
+		expect(await guard.decide(guard.list()[0]!.id, true)).toBe("sent");
+		const prompt = omo.commands.find((command) => command.type === "prompt");
+		expect(String(prompt?.params.message)).toContain(SAMPLES.github);
+	});
+
+	test("a dropped held message never reaches omo or the store", async () => {
+		const guard = new MessageGuard(new SecurityChecker(RULES, ALLOW), null);
+		const { hub, store, omo } = setup(undefined, { guard });
+		await hub.sendText("main", `deploy with ${SAMPLES.github}`, src, "owner");
+		expect(await guard.decide(guard.list()[0]!.id, false)).toBe("dropped");
+		expect(omo.commands.some((command) => command.type === "prompt")).toBe(false);
+		expect(JSON.stringify(hub.history("main", {}))).not.toContain(SAMPLES.github);
+	});
+
+	test("a referenced message with a finding blocks the new message too", async () => {
+		const { hub, store, omo } = guarded();
+		const original = store.appendEvent("main", "message.final", { itemId: "a", text: `path ${SAMPLES.home}` });
+		await hub.sendText("main", "look at this", src, "owner", [], [original.seq]);
+		expect(omo.commands.some((command) => command.type === "prompt")).toBe(false);
+	});
+
+	test("a clean message and a guarded message with the check off reach omo", async () => {
+		const { hub, omo } = guarded();
+		await hub.sendText("main", "hello", src, "owner");
+		expect(omo.commands.filter((command) => command.type === "prompt")).toHaveLength(1);
+		const off = guarded(false);
+		await off.hub.sendText("main", `deploy with ${SAMPLES.github}`, src, "owner");
+		const prompt = off.omo.commands.find((command) => command.type === "prompt");
+		expect(String(prompt?.params.message)).toContain(SAMPLES.github);
 	});
 });

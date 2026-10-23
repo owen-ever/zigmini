@@ -1,0 +1,39 @@
+{
+  "command_seq": 6,
+  "date_kst": "2026-10-21",
+  "apk_sha256": "f9113fdc38f762419551ee00ee3d0cd5a834bf3052c69b4dcb534ab33eccefd3",
+  "apk": "android/app/build/outputs/apk/debug/app-debug.apk",
+  "frozen_copy": ".omo/tmp/turn-stats-183-frozen.apk",
+  "rebuilt": false,
+  "original_and_copy_hashes_unchanged": true,
+  "current_scanner": {
+    "exit": 1,
+    "findings": 2,
+    "secret": 0,
+    "personal": 2,
+    "by_rule": {"internal-host": 1, "email": 1},
+    "locations": ["APK classes.dex", "APK classes6.dex"]
+  },
+  "verified_predecessor_scanner": {
+    "source": "~/Developer/zigmini-gateway-wt/diagnostics-17b62927-artifact-security",
+    "head_before_and_after": "ec205bbe8c97ec7a6bbc36d9e91679cbad5f3c24",
+    "scripts_worktree_changes": 0,
+    "exit": 0,
+    "findings": 0
+  },
+  "same_policy": {
+    "rules_sha256": "99652b762eb519cfb33c52627747e54f685b3b70a7187d552e1350f0d3d8de80",
+    "allowlist_sha256": "9b7ccfef0487a114d0c625936b6bfa7639c1c2dafbab51e445721dc692d66067",
+    "private_hash_file_sha256": "c096bf7fa6f42f41ed8027db15fee6cc3570745de97d306a3228908b95d2dcde",
+    "both_checkouts_match": true,
+    "rules_or_allowlist_edited": false
+  },
+  "method": "Both existing CLI implementations read the same frozen APK list with the same root, rules and allowlist. No scanner implementation, private list or exception was created or changed.",
+  "dependency": {
+    "required_cumulative_security_commits": ["ea2f91598f24ba70e2f3192bb8a7fc74a2a8b144", "ec205bbe8c97ec7a6bbc36d9e91679cbad5f3c24"],
+    "not_imported": "The diagnostics feature ancestor is outside TPS scope; no branch merge or scanner import occurred in this comparison."
+  },
+  "verdict": "The verified predecessor correction resolves both findings on unchanged bytes. Reuse that correction as a prerequisite; do not create another scanner fix.",
+  "not_a_final_gate": true,
+  "remaining": "Final integration must contain the exact prerequisite correction and pass its own fixed file/ref/package/APK gates. At this comparison checkpoint, TPS source still reports the two APK findings."
+}

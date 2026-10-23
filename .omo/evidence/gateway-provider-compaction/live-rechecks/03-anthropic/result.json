@@ -1,0 +1,141 @@
+{
+  "schema": "zgw.compaction-live.v1",
+  "provider": "anthropic-subscription",
+  "status": "FAIL",
+  "limits": {
+    "dispatches": 6,
+    "queries": 6,
+    "deadlineMs": 360000,
+    "inputTokens": 120000
+  },
+  "counting": "Runtime stream/streamSimple plus direct remote compact dispatches. Claude SDK query starts, or GPT responses/compact HTTP starts including retries. Claude SDK internal HTTP is observed separately, not bounded by query count.",
+  "semanticLiveEvidence": false,
+  "candidate": {
+    "manifestSha256": "0d5edba12fd9db942eff4d1b3dc7f0aee587e2c18447201efa25eae0dc60c949",
+    "tree": {
+      "algorithm": "sha256(sorted recursive JSON-lines [relative path,type,mode/content hash or link target])",
+      "sha256": "4bdfdbd56d6869a38555941baadda336120e19920d5b14797f23a2a6722a2792",
+      "files": 28593,
+      "links": 13,
+      "bytes": 459067443
+    },
+    "launcherGraphSha256": "5f968bc0cae2824f4fcdbbfb0bcb43c9d6f403ff6b25122dcd6920d380c432eb",
+    "cli": "node_modules/@code-yeongyu/senpi/dist/cli.js",
+    "manifestFiles": 61,
+    "sourceCommit": "0ed126c20c7b107367f8db2e2f997d6e70d64109",
+    "asBuiltTreeSha256": "bda5d536432ccecccdf5c44205932f70daf9685f4cfecd896cd2a0835c50510d",
+    "asBuiltGraphSha256": "9f1e259c4e6a2118dedca3c1f9a6729f627b1e5896aee3b5385e1279f9490df6",
+    "preparationProof": "attempt-07-preparation/proof.json (parent evidence; exact upstream preparation, repeat unchanged)",
+    "utilityFiles": [
+      {
+        "path": "test/runtime/compaction-provider.live.ts",
+        "sha256": "0c3362e2f2a8295d2a5fa715404d9fdd53833b7817befe9d8ab73751e1c06147"
+      },
+      {
+        "path": "test/fixtures/compaction-live.ts",
+        "sha256": "1b8d5a56fae08a66885490814e5057195397cb91e474eaa436247619ba0bee8d"
+      },
+      {
+        "path": "test/fixtures/compaction-live-native.ts",
+        "sha256": "a06c0555da994803e054d95c18cc26500a09b10f023dffe1db8339cffec02479"
+      },
+      {
+        "path": "test/fixtures/compaction-live-boundaries.ts",
+        "sha256": "ab762058f23ab3c1ee676031aad70a5094e6085d8b875a8a54e7c526014e75d8"
+      },
+      {
+        "path": "test/fixtures/compaction-live-candidate.ts",
+        "sha256": "cbb6c55529b66a977d7cc4e903fcfd4c97a422f33cfeb5d1e5b517ddfdfd6db3"
+      }
+    ]
+  },
+  "requestedModel": "claude-sonnet-4-5",
+  "contextWindow": 200000,
+  "otherProviderModels": 0,
+  "lastAssistantDiagnostic": {
+    "present": true,
+    "stopReason": "error",
+    "errorCategory": "other",
+    "refused": false,
+    "contentBlocks": 0
+  },
+  "nativeDisposed": true,
+  "failure": "assistant_not_normal_stop",
+  "dispatches": 1,
+  "queries": 1,
+  "exhausted": null,
+  "sdkHttp": 4,
+  "sdkAuxiliaryHttp": 0,
+  "sdkStarts": [
+    {
+      "phase": "history",
+      "model": "claude-sonnet-4-5"
+    }
+  ],
+  "otherHttp": 1,
+  "payloads": [
+    {
+      "phase": "history",
+      "boundary": "claude-sdk-http",
+      "model": "claude-sonnet-4-5",
+      "facts": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "estimatedTokens": 1217,
+      "nativeItemHashes": []
+    },
+    {
+      "phase": "history",
+      "boundary": "claude-sdk-http",
+      "model": "claude-sonnet-4-5",
+      "facts": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "estimatedTokens": 4407,
+      "nativeItemHashes": []
+    },
+    {
+      "phase": "history",
+      "boundary": "claude-sdk-http",
+      "model": "claude-sonnet-4-5",
+      "facts": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "estimatedTokens": 1226,
+      "nativeItemHashes": []
+    },
+    {
+      "phase": "history",
+      "boundary": "claude-sdk-http",
+      "model": "claude-sonnet-4-5",
+      "facts": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "estimatedTokens": 4407,
+      "nativeItemHashes": []
+    }
+  ],
+  "observedModels": [
+    "claude-sonnet-4-5"
+  ],
+  "elapsedMs": 9876,
+  "observerClosed": true,
+  "parentCleanup": {
+    "processTreeReaped": true,
+    "tempRemoved": true,
+    "hardDeadlineTriggered": false,
+    "totalElapsedMs": 9974
+  }
+}

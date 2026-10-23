@@ -1,0 +1,24 @@
+{
+  "seed": 3287967925,
+  "candidateExplicit": "5.1.35-zgw.6",
+  "exitCode": 1,
+  "files": 99,
+  "passed": 98,
+  "failed": 1,
+  "timedOut": 0,
+  "notRun": 0,
+  "seconds": 617,
+  "failedBundle": "update-web.test.ts",
+  "survivor": "web/update.js nonempty string logPath conjunction changed from AND to OR",
+  "sharedSlotObservation": {
+    "beforeOwners": 1,
+    "ownOwnerConfirmed": true,
+    "maximumOtherOwners": 1,
+    "samples": 97,
+    "watchClosed": true
+  },
+  "concurrencyInterpretation": "This work ran no concurrent test-all, but another heavy-slot owner was observed. The run is not claimed to have exclusive shared-slot ownership throughout.",
+  "gcControl": "Passed in this full run; separate exact-seed GC isolation proof remains gc-slot-observed/result.json.",
+  "originalFailurePreserved": true,
+  "devIntegrated": false
+}

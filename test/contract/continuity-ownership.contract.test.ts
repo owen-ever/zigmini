@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
 import { startHarness, type Harness } from "./harness.ts";
+import { appendContinuityHistory } from "../fixtures/compaction-policy.ts";
 
 type Snapshot = {
 	readonly sessionId: string;
@@ -139,10 +140,11 @@ test("native goal todo and child remain owned by the same parent through automat
 		for (let index = 0; index < 20; index++) {
 			await active.omo.command("append_user_message", {
 				sessionId,
-				content: `fixture-${index}\n${"x".repeat(30_000)}`,
+				content: `fixture-${index}\n${"x".repeat(30)}`,
 			});
 		}
 		const compactMark = active.events.length;
+		await appendContinuityHistory(active, sessionId);
 		const compacted = active.waitForEvent(
 			"owned compaction terminal",
 			(event) =>

@@ -1,0 +1,232 @@
+{
+  "execution": "actual revision7 native CLI/bridge/gateway",
+  "geometry": {
+    "model": {
+      "provider": "fake",
+      "id": "fake-1",
+      "contextWindow": 1000000,
+      "maxTokens": 128000
+    },
+    "usage": {
+      "tokens": 700000,
+      "contextWindow": 1000000,
+      "percent": 70
+    },
+    "settings": {
+      "enabled": true,
+      "reserveTokens": 16384,
+      "keepRecentTokens": 20000,
+      "speculativeEnabled": true,
+      "speculativeFraction": 0.75,
+      "speculativeCooldownMs": 30000,
+      "restorationEnabled": true,
+      "restorationMaxItems": 10,
+      "restorationMaxTokensPerItem": 5000,
+      "restorationMaxTotalTokens": 50000,
+      "restorationContextRatio": 0.15,
+      "idleCompactionEnabled": true,
+      "graceBandEnabled": true,
+      "toolAdmissionEnabled": true,
+      "reminderEnabled": true,
+      "reserveScalingEnabled": true
+    }
+  },
+  "usage": {
+    "clientInputIdentity": true,
+    "atomicQueuedResume": true,
+    "queueEpoch": "10bd6585-d333-4002-ae84-4ce972709455",
+    "pendingQuestions": [],
+    "model": {
+      "id": "fake-1",
+      "name": "fake-1",
+      "api": "openai-completions",
+      "provider": "fake",
+      "baseUrl": "http://127.0.0.1:55673/v1",
+      "reasoning": true,
+      "input": [
+        "text"
+      ],
+      "cost": {
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 128000
+    },
+    "pendingModelSwitch": null,
+    "thinkingLevel": "medium",
+    "fastMode": false,
+    "isStreaming": false,
+    "isCompacting": false,
+    "retryAttempt": 0,
+    "isBashRunning": false,
+    "steeringMode": "all",
+    "followUpMode": "one-at-a-time",
+    "sessionFile": "/private/tmp/zgw-c33-runtime-784504a7/tmp/zgw-contract-nRzce8/gateway/omo-agent/sessions/zgw-main.jsonl",
+    "sessionId": "01a162d6-1e82-76a7-a720-50bf2307143f",
+    "cwd": "/private/tmp/zgw-c33-runtime-784504a7/tmp/zgw-contract-nRzce8/work",
+    "projectTrusted": false,
+    "steering": [],
+    "followUp": [],
+    "ordered": [],
+    "autoCompactionEnabled": true,
+    "messageCount": 135,
+    "pendingMessageCount": 0,
+    "usageTotals": {
+      "input": 800001,
+      "output": 10,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "cost": 0,
+      "latestCacheHitRate": 0
+    },
+    "contextUsage": {
+      "tokens": 800011,
+      "contextWindow": 1000000,
+      "percent": 80.00110000000001
+    },
+    "favoriteModels": [],
+    "scopedModels": []
+  },
+  "frames": [
+    {
+      "type": "compaction_start",
+      "reason": "pre_prompt",
+      "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7",
+      "sessionId": "rpc-1",
+      "resultPresent": false
+    },
+    {
+      "type": "compaction_end",
+      "reason": "pre_prompt",
+      "aborted": false,
+      "willRetry": false,
+      "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7",
+      "accepted": true,
+      "sessionId": "rpc-1",
+      "resultPresent": true
+    }
+  ],
+  "stored": [
+    {
+      "v": 1,
+      "id": "h14",
+      "ts": "2026-10-22T08:59:22.823Z",
+      "conv": "main",
+      "type": "session.compaction",
+      "data": {
+        "status": "running",
+        "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7"
+      },
+      "seq": 14
+    },
+    {
+      "v": 1,
+      "id": "h15",
+      "ts": "2026-10-22T08:59:22.823Z",
+      "conv": "main",
+      "type": "notice",
+      "data": {
+        "kind": "compaction-started",
+        "level": "info",
+        "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7",
+        "message": "대화 내용을 요약하고 있습니다. 완료될 때까지 기다려 주세요."
+      },
+      "seq": 15
+    },
+    {
+      "v": 1,
+      "id": "h16",
+      "ts": "2026-10-22T08:59:22.828Z",
+      "conv": "main",
+      "type": "session.compaction",
+      "data": {
+        "status": "completed",
+        "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7",
+        "accepted": true
+      },
+      "seq": 16
+    },
+    {
+      "v": 1,
+      "id": "h17",
+      "ts": "2026-10-22T08:59:22.828Z",
+      "conv": "main",
+      "type": "notice",
+      "data": {
+        "kind": "compaction-completed",
+        "level": "info",
+        "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7",
+        "message": "대화 요약을 완료했습니다. 같은 세션에서 계속합니다."
+      },
+      "seq": 17
+    }
+  ],
+  "transmitted": [
+    {
+      "v": 1,
+      "id": "emvjb7vbbg",
+      "ts": "2026-10-22T08:59:22.823Z",
+      "conv": "main",
+      "type": "session.compaction",
+      "data": {
+        "status": "running",
+        "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7"
+      },
+      "seq": 14
+    },
+    {
+      "v": 1,
+      "id": "emvjb7vbbh",
+      "ts": "2026-10-22T08:59:22.823Z",
+      "conv": "main",
+      "type": "notice",
+      "data": {
+        "kind": "compaction-started",
+        "level": "info",
+        "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7",
+        "message": "대화 내용을 요약하고 있습니다. 완료될 때까지 기다려 주세요."
+      },
+      "seq": 15
+    },
+    {
+      "v": 1,
+      "id": "emvjb7vbgi",
+      "ts": "2026-10-22T08:59:22.828Z",
+      "conv": "main",
+      "type": "session.compaction",
+      "data": {
+        "status": "completed",
+        "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7",
+        "accepted": true
+      },
+      "seq": 16
+    },
+    {
+      "v": 1,
+      "id": "emvjb7vbgj",
+      "ts": "2026-10-22T08:59:22.828Z",
+      "conv": "main",
+      "type": "notice",
+      "data": {
+        "kind": "compaction-completed",
+        "level": "info",
+        "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7",
+        "message": "대화 요약을 완료했습니다. 같은 세션에서 계속합니다."
+      },
+      "seq": 17
+    }
+  ],
+  "counts": {
+    "native": 2,
+    "replayed": 2,
+    "stored": 4,
+    "transmitted": 4
+  },
+  "watcher": {
+    "reason": "stopped",
+    "compactionFailures": 0
+  }
+}

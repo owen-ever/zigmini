@@ -1,0 +1,24 @@
+{
+  "sourceCommitAtStart": "e8929d206a26c39d8e5d5dd5e7f34be3344f7fc1",
+  "seed": 2902241004,
+  "candidateExplicit": "5.1.35-zgw.6",
+  "exitCode": 1,
+  "files": 99,
+  "passed": 98,
+  "failed": 1,
+  "timedOut": 0,
+  "notRun": 0,
+  "seconds": 634,
+  "failedBundle": "engine-compaction-preservation.test.ts",
+  "survivor": "Cursor-family AND not-idle changed to OR, which also rejects idle Cursor.",
+  "sharedSlotObservation": {
+    "beforeOwners": 1,
+    "ownOwnerConfirmed": true,
+    "maximumOtherOwners": 0,
+    "samples": 2,
+    "watchClosed": true
+  },
+  "testOnlyFollowup": "Add idle dispatch eligibility cases using the existing post-dispatch quota sentinel; retain the non-idle zero-dispatch cases and product predicate.",
+  "originalFailurePreserved": true,
+  "devIntegrated": false
+}

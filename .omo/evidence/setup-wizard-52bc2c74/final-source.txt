@@ -1,0 +1,58 @@
+Final-source verification, 2026-10-21
+
+Worktree: ~/Developer/zigmini-gateway-wt/setup-wizard-52bc2c74
+Branch: feat/setup-wizard-52bc2c74
+Base: 9aac8702
+
+Command:
+  env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun run test:all
+The command used nohup and a 1800-second monitor deadline.
+HOME and BUN_INSTALL were temporary. USER and LOGNAME were preserved.
+The read-only ZGW_OMO_BIN candidate was:
+  ~/.zigmini/omo/5.1.35-zgw.4/node_modules/.bin/omo
+
+Observed output:
+  1907 pass
+  0 fail
+  Ran 1907 tests across 140 files. [187.31s]
+TypeScript passed before the unit suite.
+Both tracked-file and reachable-history security checks passed with zero findings.
+
+The contract process was interrupted during omo-plugin.contract.test.ts.
+Failure-output excerpt:
+  Terminated: 15  bun test test/contract
+  error: script "test:all" exited with code 143
+No contract assertion failure was printed. The SIGTERM source was not established.
+The passing unit evidence is retained; only the interrupted contract suite is rerun.
+An ownership-filtered process check found no surviving bridge or fake-model
+fixture process from the interrupted run.
+
+Fresh mutation command:
+  env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun run test:mutation setup-wizard
+  MUTATION_SEED seed=450328248 sample=37 candidates=37
+  MUTATION_RESULT seed=450328248 killed=37/37
+  MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=8
+Survivors: 0. No mutation was killed by a timeout.
+Evidence: 2026-10-21T014040.451Z-setup-wizard-seed450328248.json
+The final source has 23 mutation-watch cases out of 24 new unit cases.
+
+Real PTY command:
+  bun test/fixtures/setup-wizard-pty.ts --capture
+English: exit 0, four answered prompts.
+Korean: exit 0, four answered prompts.
+The final-source transcripts match pty-en.txt and pty-ko.txt after normalization.
+Both runs installed and smoke-tested the real pinned gateway engine and
+installed the real global stock OMO into temporary directories.
+Only launchd start was injected. No system service was registered.
+Login was skipped with s. No access was selected. No terminal QR was drawn.
+Temporary roots and PTYs were removed/closed by the capture fixture.
+
+The installed/probed global OMO binary is used for the login command.
+Bare omo is used only when PATH resolves that binary; otherwise its quoted
+path is printed. A real temporary executable test covers both PATH orders
+and a BUN_INSTALL directory containing a space.
+
+Exact web menu/section labels used:
+  설정
+  앱 내려받기
+  기기 등록

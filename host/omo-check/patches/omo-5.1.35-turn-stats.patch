@@ -1,0 +1,76 @@
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/tps.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/tps.js
+@@ -23,6 +23,8 @@
+     let lastDeltaMs = null;
+     let generationMs = 0;
+     let streamedOutput = 0;
++    let turnId = null;
++    let completedMessages = [];
+     const finishActiveAssistantTiming = () => {
+         if (activeAssistantStartMs === null)
+             return;
+@@ -41,7 +43,11 @@
+         lastDeltaMs = null;
+         thinkingStreamed = false;
+     };
++    pi.on("agent_start", (_event, ctx) => {
++        turnId = ctx.mode === "rpc" ? crypto.randomUUID() : null;
++        completedMessages = [];
++        if (turnId !== null)
++            pi.rpc.emit("zgw.turn_started", { version: 1, turnId });
+-    pi.on("agent_start", () => {
+         activeAssistantStartMs = null;
+         assistantElapsedMs = 0;
+         generationMs = 0;
+@@ -76,6 +82,7 @@
+         // counted in usage.output may be hidden or only summarised after it finished, so it was generated
+         // before the first delta. Such a message (usage.reasoning, or a thinking block whose text never
+         // streamed: Bedrock and omitted display report no reasoning count) is timed from its start.
++        completedMessages.push(event.message);
+         const output = event.message.usage?.output ?? 0;
+         const windowStart = reasonedBeforeFirstDelta(event.message, thinkingStreamed) ? messageStartMs : firstDeltaMs;
+         const counted = event.message.stopReason !== "aborted" && event.message.stopReason !== "error" && output > 0;
+@@ -90,6 +97,43 @@
+         const elapsedMs = assistantElapsedMs;
+         const measuredGenerationMs = generationMs;
+         const measuredOutput = streamedOutput;
++        // Structured RPC metadata stays out of messages and extension_ui_request notifications.
++        const completedTurnId = turnId;
++        turnId = null;
++        const messages = completedMessages;
++        completedMessages = [];
++        const finalMessage = messages.at(-1);
++        const lastAssistant = event.messages.findLast(isAssistantMessage);
++        if (ctx.mode === "rpc" && completedTurnId !== null && !event.aborted && !event.willRetry && !event.abortSource && !ctx.signal?.aborted
++            && finalMessage && (finalMessage.stopReason === "stop" || finalMessage.stopReason === "length")
++            && Number.isInteger(finalMessage.timestamp) && finalMessage.timestamp > 0
++            && lastAssistant?.timestamp === finalMessage.timestamp
++            && !messages.some((message) => message.stopReason === "error" || message.stopReason === "aborted")) {
++            const stats = {};
++            const hasOutput = messages.some((message) => Number.isFinite(message.usage?.output) && message.usage.output > 0);
++            if (hasOutput) {
++                if (Number.isFinite(elapsedMs) && elapsedMs > 0)
++                    stats.modelDurationMs = elapsedMs;
++                const rate = measuredOutput / (measuredGenerationMs / 1000);
++                if (measuredGenerationMs >= MIN_GENERATION_MS && Number.isFinite(rate) && rate > 0)
++                    stats.tokensPerSecond = rate;
++                // Unknown usage must not look like a measured zero-percent cache hit.
++                if (messages.every((message) => [message.usage?.input, message.usage?.cacheRead, message.usage?.cacheWrite]
++                    .every((value) => Number.isFinite(value) && value >= 0))) {
++                    let promptTokens = 0;
++                    let cacheRead = 0;
++                    for (const message of messages) {
++                        promptTokens += message.usage.input + message.usage.cacheRead + message.usage.cacheWrite;
++                        cacheRead += message.usage.cacheRead;
++                    }
++                    const hit = cacheRead / promptTokens * 100;
++                    if (Number.isFinite(promptTokens) && Number.isFinite(cacheRead) && Number.isFinite(hit) && hit >= 0 && hit <= 100)
++                        stats.cacheHitPercent = hit;
++                }
++            }
++            if (Object.keys(stats).length > 0)
++                pi.rpc.emit("zgw.turn_stats", { version: 1, turnId: completedTurnId, finalMessageTimestamp: finalMessage.timestamp, finalMessageIndex: messages.length, stats });
++        }
+         activeAssistantStartMs = null;
+         assistantElapsedMs = 0;
+         generationMs = 0;

@@ -1,0 +1,77 @@
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js
+@@ -138,1 +138,1 @@
+-            const result = await applyGeneratedCompaction(ctx, job.snapshot, () => speculativeGeneration, compaction);
++            const result = await applyGeneratedCompaction(ctx, job.snapshot, () => speculativeGeneration, compaction, undefined, false);
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js
+@@ -303,1 +303,1 @@
+-export async function applyGeneratedCompaction(context, snapshot, getCurrentGeneration, compaction, signal) {
++export async function applyGeneratedCompaction(context, snapshot, getCurrentGeneration, compaction, signal, blocking = true) {
+@@ -319,3 +319,4 @@
+     return await context.applyCompaction(compaction, {
+         reason: "extension",
++        blocking,
+         ...(revisionUnchanged || !warmAnchor
+--- a/@code-yeongyu/senpi/dist/core/agent-session.js
++++ b/@code-yeongyu/senpi/dist/core/agent-session.js
+@@ -6195,4 +6195,5 @@
+             this._emit({
+                 type: "compaction_start",
+                 reason: options.reason,
++                blocking: options.blocking,
+                 requestId,
+@@ -6208,4 +6209,5 @@
+                 owner: "compaction",
+                 reason: options.reason,
++                blocking: options.blocking,
+                 requestId,
+                 willRetry: false,
+@@ -6227,4 +6229,5 @@
+             this._emit({
+                 type: "compaction_end",
+                 reason: options.reason,
++                blocking: options.blocking,
+                 result: undefined,
+@@ -6479,4 +6482,5 @@
+             this._emit({
+                 type: "compaction_end",
+                 reason: request.reason,
++                blocking: request.blocking,
+                 result: compactionResult,
+@@ -6591,4 +6595,5 @@
+         this._emit({
+             type: "compaction_end",
+             reason: request.reason,
++            blocking: request.blocking,
+             result: undefined,
+--- a/@code-yeongyu/senpi/dist/core/extensions/types.d.ts
++++ b/@code-yeongyu/senpi/dist/core/extensions/types.d.ts
+@@ -297,3 +297,4 @@
+ export interface ApplyCompactionOptions {
+     reason: CompactionReason;
++    blocking?: boolean;
+     expectedRevision?: number;
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.d.ts
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.d.ts
+@@ -22,3 +22,4 @@
+     applyCompaction(precomputed: CompactionResult, options: {
+         reason: "extension";
++        blocking?: boolean;
+         expectedRevision?: number;
+@@ -110,1 +111,1 @@
+-export declare function applyGeneratedCompaction(context: SpeculativeCompactionContext, snapshot: SpeculativeCompactionSnapshot | undefined, getCurrentGeneration: () => number, compaction: CompactionResult | undefined, signal?: AbortSignal): Promise<SpeculativeCompactionResult>;
++export declare function applyGeneratedCompaction(context: SpeculativeCompactionContext, snapshot: SpeculativeCompactionSnapshot | undefined, getCurrentGeneration: () => number, compaction: CompactionResult | undefined, signal?: AbortSignal, blocking?: boolean): Promise<SpeculativeCompactionResult>;
+--- a/@code-yeongyu/senpi/dist/core/agent-session.d.ts
++++ b/@code-yeongyu/senpi/dist/core/agent-session.d.ts
+@@ -140,3 +140,4 @@
+     type: "compaction_start";
+     reason: CompactionReason;
++    blocking?: boolean;
+     requestId?: string;
+@@ -229,4 +230,5 @@
+     type: "compaction_end";
+     failure?: CompactionFailure;
+     reason: CompactionReason;
++    blocking?: boolean;
+     result: CompactionResult | undefined;

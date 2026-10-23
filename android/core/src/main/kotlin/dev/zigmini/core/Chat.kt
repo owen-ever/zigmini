@@ -42,10 +42,24 @@ sealed interface ChatItem {
 
     /** [images] are uploaded file names, served at `<server>/api/media/<name>`. */
     data class User(override val key: String, val ts: String, val text: String, val voice: Boolean, val images: List<String> = emptyList(), val sourceSeq: Long? = null, val references: List<MessageReference> = emptyList()) : ChatItem
-    /** [precomment] marks main's one-line notice before longer work; it is shown lighter and is never the answer. */
-    data class Bot(override val key: String, val ts: String, val text: String, val streaming: Boolean, val sourceSeq: Long? = null, val precomment: Boolean = false) : ChatItem
+    /**
+     * [precomment] marks main's one-line notice before longer work; it is shown lighter and is never the answer. [stats] are
+     * the completed answer's statistics (improvement 183), shown apart from [text] and never part of it.
+     */
+    data class Bot(override val key: String, val ts: String, val text: String, val streaming: Boolean, val sourceSeq: Long? = null, val precomment: Boolean = false, val stats: TurnStats? = null) : ChatItem
     data class System(override val key: String, val text: String, val error: Boolean) : ChatItem
     data class Action(override val key: String, val ts: String, val request: ActionRequest, val resolved: String?) : ChatItem
+    /** Improvement 165: a message held by the security check; [values] come from the gateway only, never from the engine. */
+    data class Held(override val key: String, val source: String, val values: List<HeldValue>, val resolved: String?) : ChatItem
+}
+
+data class HeldValue(val label: String, val value: String, val line: Int, val column: Int)
+
+/** Same wording as the web card (web/app.js markHeld). */
+fun heldOutcomeLabel(outcome: String?): String = when (outcome) {
+    "sent" -> "보냈습니다."
+    "lost" -> "게이트웨이가 다시 시작해 보류 메시지가 사라졌습니다. 엔진에는 보내지 않았습니다."
+    else -> "보내지 않았습니다. 메시지를 버렸습니다."
 }
 
 /**
@@ -78,6 +92,8 @@ data class ChatState(
     private val applied: Set<Long> = emptySet(),
     private val lastSeq: Long = 0,
     private val lastAnswerSeq: Long = 0,
+    /** `message.stats` that came before their answer's `message.final`, by item id. */
+    private val pendingStats: Map<String, MessageStats> = emptyMap(),
 ) {
     val pendingActions: List<ChatItem.Action> get() = items.filterIsInstance<ChatItem.Action>().filter { it.resolved == null }
 
@@ -128,16 +144,25 @@ data class ChatState(
             "message.final" -> {
                 val id = d.str("itemId") ?: key("b")
                 val text = d.str("text").orEmpty()
-                val existing = items.indexOfFirst { it is ChatItem.Bot && it.key == id }
-                val next = if (existing < 0) add(ChatItem.Bot(id, e.ts, text, streaming = false, sourceSeq = e.seq), e.seq)
+                val stats = statsForFinal(pendingStats[id], e.seq)
+                val base = if (stats == null) this else copy(pendingStats = pendingStats - id)
+                val existing = base.items.indexOfFirst { it is ChatItem.Bot && it.key == id }
+                val next = if (existing < 0) base.add(ChatItem.Bot(id, e.ts, text, streaming = false, sourceSeq = e.seq, stats = stats), e.seq)
                 else {
                     // The streaming row leaves the tail for its seq place, above anything stored after it.
-                    val row = (items[existing] as ChatItem.Bot).copy(text = text, streaming = false, sourceSeq = e.seq)
-                    copy(items = items.filterIndexed { i, _ -> i != existing }, orders = orders - id).add(row, e.seq)
+                    val row = (base.items[existing] as ChatItem.Bot).copy(text = text, streaming = false, sourceSeq = e.seq, stats = stats)
+                    base.copy(items = base.items.filterIndexed { i, _ -> i != existing }, orders = base.orders - id).add(row, e.seq)
                 }
                 // A missed older final that arrives late (bug 82) is shown but does not replace the newest answer.
                 val finalSeq = e.seq
                 if (finalSeq == null || finalSeq >= lastAnswerSeq) next.copy(lastAnswer = text, lastAnswerSeq = finalSeq ?: lastAnswerSeq) else next
+            }
+            // Improvement 183: only the matching completed answer takes the statistics; early ones wait for its final.
+            "message.stats" -> {
+                val stats = e.messageStats() ?: return this
+                val index = statsTargetIndex(items, stats)
+                if (index >= 0) replace(index) { (it as ChatItem.Bot).copy(stats = stats.stats) }
+                else copy(pendingStats = pendingStats + (stats.itemId to stats))
             }
             "message.precomment" -> add(ChatItem.Bot(key("p"), e.ts, d.str("text").orEmpty(), streaming = false, precomment = true), e.seq)
             "action.request" -> {
@@ -150,6 +175,16 @@ data class ChatState(
                 val index = items.indexOfFirst { it is ChatItem.Action && it.key == id }
                 if (index < 0) this else replace(index) { (it as ChatItem.Action).copy(resolved = resolvedLabel(d)) }
             }
+            "security-check.held" -> {
+                val id = d.str("id") ?: return this
+                if (items.any { it is ChatItem.Held && it.key == id }) return this
+                val values = (d["occurrences"] as? JsonArray).orEmpty().mapNotNull { v ->
+                    val o = v as? JsonObject ?: return@mapNotNull null
+                    HeldValue(o.str("label").orEmpty(), o.str("value").orEmpty(), o.int("line") ?: 0, o.int("column") ?: 0)
+                }
+                add(ChatItem.Held(id, d.str("source") ?: "message", values, resolved = null), e.seq)
+            }
+            "security-check.resolved" -> markHeld(d.str("id") ?: return this, d.str("outcome"))
             "turn.started" -> copy(running = true)
             // An answer that never got its message.final stops floating last and keeps this place.
             "turn.completed" -> copy(
@@ -161,6 +196,11 @@ data class ChatState(
             "error" -> add(ChatItem.System(key("x"), "오류: ${d.str("message").orEmpty()}", error = true), e.seq)
             else -> this
         }
+    }
+
+    fun markHeld(id: String, outcome: String?): ChatState {
+        val index = items.indexOfFirst { it is ChatItem.Held && it.key == id }
+        return if (index < 0) this else replace(index) { (it as ChatItem.Held).copy(resolved = heldOutcomeLabel(outcome)) }
     }
 
     private fun nextKey(prefix: String) = "$prefix-l$seq"

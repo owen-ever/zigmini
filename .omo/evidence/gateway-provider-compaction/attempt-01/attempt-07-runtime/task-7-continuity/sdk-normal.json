@@ -1,0 +1,25 @@
+{
+  "accepted": true,
+  "residentBefore": {
+    "generation": 1,
+    "sdkSessionId": "01a15efd-fdf8-7e1c-983f-426ff0f43b16",
+    "state": "IDLE_SYNCED",
+    "sentCount": 15,
+    "pendingForkReason": null,
+    "taintedReason": null
+  },
+  "residentAfter": {
+    "generation": 1,
+    "sdkSessionId": "01a15efd-fdf8-7e1c-983f-426ff0f43b16",
+    "state": "IDLE_SYNCED",
+    "sentCount": 15,
+    "pendingForkReason": "compaction",
+    "taintedReason": null
+  },
+  "startsBefore": 1,
+  "startsAfter": 2,
+  "auxiliaryQueries": 1,
+  "structuredRefusal": false,
+  "actualAdapter": true,
+  "fakeSdkBoundary": true
+}

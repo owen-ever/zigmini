@@ -1,0 +1,41 @@
+{
+  "command": "bun run test:all",
+  "monitor": "mon_7A1TWXZWQGTF6NZY",
+  "exitCode": 0,
+  "productBaselineCommit": "1e8d7c4d3b0c358dbeeaa28c0804e22dd2b78299",
+  "productFilesChangedSinceBaseline": false,
+  "candidate": "5.1.35-zgw.6",
+  "typecheck": "pass",
+  "unit": {
+    "exitCode": 0,
+    "testsReportedRun": 2271,
+    "files": 150,
+    "seconds": 190.65,
+    "exactPassCount": null,
+    "exactPassCountReason": "The retained filtered summary records the executed total, not the pass/skip split. No exact pass count is inferred."
+  },
+  "contract": {
+    "passed": 128,
+    "failed": 0,
+    "files": 44,
+    "expectCalls": 2105,
+    "seconds": 366.7
+  },
+  "concurrentTestOnlyAddition": {
+    "change": "Revision-only final-fit guard was added after the unit phase.",
+    "newCases": 2,
+    "targetedPassed": 2,
+    "targetedFailed": 0,
+    "typecheck": "pass",
+    "monitor": "mon_YGFX29TGM4SZRBKA",
+    "existingInputBehaviorChanged": false
+  },
+  "laterTestOnlyCoverage": [
+    { "guard": "rotation status default recovery attempts", "unitPassed": 16, "typecheck": "pass", "newTestCases": 0 },
+    { "guard": "update failure empty log path", "unitPassed": 15, "typecheck": "pass", "newTestCases": 0 }
+  ],
+  "environment": "Shared test slot; env-i PATH/HOME/USER, explicit candidate and safe evidence directories. Existing harness isolation preserved.",
+  "earlierFailurePreserved": "test-all-result.json",
+  "mutationGate": "Still unresolved; this passing test-all result is not a claim that the full mutation run passed.",
+  "devIntegrated": false
+}

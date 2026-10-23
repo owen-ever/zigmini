@@ -1,0 +1,36 @@
+    /** Whether session compaction or branch summarization is currently running. */
+    isCompacting?(): boolean;
+    /**
+     * Ask extensions whether a full session reload may proceed (the cancellable
+     * `session_before_reload` gate) WITHOUT starting a reload. Hosts with a
+     * reload veto gate expose this so watchers can defer quietly instead of
+     * triggering a reload that would be blocked and re-warned on every retry.
+     */
+    checkReloadVeto?(): Promise<ReloadVetoDecision>;
+    /** Gracefully shutdown pi and exit. Available in all contexts. */
+    shutdown(): void;
+    /** Get current context usage for the active model. */
+    getContextUsage(): ContextUsage | undefined;
+    /** Get resolved compaction settings from global/project/user overrides. */
+    getCompactionSettings(): CompactionPreparation["settings"];
+    /** Session-selected usable summarization model; throws when every authenticated account is spent. */
+    getCompactionModel?(): Model<Api> | undefined;
+    /**
+     * Longest a tool may block in the foreground before the active model's prompt
+     * cache expires, or `undefined` when no cache-derived budget applies. Reads the
+     * LIVE current model, so callers must not snapshot the value.
+     */
+    getPromptCacheSafeWaitSeconds?(): number | undefined;
+    /** Maximum Goal monitor continuation backstop configured for prompt-cache waits. */
+    getPromptCacheGoalBackstopMaxSeconds?(): number;
+    /** Subscribe to host-authenticated activity; extensions cannot publish it. */
+    onUserActivity?(listener: (kind: UserActivityKind) => void): () => void;
+    /** Resolved opt-in prompt-cache keep-alive policy. */
+    getPromptCacheKeepAliveSettings?(): {
+        enabled: boolean;
+        maxRequestsPerSession: number;
+        maxCostUsdPerSession: number;
+        marginSeconds: number;
+    };
+    /** Get resolved look-at settings from global/project/user overrides. */
+    getLookAtSettings(): {

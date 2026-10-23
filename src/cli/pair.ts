@@ -1,7 +1,8 @@
 import type { QRCodeFactory } from "../../web/vendor/qrcode.js";
+import { type Language, message } from "./messages.ts";
 
 /**
- * `zigmini pair` and the last step of `zigmini setup` (plan Todo 15): the phone enrollment QR drawn in the terminal with
+ * `zigmini pair` (plan Todo 15): the phone enrollment QR drawn in the terminal with
  * the same vendored qrcode-generator the web settings use. The token stays inside the QR; no text here carries it.
  * The vendored library is loaded on demand so that `src/` keeps importing without `web/` (the mutation runs copy only `src/`).
  */
@@ -9,12 +10,12 @@ import type { QRCodeFactory } from "../../web/vendor/qrcode.js";
 export const PAIR_CREATED_BY = "cli";
 export const QR_MARGIN = 4;
 export const PAIR_ERRORS = {
-	gateway_down: "게이트웨이에 연결하지 못했습니다. `zigmini start`로 시작한 뒤 다시 하세요.",
-	access_url_unknown: "접속 주소를 알 수 없습니다. 맥이 Wi-Fi에 연결되어 있는지 확인하세요.",
-	bad_response: "게이트웨이가 알 수 없는 응답을 보냈습니다.",
-	apk_unavailable: "이 설치에는 내려받을 앱(APK)이 없습니다.",
+	gateway_down: message("ko", "gatewayDown"),
+	access_url_unknown: message("ko", "accessGuidance"),
+	bad_response: message("ko", "badResponse"),
+	apk_unavailable: message("ko", "apkUnavailable"),
 } as const;
-export const APK_INSTALL_HINT = "출처를 알 수 없는 앱 설치 허가가 필요합니다";
+export const APK_INSTALL_HINT = message("ko", "apkPermission");
 export type PairErrorReason = keyof typeof PAIR_ERRORS | `http_${number}`;
 
 export class PairError extends Error {
@@ -32,6 +33,7 @@ export interface Enrollment {
 export type FetchLike = (url: string, init: RequestInit) => Promise<{ readonly status: number; json(): Promise<unknown> }>;
 
 export interface PairDeps {
+	readonly lang?: Language;
 	readonly fetch: FetchLike;
 	readonly webPort: number;
 	readonly now: () => number;
@@ -78,22 +80,27 @@ export function minutesLeft(expiresAt: number, now: number): number {
 }
 
 /** The terminal text: caption, QR and the address. It never contains the token or the payload. */
-export function enrollmentText(qrcode: QRCodeFactory, enrollment: Enrollment, now: number): string {
-	return `폰 등록 QR (${minutesLeft(enrollment.expiresAt, now)}분 안에 한 번만 쓸 수 있음)\n${qrAnsi(qrcode, enrollment.payload)}`
-		+ `접속 주소: ${enrollment.url}\n폰의 지그미니 앱에서 QR을 찍으세요. 만료되면 \`zigmini pair\`로 새 QR을 만듭니다.\n`;
+export function enrollmentText(qrcode: QRCodeFactory, enrollment: Enrollment, now: number, lang: Language = "ko"): string {
+	return message(lang, "enrollmentText", { minutes: minutesLeft(enrollment.expiresAt, now), qr: qrAnsi(qrcode, enrollment.payload), url: enrollment.url });
 }
 
-function failureReason(error: unknown): string {
+function failureReason(error: unknown, lang: Language): string {
 	const reason = error instanceof PairError ? error.reason : error instanceof Error ? error.message : String(error);
-	return (PAIR_ERRORS as Record<string, string>)[reason] ?? `게이트웨이 응답 ${reason}`;
+	switch (reason) {
+		case "gateway_down": return message(lang, "gatewayDown");
+		case "access_url_unknown": return message(lang, "accessGuidance");
+		case "bad_response": return message(lang, "badResponse");
+		case "apk_unavailable": return message(lang, "apkUnavailable");
+		default: return message(lang, "gatewayResponse", { reason });
+	}
 }
 
-export function pairFailureLine(error: unknown): string {
-	return `폰 등록 QR을 만들지 못했습니다: ${failureReason(error)}`;
+export function pairFailureLine(error: unknown, lang: Language = "ko"): string {
+	return message(lang, "pairFailed", { reason: failureReason(error, lang) });
 }
 
-export function apkFailureLine(error: unknown): string {
-	return `앱 내려받기 QR을 만들지 못했습니다: ${failureReason(error)}`;
+export function apkFailureLine(error: unknown, lang: Language = "ko"): string {
+	return message(lang, "apkFailed", { reason: failureReason(error, lang) });
 }
 
 export interface ApkLink {
@@ -122,33 +129,33 @@ export async function mintApkLink(fetchFn: FetchLike, webPort: number): Promise<
 }
 
 /** The terminal text for the APK QR: caption, QR, the address without the link token, and the install permission hint. */
-export function apkLinkText(qrcode: QRCodeFactory, link: ApkLink, now: number): string {
-	return `앱 내려받기 QR (지그미니 ${link.versionName}, ${minutesLeft(link.expiresAt, now)}분 동안 쓸 수 있음)\n${qrAnsi(qrcode, link.url)}`
-		+ `접속 주소: ${new URL(link.url).origin}\n폰 카메라로 QR을 찍어 APK를 받으세요. ${APK_INSTALL_HINT}. 만료되면 \`zigmini pair --apk\`로 새 QR을 만듭니다.\n`;
+export function apkLinkText(qrcode: QRCodeFactory, link: ApkLink, now: number, lang: Language = "ko"): string {
+	return message(lang, "apkText", { version: link.versionName, minutes: minutesLeft(link.expiresAt, now), qr: qrAnsi(qrcode, link.url), url: new URL(link.url).origin, permission: message(lang, "apkPermission") });
 }
 
-export async function apkQr(fetchFn: FetchLike, webPort: number, now: () => number): Promise<string> {
+export async function apkQr(fetchFn: FetchLike, webPort: number, now: () => number, lang: Language = "ko"): Promise<string> {
 	const link = await mintApkLink(fetchFn, webPort);
-	return apkLinkText(await loadQrcode(), link, now());
+	return apkLinkText(await loadQrcode(), link, now(), lang);
 }
 
 async function loadQrcode(): Promise<QRCodeFactory> {
 	return (await import("../../web/vendor/qrcode.js")).default;
 }
 
-/** The QR text for setup's last step and `zigmini pair`; throws PairError when the gateway cannot give a token. */
-export async function enrollmentQr(fetchFn: FetchLike, webPort: number, now: () => number): Promise<string> {
+/** The QR text for `zigmini pair`; throws PairError when the gateway cannot give a token. */
+export async function enrollmentQr(fetchFn: FetchLike, webPort: number, now: () => number, lang: Language = "ko"): Promise<string> {
 	const enrollment = await mintEnrollment(fetchFn, webPort);
-	return enrollmentText(await loadQrcode(), enrollment, now());
+	return enrollmentText(await loadQrcode(), enrollment, now(), lang);
 }
 
 /** `zigmini pair` draws the enrollment QR; `zigmini pair --apk` draws the APK download QR instead. */
 export async function pairCommand(deps: PairDeps, apk = false): Promise<number> {
+	const lang = deps.lang ?? "ko";
 	try {
-		deps.out(apk ? await apkQr(deps.fetch, deps.webPort, deps.now) : await enrollmentQr(deps.fetch, deps.webPort, deps.now));
+		deps.out(apk ? await apkQr(deps.fetch, deps.webPort, deps.now, lang) : await enrollmentQr(deps.fetch, deps.webPort, deps.now, lang));
 		return 0;
 	} catch (error) {
-		deps.err(`${apk ? apkFailureLine(error) : pairFailureLine(error)}\n`);
+		deps.err(`${apk ? apkFailureLine(error, lang) : pairFailureLine(error, lang)}\n`);
 		return 1;
 	}
 }

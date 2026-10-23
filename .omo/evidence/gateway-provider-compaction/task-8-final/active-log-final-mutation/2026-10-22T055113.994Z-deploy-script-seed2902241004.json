@@ -1,0 +1,66 @@
+{
+  "target": "bug 52 deploy.sh install step + Todo 55 health wait",
+  "seed": 2902241004,
+  "slice": null,
+  "count": 6,
+  "candidates": 22,
+  "excluded": {},
+  "ms": 49548,
+  "results": [
+    {
+      "id": "deploy.sh#constant-change#if healthy \"$HEALTH_WAIT_SECONDS\"; then echo \"  롤백 완료\" >&2; else echo \"  롤백한 컨테이너도 준비되지 않았습니다. ./doctor.sh 로 확인하세요.\" >&2; fi",
+      "file": "deploy.sh",
+      "line": 130,
+      "operator": "constant-change",
+      "before": "\tif healthy \"$HEALTH_WAIT_SECONDS\"; then echo \"  롤백 완료\" >&2; else echo \"  롤백한 컨테이너도 준비되지 않았습니다. ./doctor.sh 로 확인하세요.\" >&2; fi",
+      "after": "\tif healthy 60; then echo \"  롤백 완료\" >&2; else echo \"  롤백한 컨테이너도 준비되지 않았습니다. ./doctor.sh 로 확인하세요.\" >&2; fi",
+      "killedBy": "health-wait-ends-at-the-limit-and-the-rollback-waits-as-long"
+    },
+    {
+      "id": "deploy.sh#statement-deletion#start=\"$(date +%s)\"",
+      "file": "deploy.sh",
+      "line": 46,
+      "operator": "statement-deletion",
+      "before": "\tstart=\"$(date +%s)\"",
+      "after": "\t:",
+      "killedBy": "default-health-wait-outlasts-a-slow-recovery-with-progress"
+    },
+    {
+      "id": "deploy.sh#statement-deletion#[ -n \"$last\" ] || { [ -n \"$reply\" ] && last=\"응답 받음\" || last=\"응답 없음\"; }",
+      "file": "deploy.sh",
+      "line": 51,
+      "operator": "statement-deletion",
+      "before": "\t\t[ -n \"$last\" ] || { [ -n \"$reply\" ] && last=\"응답 받음\" || last=\"응답 없음\"; }",
+      "after": "\t\t:",
+      "killedBy": "health-wait-ends-at-the-limit-and-the-rollback-waits-as-long"
+    },
+    {
+      "id": "deploy.sh#statement-deletion#last=\"$(sed -n 's/.*\"omo\":\"\\([^\"]*\\)\".*/omo=\\1/p' <<<\"$reply\")\"",
+      "file": "deploy.sh",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "\t\tlast=\"$(sed -n 's/.*\"omo\":\"\\([^\"]*\\)\".*/omo=\\1/p' <<<\"$reply\")\"",
+      "after": "\t\t:",
+      "killedBy": "default-health-wait-outlasts-a-slow-recovery-with-progress"
+    },
+    {
+      "id": "deploy.sh#statement-deletion#echo \"  헬스체크 대기 중: ${waited}초 / ${1}초 (최근 응답: $last)\"",
+      "file": "deploy.sh",
+      "line": 56,
+      "operator": "statement-deletion",
+      "before": "\t\t\techo \"  헬스체크 대기 중: ${waited}초 / ${1}초 (최근 응답: $last)\"",
+      "after": "\t\t\t:",
+      "killedBy": "default-health-wait-outlasts-a-slow-recovery-with-progress"
+    },
+    {
+      "id": "deploy.sh#constant-change#if [ \"$hash\" = \"$(cat \"$DEPLOYED\" 2>/dev/null)\" ] && [ -n \"$(docker compose ps -q gateway 2>/dev/null)\" ] && healthy 3; then",
+      "file": "deploy.sh",
+      "line": 78,
+      "operator": "constant-change",
+      "before": "if [ \"$hash\" = \"$(cat \"$DEPLOYED\" 2>/dev/null)\" ] && [ -n \"$(docker compose ps -q gateway 2>/dev/null)\" ] && healthy 3; then",
+      "after": "if [ \"$hash\" = \"$(cat \"$DEPLOYED\" 2>/dev/null)\" ] && [ -n \"$(docker compose ps -q gateway 2>/dev/null)\" ] && healthy 30; then",
+      "killedBy": "unchanged-deploy-checks-health-for-3-seconds-before-rebuilding"
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "boundMs": 600000,
+  "sharedCaps": {
+    "total": 2,
+    "test": 2,
+    "mutation": 1,
+    "omo-check": 1
+  },
+  "commands": [
+    {
+      "name": "native-attempt01-directory-instead-of-executable",
+      "command": "cd ~/Developer/zigmini-gateway-compaction-784504a7-runtime && env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT -u ZGW_HEAVY_SLOTS -u CI bun host/heavy-slot.ts run test -- env -i PATH=\"$PATH\" HOME=/tmp/zgw-c33-runtime-784504a7/home TMPDIR=/tmp/zgw-c33-runtime-784504a7/tmp OMO_AGENT_DIR=/tmp/zgw-c33-runtime-784504a7/agent OMO_MEMORY_HOME=/tmp/zgw-c33-runtime-784504a7/memory ZGW_HEAVY_SLOT=test ZGW_OMO_BIN=/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7 ZGW_COMPACTION_RUNTIME_EVIDENCE=~/Developer/zigmini-gateway-compaction-784504a7-runtime/.omo/evidence/gateway-provider-compaction/b1-command33/native bun test test/runtime/compaction-gateway.test.ts test/runtime/session-continuity-gateway.test.ts",
+      "monitor": "mon_E2GSTYQ4X8FPVR74",
+      "exitCode": 1,
+      "tests": {
+        "passed": 0,
+        "failed": 11
+      },
+      "cause": "EACCES candidate directory; no native producer executed",
+      "evidence": "gateway-attempt01-failure.txt"
+    },
+    {
+      "name": "native-attempt02-bound-launcher",
+      "command": "cd ~/Developer/zigmini-gateway-compaction-784504a7-runtime && env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT -u ZGW_HEAVY_SLOTS -u CI bun host/heavy-slot.ts run test -- env -i PATH=\"$PATH\" HOME=/tmp/zgw-c33-runtime-784504a7/home TMPDIR=/tmp/zgw-c33-runtime-784504a7/tmp OMO_AGENT_DIR=/tmp/zgw-c33-runtime-784504a7/agent OMO_MEMORY_HOME=/tmp/zgw-c33-runtime-784504a7/memory ZGW_HEAVY_SLOT=test ZGW_OMO_BIN=/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7/node_modules/omo-ai/bin/omo.js ZGW_COMPACTION_RUNTIME_EVIDENCE=~/Developer/zigmini-gateway-compaction-784504a7-runtime/.omo/evidence/gateway-provider-compaction/b1-command33/native bun test test/runtime/compaction-gateway.test.ts test/runtime/session-continuity-gateway.test.ts",
+      "monitor": "mon_YZD2Z60K5N1VXEA6",
+      "exitCode": null
+    },
+    {
+      "name": "genuine-typecheck-and-actual7-source-guards",
+      "command": "cd ~/Developer/zigmini-gateway-compaction-784504a7-runtime && env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT -u ZGW_HEAVY_SLOTS -u CI bun host/heavy-slot.ts run test -- env -i PATH=\"$PATH\" HOME=/tmp/zgw-c33-runtime-784504a7/home TMPDIR=/tmp/zgw-c33-runtime-784504a7/tmp OMO_AGENT_DIR=/tmp/zgw-c33-runtime-784504a7/agent OMO_MEMORY_HOME=/tmp/zgw-c33-runtime-784504a7/memory ZGW_HEAVY_SLOT=test ZGW_OMO_BIN=/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7/node_modules/omo-ai/bin/omo.js ZGW_COMPACTION_RUNTIME_EVIDENCE=~/Developer/zigmini-gateway-compaction-784504a7-runtime/.omo/evidence/gateway-provider-compaction/b1-command33/unit-runtime ZGW_COMPACTION_SOURCE_ROOT=/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7 ZGW_COMPACTION_IDLE_BASELINE=1 ZGW_COMPACTION_EVIDENCE_DIR=~/Developer/zigmini-gateway-compaction-784504a7-runtime/.omo/evidence/gateway-provider-compaction/b1-command33/actual7-source sh -c 'bun run typecheck && bun test test/unit/engine-compaction-preservation.test.ts test/unit/work-watch.test.ts'",
+      "monitor": "mon_Z0WM4PPFHWXT8DHS",
+      "exitCode": 0,
+      "tests": {
+        "passed": 109,
+        "failed": 0
+      },
+      "typecheck": "tsc --noEmit exit0",
+      "evidence": "gateway-checks-output.txt",
+      "scope": "In-process full actual7 source bodies at synthetic boundaries, not native CLI execution; IDLE_BASELINE=1 skips reapplying idle patch only."
+    }
+  ]
+}

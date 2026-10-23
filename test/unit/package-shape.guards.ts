@@ -20,7 +20,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 ];
 
 const MAX = 60 * 1024 * 1024;
-const REQUIRED = ["bin/zigmini", "src/main.ts", "src/cli/main.ts", "web/index.html", "host/omo-bridge/bridge.ts", "LICENSE.md", "THIRD_PARTY_NOTICES.md", "docs/manual.md", "docs/manual.ko.md"];
+const REQUIRED = ["bin/zigmini", "src/main.ts", "src/cli/main.ts", "web/index.html", "host/omo-bridge/bridge.ts", "LICENSE.md", "THIRD_PARTY_NOTICES.md", "docs/manual.md", "docs/manual.ko.md",
+	"assets/agent/gateway-rules.md", "assets/agent/gateway-request-rules.md"];
 const GOOD_PKG: Record<string, unknown> = {
 	name: "zigmini", bin: { zigmini: "bin/zigmini" }, files: ["bin/", "src/"], license: "SEE LICENSE IN LICENSE.md",
 	os: ["darwin"], cpu: ["arm64"], engines: { bun: ">=1.4.0" }, scripts: { test: "bun test" },

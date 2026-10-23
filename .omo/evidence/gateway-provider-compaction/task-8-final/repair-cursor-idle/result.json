@@ -1,0 +1,24 @@
+{
+  "relatedBug": 177,
+  "condition": "Cursor-family AND non-idle must stand down; idle Cursor must reach provider dispatch.",
+  "providers": ["cursor", "cursor-cli-oauth"],
+  "fixtureChange": "Optional idle override in the existing synthetic context.",
+  "sentinel": "The existing post-dispatch quota failure distinguishes one actual dispatch from the zero-dispatch busy rejection and checks original preservation invariants.",
+  "unitPassed": 7,
+  "unitFailed": 0,
+  "typecheck": "pass",
+  "seed": 2902241004,
+  "sampled": 8,
+  "killed": 8,
+  "survivors": 0,
+  "productPredicateChanged": false,
+  "candidateChanged": false,
+  "actualProviderCalls": 0,
+  "scopeLimit": "This verifies dispatch eligibility, not a real Cursor backend or its complete successful history-admission path.",
+  "intermediateFixtureFailures": [
+    "An initial new guard referred to a nonexistent success helper; replaced with explicit assertions.",
+    "Attempting complete Cursor success reached a module outside this fixture's dependency set. The final test uses the existing post-dispatch sentinel to test only the reported eligibility predicate; no missing-module check was suppressed."
+  ],
+  "duplicateCorrection": "../revision-duplicate-correction.json",
+  "originalFailedRun": "../active-log-final-mutation/result.json"
+}

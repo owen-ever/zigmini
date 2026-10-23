@@ -57,6 +57,16 @@ Shift+Enter starts a new line. Enter pressed during Korean IME composition doesn
 
 While the agent works, the 중단 (stop) button shows. Click it to stop the running work.
 
+#### Conversation summaries
+
+Compaction summarizes older conversation content so the same session can continue. When a summary blocks your work, chat shows one start notice and one completion, cancellation or failure notice for that request. Background preparation alone does not add chat notices. Applying a prepared summary while the session is idle doesn't ask you to wait either, so it adds no chat notice. A manual summary keeps its start and terminal notices. Reconnecting replays the stored notices, not a new summary request.
+
+No new setting is required. With `compaction.model` absent or set to `"auto"`, the engine selects an eligible summary model from the current session's provider. The selected model must fit the input. Existing explicit `provider/model` settings stay in effect. An explicit model from another provider sends the conversation being summarized to that provider. The engine does not silently replace an invalid or unavailable explicit model. Existing global, trusted-project and runtime setting precedence stays in effect.
+
+If a summary fails, the engine keeps the previous working context and stops instead of applying an emergency shortened substitute. The notice tells you what to do: check the model setting, log in to the summary provider again, wait for the usage limit to recover, or check account and organization permissions. Other failures require you to resolve the cause and explicitly continue or retry. The gateway does not resend the previous input or start a new session. A cancellation is separate from a failure. A successful summary is not a guarantee that every detail survives; check critical requirements when you continue.
+
+The gateway opens main and work sessions in the engine's existing app mode, so replies are shaped for the chat screen rather than a terminal. You don't need to change any setting. App mode doesn't guarantee that every model answer follows a requested format such as valid JSON, and it doesn't change the summary recovery above.
+
 To start a new conversation, click + in the sidebar. A prompt asks for its name.
 
 #### Slash command menu
@@ -162,6 +172,13 @@ The profile sits at the bottom of the sidebar.
 | Agent icon | Double-click the agent icon. | PNG, JPEG or WebP, 1 MB at most. The center is cropped to a square. You can go back to the default icon. |
 
 In a name field, Enter saves and Esc cancels. Leaving the field also saves. Names are stored on the gateway. If that fails, only this browser shows the new name.
+
+#### Security check (보안검사)
+
+- "보안검사 켜짐/꺼짐" (security check on/off) turns the check of your messages on or off. It is on by default and the gateway keeps the choice.
+- When a message holds a private key, token, password, cookie, home folder path, internal address or similar value, it is not sent. A "보안검사 결과" card in the chat lists each value, its kind and its line and column.
+- "보내기" (send) sends the original message to the agent. "보내지 않기" (don't send) drops it and puts the text back in the input box.
+- An answer typed in the inbox is checked the same way; its card shows in the chat.
 
 #### Update (업데이트)
 
@@ -312,7 +329,12 @@ Tap the Zig face to open it. Slot states include running, waiting for input, wai
 ### 4.6 Notifications
 
 - Each registered gateway has its own notification connection.
-- Channels are "일정 알림" (reminders), "확인 요청" (requests) and "연결 유지" (keep connected).
+- Open web settings or tap Zig in the app header to open work status, then choose the app notification level.
+- "확인함 알림만" (Inbox notifications only) is the default. It keeps the existing confirmation notifications.
+- "모든 답장 알림" (All reply notifications) includes confirmation notifications and each completed main/work agent reply. User messages and streaming fragments do not alert.
+- Both screens edit the same saved gateway value. The app edits only its active gateway. Changing the value does not replay old replies.
+- Schedule reminders and explicit notifications are independent of this choice. The existing visible-web rule for confirmation notifications still applies.
+- Reply notification taps open chat on the sending gateway. Replayed delivery of the same reply does not alert again.
 - Notifications vibrate with no sound.
 - Tapping a notification switches to the gateway that sent it.
 - The keep connected notification lists each gateway's state. If it says "인증 거부, 다시 등록하세요" (auth refused), register the phone again.

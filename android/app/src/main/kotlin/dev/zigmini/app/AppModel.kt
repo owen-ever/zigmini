@@ -55,6 +55,8 @@ import dev.zigmini.core.StreamFrame
 import dev.zigmini.core.streamFrameOf
 import dev.zigmini.core.GatewayApi
 import dev.zigmini.core.GatewayException
+import dev.zigmini.core.NotificationMode
+import dev.zigmini.core.notificationModeOf
 import dev.zigmini.core.UpdateAnswer
 import dev.zigmini.core.updateRefusalText
 import dev.zigmini.core.updateSettledOf
@@ -127,6 +129,10 @@ data class UiState(
     val ttsEnabled: Boolean = false,
     /** The gateway's voice setting (`/api/settings/voice`, `voice.updated`); false hides the voice controls. Unknown is true. */
     val voiceAvailable: Boolean = true,
+    val notificationMode: NotificationMode? = null,
+    val notificationsLoading: Boolean = false,
+    val notificationsSaving: Boolean = false,
+    val notificationsError: String? = null,
     /** The active gateway's new version notice (`version.available`, `/api/update/status`); null hides the notice bar. */
     val versionNotice: VersionNotice? = null,
     /** Improvement 114: the active gateway's running version (`current` of `/api/update/status`, `version.available`); null when unknown. */
@@ -234,6 +240,8 @@ internal data class AppModelTestHooks(
     val prepare: ((Uri) -> Attachment)? = null,
     /** `GET /api/settings/voice` as [GatewayApi.voiceEnabled] answers it: null when unknown. */
     val voiceSetting: suspend () -> Boolean? = { null },
+    val notificationSettings: suspend () -> NotificationMode = { error("notification settings unavailable") },
+    val saveNotificationSettings: suspend (NotificationMode) -> NotificationMode = { error("notification settings unavailable") },
     /** `GET /api/update/status` as [GatewayApi.updateStatus] answers it: null when unknown. */
     val updateStatus: suspend () -> JsonElement? = { null },
     /** `POST /api/update` with the version asked for, as [GatewayApi.requestUpdate] answers it. */
@@ -318,6 +326,7 @@ class AppModel internal constructor(
     private var memoSave: Job? = null
     private var inboxLoad: Job? = null
     private var connectionGeneration = 0L
+    private var notificationGeneration = 0L
 
     init {
         if (testHooks == null) {
@@ -602,6 +611,7 @@ class AppModel internal constructor(
         if (state != GatewaySocket.State.OPEN) {
             activitySnapshotSeen = false
             connectionGeneration++
+            notificationGeneration++
         }
         _ui.update {
             it.copy(
@@ -628,6 +638,7 @@ class AppModel internal constructor(
                 if (_ui.value.memoOpen) loadMemo()
                 loadProfile()
                 loadVoiceSetting()
+                loadNotificationSettings()
                 loadVoiceInstall()
                 loadUpdateStatus()
                 if (_ui.value.updateBusy) loadUpdateState()
@@ -681,6 +692,10 @@ class AppModel internal constructor(
             "voice.updated" -> voiceUpdateOf(e.data)?.let { enabled ->
                 voiceEvents++
                 applyVoiceAvailable(voiceAvailableOf(enabled))
+            }
+            "notifications.updated" -> notificationModeOf(e.data)?.let { mode ->
+                notificationGeneration++
+                _ui.update { it.copy(notificationMode = mode, notificationsLoading = false, notificationsError = null) }
             }
             "voice.install.progress" -> voiceInstallProgressOf(e.data)?.let { progress ->
                 installEvents++
@@ -1160,6 +1175,21 @@ class AppModel internal constructor(
     /**
      * Explicit IDs and bound aliases share the inbox's HTTP contract. Only genuinely unbound legacy cards use socket.
      */
+    /** Improvement 165: the user's choice on a security check card; a card the gateway lost (restart) is marked so. */
+    fun decideHeld(id: String, send: Boolean) {
+        scope.launch {
+            val outcome = try {
+                remote { decideHeld(id, send) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _ui.update { it.copy(notice = "보안검사 카드를 처리하지 못했습니다: ${e.message}") }
+                return@launch
+            }
+            if (outcome == null) _ui.update { it.copy(chat = it.chat.markHeld(id, "lost")) }
+        }
+    }
+
     fun answer(answer: ActionAnswer) {
         val state = _ui.value
         val card = state.chat.actionRequests().firstOrNull { it.actionId == answer.actionId }
@@ -1298,6 +1328,54 @@ class AppModel internal constructor(
 
     /** Counts `voice.updated` frames so a slower `GET /api/settings/voice` never overwrites a newer setting. */
     private var voiceEvents = 0
+
+    /** Every read, write and event invalidates earlier requests, including requests from another connection. */
+    fun loadNotificationSettings() = scope.launch {
+        val s = session
+        val a = api
+        val generation = ++notificationGeneration
+        _ui.update { it.copy(notificationsLoading = true, notificationsError = null) }
+        try {
+            val mode = if (testHooks != null) testHooks.notificationSettings() else withContext(ioDispatcher) { a.notificationSettings() }
+            if (s === session && generation == notificationGeneration) {
+                _ui.update { it.copy(notificationMode = mode, notificationsLoading = false) }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (s === session && generation == notificationGeneration) {
+                _ui.update { it.copy(notificationsLoading = false, notificationsError = describe(e, "알림 설정 읽기")) }
+            }
+        }
+    }
+
+    /** One local write at a time; keep the confirmed mode until the gateway answers. */
+    fun setNotificationMode(mode: NotificationMode) {
+        val state = _ui.value
+        if (state.notificationsSaving || state.notificationsLoading || state.notificationMode == null || state.notificationMode == mode) return
+        val s = session
+        val a = api
+        val generation = ++notificationGeneration
+        _ui.update { it.copy(notificationsSaving = true, notificationsError = null) }
+        scope.launch {
+            try {
+                val saved = if (testHooks != null) testHooks.saveNotificationSettings(mode) else withContext(ioDispatcher) { a.saveNotificationSettings(mode) }
+                if (s !== session) return@launch
+                if (generation == notificationGeneration) {
+                    _ui.update { it.copy(notificationMode = saved) }
+                } else {
+                    // A broadcast may precede or follow this write. Ask for the current persisted value.
+                    loadNotificationSettings()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (s === session) _ui.update { it.copy(notificationsError = describe(e, "알림 설정 저장")) }
+            } finally {
+                if (s === session) _ui.update { it.copy(notificationsSaving = false) }
+            }
+        }
+    }
 
     private fun loadVoiceSetting() = scope.launch {
         val before = voiceEvents

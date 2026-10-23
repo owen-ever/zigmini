@@ -1,0 +1,27 @@
+{
+  "evidenceType": "passing unit assertions",
+  "source": "test/unit/engine-compaction-refusal.guards.ts",
+  "lanes": [
+    "ambient",
+    "oauth-slots"
+  ],
+  "stopReason": "stop",
+  "summary": "SYNTHETIC_SUMMARY",
+  "usage": {
+    "input": 11,
+    "output": 7,
+    "cacheRead": 3,
+    "cacheWrite": 2,
+    "totalTokens": 23
+  },
+  "counts": {
+    "dispatch": 1,
+    "retry": 0,
+    "spent": 0,
+    "failover": 0,
+    "fallback": 0,
+    "closed": 2,
+    "payload": 1
+  },
+  "liveProviderCalls": 0
+}

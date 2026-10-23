@@ -1,0 +1,231 @@
+{
+  "target": "plan Todo 32 scripts/fresh-install-check.ts",
+  "seed": 2748977175,
+  "count": 20,
+  "candidates": 116,
+  "excluded": {},
+  "ms": 1123,
+  "results": [
+    {
+      "id": "scripts/fresh-install-check.ts#equality-flip#1#if (fromRegistry !== null && parseVersion(fromRegistry) === null) return `--from-registry 에는 버전이 필요합니다: ${fromRegistry}`;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 113,
+      "operator": "equality-flip",
+      "before": "\tif (fromRegistry !== null && parseVersion(fromRegistry) === null) return `--from-registry 에는 버전이 필요합니다: ${fromRegistry}`;",
+      "after": "\tif (fromRegistry !== null && parseVersion(fromRegistry) !== null) return `--from-registry 에는 버전이 필요합니다: ${fromRegistry}`;",
+      "killedBy": "parse-args-run-options: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#return-change#0#if (typeof payload !== \"string\") return null;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 204,
+      "operator": "return-change",
+      "before": "\tif (typeof payload !== \"string\") return null;",
+      "after": "\tif (typeof payload !== \"string\") return \"context_changed\";",
+      "killedBy": "enroll-url-reads-only-an-app-address: 42",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#logical-flip#0#if (fromRegistry !== null && apk !== null) return \"--apk 는 --from-registry 와 함께 쓰지 않습니다(레지스트리 패키지의 APK를 씁니다)\";",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 114,
+      "operator": "logical-flip",
+      "before": "\tif (fromRegistry !== null && apk !== null) return \"--apk 는 --from-registry 와 함께 쓰지 않습니다(레지스트리 패키지의 APK를 씁니다)\";",
+      "after": "\tif (fromRegistry !== null || apk !== null) return \"--apk 는 --from-registry 와 함께 쓰지 않습니다(레지스트리 패키지의 APK를 씁니다)\";",
+      "killedBy": "parse-args-run-options: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#equality-flip#0#if (fromRegistry !== null && apk !== null) return \"--apk 는 --from-registry 와 함께 쓰지 않습니다(레지스트리 패키지의 APK를 씁니다)\";",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 114,
+      "operator": "equality-flip",
+      "before": "\tif (fromRegistry !== null && apk !== null) return \"--apk 는 --from-registry 와 함께 쓰지 않습니다(레지스트리 패키지의 APK를 씁니다)\";",
+      "after": "\tif (fromRegistry === null && apk !== null) return \"--apk 는 --from-registry 와 함께 쓰지 않습니다(레지스트리 패키지의 APK를 씁니다)\";",
+      "killedBy": "parse-args-run-options: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#return-change#0#return null;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 209,
+      "operator": "return-change",
+      "before": "\t\treturn null;",
+      "after": "\t\treturn \"context_changed\";",
+      "killedBy": "enroll-url-reads-only-an-app-address: not a url",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#equality-flip#0#const count = (status: StepStatus) => steps.filter((step) => step.status === status).length;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 237,
+      "operator": "equality-flip",
+      "before": "\tconst count = (status: StepStatus) => steps.filter((step) => step.status === status).length;",
+      "after": "\tconst count = (status: StepStatus) => steps.filter((step) => step.status !== status).length;",
+      "killedBy": "summary-is-ok-only-without-failures-and-with-a-pass: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#number-shift#0#\"auth.json\": `${JSON.stringify({ fake: { type: \"api_key\", key: \"fake\" } }, null, 2)}\\n`,",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 258,
+      "operator": "number-shift",
+      "before": "\t\t\"auth.json\": `${JSON.stringify({ fake: { type: \"api_key\", key: \"fake\" } }, null, 2)}\\n`,",
+      "after": "\t\t\"auth.json\": `${JSON.stringify({ fake: { type: \"api_key\", key: \"fake\" } }, null, 3)}\\n`,",
+      "killedBy": "fake-agent-folder-points-at-the-fake-model: pretty JSON with a final newline",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#return-change#0#if (msg.type !== \"notice\" || msg.data?.kind !== \"usage\") return null;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 223,
+      "operator": "return-change",
+      "before": "\tif (msg.type !== \"notice\" || msg.data?.kind !== \"usage\") return null;",
+      "after": "\tif (msg.type !== \"notice\" || msg.data?.kind !== \"usage\") return \"context_changed\";",
+      "killedBy": "usage-message-only-from-usage-notices: {\"type\":\"notice\",\"data\":{\"kind\":\"version\",\"message\":\"x\"}}",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#relational-flip#0#return { ok: failed === 0 && passed > 0, passed, failed, skipped: count(\"skip\") };",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 240,
+      "operator": "relational-flip",
+      "before": "\treturn { ok: failed === 0 && passed > 0, passed, failed, skipped: count(\"skip\") };",
+      "after": "\treturn { ok: failed === 0 && passed >= 0, passed, failed, skipped: count(\"skip\") };",
+      "killedBy": "summary-is-ok-only-without-failures-and-with-a-pass: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#logical-flip#1#if (value === undefined || value === \"\" || value.startsWith(\"--\")) return `${arg} 에 값이 필요합니다`;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 107,
+      "operator": "logical-flip",
+      "before": "\t\tif (value === undefined || value === \"\" || value.startsWith(\"--\")) return `${arg} 에 값이 필요합니다`;",
+      "after": "\t\tif (value === undefined || value === \"\" && value.startsWith(\"--\")) return `${arg} 에 값이 필요합니다`;",
+      "killedBy": "parse-args-refuses-bad-input: --apk ",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#statement-deletion#0#return labels;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 190,
+      "operator": "statement-deletion",
+      "before": "\treturn labels;",
+      "after": "",
+      "killedBy": "launchctl-list-labels-under-the-run-prefix: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#statement-deletion#0#if (msg.type !== \"notice\" || msg.data?.kind !== \"usage\") return null;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 223,
+      "operator": "statement-deletion",
+      "before": "\tif (msg.type !== \"notice\" || msg.data?.kind !== \"usage\") return null;",
+      "after": "",
+      "killedBy": "usage-message-only-from-usage-notices: {\"type\":\"notice\",\"data\":{\"kind\":\"version\",\"message\":\"x\"}}",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#number-shift#0#const value = argv[i + 1];",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 106,
+      "operator": "number-shift",
+      "before": "\t\tconst value = argv[i + 1];",
+      "after": "\t\tconst value = argv[i + 2];",
+      "killedBy": "parse-args-run-options: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#logical-flip#1#if (arg !== \"--apk\" && arg !== \"--from-registry\" && arg !== \"--out\") return `알 수 없는 옵션: ${arg}`;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 105,
+      "operator": "logical-flip",
+      "before": "\t\tif (arg !== \"--apk\" && arg !== \"--from-registry\" && arg !== \"--out\") return `알 수 없는 옵션: ${arg}`;",
+      "after": "\t\tif (arg !== \"--apk\" && arg !== \"--from-registry\" || arg !== \"--out\") return `알 수 없는 옵션: ${arg}`;",
+      "killedBy": "parse-args-run-options: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#number-shift#0#return /^\\d{14}$/.test(id);",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 81,
+      "operator": "number-shift",
+      "before": "\treturn /^\\d{14}$/.test(id);",
+      "after": "\treturn /^\\d{15}$/.test(id);",
+      "killedBy": "run-id-is-fourteen-digits: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#number-shift#2#return text.replace(/[A-Za-z0-9_-]{32,}/g, (match) => /^zigmini-qa-32-\\d{14}(?:-bun)?$/.test(match) ? match : `<redacted ${match.slice(0, 4)} len=${match.length}>`);",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 195,
+      "operator": "number-shift",
+      "before": "\treturn text.replace(/[A-Za-z0-9_-]{32,}/g, (match) => /^zigmini-qa-32-\\d{14}(?:-bun)?$/.test(match) ? match : `<redacted ${match.slice(0, 4)} len=${match.length}>`);",
+      "after": "\treturn text.replace(/[A-Za-z0-9_-]{32,}/g, (match) => /^zigmini-qa-32-\\d{15}(?:-bun)?$/.test(match) ? match : `<redacted ${match.slice(0, 4)} len=${match.length}>`);",
+      "killedBy": "redact-keeps-four-characters-and-length: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#equality-flip#0#if (arg === \"--apk\") apk = value;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 108,
+      "operator": "equality-flip",
+      "before": "\t\tif (arg === \"--apk\") apk = value;",
+      "after": "\t\tif (arg !== \"--apk\") apk = value;",
+      "killedBy": "parse-args-run-options: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#logical-flip#2#if (!Number.isInteger(port) || port < PORT_BASE || port > PORT_LIMIT || PRODUCTION_PORTS.includes(port)) problems.push(`port_not_isolated: ${key}`);",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 178,
+      "operator": "logical-flip",
+      "before": "\t\tif (!Number.isInteger(port) || port < PORT_BASE || port > PORT_LIMIT || PRODUCTION_PORTS.includes(port)) problems.push(`port_not_isolated: ${key}`);",
+      "after": "\t\tif (!Number.isInteger(port) || port < PORT_BASE || port > PORT_LIMIT && PRODUCTION_PORTS.includes(port)) problems.push(`port_not_isolated: ${key}`);",
+      "killedBy": "isolation-refuses-production-paths-ports-labels: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#equality-flip#0#return url !== null && /^https?:\\/\\/[^/]+$/.test(url) ? url : null;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 213,
+      "operator": "equality-flip",
+      "before": "\treturn url !== null && /^https?:\\/\\/[^/]+$/.test(url) ? url : null;",
+      "after": "\treturn url === null && /^https?:\\/\\/[^/]+$/.test(url) ? url : null;",
+      "killedBy": "enroll-url-reads-only-an-app-address: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#equality-flip#1#if (msg.type !== \"notice\" || msg.data?.kind !== \"usage\") return null;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 223,
+      "operator": "equality-flip",
+      "before": "\tif (msg.type !== \"notice\" || msg.data?.kind !== \"usage\") return null;",
+      "after": "\tif (msg.type !== \"notice\" || msg.data?.kind === \"usage\") return null;",
+      "killedBy": "usage-message-only-from-usage-notices: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    }
+  ],
+  "survivors": []
+}

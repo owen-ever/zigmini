@@ -19,6 +19,22 @@ export interface MessageReference {
 	readonly images?: readonly string[];
 }
 
+/** Measured across one native response turn, including its model calls around tools. */
+export interface TurnStats {
+	readonly tokensPerSecond?: number;
+	/** Sum of assistant/model processing intervals, not tool or total wall time. */
+	readonly modelDurationMs?: number;
+	/** Missing cache usage is unknown, not zero. */
+	readonly cacheHitPercent?: number;
+}
+
+export interface MessageStatsData {
+	readonly itemId: string;
+	readonly messageSeq: number;
+	readonly turnId: string;
+	readonly stats: TurnStats;
+}
+
 export interface Envelope<T extends string = string, D = unknown> {
 	v: typeof PROTOCOL_VERSION;
 	id: string;
@@ -118,6 +134,18 @@ export interface DecisionUpdatedData {
 	readonly counters: DecisionCountersInfo;
 }
 
+export type NotificationMode = "inbox-only" | "all-replies";
+export interface NotificationSettings {
+	readonly mode: NotificationMode;
+}
+export interface ReplyNotification {
+	readonly id: string;
+	readonly conv: string;
+	readonly title: string;
+	readonly text: string;
+	readonly workId?: string;
+}
+
 export type ClientMessage =
 	| { type: "hello"; data: { client: string; version: string } }
 	| { type: "client.presence"; data: { visible: boolean } }
@@ -128,4 +156,5 @@ export type ClientMessage =
 	| { type: "input.interrupt"; conv: string; data: Record<string, never> }
 	| { type: "conversation.rotate"; conv: string }
 	| { type: "reminder.ack"; data: { id: string } }
-	| { type: "question.notification.ack"; data: { id: string } };
+	| { type: "question.notification.ack"; data: { id: string } }
+	| { type: "reply.notification.ack"; data: { id: string } };

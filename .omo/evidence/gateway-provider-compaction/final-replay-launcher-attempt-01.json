@@ -1,0 +1,22 @@
+{
+  "authorizationCommand": 30,
+  "latestCoordinationCommand": 31,
+  "sourceCommit": "6d20ad41682a482a6438cd93cccc960e7ccfa83a",
+  "seed": 1804153474,
+  "monitor": "mon_YJBCH6D50QFZKT1C",
+  "launcherExitCode": 1,
+  "error": "replay_requires_one_active_heavy_owner",
+  "stage": "Before creating the observer and before spawning bun run test:mutation.",
+  "mutationRunnerStarted": false,
+  "mutantsExecuted": 0,
+  "replayResultDirectoryExists": false,
+  "initialSlotSnapshot": null,
+  "initialSnapshotLimit": "The launcher did not print the snapshot before throwing. The particular failed predicate cannot be established retrospectively.",
+  "postExitObservation": {
+    "sharedHeavySlots": [],
+    "leaseReleased": true
+  },
+  "automaticRetryPerformed": false,
+  "next": "Wait for main's coordination confirmation and explicit continuation; any permitted launcher must print finite snapshot diagnostics before checking the unchanged precondition.",
+  "notAMutationFailureResult": true
+}

@@ -1,0 +1,29 @@
+{
+  "a_cardValues": [
+    true,
+    true
+  ],
+  "a_cardPlaces": [
+    "1줄 8칸",
+    "2줄 5칸"
+  ],
+  "a_question": "이 값들을 노출해도 되겠습니까? 보내기를 누르면 원래 메시지를 그대로 엔진에 보냅니다.",
+  "a_engineSawWhileHeld": false,
+  "a_dropStatus": "보내지 않았습니다. 메시지를 버렸습니다.",
+  "a_draftRestored": true,
+  "a_engineSawAfterDrop": false,
+  "a_sessionFileHasValueAfterDrop": false,
+  "a_promptsAfterDrop": 0,
+  "a_engineSawAfterSend": true,
+  "b_noNewCard": true,
+  "c_noNewCard": true,
+  "c_engineSawWithCheckOff": true,
+  "d_toggleAfterRestart": "보안검사 꺼짐",
+  "d_apiAfterRestart": {
+    "enabled": false
+  },
+  "e_lostAfterRestart": true,
+  "e_engineSawLost": false,
+  "pass": true,
+  "cleanedUp": true
+}

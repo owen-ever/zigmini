@@ -1,0 +1,9 @@
+{"adapter":"openai-completions","request":1,"action":"tool","ruleBlocks":1,"outsideRuleBlocks":0}
+{"adapter":"openai-completions","request":2,"action":"text","ruleBlocks":1,"outsideRuleBlocks":0}
+{"adapter":"openai-completions","request":3,"action":"text","ruleBlocks":1,"outsideRuleBlocks":0}
+{"adapter":"openai-completions","request":4,"action":"hold-tool","ruleBlocks":1,"outsideRuleBlocks":0}
+{"adapter":"openai-completions","request":5,"action":"text","ruleBlocks":1,"outsideRuleBlocks":0}
+{"adapter":"openai-completions","request":6,"action":"retry","ruleBlocks":1,"outsideRuleBlocks":0}
+{"adapter":"openai-completions","request":7,"action":"text","ruleBlocks":1,"outsideRuleBlocks":0}
+{"adapter":"openai-completions","request":8,"action":"compact","ruleBlocks":0,"outsideRuleBlocks":0}
+{"adapter":"openai-completions","request":9,"action":"text","ruleBlocks":1,"outsideRuleBlocks":0}

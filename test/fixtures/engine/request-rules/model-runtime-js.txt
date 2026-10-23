@@ -1,0 +1,13 @@
+function withPayloadRequestMetadata(options, model) {
+    if (!options.onPayload)
+        return options;
+    const onPayload = options.onPayload;
+    return {
+        ...options,
+        onPayload: async (payload, providerModel) => await onPayload(payload, providerModel, {
+            model,
+            headers: options.headers ?? {},
+        }),
+    };
+}
+/** Configured pi-ai Models collection used by coding-agent and SDK consumers. */

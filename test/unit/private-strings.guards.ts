@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { makeDex } from "../fixtures/private-dex.ts";
 
 // Mutation guard tests for scripts/private-strings.ts (privacy audit, work 25c2b26a). They take the module as a parameter so the
 // mutation run can execute them against a mutated copy. Every fixture value is synthetic; none is a real personal value.
@@ -214,6 +215,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(ps.scanBytes("boundary.txt", boundary, set(ps)).map((hit) => hit.rule), ["mac-address"]);
 		const blob = join8(new Uint8Array([0]), utf8(` ${HOME}/x ${MAC} `));
 		deepStrictEqual(ps.scanBytes("blob.bin", blob, set(ps)).map((hit) => hit.rule), ["user-home-path"]);
+	} },
+	{ name: "dex-source-metadata-keeps-private-registrations-and-ordinary-hosts", run: ({ ps }) => {
+		// Given: declared source metadata and an ordinary occurrence of its package.
+		const host = ["fixture", "code", "internal"].join(".");
+		const metadata = { packageName: host, file: "Source.common.kt", getter: "getValue" };
+		const trace = `${host}.<get-value> (${metadata.file}:42)`;
+		const dex = makeDex({ strings: [trace, host], metadata });
+		// When: the same host is also explicitly registered as private.
+		const findings = ps.scanBytes("fixture.dex", dex, { hashes: new Set([ps.hashTerm(host)]), terms: [host] });
+		// Then: only the metadata occurrence's host classification is omitted.
+		strictEqual(findings.filter((hit) => hit.rule === "internal-host").length, 1);
+		strictEqual(findings.filter((hit) => hit.rule === "private-list").length, 2);
+		strictEqual(findings.filter((hit) => hit.rule === "private-term").length, 2);
 	} },
 	{ name: "list-and-hash-files-are-parsed-and-validated", run: ({ ps }) => {
 		deepStrictEqual(ps.parseList("# comment\n  Foo \n\nbar\n #x"), ["foo", "bar"]);

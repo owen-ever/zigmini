@@ -1,0 +1,36 @@
+     * Prefer an actionable sentence ("2 subagents still running: a, b - wait or
+     * cancel them before reloading").
+     */
+    reason?: string;
+}
+/** Outcome of probing the `session_before_reload` gate without reloading. */
+export interface ReloadVetoDecision {
+    cancelled: boolean;
+    /** Human-readable veto reason forwarded from the cancelling extension. */
+    reason?: string;
+}
+export interface SessionBeforeCompactResult {
+    cancel?: boolean;
+    compaction?: CompactionResult;
+    /**
+     * Optional structured cause when cancelling. Threaded into the
+     * `compaction_end` event's `rejectionCause` and reused for extension
+     * bookkeeping (circuit breaker, per-turn cap, etc.). Defaults to
+     * `"cancelled-by-extension"`.
+     */
+    rejectionCause?: CompactionRejectionCause;
+    /**
+     * Optional human-readable reason threaded into the `compaction_end` event's
+     * `errorMessage`. Prefer a short imperative sentence ("per-turn compaction
+     * cap reached", "circuit breaker cooling down (2s left)").
+     */
+    reason?: string;
+}
+export interface SessionBeforeTreeResult {
+    cancel?: boolean;
+    summary?: {
+        summary: string;
+        details?: unknown;
+        usage?: Usage;
+    };
+    /** Override custom instructions for summarization */

@@ -1,0 +1,187 @@
+{
+  "target": "bug 90 / bug 161 web/tooltip.js",
+  "seed": 4081065684,
+  "count": 16,
+  "candidates": 17,
+  "excluded": {},
+  "ms": 742,
+  "results": [
+    {
+      "id": "web/tooltip.js#negation-removal#0#if (!el.hasAttribute(\"title\")) return;",
+      "file": "web/tooltip.js",
+      "line": 23,
+      "operator": "negation-removal",
+      "before": "\tif (!el.hasAttribute(\"title\")) return;",
+      "after": "\tif (el.hasAttribute(\"title\")) return;",
+      "killedBy": "a kept element's title moves to data-tip so the browser's own tooltip never doubles: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/tooltip.js#statement-deletion#0#return { left, top, side: \"below\" };",
+      "file": "web/tooltip.js",
+      "line": 19,
+      "operator": "statement-deletion",
+      "before": "\treturn { left, top, side: \"below\" };",
+      "after": "",
+      "killedBy": "a tooltip sits below its anchor, centered, with the gap: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/tooltip.js#relational-flip#0#const fitsBelow = below + tip.height <= view.height - TIP_MARGIN;",
+      "file": "web/tooltip.js",
+      "line": 16,
+      "operator": "relational-flip",
+      "before": "\tconst fitsBelow = below + tip.height <= view.height - TIP_MARGIN;",
+      "after": "\tconst fitsBelow = below + tip.height < view.height - TIP_MARGIN;",
+      "killedBy": "a tooltip that does not fit below goes above, and stays below when neither side fits: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/tooltip.js#number-shift#1#const left = Math.max(TIP_MARGIN, Math.min((anchor.left + anchor.right) / 2 - tip.width / 2, view.width - tip.width - TIP_MARGIN));",
+      "file": "web/tooltip.js",
+      "line": 13,
+      "operator": "number-shift",
+      "before": "\tconst left = Math.max(TIP_MARGIN, Math.min((anchor.left + anchor.right) / 2 - tip.width / 2, view.width - tip.width - TIP_MARGIN));",
+      "after": "\tconst left = Math.max(TIP_MARGIN, Math.min((anchor.left + anchor.right) / 2 - tip.width / 3, view.width - tip.width - TIP_MARGIN));",
+      "killedBy": "a tooltip sits below its anchor, centered, with the gap: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/tooltip.js#number-shift#0#export const TIP_MARGIN = 8;",
+      "file": "web/tooltip.js",
+      "line": 7,
+      "operator": "number-shift",
+      "before": "export const TIP_MARGIN = 8;",
+      "after": "export const TIP_MARGIN = 9;",
+      "killedBy": "a tooltip that does not fit below goes above, and stays below when neither side fits: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/tooltip.js#statement-deletion#0#return el.hasAttribute(\"data-tip-keep\") ? el.getAttribute(\"data-tip\") || \"\" : \"\";",
+      "file": "web/tooltip.js",
+      "line": 32,
+      "operator": "statement-deletion",
+      "before": "\treturn el.hasAttribute(\"data-tip-keep\") ? el.getAttribute(\"data-tip\") || \"\" : \"\";",
+      "after": "",
+      "killedBy": "any other title leaves no tip at all and stays only as aria-description (bug 161): Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/tooltip.js#relational-flip#0#if (!fitsBelow && above >= TIP_MARGIN) return { left, top: above, side: \"above\" };",
+      "file": "web/tooltip.js",
+      "line": 17,
+      "operator": "relational-flip",
+      "before": "\tif (!fitsBelow && above >= TIP_MARGIN) return { left, top: above, side: \"above\" };",
+      "after": "\tif (!fitsBelow && above > TIP_MARGIN) return { left, top: above, side: \"above\" };",
+      "killedBy": "a tooltip that does not fit below goes above, and stays below when neither side fits: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/tooltip.js#equality-flip#0#return (list ?? \"\").split(/\\s+/).filter((part) => part && part !== id).join(\" \");",
+      "file": "web/tooltip.js",
+      "line": 41,
+      "operator": "equality-flip",
+      "before": "\treturn (list ?? \"\").split(/\\s+/).filter((part) => part && part !== id).join(\" \");",
+      "after": "\treturn (list ?? \"\").split(/\\s+/).filter((part) => part && part === id).join(\" \");",
+      "killedBy": "aria-describedby gains and loses only the tooltip id: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/tooltip.js#statement-deletion#0#return ids.includes(id) ? ids.join(\" \") : [...ids, id].join(\" \");",
+      "file": "web/tooltip.js",
+      "line": 37,
+      "operator": "statement-deletion",
+      "before": "\treturn ids.includes(id) ? ids.join(\" \") : [...ids, id].join(\" \");",
+      "after": "",
+      "killedBy": "aria-describedby gains and loses only the tooltip id: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/tooltip.js#number-shift#0#export const TIP_GAP = 6;",
+      "file": "web/tooltip.js",
+      "line": 6,
+      "operator": "number-shift",
+      "before": "export const TIP_GAP = 6;",
+      "after": "export const TIP_GAP = 7;",
+      "killedBy": "a tooltip sits below its anchor, centered, with the gap: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/tooltip.js#logical-flip#0#return el.hasAttribute(\"data-tip-keep\") ? el.getAttribute(\"data-tip\") || \"\" : \"\";",
+      "file": "web/tooltip.js",
+      "line": 32,
+      "operator": "logical-flip",
+      "before": "\treturn el.hasAttribute(\"data-tip-keep\") ? el.getAttribute(\"data-tip\") || \"\" : \"\";",
+      "after": "\treturn el.hasAttribute(\"data-tip-keep\") ? el.getAttribute(\"data-tip\") && \"\" : \"\";",
+      "killedBy": "only a kept element shows its tip text: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/tooltip.js#logical-flip#0#return (list ?? \"\").split(/\\s+/).filter((part) => part && part !== id).join(\" \");",
+      "file": "web/tooltip.js",
+      "line": 41,
+      "operator": "logical-flip",
+      "before": "\treturn (list ?? \"\").split(/\\s+/).filter((part) => part && part !== id).join(\" \");",
+      "after": "\treturn (list ?? \"\").split(/\\s+/).filter((part) => part || part !== id).join(\" \");",
+      "killedBy": "aria-describedby gains and loses only the tooltip id: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/tooltip.js#statement-deletion#0#if (!fitsBelow && above >= TIP_MARGIN) return { left, top: above, side: \"above\" };",
+      "file": "web/tooltip.js",
+      "line": 17,
+      "operator": "statement-deletion",
+      "before": "\tif (!fitsBelow && above >= TIP_MARGIN) return { left, top: above, side: \"above\" };",
+      "after": "",
+      "killedBy": "a tooltip that does not fit below goes above, and stays below when neither side fits: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/tooltip.js#statement-deletion#0#return (list ?? \"\").split(/\\s+/).filter((part) => part && part !== id).join(\" \");",
+      "file": "web/tooltip.js",
+      "line": 41,
+      "operator": "statement-deletion",
+      "before": "\treturn (list ?? \"\").split(/\\s+/).filter((part) => part && part !== id).join(\" \");",
+      "after": "",
+      "killedBy": "aria-describedby gains and loses only the tooltip id: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/tooltip.js#negation-removal#0#if (!fitsBelow && above >= TIP_MARGIN) return { left, top: above, side: \"above\" };",
+      "file": "web/tooltip.js",
+      "line": 17,
+      "operator": "negation-removal",
+      "before": "\tif (!fitsBelow && above >= TIP_MARGIN) return { left, top: above, side: \"above\" };",
+      "after": "\tif (fitsBelow && above >= TIP_MARGIN) return { left, top: above, side: \"above\" };",
+      "killedBy": "a tooltip sits below its anchor, centered, with the gap: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/tooltip.js#logical-flip#0#if (!fitsBelow && above >= TIP_MARGIN) return { left, top: above, side: \"above\" };",
+      "file": "web/tooltip.js",
+      "line": 17,
+      "operator": "logical-flip",
+      "before": "\tif (!fitsBelow && above >= TIP_MARGIN) return { left, top: above, side: \"above\" };",
+      "after": "\tif (!fitsBelow || above >= TIP_MARGIN) return { left, top: above, side: \"above\" };",
+      "killedBy": "a tooltip sits below its anchor, centered, with the gap: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    }
+  ],
+  "survivors": []
+}

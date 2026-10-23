@@ -1,0 +1,56 @@
+                : { ...resolvedSettings, keepRecentTokens: request.keepRecentTokensOverride }, this.model?.provider, request.reason);
+            let compactionResult = request.precomputed;
+            let fromExtension = request.precomputed !== undefined;
+            if (!compactionResult) {
+                const preparation = prepareCompaction(pathEntries, settings, request.reason === "overflow", request.allowSummaryOnly);
+                if (!preparation) {
+                    const lastEntry = pathEntries[pathEntries.length - 1];
+                    if (lastEntry?.type === "compaction") {
+                        throw new Error("Already compacted");
+                    }
+                    throw new Error("Nothing to compact (session too small)");
+                }
+                const compactionModel = this._resolveCompactionModel(model);
+                if (this._extensionRunner.hasHandlers("session_before_compact")) {
+                    const messagesBeforeExtension = new Set(this.agent.state.messages);
+                    const extensionResult = (await this._extensionRunner.emit({
+                        type: "session_before_compact",
+                        reason: request.reason,
+                        willRetry: request.willRetry,
+                        requestId,
+                        preparation,
+                        branchEntries: pathEntries,
+                        customInstructions: request.customInstructions,
+                        signal,
+                    }));
+                    for (const message of this.agent.state.messages) {
+                        if (!messagesBeforeExtension.has(message) &&
+                            isCompactionOwnedPreCompactDiagnostic(message, requestId)) {
+                            compactionOwnedDiagnosticMessages.add(message);
+                        }
+                    }
+                    if (!this._compactionLifecycle.isCurrent(operationId, controller)) {
+                        throw new CompactionCancelledError();
+                    }
+                    if (extensionResult?.cancel) {
+                        return await this._rejectCompaction(request, requestId, operationId, extensionResult.rejectionCause ?? "cancelled-by-extension", true, extensionResult.reason);
+                    }
+                    if (extensionResult?.compaction) {
+                        compactionResult = extensionResult.compaction;
+                        fromExtension = true;
+                    }
+                }
+                if (!compactionResult) {
+                    // A configured compaction.model override redirects only the
+                    // summarization call to that model; every other part of the session
+                    // (lifecycle record, preparation, branch) still tracks the session
+                    // model. Falls back to the session model when the override is unset
+                    // or cannot be resolved.
+                    const { model: requestModel, apiKey, headers, extraBody, env, thinkingLevel, } = await this._getCompactionRequestAuth(compactionModel, signal, this._summarizationRetryCallbacks({ source: "compaction", reason: request.reason }));
+                    compactionResult = await this._runDefaultCompaction(preparation, requestModel, apiKey, headers, extraBody, request.customInstructions, signal, env, request.reason, thinkingLevel);
+                }
+            }
+            if (signal.aborted) {
+                throw new CompactionCancelledError();
+            }
+            if (!this._compactionLifecycle.isCurrent(operationId, controller)) {

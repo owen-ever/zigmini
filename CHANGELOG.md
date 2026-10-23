@@ -4,6 +4,82 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+## 0.8.0-beta.7 - 2026-10-23
+
+Release scope: **0.8.0-beta.7**, Android versionCode **26**.
+This source record is prepared before publication; actual artifact identities
+and publication results belong to the same-tag release receipt. See the
+[English release notes](docs/releases/0.8.0-beta.7.md) and
+[Korean release notes](docs/releases/0.8.0-beta.7.ko.md).
+
+- Check user messages for sensitive values before engine delivery. Hold findings
+  for an explicit send/drop decision on web and Android; held values stay out of
+  model requests and history unless the user sends the message. The setting is
+  enabled by default. Pending holds are discarded on gateway restart (165).
+- Guide setup in English or Korean, save the selected language, guide the global
+  OMO install and model login, and direct phone setup to the web settings QR
+  flow. A skipped login keeps an explicit warning (169, 174; fixes 171, 172).
+- Switch the active gateway directly from Android work status when at least
+  two gateways are registered (173).
+- Share each gateway app notification level between web and Android. Choose
+  inbox-only notifications (default) or all completed agent replies. Preserve
+  vibration-only delivery and avoid duplicate reply notifications (175).
+- Separate base and per-request agent rules. Apply clear technical-writing
+  principles in the requested language without adding rule text to conversation
+  history or compaction input. New session extensions load changed rule files;
+  existing sessions do not hot-reload them (181).
+- Keep automatic compaction model selection within the active provider. Preserve
+  working context, pending input and durable task intent on failed, refused,
+  oversized or stale compaction. Show blocking progress and recovery notices
+  once; speculative preparation and idle application do not ask users to wait.
+  Main and work sessions use the app prompt surface (177).
+- Show available completed-answer generation speed, model processing time and
+  cache hit rate in web and Android metadata. Bind values to the exact stored
+  answer through reconnect and replay. Copy, reference and notification content
+  stays separate. Missing/invalid values and sub-500 ms rates are omitted (183).
+- Read APK DEX strings from validated string sections and validate compiler
+  metadata against actual declarations. Reject malformed DEX without weakening
+  sensitive-value rules or allowlists (167, 178).
+- Update paired installation, operation and Android documentation. Extend
+  regression fixtures and mutation guards for the integrated behavior; these
+  checks and their historical approvals are not new product features.
+
+Compatibility: the gateway installer selects combined engine `5.1.35-zgw.8`.
+The stock OMO `5.1.35`, senpi `2026.10.16` and thread schema 7 pins stay unchanged.
+Use the matching gateway/engine and updated Android app for new client features.
+No manual data or settings migration is required. Keep local writing rules
+until the new release is installed and new session extensions load.
+
+Excluded: diagnostic reporting and its receiver await a prepared server.
+Diagram display (180) and a per-request diagram rule are not implemented.
+Existing bugs 184 (Android enlarged-font header clipping) and 185 (mobile web
+navigation overlap) remain open; other unresolved issues remain in the patch
+notes. Internal-only test corrections are recorded in the preserved inventory.
+
+Verification: reuse the integrated source typecheck, 2,432 unit and 132
+contract passes, Android 522 passes with one pre-existing live-only skip, and
+103 passing mutation bundles. These do not verify a beta.7 release artifact or
+installation. The real subscription probe established time/cache statistics,
+not numeric TPS; UI values were synthetic. Android gateway isolation used
+actual AppModel HTTP interceptors, not two concurrent live servers. The earlier
+steering-timeout cause remains unknown. Unchanged subsequent passes do not
+resolve its cause.
+
+For this release only, the operator explicitly authorized local checks instead
+of required GitHub CI. CI is skipped, not passed; no standing policy changes.
+Changed metadata/docs/package inputs and new refs receive the existing fixed
+checks. Clean tagged-SHA release-pack must build and scan the signed APK and
+tarball before publication. Final hashes, source SHA and remote results are
+recorded in the GitHub Pre-release and local release receipt, not predicted here.
+Installed Mac gateway/engine updates and phone installation are not authorized
+by this publication.
+
+Internal test corrections: Android authentication expectations (182), request
+rule boundaries (187), mutation fixtures (188/189), CLI/setup/migration and
+recovery boundary guards (135,190-195). These are not new runtime features.
+All original verification narratives and failed evidence remain preserved in
+`.omo/evidence/release-prep-52ea26a7/unreleased-history.md` and their source reports.
+
 ## 0.8.0-beta.6 - 2026-10-21
 
 - The security check now detects device, network, SSH, cloud and session exposure while preserving public GitHub identifiers and ignoring Git identity headers; scoped fixture exceptions and the Korean policy in `docs/security-check.md` explain the checks (bug 163). No runtime compatibility changes.

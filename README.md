@@ -8,7 +8,8 @@ zigmini: a personal AI agent gateway that runs on a Mac. You talk with the agent
 
 - A Mac with Apple Silicon (M chip) and macOS. Intel Macs, Linux and Windows are not supported.
 - [Bun](https://bun.sh) 1.4.0 or later. Bun is the only thing the installation needs. Node.js and npm are not necessary.
-- A model account for the agent (for example a Claude or ChatGPT subscription). You log in after the installation.
+- The agent engine command `omo` (package `omo-ai`), installed globally with Bun. It is required: without it you cannot log in to the model account, and the gateway does not work. Install steps 15 to 18 install it.
+- A model account for the agent (for example a Claude or ChatGPT subscription). You log in with `omo` before `zigmini setup`.
 - (Optional) An Android phone. The gateway serves the app itself.
 - (Optional) To use the phone away from home: Tailscale, or your own domain with an HTTPS reverse proxy.
 
@@ -64,12 +65,12 @@ The gateway runs the agent with the permission preset `full-access`. The agent d
    ```sh
    bun add -g zigmini
    ```
-   - Until `zigmini setup` (step 15) has finished, the other commands print `` 아직 설치를 마치지 않았습니다. 먼저 `zigmini setup`을 실행하세요. `` (the installation is not finished yet; run `zigmini setup` first) on the error output. `--version`, `--help`, `setup`, `consent`, `migrate` and `migrate-run` do not print it. `zigmini --help` also says to run setup first.
+   - Until `zigmini setup` (step 19) has finished, the other commands print `` 아직 설치를 마치지 않았습니다. 먼저 `zigmini setup`을 실행하세요. `` (the installation is not finished yet; run `zigmini setup` first) on the error output. `--version`, `--help`, `setup`, `consent`, `migrate` and `migrate-run` do not print it. `zigmini --help` also says to run setup first.
 9. Check that the shell finds the `zigmini` command.
    ```sh
    zigmini --version
    ```
-   - If the result is one version line that starts with a number (for example `0.8.0-beta.3`), go to step 15.
+   - If the result is one version line that starts with a number (for example `0.8.0-beta.7`), go to step 15.
    - If the result is `zsh: command not found: zigmini`, the Bun global command folder is not in PATH. Go to step 10.
 10. Put the Bun global command folder in PATH in the current terminal window. This command applies only to the current terminal window and changes no file.
     ```sh
@@ -94,23 +95,45 @@ The gateway runs the agent with the permission preset `full-access`. The agent d
 14. Run the command of step 9 again.
     - If the result is one version line that starts with a number, go to step 15.
     - If the result is still `zsh: command not found: zigmini`, stop the installation. Run `ls "$(bun pm bin -g)"`. If the result does not contain `zigmini`, look for lines that start with `error:` in the output of `bun add -g zigmini` in step 8.
-15. Finish the installation.
-   ```sh
-   zigmini setup
-   ```
+15. Install the agent engine `omo-ai` globally. This step is required: without the `omo-ai` installation and the model account login, the gateway does not work. If you skip steps 15 to 18, `zigmini setup` installs the global `omo` itself and stops at the login step, but you must still log in. Do the steps here anyway. Use the stock version that the gateway pins (`omo` in `src/engine/compat.json`; 5.1.35 at the time of writing).
+    ```sh
+    bun add -g omo-ai@5.1.35
+    ```
+16. Check that the shell finds the `omo` command. The result must be one version line.
+    ```sh
+    omo --version
+    ```
+17. Start `omo`.
+    ```sh
+    omo
+    ```
+18. In `omo`, type `/login` and log in to the model account. Then quit `omo`. The login is stored in the agent folder `~/.omo/agent`, and the gateway uses the same folder.
+19. Finish the installation.
+    ```sh
+    zigmini setup
+    ```
 
 `zigmini setup` does these steps in this order. You can run it again. It keeps the steps that are already done.
 
-1. It shows the permission notice and asks for your consent.
-2. It creates the home folder `~/.zigmini`. If the rules file of this installation (`~/.zigmini/rules.md`) does not exist, it creates an empty one. See "Agent rules" below.
-3. It downloads the pinned version of the agent engine (omo-ai), checks its hash and patches it. The package decides the version (`src/engine/compat.json`; engine 5.1.35 at the time of writing). It shows a summary of the engine license and asks for your consent (`y`).
-4. It checks the agent folder and the login state of the model account. The default agent folder is `~/.omo/agent`. Other OMO installations that use the same folder share the login data. If you are not logged in, it prints a login command. Run that command, then type `/login`.
-5. It asks for a Notion token (optional). If you leave it empty, the schedule feature is off.
-6. It asks for the external access method. See "External access" below.
-7. It writes the service settings (`~/.zigmini/config.env`, permission preset `full-access`) and leaves voice off.
-8. It registers the gateway and the bridge with launchd and starts them. It waits until the gateway is ready (up to 600 seconds).
-9. If you picked your own domain, it checks that the domain reaches the app port.
-10. It draws the app download QR code and the phone registration QR code in the terminal.
+1. It asks for the language: `Language / 언어 [1] English [2] 한국어`. All later messages use this language. The choice is saved in `~/.zigmini/language` and used by `zigmini setup --access`, `zigmini pair` and the ready wait of `zigmini start` and `restart`. `--lang en|ko` picks it without the question. Without a question (`--non-interactive`) the saved language is used, else the system language (`LANG`, `ko…` means Korean), else English.
+2. It shows the permission notice and asks for your consent.
+3. It creates the home folder `~/.zigmini`. If the rules file of this installation (`~/.zigmini/rules.md`) does not exist, it creates an empty one. See "Agent rules" below.
+4. It downloads the pinned version of the agent engine (omo-ai), checks its hash and patches it. The package decides the version (`src/engine/compat.json`; engine 5.1.35 at the time of writing). It shows a summary of the engine license and asks for your consent (`y`).
+5. It installs the global `omo` command with `bun add -g omo-ai@<version>`, the same stock version as the pinned engine. If the global `omo` already has this version, it skips the installation. If it has another version, it asks `Replace it with <version>? (y/N)`; without a question it keeps the installed one. If the installation fails, it shows the long command of the pinned engine for the login instead.
+6. It checks the agent folder and the login state of the model account. The default agent folder is `~/.omo/agent`. Other OMO installations that use the same folder share the login data. If you are not logged in, it shows this box and waits:
+   ```text
+   ========================================
+   Run `omo` in a terminal and type `/login`.
+   ========================================
+   After logging in, press Enter to check again; type s to skip:
+   ```
+   Log in in another terminal, then press Enter. It checks again until a model account is found. There is no time limit. If you type `s`, it shows `Warning: Until you log in, the gateway will not answer chats.` and goes on. With `--agent-dir`, the command in the box is `env OMO_CODING_AGENT_DIR=<경로> omo` (`<경로>`: path). Without a question it only prints the box and goes on.
+7. It asks for a Notion token (optional). If you leave it empty, the schedule feature is off.
+8. It asks for the external access method. See "External access" below.
+9. It writes the service settings (`~/.zigmini/config.env`, permission preset `full-access`) and leaves voice off.
+10. It registers the gateway and the bridge with launchd and starts them. It waits until the gateway is ready (up to 600 seconds). While it waits without a health response, it shows the launchd state (pid, last exit code) and the last line of the gateway log. If the engine stays disconnected, it shows the last line of the bridge log and the command `zigmini setup --engine-only --accept-license`.
+11. If you picked your own domain, it checks that the domain reaches the app port.
+12. It does not draw QR codes in the terminal, because terminal fonts often break them for the camera. It tells you to open the web screen and scan the QR codes there (see "Phone registration" below). If you picked no external access method, it first tells you to run `zigmini setup --access <tailscale|lan|domain>`.
 
 When the installation is done, open http://127.0.0.1:8700 in a browser on the Mac.
 
@@ -121,6 +144,7 @@ zigmini setup --non-interactive --accept-license --access lan
 
 | Option | Meaning |
 |---|---|
+| `--lang <en\|ko>` | The language of the wizard and the CLI messages |
 | `--non-interactive` | Asks nothing |
 | `--accept-license` | Agrees to the engine license |
 | `--agent-dir <경로>` | A dedicated agent folder to use instead of the shared `~/.omo/agent` (`<경로>`: path) |
@@ -142,18 +166,22 @@ To change it later, run `zigmini setup --access <방식>` again (`<방식>`: met
 
 ## Phone registration
 
+Open http://127.0.0.1:8700 on the Mac and open "설정" (Settings). The app download QR code is in "앱 내려받기" (Download app), and the phone registration QR code is in "기기 등록" (Register device). An external access method must be picked first (see "External access").
+
 1. On the phone, scan the app download QR code, download the APK and install it. If Android asks to allow "unknown apps" during the installation, allow it.
 2. On the first screen of the app, push "QR로 등록" (Register with QR) and scan the phone registration QR code.
 
 The first screen of the app also has the fields "게이트웨이 주소" (gateway address) and "등록 토큰 붙여 넣기" (paste the enrollment token) for a registration without the camera. You can paste into the token field the whole `zigmini://enroll?...` text that the registration QR code contains; then the address in that text is used. The token works only once and only within its time limit.
 
-The two QR codes appear at the end of `zigmini setup`. To make them again, use the commands below, or "기기 등록" (Register device) and "앱 내려받기" (Download app) in the web screen settings. The gateway must be running.
+The web screen settings are the recommended way. The commands below draw the same QR codes in the terminal; some terminal fonts break them. The gateway must be running. If no external access method is picked, they tell you to run `zigmini setup --access <tailscale|lan|domain>` first.
 ```sh
 zigmini pair --apk   # app download QR code (valid for 10 minutes)
 zigmini pair         # phone registration QR code (valid for 10 minutes, single use)
 ```
 
 One app can register more than one gateway. The app stores the address and the credentials of each gateway separately and receives the notifications of all gateways. When you tap a notification, the app switches to that gateway. You can see the registered devices in "등록된 기기" (Registered devices) in the web screen settings.
+
+Choose the app notification level in web settings or the app's work status screen (tap Zig in the header). "확인함 알림만" (Inbox notifications only) is the default. "모든 답장 알림" (All reply notifications) also alerts for each completed agent reply, including replies from work sessions. Both screens change the same saved gateway setting. Other gateways keep their own values. Schedule reminders and explicit notifications are independent of this setting. Notifications remain vibration-only. This feature needs the updated gateway and app.
 
 ## App signing fingerprint
 
@@ -167,9 +195,28 @@ F0:AB:B3:B2:DC:70:1A:45:19:85:69:7D:58:68:F5:FB:4F:AC:33:4F:D8:6A:68:DD:04:5C:53
 
 The user manual ([English](docs/manual.md), [한국어](docs/manual.ko.md)) opens from the "매뉴얼" (Manual) button at the top of the web settings dialog, and in the app from the "매뉴얼" button on the connection screen that a short press on the header status tag opens.
 
+## Completed-answer statistics
+
+The web chat and updated Android app show available engine measurements below a
+completed answer: TPS (tokens per second), model processing time and cache hit
+percentage. These describe the response turn, including model calls around
+tools. Model processing time excludes tool execution and is not total waiting
+time. Missing measurements are omitted; TPS is omitted when the combined
+measured generation time is shorter than 500 ms. Statistics are separate from answer
+text, copies and notifications. They require the accompanying engine patch;
+older engines and gateway-published work reports do not get estimated values.
+
 ## Voice
 
 In a new installation, voice is off. To use speech recognition and speech synthesis, push the "음성 설치" (Install voice) button at the top of the web screen on the Mac. The button shows the download size. The gateway downloads uv, a Python environment and the voice models (about 8 GB) to `~/.zigmini/voice`. The chat shows the progress. If it fails, the same button starts again from the failed step. When the installation is done, push "음성 꺼짐" (Voice off) to turn voice on. You install voice and turn it on and off only in the web screen on the Mac. The app shows only the voice state. At the top of the web screen you can also turn on the wake word ("호출어"), double-clap detection ("박수 감지") and spoken answers ("음성 답변").
+
+## Security check
+
+Before the gateway hands a message to the engine, it checks the message for values that would help someone reach or attack your Mac, servers or accounts: private keys, tokens and API keys, passwords, cookies and authorization values, home folder paths, internal IP addresses and host names, email addresses, phone numbers and device ids. The check covers every way user text reaches the engine: the web chat, the app, voice input, referenced messages and free-text answers in the inbox. It runs in gateway memory, with no network or disk access, in well under a millisecond for an ordinary message.
+
+When it finds something, the gateway holds the message and does not send it. The gateway itself (not the engine) shows a "보안검사 결과" (security check result) card on the web and in the app. The card lists each value with its kind and its line and column in the message, and asks whether these values may be exposed. "보내기" (send) sends the original message to the engine unchanged. "보내지 않기" (don't send) drops it, and the web puts the text back into the input box so you can fix it. The values never reach the engine, its session files, the conversation history or the logs. Held messages live only in gateway memory: a gateway restart drops them without sending them, and the web card then says so.
+
+The check is on by default. Turn it off or on with "보안검사 켜짐/꺼짐" (Security check on/off) in the web settings. The setting is stored in `~/.zigmini/data/security-check` and survives a restart. With the check off, messages go to the engine without a check. The list of kinds that the check finds is in [docs/security-check.md](docs/security-check.md).
 
 ## Update
 
@@ -199,9 +246,10 @@ An update to a version that does not support the zero-downtime switch (including
 
 | Command | What it does |
 |---|---|
-| `zigmini setup` | Installs |
+| `zigmini setup` | Installs. `--engine-only` installs only the engine, `--access <방식>` changes only the external access (`<방식>`: method) |
 | `zigmini start` | Registers the gateway and the bridge with launchd and starts them |
 | `zigmini stop` | Stops the gateway and the bridge |
+| `zigmini stop --uninstall` | Stops them and removes all launchd plists of this package |
 | `zigmini restart [gateway\|bridge]` | Restarts |
 | `zigmini status` | Shows the launchd state, the health and the permission consent state |
 | `zigmini doctor [--json] [--fix]` | Checks the whole state |
@@ -242,6 +290,17 @@ Sessions that open after a change use the new content. To apply it at once, run 
 4. If this does not help, look at the log folder `~/.zigmini/logs`.
 
 - If the gateway does not start and reports that there is no permission consent, run `zigmini consent`.
+
+### Known installation problems
+
+Use these workarounds.
+
+- **The wizard shows only "no health response" in "Waiting for the gateway".** The gateway does not answer on the web port. The cause is not found yet. The wizard now shows the launchd state and the last log lines while it waits, and stops after 600 seconds. Run `zigmini status` and `zigmini doctor`, and read `~/.zigmini/logs/gateway.log` and `~/.zigmini/logs/bridge.log`. If the engine is missing or broken, install only the engine again with `zigmini setup --engine-only --accept-license`, then run `zigmini doctor --fix`.
+- **The phone cannot connect, or the QR codes are not available.** You did not pick an external access method, so the app port is off. Pick a method, then scan the QR codes in the web screen settings:
+  ```sh
+  zigmini setup --access lan   # or tailscale, or domain --domain https://<도메인>
+  ```
+- **After the installation the agent does not answer.** The model account is not logged in (for example you typed `s` at the login step). Do install steps 15 to 18 (`bun add -g omo-ai@5.1.35`, `omo`, `/login`). Then run `zigmini setup` again. It shows "Model accounts: logged in" and keeps the steps that are already done. If you use `--agent-dir`, start `omo` with `OMO_CODING_AGENT_DIR=<경로> omo` so that it logs in to that folder.
 - Old DB backups, unused engine versions and files left by updates appear in "정리" (Clean up) in the web screen settings. Only the items you select are deleted.
 
 ## Uninstall

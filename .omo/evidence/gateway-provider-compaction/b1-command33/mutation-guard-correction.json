@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "commandSeq": 1,
+  "files": ["test/unit/cli-launchd.guards.ts", "test/unit/compaction-notices.guards.ts"],
+  "newTestCases": 0,
+  "priorAssertionsPreserved": true,
+  "productChanges": false,
+  "candidateChanges": false,
+  "mutationSelectionOrExclusionChanges": false,
+  "unit": {
+    "command": "bun test test/unit/cli-launchd.test.ts test/unit/hub.test.ts test/unit/work-watch.test.ts",
+    "monitor": "mon_4F0ZJR3S6K01M6B3",
+    "exitCode": 0,
+    "passed": 178,
+    "failed": 0,
+    "expectCalls": 607,
+    "files": 3,
+    "seconds": 11.70
+  },
+  "typecheck": {
+    "command": "bun run typecheck",
+    "monitor": "mon_339NM8QKCQ4S27DY",
+    "exitCode": 0
+  },
+  "failedSeedReproduction": {
+    "seed": 136987106,
+    "command": "bun run test:mutation cli-launchd compaction-notices",
+    "monitor": "mon_4SG3T6GY38B0K787",
+    "exitCode": 0,
+    "files": 2,
+    "passed": 2,
+    "failed": 0,
+    "timedOut": 0,
+    "notRun": 0,
+    "seconds": 3,
+    "orderedSampleIdenticalToFailure": true,
+    "mutants": 28,
+    "killed": 28,
+    "survivors": 0,
+    "allThreeOriginalSurvivorsNowKilled": true,
+    "receipts": [
+      "mutation-attempt01-repaired/2026-10-22T103343.503Z-cli-launchd-seed136987106.json",
+      "mutation-attempt01-repaired/task-5-mutations-seed136987106.json"
+    ],
+    "scope": "Correction proof only; not substituted for the required fresh complete final gate."
+  },
+  "lsp": "Unavailable because TypeScript 7.0.2 has no tsserver.js. Genuine typecheck passed.",
+  "diffCheckExitCode": 0,
+  "fullRepositoryReuse": "test-all-attempt02.json remains the passed complete baseline. These 178 related cases and genuine typecheck cover the only subsequent test-code delta."
+}

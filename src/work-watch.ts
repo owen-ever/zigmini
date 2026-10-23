@@ -1,4 +1,4 @@
-import type { OmoEvent } from "./omo/client.ts";
+import { blockingCompaction, COMPACTION_FAILURE_KINDS, compactionOutcome, type OmoEvent } from "./omo/client.ts";
 import type { Store, WorkCommand, WorkItem, WorkUpdate } from "./store.ts";
 
 /**
@@ -68,7 +68,7 @@ export interface Verdict {
 	readonly evidence?: Readonly<Record<string, unknown>>;
 }
 
-/** Live signals of one work session, kept in memory only and reset whenever the OMO connection changes. */
+/** Live runtime signals reset on connection changes; safe compaction outcomes reload from work observations. */
 export interface Live {
 	observedSince: number;
 	lastActivityAt: number;
@@ -81,11 +81,12 @@ export interface Live {
 	readonly openTools: Map<string, { name: string; at: number }>;
 	/** Running sub-tasks from senpi-task's `omo.task.updated`; null while unknown. */
 	children: { active: number; at: number } | null;
+	readonly compactionTerminals: Set<string>;
 	lastError: { kind: "model_error" | "compaction_failed" | "retry_exhausted"; message: string; at: number } | null;
 }
 
 export function newLive(now: number): Live {
-	return { observedSince: now, lastActivityAt: now, streaming: null, runStartedAt: null, runObserved: false, stoppedAt: null, openTools: new Map(), children: null, lastError: null };
+	return { observedSince: now, lastActivityAt: now, streaming: null, runStartedAt: null, runObserved: false, stoppedAt: null, openTools: new Map(), children: null, compactionTerminals: new Set(), lastError: null };
 }
 
 export interface JudgeInput {
@@ -270,6 +271,15 @@ export class WorkWatcher {
 		let live = this.lives.get(workId);
 		if (!live) {
 			live = newLive(this.clock());
+			for (const update of this.store.listWorkUpdates(workId)) {
+				const details = update.details;
+				if (update.kind !== "observation" || !record(details) || details.source !== "compaction-watcher" ||
+					typeof details.at !== "number" || !Number.isFinite(new Date(details.at).getTime())) continue;
+				if (typeof details.requestId === "string") live.compactionTerminals.add(details.requestId);
+				const failureKind = COMPACTION_FAILURE_KINDS.find((kind) => kind === details.failureKind);
+				if (failureKind) live.lastError = { kind: "compaction_failed", message: failureKind, at: details.at };
+				else if (details.failureKind === null) live.lastError = null;
+			}
 			this.lives.set(workId, live);
 		}
 		return live;
@@ -306,8 +316,22 @@ export class WorkWatcher {
 		const now = this.clock();
 		const live = this.live(workId);
 		live.lastActivityAt = now;
+		const previousError = live.lastError;
+		const changed = this.apply(live, event, now);
+		if (previousError !== live.lastError &&
+			(previousError?.kind === "compaction_failed" || live.lastError?.kind === "compaction_failed")) {
+			this.store.recordWorkUpdate(workId, {
+				sourceKey: `watch:compaction:${crypto.randomUUID()}`,
+				kind: "observation",
+				commandSeq: null,
+				summary: "compaction_state",
+				details: { source: "compaction-watcher", at: now,
+					failureKind: live.lastError?.kind === "compaction_failed" ? live.lastError.message : null,
+					requestId: event.type === "compaction_end" && typeof event.requestId === "string" ? event.requestId : null },
+			});
+		}
 		// Plain activity changes a verdict only when it clears an unresponsive or broken one.
-		if (this.apply(live, event, now) || this.flagged(workId)) this.schedule();
+		if (changed || this.flagged(workId)) this.schedule();
 	}
 
 	private flagged(workId: string): boolean {
@@ -351,12 +375,14 @@ export class WorkWatcher {
 				return true;
 			}
 			case "compaction_end": {
-				if (event.aborted === true) return false;
-				const failed = typeof event.errorMessage === "string" || event.accepted === false ||
-					(event.accepted !== true && !record(event.result));
-				if (!failed) return false;
-				const cause = typeof event.errorMessage === "string" ? event.errorMessage : typeof event.rejectionCause === "string" ? event.rejectionCause : "완료 결과가 없습니다";
-				live.lastError = { kind: "compaction_failed", message: cause, at: now };
+				if (!blockingCompaction(event)) return false;
+				if (typeof event.requestId === "string") {
+					if (live.compactionTerminals.has(event.requestId)) return false;
+					live.compactionTerminals.add(event.requestId);
+				}
+				const outcome = compactionOutcome(event);
+				if (outcome.status !== "failed") return false;
+				live.lastError = { kind: "compaction_failed", message: outcome.failureKind, at: now };
 				return true;
 			}
 			case "auto_retry_end":

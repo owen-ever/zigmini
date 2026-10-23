@@ -1,0 +1,394 @@
+{
+  "offline": true,
+  "semanticLiveEvidence": false,
+  "candidate": {
+    "manifestSha256": "0d5edba12fd9db942eff4d1b3dc7f0aee587e2c18447201efa25eae0dc60c949",
+    "tree": {
+      "algorithm": "sha256(sorted recursive JSON-lines [relative path,type,mode/content hash or link target])",
+      "sha256": "4bdfdbd56d6869a38555941baadda336120e19920d5b14797f23a2a6722a2792",
+      "files": 28593,
+      "links": 13,
+      "bytes": 459067443
+    },
+    "launcherGraphSha256": "5f968bc0cae2824f4fcdbbfb0bcb43c9d6f403ff6b25122dcd6920d380c432eb",
+    "cli": "node_modules/@code-yeongyu/senpi/dist/cli.js",
+    "manifestFiles": 61,
+    "sourceCommit": "0ed126c20c7b107367f8db2e2f997d6e70d64109",
+    "asBuiltTreeSha256": "bda5d536432ccecccdf5c44205932f70daf9685f4cfecd896cd2a0835c50510d",
+    "asBuiltGraphSha256": "9f1e259c4e6a2118dedca3c1f9a6729f627b1e5896aee3b5385e1279f9490df6",
+    "preparationProof": "attempt-07-preparation/proof.json (parent evidence; exact upstream preparation, repeat unchanged)",
+    "utilityFiles": [
+      {
+        "path": "test/runtime/compaction-provider.live.ts",
+        "sha256": "a3848e8a9a10da5e060f9efb4c64e064989d523303e2a9228fcee4521236d629"
+      },
+      {
+        "path": "test/fixtures/compaction-live.ts",
+        "sha256": "4da5f8b2853fc9c36dc93a66ccfa674561a9147fabd14af1447d143f7355c8e0"
+      },
+      {
+        "path": "test/fixtures/compaction-live-native.ts",
+        "sha256": "7c436f81071d70a32895d076f29c7bd177c3c75f36a272e902ce10660da1e59e"
+      },
+      {
+        "path": "test/fixtures/compaction-live-boundaries.ts",
+        "sha256": "915fdb0a1c01531a7c4aa6e1942ee3f1d416d50c85db16ddd035fd5ba2bf56cc"
+      },
+      {
+        "path": "test/fixtures/compaction-live-candidate.ts",
+        "sha256": "cbb6c55529b66a977d7cc4e903fcfd4c97a422f33cfeb5d1e5b517ddfdfd6db3"
+      }
+    ]
+  },
+  "authIsolation": {
+    "selectedNonDefault": true,
+    "memoryUpdateLeavesSourceUnchanged": true
+  },
+  "authSelection": {
+    "label": "public-selected",
+    "memoryOnly": true,
+    "availableSlots": 1
+  },
+  "requestedModel": "gpt-5.6-luna",
+  "contextWindow": 272000,
+  "otherProviderModels": 0,
+  "lastAssistantDiagnostic": {
+    "present": true,
+    "stopReason": "stop",
+    "errorCategory": null,
+    "refused": false,
+    "contentBlocks": 1
+  },
+  "lastAssistantStop": "stop",
+  "activeBefore": 25894,
+  "preparation": {
+    "summarizedFacts": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "retainedFacts": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "inputTokens": 162
+  },
+  "summaryResponse": {
+    "stopReason": "stop",
+    "observedModel": null,
+    "diagnostic": {
+      "present": true,
+      "stopReason": "stop",
+      "errorCategory": null,
+      "refused": false,
+      "contentBlocks": 1
+    },
+    "refused": false,
+    "hasToolCall": false
+  },
+  "compaction": {
+    "schema": "senpi.compaction.summary.v1",
+    "route": "core",
+    "accepted": true,
+    "requestedModel": "gpt-5.6-luna",
+    "observedModel": null,
+    "summaryFacts": [
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "compactionOriginalPrefixPreserved": true,
+  "compactionOriginalRecordsPreserved": true,
+  "materializedLookupDiagnostics": [
+    {
+      "id": "91c5dee4",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "5fee41bd",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "10162509",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "b5a8a69a",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "da3b9480",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "8eff4e0d",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "6e9f4bdc",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "24ce5429",
+      "present": true,
+      "equalJsonValues": false,
+      "changedFields": [
+        "parentId"
+      ]
+    },
+    {
+      "id": "6d021b29",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "94a1f635",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "0c94edcb",
+      "present": true,
+      "equalJsonValues": false,
+      "changedFields": [
+        "parentId"
+      ]
+    },
+    {
+      "id": "9b09468d",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "b7bd6384",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "7ec0563a",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    }
+  ],
+  "activeAfter": 25825,
+  "firstAnswerProof": {
+    "json": true,
+    "exact": true,
+    "format": "json",
+    "characters": 174,
+    "fields": [
+      {
+        "key": "artifactPrefix",
+        "exact": true
+      },
+      {
+        "key": "cacheNamespace",
+        "exact": true
+      },
+      {
+        "key": "schemaRevision",
+        "exact": true
+      },
+      {
+        "key": "pathPolicy",
+        "exact": true
+      }
+    ]
+  },
+  "originalPrefix": {
+    "sha256": "5e8b0e61bd4630e331bc55e856d6039f1da21da20ffb1ff09b51b769a7ab6bd8",
+    "bytes": 108074,
+    "preserved": true
+  },
+  "records": [
+    {
+      "id": "01a1617c-6851-7d2b-80e5-9aad64cf87e0",
+      "sha256": "c17d2e68ab4c2fab7419928459812f54511550635034bcab9eb6d934440bf568",
+      "unchanged": true
+    },
+    {
+      "id": "91c5dee4",
+      "sha256": "23e9ec313f983e06d5e0ab04f4e172cbdb5e5c7c35c745ee4681ac2d1ecd391f",
+      "unchanged": true
+    },
+    {
+      "id": "5fee41bd",
+      "sha256": "54e9afe99e8436fb521e2a12752a8100804415be60dc105bd9f8b07e374bbed3",
+      "unchanged": true
+    },
+    {
+      "id": "10162509",
+      "sha256": "f6d75a6d121743fd89d9d01926b44f788df970d68d0a8ab4c52c86e660e8925b",
+      "unchanged": true
+    },
+    {
+      "id": "b5a8a69a",
+      "sha256": "55815f21af65ed9bc290a9d5d79efb51e22f7db1b284cc0240cc1e8d9a261951",
+      "unchanged": true
+    },
+    {
+      "id": "da3b9480",
+      "sha256": "b908525b3dd70ded9455f8df0ef811f66d37152dc71bf27a83758d099deea147",
+      "unchanged": true
+    },
+    {
+      "id": "8eff4e0d",
+      "sha256": "4c53a85a8198b03349c8f789f30fc3e4f7bccc3812589a03de833f31b70ae5b3",
+      "unchanged": true
+    },
+    {
+      "id": "6e9f4bdc",
+      "sha256": "537ffa5573b6b296caefc999fd43db998556f271187c4a8286c5be213987f5ea",
+      "unchanged": true
+    },
+    {
+      "id": "24ce5429",
+      "sha256": "fdd3adbe784cc11c4d643b3281fed13b4d4c26f08c0d4a50e3cb033d54e2acf9",
+      "unchanged": true
+    },
+    {
+      "id": "6d021b29",
+      "sha256": "dcc786a0102b4bfbdc1c807c532f7b5486caa4989ae100c8ec0291c2acc6cec6",
+      "unchanged": true
+    },
+    {
+      "id": "94a1f635",
+      "sha256": "99340d25a77e70f14f3b8e21473c7c3bb0863579485987a5e54b315cd5151b43",
+      "unchanged": true
+    },
+    {
+      "id": "0c94edcb",
+      "sha256": "72914f1a2e63351219df5c55012ab9c3899590ade3ac6fae1e8f4d4cf8581424",
+      "unchanged": true
+    },
+    {
+      "id": "9b09468d",
+      "sha256": "8c4fdb4c72b34bca956daed629d7c9a4ec25c1ea6e025422c5bbc05822f896cb",
+      "unchanged": true
+    },
+    {
+      "id": "b7bd6384",
+      "sha256": "0846e661d25c988a3c18fce5d063b9ec51f9c7e866bed8ac9cc54cb3ee23f979",
+      "unchanged": true
+    },
+    {
+      "id": "7ec0563a",
+      "sha256": "7b6af7c0edfef791ee52e799fe4b3b467fd5533aaccb0222833899c8605602a3",
+      "unchanged": true
+    }
+  ],
+  "firstAnswerExact": true,
+  "nativeEnvelope": null,
+  "nativeDisposed": true,
+  "networkAttempts": 0,
+  "realProviderRequests": 0,
+  "providerStarts": 5,
+  "dispatches": 5,
+  "queries": 5,
+  "payloads": [
+    {
+      "phase": "history",
+      "boundary": "offline-native-provider",
+      "model": "gpt-5.6-luna",
+      "facts": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "estimatedTokens": 6490,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": false
+    },
+    {
+      "phase": "history",
+      "boundary": "offline-native-provider",
+      "model": "gpt-5.6-luna",
+      "facts": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "estimatedTokens": 6622,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": false
+    },
+    {
+      "phase": "history",
+      "boundary": "offline-native-provider",
+      "model": "gpt-5.6-luna",
+      "facts": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "estimatedTokens": 32579,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": false
+    },
+    {
+      "phase": "compact",
+      "boundary": "offline-native-provider",
+      "model": "gpt-5.6-luna",
+      "facts": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "estimatedTokens": 7464,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": false
+    },
+    {
+      "phase": "continuation",
+      "boundary": "offline-native-provider",
+      "model": "gpt-5.6-luna",
+      "facts": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "estimatedTokens": 32629,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": true
+    }
+  ],
+  "cleanup": "native handler disposed, observer closed, temporary root removed in finally",
+  "claudeBoundary": {
+    "starts": 1,
+    "exhaustedStartPrevented": true,
+    "outputCapsUnchanged": true,
+    "internalHttpObserved": 1,
+    "auxiliaryHttpObserved": 1,
+    "realProviderRequests": 0,
+    "queryCloseExecuted": true
+  }
+}

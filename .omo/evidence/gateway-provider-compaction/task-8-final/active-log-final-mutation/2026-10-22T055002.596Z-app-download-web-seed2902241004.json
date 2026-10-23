@@ -1,0 +1,187 @@
+{
+  "target": "plan Todo 20 web/app-download.js",
+  "seed": 2902241004,
+  "count": 16,
+  "candidates": 69,
+  "excluded": {},
+  "ms": 831,
+  "results": [
+    {
+      "id": "web/app-download.js#logical-flip#0#if (typeof url !== \"string\" || !APK_LINK.test(url)) return null;",
+      "file": "web/app-download.js",
+      "line": 21,
+      "operator": "logical-flip",
+      "before": "\tif (typeof url !== \"string\" || !APK_LINK.test(url)) return null;",
+      "after": "\tif (typeof url !== \"string\" && !APK_LINK.test(url)) return null;",
+      "killedBy": "a link is read only from an http(s) APK link with a token, a version name and a parseable expiry: {\"url\":\"http://192.0.2.10:18401/app/zigmini.apk?t=Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig/\",\"path\":\"/app/zigmini.apk?t=Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig\",\"expiresAt\":\"2026-10-15T12:10:00.000Z\",\"versionCode\":7,\"versionName\":\"0.7.0-beta.15\"}",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/app-download.js#statement-deletion#0#return Math.max(0, Math.ceil((expiresAt - now) / 1000));",
+      "file": "web/app-download.js",
+      "line": 29,
+      "operator": "statement-deletion",
+      "before": "\treturn Math.max(0, Math.ceil((expiresAt - now) / 1000));",
+      "after": "",
+      "killedBy": "the countdown rounds seconds up, never goes below zero and shows minutes:seconds: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/app-download.js#boolean-flip#0#if (left === 0) return { ...none, renew: true, expired: true, message: EXPIRED_LINE };",
+      "file": "web/app-download.js",
+      "line": 50,
+      "operator": "boolean-flip",
+      "before": "\tif (left === 0) return { ...none, renew: true, expired: true, message: EXPIRED_LINE };",
+      "after": "\tif (left === 0) return { ...none, renew: false, expired: true, message: EXPIRED_LINE };",
+      "killedBy": "each state has its view: loading, failures (no button when no APK), the hint before a link, a live QR, an expired QR: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/app-download.js#number-shift#0#let status = 0;",
+      "file": "web/app-download.js",
+      "line": 86,
+      "operator": "number-shift",
+      "before": "\t\tlet status = 0;",
+      "after": "\t\tlet status = 1;",
+      "killedBy": "a failed link shows the reason and no QR: network, no APK, no address, other statuses, bad bodies, no library; a second renew in flight is ignored: 게이트웨이에 연결하지 못했습니다. 잠시 후 새로 만드세요.",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/app-download.js#equality-flip#0#if (typeof deps.qrcode !== \"function\") {",
+      "file": "web/app-download.js",
+      "line": 101,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof deps.qrcode !== \"function\") {",
+      "after": "\t\tif (typeof deps.qrcode === \"function\") {",
+      "killedBy": "opening mints once and starts a 1-second repaint; reopening repaints without a new link; stopping clears the timer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/app-download.js#statement-deletion#0#if (typeof versionName !== \"string\" || versionName === \"\") return null;",
+      "file": "web/app-download.js",
+      "line": 22,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof versionName !== \"string\" || versionName === \"\") return null;",
+      "after": "",
+      "killedBy": "a link is read only from an http(s) APK link with a token, a version name and a parseable expiry: {\"url\":\"http://192.0.2.10:18401/app/zigmini.apk?t=Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig\",\"path\":\"/app/zigmini.apk?t=Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig\",\"expiresAt\":\"2026-10-15T12:10:00.000Z\",\"versionCode\":7,\"versionName\":\"\"}",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/app-download.js#return-change#0#if (!Number.isFinite(at)) return null;",
+      "file": "web/app-download.js",
+      "line": 24,
+      "operator": "return-change",
+      "before": "\tif (!Number.isFinite(at)) return null;",
+      "after": "\tif (!Number.isFinite(at)) return \"context_changed\";",
+      "killedBy": "a link is read only from an http(s) APK link with a token, a version name and a parseable expiry: {\"url\":\"http://192.0.2.10:18401/app/zigmini.apk?t=Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig\",\"path\":\"/app/zigmini.apk?t=Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig\",\"expiresAt\":\"later\",\"versionCode\":7,\"versionName\":\"0.7.0-beta.15\"}",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/app-download.js#return-change#0#if (typeof url !== \"string\" || !APK_LINK.test(url)) return null;",
+      "file": "web/app-download.js",
+      "line": 21,
+      "operator": "return-change",
+      "before": "\tif (typeof url !== \"string\" || !APK_LINK.test(url)) return null;",
+      "after": "\tif (typeof url !== \"string\" || !APK_LINK.test(url)) return \"context_changed\";",
+      "killedBy": "a link is read only from an http(s) APK link with a token, a version name and a parseable expiry: {\"url\":1,\"path\":\"/app/zigmini.apk?t=Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig\",\"expiresAt\":\"2026-10-15T12:10:00.000Z\",\"versionCode\":7,\"versionName\":\"0.7.0-beta.15\"}",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/app-download.js#number-shift#0#const link = status === 200 ? parseDownloadLink(body) : null;",
+      "file": "web/app-download.js",
+      "line": 94,
+      "operator": "number-shift",
+      "before": "\t\tconst link = status === 200 ? parseDownloadLink(body) : null;",
+      "after": "\t\tconst link = status === 201 ? parseDownloadLink(body) : null;",
+      "killedBy": "opening mints once and starts a 1-second repaint; reopening repaints without a new link; stopping clears the timer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/app-download.js#statement-deletion#0#return { start, stop: stopTimer, renew, paint, view: () => downloadView(s, deps.now()) };",
+      "file": "web/app-download.js",
+      "line": 121,
+      "operator": "statement-deletion",
+      "before": "\treturn { start, stop: stopTimer, renew, paint, view: () => downloadView(s, deps.now()) };",
+      "after": "",
+      "killedBy": "opening mints once and starts a 1-second repaint; reopening repaints without a new link; stopping clears the timer: undefined is not an object (evaluating 'c.start')",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/app-download.js#boolean-flip#0#if (!state.link) return { ...none, renew: true, message: INSTALL_HINT };",
+      "file": "web/app-download.js",
+      "line": 48,
+      "operator": "boolean-flip",
+      "before": "\tif (!state.link) return { ...none, renew: true, message: INSTALL_HINT };",
+      "after": "\tif (!state.link) return { ...none, renew: false, message: INSTALL_HINT };",
+      "killedBy": "each state has its view: loading, failures (no button when no APK), the hint before a link, a live QR, an expired QR: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "web/app-download.js#number-shift#0#export const QR_MARGIN = 4;",
+      "file": "web/app-download.js",
+      "line": 7,
+      "operator": "number-shift",
+      "before": "export const QR_MARGIN = 4;",
+      "after": "export const QR_MARGIN = 5;",
+      "killedBy": "the QR is the library's scalable SVG of the link with a 4-module margin: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/app-download.js#logical-flip#0#if (typeof versionName !== \"string\" || versionName === \"\") return null;",
+      "file": "web/app-download.js",
+      "line": 22,
+      "operator": "logical-flip",
+      "before": "\tif (typeof versionName !== \"string\" || versionName === \"\") return null;",
+      "after": "\tif (typeof versionName !== \"string\" && versionName === \"\") return null;",
+      "killedBy": "a link is read only from an http(s) APK link with a token, a version name and a parseable expiry: {\"url\":\"http://192.0.2.10:18401/app/zigmini.apk?t=Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig\",\"path\":\"/app/zigmini.apk?t=Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig\",\"expiresAt\":\"2026-10-15T12:10:00.000Z\",\"versionCode\":7,\"versionName\":\"\"}",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/app-download.js#number-shift#1#return Math.max(0, Math.ceil((expiresAt - now) / 1000));",
+      "file": "web/app-download.js",
+      "line": 29,
+      "operator": "number-shift",
+      "before": "\treturn Math.max(0, Math.ceil((expiresAt - now) / 1000));",
+      "after": "\treturn Math.max(0, Math.ceil((expiresAt - now) / 1001));",
+      "killedBy": "the countdown rounds seconds up, never goes below zero and shows minutes:seconds: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/app-download.js#statement-deletion#0#return { url, expiresAt: at, versionName };",
+      "file": "web/app-download.js",
+      "line": 25,
+      "operator": "statement-deletion",
+      "before": "\treturn { url, expiresAt: at, versionName };",
+      "after": "",
+      "killedBy": "a link is read only from an http(s) APK link with a token, a version name and a parseable expiry: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/app-download.js#equality-flip#0#s.error = status === 0 ? \"network\" : typeof body?.error === \"string\" ? body.error : `http_${status}`;",
+      "file": "web/app-download.js",
+      "line": 97,
+      "operator": "equality-flip",
+      "before": "\t\t\ts.error = status === 0 ? \"network\" : typeof body?.error === \"string\" ? body.error : `http_${status}`;",
+      "after": "\t\t\ts.error = status !== 0 ? \"network\" : typeof body?.error === \"string\" ? body.error : `http_${status}`;",
+      "killedBy": "a failed link shows the reason and no QR: network, no APK, no address, other statuses, bad bodies, no library; a second renew in flight is ignored: 게이트웨이에 연결하지 못했습니다. 잠시 후 새로 만드세요.",
+      "verdict": "killed",
+      "ms": 46
+    }
+  ],
+  "survivors": []
+}

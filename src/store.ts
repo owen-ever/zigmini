@@ -3,7 +3,8 @@ import { OMO_CHECK_BASELINE, omoCheckActionable, omoCheckDaytime } from "./omo-c
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import type { ConversationInfo, DecisionAnswerRequest } from "./protocol.ts";
+import type { ConversationInfo, DecisionAnswerRequest, NotificationMode, ReplyNotification } from "./protocol.ts";
+import type { NativeTurnStats } from "./turn-stats.ts";
 
 export interface StoredEvent {
 	seq: number;
@@ -517,6 +518,19 @@ export class Store {
 				acked_at INTEGER
 			);
 			CREATE INDEX IF NOT EXISTS reminders_fire ON reminders(fired_at, fire_at);
+			CREATE TABLE IF NOT EXISTS reply_notifications (
+				session_path TEXT NOT NULL,
+				entry_id TEXT NOT NULL,
+				id TEXT NOT NULL UNIQUE,
+				data TEXT,
+				cancelled INTEGER NOT NULL DEFAULT 0,
+				PRIMARY KEY (session_path, entry_id)
+			);
+			CREATE TABLE IF NOT EXISTS reply_notification_acks (
+				id TEXT NOT NULL,
+				device_id TEXT NOT NULL,
+				PRIMARY KEY (id, device_id)
+			);
 			CREATE TABLE IF NOT EXISTS omo_ledger (
 				conv TEXT PRIMARY KEY,
 				session_path TEXT NOT NULL,
@@ -977,6 +991,30 @@ export class Store {
 		return { seq: Number(result.lastInsertRowid), conv, type, data, ts };
 	}
 
+	/** Bind to one persisted native answer; replay never creates another statistics row. */
+	appendTurnStats(conv: string, durableSessionId: string, measured: NativeTurnStats): StoredEvent | null {
+		return this.db.transaction(() => {
+			const existing = this.db.query<{ seq: number }, [string, string]>(
+				"SELECT seq FROM events WHERE conv = ? AND type = 'message.stats' AND json_extract(data, '$.turnId') = ? LIMIT 1",
+			).get(conv, measured.turnId);
+			if (existing) return null;
+			const answer = this.db.query<{ seq: number; itemId: string }, [string, string, string, number, number]>(
+				`SELECT seq, json_extract(data, '$.itemId') AS itemId FROM events
+				WHERE conv = ? AND type = 'message.final'
+				AND json_extract(data, '$.engineTurn.sessionId') = ?
+				AND json_extract(data, '$.engineTurn.id') = ?
+				AND json_extract(data, '$.engineTurn.messageTimestamp') = ?
+				AND json_extract(data, '$.engineTurn.messageIndex') = ?
+				AND json_type(data, '$.itemId') = 'text'
+				ORDER BY seq DESC LIMIT 1`,
+			).get(conv, durableSessionId, measured.turnId, measured.finalMessageTimestamp, measured.finalMessageIndex);
+			if (!answer) return null;
+			return this.appendEvent(conv, "message.stats", {
+				itemId: answer.itemId, messageSeq: answer.seq, turnId: measured.turnId, stats: measured.stats,
+			});
+		}).immediate();
+	}
+
 	/** Acceptance and definitely-unsent intent precede every session-admission await. */
 	acceptMainUser(conv: string, data: unknown): StoredEvent {
 		return this.db.transaction(() => {
@@ -1041,6 +1079,31 @@ export class Store {
 
 	setSetting(key: string, value: string): void {
 		this.db.query("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(key, value);
+	}
+
+	/** A source occurrence is recorded even while disabled, making the eligibility boundary durable. */
+	recordReplyNotification(sessionPath: string, entryId: string, notification: ReplyNotification | null): void {
+		this.db.query("INSERT OR IGNORE INTO reply_notifications (session_path, entry_id, id, data) VALUES (?, ?, ?, ?)")
+			.run(sessionPath, entryId, notification?.id ?? crypto.randomUUID(), notification ? JSON.stringify(notification) : null);
+	}
+
+	pendingReplyNotifications(deviceId: string): ReplyNotification[] {
+		return this.db.query<{ data: string }, [string]>(`SELECT data FROM reply_notifications AS n
+			WHERE data IS NOT NULL AND cancelled = 0 AND NOT EXISTS
+			(SELECT 1 FROM reply_notification_acks AS a WHERE a.id = n.id AND a.device_id = ?) ORDER BY n.rowid`)
+			.all(deviceId).map((row) => JSON.parse(row.data) as ReplyNotification);
+	}
+
+	ackReplyNotification(id: string, deviceId: string): void {
+		this.db.query("INSERT OR IGNORE INTO reply_notification_acks (id, device_id) VALUES (?, ?)").run(id, deviceId);
+	}
+
+	setNotificationMode(mode: NotificationMode): void {
+		this.db.transaction(() => {
+			if (mode === "inbox-only") this.db.query("UPDATE reply_notifications SET cancelled = 1 WHERE data IS NOT NULL").run();
+			this.setSetting("notifications.mode", mode);
+			this.setSetting("notifications.revision", String(Number(this.getSetting("notifications.revision") ?? 0) + 1));
+		}).immediate();
 	}
 
 	getMemo(): Memo {
@@ -1476,6 +1539,13 @@ export class Store {
 			}
 			if (unreported.length !== updates.length) throw new WorkStoreError("publish_conflict", unreported.map((u) => u.id));
 			const event = this.appendEvent(ownerConv, "message.final", { text, work_update_ids: updates.map((update) => update.id) });
+			// Publishing is a distinct complete chat reply, not a replay of the worker's native message.
+			// Admit it in this transaction so a restart between commit and fan-out cannot lose it.
+			this.recordReplyNotification("gateway:work-publication", String(event.seq),
+				this.getSetting("notifications.mode") === "all-replies" && text.trim() ? {
+					id: crypto.randomUUID(), conv: ownerConv,
+					title: this.getConversation(ownerConv)?.title ?? "Reply", text,
+				} : null);
 			for (const update of updates) this.db.query("UPDATE work_updates SET reported_event_seq = ? WHERE id = ?").run(event.seq, update.id);
 			return [event];
 		}).immediate();

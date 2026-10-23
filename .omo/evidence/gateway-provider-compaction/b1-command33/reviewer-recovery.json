@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "commandSeq": 1,
+  "metadataPath": "~/Developer/zigmini-gateway/.omo/senpi-task/tasks/st_01a16275.json",
+  "metadata": {
+    "task_id": "st_01a16275",
+    "status": "completed",
+    "residency_state": "persisted_only",
+    "parent_session_id": "01a15e32-532c-74f0-85f8-441cb639ed43",
+    "child_session_id": "01a16275-c7f4-7d60-8db8-74eb8935f3cf",
+    "updated_at": "2026-10-22T07:45:45.279Z",
+    "terminal_at": "2026-10-22T07:20:59.811Z",
+    "host_pid": null,
+    "host_session": null
+  },
+  "supportedContinuationAttempt": {
+    "tool": "task_send",
+    "to": "st_01a16275",
+    "all_scope": true,
+    "purpose": "Resolve the existing reviewer and request identity/status only before final receipts.",
+    "result": "No task found for \"st_01a16275\"."
+  },
+  "exactMetadataIdentityMatchesAttempt": true,
+  "ownershipRecordsChanged": false,
+  "previousCoordinatorResumed": false,
+  "originalReviewPreserved": "../final-review-01.md",
+  "originalFinalReportsPreserved": ["../final-F1.md", "../final-F2.md", "../final-F3.md", "../final-F4.md"],
+  "decision": "The supported tool cannot resolve the previous owner's persisted reviewer from this coordinator. After the remaining gates pass, use the explicitly authorized single read-only independent replacement for B1 and F1-F4. No reviewer is running or newly spawned at this recording."
+}

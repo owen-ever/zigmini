@@ -1,0 +1,107 @@
+{
+  "candidate": "5.1.35-zgw.5",
+  "models": {
+    "gpt": "gpt-6.1-sol-fast",
+    "claude": "claude-sonnet-5-5"
+  },
+  "budget": {
+    "examples": 4,
+    "outputTokens": 1200,
+    "secondsPerExample": 90
+  },
+  "exitCode": 0,
+  "records": [
+    {
+      "case": "live-gpt-ko",
+      "boundary": "codex-fetch",
+      "originalContextEqual": true,
+      "hookCalls": 1,
+      "slot": "instructions",
+      "count": 1,
+      "snapshot": null,
+      "basePrefixEqual": true,
+      "historyEqual": true,
+      "retryHookIdempotent": true,
+      "historyShape": [
+        "user"
+      ],
+      "sdkInputCount": 0,
+      "observedOutput": "## 필요한 선행 조건\n- 백업할 데이터와 백업 범위를 정해야 합니다.\n- 백업 저장 위치에 쓰기 권한이 있어야 합니다.\n- 백업 저장 위치에 충분한 여유 공간이 있어야 합니다.\n- 사용할 백업 도구가 준비되어 있어야 합니다.\n- 민감한 데이터에는 암호화 설정이 필요합니다.\n\n## 다음 행동 3개\n1. 백업할 데이터를 선정하세요.\n2. 백업 저장 위치의 접근 권한과 여유 공간을 확인하세요.\n3. 백업을 실행하세요.\n\n## 아직 확인하지 않은 사항\n- 백업할 데이터의 전체 용량\n- 백업 저장 위치의 접근 가능 여부\n- 백업 도구의 설정 상태\n- 백업 중 데이터 변경에 대한 처리 방식\n- 백업 완료 후 무결성 검사와 복원 시험 방법\n\n백업 저장 위치는 정해졌습니다. 백업은 아직 실행하지 않았으므로 백업 성공 여부는 확인할 수 없습니다.",
+      "complianceCertified": false
+    },
+    {
+      "worker": "gpt-ko",
+      "ok": true,
+      "timedOut": false,
+      "records": 1
+    },
+    {
+      "case": "live-gpt-en",
+      "boundary": "codex-fetch",
+      "originalContextEqual": true,
+      "hookCalls": 1,
+      "slot": "instructions",
+      "count": 1,
+      "snapshot": null,
+      "basePrefixEqual": true,
+      "historyEqual": true,
+      "retryHookIdempotent": true,
+      "historyShape": [
+        "user"
+      ],
+      "sdkInputCount": 0,
+      "observedOutput": "## Prerequisites\n- Confirm that the source data is available.\n- Confirm that the backup destination is accessible and has enough free space.\n- Confirm that you have permission to read the source data and write to the backup destination.\n- Select the backup scope and method.\n\n## Next 3 actions\n1. Review the backup settings. Confirm the source data and the selected backup destination.\n2. Run the backup. Monitor progress and record any errors.\n3. Verify the completed backup. Restore a sample to a separate location and compare it with the source data.\n\n## Still unverified\n- The backup destination’s accessibility, free space, and write permissions.\n- The availability and read permissions of the source data.\n- The correctness of the backup settings.\n- Whether the backup will complete without errors.\n- Whether the backup will contain all selected data.\n- Whether the backup data can be restored correctly.\n\nThe backup destination has been chosen. No backup has been run.",
+      "complianceCertified": false
+    },
+    {
+      "worker": "gpt-en",
+      "ok": true,
+      "timedOut": false,
+      "records": 1
+    },
+    {
+      "case": "live-claude-ko",
+      "boundary": "sdk-query",
+      "originalContextEqual": true,
+      "hookCalls": 1,
+      "slot": "systemPrompt.prompt",
+      "count": 1,
+      "snapshot": false,
+      "basePrefixEqual": true,
+      "historyEqual": true,
+      "retryHookIdempotent": true,
+      "historyShape": [],
+      "sdkInputCount": 0,
+      "observedOutput": "**현재 상태**\n저장 위치는 정했습니다. 백업은 아직 실행하지 않았습니다.\n\n**필요한 선행 조건**\n- 저장 위치에 쓰기 권한이 있어야 합니다.\n- 저장 위치에 충분한 여유 공간이 있어야 합니다.\n- 백업 대상 파일이 사용 중이 아니어야 합니다.\n- 복원에 필요한 접근 정보(비밀번호, 키)를 확보해야 합니다.\n\n**다음 행동 3개**\n1. 백업 대상 목록과 전체 용량을 확인합니다.\n2. 저장 위치의 접근 권한과 여유 공간을 점검합니다.\n3. 소규모 테스트 백업을 실행하고 결과를 확인합니다.\n\n**아직 확인하지 않은 사항**\n- 저장 위치가 실제로 접근 가능한지 확인하지 않았습니다.\n- 여유 공간이 충분한지 확인하지 않았습니다.\n- 백업 대상 범위가 정확한지 확인하지 않았습니다.\n- 복원 절차가 작동하는지 확인하지 않았습니다.\n- 암호화와 보관 기간 정책이 필요한지 확인하지 않았습니다.\n\n저장 위치와 백업 대상을 알려 주시면 더 구체적인 절차를 안내하겠습니다.",
+      "complianceCertified": false
+    },
+    {
+      "worker": "claude-ko",
+      "ok": true,
+      "timedOut": false,
+      "records": 1
+    },
+    {
+      "case": "live-claude-en",
+      "boundary": "sdk-query",
+      "originalContextEqual": true,
+      "hookCalls": 1,
+      "slot": "systemPrompt.prompt",
+      "count": 1,
+      "snapshot": false,
+      "basePrefixEqual": true,
+      "historyEqual": true,
+      "retryHookIdempotent": true,
+      "historyShape": [],
+      "sdkInputCount": 0,
+      "observedOutput": "**Status:** You chose the backup destination. The backup has not run.\n\n**Prerequisites**\n- The destination must be reachable and writable.\n- The destination must have enough free space for the source data.\n- You must know which files and folders to include.\n- You must have read access to all source files.\n- Close or pause apps that write to the source data.\n\n**Next 3 actions**\n1. Check the destination. Confirm it is mounted, writable, and has enough free space.\n2. Run a small test backup. Use one folder.\n3. Run the full backup. Save the log.\n\n**Still unverified**\n- I have not checked that the destination is reachable.\n- I do not know the free space on the destination.\n- I do not know the size of the source data.\n- Permissions on the source files are untested.\n- No backup exists yet, so no restore has been tested.\n- I do not know if the backup tool is installed and configured.\n\nDo not delete any original data until you verify a restore.",
+      "complianceCertified": false
+    },
+    {
+      "worker": "claude-en",
+      "ok": true,
+      "timedOut": false,
+      "records": 1
+    }
+  ]
+}

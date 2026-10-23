@@ -15,10 +15,14 @@ import androidx.core.app.NotificationManagerCompat
 import dev.zigmini.core.ClientMessages
 import dev.zigmini.core.Envelope
 import dev.zigmini.core.ITEM_QUESTION
+import dev.zigmini.core.ITEM_CHAT
 import dev.zigmini.core.ITEM_REMINDER
 import dev.zigmini.core.NotifyTarget
 import dev.zigmini.core.QuestionNotification
 import dev.zigmini.core.Reminder
+import dev.zigmini.core.ReplyNotification
+import dev.zigmini.core.replyNotification
+import dev.zigmini.core.replyNotificationAck
 import dev.zigmini.core.gatewayChannelId
 import dev.zigmini.core.gatewayNotificationId
 import dev.zigmini.core.notifyTarget
@@ -57,6 +61,7 @@ class ReminderNotifier(private val context: Context) {
         manager.deleteNotificationChannel(gatewayChannelId(CHANNEL_REMINDERS, gatewayId))
         manager.deleteNotificationChannel(gatewayChannelId(CHANNEL_QUESTIONS, gatewayId))
         manager.deleteNotificationChannelGroup(gatewayId)
+        replyReceipts(gatewayId).edit().clear().commit()
     }
 
     private fun ensureGatewayChannels(gateway: NotifyGateway) {
@@ -82,8 +87,24 @@ class ReminderNotifier(private val context: Context) {
     internal fun handle(gateway: NotifyGateway, envelope: Envelope, send: (String) -> Boolean): Boolean {
         val reminder = envelope.reminder()
         val question = envelope.questionNotification()
-        if (reminder == null && question == null) return false
+        val reply = envelope.replyNotification()
+        if (reminder == null && question == null && reply == null) return false
         ensureGatewayChannels(gateway)
+        if (reply != null) return synchronized(REPLY_LOCK) {
+            val receipts = replyReceipts(gateway.id)
+            if (!receipts.getBoolean(reply.id, false)) {
+                val channel = gatewayChannelId(CHANNEL_QUESTIONS, gateway.id)
+                if (!canPost(channel)) return@synchronized false
+                // Reserve durably before posting: a crash here can lose an alert, but replay never buzzes twice.
+                if (!receipts.edit().putBoolean(reply.id, true).commit()) return@synchronized false
+                if (!postReply(gateway, channel, reply)) {
+                    receipts.edit().remove(reply.id).commit()
+                    return@synchronized false
+                }
+            }
+            send(replyNotificationAck(reply.id))
+            true
+        }
         if (reminder != null) {
             val channel = gatewayChannelId(CHANNEL_REMINDERS, gateway.id)
             if (!canPost(channel) || !postReminder(gateway, channel, reminder)) return false
@@ -97,6 +118,25 @@ class ReminderNotifier(private val context: Context) {
             return true
         }
         return false
+    }
+
+    private fun replyReceipts(gatewayId: String) =
+        context.getSharedPreferences("reply-receipts-$gatewayId", Context.MODE_PRIVATE)
+
+    private fun postReply(gateway: NotifyGateway, channel: String, reply: ReplyNotification): Boolean {
+        val notification = NotificationCompat.Builder(context, channel)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setLargeIcon(gateway.icon)
+            .setContentTitle(gateway.label)
+            .setContentText(reply.title)
+            .setStyle(NotificationCompat.BigTextStyle().bigText("${reply.title}\n${reply.text}"))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setOnlyAlertOnce(true)
+            .setAutoCancel(true)
+            .setContentIntent(openItem(NotifyTarget(gateway.id, ITEM_CHAT, reply.id)))
+            .build()
+        return notify(reply.id, gatewayNotificationId(gateway.id, REPLY_ID), notification)
     }
 
     private fun canPost(channelId: String): Boolean =
@@ -208,6 +248,8 @@ class ReminderNotifier(private val context: Context) {
         /** Notification kinds; each gateway's ids are [gatewayNotificationId] of its id and the kind. */
         const val REMINDER_ID = 2
         const val QUESTION_ID = 3
+        const val REPLY_ID = 4
+        private val REPLY_LOCK = Any()
         const val EXTRA_GATEWAY = "gatewayId"
         const val EXTRA_ITEM_TYPE = "itemType"
         const val EXTRA_ITEM_ID = "itemId"

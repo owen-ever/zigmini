@@ -1,0 +1,6 @@
+{"type":"session","version":3,"id":"01a1631d-36e7-74fb-ad9a-5e22033d4c5a","timestamp":"2026-10-22T10:17:01.415Z","cwd":"/private/tmp/zgw-compaction-c33-final-48BsZk/zgw-contract-VokyDy/work"}
+{"type":"model_change","id":"9c6c541b","parentId":null,"timestamp":"2026-10-22T10:17:01.448Z","provider":"fake","modelId":"fake-2"}
+{"type":"thinking_level_change","id":"fc1739fa","parentId":"9c6c541b","timestamp":"2026-10-22T10:17:01.448Z","thinkingLevel":"medium"}
+{"type":"custom","customType":"pi-rules.scan","data":{"cwd":"/private/tmp/zgw-compaction-c33-final-48BsZk/zgw-contract-VokyDy/work","reason":"startup"},"startupBookkeeping":true,"id":"9f877d9a","parentId":"fc1739fa","timestamp":"2026-10-22T10:17:01.460Z"}
+{"type":"custom","customType":"senpi-memory.session-binding","data":{"identity":"work-de6cac92","repoPathHash":"c00fc5038b5b0a2354f6b59a18f08f9c93e9b0ee3183863a799df953124bf7d8","boundAt":1792664221476},"startupBookkeeping":true,"id":"48ee9492","parentId":"9f877d9a","timestamp":"2026-10-22T10:17:01.476Z"}
+{"type":"model_change","id":"d5b9cc15","parentId":"48ee9492","timestamp":"2026-10-22T10:17:01.525Z","provider":"fake","modelId":"fake-1","originalProvider":"fake","originalModelId":"fake-2","source":"extension","actor":"~/Developer/zigmini-gateway-compaction-784504a7/host/omo-bridge/model-control.ts"}

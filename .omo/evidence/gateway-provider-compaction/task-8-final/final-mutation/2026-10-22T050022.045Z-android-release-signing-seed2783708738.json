@@ -1,0 +1,101 @@
+{
+  "target": "Todo 21 android release signing",
+  "seed": 2783708738,
+  "count": 10,
+  "candidates": 79,
+  "excluded": {},
+  "ms": 7838,
+  "results": [
+    {
+      "id": "project-filter#0#android/app/build.gradle.kts:val releaseTask = allTasks.any { it.project == project && Regex(\"^(assemble|bundle|package|sign)Release$\").containsMatchIn(it.name) }",
+      "file": "android/app/build.gradle.kts",
+      "line": 21,
+      "operator": "project-filter",
+      "before": "    val releaseTask = allTasks.any { it.project == project && Regex(\"^(assemble|bundle|package|sign)Release$\").containsMatchIn(it.name) }",
+      "after": "    val releaseTask = allTasks.any { Regex(\"^(assemble|bundle|package|sign)Release$\").containsMatchIn(it.name) }",
+      "killedBy": "build.gradle.kts fails a release task when a variable is missing, naming the variables: release task detection wrong"
+    },
+    {
+      "id": "path-change#0#android/build.sh:cp \"$HERE/app/build/outputs/apk/release/app-release.apk\" \"$HERE/dist/zigmini.apk\"",
+      "file": "android/build.sh",
+      "line": 151,
+      "operator": "path-change",
+      "before": "\tcp \"$HERE/app/build/outputs/apk/release/app-release.apk\" \"$HERE/dist/zigmini.apk\"",
+      "after": "\tcp \"$HERE/app/build/outputs/apk/release/app-release.apkx\" \"$HERE/dist/zigmini.apk\"",
+      "killedBy": "release mounts the keystore and both password files read-only and hands the container only container paths: exit 1: cp: /tmp/zgw-compaction-green-mut-xi64Qa/zgw-mutant-run-4z7gUw/zgw-release-sign-Cydy2x/android/app/build/outputs/apk/release/app-release.apkx: No such file or directory"
+    },
+    {
+      "id": "throw-removal#0#android/app/build.gradle.kts:throw GradleException(\"Release signing is not configured; set ${signingMissing.joinToString(\", \")}\")",
+      "file": "android/app/build.gradle.kts",
+      "line": 23,
+      "operator": "throw-removal",
+      "before": "        throw GradleException(\"Release signing is not configured; set ${signingMissing.joinToString(\", \")}\")",
+      "after": "        println(\"Release signing is not configured; set ${signingMissing.joinToString(\", \")}\")",
+      "killedBy": "build.gradle.kts fails a release task when a variable is missing, naming the variables: exception does not name the missing variables"
+    },
+    {
+      "id": "statement-deletion#0#android/app/build.gradle.kts:storePassword = File(signingEnv.getValue(\"ZIGMINI_ANDROID_STORE_PASSWORD_FILE\")).readText().trim()",
+      "file": "android/app/build.gradle.kts",
+      "line": 45,
+      "operator": "statement-deletion",
+      "before": "                storePassword = File(signingEnv.getValue(\"ZIGMINI_ANDROID_STORE_PASSWORD_FILE\")).readText().trim()",
+      "after": "                ",
+      "killedBy": "build.gradle.kts reads exactly the four signing variables and treats an empty value as missing: ZIGMINI_ANDROID_STORE_PASSWORD_FILE not used"
+    },
+    {
+      "id": "name-change#0#android/app/build.gradle.kts:storeFile = file(signingEnv.getValue(\"ZIGMINI_ANDROID_KEYSTORE\"))",
+      "file": "android/app/build.gradle.kts",
+      "line": 43,
+      "operator": "name-change",
+      "before": "                storeFile = file(signingEnv.getValue(\"ZIGMINI_ANDROID_KEYSTORE\"))",
+      "after": "                storeFile = file(signingEnv.getValue(\"ZIGMINI_ANDROID_KEYSTORE_X\"))",
+      "killedBy": "build.gradle.kts reads exactly the four signing variables and treats an empty value as missing: ZIGMINI_ANDROID_KEYSTORE not used"
+    },
+    {
+      "id": "mount-flip#0#android/build.sh:DOCKER_EXTRA=(-v \"$keystore\":/signing/release.keystore:ro)",
+      "file": "android/build.sh",
+      "line": 141,
+      "operator": "mount-flip",
+      "before": "\t\tDOCKER_EXTRA=(-v \"$keystore\":/signing/release.keystore:ro)",
+      "after": "\t\tDOCKER_EXTRA=(-e \"$keystore\":/signing/release.keystore:ro)",
+      "killedBy": "release mounts the keystore and both password files read-only and hands the container only container paths: keystore not mounted read-only"
+    },
+    {
+      "id": "statement-deletion#0#android/app/build.gradle.kts:val signingEnvNames = listOf(",
+      "file": "android/app/build.gradle.kts",
+      "line": 11,
+      "operator": "statement-deletion",
+      "before": "val signingEnvNames = listOf(",
+      "after": "",
+      "killedBy": "build.gradle.kts reads exactly the four signing variables and treats an empty value as missing: variable list is not exactly the four names"
+    },
+    {
+      "id": "statement-deletion#0#android/build.sh:DOCKER_EXTRA=(-v \"$keystore\":/signing/release.keystore:ro)",
+      "file": "android/build.sh",
+      "line": 141,
+      "operator": "statement-deletion",
+      "before": "\t\tDOCKER_EXTRA=(-v \"$keystore\":/signing/release.keystore:ro)",
+      "after": "\t\t:",
+      "killedBy": "release mounts the keystore and both password files read-only and hands the container only container paths: keystore not mounted read-only"
+    },
+    {
+      "id": "name-change#0#android/app/build.gradle.kts:\"ZIGMINI_ANDROID_STORE_PASSWORD_FILE\",",
+      "file": "android/app/build.gradle.kts",
+      "line": 14,
+      "operator": "name-change",
+      "before": "    \"ZIGMINI_ANDROID_STORE_PASSWORD_FILE\",",
+      "after": "    \"ZIGMINI_ANDROID_STORE_PASSWORD_FILE_X\",",
+      "killedBy": "build.gradle.kts reads exactly the four signing variables and treats an empty value as missing: variable list is not exactly the four names"
+    },
+    {
+      "id": "variable-rename#0#android/build.sh:for name in ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do",
+      "file": "android/build.sh",
+      "line": 129,
+      "operator": "variable-rename",
+      "before": "\tfor name in ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do",
+      "after": "\tfor name in ZIGMINI_ANDROID_STORE_PASSWORD_FILE_X ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do",
+      "killedBy": "release with a password file that does not exist exits 1 without a container: ZIGMINI_ANDROID_STORE_PASSWORD_FILE: message does not name it"
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,101 @@
+                includeSpeculationLead: admission === "start",
+            });
+        }
+        catch (error) {
+            this._recordRejectedModelChange(model, error);
+            throw error;
+        }
+    }
+    async _setModel(model, updateGlobalDefaults, origin) {
+        const liveContextTokens = this._getDownswitchLiveContextTokens(model);
+        const deferral = this._projectSwitchDeferral(model, liveContextTokens);
+        if (deferral === undefined) {
+            this._assertModelUsableForSwitch(model, liveContextTokens);
+        }
+        if (!(await this._modelRuntime.checkAuth(model.provider))) {
+            const error = new ModelSwitchAuthError(model.provider, model.id);
+            this._recordRejectedModelChange(model, error);
+            throw error;
+        }
+        // Auth is the last check that can refuse outright, so the switch is only held
+        // once it is otherwise good: a pending switch to a model with no key would
+        // surface its failure a whole message later.
+        if (deferral !== undefined) {
+            this._admitSwitchCompactionRequired(model, deferral, updateGlobalDefaults, origin);
+            return undefined;
+        }
+        // A manual model change abandons any active fallback window; if a fallback
+        // retry sleep is still pending, cancel it so no surprise continuation fires.
+        const hadActiveFallback = this._retryFallback.activeState !== undefined;
+        this._probeBackScheduler.cancel("manual-model-change");
+        this._retryFallback.clearForManualModelChange(model);
+        if (hadActiveFallback && this._retryAbortController) {
+            this.abortRetry();
+        }
+        return await this._switchActiveModel(model, {
+            persistDefault: updateGlobalDefaults,
+            appendSessionEntry: true,
+            emitModelSelect: true,
+            modelSelectSource: "set",
+            invalidateCompaction: true,
+            origin,
+        });
+    }
+    async _maybeRestoreFallbackPrimary(boundary = "turn") {
+        try {
+            await this._retryFallback.maybeRestorePrimary(this.settingsManager.getRetryFallbackSettings().revertPolicy, boundary);
+            await this._retryFallback.rerouteAroundOpenCircuit();
+        }
+        catch (error) {
+            this._retryFallback.clear();
+            console.error("fallback revert failed; cleared fallback state", error);
+        }
+    }
+    /**
+     * A senpi-owned compaction just rewrote the conversation context: release any
+     * refusal-caused fallback pin (the "same context refuses again" assumption no
+     * longer holds) and, while no run is active, eagerly re-attempt the original
+     * model through the existing revert gate. Billing-caused pins never release.
+     */
+    async _onCompactionContextChanged() {
+        const released = this._retryFallback.notifyCompactionApplied();
+        if (released && !this.isStreaming)
+            await this._maybeRestoreFallbackPrimary("turn");
+    }
+    async _switchActiveModel(model, opts) {
+        const previousModel = this.model;
+        const duringTurn = this.isStreaming;
+        if (opts.invalidateCompaction &&
+            (this._modelSelectionChangesContext(previousModel, model) ||
+                previousModel?.provider !== model.provider ||
+                previousModel?.id !== model.id)) {
+            this._invalidateCompactionForModelSelection();
+        }
+        const thinking = this._getThinkingForModelSwitch(model, opts.ephemeralThinkingLevel);
+        const liveContextTokens = this._getDownswitchLiveContextTokens(model);
+        // Snapshot before any mutation: the baseline reset below used to run first, so the
+        // "previous" value captured the already-cleared one and a refused switch restored
+        // `undefined` instead of the baseline the session came in with.
+        const previousReasoningBaseline = this.agent.state.reasoningBaseline;
+        const previousAbortServerSideFallback = this.agent.abortServerSideFallback;
+        this.agent.state.model = model;
+        if (!supportsConfigurationUpdate(model)) {
+            this.agent.state.reasoningBaseline = undefined;
+        }
+        const scopedMatch = this._scopedModels.find((sm) => modelsAreEqual(sm.model, model));
+        const previousTier = this._currentServiceTier;
+        const previousFastMode = this.isFastModeActive();
+        const previousThinkingLevel = this.agent.state.thinkingLevel;
+        const previousThinkingSelection = this.agent.state.thinkingSelection;
+        this.agent.abortServerSideFallback =
+            this.settingsManager.getAbortServerSideFallback() && this._retryFallback.hasConfiguredChain();
+        this._currentServiceTier = this._resolveServiceTier(model, scopedMatch?.serviceTier);
+        if (opts.ephemeralThinkingLevel !== undefined) {
+            this._applyEphemeralThinkingLevel(thinking.level);
+        }
+        else {
+            this._setThinkingLevel(thinking.level, false, thinking.selection, opts.origin);
+        }
+        this._emitHighReasoningWarningIfNeeded();
+        const previousSystemPrompt = this.agent.state.systemPrompt;
+        try {

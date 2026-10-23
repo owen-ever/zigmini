@@ -1,0 +1,31 @@
+export class ClaudeSdkRefusalError extends Error {
+    constructor(content, category) {
+        super(`Claude refused this request${category ? ` (${category})` : ""}: ${content}`);
+        this.name = "ClaudeSdkRefusalError";
+        this.category = category;
+    }
+}
+function refusalDetails(message) {
+    if (message.type === "system" && message.subtype === "model_refusal_no_fallback") {
+        return {
+            content: message.api_refusal_explanation ?? message.content,
+            ...(message.api_refusal_category ? { category: message.api_refusal_category } : {}),
+        };
+    }
+    if (message.type !== "assistant")
+        return undefined;
+    const assistantMessage = message.message;
+    if (assistantMessage.stop_reason !== "refusal")
+        return undefined;
+    const content = assistantMessage.stop_details?.explanation ?? "The request was blocked by policy.";
+    const category = assistantMessage.stop_details?.category ?? undefined;
+    return { content, ...(category ? { category } : {}) };
+}
+export function refusalError(message) {
+    const details = refusalDetails(message);
+    return details ? new ClaudeSdkRefusalError(details.content, details.category) : undefined;
+}
+export function isClaudeSdkRefusal(error) {
+    return error instanceof ClaudeSdkRefusalError;
+}
+//# sourceMappingURL=refusal.js.map

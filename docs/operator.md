@@ -17,6 +17,20 @@ What it contains now:
 
 There is no Discord bot yet.
 
+## App notification level
+
+Web settings and the Android work status screen edit one gateway-persisted value:
+`inbox-only` (default) or `all-replies`. `GET/PUT /api/settings/notifications`
+uses `{ "mode": "inbox-only" }` or `{ "mode": "all-replies" }`.
+The trusted web port and approved app clients can change it. A successful write
+publishes `notifications.updated`; clients refresh after reconnecting.
+Each gateway keeps its own value across restarts. There is no separate phone preference.
+
+All replies includes each completed main/work agent message and preserves existing
+confirmation notifications. Stream fragments and user messages do not alert.
+Explicit `/api/notify`, schedules and vibration-only notification policy are unchanged.
+Use the updated gateway and app together. Do not use production notifications to test this feature.
+
 ## Architecture
 
 ```
@@ -53,7 +67,7 @@ zigmini restart [gateway|bridge]   # restart
 zigmini stop                       # stop the gateway and the bridge. Engine works in progress also end
 ```
 
-You install the voice servers (STT, TTS) and turn them on and off with "음성 설치" (Install voice) and "음성 켜짐/꺼짐" (Voice on/off) in the web screen. The logs are `gateway.log`, `bridge.log` and `updater.log` in `~/.zigmini/logs`. Then open http://127.0.0.1:8700 in a browser.
+The security check of user messages is on by default; turn it off or on in the web settings ("보안검사 켜짐/꺼짐"). Held messages live only in gateway memory, so a restart drops them unsent. See "Security check" in the README. You install the voice servers (STT, TTS) and turn them on and off with "음성 설치" (Install voice) and "음성 켜짐/꺼짐" (Voice on/off) in the web screen. The logs are `gateway.log`, `bridge.log` and `updater.log` in `~/.zigmini/logs`. Then open http://127.0.0.1:8700 in a browser.
 
 During development, do not use the production home (`~/.zigmini`) and the production ports. Start with a temporary home (`ZIGMINI_HOME`) and other ports. The contract test harness (`test/contract/harness.ts`) is an example. Remove the production `ZGW_*` and `ZIGMINI_*` variables from the test shell (bug 97).
 
@@ -77,6 +91,18 @@ The gateway replaces the session file of the main conversation with a new file a
 
 Context cleanup is left to the native automatic compaction of the engine. If compaction fails or is cancelled, the gateway does not replace the parent or send the existing input again. With an older runtime that does not report a ready state, it does not assume idle and keeps the existing session.
 
+Both the main and the work `open_session` requests set the existing `promptSurface: "app"` field, so the engine builds each session's prompt for an app screen instead of a terminal. This is not a new setting and doesn't change model presets. It shapes replies for the web and Android chat views, but it doesn't guarantee that every model answer follows a requested format such as valid JSON. Compaction failure recovery, explicit retry, provider isolation and setting precedence stay as described below.
+
+### Summary model and recovery
+
+The `0.8.0-beta.7` package manifest selects combined engine `5.1.35-zgw.8` for writing rules, compaction and turn statistics. The upstream pins remain OMO `5.1.35`, senpi `2026.10.16` and thread schema 7. The installer uses the patch manifest revision, not only the upstream OMO number. After publication, `zigmini setup` and `zigmini update` install and smoke-test that revision before selecting it. Local release preparation does not change the installed engine.
+
+`compaction.model` is optional. An absent value or `"auto"` chooses a suitable model within the current session's provider, not the gateway's saved default provider. An explicit `provider/model` remains fixed, including existing settings. If it names a different provider, the summary request sends the conversation to that provider. Invalid or unavailable explicit models fail rather than silently changing provider or model. Global → trusted project → runtime override precedence is unchanged; `"auto"` can override an earlier fixed choice.
+
+Blocking summaries produce one start notice and one terminal notice/error per request ID through the existing web and Android chat paths. Structured failures distinguish invalid model, missing or expired login, quota, organization denial, unavailable model, refusal, timeout, incomplete or empty output, context budget, stale context and unknown provider failure. Old engine errors use a safe generic failure; the gateway never guesses a category from raw SDK text. Speculative preparation does not produce chat noise. Applying a prepared summary while the session is idle keeps its nonblocking origin through the start and end events, so it stores and sends no user-wait notice. Manual and actual blocking summaries keep their start and terminal notices and the per-request duplicate protection.
+
+On failure, keep the same session and working context. Check `compaction.model` (use `"auto"` to remove a fixed choice), re-login to the summary provider, wait for quota recovery, or correct the account's organization/model permissions as indicated. Then explicitly retry or send the next instruction. Do not replay the previous input automatically. An extension that rejects a failed summary is a failure, not a user cancellation. The work watcher reports the same failure and clears it on a new run. No websocket version or database migration is needed. This behavior requires the accompanying compaction engine patch; gateway notices alone cannot make an older engine preserve context.
+
 ### Rotating the main session from the CLI
 
 `zigmini rotate-main` sends the same request as "새 세션" (New session) in the web (`conversation.rotate` over the gateway WebSocket).
@@ -96,17 +122,26 @@ zigmini rotate-main [--restart] [--wait <seconds>] [--foreground]
 
 ### Agent rule files
 
-The bridge appends two rule files after the instructions of the main session and the work sessions (improvement 117, `src/agent-rules.ts`).
+The bridge manages two types of packaged rules for main and work sessions. Installation rules remain separate (improvements 117 and 181).
 
 | File | Content | When it changes |
 | --- | --- | --- |
-| `assets/agent/gateway-rules.md` in the package | Rules common to all installations. No personal values. | zigmini update |
+| `assets/agent/gateway-rules.md` in the package | Base common rules, including the detailed writing principles. The extension reads them at initialization and appends them after the role instructions. They remain part of the system-instruction base on later requests, not just the first request. | zigmini update; new extension instance |
+| `assets/agent/gateway-request-rules.md` in the package | Request common rules, managed independently of the base rules. Currently one short ASD-STE100 instruction. The extension captures this file at initialization and adds it once at the final provider-request boundary for each main/work response request. | zigmini update; new extension instance |
 | `~/.zigmini/rules.md` (relative to `ZIGMINI_HOME`) | Rules only for this installation (form of address, language, accounts, paths and so on). Not in the package or the repository. When the two files conflict, this file wins. | The user edits it |
 
 - `zigmini setup` creates an empty file with only an explanatory comment, and only when `rules.md` does not exist. It does not touch an existing file.
-- When it applies: the bridge reads the two files when a session opens. Sessions that open after a new conversation, a session replacement, a bridge restart or an update use the changed content. Sessions that are already open use the previous content. To apply it at once, run `zigmini restart bridge` while nothing is running.
+- When it applies: the extension reads the rule files when a session opens. Sessions that open after a new conversation, a session replacement, a bridge restart or an update use the changed content. Open sessions keep their captured content. There is no per-request file reload. To apply a local edit at once, run `zigmini restart bridge` while nothing is running.
 - `<!-- -->` comments are not appended. A file with only comments, a missing file, a file larger than 32 KB and an unreadable file are skipped.
 - The bridge log (`~/.zigmini/logs/bridge.log`) gets one line per session. Example: `agent rules: package=used(<경로>) install=missing` (`<경로>`: path). The rule content is not written to the log.
+
+The package rule applies ASD-STE100 clear technical-writing principles to all user-facing text: main replies, work reports, precomments and inbox questions (improvement 181). Agents use the user's requested or configured language. They use short active sentences, one fact or action per sentence, explicit actors and objects, consistent names and explanations of necessary jargon and abbreviations. They put steps and prerequisites in execution order. Status reports distinguish completed work, unfinished work, blockers and next actions. They distinguish facts from assumptions and name who authorized, checked or changed what. This guidance does not claim formal ASD-STE100 certification or apply the English controlled vocabulary to other languages.
+
+Request rules are temporary instructions, not user messages or session-history entries. They apply to response-production requests, including tool continuations, steering and retries. Streamed output chunks do not trigger another insertion. Compaction and other auxiliary calls receive no request-rule addition. The existing base rules and installation rules keep their current loading and history behavior.
+
+The pinned engine forwards the response/auxiliary stream kind to the existing `before_provider_request` hook. GPT/OpenAI adapters receive the request rule in their instruction slot; Claude subscription receives it in the final SDK `systemPrompt` options, including full, preset and override modes. Claude uses `snapshot: false` for this request prompt so the SDK does not record the decoration as a prompt snapshot. The prefix and captured rule remain stable during a session; a retained SDK session reuses those options. This is guidance, not code-enforced compliance.
+
+The rule becomes available to all installations only after a release containing it is installed and new sessions load it. A source change or dev merge does not update an installed gateway. Keep existing local writing guidance until that release is installed. Then the operator can remove only the redundant ASD-STE100 guidance from `rules.md`, while keeping the response-language preference and other installation rules. No automatic rewrite of local rules is required.
 
 ### Update procedure
 
@@ -165,7 +200,7 @@ Do not wait even if a session is working. The gateway connects again to the same
 
 Each production deployment (npm publication and update after the `main` merge, or a phone APK installation) gets a new number.
 
-1. Pick the next unused beta number (for example `0.7.0-beta.7`). It must not be in `git tag -l`, `git ls-remote --tags origin` or `gh release list`.
+1. Pick the next unused beta number (for example `0.8.0-beta.7`). It must not be in `git tag -l`, `git ls-remote --tags origin` or `gh release list`.
 2. Create a release unit branch from `dev` and make the version commit. Change `version` in `package.json`, and `versionName` (the same number) and `versionCode` (+1) in `android/app/build.gradle.kts`. Move the deployed items of `## Unreleased` in `CHANGELOG.md` to a `## <버전> - <날짜>` section (version - date) and write the user-visible changes, compatibility, verification results and known problems. A dev→main PR contains all of `dev`, so in that case move all `## Unreleased` items.
 3. Merge the release unit branch into `dev` with stage 1 of "Rules for changing main", push, then open the `dev` → `main` PR. If `dev` has work that you will not ship this time, open a release branch → `main` PR made from the commit to deploy, and write the reason in the PR description. Also merge the release commit into `dev`, and keep the undeployed items of `dev` in `## Unreleased`.
 4. When the GitHub Actions CI of the PR passes, merge the PR on GitHub with a merge commit. If CI fails, do not merge or deploy, and record the cause. Do not merge into `main` locally or push to it directly.
@@ -248,6 +283,32 @@ If main uses a Claude (`anthropic-subscription`) model and the context is large,
 - Microphone button: push it and speak, push it again, and it goes through STT and is sent as a message. A message sent by voice gets the "음성" (voice) mark and the trust level `owner-voice`.
 - Right event panel: the raw messages exchanged with the gateway. The "이벤트" (Events) button hides it.
 - Inbox: the badge count of undecided items and the list follow the server state. Items do not disappear when you close the window. Submitting an answer is not completion of the run, and it is kept separate from the real receipt confirmation. An expired permission request needs a new request and a new user approval; the earlier approval value is not reused. Of answers submitted at the same time, a revision check accepts only one.
+
+### Completed-turn statistics
+
+The engine sends structured `zgw.turn_started` and `zgw.turn_stats` RPC extension
+events. The gateway accepts only a registered current session and matches the
+native turn, durable session, final assistant timestamp and assistant position
+within the turn. The position disambiguates same-millisecond responses. It saves one
+`message.stats` event with the answer item ID and event sequence. History and
+reconnect reuse this event; another conversation or gateway cannot supply the
+answer's statistics. The ordinary TUI footer remains independent. Generic RPC
+UI notifications are not enabled for statistics.
+
+TPS is the sum of counted streamed output divided by the sum of measured
+generation intervals. The existing engine policy uses first-to-last text,
+thinking or tool-call deltas; hidden reasoning uses message-start timing.
+Intervals shorter than 500 ms in total do not yield TPS. Model processing
+duration sums assistant intervals and excludes tools. Cache hit percentage is
+cache-read tokens divided by input plus cache-read plus cache-write tokens.
+Missing usage is unknown, not zero. Failed or cancelled runs do not receive
+successful statistics. A gateway-authored work publication is not a model
+generation and has no inherited rate.
+
+Clients render only the available values, separately from text, references,
+copies and reply notifications. Existing answers without measurements remain
+unchanged. Use the updated gateway, engine and Android app together; no manual
+data migration or additional settings are required.
 
 ## Configuration (environment variables)
 

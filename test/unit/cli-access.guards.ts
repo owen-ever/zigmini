@@ -7,7 +7,8 @@ import type * as AccessModule from "../../src/cli/access.ts";
 import type * as SetupModule from "../../src/cli/setup.ts";
 import type { Network } from "../../src/enroll.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
-import { BASE, QR_TEXT, treeHashes, withSandbox } from "./cli-setup.guards.ts";
+import { BASE, treeHashes, withSandbox } from "./cli-setup.guards.ts";
+import { message } from "../../src/cli/messages.ts";
 
 // Mutation guard tests for plan Todo 27 (src/cli/access.ts and the 외부 접속 steps of src/cli/setup.ts). They take the
 // modules as parameters so the mutation run can execute them against a mutated copy of src/. Tailscale, the network
@@ -262,7 +263,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			ok(err.includes("경고: https://gw.example.com 에서 게이트웨이에 닿지 못했습니다(ECONNREFUSED)"), err);
 			ok(err.includes("reverse_proxy 127.0.0.1:8701"));
 			ok(!box.out.join("").includes("외부 접속 확인"));
-			ok(box.out.join("").endsWith(QR_TEXT));
+			ok(box.out.join("").endsWith(message("ko", "webQrGuide", { port: 18200 })));
 			strictEqual(existsSync(join(box.home, "access.json")), true);
 		});
 		await withSandbox({ startCode: 1 }, async (box) => {
@@ -288,38 +289,38 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			mkdirSync(box.home, { recursive: true });
 			writeFileSync(join(box.home, "access.json"), "{");
 			strictEqual(await setup.runSetup(BASE, box.deps), 0);
-			ok(!box.out.join("").includes("외부 접속"));
+			ok(box.out.includes(`${message("ko", "setupAccessGuidance")}\n`));
 			ok(!readFileSync(join(box.home, "config.env"), "utf8").includes("ZGW_LAN_PORT"));
 			deepStrictEqual([box.calls.prompts, box.calls.pings], [[], []]);
 		});
 	} },
 	{ name: "interactive setup asks for the access choice (and a domain) only when none is saved; a wrong answer exits 2", run: async ({ setup }) => {
-		const interactive = { nonInteractive: false, acceptLicense: false, engineOnly: false };
-		await withSandbox({ answers: ["y", "", "lan"] }, async (box) => {
+		const interactive = { ...BASE, nonInteractive: false, acceptLicense: false };
+		await withSandbox({ answers: ["y", "s", "", "lan"] }, async (box) => {
 			strictEqual(await setup.runSetup(interactive, box.deps), 0);
-			strictEqual(box.calls.prompts.length, 3);
-			ok(box.calls.prompts[2]!.includes("tailscale/lan/domain"));
+			strictEqual(box.calls.prompts.length, 4);
+			ok(box.calls.prompts[3]!.includes("tailscale/lan/domain"));
 			strictEqual(JSON.parse(readFileSync(join(box.home, "access.json"), "utf8")).url, "http://192.168.1.20:8701");
 			box.calls.prompts.length = 0;
-			strictEqual(await setup.runSetup(interactive, { ...box.deps, prompt: async (question) => { box.calls.prompts.push(question); return "y"; } }), 0);
+			strictEqual(await setup.runSetup(interactive, { ...box.deps, providerCount: () => 1, prompt: async (question) => { box.calls.prompts.push(question); return "y"; } }), 0);
 			strictEqual(box.calls.prompts.length, 2);
 			ok(!box.calls.prompts.some((question) => question.includes("외부 접속")));
 		});
-		await withSandbox({ answers: ["y", "", " domain ", "https://gw.example.com"] }, async (box) => {
+		await withSandbox({ answers: ["y", "s", "", " domain ", "https://gw.example.com"] }, async (box) => {
 			strictEqual(await setup.runSetup(interactive, box.deps), 0);
-			strictEqual(box.calls.prompts.length, 4);
+			strictEqual(box.calls.prompts.length, 5);
 			strictEqual(JSON.parse(readFileSync(join(box.home, "access.json"), "utf8")).url, "https://gw.example.com");
 		});
-		await withSandbox({ answers: ["y", "", "domain", null] }, async (box) => {
+		await withSandbox({ answers: ["y", "s", "", "domain", null] }, async (box) => {
 			strictEqual(await setup.runSetup(interactive, box.deps), 1);
 			ok(box.err.join("").includes("URL이 아닙니다"));
 		});
-		await withSandbox({ answers: ["y", "", "wifi"] }, async (box) => {
+		await withSandbox({ answers: ["y", "s", "", "wifi"] }, async (box) => {
 			strictEqual(await setup.runSetup(interactive, box.deps), 2);
 			ok(box.err.join("").includes("tailscale, lan, domain 중 하나입니다: wifi"));
 			strictEqual(box.calls.start, 0);
 		});
-		await withSandbox({ answers: ["y", "", " "] }, async (box) => {
+		await withSandbox({ answers: ["y", "s", "", " "] }, async (box) => {
 			strictEqual(await setup.runSetup(interactive, box.deps), 0);
 			ok(box.out.join("").includes("외부 접속: 고르지 않음"));
 			strictEqual(existsSync(join(box.home, "access.json")), false);
@@ -328,7 +329,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await withSandbox({}, async (box) => {
 			strictEqual(await setup.runSetup(BASE, box.deps), 0);
 			deepStrictEqual(box.calls.prompts, []);
-			ok(!box.out.join("").includes("외부 접속"));
+			ok(box.out.includes(`${message("ko", "setupAccessGuidance")}\n`));
 		});
 	} },
 	{ name: "setup arguments reject a non-https domain before anything runs", run: ({ setup }) => {

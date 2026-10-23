@@ -1,0 +1,58 @@
+[
+  {
+    "path": "@code-yeongyu/senpi/dist/core/model-runtime.js",
+    "file": "model-runtime-js.txt",
+    "line": 67,
+    "originalSha256": "e43ff1363e3284a5b3495d5eaaf4b9b6bcefcd6a60f2f8e7f91b98e1ce69c446",
+    "baselineSha256": "e43ff1363e3284a5b3495d5eaaf4b9b6bcefcd6a60f2f8e7f91b98e1ce69c446",
+    "patchedSha256": "350688afcb9da83938130eceda83f033a8cbc7c318e8e44886396826d967ea21"
+  },
+  {
+    "path": "@earendil-works/pi-ai/dist/types.d.ts",
+    "file": "types-d-ts-pi-ai.txt",
+    "line": 82,
+    "originalSha256": "5440ea974e52f4413f38240dc3f6c435e5e90796e7477fc5de6a500c3c2226c7",
+    "baselineSha256": "64f7fee8c3ddff79facba8dd5eff14777b1aebef188899aca86379e54cfb9656",
+    "patchedSha256": "f8ebe662ba115f2e31b30c2b32d8e3d46581440a87b56c5acf50f853649ea4a4"
+  },
+  {
+    "path": "@code-yeongyu/senpi/dist/core/extensions/runner.js",
+    "file": "runner-js.txt",
+    "line": 1607,
+    "originalSha256": "5bbc9de01f7ec0f4d52ade362c9acba8a27d14ecaef4af06593b04451ce9ebe3",
+    "baselineSha256": "5bbc9de01f7ec0f4d52ade362c9acba8a27d14ecaef4af06593b04451ce9ebe3",
+    "patchedSha256": "69d648543ed552818ce59c8c1e66802f6aa6e003a34818c835a6f6c8b3ca5059"
+  },
+  {
+    "path": "@code-yeongyu/senpi/dist/core/extensions/types.d.ts",
+    "file": "types-d-ts-events.txt",
+    "line": 1133,
+    "originalSha256": "990653c416a88b76c5338b75cb58e2d8843b4ca528722571b18ef1fdb9d10cc2",
+    "baselineSha256": "5a646947a3573698bf956cec3395cfc362903fa100ba0920d80e6095add54148",
+    "patchedSha256": "36e63e37e29bdab664e9980269b958c35e51066b3de80e04be0f13c56713b80f"
+  },
+  {
+    "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/stream.js",
+    "file": "stream-js.txt",
+    "line": 74,
+    "originalSha256": "477ec59462bd11ab89b5fcbe018e8f505b7a79a2550aa23f76d0b04e48026d22",
+    "baselineSha256": "477ec59462bd11ab89b5fcbe018e8f505b7a79a2550aa23f76d0b04e48026d22",
+    "patchedSha256": "864fec74a6897a95f452631db3b51db1490f76491b4bb64e9a4ae33186daa0a4"
+  },
+  {
+    "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/auth-lane.js",
+    "file": "auth-lane-js.txt",
+    "line": 177,
+    "originalSha256": "8fd122e765b0f8f395a1d1c14a41f538a46816b9d68b1404004cb604f17bf038",
+    "baselineSha256": "8fd122e765b0f8f395a1d1c14a41f538a46816b9d68b1404004cb604f17bf038",
+    "patchedSha256": "877361fa222bf908c735bc7c8e22028ad6604c36d07c11928c27217d3fb9dad6"
+  },
+  {
+    "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/auth-lane.d.ts",
+    "file": "auth-lane-d-ts.txt",
+    "line": 18,
+    "originalSha256": "6a4536363e0c71add5c61f969f1880503df02249914d294412dcf5b284b58f16",
+    "baselineSha256": "6a4536363e0c71add5c61f969f1880503df02249914d294412dcf5b284b58f16",
+    "patchedSha256": "7858496cdf2c89533810f310156915f5d3be578a22a81a38de34b8d8d194c8cd"
+  }
+]

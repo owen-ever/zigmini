@@ -1,0 +1,143 @@
+{
+  "target": "bug 75 stale terminal report notice (src/work.ts staleTerminalReport)",
+  "seed": 1804153474,
+  "count": 12,
+  "candidates": 17,
+  "excluded": {},
+  "ms": 949,
+  "results": [
+    {
+      "id": "src/work.ts#logical-flip#2#if (commandSeq === null || (kind !== \"completed\" && kind !== \"failed\" && kind !== \"cancelled\")) return null;",
+      "file": "src/work.ts",
+      "line": 73,
+      "operator": "logical-flip",
+      "before": "\tif (commandSeq === null || (kind !== \"completed\" && kind !== \"failed\" && kind !== \"cancelled\")) return null;",
+      "after": "\tif (commandSeq === null || (kind !== \"completed\" && kind !== \"failed\" || kind !== \"cancelled\")) return null;",
+      "killedBy": "stale-terminal-reports-say-not-closed-with-latest-seq: completed",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/work.ts#equality-flip#2#if (commandSeq === null || (kind !== \"completed\" && kind !== \"failed\" && kind !== \"cancelled\")) return null;",
+      "file": "src/work.ts",
+      "line": 73,
+      "operator": "equality-flip",
+      "before": "\tif (commandSeq === null || (kind !== \"completed\" && kind !== \"failed\" && kind !== \"cancelled\")) return null;",
+      "after": "\tif (commandSeq === null || (kind !== \"completed\" && kind === \"failed\" && kind !== \"cancelled\")) return null;",
+      "killedBy": "stale-terminal-reports-say-not-closed-with-latest-seq: failed",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/work.ts#logical-flip#1#if (commandSeq === null || (kind !== \"completed\" && kind !== \"failed\" && kind !== \"cancelled\")) return null;",
+      "file": "src/work.ts",
+      "line": 73,
+      "operator": "logical-flip",
+      "before": "\tif (commandSeq === null || (kind !== \"completed\" && kind !== \"failed\" && kind !== \"cancelled\")) return null;",
+      "after": "\tif (commandSeq === null || (kind !== \"completed\" || kind !== \"failed\" && kind !== \"cancelled\")) return null;",
+      "killedBy": "stale-terminal-reports-say-not-closed-with-latest-seq: completed",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/work.ts#equality-flip#1#if (commandSeq === null || (kind !== \"completed\" && kind !== \"failed\" && kind !== \"cancelled\")) return null;",
+      "file": "src/work.ts",
+      "line": 73,
+      "operator": "equality-flip",
+      "before": "\tif (commandSeq === null || (kind !== \"completed\" && kind !== \"failed\" && kind !== \"cancelled\")) return null;",
+      "after": "\tif (commandSeq === null || (kind === \"completed\" && kind !== \"failed\" && kind !== \"cancelled\")) return null;",
+      "killedBy": "stale-terminal-reports-say-not-closed-with-latest-seq: completed",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#if (!commands.some((c) => c.seq > commandSeq && !(record(c.payload) && c.payload.watcher === \"status_request\"))) return null;",
+      "file": "src/work.ts",
+      "line": 74,
+      "operator": "negation-removal",
+      "before": "\tif (!commands.some((c) => c.seq > commandSeq && !(record(c.payload) && c.payload.watcher === \"status_request\"))) return null;",
+      "after": "\tif (commands.some((c) => c.seq > commandSeq && !(record(c.payload) && c.payload.watcher === \"status_request\"))) return null;",
+      "killedBy": "stale-terminal-reports-say-not-closed-with-latest-seq: completed",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/work.ts#relational-flip#0#if (!commands.some((c) => c.seq > commandSeq && !(record(c.payload) && c.payload.watcher === \"status_request\"))) return null;",
+      "file": "src/work.ts",
+      "line": 74,
+      "operator": "relational-flip",
+      "before": "\tif (!commands.some((c) => c.seq > commandSeq && !(record(c.payload) && c.payload.watcher === \"status_request\"))) return null;",
+      "after": "\tif (!commands.some((c) => c.seq >= commandSeq && !(record(c.payload) && c.payload.watcher === \"status_request\"))) return null;",
+      "killedBy": "current-seq-terminal-report-has-no-notice: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/work.ts#return-change#0#if (!commands.some((c) => c.seq > commandSeq && !(record(c.payload) && c.payload.watcher === \"status_request\"))) return null;",
+      "file": "src/work.ts",
+      "line": 74,
+      "operator": "return-change",
+      "before": "\tif (!commands.some((c) => c.seq > commandSeq && !(record(c.payload) && c.payload.watcher === \"status_request\"))) return null;",
+      "after": "\tif (!commands.some((c) => c.seq > commandSeq && !(record(c.payload) && c.payload.watcher === \"status_request\"))) return \"context_changed\";",
+      "killedBy": "current-seq-terminal-report-has-no-notice: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (!commands.some((c) => c.seq > commandSeq && !(record(c.payload) && c.payload.watcher === \"status_request\"))) return null;",
+      "file": "src/work.ts",
+      "line": 74,
+      "operator": "logical-flip",
+      "before": "\tif (!commands.some((c) => c.seq > commandSeq && !(record(c.payload) && c.payload.watcher === \"status_request\"))) return null;",
+      "after": "\tif (!commands.some((c) => c.seq > commandSeq || !(record(c.payload) && c.payload.watcher === \"status_request\"))) return null;",
+      "killedBy": "current-seq-terminal-report-has-no-notice: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#if (!commands.some((c) => c.seq > commandSeq && !(record(c.payload) && c.payload.watcher === \"status_request\"))) return null;",
+      "file": "src/work.ts",
+      "line": 74,
+      "operator": "statement-deletion",
+      "before": "\tif (!commands.some((c) => c.seq > commandSeq && !(record(c.payload) && c.payload.watcher === \"status_request\"))) return null;",
+      "after": "",
+      "killedBy": "current-seq-terminal-report-has-no-notice: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (commandSeq === null || (kind !== \"completed\" && kind !== \"failed\" && kind !== \"cancelled\")) return null;",
+      "file": "src/work.ts",
+      "line": 73,
+      "operator": "equality-flip",
+      "before": "\tif (commandSeq === null || (kind !== \"completed\" && kind !== \"failed\" && kind !== \"cancelled\")) return null;",
+      "after": "\tif (commandSeq !== null || (kind !== \"completed\" && kind !== \"failed\" && kind !== \"cancelled\")) return null;",
+      "killedBy": "stale-terminal-reports-say-not-closed-with-latest-seq: completed",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (commandSeq === null || (kind !== \"completed\" && kind !== \"failed\" && kind !== \"cancelled\")) return null;",
+      "file": "src/work.ts",
+      "line": 73,
+      "operator": "logical-flip",
+      "before": "\tif (commandSeq === null || (kind !== \"completed\" && kind !== \"failed\" && kind !== \"cancelled\")) return null;",
+      "after": "\tif (commandSeq === null && (kind !== \"completed\" && kind !== \"failed\" && kind !== \"cancelled\")) return null;",
+      "killedBy": "non-terminal-kinds-and-null-seq-have-no-notice: progress",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#if (commandSeq === null || (kind !== \"completed\" && kind !== \"failed\" && kind !== \"cancelled\")) return null;",
+      "file": "src/work.ts",
+      "line": 73,
+      "operator": "statement-deletion",
+      "before": "\tif (commandSeq === null || (kind !== \"completed\" && kind !== \"failed\" && kind !== \"cancelled\")) return null;",
+      "after": "",
+      "killedBy": "non-terminal-kinds-and-null-seq-have-no-notice: progress",
+      "verdict": "killed",
+      "ms": 40
+    }
+  ],
+  "survivors": []
+}

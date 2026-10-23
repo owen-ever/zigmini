@@ -1,0 +1,187 @@
+{
+  "target": "plan Todo 15 web/enroll.js",
+  "seed": 3287967925,
+  "count": 16,
+  "candidates": 111,
+  "excluded": {},
+  "ms": 878,
+  "results": [
+    {
+      "id": "web/enroll.js#statement-deletion#0#if (seconds < 3600) return `${Math.floor(seconds / 60)}분 전 접속`;",
+      "file": "web/enroll.js",
+      "line": 82,
+      "operator": "statement-deletion",
+      "before": "\tif (seconds < 3600) return `${Math.floor(seconds / 60)}분 전 접속`;",
+      "after": "",
+      "killedBy": "the last contact reads 방금, minutes, hours or days, and 접속 기록 없음 without a time: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/enroll.js#number-shift#0#s.timer = deps.setInterval(() => paint(), 1000);",
+      "file": "web/enroll.js",
+      "line": 137,
+      "operator": "number-shift",
+      "before": "\t\ts.timer = deps.setInterval(() => paint(), 1000);",
+      "after": "\t\ts.timer = deps.setInterval(() => paint(), 1001);",
+      "killedBy": "opening the panel mints one QR, lists the devices and ticks every second; reopening repaints without a new token: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/enroll.js#equality-flip#0#if (left === 0) return { qr: false, countdown: null, renew: true, expired: true, error: false, message: EXPIRED_LINE };",
+      "file": "web/enroll.js",
+      "line": 57,
+      "operator": "equality-flip",
+      "before": "\tif (left === 0) return { qr: false, countdown: null, renew: true, expired: true, error: false, message: EXPIRED_LINE };",
+      "after": "\tif (left !== 0) return { qr: false, countdown: null, renew: true, expired: true, error: false, message: EXPIRED_LINE };",
+      "killedBy": "the view shows the QR with the remaining time, and an expired or failed token leaves only 새로 만들기: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/enroll.js#number-shift#1#return Math.max(0, Math.ceil((expiresAt - now) / 1000));",
+      "file": "web/enroll.js",
+      "line": 37,
+      "operator": "number-shift",
+      "before": "\treturn Math.max(0, Math.ceil((expiresAt - now) / 1000));",
+      "after": "\treturn Math.max(0, Math.ceil((expiresAt - now) / 1001));",
+      "killedBy": "the countdown counts whole seconds up, never below zero, and formats as m:ss: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/enroll.js#statement-deletion#0#return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, \"0\")}`;",
+      "file": "web/enroll.js",
+      "line": 41,
+      "operator": "statement-deletion",
+      "before": "\treturn `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, \"0\")}`;",
+      "after": "",
+      "killedBy": "the countdown counts whole seconds up, never below zero, and formats as m:ss: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/enroll.js#boolean-flip#0#return { qr: true, countdown: `남은 시간 ${formatLeft(left)}`, renew: false, expired: false, error: false, message: HINT_LINE };",
+      "file": "web/enroll.js",
+      "line": 58,
+      "operator": "boolean-flip",
+      "before": "\treturn { qr: true, countdown: `남은 시간 ${formatLeft(left)}`, renew: false, expired: false, error: false, message: HINT_LINE };",
+      "after": "\treturn { qr: false, countdown: `남은 시간 ${formatLeft(left)}`, renew: false, expired: false, error: false, message: HINT_LINE };",
+      "killedBy": "the view shows the QR with the remaining time, and an expired or failed token leaves only 새로 만들기: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/enroll.js#number-shift#0#s.error = status === 0 ? \"network\" : typeof body?.error === \"string\" ? body.error : `http_${status}`;",
+      "file": "web/enroll.js",
+      "line": 156,
+      "operator": "number-shift",
+      "before": "\t\t\ts.error = status === 0 ? \"network\" : typeof body?.error === \"string\" ? body.error : `http_${status}`;",
+      "after": "\t\t\ts.error = status === 1 ? \"network\" : typeof body?.error === \"string\" ? body.error : `http_${status}`;",
+      "killedBy": "a failed mint shows the reason and 새로 만들기 but no QR: network error, 503 without an address, other statuses, a bad body, no library: 게이트웨이에 연결하지 못했습니다. 잠시 후 새로 만드세요.",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/enroll.js#statement-deletion#0#if (typeof payload !== \"string\" || !payload.startsWith(PAYLOAD_PREFIX)) return null;",
+      "file": "web/enroll.js",
+      "line": 29,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof payload !== \"string\" || !payload.startsWith(PAYLOAD_PREFIX)) return null;",
+      "after": "",
+      "killedBy": "a token response is accepted only as { payload: zigmini://enroll?…, expiresAt: <ISO time> }: {\"payload\":7,\"expiresAt\":\"2026-10-15T12:10:00.000Z\"}",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/enroll.js#equality-flip#1#s.error = status === 0 ? \"network\" : typeof body?.error === \"string\" ? body.error : `http_${status}`;",
+      "file": "web/enroll.js",
+      "line": 156,
+      "operator": "equality-flip",
+      "before": "\t\t\ts.error = status === 0 ? \"network\" : typeof body?.error === \"string\" ? body.error : `http_${status}`;",
+      "after": "\t\t\ts.error = status === 0 ? \"network\" : typeof body?.error !== \"string\" ? body.error : `http_${status}`;",
+      "killedBy": "a failed mint shows the reason and 새로 만들기 but no QR: network error, 503 without an address, other statuses, a bad body, no library: 접속 주소를 알 수 없습니다. 맥이 Wi-Fi에 연결되어 있는지 확인한 뒤 새로 만드세요.",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/enroll.js#return-change#0#if (body === null || typeof body !== \"object\") return null;",
+      "file": "web/enroll.js",
+      "line": 27,
+      "operator": "return-change",
+      "before": "\tif (body === null || typeof body !== \"object\") return null;",
+      "after": "\tif (body === null || typeof body !== \"object\") return \"context_changed\";",
+      "killedBy": "a token response is accepted only as { payload: zigmini://enroll?…, expiresAt: <ISO time> }: null",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/enroll.js#negation-removal#0#if (!Number.isFinite(at)) return null;",
+      "file": "web/enroll.js",
+      "line": 31,
+      "operator": "negation-removal",
+      "before": "\tif (!Number.isFinite(at)) return null;",
+      "after": "\tif (Number.isFinite(at)) return null;",
+      "killedBy": "a token response is accepted only as { payload: zigmini://enroll?…, expiresAt: <ISO time> }: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/enroll.js#equality-flip#0#if (s.armed !== null && now - s.armed.at > REVOKE_ARM_MS) s.armed = null;",
+      "file": "web/enroll.js",
+      "line": 118,
+      "operator": "equality-flip",
+      "before": "\t\tif (s.armed !== null && now - s.armed.at > REVOKE_ARM_MS) s.armed = null;",
+      "after": "\t\tif (s.armed === null && now - s.armed.at > REVOKE_ARM_MS) s.armed = null;",
+      "killedBy": "opening the panel mints one QR, lists the devices and ticks every second; reopening repaints without a new token: null is not an object (evaluating 's.armed.at')",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/enroll.js#boolean-flip#0#if (!state.enrollment) return { qr: false, countdown: null, renew: true, expired: false, error: false, message: HINT_LINE };",
+      "file": "web/enroll.js",
+      "line": 55,
+      "operator": "boolean-flip",
+      "before": "\tif (!state.enrollment) return { qr: false, countdown: null, renew: true, expired: false, error: false, message: HINT_LINE };",
+      "after": "\tif (!state.enrollment) return { qr: true, countdown: null, renew: true, expired: false, error: false, message: HINT_LINE };",
+      "killedBy": "the view shows the QR with the remaining time, and an expired or failed token leaves only 새로 만들기: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/enroll.js#equality-flip#0#if (state.status === \"error\") return { qr: false, countdown: null, renew: true, expired: false, error: true, message: errorLine(state.error) };",
+      "file": "web/enroll.js",
+      "line": 54,
+      "operator": "equality-flip",
+      "before": "\tif (state.status === \"error\") return { qr: false, countdown: null, renew: true, expired: false, error: true, message: errorLine(state.error) };",
+      "after": "\tif (state.status !== \"error\") return { qr: false, countdown: null, renew: true, expired: false, error: true, message: errorLine(state.error) };",
+      "killedBy": "the view shows the QR with the remaining time, and an expired or failed token leaves only 새로 만들기: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/enroll.js#statement-deletion#0#if (!state.enrollment) return { qr: false, countdown: null, renew: true, expired: false, error: false, message: HINT_LINE };",
+      "file": "web/enroll.js",
+      "line": 55,
+      "operator": "statement-deletion",
+      "before": "\tif (!state.enrollment) return { qr: false, countdown: null, renew: true, expired: false, error: false, message: HINT_LINE };",
+      "after": "",
+      "killedBy": "the view shows the QR with the remaining time, and an expired or failed token leaves only 새로 만들기: null is not an object (evaluating 'state.enrollment.expiresAt')",
+      "verdict": "killed",
+      "ms": 30
+    },
+    {
+      "id": "web/enroll.js#number-shift#0#if (seconds < 60) return \"방금 접속\";",
+      "file": "web/enroll.js",
+      "line": 81,
+      "operator": "number-shift",
+      "before": "\tif (seconds < 60) return \"방금 접속\";",
+      "after": "\tif (seconds < 61) return \"방금 접속\";",
+      "killedBy": "the last contact reads 방금, minutes, hours or days, and 접속 기록 없음 without a time: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    }
+  ],
+  "survivors": []
+}

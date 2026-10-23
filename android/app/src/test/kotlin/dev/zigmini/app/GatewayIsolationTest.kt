@@ -3,6 +3,9 @@ package dev.zigmini.app
 import android.app.Application
 import android.content.Context
 import android.os.Looper
+import dev.zigmini.core.ChatItem
+import dev.zigmini.core.TurnStats
+import dev.zigmini.core.parseEnvelope
 import dev.zigmini.core.provisionalGatewayId
 import kotlinx.coroutines.Dispatchers
 import okhttp3.MediaType.Companion.toMediaType
@@ -106,6 +109,60 @@ class GatewayIsolationTest {
             val expected = if (req.path == "/api/enroll/exchange") null else "Bearer ${gateway.credential}"
             assertEquals("${gateway.host} ${req.path}", expected, req.auth)
         }
+    }
+
+    // Improvement 173: the status screen's switch reuses selectGateway, which closes the status screen.
+    @Test
+    fun switchingFromTheStatusScreenChangesTheGatewayAndClosesTheScreen() {
+        val model = model()
+        model.enrollScanned(payload(a))
+        drainMain()
+        model.enrollScanned(payload(b))
+        drainMain()
+        model.setStatusOpen(true)
+        model.selectGateway(b.id)
+        drainMain()
+        assertTrue("selecting the active gateway keeps the status screen", model.ui.value.statusOpen)
+        assertEquals(b.id, model.ui.value.activeGateway)
+        model.selectGateway(a.id)
+        drainMain()
+        assertEquals(a.id, model.ui.value.activeGateway)
+        assertFalse(model.ui.value.statusOpen)
+    }
+
+    private fun historyPage(vararg events: String) = parseEnvelope(
+        """{"v":1,"id":"p","ts":"t","conv":"main","type":"history","data":{"conv":"main","mode":"latest","hasMore":false,"events":[${events.joinToString(",")}]}}""",
+    )!!
+
+    private fun storedEvent(seq: Long, type: String, data: String) =
+        """{"v":1,"id":"h$seq","ts":"2026-10-21T06:00:00.000Z","conv":"main","type":"$type","seq":$seq,"data":$data}"""
+
+    private fun AppModel.answerStats() = ui.value.chat.items.filterIsInstance<ChatItem.Bot>().associate { it.text to it.stats }
+
+    // Improvement 183: each gateway's chat state is its own, so one gateway's statistics never show on another's answers.
+    @Test
+    fun answerStatisticsStayWithTheGatewayThatSentThem() {
+        val model = model()
+        val answerA = storedEvent(2, "message.final", """{"itemId":"m1","text":"A 답"}""")
+        val statsA = storedEvent(3, "message.stats", """{"itemId":"m1","messageSeq":2,"turnId":"t1","stats":{"tokensPerSecond":9}}""")
+        model.enrollScanned(payload(a))
+        drainMain()
+        model.handleEnvelope(historyPage(answerA, statsA))
+        assertEquals(mapOf("A 답" to TurnStats(9.0, null, null)), model.answerStats())
+
+        model.enrollScanned(payload(b))
+        drainMain()
+        assertEquals(b.id, model.ui.value.activeGateway)
+        assertTrue("gateway B starts with an empty chat", model.ui.value.chat.items.isEmpty())
+        model.handleEnvelope(historyPage(storedEvent(2, "message.final", """{"itemId":"m1","text":"B 답"}""")))
+        assertEquals("the same item id and seq on gateway B have no statistics", mapOf("B 답" to null), model.answerStats())
+
+        model.selectGateway(a.id)
+        drainMain()
+        assertTrue("gateway A starts again from its own history", model.ui.value.chat.items.isEmpty())
+        model.handleEnvelope(historyPage(answerA, statsA))
+        model.handleEnvelope(parseEnvelope(statsA)!!)
+        assertEquals(mapOf("A 답" to TurnStats(9.0, null, null)), model.answerStats())
     }
 
     @Test

@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "scope": "task4 actual module unit and transport checks; later candidate/live/UI gates open",
+  "workingDirectory": "~/Developer/zigmini-gateway-compaction-784504a7-preservation",
+  "environmentSetup": "env -u SENPI_RPC_HOST_INSTANCE_ID -u SENPI_RPC_SESSION_IDLE_EVICTION_MS -u SENPI_RPC_HOST_SCRATCH_DIR -u SENPI_RPC_HOST_PUBLIC_SOCKET -u SENPI_RPC_HOST_CLEANUP_PATHS -u SENPI_RPC_HOST_WATCH_PPID -u SENPI_RPC_HOST_GENERATION -u SENPI_RPC_HOST_DAEMON_DIR -u SENPI_RPC_HOST_WATCH_FD -u SENPI_RPC_CLIENT_CAPABILITIES -u ZIGMINI_HOME -u ZGW_HOME",
+  "sharedSlots": "total2/test2/android1/mutation1/omo-check1",
+  "commands": [
+    {
+      "command": "bun test test/unit/engine-compaction-intent.test.ts",
+      "exitCode": 0,
+      "passed": 40,
+      "failed": 0
+    },
+    {
+      "command": "bun test test/unit/engine-compaction-intent.test.ts test/unit/engine-compaction-preservation.test.ts test/unit/engine-compaction-model.test.ts test/unit/engine-compaction-refusal.test.ts test/unit/engine-request-rules.test.ts",
+      "exitCode": 0,
+      "passedAtThatInput": 254,
+      "failed": 0,
+      "note": "Before final task4-only guards were added; earlier 224 guards and their unmodified loaders are unchanged. Final task4 checks ran separately."
+    },
+    {
+      "command": "bun run typecheck",
+      "exitCode": 0,
+      "note": "Genuine TypeScript 7 tsc --noEmit. LSP cannot start because that locked compiler has no tsserver.js."
+    },
+    {
+      "command": "bun scripts/mutation-run.ts engine-compaction-intent",
+      "wrapper": "bun run --silent heavy mutation -- env ZGW_HEAVY_LOCK=<owned-temp>/mutation.lock ZGW_MUTATION_FILE_S=150 ZGW_MUTATION_TOTAL_S=150 ZGW_MUTATION_COUNT=8",
+      "exitCode": 0,
+      "freshSeed": 3853458976,
+      "mutants": 8,
+      "killed": 8,
+      "survivors": 0,
+      "timeouts": 0,
+      "equivalentExclusions": 0,
+      "replayedSeed": 1638999921,
+      "replayedMutants": 8,
+      "replayedKilled": 8,
+      "guardCount": 40,
+      "newTestCountIncludingDriver": 41,
+      "guardRatio": 0.975609756097561
+    },
+    {
+      "command": "bun test test/unit/private-strings.test.ts",
+      "exitCode": 0,
+      "passed": 19,
+      "failed": 0,
+      "scope": "fixed tracked files, all reachable Git history, package and APK-source security gate"
+    },
+    {
+      "command": "bun scripts/secret-scan.ts --pack .omo/evidence/gateway-provider-compaction/attempt-01/task-4-shippable.txt --out .omo/evidence/gateway-provider-compaction/attempt-01/task-4-security.json",
+      "exitCode": 0,
+      "findings": 0,
+      "note": "Initial shipping files passed. Final evidence diff is scanned again immediately before commit."
+    },
+    {
+      "command": "git diff --cached --check",
+      "exitCode": 0
+    }
+  ],
+  "acceptedObservations": 36,
+  "rejectedObservations": 12,
+  "cleanup": "task-4-cleanup.json",
+  "liveCalls": 0,
+  "remainingGates": [
+    "task6 candidate/manifest/package",
+    "task7 actual gateway/RPC/providers/web/Android",
+    "task8 integrated checks/review/dev integration"
+  ]
+}

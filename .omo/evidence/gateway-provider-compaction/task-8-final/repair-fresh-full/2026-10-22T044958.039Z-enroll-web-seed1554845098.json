@@ -1,0 +1,187 @@
+{
+  "target": "plan Todo 15 web/enroll.js",
+  "seed": 1554845098,
+  "count": 16,
+  "candidates": 111,
+  "excluded": {},
+  "ms": 962,
+  "results": [
+    {
+      "id": "web/enroll.js#statement-deletion#0#if (state.status === \"error\") return { qr: false, countdown: null, renew: true, expired: false, error: true, message: errorLine(state.error) };",
+      "file": "web/enroll.js",
+      "line": 54,
+      "operator": "statement-deletion",
+      "before": "\tif (state.status === \"error\") return { qr: false, countdown: null, renew: true, expired: false, error: true, message: errorLine(state.error) };",
+      "after": "",
+      "killedBy": "the view shows the QR with the remaining time, and an expired or failed token leaves only 새로 만들기: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "web/enroll.js#boolean-flip#3#if (state.status === \"error\") return { qr: false, countdown: null, renew: true, expired: false, error: true, message: errorLine(state.error) };",
+      "file": "web/enroll.js",
+      "line": 54,
+      "operator": "boolean-flip",
+      "before": "\tif (state.status === \"error\") return { qr: false, countdown: null, renew: true, expired: false, error: true, message: errorLine(state.error) };",
+      "after": "\tif (state.status === \"error\") return { qr: false, countdown: null, renew: true, expired: false, error: false, message: errorLine(state.error) };",
+      "killedBy": "the view shows the QR with the remaining time, and an expired or failed token leaves only 새로 만들기: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/enroll.js#number-shift#0#let status = 0;",
+      "file": "web/enroll.js",
+      "line": 145,
+      "operator": "number-shift",
+      "before": "\t\tlet status = 0;",
+      "after": "\t\tlet status = 1;",
+      "killedBy": "a failed mint shows the reason and 새로 만들기 but no QR: network error, 503 without an address, other statuses, a bad body, no library: 게이트웨이에 연결하지 못했습니다. 잠시 후 새로 만드세요.",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "web/enroll.js#number-shift#3#return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, \"0\")}`;",
+      "file": "web/enroll.js",
+      "line": 41,
+      "operator": "number-shift",
+      "before": "\treturn `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, \"0\")}`;",
+      "after": "\treturn `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, \"1\")}`;",
+      "killedBy": "the countdown counts whole seconds up, never below zero, and formats as m:ss: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "web/enroll.js#equality-flip#0#if (s.armed !== null && now - s.armed.at > REVOKE_ARM_MS) s.armed = null;",
+      "file": "web/enroll.js",
+      "line": 118,
+      "operator": "equality-flip",
+      "before": "\t\tif (s.armed !== null && now - s.armed.at > REVOKE_ARM_MS) s.armed = null;",
+      "after": "\t\tif (s.armed === null && now - s.armed.at > REVOKE_ARM_MS) s.armed = null;",
+      "killedBy": "opening the panel mints one QR, lists the devices and ticks every second; reopening repaints without a new token: null is not an object (evaluating 's.armed.at')",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/enroll.js#number-shift#1#return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, \"0\")}`;",
+      "file": "web/enroll.js",
+      "line": 41,
+      "operator": "number-shift",
+      "before": "\treturn `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, \"0\")}`;",
+      "after": "\treturn `${Math.floor(seconds / 60)}:${String(seconds % 61).padStart(2, \"0\")}`;",
+      "killedBy": "the countdown counts whole seconds up, never below zero, and formats as m:ss: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/enroll.js#statement-deletion#0#return Math.max(0, Math.ceil((expiresAt - now) / 1000));",
+      "file": "web/enroll.js",
+      "line": 37,
+      "operator": "statement-deletion",
+      "before": "\treturn Math.max(0, Math.ceil((expiresAt - now) / 1000));",
+      "after": "",
+      "killedBy": "the countdown counts whole seconds up, never below zero, and formats as m:ss: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/enroll.js#statement-deletion#0#return { payload, expiresAt: at };",
+      "file": "web/enroll.js",
+      "line": 32,
+      "operator": "statement-deletion",
+      "before": "\treturn { payload, expiresAt: at };",
+      "after": "",
+      "killedBy": "a token response is accepted only as { payload: zigmini://enroll?…, expiresAt: <ISO time> }: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/enroll.js#relational-flip#0#if (s.armed !== null && now - s.armed.at > REVOKE_ARM_MS) s.armed = null;",
+      "file": "web/enroll.js",
+      "line": 118,
+      "operator": "relational-flip",
+      "before": "\t\tif (s.armed !== null && now - s.armed.at > REVOKE_ARM_MS) s.armed = null;",
+      "after": "\t\tif (s.armed !== null && now - s.armed.at >= REVOKE_ARM_MS) s.armed = null;",
+      "killedBy": "등록 취소 arms a device for 5 seconds first, then a second press sends DELETE /api/devices/<id> and drops the row: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "web/enroll.js#equality-flip#0#const approved = devices.filter((device) => device.status === \"approved\");",
+      "file": "web/enroll.js",
+      "line": 97,
+      "operator": "equality-flip",
+      "before": "\tconst approved = devices.filter((device) => device.status === \"approved\");",
+      "after": "\tconst approved = devices.filter((device) => device.status !== \"approved\");",
+      "killedBy": "device rows list approved devices first and newest first, label missing models and statuses, and skip pending requests: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/enroll.js#return-change#0#if (body === null || typeof body !== \"object\") return null;",
+      "file": "web/enroll.js",
+      "line": 27,
+      "operator": "return-change",
+      "before": "\tif (body === null || typeof body !== \"object\") return null;",
+      "after": "\tif (body === null || typeof body !== \"object\") return \"context_changed\";",
+      "killedBy": "a token response is accepted only as { payload: zigmini://enroll?…, expiresAt: <ISO time> }: null",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/enroll.js#negation-removal#0#if (!state.enrollment) return { qr: false, countdown: null, renew: true, expired: false, error: false, message: HINT_LINE };",
+      "file": "web/enroll.js",
+      "line": 55,
+      "operator": "negation-removal",
+      "before": "\tif (!state.enrollment) return { qr: false, countdown: null, renew: true, expired: false, error: false, message: HINT_LINE };",
+      "after": "\tif (state.enrollment) return { qr: false, countdown: null, renew: true, expired: false, error: false, message: HINT_LINE };",
+      "killedBy": "the view shows the QR with the remaining time, and an expired or failed token leaves only 새로 만들기: null is not an object (evaluating 'state.enrollment.expiresAt')",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/enroll.js#boolean-flip#1#if (left === 0) return { qr: false, countdown: null, renew: true, expired: true, error: false, message: EXPIRED_LINE };",
+      "file": "web/enroll.js",
+      "line": 57,
+      "operator": "boolean-flip",
+      "before": "\tif (left === 0) return { qr: false, countdown: null, renew: true, expired: true, error: false, message: EXPIRED_LINE };",
+      "after": "\tif (left === 0) return { qr: false, countdown: null, renew: false, expired: true, error: false, message: EXPIRED_LINE };",
+      "killedBy": "the view shows the QR with the remaining time, and an expired or failed token leaves only 새로 만들기: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "web/enroll.js#number-shift#0#export const REVOKE_ARM_MS = 5000;",
+      "file": "web/enroll.js",
+      "line": 9,
+      "operator": "number-shift",
+      "before": "export const REVOKE_ARM_MS = 5000;",
+      "after": "export const REVOKE_ARM_MS = 5001;",
+      "killedBy": "등록 취소 arms a device for 5 seconds first, then a second press sends DELETE /api/devices/<id> and drops the row: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "web/enroll.js#boolean-flip#1#if (state.status === \"error\") return { qr: false, countdown: null, renew: true, expired: false, error: true, message: errorLine(state.error) };",
+      "file": "web/enroll.js",
+      "line": 54,
+      "operator": "boolean-flip",
+      "before": "\tif (state.status === \"error\") return { qr: false, countdown: null, renew: true, expired: false, error: true, message: errorLine(state.error) };",
+      "after": "\tif (state.status === \"error\") return { qr: false, countdown: null, renew: false, expired: false, error: true, message: errorLine(state.error) };",
+      "killedBy": "the view shows the QR with the remaining time, and an expired or failed token leaves only 새로 만들기: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/enroll.js#statement-deletion#0#return \"revoked\";",
+      "file": "web/enroll.js",
+      "line": 210,
+      "operator": "statement-deletion",
+      "before": "\t\treturn \"revoked\";",
+      "after": "",
+      "killedBy": "등록 취소 arms a device for 5 seconds first, then a second press sends DELETE /api/devices/<id> and drops the row: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 69
+    }
+  ],
+  "survivors": []
+}

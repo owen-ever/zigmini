@@ -84,6 +84,8 @@ class MainActivity : ComponentActivity() {
             loadCommands = model::loadCommands,
             setTts = model::setTts,
             setModel = { model.setModel(it) },
+            setNotificationMode = model::setNotificationMode,
+            reloadNotifications = { model.loadNotificationSettings() },
             pttStart = {
                 if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) model.startRecording()
                 else askMic.launch(Manifest.permission.RECORD_AUDIO)
@@ -101,6 +103,7 @@ class MainActivity : ComponentActivity() {
             openManual = model::openManual,
             closeManual = model::closeManual,
             submitDecision = model::submitDecision,
+            decideHeld = model::decideHeld,
             confirmLatest = model::confirmLatest,
             dismissDecision = model::dismissDecision,
             retryDecisionDetail = model::retryDecisionDetail,

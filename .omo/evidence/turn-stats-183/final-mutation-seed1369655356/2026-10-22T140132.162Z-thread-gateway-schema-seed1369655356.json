@@ -1,0 +1,143 @@
+{
+  "target": "bug 73 host/omo-check/thread-gateway-schema.ts",
+  "seed": 1369655356,
+  "count": 12,
+  "candidates": 47,
+  "excluded": {},
+  "ms": 1004,
+  "results": [
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#statement-deletion#0#return omo.supported === null ? `읽지 못함(${omo.error})` : String(omo.supported);",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 74,
+      "operator": "statement-deletion",
+      "before": "\treturn omo.supported === null ? `읽지 못함(${omo.error})` : String(omo.supported);",
+      "after": "",
+      "killedBy": "doctor warns when the store schema is newer than the production OMO, and not when older or equal: (정보) 저장소 /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-rZxYA1/zgw-bug73-oxjvJk/n/agent/gateway/gateway.sqlite: 스키마 8",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#number-shift#0#return { count: hits.length, last: hits.at(-1) ?? null };",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 55,
+      "operator": "number-shift",
+      "before": "\treturn { count: hits.length, last: hits.at(-1) ?? null };",
+      "after": "\treturn { count: hits.length, last: hits.at(-2) ?? null };",
+      "killedBy": "bridge log warnings count only after the last bridge start: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#logical-flip#0#if (production !== null && candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 118,
+      "operator": "logical-flip",
+      "before": "\tif (production !== null && candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "after": "\tif (production !== null || candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "killedBy": "check-omo lines compare the store with the candidate and the production OMO: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#equality-flip#1#if (production !== null && candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 118,
+      "operator": "equality-flip",
+      "before": "\tif (production !== null && candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "after": "\tif (production !== null && candidate.supported === null && production.supported !== null && candidate.supported > production.supported) {",
+      "killedBy": "check-omo lines compare the store with the candidate and the production OMO: thread gateway 스키마: 저장소 없음 (/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-rZxYA1/zgw-bug73-94C97T/fresh/gateway/gateway.sqlite), 후보 5.1.40-zgw 지원 9, 운영 5.1.19-zgw 지원 6",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#relational-flip#0#return store.version > supported ? \"newer\" : \"ok\";",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 45,
+      "operator": "relational-flip",
+      "before": "\treturn store.version > supported ? \"newer\" : \"ok\";",
+      "after": "\treturn store.version >= supported ? \"newer\" : \"ok\";",
+      "killedBy": "verdict is newer only when the store schema is above the supported schema: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#number-shift#0#if (log.count > 0) {",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 97,
+      "operator": "number-shift",
+      "before": "\tif (log.count > 0) {",
+      "after": "\tif (log.count > 1) {",
+      "killedBy": "doctor does not warn for a missing store or an unknown production OMO, and warns on bridge log lines: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#equality-flip#0#if (store.state === \"ok\") return `스키마 ${store.version}`;",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 68,
+      "operator": "equality-flip",
+      "before": "\tif (store.state === \"ok\") return `스키마 ${store.version}`;",
+      "after": "\tif (store.state !== \"ok\") return `스키마 ${store.version}`;",
+      "killedBy": "verdict is newer only when the store schema is above the supported schema: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#statement-deletion#0#if (store.state === \"missing\") return \"없음\";",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 69,
+      "operator": "statement-deletion",
+      "before": "\tif (store.state === \"missing\") return \"없음\";",
+      "after": "",
+      "killedBy": "verdict is newer only when the store schema is above the supported schema: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#statement-deletion#0#return { label, supported: supportedSchema(omoDir), error: null };",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 61,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { label, supported: supportedSchema(omoDir), error: null };",
+      "after": "",
+      "killedBy": "doctor warns when the store schema is newer than the production OMO, and not when older or equal: undefined is not an object (evaluating 'omo.label')",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#boolean-flip#0#let warn = false;",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 84,
+      "operator": "boolean-flip",
+      "before": "\tlet warn = false;",
+      "after": "\tlet warn = true;",
+      "killedBy": "doctor warns when the store schema is newer than the production OMO, and not when older or equal: (정보) 저장소 /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-rZxYA1/zgw-bug73-3siwrQ/e/agent/gateway/gateway.sqlite: 스키마 7",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#equality-flip#0#return omo.supported === null ? `읽지 못함(${omo.error})` : String(omo.supported);",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 74,
+      "operator": "equality-flip",
+      "before": "\treturn omo.supported === null ? `읽지 못함(${omo.error})` : String(omo.supported);",
+      "after": "\treturn omo.supported !== null ? `읽지 못함(${omo.error})` : String(omo.supported);",
+      "killedBy": "doctor warns when the store schema is newer than the production OMO, and not when older or equal: (정보) 저장소 /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-rZxYA1/zgw-bug73-mCIvWZ/n/agent/gateway/gateway.sqlite: 스키마 8",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#equality-flip#0#if (verdict(store, candidate.supported) === \"newer\") {",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 112,
+      "operator": "equality-flip",
+      "before": "\tif (verdict(store, candidate.supported) === \"newer\") {",
+      "after": "\tif (verdict(store, candidate.supported) !== \"newer\") {",
+      "killedBy": "check-omo lines compare the store with the candidate and the production OMO: thread gateway 스키마: 저장소 스키마 8 (/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-rZxYA1/zgw-bug73-USDhyi/agent/gateway/gateway.sqlite), 후보 5.1.19-zgw 지원 6, 운영 5.1.30-zgw 지원 7",
+      "verdict": "killed",
+      "ms": 82
+    }
+  ],
+  "survivors": []
+}

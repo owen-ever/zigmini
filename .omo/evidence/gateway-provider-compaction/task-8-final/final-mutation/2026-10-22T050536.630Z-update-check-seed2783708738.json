@@ -1,0 +1,191 @@
+{
+  "target": "plan Todo 22 new version check (src/update/check.ts, src/cli/doctor.ts updateItem)",
+  "seed": 2783708738,
+  "count": 16,
+  "candidates": 134,
+  "excluded": {
+    "src/update/check.ts#relational-flip#0#for (let i = 0; i < 3; i++) if (x.core[i] !== y.core[i]) return x.core[i]! > y.core[i]! ? 1 : -1;": "i <= 3 adds index 3, which is undefined on both sides, so the !== test is false and the loop does nothing more",
+    "src/update/check.ts#number-shift#1#for (let i = 0; i < 3; i++) if (x.core[i] !== y.core[i]) return x.core[i]! > y.core[i]! ? 1 : -1;": "i < 4 adds index 3, which is undefined on both sides, so the !== test is false and the loop does nothing more",
+    "src/update/check.ts#relational-flip#1#for (let i = 0; i < 3; i++) if (x.core[i] !== y.core[i]) return x.core[i]! > y.core[i]! ? 1 : -1;": ">= is reached only after !== proved the two numbers differ, where >= and > give the same answer"
+  },
+  "ms": 1415,
+  "results": [
+    {
+      "id": "src/update/check.ts#return-change#0#if (typeof body !== \"object\" || body === null) return null;",
+      "file": "src/update/check.ts",
+      "line": 216,
+      "operator": "return-change",
+      "before": "\tif (typeof body !== \"object\" || body === null) return null;",
+      "after": "\tif (typeof body !== \"object\" || body === null) return \"context_changed\";",
+      "killedBy": "parseUpdateStatus-accepts-only-the-status-shape: null",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/update/check.ts#return-change#0#if (typeof b.current !== \"string\" || (b.kind !== \"npm\" && b.kind !== \"checkout\") || typeof b.available !== \"boolean\" || typeof b.updatable !== \"boolean\") return null;",
+      "file": "src/update/check.ts",
+      "line": 219,
+      "operator": "return-change",
+      "before": "\tif (typeof b.current !== \"string\" || (b.kind !== \"npm\" && b.kind !== \"checkout\") || typeof b.available !== \"boolean\" || typeof b.updatable !== \"boolean\") return null;",
+      "after": "\tif (typeof b.current !== \"string\" || (b.kind !== \"npm\" && b.kind !== \"checkout\") || typeof b.available !== \"boolean\" || typeof b.updatable !== \"boolean\") return \"context_changed\";",
+      "killedBy": "parseUpdateStatus-accepts-only-the-status-shape: {}",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/update/check.ts#equality-flip#0#if (x === null || y === null) return null;",
+      "file": "src/update/check.ts",
+      "line": 57,
+      "operator": "equality-flip",
+      "before": "\tif (x === null || y === null) return null;",
+      "after": "\tif (x !== null || y === null) return null;",
+      "killedBy": "versions-compare-by-semver-precedence-including-prerelease-identifiers: 0.7.0-beta.15 vs 0.7.0-beta.14",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/update/check.ts#equality-flip#0#if (this.timer !== null) this.scheduleRetry();",
+      "file": "src/update/check.ts",
+      "line": 151,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (this.timer !== null) this.scheduleRetry();",
+      "after": "\t\t\tif (this.timer === null) this.scheduleRetry();",
+      "killedBy": "a-failed-lookup-is-quiet-keeps-the-last-latest-and-clears-on-the-next-success: a check without start() schedules no retry",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/update/check.ts#equality-flip#0#for (let i = 0; i < 3; i++) if (x.core[i] !== y.core[i]) return x.core[i]! > y.core[i]! ? 1 : -1;",
+      "file": "src/update/check.ts",
+      "line": 58,
+      "operator": "equality-flip",
+      "before": "\tfor (let i = 0; i < 3; i++) if (x.core[i] !== y.core[i]) return x.core[i]! > y.core[i]! ? 1 : -1;",
+      "after": "\tfor (let i = 0; i < 3; i++) if (x.core[i] === y.core[i]) return x.core[i]! > y.core[i]! ? 1 : -1;",
+      "killedBy": "versions-compare-by-semver-precedence-including-prerelease-identifiers: 0.7.0-beta.15 vs 0.7.0-beta.14",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/update/check.ts#equality-flip#0#if (y.pre.length === 0) return -1;",
+      "file": "src/update/check.ts",
+      "line": 61,
+      "operator": "equality-flip",
+      "before": "\tif (y.pre.length === 0) return -1;",
+      "after": "\tif (y.pre.length !== 0) return -1;",
+      "killedBy": "versions-compare-by-semver-precedence-including-prerelease-identifiers: 0.7.0-beta.15 vs 0.7.0-beta.14",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/update/check.ts#statement-deletion#0#this.deps.publish(available);",
+      "file": "src/update/check.ts",
+      "line": 160,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.deps.publish(available);",
+      "after": "",
+      "killedBy": "a-newer-latest-is-published-once-per-version-with-updatable-only-for-npm: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/cli/doctor.ts#statement-deletion#0#if (status.checkedAt === null) return { id, label, status: \"info\", detail: `지금 ${status.current}, 아직 확인하지 않음` };",
+      "file": "src/cli/doctor.ts",
+      "line": 84,
+      "operator": "statement-deletion",
+      "before": "\tif (status.checkedAt === null) return { id, label, status: \"info\", detail: `지금 ${status.current}, 아직 확인하지 않음` };",
+      "after": "",
+      "killedBy": "doctor-shows-the-lookup-failure-as-a-warning-and-the-rest-as-ok-or-info: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/update/check.ts#logical-flip#0#const base = env.ZIGMINI_REGISTRY_URL || DEFAULT_REGISTRY;",
+      "file": "src/update/check.ts",
+      "line": 24,
+      "operator": "logical-flip",
+      "before": "\tconst base = env.ZIGMINI_REGISTRY_URL || DEFAULT_REGISTRY;",
+      "after": "\tconst base = env.ZIGMINI_REGISTRY_URL && DEFAULT_REGISTRY;",
+      "killedBy": "the-registry-url-is-the-public-npm-zigmini-document-unless-ZIGMINI_REGISTRY_URL-is-set: undefined is not an object (evaluating '(env.ZIGMINI_REGISTRY_URL && DEFAULT_REGISTRY).replace')",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/update/check.ts#statement-deletion#0#if (aNumber && bNumber) return Math.sign(Number(a) - Number(b));",
+      "file": "src/update/check.ts",
+      "line": 48,
+      "operator": "statement-deletion",
+      "before": "\tif (aNumber && bNumber) return Math.sign(Number(a) - Number(b));",
+      "after": "",
+      "killedBy": "versions-compare-by-semver-precedence-including-prerelease-identifiers: 0.7.0-beta.2 vs 0.7.0-beta.10",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/update/check.ts#number-shift#2#return { core: [Number(match[1]), Number(match[2]), Number(match[3])], pre: match[4] ? match[4].split(\".\") : [] };",
+      "file": "src/update/check.ts",
+      "line": 42,
+      "operator": "number-shift",
+      "before": "\treturn { core: [Number(match[1]), Number(match[2]), Number(match[3])], pre: match[4] ? match[4].split(\".\") : [] };",
+      "after": "\treturn { core: [Number(match[1]), Number(match[2]), Number(match[4])], pre: match[4] ? match[4].split(\".\") : [] };",
+      "killedBy": "versions-compare-by-semver-precedence-including-prerelease-identifiers: 0.7.0-beta.15 vs 0.7.0-beta.14",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/update/check.ts#statement-deletion#0#return { ok: false, error: error instanceof Error ? error.message : String(error) };",
+      "file": "src/update/check.ts",
+      "line": 87,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { ok: false, error: error instanceof Error ? error.message : String(error) };",
+      "after": "",
+      "killedBy": "lookupLatest-reads-dist-tags-latest-and-turns-every-failure-into-an-error-result: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/update/check.ts#equality-flip#0#if (available === null || this.announced === available.latest) return;",
+      "file": "src/update/check.ts",
+      "line": 158,
+      "operator": "equality-flip",
+      "before": "\t\tif (available === null || this.announced === available.latest) return;",
+      "after": "\t\tif (available !== null || this.announced === available.latest) return;",
+      "killedBy": "a-newer-latest-is-published-once-per-version-with-updatable-only-for-npm: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/update/check.ts#statement-deletion#0#this.cancelRetry();",
+      "file": "src/update/check.ts",
+      "line": 155,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.cancelRetry();",
+      "after": "",
+      "killedBy": "a-failed-lookup-after-start-retries-once-in-5-minutes-and-a-success-ends-the-retry: a manual success cancels the pending retry",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/update/check.ts#equality-flip#0#if (typeof latest !== \"string\" || parseVersion(latest) === null) return { ok: false, error: \"레지스트리 응답에 dist-tags.latest 버전이 없음\" };",
+      "file": "src/update/check.ts",
+      "line": 83,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof latest !== \"string\" || parseVersion(latest) === null) return { ok: false, error: \"레지스트리 응답에 dist-tags.latest 버전이 없음\" };",
+      "after": "\t\tif (typeof latest === \"string\" || parseVersion(latest) === null) return { ok: false, error: \"레지스트리 응답에 dist-tags.latest 버전이 없음\" };",
+      "killedBy": "lookupLatest-reads-dist-tags-latest-and-turns-every-failure-into-an-error-result: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/cli/doctor.ts#statement-deletion#0#return { id, label, status: \"ok\", detail: `최신 버전 사용 중 (${status.current})` };",
+      "file": "src/cli/doctor.ts",
+      "line": 86,
+      "operator": "statement-deletion",
+      "before": "\treturn { id, label, status: \"ok\", detail: `최신 버전 사용 중 (${status.current})` };",
+      "after": "",
+      "killedBy": "doctor-shows-the-lookup-failure-as-a-warning-and-the-rest-as-ok-or-info: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    }
+  ],
+  "survivors": []
+}

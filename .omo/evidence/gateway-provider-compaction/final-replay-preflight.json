@@ -1,0 +1,783 @@
+{
+  "schema": "zgw.final-mutation-replay.v1",
+  "authorizationCommand": 30,
+  "scope": "One-time final replay of the last randomly selected sample; not a new random run.",
+  "sourceCommit": "6d20ad41682a482a6438cd93cccc960e7ccfa83a",
+  "originalDrawCommit": "1e3d949a10ca380aa54f0866979f7440395ef11d",
+  "seed": 1804153474,
+  "bundleCount": 99,
+  "bundles": [
+    "test/mutation/agent-name.test.ts",
+    "test/mutation/agent-request-rules.test.ts",
+    "test/mutation/agent-rules.test.ts",
+    "test/mutation/android-build-lock-cleanup.test.ts",
+    "test/mutation/android-build-lock.test.ts",
+    "test/mutation/android-release-signing.test.ts",
+    "test/mutation/app-download-web.test.ts",
+    "test/mutation/app-download.test.ts",
+    "test/mutation/blocked-main-question.test.ts",
+    "test/mutation/card-bind-web.test.ts",
+    "test/mutation/chat-order-web.test.ts",
+    "test/mutation/chat-overflow-web.test.ts",
+    "test/mutation/ci-workflow.test.ts",
+    "test/mutation/cli-access.test.ts",
+    "test/mutation/cli-doctor.test.ts",
+    "test/mutation/cli-launchd.test.ts",
+    "test/mutation/cli-migrate.test.ts",
+    "test/mutation/cli-pair.test.ts",
+    "test/mutation/cli-setup.test.ts",
+    "test/mutation/client-topics.test.ts",
+    "test/mutation/compaction-live.test.ts",
+    "test/mutation/compaction-notices.test.ts",
+    "test/mutation/consent.test.ts",
+    "test/mutation/decision-reconcile.test.ts",
+    "test/mutation/deploy-script.test.ts",
+    "test/mutation/device-list-refresh.test.ts",
+    "test/mutation/docker-image-check.test.ts",
+    "test/mutation/engine-adapter.test.ts",
+    "test/mutation/engine-compaction-intent.test.ts",
+    "test/mutation/engine-compaction-model.test.ts",
+    "test/mutation/engine-compaction-package.test.ts",
+    "test/mutation/engine-compaction-preservation.test.ts",
+    "test/mutation/engine-compaction-refusal.test.ts",
+    "test/mutation/engine-image-replay.test.ts",
+    "test/mutation/engine-install.test.ts",
+    "test/mutation/engine-phantom-attach.test.ts",
+    "test/mutation/engine-question-capability.test.ts",
+    "test/mutation/engine-request-rules.test.ts",
+    "test/mutation/engine-revision.test.ts",
+    "test/mutation/enroll-web.test.ts",
+    "test/mutation/enroll.test.ts",
+    "test/mutation/forced-rotation.test.ts",
+    "test/mutation/fresh-install-check.test.ts",
+    "test/mutation/gc-web.test.ts",
+    "test/mutation/gc.test.ts",
+    "test/mutation/harness-mcp-isolation.test.ts",
+    "test/mutation/heavy-slot.test.ts",
+    "test/mutation/inbox-chat-question.test.ts",
+    "test/mutation/main-question-release.test.ts",
+    "test/mutation/manual.test.ts",
+    "test/mutation/mutation-runner.test.ts",
+    "test/mutation/mutation-safe.test.ts",
+    "test/mutation/notification-server.test.ts",
+    "test/mutation/notification-web.test.ts",
+    "test/mutation/omo-check-failure.test.ts",
+    "test/mutation/omo-check-output.test.ts",
+    "test/mutation/onboarding-bootstrap.test.ts",
+    "test/mutation/overlap-policy.test.ts",
+    "test/mutation/package-shape.test.ts",
+    "test/mutation/pending-main-users.test.ts",
+    "test/mutation/private-strings.test.ts",
+    "test/mutation/profile-icon.test.ts",
+    "test/mutation/profile-web.test.ts",
+    "test/mutation/question-deadlock.test.ts",
+    "test/mutation/question-rebind.test.ts",
+    "test/mutation/release-pack.test.ts",
+    "test/mutation/replacement-question-ids.test.ts",
+    "test/mutation/required-question-resume.test.ts",
+    "test/mutation/rotate-main.test.ts",
+    "test/mutation/rotation-hold.test.ts",
+    "test/mutation/rotation-ownership.test.ts",
+    "test/mutation/rotation-recovery.test.ts",
+    "test/mutation/rotation-retry.test.ts",
+    "test/mutation/rpc-host-gc.test.ts",
+    "test/mutation/runtime-generations.test.ts",
+    "test/mutation/runtime-paths.test.ts",
+    "test/mutation/schema-guard.test.ts",
+    "test/mutation/secret-scan.test.ts",
+    "test/mutation/security-check.test.ts",
+    "test/mutation/setup-hint.test.ts",
+    "test/mutation/setup-wizard.test.ts",
+    "test/mutation/shortcuts-web.test.ts",
+    "test/mutation/stale-report.test.ts",
+    "test/mutation/thread-gateway-schema.test.ts",
+    "test/mutation/tooltip-web.test.ts",
+    "test/mutation/update-check.test.ts",
+    "test/mutation/update-handoff.test.ts",
+    "test/mutation/update-helper.test.ts",
+    "test/mutation/update-web.test.ts",
+    "test/mutation/usage-command.test.ts",
+    "test/mutation/version.test.ts",
+    "test/mutation/voice-host.test.ts",
+    "test/mutation/voice-install.test.ts",
+    "test/mutation/voice-setting.test.ts",
+    "test/mutation/voice-web.test.ts",
+    "test/mutation/work-id-copy-web.test.ts",
+    "test/mutation/work-question-handoff.test.ts",
+    "test/mutation/work-reconnect.test.ts",
+    "test/mutation/work-watch-interrupt.test.ts"
+  ],
+  "changedNonEvidenceNonChangelogFiles": [
+    "test/unit/compaction-notices.guards.ts"
+  ],
+  "mutationRegionsUnchanged": true,
+  "selectionImplementationOperatorsTargetsAndCountsUnchanged": true,
+  "sampleIdentityBasis": "The seeded selector, target text, operators, region declarations, bundle set and counts are unchanged. Only existing guard execution was strengthened. The original selected sequences below are the expected replay; compare actual output after the run.",
+  "originalReceiptCount": 103,
+  "selectedMutationRecordCount": 1358,
+  "originalLists": [
+    {
+      "key": "cli-launchd-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060604.977Z-cli-launchd-seed1804153474.json",
+      "count": 20,
+      "sequenceSha256": "7576ccbad82e2733527faf1770c102be8c1947a813bf09c155e7d5d6879b9e72"
+    },
+    {
+      "key": "rotation-hold-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061040.123Z-rotation-hold-seed1804153474.json",
+      "count": 16,
+      "sequenceSha256": "7ccd5684ddac9833762bc168d9bb8a75f9934307fe89b912f539f074c26a3b5f"
+    },
+    {
+      "key": "deploy-script-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060657.892Z-deploy-script-seed1804153474.json",
+      "count": 6,
+      "sequenceSha256": "330ad7305f351065bab1aa63b2e3e089d7b5d0d49fffc093a96000db5fce5df5"
+    },
+    {
+      "key": "task-2-mutation-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/task-2-mutation-seed1804153474.json",
+      "count": 8,
+      "sequenceSha256": "3986d1337866b1759459231c753ed272b25906f72a7699c38b2c4e5d5af4f8f6"
+    },
+    {
+      "key": "decision-reconcile-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060618.164Z-decision-reconcile-seed1804153474.json",
+      "count": 16,
+      "sequenceSha256": "9e6b6c84c971920ebc074e0bf49c741076c38619f7d8009e0e10eb772df9efa8"
+    },
+    {
+      "key": "update-web-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061118.862Z-update-web-seed1804153474.json",
+      "count": 16,
+      "sequenceSha256": "60fa4deb1a04bb6e2d090a0947a0d7698454b79f9e77903c8e8a81f7d6c21ff6"
+    },
+    {
+      "key": "notification-web-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/notification-web-seed1804153474.json",
+      "count": 24,
+      "sequenceSha256": "5afd74fe4a852e1224c5375ba341a53fa1dd28664a7bc5fd108775562a34ba1a"
+    },
+    {
+      "key": "stale-report-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061110.529Z-stale-report-seed1804153474.json",
+      "count": 12,
+      "sequenceSha256": "4591e2d3430e7e3f11b43625faca2db501f9edb48ea72d0260e76fc06399d201"
+    },
+    {
+      "key": "profile-web-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061015.726Z-profile-web-seed1804153474.json",
+      "count": 3,
+      "sequenceSha256": "c59880109073833f6913fa504b4504e00233c69fe683e107d2569c5c9c8f23fc"
+    },
+    {
+      "key": "mutation-runner-tree-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060824.841Z-mutation-runner-tree-seed1804153474.json",
+      "count": 2,
+      "sequenceSha256": "461b01a15a3e9de1d56139e3057a2502ae09777e73913da0a44a9dfd651760b1"
+    },
+    {
+      "key": "rpc-host-gc-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061047.344Z-rpc-host-gc-seed1804153474.json",
+      "count": 12,
+      "sequenceSha256": "9e54dcb583e3c2310cd28d4c2deb46c7f26a21f40eff25387b29af05f8a0553b"
+    },
+    {
+      "key": "app-download-web-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060556.340Z-app-download-web-seed1804153474.json",
+      "count": 16,
+      "sequenceSha256": "3d18db41686e16a7e9d26d487fa51bed643e340971d73fe7210e4d275ef54767"
+    },
+    {
+      "key": "onboarding-bootstrap-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061004.130Z-onboarding-bootstrap-seed1804153474.json",
+      "count": 10,
+      "sequenceSha256": "4db2b3f6a94a57a98a6a603d42d0ef8c4e87beba4ab063e954a1fa4392e09a24"
+    },
+    {
+      "key": "security-check-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061104.809Z-security-check-seed1804153474.json",
+      "count": 16,
+      "sequenceSha256": "60907b841b9d90cc2f1093870f16ac3caab0458eb5978c1c2fd56bc98c810121"
+    },
+    {
+      "key": "replacement-question-ids-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061034.434Z-replacement-question-ids-seed1804153474.json",
+      "count": 12,
+      "sequenceSha256": "e3df7c290067f3596f3a6e35c5e6192c820526f0527b252f58f4ec65d44af328"
+    },
+    {
+      "key": "android-build-lock-cleanup-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060420.816Z-android-build-lock-cleanup-seed1804153474.json",
+      "count": 6,
+      "sequenceSha256": "1d279555182fe970f8dfa2f6f8cff355a448c81a70a88b7808852fb80a5aee55"
+    },
+    {
+      "key": "voice-web-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061411.619Z-voice-web-seed1804153474.json",
+      "count": 16,
+      "sequenceSha256": "acd532b4d45ae029e4fe7880c61bd63fe18f89b74fcb625bbda487ae831a59b5"
+    },
+    {
+      "key": "blocked-main-question-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060558.584Z-blocked-main-question-seed1804153474.json",
+      "count": 12,
+      "sequenceSha256": "fb052cd0a482373c2bcfdcbdcd88029b8d74984707d7125655ac0b80cb490442"
+    },
+    {
+      "key": "question-deadlock-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061016.956Z-question-deadlock-seed1804153474.json",
+      "count": 12,
+      "sequenceSha256": "ff3f951d9d8de81b115992a8a6f5753ab98093596d05a1e36ab966784860be49"
+    },
+    {
+      "key": "package-shape-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061012.000Z-package-shape-seed1804153474.json",
+      "count": 20,
+      "sequenceSha256": "3c3af351071ce54b85778361159df7158721e6b3f85143e2690b8add29644277"
+    },
+    {
+      "key": "mutation-safe-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060939.181Z-mutation-safe-seed1804153474.json",
+      "count": 6,
+      "sequenceSha256": "915c288089e4c166cdef840815da7b2275fc7fca374ab5f100a31e44e0677123"
+    },
+    {
+      "key": "task-7-live-mutation-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/task-7-live-mutation-seed1804153474.json",
+      "count": 8,
+      "sequenceSha256": "8d5ae5072f1fe6f732fefd78a3ea066b011605fccf7c7264358a9846f91fb477"
+    },
+    {
+      "key": "task-1-mutation-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/task-1-mutation-seed1804153474.json",
+      "count": 8,
+      "sequenceSha256": "b6ae513994521b72c24cfc3b76b79de709ab21a2f7e82f021843c5eb2f446d20"
+    },
+    {
+      "key": "app-download-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060557.386Z-app-download-seed1804153474.json",
+      "count": 16,
+      "sequenceSha256": "7449ec09a45cd14930099ce12f2c3a71cf9e6f999894a15feb3fb7782bafb5ea"
+    },
+    {
+      "key": "rotation-retry-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061044.476Z-rotation-retry-seed1804153474.json",
+      "count": 5,
+      "sequenceSha256": "4800cdfa19f2a60b1464db5760decc47f87f228c44dbcf6cc7dd19f20409d12c"
+    },
+    {
+      "key": "voice-host-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061407.306Z-voice-host-seed1804153474.json",
+      "count": 12,
+      "sequenceSha256": "362d3100f856341570fc79eaf58f320216d27bc9c45ccf257838f69a4dae6bcc"
+    },
+    {
+      "key": "android-build-lock-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060549.073Z-android-build-lock-seed1804153474.json",
+      "count": 10,
+      "sequenceSha256": "7ae438f6aecc7f73ecc42e5043bc6fb4c6fa5af2938ac8e022c8cb83c35b43fe"
+    },
+    {
+      "key": "agent-name-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060307.566Z-agent-name-seed1804153474.json",
+      "count": 16,
+      "sequenceSha256": "ccdcaa21896028ba02a83890a13fa48e84856b4158f613a7d203e84dea5992f2"
+    },
+    {
+      "key": "omo-check-output-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061003.637Z-omo-check-output-seed1804153474.json",
+      "count": 12,
+      "sequenceSha256": "06c66634fa3775340d5b8a2be3d380d5145edc578f40a9af922c6c055889b71a"
+    },
+    {
+      "key": "consent-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060616.267Z-consent-seed1804153474.json",
+      "count": 16,
+      "sequenceSha256": "39ccc0350ed532f0e56d4821b778395616b65786b6b0e98574191d3fa802858e"
+    },
+    {
+      "key": "private-strings-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061014.242Z-private-strings-seed1804153474.json",
+      "count": 20,
+      "sequenceSha256": "edf07259ae55258e08ec2d1758e116b8b311e9b05632ac070d3088a512cdd239"
+    },
+    {
+      "key": "thread-gateway-schema-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061111.555Z-thread-gateway-schema-seed1804153474.json",
+      "count": 12,
+      "sequenceSha256": "86b555fe94f4ec3c4cae8fdbe388f40d98dbdb7f87df58b3a19954700b77e485"
+    },
+    {
+      "key": "engine-image-replay-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/engine-image-replay-seed1804153474.json",
+      "count": 3,
+      "sequenceSha256": "9409fea72284ab8af945d6a1ba467e5fe6f7ffd62f2080d421a1d1213c5240a3"
+    },
+    {
+      "key": "pending-main-users-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061012.960Z-pending-main-users-seed1804153474.json",
+      "count": 10,
+      "sequenceSha256": "ca9c47303c37419dc699be0eeabf226cab115795bd0bb7a0c3e8410a8cc94326"
+    },
+    {
+      "key": "usage-command-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061120.220Z-usage-command-seed1804153474.json",
+      "count": 16,
+      "sequenceSha256": "e11a42d9f50dfb423a37428d2d8dcda045da35e52aedd8dbc4ee09f2997a7bb4"
+    },
+    {
+      "key": "secret-scan-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061053.518Z-secret-scan-seed1804153474.json",
+      "count": 20,
+      "sequenceSha256": "6cd4c25d122c16dc6ff77d385405c4c51138c9ee988df57ee1da06298ef6d6b0"
+    },
+    {
+      "key": "update-handoff-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061115.568Z-update-handoff-seed1804153474.json",
+      "count": 24,
+      "sequenceSha256": "fa8a8954a8f7c98c570bc8a7863aea390fa97a8cf844566d207447d778c2b13a"
+    },
+    {
+      "key": "gc-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060750.000Z-gc-seed1804153474.json",
+      "count": 20,
+      "sequenceSha256": "c852ff8b4ba6620829b121a1a5e9692eea451aee3dba66b2b9a1c72f33a67067"
+    },
+    {
+      "key": "rotation-recovery-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061043.923Z-rotation-recovery-seed1804153474.json",
+      "count": 16,
+      "sequenceSha256": "264b00cc2d2ca046d997d746cc9078e3d3c732d5e74b4690d7e5c5eb77abeaf1"
+    },
+    {
+      "key": "seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/seed1804153474.json",
+      "count": 7,
+      "sequenceSha256": "9f47ba6a23c2b1d5c2eb9d6795a9f6dcf90efb381d883230c6f3c83977b9f218"
+    },
+    {
+      "key": "work-question-handoff-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061414.140Z-work-question-handoff-seed1804153474.json",
+      "count": 16,
+      "sequenceSha256": "c8e4bdd348e0b250c7675c0a8370281467a32cb5d6ff9b052a7978b35ab46264"
+    },
+    {
+      "key": "task-5-mutations-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/task-5-mutations-seed1804153474.json",
+      "count": 8,
+      "sequenceSha256": "f6f713e9911a526761984ca8b37729a62465aa43ce2baeaf708175f399915877"
+    },
+    {
+      "key": "release-pack-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061033.357Z-release-pack-seed1804153474.json",
+      "count": 20,
+      "sequenceSha256": "84519b3cbd17df4f7bdae024c180ca37bd2a1319b7efba80bbcdc33d65cc3771"
+    },
+    {
+      "key": "docker-image-check-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060728.625Z-docker-image-check-seed1804153474.json",
+      "count": 15,
+      "sequenceSha256": "d3b49ec8555a72c6b895565af863792b31fbc0af63bb7dbf12fed65ffb6b50f6"
+    },
+    {
+      "key": "mutation-runner-supervisor-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060839.834Z-mutation-runner-supervisor-seed1804153474.json",
+      "count": 4,
+      "sequenceSha256": "2702884b0f2b6040b41a4a8f12dc46a6c1d84a4f601414fcef6887279bf3b24f"
+    },
+    {
+      "key": "setup-wizard-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061108.897Z-setup-wizard-seed1804153474.json",
+      "count": 24,
+      "sequenceSha256": "9c594ab147c7ee237b09f2175d98e04dd49d4a7d5018fcf592e637bc64e52a3f"
+    },
+    {
+      "key": "task-4-mutation-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/task-4-mutation-seed1804153474.json",
+      "count": 8,
+      "sequenceSha256": "ecdb6eed7bc59b3e8cdb79e0b6fb8d0a1019b524f266b69b1647bca65555d1b6"
+    },
+    {
+      "key": "tooltip-web-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061112.355Z-tooltip-web-seed1804153474.json",
+      "count": 16,
+      "sequenceSha256": "2a71c9b75fd0a8802ff0a29f750a92c85e78a10d8258d77e60534a19a622f26f"
+    },
+    {
+      "key": "mutation-runner-child-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060818.877Z-mutation-runner-child-seed1804153474.json",
+      "count": 4,
+      "sequenceSha256": "b8b6b20ba58567a5ee16cc4bc36aac97ccd84d689cce06fa43b91c0c559e4dbc"
+    },
+    {
+      "key": "card-bind-web-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060559.026Z-card-bind-web-seed1804153474.json",
+      "count": 8,
+      "sequenceSha256": "3591e352124c3236d83a8c9cb553cbbd2cb269501ac3921833e37d8107872cfd"
+    },
+    {
+      "key": "rotation-ownership-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061041.924Z-rotation-ownership-seed1804153474.json",
+      "count": 16,
+      "sequenceSha256": "2f63fda055073c48ea9b96af6cc13842f33e376b5431bcefdb9f3b3beb4cb035"
+    },
+    {
+      "key": "engine-revision-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/engine-revision-seed1804153474.json",
+      "count": 14,
+      "sequenceSha256": "d6e40ea3bd34d50e8eb62aa987dce461b5dc57b89f9334c518faf5eacf18ae7c"
+    },
+    {
+      "key": "client-topics-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060613.229Z-client-topics-seed1804153474.json",
+      "count": 4,
+      "sequenceSha256": "ccb2f67ec28a62ca44a242cd7c192590efd97406783edaf04ef3daf109116ea3"
+    },
+    {
+      "key": "voice-install-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061409.503Z-voice-install-seed1804153474.json",
+      "count": 16,
+      "sequenceSha256": "a7da4aba54f2064c1aa8aeb8402f626d8cbcd2fef867a9508a9ce5af43e73156"
+    },
+    {
+      "key": "notification-server-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/notification-server-seed1804153474.json",
+      "count": 16,
+      "sequenceSha256": "885e5565a645eaf89d569e94405132a6534f985a6194bc3a12ad89332d643c27"
+    },
+    {
+      "key": "runtime-paths-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061050.790Z-runtime-paths-seed1804153474.json",
+      "count": 20,
+      "sequenceSha256": "2fa4492f975d351a3d9f237de2394ae59aa85d738e5189df95f0d279f24d5e86"
+    },
+    {
+      "key": "chat-order-web-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060559.638Z-chat-order-web-seed1804153474.json",
+      "count": 12,
+      "sequenceSha256": "75ec204175eded9118c0dccfd686d94930eeb0fc6262d60bab3a029c4595d340"
+    },
+    {
+      "key": "forced-rotation-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060746.704Z-forced-rotation-seed1804153474.json",
+      "count": 16,
+      "sequenceSha256": "f91937239b37b0ba127d5c39c182cb3dbdf0a285d48a2d2a013db130823e81f6"
+    },
+    {
+      "key": "cli-migrate-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060609.739Z-cli-migrate-seed1804153474.json",
+      "count": 20,
+      "sequenceSha256": "14297b0b8f003c08fd5b1591022ae21509bfc3c622e3de0645f6d14749284c73"
+    },
+    {
+      "key": "voice-setting-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061410.812Z-voice-setting-seed1804153474.json",
+      "count": 16,
+      "sequenceSha256": "f9ec38681b551344a8510c9b75ce4542f724416bcb7a181787fdbb22c621656a"
+    },
+    {
+      "key": "cli-access-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060601.576Z-cli-access-seed1804153474.json",
+      "count": 20,
+      "sequenceSha256": "9feebb824485ee5cdfa0107445033387804698fb97111c19bfcd793d6c7bf2e7"
+    },
+    {
+      "key": "engine-phantom-attach-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/engine-phantom-attach-seed1804153474.json",
+      "count": 10,
+      "sequenceSha256": "2d772e47adae214537a17fd2e4839e175535cf89f52b8557fb58f49869eea36d"
+    },
+    {
+      "key": "engine-adapter-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060729.935Z-engine-adapter-seed1804153474.json",
+      "count": 16,
+      "sequenceSha256": "2d133d59b19e3da95aaff875e782c8edb13748504f6d6658097b3992501a3da5"
+    },
+    {
+      "key": "fresh-install-check-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060747.802Z-fresh-install-check-seed1804153474.json",
+      "count": 20,
+      "sequenceSha256": "f92f89e6e4895d461f615705b07b3d2ad7f605168505701f305328b2076aaff0"
+    },
+    {
+      "key": "mutation-runner-script-lock-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060911.684Z-mutation-runner-script-lock-seed1804153474.json",
+      "count": 2,
+      "sequenceSha256": "bdcbc05d3146d768fe65b26ac088d64ea1eff18256a6fa75e692fab423c1a199"
+    },
+    {
+      "key": "engine-compat-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061120.780Z-engine-compat-seed1804153474.json",
+      "count": 6,
+      "sequenceSha256": "816fb726a443cd76ece610c74b040597b812af4702bfb22179175dd38ffa0549"
+    },
+    {
+      "key": "omo-check-failure-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061003.029Z-omo-check-failure-seed1804153474.json",
+      "count": 12,
+      "sequenceSha256": "b971f8e9ed5bccea4eea745ed12c5bf558a15ae4f63ac53a149b1c0dd88ad850"
+    },
+    {
+      "key": "runtime-generations-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061049.278Z-runtime-generations-seed1804153474.json",
+      "count": 24,
+      "sequenceSha256": "8420fe42b227d72691ad7d1fd2ee8bca17e7c0a93e648a699220eb702e71e7e9"
+    },
+    {
+      "key": "manual-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060805.448Z-manual-seed1804153474.json",
+      "count": 16,
+      "sequenceSha256": "53c43aa15b2a19db3aeda698f618b526923937c55d279037d6c0cc24bf34b0d6"
+    },
+    {
+      "key": "engine-question-capability-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/engine-question-capability-seed1804153474.json",
+      "count": 10,
+      "sequenceSha256": "367e0ca4b82e73a39ea2ecd5f56e440b217f5aad9beb692dc06e5e7dfe706bbe"
+    },
+    {
+      "key": "work-reconnect-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061415.520Z-work-reconnect-seed1804153474.json",
+      "count": 12,
+      "sequenceSha256": "aa54c9f78d82a2b58d15c4eff56573c6f1e1e2bb9b921881b1f9f01bda5a85cc"
+    },
+    {
+      "key": "question-rebind-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061018.500Z-question-rebind-seed1804153474.json",
+      "count": 16,
+      "sequenceSha256": "e76b749a8d06effac0a31d609579270e959afcb8093e54dc48177e690c56c5cf"
+    },
+    {
+      "key": "agent-request-rules-1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/agent-request-rules-1804153474.json",
+      "count": 16,
+      "sequenceSha256": "f25aa828195db8cd415eb4d857d9c61b65110c02964d84e56d096a767e0b1415"
+    },
+    {
+      "key": "update-helper-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061117.828Z-update-helper-seed1804153474.json",
+      "count": 20,
+      "sequenceSha256": "20dba3993b2769e0b4e874ad8f2dcf2062bb633686a6c2822447fc7883d2ad01"
+    },
+    {
+      "key": "task-6-mutation-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/task-6-mutation-seed1804153474.json",
+      "count": 8,
+      "sequenceSha256": "0c3791e0d072d6fc53b38b1c49deafca69be9f8a7695ed8eab2a7164c5bd70d4"
+    },
+    {
+      "key": "cli-doctor-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060603.250Z-cli-doctor-seed1804153474.json",
+      "count": 20,
+      "sequenceSha256": "093ef55efe6658a0f553ab176955762154d94b63c880857baec8ce218efaf9e3"
+    },
+    {
+      "key": "inbox-chat-question-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060802.937Z-inbox-chat-question-seed1804153474.json",
+      "count": 12,
+      "sequenceSha256": "3e50e39a079304d75ec35f8f2797baa9bd85f05fc417a789b28105e067da227e"
+    },
+    {
+      "key": "profile-icon-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061015.504Z-profile-icon-seed1804153474.json",
+      "count": 16,
+      "sequenceSha256": "16c6f4195dfb53d815f60021578f62214fafd5a93673efa400ca1f8a32231cf6"
+    },
+    {
+      "key": "rotate-main-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061038.431Z-rotate-main-seed1804153474.json",
+      "count": 20,
+      "sequenceSha256": "44ec7b0110191bd6d86e0975f1ff08a096eef28f2823c7556b21cf921c548fed"
+    },
+    {
+      "key": "update-check-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061113.704Z-update-check-seed1804153474.json",
+      "count": 16,
+      "sequenceSha256": "c937b1397bd08263ce9249f82345b7758a3a814cb9cd0699b045efd605452f82"
+    },
+    {
+      "key": "heavy-slot-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060801.748Z-heavy-slot-seed1804153474.json",
+      "count": 16,
+      "sequenceSha256": "1a26a85faf2fe68bfd724b2893f20fae850aab67e901a96186221c1bad63c2d1"
+    },
+    {
+      "key": "agent-rules-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060310.027Z-agent-rules-seed1804153474.json",
+      "count": 15,
+      "sequenceSha256": "9383928142277322a5b13275234103aec39a73208100502d07b0b1e30e02ec1a"
+    },
+    {
+      "key": "android-release-signing-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060555.453Z-android-release-signing-seed1804153474.json",
+      "count": 10,
+      "sequenceSha256": "dfdc2345aae045e0b2783c055b904140b6018209c454c130e69f30a5a4372a16"
+    },
+    {
+      "key": "harness-mcp-isolation-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060800.469Z-harness-mcp-isolation-seed1804153474.json",
+      "count": 4,
+      "sequenceSha256": "7aefb604adf218c1b972c6bc85acc4b1a04f4821b473330a44cd55a27b215626"
+    },
+    {
+      "key": "ci-workflow-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060559.812Z-ci-workflow-seed1804153474.json",
+      "count": 20,
+      "sequenceSha256": "f2ed4800b0b881d718c68186691d2a38a8b6055a92cb8cffdf42b053c6370524"
+    },
+    {
+      "key": "setup-hint-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061105.851Z-setup-hint-seed1804153474.json",
+      "count": 11,
+      "sequenceSha256": "35391c6d2c8eeb9354c4b293535c7e7f68f7cd449d3cb1c07c4c20e70ac37dd4"
+    },
+    {
+      "key": "work-id-copy-web-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061412.233Z-work-id-copy-web-seed1804153474.json",
+      "count": 12,
+      "sequenceSha256": "fa4b3e863cc040973ae17241d71f9000dd4c86f1e8f6686c268176662b79e7fc"
+    },
+    {
+      "key": "enroll-web-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060742.574Z-enroll-web-seed1804153474.json",
+      "count": 16,
+      "sequenceSha256": "7a49960e838bde2aced07061abdde3c8b8981ddf8820b73954d959a72c3f96bb"
+    },
+    {
+      "key": "chat-overflow-web-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060559.703Z-chat-overflow-web-seed1804153474.json",
+      "count": 10,
+      "sequenceSha256": "1b6afcd268336f074a8dda85c40173906d16c4a3af66c930458f9e3fc298bb66"
+    },
+    {
+      "key": "schema-guard-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061052.505Z-schema-guard-seed1804153474.json",
+      "count": 16,
+      "sequenceSha256": "80ff73e38c28a99415dbb0a09dc339047eb750ebf0bc3f83987cf44b2dcab6a4"
+    },
+    {
+      "key": "mutation-runner-control-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060844.006Z-mutation-runner-control-seed1804153474.json",
+      "count": 4,
+      "sequenceSha256": "31fa4aa782060ff9ac30d42647efef6d025b4f3b4300c535fc9e063f0d15670a"
+    },
+    {
+      "key": "main-question-release-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060804.224Z-main-question-release-seed1804153474.json",
+      "count": 12,
+      "sequenceSha256": "453baee58f66f96ebac96fd017f77f8eff1009add4ab6c1436d63bf629f783c4"
+    },
+    {
+      "key": "enroll-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060744.688Z-enroll-seed1804153474.json",
+      "count": 16,
+      "sequenceSha256": "a15bc891b6300106df0f254952284519e13a5cdb672a8c0492332a9ab800b337"
+    },
+    {
+      "key": "engine-install-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060738.161Z-engine-install-seed1804153474.json",
+      "count": 16,
+      "sequenceSha256": "e16285c5feee7925d0463b1acef755534c156cca741c7b1d182cf26eae385238"
+    },
+    {
+      "key": "required-question-resume-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061036.858Z-required-question-resume-seed1804153474.json",
+      "count": 15,
+      "sequenceSha256": "d212e151d0bae9c03c03099ce8aae52ab0ff627a988f0594d88600bc648077b1"
+    },
+    {
+      "key": "cli-pair-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060610.949Z-cli-pair-seed1804153474.json",
+      "count": 16,
+      "sequenceSha256": "e973e0eaf9c6d5a206548e7876c228e8d9d3a5f2c21a8cc552fc0383c059f53f"
+    },
+    {
+      "key": "task-3-mutation-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/task-3-mutation-seed1804153474.json",
+      "count": 8,
+      "sequenceSha256": "1da90928eabaea8d4ca53e574212502b9fbf7c8dee150a08a84fc092ebab44eb"
+    },
+    {
+      "key": "cli-setup-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060612.834Z-cli-setup-seed1804153474.json",
+      "count": 20,
+      "sequenceSha256": "325f376e72315342f0d7efa799a331a4287fa87490f1ec4aa1af3df71aa41162"
+    },
+    {
+      "key": "mutation-runner-script-run-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060928.679Z-mutation-runner-script-run-seed1804153474.json",
+      "count": 2,
+      "sequenceSha256": "68b81f34d7b7087223f2e61d3021aa8a3b3a53ab5d5a9e4d7a63f7e5c06eafb0"
+    },
+    {
+      "key": "gc-web-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T060748.456Z-gc-web-seed1804153474.json",
+      "count": 13,
+      "sequenceSha256": "4674bd83e241d18962082d43a719858911a975c761411f3c42fb7d2cec9191c7"
+    },
+    {
+      "key": "shortcuts-web-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061109.521Z-shortcuts-web-seed1804153474.json",
+      "count": 12,
+      "sequenceSha256": "28b74bcc5f12aea92763f4ec4dd66ca3a5f7df1aa7d807a1749adc5c5de635ec"
+    },
+    {
+      "key": "work-watch-interrupt-seed1804153474.json",
+      "originalFile": ".omo/evidence/gateway-provider-compaction/task-8-final/cursor-final-mutation/2026-10-22T061416.342Z-work-watch-interrupt-seed1804153474.json",
+      "count": 10,
+      "sequenceSha256": "c9f5a473c34f38e0a0cbc308bcaa3b57d125e9847c2686fed4ce0c4dbd3854f7"
+    },
+    {
+      "key": "device-list-refresh-seed1804153474.json",
+      "originalFile": ".omo/evidence/mutation/2026-10-22T060658.626Z-device-list-refresh-seed1804153474.json",
+      "count": 7,
+      "sequenceSha256": "633dbdd02c43793f6f7e4013ac1d7f28653bf6f3da8b7654ca724a4f71b1fd77"
+    }
+  ],
+  "limits": {
+    "perFileSeconds": 300,
+    "totalSeconds": 1800,
+    "filters": []
+  },
+  "candidate": {
+    "label": "5.1.35-zgw.6",
+    "manifestSha256": "0d5edba12fd9db942eff4d1b3dc7f0aee587e2c18447201efa25eae0dc60c949",
+    "tree": {
+      "algorithm": "sha256(sorted recursive JSON-lines [relative path,type,mode/content hash or link target])",
+      "sha256": "4bdfdbd56d6869a38555941baadda336120e19920d5b14797f23a2a6722a2792",
+      "files": 28593,
+      "links": 13,
+      "bytes": 459067443
+    },
+    "launcherGraphSha256": "5f968bc0cae2824f4fcdbbfb0bcb43c9d6f403ff6b25122dcd6920d380c432eb",
+    "cli": "node_modules/@code-yeongyu/senpi/dist/cli.js",
+    "manifestFiles": 61,
+    "sourceCommit": "0ed126c20c7b107367f8db2e2f997d6e70d64109",
+    "asBuiltTreeSha256": "bda5d536432ccecccdf5c44205932f70daf9685f4cfecd896cd2a0835c50510d",
+    "asBuiltGraphSha256": "9f1e259c4e6a2118dedca3c1f9a6729f627b1e5896aee3b5385e1279f9490df6",
+    "preparationProof": "attempt-07-preparation/proof.json (parent evidence; exact upstream preparation, repeat unchanged)",
+    "utilityFiles": [
+      {
+        "path": "test/runtime/compaction-provider.live.ts",
+        "sha256": "806bfcd71308e921dbb1ec3b725eb96a57c4712fd1b7ceef66384f0f67ecdea0"
+      },
+      {
+        "path": "test/fixtures/compaction-live.ts",
+        "sha256": "e8427b4faab0a8a6afade94a1ca86625e26c20817311fccca4528a2a8593ffd3"
+      },
+      {
+        "path": "test/fixtures/compaction-live-native.ts",
+        "sha256": "d13c50dbe64540e42a14c3b4452d88207f91cfce1e3dc183228545dcf0fb19a7"
+      },
+      {
+        "path": "test/fixtures/compaction-live-boundaries.ts",
+        "sha256": "915fdb0a1c01531a7c4aa6e1942ee3f1d416d50c85db16ddd035fd5ba2bf56cc"
+      },
+      {
+        "path": "test/fixtures/compaction-live-candidate.ts",
+        "sha256": "cbb6c55529b66a977d7cc4e903fcfd4c97a422f33cfeb5d1e5b517ddfdfd6db3"
+      }
+    ]
+  }
+}

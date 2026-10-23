@@ -1,0 +1,341 @@
+{
+  "schema": 1,
+  "scope": "actual module synthetic boundary observations; no model recall or live provider claim",
+  "rows": [
+    {
+      "scenario": {
+        "response": "synthetic-candidate"
+      },
+      "accepted": false,
+      "failure": {
+        "kind": "incomplete",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 1,
+        "prefix": 1,
+        "firstKeptEntryId": "public-restart-work-9",
+        "hasPrevious": true
+      },
+      "remoteDispatches": 0,
+      "textDispatches": 1,
+      "storedCompactions": 1,
+      "payloadItemCount": 4,
+      "protectionBytes": 0,
+      "counts": {
+        "invalidate": 0,
+        "success": 0
+      }
+    },
+    {
+      "scenario": {
+        "response": "synthetic-candidate"
+      },
+      "accepted": false,
+      "failure": {
+        "kind": "empty",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 0,
+      "textDispatches": 1,
+      "storedCompactions": 0,
+      "payloadItemCount": 8,
+      "protectionBytes": 0,
+      "counts": {
+        "invalidate": 0,
+        "success": 0
+      }
+    },
+    {
+      "scenario": {
+        "stop": "length"
+      },
+      "accepted": false,
+      "failure": {
+        "kind": "incomplete",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 0,
+      "textDispatches": 1,
+      "storedCompactions": 0,
+      "payloadItemCount": 8,
+      "protectionBytes": 0,
+      "counts": {
+        "invalidate": 0,
+        "success": 0
+      }
+    },
+    {
+      "scenario": {
+        "stop": "error"
+      },
+      "accepted": false,
+      "failure": {
+        "kind": "provider",
+        "provider": "anthropic-subscription",
+        "model": "claude-sonnet-4-6"
+      },
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 0,
+      "textDispatches": 1,
+      "storedCompactions": 0,
+      "payloadItemCount": 8,
+      "protectionBytes": 0,
+      "counts": {
+        "invalidate": 0,
+        "success": 0
+      }
+    },
+    {
+      "scenario": {
+        "response": "synthetic-candidate"
+      },
+      "accepted": false,
+      "failure": {
+        "kind": "context_budget"
+      },
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 0,
+      "textDispatches": 1,
+      "storedCompactions": 0,
+      "payloadItemCount": 8,
+      "protectionBytes": 0,
+      "counts": {
+        "invalidate": 0,
+        "success": 0
+      }
+    },
+    {
+      "scenario": {
+        "finalWindow": 17000
+      },
+      "accepted": false,
+      "failure": {
+        "kind": "context_budget"
+      },
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 0,
+      "textDispatches": 1,
+      "storedCompactions": 0,
+      "payloadItemCount": 8,
+      "protectionBytes": 0,
+      "counts": {
+        "invalidate": 0,
+        "success": 0
+      }
+    },
+    {
+      "scenario": {
+        "remote": "endpoint",
+        "remoteFailure": "quota"
+      },
+      "accepted": false,
+      "failure": {
+        "kind": "quota",
+        "provider": "openai",
+        "model": "gpt-5.6-luna"
+      },
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 1,
+      "textDispatches": 0,
+      "storedCompactions": 0,
+      "payloadItemCount": 8,
+      "protectionBytes": 0,
+      "counts": {
+        "invalidate": 0,
+        "success": 0
+      }
+    },
+    {
+      "scenario": {
+        "remote": "endpoint",
+        "remoteFailure": "malformed"
+      },
+      "accepted": false,
+      "failure": {
+        "kind": "provider",
+        "provider": "openai",
+        "model": "gpt-5.6-luna"
+      },
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 1,
+      "textDispatches": 0,
+      "storedCompactions": 0,
+      "payloadItemCount": 8,
+      "protectionBytes": 0,
+      "counts": {
+        "invalidate": 0,
+        "success": 0
+      }
+    },
+    {
+      "scenario": {
+        "remote": "endpoint",
+        "remoteFailure": "timeout"
+      },
+      "accepted": false,
+      "failure": {
+        "kind": "timeout",
+        "provider": "openai",
+        "model": "gpt-5.6-luna"
+      },
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 1,
+      "textDispatches": 0,
+      "storedCompactions": 0,
+      "payloadItemCount": 8,
+      "protectionBytes": 0,
+      "counts": {
+        "invalidate": 0,
+        "success": 0
+      }
+    },
+    {
+      "scenario": {
+        "remote": "endpoint",
+        "protectionOverflow": true
+      },
+      "accepted": false,
+      "failure": {
+        "kind": "context_budget",
+        "provider": "openai",
+        "model": "gpt-5.6-luna"
+      },
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 0,
+      "textDispatches": 0,
+      "storedCompactions": 0,
+      "payloadItemCount": 8,
+      "protectionBytes": 0,
+      "counts": {
+        "invalidate": 0,
+        "success": 0
+      }
+    },
+    {
+      "scenario": {
+        "remote": "endpoint",
+        "envelopeRepeats": 100000
+      },
+      "accepted": false,
+      "failure": {
+        "kind": "context_budget"
+      },
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 1,
+      "textDispatches": 0,
+      "storedCompactions": 0,
+      "payloadItemCount": 8,
+      "protectionBytes": 0,
+      "counts": {
+        "invalidate": 0,
+        "success": 0
+      }
+    },
+    {
+      "scenario": {
+        "remote": "endpoint",
+        "pending": true,
+        "pendingRepeats": 150000
+      },
+      "accepted": false,
+      "failure": {
+        "kind": "context_budget"
+      },
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 1,
+      "textDispatches": 0,
+      "storedCompactions": 0,
+      "payloadItemCount": 9,
+      "protectionBytes": 0,
+      "counts": {
+        "invalidate": 0,
+        "success": 0
+      }
+    }
+  ]
+}

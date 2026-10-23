@@ -45,6 +45,8 @@ export interface Harness {
 }
 
 export interface HarnessOptions {
+	/** Copy a candidate registry model's full production geometry into the HTTP fake. */
+	readonly modelGeometry?: { readonly contextWindow: number; readonly maxTokens: number };
 	/** Explicit old generation for a package-transition fixture. */
 	readonly omoBin?: string;
 	/** Independent deterministic provider fixture; does not alter the shared inbox model. */
@@ -154,6 +156,9 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 				apiKey: "fake",
 				models: [FAKE_MODEL, SECOND_FAKE_MODEL].map((id) => ({
 					id, reasoning: true,
+					...(options.modelGeometry === undefined ? {} : {
+						contextWindow: options.modelGeometry.contextWindow, maxTokens: options.modelGeometry.maxTokens,
+					}),
 					...(options.thinkingLevelMap === undefined ? {} : { thinkingLevelMap: options.thinkingLevelMap }),
 				})),
 			},

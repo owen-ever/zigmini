@@ -28,6 +28,7 @@ import { hasTextSelection, panelShortcut } from "./shortcuts.js";
 import { decisionCommand, lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
 import { installTooltips } from "./tooltip.js";
 import { placeRow, unseenEvents } from "./chatorder.js";
+import { createTurnStats } from "./turn-stats.js";
 import { cardsOfDecision } from "./cardbind.js";
 import { createRecall, recallKey, resetRecall } from "./recall.js";
 import {
@@ -42,6 +43,7 @@ import {
 import { createEnrollment, NO_DEVICES_LINE, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
 import { canUpdate, checkFailedLine, noticeLine, parseNotice, progressLine, questionGate, resultLine, UPDATE_CHECK_PATH, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
 import { createAppDownload } from "./app-download.js";
+import { setupNotificationSettings } from "./notifications.js";
 import { cleanRequest, cleanResultLine, GC_CLEAN_PATH, GC_PATH, gcView, selectAllState, selectAllTarget } from "./gc.js";
 import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
 
@@ -60,6 +62,7 @@ const state = {
 // Work activity the gateway reports per conversation (snapshot + activity.updated). It drives the avatar only;
 // state.running stays the sole input of #interrupt, and history pages never write here.
 const activity = createActivity();
+const turnStats = createTurnStats();
 const HISTORY_PAGE = 100;
 // Loaded window of the current conversation's stored events (by seq), for resuming after a reconnect and paging back.
 let hist = { conv: null, oldest: null, newest: 0, hasMore: false, loading: false, seen: new Set() };
@@ -984,8 +987,12 @@ function renderEvent(e, fromHistory = false) {
 			}
 			const source = referenceSource(e);
 			if (source) markReferenceable(body.parentElement, source);
+			turnStats.accept(e, body);
 			break;
 		}
+		case "message.stats":
+			turnStats.accept(e);
+			break;
 		case "progress.update":
 			renderProgress(e);
 			break;
@@ -1096,6 +1103,7 @@ function rememberSent(e) {
 
 function clearMessages(conv) {
 	els.messages.innerHTML = "";
+	turnStats.reset(conv);
 	setLastSent(null);
 	recall.sent.length = 0;
 	resetRecall(recall.rec);
@@ -1317,6 +1325,18 @@ function onServerEvent(e, generation, statusGeneration) {
 		case "update.result":
 			showUpdateProgress(resultLine(e.data));
 			loadUpdateStatus();
+			return;
+		case "security-check.updated":
+			applySecurityBody(e.data);
+			return;
+		case "notifications.updated":
+			notificationSettings.updated(e.data);
+			return;
+		case "security-check.held":
+			showHeldCard(e.data);
+			return;
+		case "security-check.resolved":
+			markHeld(e.data.id, e.data.outcome);
 			return;
 		case "voice.updated":
 			voice.reads += 1;
@@ -1648,6 +1668,9 @@ function connect() {
 		sendWebPresence();
 		resendPendingReportSpeech();
 		void readVoiceSetting();
+		void readSecuritySetting();
+		void notificationSettings.connect();
+		void readHeld();
 		void readVoiceInstall();
 		// Also after an update restarted the gateway: the new version and the update result show without a reload.
 		loadUpdateStatus();
@@ -1666,6 +1689,7 @@ function connect() {
 		state.sessionTransitions.clear();
 		renderSessionTransition();
 		inbox.online = false;
+		notificationSettings.disconnect();
 		historyRequests.length = 0;
 		renderInboxOnline();
 		setTimeout(connect, 1500);
@@ -2482,6 +2506,134 @@ async function setVoiceEnabled(enabled) {
 voiceButton.onclick = () => setVoiceEnabled(!voice.enabled);
 renderVoiceToggle();
 
+// ---- Improvement 165: the security check of every user message (settings toggle, blocked draft back in the composer) ----
+const SECURITY_CHECK_PATH = "/api/settings/security-check";
+const notificationSettings = setupNotificationSettings({ choice: $("notification-mode"), status: $("notification-status") });
+const security = { enabled: true, busy: false };
+const securityButton = $("toggle-security");
+
+function renderSecurityToggle() {
+	securityButton.textContent = security.enabled ? "보안검사 켜짐" : "보안검사 꺼짐";
+	securityButton.setAttribute("aria-pressed", String(security.enabled));
+	securityButton.classList.toggle("on", security.enabled);
+}
+
+function applySecurityBody(body) {
+	if (typeof body?.enabled === "boolean") security.enabled = body.enabled;
+	renderSecurityToggle();
+}
+
+async function readSecuritySetting() {
+	try {
+		const res = await fetch(SECURITY_CHECK_PATH, { cache: "no-store" });
+		if (res.ok) applySecurityBody(await res.json());
+	} catch {
+		// Offline: the reconnect reads it again.
+	}
+}
+
+async function setSecurityEnabled(enabled) {
+	if (security.busy) return;
+	security.busy = true;
+	try {
+		const res = await fetch(SECURITY_CHECK_PATH, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ enabled }) });
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) throw new Error(body.error ?? String(res.status));
+		applySecurityBody(body);
+	} catch (err) {
+		systemLine(`보안검사 설정을 바꾸지 못했습니다: ${err instanceof Error ? err.message : err}`, true);
+	} finally {
+		security.busy = false;
+	}
+}
+
+/** A held text comes back into an empty composer of its conversation, so the user can fix it and send again. */
+function restoreDraft(conv, text) {
+	if (typeof text !== "string" || state.current !== conv || els.input.value !== "") return;
+	els.input.value = text;
+	els.input.focus();
+}
+
+// The card is built here from the gateway's held entry and never passes through the engine; values are shown as text.
+const heldCards = new Map();
+
+function showHeldCard(held) {
+	if (!held || typeof held.id !== "string" || heldCards.has(held.id)) return;
+	const card = document.createElement("div");
+	card.className = "msg system security-card";
+	card.dataset.heldId = held.id;
+	card.setAttribute("role", "group");
+	const title = make("div", "security-title", held.source === "answer" ? "보안검사 결과 (확인함 답)" : "보안검사 결과");
+	const list = document.createElement("ul");
+	list.className = "security-list";
+	for (const o of held.occurrences ?? []) {
+		const item = document.createElement("li");
+		item.append(make("span", "security-kind", o.label), " ", make("code", "security-value", o.value), " ", make("span", "security-place", `${o.line}줄 ${o.column}칸`));
+		list.append(item);
+	}
+	const question = make("p", "security-question", "이 값들을 노출해도 되겠습니까? 보내기를 누르면 원래 메시지를 그대로 엔진에 보냅니다.");
+	const actions = make("div", "security-actions");
+	const sendButton = make("button", "btn", "보내기");
+	const dropButton = make("button", "btn neutral", "보내지 않기");
+	sendButton.type = dropButton.type = "button";
+	sendButton.onclick = () => void decideHeld(held, true);
+	dropButton.onclick = () => void decideHeld(held, false);
+	actions.append(sendButton, dropButton);
+	const status = make("p", "security-status");
+	status.setAttribute("role", "status");
+	card.append(title, list, question, actions, status);
+	heldCards.set(held.id, { card, held });
+	if (held.conv === state.current || held.source === "answer") {
+		els.messages.append(card);
+		scrollToBottom(true);
+	}
+}
+
+function markHeld(id, outcome, message) {
+	const entry = heldCards.get(id);
+	if (!entry) return;
+	for (const button of entry.card.querySelectorAll("button")) button.disabled = true;
+	const status = entry.card.querySelector(".security-status");
+	status.textContent = message ?? (outcome === "sent" ? "보냈습니다." : outcome === "lost" ? "게이트웨이가 다시 시작해 보류 메시지가 사라졌습니다. 엔진에는 보내지 않았습니다." : "보내지 않았습니다. 메시지를 버렸습니다.");
+	entry.card.classList.add("done");
+	if (outcome !== "sent" && entry.held.source === "message") restoreDraft(entry.held.conv, entry.held.draft);
+}
+
+async function decideHeld(held, send) {
+	const entry = heldCards.get(held.id);
+	if (!entry || entry.card.classList.contains("done")) return;
+	for (const button of entry.card.querySelectorAll("button")) button.disabled = true;
+	try {
+		const res = await fetch(`/api/security-check/held/${encodeURIComponent(held.id)}`, {
+			method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ send }),
+		});
+		const body = await res.json().catch(() => ({}));
+		if (res.status === 404) markHeld(held.id, "lost");
+		else if (!res.ok) markHeld(held.id, "failed", `보내지 못했습니다: ${body.message ?? body.error ?? res.status}`);
+		else markHeld(held.id, body.outcome);
+	} catch (err) {
+		for (const button of entry.card.querySelectorAll("button")) button.disabled = false;
+		entry.card.querySelector(".security-status").textContent = `연결 오류: ${err instanceof Error ? err.message : err}`;
+	}
+}
+
+/** On every connect: cards still held come back; a card whose entry is gone (gateway restart) is marked lost. */
+async function readHeld() {
+	try {
+		const res = await fetch("/api/security-check/held", { cache: "no-store" });
+		if (!res.ok) return;
+		const { held } = await res.json();
+		const ids = new Set(held.map((h) => h.id));
+		for (const [id, entry] of heldCards) if (!ids.has(id) && !entry.card.classList.contains("done")) markHeld(id, "lost");
+		for (const h of held) showHeldCard(h);
+	} catch {
+		// Offline: the next connect reads again.
+	}
+}
+
+securityButton.onclick = () => setSecurityEnabled(!security.enabled);
+renderSecurityToggle();
+
 // ---- Todo 26: an npm install installs the voice servers on demand; the button is hidden everywhere else ----
 const voiceInstallButton = $("voice-install");
 
@@ -3174,6 +3326,12 @@ function settleSubmit(decision, result) {
 			inbox.forms.delete(id);
 			noteConflict(inbox.state, decision, result.decision);
 			noteFor(id, "다른 곳에서 먼저 처리됐거나 질문이 바뀌었습니다. 최신 내용을 확인하고 다시 골라 주세요.", true);
+			break;
+		case "blocked":
+			// Improvement 165: the answer is held; the card decides. The typed answer stays in the form for a fix.
+			inbox.state.drafts.delete(id);
+			noteFor(id, `${result.message} 채팅의 보안검사 결과 카드에서 보내기 또는 보내지 않기를 고르세요.`, true);
+			if (result.held) showHeldCard(result.held);
 			break;
 		case "rejected":
 			inbox.state.drafts.delete(id);

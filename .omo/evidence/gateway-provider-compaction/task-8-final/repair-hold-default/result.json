@@ -1,0 +1,18 @@
+{
+  "bug": 193,
+  "authorizationCommand": 27,
+  "test": "Existing rotation-status guard",
+  "input": "No maxAttempts option; in-memory recovering and exhausted states",
+  "expectedSerializedMaxAttempts": 3,
+  "unitPassed": 16,
+  "unitFailed": 0,
+  "explicitSettingAndRecoveryTestsRetained": true,
+  "typecheck": "pass",
+  "seed": 2783708738,
+  "sampled": 16,
+  "killed": 16,
+  "survivors": 0,
+  "productDefaultAndRetryPolicyChanged": false,
+  "realTimeWaitAdded": false,
+  "temporaryRootRemoved": true
+}

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "fixtureOnly": true,
+  "productionPackageAltered": false,
+  "results": [
+    {
+      "scenario": "original",
+      "rejected": true,
+      "published": false,
+      "partials": 0,
+      "boundary": "engine_hash_mismatch"
+    },
+    {
+      "scenario": "order",
+      "rejected": true,
+      "published": false,
+      "partials": 0,
+      "boundary": "patch_context_mismatch|patch_hunk_offset"
+    },
+    {
+      "scenario": "final",
+      "rejected": true,
+      "published": false,
+      "partials": 0,
+      "boundary": "engine_hash_mismatch"
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "target": "bug 136 signal targets",
+  "seed": 1804153474,
+  "count": 6,
+  "candidates": 15,
+  "excluded": {},
+  "results": [
+    {
+      "id": "test/fixtures/mutation-safe.ts#logical-flip#0#for (let pid = rows.get(self)?.ppid; pid !== undefined && !kept.has(pid); pid = rows.get(pid)?.ppid) kept.add(pid);",
+      "file": "test/fixtures/mutation-safe.ts",
+      "line": 73,
+      "operator": "logical-flip",
+      "before": "\tfor (let pid = rows.get(self)?.ppid; pid !== undefined && !kept.has(pid); pid = rows.get(pid)?.ppid) kept.add(pid);",
+      "after": "\tfor (let pid = rows.get(self)?.ppid; pid !== undefined || !kept.has(pid); pid = rows.get(pid)?.ppid) kept.add(pid);",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10035
+    },
+    {
+      "id": "test/fixtures/mutation-safe.ts#statement-deletion#0#if (row === undefined) return new Set();",
+      "file": "test/fixtures/mutation-safe.ts",
+      "line": 87,
+      "operator": "statement-deletion",
+      "before": "\tif (row === undefined) return new Set();",
+      "after": "",
+      "killedBy": "a gone root gives an empty tree: undefined is not an object (evaluating 'rows.get(root).ppid')",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "test/fixtures/mutation-safe.ts#equality-flip#0#if (row === undefined) return new Set();",
+      "file": "test/fixtures/mutation-safe.ts",
+      "line": 87,
+      "operator": "equality-flip",
+      "before": "\tif (row === undefined) return new Set();",
+      "after": "\tif (row !== undefined) return new Set();",
+      "killedBy": "tree of a direct child: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "test/fixtures/mutation-safe.ts#statement-deletion#0#return members.length > 0 ? pid : null;",
+      "file": "test/fixtures/mutation-safe.ts",
+      "line": 109,
+      "operator": "statement-deletion",
+      "before": "\treturn members.length > 0 ? pid : null;",
+      "after": "",
+      "killedBy": "group of a child: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "test/fixtures/mutation-safe.ts#negation-removal#0#for (let pid = rows.get(self)?.ppid; pid !== undefined && !kept.has(pid); pid = rows.get(pid)?.ppid) kept.add(pid);",
+      "file": "test/fixtures/mutation-safe.ts",
+      "line": 73,
+      "operator": "negation-removal",
+      "before": "\tfor (let pid = rows.get(self)?.ppid; pid !== undefined && !kept.has(pid); pid = rows.get(pid)?.ppid) kept.add(pid);",
+      "after": "\tfor (let pid = rows.get(self)?.ppid; pid !== undefined && kept.has(pid); pid = rows.get(pid)?.ppid) kept.add(pid);",
+      "killedBy": "protected groups are refused: Missing expected exception: group holding an ancestor",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "test/fixtures/mutation-safe.ts#logical-flip#0#if (ppid !== parent || tree.has(pid) || kept.has(pid)) continue;",
+      "file": "test/fixtures/mutation-safe.ts",
+      "line": 94,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (ppid !== parent || tree.has(pid) || kept.has(pid)) continue;",
+      "after": "\t\t\tif (ppid !== parent && tree.has(pid) || kept.has(pid)) continue;",
+      "killedBy": "tree of a direct child: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 33
+    }
+  ],
+  "survivors": []
+}

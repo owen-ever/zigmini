@@ -1,0 +1,7 @@
+[
+  {
+    "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/tps.js",
+    "originalSha256": "c1a22d2520e84f136aa91a770eb49bd42cfbcce57864bfa263e491f45bb08f65",
+    "patchedSha256": "c72d51910bf8e61452cc11d57702075be96d3b5e51c00c30678eb499f2551509"
+  }
+]

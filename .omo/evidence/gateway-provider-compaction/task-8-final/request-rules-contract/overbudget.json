@@ -1,0 +1,10 @@
+{
+  "userRecords": 8,
+  "paddingCharactersPerUser": 30000,
+  "accepted": false,
+  "failureKind": "context_budget",
+  "summaryDispatches": 0,
+  "compactionRecords": 0,
+  "originalRecordsUnchanged": true,
+  "activeContextUnchanged": true
+}

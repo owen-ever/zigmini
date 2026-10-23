@@ -7,15 +7,17 @@ A native app (Kotlin + Jetpack Compose) that gives the same conversation as the 
 ## Features (MVP)
 
 - **Device registration:** the app scans the phone registration QR code of the Mac (or takes the pasted enrollment text) and exchanges the one-time token for a device credential. The issued device secret is encrypted with an Android Keystore key and stored only on the phone. A device revoked on the Mac must register again with a new QR code.
-- **More than one gateway:** one app keeps several gateways and receives the notifications of all of them. Tapping a notification switches to its gateway.
+- **More than one gateway:** one app keeps several gateways and receives the notifications of all of them. Tapping a notification switches to its gateway. The work status screen (tap Zig in the header) lists the gateways when more than one is registered; tapping one switches the chat to it and closes the screen, and tapping the gateway in use changes nothing.
 - **Updates:** a version notice shows a new gateway version with an "업데이트" (Update) button (a change of the permission notice still needs consent on the Mac), and a new app version with a "내려받기" (Download) button.
 - **Chat:** shows the history of the `main` conversation, live answers, notices and errors. It also shows answer formatting (headings, lists, **bold**, `code`).
+- **Completed-answer statistics:** shows available engine-measured TPS, model processing time and cache hit percentage as separate metadata. Values cover the response turn, including model calls around tools; processing time excludes tool execution. Missing values are omitted. TPS is omitted when the combined measured generation time is under 500 ms. Replayed values stay with the same answer and gateway. Statistics are not copied with answer text or included in notifications. Requires the updated gateway and engine; published work reports do not inherit a rate.
 - **Approval cards and question cards:** handles permission requests (approve/reject), choices, confirmations, inputs and ask_user_question question cards.
 - **Stop:** the stop button next to the input field appears only while work is running.
 - **Commands and skills:** when you type `/` in the input field, the list of commands and skills of the gateway appears. When you pick an item, it is inserted in the input field, and the send button runs it.
 - **Work indicator:** the Zig character moves at twice its normal speed while work is running and goes back to the normal speed when the work ends. It follows the system setting that turns off animations.
 - **Notes:** shows and edits the same notes as web Zig. It keeps text and up to two images in the gateway DB, and shows edits from other devices too. Deleting an image only removes it from the note and does not delete the uploaded file that the conversation shares.
 - **Question notifications:** when no web Zig screen is visible, the app receives work questions as app notifications. Schedule, question and keep-alive notifications use no sound, only the default Android notification vibration, and repeated status updates do not alert again. Android applies the device settings and the Do Not Disturb settings.
+- **App notification level:** choose "확인함 알림만" (Inbox notifications only, the default) or "모든 답장 알림" (All reply notifications, including inbox) in the work status screen. The web settings edit the same saved gateway value. The control changes only the active gateway. All replies means each completed main/work agent message, not user messages or streaming fragments. Replayed replies do not create another alert. Explicit notices and schedules remain independent. Reply notifications use vibration only and open the sending gateway's chat. Requires the updated gateway and app.
 - **Talk:** records while you hold the button, and when you release it, sends a message through the gateway STT.
 - **Voice answers:** when turned on, reads a summary aloud when an answer ends. The default is off.
 - **Manual:** the "매뉴얼" (Manual) button on the gateway connection screen (tap the status tag in the header) shows the user manual of the connected gateway. It shows Korean first, and the "English" button switches the language. A gateway version without the manual (before 0.8.0-beta.4) shows "이 게이트웨이 버전에는 매뉴얼이 없습니다".
@@ -34,6 +36,14 @@ A native app (Kotlin + Jetpack Compose) that gives the same conversation as the 
 ```
 
 What the commands do:
+
+Notification changes have a focused check: `bash android/build.sh notification-test`.
+To run only their seeded code mutations, use
+`bash android/build.sh mutation <seed> dev.zigmini.app.NotificationSettingsMutationTest`.
+Use a fresh random seed before integration and the recorded seed to reproduce a result.
+Mutation commands acquire the mutation slot; other Gradle commands use the Android slot.
+Both retain the shared Gradle-volume lock. Use `bash android/build.sh` if a checkout
+does not have the executable bit.
 
 - `toolchain/setup.sh`: only once; builds the JDK, SDK and Gradle image (pinned checksums + ClamAV scan).
 - `apk`: builds `android/dist/zigmini-debug.apk`.

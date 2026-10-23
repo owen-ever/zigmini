@@ -11,6 +11,7 @@ import dev.zigmini.core.gatewayChannelId
 import dev.zigmini.core.gatewayNotificationId
 import dev.zigmini.core.parseEnvelope
 import dev.zigmini.core.questionNotificationAck
+import dev.zigmini.core.replyNotificationAck
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -41,6 +42,55 @@ class ReminderNotifierTest {
     private fun question(id: String, title: String, text: String = "계속할까요?") = parseEnvelope(
         """{"v":1,"id":"e-$id","ts":"2026-10-01T01:00:00.000Z","conv":"main","type":"question.notification","data":{"id":"$id","conv":"main","actionId":"action-$id","title":"$title","text":"$text"}}""",
     )!!
+
+    private fun reply(id: String, work: Boolean = false) = parseEnvelope(
+        """{"type":"reply.notification","conv":"*","data":{"id":"$id","conv":"main","title":"새 답장","text":"완료했습니다"${if (work) ""","workId":"work-fixture"""" else ""}}}""",
+    )!!
+
+    @Test fun aReplyUsesTheSilentChannelAndOpensChat() {
+        assertTrue(notifier.handle(gw, reply("reply-main")) { sent += it; true })
+        val posted = shadow.allNotifications.single()
+        assertVibratingChannel(posted, questions)
+        assertEquals("새 답장\n완료했습니다", posted.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString())
+        assertEquals(NotifyTarget(gw.id, "chat", "reply-main"), ReminderNotifier.notifyTargetOf(shadowOf(posted.contentIntent).savedIntent))
+        assertEquals(listOf(replyNotificationAck("reply-main")), sent)
+    }
+
+    @Test fun lostAckDismissalAndNotifierRestartReackWithoutPostingAgain() {
+        assertTrue(notifier.handle(gw, reply("lost-ack")) { sent += it; false })
+        app.getSystemService(NotificationManager::class.java).cancelAll()
+        assertTrue(ReminderNotifier(app).handle(gw, reply("lost-ack")) { sent += it; true })
+        assertTrue(shadow.allNotifications.isEmpty())
+        assertEquals(listOf(replyNotificationAck("lost-ack"), replyNotificationAck("lost-ack")), sent)
+    }
+
+    @Test fun identicalReplyTextStillPostsDistinctMainAndWorkOccurrencesPerGateway() {
+        val other = NotifyGateway("b".repeat(32), "오피스", null)
+        assertTrue(notifier.handle(gw, reply("one")) { true })
+        assertTrue(notifier.handle(gw, reply("two", work = true)) { true })
+        assertTrue(notifier.handle(other, reply("one")) { true })
+        assertEquals(3, shadow.allNotifications.size)
+        app.getSystemService(NotificationManager::class.java).cancelAll()
+        assertTrue(ReminderNotifier(app).handle(other, reply("one")) { true })
+        assertTrue(shadow.allNotifications.isEmpty())
+    }
+
+    @Test fun aBlockedReplyChannelDoesNotPostPersistOrAck() {
+        val manager = app.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(NotificationChannel(questions, "blocked", NotificationManager.IMPORTANCE_NONE))
+        assertFalse(notifier.handle(gw, reply("blocked")) { sent += it; true })
+        assertTrue(sent.isEmpty())
+        assertTrue(shadow.allNotifications.isEmpty())
+        assertFalse(app.getSharedPreferences("reply-receipts-${gw.id}", 0).contains("blocked"))
+    }
+
+    @Test fun chatFramesDoNotPostAndRemovingAGatewayClearsItsReceipts() {
+        assertFalse(notifier.handle(gw, parseEnvelope("""{"type":"message.final","conv":"main","data":{"text":"reply"}}""")!!) { true })
+        notifier.handle(gw, reply("forgotten")) { true }
+        notifier.forgetGateway(gw.id)
+        assertFalse(app.getSharedPreferences("reply-receipts-${gw.id}", 0).contains("forgotten"))
+        assertTrue(notifier.handle(gw, reply("forgotten")) { true })
+    }
 
     /** Each notification's item title: the start of its text (the notification title is the gateway's name). */
     private fun titles() = shadow.allNotifications.map { it.extras.getCharSequence(Notification.EXTRA_TEXT).toString().substringBefore(" · ") }

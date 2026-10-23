@@ -1,0 +1,91 @@
+Setup wizard verification, 2026-10-21
+
+Worktree: ~/Developer/zigmini-gateway-wt/setup-wizard-52bc2c74
+Branch: feat/setup-wizard-52bc2c74
+Base: 9aac8702 (origin/dev when this work started).
+
+Full-run command:
+  env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun run test:all
+The command ran under nohup with a 1800-second monitor deadline. HOME and
+BUN_INSTALL pointed at disposable directories. USER and LOGNAME retained
+the operator identity. Other session-specific gateway and engine variables
+were removed. ZGW_OMO_BIN selected the read-only candidate:
+  ~/.zigmini/omo/5.1.35-zgw.4/node_modules/.bin/omo
+No production gateway, launchd service or global OMO was changed.
+
+Pre-review full run: exit 0.
+TypeScript: passed (tsc --noEmit).
+Unit suite: 1906 pass, 0 fail, 140 files, 178.01 seconds.
+Contract suite: 118 pass, 0 fail, 41 files, 339.51 seconds.
+The tracked-file security test passed with zero findings.
+The reachable Git-history security test passed with zero findings.
+The known bug 164 did not fail in this isolated run.
+
+Initial full run: 1902 pass, 4 fail.
+  runtime engine dependencies stay behind the Docker-shipped src engine boundary
+    Expected: []
+    Received: ["src/cli/setup.ts"]
+    Fixed by using ENGINE_PACKAGE from src/engine instead of a package-name literal.
+  the legacy home name appears in src/ and host TypeScript only as LEGACY_HOME
+    Expected length: 1
+    Received length: 2
+    Fixed by using LEGACY_HOME in both help translations.
+  tracked-file security: 5084 private-list findings
+  reachable-history security: 29201 private-list findings
+    The stripped environment omitted USER. Bun reported the account name as
+    "unknown", so the scanner matched that word throughout the repository.
+    Restoring USER and LOGNAME removed these environment-induced false positives.
+    No security rule, allowlist, failing assertion or unrelated file was changed.
+
+Fresh final mutation command:
+  env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun run test:mutation setup-wizard
+The command used a disposable HOME/BUN_INSTALL and no preset mutation seed.
+Seed: 842387925
+Candidates: 34
+Executed: 34
+Killed: 34
+Survived: 0
+Timeouts: 0
+Result: exit 0
+Evidence: 2026-10-21T013210.959Z-setup-wizard-seed842387925.json
+This run covered 22 mutation-watch cases out of 23 new unit cases.
+Earlier failed mutation samples remain in this directory. Two behavioral
+assertion gaps were fixed. The decorative login separator was moved into
+the message table so string-delimiter edits no longer masquerade as code
+comparison mutations. The earlier seed 493850077 also killed all 34 candidates.
+
+Real PTY command:
+  bun test/fixtures/setup-wizard-pty.ts --capture
+Both English and Korean runs exited 0 after four answered prompts:
+language, login skip (s), empty Notion token, empty access choice.
+Each run installed and smoke-tested the real 5.1.35-zgw.4 gateway engine
+and installed real global stock OMO 5.1.35 into temporary BUN_INSTALL.
+Only launchd start was injected; no launchd registration occurred.
+The launcher removed temporary install, Bun and agent directories and
+closed the PTY on success or failure.
+Transcripts: pty-en.txt, pty-ko.txt.
+Normalization: CRLF became LF, temporary roots became <temp>, any home
+prefix became ~, and trailing prompt whitespace was removed.
+
+The wizard never renders a terminal QR. With no access choice it prints
+the setup --access command before the web QR guidance.
+Exact web labels, from web/index.html:
+  설정 (line 73).
+  앱 내려받기 (line 174).
+  기기 등록 (line 154).
+The standalone pair and pair --apk commands retain terminal QR rendering.
+
+Language storage: one en/ko line in <install home>/language.
+Fallback: saved language, then LC_ALL, LC_MESSAGES, LANG; ko prefix selects
+Korean, otherwise English. --lang overrides this selection.
+Consent receipts retain the original notice text/hash; English is a display
+translation only.
+
+The independent review found a login-command mismatch when BUN_INSTALL
+selected one binary but PATH resolved another. The system adapter now keeps
+the binary it checked or installed. The login hint uses that binary's quoted
+path unless bare omo resolves to the same binary. A real temporary executable
+test covers both PATH orders. Final-source results are recorded separately.
+
+No README, docs, CHANGELOG or patch notes were edited.
+No merge or push was performed.

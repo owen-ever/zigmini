@@ -1,0 +1,78 @@
+{
+  "work": "4e82ccb4",
+  "command_seq": 4,
+  "date_kst": "2026-10-21",
+  "source": "~/Developer/zigmini-diagnostics/.omo/tmp/android-qa-17b62927/sdk",
+  "destination": "~/Developer/zigmini-tps-4e82ccb4/.omo/tmp/android-tps-183/sdk",
+  "source_status_receipt_sha256": "ef89ebbf6bb6cbffc5013120ab24bc38c10affba294e701289473bb770f09709",
+  "source_archive_audit": {
+    "reused": true,
+    "sdk_regular_files": 11867,
+    "mismatches_reported_by_owner": 0,
+    "scope": "Only the five authorized SDK distribution subtrees, not the whole SDK or environment"
+  },
+  "method": "cp -cRp APFS copy of each subtree's entries, excluding root package.xml. For each subtree, sort relative regular-file SHA-256 records and hash the sorted list. Compare source before, destination and source after.",
+  "regular_files_copied": 11867,
+  "subtrees": [
+    {
+      "path": "cmdline-tools/23.0",
+      "version": "23.0",
+      "files": 139,
+      "tree_sha256": "6d4a6f9b6750e025b2f1dd9b2935cdf2fedec337a01a32c61f866b24a600da2f"
+    },
+    {
+      "path": "emulator",
+      "version": "37.2.12",
+      "build": "16428233",
+      "files": 354,
+      "tree_sha256": "2ed02d47097af22f21b15bfce6c073a78b99b8f1eb153cd614390846d46e83eb"
+    },
+    {
+      "path": "platform-tools",
+      "version": "37.0.1",
+      "files": 12,
+      "tree_sha256": "792644822430d3438e70ef8cd1f4119ea461937946266af5cb2fabb5a803e612"
+    },
+    {
+      "path": "platforms/android-36",
+      "api_level": 36,
+      "revision": 2,
+      "files": 11342,
+      "tree_sha256": "ac509053a94720e24e46ff9703deff8130d655f8ce1103967feac8ea22ef2969"
+    },
+    {
+      "path": "system-images/android-36/default/arm64-v8a",
+      "api_level": 36,
+      "revision": 2,
+      "files": 20,
+      "tree_sha256": "b6d348c7ddb38e118e7eaf69d26eaa9753f36e743f4245897de9db2f76b532bb"
+    }
+  ],
+  "all_destination_hashes_match": true,
+  "all_source_before_after_hashes_match": true,
+  "source_unchanged_scope": "Bytes of the 11867 regular distribution files; no source write command was used",
+  "extra_generated_package_xml_files_excluded": 4,
+  "excluded": [
+    "cmdline-tools/latest",
+    "build-tools/35.0.0",
+    "google_apis",
+    ".sdk",
+    ".knownPackages",
+    "parent environment",
+    "AVD",
+    "authentication keys",
+    "home and configuration",
+    "diagnostic records",
+    "logs and screenshots",
+    "JDK"
+  ],
+  "resources_before_copy": {
+    "disk_available_gib": 45,
+    "system_memory_free_percent": 66,
+    "source_open_handles_observed": 0
+  },
+  "copy_exit_code": 0,
+  "initial_command": "An earlier quoting error exited 2 before copying; it was stopped and corrected.",
+  "emulator_boot": "Not started by this copy operation",
+  "remaining": "Use only the owned SDK copy with an owned AVD and separate adb port; check resources before boot."
+}

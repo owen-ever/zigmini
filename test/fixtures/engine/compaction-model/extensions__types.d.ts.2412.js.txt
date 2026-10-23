@@ -1,0 +1,6 @@
+    shutdown: () => void;
+    getContextUsage: () => ContextUsage | undefined;
+    getCompactionSettings: () => CompactionPreparation["settings"];
+    getCompactionModel?: () => Model<Api> | undefined;
+    getPromptCacheSafeWaitSeconds?: () => number | undefined;
+    getPromptCacheGoalBackstopMaxSeconds?: () => number;

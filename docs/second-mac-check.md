@@ -163,6 +163,7 @@ The package needs Bun `1.4.0` or later (`engines.bun` in `package.json` is `>=1.
    ```sh
    zigmini setup
    ```
+   setup first asks `Language / 언어 [1] English [2] 한국어:`. Type `2` and press Enter, so that the messages match the Korean lines below.
 9. setup shows the permission notice (the title `zigmini 권한 안내 (안내문 버전 1)` (zigmini permission notice (notice version 1)) and 10 numbered items) and asks `동의하려면 '동의'를 입력하세요. 다른 입력이나 Enter는 동의 안 함입니다:` (type '동의' to agree; any other input or Enter means no). Read the notice, type `동의` and press Enter.
    - If the result starts with `권한 동의를 기록했습니다:` (permission consent recorded) and ends with `/.zigmini/consent.json`, go to step 10.
    - If the result is `동의하지 않아 아무것도 설치하지 않았습니다. 게이트웨이를 쓸 수 없습니다.` (nothing was installed because you did not agree; the gateway cannot be used), the input was different from `동의`. Start again from step 8.
@@ -173,7 +174,7 @@ The package needs Bun `1.4.0` or later (`engines.bun` in `package.json` is `>=1.
 11. Check the `에이전트 폴더:` (agent folder) line and the `모델 계정` (model account) line that setup printed.
     - If the `에이전트 폴더:` line ends with `/.omo/agent (공유)` (shared), it is correct.
     - If it starts with `모델 계정: 로그인됨(제공자` (model account: logged in (providers), for example `모델 계정: 로그인됨(제공자 1개)`, go to step 12.
-    - If a line that starts with ``모델 계정에 로그인하세요: 터미널에서 `env`` (log in to the model account: in a terminal, `env`) appears, note the whole command (it starts with `env`) inside the first pair of backticks (`` ` ``) of that line. The line ends with ``를 실행한 뒤 `/login`을 입력합니다.`` (run it, then type `/login`). setup does not stop and continues. You log in at section 6 step 2.
+    - If a box between two `====` lines appears with ``모델 계정에 로그인하세요: 터미널에서 `omo`를 실행한 뒤 `/login`을 입력합니다.`` (log in to the model account: run `omo` in a terminal, then type `/login`), setup waits at `로그인한 뒤 Enter로 다시 확인하세요. 건너뛰려면 s를 입력하세요:` (press Enter after the login to check again; type s to skip). Do section 6 steps 2 and 3 in a new terminal window, then press Enter here. When the result is `모델 계정: 로그인됨(제공자 ...)`, go to step 12.
 12. setup asks `Notion 토큰(비우면 일정 기능 꺼짐):` (Notion token; empty turns off the schedule feature). Type nothing and press Enter.
 13. setup asks `외부 접속을 고르세요 [tailscale/lan/domain, 비우면 맥 안에서만]:` (pick external access; empty means inside the Mac only). Type `lan` and press Enter.
     - If the result starts with `외부 접속: lan http://` and ends with `:8701 (앱 포트 8701, 폰 등록 QR이 이 주소를 씁니다)` (app port 8701; the phone registration QR code uses this address), go to step 14. The address between the two parts is the private home Wi-Fi IP of that MacBook (for example `192.168.0.12`).
@@ -185,14 +186,14 @@ The package needs Bun `1.4.0` or later (`engines.bun` in `package.json` is `>=1.
 15. Check that setup prints `준비됨: http://127.0.0.1:8700` (ready), `설치를 마쳤습니다.` (installation done) and `웹: http://127.0.0.1:8700` (web). If it is slow to get ready, lines `아직 준비 중 (N초 경과): ...` (still getting ready (N seconds elapsed)) appear every 30 seconds before that. It waits up to 600 seconds.
     - If all three lines appear, go to step 16.
     - If the result contains a line that starts with `게이트웨이가 600초 안에 준비되지 않았습니다. 로그:` (the gateway was not ready within 600 seconds; log) and a line that starts with `서비스 시작에 실패했습니다.` (service start failed), setup ends without drawing the QR codes. Run `zigmini status` and note its output. Go to section 7.
-16. At the end setup draws 2 QR codes. The first is the app download QR code, and the second is the phone registration QR code. The two QR codes are valid for 10 minutes. The phone registration QR code can be used only once.
+16. At the end setup draws no QR code. It prints a line that tells you to open http://127.0.0.1:8700, open '설정' (Settings) and scan the QR codes in '앱 내려받기' (Download app) and '기기 등록' (Register device). The two QR codes are valid for 10 minutes. The phone registration QR code can be used only once.
 
 ## 6. Log in and chat once
 
 1. Check the result of section 5 step 11.
    - If it was `모델 계정: 로그인됨` (model account: logged in), go to step 5.
-   - If a login command appeared, go to step 2.
-2. Open a new terminal window. Run the `env ...` command you noted in that new window. The engine screen opens.
+   - If you logged in during setup, go to step 5.
+2. Open a new terminal window. Run `omo` in that new window. The engine screen opens.
 3. On the engine screen, type `/login`. Log in to the model account as the screen tells you.
 4. When the login is done, close the new window where the engine opened. In the original terminal window where you ran setup, run this command.
    ```sh
@@ -203,11 +204,11 @@ The package needs Bun `1.4.0` or later (`engines.bun` in `package.json` is `>=1.
    - If you have an Android phone or an Android emulator without the zigmini production app, go to step 6.
    - If you have only a phone with the production app, skip the phone steps and go to step 11.
 6. Connect the trial phone to the same Wi-Fi as the other MacBook.
-7. Scan the app download QR code with the camera of the trial phone. Download the APK from the address that opens.
-   - If the QR code has expired, run `zigmini pair --apk` in the MacBook terminal and scan the new QR code.
+7. On the MacBook, open http://127.0.0.1:8700, open '설정' (Settings) and then '앱 내려받기' (Download app). Scan the QR code with the camera of the trial phone. Download the APK from the address that opens.
+   - If the QR code has expired, make it again in the same place.
 8. Install the APK on the trial phone. If Android asks to allow "unknown apps", allow it.
-9. Open the app on the trial phone. On the first screen of the app, scan the phone registration QR code.
-   - If the QR code has expired or was already used, run `zigmini pair` in the MacBook terminal and scan the new QR code.
+9. Open the app on the trial phone. On the first screen of the app, push "QR로 등록" (Register with QR) and scan the QR code in '기기 등록' (Register device) of the web settings.
+   - If the QR code has expired or was already used, make it again in the same place.
 10. Send 1 chat message (for example `안녕`, "hello") in the app on the trial phone and receive the answer. Go to step 12.
 11. (Only when you skip the phone steps) Open http://127.0.0.1:8700 in a browser on the other MacBook. Send 1 chat message (for example `안녕`) and receive the answer.
 12. Check the result.

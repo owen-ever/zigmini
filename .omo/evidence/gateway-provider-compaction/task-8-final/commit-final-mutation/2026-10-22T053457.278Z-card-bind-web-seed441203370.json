@@ -1,0 +1,99 @@
+{
+  "target": "bug 154 web/cardbind.js",
+  "seed": 441203370,
+  "count": 12,
+  "candidates": 8,
+  "excluded": {},
+  "ms": 381,
+  "results": [
+    {
+      "id": "web/cardbind.js#equality-flip#0#const explicit = list.filter((card) => card.dataset.decisionId === decisionId);",
+      "file": "web/cardbind.js",
+      "line": 11,
+      "operator": "equality-flip",
+      "before": "\tconst explicit = list.filter((card) => card.dataset.decisionId === decisionId);",
+      "after": "\tconst explicit = list.filter((card) => card.dataset.decisionId !== decisionId);",
+      "killedBy": "every-card-of-a-rebound-decision-follows-it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/cardbind.js#statement-deletion#0#if (explicit.length > 0) return explicit;",
+      "file": "web/cardbind.js",
+      "line": 12,
+      "operator": "statement-deletion",
+      "before": "\tif (explicit.length > 0) return explicit;",
+      "after": "",
+      "killedBy": "every-card-of-a-rebound-decision-follows-it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/cardbind.js#relational-flip#0#if (explicit.length > 0) return explicit;",
+      "file": "web/cardbind.js",
+      "line": 12,
+      "operator": "relational-flip",
+      "before": "\tif (explicit.length > 0) return explicit;",
+      "after": "\tif (explicit.length >= 0) return explicit;",
+      "killedBy": "id-less-alias-cards-match-only-without-an-explicit-card: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/cardbind.js#equality-flip#1#(card.dataset.decisionId === undefined || card.dataset.decisionId === decisionId));",
+      "file": "web/cardbind.js",
+      "line": 14,
+      "operator": "equality-flip",
+      "before": "\t\t(card.dataset.decisionId === undefined || card.dataset.decisionId === decisionId));",
+      "after": "\t\t(card.dataset.decisionId === undefined || card.dataset.decisionId !== decisionId));",
+      "killedBy": "id-less-alias-cards-match-only-without-an-explicit-card: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/cardbind.js#logical-flip#0#(card.dataset.decisionId === undefined || card.dataset.decisionId === decisionId));",
+      "file": "web/cardbind.js",
+      "line": 14,
+      "operator": "logical-flip",
+      "before": "\t\t(card.dataset.decisionId === undefined || card.dataset.decisionId === decisionId));",
+      "after": "\t\t(card.dataset.decisionId === undefined && card.dataset.decisionId === decisionId));",
+      "killedBy": "id-less-alias-cards-match-only-without-an-explicit-card: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/cardbind.js#equality-flip#0#return list.filter((card) => card.dataset.actionId === aliasActionId &&",
+      "file": "web/cardbind.js",
+      "line": 13,
+      "operator": "equality-flip",
+      "before": "\treturn list.filter((card) => card.dataset.actionId === aliasActionId &&",
+      "after": "\treturn list.filter((card) => card.dataset.actionId !== aliasActionId &&",
+      "killedBy": "id-less-alias-cards-match-only-without-an-explicit-card: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/cardbind.js#equality-flip#0#(card.dataset.decisionId === undefined || card.dataset.decisionId === decisionId));",
+      "file": "web/cardbind.js",
+      "line": 14,
+      "operator": "equality-flip",
+      "before": "\t\t(card.dataset.decisionId === undefined || card.dataset.decisionId === decisionId));",
+      "after": "\t\t(card.dataset.decisionId !== undefined || card.dataset.decisionId === decisionId));",
+      "killedBy": "id-less-alias-cards-match-only-without-an-explicit-card: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/cardbind.js#logical-flip#0#return list.filter((card) => card.dataset.actionId === aliasActionId &&",
+      "file": "web/cardbind.js",
+      "line": 13,
+      "operator": "logical-flip",
+      "before": "\treturn list.filter((card) => card.dataset.actionId === aliasActionId &&",
+      "after": "\treturn list.filter((card) => card.dataset.actionId === aliasActionId ||",
+      "killedBy": "id-less-alias-cards-match-only-without-an-explicit-card: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 31
+    }
+  ],
+  "survivors": []
+}

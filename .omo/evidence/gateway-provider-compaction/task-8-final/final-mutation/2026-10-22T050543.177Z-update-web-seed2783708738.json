@@ -1,0 +1,187 @@
+{
+  "target": "plan Todo 22 web/update.js",
+  "seed": 2783708738,
+  "count": 16,
+  "candidates": 113,
+  "excluded": {},
+  "ms": 1307,
+  "results": [
+    {
+      "id": "web/update.js#statement-deletion#0#if (b.code === \"busy\") return { kind: \"busy\", message };",
+      "file": "web/update.js",
+      "line": 80,
+      "operator": "statement-deletion",
+      "before": "\tif (b.code === \"busy\") return { kind: \"busy\", message };",
+      "after": "",
+      "killedBy": "a-pending-questions-refusal-becomes-the-questions-step-with-the-server-words: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/update.js#equality-flip#1#if (status === 202 && typeof b.id === \"string\") return { kind: \"started\", id: b.id, line: `업데이트를 시작했습니다: ${b.from} → ${b.to}` };",
+      "file": "web/update.js",
+      "line": 74,
+      "operator": "equality-flip",
+      "before": "\tif (status === 202 && typeof b.id === \"string\") return { kind: \"started\", id: b.id, line: `업데이트를 시작했습니다: ${b.from} → ${b.to}` };",
+      "after": "\tif (status === 202 && typeof b.id !== \"string\") return { kind: \"started\", id: b.id, line: `업데이트를 시작했습니다: ${b.from} → ${b.to}` };",
+      "killedBy": "updateStep-maps-a-start-each-question-refusal-and-anything-else: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "web/update.js#boolean-flip#0#const note = status.updatable === true ? null : CHECKOUT_LINE;",
+      "file": "web/update.js",
+      "line": 37,
+      "operator": "boolean-flip",
+      "before": "\tconst note = status.updatable === true ? null : CHECKOUT_LINE;",
+      "after": "\tconst note = status.updatable === false ? null : CHECKOUT_LINE;",
+      "killedBy": "the-settings-area-shows-versions-the-checkout-note-and-the-restart-warning-only-with-the-update-button: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/update.js#equality-flip#2#if (typeof current !== \"string\" || typeof latest !== \"string\" || current === \"\" || latest === \"\") return null;",
+      "file": "web/update.js",
+      "line": 21,
+      "operator": "equality-flip",
+      "before": "\tif (typeof current !== \"string\" || typeof latest !== \"string\" || current === \"\" || latest === \"\") return null;",
+      "after": "\tif (typeof current !== \"string\" || typeof latest !== \"string\" || current !== \"\" || latest === \"\") return null;",
+      "killedBy": "parseNotice-reads-a-version-available-payload-and-a-status-body-with-a-newer-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/update.js#equality-flip#0#if (data.result.ok === true && loadedVersion !== null && data.result.to === loadedVersion) return null;",
+      "file": "web/update.js",
+      "line": 100,
+      "operator": "equality-flip",
+      "before": "\t\tif (data.result.ok === true && loadedVersion !== null && data.result.to === loadedVersion) return null;",
+      "after": "\t\tif (data.result.ok !== true && loadedVersion !== null && data.result.to === loadedVersion) return null;",
+      "killedBy": "a-reload-on-the-new-version-hides-the-stored-ok-result-that-ended-at-that-version: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/update.js#statement-deletion#0#if (b.code === \"schema_confirm\" && Array.isArray(b.lines)) return { kind: \"schema\", message, lines: b.lines.filter((line) => typeof line === \"string\") };",
+      "file": "web/update.js",
+      "line": 79,
+      "operator": "statement-deletion",
+      "before": "\tif (b.code === \"schema_confirm\" && Array.isArray(b.lines)) return { kind: \"schema\", message, lines: b.lines.filter((line) => typeof line === \"string\") };",
+      "after": "",
+      "killedBy": "updateStep-maps-a-start-each-question-refusal-and-anything-else: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "web/update.js#logical-flip#0#const b = body !== null && typeof body === \"object\" ? body : {};",
+      "file": "web/update.js",
+      "line": 72,
+      "operator": "logical-flip",
+      "before": "\tconst b = body !== null && typeof body === \"object\" ? body : {};",
+      "after": "\tconst b = body !== null || typeof body === \"object\" ? body : {};",
+      "killedBy": "updateStep-maps-a-start-each-question-refusal-and-anything-else: null is not an object (evaluating 'b.message')",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "web/update.js#logical-flip#1#if (data.result.ok === true && loadedVersion !== null && data.result.to === loadedVersion) return null;",
+      "file": "web/update.js",
+      "line": 100,
+      "operator": "logical-flip",
+      "before": "\t\tif (data.result.ok === true && loadedVersion !== null && data.result.to === loadedVersion) return null;",
+      "after": "\t\tif (data.result.ok === true && loadedVersion !== null || data.result.to === loadedVersion) return null;",
+      "killedBy": "a-stored-ok-result-still-shows-on-a-page-loaded-on-another-version-or-without-a-known-version: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "web/update.js#statement-deletion#0#return n > 0 ? `답을 기다리는 질문이 ${n}개 있습니다. 확인함에서 먼저 답해 주세요. 답한 뒤 업데이트할 수 있습니다.` : null;",
+      "file": "web/update.js",
+      "line": 63,
+      "operator": "statement-deletion",
+      "before": "\treturn n > 0 ? `답을 기다리는 질문이 ${n}개 있습니다. 확인함에서 먼저 답해 주세요. 답한 뒤 업데이트할 수 있습니다.` : null;",
+      "after": "",
+      "killedBy": "waiting-questions-in-the-inbox-counters-hold-the-update-button-and-name-their-count: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/update.js#return-change#0#if (available === false) return null;",
+      "file": "web/update.js",
+      "line": 20,
+      "operator": "return-change",
+      "before": "\tif (available === false) return null;",
+      "after": "\tif (available === false) return \"context_changed\";",
+      "killedBy": "parseNotice-is-null-for-no-newer-version-and-for-every-malformed-shape: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "web/update.js#logical-flip#0#if (!checked && failure !== null) {",
+      "file": "web/update.js",
+      "line": 44,
+      "operator": "logical-flip",
+      "before": "\tif (!checked && failure !== null) {",
+      "after": "\tif (!checked || failure !== null) {",
+      "killedBy": "the-settings-area-shows-versions-the-checkout-note-and-the-restart-warning-only-with-the-update-button: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "web/update.js#equality-flip#0#if (b.code === \"schema_confirm\" && Array.isArray(b.lines)) return { kind: \"schema\", message, lines: b.lines.filter((line) => typeof line === \"string\") };",
+      "file": "web/update.js",
+      "line": 79,
+      "operator": "equality-flip",
+      "before": "\tif (b.code === \"schema_confirm\" && Array.isArray(b.lines)) return { kind: \"schema\", message, lines: b.lines.filter((line) => typeof line === \"string\") };",
+      "after": "\tif (b.code !== \"schema_confirm\" && Array.isArray(b.lines)) return { kind: \"schema\", message, lines: b.lines.filter((line) => typeof line === \"string\") };",
+      "killedBy": "updateStep-maps-a-start-each-question-refusal-and-anything-else: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/update.js#statement-deletion#0#if (available === false) return null;",
+      "file": "web/update.js",
+      "line": 20,
+      "operator": "statement-deletion",
+      "before": "\tif (available === false) return null;",
+      "after": "",
+      "killedBy": "parseNotice-is-null-for-no-newer-version-and-for-every-malformed-shape: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/update.js#statement-deletion#0#return { current, latest: checked ? UP_TO_DATE_LINE : NOT_CHECKED_LINE, note, changelogUrl: null, error, warning: null };",
+      "file": "web/update.js",
+      "line": 47,
+      "operator": "statement-deletion",
+      "before": "\treturn { current, latest: checked ? UP_TO_DATE_LINE : NOT_CHECKED_LINE, note, changelogUrl: null, error, warning: null };",
+      "after": "",
+      "killedBy": "the-settings-area-shows-versions-the-checkout-note-and-the-restart-warning-only-with-the-update-button: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "web/update.js#equality-flip#0#if (status === 202 && typeof b.id === \"string\") return { kind: \"started\", id: b.id, line: `업데이트를 시작했습니다: ${b.from} → ${b.to}` };",
+      "file": "web/update.js",
+      "line": 74,
+      "operator": "equality-flip",
+      "before": "\tif (status === 202 && typeof b.id === \"string\") return { kind: \"started\", id: b.id, line: `업데이트를 시작했습니다: ${b.from} → ${b.to}` };",
+      "after": "\tif (status !== 202 && typeof b.id === \"string\") return { kind: \"started\", id: b.id, line: `업데이트를 시작했습니다: ${b.from} → ${b.to}` };",
+      "killedBy": "updateStep-maps-a-start-each-question-refusal-and-anything-else: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/update.js#equality-flip#2#if (status === null || typeof status !== \"object\" || typeof status.current !== \"string\") {",
+      "file": "web/update.js",
+      "line": 32,
+      "operator": "equality-flip",
+      "before": "\tif (status === null || typeof status !== \"object\" || typeof status.current !== \"string\") {",
+      "after": "\tif (status === null || typeof status !== \"object\" || typeof status.current === \"string\") {",
+      "killedBy": "the-settings-area-shows-versions-the-checkout-note-and-the-restart-warning-only-with-the-update-button: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    }
+  ],
+  "survivors": []
+}

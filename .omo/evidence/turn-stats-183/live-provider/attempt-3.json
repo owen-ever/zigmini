@@ -1,0 +1,47 @@
+{
+  "attempt": 3,
+  "maximumAttempts": 3,
+  "maxSeconds": 120,
+  "maxOutputTokens": 512,
+  "status": "failed",
+  "stage": "generation",
+  "provider": "anthropic-subscription",
+  "promptSurface": "app",
+  "candidate": "5.1.35-zgw.8",
+  "manifestFiles": 62,
+  "manifestSha256": "10e0ba1b5358611c5224ed95827820f370b183febd97a05a43be2dfa5888ee4e",
+  "disabledBuiltinExtensions": [
+    "claude-sdk-oauth"
+  ],
+  "model": "claude-haiku-5-5",
+  "streamOwnership": {
+    "owner": "tps_probe",
+    "managedAccounts": 1
+  },
+  "authStore": {
+    "reads": 1,
+    "memoryOnly": true
+  },
+  "boundary": {
+    "queries": 1,
+    "maxOutputTokens": 512,
+    "maxTurns": 1,
+    "tools": 0
+  },
+  "assistant": {
+    "present": true,
+    "stopReason": "stop",
+    "errorCategory": null,
+    "refused": false,
+    "contentBlocks": 4
+  },
+  "outputTokens": 644,
+  "failure": {
+    "present": true,
+    "stopReason": null,
+    "errorCategory": "other",
+    "refused": false,
+    "contentBlocks": 0
+  },
+  "cleaned": true
+}

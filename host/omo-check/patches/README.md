@@ -1,5 +1,86 @@
 # Gateway OMO patches
 
+## OMO 5.1.35 revision 8: completed-turn statistics
+
+Revision 8 builds the separate `5.1.35-zgw.8` candidate. It preserves all ten
+revision 7 patches and their 61 file bindings, then appends the existing
+`omo-5.1.35-turn-stats.patch` and its full-file `tps.js` binding.
+The combined manifest binds eleven patches and 62 files.
+The sparse compaction fixture remains revision 7; the shipping-manifest guard
+checks the combined chain against the compaction receipt plus the TPS binding.
+
+The package handoff is `.omo/evidence/turn-stats-183/candidate8/package.md`,
+with machine-readable provenance in `candidate.json` beside it. As-built and
+first-RPC prepared tree and launcher identities are recorded separately.
+Previous candidates and production current remain unchanged. This package
+handoff does not claim native statistics propagation or live-provider checks.
+
+## OMO 5.1.35 revision 7: idle application event metadata
+
+Revision 7 builds the separate `5.1.35-zgw.7` candidate. It appends
+`omo-5.1.35-compaction-idle.patch` after the nine unchanged revision 6 patches.
+The patch changes six already listed files; the complete manifest still binds
+61 files. Full pristine-file replay supplies all intermediate and final hashes.
+The packaging fixture now applies five real compaction patches in order.
+
+Idle application carries `blocking: false` through generated application and
+AgentSession start/end events. Blocking application remains the default.
+Provider, summary, model, prompt, transport and acceptance policy do not change.
+Revision 6 provider evidence remains revision 6 execution, not revision 7 proof.
+The package handoff is
+`.omo/evidence/gateway-provider-compaction/b1-command33/candidate7.json`.
+It binds the as-built candidate separately from first-launch preparation.
+Previous candidates, installed engines, service state and public pins stay intact.
+
+## OMO 5.1.35 revision 6: verified compaction package
+
+Revision 6 builds `5.1.35-zgw.6` from pristine `5.1.35`. The existing five
+patches stay byte-identical. Four patches follow them, in order:
+`compaction-model`, `compaction-refusal`, `compaction-preservation`,
+`compaction-intent` (each named `omo-5.1.35-<name>.patch`).
+
+The manifest records complete pristine and final package file hashes for all
+61 touched files. Per-patch input/output hashes are independently reproducible
+from the pristine package; sparse unit windows are not manifest hash sources.
+The fixture installer applies the four real patches to existing .5 windows
+and rejects original-hash, order and final-hash mismatches without copying a
+whole package per test. `engine-compaction-package` supplies those guards and
+bounded actual installer mutations.
+
+Selection stays within the current provider unless explicitly configured.
+Failed compaction retains working context. Durable intent reaches the stored
+summary and next payload. The .5 request-rule stream kind, awaited Claude
+payload hook, response-only exactly-once decoration and `snapshot: false`
+remain intact. Upstream/provider/schema pins and gateway/Android versions do
+not change. The installed engine and previous .5 candidate are not modified.
+
+Task6 evidence is in
+`.omo/evidence/gateway-provider-compaction/attempt-01/task-6-candidate.json`
+and `task-6-mismatch.json`. Standalone launcher/hash verification is packaging
+evidence, not task7 provider, gateway continuity or UI approval.
+
+## OMO 5.1.35 revision 5: request-only common rules (improvement 181)
+
+`omo-5.1.35-request-rules.patch` forwards the existing response-loop
+`streamKind` to `before_provider_request`. Missing and auxiliary kinds remain
+excluded by the gateway extension. It also runs the payload hook on the final
+Claude subscription SDK options and awaits it on both authentication paths,
+before authentication environment values are attached.
+
+The patch does not change context transformation or compaction. The gateway
+loads `assets/agent/gateway-request-rules.md` separately from its base rules and
+decorates only response requests. Claude's retained session fingerprints the
+resulting SDK options; the gateway sets `snapshot: false` on the decorated
+system prompt. Request text is not added to the conversation.
+
+The manifest builds candidate `5.1.35-zgw.5` from the same stock version, with
+the previous four patches intact and original/final hashes checked. A future
+gateway release must include this manifest and patch so installation selects
+that candidate. This source change does not replace the installed engine.
+Regression and mutation checks are in `engine-request-rules` and
+`agent-request-rules`; real bridge request capture is in
+`test/contract/agent-request-rules.contract.test.ts`.
+
 ## OMO 5.1.35 revision 4: phantom attachment after a handoff reopen (2026-10-20)
 
 The manifest now has `"revision": 4`, so `buildPatched` builds `5.1.35-zgw.4`.

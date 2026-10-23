@@ -15,7 +15,7 @@ const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 for (const guard of GUARDS) test(`guard (unmutated): ${guard.name}`, () => guard.run({ access, setup }));
 
 test("zigmini setup with an http domain exits 2 through the real CLI entry and names https", () => {
-	const out = Bun.spawnSync([process.execPath, join(ROOT, "src/cli/main.ts"), "setup", "--access", "domain", "--domain", "http://example.com"], { stdout: "pipe", stderr: "pipe" });
+	const out = Bun.spawnSync([process.execPath, join(ROOT, "src/cli/main.ts"), "setup", "--lang", "ko", "--access", "domain", "--domain", "http://example.com"], { stdout: "pipe", stderr: "pipe" });
 	expect(out.exitCode).toBe(2);
 	expect(out.stderr.toString()).toContain("https:// 주소만");
 });

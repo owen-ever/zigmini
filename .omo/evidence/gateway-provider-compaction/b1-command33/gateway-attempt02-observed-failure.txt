@@ -1,0 +1,58 @@
+status: running
+168 | 			const waiter = {
+169 | 				predicate,
+170 | 				resolve: (event: OmoEvent) => { finish(); resolve(event); },
+171 | 				reject: (error: Error) => { finish(); reject(error); },
+172 | 			};
+173 | 			const timer = setTimeout(() => waiter.reject(new Error(
+                                                          ^
+error: inbox_rpc_event_timeout:actual application terminal; source=rpc-1; saw=queued,extension_ui_request,extension_ui_request,entry_appended,message_start,message_end,extension_event,entry_appended,entry_appended,extension_ui_request,agent_start,turn_start,message_start,message_end,message_start,message_end,entry_appended,message_start,message_end,message_start,message_end,entry_appended,turn_end,entry_appended,extension_ui_request,agent_end,extension_ui_request,agent_settled,compaction_start
+      at <anonymous> (~/Developer/zigmini-gateway-compaction-784504a7-runtime/test/fixtures/inbox-server.ts:173:53)
+✗ gateway actual native producer idle-success preserves nonblocking ownership [91489.20ms]
+48 | 			const waiter = {
+49 | 				predicate,
+50 | 				resolve: (event: Envelope) => { finish(); resolve(event); },
+51 | 				reject: (error: Error) => { finish(); reject(error); },
+52 | 			};
+53 | 			const timer = setTimeout(() => waiter.reject(new Error("inbox_event_timeout")), timeoutMs);
+                                                         ^
+error: inbox_event_timeout
+      at <anonymous> (~/Developer/zigmini-gateway-compaction-784504a7-runtime/test/fixtures/inbox-server.ts:53:53)
+✗ gateway actual native producer idle-context-budget preserves nonblocking ownership [14.94ms]
+
+# Unhandled error between tests
+-------------------------------
+TimeoutError: The operation timed out.
+DOMException {
+  stack: "",
+  code: 23,
+  name: "TimeoutError",
+  message: "The operation timed out.",
+  INDEX_SIZE_ERR: 1,
+  DOMSTRING_SIZE_ERR: 2,
+  HIERARCHY_REQUEST_ERR: 3,
+  WRONG_DOCUMENT_ERR: 4,
+  INVALID_CHARACTER_ERR: 5,
+  NO_DATA_ALLOWED_ERR: 6,
+  NO_MODIFICATION_ALLOWED_ERR: 7,
+  NOT_FOUND_ERR: 8,
+  NOT_SUPPORTED_ERR: 9,
+  INUSE_ATTRIBUTE_ERR: 10,
+  INVALID_STATE_ERR: 11,
+  SYNTAX_ERR: 12,
+  INVALID_MODIFICATION_ERR: 13,
+  NAMESPACE_ERR: 14,
+  INVALID_ACCESS_ERR: 15,
+  VALIDATION_ERR: 16,
+  TYPE_MISMATCH_ERR: 17,
+  SECURITY_ERR: 18,
+  NETWORK_ERR: 19,
+  ABORT_ERR: 20,
+  URL_MISMATCH_ERR: 21,
+  QUOTA_EXCEEDED_ERR: 22,
+  TIMEOUT_ERR: 23,
+  INVALID_NODE_TYPE_ERR: 24,
+  DATA_CLONE_ERR: 25,
+  toString: [Function: toString],
+}
+-------------------------------

@@ -1,0 +1,68 @@
+{
+  "geometryBefore": {
+    "model": {
+      "provider": "fake",
+      "id": "fake-1",
+      "contextWindow": 1000000,
+      "maxTokens": 128000
+    },
+    "usage": {
+      "tokens": 960001,
+      "contextWindow": 1000000,
+      "percent": 96.0001
+    },
+    "settings": {
+      "enabled": true,
+      "reserveTokens": 16384,
+      "keepRecentTokens": 20000,
+      "speculativeEnabled": true,
+      "speculativeFraction": 0.75,
+      "speculativeCooldownMs": 30000,
+      "restorationEnabled": true,
+      "restorationMaxItems": 10,
+      "restorationMaxTokensPerItem": 5000,
+      "restorationMaxTotalTokens": 50000,
+      "restorationContextRatio": 0.15,
+      "idleCompactionEnabled": true,
+      "graceBandEnabled": true,
+      "toolAdmissionEnabled": true,
+      "reminderEnabled": true,
+      "reserveScalingEnabled": true
+    }
+  },
+  "seededTokens": 960001,
+  "terminal": [
+    {
+      "accepted": true,
+      "reason": "pre_prompt",
+      "aborted": false
+    }
+  ],
+  "requestKinds": [
+    "auxiliary",
+    "main"
+  ],
+  "summaryCount": 1,
+  "summaryFactPresence": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "triggers": [
+    {
+      "ts": "2026-10-21T15:26:12.365Z",
+      "level": "debug",
+      "event": "speculative_invalidated",
+      "generation": 0,
+      "sessionId": "01a15f11-e963-7ace-86db-b44b4712a619"
+    },
+    {
+      "ts": "2026-10-21T15:26:12.418Z",
+      "level": "debug",
+      "event": "speculative_invalidated",
+      "generation": 2,
+      "sessionId": "01a15f11-e963-7ace-86db-b44b4712a619"
+    }
+  ]
+}

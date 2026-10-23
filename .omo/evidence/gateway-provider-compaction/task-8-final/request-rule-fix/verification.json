@@ -1,0 +1,28 @@
+{
+  "bug": 187,
+  "authorizationCommand": 22,
+  "changedTest": "test/unit/agent-request-rules.guards.ts",
+  "change": "Two inputs added to the existing unknown-payload guard: non-custom type with string-array prompt, and custom type with null prompt.",
+  "productSourceChanged": false,
+  "expectedBehaviorChanged": false,
+  "newTestCases": 0,
+  "unit": { "passed": 13, "failed": 0 },
+  "sameSeed": {
+    "seed": 4081065684,
+    "sampled": 16,
+    "killed": 16,
+    "reportedSurvivorNowKilled": true,
+    "killedBy": "unknown payload shapes remain unchanged at the provider boundary",
+    "receipt": "same-seed/agent-request-rules-4081065684.json"
+  },
+  "freshSeed": {
+    "seed": 2597011767,
+    "sampled": 16,
+    "killed": 16,
+    "receipt": "fresh-seed/agent-request-rules-2597011767.json"
+  },
+  "originalFailedReceiptPreserved": "../mutation/agent-request-rules-4081065684.json",
+  "mutantExcluded": false,
+  "sampleReduced": false,
+  "temporaryRootRemoved": true
+}

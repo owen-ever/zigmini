@@ -1,0 +1,231 @@
+{
+  "target": "improvement 162 zigmini rotate-main (src/cli/rotate-main.ts)",
+  "seed": 3287967925,
+  "count": 20,
+  "candidates": 133,
+  "excluded": {},
+  "ms": 1505,
+  "results": [
+    {
+      "id": "src/cli/rotate-main.ts#equality-flip#1#const raw = typeof rotation === \"object\" && rotation !== null ? (rotation as { blockers?: unknown }).blockers : undefined;",
+      "file": "src/cli/rotate-main.ts",
+      "line": 93,
+      "operator": "equality-flip",
+      "before": "\tconst raw = typeof rotation === \"object\" && rotation !== null ? (rotation as { blockers?: unknown }).blockers : undefined;",
+      "after": "\tconst raw = typeof rotation === \"object\" && rotation === null ? (rotation as { blockers?: unknown }).blockers : undefined;",
+      "killedBy": "gate-waits-only-for-main-turn-update-and-engine: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/cli/rotate-main.ts#equality-flip#0#if (stop !== 0) return await recover(deps, `zigmini stop 실패(exit=${stop})`);",
+      "file": "src/cli/rotate-main.ts",
+      "line": 244,
+      "operator": "equality-flip",
+      "before": "\tif (stop !== 0) return await recover(deps, `zigmini stop 실패(exit=${stop})`);",
+      "after": "\tif (stop === 0) return await recover(deps, `zigmini stop 실패(exit=${stop})`);",
+      "killedBy": "restart-runs-every-step-in-order: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/cli/rotate-main.ts#equality-flip#0#if (health.blockers === null) return { kind: \"blocked\", why: \"main 대화에 엔진 세션이 없습니다(교체할 세션 없음)\" };",
+      "file": "src/cli/rotate-main.ts",
+      "line": 121,
+      "operator": "equality-flip",
+      "before": "\tif (health.blockers === null) return { kind: \"blocked\", why: \"main 대화에 엔진 세션이 없습니다(교체할 세션 없음)\" };",
+      "after": "\tif (health.blockers !== null) return { kind: \"blocked\", why: \"main 대화에 엔진 세션이 없습니다(교체할 세션 없음)\" };",
+      "killedBy": "gate-waits-only-for-main-turn-update-and-engine: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/cli/rotate-main.ts#number-shift#0#deps.log(\"precheck\", \"멈춘 뒤 parked-main=0\");",
+      "file": "src/cli/rotate-main.ts",
+      "line": 252,
+      "operator": "number-shift",
+      "before": "\tdeps.log(\"precheck\", \"멈춘 뒤 parked-main=0\");",
+      "after": "\tdeps.log(\"precheck\", \"멈춘 뒤 parked-main=1\");",
+      "killedBy": "restart-runs-every-step-in-order: start: mode=restart wait=60s",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/cli/rotate-main.ts#equality-flip#1#const rotation = typeof health.rotation === \"object\" && health.rotation !== null ? (health.rotation as Record<string, unknown>)[CONV] : undefined;",
+      "file": "src/cli/rotate-main.ts",
+      "line": 92,
+      "operator": "equality-flip",
+      "before": "\tconst rotation = typeof health.rotation === \"object\" && health.rotation !== null ? (health.rotation as Record<string, unknown>)[CONV] : undefined;",
+      "after": "\tconst rotation = typeof health.rotation === \"object\" && health.rotation === null ? (health.rotation as Record<string, unknown>)[CONV] : undefined;",
+      "killedBy": "gate-waits-only-for-main-turn-update-and-engine: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/cli/rotate-main.ts#statement-deletion#0#return finish(deps, EXIT_BLOCKED, `BLOCKED 멈추기 전 확인: 다음 엔진이 다시 열 main 세션 기록이 있습니다(${parkedBefore.join(\", \")}). 게이트웨이는 그대로 둡니다`);",
+      "file": "src/cli/rotate-main.ts",
+      "line": 239,
+      "operator": "statement-deletion",
+      "before": "\t\treturn finish(deps, EXIT_BLOCKED, `BLOCKED 멈추기 전 확인: 다음 엔진이 다시 열 main 세션 기록이 있습니다(${parkedBefore.join(\", \")}). 게이트웨이는 그대로 둡니다`);",
+      "after": "",
+      "killedBy": "restart-checks-before-stop-leave-the-gateway-alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/cli/rotate-main.ts#negation-removal#0#if (!health.ready) return { kind: \"wait\", why: `엔진 준비 안 됨(omo=${health.omo ?? \"?\"})` };",
+      "file": "src/cli/rotate-main.ts",
+      "line": 119,
+      "operator": "negation-removal",
+      "before": "\tif (!health.ready) return { kind: \"wait\", why: `엔진 준비 안 됨(omo=${health.omo ?? \"?\"})` };",
+      "after": "\tif (health.ready) return { kind: \"wait\", why: `엔진 준비 안 됨(omo=${health.omo ?? \"?\"})` };",
+      "killedBy": "gate-waits-only-for-main-turn-update-and-engine: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/cli/rotate-main.ts#negation-removal#0#if (arg === \"--restart\" && !restart) restart = true;",
+      "file": "src/cli/rotate-main.ts",
+      "line": 55,
+      "operator": "negation-removal",
+      "before": "\t\tif (arg === \"--restart\" && !restart) restart = true;",
+      "after": "\t\tif (arg === \"--restart\" && restart) restart = true;",
+      "killedBy": "args-parse-and-runner-roundtrip: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/cli/rotate-main.ts#statement-deletion#0#if (state.kind === \"blocked\") return state;",
+      "file": "src/cli/rotate-main.ts",
+      "line": 169,
+      "operator": "statement-deletion",
+      "before": "\t\tif (state.kind === \"blocked\") return state;",
+      "after": "",
+      "killedBy": "basic-other-blocker-is-printed-and-ends: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/cli/rotate-main.ts#equality-flip#1#if (outcome.before !== null && outcome.from !== outcome.before) problems.push(`이전 세션이 다릅니다(교체 전 ${outcome.before})`);",
+      "file": "src/cli/rotate-main.ts",
+      "line": 137,
+      "operator": "equality-flip",
+      "before": "\tif (outcome.before !== null && outcome.from !== outcome.before) problems.push(`이전 세션이 다릅니다(교체 전 ${outcome.before})`);",
+      "after": "\tif (outcome.before !== null && outcome.from === outcome.before) problems.push(`이전 세션이 다릅니다(교체 전 ${outcome.before})`);",
+      "killedBy": "rotation-problems-check-every-field: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/cli/rotate-main.ts#equality-flip#1#? raw.filter((entry): entry is Blocker => typeof entry === \"object\" && entry !== null && typeof (entry as Blocker).kind === \"string\")",
+      "file": "src/cli/rotate-main.ts",
+      "line": 95,
+      "operator": "equality-flip",
+      "before": "\t\t? raw.filter((entry): entry is Blocker => typeof entry === \"object\" && entry !== null && typeof (entry as Blocker).kind === \"string\")",
+      "after": "\t\t? raw.filter((entry): entry is Blocker => typeof entry === \"object\" && entry === null && typeof (entry as Blocker).kind === \"string\")",
+      "killedBy": "gate-waits-only-for-main-turn-update-and-engine: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/cli/rotate-main.ts#number-shift#0#if (!/^\\d+$/.test(value) || Number(value) < 1 || Number(value) > MAX_WAIT_S) return `--wait 값은 1~${MAX_WAIT_S} 사이의 초입니다: ${value}`;",
+      "file": "src/cli/rotate-main.ts",
+      "line": 59,
+      "operator": "number-shift",
+      "before": "\t\t\tif (!/^\\d+$/.test(value) || Number(value) < 1 || Number(value) > MAX_WAIT_S) return `--wait 값은 1~${MAX_WAIT_S} 사이의 초입니다: ${value}`;",
+      "after": "\t\t\tif (!/^\\d+$/.test(value) || Number(value) < 2 || Number(value) > MAX_WAIT_S) return `--wait 값은 1~${MAX_WAIT_S} 사이의 초입니다: ${value}`;",
+      "killedBy": "args-parse-and-runner-roundtrip: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/cli/rotate-main.ts#statement-deletion#0#if (health.blockers.length > 0) return { kind: \"wait\", why: `main 차례 진행 중: ${describeBlockers(health.blockers)}` };",
+      "file": "src/cli/rotate-main.ts",
+      "line": 124,
+      "operator": "statement-deletion",
+      "before": "\tif (health.blockers.length > 0) return { kind: \"wait\", why: `main 차례 진행 중: ${describeBlockers(health.blockers)}` };",
+      "after": "",
+      "killedBy": "gate-waits-only-for-main-turn-update-and-engine: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/cli/rotate-main.ts#logical-flip#1#? raw.filter((entry): entry is Blocker => typeof entry === \"object\" && entry !== null && typeof (entry as Blocker).kind === \"string\")",
+      "file": "src/cli/rotate-main.ts",
+      "line": 95,
+      "operator": "logical-flip",
+      "before": "\t\t? raw.filter((entry): entry is Blocker => typeof entry === \"object\" && entry !== null && typeof (entry as Blocker).kind === \"string\")",
+      "after": "\t\t? raw.filter((entry): entry is Blocker => typeof entry === \"object\" && entry !== null || typeof (entry as Blocker).kind === \"string\")",
+      "killedBy": "gate-waits-only-for-main-turn-update-and-engine: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/cli/rotate-main.ts#number-shift#0#if (other.length > 0) return { kind: \"blocked\", why: `교체를 막는 원인: ${describeBlockers(health.blockers)}` };",
+      "file": "src/cli/rotate-main.ts",
+      "line": 123,
+      "operator": "number-shift",
+      "before": "\tif (other.length > 0) return { kind: \"blocked\", why: `교체를 막는 원인: ${describeBlockers(health.blockers)}` };",
+      "after": "\tif (other.length > 1) return { kind: \"blocked\", why: `교체를 막는 원인: ${describeBlockers(health.blockers)}` };",
+      "killedBy": "gate-waits-only-for-main-turn-update-and-engine: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/cli/rotate-main.ts#relational-flip#0#if (health.blockers.length > 0) return { kind: \"wait\", why: `main 차례 진행 중: ${describeBlockers(health.blockers)}` };",
+      "file": "src/cli/rotate-main.ts",
+      "line": 124,
+      "operator": "relational-flip",
+      "before": "\tif (health.blockers.length > 0) return { kind: \"wait\", why: `main 차례 진행 중: ${describeBlockers(health.blockers)}` };",
+      "after": "\tif (health.blockers.length >= 0) return { kind: \"wait\", why: `main 차례 진행 중: ${describeBlockers(health.blockers)}` };",
+      "killedBy": "gate-waits-only-for-main-turn-update-and-engine: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/cli/rotate-main.ts#number-shift#1#if (!/^\\d+$/.test(value) || Number(value) < 1 || Number(value) > MAX_WAIT_S) return `--wait 값은 1~${MAX_WAIT_S} 사이의 초입니다: ${value}`;",
+      "file": "src/cli/rotate-main.ts",
+      "line": 59,
+      "operator": "number-shift",
+      "before": "\t\t\tif (!/^\\d+$/.test(value) || Number(value) < 1 || Number(value) > MAX_WAIT_S) return `--wait 값은 1~${MAX_WAIT_S} 사이의 초입니다: ${value}`;",
+      "after": "\t\t\tif (!/^\\d+$/.test(value) || Number(value) < 1 || Number(value) > MAX_WAIT_S) return `--wait 값은 2~${MAX_WAIT_S} 사이의 초입니다: ${value}`;",
+      "killedBy": "args-parse-and-runner-roundtrip: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/cli/rotate-main.ts#statement-deletion#0#if (problems.length > 0) return finish(deps, EXIT_FAILED, `FAILED 교체 이벤트 확인 실패: ${problems.join(\"; \")}`);",
+      "file": "src/cli/rotate-main.ts",
+      "line": 205,
+      "operator": "statement-deletion",
+      "before": "\t\tif (problems.length > 0) return finish(deps, EXIT_FAILED, `FAILED 교체 이벤트 확인 실패: ${problems.join(\"; \")}`);",
+      "after": "",
+      "killedBy": "held-rotation-waits-again-and-other-outcomes-fail: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/cli/rotate-main.ts#equality-flip#0#if (arg === \"--restart\" && !restart) restart = true;",
+      "file": "src/cli/rotate-main.ts",
+      "line": 55,
+      "operator": "equality-flip",
+      "before": "\t\tif (arg === \"--restart\" && !restart) restart = true;",
+      "after": "\t\tif (arg !== \"--restart\" && !restart) restart = true;",
+      "killedBy": "args-parse-and-runner-roundtrip: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/cli/rotate-main.ts#number-shift#0#for (let i = 0; i < args.length; i++) {",
+      "file": "src/cli/rotate-main.ts",
+      "line": 53,
+      "operator": "number-shift",
+      "before": "\tfor (let i = 0; i < args.length; i++) {",
+      "after": "\tfor (let i = 1; i < args.length; i++) {",
+      "killedBy": "args-parse-and-runner-roundtrip: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    }
+  ],
+  "survivors": []
+}

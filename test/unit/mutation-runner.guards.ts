@@ -46,7 +46,8 @@ export const RUN_REGIONS: readonly MutationRegion[] = [
 ];
 
 export const COPY = ["test/fixtures/mutation.ts", "test/fixtures/mutation-child.ts", "test/fixtures/mutation-supervisor.pl",
-	"test/fixtures/mutation-safe.ts", "scripts/mutation-run.ts"] as const;
+	"test/fixtures/mutation-safe.ts", "scripts/mutation-run.ts", "scripts/private-strings.ts",
+	"scripts/dex-strings.ts", "scripts/secret-rules.ts", "scripts/secret-scan.rules.json", "scripts/secret-scan.allow.json"] as const;
 
 /** Bug 137: the bun the guards start; under the runner's own mutation suite a link in a sandbox, never the real path. */
 const BUN = process.env.ZGW_MUTATION_BUN ?? process.execPath;

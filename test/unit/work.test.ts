@@ -12,6 +12,7 @@ import { Store, type WorkCommand, type WorkItem, type StoredEvent, type WorkUpda
 import { WorkRouter, type WorkRequest, type WorkSessionOwner } from "../../src/work.ts";
 import taskControl from "../../host/omo-bridge/task-control.ts";
 import { OmoCheckScheduler } from "../../src/omo-check.ts";
+import { ReplyNotifications, type NativeReplyObserver } from "../../src/reply-notifications.ts";
 
 const main = "/sessions/main.jsonl";
 const token = "unit-owned-secret";
@@ -131,7 +132,7 @@ function signal(events: EventEmitter, name: string, predicate: () => boolean): P
 }
 const cleanups: (() => void)[] = [];
 afterEach(() => { for (const cleanup of cleanups.splice(0)) cleanup(); });
-function setup(ackTimeoutMs = 30_000, integrateHub = false, integrateDecisions = false) {
+function setup(ackTimeoutMs = 30_000, integrateHub = false, integrateDecisions = false, replies?: NativeReplyObserver) {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-work-unit-"));
 	const store = new Store(dir);
 	store.createConversation("main", "main"); store.setThread("main", main);
@@ -153,6 +154,7 @@ function setup(ackTimeoutMs = 30_000, integrateHub = false, integrateDecisions =
 	const lifecycle: string[] = [];
 	let decisions: DecisionService | null = null;
 	const router = new WorkRouter(store, omo, { sessionDir: "/sessions", permissionPreset: "read-only", ackTimeoutMs,
+		replies,
 		onPublished: (e) => {
 			published.push(e);
 			if (!publicationDelivery.drop) hub?.publishStored(e);
@@ -212,6 +214,143 @@ function setup(ackTimeoutMs = 30_000, integrateHub = false, integrateDecisions =
 		dir, hub, mainEvents, mainReady, publicationDelivery,
 	};
 }
+
+function notificationWorkRig() {
+	let replies: ReplyNotifications<object> | undefined;
+	const t = setup(30_000, false, false, {
+		settings: () => replies?.settings() ?? { mode: "inbox-only" },
+		revision: () => replies?.revision() ?? "0",
+		observe: (...args) => replies?.observe(...args),
+	});
+	const sent: import("../../src/protocol.ts").ReplyNotification[] = [];
+	replies = new ReplyNotifications(t.store, (_connection, notification) => sent.push(notification));
+	replies.connectDevice({}, "phone");
+	return { ...t, replies, sent };
+}
+
+test("work native completion collects every message with durable work attribution before turn settlement", async () => {
+	// Given: an enabled currently bound work.
+	const t = notificationWorkRig();
+	const { work } = await t.start();
+	await t.router.dispatch(work.id);
+	await t.router.notificationBaseline();
+	t.replies.setMode("all-replies");
+	const sid = t.bound.at(-1)?.owner.sessionId;
+	if (!sid) throw new Error("missing_work_binding");
+	const entries = ["a", "b", "c"].map((id) => ({
+		id, type: "message", message: { role: "assistant", content: "same", stopReason: id === "c" ? "stop" : "toolUse" },
+	}));
+	// When: native emits each completed message in the same still-running turn.
+	t.omo.entries.set(sid, entries);
+	for (const entry of entries) {
+		t.router.onEvent({ type: "message_end", sessionId: sid, message: entry.message });
+		t.router.onEvent({ type: "entry_appended", sessionId: sid, entry });
+	}
+	// Then: the current work owns each occurrence, without text-based collapse.
+	expect(t.sent.map((n) => ({ text: n.text, workId: n.workId, conv: n.conv }))).toEqual(
+		entries.map(() => ({ text: "same", workId: work.id, conv: "main" })),
+	);
+	expect(new Set(t.sent.map((n) => n.id)).size).toBe(3);
+	await t.router.reconcile(work.id);
+	expect(t.sent).toHaveLength(3);
+	expect(t.errors).toEqual([]);
+});
+
+test("work recovery captures enabled downtime text and excludes aborted error and non-assistant entries", async () => {
+	// Given: a bound enabled work with no messages yet.
+	const t = notificationWorkRig();
+	const { work } = await t.start();
+	await t.router.dispatch(work.id);
+	await t.router.notificationBaseline();
+	t.replies.setMode("all-replies");
+	const sid = t.bound.at(-1)?.owner.sessionId;
+	if (!sid) throw new Error("missing_work_binding");
+	await t.router.onStatus("disconnected");
+	t.omo.entries.set(sid, [
+		{ id: "tool-use", type: "message", message: { role: "assistant", content: "same", stopReason: "toolUse" } },
+		{ id: "abort", type: "message", message: { role: "assistant", content: "partial", stopReason: "aborted" } },
+		{ id: "error", type: "message", message: { role: "assistant", content: "partial", stopReason: "stop", errorMessage: "failed" } },
+		{ id: "user", type: "message", message: { role: "user", content: "input" } },
+		{ id: "tool", type: "message", message: { role: "toolResult", content: "output" } },
+		{ id: "final", type: "message", message: { role: "assistant", content: "same", stopReason: "stop" } },
+	]);
+	// When: the router recovers the current acknowledged binding.
+	await t.router.onStatus("ready");
+	// Then: both genuine successful messages are delivered exactly once.
+	expect(t.sent.map((n) => n.text)).toEqual(["same", "same"]);
+	await t.router.reconcile(work.id);
+	expect(t.sent).toHaveLength(2);
+	expect(t.store.workEntryCursor(work.id)).toBe("final");
+	expect(t.errors).toEqual([]);
+});
+
+test("enabled startup recovers a final reply appended after a work was recorded complete", async () => {
+	// Given: the completion report is durable, but the final assistant reply was missed at shutdown.
+	const t = notificationWorkRig();
+	const { work, command } = await t.start();
+	await t.router.dispatch(work.id);
+	await t.router.notificationBaseline();
+	t.replies.setMode("all-replies");
+	const sid = t.bound.at(-1)?.owner.sessionId;
+	if (!sid) throw new Error("missing_work_binding");
+	t.store.recordWorkUpdate(work.id, {
+		sourceKey: "completion-before-reply", kind: "completed", commandSeq: command.seq,
+		summary: "done", details: {},
+	});
+	expect(t.store.getWork(work.id)?.status).toBe("completed");
+	t.router.stop();
+	t.omo.entries.set(sid, [{ id: "final-after-report", type: "message",
+		message: { role: "assistant", content: "completed reply", stopReason: "stop" } }]);
+	const restarted = new WorkRouter(t.store, t.omo, {
+		sessionDir: "/sessions", permissionPreset: "read-only", replies: t.replies, onPublished() {},
+		onError: (error) => t.errors.push(error),
+	});
+	cleanups.push(() => restarted.stop());
+	// When: a new gateway router starts with all-replies still enabled.
+	await restarted.onStatus("ready");
+	// Then: completion state does not hide the final native message, and recovery stays idempotent.
+	expect(t.sent.map((notification) => notification.text)).toEqual(["completed reply"]);
+	expect(t.store.getWork(work.id)?.status).toBe("completed");
+	await restarted.onStatus("ready");
+	expect(t.sent).toHaveLength(1);
+	expect(t.errors).toEqual([]);
+});
+
+test("work activation seeds historical entries and stale or internal session frames cannot collect", async () => {
+	// Given: historical work replies before activation.
+	const t = notificationWorkRig();
+	const { work } = await t.start();
+	await t.router.dispatch(work.id);
+	const sid = t.bound.at(-1)?.owner.sessionId;
+	if (!sid) throw new Error("missing_work_binding");
+	t.omo.entries.set(sid, [{ id: "old", type: "message", message: { role: "assistant", content: "old", stopReason: "stop" } }]);
+	await t.router.notificationBaseline();
+	t.replies.setMode("all-replies");
+	// When: foreign frames and old-history recovery arrive.
+	expect(t.router.onEvent({ type: "entry_appended", sessionId: "internal-summary" })).toBe(false);
+	await t.router.reconcile(work.id);
+	await t.router.onStatus("disconnected");
+	expect(t.router.onEvent({ type: "message_end", sessionId: sid })).toBe(false);
+	// Then: no historical or unowned reply is delivered.
+	expect(t.sent).toHaveLength(0);
+});
+
+test("persisted work entry is collected before its native session can park", async () => {
+	// Given: a bound work with enabled notifications.
+	const t = notificationWorkRig();
+	const { work } = await t.start();
+	await t.router.dispatch(work.id);
+	t.replies.setMode("all-replies");
+	const sid = t.bound.at(-1)?.owner.sessionId;
+	if (!sid) throw new Error("missing_work_binding");
+	// When: native confirms persistence immediately before parking the session.
+	const entry = { id: "last", type: "message", message: { role: "assistant", stopReason: "stop", content: "last work reply" } };
+	t.router.onEvent({ type: "entry_appended", sessionId: sid, entry });
+	t.router.onEvent({ type: "session_parked", sessionId: sid });
+	// Then: the durable entry does not depend on a later read of the now-parked session.
+	expect(t.sent.map((notification) => notification.text)).toEqual(["last work reply"]);
+	expect(t.router.onEvent({ type: "entry_appended", sessionId: sid, entry: { ...entry, id: "stale" } })).toBe(false);
+});
 function report(command: WorkCommand, sourceSessionPath: string, kind = "completed", reportId = "report-1") {
 	const requestKey = JSON.stringify([sourceSessionPath, reportId]);
 	const data = { report_id: requestKey, work_id: command.workId, command_id: command.id, command_seq: command.seq, kind, summary: "result", details: { verified: true } };
@@ -469,7 +608,7 @@ test("same-work transmission serializes only to ACK and reuses the fixed worker 
 	h.omo.promptGate = null; ack.resolve({ disposition: "started" });
 	await dispatch;
 	expect(h.omo.count("open_session")).toBe(1);
-	expect(h.omo.calls.find((c) => c.type === "open_session")?.params).toMatchObject({ sessionPath: work.sessionPath, kind: "worker", permissionPreset: "read-only", context: { zgw_role: "work", zgw_work: work.id } });
+	expect(h.omo.calls.find((c) => c.type === "open_session")?.params).toMatchObject({ sessionPath: work.sessionPath, kind: "worker", promptSurface: "app", permissionPreset: "read-only", context: { zgw_role: "work", zgw_work: work.id } });
 	expect(h.omo.calls.filter((c) => c.type === "prompt").map((c) => JSON.parse(String(c.params.message).slice("ZGW_WORK_COMMAND ".length)).command_id)).toEqual([command.id, next.command.id]);
 	expect(h.omo.models.get(work.sessionPath)).toEqual({ provider: "fake", modelId: "chosen" });
 	expect(h.store.getWork(work.id)?.status).toBe("submitted"); // ACK is not execution or completion.
@@ -712,6 +851,7 @@ test("stale reports and stale runtime events do not complete a newer instruction
 	h.omo.sessions.delete(sid);
 	await h.router.reconcile(work.id);
 	expect(h.omo.calls.filter((c) => c.type === "open_session").map((c) => c.params.sessionPath)).toEqual([work.sessionPath, work.sessionPath]);
+	expect(h.omo.calls.filter((c) => c.type === "open_session").map((c) => c.params.promptSurface)).toEqual(["app", "app"]);
 });
 
 test("a terminal report on an older command_seq says the work was not closed and names the latest seq; the current one closes (bug 75)", async () => {

@@ -177,6 +177,22 @@
         <p class="enroll-message" id="apk-message" role="status" aria-live="polite"></p>
         <div class="enroll-actions"><button type="button" class="text-btn" id="apk-renew" hidden>새로 만들기</button></div>
       </section>
+      <section class="settings-section security-check" id="security-check" aria-labelledby="security-check-title">
+        <div class="section-label"><span id="security-check-title">보안검사</span></div>
+        <p class="update-line">보낸 메시지에 비밀키, 토큰, 비밀번호, 홈 폴더 경로, 내부 IP 같은 값이 있으면 엔진에 보내지 않고 보류한 뒤, 값을 보여 주고 보낼지 묻습니다.</p>
+        <div class="update-buttons"><button type="button" class="text-btn" id="toggle-security" aria-pressed="true">보안검사 켜짐</button></div>
+      </section>
+      <section class="settings-section" id="notification-settings" aria-labelledby="notification-title">
+        <div class="section-label"><label id="notification-title" for="notification-mode">알림</label></div>
+        <div class="access-form">
+          <select class="access-input" id="notification-mode" aria-describedby="notification-description notification-status" disabled>
+            <option value="inbox-only" selected>확인함 알림만</option>
+            <option value="all-replies">모든 답장 알림</option>
+          </select>
+        </div>
+        <p class="update-note" id="notification-description">모든 답장 알림은 확인함 알림과 메인·작업의 완료된 답장 알림을 포함합니다. 이 게이트웨이에 연결된 모든 기기에 적용됩니다.</p>
+        <p class="enroll-message" id="notification-status" role="status" aria-live="polite"></p>
+      </section>
       <section class="settings-section gc" id="gc" aria-labelledby="gc-title">
         <div class="section-label"><span id="gc-title">정리</span><span class="gc-head"><span class="gc-summary" id="gc-summary" role="status" aria-live="polite"></span><label class="gc-all" id="gc-all-label" hidden><input type="checkbox" id="gc-all">전체 선택</label></span></div>
         <ul class="gc-list" id="gc-list" aria-label="정리 후보"></ul>

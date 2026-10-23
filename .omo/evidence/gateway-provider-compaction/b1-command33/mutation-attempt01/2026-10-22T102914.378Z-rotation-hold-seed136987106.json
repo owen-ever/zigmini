@@ -1,0 +1,190 @@
+{
+  "target": "bug 72 cancel close and rotation holds (src/store.ts, src/work-watch.ts, src/hub.ts)",
+  "seed": 136987106,
+  "count": 16,
+  "candidates": 34,
+  "excluded": {
+    "src/work-watch.ts#statement-deletion#0#this.lives.delete(work.id);": "A finished work is never judged again (TERMINAL short-circuits) and the next evaluate deletes its live signals anyway.",
+    "src/work-watch.ts#statement-deletion#0#this.lastKeys.delete(work.id);": "The next evaluate deletes the key of a finished work; until then the key is not read."
+  },
+  "ms": 1669,
+  "results": [
+    {
+      "id": "src/hub.ts#equality-flip#0#if (decision.ownerConv === conv) owned.push(decision);",
+      "file": "src/hub.ts",
+      "line": 1409,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (decision.ownerConv === conv) owned.push(decision);",
+      "after": "\t\t\t\tif (decision.ownerConv !== conv) owned.push(decision);",
+      "killedBy": "the-rotation-status-lists-each-holding-condition: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/store.ts#number-shift#0#const command = this.listWorkCommands(workId).at(-1);",
+      "file": "src/store.ts",
+      "line": 1229,
+      "operator": "number-shift",
+      "before": "\t\t\tconst command = this.listWorkCommands(workId).at(-1);",
+      "after": "\t\t\tconst command = this.listWorkCommands(workId).at(-2);",
+      "killedBy": "a-cancel-confirmed-stopped-is-stored-cancelled-and-stops-holding-rotation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/hub.ts#number-shift#0#attempts: recovery.attempts, maxAttempts: this.options.closeRecovery?.maxAttempts ?? 3 } } : {}) };",
+      "file": "src/hub.ts",
+      "line": 1445,
+      "operator": "number-shift",
+      "before": "\t\t\t\t\tattempts: recovery.attempts, maxAttempts: this.options.closeRecovery?.maxAttempts ?? 3 } } : {}) };",
+      "after": "\t\t\t\t\tattempts: recovery.attempts, maxAttempts: this.options.closeRecovery?.maxAttempts ?? 4 } } : {}) };",
+      "killedBy": "the-rotation-status-lists-main-turns-and-main-questions-but-not-works: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (command?.seq !== commandSeq || command.kind !== \"cancel\" || command.delivery !== \"accepted\") return null;",
+      "file": "src/store.ts",
+      "line": 1230,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (command?.seq !== commandSeq || command.kind !== \"cancel\" || command.delivery !== \"accepted\") return null;",
+      "after": "",
+      "killedBy": "only-the-latest-accepted-cancel-of-an-unfinished-work-closes-it: the latest command is not a cancel",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.rotationHeld.delete(conv);",
+      "file": "src/hub.ts",
+      "line": 1425,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.rotationHeld.delete(conv);",
+      "after": "",
+      "killedBy": "a-hold-is-logged-once-after-six-hours-and-forgotten-when-it-clears: a new hold has its own start",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#return this.closeUncertain(conv) ? [{ kind: \"session_close_unknown\" }, ...holds] : holds;",
+      "file": "src/hub.ts",
+      "line": 1419,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.closeUncertain(conv) ? [{ kind: \"session_close_unknown\" }, ...holds] : holds;",
+      "after": "",
+      "killedBy": "the-rotation-status-lists-main-turns-and-main-questions-but-not-works: undefined is not an object (evaluating 'blockers.length')",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/store.ts#logical-flip#1#if (command?.seq !== commandSeq || command.kind !== \"cancel\" || command.delivery !== \"accepted\") return null;",
+      "file": "src/store.ts",
+      "line": 1230,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (command?.seq !== commandSeq || command.kind !== \"cancel\" || command.delivery !== \"accepted\") return null;",
+      "after": "\t\t\tif (command?.seq !== commandSeq || command.kind !== \"cancel\" && command.delivery !== \"accepted\") return null;",
+      "killedBy": "only-the-latest-accepted-cancel-of-an-unfinished-work-closes-it: the latest command is not a cancel",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/hub.ts#number-shift#0#if (holds.length === 0) {",
+      "file": "src/hub.ts",
+      "line": 1424,
+      "operator": "number-shift",
+      "before": "\t\tif (holds.length === 0) {",
+      "after": "\t\tif (holds.length === 1) {",
+      "killedBy": "a-hold-is-logged-once-after-six-hours-and-forgotten-when-it-clears: the first sweep records the start of the hold",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (held.logged || now - held.since < ROTATION_HELD_LOG_MS) return;",
+      "file": "src/hub.ts",
+      "line": 1430,
+      "operator": "logical-flip",
+      "before": "\t\tif (held.logged || now - held.since < ROTATION_HELD_LOG_MS) return;",
+      "after": "\t\tif (held.logged && now - held.since < ROTATION_HELD_LOG_MS) return;",
+      "killedBy": "a-hold-is-logged-once-after-six-hours-and-forgotten-when-it-clears: not before six hours",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.rotationHeld.set(conv, held);",
+      "file": "src/hub.ts",
+      "line": 1429,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.rotationHeld.set(conv, held);",
+      "after": "",
+      "killedBy": "a-hold-is-logged-once-after-six-hours-and-forgotten-when-it-clears: the first sweep records the start of the hold",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (!work || terminalWork(work.status)) return null;",
+      "file": "src/store.ts",
+      "line": 1228,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!work || terminalWork(work.status)) return null;",
+      "after": "",
+      "killedBy": "only-the-latest-accepted-cancel-of-an-unfinished-work-closes-it: report_conflict",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/store.ts#equality-flip#2#if (command?.seq !== commandSeq || command.kind !== \"cancel\" || command.delivery !== \"accepted\") return null;",
+      "file": "src/store.ts",
+      "line": 1230,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (command?.seq !== commandSeq || command.kind !== \"cancel\" || command.delivery !== \"accepted\") return null;",
+      "after": "\t\t\tif (command?.seq !== commandSeq || command.kind !== \"cancel\" || command.delivery === \"accepted\") return null;",
+      "killedBy": "a-cancel-confirmed-stopped-is-stored-cancelled-and-stops-holding-rotation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/hub.ts#relational-flip#0#const held = blockers.length > 0 ? this.rotationHeld.get(conv.id) : undefined;",
+      "file": "src/hub.ts",
+      "line": 1441,
+      "operator": "relational-flip",
+      "before": "\t\t\tconst held = blockers.length > 0 ? this.rotationHeld.get(conv.id) : undefined;",
+      "after": "\t\t\tconst held = blockers.length >= 0 ? this.rotationHeld.get(conv.id) : undefined;",
+      "killedBy": "a-hold-is-logged-once-after-six-hours-and-forgotten-when-it-clears: cleared before the next sweep",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/hub.ts#relational-flip#0#if (held.logged || now - held.since < ROTATION_HELD_LOG_MS) return;",
+      "file": "src/hub.ts",
+      "line": 1430,
+      "operator": "relational-flip",
+      "before": "\t\tif (held.logged || now - held.since < ROTATION_HELD_LOG_MS) return;",
+      "after": "\t\tif (held.logged || now - held.since <= ROTATION_HELD_LOG_MS) return;",
+      "killedBy": "a-hold-is-logged-once-after-six-hours-and-forgotten-when-it-clears: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#if (command?.seq !== commandSeq || command.kind !== \"cancel\" || command.delivery !== \"accepted\") return null;",
+      "file": "src/store.ts",
+      "line": 1230,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (command?.seq !== commandSeq || command.kind !== \"cancel\" || command.delivery !== \"accepted\") return null;",
+      "after": "\t\t\tif (command?.seq === commandSeq || command.kind !== \"cancel\" || command.delivery !== \"accepted\") return null;",
+      "killedBy": "a-cancel-confirmed-stopped-is-stored-cancelled-and-stops-holding-rotation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#const held = this.rotationHeld.get(conv) ?? { since: now, logged: false };",
+      "file": "src/hub.ts",
+      "line": 1428,
+      "operator": "boolean-flip",
+      "before": "\t\tconst held = this.rotationHeld.get(conv) ?? { since: now, logged: false };",
+      "after": "\t\tconst held = this.rotationHeld.get(conv) ?? { since: now, logged: true };",
+      "killedBy": "a-hold-is-logged-once-after-six-hours-and-forgotten-when-it-clears: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    }
+  ],
+  "survivors": []
+}
