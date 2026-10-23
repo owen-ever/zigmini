@@ -19,12 +19,18 @@ There is no Discord bot yet.
 
 ## App notification level
 
-Web settings and the Android work status screen edit one gateway-persisted value:
+Web settings and the Android settings screen that contains Manual edit one gateway-persisted value:
 `inbox-only` (default) or `all-replies`. `GET/PUT /api/settings/notifications`
 uses `{ "mode": "inbox-only" }` or `{ "mode": "all-replies" }`.
 The trusted web port and approved app clients can change it. A successful write
 publishes `notifications.updated`; clients refresh after reconnecting.
 Each gateway keeps its own value across restarts. There is no separate phone preference.
+In the app, short press the header status tag to open this settings screen.
+Both choices appear above Manual, not in work status.
+A failed save keeps the last confirmed choice and shows Retry.
+Activation reads persisted native history locally instead of opening dormant
+sessions and transferring their complete history over RPC. Existing replies
+remain suppressed; eligible replies written while disconnected are recovered.
 
 All replies includes each completed main/work agent message and preserves existing
 confirmation notifications. Stream fragments and user messages do not alert.

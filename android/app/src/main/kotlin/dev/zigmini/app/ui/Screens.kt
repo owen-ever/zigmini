@@ -464,6 +464,8 @@ fun PairingScreen(state: UiState, actions: AppActions) {
                 VoiceStatusCard(it)
             }
             Spacer(Modifier.height(16.dp))
+            NotificationSettingsControl(state, actions.setNotificationMode, actions.reloadNotifications)
+            Spacer(Modifier.height(16.dp))
             PillButton("매뉴얼", Zig.accent, modifier = Modifier.fillMaxWidth().testTag("gateways-manual")) { actions.openManual(ManualLang.Ko) }
             Spacer(Modifier.height(16.dp))
             PillButton("닫기", Zig.neutral, modifier = Modifier.fillMaxWidth().testTag("close-gateways")) { actions.setGatewaysOpen(false) }
@@ -547,9 +549,6 @@ fun ChatScreen(
         if (state.statusOpen) {
             BackHandler { actions.setStatusOpen(false) }
             StatusGatewayList(state, actions.selectGateway)
-            if (state.activeGateway != null) {
-                NotificationSettingsControl(state, actions.setNotificationMode, actions.reloadNotifications)
-            }
             WorkStatusPanel(state.workStatus, Modifier.weight(1f), onDismiss = actions.dismissWorkSlot, userMessageSignal = state.userMessageSignal, userName = state.nickname)
             return@Column
         }

@@ -3,6 +3,8 @@ package dev.zigmini.app
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -10,6 +12,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.Density
 import dev.zigmini.app.ui.AppActions
 import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
@@ -17,6 +21,7 @@ import dev.zigmini.core.GatewayEntry
 import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.NotificationMode
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,31 +39,44 @@ open class NotificationSettingsScreenTest {
     private val b = GatewayEntry("b".repeat(32), "https://b.example", 2, name = "오피스")
     private val picked = mutableListOf<NotificationMode>()
     private val switched = mutableListOf<String>()
+    private var retried = 0
     protected open val width = 390
 
-    private fun show(mode: NotificationMode, multiple: Boolean, saving: Boolean = false, loading: Boolean = false, error: String? = null) {
-        val state = UiState(screen = Screen.Chat, statusOpen = true, activeGateway = a.gatewayId,
+    private fun show(mode: NotificationMode, multiple: Boolean, saving: Boolean = false, loading: Boolean = false, error: String? = null, fontScale: Float = 1f) {
+        val state = UiState(screen = Screen.Chat, gatewaysOpen = true, activeGateway = a.gatewayId,
             gateways = if (multiple) listOf(a, b) else listOf(a), connection = GatewaySocket.State.OPEN,
             notificationMode = mode, notificationsSaving = saving, notificationsLoading = loading, notificationsError = error)
-        rule.setContent { ZigTheme { ZigApp(state, AppActions(setNotificationMode = { picked += it }, selectGateway = { switched += it })) } }
+        rule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                ZigTheme { ZigApp(state, AppActions(setNotificationMode = { picked += it }, selectGateway = { switched += it }, reloadNotifications = { retried++ })) }
+            }
+        }
+        rule.onNodeWithTag("notification-settings").performScrollTo()
     }
 
-    private fun capture(mode: NotificationMode, multiple: Boolean) {
+    private fun capture(mode: NotificationMode, multiple: Boolean, suffix: String = "") {
+        if (multiple) {
+            rule.onNodeWithTag("gateway-${b.gatewayId}").assertExists()
+            rule.onNodeWithTag("select-${b.gatewayId}").performScrollTo().performClick()
+            rule.runOnIdle { assertEquals(listOf(b.gatewayId), switched) }
+        } else {
+            rule.onNodeWithTag("gateway-${a.gatewayId}").assertExists()
+            rule.onNodeWithTag("select-${a.gatewayId}").assertDoesNotExist()
+        }
+        rule.onNodeWithTag("gateways-manual").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("notification-settings").performScrollTo()
         rule.onNodeWithTag("notification-settings").assertIsDisplayed()
         rule.onNodeWithText("확인함 알림만").assertIsDisplayed()
         rule.onNodeWithText("모든 답장 알림").assertIsDisplayed()
         rule.onNodeWithTag("notification-${mode.wire}").assertIsSelected()
-        if (multiple) {
-            rule.onNodeWithTag("status-gateway-${b.gatewayId}").performClick()
-            rule.runOnIdle { assertEquals(listOf(b.gatewayId), switched) }
-        } else {
-            rule.onNodeWithTag("status-gateways").assertDoesNotExist()
-        }
+        val settings = rule.onNodeWithTag("notification-settings").fetchSemanticsNode().boundsInRoot
+        val manual = rule.onNodeWithTag("gateways-manual").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue("Notification choices must precede Manual", settings.bottom <= manual.top)
         rule.waitForIdle()
         val view = rule.activity.window.decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(bitmap))
-        val file = File("build/screenshots/notifications-${mode.wire}-${if (multiple) "multi" else "single"}-$width.png")
+        val file = File("build/screenshots/notifications-${mode.wire}-${if (multiple) "multi" else "single"}-$width$suffix.png")
         file.parentFile!!.mkdirs()
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
@@ -67,6 +85,18 @@ open class NotificationSettingsScreenTest {
     @Test fun allRepliesWithOneGateway() { show(NotificationMode.ALL_REPLIES, false); capture(NotificationMode.ALL_REPLIES, false) }
     @Test fun inboxModeWithMultipleGateways() { show(NotificationMode.INBOX_ONLY, true); capture(NotificationMode.INBOX_ONLY, true) }
     @Test fun allRepliesWithMultipleGateways() { show(NotificationMode.ALL_REPLIES, true); capture(NotificationMode.ALL_REPLIES, true) }
+    @Test fun enlargedFontKeepsBothChoicesAboveManual() {
+        show(NotificationMode.ALL_REPLIES, true, fontScale = 1.5f)
+        capture(NotificationMode.ALL_REPLIES, true, "-font150")
+    }
+    @Test fun workStatusHasNeitherNotificationChoice() {
+        val state = UiState(screen = Screen.Chat, statusOpen = true, activeGateway = a.gatewayId,
+            gateways = listOf(a, b), connection = GatewaySocket.State.OPEN, notificationMode = NotificationMode.ALL_REPLIES)
+        rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
+        rule.onNodeWithTag("notification-settings").assertDoesNotExist()
+        rule.onNodeWithTag("notification-inbox-only").assertDoesNotExist()
+        rule.onNodeWithTag("notification-all-replies").assertDoesNotExist()
+    }
     @Test fun modeSelectionUsesTheSharedSettingsAction() {
         show(NotificationMode.INBOX_ONLY, false)
         rule.onNodeWithTag("notification-all-replies").performClick()
@@ -80,6 +110,7 @@ open class NotificationSettingsScreenTest {
     }
     @Test fun loadingDisablesChoicesAndShowsStatus() {
         show(NotificationMode.INBOX_ONLY, false, loading = true)
+        rule.onNodeWithTag("notification-inbox-only").assertIsNotEnabled()
         rule.onNodeWithTag("notification-all-replies").assertIsNotEnabled()
         rule.onNodeWithText("불러오는 중").assertIsDisplayed()
     }
@@ -87,6 +118,8 @@ open class NotificationSettingsScreenTest {
         show(NotificationMode.INBOX_ONLY, false, error = "알림 설정 읽기 실패")
         rule.onNodeWithText("알림 설정 읽기 실패").assertIsDisplayed()
         rule.onNodeWithText("다시 시도").assertIsDisplayed()
+        rule.onNodeWithTag("notification-retry").performClick()
+        rule.runOnIdle { assertEquals(1, retried) }
     }
 }
 

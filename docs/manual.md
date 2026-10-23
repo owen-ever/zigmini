@@ -329,10 +329,11 @@ Tap the Zig face to open it. Slot states include running, waiting for input, wai
 ### 4.6 Notifications
 
 - Each registered gateway has its own notification connection.
-- Open web settings or tap Zig in the app header to open work status, then choose the app notification level.
+- Open web settings to choose the app notification level. In the app, short press the header status tag to open the existing settings screen. Both choices are above Manual, not in work status.
 - "확인함 알림만" (Inbox notifications only) is the default. It keeps the existing confirmation notifications.
 - "모든 답장 알림" (All reply notifications) includes confirmation notifications and each completed main/work agent reply. User messages and streaming fragments do not alert.
 - Both screens edit the same saved gateway value. The app edits only its active gateway. Changing the value does not replay old replies.
+- If saving fails, the last confirmed choice stays selected. Retry reloads the saved value. Select the desired choice after reloading.
 - Schedule reminders and explicit notifications are independent of this choice. The existing visible-web rule for confirmation notifications still applies.
 - Reply notification taps open chat on the sending gateway. Replayed delivery of the same reply does not alert again.
 - Notifications vibrate with no sound.

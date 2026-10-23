@@ -8,6 +8,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   session. Read notification history locally without opening dormant sessions,
   while preserving historical suppression, completed-work tail recovery and
   per-device acknowledgements. No settings migration is required (196).
+- Move both Android app notification choices from work status to the existing
+  settings screen that contains Manual. Keep the shared gateway preference,
+  loading, saving and retry behavior. No migration is required (197).
 
 ## 0.8.0-beta.7 - 2026-10-23
 
