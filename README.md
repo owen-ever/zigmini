@@ -70,7 +70,7 @@ The gateway runs the agent with the permission preset `full-access`. The agent d
    ```sh
    zigmini --version
    ```
-   - If the result is one version line that starts with a number (for example `0.8.0-beta.6`), go to step 15.
+   - If the result is one version line that starts with a number (for example `0.8.0-beta.7`), go to step 15.
    - If the result is `zsh: command not found: zigmini`, the Bun global command folder is not in PATH. Go to step 10.
 10. Put the Bun global command folder in PATH in the current terminal window. This command applies only to the current terminal window and changes no file.
     ```sh
