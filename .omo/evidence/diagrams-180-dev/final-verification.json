@@ -96,5 +96,5 @@
   ],
   "equivalenceProof": "repair/equivalence.md",
   "reuse": "All product source remains unchanged after the passing full gate and actual QA. Only listed guards, exact equivalent IDs and prose changed. Final affected normal/type/mutation results replace their earlier inputs; unaffected 102 bundles and contracts are reused. This is not a second full 106-suite pass.",
-  "review": "pending"
+  "review": "APPROVE for 18318a2833364e7a7ca5fc36dfaed9c213d12cea; see ../diagrams-180-dev-gate-review.md"
 }

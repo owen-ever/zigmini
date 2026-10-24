@@ -4,6 +4,10 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Record the final independent approval and candidate security checks for the
+  diagram development integration. Keep individual mutation timeout verdicts
+  distinct from assertion kills and preserve the original failed runs.
+
 - Normalize home paths in the two newly generated OMO mutation receipts without
   changing their seeds or results. Track the existing output-writer issue as 212.
 
