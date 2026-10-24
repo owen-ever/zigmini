@@ -98,7 +98,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const c = m.check.defaultChecker();
 		const home = `${SAMPLES.home} extra`;
 		strictEqual(c.runtimeOccurrences([home]).find((o) => o.kind === "home-path")?.canonicalValue, SAMPLES.home);
-		for (const outside of [`${SAMPLES.ip} ${SAMPLES.home}`, `${SAMPLES.home} ${SAMPLES.ip}`]) {
+		for (const outside of [`${SAMPLES.ip} ${SAMPLES.home}`, `${SAMPLES.home} ${SAMPLES.ip}`, `"unfinished earlier line\n${SAMPLES.ip}`]) {
 			strictEqual(c.runtimeOccurrences([outside]).find((o) => o.value === SAMPLES.ip)?.canonicalValue, SAMPLES.ip);
 		}
 		const url = ["https", "://", "vault", ":8765/a?key=", SAMPLES.github, "#x"].join("");
@@ -114,6 +114,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(c.runtimeOccurrences([nestedHeader]).every((o) => o.canonicalValue === `${SAMPLES.ip} suffix`));
 		const key = [SAMPLES.privateKey, "fixture-body", SAMPLES.privateKey.replace("BEGIN", "END")].join("\n");
 		strictEqual(c.runtimeOccurrences([key])[0]?.canonicalValue, key);
+		const afterKey = new m.check.SecurityChecker([{ id: "custom", severity: "secret", pattern: "<marker>" }]);
+		deepStrictEqual(afterKey.runtimeOccurrences([key + "<marker>"]).map(({ value, canonicalValue }) => ({ value, canonicalValue })),
+			[{ value: "<marker>", canonicalValue: "<marker>" }]);
 		strictEqual(c.runtimeOccurrences([SAMPLES.privateKey])[0]?.canonicalValue, SAMPLES.privateKey);
 		const sharedMarker = `${SAMPLES.privateKey}${SAMPLES.privateKey.replace("-----BEGIN ", "END ")} trailing`;
 		strictEqual(c.runtimeOccurrences([sharedMarker])[0]?.canonicalValue, sharedMarker);
@@ -178,7 +181,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		try {
 			const findings = guard.check([SAMPLES.ip]);
 			ok(findings);
-			const held = guard.hold("fixture", "message", findings, async () => {});
+			const context = { key: "memory-source", snapshot: { text: SAMPLES.ip } };
+			const held = guard.hold("fixture", "message", findings, async () => {}, SAMPLES.ip, context);
+			strictEqual(guard.existing(context)?.id, held.id);
+			strictEqual(guard.existing({ ...context, key: "another-source" }), null);
 			strictEqual(held.allowlistRevision, 0);
 			const request = intent(false);
 			await guard.resolve(held.id, request, APPROVER);
@@ -248,6 +254,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	}) },
 	{ name: "unknown-held-identity-does-not-claim-or-dispatch", run: (m) => fixture(m, async ({ guard, store }) => {
 		strictEqual(await guard.resolve("missing", intent(true), APPROVER), null);
+		throws(() => store.claimSecurityHold("missing", intent(true)), { code: "held_conflict" });
 		deepStrictEqual(store.securityHolds(), []);
 		deepStrictEqual(store.securityAllowedValues(), { revision: 0, values: [] });
 	}) },

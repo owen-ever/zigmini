@@ -18,7 +18,9 @@ internal object SecurityHoldsMutator : CodeMutator(SECURITY_TARGET, ::isSecurity
         illTypedBooleanArguments(SECURITY_TARGET, ::isSecurityTarget) +
         defaultMasks(SECURITY_TARGET, ::isSecurityTarget) +
         mapOf(Regex(Regex.escape("securityCanonicalComplete@IFEQ#1:negate")) to
-            "List is a Collection and the preceding not-empty check already passed; skipping all's empty-collection shortcut reaches the same iterator"))
+            "List is a Collection and the preceding not-empty check already passed; skipping all's empty-collection shortcut reaches the same iterator",
+            Regex("^" + Regex.escape("securityCanonicalComplete@ICONST_1#1:1to0") + "$") to
+                "javap offset 52 is all's empty-collection shortcut. The same list already passed isEmpty at offsets 10-23, with no mutation before the second check at 44-49, so offset 52 is unreachable."))
 
 /** Each guard calls the actual shipped helper, or the same helper with bytecode changed by CodeMutator. */
 internal class SecurityRules(bytes: ByteArray) {

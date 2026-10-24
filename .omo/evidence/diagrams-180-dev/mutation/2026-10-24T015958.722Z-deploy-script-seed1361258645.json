@@ -1,0 +1,66 @@
+{
+  "target": "bug 52 deploy.sh install step + Todo 55 health wait",
+  "seed": 1361258645,
+  "slice": null,
+  "count": 6,
+  "candidates": 22,
+  "excluded": {},
+  "ms": 29263,
+  "results": [
+    {
+      "id": "deploy.sh#constant-change#if [ $((waited / 30)) -gt \"$shown\" ]; then",
+      "file": "deploy.sh",
+      "line": 54,
+      "operator": "constant-change",
+      "before": "\t\tif [ $((waited / 30)) -gt \"$shown\" ]; then",
+      "after": "\t\tif [ $((waited / 60)) -gt \"$shown\" ]; then",
+      "killedBy": "default-health-wait-outlasts-a-slow-recovery-with-progress"
+    },
+    {
+      "id": "deploy.sh#return-value-change#grep -q \"$want\" <<<\"$reply\" && return 0",
+      "file": "deploy.sh",
+      "line": 49,
+      "operator": "return-value-change",
+      "before": "\t\tgrep -q \"$want\" <<<\"$reply\" && return 0",
+      "after": "\t\tgrep -q \"$want\" <<<\"$reply\" && return 1",
+      "killedBy": "frozen-install-runs-before-checks"
+    },
+    {
+      "id": "deploy.sh#negation-removal#if ! bun install --frozen-lockfile; then",
+      "file": "deploy.sh",
+      "line": 69,
+      "operator": "negation-removal",
+      "before": "if ! bun install --frozen-lockfile; then",
+      "after": "if bun install --frozen-lockfile; then",
+      "killedBy": "frozen-install-runs-before-checks"
+    },
+    {
+      "id": "deploy.sh#statement-deletion#start=\"$(date +%s)\"",
+      "file": "deploy.sh",
+      "line": 46,
+      "operator": "statement-deletion",
+      "before": "\tstart=\"$(date +%s)\"",
+      "after": "\t:",
+      "killedBy": "default-health-wait-outlasts-a-slow-recovery-with-progress"
+    },
+    {
+      "id": "deploy.sh#statement-deletion#shown=$((waited / 30))",
+      "file": "deploy.sh",
+      "line": 55,
+      "operator": "statement-deletion",
+      "before": "\t\t\tshown=$((waited / 30))",
+      "after": "\t\t\t:",
+      "killedBy": "default-health-wait-outlasts-a-slow-recovery-with-progress"
+    },
+    {
+      "id": "deploy.sh#constant-change#HEALTH_WAIT_SECONDS=\"${HEALTH_WAIT_SECONDS:-600}\"",
+      "file": "deploy.sh",
+      "line": 39,
+      "operator": "constant-change",
+      "before": "HEALTH_WAIT_SECONDS=\"${HEALTH_WAIT_SECONDS:-600}\"",
+      "after": "HEALTH_WAIT_SECONDS=\"${HEALTH_WAIT_SECONDS:-60}\"",
+      "killedBy": "default-health-wait-outlasts-a-slow-recovery-with-progress"
+    }
+  ],
+  "survivors": []
+}

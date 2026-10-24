@@ -269,6 +269,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(f.controller.view("hold-1").status, "unconfirmed");
 		strictEqual(f.controller.view("hold-1").remembered, null);
 		strictEqual(f.controller.view("hold-1").check, true);
+		// An equal-revision live update is not the explicit status receipt.
+		f.controller.merge(held());
+		strictEqual(f.controller.view("hold-1").status, "unconfirmed");
+		strictEqual(f.controller.view("hold-1").remembered, null);
+		strictEqual(f.controller.view("hold-1").approve, false);
+		strictEqual(f.controller.view("hold-1").cancel, false);
+		strictEqual(f.controller.view("hold-1").check, true);
 		await f.controller.decide("hold-1", true);
 		strictEqual(f.requests.length, 2);
 		const detail = f.next();
@@ -327,6 +334,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		f.controller.merge(held({ revision: 3, status: "processing", occurrences: undefined }));
 		strictEqual(f.controller.merge(held({ revision: 2, status: "pending" })), false);
 		strictEqual(f.controller.view("hold-1").status, "processing");
+		const { occurrences, draft, ...opaque } = held({ revision: 4, status: "processing" });
+		f.controller.merge({ ...opaque, occurrences, draft });
+		f.controller.merge({ ...opaque, revision: 5 });
+		deepStrictEqual(f.controller.entries.get("hold-1")?.held.occurrences, occurrences);
+		f.controller.merge({ ...opaque, revision: 6, status: "sent" });
+		strictEqual(f.controller.entries.get("hold-1")?.held.occurrences, undefined);
 	} },
 	{ name: "reconnect-cannot-apply-old-generation-response", run: async (m) => {
 		const f = await fixture(m);
@@ -385,23 +398,34 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(f.controller.state.busy, false);
 	} },
 	{ name: "settings-clear-unknown-never-auto-retries-or-shows-empty-success", run: async (m) => {
-		const f = await settings(m);
-		const next = f.next();
-		const done = f.controller.remove();
-		const request = await next;
-		strictEqual(request.path, m.ALLOWED_PATH);
-		request.reject();
-		await done;
-		ok(f.controller.state.error);
-		strictEqual(f.controller.state.values.length, 1);
-		await f.controller.remove();
-		strictEqual(f.requests.length, 2);
+		for (const transportFailure of [true, false]) {
+			const f = await settings(m);
+			const next = f.next();
+			const done = f.controller.remove();
+			const request = await next;
+			strictEqual(request.path, m.ALLOWED_PATH);
+			const outcome = Promise.race([done.then(() => null), f.next()]);
+			if (transportFailure) request.reject();
+			else request.resolve({ revision: 5, removed: 1 }, 503);
+			const unexpectedRead = await outcome;
+			if (unexpectedRead) unexpectedRead.resolve({ revision: 5, values: [] });
+			await done;
+			strictEqual(unexpectedRead, null);
+			ok(f.controller.state.error);
+			strictEqual(f.controller.state.values.length, 1);
+			await f.controller.remove();
+			strictEqual(f.requests.length, 2);
+		}
 	} },
 	{ name: "settings-live-revision-outranks-stale-http-and-reconnect-drops-old-read", run: async (m) => {
 		const observed = Promise.withResolvers<void>();
 		let changed = () => {};
 		const f = await settings(m, () => changed());
-		changed = () => { if (f.controller.state.revision === 6 && !f.controller.state.loading) observed.resolve(); };
+		let displayedLoading = f.controller.state.loading;
+		changed = () => {
+			displayedLoading = f.controller.state.loading;
+			if (f.controller.state.revision === 6 && !f.controller.state.loading) observed.resolve();
+		};
 		const oldNext = f.next();
 		const oldRead = f.controller.refresh();
 		const request = await oldNext;
@@ -416,7 +440,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const abandoned = f.next();
 		const old = f.controller.refresh();
 		const abandonedRequest = await abandoned;
+		strictEqual(displayedLoading, true);
 		f.controller.disconnect();
+		// Disconnect must render an idle state before any reconnect can hide it.
+		strictEqual(f.controller.state.loading, false);
+		strictEqual(displayedLoading, false);
 		const reconnect = f.next();
 		const connected = f.controller.connect();
 		(await reconnect).resolve({ revision: 7, values: [] });
@@ -425,8 +453,33 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await old;
 		strictEqual(f.controller.state.revision, 7);
 		strictEqual(f.controller.state.values.length, 0);
+		const olderNext = f.next();
+		const olderRead = f.controller.refresh();
+		const olderRequest = await olderNext;
+		const newestNext = f.next();
+		const newestRead = f.controller.refresh();
+		const newestRequest = await newestNext;
+		try {
+			olderRequest.resolve({ revision: 8, values: [] });
+			await olderRead;
+			strictEqual(f.controller.state.loading, true);
+			strictEqual(displayedLoading, true);
+		} finally {
+			newestRequest.resolve({ revision: 9, values: [] });
+			await newestRead;
+		}
 	} },
 	{ name: "settings-errors-retain-list-and-offline-writes-send-nothing", run: async (m) => {
+		for (const body of [{ revision: 6.5, values: [] }, { revision: 6, values: {} }]) {
+			const malformed = await settings(m);
+			const next = malformed.next();
+			const read = malformed.controller.refresh();
+			(await next).resolve(body);
+			await read;
+			strictEqual(malformed.controller.state.revision, 4);
+			strictEqual(malformed.controller.state.values.length, 1);
+			ok(malformed.controller.state.error);
+		}
 		const f = await settings(m);
 		const next = f.next();
 		const done = f.controller.refresh();
@@ -540,6 +593,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			f.controller.disconnect();
 			strictEqual(f.controller.view("hold-1").check, false);
 			strictEqual(f.controller.view("hold-1").status, status === "processing" ? "unconfirmed" : status);
+			if (status === "pending") {
+				const next = f.next();
+				const reconnected = f.controller.connect();
+				(await next).resolve({ held: [held({ revision: 2 })] });
+				await reconnected;
+				strictEqual(f.controller.view("hold-1").approve, false);
+				f.controller.supported(true);
+				strictEqual(f.controller.view("hold-1").approve, true);
+			}
 		}
 	} },
 	{ name: "confirmed-terminal-event-survives-disconnect-before-http-finishes", run: async (m) => {
@@ -554,6 +616,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(f.controller.view("hold-1").remembered, true);
 	} },
 	{ name: "malformed-or-mismatched-http-state-cannot-unlock-an-uncertain-request", run: async (m) => {
+		const listFixture = await fixture(m);
+		const listRequest = listFixture.next();
+		const refreshed = listFixture.controller.refresh();
+		(await listRequest).resolve({ held: [held(), { ...held(), id: 17 }] });
+		await refreshed;
+		deepStrictEqual([...listFixture.controller.entries.keys()], ["hold-1"]);
 		for (const operation of ["detail", "send"]) {
 			for (const body of [
 				held({ id: "another-hold", revision: 3, status: "sent" }),

@@ -1,0 +1,35 @@
+seed=2471552854434137 mutants=99 excluded=14 candidates=85 chosen=20
+excluded securityIntent@ICONST_0#0:0to1: dead store to the inline marker $i$f$buildJsonObject, never read
+excluded securityIntent@ICONST_0#0:0to-1: dead store to the inline marker $i$f$buildJsonObject, never read
+excluded securityIntent@ICONST_0#1:0to1: dead store to the inline marker $i$a$-buildJsonObject-SecurityHoldsKt$securityIntent$1, never read
+excluded securityIntent@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-buildJsonObject-SecurityHoldsKt$securityIntent$1, never read
+excluded securityCanonicalComplete@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded securityCanonicalComplete@ICONST_0#1:0to1: dead store to the inline marker $i$f$all, never read
+excluded securityCanonicalComplete@ICONST_0#1:0to-1: dead store to the inline marker $i$f$all, never read
+excluded securityCanonicalComplete@IFEQ#1:negate: List is a Collection and the preceding not-empty check already passed; skipping all's empty-collection shortcut reaches the same iterator
+excluded securityCanonicalComplete@ICONST_1#1:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded securityCanonicalComplete@ICONST_1#1:1to0: javap offset 52 is all's empty-collection shortcut. The same list already passed isEmpty at offsets 10-23, with no mutation before the second check at 44-49, so offset 52 is unreachable.
+excluded securityCanonicalComplete@ICONST_0#2:0to1: dead store to the inline marker $i$a$-all-SecurityHoldsKt$securityCanonicalComplete$1, never read
+excluded securityCanonicalComplete@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-all-SecurityHoldsKt$securityCanonicalComplete$1, never read
+excluded securityCanonicalComplete@ICONST_1#2:1to2: non-zero 1 and 2: the only reader tests against zero
+excluded securityCanonicalComplete@ICONST_1#3:1to2: non-zero 1 and 2 take the same IFEQ branch
+securityCanonicalComplete@ICONST_0#4:0to1 killed: AssertionError
+securityCanonicalComplete@IFEQ#4:negate killed: AssertionError
+securityBadge@ICONST_1#0:1to2 killed: AssertionError
+securityHoldResult@ICONST_3#0:3to4 killed: AssertionError
+securityHoldResult@ICONST_5#0:5to4 killed: AssertionError
+securityCanonicalComplete@ICONST_1#2:1to0 killed: AssertionError
+securityHoldResult@ICONST_4#0:4to5 killed: AssertionError
+securityIntent@ARETURN#0:returnNull killed: NullPointerException
+securityCanHide@IFEQ#0:negate killed: AssertionError
+securityBadge@ICONST_1#0:1to0 killed: AssertionError
+securityCanChoose@ICONST_1#0:1to0 killed: AssertionError
+securityBadge@IFNE#1:negate killed: AssertionError
+securityHoldResult@IFNONNULL#0:negate killed: NullPointerException
+securityCanChoose@IFNE#0:negate killed: AssertionError
+securityCanonicalComplete@ICONST_0#0:0to1 killed: AssertionError
+securityHoldResult@ARETURN#0:returnNull killed: AssertionError
+securityCanonicalComplete@ICONST_0#3:0to-1 killed: AssertionError
+securityCanChoose@IFEQ#0:negate killed: AssertionError
+securityCanHide@ICONST_1#0:1to2 killed: AssertionError
+securityCanonicalComplete@IFEQ#2:negate killed: AssertionError

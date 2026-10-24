@@ -4,6 +4,28 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Normalize home paths in the two newly generated OMO mutation receipts without
+  changing their seeds or results. Track the existing output-writer issue as 212.
+
+- Strengthen existing mutation guards for DEX metadata versus ordinary findings,
+  the final millisecond of session-path retry, and web security state transitions
+  and the immediate-newline/key-end canonical-value and missing-hold boundaries
+  (206-211). Record exact
+  equivalent mutations with contract, control-flow and compiled
+  bytecode proof. Product behavior, detector policy and release versions stay unchanged.
+
+- Clarify that per-request ASD-STE100 guidance covers all user-facing replies and
+  explanations, while preserving the single conditional diagram instruction.
+- Add bounded `zigmini-diagram` flow and structure blocks to web and Android chat
+  (180; planned target `0.9.0-beta.1`). Preserve source text for copy, references and
+  history; invalid or unsupported blocks remain source. Older clients keep their
+  code-block display. No protocol migration, version bump or installation change.
+- Limit the development Git-object security gate's traversal roots to exclude
+  only deferred historical PR 1-19 head/merge refs (205). Current heads, tags,
+  newer PRs, other refs, HEAD and objects shared with retained refs remain checked.
+  Detection rules and private-value lists are unchanged; historical findings and
+  deferred records are preserved.
+
 - Record the final independent gate approval and verification evidence for
   security inbox work 203/204. Mark its reviewed fixes as awaiting deployment;
   this documentation update does not change runtime behavior or release versions.

@@ -1,0 +1,187 @@
+{
+  "target": "bug 113 decision reconcile on OMO status change (src/work.ts onStatus, src/store.ts receipt reconcile)",
+  "seed": 1323193077,
+  "count": 16,
+  "candidates": 18,
+  "excluded": {},
+  "ms": 2000,
+  "results": [
+    {
+      "id": "src/store.ts#sql-flip#0#AND answer_route = 'live_response' AND submission_mode = 'answer' AND submission_id IS NOT NULL",
+      "file": "src/store.ts",
+      "line": 2226,
+      "operator": "sql-flip",
+      "before": "\t\t\tAND answer_route = 'live_response' AND submission_mode = 'answer' AND submission_id IS NOT NULL",
+      "after": "\t\t\tAND answer_route = 'follow_up_command' AND submission_mode = 'answer' AND submission_id IS NOT NULL",
+      "killedBy": "a disconnect gives every decision and work the same state as the old observe-then-refresh-per-work sequence: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/store.ts#sql-flip#2#WHERE (? IS NULL OR work_id = ?) AND permission = 1 AND status IN ('submitted','needs_review')",
+      "file": "src/store.ts",
+      "line": 2225,
+      "operator": "sql-flip",
+      "before": "\t\t\tWHERE (? IS NULL OR work_id = ?) AND permission = 1 AND status IN ('submitted','needs_review')",
+      "after": "\t\t\tWHERE (? IS NULL OR work_id = ?) AND permission = 1 AND status IN ('submitted')",
+      "killedBy": "a disconnect gives every decision and work the same state as the old observe-then-refresh-per-work sequence: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/work.ts#logical-flip#1#if (attached.has(work.id) || [\"running\", \"waiting\", \"waiting_input\", \"unknown\"].includes(work.status) ||",
+      "file": "src/work.ts",
+      "line": 727,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (attached.has(work.id) || [\"running\", \"waiting\", \"waiting_input\", \"unknown\"].includes(work.status) ||",
+      "after": "\t\t\t\tif (attached.has(work.id) || [\"running\", \"waiting\", \"waiting_input\", \"unknown\"].includes(work.status) &&",
+      "killedBy": "a disconnect gives every decision and work the same state as the old observe-then-refresh-per-work sequence: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#this.reconcileWorkCommandReceipts(workId);",
+      "file": "src/store.ts",
+      "line": 2169,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tthis.reconcileWorkCommandReceipts(workId);",
+      "after": "",
+      "killedBy": "the store-wide reconcile delivers every due receipt once and leaves the rest untouched: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "src/store.ts#sql-flip#1#WHERE (? IS NULL OR work_id = ?) AND permission = 1 AND status IN ('submitted','needs_review')",
+      "file": "src/store.ts",
+      "line": 2225,
+      "operator": "sql-flip",
+      "before": "\t\t\tWHERE (? IS NULL OR work_id = ?) AND permission = 1 AND status IN ('submitted','needs_review')",
+      "after": "\t\t\tWHERE (? IS NULL OR work_id = ?) AND permission = 0 AND status IN ('submitted','needs_review')",
+      "killedBy": "a disconnect gives every decision and work the same state as the old observe-then-refresh-per-work sequence: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (command.delivery === \"sending\") this.store.setWorkCommandDelivery(command.id, \"unknown\", { error: \"omo_disconnected\" });",
+      "file": "src/work.ts",
+      "line": 724,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (command.delivery === \"sending\") this.store.setWorkCommandDelivery(command.id, \"unknown\", { error: \"omo_disconnected\" });",
+      "after": "\t\t\t\t\tif (command.delivery !== \"sending\") this.store.setWorkCommandDelivery(command.id, \"unknown\", { error: \"omo_disconnected\" });",
+      "killedBy": "a disconnect gives every decision and work the same state as the old observe-then-refresh-per-work sequence: invalid_delivery_transition",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/store.ts#sql-flip#2#AND answer_route = 'live_response' AND submission_mode = 'answer' AND submission_id IS NOT NULL",
+      "file": "src/store.ts",
+      "line": 2226,
+      "operator": "sql-flip",
+      "before": "\t\t\tAND answer_route = 'live_response' AND submission_mode = 'answer' AND submission_id IS NOT NULL",
+      "after": "\t\t\tAND answer_route = 'live_response' AND submission_mode = 'answer' AND submission_id IS NULL",
+      "killedBy": "a disconnect gives every decision and work the same state as the old observe-then-refresh-per-work sequence: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/work.ts#literal-swap#0#(latest && [\"sending\", \"accepted\", \"unknown\"].includes(latest.delivery))) {",
+      "file": "src/work.ts",
+      "line": 728,
+      "operator": "literal-swap",
+      "before": "\t\t\t\t\t(latest && [\"sending\", \"accepted\", \"unknown\"].includes(latest.delivery))) {",
+      "after": "\t\t\t\t\t(latest && [\"sending\", \"accepted\", \"live\"].includes(latest.delivery))) {",
+      "killedBy": "a disconnect announces a work by its state alone and a not-started work by an unknown latest command alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 93
+    },
+    {
+      "id": "src/work.ts#literal-swap#0#if (attached.has(work.id) || [\"running\", \"waiting\", \"waiting_input\", \"unknown\"].includes(work.status) ||",
+      "file": "src/work.ts",
+      "line": 727,
+      "operator": "literal-swap",
+      "before": "\t\t\t\tif (attached.has(work.id) || [\"running\", \"waiting\", \"waiting_input\", \"unknown\"].includes(work.status) ||",
+      "after": "\t\t\t\tif (attached.has(work.id) || [\"running\", \"waiting\", \"waiting_input\", \"live\"].includes(work.status) ||",
+      "killedBy": "a disconnect announces a work by its state alone and a not-started work by an unknown latest command alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/work.ts#literal-swap#0#if (command.delivery === \"sending\") this.store.setWorkCommandDelivery(command.id, \"unknown\", { error: \"omo_disconnected\" });",
+      "file": "src/work.ts",
+      "line": 724,
+      "operator": "literal-swap",
+      "before": "\t\t\t\t\tif (command.delivery === \"sending\") this.store.setWorkCommandDelivery(command.id, \"unknown\", { error: \"omo_disconnected\" });",
+      "after": "\t\t\t\t\tif (command.delivery === \"sending\") this.store.setWorkCommandDelivery(command.id, \"live\", { error: \"omo_disconnected\" });",
+      "killedBy": "a disconnect marks a sending command unknown and announces its finished work: invalid_delivery_transition",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.store.observeWork(work.id, \"unknown\", \"omo_disconnected\");",
+      "file": "src/work.ts",
+      "line": 729,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\tthis.store.observeWork(work.id, \"unknown\", \"omo_disconnected\");",
+      "after": "",
+      "killedBy": "a disconnect gives every decision and work the same state as the old observe-then-refresh-per-work sequence: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#this.reconcileNativePermissionReceipts();",
+      "file": "src/store.ts",
+      "line": 2165,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.reconcileNativePermissionReceipts();",
+      "after": "",
+      "killedBy": "a disconnect gives every decision and work the same state as the old observe-then-refresh-per-work sequence: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#(latest && [\"sending\", \"accepted\", \"unknown\"].includes(latest.delivery))) {",
+      "file": "src/work.ts",
+      "line": 728,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\t(latest && [\"sending\", \"accepted\", \"unknown\"].includes(latest.delivery))) {",
+      "after": "\t\t\t\t\t(latest || [\"sending\", \"accepted\", \"unknown\"].includes(latest.delivery))) {",
+      "killedBy": "a disconnect gives every decision and work the same state as the old observe-then-refresh-per-work sequence: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/work.ts#literal-swap#0#this.store.observeWork(work.id, \"unknown\", \"omo_disconnected\");",
+      "file": "src/work.ts",
+      "line": 729,
+      "operator": "literal-swap",
+      "before": "\t\t\t\t\tthis.store.observeWork(work.id, \"unknown\", \"omo_disconnected\");",
+      "after": "\t\t\t\t\tthis.store.observeWork(work.id, \"live\", \"omo_disconnected\");",
+      "killedBy": "a disconnect gives every decision and work the same state as the old observe-then-refresh-per-work sequence: CHECK constraint failed: status IN ('submitted','running','waiting','waiting_input','completed','failed','cancelled','unknown')",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/store.ts#sql-flip#0#WHERE (? IS NULL OR work_id = ?) AND permission = 1 AND status IN ('submitted','needs_review')",
+      "file": "src/store.ts",
+      "line": 2225,
+      "operator": "sql-flip",
+      "before": "\t\t\tWHERE (? IS NULL OR work_id = ?) AND permission = 1 AND status IN ('submitted','needs_review')",
+      "after": "\t\t\tWHERE (? IS NULL OR work_id <> ?) AND permission = 1 AND status IN ('submitted','needs_review')",
+      "killedBy": "a work report reconciles native permission receipts of that work only: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#this.reconcileNativePermissionReceipts(workId);",
+      "file": "src/store.ts",
+      "line": 2487,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.reconcileNativePermissionReceipts(workId);",
+      "after": "",
+      "killedBy": "a work report reconciles native permission receipts of that work only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 97
+    }
+  ],
+  "survivors": []
+}

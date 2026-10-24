@@ -189,18 +189,34 @@ export function scanTracked(root: string, set: PrivateSet): PrivateFinding[] {
 	return scanPrivateFiles(root, files.filter((file) => existsSync(join(root, file)) && !lstatSync(join(root, file)).isSymbolicLink()), set);
 }
 
-/** Findings in the ref names and in every blob, commit and annotated tag reachable from the refs of a git directory. A commit
+/** The exact positive traversal inputs, also available to the security evidence command without reading object contents. */
+export function gitObjectScope(gitDir: string) {
+	const git = (args: string[]) => execFileSync("git", ["--git-dir", gitDir, ...args], { maxBuffer: GIT_OUTPUT_LIMIT }).toString();
+	const included: { readonly ref: string; readonly oid: string }[] = [];
+	const excluded: { readonly ref: string; readonly oid: string }[] = [];
+	for (const line of git(["for-each-ref", "--sort=refname", "--format=%(objectname) %(refname)"]).split("\n")) {
+		if (line === "") continue;
+		const [oid, ref] = line.split(" ");
+		if (!oid || !ref) throw new Error("private_scan_git_ref_invalid");
+		const historical = /^refs\/pull\/(?:[1-9]|1[0-9])\/(?:head|merge)$/.test(ref);
+		(historical ? excluded : included).push({ ref, oid });
+	}
+	const sourceSha = git(["rev-parse", "--revs-only", "HEAD"]).trim() || null;
+	const roots = [...new Set([...included.map(({ oid }) => oid), ...(sourceSha ? [sourceSha] : [])])];
+	return { included, excluded, sourceSha, roots };
+}
+
+/** Findings in retained ref names and every blob, commit and annotated tag reachable from retained refs or HEAD. A commit
  * or tag keeps its message but excludes identity header lines. A blob is named "blob <path>" by the first path that reaches it. */
 export function scanGitObjects(gitDir: string, set: PrivateSet): PrivateFinding[] {
 	const git = (args: string[], input?: string) => execFileSync("git", ["--git-dir", gitDir, ...args], { input, maxBuffer: GIT_OUTPUT_LIMIT });
+	const scope = gitObjectScope(gitDir);
 	const names = new Map<string, string>();
-	for (const line of git(["rev-list", "--objects", "--all"]).toString().split("\n")) {
+	for (const line of git(["rev-list", "--objects", "--stdin"], `${scope.roots.join("\n")}\n`).toString().split("\n")) {
 		const [id, ...path] = line.split(" ");
 		if (line !== "") names.set(id!, path.join(" "));
 	}
-	const refs: string[] = [];
-	// rev-list --objects --all also lists the annotated tag objects the refs point to.
-	for (const ref of git(["for-each-ref", "--format=%(refname)"]).toString().split("\n")) if (ref !== "") refs.push(ref);
+	const refs = scope.included.map(({ ref }) => ref);
 	const findings: PrivateFinding[] = refs.flatMap((ref) => findPrivate(ref, set).map((hit) => ({ ...hit, file: `ref ${ref}` })));
 	const ids = [...names.keys()];
 	const out = git(["cat-file", "--batch"], `${ids.join("\n")}\n`);

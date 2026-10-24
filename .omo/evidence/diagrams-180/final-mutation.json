@@ -1,0 +1,242 @@
+{
+  "source": "Observed final command output; no rerun to reconstruct these receipts.",
+  "web": {
+    "seed": 1573305410,
+    "exitCode": 0,
+    "results": [
+      {
+        "file": "web/diagram.js",
+        "id": "diagram-web-13",
+        "line": 44,
+        "operator": "source-boundary-replacement",
+        "before": "\tif (diagramLevels(value) === null) return null;",
+        "after": "\tif (false) return null;",
+        "killedBy": "rejects cycle: Expected values to be strictly equal:",
+        "verdict": "killed",
+        "ms": 43
+      },
+      {
+        "file": "web/diagram.js",
+        "id": "diagram-web-14",
+        "line": 14,
+        "operator": "source-boundary-replacement",
+        "before": "\t\t&& [...value].length <= limit && !CONTROL.test(value);",
+        "after": "\t\t&& [...value].length < limit && !CONTROL.test(value);",
+        "killedBy": "accepts exact Unicode and id limits as plain text: Expected values to be strictly deep-equal:",
+        "verdict": "killed",
+        "ms": 44
+      },
+      {
+        "file": "web/diagram.js",
+        "id": "diagram-web-3",
+        "line": 28,
+        "operator": "source-boundary-replacement",
+        "before": "\tif (!Array.isArray(value.nodes) || value.nodes.length < 1 || value.nodes.length > 16) return null;",
+        "after": "\tif (!Array.isArray(value.nodes) || value.nodes.length < 0 || value.nodes.length > 16) return null;",
+        "killedBy": "rejects empty nodes: Expected values to be strictly equal:",
+        "verdict": "killed",
+        "ms": 40
+      },
+      {
+        "file": "web/diagram.js",
+        "id": "diagram-web-5",
+        "line": 29,
+        "operator": "source-boundary-replacement",
+        "before": "\tif (!Array.isArray(value.edges) || value.edges.length > 24) return null;",
+        "after": "\tif (!Array.isArray(value.edges) || value.edges.length > 23) return null;",
+        "killedBy": "accepts sixteen nodes and twenty-four distinct DAG edges: Expected values to be strictly deep-equal:",
+        "verdict": "killed",
+        "ms": 41
+      },
+      {
+        "file": "web/diagram.js",
+        "id": "diagram-web-4",
+        "line": 28,
+        "operator": "source-boundary-replacement",
+        "before": "\tif (!Array.isArray(value.nodes) || value.nodes.length < 1 || value.nodes.length > 16) return null;",
+        "after": "\tif (!Array.isArray(value.nodes) || value.nodes.length < 1 || value.nodes.length > 15) return null;",
+        "killedBy": "accepts sixteen nodes and twenty-four distinct DAG edges: Expected values to be strictly deep-equal:",
+        "verdict": "killed",
+        "ms": 42
+      },
+      {
+        "file": "web/diagram.js",
+        "id": "diagram-web-19",
+        "line": 63,
+        "operator": "source-boundary-replacement",
+        "before": "\t\t\tdepths.set(child, Math.max(depths.get(child), depths.get(id) + 1));",
+        "after": "\t\t\tdepths.set(child, Math.min(depths.get(child), depths.get(id) + 1));",
+        "killedBy": "uses maximum parent depth and input order in branching DAG: Expected values to be strictly deep-equal:",
+        "verdict": "killed",
+        "ms": 41
+      },
+      {
+        "file": "web/diagram.js",
+        "id": "diagram-web-15",
+        "line": 14,
+        "operator": "source-boundary-replacement",
+        "before": "\t\t&& [...value].length <= limit && !CONTROL.test(value);",
+        "after": "\t\t&& [...value].length <= limit && true;",
+        "killedBy": "rejects control title: Expected values to be strictly equal:",
+        "verdict": "killed",
+        "ms": 41
+      },
+      {
+        "file": "web/diagram.js",
+        "id": "diagram-web-16",
+        "line": 13,
+        "operator": "source-boundary-replacement",
+        "before": "\treturn typeof value === \"string\" && value.trim().length > 0",
+        "after": "\treturn typeof value === \"string\" && value.length >= 0",
+        "killedBy": "rejects blank title: Expected values to be strictly equal:",
+        "verdict": "killed",
+        "ms": 40
+      },
+      {
+        "file": "web/diagram.js",
+        "id": "diagram-web-9",
+        "line": 38,
+        "operator": "source-boundary-replacement",
+        "before": "\t\tif (!keys(edge, [\"from\", \"to\"]) || !ids.has(edge.from) || !ids.has(edge.to)",
+        "after": "\t\tif (!keys(edge, [\"from\", \"to\"]) || false || !ids.has(edge.to)",
+        "killedBy": "rejects unknown source: undefined is not an object (evaluating 'children.get(edge.from).push')",
+        "verdict": "killed",
+        "ms": 38
+      },
+      {
+        "file": "web/diagram.js",
+        "id": "diagram-web-12",
+        "line": 41,
+        "operator": "source-boundary-replacement",
+        "before": "\t\tif (seen.has(pair)) return null;",
+        "after": "\t\tif (false) return null;",
+        "killedBy": "rejects duplicate edge: Expected values to be strictly equal:",
+        "verdict": "killed",
+        "ms": 40
+      },
+      {
+        "file": "web/diagram.js",
+        "id": "diagram-web-2",
+        "line": 27,
+        "operator": "source-boundary-replacement",
+        "before": "\tif (Object.hasOwn(value, \"title\") && !plain(value.title, 80)) return null;",
+        "after": "\tif (Object.hasOwn(value, \"title\") && !plain(value.title, 81)) return null;",
+        "killedBy": "rejects long title: Expected values to be strictly equal:",
+        "verdict": "killed",
+        "ms": 40
+      },
+      {
+        "file": "web/diagram.js",
+        "id": "diagram-web-21",
+        "line": 68,
+        "operator": "source-boundary-replacement",
+        "before": "\tif (visited !== diagram.nodes.length) return null;",
+        "after": "\tif (visited === diagram.nodes.length) return null;",
+        "killedBy": "rejects cycle: Expected values to be strictly equal:",
+        "verdict": "killed",
+        "ms": 41
+      },
+      {
+        "file": "web/diagram.js",
+        "id": "diagram-web-0",
+        "line": 18,
+        "operator": "source-boundary-replacement",
+        "before": "\tif (body.length > BODY_LIMIT) return null;",
+        "after": "\tif (body.length > BODY_LIMIT + 1) return null;",
+        "killedBy": "enforces exact UTF-16 body size before JSON parsing: Expected values to be strictly equal:",
+        "verdict": "killed",
+        "ms": 41
+      },
+      {
+        "file": "web/diagram.js",
+        "id": "diagram-web-1",
+        "line": 26,
+        "operator": "source-boundary-replacement",
+        "before": "\tif (!keys(value, [\"version\", \"nodes\", \"edges\"], [\"title\"]) || value.version !== 1) return null;",
+        "after": "\tif (!keys(value, [\"version\", \"nodes\", \"edges\"], [\"title\"]) || value.version !== 2) return null;",
+        "killedBy": "rejects unknown version: Expected values to be strictly equal:",
+        "verdict": "killed",
+        "ms": 40
+      },
+      {
+        "file": "web/diagram.js",
+        "id": "diagram-web-26",
+        "line": 199,
+        "operator": "source-boundary-replacement",
+        "before": "\t\t\tconst skips = depths.get(edge.to) > depths.get(edge.from) + 1;",
+        "after": "\t\t\tconst skips = false;",
+        "killedBy": "routes A to C around B in a skip-level graph at native and enlarged sizes: path intersects a native node at scale 1",
+        "verdict": "killed",
+        "ms": 41
+      },
+      {
+        "file": "web/diagram.js",
+        "id": "diagram-web-20",
+        "line": 72,
+        "operator": "source-boundary-replacement",
+        "before": "\t\t(levels[depth] ??= []).push(node);",
+        "after": "\t\t(levels[depth] ??= []).unshift(node);",
+        "killedBy": "uses maximum parent depth and input order in branching DAG: Expected values to be strictly deep-equal:",
+        "verdict": "killed",
+        "ms": 41
+      }
+    ],
+    "equivalents": {
+      "11": "Removing the explicit self-edge check still rejects it as a cycle.",
+      "17": "Required fields also have individual semantic checks; removal cannot admit a missing field.",
+      "22": "The exact raw opening-fence expression also enforces the language.",
+      "25": "The full-message marked lexer already resolves inline links; the redundant links assignment was removed."
+    }
+  },
+  "delivery": {
+    "seed": 846306719,
+    "exitCode": 0,
+    "results": [
+      {
+        "file": "src/message-references.ts",
+        "line": 23,
+        "operator": "equality-flip",
+        "before": "\t\tif (!event || event.conv !== conv || (event.type !== \"message.user\" && event.type !== \"message.final\")) {",
+        "after": "\t\tif (!event || event.conv !== conv || (event.type !== \"message.user\" && event.type === \"message.final\")) {",
+        "verdict": "killed",
+        "killedBy": "canonical diagram source is unchanged in references: message_reference_unavailable"
+      },
+      {
+        "file": "src/message-references.ts",
+        "line": 23,
+        "operator": "equality-flip",
+        "before": "\t\tif (!event || event.conv !== conv || (event.type !== \"message.user\" && event.type !== \"message.final\")) {",
+        "after": "\t\tif (!event || event.conv === conv || (event.type !== \"message.user\" && event.type !== \"message.final\")) {",
+        "verdict": "killed",
+        "killedBy": "canonical diagram source is unchanged in references: message_reference_unavailable"
+      },
+      {
+        "file": "src/message-references.ts",
+        "line": 34,
+        "operator": "canonical-source-truncation",
+        "before": "\t\t\tseq, role: event.type === \"message.user\" ? \"user\" : \"assistant\", text: data.text,",
+        "after": "\t\t\tseq, role: event.type === \"message.user\" ? \"user\" : \"assistant\", text: data.text.slice(1),",
+        "verdict": "killed",
+        "killedBy": "canonical diagram source is unchanged in references: Expected values to be strictly deep-equal:"
+      },
+      {
+        "file": "src/message-references.ts",
+        "line": 23,
+        "operator": "equality-flip",
+        "before": "\t\tif (!event || event.conv !== conv || (event.type !== \"message.user\" && event.type !== \"message.final\")) {",
+        "after": "\t\tif (!event || event.conv !== conv || (event.type === \"message.user\" && event.type !== \"message.final\")) {",
+        "verdict": "killed",
+        "killedBy": "nonmessage diagram event cannot become a reference: Missing expected exception."
+      }
+    ]
+  },
+  "android": {
+    "seed": "2386355070735928",
+    "exitCode": 0,
+    "chosen": 8,
+    "killed": 8,
+    "survivors": 0,
+    "receipt": "android-diagrams-20261023-113755-seed2386355070735928.txt",
+    "method": "Actual compiled production parser bytecode using the existing CodeMutator"
+  }
+}

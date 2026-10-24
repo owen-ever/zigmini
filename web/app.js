@@ -1,4 +1,5 @@
 import { ClapDetector } from "./clap.js";
+import { renderDiagramMarkdown } from "./diagram.js";
 import { setupMemo } from "./memo.js";
 import { setupAutoCopy } from "./autocopy.js";
 import { setupWorkIdCopy } from "./workid.js";
@@ -537,7 +538,7 @@ function systemLine(text, error = false) {
 
 function renderMarkdown(el, text) {
 	el.dataset.raw = text;
-	el.innerHTML = DOMPurify.sanitize(marked.parse(text, { gfm: true, breaks: true }));
+	renderDiagramMarkdown(el, text, marked, DOMPurify);
 	for (const a of el.querySelectorAll("a")) {
 		a.target = "_blank";
 		a.rel = "noopener noreferrer";
