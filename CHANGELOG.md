@@ -4,6 +4,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Record the final independent gate approval and verification evidence for
+  security inbox work 203/204. Mark its reviewed fixes as awaiting deployment;
+  this documentation update does not change runtime behavior or release versions.
 - Make security-held message acceptance and receipt linking atomic, so a failed
   receipt write cannot leave a recoverable message behind. Keep independently
   quoted values separate from earlier paths when remembering exact values.

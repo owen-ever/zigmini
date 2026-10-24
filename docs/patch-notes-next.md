@@ -56,21 +56,22 @@
 | 193 | 회전 보류 상태의 기본 회복 횟수 표시 검사 누락 | 수정 완료·배포 대기 | 미정 | 작업 784504a7 |
 | 194 | 웹 업데이트 실패의 빈 로그 경로 표시 검사 누락 | 수정 완료·배포 대기 | 미정 | 작업 784504a7 |
 | 195 | 지연 진단의 활성 브리지 로그 선택 검사 누락 | 수정 완료·배포 대기 | 미정 | 작업 784504a7 |
-| 203 | Android 보안 확인 처리 중 중복 선택과 HTTP 결과 반영 누락 | 수정 중 | 미정 | 작업 9cecda8d |
+| 203 | Android 보안 확인 처리 중 중복 선택과 HTTP 결과 반영 누락 | 수정 완료·배포 대기 | 미정 | 작업 9cecda8d |
 
 ### 203. Android 보안 확인 처리 중 중복 선택과 HTTP 결과 반영 누락
 
 - **증상:** 보안 확인을 선택해도 처리 중 버튼이 잠기지 않습니다. 성공 이벤트를 받지 못하면 완료된 카드가 계속 선택 가능한 상태로 남을 수 있습니다.
-- **원인(확인됨):** `HeldCard`는 연결 여부만으로 버튼을 활성화합니다. `AppModel.decideHeld`에는 처리 중 중복 요청 차단이 없고, 성공 HTTP 결과를 상태에 반영하지 않습니다. `ChatState.apply`의 대화 필터는 게이트웨이가 `conv: "*"`로 보내는 해결 이벤트도 버립니다. 실제 기기의 이벤트 유실 원인은 재현하지 않았습니다.
+- **변경 전 원인(확인됨):** `HeldCard`는 연결 여부만으로 버튼을 활성화합니다. `AppModel.decideHeld`에는 처리 중 중복 요청 차단이 없고, 성공 HTTP 결과를 상태에 반영하지 않습니다. `ChatState.apply`의 대화 필터는 게이트웨이가 `conv: "*"`로 보내는 해결 이벤트도 버립니다. 실제 기기의 이벤트 유실 원인은 재현하지 않았습니다.
 - **영향 범위:** Android 보안 확인의 처리 중·완료·오류 표시와 중복 요청입니다. 취소는 해당 전송만 중단하고 기존 작업과 원래 확인함 질문을 유지해야 합니다.
-- **담당 작업:** 9cecda8d. **예정 버전:** 미정. **상태:** 수정 중.
-- **근거:** `android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:1128`, `android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt:1179`, `android/core/src/main/kotlin/dev/zigmini/core/Chat.kt:120`, `src/main.ts:656`.
+- **담당 작업:** 9cecda8d. **예정 버전:** 미정. **상태:** 수정 완료·배포 대기.
+- **변경 전 근거:** 기준 `55fd077a`의 `android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:1128`, `android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt:1179`, `android/core/src/main/kotlin/dev/zigmini/core/Chat.kt:120`, `src/main.ts:656`.
+- **수정 근거:** `b045bae1`, `.omo/evidence/security-inbox-9cecda8d/manual-qa.md`, `.omo/evidence/security-inbox-9cecda8d/verification.md`, `.omo/evidence/security-inbox-9cecda8d/gate-review-a5dcb461.md`. 처리 중 잠금, HTTP·다른 클라이언트·재연결 결과를 확인했습니다. 실제 폰의 이벤트 유실 원인 확인이나 운영 앱 설치는 포함하지 않습니다.
 
 ### 개선 204 후보의 검토 결함
 
-- **204-B3:** 접수 후 세션 복구 소진의 잘못된 실패 표시. **증상:** 접수된 원본이 재연결 뒤 전송되어도 실패 상태로 남습니다. **원인(확인됨):** durable 접수 뒤 복구 재시도 소진을 `dispatch_failed`로 분류했습니다. **영향:** 미배포 개선 204 후보의 복구 대기 전송 상태와 초안 복구 판단. **담당:** 9cecda8d. **예정 버전:** 미정. **상태:** 수정 중. **근거:** `test/unit/rotation-recovery.test.ts`의 admitted security input 회귀시험과 `.omo/evidence/security-inbox-9cecda8d/gate-exhaustion-red.log`(로컬).
-- **204-B1:** receipt 연결 실패 후 복구 전송. **증상:** 실패 표시 뒤 복구 큐의 원본이 전송됩니다. **원인(확인됨):** 메시지 접수와 receipt 연결이 별도 커밋입니다. **영향:** 미배포 개선 204 후보의 보류 메시지. **담당:** 9cecda8d. **예정 버전:** 미정. **상태:** 수정 중. **근거:** `.omo/evidence/security-inbox-9cecda8d/gate-review-b045bae1.md`, `test/unit/hub.test.ts`의 receipt 실패·복구·재시작 회귀시험.
-- **204-B2:** 독립된 인용 값의 경계 오류. **증상:** 앞선 경로와 중간 설명이 별개 주소의 기억 값에 포함됩니다. **원인(확인됨):** 현재 주소의 닫는 인용 위치를 앞선 경로에도 사용했습니다. **영향:** 미배포 개선 204 후보의 정확값 추출·표시·재사용. **담당:** 9cecda8d. **예정 버전:** 미정. **상태:** 수정 중. **근거:** 같은 검토 보고서와 `test/unit/security-check.backend.guards.ts`의 independently-quoted 두 회귀시험.
+- **204-B3:** 접수 후 세션 복구 소진의 잘못된 실패 표시. **증상:** 접수된 원본이 재연결 뒤 전송되어도 실패 상태로 남았습니다. **원인(확인됨):** DB 접수 뒤 복구 재시도 소진을 `dispatch_failed`로 분류했습니다. **영향:** 미배포 개선 204 후보의 복구 대기 전송 상태와 초안 복구 판단. **담당:** 9cecda8d. **예정 버전:** 미정. **상태:** 수정 완료·배포 대기. **근거:** `a5dcb461`, `test/unit/rotation-recovery.test.ts`의 admitted security input 회귀시험과 `.omo/evidence/security-inbox-9cecda8d/gate-review-a5dcb461.md`.
+- **204-B1:** receipt 연결 실패 후 복구 전송. **증상:** 실패 표시 뒤 복구 큐의 원본이 전송됐습니다. **원인(확인됨):** 메시지 접수와 receipt 연결이 별도 커밋이었습니다. **영향:** 미배포 개선 204 후보의 보류 메시지. **담당:** 9cecda8d. **예정 버전:** 미정. **상태:** 수정 완료·배포 대기. **근거:** `ec0067d3`, `.omo/evidence/security-inbox-9cecda8d/gate-review-ec0067d3.md`, `test/unit/hub.test.ts`의 receipt 실패·복구·재시작 회귀시험.
+- **204-B2:** 독립된 인용 값의 경계 오류. **증상:** 앞선 경로와 중간 설명이 별개 주소의 기억 값에 포함됐습니다. **원인(확인됨):** 현재 주소의 닫는 인용 위치를 앞선 경로에도 사용했습니다. **영향:** 미배포 개선 204 후보의 정확값 추출·표시·재사용. **담당:** 9cecda8d. **예정 버전:** 미정. **상태:** 수정 완료·배포 대기. **근거:** `ec0067d3`, 같은 검토 보고서와 `test/unit/security-check.backend.guards.ts`의 independently-quoted 두 회귀시험.
 
 ### 195. 지연 진단의 활성 브리지 로그 선택 검사 누락
 
@@ -603,16 +604,17 @@
 | 173 | 앱 작업 상태 화면(설정창)에서 게이트웨이 목록을 눌러 채팅 수동 전환 | 수정 완료·배포 대기 | 다음 beta | 작업 abcf5ade |
 | 180 | [웹과 Android 채팅에서 흐름도·구조도를 읽을 수 있는 도식으로 표시](#180-웹과-android-채팅에서-흐름도구조도를-읽을-수-있는-도식으로-표시) | 미착수 | 0.9.0-beta.1 | 미배정 |
 | 183 | 완료 응답의 엔진 실측 TPS·모델 처리 시간·캐시 적중률 표시 | 수정 완료·배포 대기 | 다음 beta | 작업 4e82ccb4 |
-| 204 | 보안 확인의 확인함 통합과 설치별 정확값 허용 목록 | 수정 중 | 미정 | 작업 9cecda8d |
+| 204 | 보안 확인의 확인함 통합과 설치별 정확값 허용 목록 | 수정 완료·배포 대기 | 미정 | 작업 9cecda8d |
 
 ### 204. 보안 확인의 확인함 통합과 설치별 정확값 허용 목록
 
-- **요청:** 웹과 Android 확인함에서 보안 전송 여부를 선택합니다. 명시적으로 보내기를 선택한 탐지 값을 설치별 허용 목록에 저장하고 양쪽 설정에서 조회·개별 삭제·전체 삭제합니다.
+- **요청:** 웹과 Android 확인함에서 보안 전송 여부를 선택합니다. 원본 전송과 전체 정확값 기억에 함께 동의한 경우에만 설치별 허용 목록에 저장합니다. 양쪽 설정에서 조회·개별 삭제·전체 삭제합니다.
 - **변경 전 상태(확인됨):** 보안 보류는 메모리의 별도 카드입니다. `MessageGuard`에는 런타임 정확값 허용 목록이 없습니다.
 - **영향 범위:** 게이트웨이 전송 보안 확인, 웹 확인함·설정, Android 확인함·설명서 버튼이 있는 설정 화면입니다. 저장소·릴리스 보안검사의 규칙과 허용 목록은 바꾸지 않습니다.
 - **동작 기준:** 보내기 전에 원본 전송과 정확값 기억을 설명합니다. 취소는 값을 등록하거나 원래 질문에 답하지 않습니다. 다른 미승인 탐지 값은 계속 확인합니다. 저장·전송의 부분 실패를 구분하며 민감한 원본을 일반 질문 기록에 복사하지 않습니다.
-- **담당 작업:** 9cecda8d. **예정 버전:** 미정. **상태:** 수정 중.
-- **근거:** `src/security-check.ts`, `.omo/evidence/security-inbox-9cecda8d/plan.md`.
+- **호환성:** `remember` 의도가 없는 구형 보내기는 전송만 하며 값을 등록하지 않습니다.
+- **담당 작업:** 9cecda8d. **예정 버전:** 미정. **상태:** 수정 완료·배포 대기.
+- **근거:** `b045bae1`, `ec0067d3`, `a5dcb461`, `.omo/evidence/security-inbox-9cecda8d/verification.md`, `.omo/evidence/security-inbox-9cecda8d/gate-review-a5dcb461.md`. 전체 검사·실제 격리 QA·독립 검토를 통과했습니다.
 
 ### 183. 완료 응답의 엔진 실측 TPS·모델 처리 시간·캐시 적중률 표시
 

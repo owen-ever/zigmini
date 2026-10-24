@@ -314,3 +314,22 @@ passed `bun run test:all` (`mon_7HRXXX9K45NRJ1P8`, exit 0,
 373.93 seconds). All fixed tracked-file, reachable-Git and npm/APK-source
 security gates passed with the real private list. This supersedes the earlier
 full-suite results for the final Hub classification.
+
+## Final independent approval
+
+The fresh final reviewer approved
+`a5dcb4613aab1e552f794c59aec35a5b0132a779` with high confidence and no
+blockers (`st_01a16b35`). Its complete report is
+`gate-review-a5dcb461.md`. The earlier two REJECT reports remain unchanged.
+The last review confirmed the one-line classification, real recovery
+regression, receipt convergence and unchanged ordinary/pre-admission behavior.
+Its same-tree comparison found only this ledger's eight result lines between
+the tested source and candidate.
+
+The final feature commit/ref security scan also passed all 20 cases
+(`mon_HXZ2KAX9FTYF2ARW`, exit 0, `gate-final-security-commit.log`).
+Delivery adds only this approval report and documentation/status records.
+No additional runtime changes or unrelated style refactor follows approval.
+The delivery receipt will record the single dev merge and matching remote SHA
+after the final metadata scan. Production and release operations remain outside
+this work.
