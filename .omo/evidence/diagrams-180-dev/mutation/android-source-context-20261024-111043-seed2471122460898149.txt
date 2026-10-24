@@ -1,0 +1,25 @@
+seed=2471122460898149 mutants=31 excluded=12 chosen=12
+excluded sourceContext@ICONST_0#0:0to1: dead store to the inline marker $i$f$mapNotNull, never read
+excluded sourceContext@ICONST_0#0:0to-1: dead store to the inline marker $i$f$mapNotNull, never read
+excluded sourceContext@ICONST_0#1:0to1: dead store to the inline marker $i$f$mapNotNullTo, never read
+excluded sourceContext@ICONST_0#1:0to-1: dead store to the inline marker $i$f$mapNotNullTo, never read
+excluded sourceContext@ICONST_0#2:0to1: dead store to the inline marker $i$f$forEach, never read
+excluded sourceContext@ICONST_0#2:0to-1: dead store to the inline marker $i$f$forEach, never read
+excluded sourceContext@ICONST_0#3:0to1: dead store to the inline marker $i$a$-forEach-CollectionsKt___CollectionsKt$mapNotNullTo$1$iv$iv, never read
+excluded sourceContext@ICONST_0#3:0to-1: dead store to the inline marker $i$a$-forEach-CollectionsKt___CollectionsKt$mapNotNullTo$1$iv$iv, never read
+excluded sourceContext@ICONST_0#4:0to1: dead store to the inline marker $i$a$-mapNotNull-DecisionsKt$sourceContext$1, never read
+excluded sourceContext@ICONST_0#4:0to-1: dead store to the inline marker $i$a$-mapNotNull-DecisionsKt$sourceContext$1, never read
+excluded sourceContext@ICONST_0#5:0to1: dead store to the inline marker $i$a$-let-CollectionsKt___CollectionsKt$mapNotNullTo$1$1$iv$iv, never read
+excluded sourceContext@ICONST_0#5:0to-1: dead store to the inline marker $i$a$-let-CollectionsKt___CollectionsKt$mapNotNullTo$1$1$iv$iv, never read
+sourceContext@IFEQ#4:negate killed: AssertionError: expected:<[ContextMessage(seq=5, fromUser=false, text=실행할까요?), ContextMessage(seq=6, fromUser=true, text=확인함으로)]> but was:<[]>
+sourceContext@IFLE#0:negate killed: AssertionError: expected:<[ContextMessage(seq=5, fromUser=false, text=실행할까요?), ContextMessage(seq=6, fromUser=true, text=확인함으로)]> but was:<[ContextMessage(seq=0, fromUser=true, text=zero), ContextMessage(seq=-1, fromUser=true, text=negative)]>
+sourceContext@IFNONNULL#0:negate killed: AssertionError: expected:<[ContextMessage(seq=5, fromUser=false, text=실행할까요?), ContextMessage(seq=6, fromUser=true, text=확인함으로)]> but was:<[]>
+sourceContext@IFEQ#1:negate killed: AssertionError: expected:<[ContextMessage(seq=5, fromUser=false, text=실행할까요?), ContextMessage(seq=6, fromUser=true, text=확인함으로)]> but was:<[]>
+sourceContext@IFNULL#3:negate killed: AssertionError: expected:<[ContextMessage(seq=5, fromUser=false, text=실행할까요?), ContextMessage(seq=6, fromUser=true, text=확인함으로)]> but was:<[]>
+sourceContext@IFEQ#3:negate killed: ClassCastException: class kotlinx.serialization.json.JsonLiteral cannot be cast to class kotlinx.serialization.json.JsonObject (kotlinx.serialization.json.JsonLiteral and kotlinx.serialization.json.JsonObject are in unnamed module of loader 'app')
+sourceContext@IFNONNULL#2:negate killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.ContextMessage.<init>, parameter text
+sourceContext@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.List<dev.zigmini.core.ContextMessage>
+sourceContext@IFNULL#1:negate killed: NullPointerException: Parameter specified as non-null is null: method kotlinx.serialization.json.JsonElementKt.getContentOrNull, parameter <this>
+sourceContext@IFNULL#4:negate killed: AssertionError: expected:<[ContextMessage(seq=5, fromUser=false, text=실행할까요?), ContextMessage(seq=6, fromUser=true, text=확인함으로)]> but was:<[null, null, null, null, null, null]>
+sourceContext@IFNULL#2:negate killed: AssertionError: expected:<[ContextMessage(seq=5, fromUser=false, text=실행할까요?), ContextMessage(seq=6, fromUser=true, text=확인함으로)]> but was:<[]>
+sourceContext@IFNE#0:negate killed: AssertionError: expected:<[ContextMessage(seq=5, fromUser=false, text=실행할까요?), ContextMessage(seq=6, fromUser=true, text=확인함으로)]> but was:<[ContextMessage(seq=5, fromUser=false, text=실행할까요?), ContextMessage(seq=7, fromUser=false, text=role)]>

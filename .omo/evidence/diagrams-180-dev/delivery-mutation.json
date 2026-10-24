@@ -1,0 +1,134 @@
+{
+  "seed": 528124397,
+  "exit": 0,
+  "mutants": [
+    {
+      "file": "src/message-references.ts",
+      "line": 34,
+      "operator": "equality-flip",
+      "before": "\t\t\tseq, role: event.type === \"message.user\" ? \"user\" : \"assistant\", text: data.text,",
+      "after": "\t\t\tseq, role: event.type !== \"message.user\" ? \"user\" : \"assistant\", text: data.text,",
+      "verdict": "killed",
+      "executedGuards": 4,
+      "guardResults": [
+        {
+          "name": "canonical diagram source is unchanged in references",
+          "verdict": "killed",
+          "killedBy": "canonical diagram source is unchanged in references: Expected values to be strictly deep-equal:"
+        },
+        {
+          "name": "unrelated diagram reference is denied",
+          "verdict": "survived",
+          "killedBy": null
+        },
+        {
+          "name": "nonmessage diagram event cannot become a reference",
+          "verdict": "survived",
+          "killedBy": null
+        },
+        {
+          "name": "diagram user source retains its original role",
+          "verdict": "killed",
+          "killedBy": "diagram user source retains its original role: Expected values to be strictly deep-equal:"
+        }
+      ]
+    },
+    {
+      "file": "src/message-references.ts",
+      "line": 23,
+      "operator": "equality-flip",
+      "before": "\t\tif (!event || event.conv !== conv || (event.type !== \"message.user\" && event.type !== \"message.final\")) {",
+      "after": "\t\tif (!event || event.conv === conv || (event.type !== \"message.user\" && event.type !== \"message.final\")) {",
+      "verdict": "killed",
+      "executedGuards": 4,
+      "guardResults": [
+        {
+          "name": "canonical diagram source is unchanged in references",
+          "verdict": "killed",
+          "killedBy": "canonical diagram source is unchanged in references: message_reference_unavailable"
+        },
+        {
+          "name": "unrelated diagram reference is denied",
+          "verdict": "killed",
+          "killedBy": "unrelated diagram reference is denied: Missing expected exception."
+        },
+        {
+          "name": "nonmessage diagram event cannot become a reference",
+          "verdict": "survived",
+          "killedBy": null
+        },
+        {
+          "name": "diagram user source retains its original role",
+          "verdict": "killed",
+          "killedBy": "diagram user source retains its original role: message_reference_unavailable"
+        }
+      ]
+    },
+    {
+      "file": "src/message-references.ts",
+      "line": 34,
+      "operator": "canonical-source-truncation",
+      "before": "\t\t\tseq, role: event.type === \"message.user\" ? \"user\" : \"assistant\", text: data.text,",
+      "after": "\t\t\tseq, role: event.type === \"message.user\" ? \"user\" : \"assistant\", text: data.text.slice(1),",
+      "verdict": "killed",
+      "executedGuards": 4,
+      "guardResults": [
+        {
+          "name": "canonical diagram source is unchanged in references",
+          "verdict": "killed",
+          "killedBy": "canonical diagram source is unchanged in references: Expected values to be strictly deep-equal:"
+        },
+        {
+          "name": "unrelated diagram reference is denied",
+          "verdict": "survived",
+          "killedBy": null
+        },
+        {
+          "name": "nonmessage diagram event cannot become a reference",
+          "verdict": "survived",
+          "killedBy": null
+        },
+        {
+          "name": "diagram user source retains its original role",
+          "verdict": "killed",
+          "killedBy": "diagram user source retains its original role: Expected values to be strictly deep-equal:"
+        }
+      ]
+    },
+    {
+      "file": "src/message-references.ts",
+      "line": 23,
+      "operator": "equality-flip",
+      "before": "\t\tif (!event || event.conv !== conv || (event.type !== \"message.user\" && event.type !== \"message.final\")) {",
+      "after": "\t\tif (!event || event.conv !== conv || (event.type !== \"message.user\" && event.type === \"message.final\")) {",
+      "verdict": "killed",
+      "executedGuards": 4,
+      "guardResults": [
+        {
+          "name": "canonical diagram source is unchanged in references",
+          "verdict": "killed",
+          "killedBy": "canonical diagram source is unchanged in references: message_reference_unavailable"
+        },
+        {
+          "name": "unrelated diagram reference is denied",
+          "verdict": "survived",
+          "killedBy": null
+        },
+        {
+          "name": "nonmessage diagram event cannot become a reference",
+          "verdict": "killed",
+          "killedBy": "nonmessage diagram event cannot become a reference: Missing expected exception."
+        },
+        {
+          "name": "diagram user source retains its original role",
+          "verdict": "survived",
+          "killedBy": null
+        }
+      ]
+    }
+  ],
+  "distinctGuards": 4,
+  "guardExecutions": 16,
+  "ordinaryCases": 18,
+  "survivors": 0
+}

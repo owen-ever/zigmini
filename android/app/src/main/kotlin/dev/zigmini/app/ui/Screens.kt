@@ -991,7 +991,7 @@ private fun MessageList(
                     Text(item.text, color = Zig.muted, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.testTag("precomment-${item.key}"))
                 } else MessageRow(profile.agentName, agent, clock(item.ts), null, nameColor = Zig.botName, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference, messageKey = item.key) {
                     CopyOnSelect {
-                        AnswerText(item.text, serverUrl, item.streaming) { text, streaming -> AnswerMarkdown(text, streaming) }
+                        AnswerDiagramText(item.text, serverUrl, item.streaming)
                     }
                     if (!item.streaming) item.stats?.let { AnswerStats(item.key, it) }
                 }

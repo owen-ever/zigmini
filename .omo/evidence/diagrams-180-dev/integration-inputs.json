@@ -1,0 +1,122 @@
+{
+  "commandSeq": 6,
+  "baseDev": "4097bb6ea79a824fada1b607c0edd37787314c18",
+  "baseTree": "cecc68c806ad283a7b3ebc5e4b6e60ebbf805362",
+  "originalFeatureBase": "55fd077a29e5084f84123f5c6cd498918d93a984",
+  "sourceClone": "~/Developer/zigmini-diagrams-78cbbf36",
+  "integrationClone": "~/Developer/zigmini-diagrams-dev-78cbbf36",
+  "preservedSecurityPaths": [
+    "src/security-allow.ts",
+    "src/security-check.ts",
+    "src/decisions.ts",
+    "src/hub.ts",
+    "src/main.ts",
+    "src/protocol.ts",
+    "src/store.ts",
+    "web/security-inbox.js",
+    "web/security-inbox.d.ts",
+    "web/decisions.js",
+    "web/index.html",
+    "android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt",
+    "android/app/src/main/kotlin/dev/zigmini/app/MainActivity.kt",
+    "android/app/src/main/kotlin/dev/zigmini/app/ui/SecurityHolds.kt"
+  ],
+  "securityPathsDiffEmpty": true,
+  "diagramNewFiles": [
+    {
+      "file": "android/app/src/main/kotlin/dev/zigmini/app/ui/DiagramLayout.kt",
+      "sha256": "57f22e8139fee4336eb1562a5c06405391051a162a1ed712bbac31743365b62a",
+      "identical": true
+    },
+    {
+      "file": "android/app/src/main/kotlin/dev/zigmini/app/ui/DiagramParser.kt",
+      "sha256": "eeb7704b8bcf0a11cb72f4f7bad710de8726eeadd386580f33d7ca0d0d118e9f",
+      "identical": true
+    },
+    {
+      "file": "android/app/src/main/kotlin/dev/zigmini/app/ui/Diagrams.kt",
+      "sha256": "91412e5ca33bfe7fa4360a0d05f48d68bfb9cf1adf40b65ed5f801341022e4e2",
+      "identical": true
+    },
+    {
+      "file": "android/app/src/test/kotlin/dev/zigmini/app/ChatDiagramTest.kt",
+      "sha256": "354c87755ad949229b8803379826531c9d05fd60d958f1b1a7b3ab10dbcaa164",
+      "identical": true
+    },
+    {
+      "file": "android/app/src/test/kotlin/dev/zigmini/app/DiagramGuardTest.kt",
+      "sha256": "1b1dd01c9487a87676e35e8c98e3bfd2cc3ca9a251e2115d8ca619de420bd04b",
+      "identical": true
+    },
+    {
+      "file": "android/app/src/test/kotlin/dev/zigmini/app/DiagramMutationTest.kt",
+      "sha256": "86155bb383810181b82a62a8aea4e44eb39f0adb2b27c6c35d0289cab14bde58",
+      "identical": true
+    },
+    {
+      "file": "test/contract/diagrams.contract.test.ts",
+      "sha256": "c5d7e16e697a280eca0b64bdea21f0d04dae4a6961d0ab3fc291ed7bc8794078",
+      "identical": true
+    },
+    {
+      "file": "test/fixtures/diagram-data.ts",
+      "sha256": "12341ad099b6b56912314e20ac094416cf68a21e59f51be59441889bbe1d067a",
+      "identical": true
+    },
+    {
+      "file": "test/fixtures/diagram-delivery-guards.ts",
+      "sha256": "1a1f85c7f0e8c1f9b2e8f12bee254cfbe212adb3e4d5dd5648347a8879c46b78",
+      "identical": true
+    },
+    {
+      "file": "test/fixtures/diagram-model.ts",
+      "sha256": "d78486d138d4c3d72eefc8cc1dc7316af8f2d7c287b5d3c06b12675950fdb4b8",
+      "identical": true
+    },
+    {
+      "file": "test/fixtures/diagram-mutation.ts",
+      "sha256": "b7c895de1165ab92416d7fdefe121d4705993c6fe5ffc47d64f3f6604f51e6c8",
+      "identical": true
+    },
+    {
+      "file": "test/fixtures/diagram-server.ts",
+      "sha256": "9c3d1779b432de74908fa9c9a850aec8771e293808d2f397e04dd6aaaab7656a",
+      "identical": true
+    },
+    {
+      "file": "test/mutation/diagram-web.test.ts",
+      "sha256": "92885b29c98667308758c50aa0536b6109525abaa39cf2ea4bc2610eede79292",
+      "identical": true
+    },
+    {
+      "file": "test/unit/diagram-web.guards.ts",
+      "sha256": "cfd014d6a7e3746f34a29f992cf8afffc71ae7e6165d6fa214bf062807b4962b",
+      "identical": true
+    },
+    {
+      "file": "test/unit/diagram-web.test.ts",
+      "sha256": "19e616af5efe9c486b9177019e760b516014ee3aea5bac06dd37f95eb6bb5f75",
+      "identical": true
+    },
+    {
+      "file": "web/diagram.d.ts",
+      "sha256": "f24d5d77e3375da682926538b210dba935ee8273e90d0a4bf69a0e8c06be61d9",
+      "identical": true
+    },
+    {
+      "file": "web/diagram.js",
+      "sha256": "5009271bd21fd7c0b661cc5e34b18aca26fc8bb32de7c477d76223e98bfe454c",
+      "identical": true
+    }
+  ],
+  "mergeNotes": [
+    "Screens.kt changes only assistant AnswerText call to AnswerDiagramText. All security inbox branches stay.",
+    "app.js adds diagram import and renderMarkdown call only. 203/204 logic stays.",
+    "style.css adds diagram-scoped rules only; current security rules stay.",
+    "Manual diagram section combined with current security consent section.",
+    "Existing ASD all replies/explanations change and single diagram condition retained.",
+    "Original beta.7 four records remain unmodified; conflicting broad cleanup is not imported.",
+    "Original unrelated five task-record deletions are not copied/staged/reverted.",
+    "Original .omo/evidence/diagrams-180 text receipts copied unchanged. PNGs stay local in original source, and fresh combined captures stay local in integration evidence."
+  ]
+}
