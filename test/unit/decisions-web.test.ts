@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import type { DecisionCountersInfo, DecisionInfo } from "../../src/protocol.ts";
 import { clearReferences, createReferences, planSend } from "../../web/reference.js";
+import { held as securityHeld } from "./security-web.guards.ts";
 import {
 	actionMatchesDecision, applyDecision, applyDetail, applyPage, applyUpdate, badgeCount, beginDetailLoad, beginPageReset, beginSubmit, buildRequest,
 	beginDetailGeneration, composeResponse, confirmLatest, createInbox, decisionById, decisionForAction, decisionForCard, dropSocketSubmissions,
@@ -1054,6 +1055,26 @@ test("answer responses map to accepted, conflict with latest data, rejected, gon
 	expect(interpretAnswerResponse(404, { error: "decision_not_found" })).toEqual({ kind: "gone", error: "decision_not_found" });
 	expect(interpretAnswerResponse(500, null)).toEqual({ kind: "unavailable", status: 500, error: null });
 	expect(interpretAnswerResponse(200, "<html>")).toMatchObject({ kind: "unavailable", status: 200 });
+});
+
+test("security decisions never build native answers or expose native dismissal", () => {
+	const inbox = createInbox();
+	const current = decision({ security: securityHeld() });
+	expect(presentation(current)).toMatchObject({ kind: "security", form: false, mode: null });
+	expect(buildRequest(inbox, current, "answer", { confirmed: true })).toBeNull();
+	expect(canDismiss(current)).toBe(false);
+	expect(inbox.drafts.size).toBe(0);
+});
+
+test("one security identity stays shared across page and live state without changing the original question", () => {
+	const inbox = createInbox();
+	const original = decision({ id: "original" });
+	const security = decision({ id: "hold-1", security: securityHeld({ source: "answer", originalDecisionId: "original" }), allowedActions: [] });
+	applyPage(inbox, { decisions: [original, security], counters: COUNTERS, nextCursor: null });
+	applyUpdate(inbox, { decision: { ...security, revision: 2, security: securityHeld({ revision: 2, status: "processing" }) }, counters: COUNTERS });
+	expect(sortedDecisions(inbox).filter((d) => d.id === "hold-1")).toHaveLength(1);
+	expect(decisionById(inbox, "hold-1")?.security?.status).toBe("processing");
+	expect(decisionById(inbox, "original")).toEqual(original);
 });
 
 test("a 409 keeps the lost draft for reference and requires a fresh answer against the latest revision", () => {

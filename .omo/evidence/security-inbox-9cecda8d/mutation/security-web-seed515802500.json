@@ -1,0 +1,281 @@
+{
+  "target": "web/security-inbox.js",
+  "seed": 515802500,
+  "count": 24,
+  "candidates": 175,
+  "excluded": {},
+  "ms": 16763,
+  "results": [
+    {
+      "id": "web/security-inbox.js#equality-flip#0#if (epoch !== generation || request !== read) return;",
+      "file": "web/security-inbox.js",
+      "line": 185,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (epoch !== generation || request !== read) return;",
+      "after": "\t\t\tif (epoch === generation || request !== read) return;",
+      "killedBy": "settings-delete-uses-cas-and-reloads-actual-metadata: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/security-inbox.js#logical-flip#3#check: online && !entry.busy && (entry.uncertain || held.status === \"processing\" || held.status === \"unconfirmed\"),",
+      "file": "web/security-inbox.js",
+      "line": 23,
+      "operator": "logical-flip",
+      "before": "\t\tcheck: online && !entry.busy && (entry.uncertain || held.status === \"processing\" || held.status === \"unconfirmed\"),",
+      "after": "\t\tcheck: online && !entry.busy && (entry.uncertain || held.status === \"processing\" && held.status === \"unconfirmed\"),",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 37
+    },
+    {
+      "id": "web/security-inbox.js#equality-flip#0#if (previous && held.revision === previous.held.revision) {",
+      "file": "web/security-inbox.js",
+      "line": 41,
+      "operator": "equality-flip",
+      "before": "\t\tif (previous && held.revision === previous.held.revision) {",
+      "after": "\t\tif (previous && held.revision !== previous.held.revision) {",
+      "killedBy": "approval-locks-both-callers-and-sends-explicit-consent: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/security-inbox.js#logical-flip#4#cancel: online && !entry.busy && !entry.uncertain && held.status === \"pending\" && (!entry.request || !entry.request.send),",
+      "file": "web/security-inbox.js",
+      "line": 22,
+      "operator": "logical-flip",
+      "before": "\t\tcancel: online && !entry.busy && !entry.uncertain && held.status === \"pending\" && (!entry.request || !entry.request.send),",
+      "after": "\t\tcancel: online && !entry.busy && !entry.uncertain && held.status === \"pending\" && (!entry.request && !entry.request.send),",
+      "killedBy": "approval-locks-both-callers-and-sends-explicit-consent: undefined is not an object (evaluating 'entry.request.send')",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "web/security-inbox.js#boolean-flip#0#let supported = false;",
+      "file": "web/security-inbox.js",
+      "line": 35,
+      "operator": "boolean-flip",
+      "before": "\tlet supported = false;",
+      "after": "\tlet supported = true;",
+      "killedBy": "new-allowed-endpoint-and-canonical-detail-enable-approval-without-capability-field: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/security-inbox.js#boolean-flip#0#state.loading = false;",
+      "file": "web/security-inbox.js",
+      "line": 196,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\tstate.loading = false;",
+      "after": "\t\t\t\tstate.loading = true;",
+      "killedBy": "settings-delete-uses-cas-and-reloads-actual-metadata: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/security-inbox.js#equality-flip#0#if (epoch === generation) state.error = \"삭제 결과를 확인하지 못했습니다. 목록을 다시 확인하세요. 삭제를 자동 반복하지 않습니다.\";",
+      "file": "web/security-inbox.js",
+      "line": 229,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (epoch === generation) state.error = \"삭제 결과를 확인하지 못했습니다. 목록을 다시 확인하세요. 삭제를 자동 반복하지 않습니다.\";",
+      "after": "\t\t\t\tif (epoch !== generation) state.error = \"삭제 결과를 확인하지 못했습니다. 목록을 다시 확인하세요. 삭제를 자동 반복하지 않습니다.\";",
+      "killedBy": "settings-clear-unknown-never-auto-retries-or-shows-empty-success: '' == true",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/security-inbox.js#negation-removal#0#if (!response.ok) throw new Error(\"delete_unconfirmed\");",
+      "file": "web/security-inbox.js",
+      "line": 225,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!response.ok) throw new Error(\"delete_unconfirmed\");",
+      "after": "\t\t\t\tif (response.ok) throw new Error(\"delete_unconfirmed\");",
+      "killedBy": "timeout: no verdict in 5000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 5036
+    },
+    {
+      "id": "web/security-inbox.js#equality-flip#0#if (previous.draft === undefined && typeof held.draft === \"string\" && !TERMINAL.has(previous.held.status)) previous.draft = held.draft;",
+      "file": "web/security-inbox.js",
+      "line": 45,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (previous.draft === undefined && typeof held.draft === \"string\" && !TERMINAL.has(previous.held.status)) previous.draft = held.draft;",
+      "after": "\t\t\tif (previous.draft !== undefined && typeof held.draft === \"string\" && !TERMINAL.has(previous.held.status)) previous.draft = held.draft;",
+      "killedBy": "capability-and-full-canonical-detail-gate-approval: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/security-inbox.js#boolean-flip#0#if (entry.busy || entry.held.status === \"processing\") entry.uncertain = true;",
+      "file": "web/security-inbox.js",
+      "line": 155,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\tif (entry.busy || entry.held.status === \"processing\") entry.uncertain = true;",
+      "after": "\t\t\t\tif (entry.busy || entry.held.status === \"processing\") entry.uncertain = false;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 37
+    },
+    {
+      "id": "web/security-inbox.js#equality-flip#0#if (epoch === generation && !TERMINAL.has(entry.held.status)) entry.uncertain = true;",
+      "file": "web/security-inbox.js",
+      "line": 135,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (epoch === generation && !TERMINAL.has(entry.held.status)) entry.uncertain = true;",
+      "after": "\t\t\tif (epoch !== generation && !TERMINAL.has(entry.held.status)) entry.uncertain = true;",
+      "killedBy": "transport-loss-stays-locked-until-explicit-pending-get: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/security-inbox.js#equality-flip#1#if (!held || typeof held.id !== \"string\" || !Number.isSafeInteger(held.revision) || typeof held.status !== \"string\") return false;",
+      "file": "web/security-inbox.js",
+      "line": 38,
+      "operator": "equality-flip",
+      "before": "\t\tif (!held || typeof held.id !== \"string\" || !Number.isSafeInteger(held.revision) || typeof held.status !== \"string\") return false;",
+      "after": "\t\tif (!held || typeof held.id !== \"string\" || !Number.isSafeInteger(held.revision) || typeof held.status === \"string\") return false;",
+      "killedBy": "approval-locks-both-callers-and-sends-explicit-consent: undefined is not an object (evaluating 'entry.held')",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "web/security-inbox.js#logical-flip#6#approve: online && supported && !entry.busy && !entry.uncertain && held.status === \"pending\" && completeDetail(held) && (!entry.request || entry.request.send),",
+      "file": "web/security-inbox.js",
+      "line": 21,
+      "operator": "logical-flip",
+      "before": "\t\tapprove: online && supported && !entry.busy && !entry.uncertain && held.status === \"pending\" && completeDetail(held) && (!entry.request || entry.request.send),",
+      "after": "\t\tapprove: online && supported && !entry.busy && !entry.uncertain && held.status === \"pending\" && completeDetail(held) && (!entry.request && entry.request.send),",
+      "killedBy": "approval-locks-both-callers-and-sends-explicit-consent: undefined is not an object (evaluating 'entry.request.send')",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/security-inbox.js#equality-flip#0#if (epoch === generation) {",
+      "file": "web/security-inbox.js",
+      "line": 79,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (epoch === generation) {",
+      "after": "\t\t\tif (epoch !== generation) {",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 37
+    },
+    {
+      "id": "web/security-inbox.js#equality-flip#0#if (snapshot?.id === id && Number.isSafeInteger(snapshot.revision)) merge(snapshot);",
+      "file": "web/security-inbox.js",
+      "line": 132,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (snapshot?.id === id && Number.isSafeInteger(snapshot.revision)) merge(snapshot);",
+      "after": "\t\t\tif (snapshot?.id !== id && Number.isSafeInteger(snapshot.revision)) merge(snapshot);",
+      "killedBy": "approval-locks-both-callers-and-sends-explicit-consent: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/security-inbox.js#negation-removal#0#if (!held || typeof held.id !== \"string\" || !Number.isSafeInteger(held.revision) || typeof held.status !== \"string\") return false;",
+      "file": "web/security-inbox.js",
+      "line": 38,
+      "operator": "negation-removal",
+      "before": "\t\tif (!held || typeof held.id !== \"string\" || !Number.isSafeInteger(held.revision) || typeof held.status !== \"string\") return false;",
+      "after": "\t\tif (held || typeof held.id !== \"string\" || !Number.isSafeInteger(held.revision) || typeof held.status !== \"string\") return false;",
+      "killedBy": "approval-locks-both-callers-and-sends-explicit-consent: undefined is not an object (evaluating 'entry.held')",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/security-inbox.js#equality-flip#0#if (epoch === generation && request === read) state.error = \"허용 값을 확인하지 못했습니다. 다시 시도하세요.\";",
+      "file": "web/security-inbox.js",
+      "line": 193,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (epoch === generation && request === read) state.error = \"허용 값을 확인하지 못했습니다. 다시 시도하세요.\";",
+      "after": "\t\t\tif (epoch !== generation && request === read) state.error = \"허용 값을 확인하지 못했습니다. 다시 시도하세요.\";",
+      "killedBy": "settings-errors-retain-list-and-offline-writes-send-nothing: '' == true",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/security-inbox.js#boolean-flip#0#if (previous && held.revision < previous.held.revision) return false;",
+      "file": "web/security-inbox.js",
+      "line": 40,
+      "operator": "boolean-flip",
+      "before": "\t\tif (previous && held.revision < previous.held.revision) return false;",
+      "after": "\t\tif (previous && held.revision < previous.held.revision) return true;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 37
+    },
+    {
+      "id": "web/security-inbox.js#negation-removal#1#if (!response.ok || !Number.isSafeInteger(body.revision) || !Array.isArray(body.values)) throw new Error(\"list_unavailable\");",
+      "file": "web/security-inbox.js",
+      "line": 186,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!response.ok || !Number.isSafeInteger(body.revision) || !Array.isArray(body.values)) throw new Error(\"list_unavailable\");",
+      "after": "\t\t\tif (!response.ok || Number.isSafeInteger(body.revision) || !Array.isArray(body.values)) throw new Error(\"list_unavailable\");",
+      "killedBy": "settings-delete-uses-cas-and-reloads-actual-metadata: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/security-inbox.js#logical-flip#3#if (!state.online || state.busy || state.loading || !state.ready || state.error) return;",
+      "file": "web/security-inbox.js",
+      "line": 213,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!state.online || state.busy || state.loading || !state.ready || state.error) return;",
+      "after": "\t\t\tif (!state.online || state.busy || state.loading || !state.ready && state.error) return;",
+      "killedBy": "timeout: no verdict in 5000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 5036
+    },
+    {
+      "id": "web/security-inbox.js#logical-flip#0#const detail = previous && !TERMINAL.has(held.status) ? previous.held : {};",
+      "file": "web/security-inbox.js",
+      "line": 48,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst detail = previous && !TERMINAL.has(held.status) ? previous.held : {};",
+      "after": "\t\t\tconst detail = previous || !TERMINAL.has(held.status) ? previous.held : {};",
+      "killedBy": "approval-locks-both-callers-and-sends-explicit-consent: undefined is not an object (evaluating 'previous.held')",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "web/security-inbox.js#negation-removal#1#if (!ids.has(entry.held.id) && !TERMINAL.has(entry.held.status)) {",
+      "file": "web/security-inbox.js",
+      "line": 96,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!ids.has(entry.held.id) && !TERMINAL.has(entry.held.status)) {",
+      "after": "\t\t\t\tif (!ids.has(entry.held.id) && TERMINAL.has(entry.held.status)) {",
+      "killedBy": "timeout: no verdict in 5000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 5035
+    },
+    {
+      "id": "web/security-inbox.js#equality-flip#0#if (entry.busy || entry.held.status === \"processing\") entry.uncertain = true;",
+      "file": "web/security-inbox.js",
+      "line": 155,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (entry.busy || entry.held.status === \"processing\") entry.uncertain = true;",
+      "after": "\t\t\t\tif (entry.busy || entry.held.status !== \"processing\") entry.uncertain = true;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 39
+    },
+    {
+      "id": "web/security-inbox.js#negation-removal#1#if (!completeDetail(previous.held) && completeDetail(held) && !TERMINAL.has(previous.held.status)) {",
+      "file": "web/security-inbox.js",
+      "line": 42,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!completeDetail(previous.held) && completeDetail(held) && !TERMINAL.has(previous.held.status)) {",
+      "after": "\t\t\tif (!completeDetail(previous.held) && completeDetail(held) && TERMINAL.has(previous.held.status)) {",
+      "killedBy": "capability-and-full-canonical-detail-gate-approval: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 38
+    }
+  ],
+  "survivors": [
+    "web/security-inbox.js#logical-flip#3#check: online && !entry.busy && (entry.uncertain || held.status === \"processing\" || held.status === \"unconfirmed\"),",
+    "web/security-inbox.js#boolean-flip#0#if (entry.busy || entry.held.status === \"processing\") entry.uncertain = true;",
+    "web/security-inbox.js#equality-flip#0#if (epoch === generation) {",
+    "web/security-inbox.js#boolean-flip#0#if (previous && held.revision < previous.held.revision) return false;",
+    "web/security-inbox.js#equality-flip#0#if (entry.busy || entry.held.status === \"processing\") entry.uncertain = true;"
+  ]
+}

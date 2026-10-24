@@ -55,6 +55,15 @@ import dev.zigmini.core.StreamFrame
 import dev.zigmini.core.streamFrameOf
 import dev.zigmini.core.GatewayApi
 import dev.zigmini.core.GatewayException
+import dev.zigmini.core.SecurityHolds
+import dev.zigmini.core.SecurityHoldResult
+import dev.zigmini.core.SecurityHold
+import dev.zigmini.core.SecurityHoldRequest
+import dev.zigmini.core.SecurityHoldsPage
+import dev.zigmini.core.SecurityAllowedPage
+import dev.zigmini.core.SecurityAllowedValues
+import dev.zigmini.core.securityHoldOf
+import dev.zigmini.core.securityResponseCurrent
 import dev.zigmini.core.NotificationMode
 import dev.zigmini.core.notificationModeOf
 import dev.zigmini.core.UpdateAnswer
@@ -171,6 +180,8 @@ data class UiState(
     val sendingImages: Boolean = false,
     /** The confirmation inbox: the gateway's unresolved decisions, independent of the loaded chat page. */
     val inbox: InboxState = InboxState(),
+    val security: SecurityHolds = SecurityHolds(),
+    val allowedValues: SecurityAllowedValues = SecurityAllowedValues(),
     val inboxOpen: Boolean = false,
     val inboxLoading: Boolean = false,
     val inboxError: String? = null,
@@ -215,6 +226,14 @@ data class UiState(
     val manual: ManualView? = null,
 ) {
     val references: List<MessageReference> get() = draftReferences.takeIf { referenceConv == chat.conv }.orEmpty()
+    /** Current gateways include opaque security rows in their generic counters; render each held identity only once. */
+    val confirmationBadge: Int get() {
+        val listed = inbox.items.values.filter { it.securityCheck && it.status in setOf("pending", "needs_review") }.map { it.id }
+        val genericSecurity = (listed + if (security.rememberSupported) security.items.values.filter {
+            dev.zigmini.core.securityBadge(it.status)
+        }.map { it.id } else emptyList()).toSet().size
+        return (inbox.badge - genericSecurity).coerceAtLeast(0) + security.badge
+    }
 }
 
 /**
@@ -228,6 +247,12 @@ internal data class AppModelTestHooks(
     val decisions: suspend (Int, String?) -> dev.zigmini.core.DecisionsPage,
     val decision: suspend (String) -> DecisionInfo = { error("decision detail is not configured") },
     val answerDecision: suspend (String, DecisionAnswerRequest) -> DecisionAnswerResult?,
+    val securityHolds: suspend () -> SecurityHoldsPage = { SecurityHoldsPage() },
+    val securityRememberSupported: suspend () -> Boolean = { false },
+    val securityHold: suspend (String) -> SecurityHold? = { null },
+    val decideSecurityHold: suspend (String, SecurityHoldRequest) -> SecurityHoldResult = { _, _ -> error("security hold unavailable") },
+    val securityAllowedValues: suspend () -> SecurityAllowedPage = { SecurityAllowedPage(0, emptyList()) },
+    val removeSecurityAllowedValue: suspend (String?, Int) -> Unit = { _, _ -> error("allowed values unavailable") },
     val dismissDecision: suspend (String, Int) -> DecisionAnswerResult? = { _, _ -> error("dismissDecision is not configured") },
     val speak: (String) -> Unit = {},
     val commands: suspend (String) -> List<SlashCommand> = { emptyList() },
@@ -327,6 +352,8 @@ class AppModel internal constructor(
     private var inboxLoad: Job? = null
     private var connectionGeneration = 0L
     private var notificationGeneration = 0L
+    private var securityLoad: Job? = null
+    private var allowedLoad: Job? = null
 
     init {
         if (testHooks == null) {
@@ -451,7 +478,9 @@ class AppModel internal constructor(
         }
     }
 
-    fun setGatewaysOpen(open: Boolean) = _ui.update { it.copy(gatewaysOpen = open && it.activeGateway != null, manual = null) }
+    fun setGatewaysOpen(open: Boolean) = _ui.update {
+        it.copy(gatewaysOpen = open && it.activeGateway != null, manual = null, allowedValues = it.allowedValues.copy(open = false))
+    }
 
     /**
      * A tapped notification (improvement 88): switches to the gateway it came from and opens its item, the inbox for a
@@ -591,6 +620,8 @@ class AppModel internal constructor(
         spokenReportSpeech.clear()
         player.stop()
         inboxLoad?.cancel()
+        securityLoad?.cancel()
+        allowedLoad?.cancel()
         commandsLoad?.cancel()
         activitySnapshotSeen = false
         workStatusSnapshotSeen = false
@@ -598,6 +629,7 @@ class AppModel internal constructor(
         _ui.update {
             it.copy(
                 inbox = InboxState(), inboxOpen = false, inboxLoading = false, inboxError = null, focusAction = null,
+                security = SecurityHolds(), allowedValues = SecurityAllowedValues(),
                 commands = null, commandsLoading = false, commandsError = null, activity = null,
                 workStatus = null, statusOpen = false, manual = null, referenceConv = null, draftReferences = emptyList(),
                 appUpdate = null, appDownloadBusy = false, voiceInstall = null, updateBusy = false,
@@ -618,6 +650,8 @@ class AppModel internal constructor(
                 connection = state,
                 activity = if (state == GatewaySocket.State.OPEN) it.activity else null,
                 inbox = if (state == GatewaySocket.State.OPEN) it.inbox else it.inbox.dropDetailRequests(),
+                security = if (state == GatewaySocket.State.OPEN) it.security else it.security.disconnected(),
+                allowedValues = if (state == GatewaySocket.State.OPEN) it.allowedValues else it.allowedValues.copy(loading = false, busy = false),
             )
         }
         if (state != GatewaySocket.State.OPEN) {
@@ -633,6 +667,8 @@ class AppModel internal constructor(
                 socket?.send(if (newest > 0) ClientMessages.historyGet(conv, after = newest) else ClientMessages.historyGet(conv, limit = HISTORY_PAGE))
                 pendingReportSpeech.forEach(::requestReportHistory)
                 loadInbox(reset = true)
+                reloadSecurity()
+                if (_ui.value.allowedValues.open) reloadAllowedValues()
                 syncDecisionDetails()
                 // memo.updated frames missed while offline: the open panel shows the gateway's memo again.
                 if (_ui.value.memoOpen) loadMemo()
@@ -680,6 +716,13 @@ class AppModel internal constructor(
 
     internal fun handleEnvelope(e: Envelope) {
         when (e.type) {
+            // Bug 203: global security frames must precede ChatState's conversation filter.
+            "security-check.held", "security-check.state" -> (e.data as? JsonObject)?.let(::securityHoldOf)?.let { held ->
+                updateSecurity { it.apply(held) }
+                loadInbox(reset = true)
+            }
+            "security-check.resolved" -> reloadSecurity()
+            "security-check.allowed-values.updated" -> if (_ui.value.allowedValues.open && !_ui.value.allowedValues.busy) reloadAllowedValues()
             "thinking.delta" -> Unit
             "history" -> if (e.str("conv") == _ui.value.chat.conv) applyHistory(e.historyPage())
             "memo.updated" -> if (e.str("clientId") != memoClientId) {
@@ -715,6 +758,7 @@ class AppModel internal constructor(
                 .onSuccess { info -> _ui.update { it.copy(models = info) } }
             // Every conversation's decisions: the inbox and its badge are global.
             "decision.updated" -> e.decisionUpdate()?.let { update ->
+                update.decision.security?.let { hold -> updateSecurity { it.apply(hold) } }
                 _ui.update { it.copy(inbox = it.inbox.applyUpdate(update).bindDisplayedCards(it.chat.actionRequests())) }
             }
             // This conversation's activity, only once this connection's snapshot gave it a baseline and only when newer.
@@ -819,7 +863,7 @@ class AppModel internal constructor(
             "before" -> {
                 loaded = page.events + loaded
                 _ui.update {
-                    val chat = it.chat.rebuiltFrom(loaded)
+                    val chat = it.security.syncChat(it.chat.rebuiltFrom(loaded))
                     it.copy(
                         chat = chat,
                         inbox = it.inbox.bindDisplayedCards(chat.actionRequests()),
@@ -843,7 +887,7 @@ class AppModel internal constructor(
                 loaded = page.events
                 newest = page.events.maxOfOrNull { it.seq ?: 0 } ?: 0
                 _ui.update {
-                    val chat = it.chat.withHistory(page.events)
+                    val chat = it.security.syncChat(it.chat.withHistory(page.events))
                     it.copy(
                         chat = chat,
                         inbox = it.inbox.bindDisplayedCards(chat.actionRequests()),
@@ -919,7 +963,10 @@ class AppModel internal constructor(
 
     fun setInboxOpen(open: Boolean) {
         _ui.update { it.copy(inboxOpen = open) }
-        if (open && _ui.value.connection == GatewaySocket.State.OPEN) loadInbox(reset = true)
+        if (open && _ui.value.connection == GatewaySocket.State.OPEN) {
+            loadInbox(reset = true)
+            reloadSecurity()
+        }
     }
 
     fun reloadDecisions() = loadInbox(reset = true)
@@ -932,6 +979,8 @@ class AppModel internal constructor(
         if (!reset && (cursor == null || inboxLoad?.isActive == true)) return
         inboxLoad?.cancel()
         _ui.update { it.copy(inboxLoading = true, inboxError = null, inbox = if (reset) it.inbox.snapshotRequested() else it.inbox) }
+        val generation = connectionGeneration
+        val server = _ui.value.serverUrl
         inboxLoad = scope.launch {
             try {
                 val page = if (testHooks != null) {
@@ -939,15 +988,19 @@ class AppModel internal constructor(
                 } else {
                     remote { decisions(INBOX_PAGE, if (reset) null else cursor) }
                 }
+                if (!securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) return@launch
                 _ui.update {
                     val inbox = it.inbox.withPage(page, reset).bindDisplayedCards(it.chat.actionRequests())
                     it.copy(inbox = inbox, inboxLoading = false)
                 }
+                page.decisions.mapNotNull { it.security }.forEach { hold -> updateSecurity { it.apply(hold) } }
                 if (reset) _ui.value.inbox.staleMountedDetails().forEach { loadDecisionDetail(it, refresh = true) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _ui.update { it.copy(inboxLoading = false, inboxError = describe(e)) }
+                if (securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) {
+                    _ui.update { it.copy(inboxLoading = false, inboxError = describe(e)) }
+                }
             }
         }
     }
@@ -967,6 +1020,8 @@ class AppModel internal constructor(
         if (eligible != request) return
         val started = state.inbox.begin(decision, decision.originalActionId, SubmitVia.Http) ?: return
         _ui.update { it.copy(inbox = started.remember(id, request)) }
+        val generation = connectionGeneration
+        val server = state.serverUrl
         scope.launch {
             val result = try {
                 if (testHooks != null) testHooks.answerDecision(id, request)
@@ -974,9 +1029,10 @@ class AppModel internal constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w("AppModel", "no reply to decision answer ${request.submissionId}", e)
                 null
             }
+            if (!securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) return@launch
+            if (result is DecisionAnswerResult.Blocked) updateSecurity { it.apply(result.held) }
             _ui.update { it.copy(inbox = it.inbox.settle(id, result).bindDisplayedCards(it.chat.actionRequests())) }
             if (result is DecisionAnswerResult.Conflict || result is DecisionAnswerResult.Gone) loadInbox(reset = true)
         }
@@ -1175,18 +1231,126 @@ class AppModel internal constructor(
     /**
      * Explicit IDs and bound aliases share the inbox's HTTP contract. Only genuinely unbound legacy cards use socket.
      */
-    /** Improvement 165: the user's choice on a security check card; a card the gateway lost (restart) is marked so. */
-    fun decideHeld(id: String, send: Boolean) {
-        scope.launch {
-            val outcome = try {
-                remote { decideHeld(id, send) }
+    private fun updateSecurity(change: (SecurityHolds) -> SecurityHolds) = _ui.update {
+        val next = change(it.security)
+        it.copy(security = next, chat = next.syncChat(it.chat))
+    }
+
+    /** Refresh only: never replay the original message or the user's approval. */
+    fun reloadSecurity() {
+        if (_ui.value.connection != GatewaySocket.State.OPEN) return
+        securityLoad?.cancel()
+        val generation = connectionGeneration
+        val server = _ui.value.serverUrl
+        val baseline = _ui.value.security.items.mapValues { it.value.revision }
+        updateSecurity { it.copy(loading = true, error = null) }
+        securityLoad = scope.launch {
+            val supported = try {
+                if (testHooks != null) testHooks.securityRememberSupported() else remote { securityRememberSupported() }
+            } catch (e: CancellationException) { throw e } catch (_: Exception) { false }
+            try {
+                val page = if (testHooks != null) testHooks.securityHolds() else remote { securityHolds() }
+                if (!securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) return@launch
+                updateSecurity { it.withPage(page, baseline).copy(rememberSupported = supported) }
+                // The list contains live payloads only. Recover lost terminal events from durable detail by known ID.
+                for ((id, revision) in baseline) {
+                    if (page.held.any { it.id == id } || _ui.value.security.items[id]?.revision != revision) continue
+                    val detail = try {
+                        if (testHooks != null) testHooks.securityHold(id) else remote { securityHold(id) }
+                    } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+                    if (!securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) return@launch
+                    updateSecurity { if (detail?.id == id) it.apply(detail, reconcile = true) else it.unknown(id) }
+                }
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
-                _ui.update { it.copy(notice = "보안검사 카드를 처리하지 못했습니다: ${e.message}") }
-                return@launch
+            } catch (_: Exception) {
+                if (securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) {
+                    updateSecurity { it.copy(loading = false, rememberSupported = supported, error = "보안 확인 상태를 불러오지 못했습니다.") }
+                }
             }
-            if (outcome == null) _ui.update { it.copy(chat = it.chat.markHeld(id, "lost")) }
+        }
+    }
+
+    /** One synchronous slot for chat and inbox; only this disclosed action requests remembering. */
+    fun decideHeld(id: String, send: Boolean) {
+        val state = _ui.value
+        val started = state.security.begin(id, send, state.connection == GatewaySocket.State.OPEN) ?: return
+        updateSecurity { started }
+        val generation = connectionGeneration
+        val server = state.serverUrl
+        val request = SecurityHoldRequest(send, if (send) true else null, state.security.items.getValue(id).revision, UUID.randomUUID().toString())
+        scope.launch {
+            val result = try {
+                if (testHooks != null) testHooks.decideSecurityHold(id, request)
+                else remote { decideSecurityHold(id, request.send, request.remember, request.expectedRevision, request.submissionId) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            if (!securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) return@launch
+            updateSecurity { it.settle(id, result) }
+            loadInbox(reset = true)
+            if (_ui.value.allowedValues.open) reloadAllowedValues()
+        }
+    }
+
+    fun hideSecurity(id: String) = updateSecurity { it.hide(id) }
+
+    fun openAllowedValues() {
+        _ui.update { it.copy(allowedValues = it.allowedValues.copy(open = true), manual = null) }
+        reloadAllowedValues()
+    }
+
+    fun closeAllowedValues() = _ui.update { it.copy(allowedValues = it.allowedValues.copy(open = false)) }
+
+    fun reloadAllowedValues() {
+        if (_ui.value.connection != GatewaySocket.State.OPEN || _ui.value.allowedValues.busy) return
+        allowedLoad?.cancel()
+        val generation = connectionGeneration
+        val server = _ui.value.serverUrl
+        _ui.update { it.copy(allowedValues = it.allowedValues.copy(loading = true, error = null)) }
+        allowedLoad = scope.launch {
+            try {
+                val page = if (testHooks != null) testHooks.securityAllowedValues() else remote { securityAllowedValues() }
+                if (securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) {
+                    _ui.update { it.copy(allowedValues = it.allowedValues.apply(page)) }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) {
+                    _ui.update { it.copy(allowedValues = it.allowedValues.copy(loading = false, error = "허용 값을 불러오지 못했습니다. 상태를 다시 확인하세요.")) }
+                }
+            }
+        }
+    }
+
+    /** null clears the values at the displayed revision. Never retry a destructive request automatically. */
+    fun removeAllowedValue(id: String?) {
+        val state = _ui.value
+        if (state.connection != GatewaySocket.State.OPEN || state.allowedValues.busy || state.allowedValues.loading || state.allowedValues.error != null) return
+        allowedLoad?.cancel()
+        val generation = connectionGeneration
+        val server = state.serverUrl
+        _ui.update { it.copy(allowedValues = it.allowedValues.copy(busy = true, error = null)) }
+        scope.launch {
+            var deletionFailed = false
+            try {
+                if (testHooks != null) testHooks.removeSecurityAllowedValue(id, state.allowedValues.revision)
+                else remote { removeSecurityAllowedValue(id, state.allowedValues.revision) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // A GET below reconciles conflict or lost responses; DELETE is issued exactly once.
+                deletionFailed = true
+            }
+            if (!securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) return@launch
+            _ui.update { it.copy(allowedValues = it.allowedValues.copy(busy = false)) }
+            reloadAllowedValues()
+            if (deletionFailed) {
+                _ui.update { it.copy(notice = "삭제 응답을 확인하지 못했습니다. 허용 목록의 조회 결과를 확인하세요.") }
+            }
         }
     }
 

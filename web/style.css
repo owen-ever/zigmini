@@ -581,3 +581,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .security-card .security-actions { display: flex; gap: 8px; }
 .security-card .security-actions .btn { white-space: nowrap; writing-mode: horizontal-tb; }
 .security-card.done { opacity: 0.75; }
+.security-inbox-item .security-value, .security-allowed-item .security-value { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-all; }
+.security-inbox-item .security-list { margin: 0; padding-left: 18px; }
+.security-inbox-item .security-question { font-size: 12px; color: var(--muted); }
+.security-actions { flex-wrap: wrap; gap: 8px; }
+.security-actions .text-btn { white-space: normal; }
+.security-status { font-size: 12px; color: var(--muted); }
+.security-status.confirmed { color: var(--ok); }
+.security-allowed-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.security-allowed-item { padding: 8px; border: 1px solid var(--border); border-radius: 4px; min-width: 0; }
+.security-allowed-item .security-value { display: block; font-size: 12px; }
+#security-allowed-confirm[hidden] { display: none; }
+@media (max-width: 640px) {
+	.security-actions .text-btn, .security-inbox-item .text-btn, #security-check .text-btn { min-height: 44px; }
+}
+.security-card .security-value { white-space: pre-wrap; overflow-wrap: anywhere; }

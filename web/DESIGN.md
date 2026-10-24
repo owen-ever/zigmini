@@ -105,6 +105,16 @@ image-specific remove labels. Keyboard focus remains visible. Closing or
 reopening the memo must not lose saved text or image references.
 
 ## 8. Verification and retained debt
+Security confirmation reuses the same inbox item, text buttons and inline delete
+confirmation. Chat and inbox share the held identity. Pending, processing, sent,
+cancelled, failed and unconfirmed states have text labels; only confirmed sent
+uses `--ok`. Canonical values preserve whitespace and wrap at narrow widths.
+Allowed values remain inside the existing security settings section. The list
+uses 12px metadata, 8px spacing, 4px radii and existing border/muted tokens.
+Loading, offline, empty, error, retry and busy states use live status regions.
+Delete confirmation focuses the keep action and explains future-check effects.
+Real desktop/mobile and light/dark QA is assigned to the integration lead.
+
 Exercise empty/one/two/full/uploading/error/remove/reopen/remote-update states
 at narrow and wide sizes. Preserve the existing theme and unrelated controls.
 Existing broad application-script size is outside this feature; extract only

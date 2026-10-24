@@ -4,6 +4,32 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Record the final independent gate approval and verification evidence for
+  security inbox work 203/204. Mark its reviewed fixes as awaiting deployment;
+  this documentation update does not change runtime behavior or release versions.
+- Make security-held message acceptance and receipt linking atomic, so a failed
+  receipt write cannot leave a recoverable message behind. Keep independently
+  quoted values separate from earlier paths when remembering exact values.
+  An already-admitted message whose session recovery is exhausted stays
+  unconfirmed until its receipt arrives, rather than claiming definite failure.
+  These corrections apply to the unpublished improvement 204 candidate.
+- Add gateway-controlled security transmission items to the existing web and
+  Android confirmation inbox. Approval sends the original and remembers the
+  disclosed complete values in an installation-private exact-value list.
+  Both settings surfaces show approval metadata and support individual removal
+  and clear-all. Android places this list beside Manual, not in work status.
+  Repository and release security checks remain independent (204).
+- Fix Android security-card processing and result handling. Lock choices before
+  dispatch, apply HTTP results and cross-client events, and reconcile reconnects
+  without duplicate transmission or an unsupported sent claim. Cancel affects
+  only the held transmission and leaves an original inbox question unanswered;
+  clients preserve newer drafts and explain their restoration behavior (203).
+- Document send-and-remember consent and partial failures in both user manuals
+  and Android guides. Older send-only clients continue to send once without
+  registering values. Remembering requires explicit request intent. Saving
+  failure prevents dispatch; a later failed or unconfirmed dispatch can leave
+  values remembered. No release version or production installation changes.
+
 ## 0.8.0-beta.7 - 2026-10-23
 
 Release scope: **0.8.0-beta.7**, Android versionCode **26**.

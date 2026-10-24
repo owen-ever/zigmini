@@ -1,0 +1,25 @@
+{
+  "browser": "Aside CLI",
+  "viewport": { "width": 1440, "height": 900, "deviceScale": 2 },
+  "sameLine": { "canonicalValuesSeparate": true, "valueCount": 2 },
+  "separateLines": { "canonicalValuesSeparate": true, "valueCount": 2 },
+  "receiptFailure": {
+    "status": "failed",
+    "errorCode": "state_persist_failed",
+    "remembered": true,
+    "allowedValuesExact": true,
+    "providerRequests": 0
+  },
+  "otherHold": { "status": "cancelled", "restoredComposerPreserved": true },
+  "restart": {
+    "httpStatus": 200,
+    "pendingMarkersBeforeRestart": 0,
+    "providerRequests": 0,
+    "failedHoldStatus": "failed",
+    "exactValuesPersisted": true
+  },
+  "addressReuse": { "additionalHolds": 0, "providerRequests": 1 },
+  "pathReuse": { "additionalHolds": 0, "providerRequests": 2 },
+  "newApproval": { "status": "sent", "remembered": true, "providerRequests": 3 },
+  "ownedTabsAfterClose": 0
+}

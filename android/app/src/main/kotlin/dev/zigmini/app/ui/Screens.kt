@@ -193,6 +193,12 @@ class AppActions(
     val interrupt: () -> Unit = {},
     val answer: (ActionAnswer) -> Unit = {},
     val decideHeld: (String, Boolean) -> Unit = { _, _ -> },
+    val reloadSecurity: () -> Unit = {},
+    val hideSecurity: (String) -> Unit = {},
+    val openAllowedValues: () -> Unit = {},
+    val closeAllowedValues: () -> Unit = {},
+    val reloadAllowedValues: () -> Unit = {},
+    val removeAllowedValue: (String?) -> Unit = {},
     val setMemoOpen: (Boolean) -> Unit = {},
     val editMemo: (String) -> Unit = {},
     /** Opens the photo picker for the memo; the memo keeps at most MEMO_MAX_IMAGES photos. */
@@ -283,6 +289,9 @@ private fun ChatSurface(state: UiState, actions: AppActions) {
                 Text(BuildConfig.VERSION_CODE.toString(), color = Zig.text, fontSize = 15.sp, modifier = Modifier.testTag("app-version-code"))
             }
         }
+    } else if (state.gatewaysOpen && state.allowedValues.open) {
+        BackHandler { actions.closeAllowedValues() }
+        SecurityAllowedPanel(state.allowedValues, state.connection == GatewaySocket.State.OPEN, actions)
     } else if (state.gatewaysOpen && state.manual != null) {
         BackHandler { actions.closeManual() }
         ManualPanel(state.manual, Modifier.fillMaxSize().padding(top = 8.dp), onLang = actions.openManual, onClose = actions.closeManual)
@@ -466,6 +475,8 @@ fun PairingScreen(state: UiState, actions: AppActions) {
             Spacer(Modifier.height(16.dp))
             PillButton("매뉴얼", Zig.accent, modifier = Modifier.fillMaxWidth().testTag("gateways-manual")) { actions.openManual(ManualLang.Ko) }
             Spacer(Modifier.height(16.dp))
+            PillButton("보안 허용 값", Zig.neutral, modifier = Modifier.fillMaxWidth().testTag("gateways-security-allowed")) { actions.openAllowedValues() }
+            Spacer(Modifier.height(16.dp))
             PillButton("닫기", Zig.neutral, modifier = Modifier.fillMaxWidth().testTag("close-gateways")) { actions.setGatewaysOpen(false) }
         }
         state.notice?.let {
@@ -555,7 +566,7 @@ fun ChatScreen(
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             messages.SaveableStateProvider("messages") {
-                MessageList(state.chat.items, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox, online = state.connection == GatewaySocket.State.OPEN, referencesEnabled = !state.sendingImages)
+                MessageList(state.chat.items, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox, state.security, online = state.connection == GatewaySocket.State.OPEN, referencesEnabled = !state.sendingImages)
             }
             if (state.memoOpen) {
                 Box(
@@ -571,7 +582,7 @@ fun ChatScreen(
         }
         state.versionNotice?.let {
             VersionNoticeBar(it, actions.dismissVersionNotice, state.updateBusy, actions.updateGateway, Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                waiting = state.inbox.badge, openInbox = { actions.setInboxOpen(true) })
+                waiting = state.confirmationBadge, openInbox = { actions.setInboxOpen(true) })
         }
         state.updateLine?.let { Text(it, color = Zig.text, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().testTag("update-line")) }
         state.notice?.let { NoticeBar(it, state, actions.dismissNotice, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
@@ -692,7 +703,7 @@ private fun ChatHeader(state: UiState, actions: AppActions, inboxButton: FocusRe
                 )
             }
         },
-        inbox = { InboxButton(state.inbox.badge, inboxButton) { actions.setInboxOpen(true) } },
+        inbox = { InboxButton(state.confirmationBadge, inboxButton) { actions.setInboxOpen(true) } },
         model = models?.let { info -> @Composable { ModelPicker(info, state.switchingModel, actions.setModel) } },
         voice = if (state.voiceAvailable) { { VoiceToggle(state.ttsEnabled) { actions.setTts(!state.ttsEnabled) } } } else null,
     )
@@ -931,6 +942,7 @@ private fun MessageList(
     actions: AppActions,
     focusKey: String?,
     inbox: InboxState,
+    security: dev.zigmini.core.SecurityHolds,
     online: Boolean,
     referencesEnabled: Boolean,
 ) {
@@ -989,7 +1001,11 @@ private fun MessageList(
                     fontSize = 13.sp,
                     modifier = Modifier.padding(start = 64.dp, end = 16.dp, top = 2.dp, bottom = 2.dp),
                 )
-                is ChatItem.Held -> HeldCard(item, online, actions)
+                is ChatItem.Held -> {
+                    val held = security.items[item.key]
+                    if (held != null) SecurityHoldCard(held, security.rememberSupported, online, actions)
+                    else HeldCard(item, online, actions)
+                }
                 is ChatItem.Action -> MessageRow(profile.agentName, agent, clock(item.ts), if (item.request.permission) "권한 요청" else "질문", nameColor = Zig.botName) {
                     ActionCard(item, inbox, online, actions)
                 }
@@ -1134,8 +1150,8 @@ private fun HeldCard(item: ChatItem.Held, online: Boolean, actions: AppActions) 
         else {
             Text("이 값들을 노출해도 되겠습니까? 보내기를 누르면 원래 메시지를 그대로 엔진에 보냅니다.", color = Zig.muted, fontSize = 13.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PillButton("보내기", Zig.ok, enabled = online) { actions.decideHeld(item.key, true) }
-                PillButton("보내지 않기", Zig.neutral, enabled = online) { actions.decideHeld(item.key, false) }
+                Text("게이트웨이 업데이트 후 상태를 확인하세요.", color = Zig.muted, fontSize = 13.sp)
+                PillButton("상태 확인", Zig.neutral, enabled = online) { actions.reloadSecurity() }
             }
         }
     }
@@ -1385,7 +1401,7 @@ private val REASON_LABELS = mapOf(
     "request_permission_requested" to "새 승인 요청을 보냈습니다",
     "command_pending" to "후속 지시를 보내는 중입니다",
 )
-private val DATE_TIME = DateTimeFormatter.ofPattern("M/d HH:mm").withZone(ZoneId.systemDefault())
+internal val DATE_TIME = DateTimeFormatter.ofPattern("M/d HH:mm").withZone(ZoneId.systemDefault())
 private const val DETAIL_LINES = 6
 /** The inherited text style (tracking, line height, paragraph defaults) with word-level Korean line breaking for decision prose. */
 private val DecisionParagraphStyle: TextStyle
@@ -1422,11 +1438,16 @@ private fun InboxPanel(state: UiState, actions: AppActions) {
             ) { Icon(ArrowLeft, contentDescription = null, tint = Zig.text, modifier = Modifier.size(22.dp)) }
             Column(Modifier.weight(1f)) {
                 Text("확인함", color = Zig.text, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
-                inbox.counters?.let { Text("확인 필요 ${it.badge} · 전달 중 ${it.submitted}", color = Zig.muted, fontSize = 12.sp) }
+                inbox.counters?.let { Text("확인 필요 ${state.confirmationBadge} · 전달 중 ${it.submitted}", color = Zig.muted, fontSize = 12.sp) }
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.deep))
         InboxStatus(state, online, actions)
+        if (state.security.loading) Text("보안 확인 상태를 불러오는 중…", color = Zig.muted, fontSize = 13.sp)
+        state.security.error?.let {
+            Text(it, color = Zig.errorText, fontSize = 13.sp)
+            PillButton("상태 확인", Zig.neutral, enabled = online, modifier = Modifier.testTag("security-inbox-retry")) { actions.reloadSecurity() }
+        }
         val list = rememberLazyListState()
         val focus = state.inboxFocus
         LaunchedEffect(focus, inbox.sorted, inbox.loaded) {
@@ -1442,8 +1463,11 @@ private fun InboxPanel(state: UiState, actions: AppActions) {
             contentPadding = PaddingValues(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            val decisions = inbox.sorted
-            if (decisions.isEmpty() && inbox.loaded) item(key = "empty") { InboxEmpty() }
+            val decisions = inbox.sorted.filterNot { it.securityCheck }
+            items(state.security.sorted, key = { "security:${it.id}" }) {
+                SecurityHoldCard(it, state.security.rememberSupported, online, actions)
+            }
+            if (decisions.isEmpty() && state.security.sorted.isEmpty() && inbox.loaded) item(key = "empty") { InboxEmpty() }
             items(decisions, key = { it.id }) { DecisionItem(it, inbox, online, actions) }
             if (inbox.nextCursor != null) {
                 item(key = "more") {
