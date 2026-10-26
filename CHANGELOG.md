@@ -4,6 +4,20 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Verify notification saving and settings placement together with the delivered
+  header, diagram and security controls. Scroll the existing version-screen
+  test to Close before checking visibility; keep its value/display assertions.
+- Record the independent combined notification approval, actual APK evidence
+  and canonical retained-history checks. Preserve historical failures and
+  distinguish timeout mutation kills from assertion failures.
+- Fix HTTP 500 when enabling all reply notifications with a large historical
+  session. Read notification history locally without opening dormant sessions,
+  while preserving historical suppression, completed-work tail recovery and
+  per-device acknowledgements. No settings migration is required (196).
+- Move both Android app notification choices from work status to the existing
+  settings screen that contains Manual. Keep the shared gateway preference,
+  loading, saving and retry behavior. No migration is required (197).
+
 - Verify the web navigation and Android header fixes (185, 199) on the combined
   development tree with the diagram and security-inbox changes. Preserve the
   earlier failed evidence and keep report 184 unconfirmed. No migration or

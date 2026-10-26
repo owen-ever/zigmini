@@ -282,7 +282,9 @@ describe("native completed-turn statistics", () => {
 describe("native main reply notifications", () => {
 	function notificationRig() {
 		let replies: ReplyNotifications<object> | undefined;
-		const t = setup(undefined, { replies: {
+		const sessionDir = mkdtempSync(join(tmpdir(), "zgw-main-notification-"));
+		dirs.push(sessionDir);
+		const t = setup(undefined, { sessionDir, replies: {
 			settings: () => replies?.settings() ?? { mode: "inbox-only" },
 			revision: () => replies?.revision() ?? "0",
 			observe: (...args) => replies?.observe(...args),
@@ -290,7 +292,10 @@ describe("native main reply notifications", () => {
 		const sent: import("../../src/protocol.ts").ReplyNotification[] = [];
 		replies = new ReplyNotifications(t.store, (_connection, notification) => sent.push(notification));
 		replies.connectDevice({}, "phone");
-		return { ...t, replies, sent };
+		return { ...t, replies, sent, persist() {
+			writeFileSync(t.omo.sessionPath, [{ type: "session", id: "native-1" }, ...t.omo.entries]
+				.map((entry) => JSON.stringify(entry)).join("\n") + "\n");
+		} };
 	}
 	const assistant = (id: string, text: string, stopReason = "stop", errorMessage?: string) => ({
 		id, type: "message", message: { role: "assistant", stopReason, content: [{ type: "text", text }], ...(errorMessage ? { errorMessage } : {}) },
@@ -358,6 +363,7 @@ describe("native main reply notifications", () => {
 		const t = notificationRig();
 		await t.hub.sendText("main", "input", src, "owner");
 		t.omo.entries.push(assistant("old", "old"));
+		t.persist();
 		// When: activation snapshots the full acknowledged native source before enabling.
 		await t.hub.notificationBaseline();
 		t.replies.setMode("all-replies");
@@ -1922,13 +1928,14 @@ describe("Hub image attachments", () => {
 		const media = join(dir, "media");
 		mkdirSync(media);
 		writeFileSync(join(media, "up-1.png"), new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1]));
+		const hostMedia = ["","Users","me","media"].join("/");
 		const events: Envelope[] = [];
 		const omo = new FakeOmo();
 		const hub = new Hub(
 			new Store(dir),
 			new DialogGate(60_000),
 			stt,
-			{ cwd: "/work", sessionDir: "/sessions", permissionPreset: "read-only", sttLanguage: "ko", media: { dir: media, hostDir: "/Users/me/media" } },
+			{ cwd: "/work", sessionDir: "/sessions", permissionPreset: "read-only", sttLanguage: "ko", media: { dir: media, hostDir: hostMedia } },
 			(e) => events.push(e),
 		);
 		hub.attachOmo(omo as unknown as OmoClient);
@@ -1936,7 +1943,7 @@ describe("Hub image attachments", () => {
 		await hub.sendText("main", "", src, "owner", ["up-1.png", "../secret.png", "missing.png"]);
 		const prompt = omo.commands.find((c) => c.type === "prompt")?.params as { message: string; images: { type: string; mimeType: string; data: string }[] };
 		expect(prompt.images).toEqual([{ type: "image", mimeType: "image/png", data: Buffer.from([0x89, 0x50, 0x4e, 0x47, 1]).toString("base64") }]);
-		expect(promptBody(prompt.message)).toBe("[첨부 이미지 1장: /Users/me/media/up-1.png]");
+		expect(promptBody(prompt.message)).toBe(`[첨부 이미지 1장: ${hostMedia}/up-1.png]`);
 		expect(events.find((e) => e.type === "message.user")?.data).toMatchObject({ text: "", images: ["up-1.png"] });
 		await hub.sendText("main", "", src, "owner", ["missing.png"]);
 		expect(omo.commands.filter((c) => c.type === "prompt")).toHaveLength(1);

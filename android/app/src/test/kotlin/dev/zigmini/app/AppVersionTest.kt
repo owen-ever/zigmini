@@ -109,7 +109,7 @@ class AppVersionTest {
     @Test
     fun connectionScreenShowsAppAndGatewayVersions() {
         show(gatewaysOpen = true, gatewayVersion = "0.8.0-beta.1")
-        rule.onNodeWithTag("close-gateways").assertIsDisplayed()
+        rule.onNodeWithTag("close-gateways").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("gateways-app-version").performScrollTo()
             .assertTextEquals("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})").assertIsDisplayed()
         rule.onNodeWithTag("gateways-gateway-version").performScrollTo().assertTextEquals("0.8.0-beta.1").assertIsDisplayed()
