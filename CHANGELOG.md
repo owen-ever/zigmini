@@ -4,6 +4,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Verify notification saving and settings placement together with the delivered
+  header, diagram and security controls. Scroll the existing version-screen
+  test to Close before checking visibility; keep its value/display assertions.
 - Fix HTTP 500 when enabling all reply notifications with a large historical
   session. Read notification history locally without opening dormant sessions,
   while preserving historical suppression, completed-work tail recovery and
@@ -11,6 +14,19 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 - Move both Android app notification choices from work status to the existing
   settings screen that contains Manual. Keep the shared gateway preference,
   loading, saving and retry behavior. No migration is required (197).
+
+- Verify the web navigation and Android header fixes (185, 199) on the combined
+  development tree with the diagram and security-inbox changes. Preserve the
+  earlier failed evidence and keep report 184 unconfirmed. No migration or
+  release-version change.
+
+- Reserve space for the Android header model picker before measuring the
+  connection-status group, keeping model selection usable with larger fonts
+  and an inbox badge (199). Preserve the single-row header and existing actions.
+  The earlier voice-button clipping report (184) remains unconfirmed.
+- Keep web scroll-navigation buttons outside the message viewport, so long
+  replies and compaction notices remain readable at narrow widths (185).
+  Previous/next and unread-message navigation remain available. No migration.
 
 - Record the final independent approval and candidate security checks for the
   diagram development integration. Keep individual mutation timeout verdicts

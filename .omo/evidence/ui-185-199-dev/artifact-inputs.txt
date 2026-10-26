@@ -1,0 +1,7 @@
+.omo/evidence/ui-185-199-dev/web/notice-320.png
+.omo/evidence/ui-185-199-dev/web/notice-390.png
+.omo/evidence/ui-185-199-dev/web/notice-1440.png
+.omo/evidence/ui-185-199-dev/web/message-320.png
+.omo/evidence/ui-185-199-dev/web/message-390.png
+.omo/evidence/ui-185-199-dev/web/message-1440.png
+android/app/build/outputs/apk/debug/app-debug.apk

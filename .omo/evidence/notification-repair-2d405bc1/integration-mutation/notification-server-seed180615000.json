@@ -1,0 +1,184 @@
+{
+  "target": "notification-server",
+  "seed": 180615000,
+  "candidates": 36,
+  "results": [
+    {
+      "id": "src/reply-notifications.ts#equality-flip#0#if (typeof entry.id !== \"string\" || !entry.id) throw new Error(\"reply_history_entry_without_id\");",
+      "file": "src/reply-notifications.ts",
+      "line": 68,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (typeof entry.id !== \"string\" || !entry.id) throw new Error(\"reply_history_entry_without_id\");",
+      "after": "\t\t\tif (typeof entry.id === \"string\" || !entry.id) throw new Error(\"reply_history_entry_without_id\");",
+      "killedBy": "invalid persisted mode suppresses an otherwise pending occurrence: reply_history_entry_without_id",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/reply-notifications.ts#equality-flip#0#if (this.settings().mode !== \"all-replies\") return;",
+      "file": "src/reply-notifications.ts",
+      "line": 104,
+      "operator": "equality-flip",
+      "before": "\t\tif (this.settings().mode !== \"all-replies\") return;",
+      "after": "\t\tif (this.settings().mode === \"all-replies\") return;",
+      "killedBy": "published work reply is admitted once per committed message and not backfilled: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/reply-notifications.ts#logical-flip#0#if (typeof entry.id !== \"string\" || !entry.id) throw new Error(\"reply_history_entry_without_id\");",
+      "file": "src/reply-notifications.ts",
+      "line": 68,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (typeof entry.id !== \"string\" || !entry.id) throw new Error(\"reply_history_entry_without_id\");",
+      "after": "\t\t\tif (typeof entry.id !== \"string\" && !entry.id) throw new Error(\"reply_history_entry_without_id\");",
+      "killedBy": "missing native entry identity fails instead of guessing: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "src/reply-notifications.ts#statement-deletion#0#if (message?.role !== \"assistant\" || ![\"stop\", \"toolUse\", \"length\"].includes(message.stopReason ?? \"\") || message.errorMessage) return null;",
+      "file": "src/reply-notifications.ts",
+      "line": 42,
+      "operator": "statement-deletion",
+      "before": "\tif (message?.role !== \"assistant\" || ![\"stop\", \"toolUse\", \"length\"].includes(message.stopReason ?? \"\") || message.errorMessage) return null;",
+      "after": "",
+      "killedBy": "only successful native text messages including tool use qualify: undefined is not an object (evaluating '(entry.type === \"message\" ? entry.message : void 0).content')",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/notification-history.ts#negation-removal#0#if (!header || tail.length !== 0) throw new Error(\"reply_history_incomplete\");",
+      "file": "src/notification-history.ts",
+      "line": 49,
+      "operator": "negation-removal",
+      "before": "\t\tif (!header || tail.length !== 0) throw new Error(\"reply_history_incomplete\");",
+      "after": "\t\tif (header || tail.length !== 0) throw new Error(\"reply_history_incomplete\");",
+      "killedBy": "persisted baseline strips bodies but retains occurrence identity: reply_history_incomplete",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/reply-notifications.ts#return-change#0#if (message?.role !== \"assistant\" || ![\"stop\", \"toolUse\", \"length\"].includes(message.stopReason ?? \"\") || message.errorMessage) return null;",
+      "file": "src/reply-notifications.ts",
+      "line": 42,
+      "operator": "return-change",
+      "before": "\tif (message?.role !== \"assistant\" || ![\"stop\", \"toolUse\", \"length\"].includes(message.stopReason ?? \"\") || message.errorMessage) return null;",
+      "after": "\tif (message?.role !== \"assistant\" || ![\"stop\", \"toolUse\", \"length\"].includes(message.stopReason ?? \"\") || message.errorMessage) return \"context_changed\";",
+      "killedBy": "only successful native text messages including tool use qualify: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#this.getSetting(\"notifications.mode\") === \"all-replies\" && text.trim() ? {",
+      "file": "src/store.ts",
+      "line": 1702,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tthis.getSetting(\"notifications.mode\") === \"all-replies\" && text.trim() ? {",
+      "after": "\t\t\t\tthis.getSetting(\"notifications.mode\") === \"all-replies\" || text.trim() ? {",
+      "killedBy": "published work reply is admitted once per committed message and not backfilled: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/notification-history.ts#logical-flip#1#if (error instanceof Error && \"code\" in error && error.code === \"ENOENT\") return;",
+      "file": "src/notification-history.ts",
+      "line": 17,
+      "operator": "logical-flip",
+      "before": "\t\tif (error instanceof Error && \"code\" in error && error.code === \"ENOENT\") return;",
+      "after": "\t\tif (error instanceof Error && \"code\" in error || error.code === \"ENOENT\") return;",
+      "killedBy": "unflushed native session absence is empty but other IO errors propagate: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/notification-history.ts#equality-flip#0#if (!header || tail.length !== 0) throw new Error(\"reply_history_incomplete\");",
+      "file": "src/notification-history.ts",
+      "line": 49,
+      "operator": "equality-flip",
+      "before": "\t\tif (!header || tail.length !== 0) throw new Error(\"reply_history_incomplete\");",
+      "after": "\t\tif (!header || tail.length === 0) throw new Error(\"reply_history_incomplete\");",
+      "killedBy": "persisted baseline strips bodies but retains occurrence identity: reply_history_incomplete",
+      "verdict": "killed",
+      "ms": 139
+    },
+    {
+      "id": "src/reply-notifications.ts#negation-removal#0#if (!device?.sent.has(id)) return false;",
+      "file": "src/reply-notifications.ts",
+      "line": 97,
+      "operator": "negation-removal",
+      "before": "\t\tif (!device?.sent.has(id)) return false;",
+      "after": "\t\tif (device?.sent.has(id)) return false;",
+      "killedBy": "only a sent connection may acknowledge a device receipt: undefined is not an object (evaluating 'device.deviceId')",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "src/notification-history.ts#logical-flip#0#if (!header || tail.length !== 0) throw new Error(\"reply_history_incomplete\");",
+      "file": "src/notification-history.ts",
+      "line": 49,
+      "operator": "logical-flip",
+      "before": "\t\tif (!header || tail.length !== 0) throw new Error(\"reply_history_incomplete\");",
+      "after": "\t\tif (!header && tail.length !== 0) throw new Error(\"reply_history_incomplete\");",
+      "killedBy": "malformed persisted reads fail rather than becoming empty history: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/reply-notifications.ts#equality-flip#0#if (revision !== this.revision()) return;",
+      "file": "src/reply-notifications.ts",
+      "line": 66,
+      "operator": "equality-flip",
+      "before": "\t\tif (revision !== this.revision()) return;",
+      "after": "\t\tif (revision === this.revision()) return;",
+      "killedBy": "invalid persisted mode suppresses an otherwise pending occurrence: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/reply-notifications.ts#logical-flip#0#if (message?.role !== \"assistant\" || ![\"stop\", \"toolUse\", \"length\"].includes(message.stopReason ?? \"\") || message.errorMessage) return null;",
+      "file": "src/reply-notifications.ts",
+      "line": 42,
+      "operator": "logical-flip",
+      "before": "\tif (message?.role !== \"assistant\" || ![\"stop\", \"toolUse\", \"length\"].includes(message.stopReason ?? \"\") || message.errorMessage) return null;",
+      "after": "\tif (message?.role !== \"assistant\" && ![\"stop\", \"toolUse\", \"length\"].includes(message.stopReason ?? \"\") || message.errorMessage) return null;",
+      "killedBy": "only successful native text messages including tool use qualify: undefined is not an object (evaluating 'message.stopReason')",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/notification-history.ts#statement-deletion#0#if (!header || tail.length !== 0) throw new Error(\"reply_history_incomplete\");",
+      "file": "src/notification-history.ts",
+      "line": 49,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!header || tail.length !== 0) throw new Error(\"reply_history_incomplete\");",
+      "after": "",
+      "killedBy": "malformed persisted reads fail rather than becoming empty history: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/reply-notifications.ts#equality-flip#1#const notification = this.settings().mode === \"all-replies\" && text !== null ? {",
+      "file": "src/reply-notifications.ts",
+      "line": 70,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst notification = this.settings().mode === \"all-replies\" && text !== null ? {",
+      "after": "\t\t\tconst notification = this.settings().mode === \"all-replies\" && text === null ? {",
+      "killedBy": "invalid persisted mode suppresses an otherwise pending occurrence: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/reply-notifications.ts#negation-removal#0#if (typeof entry.id !== \"string\" || !entry.id) throw new Error(\"reply_history_entry_without_id\");",
+      "file": "src/reply-notifications.ts",
+      "line": 68,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (typeof entry.id !== \"string\" || !entry.id) throw new Error(\"reply_history_entry_without_id\");",
+      "after": "\t\t\tif (typeof entry.id !== \"string\" || entry.id) throw new Error(\"reply_history_entry_without_id\");",
+      "killedBy": "invalid persisted mode suppresses an otherwise pending occurrence: reply_history_entry_without_id",
+      "verdict": "killed",
+      "ms": 56
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,57 @@
+{
+  "date": "2026-10-26",
+  "devInput": "df09d999ba964479b83688186ac9b78154dc9587",
+  "preservedMergeCommit": "70a6e8f5",
+  "gateway": {
+    "command": "bun run test:all",
+    "monitor": "mon_GCK4XS1MFZRAQE0Z",
+    "session": "bash_90",
+    "exitCode": 0,
+    "typecheck": "passed",
+    "unit": { "passed": 2618, "failed": 0, "files": 159, "seconds": 214.46 },
+    "contract": { "passed": 152, "failed": 0, "files": 49, "seconds": 394.07 },
+    "securityInput": "integration-security-input.json",
+    "actualUserAndLognamePreserved": true,
+    "privateListPresentAndPassedToCommand": true
+  },
+  "android": {
+    "command": "./android/build.sh test",
+    "firstRun": "integration-android-failure.md",
+    "correctedMonitor": "mon_BD1Q5GNV6EEXQF8M",
+    "correctedSession": "bash_92",
+    "exitCode": 0,
+    "seconds": 145,
+    "xml": { "suites": 83, "tests": 584, "failures": 0, "errors": 0, "skipped": 1 },
+    "existingSkip": "GatewayLiveTest requires the separate test-live fixture",
+    "apk": "zigmini-integration-debug.apk",
+    "apkSha256": "b28b46005b6a1f69277f78be167522a4b86e202f4507eddd5325c963f72598dc"
+  },
+  "mutation": {
+    "command": "bun run test:mutation notification-server security-check",
+    "monitor": "mon_TKMKB0AQ4C86GVRZ",
+    "session": "bash_91",
+    "exitCode": 0,
+    "filesPassed": 2,
+    "failed": 0,
+    "timedOut": 0,
+    "notRun": 0,
+    "seconds": 25,
+    "notification": { "seed": 180615000, "selected": 16, "killed": 16, "survivors": [] },
+    "security": { "seed": 328794022, "selected": 16, "killed": 16, "survivors": [] },
+    "receipts": "integration-mutation/"
+  },
+  "postCorrectionTrackedFiles": {
+    "monitor": "mon_S5F6Z6R9YC64MSPM",
+    "session": "bash_97",
+    "passed": 1,
+    "failed": 0,
+    "seconds": 9.56,
+    "exitCode": 0
+  },
+  "reuseBoundary": "These results describe the df09d999 combination. Final UI delivery 2daf3218 changes header/web inputs. Backend source, contracts and the two mutation inputs were compared with 70a6e8f5 and are byte-identical; reuse only those unchanged results. Final Android, affected web/typecheck, actual APK and changed security inputs have separate receipts.",
+  "cleanup": {
+    "firstEmulator": { "monitor": "mon_2KNS92VM92BS6PA9", "exitCode": 0 },
+    "firstFixture": { "monitor": "mon_JASJRPS0JYQ14NAB", "cleanMarker": "NOTIFICATION_UI_CLEAN", "exitCode": 0 },
+    "firstUiCapturesClaimed": false
+  }
+}

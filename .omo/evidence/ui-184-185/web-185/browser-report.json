@@ -1,0 +1,114 @@
+{
+  "browser": "owned headless Chrome, fake media devices",
+  "data": "synthetic history and local synthetic model; no real provider",
+  "notices": {
+    "reused": "first-browser-failure.md",
+    "screenshots": [
+      "notice-390-light.png",
+      "notice-390-dark.png",
+      "notice-320-light.png",
+      "notice-320-dark.png",
+      "notice-1440-light.png",
+      "notice-1440-dark.png"
+    ]
+  },
+  "interaction": {
+    "originalBoundaryRejected": true,
+    "previous": 4208,
+    "next": 4333,
+    "final": {
+      "width": 390,
+      "height": 844,
+      "rows": 53,
+      "messageRight": 326,
+      "navLeft": 336,
+      "overlapCount": 0,
+      "overflow": false,
+      "atBottom": true,
+      "darkPreference": false,
+      "background": "rgb(49, 51, 56)"
+    },
+    "unreadCleared": true,
+    "keyboardFocus": true
+  },
+  "messages": [
+    {
+      "width": 390,
+      "height": 844,
+      "rows": 53,
+      "messageRight": 326,
+      "navLeft": 336,
+      "overlapCount": 0,
+      "overflow": false,
+      "atBottom": true,
+      "darkPreference": false,
+      "background": "rgb(49, 51, 56)",
+      "screenshot": "message-390-light.png"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "rows": 53,
+      "messageRight": 326,
+      "navLeft": 336,
+      "overlapCount": 0,
+      "overflow": false,
+      "atBottom": true,
+      "darkPreference": true,
+      "background": "rgb(49, 51, 56)",
+      "screenshot": "message-390-dark.png"
+    },
+    {
+      "width": 320,
+      "height": 844,
+      "rows": 53,
+      "messageRight": 256,
+      "navLeft": 266,
+      "overlapCount": 0,
+      "overflow": false,
+      "atBottom": true,
+      "darkPreference": false,
+      "background": "rgb(49, 51, 56)",
+      "screenshot": "message-320-light.png"
+    },
+    {
+      "width": 320,
+      "height": 844,
+      "rows": 53,
+      "messageRight": 256,
+      "navLeft": 266,
+      "overlapCount": 0,
+      "overflow": false,
+      "atBottom": true,
+      "darkPreference": true,
+      "background": "rgb(49, 51, 56)",
+      "screenshot": "message-320-dark.png"
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "rows": 53,
+      "messageRight": 1376,
+      "navLeft": 1386,
+      "overlapCount": 0,
+      "overflow": false,
+      "atBottom": true,
+      "darkPreference": false,
+      "background": "rgb(49, 51, 56)",
+      "screenshot": "message-1440-light.png"
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "rows": 53,
+      "messageRight": 1376,
+      "navLeft": 1386,
+      "overlapCount": 0,
+      "overflow": false,
+      "atBottom": true,
+      "darkPreference": true,
+      "background": "rgb(49, 51, 56)",
+      "screenshot": "message-1440-dark.png"
+    }
+  ]
+}

@@ -14,6 +14,10 @@ The chat retains its bounded scroll area. The memo remains an anchored,
 resizable panel inside `messages-wrap`, constrained to the available width
 and height. Text owns the remaining panel height; image controls do not
 overlap the composer or resize handle.
+The message viewport reserves a 64px right gutter outside its scroll area.
+The existing 34px navigation buttons and their 20px right offset occupy this
+gutter, with 10px clearance. All message kinds share this boundary, including
+system notices. The message list remains the only vertical scroll owner.
 
 ## 4. Typography and spacing
 Keep existing 12px panel labels, 14px memo text, 8/12px control spacing,

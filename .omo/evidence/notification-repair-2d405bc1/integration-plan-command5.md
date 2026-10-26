@@ -59,7 +59,7 @@ heavy commands: two overall, Android one, mutation one.
 | Android | Combined candidate; `bun run heavy android -- ./android/build.sh test` | Core/app tests and debug APK build exit 0; explain existing separate live-test skip | Record XML totals and new APK/source hashes. Build script owns container/lock cleanup. |
 | Mutation | Combined changed targets through existing `bun run test:mutation` filters, fixed by the audit before launch | Fresh seed, bounded count/time, no unexplained survivors | Retain seed, mutants and failures. Reuse unchanged upstream-target evidence. Remove owned mutation temp roots. |
 | Actual app | New combined APK on an owned emulator using existing `test/fixtures/notification-settings-ui.ts`; native gateway/bridge and synthetic provider/history | Both modes save, settings reopen and restart retain state, web sync works, history opens/model requests remain zero, choices only in Manual settings | Parent inspects normal and 320dp/150% captures. Preserve Manual/security buttons and diagram navigation. Stop emulator, isolated ADB, fixture tree and temporary SDK/AVD. |
-| Canonical security | Every proposed source/doc/evidence file plus APK through `scripts/secret-scan.ts --pack`; actual retained refs and candidate through `test/unit/private-strings.test.ts` using scope 205 | Zero findings on the canonical current scope; scanner inputs include the actual account/private list | Record scope roots/OIDs and candidate SHA without private values. Preserve original failed historical evidence. |
+| Canonical security | Every proposed tracked source/doc/evidence file and actual retained refs/candidate through `test/unit/private-strings.test.ts` using scope 205; only generated APK/PNG artifacts through `scripts/secret-scan.ts --pack` | Zero findings on the canonical current scope; scanner inputs include the actual account/private list | Record scope roots/OIDs and candidate SHA without private values. Preserve original failed historical evidence. |
 | Independent review | Combined diff, current tests, new actual captures and canonical security receipts | No blocking goal/constraint findings | Reviewer does not change implementation. Parent reads the verdict and cleans owned review resources. |
 | Delivery | Refetch origin/dev, inspect changes, normal merge and push | Remote dev equals delivered commit; delivered tree equals verified tree | Report dev delivery separately from production. Keep commits, APK, captures and receipts. |
 
@@ -117,3 +117,41 @@ path instead of the documented default without reading or publishing its values.
 The full suite covers the native notification contract; no duplicate standalone
 contract run is planned. Scanner-only checks after final evidence commits cover
 changed input without repeating the unchanged behavioral suite.
+
+## Delivered UI delta and affected checks
+
+Command 8 confirms actual remote dev
+`2daf3218506bf33146653e5d3bc8d58bacc51b5f`, tree
+`c1621d0892814c430c415201e45f14cab7c29250`.
+The preceding combined notification tree passed typecheck, 2,618 unit cases,
+152 contracts, corrected Android build/tests and both fresh mutation samples.
+It was preserved as `70a6e8f5` before merging the delivered UI change.
+
+The delivered delta changes the Android header sizing/ellipsis, debug fixture
+and header tests; web message gutter and its guards; and documentation/evidence.
+Backend source, native notification fixture and contracts do not change.
+
+Before the final run, prove that identity with Git diffs against `70a6e8f5`.
+Reuse its gateway contract and notification/security mutation receipts only
+for unchanged modules and inputs. Do not repeat the 152-contract run merely
+because documentation or the unrelated header changed.
+
+Run typecheck plus the affected web guards on the final combined source:
+
+```sh
+bun run typecheck
+bun test test/unit/chat-overflow-web.test.ts \
+  test/unit/diagram-web.test.ts test/unit/notification-web.test.ts
+```
+
+Run the full Android test/build command once more because the compiled header,
+debug manifest and test input changed. This also validates the actual
+`AppVersionTest` scroll correction with the final UI combination.
+Capture actual notification interactions only from the final combined APK.
+Repeat canonical tracked-file and retained-object checks for the new proposed
+commit/evidence and refreshed real remote refs. Reuse UI's unchanged web
+captures and header mutation receipts only after checking byte identity.
+
+The earlier actual-app fixture and emulator were stopped normally before this
+delta: fixture `NOTIFICATION_UI_CLEAN`, emulator exit 0. No capture from that
+unfinished pre-UI run is claimed as final QA.
