@@ -223,7 +223,12 @@ and snapshots never trigger it; reopening the panel establishes the current nonc
 Column shell: header / chat area (`weight(1f)`, hosts the message list and the bottom-anchored overlays) / notice /
 composer, inside `safeDrawingPadding()`. The inbox replaces the chat full screen. `HeaderLayout` keeps every header control on one
 row: 확인함 (tray icon and count) and 음성 답변 (speaker / muted speaker icon) are 40dp icon controls and the model name
-takes the width that is left, with an ellipsis on the narrowest phones, so the Galaxy Fold cover screen and the inner
+takes the width that is left, with an ellipsis on the narrowest phones. Measure the inbox and available voice control
+first, then reserve the model button's existing Material `ButtonDefaults.MinWidth` and all actual 8dp gaps before measuring the leading
+avatar/status group. The status is one line with ellipsis when needed; its full text and connection/version actions
+remain in accessibility semantics. The model must never collapse to zero width under large fonts or a `99+` badge.
+Absent model/voice controls reserve no phantom gap. The header stays fixed above the chat's sole vertical scroller.
+The Galaxy Fold cover screen and the inner
 screen use the same code with no breakpoints (checked at 360dp and 416dp too); `ScreensTest` renders at 390x844dp and at
 390x460dp (keyboard open). Overlays never push the composer: the memo panel and the slash menu are placed over the
 chat area with `Alignment.BottomCenter`.

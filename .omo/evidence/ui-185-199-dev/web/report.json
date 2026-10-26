@@ -1,0 +1,105 @@
+{
+  "browser": "BrowserSkill task-owned background session",
+  "notices": [
+    {
+      "atBottom": true,
+      "background": "rgb(49, 51, 56)",
+      "darkPreference": false,
+      "height": 844,
+      "messageRight": 326,
+      "navLeft": 336,
+      "overflow": false,
+      "overlapCount": 0,
+      "rows": 50,
+      "width": 390,
+      "screenshot": "notice-390.png"
+    },
+    {
+      "atBottom": true,
+      "background": "rgb(49, 51, 56)",
+      "darkPreference": false,
+      "height": 844,
+      "messageRight": 256,
+      "navLeft": 266,
+      "overflow": false,
+      "overlapCount": 0,
+      "rows": 50,
+      "width": 320,
+      "screenshot": "notice-320.png"
+    },
+    {
+      "atBottom": true,
+      "background": "rgb(49, 51, 56)",
+      "darkPreference": false,
+      "height": 900,
+      "messageRight": 1376,
+      "navLeft": 1386,
+      "overflow": false,
+      "overlapCount": 0,
+      "rows": 50,
+      "width": 1440,
+      "screenshot": "notice-1440.png"
+    }
+  ],
+  "interaction": {
+    "originalBoundaryRejected": true,
+    "previous": 4208,
+    "next": 4329.5,
+    "final": {
+      "atBottom": true,
+      "background": "rgb(49, 51, 56)",
+      "darkPreference": false,
+      "height": 844,
+      "messageRight": 326,
+      "navLeft": 336,
+      "overflow": false,
+      "overlapCount": 0,
+      "rows": 53,
+      "width": 390
+    },
+    "unreadCleared": true,
+    "keyboardFocus": true
+  },
+  "messages": [
+    {
+      "atBottom": true,
+      "background": "rgb(49, 51, 56)",
+      "darkPreference": false,
+      "height": 844,
+      "messageRight": 326,
+      "navLeft": 336,
+      "overflow": false,
+      "overlapCount": 0,
+      "rows": 53,
+      "width": 390,
+      "screenshot": "message-390.png"
+    },
+    {
+      "atBottom": true,
+      "background": "rgb(49, 51, 56)",
+      "darkPreference": false,
+      "height": 844,
+      "messageRight": 256,
+      "navLeft": 266,
+      "overflow": false,
+      "overlapCount": 0,
+      "rows": 53,
+      "width": 320,
+      "screenshot": "message-320.png"
+    },
+    {
+      "atBottom": true,
+      "background": "rgb(49, 51, 56)",
+      "darkPreference": false,
+      "height": 900,
+      "messageRight": 1376,
+      "navLeft": 1386,
+      "overflow": false,
+      "overlapCount": 0,
+      "rows": 53,
+      "width": 1440,
+      "screenshot": "message-1440.png"
+    }
+  ],
+  "theme": "Unchanged shipped dark theme; earlier paired OS-preference evidence is retained."
+}

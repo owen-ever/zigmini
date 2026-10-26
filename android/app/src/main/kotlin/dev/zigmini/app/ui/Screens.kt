@@ -693,6 +693,8 @@ private fun ChatHeader(state: UiState, actions: AppActions, inboxButton: FocusRe
                     color = Color.White,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (connected) Zig.ok else Zig.danger)
                         .pointerInput(onVersion) { detectTapGestures(onTap = { actions.setGatewaysOpen(true) }, onLongPress = { onVersion() }) }
                         .semantics {
@@ -712,8 +714,8 @@ private fun ChatHeader(state: UiState, actions: AppActions, inboxButton: FocusRe
 
 /**
  * Always one row: the status on the left, 확인함, the model and the voice toggle on the right. 확인함 and the voice toggle are
- * icons, and the model name takes the width that is left, shortened with an ellipsis on the narrowest phones. The voice
- * toggle is left out (null) while the gateway's voice setting is off.
+ * icons. Reserve their widths and the model's minimum before measuring the leading status; both text labels can use
+ * ellipsis, but no control can disappear. The voice toggle is left out (null) while the gateway's voice setting is off.
  */
 @Composable
 private fun HeaderLayout(
@@ -734,10 +736,11 @@ private fun HeaderLayout(
     ) { measurables, constraints ->
         val gap = 8.dp.roundToPx()
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        val leadP = measurables[0].measure(loose)
         val inboxP = measurables[1].measure(loose)
         val voiceP = measurables[2].measure(loose).takeIf { voice != null }
         val width = constraints.maxWidth
+        val leadMax = headerLeadMaxWidth(width, inboxP.width, voiceP?.width, model != null, gap, ButtonDefaults.MinWidth.roundToPx())
+        val leadP = measurables[0].measure(loose.copy(maxWidth = leadMax))
         val left = width - leadP.width - inboxP.width - (voiceP?.let { it.width + gap } ?: 0) - 2 * gap
         val modelP = measurables.getOrNull(3)?.measure(loose.copy(maxWidth = left.coerceAtLeast(0)))
         val right = listOfNotNull(inboxP, modelP, voiceP)
@@ -753,6 +756,10 @@ private fun HeaderLayout(
         }
     }
 }
+
+/** Reserve actual controls/gaps and the Material model button's minimum before the status can consume the row. */
+internal fun headerLeadMaxWidth(width: Int, inbox: Int, voice: Int?, model: Boolean, gap: Int, modelMin: Int): Int =
+    (width - inbox - (voice?.let { it + gap } ?: 0) - gap - (if (model) modelMin + gap else 0)).coerceAtLeast(0)
 
 /** A 40dp header control: an icon on the toggle's colour, with an optional count beside it. */
 @Composable
