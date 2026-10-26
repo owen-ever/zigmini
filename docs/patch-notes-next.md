@@ -167,7 +167,7 @@
 - **증상:** Android에서 "모든 답장 알림"을 고르면 HTTP 500과 프록시 안내가 나오고 설정을 저장하지 못합니다.
 - **원인(확인됨):** 활성화 기준 이력을 만들 때 비활성 대화와 종료 작업까지 네이티브 세션을 열고 전체 `get_entries` 응답을 받습니다. 현재 오류의 응답 70,260,461바이트와 70,261,003바이트가 네이티브 연결 큐 한도 67,108,864바이트를 넘어 연결이 끊겼습니다. 앱은 JSON이 아닌 500 응답을 공통 프록시 안내로 표시합니다. 외부 프록시 설정 문제로 확인한 것은 아닙니다.
 - **영향 범위:** [개선 175의 beta.7 출하 기록](../CHANGELOG.md#080-beta7---2026-10-23)에 있는 앱·웹 공통 알림 설정입니다. 활성화와 재접속의 과거 이력 처리, 기존 답장 중복 방지와 종료 작업의 새 답장 복구를 함께 확인합니다.
-- **담당 / 예정 버전 / 상태:** 작업 `2d405bc1` / 미정 / 수정 완료·배포 대기. 실제 네이티브·APK 검사와 독립 코드 검토를 통과했습니다. 수정 커밋 `ff7f4dcb`·`5b400a46`을 보존하고, 허가된 dev 통합을 위해 보안 범위 205와 최신 dev의 결합 검사를 진행합니다. 운영 설정 변경, 엔진 교체, 배포와 폰 설치는 이 작업의 구현 허가에 포함하지 않습니다.
+- **담당 / 예정 버전 / 상태:** 작업 `2d405bc1` / 미정 / 수정 완료·배포 대기. 수정 커밋 `ff7f4dcb`·`5b400a46`을 보존했습니다. UI 전달 dev `2daf3218` 결합 후보는 실제 네이티브·최종 APK 검사, 보안 범위 205 검사와 독립 통합 검토를 통과했습니다. 최종 문서 보안검사 뒤 허가된 dev 통합을 수행합니다. 운영 설정 변경, 엔진 교체, 배포와 폰 설치는 포함하지 않습니다. 근거는 `.omo/evidence/notification-repair-2d405bc1/integration-result.json`과 `integration-gate-review.md`입니다.
 - **근거:** `src/reply-notifications.ts`, `src/hub.ts`, `src/work.ts`, `test/contract/notification-activation-native.contract.test.ts`, `.omo/evidence/notification-repair-2d405bc1/failure-before.md`. 실제 격리 게이트웨이·브리지·네이티브 재현은 HTTP 500, 과거 세션 개방 1회, 모델 호출 0회였습니다.
 
 ### 197. Android 알림 선택기가 매뉴얼 설정창 대신 작업 상태 화면에 있음
@@ -175,7 +175,7 @@
 - **증상:** "확인함 알림만"과 "모든 답장 알림"이 작업 상태 화면에 있고, 매뉴얼 버튼이 있는 기존 설정창에는 없습니다.
 - **원인(확인됨):** `Screens.kt`가 `NotificationSettingsControl`을 `ChatScreen`의 `statusOpen` 분기에서 호출합니다.
 - **영향 범위:** [개선 175의 beta.7 출하 기록](../CHANGELOG.md#080-beta7---2026-10-23)에 있는 Android 선택기 위치입니다. 두 선택기와 불러오기·저장·재시도 상태를 함께 옮깁니다. 매뉴얼 버튼, 상태 화면의 게이트웨이 목록과 관련 없는 184·185 배치는 바꾸지 않습니다.
-- **담당 / 예정 버전 / 상태:** 작업 `2d405bc1` / 미정 / 수정 완료·배포 대기. 기존 `PairingScreen`의 설정 분기로 옮겼습니다. 실제 APK의 일반·320dp/150% 글꼴 화면과 독립 검토를 통과했습니다. 수정 커밋 `5b400a46`을 보존하고 허가된 dev 통합 검사를 진행합니다.
+- **담당 / 예정 버전 / 상태:** 작업 `2d405bc1` / 미정 / 수정 완료·배포 대기. 기존 `PairingScreen`의 설정 분기로 옮겼습니다. UI 185·199 및 보안 허용 값 버튼을 보존한 최종 APK의 일반·320dp/150% 글꼴 화면과 독립 통합 검토를 통과했습니다. 수정 커밋 `5b400a46`을 보존했습니다. 최종 문서 보안검사 뒤 허가된 dev 통합을 수행합니다. 근거는 `.omo/evidence/notification-repair-2d405bc1/integration-final-qa.md`입니다.
 - **근거:** `android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt`, `android/app/src/main/kotlin/dev/zigmini/app/ui/NotificationSettings.kt`, `.omo/evidence/notification-repair-2d405bc1/ui-implementation.md`. 수정 전 설정 화면 검사에서 `notification-settings` 노드를 찾지 못했습니다.
 
 ### 195. 지연 진단의 활성 브리지 로그 선택 검사 누락

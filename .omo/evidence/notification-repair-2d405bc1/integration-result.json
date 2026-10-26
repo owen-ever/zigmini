@@ -1,0 +1,115 @@
+{
+  "workCommand": 8,
+  "date": "2026-10-26",
+  "candidateCommit": "ee4524fae474dd42026065f224dc5be6c17c8927",
+  "candidateTree": "3f390d5b5e839e34c7f2103201fc835fe8d57b37",
+  "incomingDev": "2daf3218506bf33146653e5d3bc8d58bacc51b5f",
+  "sourceSha256": {
+    "android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt": "7ccf74999783544fc60acecb6a7bb447456fdd20623f84349579d926335a907f",
+    "android/app/src/main/kotlin/dev/zigmini/app/ui/NotificationSettings.kt": "29ed6b1bb8595e5f95b4dd65558e8e5f047444ea3e846ab52b1b97fa8e55ab97",
+    "src/notification-history.ts": "dfeed7bf7eca74c5f3080400cd901a5ca9b112d78b231d102680fb09bbc3baca",
+    "src/hub.ts": "f6915031ab8f1267f3b7aeb744ebb305d6df31998a45cf62df57491af192f75b",
+    "src/work.ts": "d243925853f077241c97122800ee67d546cdd03b696dece6a77de6f4543495d5"
+  },
+  "apkSha256": "5f554a932d1abc1f0a701794ec93c8e9eddec123a414a210fafa2cf6e4d87a99",
+  "checks": {
+    "baseGateway": "integration-checks-df09d999.json",
+    "finalTypeAndWeb": {
+      "monitor": "mon_PNMBYWJ5RSHC3GGE",
+      "exitCode": 0,
+      "passed": 77,
+      "failed": 0
+    },
+    "finalAndroid": {
+      "monitor": "mon_48YAE933E91K22NM",
+      "exitCode": 0,
+      "seconds": 202,
+      "suites": 85,
+      "tests": 593,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1
+    },
+    "trackedFiles": {
+      "monitor": "mon_B10VNSWNGDPV5802",
+      "exitCode": 0,
+      "passed": 1,
+      "failed": 0,
+      "seconds": 9.56
+    },
+    "artifacts": {
+      "monitor": "mon_2MCKQY8HBZT7MH9Y",
+      "exitCode": 0,
+      "inputs": 9,
+      "counts": {
+        "total": 0,
+        "failing": 0,
+        "secret": 0,
+        "personal": 0,
+        "byRule": {}
+      },
+      "binaryTextSkipped": 9,
+      "binaryAwareCanonicalPass": true
+    },
+    "retainedHistory": {
+      "monitor": "mon_629R6X0HYV42PAAF",
+      "exitCode": 0,
+      "passed": 1,
+      "failed": 0,
+      "seconds": 42.34,
+      "candidateRef": "refs/heads/notification-integration-2d405bc1",
+      "candidateRefOid": "ee4524fae474dd42026065f224dc5be6c17c8927",
+      "initialFullScope": "integration-security-input.json",
+      "changedRefs": [
+        {
+          "ref": "refs/heads/dev",
+          "oid": "2daf3218506bf33146653e5d3bc8d58bacc51b5f",
+          "previousOid": "df09d999ba964479b83688186ac9b78154dc9587"
+        },
+        {
+          "ref": "refs/heads/notification-integration-2d405bc1",
+          "oid": "ee4524fae474dd42026065f224dc5be6c17c8927",
+          "previousOid": "5b400a46e310bc1573b12fb0482dd34da7bd159e"
+        }
+      ],
+      "unchangedRefCount": 148,
+      "included": 131,
+      "excluded": 19,
+      "sourceSha": "e452e86a218e619d9e639cd6a4b3d92c22c33e0c",
+      "remoteInventoryMatches": true,
+      "newPrsIncluded": [
+        "refs/pull/20/head",
+        "refs/pull/21/head"
+      ],
+      "historical14922Preserved": true
+    }
+  },
+  "manualQa": "integration-final-qa.md",
+  "cleanup": {
+    "fixture": {
+      "monitor": "mon_HVZJEB17P7KV6XTV",
+      "cleanMarker": "NOTIFICATION_UI_CLEAN",
+      "exitCode": 0,
+      "pidGone": true
+    },
+    "emulator": {
+      "monitor": "mon_2A6T11ZXZTMSEV45",
+      "exitCode": 0
+    },
+    "isolatedAdbStopped": true,
+    "ownedPortsReleased": [
+      5592,
+      5593,
+      15096,
+      18592,
+      49268,
+      49269,
+      49284
+    ],
+    "runtimeRemoved": ".cache/notification-integration-qa",
+    "sdkSourceUntouched": true,
+    "freeDiskGiB": 54,
+    "fseventsdRssKiB": 7584
+  },
+  "status": "Local combined checks and independent review approved; final evidence security and dev delivery remain pending."
+}

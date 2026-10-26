@@ -7,6 +7,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 - Verify notification saving and settings placement together with the delivered
   header, diagram and security controls. Scroll the existing version-screen
   test to Close before checking visibility; keep its value/display assertions.
+- Record the independent combined notification approval, actual APK evidence
+  and canonical retained-history checks. Preserve historical failures and
+  distinguish timeout mutation kills from assertion failures.
 - Fix HTTP 500 when enabling all reply notifications with a large historical
   session. Read notification history locally without opening dormant sessions,
   while preserving historical suppression, completed-work tail recovery and
