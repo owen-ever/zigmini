@@ -146,6 +146,21 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .msg-text code { font-family: ui-monospace, monospace; font-size: 13px; color: var(--warn); background: #1e1f22; border-radius: 3px; padding: 1px 4px; }
 .msg-text pre { background: #1e1f22; border: 1px solid #1a1b1e; border-radius: 4px; padding: 8px 10px; overflow-x: auto; }
 .msg-text pre code { color: var(--text); background: none; padding: 0; white-space: pre; }
+.chat-diagram { margin: 8px 0; min-width: 0; max-width: 100%; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-card); }
+@media (max-width: 640px) {
+	/* Keep this component's source and scroll controls clear of the existing chat navigation. */
+	.chat-diagram { margin-right: 48px; }
+}
+.diagram-title { padding: 8px 12px; font-weight: 600; overflow-wrap: anywhere; }
+.diagram-viewport { max-width: 100%; max-height: 24rem; overflow: auto; padding: 12px; }
+.diagram-viewport:focus-visible, .diagram-source summary:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+.diagram-stage { position: relative; display: grid; grid-auto-columns: max-content; gap: 48px 24px; width: max-content; min-width: 100%; padding-right: 24px; isolation: isolate; }
+.diagram-node { width: max-content; justify-self: center; align-self: start; padding: 8px 12px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-input); color: var(--text); white-space: pre; font: inherit; }
+.diagram-edges { position: absolute; top: 0; left: 0; z-index: -1; pointer-events: none; overflow: visible; }
+.diagram-edges path { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+.diagram-source { border-top: 1px solid var(--border); min-width: 0; }
+.diagram-source summary { min-height: 44px; padding: 12px; color: var(--text); cursor: pointer; }
+.msg-text .diagram-source pre { margin: 0; max-height: 24rem; overflow: auto; border: 0; border-radius: 0 0 8px 8px; background: var(--bg-input); }
 .msg-text blockquote { border-left: 4px solid #4e5058; padding-left: 10px; color: #b5bac1; }
 .msg-text table { border-collapse: collapse; display: block; overflow-x: auto; }
 .msg-text th, .msg-text td { border: 1px solid #4e5058; padding: 4px 8px; text-align: left; }
@@ -581,3 +596,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .security-card .security-actions { display: flex; gap: 8px; }
 .security-card .security-actions .btn { white-space: nowrap; writing-mode: horizontal-tb; }
 .security-card.done { opacity: 0.75; }
+.security-inbox-item .security-value, .security-allowed-item .security-value { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-all; }
+.security-inbox-item .security-list { margin: 0; padding-left: 18px; }
+.security-inbox-item .security-question { font-size: 12px; color: var(--muted); }
+.security-actions { flex-wrap: wrap; gap: 8px; }
+.security-actions .text-btn { white-space: normal; }
+.security-status { font-size: 12px; color: var(--muted); }
+.security-status.confirmed { color: var(--ok); }
+.security-allowed-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.security-allowed-item { padding: 8px; border: 1px solid var(--border); border-radius: 4px; min-width: 0; }
+.security-allowed-item .security-value { display: block; font-size: 12px; }
+#security-allowed-confirm[hidden] { display: none; }
+@media (max-width: 640px) {
+	.security-actions .text-btn, .security-inbox-item .text-btn, #security-check .text-btn { min-height: 44px; }
+}
+.security-card .security-value { white-space: pre-wrap; overflow-wrap: anywhere; }

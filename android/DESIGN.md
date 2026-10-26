@@ -170,6 +170,30 @@ icon button 34dp, memo text field 300dp tall, chat image max width 280dp (220dp 
 
 ## 6. Motion
 
+### Inline chat diagrams
+
+`zigmini-diagram` complete fences use the version 1 bounded DAG contract. Invalid or unfinished
+fences remain code. `MarkdownDiagram` uses `deep` background, `neutral` 1dp border, 4dp corners,
+12dp padding, 24dp node gaps and 48dp level gaps. Native selectable labels use 15sp/22sp text;
+nodes wrap at the smaller of 220dp and the visible diagram width minus its 24dp padding,
+and grow vertically with font scale. Edges use `muted`, 1dp strokes and 6dp arrowheads.
+Adjacent-level edges turn in the 48dp inter-level gap. Edges that skip levels use a reserved
+48dp right gutter, outside every node box, then enter from above the destination level.
+Title uses 15sp SemiBold. No animation, image engine, HTML, network or external fonts.
+
+The diagram viewport alone owns horizontal scroll and, above 360dp content height, vertical
+scroll. The diagram column reserves 48dp at its end for the existing floating chat navigation,
+including enlarged text; labels, source and diagram controls cannot extend into those buttons.
+The chat remains the outer vertical scroller. Horizontal navigation is discoverable
+with a position label and separate previous/next rows of native pill controls below the drawing.
+Controls never overlay labels and keep their font size. Scroll semantics support accessibility;
+focusable viewports support arrow keys. The diagram description lists directed edges.
+The source toggle sits below navigation and opens native selectable 13sp/19sp monospace source,
+with its own bounded 240dp viewport. Local foldout/scroll state is keyed by the original fence.
+Tags: `md-diagram`, `md-diagram-grid`, `md-diagram-node`, `md-diagram-left`,
+`md-diagram-right`, `md-diagram-source-toggle`, `md-diagram-source`.
+Real emulator light/dark and 1.5 font-scale verification belongs to the parent QA lane.
+
 Only the mascot moves on its own. `BouncingAvatar` sways edge to edge inside its 36dp column (±3dp around the center)
 with an 8dp hop on each half swing; one full sway is `IDLE_CYCLE_MS = 2000` while the gateway socket is open and
 `BUSY_CYCLE_MS = 1000` (half) while a turn is running (`chat.running`). The phase is continuous across idle/busy

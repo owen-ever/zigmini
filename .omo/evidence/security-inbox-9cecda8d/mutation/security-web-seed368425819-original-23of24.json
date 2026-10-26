@@ -1,0 +1,277 @@
+{
+  "target": "web/security-inbox.js",
+  "seed": 368425819,
+  "count": 24,
+  "candidates": 186,
+  "excluded": {},
+  "ms": 51855,
+  "results": [
+    {
+      "id": "web/security-inbox.js#equality-flip#0#if (epoch === generation) state.error = \"삭제 결과를 확인하지 못했습니다. 목록을 다시 확인하세요. 삭제를 자동 반복하지 않습니다.\";",
+      "file": "web/security-inbox.js",
+      "line": 231,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (epoch === generation) state.error = \"삭제 결과를 확인하지 못했습니다. 목록을 다시 확인하세요. 삭제를 자동 반복하지 않습니다.\";",
+      "after": "\t\t\t\tif (epoch !== generation) state.error = \"삭제 결과를 확인하지 못했습니다. 목록을 다시 확인하세요. 삭제를 자동 반복하지 않습니다.\";",
+      "killedBy": "settings-clear-unknown-never-auto-retries-or-shows-empty-success: '' == true",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/security-inbox.js#equality-flip#0#if (epoch !== generation) return;",
+      "file": "web/security-inbox.js",
+      "line": 70,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (epoch !== generation) return;",
+      "after": "\t\t\tif (epoch === generation) return;",
+      "killedBy": "transport-loss-stays-locked-until-explicit-pending-get: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/security-inbox.js#logical-flip#1#if (!response.ok || body?.id !== id || !merge(body, true)) {",
+      "file": "web/security-inbox.js",
+      "line": 71,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!response.ok || body?.id !== id || !merge(body, true)) {",
+      "after": "\t\t\tif (!response.ok || body?.id !== id && !merge(body, true)) {",
+      "killedBy": "transport-loss-stays-locked-until-explicit-pending-get: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/security-inbox.js#logical-flip#0#if (!ids.has(entry.held.id) && !TERMINAL.has(entry.held.status)) {",
+      "file": "web/security-inbox.js",
+      "line": 97,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (!ids.has(entry.held.id) && !TERMINAL.has(entry.held.status)) {",
+      "after": "\t\t\t\tif (!ids.has(entry.held.id) || !TERMINAL.has(entry.held.status)) {",
+      "killedBy": "timeout: no verdict in 5000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 5039
+    },
+    {
+      "id": "web/security-inbox.js#boolean-flip#0#connect: () => { generation++; online = true; loads.clear(); return refresh(); },",
+      "file": "web/security-inbox.js",
+      "line": 150,
+      "operator": "boolean-flip",
+      "before": "\t\tconnect: () => { generation++; online = true; loads.clear(); return refresh(); },",
+      "after": "\t\tconnect: () => { generation++; online = false; loads.clear(); return refresh(); },",
+      "killedBy": "timeout: no verdict in 5000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 5039
+    },
+    {
+      "id": "web/security-inbox.js#negation-removal#2#approve: online && supported && !entry.busy && !entry.uncertain && held.status === \"pending\" && completeDetail(held) && (!entry.request || entry.request.send),",
+      "file": "web/security-inbox.js",
+      "line": 22,
+      "operator": "negation-removal",
+      "before": "\t\tapprove: online && supported && !entry.busy && !entry.uncertain && held.status === \"pending\" && completeDetail(held) && (!entry.request || entry.request.send),",
+      "after": "\t\tapprove: online && supported && !entry.busy && !entry.uncertain && held.status === \"pending\" && completeDetail(held) && (entry.request || entry.request.send),",
+      "killedBy": "hide-rejects-pending-missing-and-busy-terminal-holds: undefined is not an object (evaluating 'entry.request.send')",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/security-inbox.js#negation-removal#0#if (!entry) return;",
+      "file": "web/security-inbox.js",
+      "line": 115,
+      "operator": "negation-removal",
+      "before": "\t\tif (!entry) return;",
+      "after": "\t\tif (entry) return;",
+      "killedBy": "timeout: no verdict in 5000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 5037
+    },
+    {
+      "id": "web/security-inbox.js#boolean-flip#0#if (confirmed) previous.uncertain = false;",
+      "file": "web/security-inbox.js",
+      "line": 48,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (confirmed) previous.uncertain = false;",
+      "after": "\t\t\tif (confirmed) previous.uncertain = true;",
+      "killedBy": "transport-loss-stays-locked-until-explicit-pending-get: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/security-inbox.js#logical-flip#1#if (!state.online || state.busy || state.loading || !state.ready || state.error) return;",
+      "file": "web/security-inbox.js",
+      "line": 215,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!state.online || state.busy || state.loading || !state.ready || state.error) return;",
+      "after": "\t\t\tif (!state.online || state.busy && state.loading || !state.ready || state.error) return;",
+      "killedBy": "timeout: no verdict in 5000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 5047
+    },
+    {
+      "id": "web/security-inbox.js#logical-flip#3#approve: online && supported && !entry.busy && !entry.uncertain && held.status === \"pending\" && completeDetail(held) && (!entry.request || entry.request.send),",
+      "file": "web/security-inbox.js",
+      "line": 22,
+      "operator": "logical-flip",
+      "before": "\t\tapprove: online && supported && !entry.busy && !entry.uncertain && held.status === \"pending\" && completeDetail(held) && (!entry.request || entry.request.send),",
+      "after": "\t\tapprove: online && supported && !entry.busy && !entry.uncertain || held.status === \"pending\" && completeDetail(held) && (!entry.request || entry.request.send),",
+      "killedBy": "timeout: no verdict in 5000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 5038
+    },
+    {
+      "id": "web/security-inbox.js#negation-removal#1#if (!completeDetail(previous.held) && completeDetail(held) && !TERMINAL.has(previous.held.status)) {",
+      "file": "web/security-inbox.js",
+      "line": 44,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!completeDetail(previous.held) && completeDetail(held) && !TERMINAL.has(previous.held.status)) {",
+      "after": "\t\t\tif (!completeDetail(previous.held) && completeDetail(held) && TERMINAL.has(previous.held.status)) {",
+      "killedBy": "capability-and-full-canonical-detail-gate-approval: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/security-inbox.js#boolean-flip#0#state.busy = true;",
+      "file": "web/security-inbox.js",
+      "line": 216,
+      "operator": "boolean-flip",
+      "before": "\t\t\tstate.busy = true;",
+      "after": "\t\t\tstate.busy = false;",
+      "killedBy": "settings-delete-uses-cas-and-reloads-actual-metadata: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/security-inbox.js#negation-removal#0#if (!response.ok) throw new Error(\"delete_unconfirmed\");",
+      "file": "web/security-inbox.js",
+      "line": 227,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!response.ok) throw new Error(\"delete_unconfirmed\");",
+      "after": "\t\t\t\tif (response.ok) throw new Error(\"delete_unconfirmed\");",
+      "killedBy": "timeout: no verdict in 5000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 5038
+    },
+    {
+      "id": "web/security-inbox.js#logical-flip#1#return Array.isArray(held?.occurrences) && held.occurrences.length > 0 &&",
+      "file": "web/security-inbox.js",
+      "line": 8,
+      "operator": "logical-flip",
+      "before": "\treturn Array.isArray(held?.occurrences) && held.occurrences.length > 0 &&",
+      "after": "\treturn Array.isArray(held?.occurrences) && held.occurrences.length > 0 ||",
+      "killedBy": "capability-and-full-canonical-detail-gate-approval: undefined is not an object (evaluating 'held.occurrences.every')",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/security-inbox.js#logical-flip#0#const detail = previous && !TERMINAL.has(held.status) ? previous.held : {};",
+      "file": "web/security-inbox.js",
+      "line": 50,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst detail = previous && !TERMINAL.has(held.status) ? previous.held : {};",
+      "after": "\t\t\tconst detail = previous || !TERMINAL.has(held.status) ? previous.held : {};",
+      "killedBy": "cancelled-draft-remains-unrestored-until-the-surface-consumes-it: undefined is not an object (evaluating 'previous.held')",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/security-inbox.js#equality-flip#0#held.occurrences.every((o) => typeof o.canonicalValue === \"string\" && o.canonicalValue.length > 0);",
+      "file": "web/security-inbox.js",
+      "line": 9,
+      "operator": "equality-flip",
+      "before": "\t\theld.occurrences.every((o) => typeof o.canonicalValue === \"string\" && o.canonicalValue.length > 0);",
+      "after": "\t\theld.occurrences.every((o) => typeof o.canonicalValue !== \"string\" && o.canonicalValue.length > 0);",
+      "killedBy": "timeout: no verdict in 5000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 5038
+    },
+    {
+      "id": "web/security-inbox.js#logical-flip#0#return Array.isArray(held?.occurrences) && held.occurrences.length > 0 &&",
+      "file": "web/security-inbox.js",
+      "line": 8,
+      "operator": "logical-flip",
+      "before": "\treturn Array.isArray(held?.occurrences) && held.occurrences.length > 0 &&",
+      "after": "\treturn Array.isArray(held?.occurrences) || held.occurrences.length > 0 &&",
+      "killedBy": "capability-and-full-canonical-detail-gate-approval: undefined is not an object (evaluating 'held.occurrences.length')",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/security-inbox.js#negation-removal#1#if (!held || typeof held.id !== \"string\" || !Number.isSafeInteger(held.revision) || held.revision < 1 ||",
+      "file": "web/security-inbox.js",
+      "line": 39,
+      "operator": "negation-removal",
+      "before": "\t\tif (!held || typeof held.id !== \"string\" || !Number.isSafeInteger(held.revision) || held.revision < 1 ||",
+      "after": "\t\tif (!held || typeof held.id !== \"string\" || Number.isSafeInteger(held.revision) || held.revision < 1 ||",
+      "killedBy": "cancelled-draft-remains-unrestored-until-the-surface-consumes-it: undefined == true",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/security-inbox.js#equality-flip#0#supported: (value) => { supported = value === true; changed(); },",
+      "file": "web/security-inbox.js",
+      "line": 149,
+      "operator": "equality-flip",
+      "before": "\t\tsupported: (value) => { supported = value === true; changed(); },",
+      "after": "\t\tsupported: (value) => { supported = value !== true; changed(); },",
+      "killedBy": "timeout: no verdict in 5000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 5038
+    },
+    {
+      "id": "web/security-inbox.js#logical-flip#0#const status = entry.uncertain ? \"unconfirmed\" : entry.busy && !TERMINAL.has(held.status) ? \"processing\" : held.status;",
+      "file": "web/security-inbox.js",
+      "line": 19,
+      "operator": "logical-flip",
+      "before": "\tconst status = entry.uncertain ? \"unconfirmed\" : entry.busy && !TERMINAL.has(held.status) ? \"processing\" : held.status;",
+      "after": "\tconst status = entry.uncertain ? \"unconfirmed\" : entry.busy || !TERMINAL.has(held.status) ? \"processing\" : held.status;",
+      "killedBy": "status-check-and-disconnect-preserve-the-state-table: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/security-inbox.js#negation-removal#1#cancel: online && !entry.busy && !entry.uncertain && held.status === \"pending\" && (!entry.request || !entry.request.send),",
+      "file": "web/security-inbox.js",
+      "line": 23,
+      "operator": "negation-removal",
+      "before": "\t\tcancel: online && !entry.busy && !entry.uncertain && held.status === \"pending\" && (!entry.request || !entry.request.send),",
+      "after": "\t\tcancel: online && !entry.busy && entry.uncertain && held.status === \"pending\" && (!entry.request || !entry.request.send),",
+      "killedBy": "timeout: no verdict in 5000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 5038
+    },
+    {
+      "id": "web/security-inbox.js#negation-removal#0#approve: online && supported && !entry.busy && !entry.uncertain && held.status === \"pending\" && completeDetail(held) && (!entry.request || entry.request.send),",
+      "file": "web/security-inbox.js",
+      "line": 22,
+      "operator": "negation-removal",
+      "before": "\t\tapprove: online && supported && !entry.busy && !entry.uncertain && held.status === \"pending\" && completeDetail(held) && (!entry.request || entry.request.send),",
+      "after": "\t\tapprove: online && supported && entry.busy && !entry.uncertain && held.status === \"pending\" && completeDetail(held) && (!entry.request || entry.request.send),",
+      "killedBy": "timeout: no verdict in 5000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 5038
+    },
+    {
+      "id": "web/security-inbox.js#boolean-flip#0#let online = false;",
+      "file": "web/security-inbox.js",
+      "line": 35,
+      "operator": "boolean-flip",
+      "before": "\tlet online = false;",
+      "after": "\tlet online = true;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 41
+    },
+    {
+      "id": "web/security-inbox.js#logical-flip#0#if (previous && held.revision === previous.held.revision) {",
+      "file": "web/security-inbox.js",
+      "line": 43,
+      "operator": "logical-flip",
+      "before": "\t\tif (previous && held.revision === previous.held.revision) {",
+      "after": "\t\tif (previous || held.revision === previous.held.revision) {",
+      "killedBy": "cancelled-draft-remains-unrestored-until-the-surface-consumes-it: undefined is not an object (evaluating 'previous.held')",
+      "verdict": "killed",
+      "ms": 38
+    }
+  ],
+  "survivors": [
+    "web/security-inbox.js#boolean-flip#0#let online = false;"
+  ]
+}

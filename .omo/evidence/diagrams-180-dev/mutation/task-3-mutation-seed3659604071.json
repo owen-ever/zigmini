@@ -1,0 +1,104 @@
+{
+  "seed": 3659604071,
+  "count": 8,
+  "guardCount": 87,
+  "guardRatio": 1,
+  "candidates": 44,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-idle.patch#idle-blocking-forwarding-removal#0#+                blocking: request.blocking,",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-idle.patch",
+      "line": 40,
+      "operator": "idle-blocking-forwarding-removal",
+      "before": "+                blocking: request.blocking,",
+      "after": "+                blocking: true,",
+      "killedBy": "real producer idle success preserves notice ownership: idle producer must not transmit waiting notices",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#equality-flip#0#+            if (this._limitsModel() !== fitModel || this._messageRevision !== lifecycleState.startedRevision + compactionOwnedDiagnosticMessages.size ||",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 906,
+      "operator": "equality-flip",
+      "before": "+            if (this._limitsModel() !== fitModel || this._messageRevision !== lifecycleState.startedRevision + compactionOwnedDiagnosticMessages.size ||",
+      "after": "+            if (this._limitsModel() === fitModel || this._messageRevision !== lifecycleState.startedRevision + compactionOwnedDiagnosticMessages.size ||",
+      "killedBy": "real producer idle success preserves notice ownership: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#equality-flip#1#+                    throw new SummaryRequestError(attempt.errorMessage || \"Compaction summary request failed\", attempt.content.length === 0 && failureKind === undefined && isRetryableAssistantError(attempt), failureKind, isRefusalStop(attempt));",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 80,
+      "operator": "equality-flip",
+      "before": "+                    throw new SummaryRequestError(attempt.errorMessage || \"Compaction summary request failed\", attempt.content.length === 0 && failureKind === undefined && isRetryableAssistantError(attempt), failureKind, isRefusalStop(attempt));",
+      "after": "+                    throw new SummaryRequestError(attempt.errorMessage || \"Compaction summary request failed\", attempt.content.length === 0 && failureKind !== undefined && isRetryableAssistantError(attempt), failureKind, isRefusalStop(attempt));",
+      "killedBy": "actual producer retains bounded same-model retries before any output: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 169
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#equality-flip#0#+            if (typeof compactionResult.summary !== \"string\" || !compactionResult.summary.trim())",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 883,
+      "operator": "equality-flip",
+      "before": "+            if (typeof compactionResult.summary !== \"string\" || !compactionResult.summary.trim())",
+      "after": "+            if (typeof compactionResult.summary === \"string\" || !compactionResult.summary.trim())",
+      "killedBy": "real producer idle success preserves notice ownership: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#equality-flip#0#+                    if (remote.status === \"failed\")",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 430,
+      "operator": "equality-flip",
+      "before": "+                    if (remote.status === \"failed\")",
+      "after": "+                    if (remote.status !== \"failed\")",
+      "killedBy": "blocking remote quota is terminal after exactly one dispatch: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 410
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#boolean-flip#1#+        throw new SummaryRequestError(\"Compaction summary refused\", false, undefined, true);",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 33,
+      "operator": "boolean-flip",
+      "before": "+        throw new SummaryRequestError(\"Compaction summary refused\", false, undefined, true);",
+      "after": "+        throw new SummaryRequestError(\"Compaction summary refused\", false, undefined, false);",
+      "killedBy": "core default rejects refusal metadata even with a normal stop: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 223
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#equality-flip#0#+                    throw new SummaryRequestError(attempt.errorMessage || \"Compaction summary request failed\", attempt.content.length === 0 && failureKind === undefined && isRetryableAssistantError(attempt), failureKind, isRefusalStop(attempt));",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 80,
+      "operator": "equality-flip",
+      "before": "+                    throw new SummaryRequestError(attempt.errorMessage || \"Compaction summary request failed\", attempt.content.length === 0 && failureKind === undefined && isRetryableAssistantError(attempt), failureKind, isRefusalStop(attempt));",
+      "after": "+                    throw new SummaryRequestError(attempt.errorMessage || \"Compaction summary request failed\", attempt.content.length !== 0 && failureKind === undefined && isRetryableAssistantError(attempt), failureKind, isRefusalStop(attempt));",
+      "killedBy": "actual producer never retries transient error after toolCall output: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 161
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#boolean-flip#0#+                return await this._rejectCompaction(request, requestId, operationId, \"would-overflow\", false);",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 914,
+      "operator": "boolean-flip",
+      "before": "+                return await this._rejectCompaction(request, requestId, operationId, \"would-overflow\", false);",
+      "after": "+                return await this._rejectCompaction(request, requestId, operationId, \"would-overflow\", true);",
+      "killedBy": "final active fit includes large pending input arriving duringFit=false: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 132
+    }
+  ],
+  "survivors": [],
+  "equivalentExclusions": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#boolean-flip#0#+        throw new SummaryRequestError(\"Compaction summary refused\", false, undefined, true);",
+      "reason": "The refused flag remains true. Structured refusal and the refusal-first retry/fallback gates dominate the redundant transient flag on every compaction route."
+    }
+  ]
+}

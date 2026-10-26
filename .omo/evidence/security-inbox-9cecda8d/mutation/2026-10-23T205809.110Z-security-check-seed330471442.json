@@ -1,0 +1,194 @@
+{
+  "target": "message security check and exact runtime consent (165, 204)",
+  "seed": 330471442,
+  "count": 16,
+  "candidates": 283,
+  "excluded": {},
+  "ms": 11947,
+  "results": [
+    {
+      "id": "src/store.ts#relational-flip#0#if (removed > 0) {",
+      "file": "src/store.ts",
+      "line": 768,
+      "operator": "relational-flip",
+      "before": "\t\t\tif (removed > 0) {",
+      "after": "\t\t\tif (removed >= 0) {",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 104
+    },
+    {
+      "id": "src/store.ts#number-shift#0#if (removed > 0) {",
+      "file": "src/store.ts",
+      "line": 768,
+      "operator": "number-shift",
+      "before": "\t\t\tif (removed > 0) {",
+      "after": "\t\t\tif (removed > 1) {",
+      "killedBy": "allowlist-delete-cas-does-not-rewrite-remembered-history: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#this.alarms.set(id, timer);",
+      "file": "src/security-check.ts",
+      "line": 435,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.alarms.set(id, timer);",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 100
+    },
+    {
+      "id": "src/security-check.ts#negation-removal#0#if (!initial.intent && (initial.state.status !== \"pending\" ||",
+      "file": "src/security-check.ts",
+      "line": 361,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!initial.intent && (initial.state.status !== \"pending\" ||",
+      "after": "\t\t\t\tif (initial.intent && (initial.state.status !== \"pending\" ||",
+      "killedBy": "held-api-lists-sends-drops-and-refuses: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/security-allow.ts#number-shift#0#if (start >= match.index && start < match.index + match[0].length) {",
+      "file": "src/security-allow.ts",
+      "line": 102,
+      "operator": "number-shift",
+      "before": "\t\tif (start >= match.index && start < match.index + match[0].length) {",
+      "after": "\t\tif (start >= match.index && start < match.index + match[1].length) {",
+      "killedBy": "canonical-path-url-and-key-do-not-authorize-prefixes: undefined is not an object (evaluating 'match[1].length')",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/security-check.ts#equality-flip#0#if (intent.expectedRevision === null && this.record(id)?.state.status === \"processing\") {",
+      "file": "src/security-check.ts",
+      "line": 400,
+      "operator": "equality-flip",
+      "before": "\t\tif (intent.expectedRevision === null && this.record(id)?.state.status === \"processing\") {",
+      "after": "\t\tif (intent.expectedRevision !== null && this.record(id)?.state.status === \"processing\") {",
+      "killedBy": "hold-keeps-the-send-until-the-user-decides: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/security-check.ts#number-shift#0#id, decisionId: id, revision: 1, conv, source, createdAt: new Date().toISOString(),",
+      "file": "src/security-check.ts",
+      "line": 249,
+      "operator": "number-shift",
+      "before": "\t\t\tid, decisionId: id, revision: 1, conv, source, createdAt: new Date().toISOString(),",
+      "after": "\t\t\tid, decisionId: id, revision: 2, conv, source, createdAt: new Date().toISOString(),",
+      "killedBy": "remember-is-exact-deduplicated-and-runtime-only: held_conflict",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/security-check.ts#negation-removal#0#if (!this.options) this.update(id, { status: \"sent\", errorCode: null });",
+      "file": "src/security-check.ts",
+      "line": 441,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!this.options) this.update(id, { status: \"sent\", errorCode: null });",
+      "after": "\t\t\tif (this.options) this.update(id, { status: \"sent\", errorCode: null });",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10035
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#this.failures.set(id, failure);",
+      "file": "src/security-check.ts",
+      "line": 418,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.failures.set(id, failure);",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 105
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#if (found.length > 0 && found.every((occurrence) => allowed.has(occurrence.canonicalValue ?? occurrence.value))) return null;",
+      "file": "src/security-check.ts",
+      "line": 221,
+      "operator": "statement-deletion",
+      "before": "\t\tif (found.length > 0 && found.every((occurrence) => allowed.has(occurrence.canonicalValue ?? occurrence.value))) return null;",
+      "after": "",
+      "killedBy": "remember-is-exact-deduplicated-and-runtime-only: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#this.held.clear();",
+      "file": "src/security-check.ts",
+      "line": 458,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.held.clear();",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 106
+    },
+    {
+      "id": "src/security-check.ts#return-change#0#if (!record) return null;",
+      "file": "src/security-check.ts",
+      "line": 231,
+      "operator": "return-change",
+      "before": "\t\tif (!record) return null;",
+      "after": "\t\tif (!record) return \"context_changed\";",
+      "killedBy": "source-key-conflict-is-checked-before-runtime-filter: held_conflict",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#this.failPersistence(id, \"state_persist_failed\");",
+      "file": "src/security-check.ts",
+      "line": 446,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tthis.failPersistence(id, \"state_persist_failed\");",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 101
+    },
+    {
+      "id": "src/security-check.ts#relational-flip#0#return found.length > 0 ? found : null;",
+      "file": "src/security-check.ts",
+      "line": 222,
+      "operator": "relational-flip",
+      "before": "\t\treturn found.length > 0 ? found : null;",
+      "after": "\t\treturn found.length >= 0 ? found : null;",
+      "killedBy": "guard-default-on-off-file-and-persisted-set: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/security-allow.ts#equality-flip#1#if (ch !== \"'\" && ch !== '\"' && ch !== \"`\") continue;",
+      "file": "src/security-allow.ts",
+      "line": 86,
+      "operator": "equality-flip",
+      "before": "\t\tif (ch !== \"'\" && ch !== '\"' && ch !== \"`\") continue;",
+      "after": "\t\tif (ch !== \"'\" && ch === '\"' && ch !== \"`\") continue;",
+      "killedBy": "canonical-path-url-and-key-do-not-authorize-prefixes: false == true",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/security-allow.ts#number-shift#0#if (/(?:ssh-(?:rsa|ed25519|dss)|ecdsa-sha2-[A-Za-z0-9-]+|sk-(?:ssh-ed25519|ecdsa-sha2-nistp256)@openssh\\.com)[ \\t]+[A-Za-z0-9+/]{20,}/.test(line)) return line;",
+      "file": "src/security-allow.ts",
+      "line": 81,
+      "operator": "number-shift",
+      "before": "\tif (/(?:ssh-(?:rsa|ed25519|dss)|ecdsa-sha2-[A-Za-z0-9-]+|sk-(?:ssh-ed25519|ecdsa-sha2-nistp256)@openssh\\.com)[ \\t]+[A-Za-z0-9+/]{20,}/.test(line)) return line;",
+      "after": "\tif (/(?:ssh-(?:rsa|ed25519|dss)|ecdsa-sha2-[A-Za-z0-10-]+|sk-(?:ssh-ed25519|ecdsa-sha2-nistp256)@openssh\\.com)[ \\t]+[A-Za-z0-9+/]{20,}/.test(line)) return line;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 105
+    }
+  ],
+  "survivors": [
+    "src/store.ts#relational-flip#0#if (removed > 0) {",
+    "src/security-check.ts#statement-deletion#0#this.alarms.set(id, timer);",
+    "src/security-check.ts#statement-deletion#0#this.failures.set(id, failure);",
+    "src/security-check.ts#statement-deletion#0#this.held.clear();",
+    "src/security-check.ts#statement-deletion#0#this.failPersistence(id, \"state_persist_failed\");",
+    "src/security-allow.ts#number-shift#0#if (/(?:ssh-(?:rsa|ed25519|dss)|ecdsa-sha2-[A-Za-z0-9-]+|sk-(?:ssh-ed25519|ecdsa-sha2-nistp256)@openssh\\.com)[ \\t]+[A-Za-z0-9+/]{20,}/.test(line)) return line;"
+  ]
+}

@@ -1,0 +1,232 @@
+{
+  "target": "plan todo 11 zigmini doctor (src/cli/doctor.ts)",
+  "seed": 111229733,
+  "slice": null,
+  "count": 20,
+  "candidates": 113,
+  "excluded": {},
+  "ms": 1700,
+  "results": [
+    {
+      "id": "src/cli/doctor.ts#statement-deletion#0#if (state.pid !== null) return { id, label, status: \"ok\", detail: `pid ${state.pid}` };",
+      "file": "src/cli/doctor.ts",
+      "line": 72,
+      "operator": "statement-deletion",
+      "before": "\tif (state.pid !== null) return { id, label, status: \"ok\", detail: `pid ${state.pid}` };",
+      "after": "",
+      "killedBy": "a-healthy-install-reports-every-item-ok-or-info-with-consent-version-1: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/cli/doctor.ts#statement-deletion#0#return approved === null || turns === null || providerCount === null ? null : { devices: { approved }, conversations: { turns }, providers: providerCount };",
+      "file": "src/cli/doctor.ts",
+      "line": 243,
+      "operator": "statement-deletion",
+      "before": "\treturn approved === null || turns === null || providerCount === null ? null : { devices: { approved }, conversations: { turns }, providers: providerCount };",
+      "after": "",
+      "killedBy": "doctor-counts-must-be-whole-non-negative-numbers: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/cli/doctor.ts#equality-flip#0#if (health === null) {",
+      "file": "src/cli/doctor.ts",
+      "line": 109,
+      "operator": "equality-flip",
+      "before": "\tif (health === null) {",
+      "after": "\tif (health !== null) {",
+      "killedBy": "a-healthy-install-reports-every-item-ok-or-info-with-consent-version-1: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/cli/doctor.ts#number-shift#0#export const MIN_FREE_BYTES = 5 * 1024 ** 3;",
+      "file": "src/cli/doctor.ts",
+      "line": 23,
+      "operator": "number-shift",
+      "before": "export const MIN_FREE_BYTES = 5 * 1024 ** 3;",
+      "after": "export const MIN_FREE_BYTES = 6 * 1024 ** 3;",
+      "killedBy": "free-disk-below-5-gib-or-unreadable-warns-and-the-home-is-the-measured-path: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/cli/doctor.ts#equality-flip#0#const gc = deps.gcCandidates === undefined ? null : await deps.gcCandidates();",
+      "file": "src/cli/doctor.ts",
+      "line": 148,
+      "operator": "equality-flip",
+      "before": "\tconst gc = deps.gcCandidates === undefined ? null : await deps.gcCandidates();",
+      "after": "\tconst gc = deps.gcCandidates !== undefined ? null : await deps.gcCandidates();",
+      "killedBy": "a-healthy-install-reports-every-item-ok-or-info-with-consent-version-1: deps.gcCandidates is not a function. (In 'deps.gcCandidates()', 'deps.gcCandidates' is undefined)",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/cli/doctor.ts#equality-flip#0#return { id, label, status: \"bad\", detail: `멈춤${state.lastExit === null ? \"\" : ` (마지막 종료 코드 ${state.lastExit})`}` };",
+      "file": "src/cli/doctor.ts",
+      "line": 74,
+      "operator": "equality-flip",
+      "before": "\treturn { id, label, status: \"bad\", detail: `멈춤${state.lastExit === null ? \"\" : ` (마지막 종료 코드 ${state.lastExit})`}` };",
+      "after": "\treturn { id, label, status: \"bad\", detail: `멈춤${state.lastExit !== null ? \"\" : ` (마지막 종료 코드 ${state.lastExit})`}` };",
+      "killedBy": "a-missing-a-stopped-and-a-foreign-agent-each-get-their-own-bad-detail: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/cli/doctor.ts#number-shift#0#return 2;",
+      "file": "src/cli/doctor.ts",
+      "line": 205,
+      "operator": "number-shift",
+      "before": "\t\treturn 2;",
+      "after": "\t\treturn 3;",
+      "killedBy": "an-unknown-argument-exits-2-with-the-usage-and-checks-nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/cli/doctor.ts#equality-flip#0#return typeof value === \"number\" && Number.isInteger(value) && value >= 0 ? value : null;",
+      "file": "src/cli/doctor.ts",
+      "line": 234,
+      "operator": "equality-flip",
+      "before": "\treturn typeof value === \"number\" && Number.isInteger(value) && value >= 0 ? value : null;",
+      "after": "\treturn typeof value !== \"number\" && Number.isInteger(value) && value >= 0 ? value : null;",
+      "killedBy": "doctor-counts-must-be-whole-non-negative-numbers: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/cli/doctor.ts#negation-removal#0#if (fix && !report.ok) {",
+      "file": "src/cli/doctor.ts",
+      "line": 209,
+      "operator": "negation-removal",
+      "before": "\tif (fix && !report.ok) {",
+      "after": "\tif (fix && report.ok) {",
+      "killedBy": "fix-boots-an-unregistered-bridge-from-its-plist-and-never-touches-the-gateway: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/cli/doctor.ts#equality-flip#0#const bridge = bad.has(\"launchd.bridge\") || bad.has(\"bridge.port\") || (bad.has(\"gateway.omo\") && !bad.has(\"gateway.health\") && report.omo.status !== SCHEMA_TOO_NEW);",
+      "file": "src/cli/doctor.ts",
+      "line": 166,
+      "operator": "equality-flip",
+      "before": "\tconst bridge = bad.has(\"launchd.bridge\") || bad.has(\"bridge.port\") || (bad.has(\"gateway.omo\") && !bad.has(\"gateway.health\") && report.omo.status !== SCHEMA_TOO_NEW);",
+      "after": "\tconst bridge = bad.has(\"launchd.bridge\") || bad.has(\"bridge.port\") || (bad.has(\"gateway.omo\") && !bad.has(\"gateway.health\") && report.omo.status === SCHEMA_TOO_NEW);",
+      "killedBy": "fix-targets-are-only-the-broken-agents-and-never-a-schema-or-consent-problem: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/cli/doctor.ts#logical-flip#1#return typeof value === \"number\" && Number.isInteger(value) && value >= 0 ? value : null;",
+      "file": "src/cli/doctor.ts",
+      "line": 234,
+      "operator": "logical-flip",
+      "before": "\treturn typeof value === \"number\" && Number.isInteger(value) && value >= 0 ? value : null;",
+      "after": "\treturn typeof value === \"number\" && Number.isInteger(value) || value >= 0 ? value : null;",
+      "killedBy": "doctor-counts-must-be-whole-non-negative-numbers: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/cli/doctor.ts#relational-flip#0#return typeof value === \"number\" && Number.isInteger(value) && value >= 0 ? value : null;",
+      "file": "src/cli/doctor.ts",
+      "line": 234,
+      "operator": "relational-flip",
+      "before": "\treturn typeof value === \"number\" && Number.isInteger(value) && value >= 0 ? value : null;",
+      "after": "\treturn typeof value === \"number\" && Number.isInteger(value) && value > 0 ? value : null;",
+      "killedBy": "doctor-counts-must-be-whole-non-negative-numbers: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/cli/doctor.ts#equality-flip#0#if (result.code !== 0) {",
+      "file": "src/cli/doctor.ts",
+      "line": 192,
+      "operator": "equality-flip",
+      "before": "\tif (result.code !== 0) {",
+      "after": "\tif (result.code === 0) {",
+      "killedBy": "fix-boots-an-unregistered-bridge-from-its-plist-and-never-touches-the-gateway: false == true",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/cli/doctor.ts#statement-deletion#0#if (owner === \"foreign\") return { id, label, status: \"bad\", detail: \"이 패키지의 에이전트가 아님\" };",
+      "file": "src/cli/doctor.ts",
+      "line": 70,
+      "operator": "statement-deletion",
+      "before": "\tif (owner === \"foreign\") return { id, label, status: \"bad\", detail: \"이 패키지의 에이전트가 아님\" };",
+      "after": "",
+      "killedBy": "a-missing-a-stopped-and-a-foreign-agent-each-get-their-own-bad-detail: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/cli/doctor.ts#equality-flip#0#lines.push(\"\", report.ok ? \"모두 정상입니다.\" : `이상: ${report.items.filter((item) => item.status === \"bad\").map((item) => item.label).join(\", \")}`);",
+      "file": "src/cli/doctor.ts",
+      "line": 174,
+      "operator": "equality-flip",
+      "before": "\tlines.push(\"\", report.ok ? \"모두 정상입니다.\" : `이상: ${report.items.filter((item) => item.status === \"bad\").map((item) => item.label).join(\", \")}`);",
+      "after": "\tlines.push(\"\", report.ok ? \"모두 정상입니다.\" : `이상: ${report.items.filter((item) => item.status !== \"bad\").map((item) => item.label).join(\", \")}`);",
+      "killedBy": "text-output-marks-each-status-and-lists-the-bad-components: false == true",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/cli/doctor.ts#negation-removal#0#if (voiceInstall !== null && voiceInstall.on && !voiceInstall.installed) {",
+      "file": "src/cli/doctor.ts",
+      "line": 119,
+      "operator": "negation-removal",
+      "before": "\tif (voiceInstall !== null && voiceInstall.on && !voiceInstall.installed) {",
+      "after": "\tif (voiceInstall !== null && voiceInstall.on && voiceInstall.installed) {",
+      "killedBy": "voice-on-but-not-installed-warns-and-installed-or-off-voice-does-not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/cli/doctor.ts#statement-deletion#0#return items;",
+      "file": "src/cli/doctor.ts",
+      "line": 98,
+      "operator": "statement-deletion",
+      "before": "\treturn items;",
+      "after": "",
+      "killedBy": "voice-checks-run-only-when-voice-is-on-and-use-the-stt-and-tts-ports: Spread syntax requires ...iterable not be null or undefined",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/cli/doctor.ts#logical-flip#1#if (voiceInstall !== null && voiceInstall.on && !voiceInstall.installed) {",
+      "file": "src/cli/doctor.ts",
+      "line": 119,
+      "operator": "logical-flip",
+      "before": "\tif (voiceInstall !== null && voiceInstall.on && !voiceInstall.installed) {",
+      "after": "\tif (voiceInstall !== null && voiceInstall.on || !voiceInstall.installed) {",
+      "killedBy": "a-healthy-install-reports-every-item-ok-or-info-with-consent-version-1: null is not an object (evaluating 'voiceInstall.installed')",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/cli/doctor.ts#equality-flip#0#items.push({ id: \"gateway.health\", label: \"게이트웨이\", status: health.status === 200 ? \"ok\" : \"bad\", detail: `HTTP ${health.status}` });",
+      "file": "src/cli/doctor.ts",
+      "line": 113,
+      "operator": "equality-flip",
+      "before": "\t\titems.push({ id: \"gateway.health\", label: \"게이트웨이\", status: health.status === 200 ? \"ok\" : \"bad\", detail: `HTTP ${health.status}` });",
+      "after": "\t\titems.push({ id: \"gateway.health\", label: \"게이트웨이\", status: health.status !== 200 ? \"ok\" : \"bad\", detail: `HTTP ${health.status}` });",
+      "killedBy": "a-healthy-install-reports-every-item-ok-or-info-with-consent-version-1: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/cli/doctor.ts#logical-flip#1#return approved === null || turns === null || providerCount === null ? null : { devices: { approved }, conversations: { turns }, providers: providerCount };",
+      "file": "src/cli/doctor.ts",
+      "line": 243,
+      "operator": "logical-flip",
+      "before": "\treturn approved === null || turns === null || providerCount === null ? null : { devices: { approved }, conversations: { turns }, providers: providerCount };",
+      "after": "\treturn approved === null || turns === null && providerCount === null ? null : { devices: { approved }, conversations: { turns }, providers: providerCount };",
+      "killedBy": "doctor-counts-must-be-whole-non-negative-numbers: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,36 @@
+{
+  "work": "9cecda8d",
+  "command_seq": 3,
+  "source": "~/Developer/zigmini-tps-4e82ccb4/.omo/tmp/android-tps-183/sdk",
+  "destination": "~/Developer/zigmini-security-9cecda8d/.omo/tmp/android-security-9cecda8d/sdk",
+  "copy": "APFS copy-on-write cp -cRp; no source writes",
+  "hash_method": "Within each subtree: find regular files excluding ./package.xml, sort NUL-delimited relative paths, shasum -a 256 each file, then shasum -a 256 the resulting stream.",
+  "source_destination_matches": [
+    {
+      "subtree": "cmdline-tools/23.0",
+      "sha256": "6a71e1c9f9b5543fa262922f81f3f871fab93ea9b275fbcfb321695a69c7292f"
+    },
+    {
+      "subtree": "emulator",
+      "sha256": "c1ce7ca335305aa966af4b3ef92b65b2500c0f49b964bbd9975ea2a84e307b47"
+    },
+    {
+      "subtree": "platform-tools",
+      "sha256": "3b72e21196987aa094e0133f8e17c462a2a83d31311a8506ac8d6d9408a5fa84"
+    },
+    {
+      "subtree": "platforms/android-36",
+      "sha256": "9ae14fa9b77c6cd829204fcf9e70c06675691d7738921cb438db95a0f2ab2814"
+    },
+    {
+      "subtree": "system-images/android-36/default/arm64-v8a",
+      "sha256": "e5c472cc3e5a0f415bab2a5f96d9ebee0a82ac98a3c073dc473d301d1ee638b9"
+    }
+  ],
+  "copy_exit_code": 0,
+  "hash_check_exit_code": 0,
+  "emulator_started": false,
+  "production_adb_used": false,
+  "build_toolchain": "Existing Docker image; host Java is not installed.",
+  "next": "Create an owned AVD and separate adb server for actual final-tree QA."
+}

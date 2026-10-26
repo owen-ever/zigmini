@@ -230,16 +230,52 @@ class GatewayApi(
         return call(withAuth(Request.Builder().url(url)).post(body)).use { interpretAnswer(it.code, bodyJson(it)) }
     }
 
-    /** `POST /api/security-check/held/:id` (improvement 165): "sent" or "dropped"; null when the gateway no longer holds it. */
-    fun decideHeld(id: String, send: Boolean): String? {
+    /** Older gateways only expose the enabled setting. Successful allowed-values discovery proves remembering support. */
+    fun securityRememberSupported(): Boolean = runCatching { securityAllowedValues(); true }.getOrDefault(false)
+
+    fun securityHolds(): SecurityHoldsPage =
+        GatewayJson.decodeFromJsonElement(SecurityHoldsPage.serializer(), ok(request("api/security-check/held").get()))
+
+    fun securityHold(id: String): SecurityHold? {
         val url = base.newBuilder().addPathSegments("api/security-check/held").addPathSegment(id).build()
-        val body = buildJsonObject { put("send", send) }.toString().toRequestBody(JSON_TYPE)
-        return call(withAuth(Request.Builder().url(url)).post(body)).use { res ->
+        return call(withAuth(Request.Builder().url(url)).get()).use { res ->
             if (res.code == 404) return@use null
             val json = bodyJson(res)
-            if (!res.isSuccessful) throw GatewayException(res.code, json.str("message") ?: json.str("error") ?: "http_${res.code}")
-            json.str("outcome")
+            if (!res.isSuccessful) throw GatewayException(res.code, json.str("error") ?: "http_${res.code}")
+            securityHoldResult(res.code, json).held ?: throw GatewayException(res.code, "malformed_security_hold")
         }
+    }
+
+    /** Both success and error bodies can carry authoritative state. A missing receipt is not proof of non-delivery. */
+    fun decideSecurityHold(id: String, send: Boolean, remember: Boolean? = null,
+        expectedRevision: Int? = null, submissionId: String? = null): SecurityHoldResult {
+        val url = base.newBuilder().addPathSegments("api/security-check/held").addPathSegment(id).build()
+        val payload = buildJsonObject {
+            securityIntent(send, remember).forEach { (key, value) -> put(key, value) }
+            if (expectedRevision != null && submissionId != null) {
+                put("expectedRevision", expectedRevision)
+                put("submissionId", submissionId)
+            }
+        }
+        val body = payload.toString().toRequestBody(JSON_TYPE)
+        return call(withAuth(Request.Builder().url(url)).post(body)).use { res ->
+            securityHoldResult(res.code, bodyJson(res))
+        }
+    }
+
+    /** Compatibility for older callers: send-only never implies consent to remember. */
+    fun decideHeld(id: String, send: Boolean): String? = decideSecurityHold(id, send).held?.status?.let {
+        when (it) { "sent" -> "sent"; "cancelled" -> "dropped"; else -> null }
+    }
+
+    fun securityAllowedValues(): SecurityAllowedPage =
+        GatewayJson.decodeFromJsonElement(SecurityAllowedPage.serializer(), ok(request("api/settings/security-check/allowed-values").get()))
+
+    fun removeSecurityAllowedValue(id: String?, expectedRevision: Int) {
+        val url = base.newBuilder().addPathSegments("api/settings/security-check/allowed-values")
+            .apply { if (id != null) addPathSegment(id) }.build()
+        val body = buildJsonObject { put("expectedRevision", expectedRevision) }.toString().toRequestBody(JSON_TYPE)
+        ok(withAuth(Request.Builder().url(url)).delete(body))
     }
 
     fun ttsSummary(text: String): String = ok(postJson("api/tts/summary", text)).str("summary").orEmpty()

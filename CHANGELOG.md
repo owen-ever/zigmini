@@ -4,6 +4,11 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Verify the web navigation and Android header fixes (185, 199) on the combined
+  development tree with the diagram and security-inbox changes. Preserve the
+  earlier failed evidence and keep report 184 unconfirmed. No migration or
+  release-version change.
+
 - Reserve space for the Android header model picker before measuring the
   connection-status group, keeping model selection usable with larger fonts
   and an inbox badge (199). Preserve the single-row header and existing actions.
@@ -11,6 +16,58 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 - Keep web scroll-navigation buttons outside the message viewport, so long
   replies and compaction notices remain readable at narrow widths (185).
   Previous/next and unread-message navigation remain available. No migration.
+
+- Record the final independent approval and candidate security checks for the
+  diagram development integration. Keep individual mutation timeout verdicts
+  distinct from assertion kills and preserve the original failed runs.
+
+- Normalize home paths in the two newly generated OMO mutation receipts without
+  changing their seeds or results. Track the existing output-writer issue as 212.
+
+- Strengthen existing mutation guards for DEX metadata versus ordinary findings,
+  the final millisecond of session-path retry, and web security state transitions
+  and the immediate-newline/key-end canonical-value and missing-hold boundaries
+  (206-211). Record exact
+  equivalent mutations with contract, control-flow and compiled
+  bytecode proof. Product behavior, detector policy and release versions stay unchanged.
+
+- Clarify that per-request ASD-STE100 guidance covers all user-facing replies and
+  explanations, while preserving the single conditional diagram instruction.
+- Add bounded `zigmini-diagram` flow and structure blocks to web and Android chat
+  (180; planned target `0.9.0-beta.1`). Preserve source text for copy, references and
+  history; invalid or unsupported blocks remain source. Older clients keep their
+  code-block display. No protocol migration, version bump or installation change.
+- Limit the development Git-object security gate's traversal roots to exclude
+  only deferred historical PR 1-19 head/merge refs (205). Current heads, tags,
+  newer PRs, other refs, HEAD and objects shared with retained refs remain checked.
+  Detection rules and private-value lists are unchanged; historical findings and
+  deferred records are preserved.
+
+- Record the final independent gate approval and verification evidence for
+  security inbox work 203/204. Mark its reviewed fixes as awaiting deployment;
+  this documentation update does not change runtime behavior or release versions.
+- Make security-held message acceptance and receipt linking atomic, so a failed
+  receipt write cannot leave a recoverable message behind. Keep independently
+  quoted values separate from earlier paths when remembering exact values.
+  An already-admitted message whose session recovery is exhausted stays
+  unconfirmed until its receipt arrives, rather than claiming definite failure.
+  These corrections apply to the unpublished improvement 204 candidate.
+- Add gateway-controlled security transmission items to the existing web and
+  Android confirmation inbox. Approval sends the original and remembers the
+  disclosed complete values in an installation-private exact-value list.
+  Both settings surfaces show approval metadata and support individual removal
+  and clear-all. Android places this list beside Manual, not in work status.
+  Repository and release security checks remain independent (204).
+- Fix Android security-card processing and result handling. Lock choices before
+  dispatch, apply HTTP results and cross-client events, and reconcile reconnects
+  without duplicate transmission or an unsupported sent claim. Cancel affects
+  only the held transmission and leaves an original inbox question unanswered;
+  clients preserve newer drafts and explain their restoration behavior (203).
+- Document send-and-remember consent and partial failures in both user manuals
+  and Android guides. Older send-only clients continue to send once without
+  registering values. Remembering requires explicit request intent. Saving
+  failure prevents dispatch; a later failed or unconfirmed dispatch can leave
+  values remembered. No release version or production installation changes.
 
 ## 0.8.0-beta.7 - 2026-10-23
 

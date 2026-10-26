@@ -1,0 +1,56 @@
+{
+  "tool": "scripts/secret-scan.ts",
+  "inputs": {
+    "pack": {
+      "files": 82
+    }
+  },
+  "rules": 26,
+  "allowEntries": 151,
+  "privateStrings": {
+    "hashes": 16,
+    "list": true,
+    "listTerms": 44
+  },
+  "counts": {
+    "total": 0,
+    "failing": 0,
+    "secret": 0,
+    "personal": 0,
+    "byRule": {}
+  },
+  "findings": [],
+  "skipped": [
+    "pack:.omo/evidence/diagrams-180/android-320-large-dark.png",
+    "pack:.omo/evidence/diagrams-180/android-copy-position.png",
+    "pack:.omo/evidence/diagrams-180/android-final-320-large-dark.png",
+    "pack:.omo/evidence/diagrams-180/android-final-320-large-right.png",
+    "pack:.omo/evidence/diagrams-180/android-final-partial-after-connected.png",
+    "pack:.omo/evidence/diagrams-180/android-final-reconnect.png",
+    "pack:.omo/evidence/diagrams-180/android-final-reference.png",
+    "pack:.omo/evidence/diagrams-180/android-final-source-copy-paste.png",
+    "pack:.omo/evidence/diagrams-180/android-final-source-copy.png",
+    "pack:.omo/evidence/diagrams-180/android-final-source.png",
+    "pack:.omo/evidence/diagrams-180/android-final-streaming-source.png",
+    "pack:.omo/evidence/diagrams-180/android-final-wrapped-dark.png",
+    "pack:.omo/evidence/diagrams-180/android-final-wrapped-label.png",
+    "pack:.omo/evidence/diagrams-180/android-final-wrapped-light.png",
+    "pack:.omo/evidence/diagrams-180/android-flow-history.png",
+    "pack:.omo/evidence/diagrams-180/android-streaming-source.png",
+    "pack:.omo/evidence/diagrams-180/android-structure-normal.png",
+    "pack:.omo/evidence/diagrams-180/web-1440-light-preference.png",
+    "pack:.omo/evidence/diagrams-180/web-1440-structure.png",
+    "pack:.omo/evidence/diagrams-180/web-320-large.png",
+    "pack:.omo/evidence/diagrams-180/web-390-dark-right.png",
+    "pack:.omo/evidence/diagrams-180/web-390-light-preference.png",
+    "pack:.omo/evidence/diagrams-180/web-390-structure.png",
+    "pack:.omo/evidence/diagrams-180/web-history-restart.png",
+    "pack:.omo/evidence/diagrams-180/web-mixed.png",
+    "pack:.omo/evidence/diagrams-180/web-source-copy.png",
+    "pack:android/app/build/outputs/apk/debug/app-debug.apk",
+    "pack:android/app/build/screenshots/android-diagram-font-scale-150.png",
+    "pack:android/app/build/screenshots/android-diagram-history-source.png",
+    "pack:android/app/build/screenshots/android-diagram-skipped-depth.png"
+  ],
+  "gitleaks": []
+}

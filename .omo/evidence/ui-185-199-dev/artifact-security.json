@@ -1,0 +1,33 @@
+{
+  "tool": "scripts/secret-scan.ts",
+  "inputs": {
+    "pack": {
+      "files": 7
+    }
+  },
+  "rules": 26,
+  "allowEntries": 151,
+  "privateStrings": {
+    "hashes": 16,
+    "list": true,
+    "listTerms": 44
+  },
+  "counts": {
+    "total": 0,
+    "failing": 0,
+    "secret": 0,
+    "personal": 0,
+    "byRule": {}
+  },
+  "findings": [],
+  "skipped": [
+    "pack:.omo/evidence/ui-185-199-dev/web/notice-320.png",
+    "pack:.omo/evidence/ui-185-199-dev/web/notice-390.png",
+    "pack:.omo/evidence/ui-185-199-dev/web/notice-1440.png",
+    "pack:.omo/evidence/ui-185-199-dev/web/message-320.png",
+    "pack:.omo/evidence/ui-185-199-dev/web/message-390.png",
+    "pack:.omo/evidence/ui-185-199-dev/web/message-1440.png",
+    "pack:android/app/build/outputs/apk/debug/app-debug.apk"
+  ],
+  "gitleaks": []
+}

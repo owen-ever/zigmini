@@ -1,0 +1,44 @@
+{
+  "commandSeq": 6,
+  "baseDev": "4097bb6ea79a824fada1b607c0edd37787314c18",
+  "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- [isolated environment] bun run test:all",
+  "exit": 0,
+  "typecheck": "tsc --noEmit completed before both test stages",
+  "units": {
+    "pass": 2607,
+    "fail": 0,
+    "files": 158,
+    "seconds": 202.76
+  },
+  "contracts": {
+    "pass": 151,
+    "fail": 0,
+    "files": 48,
+    "seconds": 382.79
+  },
+  "security": {
+    "tracked": "pass; new files included with intent-to-add",
+    "gitObjects": "pass against actual-origin mirror retained-root scope",
+    "trackedMs": 9110.38,
+    "gitObjectMs": 42909.56,
+    "scopeInventory": "remote-scope-before.json",
+    "retainedRefs": 130,
+    "excludedOldPrRefs": 19,
+    "detectorsUnchanged": true,
+    "original14922FailurePreserved": true
+  },
+  "environment": {
+    "home": "owned temporary sandbox",
+    "USER": "real parent preserved",
+    "LOGNAME": "real parent preserved",
+    "ZIGMINI_PRIVATE_STRINGS": "real existing list path explicitly retained; values not printed",
+    "engine": "explicit immutable .8 executable",
+    "sandboxRemovedByExitTrap": true
+  },
+  "standaloneTypecheck": "Earlier slot-wait timeout preserved in scope-typecheck.md; this whole command supplies the actual passing compiler result.",
+  "unexecuted": [
+    "dev merge",
+    "push",
+    "publication"
+  ]
+}

@@ -1,0 +1,35 @@
+seed=2453659241813534 mutants=84 excluded=14 candidates=70 chosen=20
+excluded securityIntent@ICONST_0#0:0to1: dead store to the inline marker $i$f$buildJsonObject, never read
+excluded securityIntent@ICONST_0#0:0to-1: dead store to the inline marker $i$f$buildJsonObject, never read
+excluded securityIntent@ICONST_0#1:0to1: dead store to the inline marker $i$a$-buildJsonObject-SecurityHoldsKt$securityIntent$1, never read
+excluded securityIntent@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-buildJsonObject-SecurityHoldsKt$securityIntent$1, never read
+excluded securityCanonicalComplete@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded securityCanonicalComplete@ICONST_0#1:0to1: dead store to the inline marker $i$f$all, never read
+excluded securityCanonicalComplete@ICONST_0#1:0to-1: dead store to the inline marker $i$f$all, never read
+excluded securityCanonicalComplete@ICONST_1#1:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded securityCanonicalComplete@ICONST_0#2:0to1: dead store to the inline marker $i$a$-all-SecurityHoldsKt$securityCanonicalComplete$1, never read
+excluded securityCanonicalComplete@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-all-SecurityHoldsKt$securityCanonicalComplete$1, never read
+excluded securityCanonicalComplete@ICONST_1#2:1to2: non-zero 1 and 2: the only reader tests against zero
+excluded securityCanonicalComplete@ICONST_1#3:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded securityHoldResult@ICONST_0#0:0to1: dead store to the inline marker $i$a$-let-SecurityHoldsKt$securityHoldResult$1, never read
+excluded securityHoldResult@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-let-SecurityHoldsKt$securityHoldResult$1, never read
+securityCanonicalComplete@IFEQ#1:negate SURVIVED
+securityAcceptRevision@ICONST_1#0:1to2 killed: AssertionError
+securityBadge@ICONST_1#0:1to2 killed: AssertionError
+securityIntent@IFNULL#0:negate killed: AssertionError
+securityCanonicalComplete@ICONST_0#4:0to-1 killed: AssertionError
+securityHoldResult@IFNULL#0:negate killed: NullPointerException
+securityCanHide@ICONST_0#0:0to1 killed: AssertionError
+securityCanonicalComplete@ICONST_0#3:0to-1 killed: AssertionError
+securityCanonicalComplete@ICONST_0#4:0to1 killed: AssertionError
+securityAcceptRevision@IF_ICMPLT#0:negate killed: AssertionError
+securityBadge@IFNE#1:negate killed: AssertionError
+securityCanonicalComplete@ICONST_0#0:0to1 killed: AssertionError
+securityCanHide@ICONST_1#0:1to2 killed: AssertionError
+securityBadge@IFNE#0:negate killed: AssertionError
+securityResponseCurrent@IFNE#0:negate killed: AssertionError
+securityBadge@IFEQ#0:negate killed: AssertionError
+securityAcceptRevision@ICONST_0#0:0to1 killed: AssertionError
+securityCanApprove@ICONST_1#0:1to0 killed: AssertionError
+securityIntent@IFEQ#0:negate killed: AssertionError
+securityCanApprove@IFEQ#3:negate killed: AssertionError
