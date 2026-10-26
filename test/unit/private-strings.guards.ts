@@ -221,10 +221,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const host = ["fixture", "code", "internal"].join(".");
 		const metadata = { packageName: host, file: "Source.common.kt", getter: "getValue" };
 		const trace = `${host}.<get-value> (${metadata.file}:42)`;
-		const dex = makeDex({ strings: [trace, host], metadata });
+		const metadataDex = makeDex({ strings: [trace], metadata });
+		const ordinaryDex = makeDex({ strings: [host] });
 		// When: the same host is also explicitly registered as private.
-		const findings = ps.scanBytes("fixture.dex", dex, { hashes: new Set([ps.hashTerm(host)]), terms: [host] });
-		// Then: only the metadata occurrence's host classification is omitted.
+		const privateSet = { hashes: new Set([ps.hashTerm(host)]), terms: [host] };
+		// Then: metadata findings are omitted, but ordinary registered content remains.
+		deepStrictEqual(ps.scanBytes("metadata.dex", metadataDex, privateSet), [
+			{ rule: "private-term", value: host, file: "metadata.dex" },
+			{ rule: "private-list", value: host, file: "metadata.dex" },
+		]);
+		deepStrictEqual(ps.scanBytes("ordinary.dex", ordinaryDex, privateSet), [
+			{ rule: "private-term", value: host, file: "ordinary.dex" },
+			{ rule: "private-list", value: host, file: "ordinary.dex" },
+			{ rule: "internal-host", value: host, file: "ordinary.dex" },
+		]);
+		const findings = ps.scanBytes("fixture.dex", makeDex({ strings: [trace, host], metadata }), privateSet);
 		strictEqual(findings.filter((hit) => hit.rule === "internal-host").length, 1);
 		strictEqual(findings.filter((hit) => hit.rule === "private-list").length, 2);
 		strictEqual(findings.filter((hit) => hit.rule === "private-term").length, 2);

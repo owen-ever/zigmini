@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import type { Modules } from "./rotation-ownership.guards.ts";
+import type { MessageGuard } from "../../src/security-check.ts";
 export { load } from "./rotation-ownership.guards.ts";
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -42,7 +43,7 @@ class Native {
 	send(): void {}
 }
 
-async function rig(m: Modules, run: (t: {
+export async function rig(m: Modules, run: (t: {
 	hub: InstanceType<Modules["hub"]["Hub"]>;
 	store: InstanceType<Modules["store"]["Store"]>;
 	native: Native;
@@ -50,14 +51,15 @@ async function rig(m: Modules, run: (t: {
 	events: { type: string; data: unknown }[];
 	timers: Map<ReturnType<typeof setTimeout>, { callback: () => void; ms: number }>;
 	tick(): Promise<void>;
-}) => Promise<void>) {
+}) => Promise<void>, security?: (store: InstanceType<Modules["store"]["Store"]>) => MessageGuard) {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-rotation-recovery-"));
 	const store = new m.store.Store(dir);
+	const guard = security?.(store);
 	const native = new Native();
 	const events: { type: string; data: unknown }[] = [];
 	const timers = new Map<ReturnType<typeof setTimeout>, { callback: () => void; ms: number }>();
 	const options = {
-		cwd: dir, sessionDir: dir, permissionPreset: "read-only", sttLanguage: "ko", now: () => 1_800_000_000_000,
+		cwd: dir, sessionDir: dir, permissionPreset: "read-only", sttLanguage: "ko", now: () => 1_800_000_000_000, guard,
 		closeRecovery: {
 			intervalMs: 25, timeoutMs: 100,
 			setTimeout(callback: () => void, ms: number) {
@@ -85,6 +87,7 @@ async function rig(m: Modules, run: (t: {
 		} });
 	} finally {
 		await hub.onOmoStatus("disconnected");
+		guard?.stop();
 		store.close();
 		rmSync(dir, { recursive: true, force: true });
 		strictEqual(timers.size, 0, "disconnect cancels recovery timers");

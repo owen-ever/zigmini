@@ -181,6 +181,19 @@
         <div class="section-label"><span id="security-check-title">보안검사</span></div>
         <p class="update-line">보낸 메시지에 비밀키, 토큰, 비밀번호, 홈 폴더 경로, 내부 IP 같은 값이 있으면 엔진에 보내지 않고 보류한 뒤, 값을 보여 주고 보낼지 묻습니다.</p>
         <div class="update-buttons"><button type="button" class="text-btn" id="toggle-security" aria-pressed="true">보안검사 켜짐</button></div>
+        <div class="section-label">기억한 정확한 값</div>
+        <p class="update-note">이 설치에서 승인한 값만 다음 검사부터 허용합니다. 제거·전체 삭제는 실행 시점의 값을 지웁니다. 다음 검사에서 다시 보류되며 이미 시작한 전송은 취소하지 않습니다. 저장소·릴리스 보안검사는 바뀌지 않습니다.</p>
+        <div class="update-buttons">
+          <button type="button" class="text-btn" id="security-allowed-refresh">목록 확인 / 다시 시도</button>
+          <button type="button" class="text-btn" id="security-allowed-clear" disabled>전체 삭제</button>
+        </div>
+        <p class="enroll-message" id="security-allowed-status" role="status" aria-live="polite"></p>
+        <ul class="security-allowed-list" id="security-allowed-list" aria-label="기억한 정확한 값"></ul>
+        <div class="inbox-dismiss mode-cancel" id="security-allowed-confirm" hidden>
+          <p class="inbox-dismiss-text">선택한 값 또는 실행 시점의 전체 값을 제거합니다. 다음 검사부터 다시 보류되며 이미 시작한 전송은 취소되지 않습니다.</p>
+          <button type="button" class="text-btn danger" id="security-allowed-remove">제거 확인</button>
+          <button type="button" class="text-btn" id="security-allowed-keep">그대로 두기</button>
+        </div>
       </section>
       <section class="settings-section" id="notification-settings" aria-labelledby="notification-title">
         <div class="section-label"><label id="notification-title" for="notification-mode">알림</label></div>

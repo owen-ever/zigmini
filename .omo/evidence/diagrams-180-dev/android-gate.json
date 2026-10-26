@@ -1,0 +1,26 @@
+{
+  "baseDev": "4097bb6ea79a824fada1b607c0edd37787314c18",
+  "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy android -- ./android/build.sh test",
+  "exit": 0,
+  "duration": "4m32s",
+  "junit": [
+    {
+      "kind": "app",
+      "suites": 62,
+      "tests": 446,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "kind": "core",
+      "suites": 21,
+      "tests": 134,
+      "skipped": 1,
+      "failures": 0,
+      "errors": 0
+    }
+  ],
+  "apkSha256": "a6d34333ae27ad15cf2f0cb2ca15892567a02e1e0b2cfecf23ef94d9b6c46665",
+  "versionUnchanged": "0.8.0-beta.7 / code26"
+}

@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { decisionContext } from "./decision-context.ts";
 import { SecurityCheckError, type MessageGuard } from "./security-check.ts";
+import { securityDecision, SecurityRuntimeError } from "./security-allow.ts";
 import type { OmoEvent } from "./omo/client.ts";
 import type { ActionAnswerData, DecisionAnswerRequest, DecisionInfo, DecisionsPageData, DecisionUpdatedData } from "./protocol.ts";
 import { blockedMainQuestion, blockedQuestion, DecisionStoreError, RESUMABLE_CLOSED, Store, type Decision, type DecisionMethod, type DecisionSubmission, type StoredEvent } from "./store.ts";
@@ -163,6 +164,10 @@ export class DecisionService {
 	}
 
 	info(decision: Decision): DecisionInfo {
+		if (securityDecision(decision)) {
+			const security = this.store.securityHold(decision.id)?.state;
+			return { ...decision, work: null, allowedActions: [], ...(security ? { security } : {}) };
+		}
 		const work = decision.workId === null ? null : this.store.getWork(decision.workId);
 		let allowedActions: DecisionInfo["allowedActions"] = [];
 		if (unresolved(decision) && !["completed", "failed", "cancelled"].includes(work?.status ?? "") &&
@@ -200,12 +205,17 @@ export class DecisionService {
 	}
 
 	answer(id: string, input: unknown, checked = false): DecisionInfo {
+		const original = this.store.getDecision(id);
+		if (original && securityDecision(original)) throw new DecisionStoreError("security_endpoint_required");
 		const request = parseDecisionAnswer(input);
 		if (!checked) {
 			const owner = this.store.getDecision(id)?.ownerConv ?? "main";
-			this.options.guard?.holdOrPass(owner, "answer", answerTexts(request), async () => {
-				this.answer(id, input, true);
-			});
+			const snapshot = structuredClone(request);
+			this.options.guard?.holdOrPass(owner, "answer", answerTexts(request), async (receipt) => {
+				receipt({ kind: "answer", decisionId: id, submissionId: snapshot.submissionId });
+				this.answer(id, snapshot, true);
+			}, { key: JSON.stringify(["answer", id, request.submissionId]), snapshot,
+				originalDecisionId: id, submissionId: request.submissionId });
 		}
 		this.refresh();
 		const before = this.required(id);
@@ -228,15 +238,15 @@ export class DecisionService {
 			try {
 				if (!this.ports.sendLive(decision)) this.review(id, "receipt_unknown");
 			} catch (error) {
-				this.error(error);
+				this.error(checked ? new SecurityRuntimeError("dispatch_unknown") : error);
 				this.review(id, "receipt_unknown");
 			}
 		} else if (operation?.data.mainInputSeq !== null && operation?.data.mainInputSeq !== undefined) {
 			const inputEvent = this.store.getEvent(operation.data.mainInputSeq);
 			if (!inputEvent) throw new Error("decision_main_intent_missing");
-			this.dispatch(id, () => this.ports.dispatchMain(inputEvent));
+			this.dispatch(id, () => this.ports.dispatchMain(inputEvent), checked);
 		} else if (operation?.data.commandId && decision.workId) {
-			this.dispatch(id, () => this.ports.dispatchWork(decision.workId!));
+			this.dispatch(id, () => this.ports.dispatchWork(decision.workId!), checked);
 		}
 		this.refresh();
 		return this.info(this.required(id));
@@ -247,6 +257,7 @@ export class DecisionService {
 	 * 취소 button; a later answer to the closed decision is rejected as a conflict.
 	 */
 	dismiss(id: string, input: unknown): DecisionInfo {
+		if (securityDecision(this.required(id))) throw new DecisionStoreError("security_endpoint_required");
 		const expectedRevision = parseDecisionDismiss(input);
 		this.refresh();
 		let dismissal;
@@ -274,9 +285,9 @@ export class DecisionService {
 		return this.info(this.required(id));
 	}
 
-	private dispatch(id: string, send: () => Promise<void>): void {
+	private dispatch(id: string, send: () => Promise<void>, protectedPayload = false): void {
 		void send().catch((error: unknown) => {
-			this.error(error);
+			this.error(protectedPayload ? new SecurityRuntimeError("dispatch_unknown") : error);
 			if (!this.stopped) this.review(id, "receipt_unknown");
 		}).finally(() => {
 			if (!this.stopped) this.refresh();
@@ -523,6 +534,7 @@ export class DecisionService {
 			this.store.reconcileDecisionReceipts();
 			const now = Date.now();
 			for (let decision of this.store.allDecisions()) {
+				if (securityDecision(decision)) continue;
 				if (!unresolved(decision)) continue;
 				const context = this.store.decisionContextReason(decision);
 				if (context === "work_failed" || context === "work_cancelled") {
@@ -550,16 +562,18 @@ export class DecisionService {
 				}
 			}
 			for (const decision of this.store.allDecisions()) {
+				if (securityDecision(decision)) continue;
 				if (decision.method === "question" && decision.status === "pending" && decision.bindingState === "live") {
 					this.store.reconcileReissuedQuestion(decision.id, this.ports.liveBinding(decision));
 				}
 			}
+			this.store.notifySecurityReceipts();
 			const all = this.store.allDecisions();
 			for (const decision of all) {
 				const previous = this.known.get(decision.id);
 				this.known.set(decision.id, decision);
 				if (!previous || previous.revision < decision.revision) {
-					if (previous && previous.status !== decision.status && !unresolved(decision)) {
+					if (!securityDecision(decision) && previous && previous.status !== decision.status && !unresolved(decision)) {
 						const answer = record(decision.answer) ? decision.answer : {};
 						const kind = decision.method === "question" ? "question" : decision.method === "confirm" ? "confirm" : "value";
 						const dismissed = decision.status === "closed" ? DISMISSED_REASONS[decision.reason ?? ""] : undefined;
@@ -580,7 +594,7 @@ export class DecisionService {
 				}
 				const times: number[] = [];
 				if (unresolved(decision) && decision.bindingState === "live" && decision.deadlineAt !== null) times.push(decision.deadlineAt);
-				if (decision.status === "submitted") {
+				if (!securityDecision(decision) && decision.status === "submitted") {
 					const operation = this.store.latestDecisionOperation(decision.id);
 					times.push(Date.parse(operation?.ts ?? decision.updatedAt) + this.receiptMs);
 				}
@@ -626,7 +640,7 @@ export class DecisionService {
 			}
 			if (!route[2] && req.method === "GET") {
 				const decision = this.required(id);
-				if (unresolved(decision)) {
+				if (!securityDecision(decision) && unresolved(decision)) {
 					let timer: ReturnType<typeof setTimeout> | undefined;
 					try {
 						await Promise.race([
@@ -647,12 +661,17 @@ export class DecisionService {
 			return Response.json({ error: "method_not_allowed" }, { status: 405 });
 		} catch (error) {
 			if (error instanceof SecurityCheckError) {
-				return Response.json({ error: error.code, message: error.message, held: error.held }, { status: 422 });
+				return Response.json({ error: error.code, message: error.message, held: error.held }, { status: 422, headers: { "Cache-Control": "no-store" } });
+			}
+			if (error instanceof SecurityRuntimeError) {
+				return Response.json({ error: error.code, ...(error.held ? { held: error.held } : {}) }, {
+					status: error.code === "held_conflict" ? 409 : 503, headers: { "Cache-Control": "no-store" },
+				});
 			}
 			if (error instanceof DecisionStoreError) {
 				return Response.json({
 					error: error.code, decision: error.decision ? this.info(error.decision) : null,
-				}, { status: error.code === "decision_not_found" ? 404 : error.code.startsWith("invalid_") ? 400 : 409 });
+				}, { status: error.code === "decision_not_found" ? 404 : error.code === "security_endpoint_required" || error.code.startsWith("invalid_") ? 400 : 409 });
 			}
 			if (error instanceof URIError) return Response.json({ error: "invalid_decision" }, { status: 400 });
 			this.error(error);

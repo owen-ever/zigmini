@@ -83,6 +83,9 @@ function harness(router: typeof RouterModule, slots: readonly ("a" | "b")[], act
 	const ready = Promise.withResolvers<void>();
 	// Bug 118: open retries wait on this fake clock, never on wall-clock time.
 	const clock = { now: 0, waits: [] as number[] };
+	let onWait: (() => void) | undefined;
+	let releaseWait: (() => void) | undefined;
+	let heldWait: Promise<void> | undefined;
 	const r = new router.GenerationRouter(slots.map((slot) => ({ slot, url: `ws://127.0.0.1:${slot === "a" ? 18990 : 18991}` })), active, {
 		connect: (endpoint, handlers) => {
 			const client = new FakeClient(endpoint.slot, handlers);
@@ -97,6 +100,12 @@ function harness(router: typeof RouterModule, slots: readonly ("a" | "b")[], act
 			if (clock.waits.length >= 40) return Promise.reject(new Error("open retry did not stop"));
 			clock.waits.push(ms);
 			clock.now += ms;
+			if (heldWait) {
+				onWait?.();
+				const wait = heldWait;
+				heldWait = undefined;
+				return wait;
+			}
 			return Promise.resolve();
 		},
 	}, {
@@ -104,7 +113,15 @@ function harness(router: typeof RouterModule, slots: readonly ("a" | "b")[], act
 		onStatus: (status) => { statuses.push(status); if (status === "ready") ready.resolve(); },
 		onReleased: (slot) => released.push(slot),
 	});
-	return { r, a: () => clients.get("a")!, b: () => clients.get("b")!, statuses, events, released, logs, clock, ready: ready.promise };
+	return { r, a: () => clients.get("a")!, b: () => clients.get("b")!, statuses, events, released, logs, clock, ready: ready.promise,
+		holdNextWait: () => {
+			const waiting = new Promise<void>((resolve) => {
+				onWait = () => { onWait = undefined; resolve(); };
+			});
+			heldWait = new Promise<void>((resolve) => { releaseWait = resolve; });
+			return { started: waiting, release: () => releaseWait?.() };
+		},
+	};
 }
 
 /** The refusal OMO sends while another host (an older generation) still holds the session file. */
@@ -461,6 +478,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(h.clock.waits, [25_000, 25_000, router.SESSION_PATH_WAIT_MS - 50_000]);
 		strictEqual(h.clock.now, router.SESSION_PATH_WAIT_MS);
 		strictEqual(h.a().commands.filter(([type]) => type === "open_session").length, 4);
+	} },
+	{ name: "bug118-open-waits-with-one-millisecond-left-and-accepts-the-retry", run: async ({ router }) => {
+		const h = harness(router, ["a"], "a");
+		const wait = h.holdNextWait();
+		h.a().openErrors = [pathInUse({ retry_after_ms: 10 }), pathInUse({ retry_after_ms: 10 })];
+		const opening = h.r.command<{ sessionId: string }>("open_session", { sessionPath: "/s/main.jsonl" });
+		await wait.started;
+		h.clock.now = router.SESSION_PATH_WAIT_MS - 1;
+		wait.release();
+		const opened = await opening;
+		strictEqual(opened.sessionId, "a1");
+		deepStrictEqual(h.clock.waits, [10, 1]);
+		strictEqual(h.clock.now, router.SESSION_PATH_WAIT_MS);
+		strictEqual(h.a().commands.filter(([type]) => type === "open_session").length, 3);
 	} },
 	{ name: "bug118-other-open-failures-are-not-retried", run: async ({ router }) => {
 		const h = harness(router, ["a"], "a");

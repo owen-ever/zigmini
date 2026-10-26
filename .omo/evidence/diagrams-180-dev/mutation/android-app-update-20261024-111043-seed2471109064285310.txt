@@ -1,0 +1,33 @@
+seed=2471109064285310 mutants=51 excluded=12 candidates=39 skip=0 chosen=20
+excluded servedAppOf@ARETURN#0:returnNull: this return already returns null
+excluded servedAppOf@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-AppUpdateKt$servedAppOf$code$1, never read
+excluded servedAppOf@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-AppUpdateKt$servedAppOf$code$1, never read
+excluded servedAppOf@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded servedAppOf@ARETURN#1:returnNull: this return already returns null
+excluded servedAppOf@ICONST_0#2:0to1: dead store to the inline marker $i$a$-takeIf-AppUpdateKt$servedAppOf$name$1, never read
+excluded servedAppOf@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-takeIf-AppUpdateKt$servedAppOf$name$1, never read
+excluded servedAppOf@ARETURN#2:returnNull: this return already returns null
+excluded servedAppOf@ICONST_0#3:0to1: dead store to the inline marker $i$a$-takeIf-AppUpdateKt$servedAppOf$sha$1, never read
+excluded servedAppOf@ICONST_0#3:0to-1: dead store to the inline marker $i$a$-takeIf-AppUpdateKt$servedAppOf$sha$1, never read
+excluded servedAppOf@ARETURN#3:returnNull: this return already returns null
+excluded servedAppOf@ARETURN#4:returnNull: this return already returns null
+offersAppUpdate@ICONST_0#0:0to1 killed: AssertionError: null
+servedAppOf@IFNULL#3:negate killed: AssertionError: expected:<ServedApp(versionCode=7, versionName=0.7.0-beta.15, sha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)> but was:<null>
+servedAppOf@ICONST_1#0:1to0 killed: AssertionError: expected:<ServedApp(versionCode=7, versionName=0.7.0-beta.15, sha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)> but was:<null>
+isServedApp@IFEQ#1:negate killed: AssertionError: null
+servedAppOf@IFNULL#2:negate killed: AssertionError: expected:<ServedApp(versionCode=7, versionName=0.7.0-beta.15, sha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)> but was:<null>
+servedAppOf@ARETURN#5:returnNull killed: AssertionError: expected:<ServedApp(versionCode=7, versionName=0.7.0-beta.15, sha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)> but was:<null>
+servedAppOf@IFNONNULL#0:negate killed: AssertionError: expected:<ServedApp(versionCode=7, versionName=0.7.0-beta.15, sha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)> but was:<null>
+servedAppOf@IFNE#1:negate killed: AssertionError: expected:<ServedApp(versionCode=7, versionName=0.7.0-beta.15, sha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)> but was:<null>
+servedAppOf@IFEQ#4:negate killed: AssertionError: expected:<ServedApp(versionCode=7, versionName=0.7.0-beta.15, sha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)> but was:<null>
+servedAppOf@IFEQ#0:negate killed: AssertionError: expected:<ServedApp(versionCode=7, versionName=0.7.0-beta.15, sha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)> but was:<null>
+offersAppUpdate@IF_ICMPLE#0:boundary killed: AssertionError: null
+servedAppOf@IFNULL#0:negate killed: AssertionError: expected:<ServedApp(versionCode=7, versionName=0.7.0-beta.15, sha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)> but was:<null>
+offersAppUpdate@ICONST_1#0:1to2 killed: AssertionError: null
+servedAppOf@IFEQ#1:negate killed: AssertionError: expected:<ServedApp(versionCode=7, versionName=0.7.0-beta.15, sha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)> but was:<null>
+servedAppOf@IFNULL#7:negate killed: AssertionError: expected:<ServedApp(versionCode=7, versionName=0.7.0-beta.15, sha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)> but was:<null>
+servedAppOf@ICONST_0#1:0to-1 killed: AssertionError: {"available":true,"versionCode":"7","versionName":"1","sha256":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"} expected null, but was:<ServedApp(versionCode=7, versionName=1, sha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)>
+servedAppOf@IFNE#0:negate killed: AssertionError: expected:<ServedApp(versionCode=7, versionName=0.7.0-beta.15, sha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)> but was:<null>
+servedAppOf@IFEQ#2:negate killed: AssertionError: expected:<ServedApp(versionCode=7, versionName=0.7.0-beta.15, sha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)> but was:<null>
+servedAppOf@IFNULL#4:negate killed: AssertionError: expected:<ServedApp(versionCode=7, versionName=0.7.0-beta.15, sha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)> but was:<null>
+offersAppUpdate@ICONST_1#0:1to0 killed: AssertionError: null

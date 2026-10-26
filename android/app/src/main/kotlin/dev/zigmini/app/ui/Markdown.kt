@@ -6,6 +6,7 @@ enum class TableAlign { Start, Center, End }
 /** One piece of a zigmini answer: lines that [markdownLite] shows, or a table. */
 sealed interface MarkdownBlock {
     data class Text(val text: String) : MarkdownBlock
+    data class Diagram(val diagram: ChatDiagram, val source: String) : MarkdownBlock
 
     /** A table: the [header] cells, one [align] per column, and the body [rows], each cut or padded to the header's cell count. */
     data class Table(val header: List<String>, val align: List<TableAlign>, val rows: List<List<String>>) : MarkdownBlock {
@@ -24,8 +25,10 @@ private val DELIMITER_CELL = Regex("^:?-+:?$")
  */
 fun markdownBlocks(text: String): List<MarkdownBlock> {
     // Every table row has an unescaped `|`; without any `|` the answer is its one text block, found without a line scan (bug 119).
-    if ('|' !in text) return listOf(MarkdownBlock.Text(text))
+    if ('|' !in text && "```zigmini-diagram" !in text) return listOf(MarkdownBlock.Text(text))
     val lines = text.lines()
+    // Only diagrams need raw offsets: tables keep the existing line handling.
+    val starts by lazy { markdownLineStarts(text) }
     val blocks = mutableListOf<MarkdownBlock>()
     val pending = mutableListOf<String>()
     fun flush() {
@@ -37,6 +40,19 @@ fun markdownBlocks(text: String): List<MarkdownBlock> {
     var i = 0
     while (i < lines.size) {
         val line = lines[i]
+        if (!inFence && line == "```zigmini-diagram") {
+            val end = (i + 1 until lines.size).firstOrNull { lines[it] == "```" }
+            if (end != null) {
+                val body = text.substring(starts[i + 1], starts[end]).removeSuffix("\n").removeSuffix("\r")
+                val diagram = parseChatDiagram(body)
+                if (diagram != null) {
+                    flush()
+                    blocks += MarkdownBlock.Diagram(diagram, text.substring(starts[i], starts[end] + lines[end].length))
+                    i = end + 1
+                    continue
+                }
+            }
+        }
         if (line.trimStart().startsWith("```")) inFence = !inFence
         val table = if (inFence) null else tableAt(lines, i)
         if (table == null) {
@@ -49,7 +65,7 @@ fun markdownBlocks(text: String): List<MarkdownBlock> {
         i = table.second
     }
     flush()
-    return if (blocks.any { it is MarkdownBlock.Table }) blocks else listOf(MarkdownBlock.Text(text))
+    return if (blocks.any { it !is MarkdownBlock.Text }) blocks else listOf(MarkdownBlock.Text(text))
 }
 
 /** The table whose header row is line [at] and the index of the first line after it, or null when no table starts there. */

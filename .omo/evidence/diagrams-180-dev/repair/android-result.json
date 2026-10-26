@@ -1,0 +1,27 @@
+{
+  "commandSeq": 8,
+  "normalGuard": {
+    "command": "./android/build.sh app-test dev.zigmini.app.SecurityHoldGuardTest",
+    "exit": 0,
+    "duration": "1m12s"
+  },
+  "mutation": [
+    {
+      "phase": "android-replay",
+      "file": "repair/android-replay/android-security-holds-20261024-111617-seed2471122328569357.txt",
+      "header": "seed=2471122328569357 mutants=99 excluded=14 candidates=85 chosen=20",
+      "killed": 20,
+      "survivors": 0
+    },
+    {
+      "phase": "android-fresh",
+      "file": "repair/android-fresh/android-security-holds-20261024-111753-seed2471552854434137.txt",
+      "header": "seed=2471552854434137 mutants=99 excluded=14 candidates=85 chosen=20",
+      "killed": 20,
+      "survivors": 0
+    }
+  ],
+  "exclusionProof": "equivalence.md",
+  "productionUnchanged": true,
+  "sourceRule": "securityCanonicalComplete values.isNotEmpty() && values.all { it.isNotEmpty() }"
+}

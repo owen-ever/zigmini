@@ -1,0 +1,756 @@
+import { deepStrictEqual, strictEqual, ok } from "node:assert/strict";
+import { join } from "node:path";
+import type * as Security from "../../web/security-inbox.js";
+import type { Fetcher, HeldDetail } from "../../web/security-inbox.js";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+
+export type Modules = typeof Security;
+export function held(patch: Partial<HeldDetail> = {}): HeldDetail {
+	const value = ["synthetic", "canonical", "value"].join("-");
+	return {
+		id: "hold-1", decisionId: "hold-1", revision: 1, conv: "main", source: "message",
+		createdAt: "2026-10-23T00:00:00.000Z", originalDecisionId: null, submissionId: null,
+		status: "pending", remembered: false, allowlistRevision: 0, errorCode: null,
+		draft: ["synthetic", "draft"].join(" "),
+		occurrences: [{ kind: "fixture", label: "fixture", value: value.slice(0, 5), canonicalValue: value, text: 0, line: 1, column: 1 }],
+		...patch,
+	};
+}
+type WireRequest = {
+	readonly path: string; readonly init: RequestInit;
+	readonly resolve: (body: unknown, status?: number) => void; readonly reject: () => void;
+};
+export function wire() {
+	const requests: WireRequest[] = [];
+	const listeners: ((request: WireRequest) => void)[] = [];
+	const queued: WireRequest[] = [];
+	const fetcher: Fetcher = (path, init) => {
+		const gate = Promise.withResolvers<Response>();
+		const request: WireRequest = {
+			path, init,
+			resolve: (body, status = 200) => gate.resolve(Response.json(body, { status })),
+			reject: () => gate.reject(new TypeError("synthetic_transport")),
+		};
+		requests.push(request);
+		const listener = listeners.shift();
+		if (listener) listener(request); else queued.push(request);
+		return gate.promise;
+	};
+	return {
+		fetcher, requests,
+		next: () => {
+			const gate = Promise.withResolvers<WireRequest>();
+			const request = queued.shift();
+			if (request) gate.resolve(request); else listeners.push(gate.resolve);
+			return gate.promise;
+		},
+	};
+}
+async function fixture(m: Modules, changed = () => {}) {
+	const network = wire();
+	const controller = m.createSecurityInbox(network.fetcher, changed);
+	const next = network.next();
+	const connected = controller.connect();
+	(await next).resolve({ held: [] });
+	await connected;
+	controller.supported(true);
+	controller.merge(held());
+	return { ...network, controller };
+}
+async function settings(m: Modules, changed = () => {}) {
+	const network = wire();
+	const controller = m.createAllowedValues(network.fetcher, changed);
+	const next = network.next();
+	const done = controller.connect();
+	const value = held().occurrences?.[0]?.canonicalValue;
+	(await next).resolve({ revision: 4, values: [{
+		id: "allowed-1", value, kind: "fixture", label: "fixture", approvedAt: "2026-10-23T00:00:00.000Z",
+		approvedBy: { client: "web", deviceId: null }, heldId: "hold-1",
+	}] });
+	await done;
+	return { ...network, controller };
+}
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "unconnected-inbox-never-offers-or-dispatches-held-choices", run: async (m) => {
+		// Given: a cached hold exists before the first connection opens.
+		const f = wire();
+		const controller = m.createSecurityInbox(f.fetcher);
+		controller.merge(held());
+		controller.supported(true);
+		// When: either surface reads controls or attempts a held action.
+		strictEqual(controller.view("hold-1").approve, false);
+		strictEqual(controller.view("hold-1").cancel, false);
+		strictEqual(controller.view("hold-1").check, false);
+		await controller.detail("hold-1");
+		await controller.decide("hold-1", true);
+		await controller.decide("hold-1", false);
+		// Then: no network request can leave an unconnected controller.
+		strictEqual(f.requests.length, 0);
+	} },
+	{ name: "reconnect-keeps-approval-support-disabled-until-a-current-list-arrives", run: async (m) => {
+		// Given: endpoint discovery previously established approval support.
+		const f = wire();
+		let available = false;
+		const controller = m.createAllowedValues(f.fetcher, () => {
+			available = controller.state.online && controller.state.ready;
+		});
+		const first = f.next();
+		const connected = controller.connect();
+		(await first).resolve({ revision: 1, values: [] });
+		await connected;
+		strictEqual(available, true);
+		controller.disconnect();
+		strictEqual(available, false);
+		// When: a new connection has not yet confirmed its endpoint.
+		const next = f.next();
+		const reconnecting = controller.connect();
+		const request = await next;
+		try {
+			// Then: old readiness cannot authorize approval on the new connection.
+			strictEqual(available, false);
+		} finally {
+			request.resolve({ revision: 2, values: [] });
+			await reconnecting;
+		}
+		strictEqual(available, true);
+	} },
+	{ name: "cancelled-draft-remains-unrestored-until-the-surface-consumes-it", run: async (m) => {
+		// Given: a message draft was held before any surface restored it.
+		const f = await fixture(m);
+		const draft = f.controller.entries.get("hold-1")?.draft;
+		// When: cancellation makes the original draft recoverable.
+		f.controller.merge(held({ revision: 2, status: "cancelled", draft: undefined }));
+		const entry = f.controller.entries.get("hold-1");
+		ok(entry);
+		// Then: the surface can consume that draft exactly once.
+		strictEqual(entry.restored, false);
+		strictEqual(entry.draft, draft);
+		strictEqual(m.canRestoreHeld(entry.held, { conv: "main", text: "", images: 0, references: 0 }), true);
+		entry.restored = true;
+		f.controller.merge(held({ revision: 3, status: "cancelled", draft: undefined }));
+		strictEqual(f.controller.entries.get("hold-1")?.restored, true);
+	} },
+	{ name: "settings-event-revision-rejects-a-list-between-cached-and-wanted", run: async (m) => {
+		// Given: revision 4 is cached when a revision 6 event arrives.
+		let changed = () => {};
+		const f = await settings(m, () => changed());
+		const settled = Promise.withResolvers<void>();
+		changed = () => { if (!f.controller.state.loading) settled.resolve(); };
+		const next = f.next();
+		// When: the event's list read returns only revision 5.
+		f.controller.updated(6);
+		(await next).resolve({ revision: 5, values: [] });
+		await settled.promise;
+		// Then: the stale list cannot replace cached values or enable deletion.
+		strictEqual(f.controller.state.revision, 4);
+		strictEqual(f.controller.state.values.length, 1);
+		ok(f.controller.state.error);
+		await f.controller.remove();
+		strictEqual(f.requests.length, 2);
+	} },
+	{ name: "hide-rejects-pending-missing-and-busy-terminal-holds", run: async (m) => {
+		// Given: a pending hold must remain visible until its dispatch has settled.
+		const f = await fixture(m);
+		// When: either surface attempts to hide a pending or unknown hold.
+		strictEqual(f.controller.view("hold-1").hide, false);
+		strictEqual(f.controller.hide("hold-1"), false);
+		strictEqual(f.controller.hide("missing-hold"), false);
+		strictEqual(f.controller.hidden.size, 0);
+		f.controller.merge(held({ id: "processing-hold", status: "processing" }));
+		strictEqual(f.controller.view("processing-hold").hide, false);
+		strictEqual(f.controller.hide("processing-hold"), false);
+		const next = f.next();
+		const sending = f.controller.decide("hold-1", true);
+		f.controller.merge(held({ revision: 3, status: "sent", remembered: true }));
+		const request = await next;
+		try {
+			// Then: even a terminal event cannot hide an in-flight dispatch.
+			strictEqual(f.controller.view("hold-1").hide, false);
+			strictEqual(f.controller.hide("hold-1"), false);
+			strictEqual(f.controller.hidden.size, 0);
+		} finally {
+			request.resolve(held({ revision: 3, status: "sent", remembered: true }));
+			await sending;
+		}
+		strictEqual(f.controller.hide("hold-1"), true);
+	} },
+	{ name: "settings-refresh-locks-deletes-until-the-current-list-arrives", run: async (m) => {
+		// Given: settings already contain a confirmed allowed value.
+		const f = await settings(m);
+		const next = f.next();
+		// When: a new list read is in flight.
+		const refreshing = f.controller.refresh();
+		const request = await next;
+		try {
+			// Then: neither individual deletion nor clear can use the old revision.
+			strictEqual(f.controller.state.loading, true);
+			await f.controller.remove("allowed-1");
+			await f.controller.remove();
+			strictEqual(f.requests.length, 2);
+			strictEqual(f.controller.state.values.length, 1);
+		} finally {
+			request.resolve({ revision: 5, values: [] });
+			await refreshing;
+		}
+		strictEqual(f.controller.state.loading, false);
+		strictEqual(f.controller.state.revision, 5);
+	} },
+	{ name: "failed-detail-read-cannot-revoke-a-live-terminal-receipt", run: async (m) => {
+		for (const status of ["sent", "cancelled", "failed", "unconfirmed"] as const) {
+			for (const failure of ["http", "transport"] as const) {
+				// Given: a detail read started before a confirmed terminal event arrived.
+				const f = await fixture(m);
+				const next = f.next();
+				const checking = f.controller.detail("hold-1");
+				f.controller.merge(held({ revision: 3, status, remembered: true }));
+				// When: the older read fails after the confirmed event.
+				const request = await next;
+				if (failure === "http") request.resolve({ error: "held_unavailable" }, 503);
+				else request.reject();
+				await checking;
+				// Then: the confirmed receipt and remembered result remain authoritative.
+				strictEqual(f.controller.view("hold-1").status, status);
+				strictEqual(f.controller.view("hold-1").remembered, true);
+				strictEqual(f.controller.view("hold-1").hide, true);
+				strictEqual(f.controller.hide("hold-1"), true);
+			}
+		}
+	} },
+	{ name: "approval-locks-both-callers-and-sends-explicit-consent", run: async (m) => {
+		const f = await fixture(m);
+		const next = f.next();
+		const sending = f.controller.decide("hold-1", true);
+		strictEqual(f.controller.view("hold-1").status, "processing");
+		strictEqual(f.controller.view("hold-1").cancel, false);
+		await f.controller.decide("hold-1", false);
+		const request = await next;
+		const body = JSON.parse(String(request.init.body));
+		deepStrictEqual(body, { send: true, remember: true, expectedRevision: 1, submissionId: body.submissionId });
+		ok(/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(body.submissionId));
+		strictEqual(request.path, `${m.HELD_PATH}/hold-1`);
+		strictEqual(f.requests.length, 2);
+		request.resolve(held({ revision: 3, status: "sent", remembered: true }));
+		await sending;
+		strictEqual(f.controller.view("hold-1").status, "sent");
+		strictEqual(f.controller.view("hold-1").remembered, true);
+	} },
+	{ name: "cancel-never-registers-or-answers-original-question", run: async (m) => {
+		const f = await fixture(m);
+		f.controller.merge(held({ revision: 2, source: "answer", originalDecisionId: "original" }));
+		const next = f.next();
+		const done = f.controller.decide("hold-1", false);
+		const request = await next;
+		const body = JSON.parse(String(request.init.body));
+		deepStrictEqual(body, { send: false, expectedRevision: 2, submissionId: body.submissionId });
+		ok(/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(body.submissionId));
+		strictEqual(request.path, `${m.HELD_PATH}/hold-1`);
+		request.resolve(held({ revision: 3, status: "cancelled" }));
+		await done;
+		strictEqual(f.controller.view("hold-1").remembered, false);
+	} },
+	{ name: "higher-event-wins-over-late-http", run: async (m) => {
+		const f = await fixture(m);
+		const next = f.next();
+		const done = f.controller.decide("hold-1", true);
+		f.controller.merge(held({ revision: 4, status: "sent", remembered: true }));
+		(await next).resolve(held({ revision: 2, status: "processing" }), 202);
+		await done;
+		strictEqual(f.controller.view("hold-1").status, "sent");
+		strictEqual(f.controller.view("hold-1").remembered, true);
+	} },
+	{ name: "transport-loss-stays-locked-until-explicit-pending-get", run: async (m) => {
+		const f = await fixture(m);
+		const next = f.next();
+		const done = f.controller.decide("hold-1", true);
+		const first = await next;
+		first.reject();
+		await done;
+		strictEqual(f.controller.view("hold-1").status, "unconfirmed");
+		strictEqual(f.controller.view("hold-1").remembered, null);
+		strictEqual(f.controller.view("hold-1").check, true);
+		// An equal-revision live update is not the explicit status receipt.
+		f.controller.merge(held());
+		strictEqual(f.controller.view("hold-1").status, "unconfirmed");
+		strictEqual(f.controller.view("hold-1").remembered, null);
+		strictEqual(f.controller.view("hold-1").approve, false);
+		strictEqual(f.controller.view("hold-1").cancel, false);
+		strictEqual(f.controller.view("hold-1").check, true);
+		await f.controller.decide("hold-1", true);
+		strictEqual(f.requests.length, 2);
+		const detail = f.next();
+		const checking = f.controller.detail("hold-1");
+		(await detail).resolve(held());
+		await checking;
+		strictEqual(f.controller.view("hold-1").approve, true);
+		strictEqual(f.controller.view("hold-1").cancel, false);
+		const retry = f.next();
+		const retried = f.controller.decide("hold-1", true);
+		const request = await retry;
+		deepStrictEqual(JSON.parse(String(request.init.body)), JSON.parse(String(first.init.body)));
+		request.resolve(held({ revision: 3, status: "sent", remembered: true }));
+		await retried;
+	} },
+	{ name: "missing-receipt-and-404-never-prove-cancellation", run: async (m) => {
+		const f = await fixture(m);
+		const next = f.next();
+		const done = f.controller.detail("hold-1");
+		(await next).resolve({ error: "held_not_found" }, 404);
+		await done;
+		strictEqual(f.controller.view("hold-1").status, "unconfirmed");
+		strictEqual(f.controller.view("hold-1").approve, false);
+		strictEqual(f.controller.view("hold-1").hide, false);
+		const retry = f.next();
+		const before = f.requests.length;
+		const checked = f.controller.detail("hold-1");
+		strictEqual(f.requests.length, before + 1);
+		(await retry).resolve(held());
+		await checked;
+		strictEqual(f.controller.view("hold-1").approve, true);
+	} },
+	{ name: "capability-and-full-canonical-detail-gate-approval", run: async (m) => {
+		const f = await fixture(m);
+		f.controller.supported(false);
+		strictEqual(f.controller.view("hold-1").approve, false);
+		f.controller.merge(held({ id: "opaque", decisionId: "opaque", occurrences: undefined, draft: undefined }));
+		f.controller.supported(true);
+		strictEqual(f.controller.view("opaque").approve, false);
+		strictEqual(f.controller.view("opaque").cancel, true);
+		f.controller.merge(held({ id: "opaque", decisionId: "opaque" }));
+		strictEqual(f.controller.view("opaque").approve, true);
+		strictEqual(f.controller.entries.get("opaque")?.draft, held().draft);
+		f.controller.merge(held({ id: "empty-value", occurrences: [{
+			kind: "fixture", label: "fixture", value: "cut", canonicalValue: "", text: 0, line: 1, column: 1,
+		}] }));
+		strictEqual(f.controller.view("empty-value").approve, false);
+	} },
+	{ name: "equal-opaque-state-retains-detail-and-lower-revision-is-ignored", run: async (m) => {
+		const f = await fixture(m);
+		f.controller.merge(held({ occurrences: undefined }));
+		ok(m.completeDetail(f.controller.entries.get("hold-1")?.held ?? held({ occurrences: [] })));
+		const original = f.controller.entries.get("hold-1")?.held.occurrences;
+		f.controller.merge(held({ occurrences: held().occurrences?.map((item) => ({ ...item, canonicalValue: "different-complete-value" })) }));
+		deepStrictEqual(f.controller.entries.get("hold-1")?.held.occurrences, original);
+		f.controller.merge(held({ revision: 3, status: "processing", occurrences: undefined }));
+		strictEqual(f.controller.merge(held({ revision: 2, status: "pending" })), false);
+		strictEqual(f.controller.view("hold-1").status, "processing");
+		const { occurrences, draft, ...opaque } = held({ revision: 4, status: "processing" });
+		f.controller.merge({ ...opaque, occurrences, draft });
+		f.controller.merge({ ...opaque, revision: 5 });
+		deepStrictEqual(f.controller.entries.get("hold-1")?.held.occurrences, occurrences);
+		f.controller.merge({ ...opaque, revision: 6, status: "sent" });
+		strictEqual(f.controller.entries.get("hold-1")?.held.occurrences, undefined);
+	} },
+	{ name: "reconnect-cannot-apply-old-generation-response", run: async (m) => {
+		const f = await fixture(m);
+		const next = f.next();
+		const old = f.controller.detail("hold-1");
+		const request = await next;
+		f.controller.disconnect();
+		const current = f.next();
+		const connected = f.controller.connect();
+		(await current).resolve({ held: [held({ revision: 4, status: "cancelled" })] });
+		await connected;
+		request.resolve(held({ revision: 5, status: "sent", remembered: true }));
+		await old;
+		strictEqual(f.controller.view("hold-1").status, "cancelled");
+	} },
+	{ name: "hidden-terminal-survives-reconnect-and-new-events-survive-snapshot", run: async (m) => {
+		const f = await fixture(m);
+		f.controller.merge(held({ revision: 3, status: "failed", remembered: true }));
+		strictEqual(f.controller.hide("hold-1"), true);
+		const next = f.next();
+		const done = f.controller.refresh();
+		f.controller.merge(held({ revision: 4, status: "unconfirmed", remembered: true }));
+		(await next).resolve({ held: [held()] });
+		await done;
+		strictEqual(f.controller.view("hold-1").status, "unconfirmed");
+		ok(f.controller.hidden.has("hold-1"));
+		strictEqual(f.controller.view("hold-1").approve, false);
+	} },
+	{ name: "draft-restore-never-overwrites-newer-input-attachments-or-references", run: (m) => {
+		const cancelled = held({ status: "cancelled" });
+		const composer = { conv: "main", text: "", images: 0, references: 0 };
+		strictEqual(m.canRestoreHeld(cancelled, composer), true);
+		for (const patch of [{ text: "new draft" }, { images: 1 }, { references: 1 }, { conv: "other" }]) {
+			strictEqual(m.canRestoreHeld(cancelled, { ...composer, ...patch }), false);
+		}
+		strictEqual(m.canRestoreHeld(held({ source: "answer", status: "cancelled" }), composer), false);
+		strictEqual(m.canRestoreHeld(held({ status: "unconfirmed" }), composer), false);
+	} },
+	{ name: "settings-delete-uses-cas-and-reloads-actual-metadata", run: async (m) => {
+		const f = await settings(m);
+		strictEqual(f.controller.state.values[0]?.approvedBy.client, "web");
+		strictEqual(f.controller.state.values[0]?.value, held().occurrences?.[0]?.canonicalValue);
+		const next = f.next();
+		const done = f.controller.remove("allowed-1");
+		strictEqual(f.controller.state.busy, true);
+		await f.controller.remove();
+		const request = await next;
+		strictEqual(request.path, `${m.ALLOWED_PATH}/allowed-1`);
+		strictEqual(request.init.method, "DELETE");
+		deepStrictEqual(JSON.parse(String(request.init.body)), { expectedRevision: 4 });
+		const reread = f.next();
+		request.resolve({ revision: 5, removed: 1 });
+		(await reread).resolve({ revision: 5, values: [] });
+		await done;
+		strictEqual(f.controller.state.values.length, 0);
+		strictEqual(f.controller.state.busy, false);
+	} },
+	{ name: "settings-clear-unknown-never-auto-retries-or-shows-empty-success", run: async (m) => {
+		for (const transportFailure of [true, false]) {
+			const f = await settings(m);
+			const next = f.next();
+			const done = f.controller.remove();
+			const request = await next;
+			strictEqual(request.path, m.ALLOWED_PATH);
+			const outcome = Promise.race([done.then(() => null), f.next()]);
+			if (transportFailure) request.reject();
+			else request.resolve({ revision: 5, removed: 1 }, 503);
+			const unexpectedRead = await outcome;
+			if (unexpectedRead) unexpectedRead.resolve({ revision: 5, values: [] });
+			await done;
+			strictEqual(unexpectedRead, null);
+			ok(f.controller.state.error);
+			strictEqual(f.controller.state.values.length, 1);
+			await f.controller.remove();
+			strictEqual(f.requests.length, 2);
+		}
+	} },
+	{ name: "settings-live-revision-outranks-stale-http-and-reconnect-drops-old-read", run: async (m) => {
+		const observed = Promise.withResolvers<void>();
+		let changed = () => {};
+		const f = await settings(m, () => changed());
+		let displayedLoading = f.controller.state.loading;
+		changed = () => {
+			displayedLoading = f.controller.state.loading;
+			if (f.controller.state.revision === 6 && !f.controller.state.loading) observed.resolve();
+		};
+		const oldNext = f.next();
+		const oldRead = f.controller.refresh();
+		const request = await oldNext;
+		const updated = f.next();
+		f.controller.updated(6);
+		const fresh = await updated;
+		fresh.resolve({ revision: 6, values: [] });
+		await observed.promise;
+		request.resolve({ revision: 7, values: [{ id: "stale" }] });
+		await oldRead;
+		strictEqual(f.controller.state.revision, 6);
+		const abandoned = f.next();
+		const old = f.controller.refresh();
+		const abandonedRequest = await abandoned;
+		strictEqual(displayedLoading, true);
+		f.controller.disconnect();
+		// Disconnect must render an idle state before any reconnect can hide it.
+		strictEqual(f.controller.state.loading, false);
+		strictEqual(displayedLoading, false);
+		const reconnect = f.next();
+		const connected = f.controller.connect();
+		(await reconnect).resolve({ revision: 7, values: [] });
+		await connected;
+		abandonedRequest.resolve({ revision: 8, values: [{ id: "wrong-generation" }] });
+		await old;
+		strictEqual(f.controller.state.revision, 7);
+		strictEqual(f.controller.state.values.length, 0);
+		const olderNext = f.next();
+		const olderRead = f.controller.refresh();
+		const olderRequest = await olderNext;
+		const newestNext = f.next();
+		const newestRead = f.controller.refresh();
+		const newestRequest = await newestNext;
+		try {
+			olderRequest.resolve({ revision: 8, values: [] });
+			await olderRead;
+			strictEqual(f.controller.state.loading, true);
+			strictEqual(displayedLoading, true);
+		} finally {
+			newestRequest.resolve({ revision: 9, values: [] });
+			await newestRead;
+		}
+	} },
+	{ name: "settings-errors-retain-list-and-offline-writes-send-nothing", run: async (m) => {
+		for (const body of [{ revision: 6.5, values: [] }, { revision: 6, values: {} }]) {
+			const malformed = await settings(m);
+			const next = malformed.next();
+			const read = malformed.controller.refresh();
+			(await next).resolve(body);
+			await read;
+			strictEqual(malformed.controller.state.revision, 4);
+			strictEqual(malformed.controller.state.values.length, 1);
+			ok(malformed.controller.state.error);
+		}
+		const f = await settings(m);
+		const next = f.next();
+		const done = f.controller.refresh();
+		(await next).resolve({ error: "allowlist_persist_failed" }, 503);
+		await done;
+		strictEqual(f.controller.state.values.length, 1);
+		ok(f.controller.state.error);
+		f.controller.disconnect();
+		strictEqual(f.controller.state.busy, false);
+		await f.controller.remove();
+		strictEqual(f.requests.length, 2);
+	} },
+	{ name: "live-terminal-survives-http-transport-failure", run: async (m) => {
+		const f = await fixture(m);
+		const next = f.next();
+		const done = f.controller.decide("hold-1", true);
+		f.controller.merge(held({ revision: 3, status: "sent", remembered: true }));
+		(await next).reject();
+		await done;
+		strictEqual(f.controller.view("hold-1").status, "sent");
+		strictEqual(f.controller.view("hold-1").remembered, true);
+		strictEqual(f.controller.entries.get("hold-1")?.busy, false);
+	} },
+	{ name: "missing-live-hold-recovers-terminal-through-dedicated-detail", run: async (m) => {
+		const f = await fixture(m);
+		const next = f.next();
+		const done = f.controller.refresh();
+		const detail = f.next();
+		(await next).resolve({ held: [] });
+		const request = await detail;
+		strictEqual(request.path, `${m.HELD_PATH}/hold-1`);
+		request.resolve(held({ revision: 3, status: "cancelled" }));
+		await done;
+		strictEqual(f.controller.view("hold-1").status, "cancelled");
+		strictEqual(f.controller.view("hold-1").approve, false);
+	} },
+	{ name: "conflict-applies-latest-state-without-a-second-dispatch", run: async (m) => {
+		const f = await fixture(m);
+		const next = f.next();
+		const done = f.controller.decide("hold-1", true);
+		(await next).resolve({ error: "held_conflict", held: held({ revision: 3, status: "cancelled" }) }, 409);
+		await done;
+		await f.controller.decide("hold-1", true);
+		strictEqual(f.controller.view("hold-1").status, "cancelled");
+		strictEqual(f.requests.length, 2);
+	} },
+	{ name: "processing-response-keeps-controls-locked-without-local-success", run: async (m) => {
+		const f = await fixture(m);
+		const next = f.next();
+		const done = f.controller.decide("hold-1", true);
+		(await next).resolve(held({ revision: 2, status: "processing", remembered: true }), 202);
+		await done;
+		strictEqual(f.controller.view("hold-1").status, "processing");
+		strictEqual(f.controller.view("hold-1").approve, false);
+		strictEqual(f.controller.view("hold-1").cancel, false);
+		strictEqual(f.controller.view("hold-1").remembered, true);
+	} },
+	{ name: "failed-dispatch-keeps-remembered-result-separate", run: async (m) => {
+		const f = await fixture(m);
+		const next = f.next();
+		const done = f.controller.decide("hold-1", true);
+		(await next).resolve({ error: "dispatch_failed", held: held({
+			revision: 3, status: "failed", remembered: true, errorCode: "dispatch_failed",
+		}) }, 502);
+		await done;
+		strictEqual(f.controller.view("hold-1").status, "failed");
+		strictEqual(f.controller.view("hold-1").remembered, true);
+		strictEqual(f.controller.view("hold-1").approve, false);
+	} },
+	{ name: "new-allowed-endpoint-and-canonical-detail-enable-approval-without-capability-field", run: async (m) => {
+		const f = wire();
+		const security = m.createSecurityInbox(f.fetcher);
+		const values = m.createAllowedValues(f.fetcher, () => security.supported(values.state.online && values.state.ready));
+		const live = f.next();
+		const connected = security.connect();
+		(await live).resolve({ held: [held()] });
+		await connected;
+		strictEqual(security.view("hold-1").approve, false);
+		const list = f.next();
+		const ready = values.connect();
+		const request = await list;
+		strictEqual(request.path, m.ALLOWED_PATH);
+		request.resolve({ revision: 0, values: [] });
+		await ready;
+		strictEqual(security.view("hold-1").approve, true);
+		values.disconnect();
+		strictEqual(security.view("hold-1").approve, false);
+	} },
+	{ name: "old-server-without-allowed-endpoint-never-sends-remember-approval", run: async (m) => {
+		const f = wire();
+		const security = m.createSecurityInbox(f.fetcher);
+		const values = m.createAllowedValues(f.fetcher, () => security.supported(values.state.online && values.state.ready));
+		const live = f.next();
+		const connected = security.connect();
+		(await live).resolve({ held: [held()] });
+		await connected;
+		const list = f.next();
+		const ready = values.connect();
+		(await list).resolve({ error: "not_found" }, 404);
+		await ready;
+		await security.decide("hold-1", true);
+		strictEqual(security.view("hold-1").approve, false);
+		strictEqual(f.requests.length, 2);
+		ok(values.state.error);
+	} },
+	{ name: "status-check-and-disconnect-preserve-the-state-table", run: async (m) => {
+		for (const status of ["pending", "processing", "sent", "cancelled", "failed", "unconfirmed"] as const) {
+			const f = await fixture(m);
+			f.controller.merge(held({ revision: 2, status }));
+			strictEqual(f.controller.view("hold-1").check, ["processing", "unconfirmed"].includes(status));
+			f.controller.disconnect();
+			strictEqual(f.controller.view("hold-1").check, false);
+			strictEqual(f.controller.view("hold-1").status, status === "processing" ? "unconfirmed" : status);
+			if (status === "pending") {
+				const next = f.next();
+				const reconnected = f.controller.connect();
+				(await next).resolve({ held: [held({ revision: 2 })] });
+				await reconnected;
+				strictEqual(f.controller.view("hold-1").approve, false);
+				f.controller.supported(true);
+				strictEqual(f.controller.view("hold-1").approve, true);
+			}
+		}
+	} },
+	{ name: "confirmed-terminal-event-survives-disconnect-before-http-finishes", run: async (m) => {
+		const f = await fixture(m);
+		const next = f.next();
+		const sending = f.controller.decide("hold-1", true);
+		f.controller.merge(held({ revision: 4, status: "sent", remembered: true }));
+		f.controller.disconnect();
+		(await next).reject();
+		await sending;
+		strictEqual(f.controller.view("hold-1").status, "sent");
+		strictEqual(f.controller.view("hold-1").remembered, true);
+	} },
+	{ name: "malformed-or-mismatched-http-state-cannot-unlock-an-uncertain-request", run: async (m) => {
+		const listFixture = await fixture(m);
+		const listRequest = listFixture.next();
+		const refreshed = listFixture.controller.refresh();
+		(await listRequest).resolve({ held: [held(), { ...held(), id: 17 }] });
+		await refreshed;
+		deepStrictEqual([...listFixture.controller.entries.keys()], ["hold-1"]);
+		for (const operation of ["detail", "send"]) {
+			for (const body of [
+				held({ id: "another-hold", revision: 3, status: "sent" }),
+				held({ revision: 2.5, status: "sent" }),
+				held({ revision: 0, status: "sent" }),
+				{ ...held({ revision: 3 }), status: "future-state" },
+				{ ...held({ revision: 3, status: "sent" }), remembered: undefined },
+				{ id: "hold-1", revision: 3 },
+			]) {
+				const f = await fixture(m);
+				const next = f.next();
+				const done = operation === "detail" ? f.controller.detail("hold-1") : f.controller.decide("hold-1", true);
+				(await next).resolve(body);
+				await done;
+				strictEqual(f.controller.view("hold-1").status, "unconfirmed");
+				strictEqual(f.controller.entries.has("another-hold"), false);
+				strictEqual(f.controller.entries.get("hold-1")?.held.revision, 1);
+			}
+		}
+	} },
+	{ name: "missing-live-item-renders-uncertainty-before-detail-completes", run: async (m) => {
+		let render = () => {};
+		const f = await fixture(m, () => render());
+		let displayed = f.controller.view("hold-1").status;
+		render = () => { displayed = f.controller.view("hold-1").status; };
+		const list = f.next();
+		const refreshing = f.controller.refresh();
+		const detail = f.next();
+		(await list).resolve({ held: [] });
+		const request = await detail;
+		try {
+			strictEqual(f.controller.view("hold-1").status, "unconfirmed");
+			strictEqual(displayed, "unconfirmed");
+		} finally {
+			request.resolve(held({ revision: 3, status: "cancelled" }));
+			await refreshing;
+		}
+	} },
+	{ name: "failed-list-refresh-still-renders-the-current-connection", run: async (m) => {
+		let render = () => {};
+		const f = await fixture(m, () => render());
+		let cancelVisible = f.controller.view("hold-1").cancel;
+		render = () => { cancelVisible = f.controller.view("hold-1").cancel; };
+		f.controller.disconnect();
+		strictEqual(cancelVisible, false);
+		const next = f.next();
+		const connected = f.controller.connect();
+		(await next).reject();
+		await connected;
+		strictEqual(cancelVisible, true);
+	} },
+	{ name: "offline-and-duplicate-detail-reads-send-nothing", run: async (m) => {
+		const f = await fixture(m);
+		const next = f.next();
+		const first = f.controller.detail("hold-1");
+		await f.controller.detail("hold-1");
+		strictEqual(f.requests.length, 2);
+		(await next).resolve(held());
+		await first;
+		f.controller.disconnect();
+		await f.controller.detail("hold-1");
+		strictEqual(f.requests.length, 2);
+	} },
+	{ name: "storage-error-with-last-pending-snapshot-does-not-reopen-choices", run: async (m) => {
+		const f = await fixture(m);
+		const next = f.next();
+		const sending = f.controller.decide("hold-1", true);
+		(await next).resolve({ error: "state_persist_failed", held: held() }, 503);
+		await sending;
+		strictEqual(f.controller.view("hold-1").status, "unconfirmed");
+		strictEqual(f.controller.view("hold-1").approve, false);
+		strictEqual(f.controller.view("hold-1").cancel, false);
+		strictEqual(f.controller.view("hold-1").remembered, null);
+	} },
+	{ name: "failed-list-http-body-cannot-overwrite-current-held-state", run: async (m) => {
+		// Given: a confirmed pending hold is visible on the current connection.
+		const f = await fixture(m);
+		const before = f.requests.length;
+		const next = f.next();
+		// When: the list endpoint fails while carrying an untrusted terminal-shaped body.
+		const refreshing = f.controller.refresh();
+		(await next).resolve({ held: [held({ revision: 3, status: "cancelled" })] }, 503);
+		await refreshing;
+		// Then: a failed list response cannot replace the confirmed pending state.
+		strictEqual(f.controller.view("hold-1").status, "pending");
+		strictEqual(f.controller.view("hold-1").approve, true);
+		strictEqual(f.requests.length, before + 1);
+	} },
+	{ name: "allowed-values-start-offline-and-offline-operations-send-nothing", run: async (m) => {
+		// Given: settings have not connected to the endpoint.
+		const f = wire();
+		const controller = m.createAllowedValues(f.fetcher);
+		// Then: public state and operations remain offline without dispatching requests.
+		strictEqual(controller.state.online, false);
+		strictEqual(controller.state.ready, false);
+		await controller.refresh();
+		await controller.remove();
+		strictEqual(f.requests.length, 0);
+	} },
+	{ name: "equal-pending-snapshot-cannot-replace-the-original-draft", run: async (m) => {
+		// Given: the controller retained the draft captured with the original hold.
+		const f = await fixture(m);
+		const original = f.controller.entries.get("hold-1")?.draft;
+		// When: an equal-revision pending snapshot carries a different draft.
+		f.controller.merge(held({ draft: "replacement draft" }));
+		// Then: only the original recoverable draft remains authoritative.
+		strictEqual(f.controller.entries.get("hold-1")?.draft, original);
+	} },
+	{ name: "stale-list-error-cannot-poison-a-newer-successful-read", run: async (m) => {
+		const f = await settings(m);
+		const older = f.next();
+		const oldRead = f.controller.refresh();
+		const oldRequest = await older;
+		const newer = f.next();
+		const freshRead = f.controller.refresh();
+		(await newer).resolve({ revision: 5, values: [] });
+		await freshRead;
+		oldRequest.reject();
+		await oldRead;
+		strictEqual(f.controller.state.revision, 5);
+		strictEqual(f.controller.state.error, "");
+	} },
+];
+
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "web/security-inbox.js", anchor: "export function completeDetail" },
+	{ file: "web/security-inbox.js", anchor: "export function canRestoreHeld" },
+	{ file: "web/security-inbox.js", anchor: "export function heldView" },
+	{ file: "web/security-inbox.js", anchor: "export function createSecurityInbox" },
+	{ file: "web/security-inbox.js", anchor: "export function createAllowedValues" },
+];
+export const load = async (_src: string, root: string): Promise<Modules> => await import(join(root, "web/security-inbox.js"));

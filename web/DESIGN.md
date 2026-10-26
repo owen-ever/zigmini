@@ -105,6 +105,16 @@ image-specific remove labels. Keyboard focus remains visible. Closing or
 reopening the memo must not lose saved text or image references.
 
 ## 8. Verification and retained debt
+Security confirmation reuses the same inbox item, text buttons and inline delete
+confirmation. Chat and inbox share the held identity. Pending, processing, sent,
+cancelled, failed and unconfirmed states have text labels; only confirmed sent
+uses `--ok`. Canonical values preserve whitespace and wrap at narrow widths.
+Allowed values remain inside the existing security settings section. The list
+uses 12px metadata, 8px spacing, 4px radii and existing border/muted tokens.
+Loading, offline, empty, error, retry and busy states use live status regions.
+Delete confirmation focuses the keep action and explains future-check effects.
+Real desktop/mobile and light/dark QA is assigned to the integration lead.
+
 Exercise empty/one/two/full/uploading/error/remove/reopen/remote-update states
 at narrow and wide sizes. Preserve the existing theme and unrelated controls.
 Existing broad application-script size is outside this feature; extract only
@@ -139,3 +149,28 @@ A sent message shows the references it carried above its text as quotes: the 1px
 as the title; reference text is set as DOM text only, never HTML. No new tokens or motion; autocomplete, IME, autocopy,
 마지막 보냄 includes the reference count, including a reference-only send. ArrowUp still recalls typed text only,
 as it already does for image-only messages.
+
+## 10. Inline chat diagrams (180)
+Only complete top-level, unindented triple-backtick `zigmini-diagram` fences
+become diagrams. Invalid and unfinished fences retain the existing source view.
+The figure uses `--bg-card`, `--bg-input`, `--border`, `--text` and `--muted`.
+Native node text inherits the message font and stays selectable. Nodes use
+8px/12px padding, a 4px radius and a 1px border; the figure uses an 8px radius.
+Top-to-bottom levels use intrinsic max-content columns, 24px column gaps and
+48px row gaps. A 24px right gutter carries edges that skip a level; their
+horizontal segments stay in the row gaps, never through intermediate labels.
+Labels never scale down or truncate, including at enlarged text.
+The diagram viewport alone owns horizontal and vertical diagram scrolling,
+bounded to the message width and 24rem height. The transcript retains normal
+scroll chaining. At phone widths up to 640px, the figure leaves 48px on its right
+for the existing transcript navigation buttons, keeping its source and scroll
+controls clear without changing those buttons or other message layouts.
+The viewport is a named keyboard-focusable region with a visible
+text-colour focus outline. A native details/summary source foldout follows it,
+with a 44px minimum summary target and selectable complete fence source.
+The title and a native text list describe every directed edge for assistive
+technology; SVG connectors are inert and hidden from it. Disconnected nodes
+remain visible. No animation, network, remote fonts, new settings or exports.
+Source foldouts retain their local open state across streaming updates.
+Desktop/phone light/dark, enlarged text, source/copy and reference QA belong
+to the parent integration lane; local unit checks do not claim visual approval.

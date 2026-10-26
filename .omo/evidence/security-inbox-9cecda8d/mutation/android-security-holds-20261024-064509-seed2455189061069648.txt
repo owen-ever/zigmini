@@ -1,0 +1,34 @@
+seed=2455189061069648 mutants=99 excluded=13 candidates=86 chosen=20
+excluded securityIntent@ICONST_0#0:0to1: dead store to the inline marker $i$f$buildJsonObject, never read
+excluded securityIntent@ICONST_0#0:0to-1: dead store to the inline marker $i$f$buildJsonObject, never read
+excluded securityIntent@ICONST_0#1:0to1: dead store to the inline marker $i$a$-buildJsonObject-SecurityHoldsKt$securityIntent$1, never read
+excluded securityIntent@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-buildJsonObject-SecurityHoldsKt$securityIntent$1, never read
+excluded securityCanonicalComplete@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded securityCanonicalComplete@ICONST_0#1:0to1: dead store to the inline marker $i$f$all, never read
+excluded securityCanonicalComplete@ICONST_0#1:0to-1: dead store to the inline marker $i$f$all, never read
+excluded securityCanonicalComplete@IFEQ#1:negate: List is a Collection and the preceding not-empty check already passed; skipping all's empty-collection shortcut reaches the same iterator
+excluded securityCanonicalComplete@ICONST_1#1:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded securityCanonicalComplete@ICONST_0#2:0to1: dead store to the inline marker $i$a$-all-SecurityHoldsKt$securityCanonicalComplete$1, never read
+excluded securityCanonicalComplete@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-all-SecurityHoldsKt$securityCanonicalComplete$1, never read
+excluded securityCanonicalComplete@ICONST_1#2:1to2: non-zero 1 and 2: the only reader tests against zero
+excluded securityCanonicalComplete@ICONST_1#3:1to2: non-zero 1 and 2 take the same IFEQ branch
+securityCanApprove@ICONST_1#0:1to0 killed: AssertionError
+securityHoldResult@IFEQ#1:negate killed: AssertionError
+securityCanonicalComplete@IFLE#0:negate killed: AssertionError
+securityCanonicalComplete@IFNE#1:negate killed: AssertionError
+securityHoldResult@IFNONNULL#1:negate killed: AssertionError
+securityIntent@ARETURN#0:returnNull killed: NullPointerException
+securityHoldResult@BIPUSH#0:6to7 killed: AssertionError
+securityCanonicalComplete@ICONST_0#5:0to-1 killed: AssertionError
+securityCanChoose@IFNE#1:negate killed: AssertionError
+securityBadge@ICONST_1#0:1to0 killed: AssertionError
+securityCanonicalComplete@ICONST_0#5:0to1 killed: AssertionError
+securityBadge@ICONST_0#0:0to-1 killed: AssertionError
+securityAcceptRevision@ICONST_0#0:0to1 killed: AssertionError
+securityIntent@IFEQ#0:negate killed: AssertionError
+securityHoldResult@ICONST_3#0:3to2 killed: AssertionError
+securityCanApprove@ICONST_1#0:1to2 killed: AssertionError
+securityHoldResult@ICONST_3#0:3to4 killed: AssertionError
+securityCanHide@IFNE#0:negate killed: AssertionError
+securityCanonicalComplete@IFEQ#2:negate killed: AssertionError
+securityAcceptRevision@ICONST_1#0:1to2 killed: AssertionError

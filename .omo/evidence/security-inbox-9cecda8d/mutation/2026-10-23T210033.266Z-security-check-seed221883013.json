@@ -1,0 +1,197 @@
+{
+  "target": "message security check and exact runtime consent (165, 204)",
+  "seed": 221883013,
+  "count": 16,
+  "candidates": 283,
+  "excluded": {},
+  "ms": 12170,
+  "results": [
+    {
+      "id": "src/store.ts#logical-flip#1#if (reused || record.state.status !== \"pending\" ||",
+      "file": "src/store.ts",
+      "line": 718,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (reused || record.state.status !== \"pending\" ||",
+      "after": "\t\t\tif (reused || record.state.status !== \"pending\" &&",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 122
+    },
+    {
+      "id": "src/security-allow.ts#logical-flip#0#if (start >= begin && start < finish) return text.slice(begin, finish);",
+      "file": "src/security-allow.ts",
+      "line": 78,
+      "operator": "logical-flip",
+      "before": "\t\tif (start >= begin && start < finish) return text.slice(begin, finish);",
+      "after": "\t\tif (start >= begin || start < finish) return text.slice(begin, finish);",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 119
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#this.failPersistence(id, \"state_persist_failed\", intent);",
+      "file": "src/security-check.ts",
+      "line": 372,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.failPersistence(id, \"state_persist_failed\", intent);",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 119
+    },
+    {
+      "id": "src/security-check.ts#return-change#0#if (req.method !== \"PUT\") return null;",
+      "file": "src/security-check.ts",
+      "line": 477,
+      "operator": "return-change",
+      "before": "\tif (req.method !== \"PUT\") return null;",
+      "after": "\tif (req.method !== \"PUT\") return \"context_changed\";",
+      "killedBy": "setting-api-get-put-and-errors: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (!isDeepStrictEqual(record.intent, intent)) throw new SecurityRuntimeError(\"held_conflict\", record.state);",
+      "file": "src/store.ts",
+      "line": 714,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (!isDeepStrictEqual(record.intent, intent)) throw new SecurityRuntimeError(\"held_conflict\", record.state);",
+      "after": "",
+      "killedBy": "one-claim-wins-concurrent-approval-and-cancellation: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#this.changed(id);",
+      "file": "src/security-check.ts",
+      "line": 333,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.changed(id);",
+      "after": "",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10035
+    },
+    {
+      "id": "src/security-check.ts#equality-flip#0#if (!initial.intent && (initial.state.status !== \"pending\" ||",
+      "file": "src/security-check.ts",
+      "line": 361,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (!initial.intent && (initial.state.status !== \"pending\" ||",
+      "after": "\t\t\t\tif (!initial.intent && (initial.state.status === \"pending\" ||",
+      "killedBy": "hold-keeps-the-send-until-the-user-decides: held_conflict",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#if (!this.options) return this.memory.get(id) ?? null;",
+      "file": "src/security-check.ts",
+      "line": 293,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!this.options) return this.memory.get(id) ?? null;",
+      "after": "",
+      "killedBy": "hold-keeps-the-send-until-the-user-decides: false == true",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/security-allow.ts#equality-flip#0#if (enclosing && enclosing.end !== null) return text.slice(start, enclosing.end);",
+      "file": "src/security-allow.ts",
+      "line": 113,
+      "operator": "equality-flip",
+      "before": "\t\tif (enclosing && enclosing.end !== null) return text.slice(start, enclosing.end);",
+      "after": "\t\tif (enclosing && enclosing.end === null) return text.slice(start, enclosing.end);",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 115
+    },
+    {
+      "id": "src/security-allow.ts#logical-flip#0#while (finish < text.length && !/[\\s,;}]/.test(text[finish] ?? \"\")) finish++;",
+      "file": "src/security-allow.ts",
+      "line": 116,
+      "operator": "logical-flip",
+      "before": "\t\twhile (finish < text.length && !/[\\s,;}]/.test(text[finish] ?? \"\")) finish++;",
+      "after": "\t\twhile (finish < text.length || !/[\\s,;}]/.test(text[finish] ?? \"\")) finish++;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 113
+    },
+    {
+      "id": "src/security-check.ts#logical-flip#1#if (!initial.intent && (initial.state.status !== \"pending\" ||",
+      "file": "src/security-check.ts",
+      "line": 361,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (!initial.intent && (initial.state.status !== \"pending\" ||",
+      "after": "\t\t\t\tif (!initial.intent && (initial.state.status !== \"pending\" &&",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 124
+    },
+    {
+      "id": "src/security-check.ts#number-shift#0#const start = match.indices?.[rule.group]?.[0] ?? at;",
+      "file": "src/security-check.ts",
+      "line": 134,
+      "operator": "number-shift",
+      "before": "\t\t\t\t\tconst start = match.indices?.[rule.group]?.[0] ?? at;",
+      "after": "\t\t\t\t\tconst start = match.indices?.[rule.group]?.[1] ?? at;",
+      "killedBy": "canonical-path-url-and-key-do-not-authorize-prefixes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/security-allow.ts#equality-flip#0#if (rule === \"authorization\" || rule === \"cookie-header\") return text.slice(start, lineEnd).replace(/\\r$/, \"\");",
+      "file": "src/security-allow.ts",
+      "line": 114,
+      "operator": "equality-flip",
+      "before": "\t\tif (rule === \"authorization\" || rule === \"cookie-header\") return text.slice(start, lineEnd).replace(/\\r$/, \"\");",
+      "after": "\t\tif (rule !== \"authorization\" || rule === \"cookie-header\") return text.slice(start, lineEnd).replace(/\\r$/, \"\");",
+      "killedBy": "canonical-path-url-and-key-do-not-authorize-prefixes: false == true",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/security-allow.ts#relational-flip#0#const lineEnd = nextLine < 0 ? text.length : nextLine;",
+      "file": "src/security-allow.ts",
+      "line": 71,
+      "operator": "relational-flip",
+      "before": "\tconst lineEnd = nextLine < 0 ? text.length : nextLine;",
+      "after": "\tconst lineEnd = nextLine <= 0 ? text.length : nextLine;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 119
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#const reused = intent.submissionId === null ? null : this.db.query<{ id: string }, [string]>(\"SELECT id FROM security_holds WHERE intent_submission = ?\").get(intent.submissionId);",
+      "file": "src/store.ts",
+      "line": 717,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst reused = intent.submissionId === null ? null : this.db.query<{ id: string }, [string]>(\"SELECT id FROM security_holds WHERE intent_submission = ?\").get(intent.submissionId);",
+      "after": "\t\t\tconst reused = intent.submissionId !== null ? null : this.db.query<{ id: string }, [string]>(\"SELECT id FROM security_holds WHERE intent_submission = ?\").get(intent.submissionId);",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 115
+    },
+    {
+      "id": "src/security-allow.ts#relational-flip#0#const finish = at < 0 ? text.length : at + closing.length;",
+      "file": "src/security-allow.ts",
+      "line": 77,
+      "operator": "relational-flip",
+      "before": "\t\tconst finish = at < 0 ? text.length : at + closing.length;",
+      "after": "\t\tconst finish = at <= 0 ? text.length : at + closing.length;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 114
+    }
+  ],
+  "survivors": [
+    "src/store.ts#logical-flip#1#if (reused || record.state.status !== \"pending\" ||",
+    "src/security-allow.ts#logical-flip#0#if (start >= begin && start < finish) return text.slice(begin, finish);",
+    "src/security-check.ts#statement-deletion#0#this.failPersistence(id, \"state_persist_failed\", intent);",
+    "src/security-allow.ts#equality-flip#0#if (enclosing && enclosing.end !== null) return text.slice(start, enclosing.end);",
+    "src/security-allow.ts#logical-flip#0#while (finish < text.length && !/[\\s,;}]/.test(text[finish] ?? \"\")) finish++;",
+    "src/security-check.ts#logical-flip#1#if (!initial.intent && (initial.state.status !== \"pending\" ||",
+    "src/security-allow.ts#relational-flip#0#const lineEnd = nextLine < 0 ? text.length : nextLine;",
+    "src/store.ts#equality-flip#0#const reused = intent.submissionId === null ? null : this.db.query<{ id: string }, [string]>(\"SELECT id FROM security_holds WHERE intent_submission = ?\").get(intent.submissionId);",
+    "src/security-allow.ts#relational-flip#0#const finish = at < 0 ? text.length : at + closing.length;"
+  ]
+}

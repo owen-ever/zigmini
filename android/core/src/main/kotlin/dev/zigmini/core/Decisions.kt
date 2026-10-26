@@ -63,7 +63,9 @@ data class DecisionInfo(
     val work: DecisionWork? = null,
     /** What the gateway takes now: answer | resume | request_permission | recheck. */
     val allowedActions: List<String> = emptyList(),
+    val security: SecurityHold? = null,
 ) {
+    val securityCheck: Boolean get() = (payload as? JsonObject)?.str("kind") == "security-check"
     /** pending, submitted and needs_review are listed; delivered and closed remain only in the conversation history. */
     val unresolved: Boolean get() = status in UNRESOLVED
 
@@ -71,7 +73,7 @@ data class DecisionInfo(
     val originalActionId: String get() = legacyActionId ?: "$scope::$sourceRequestId"
 
     /** May be deleted from the inbox: listed and not an answer in transit (gateway `Store.dismissDecision`). */
-    val canDismiss: Boolean get() = unresolved && status != "submitted"
+    val canDismiss: Boolean get() = !securityCheck && unresolved && status != "submitted"
 
     /**
      * Deleting cancels the question to its asker, which still waits: nothing was answered and its work, if any, runs.
@@ -146,6 +148,7 @@ data class DecisionView(val kind: DecisionKind, val mode: String?, val recheck: 
  * asks the current owner to recheck, and finished work shows only the original and its history.
  */
 fun DecisionInfo.view(): DecisionView {
+    if (securityCheck) return DecisionView(DecisionKind.Terminal, null, false)
     val kind = when {
         status == "submitted" -> DecisionKind.Submitted
         "answer" in allowedActions && (!permission || bindingState == "live") -> DecisionKind.Live
@@ -255,6 +258,8 @@ data class DecisionAnswerRequest(val expectedRevision: Int, val submissionId: St
 
 /** How the gateway took an answer. A transport failure is not a result: then nobody knows whether it was applied. */
 sealed interface DecisionAnswerResult {
+    /** 422: the original question and response draft stay open; only this transmission is held. */
+    data class Blocked(val held: SecurityHold) : DecisionAnswerResult
     /** Accepted, or an identical retry of an accepted submission: the latest decision. */
     data class Accepted(val decision: DecisionInfo) : DecisionAnswerResult
 
@@ -279,6 +284,8 @@ fun interpretAnswer(status: Int, body: JsonObject): DecisionAnswerResult {
         409 -> DecisionAnswerResult.Conflict(error, latest)
         400 -> DecisionAnswerResult.Rejected(error, latest)
         404 -> DecisionAnswerResult.Gone(error)
+        422 -> (body["held"] as? JsonObject)?.let(::securityHoldOf)?.let { DecisionAnswerResult.Blocked(it) }
+            ?: DecisionAnswerResult.Unavailable(status, error)
         else -> DecisionAnswerResult.Unavailable(status, error)
     }
 }
@@ -611,6 +618,7 @@ data class InboxState(
     fun settle(decisionId: String, result: DecisionAnswerResult?): InboxState {
         val freed = clearSlots(setOf(decisionId))
         return when (result) {
+            is DecisionAnswerResult.Blocked -> freed
             is DecisionAnswerResult.Accepted -> freed.copy(failures = freed.failures - decisionId).applyDetail(result.decision)
             is DecisionAnswerResult.Conflict -> freed.conflict(decisionId, result.latest)
             is DecisionAnswerResult.Rejected -> {
