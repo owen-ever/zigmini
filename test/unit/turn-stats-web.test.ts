@@ -65,16 +65,19 @@ test("the actual transcript reset discards pending stats even when reopening the
 	const tracker = turnStats.createTurnStats();
 	tracker.reset("main");
 	tracker.accept(stats());
+	let securityRenders = 0;
 	const clear: (conv: string) => void = runInNewContext(
 		`${appFunction("clearMessages")}; clearMessages`,
 		{
 			turnStats: tracker, els: { messages: { innerHTML: "old" } }, setLastSent: () => {},
 			recall: { sent: [], rec: {} }, resetRecall: () => {}, scroll: {},
 			state: { liveItems: new Map() }, progressEls: new Map(), resolvedSeen: new Map(), hist: {},
+			renderSecuritySurfaces: () => { securityRenders++; },
 		},
 	);
 	clear("main");
 	const body = new Body();
 	tracker.accept(final(), body);
 	expect(body.lines).toHaveLength(0);
+	expect(securityRenders).toBe(1);
 });

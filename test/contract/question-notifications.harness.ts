@@ -60,6 +60,13 @@ export function startQuestionRpc() {
 	const workEntries = new Map<string, Record<string, unknown>[]>();
 	const promptedWorks = new Set<string>();
 	const workWaiters = new Map<string, (() => void)[]>();
+	// Persist the same native entries the RPC returns. Cold notification recovery reads this authority.
+	const persist = (sid: string, selected: readonly Record<string, unknown>[]) => {
+		const session = sessions.get(sid);
+		if (!session) return;
+		writeFileSync(session.sessionPath, [{ type: "session", id: sid }, ...selected]
+			.map((entry) => JSON.stringify(entry)).join("\n") + "\n");
+	};
 	const server = Bun.serve<RpcPeer>({
 		hostname: "127.0.0.1",
 		port: 0,
@@ -106,6 +113,7 @@ export function startQuestionRpc() {
 						if (!workId) sessionId = openedId;
 						sessions.set(openedId, { sessionId: openedId, sessionPath: String(message.sessionPath),
 							status: "open", role: workId ? "work" : "main", conv: context?.zgw_conv ?? "main", ...(workId ? { workId } : {}) });
+						persist(openedId, workEntries.get(openedId) ?? (workId ? [] : entries));
 						data = {
 							sessionId: openedId,
 							state: {
@@ -182,12 +190,16 @@ export function startQuestionRpc() {
 		emitEvent,
 		appendEntry(entry: Record<string, unknown>, live = true) {
 			entries.push(entry);
+			if (sessionId) persist(sessionId, entries);
 			if (live) {
 				emitEvent({ type: "message_end", message: entry.message });
 				emitEvent({ type: "entry_appended", entry });
 			}
 		},
-		setEntries(value: Record<string, unknown>[]) { entries = value; },
+		setEntries(value: Record<string, unknown>[]) {
+			entries = value;
+			if (sessionId) persist(sessionId, entries);
+		},
 		waitForWorkPrompt(workId: string): Promise<void> {
 			if (promptedWorks.has(workId)) return Promise.resolve();
 			return within(new Promise<void>((resolve) => workWaiters.set(workId, [...(workWaiters.get(workId) ?? []), resolve])), "native work prompt");
@@ -195,6 +207,7 @@ export function startQuestionRpc() {
 		appendWorkEntry(workId: string, entry: Record<string, unknown>, live = true) {
 			const sid = `rpc-work-${workId}`;
 			workEntries.set(sid, [...(workEntries.get(sid) ?? []), entry]);
+			persist(sid, workEntries.get(sid) ?? []);
 			if (live) {
 				for (const peer of peers) {
 					peer.send(JSON.stringify({ type: "message_end", sessionId: sid, message: entry.message }));

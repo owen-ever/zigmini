@@ -132,13 +132,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const post = (id: string, body: unknown) => call(`/${id}`, { method: "POST", body: JSON.stringify(body) });
 		deepStrictEqual(((await (await call(""))!.json()) as { held: { id: string }[] }).held.map((h) => h.id), [a.id, b.id]);
 		strictEqual(await call("", { method: "POST" }), null);
-		strictEqual(await call(`/${a.id}`), null);
+		strictEqual((await call(`/${a.id}`))!.status, 200);
 		strictEqual((await post(a.id, { send: "yes" }))!.status, 400);
 		const ok1 = (await post(a.id, { send: true }))!;
-		deepStrictEqual([ok1.status, await ok1.json(), sent], [200, { id: a.id, outcome: "sent" }, 1]);
-		strictEqual((await post(a.id, { send: true }))!.status, 404);
+		const state = await ok1.json() as { id: string; outcome: string; remembered: boolean };
+		deepStrictEqual([ok1.status, state.id, state.outcome, state.remembered, sent], [200, a.id, "sent", false, 1]);
+		strictEqual((await post(a.id, { send: true }))!.status, 200);
 		strictEqual((await post(b.id, { send: true }))!.status, 502);
-		deepStrictEqual(resolved, [`${a.id}:sent`]);
+		deepStrictEqual(resolved, [`${a.id}:sent`, `${a.id}:sent`]);
 		strictEqual(await m.check.handleHeld(new Request("http://x/api/other"), new URL("http://x/api/other"), guard, () => {}), null);
 	} },
 	{ name: "setting-api-get-put-and-errors", run: async (m) => {

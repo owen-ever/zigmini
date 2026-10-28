@@ -10,7 +10,7 @@ import { GUARDS, MUTATION_TARGETS } from "../unit/chat-overflow-web.guards.ts";
 const EQUIVALENT: Record<string, string> = {};
 const ROOT = join(import.meta.dir, "../..");
 const FILE = "web/style.css";
-const SWAP: Record<string, string> = { "100%": "none", auto: "visible", anywhere: "normal", "0": "auto", block: "table" };
+const SWAP: Record<string, string> = { "100%": "none", auto: "visible", anywhere: "normal", "0": "auto", block: "table", "64px": "0" };
 
 function enumerateCssMutants(css: string): Mutant[] {
 	const mutants: Mutant[] = [];

@@ -1,0 +1,237 @@
+// Installation-local, memory-only client state. Never persist held details or drafts.
+export const HELD_PATH = "/api/security-check/held";
+export const ALLOWED_PATH = "/api/settings/security-check/allowed-values";
+const TERMINAL = new Set(["sent", "cancelled", "failed", "unconfirmed"]);
+const STATUSES = new Set(["pending", "processing", ...TERMINAL]);
+
+export function completeDetail(held) {
+	return Array.isArray(held?.occurrences) && held.occurrences.length > 0 &&
+		held.occurrences.every((o) => typeof o.canonicalValue === "string" && o.canonicalValue.length > 0);
+}
+
+export function canRestoreHeld(held, composer) {
+	return held.source === "message" && (held.status === "cancelled" || held.status === "failed") &&
+		held.conv === composer.conv && composer.text === "" && composer.images === 0 && composer.references === 0;
+}
+
+export function heldView(entry, online, supported) {
+	const held = entry.held;
+	const status = entry.uncertain ? "unconfirmed" : entry.busy && !TERMINAL.has(held.status) ? "processing" : held.status;
+	return {
+		status, remembered: entry.uncertain ? null : held.remembered,
+		approve: online && supported && !entry.busy && !entry.uncertain && held.status === "pending" && completeDetail(held) && (!entry.request || entry.request.send),
+		cancel: online && !entry.busy && !entry.uncertain && held.status === "pending" && (!entry.request || !entry.request.send),
+		check: online && !entry.busy && (entry.uncertain || held.status === "processing" || held.status === "unconfirmed"),
+		hide: !entry.busy && !entry.uncertain && TERMINAL.has(held.status),
+	};
+}
+
+/** One controller for both surfaces; changed is synchronous, including the pre-await lock. */
+export function createSecurityInbox(fetcher, changed = () => {}) {
+	const entries = new Map();
+	const hidden = new Set();
+	const loads = new Map();
+	let generation = 0;
+	let online = false;
+	let supported = false;
+
+	function merge(held, confirmed = false) {
+		if (!held || typeof held.id !== "string" || !Number.isSafeInteger(held.revision) || held.revision < 1 ||
+			!STATUSES.has(held.status) || typeof held.remembered !== "boolean") return false;
+		const previous = entries.get(held.id);
+		if (previous && held.revision < previous.held.revision) return false;
+		if (previous && held.revision === previous.held.revision) {
+			if (!completeDetail(previous.held) && completeDetail(held) && !TERMINAL.has(previous.held.status)) {
+				previous.held = { ...previous.held, occurrences: held.occurrences, draft: held.draft };
+			}
+			if (previous.draft === undefined && typeof held.draft === "string" && !TERMINAL.has(previous.held.status)) previous.draft = held.draft;
+			if (confirmed) previous.uncertain = false;
+		} else {
+			const detail = previous && !TERMINAL.has(held.status) ? previous.held : {};
+			const next = {
+				held: { ...detail, ...held }, busy: previous?.busy ?? false, uncertain: false,
+				draft: held.draft ?? previous?.draft, restored: previous?.restored ?? false,
+			};
+			// Keep the entry identity held by an in-flight request's finally block.
+			if (previous) Object.assign(previous, next);
+			else entries.set(held.id, next);
+		}
+		changed();
+		return true;
+	}
+
+	async function detail(id) {
+		if (!online || loads.has(id)) return;
+		const epoch = generation;
+		loads.set(id, epoch);
+		try {
+			const response = await fetcher(`${HELD_PATH}/${encodeURIComponent(id)}`, { cache: "no-store", signal: AbortSignal.timeout(30_000) });
+			const body = await response.json();
+			if (epoch !== generation) return;
+			if (!response.ok || body?.id !== id || !merge(body, true)) {
+				const entry = entries.get(id);
+				if (entry && !TERMINAL.has(entry.held.status)) entry.uncertain = true;
+			}
+		} catch {
+			if (epoch !== generation) return;
+			const entry = entries.get(id);
+			if (entry && !TERMINAL.has(entry.held.status)) entry.uncertain = true;
+		} finally {
+			if (epoch === generation) {
+				loads.delete(id);
+				changed();
+			}
+		}
+	}
+
+	async function refresh() {
+		const epoch = generation;
+		try {
+			const response = await fetcher(HELD_PATH, { cache: "no-store", signal: AbortSignal.timeout(30_000) });
+			const body = await response.json();
+			if (epoch !== generation || !response.ok) return;
+			const snapshots = body.held ?? [];
+			const ids = new Set(snapshots.map((h) => h.id));
+			const missing = [];
+			for (const entry of entries.values()) {
+				if (!ids.has(entry.held.id) && !TERMINAL.has(entry.held.status)) {
+					entry.uncertain = true;
+					missing.push(entry.held.id);
+				}
+			}
+			for (const held of snapshots) merge(held);
+			if (missing.length > 0) changed();
+			// Store-backed gateways return terminal receipts through the dedicated detail endpoint.
+			await Promise.all(missing.map((id) => detail(id)));
+		} catch {
+			// A missing response never proves non-delivery.
+		} finally {
+			if (epoch === generation) changed();
+		}
+	}
+
+	async function decide(id, send) {
+		const entry = entries.get(id);
+		if (!entry) return;
+		const view = heldView(entry, online, supported);
+		if (!(send ? view.approve : view.cancel)) return;
+		entry.request ??= {
+			...(send ? { send: true, remember: true } : { send: false }),
+			expectedRevision: entry.held.revision, submissionId: crypto.randomUUID(),
+		};
+		entry.busy = true;
+		const epoch = generation;
+		changed();
+		try {
+			const response = await fetcher(`${HELD_PATH}/${encodeURIComponent(id)}`, {
+				method: "POST", headers: { "content-type": "application/json" },
+				body: JSON.stringify(entry.request),
+				signal: AbortSignal.timeout(30_000),
+			});
+			const body = await response.json();
+			if (epoch !== generation) return;
+			const snapshot = body?.held ?? body;
+			const accepted = snapshot?.id === id && Number.isSafeInteger(snapshot.revision) && merge(snapshot);
+			if ((!accepted || response.status >= 500) && !TERMINAL.has(entry.held.status)) entry.uncertain = true;
+		} catch {
+			if (epoch === generation && !TERMINAL.has(entry.held.status)) entry.uncertain = true;
+		} finally {
+			if (epoch === generation) {
+				entry.busy = false;
+				changed();
+			}
+		}
+	}
+
+	return {
+		entries, hidden, merge, refresh, detail, decide,
+		view: (id) => heldView(entries.get(id), online, supported),
+		supported: (value) => { supported = value === true; changed(); },
+		connect: () => { generation++; online = true; loads.clear(); return refresh(); },
+		disconnect: () => {
+			generation++;
+			online = false;
+			supported = false;
+			loads.clear();
+			for (const entry of entries.values()) {
+				if (!TERMINAL.has(entry.held.status) && (entry.busy || entry.held.status === "processing")) entry.uncertain = true;
+				entry.busy = false;
+			}
+			changed();
+		},
+		hide: (id) => {
+			const entry = entries.get(id);
+			if (!entry || !heldView(entry, online, supported).hide) return false;
+			hidden.add(id);
+			changed();
+			return true;
+		},
+	};
+}
+
+export function createAllowedValues(fetcher, changed = () => {}) {
+	const state = { revision: -1, values: [], online: false, busy: false, loading: false, error: "", ready: false };
+	let generation = 0;
+	let read = 0;
+	let wanted = -1;
+	async function refresh() {
+		if (!state.online) return;
+		const epoch = generation;
+		const request = ++read;
+		state.loading = true;
+		state.error = "";
+		changed();
+		try {
+			const response = await fetcher(ALLOWED_PATH, { cache: "no-store", signal: AbortSignal.timeout(30_000) });
+			const body = await response.json();
+			if (epoch !== generation || request !== read) return;
+			if (!response.ok || !Number.isSafeInteger(body.revision) || !Array.isArray(body.values)) throw new Error("list_unavailable");
+			if (body.revision >= state.revision && body.revision >= wanted) {
+				state.revision = body.revision;
+				state.values = body.values;
+				state.ready = true;
+			} else state.error = "목록이 변경됐습니다. 다시 확인하세요.";
+		} catch {
+			if (epoch === generation && request === read) state.error = "허용 값을 확인하지 못했습니다. 다시 시도하세요.";
+		} finally {
+			if (epoch === generation && request === read) {
+				state.loading = false;
+				changed();
+			}
+		}
+	}
+	return {
+		state, refresh,
+		connect: () => { generation++; state.online = true; return refresh(); },
+		disconnect: () => {
+			generation++; state.online = false; state.busy = false; state.loading = false; state.ready = false; changed();
+		},
+		updated: (revision) => {
+			if (revision <= Math.max(wanted, state.revision)) return;
+			wanted = revision;
+			void refresh();
+		},
+		remove: async (id = null) => {
+			if (!state.online || state.busy || state.loading || !state.ready || state.error) return;
+			state.busy = true;
+			state.error = "";
+			const epoch = generation;
+			changed();
+			try {
+				const response = await fetcher(id === null ? ALLOWED_PATH : `${ALLOWED_PATH}/${encodeURIComponent(id)}`, {
+					method: "DELETE", headers: { "content-type": "application/json" },
+					body: JSON.stringify({ expectedRevision: state.revision }), signal: AbortSignal.timeout(30_000),
+				});
+				const body = await response.json();
+				if (epoch !== generation) return;
+				if (!response.ok) throw new Error("delete_unconfirmed");
+				wanted = Math.max(wanted, body.revision);
+				await refresh();
+			} catch {
+				if (epoch === generation) state.error = "삭제 결과를 확인하지 못했습니다. 목록을 다시 확인하세요. 삭제를 자동 반복하지 않습니다.";
+			} finally {
+				if (epoch === generation) { state.busy = false; changed(); }
+			}
+		},
+	};
+}

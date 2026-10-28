@@ -1,0 +1,28 @@
+START 2026-10-23T21:37:22+0900
+$ bun host/heavy-slot.ts run test -- env -i "PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" "USER=<preserved>" "LOGNAME=<preserved>" "HOME=/tmp/zgw5144-baseline-notify-reload/home" "TMPDIR=/tmp/zgw5144-baseline-notify-reload/tmp" "ZIGMINI_HOME=/tmp/zgw5144-baseline-notify-reload/runtime" "ZGW_HOME=/tmp/zgw5144-baseline-notify-reload/runtime" "OMO_MEMORY_HOME=/tmp/zgw5144-baseline-notify-reload/memory" "ZGW_HEAVY_SLOT=test" "ZIGMINI_PRIVATE_STRINGS=~/.zigmini-release/private-strings" "ZGW_PRIVATE_SCAN_GIT_DIR=~/Developer/zigmini-engine-5144-history.git" "DO_NOT_TRACK=1" "LANG=en_US.UTF-8" "ZGW_OMO_BIN=~/Developer/zigmini-engine-5144-lab/omo/5.1.35-zgw.8/node_modules/.bin/omo" bun test test/unit/omo-status-notify.test.ts test/contract/omo-plugin.contract.test.ts test/contract/session-reload.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/omo-status-notify.test.ts:
+(pass) omo-client-delivers-correlated-notify-over-websocket [5.32ms]
+
+test/contract/omo-plugin.contract.test.ts:
+(pass) omo CLI > `omo --version` names both the omo version and the senpi engine version [67.82ms]
+(pass) omo CLI > `omo --mode rpc --listen unix://` (started by the bridge) serves the engine version omo reports [63.30ms]
+(pass) omo agent directory isolation > ZGW_OMO_AGENT_DIR overrides the default agent config while sessions remain under ZGW_HOME [606.74ms]
+(pass) omo agent directory isolation > the default agent directory uses HOME config without importing legacy gateway config [568.50ms]
+(pass) omo agent directory isolation > a gateway session model switch leaves the canonical default model unchanged [208.95ms]
+(pass) omo agent directory isolation > an unknown gateway model switch fails without changing session or canonical defaults [81.30ms]
+(pass) omo agent directory isolation > the default session directory stays under ZGW_HOME and outside the global agent directory [190.41ms]
+(pass) omo plugin in RPC mode > the launch profile loads the omo plugin as an extension [0.58ms]
+(pass) omo plugin in RPC mode > sessions offer the omo tool set to the model (delegation, eval, memory, todo) [0.25ms]
+(pass) omo plugin in RPC mode > an extension command delivers its status notice to the requesting session [2773.27ms]
+
+test/contract/session-reload.contract.test.ts:
+(pass) supported session reload loads changed extensions and preserves main state while another worker runs [4351.65ms]
+
+ 12 pass
+ 0 fail
+ 60 expect() calls
+Ran 12 tests across 3 files. [14.27s]
+RESULT exit=0
+END 2026-10-23T21:37:37+0900

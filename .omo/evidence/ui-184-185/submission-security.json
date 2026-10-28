@@ -1,0 +1,779 @@
+{
+  "tool": "scripts/secret-scan.ts",
+  "inputs": {
+    "pack": {
+      "files": 5448
+    }
+  },
+  "rules": 26,
+  "allowEntries": 151,
+  "privateStrings": {
+    "hashes": 16,
+    "list": true,
+    "listTerms": 44
+  },
+  "counts": {
+    "total": 74,
+    "failing": 74,
+    "secret": 0,
+    "personal": 74,
+    "byRule": {
+      "user-home-path": 74
+    }
+  },
+  "findings": [
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-contract-Kddqpr/fake-model.jsonl",
+      "line": 1,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-contract-Kddqpr/fake-model.jsonl",
+      "line": 2,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-contract-Kddqpr/fake-model.jsonl",
+      "line": 3,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-contract-Kddqpr/fake-model.jsonl",
+      "line": 4,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-contract-Kddqpr/fake-model.jsonl",
+      "line": 5,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-contract-Kddqpr/fake-model.jsonl",
+      "line": 6,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-contract-Kddqpr/fake-model.jsonl",
+      "line": 7,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-contract-Kddqpr/fake-model.jsonl",
+      "line": 8,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-contract-Kddqpr/fake-model.jsonl",
+      "line": 9,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-contract-Kddqpr/fake-model.jsonl",
+      "line": 10,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-contract-Kddqpr/fake-model.jsonl",
+      "line": 11,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-contract-Kddqpr/fake-model.jsonl",
+      "line": 12,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-contract-Kddqpr/fake-model.jsonl",
+      "line": 13,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-contract-Kddqpr/fake-model.jsonl",
+      "line": 15,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-contract-Kddqpr/fake-model.jsonl",
+      "line": 17,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-contract-Kddqpr/fake-model.jsonl",
+      "line": 20,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-contract-Kddqpr/fake-model.jsonl",
+      "line": 21,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-contract-Kddqpr/fake-model.jsonl",
+      "line": 22,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-contract-Kddqpr/fake-model.jsonl",
+      "line": 23,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-contract-Kddqpr/fake-model.jsonl",
+      "line": 25,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-contract-Kddqpr/fake-model.jsonl",
+      "line": 26,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-contract-Kddqpr/sessions/zgw-main.jsonl",
+      "line": 12,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-inbox-server-3gMgEY/rpc-wire.jsonl",
+      "line": 44,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-inbox-server-3gMgEY/rpc-wire.jsonl",
+      "line": 44,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-inbox-server-3gMgEY/rpc-wire.jsonl",
+      "line": 60,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-inbox-server-3gMgEY/rpc-wire.jsonl",
+      "line": 61,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-inbox-server-3gMgEY/rpc-wire.jsonl",
+      "line": 62,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-inbox-server-3gMgEY/rpc-wire.jsonl",
+      "line": 76,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-inbox-server-3gMgEY/rpc-wire.jsonl",
+      "line": 78,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/task-8-final/commit-final-mutation/2026-10-22T053941.459Z-rpc-host-gc-seed441203370.json",
+      "line": 16,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/task-8-final/commit-final-mutation/2026-10-22T053941.459Z-rpc-host-gc-seed441203370.json",
+      "line": 27,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/task-8-final/gc-serial-recheck/2026-10-22T050848.864Z-rpc-host-gc-seed2783708738.json",
+      "line": 49,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/task-8-final/gc-serial-recheck/2026-10-22T050848.864Z-rpc-host-gc-seed2783708738.json",
+      "line": 71,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/task-8-final/gc-slot-observed/2026-10-22T051638.593Z-rpc-host-gc-seed2783708738.json",
+      "line": 49,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/task-8-final/gc-slot-observed/2026-10-22T051638.593Z-rpc-host-gc-seed2783708738.json",
+      "line": 71,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/gateway-provider-compaction/task-8-final/solo-final-mutation/2026-10-22T052458.294Z-rpc-host-gc-seed3287967925.json",
+      "line": 126,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/mutation/2026-10-15T024720.759Z-rpc-host-gc-seed1432275913.json",
+      "line": 79,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/mutation/2026-10-18T091022.479Z-rpc-host-gc-seed668331760.json",
+      "line": 34,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/mutation/2026-10-18T091022.479Z-rpc-host-gc-seed668331760.json",
+      "line": 70,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/mutation/2026-10-18T104304.730Z-rpc-host-gc-seed635269706.json",
+      "line": 115,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/mutation/2026-10-18T115346.073Z-rpc-host-gc-seed1117496177.json",
+      "line": 115,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/mutation/2026-10-19T152415.957Z-rpc-host-gc-seed271211513.json",
+      "line": 16,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/mutation/2026-10-19T234735.383Z-rpc-host-gc-seed410629907.json",
+      "line": 71,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/mutation/2026-10-19T234735.383Z-rpc-host-gc-seed410629907.json",
+      "line": 104,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/mutation/2026-10-19T234735.383Z-rpc-host-gc-seed410629907.json",
+      "line": 115,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/npm-distribution/task-2-npm-distribution.json",
+      "line": 25,
+      "redacted": "/Use...(10)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/npm-distribution/task-2-npm-distribution.json",
+      "line": 44,
+      "redacted": "/Use...(10)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/npm-distribution/task-2-npm-distribution.json",
+      "line": 63,
+      "redacted": "/Use...(10)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/npm-distribution/task-2-npm-distribution.json",
+      "line": 82,
+      "redacted": "/Use...(10)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/turn-stats-183/final-mutation-seed2748977175/2026-10-22T142419.181Z-rpc-host-gc-seed2748977175.json",
+      "line": 82,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": ".omo/evidence/turn-stats-183/final-mutation-seed2748977175/2026-10-22T142419.181Z-rpc-host-gc-seed2748977175.json",
+      "line": 104,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": "test/contract/decision-routing.contract.test.ts",
+      "line": 81,
+      "redacted": "/Use...(15)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": "test/unit/fresh-install-check.guards.ts",
+      "line": 79,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": "test/unit/fresh-install-check.guards.ts",
+      "line": 90,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": "test/unit/fresh-install-check.guards.ts",
+      "line": 93,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": "test/unit/fresh-install-check.guards.ts",
+      "line": 94,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": "test/unit/hub.test.ts",
+      "line": 1931,
+      "redacted": "/Use...(10)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": "test/unit/hub.test.ts",
+      "line": 1939,
+      "redacted": "/Use...(10)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": "test/unit/omo-check-failure.guards.ts",
+      "line": 23,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": "test/unit/rotate-main.test.ts",
+      "line": 101,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": "test/unit/rotate-main.test.ts",
+      "line": 102,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": "test/unit/rotate-main.test.ts",
+      "line": 111,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": "test/unit/rotate-main.test.ts",
+      "line": 112,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": "test/unit/rpc-host-gc.guards.ts",
+      "line": 22,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": "test/unit/rpc-host-gc.guards.ts",
+      "line": 30,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": "test/unit/rpc-host-gc.guards.ts",
+      "line": 54,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": "test/unit/rpc-host-gc.guards.ts",
+      "line": 55,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": "test/unit/runtime-paths.guards.ts",
+      "line": 112,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": "test/unit/runtime-paths.guards.ts",
+      "line": 117,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": "test/unit/runtime-paths.guards.ts",
+      "line": 143,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": "test/unit/runtime-paths.test.ts",
+      "line": 30,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": "test/unit/runtime-paths.test.ts",
+      "line": 31,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": "test/unit/runtime-paths.test.ts",
+      "line": 41,
+      "redacted": "/Use...(9)"
+    },
+    {
+      "rule": "user-home-path",
+      "severity": "personal",
+      "source": "pack",
+      "field": "file",
+      "file": "test/unit/version.guards.ts",
+      "line": 87,
+      "redacted": "/Use...(15)"
+    }
+  ],
+  "skipped": [
+    "pack:.omo/evidence/bug54-chat-horizontal-scroll/after-fix-all.png",
+    "pack:.omo/evidence/bug54-chat-horizontal-scroll/after-fix-image.png",
+    "pack:.omo/evidence/bug54-chat-horizontal-scroll/after-fix-real-msg838.png",
+    "pack:.omo/evidence/bug54-chat-horizontal-scroll/after-fix-real-msg921.png",
+    "pack:.omo/evidence/bug54-chat-horizontal-scroll/before-main-6a8b99b-all.png",
+    "pack:.omo/evidence/bug54-chat-horizontal-scroll/before-main-6a8b99b-image.png",
+    "pack:.omo/evidence/bug54-chat-horizontal-scroll/before-main-6a8b99b-real-msg838.png",
+    "pack:.omo/evidence/bug54-chat-horizontal-scroll/before-main-6a8b99b-real-msg921.png",
+    "pack:.omo/evidence/engine-label-5b79fc1e/web-desktop-badge.png",
+    "pack:.omo/evidence/engine-label-5b79fc1e/web-desktop-settings-gc.png",
+    "pack:.omo/evidence/engine-label-5b79fc1e/web-desktop-version.png",
+    "pack:.omo/evidence/engine-label-5b79fc1e/web-mobile-badge-version.png",
+    "pack:.omo/evidence/engine-label-5b79fc1e/web-mobile-badge.png",
+    "pack:.omo/evidence/engine-label-5b79fc1e/web-mobile-settings-gc.png",
+    "pack:.omo/evidence/engine-label-5b79fc1e/web-mobile-version.png",
+    "pack:.omo/evidence/improvement-71/qa/out/api-1-on.txt",
+    "pack:.omo/evidence/improvement-71/qa/out/api-3-on-by-web-put.txt",
+    "pack:.omo/evidence/mutation/android-manual-20261019-235309-seed2084862017217840.txt",
+    "pack:.omo/evidence/mutation/android-manual-20261019-235343-seed2084888418973810.txt",
+    "pack:.omo/evidence/mutation/android-manual-20261020-000413-seed2085526570172186.txt",
+    "pack:.omo/evidence/notification-level-48a3b820/notifications-all-replies-multi-320.png",
+    "pack:.omo/evidence/notification-level-48a3b820/notifications-all-replies-multi-390.png",
+    "pack:.omo/evidence/notification-level-48a3b820/notifications-all-replies-single-320.png",
+    "pack:.omo/evidence/notification-level-48a3b820/notifications-all-replies-single-390.png",
+    "pack:.omo/evidence/notification-level-48a3b820/notifications-inbox-only-multi-320.png",
+    "pack:.omo/evidence/notification-level-48a3b820/notifications-inbox-only-multi-390.png",
+    "pack:.omo/evidence/notification-level-48a3b820/notifications-inbox-only-single-320.png",
+    "pack:.omo/evidence/notification-level-48a3b820/notifications-inbox-only-single-390.png",
+    "pack:.omo/evidence/notification-level-48a3b820/web-desktop-all.png",
+    "pack:.omo/evidence/notification-level-48a3b820/web-desktop-inbox.png",
+    "pack:.omo/evidence/notification-level-48a3b820/web-mobile-all.png",
+    "pack:.omo/evidence/notification-level-48a3b820/web-mobile-inbox.png",
+    "pack:.omo/evidence/npm-distribution/task-15-npm-distribution-expired-mobile.png",
+    "pack:.omo/evidence/npm-distribution/task-15-npm-distribution-expired.png",
+    "pack:.omo/evidence/npm-distribution/task-15-npm-distribution-mobile.png",
+    "pack:.omo/evidence/npm-distribution/task-15-npm-distribution-revoke-armed-mobile.png",
+    "pack:.omo/evidence/npm-distribution/task-15-npm-distribution-revoked-mobile.png",
+    "pack:.omo/evidence/npm-distribution/task-15-npm-distribution.png",
+    "pack:.omo/evidence/npm-distribution/task-18-npm-distribution.png",
+    "pack:.omo/evidence/ui-184-185/android-184/fixed-360-font-1.0.png",
+    "pack:.omo/evidence/ui-184-185/android-184/fixed-360-font-1.5.png",
+    "pack:.omo/evidence/ui-184-185/android-184/fixed-360-header-1.5.png",
+    "pack:.omo/evidence/ui-184-185/android-184/fixed-360-model-menu.png",
+    "pack:.omo/evidence/ui-184-185/android-184/fixed-360-voice-on.png",
+    "pack:.omo/evidence/ui-184-185/android-184/fixed-font-1.0.png",
+    "pack:.omo/evidence/ui-184-185/android-184/fixed-font-1.5.png",
+    "pack:.omo/evidence/ui-184-185/android-184/fixed.apk",
+    "pack:.omo/evidence/ui-184-185/android-184/original-360-font-1.0.png",
+    "pack:.omo/evidence/ui-184-185/android-184/original-360-font-1.5.png",
+    "pack:.omo/evidence/ui-184-185/android-184/original-360-header-1.5.png",
+    "pack:.omo/evidence/ui-184-185/android-184/original-font-1.0.png",
+    "pack:.omo/evidence/ui-184-185/android-184/original-font-1.5.png",
+    "pack:.omo/evidence/ui-184-185/android-184/original-voice-right-1.5.png",
+    "pack:.omo/evidence/ui-184-185/android-184/original.apk",
+    "pack:.omo/evidence/ui-184-185/android-184/tps-large-bottom-header.png",
+    "pack:.omo/evidence/ui-184-185/android-184/tps-large-header.png",
+    "pack:.omo/evidence/ui-184-185/web-185/before-390.png",
+    "pack:.omo/evidence/ui-184-185/web-185/message-1440-dark.png",
+    "pack:.omo/evidence/ui-184-185/web-185/message-1440-light.png",
+    "pack:.omo/evidence/ui-184-185/web-185/message-320-dark.png",
+    "pack:.omo/evidence/ui-184-185/web-185/message-320-light.png",
+    "pack:.omo/evidence/ui-184-185/web-185/message-390-dark.png",
+    "pack:.omo/evidence/ui-184-185/web-185/message-390-light.png",
+    "pack:.omo/evidence/ui-184-185/web-185/notice-1440-dark.png",
+    "pack:.omo/evidence/ui-184-185/web-185/notice-1440-light.png",
+    "pack:.omo/evidence/ui-184-185/web-185/notice-320-dark.png",
+    "pack:.omo/evidence/ui-184-185/web-185/notice-320-light.png",
+    "pack:.omo/evidence/ui-184-185/web-185/notice-390-dark.png",
+    "pack:.omo/evidence/ui-184-185/web-185/notice-390-light.png",
+    "pack:android/app/src/main/res/drawable-hdpi/zigmini_profile.png",
+    "pack:android/app/src/main/res/drawable-mdpi/zigmini_profile.png",
+    "pack:android/app/src/main/res/drawable-xhdpi/zigmini_profile.png",
+    "pack:android/app/src/main/res/drawable-xxhdpi/zigmini_profile.png",
+    "pack:android/app/src/main/res/drawable-xxxhdpi/zigmini_profile.png",
+    "pack:android/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png",
+    "pack:android/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png",
+    "pack:android/app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.png",
+    "pack:android/app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.png",
+    "pack:android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png",
+    "pack:docs/diagrams/architecture.png",
+    "pack:docs/diagrams/work-delegation.png",
+    "pack:test/fixtures/voice/ko-hello.webm",
+    "pack:web/vendor/ort-wasm-simd-threaded.wasm",
+    "pack:web/vendor/silero_vad_v5.onnx"
+  ],
+  "gitleaks": []
+}

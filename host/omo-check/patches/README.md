@@ -1,5 +1,31 @@
 # Gateway OMO patches
 
+## OMO 5.1.44: preserved candidate
+
+The unreleased compatibility pin selects OMO `5.1.44`, senpi `2026.10.21-3`
+and thread schema 7. Manifest revision 1 selects `5.1.44-zgw`.
+The manifest SHA-256 is
+`e2c1480f3e8a004b9005721f8edfd1f267301bb786b9cf280c689631f4be89c8`.
+The `rpc-port`, `compaction-port` and `provider-port` patch files preserve the
+eleven behaviors from `5.1.35-zgw.8` across 62 target files. The earlier patch
+files remain available for their original versions.
+
+This candidate label is already allocated to these exact bytes. Do not rebuild
+different bytes under it. The readiness evidence is in
+`.omo/evidence/engine-5144-readiness/`; the original preflight failures and
+candidate remain in `~/Developer/zigmini-omo-check-5377caaa` and its sibling lab.
+The installer verifies original and patched hashes before selecting a candidate.
+The package includes this manifest and its patches through the existing `host/`
+file rule. No installed engine, release version or Android versionCode changes
+as a side effect of this source preparation.
+
+Runtime checks must explicitly select the candidate executable with `ZGW_OMO_BIN`.
+The source compaction harness additionally supports `ZGW_COMPACTION_SOURCE_ROOT`;
+for an already-patched candidate, set `ZGW_COMPACTION_IDLE_BASELINE=1` so the old
+idle patch is not applied twice. Record actual-dist synthetic checks separately
+from baseline source fixtures. Full-history security clearance, exact-source CI
+and the applicable release/update permissions remain required.
+
 ## OMO 5.1.35 revision 8: completed-turn statistics
 
 Revision 8 builds the separate `5.1.35-zgw.8` candidate. It preserves all ten

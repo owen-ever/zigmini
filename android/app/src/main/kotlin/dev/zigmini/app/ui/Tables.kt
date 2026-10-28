@@ -47,8 +47,9 @@ fun AnswerMarkdown(text: String, streaming: Boolean = false) {
         for ((index, block) in blocks.withIndex()) when (block) {
             is MarkdownBlock.Text -> AnswerParagraph(block.text + if (index == blocks.lastIndex) cursor else "")
             is MarkdownBlock.Table -> MarkdownTable(block)
+            is MarkdownBlock.Diagram -> MarkdownDiagram(block)
         }
-        if (streaming && blocks.lastOrNull() is MarkdownBlock.Table) AnswerParagraph(cursor)
+        if (streaming && blocks.lastOrNull() !is MarkdownBlock.Text) AnswerParagraph(cursor)
     }
 }
 

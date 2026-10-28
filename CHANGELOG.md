@@ -4,6 +4,130 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+## 0.9.0-beta.1 - 2026-10-28
+
+Release scope: **0.9.0-beta.1**, Android versionCode **27**. Engine `5.1.44-zgw`
+(upstream OMO `5.1.44`, patch revision 1, senpi `2026.10.21-3`, thread schema 7).
+This source record is prepared before publication; actual artifact identities
+and publication results belong to the same-tag release receipt. See the
+[English release notes](docs/releases/0.9.0-beta.1.md) and
+[Korean release notes](docs/releases/0.9.0-beta.1.ko.md).
+
+The entries below were written while the work was unreleased. Phrases such as
+"no version bump", "no release-version change", "planned target" or "awaiting
+deployment" describe each change at implementation time. This section's header
+is the current release metadata. Bug 80 is documentation only. Bugs 184, 205
+(historical PR 1-19 findings), and 212 (mutation receipt writers) are not fixed.
+Diagnostic reporting and its receiver are excluded.
+
+- Select the diagram test engine from the repository pin and patch revision
+  instead of the old fixed 5.1.35 build (213). Keep the explicit immutable
+  executable and reported-version checks. Diagram delivery behavior is unchanged.
+
+- Verify notification saving and settings placement together with the delivered
+  header, diagram and security controls. Scroll the existing version-screen
+  test to Close before checking visibility; keep its value/display assertions.
+- Record the independent combined notification approval, actual APK evidence
+  and canonical retained-history checks. Preserve historical failures and
+  distinguish timeout mutation kills from assertion failures.
+- Fix HTTP 500 when enabling all reply notifications with a large historical
+  session. Read notification history locally without opening dormant sessions,
+  while preserving historical suppression, completed-work tail recovery and
+  per-device acknowledgements. No settings migration is required (196).
+- Move both Android app notification choices from work status to the existing
+  settings screen that contains Manual. Keep the shared gateway preference,
+  loading, saving and retry behavior. No migration is required (197).
+
+- Verify the web navigation and Android header fixes (185, 199) on the combined
+  development tree with the diagram and security-inbox changes. Preserve the
+  earlier failed evidence and keep report 184 unconfirmed. No migration or
+  release-version change.
+
+- Reserve space for the Android header model picker before measuring the
+  connection-status group, keeping model selection usable with larger fonts
+  and an inbox badge (199). Preserve the single-row header and existing actions.
+  The earlier voice-button clipping report (184) remains unconfirmed.
+- Keep web scroll-navigation buttons outside the message viewport, so long
+  replies and compaction notices remain readable at narrow widths (185).
+  Previous/next and unread-message navigation remain available. No migration.
+
+- Record the final independent approval and candidate security checks for the
+  diagram development integration. Keep individual mutation timeout verdicts
+  distinct from assertion kills and preserve the original failed runs.
+
+- Normalize home paths in the two newly generated OMO mutation receipts without
+  changing their seeds or results. Track the existing output-writer issue as 212.
+
+- Strengthen existing mutation guards for DEX metadata versus ordinary findings,
+  the final millisecond of session-path retry, and web security state transitions
+  and the immediate-newline/key-end canonical-value and missing-hold boundaries
+  (206-211). Record exact
+  equivalent mutations with contract, control-flow and compiled
+  bytecode proof. Product behavior, detector policy and release versions stay unchanged.
+
+- Clarify that per-request ASD-STE100 guidance covers all user-facing replies and
+  explanations, while preserving the single conditional diagram instruction.
+- Add bounded `zigmini-diagram` flow and structure blocks to web and Android chat
+  (180; planned target `0.9.0-beta.1`). Preserve source text for copy, references and
+  history; invalid or unsupported blocks remain source. Older clients keep their
+  code-block display. No protocol migration, version bump or installation change.
+- Limit the development Git-object security gate's traversal roots to exclude
+  only deferred historical PR 1-19 head/merge refs (205). Current heads, tags,
+  newer PRs, other refs, HEAD and objects shared with retained refs remain checked.
+  Detection rules and private-value lists are unchanged; historical findings and
+  deferred records are preserved.
+
+- Record the final independent gate approval and verification evidence for
+  security inbox work 203/204. Mark its reviewed fixes as awaiting deployment;
+  this documentation update does not change runtime behavior or release versions.
+- Make security-held message acceptance and receipt linking atomic, so a failed
+  receipt write cannot leave a recoverable message behind. Keep independently
+  quoted values separate from earlier paths when remembering exact values.
+  An already-admitted message whose session recovery is exhausted stays
+  unconfirmed until its receipt arrives, rather than claiming definite failure.
+  These corrections apply to the unpublished improvement 204 candidate.
+- Add gateway-controlled security transmission items to the existing web and
+  Android confirmation inbox. Approval sends the original and remembers the
+  disclosed complete values in an installation-private exact-value list.
+  Both settings surfaces show approval metadata and support individual removal
+  and clear-all. Android places this list beside Manual, not in work status.
+  Repository and release security checks remain independent (204).
+- Fix Android security-card processing and result handling. Lock choices before
+  dispatch, apply HTTP results and cross-client events, and reconcile reconnects
+  without duplicate transmission or an unsupported sent claim. Cancel affects
+  only the held transmission and leaves an original inbox question unanswered;
+  clients preserve newer drafts and explain their restoration behavior (203).
+- Document send-and-remember consent and partial failures in both user manuals
+  and Android guides. Older send-only clients continue to send once without
+  registering values. Remembering requires explicit request intent. Saving
+  failure prevents dispatch; a later failed or unconfirmed dispatch can leave
+  values remembered. No release version or production installation changes.
+
+- Document the 2026-10-23 Android reference-drag report under existing open bug 80.
+  Record horizontal-drag ownership and vertical-scroll locking requirements.
+  Keep beta.12 observations historical; the current phone version and root cause
+  remain unconfirmed. Documentation only; no gesture implementation or release
+  version is assigned.
+- Prepare the immutable `5.1.44-zgw` engine candidate (senpi `2026.10.21-3`,
+  thread schema 7) with the existing eleven patch behaviors and 62 file bindings.
+  Align compatibility and paired installation/operator guidance. Installed
+  `5.1.35-zgw.8` remains unchanged until an authorized release and update.
+- Correct the status-notification contract's missing trigger and event
+  synchronization (200). Validate the optional reload idle duration separately
+  from stable session state (201), retaining the other preservation assertions.
+  These are test corrections, not new notification or reload features.
+- Bind the existing synthetic compaction harness to the newer candidate's module
+  dependencies and package exports. Preserve the sparse baseline mode and record
+  actual candidate module hashes. Add a bounded source-mutation sentinel for
+  real WebSocket notification delivery.
+- Preserve full remote-history security inputs and add per-rule aggregate
+  diagnostics to the canonical check without changing its zero-finding rule.
+  The committed bug 205 gate retains current refs, HEAD and shared history;
+  legacy PR 1-19-only findings stay deferred. Candidate CI remains a separate gate.
+- Reconcile engine 5.1.44 preparation with the latest development tree, preserving
+  the integrated diagram, navigation, notification and security features. Keep
+  historical failed runs separate from the resumed local checks; Support stays on hold.
+
 ## 0.8.0-beta.7 - 2026-10-23
 
 Release scope: **0.8.0-beta.7**, Android versionCode **26**.

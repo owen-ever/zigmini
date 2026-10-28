@@ -338,6 +338,7 @@ export function sourceContext(payload) {
 }
 
 export function presentation(decision) {
+	if (decision.security) return { kind: "security", mode: null, form: false, recheck: false, terminal: false };
 	const actions = decision.allowedActions ?? [];
 	const terminal = TERMINAL_WORK.has(decision.work?.status ?? "");
 	let kind = "terminal";
@@ -361,6 +362,7 @@ export function dismissMode(decision) {
 }
 
 export function canDismiss(decision) {
+	if (decision.security) return false;
 	return isUnresolved(decision) && decision.status !== "submitted";
 }
 
@@ -445,6 +447,7 @@ export function composeResponse(decision, form = {}) {
 
 /** An unchanged response replays its pending request verbatim, even after the current presentation mode changes. */
 export function buildRequest(inbox, decision, mode, response, newId = () => crypto.randomUUID()) {
+	if (decision.security) return null;
 	if (inbox.reviewRequired.has(decision.id)) return null;
 	const draft = inbox.drafts.get(decision.id);
 	const payload = response === undefined ? null : response;

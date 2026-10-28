@@ -1,6 +1,6 @@
 {
   "name": "zigmini",
-  "version": "0.8.0-beta.7",
+  "version": "0.9.0-beta.1",
   "type": "module",
   "bin": {
     "zigmini": "bin/zigmini"

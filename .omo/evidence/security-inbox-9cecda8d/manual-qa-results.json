@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "work": "9cecda8d",
+  "command_seq": 3,
+  "fixture": "actual gateway and native host; synthetic fake provider; owned emulator and browser targets",
+  "androidApproval": {
+    "states": [
+      { "revision": 1, "status": "pending", "remembered": false },
+      { "revision": 2, "status": "processing", "remembered": false },
+      { "revision": 3, "status": "processing", "remembered": true },
+      { "revision": 4, "status": "processing", "remembered": true },
+      { "revision": 5, "status": "sent", "remembered": true }
+    ],
+    "storedCount": 1,
+    "completeValueMatched": true,
+    "approvingClient": "android"
+  },
+  "crossClientCancel": {
+    "states": [
+      { "revision": 1, "status": "pending", "remembered": false },
+      { "revision": 2, "status": "cancelled", "remembered": false }
+    ],
+    "newerDraftRetained": "newer fixture draft"
+  },
+  "webApproval": {
+    "states": [
+      { "revision": 1, "status": "pending", "remembered": false },
+      { "revision": 2, "status": "processing", "remembered": false },
+      { "revision": 3, "status": "processing", "remembered": true },
+      { "revision": 4, "status": "processing", "remembered": true },
+      { "revision": 5, "status": "sent", "remembered": true }
+    ],
+    "synchronousDisabled": [true, true, true, true],
+    "storedCount": 2
+  },
+  "requestFailure": {
+    "abortedRequests": 1,
+    "screenshot": "web-unconfirmed-final.png",
+    "retryStates": [
+      { "revision": 1, "status": "pending", "remembered": false },
+      { "revision": 2, "status": "processing", "remembered": false },
+      { "revision": 3, "status": "processing", "remembered": true },
+      { "revision": 4, "status": "processing", "remembered": true },
+      { "revision": 5, "status": "sent", "remembered": true }
+    ]
+  },
+  "answerCancel": {
+    "blockedStatus": 422,
+    "originalLinked": true,
+    "states": [
+      { "revision": 1, "status": "pending", "remembered": false },
+      { "revision": 2, "status": "cancelled", "remembered": false }
+    ],
+    "originalRevisionUnchanged": true,
+    "originalAnswerUnchanged": true
+  },
+  "restart": {
+    "heldStatus": "failed",
+    "errorCode": "payload_lost",
+    "remembered": false,
+    "genericStatus": "needs_review",
+    "genericRequired": false
+  },
+  "providerRequestObservations": {
+    "beforeFirstApproval": 0,
+    "afterAndroidApproval": 1,
+    "afterCrossClientCancel": 1,
+    "afterWebApproval": 2,
+    "afterRetry": 3,
+    "afterAnswerCancel": 3,
+    "afterRestart": 3
+  },
+  "listOperations": {
+    "afterAndroidIndividualRemoval": 0,
+    "afterAndroidClear": 0,
+    "afterWebClear": 0
+  },
+  "settingsConfirmation": {
+    "beforeRepair": { "hidden": true, "display": "flex", "visible": true },
+    "afterRepair": { "hidden": true, "display": "none", "visible": false },
+    "afterSelection": { "visible": true },
+    "afterKeeping": { "hidden": true, "display": "none" },
+    "afterClearing": { "display": "none" }
+  },
+  "visual": [
+    { "name": "web-desktop-light-final", "width": 1360, "height": 900, "dark": false, "overflow": false, "buttonHeights": [25, 25, 25] },
+    { "name": "web-desktop-dark-final", "width": 1360, "height": 900, "dark": true, "overflow": false, "buttonHeights": [25, 25, 25] },
+    { "name": "web-mobile-light-final", "width": 390, "height": 844, "dark": false, "overflow": false, "buttonHeights": [44, 44, 44] },
+    { "name": "web-mobile-dark-final", "width": 390, "height": 844, "dark": true, "overflow": false, "buttonHeights": [44, 44, 44] }
+  ],
+  "androidJunit": { "suites": 81, "tests": 567, "failures": 0, "errors": 0, "skipped": 1 },
+  "cleanup": {
+    "qaExit": 0,
+    "qaSentinel": "SECURITY_QA_CLEANED",
+    "chromeExit": 0,
+    "ownedProcessesRemaining": 0,
+    "temporarySdkAvdRemoved": true
+  }
+}

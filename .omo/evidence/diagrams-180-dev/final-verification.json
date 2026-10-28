@@ -1,0 +1,100 @@
+{
+  "commandSeq": 8,
+  "baseDev": "4097bb6ea79a824fada1b607c0edd37787314c18",
+  "baselineTree": "cecc68c806ad283a7b3ebc5e4b6e60ebbf805362",
+  "fullGate": "full-gate.json",
+  "androidGate": "android-gate.json",
+  "manualQa": "combined-qa.md",
+  "sourceSweep": {
+    "files": 106,
+    "passed": 102,
+    "failed": 4,
+    "timedOut": 0,
+    "notRun": 0,
+    "seconds": 834,
+    "originalFailurePreserved": true
+  },
+  "affectedFinalFresh": [
+    {
+      "kind": "private",
+      "seed": 810182772,
+      "count": 20,
+      "survivors": [],
+      "file": "repair/private-final-fresh/2026-10-24T022331.856Z-private-strings-seed810182772.json"
+    },
+    {
+      "kind": "runtime",
+      "seed": 1706991637,
+      "count": 24,
+      "survivors": [],
+      "file": "repair/retry-direct-fresh/2026-10-24T022300.668Z-runtime-generations-seed1706991637.json"
+    },
+    {
+      "kind": "web",
+      "seed": 566755743,
+      "count": 24,
+      "survivors": [],
+      "file": "repair/web-fresh-v5/security-web-seed566755743.json"
+    },
+    {
+      "kind": "security",
+      "seed": 45600353,
+      "count": 16,
+      "survivors": [],
+      "file": "repair/security-fresh-v3/2026-10-24T022711.242Z-security-check-seed45600353.json"
+    }
+  ],
+  "androidRepair": "repair/android-result.json",
+  "delivery": "pending",
+  "normalDeltas": {
+    "private": 20,
+    "runtime": 25,
+    "securityBackend": 59,
+    "securityWeb": 48,
+    "androidSecurityGuard": 10,
+    "typecheckFinalExit": 0
+  },
+  "scopeGuards": {
+    "newOrdinary": 14,
+    "actualMutationGuards": 4,
+    "fullSweepFreshSeed": 1656471213,
+    "killed": 4
+  },
+  "runtimeAddedGuard": {
+    "newOrdinary": 1,
+    "actualMutationGuard": 1
+  },
+  "testInputHashes": [
+    {
+      "file": "test/unit/private-strings.guards.ts",
+      "sha256": "00c3eae63cbd1d06ca5590cef70e0c94bc14d9423f9a5b27e564b690840885ed"
+    },
+    {
+      "file": "test/unit/runtime-generations.guards.ts",
+      "sha256": "cc3331396313ede6c834747fd9c15f819c05bbf196653dccb42aa80a32133f9f"
+    },
+    {
+      "file": "test/unit/security-web.guards.ts",
+      "sha256": "c681a9e238cdbce57d72e292fb712af10a7bff9d8330fb2f9342534af294034b"
+    },
+    {
+      "file": "test/unit/security-check.backend.guards.ts",
+      "sha256": "76a3134925fa21f41ce1de166bc045f27317b92031d9fed891a897582616d418"
+    },
+    {
+      "file": "test/mutation/private-strings.test.ts",
+      "sha256": "e8ec8a3f595f8b4b5f43487390b3b8cebf334cb1ed652213a2b211f73c1a81f5"
+    },
+    {
+      "file": "test/mutation/security-check.test.ts",
+      "sha256": "8404ffd7f880dc187500965922e1340fab2272a1571a68c74a98d86af388410f"
+    },
+    {
+      "file": "android/app/src/test/kotlin/dev/zigmini/app/SecurityHoldGuardTest.kt",
+      "sha256": "0c4ded03a6a7cfaca05cd6fed31b87e22bb426c47f24b64e0b334e6808a1e73e"
+    }
+  ],
+  "equivalenceProof": "repair/equivalence.md",
+  "reuse": "All product source remains unchanged after the passing full gate and actual QA. Only listed guards, exact equivalent IDs and prose changed. Final affected normal/type/mutation results replace their earlier inputs; unaffected 102 bundles and contracts are reused. This is not a second full 106-suite pass.",
+  "review": "APPROVE for 18318a2833364e7a7ca5fc36dfaed9c213d12cea; see ../diagrams-180-dev-gate-review.md"
+}

@@ -1,0 +1,92 @@
+START 2026-10-23T21:30:00+0900
+COMMAND bun test test/unit/private-strings.test.ts -t every commit, tag
+c6070990f69a15b52281e2fe30c4bba2c97278f4b707a9422de16d96f8caa23a  scripts/private-strings.ts
+c096bf7fa6f42f41ed8027db15fee6cc3570745de97d306a3228908b95d2dcde  scripts/private-strings.hashes.json
+7f3456f927458d4784f52528ee4faa8bb75d8ffc19c6ab4d95ac497ef30860dc  scripts/secret-rules.ts
+99652b762eb519cfb33c52627747e54f685b3b70a7187d552e1350f0d3d8de80  scripts/secret-scan.rules.json
+9b7ccfef0487a114d0c625936b6bfa7639c1c2dafbab51e445721dc692d66067  scripts/secret-scan.allow.json
+e300485b73b6d39a940c55aa6da6b67e46d7a410b74f8e46aaf44be53a425a88  test/unit/private-strings.test.ts
+f167490b61868e7849bcd6a1dd41efe4e441734def8cddd6bdf8ac4d253dbd09  ~/.zigmini-release/private-strings
+$ bun host/heavy-slot.ts run test -- env -i "PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" "USER=<preserved>" "LOGNAME=<preserved>" "HOME=/tmp/zgw5144-security/home" "TMPDIR=/tmp/zgw5144-security/tmp" "ZIGMINI_HOME=/tmp/zgw5144-security/runtime" "ZGW_HOME=/tmp/zgw5144-security/runtime" "ZIGMINI_PRIVATE_STRINGS=~/.zigmini-release/private-strings" "ZGW_PRIVATE_SCAN_GIT_DIR=~/Developer/zigmini-engine-5144-history.git" "DO_NOT_TRACK=1" "LANG=en_US.UTF-8" bun test test/unit/private-strings.test.ts -t "every commit, tag"
+bun test v1.4.2 (744846f84)
+
+test/unit/private-strings.test.ts:
+SECURITY_FINDING_COUNTS {"total":14922,"byRule":{"private-term":5552,"private-list":7555,"user-home-path":1324,"ipv4":340,"phone-model":134,"mac-address":9,"nas-volume-path":8}}
+36 | 
+37 | // ZGW_PRIVATE_SCAN_GIT_DIR checks another git directory (for example a mirror before a push); the default is this repository.
+38 | test("every commit, tag and file reachable from the refs has no private string, home folder path or user name", () => {
+39 | 	const gitDir = process.env.ZGW_PRIVATE_SCAN_GIT_DIR
+40 | 		|| execFileSync("git", ["-C", ROOT, "rev-parse", "--path-format=absolute", "--git-common-dir"]).toString().trim();
+41 | 	expect(places(ps.scanGitObjects(gitDir, ps.withUser(ps.loadPrivateSet(ps.resolvePrivateList()))))).toEqual([]);
+                                                                                                         ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "private-term commit 2d1faa567a01188391f1c45615e488dc2e0ee0ef:7",
++   "private-list commit 2d1faa567a01188391f1c45615e488dc2e0ee0ef:7",
++   "private-term commit 58bf1bd7a181c87ddc2a8026a02ee9229b42c27e:6",
++   "private-term commit 58bf1bd7a181c87ddc2a8026a02ee9229b42c27e:6",
++   "private-list commit 58bf1bd7a181c87ddc2a8026a02ee9229b42c27e:6",
++   "private-list commit 58bf1bd7a181c87ddc2a8026a02ee9229b42c27e:6",
++   "private-term commit b18257e4776a1afa042e35d5b444b275349d1c15:7",
++   "private-list commit b18257e4776a1afa042e35d5b444b275349d1c15:7",
++   "private-term commit 5cb39b7c0bda2636926a544ca4c5f0535a0a4acd:6",
++   "private-list commit 5cb39b7c0bda2636926a544ca4c5f0535a0a4acd:6",
++   "private-term commit a5c65d2f22d1cf5bdf154c74a89dc441bf54b9ff:6",
++   "private-list commit a5c65d2f22d1cf5bdf154c74a89dc441bf54b9ff:6",
++   "private-term commit fa13bb101c7ae9064fcc5e39f0f913dc7bb56bdc:6",
++   "private-list commit fa13bb101c7ae9064fcc5e39f0f913dc7bb56bdc:6",
++   "private-list commit fa13bb101c7ae9064fcc5e39f0f913dc7bb56bdc:6",
++   "private-term commit f094666ff59ebf357e68a1046f1addaa75bef83a:11",
++   "private-list commit f094666ff59ebf357e68a1046f1addaa75bef83a:11",
++   "private-list commit f094666ff59ebf357e68a1046f1addaa75bef83a:11",
++   "private-term blob .omo/evidence/240e4fe3/mutation-tail.txt 9b987e93cd56b183b0c7993676db8077b7952a71:11",
++   "private-list blob .omo/evidence/240e4fe3/mutation-tail.txt 9b987e93cd56b183b0c7993676db8077b7952a71:11",
++   "private-list blob .omo/evidence/240e4fe3/mutation-tail.txt 9b987e93cd56b183b0c7993676db8077b7952a71:11",
++   "user-home-path blob .omo/evidence/240e4fe3/mutation-tail.txt 9b987e93cd56b183b0c7993676db8077b7952a71:11",
++   "private-term blob .omo/evidence/240e4fe3/mutation-tail.txt 9b987e93cd56b183b0c7993676db8077b7952a71:33",
++   "private-list blob .omo/evidence/240e4fe3/mutation-tail.txt 9b987e93cd56b183b0c7993676db8077b7952a71:33",
++   "private-list blob .omo/evidence/240e4fe3/mutation-tail.txt 9b987e93cd56b183b0c7993676db8077b7952a71:33",
++   "user-home-path blob .omo/evidence/240e4fe3/mutation-tail.txt 9b987e93cd56b183b0c7993676db8077b7952a71:33",
++   "private-term blob .omo/evidence/android-markdown-table-53d26217/verification.md 1b8b9d09f409576dc3838d73ebacb0baddcf96af:82",
++   "private-list blob .omo/evidence/android-markdown-table-53d26217/verification.md 1b8b9d09f409576dc3838d73ebacb0baddcf96af:82",
++   "private-list blob .omo/evidence/android-markdown-table-53d26217/verification.md 1b8b9d09f409576dc3838d73ebacb0baddcf96af:82",
++   "user-home-path blob .omo/evidence/android-markdown-table-53d26217/verification.md 1b8b9d09f409576dc3838d73ebacb0baddcf96af:82",
++   "private-term blob .omo/evidence/app-busy-animation-dual-confirmation-20261002/task-4/dispatch.json 4623ba28429c4df177da1442e313c8b16e1f9fe2:3",
++   "private-list blob .omo/evidence/app-busy-animation-dual-confirmation-20261002/task-4/dispatch.json 4623ba28429c4df177da1442e313c8b16e1f9fe2:3",
++   "private-list blob .omo/evidence/app-busy-animation-dual-confirmation-20261002/task-4/dispatch.json 4623ba28429c4df177da1442e313c8b16e1f9fe2:3",
++   "user-home-path blob .omo/evidence/app-busy-animation-dual-confirmation-20261002/task-4/dispatch.json 4623ba28429c4df177da1442e313c8b16e1f9fe2:3",
++   "private-term blob .omo/evidence/app-busy-animation-dual-confirmation-20261002/task-4/dispatch.json 4623ba28429c4df177da1442e313c8b16e1f9fe2:4",
++   "private-list blob .omo/evidence/app-busy-animation-dual-confirmation-20261002/task-4/dispatch.json 4623ba28429c4df177da1442e313c8b16e1f9fe2:4",
++   "private-list blob .omo/evidence/app-busy-animation-dual-confirmation-20261002/task-4/dispatch.json 4623ba28429c4df177da1442e313c8b16e1f9fe2:4",
++   "user-home-path blob .omo/evidence/app-busy-animation-dual-confirmation-20261002/task-4/dispatch.json 4623ba28429c4df177da1442e313c8b16e1f9fe2:4",
++   "private-term blob .omo/evidence/app-experience/gate-review-final.md 8a6b058dbd400ecb3307d526b2d3475bf2088e31:26",
++   "private-list blob .omo/evidence/app-experience/gate-review-final.md 8a6b058dbd400ecb3307d526b2d3475bf2088e31:26",
++   "private-list blob .omo/evidence/app-experience/gate-review-final.md 8a6b058dbd400ecb3307d526b2d3475bf2088e31:26",
++   "user-home-path blob .omo/evidence/app-experience/gate-review-final.md 8a6b058dbd400ecb3307d526b2d3475bf2088e31:26",
++   "private-term blob .omo/evidence/app-experience/gate-review-final.md 8a6b058dbd400ecb3307d526b2d3475bf2088e31:27",
++   "private-list blob .omo/evidence/app-experience/gate-review-final.md 8a6b058dbd400ecb3307d526b2d3475bf2088e31:27",
++   "private-list blob .omo/evidence/app-experience/gate-review-final.md 8a6b058dbd400ecb3307d526b2d3475bf2088e31:27",
++   "user-home-path blob .omo/evidence/app-experience/gate-review-final.md 8a6b058dbd400ecb3307d526b2d3475bf2088e31:27",
++   "private-term blob .omo/evidence/app-experience/gate-review-final.md 8a6b058dbd400ecb3307d526b2d3475bf2088e31:129",
++   "private-list blob .omo/evidence/app-experience/gate-review-final.md 8a6b058dbd400ecb3307d526b2d3475bf2088e31:129",
++   "private-list blob .omo/evidence/app-experience/gate-review-final.md 8a6b058dbd400ecb3307d526b2d3475bf2088e31:129",
++   "user-home-path blob .omo/evidence/app-experience/gate-review-final.md 8a6b058dbd400ecb3307d526b2d3475bf2088e31:129",
++   "... 14922 findings",
++ ]
+
+- Expected  - 1
++ Received  + 53
+
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/private-strings.test.ts:41:101)
+(fail) every commit, tag and file reachable from the refs has no private string, home folder path or user name [60221.23ms]
+
+ 0 pass
+ 19 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [60.24s]
+error: script "heavy" exited with code 1
+RESULT exit=1
+END 2026-10-23T21:31:00+0900

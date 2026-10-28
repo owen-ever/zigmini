@@ -1,0 +1,370 @@
+{
+  "schema": 1,
+  "scope": "captured full input; attribution only, not clearance",
+  "fullCanonicalRuleHits": 14922,
+  "headsTagsDiagnostic": {
+    "pass": 1,
+    "fail": 0,
+    "exitCode": 0,
+    "refs": 128
+  },
+  "objectInventories": {
+    "full": 25823,
+    "headsTags": 17891,
+    "fullOnly": 7932,
+    "sharedObjectPathLabelDifferences": 0,
+    "fullListingSHA256": "bbe7c58143a242c45963db28b9e4ee41c149ad25fdd2946acc21f1c188900e09",
+    "headsTagsListingSHA256": "87de1b4226687a293a7a5ab697c591748f5faf26ad16dbc9d502e55869592adc"
+  },
+  "refNameFindings": {
+    "count": 0,
+    "basis": "scanGitObjects prepends all ref-name hits; the first preserved full-gate finding is a commit hit, not a ref hit"
+  },
+  "affectedPRNumbers": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+  ],
+  "capturedPRsWithNoExclusiveObjects": [
+    20,
+    21
+  ],
+  "originalBackupPullRefs": [
+    "refs/pull/1/head",
+    "refs/pull/10/head",
+    "refs/pull/11/head",
+    "refs/pull/12/head",
+    "refs/pull/13/head",
+    "refs/pull/14/head",
+    "refs/pull/15/head",
+    "refs/pull/16/head",
+    "refs/pull/17/head",
+    "refs/pull/18/head",
+    "refs/pull/19/head",
+    "refs/pull/2/head",
+    "refs/pull/3/head",
+    "refs/pull/4/head",
+    "refs/pull/5/head",
+    "refs/pull/6/head",
+    "refs/pull/7/head",
+    "refs/pull/8/head",
+    "refs/pull/9/head"
+  ],
+  "perPR": [
+    {
+      "ref": "refs/pull/1/head",
+      "pr": 1,
+      "tip": "2afad1b3513425158e3297de27a883bfa3f2a696",
+      "reachableObjects": 3836,
+      "exclusiveObjects": 2324,
+      "exclusiveObjectIDsSHA256": "b37f40f3101f6bf35bab96fce0509fbc54191407f2917df13c01a797d2bed04b",
+      "knownFindingObjects": [
+        "2d1faa567a01188391f1c45615e488dc2e0ee0ef",
+        "58bf1bd7a181c87ddc2a8026a02ee9229b42c27e",
+        "fa13bb101c7ae9064fcc5e39f0f913dc7bb56bdc"
+      ]
+    },
+    {
+      "ref": "refs/pull/2/head",
+      "pr": 2,
+      "tip": "55c4ff8b3e9e8d7d84ba734b183687d5fc21a45c",
+      "reachableObjects": 3921,
+      "exclusiveObjects": 2374,
+      "exclusiveObjectIDsSHA256": "b0a24d77d51417ceaefe7fb30fc7915c61385ba6c16f21eb47b71e957872ac20",
+      "knownFindingObjects": [
+        "2d1faa567a01188391f1c45615e488dc2e0ee0ef",
+        "58bf1bd7a181c87ddc2a8026a02ee9229b42c27e",
+        "fa13bb101c7ae9064fcc5e39f0f913dc7bb56bdc"
+      ]
+    },
+    {
+      "ref": "refs/pull/3/head",
+      "pr": 3,
+      "tip": "6ba3235db3717d21f9cfdee97804f740e521f63b",
+      "reachableObjects": 3865,
+      "exclusiveObjects": 2346,
+      "exclusiveObjectIDsSHA256": "fb0ed27eafb451a5750a0c895a2befeadfc15c8a5533fc9bb909ac74040ce752",
+      "knownFindingObjects": [
+        "2d1faa567a01188391f1c45615e488dc2e0ee0ef",
+        "58bf1bd7a181c87ddc2a8026a02ee9229b42c27e",
+        "fa13bb101c7ae9064fcc5e39f0f913dc7bb56bdc"
+      ]
+    },
+    {
+      "ref": "refs/pull/4/head",
+      "pr": 4,
+      "tip": "320dd0856f0be8f7db3992bfb9d8e897ba4ee7b4",
+      "reachableObjects": 3865,
+      "exclusiveObjects": 2346,
+      "exclusiveObjectIDsSHA256": "da7d4d3c3390a95995397187fb1c689ab6bfa28a8a5d9e49850c6c2c8802a128",
+      "knownFindingObjects": [
+        "2d1faa567a01188391f1c45615e488dc2e0ee0ef",
+        "58bf1bd7a181c87ddc2a8026a02ee9229b42c27e",
+        "fa13bb101c7ae9064fcc5e39f0f913dc7bb56bdc"
+      ]
+    },
+    {
+      "ref": "refs/pull/5/head",
+      "pr": 5,
+      "tip": "f1dc502c9e644dd30da193cb1326733103a8e2bf",
+      "reachableObjects": 4032,
+      "exclusiveObjects": 2452,
+      "exclusiveObjectIDsSHA256": "7379dde05ad67d1878e98f6062e4f83ebda55ca638d3d7aa317c503797c92f71",
+      "knownFindingObjects": [
+        "2d1faa567a01188391f1c45615e488dc2e0ee0ef",
+        "58bf1bd7a181c87ddc2a8026a02ee9229b42c27e",
+        "fa13bb101c7ae9064fcc5e39f0f913dc7bb56bdc"
+      ]
+    },
+    {
+      "ref": "refs/pull/6/head",
+      "pr": 6,
+      "tip": "aa5cb2843c4742d462a93282bc499130c086ad64",
+      "reachableObjects": 4325,
+      "exclusiveObjects": 2675,
+      "exclusiveObjectIDsSHA256": "5fc984bfb298a3ae0a4a48b31254c7c97c1098bf84d89cecd105bad9a3f44dbe",
+      "knownFindingObjects": [
+        "2d1faa567a01188391f1c45615e488dc2e0ee0ef",
+        "58bf1bd7a181c87ddc2a8026a02ee9229b42c27e",
+        "fa13bb101c7ae9064fcc5e39f0f913dc7bb56bdc",
+        "1b8b9d09f409576dc3838d73ebacb0baddcf96af"
+      ]
+    },
+    {
+      "ref": "refs/pull/7/head",
+      "pr": 7,
+      "tip": "36d41a46d8dfac7838e896459bb7b39c4f4ab63e",
+      "reachableObjects": 4740,
+      "exclusiveObjects": 2994,
+      "exclusiveObjectIDsSHA256": "eaaa2ec1abeb26c53d6222f45ac3297c497c13144500d48b30768389bf492574",
+      "knownFindingObjects": [
+        "2d1faa567a01188391f1c45615e488dc2e0ee0ef",
+        "58bf1bd7a181c87ddc2a8026a02ee9229b42c27e",
+        "fa13bb101c7ae9064fcc5e39f0f913dc7bb56bdc",
+        "1b8b9d09f409576dc3838d73ebacb0baddcf96af"
+      ]
+    },
+    {
+      "ref": "refs/pull/8/head",
+      "pr": 8,
+      "tip": "abf777bf1dd325444264f9a569bdf22be8aef28d",
+      "reachableObjects": 5062,
+      "exclusiveObjects": 3255,
+      "exclusiveObjectIDsSHA256": "c9bc5a6aaa922c387e86dbab4a8f83965e70c9b86bc55af761e518846d44a672",
+      "knownFindingObjects": [
+        "2d1faa567a01188391f1c45615e488dc2e0ee0ef",
+        "58bf1bd7a181c87ddc2a8026a02ee9229b42c27e",
+        "fa13bb101c7ae9064fcc5e39f0f913dc7bb56bdc",
+        "1b8b9d09f409576dc3838d73ebacb0baddcf96af"
+      ]
+    },
+    {
+      "ref": "refs/pull/9/head",
+      "pr": 9,
+      "tip": "da5ac69af6954efd02f9ed039a340a33c6e8b1d7",
+      "reachableObjects": 5594,
+      "exclusiveObjects": 3652,
+      "exclusiveObjectIDsSHA256": "95b03490270985deb3d04c5d4fab37e139db0059bd18e10e41976384fcda8f29",
+      "knownFindingObjects": [
+        "2d1faa567a01188391f1c45615e488dc2e0ee0ef",
+        "58bf1bd7a181c87ddc2a8026a02ee9229b42c27e",
+        "fa13bb101c7ae9064fcc5e39f0f913dc7bb56bdc",
+        "1b8b9d09f409576dc3838d73ebacb0baddcf96af"
+      ]
+    },
+    {
+      "ref": "refs/pull/10/head",
+      "pr": 10,
+      "tip": "b52b4837f2dfe7d9c789b69d62df567ce2fe74d5",
+      "reachableObjects": 6644,
+      "exclusiveObjects": 4363,
+      "exclusiveObjectIDsSHA256": "11cab1e38fb188812628adc25327061178fd5ac2f6ea29941965679b12898c9c",
+      "knownFindingObjects": [
+        "2d1faa567a01188391f1c45615e488dc2e0ee0ef",
+        "58bf1bd7a181c87ddc2a8026a02ee9229b42c27e",
+        "fa13bb101c7ae9064fcc5e39f0f913dc7bb56bdc",
+        "1b8b9d09f409576dc3838d73ebacb0baddcf96af"
+      ]
+    },
+    {
+      "ref": "refs/pull/11/head",
+      "pr": 11,
+      "tip": "32bf182c2548519cd7eef716c37038cd5a18cfa8",
+      "reachableObjects": 6729,
+      "exclusiveObjects": 4437,
+      "exclusiveObjectIDsSHA256": "9f39d8ac8a0038f096f22b5658d1df59da3bef2c2160b91c3fc71a366237a9f1",
+      "knownFindingObjects": [
+        "2d1faa567a01188391f1c45615e488dc2e0ee0ef",
+        "58bf1bd7a181c87ddc2a8026a02ee9229b42c27e",
+        "fa13bb101c7ae9064fcc5e39f0f913dc7bb56bdc",
+        "1b8b9d09f409576dc3838d73ebacb0baddcf96af"
+      ]
+    },
+    {
+      "ref": "refs/pull/12/head",
+      "pr": 12,
+      "tip": "323fdfbbe39bb9542b13e83de1c2158cebceb901",
+      "reachableObjects": 9861,
+      "exclusiveObjects": 6209,
+      "exclusiveObjectIDsSHA256": "0b410c34df4aff86c5932cd6a57f3fb85758ee04f47be760e245e2e08d6d7014",
+      "knownFindingObjects": [
+        "2d1faa567a01188391f1c45615e488dc2e0ee0ef",
+        "58bf1bd7a181c87ddc2a8026a02ee9229b42c27e",
+        "fa13bb101c7ae9064fcc5e39f0f913dc7bb56bdc",
+        "1b8b9d09f409576dc3838d73ebacb0baddcf96af"
+      ]
+    },
+    {
+      "ref": "refs/pull/13/head",
+      "pr": 13,
+      "tip": "bcabf46f84d67265aa1b27b8f16c71b5c29dc844",
+      "reachableObjects": 9950,
+      "exclusiveObjects": 6235,
+      "exclusiveObjectIDsSHA256": "b71bf5cbf841a33040518ba8f5baa1f5bd13f02a5e89ce8c001cdefad76aecb7",
+      "knownFindingObjects": [
+        "2d1faa567a01188391f1c45615e488dc2e0ee0ef",
+        "58bf1bd7a181c87ddc2a8026a02ee9229b42c27e",
+        "fa13bb101c7ae9064fcc5e39f0f913dc7bb56bdc",
+        "1b8b9d09f409576dc3838d73ebacb0baddcf96af"
+      ]
+    },
+    {
+      "ref": "refs/pull/14/head",
+      "pr": 14,
+      "tip": "7bf23d1cdf246d2080410bcee36ae8f9c639b47a",
+      "reachableObjects": 10199,
+      "exclusiveObjects": 6392,
+      "exclusiveObjectIDsSHA256": "464a3ddce723d4b5e0d8f69d2489c7999a1160d66b7e0660fdbc50ad2b4aacf2",
+      "knownFindingObjects": [
+        "2d1faa567a01188391f1c45615e488dc2e0ee0ef",
+        "58bf1bd7a181c87ddc2a8026a02ee9229b42c27e",
+        "fa13bb101c7ae9064fcc5e39f0f913dc7bb56bdc",
+        "1b8b9d09f409576dc3838d73ebacb0baddcf96af"
+      ]
+    },
+    {
+      "ref": "refs/pull/15/head",
+      "pr": 15,
+      "tip": "9476857be72e62926f1e301d4951a216b74b577d",
+      "reachableObjects": 11147,
+      "exclusiveObjects": 6794,
+      "exclusiveObjectIDsSHA256": "34c9fca3134cae92f3a30c02181bb6b0a83ed98dc2c525d82a43a16e5ba7b6ff",
+      "knownFindingObjects": [
+        "2d1faa567a01188391f1c45615e488dc2e0ee0ef",
+        "58bf1bd7a181c87ddc2a8026a02ee9229b42c27e",
+        "fa13bb101c7ae9064fcc5e39f0f913dc7bb56bdc",
+        "1b8b9d09f409576dc3838d73ebacb0baddcf96af"
+      ]
+    },
+    {
+      "ref": "refs/pull/16/head",
+      "pr": 16,
+      "tip": "d605cbbda1d5bde985ef7408d1de046b4df03df0",
+      "reachableObjects": 11833,
+      "exclusiveObjects": 7191,
+      "exclusiveObjectIDsSHA256": "abe4cb66f9047151525cba020b916e6844e3c9a6429f74f307068a4903c53f06",
+      "knownFindingObjects": [
+        "2d1faa567a01188391f1c45615e488dc2e0ee0ef",
+        "58bf1bd7a181c87ddc2a8026a02ee9229b42c27e",
+        "fa13bb101c7ae9064fcc5e39f0f913dc7bb56bdc",
+        "9b987e93cd56b183b0c7993676db8077b7952a71",
+        "1b8b9d09f409576dc3838d73ebacb0baddcf96af"
+      ]
+    },
+    {
+      "ref": "refs/pull/17/head",
+      "pr": 17,
+      "tip": "bf912b3d4477daf847cee21c2f6e8e00761b3610",
+      "reachableObjects": 12210,
+      "exclusiveObjects": 7351,
+      "exclusiveObjectIDsSHA256": "e1f741f13f5bc85b8cc3dabec652ad80f4d70748a14557435cc40c6cb859dd9c",
+      "knownFindingObjects": [
+        "2d1faa567a01188391f1c45615e488dc2e0ee0ef",
+        "58bf1bd7a181c87ddc2a8026a02ee9229b42c27e",
+        "fa13bb101c7ae9064fcc5e39f0f913dc7bb56bdc",
+        "9b987e93cd56b183b0c7993676db8077b7952a71",
+        "1b8b9d09f409576dc3838d73ebacb0baddcf96af"
+      ]
+    },
+    {
+      "ref": "refs/pull/18/head",
+      "pr": 18,
+      "tip": "3b019c8f6d55678a969a064d1519eb3029568568",
+      "reachableObjects": 12978,
+      "exclusiveObjects": 7658,
+      "exclusiveObjectIDsSHA256": "ddc6f826dbcaf2b920771508543336498b99b9045987936d2d780bdd9c10ceef",
+      "knownFindingObjects": [
+        "2d1faa567a01188391f1c45615e488dc2e0ee0ef",
+        "58bf1bd7a181c87ddc2a8026a02ee9229b42c27e",
+        "fa13bb101c7ae9064fcc5e39f0f913dc7bb56bdc",
+        "9b987e93cd56b183b0c7993676db8077b7952a71",
+        "1b8b9d09f409576dc3838d73ebacb0baddcf96af"
+      ]
+    },
+    {
+      "ref": "refs/pull/19/head",
+      "pr": 19,
+      "tip": "f8aa3050c10691bdcb0be782f761554706c5d948",
+      "reachableObjects": 13736,
+      "exclusiveObjects": 7894,
+      "exclusiveObjectIDsSHA256": "9dde6b27e3e4b9203f060d7cf47d003d44fbfc62389e6a6b0b493245de359a49",
+      "knownFindingObjects": [
+        "2d1faa567a01188391f1c45615e488dc2e0ee0ef",
+        "58bf1bd7a181c87ddc2a8026a02ee9229b42c27e",
+        "fa13bb101c7ae9064fcc5e39f0f913dc7bb56bdc",
+        "9b987e93cd56b183b0c7993676db8077b7952a71",
+        "1b8b9d09f409576dc3838d73ebacb0baddcf96af"
+      ]
+    },
+    {
+      "ref": "refs/pull/20/head",
+      "pr": 20,
+      "tip": "f70f69341bd6d673f329b79c3e16a6d023846f62",
+      "reachableObjects": 14108,
+      "exclusiveObjects": 0,
+      "exclusiveObjectIDsSHA256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "knownFindingObjects": []
+    },
+    {
+      "ref": "refs/pull/21/head",
+      "pr": 21,
+      "tip": "55fd077a29e5084f84123f5c6cd498918d93a984",
+      "reachableObjects": 17669,
+      "exclusiveObjects": 0,
+      "exclusiveObjectIDsSHA256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "knownFindingObjects": []
+    }
+  ],
+  "limits": [
+    "Exclusive object counts are not finding counts.",
+    "Per-PR rule-hit totals were not computed.",
+    "PRs 20 and 21 add no objects beyond the zero-hit captured heads/tags set.",
+    "No new full scan was run. The authoritative full gate remains failed."
+  ],
+  "scannerInputsMatchFullRun": true,
+  "scannerInputSHA256": {
+    "scripts/private-strings.ts": "c6070990f69a15b52281e2fe30c4bba2c97278f4b707a9422de16d96f8caa23a",
+    "scripts/private-strings.hashes.json": "c096bf7fa6f42f41ed8027db15fee6cc3570745de97d306a3228908b95d2dcde",
+    "scripts/secret-rules.ts": "7f3456f927458d4784f52528ee4faa8bb75d8ffc19c6ab4d95ac497ef30860dc",
+    "scripts/secret-scan.rules.json": "99652b762eb519cfb33c52627747e54f685b3b70a7187d552e1350f0d3d8de80",
+    "scripts/secret-scan.allow.json": "9b7ccfef0487a114d0c625936b6bfa7639c1c2dafbab51e445721dc692d66067",
+    "test/unit/private-strings.test.ts": "e300485b73b6d39a940c55aa6da6b67e46d7a410b74f8e46aaf44be53a425a88",
+    "~/.zigmini-release/private-strings": "f167490b61868e7849bcd6a1dd41efe4e441734def8cddd6bdf8ac4d253dbd09"
+  }
+}

@@ -1,0 +1,18 @@
+seed=2471122089042774 mutants=52 excluded=5 chosen=12
+excluded referenceSwipeAdds@FCMPG#0:toFCMPL: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeStarted@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeCancels@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeOffset@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeOffset@IFLT#0:boundary: dx >= 0 and dx > 0 differ only at dx = 0, where the follow branch maxOf(0, -max) also gives 0 (bug 64 run, seed 2674525915231204)
+referenceSwipeAdds@IFGT#0:boundary killed: AssertionError: density=1.0: exactly 40.8dp adds
+referenceSwipeOffset@IFNE#0:negate killed: AssertionError: density=1.0: follows a short left drag expected:<-10.0> but was:<0.0>
+referenceSwipeAdds@LDC#0:-40.8to-20.4 killed: AssertionError: density=1.0: 40dp does not add
+referenceSwipeOffset@FCONST_0#1:0.0to1.0 killed: AssertionError: density=1.0: rest at no movement expected:<0.0> but was:<1.0>
+referenceSwipeCancels@IFNE#1:negate killed: AssertionError: a started swipe continues past the long-press time
+referenceSwipeCancels@IFGE#0:boundary killed: AssertionError: reaching the long-press time before the swipe started cancels
+referenceSwipeStarted@IFNE#0:negate killed: AssertionError: exactly the slop does not start
+referenceSwipeActions$lambda$0@ICONST_1#0:1to2 killed: AssertionError: the action reports it handled the request
+referenceSwipeOffset@LDC#0:-64.0to0.0 killed: AssertionError: density=1.0: follows a short left drag expected:<-10.0> but was:<0.0>
+referenceSwipeAdds@FMUL#0:toFDIV killed: AssertionError: density=2.0: 40dp does not add
+referenceSwipeCancels@IFLE#0:negate killed: AssertionError: a clean horizontal move continues
+referenceSwipeAdds@ICONST_0#0:0to1 killed: AssertionError: density=1.0: 40dp does not add

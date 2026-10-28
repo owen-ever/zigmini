@@ -92,6 +92,42 @@ The README's Commands section says that sending `/usage` in chat makes the gatew
 
 ### 2.3 Attachments and references
 
+#### Flow and structure diagrams
+
+Web and Android chat render complete `zigmini-diagram` fenced blocks as diagrams.
+Labels remain readable on narrow screens: scroll inside the diagram to reach
+off-screen nodes. Open its source control to select and copy the original JSON.
+Referencing the message sends its original text, not an image or a local path.
+History and reconnect use the same stored text. No upload or external renderer is needed.
+
+For agents, use this complete block in the assistant's message body:
+
+````markdown
+```zigmini-diagram
+{"version":1,"title":"Request flow","nodes":[{"id":"request","label":"Request"},{"id":"gateway","label":"Gateway"},{"id":"reply","label":"Reply"}],"edges":[{"from":"request","to":"gateway"},{"from":"gateway","to":"reply"}]}
+```
+````
+
+The supported format is a small directed acyclic graph, not Mermaid or arbitrary
+SVG/HTML. Branching edges express a structure. Nodes appear top-to-bottom; nodes
+at the same depth follow their input order.
+
+- Root keys: required `version: 1`, `nodes`, `edges`; optional `title`.
+- Each node has only `id` and `label`. Use 1–16 nodes with unique IDs matching
+  `[A-Za-z][A-Za-z0-9_-]{0,31}`. Labels are nonblank plain text, at most 48 Unicode code points.
+- Each edge has only `from` and `to`, naming existing nodes. Use 0–24 edges.
+  Duplicate edges, self-links and cycles are not supported.
+- The optional title is nonblank plain text, at most 80 Unicode code points.
+  Titles and labels cannot contain control characters U+0000–U+001F or U+007F.
+- JSON is at most 16,384 UTF-16 code units. Extra keys are not supported.
+  Use unindented triple backticks and the exact language name shown above.
+
+Unfinished, invalid or unsupported blocks remain visible as source. When a streamed
+block becomes complete and valid, chat can render it. Diagram text cannot run
+scripts, load URLs or read files. An older client displays the code block instead.
+The concise per-request instruction asks for a diagram only when it helps explain
+a flow or structure; it does not require diagrams in every reply.
+
 #### Images
 
 - Click 이미지 (image) to pick images.
@@ -176,9 +212,16 @@ In a name field, Enter saves and Esc cancels. Leaving the field also saves. Name
 #### Security check (보안검사)
 
 - "보안검사 켜짐/꺼짐" (security check on/off) turns the check of your messages on or off. It is on by default and the gateway keeps the choice.
-- When a message holds a private key, token, password, cookie, home folder path, internal address or similar value, it is not sent. A "보안검사 결과" card in the chat lists each value, its kind and its line and column.
-- "보내기" (send) sends the original message to the agent. "보내지 않기" (don't send) drops it and puts the text back in the input box.
-- An answer typed in the inbox is checked the same way; its card shows in the chat.
+- When a message or inbox answer contains a detected value that is not allowed, the gateway holds it before sending it to the agent. The same security item appears in the inbox and chat. It shows the complete values to be remembered and their types.
+- Approving sends the original message and remembers the displayed exact values on this gateway. The same values do not prompt again. A different value still needs approval. Existing held messages do not send automatically.
+- Cancel stops only this transmission. It does not stop the existing work. If the held transmission is an inbox answer, the original question remains unanswered and its answer form stays available.
+- On web, a cancelled message can restore its text only in an empty input box of the same conversation. A newer draft is never replaced. Android does not restore a cancelled message to its input box. A transmission with an unconfirmed result is not automatically restored or sent again.
+- Controls lock while the request is processing. HTTP replies, live events and reconnects update the same item. An unconfirmed result means the client has no proof of delivery; use the status check instead of sending again.
+- Remembering happens before dispatch. If saving fails, the message is not sent. If saving succeeds but dispatch fails or cannot be confirmed, the values remain remembered and the result reports both facts.
+- The allowed-value list is private to this installation and survives gateway restarts. Web settings show the list under Security check. On Android, open the gateway settings screen that contains Manual, then open the allowed values.
+- Each entry shows its full value, type, approval time and approving client. Remove one entry or clear the list to check those values again on future transmissions. Removal does not cancel a transmission already approved or erase a sent message.
+- An older app's send-only approval still sends once without remembering values. Remembering requires the new send-and-remember choice. Unapproved original messages are not saved in ordinary question records or history; pending originals are lost on gateway restart.
+- This list affects runtime message and answer checking only. It does not change repository or release security checks.
 
 #### Update (업데이트)
 
@@ -329,10 +372,11 @@ Tap the Zig face to open it. Slot states include running, waiting for input, wai
 ### 4.6 Notifications
 
 - Each registered gateway has its own notification connection.
-- Open web settings or tap Zig in the app header to open work status, then choose the app notification level.
+- Open web settings to choose the app notification level. In the app, short press the header status tag to open the existing settings screen. Both choices are above Manual, not in work status.
 - "확인함 알림만" (Inbox notifications only) is the default. It keeps the existing confirmation notifications.
 - "모든 답장 알림" (All reply notifications) includes confirmation notifications and each completed main/work agent reply. User messages and streaming fragments do not alert.
 - Both screens edit the same saved gateway value. The app edits only its active gateway. Changing the value does not replay old replies.
+- If saving fails, the last confirmed choice stays selected. Retry reloads the saved value. Select the desired choice after reloading.
 - Schedule reminders and explicit notifications are independent of this choice. The existing visible-web rule for confirmation notifications still applies.
 - Reply notification taps open chat on the sending gateway. Replayed delivery of the same reply does not alert again.
 - Notifications vibrate with no sound.

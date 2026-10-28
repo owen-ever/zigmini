@@ -4,6 +4,7 @@ import { isDeepStrictEqual } from "node:util";
 import { OmoCommandError, type OmoClient, type OmoEvent, type OmoStatus } from "./omo/client.ts";
 import { DecisionStoreError, Store, WorkStoreError, type LedgerState, type MainInput, type StoredEvent, type WorkCommand, type WorkItem, type WorkReport, type WorkUpdateKind } from "./store.ts";
 import { nativeReplyEntry, type NativeReplyEntry, type NativeReplyObserver } from "./reply-notifications.ts";
+import { notificationHistory } from "./notification-history.ts";
 
 const ACK_TIMEOUT_MS = 30_000;
 const PREFIX = "ZGW_WORK_COMMAND ";
@@ -126,11 +127,15 @@ export class WorkRouter {
 	/** Includes finished, normally lazy sources so enabling never backfills their old replies. */
 	async notificationBaseline(): Promise<void> {
 		for (const work of this.allWorks()) {
-			const binding = await this.ensure(work);
+			const generation = this.generation;
 			const revision = this.options.replies?.revision();
-			const entries = await this.wholeSession(binding.sessionId, () => this.current(work.id, binding));
-			if (!entries || !this.current(work.id, binding)) throw new Error("reply_baseline_discarded");
-			if (revision !== undefined) this.options.replies?.observe({ sessionPath: work.sessionPath, conv: work.ownerConv, workId: work.id, title: work.title }, entries, revision);
+			const current = () => !this.stopped && generation === this.generation &&
+				this.store.getWork(work.id)?.sessionPath === work.sessionPath;
+			await notificationHistory(work.sessionPath, (entry) => {
+				if (!current()) throw new Error("reply_baseline_discarded");
+				if (revision !== undefined) this.options.replies?.observe({ sessionPath: work.sessionPath, conv: work.ownerConv, workId: work.id, title: work.title }, [entry], revision);
+			}, true);
+			if (!current()) throw new Error("reply_baseline_discarded");
 		}
 	}
 	private allWorks(): WorkItem[] { return this.store.listConversations().flatMap((conv) => this.store.listWorks(conv.id)); }
@@ -750,10 +755,19 @@ export class WorkRouter {
 			if (!this.ready || generation !== this.generation) return;
 			// A completed report may precede the final assistant reply. Enabled notifications
 			// must recover that tail even when command delivery already reached its terminal state.
-			if (["completed", "failed", "cancelled"].includes(work.status) &&
-				this.options.replies?.settings().mode !== "all-replies" &&
-				!this.store.listWorkCommands(work.id).some((command) => ["pending", "sending", "unknown"].includes(command.delivery))) continue;
 			try {
+				if (["completed", "failed", "cancelled"].includes(work.status) &&
+					!this.store.listWorkCommands(work.id).some((command) => ["pending", "sending", "unknown"].includes(command.delivery))) {
+					if (this.options.replies?.settings().mode === "all-replies") {
+						const revision = this.options.replies.revision();
+						await notificationHistory(work.sessionPath, (entry) => {
+							if (!this.ready || generation !== this.generation ||
+								this.store.getWork(work.id)?.sessionPath !== work.sessionPath) throw new Error("reply_history_discarded");
+							this.options.replies?.observe({ sessionPath: work.sessionPath, conv: work.ownerConv, workId: work.id, title: work.title }, [entry], revision);
+						});
+					}
+					continue;
+				}
 				await this.reconcile(work.id);
 				this.schedule(work.id);
 			} catch (error) { this.fail(error); }

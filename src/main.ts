@@ -4,7 +4,7 @@ import { join, normalize } from "node:path";
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import { createSttProvider } from "./adapters/voice/stt.ts";
 import { createTtsProvider, speakableText, splitForTts } from "./adapters/voice/tts.ts";
-import { handleHeld, handleSecurityCheckSetting, MessageGuard, SECURITY_CHECK_PATH, SECURITY_HELD_PATH, SecurityCheckError, defaultChecker } from "./security-check.ts";
+import { handleHeld, handleSecurityAllowedValues, handleSecurityCheckSetting, MessageGuard, SECURITY_CHECK_PATH, SECURITY_HELD_PATH, SECURITY_ALLOWED_PATH, SecurityCheckError, defaultChecker } from "./security-check.ts";
 import { handleVoiceInstall, handleVoiceSetting, routeVoiceApi, VOICE_INSTALL_PATH, VOICE_SETTING_PATH, voiceGate, voiceUpdated } from "./voice-api.ts";
 import { readVoiceSetting, VoiceSetting } from "./voice-setting.ts";
 import { applyVoiceAgents } from "./voice/agents.ts";
@@ -150,9 +150,17 @@ let publish: (envelope: Envelope) => void = () => {};
 const replyNotifications = new ReplyNotifications<ServerWebSocket<Conn>>(store, (ws, notification) => {
 	if (ws.data.deviceId && store.getDevice(ws.data.deviceId)?.status === "approved") ws.send(envelope("reply.notification", notification, notification.conv));
 });
+let securityDecisionRefresh = () => {};
+const securityEvent = (type: string, data: unknown) => publish({
+	v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type, data,
+});
 const messageGuard = new MessageGuard(defaultChecker(), runtimePaths().securityCheckFile, (held) => publish({
 	v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: held.conv, type: "security-check.held", data: held,
-}));
+}), { store, state: (state) => {
+	securityEvent("security-check.state", state);
+	if (state.status === "sent" || state.status === "cancelled") securityEvent("security-check.resolved", { id: state.id, outcome: state.status === "sent" ? "sent" : "dropped" });
+}, allowedUpdated: (revision) => securityEvent("security-check.allowed-values.updated", { revision }),
+	decisionUpdated: () => securityDecisionRefresh() });
 const hub = new Hub(
 	store,
 	dialogs,
@@ -321,6 +329,7 @@ const decisions = new DecisionService(store, {
 	v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(),
 	conv: data.decision.ownerConv, type: "decision.updated", data,
 }), { onHistory: (event) => hub.publishStored(event), guard: messageGuard });
+securityDecisionRefresh = () => decisions.refresh();
 hub.attachDecisions(decisions);
 const summarizer = new SpeechSummarizer(omo, {
 	sessionDir: config.omoSessionDir,
@@ -476,6 +485,8 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 					"owner",
 					Array.isArray(msg.data.images) ? msg.data.images.filter((n): n is string => typeof n === "string") : [],
 					msg.data.references,
+					false,
+					msg.data.submissionId,
 				),
 			);
 			return;
@@ -652,9 +663,11 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		if (response) return response;
 	}
 	if (url.pathname === SECURITY_HELD_PATH || url.pathname.startsWith(`${SECURITY_HELD_PATH}/`)) {
-		const response = await handleHeld(req, url, messageGuard, (id, outcome) => publish({
-			v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "security-check.resolved", data: { id, outcome },
-		}));
+		const response = await handleHeld(req, url, messageGuard, () => {}, { client: trusted ? "web" : "android", deviceId });
+		if (response) return response;
+	}
+	if (url.pathname === SECURITY_ALLOWED_PATH || url.pathname.startsWith(`${SECURITY_ALLOWED_PATH}/`)) {
+		const response = await handleSecurityAllowedValues(req, url, store, (revision) => securityEvent("security-check.allowed-values.updated", { revision }));
 		if (response) return response;
 	}
 	if (url.pathname === SECURITY_CHECK_PATH) {
@@ -878,8 +891,9 @@ const lanServer = config.lanPort
 	: null;
 
 publish = (e) => {
-	if (!omoCheckNotifications.allow(e)) return;
-	questionNotifications.onEnvelope(e);
+	const sensitiveHeld = e.type === "security-check.held";
+	if (!sensitiveHeld && !omoCheckNotifications.allow(e)) return;
+	if (!sensitiveHeld) questionNotifications.onEnvelope(e);
 	const text = JSON.stringify(e);
 	const topic = topicOf(e.type);
 	trustedServer.publish(topic, text);
@@ -926,6 +940,7 @@ function shutdown(): void {
 	updateChecker.stop();
 	clearInterval(updateTick);
 	decisions.stop();
+	messageGuard.stop();
 	watcher.stop();
 	work.stop();
 	omo.stop();

@@ -19,12 +19,18 @@ There is no Discord bot yet.
 
 ## App notification level
 
-Web settings and the Android work status screen edit one gateway-persisted value:
+Web settings and the Android settings screen that contains Manual edit one gateway-persisted value:
 `inbox-only` (default) or `all-replies`. `GET/PUT /api/settings/notifications`
 uses `{ "mode": "inbox-only" }` or `{ "mode": "all-replies" }`.
 The trusted web port and approved app clients can change it. A successful write
 publishes `notifications.updated`; clients refresh after reconnecting.
 Each gateway keeps its own value across restarts. There is no separate phone preference.
+In the app, short press the header status tag to open this settings screen.
+Both choices appear above Manual, not in work status.
+A failed save keeps the last confirmed choice and shows Retry.
+Activation reads persisted native history locally instead of opening dormant
+sessions and transferring their complete history over RPC. Existing replies
+remain suppressed; eligible replies written while disconnected are recovered.
 
 All replies includes each completed main/work agent message and preserves existing
 confirmation notifications. Stream fragments and user messages do not alert.
@@ -95,7 +101,22 @@ Both the main and the work `open_session` requests set the existing `promptSurfa
 
 ### Summary model and recovery
 
-The `0.8.0-beta.7` package manifest selects combined engine `5.1.35-zgw.8` for writing rules, compaction and turn statistics. The upstream pins remain OMO `5.1.35`, senpi `2026.10.16` and thread schema 7. The installer uses the patch manifest revision, not only the upstream OMO number. After publication, `zigmini setup` and `zigmini update` install and smoke-test that revision before selecting it. Local release preparation does not change the installed engine.
+Release 0.9.0-beta.1 selects OMO `5.1.44`, senpi `2026.10.21-3` and patched
+engine `5.1.44-zgw`. Thread schema 7 is unchanged. Its three patch files preserve
+the eleven existing behaviors and bind 62 target files. The original candidate
+manifest SHA-256 is `e2c1480f3e8a004b9005721f8edfd1f267301bb786b9cf280c689631f4be89c8`.
+The installer uses the patch manifest revision, not only the upstream OMO number.
+`zigmini setup` and `zigmini update` install and smoke-test that revision before
+selecting it. Publishing the release doesn't change an installed gateway or engine:
+a Mac keeps its current engine (for example `5.1.35-zgw.8` from 0.8.0-beta.7) until
+you update it. Local fake-provider checks do not establish live-provider reliability.
+Security checks cover submitted files and the approved retained refs, HEAD and
+shared history under bug 205. Legacy PR 1-19-only history (14922 findings) remains
+deferred, not cleared. For this release only, the owner's work command replaces the
+required GitHub CI with local checks; that replacement is recorded as such and is
+not a CI pass.
+
+Earlier, the `0.8.0-beta.7` package manifest selected combined engine `5.1.35-zgw.8` for writing rules, compaction and turn statistics, with OMO `5.1.35`, senpi `2026.10.16` and thread schema 7.
 
 `compaction.model` is optional. An absent value or `"auto"` chooses a suitable model within the current session's provider, not the gateway's saved default provider. An explicit `provider/model` remains fixed, including existing settings. If it names a different provider, the summary request sends the conversation to that provider. Invalid or unavailable explicit models fail rather than silently changing provider or model. Global → trusted project → runtime override precedence is unchanged; `"auto"` can override an earlier fixed choice.
 
@@ -127,7 +148,7 @@ The bridge manages two types of packaged rules for main and work sessions. Insta
 | File | Content | When it changes |
 | --- | --- | --- |
 | `assets/agent/gateway-rules.md` in the package | Base common rules, including the detailed writing principles. The extension reads them at initialization and appends them after the role instructions. They remain part of the system-instruction base on later requests, not just the first request. | zigmini update; new extension instance |
-| `assets/agent/gateway-request-rules.md` in the package | Request common rules, managed independently of the base rules. Currently one short ASD-STE100 instruction. The extension captures this file at initialization and adds it once at the final provider-request boundary for each main/work response request. | zigmini update; new extension instance |
+| `assets/agent/gateway-request-rules.md` in the package | Request common rules, managed independently of the base rules. The ASD-STE100 instruction for all answers and explanations, and one conditional sentence requesting supported diagrams when useful for flow/structure explanations. The extension captures this file at initialization and adds it once at the final provider-request boundary for each main/work response request. | zigmini update; new extension instance |
 | `~/.zigmini/rules.md` (relative to `ZIGMINI_HOME`) | Rules only for this installation (form of address, language, accounts, paths and so on). Not in the package or the repository. When the two files conflict, this file wins. | The user edits it |
 
 - `zigmini setup` creates an empty file with only an explanatory comment, and only when `rules.md` does not exist. It does not touch an existing file.
@@ -138,6 +159,11 @@ The bridge manages two types of packaged rules for main and work sessions. Insta
 The package rule applies ASD-STE100 clear technical-writing principles to all user-facing text: main replies, work reports, precomments and inbox questions (improvement 181). Agents use the user's requested or configured language. They use short active sentences, one fact or action per sentence, explicit actors and objects, consistent names and explanations of necessary jargon and abbreviations. They put steps and prerequisites in execution order. Status reports distinguish completed work, unfinished work, blockers and next actions. They distinguish facts from assumptions and name who authorized, checked or changed what. This guidance does not claim formal ASD-STE100 certification or apply the English controlled vocabulary to other languages.
 
 Request rules are temporary instructions, not user messages or session-history entries. They apply to response-production requests, including tool continuations, steering and retries. Streamed output chunks do not trigger another insertion. Compaction and other auxiliary calls receive no request-rule addition. The existing base rules and installation rules keep their current loading and history behavior.
+
+The diagram sentence points to the [chat authoring contract](manual.md#flow-and-structure-diagrams).
+It applies only when a diagram helps explain a flow or structure. It does not require
+a diagram in every answer. Complete supported blocks travel as ordinary message text;
+web and Android render them locally without a remote service or an engine revision change.
 
 The pinned engine forwards the response/auxiliary stream kind to the existing `before_provider_request` hook. GPT/OpenAI adapters receive the request rule in their instruction slot; Claude subscription receives it in the final SDK `systemPrompt` options, including full, preset and override modes. Claude uses `snapshot: false` for this request prompt so the SDK does not record the decoration as a prompt snapshot. The prefix and captured rule remain stable during a session; a retained SDK session reuses those options. This is guidance, not code-enforced compliance.
 
@@ -160,7 +186,8 @@ Code goes up in three stages. `main` changes only by merging a dev→main PR on 
 1. Unit branch → `dev`: do not wait for CI. A PR for the unit branch is not necessary.
    1. Merge the latest `dev` into the unit branch.
    2. Run `bun run test:all` in the resulting tree. If you changed Android, also run `./android/build.sh test`. This command runs the same Gradle tasks as the CI `android` job (`:core:test :app:testDebugUnitTest :app:assembleDebug`). There must be 0 failures.
-      `test:all` includes the private data check (bug 163, `test/unit/private-strings.test.ts`). It fails when any file git tracks (`.omo/evidence` included), or any commit, tag, file or ref name reachable from the refs, holds a home folder path (`/Users/<name>/…`, `/home/<name>/…`), the user name of this Mac or a value of the private string list. Write the home folder as `~` in committed files, evidence and logs (for example `~/.zigmini`). To check another git folder (for example a mirror before a push), run `ZGW_PRIVATE_SCAN_GIT_DIR=<folder> bun test test/unit/private-strings.test.ts`.
+      `test:all` includes the private data check (bug 163, `test/unit/private-strings.test.ts`). It fails when any file git tracks (`.omo/evidence` included), or any commit, tag, file or ref name reachable from the retained roots, holds a home folder path (`/Users/<name>/…`, `/home/<name>/…`), the user name of this Mac or a value of the private string list. Write the home folder as `~` in committed files, evidence and logs (for example `~/.zigmini`). To check another git folder (for example a mirror before a push), run `ZGW_PRIVATE_SCAN_GIT_DIR=<folder> bun test test/unit/private-strings.test.ts`.
+      The Git object check excludes only `refs/pull/1..19/head` and `refs/pull/1..19/merge` (old PR roots and their names). It keeps every branch head, every tag, newer PRs, all other refs and the current HEAD as roots. An object shared with an excluded ref is still checked when a retained root reaches it. Detectors, hashes, the private list and allow entries don't change. The earlier historical failure record (14922 findings) stays as evidence; refs are not deleted or rewritten, and the GitHub support request is ON HOLD. In a minimal environment (`env -i`), keep the real `USER`/`LOGNAME` and the real private-list path, so the check keeps the operator-specific inputs and does not derive a placeholder user name. Before a dev merge, check every proposed file, evidence included. Details: [security check](security-check.md#git-객체-검사-범위). This check is separate from the runtime exact-value allow list (improvement 204), which the repository gate never reads.
       If the change has mutation guard tests, also run `bun run test:mutation` with a new random seed in the same tree. There must be 0 surviving mutants, and the result files stay in `.omo/evidence/mutation/` (`ZGW_MUTATION_SEED` reproduces the same run).
       Time limits and verdicts of `bun run test:mutation` (bug 121):
       - The command is `scripts/mutation-run.ts`. This script takes the shared lock `/tmp/zgw-heavy.lock` when it starts. It removes the lock on success, failure, timeout and interruption (SIGINT, SIGTERM, SIGHUP). If a parent process already holds the lock, it uses that lock and does not remove it.
@@ -257,7 +284,7 @@ If main uses a Claude (`anthropic-subscription`) model and the context is large,
 - For gateway code or test changes, report the cause, effect and scope, and get **user confirmation before applying them**. Porting engine patches and changing product code are separate.
 - For the version change conditions, the permission to resume the schedule and the real activation state of `com.zigmini.omo-check`, see [the schedule section of the reference document](../host/omo-check/patches/README.md#예약-상태와-기존-자동-교체의-차이).
 - The engine that the production gateway uses is decided only by `~/.zigmini/omo/current`. Do not put `ZGW_OMO_BIN` in the production start settings.
-- The engine version is tied to the package (engine 5.1.35 in `src/engine/compat.json` at the time of writing). `src/engine/compat.json` in the package decides the version, and `zigmini setup` and `zigmini update` install that version in `~/.zigmini/omo/<버전>` and change `current`. If this fails, the update goes back to the previous engine. So an engine replacement is done with a release that contains a new `compat.json` and its update.
+- The engine version is tied to the package (engine 5.1.44 in this unreleased source; installed releases keep their own pin). `src/engine/compat.json` in the package decides the version, and `zigmini setup` and `zigmini update` install that version in `~/.zigmini/omo/<버전>` and change `current`. If this fails, the update goes back to the previous engine. So an engine replacement is done with a release that contains a new `compat.json` and its update.
 - `check.ts` installs a new version in `omo/<버전>`. If there is a patch manifest for that version, it builds `omo/<버전>-zgw` (`host/omo-check/patches/README.md`). Then it runs the contract tests and the unit tests.
 - The normal run `./check-omo.sh <고정 버전>` (pinned version) only validates. The trial changes `ZIGMINI_HOME` to a temporary folder to separate it from the production home. `check-omo.sh` and `host/omo-check/check.ts` are developer commands for the checkout only (not in `bin`, and the package has no `test/`). Do not use `--accept` and `--nightly` to change the production installation. If a test set fails, the check JSON keeps `processes` (a summary of the bun and omo processes) and `slots` (the slot state).
 

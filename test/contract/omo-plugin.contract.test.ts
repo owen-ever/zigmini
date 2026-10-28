@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { FAKE_MODEL, FAKE_PROVIDER, type Harness, installedVersions, SECOND_FAKE_MODEL, startHarness } from "./harness.ts";
+import { FAKE_MODEL, FAKE_PROVIDER, type Harness, installedVersions, SECOND_FAKE_MODEL, startHarness, within } from "./harness.ts";
 
 setDefaultTimeout(60_000);
 
@@ -138,9 +139,50 @@ describe("omo plugin in RPC mode", () => {
 		for (const tool of ["read", "write", "edit", "todo", "eval", "task", "memory"]) expect(offered.has(tool)).toBe(true);
 	});
 
-	test("status notices arrive as extension_ui_request notify events with a message (shown as gateway notices)", () => {
-		const notify = h.events.find((e) => e.type === "extension_ui_request" && e.method === "notify");
-		expect(typeof notify?.message).toBe("string");
-		expect(["info", "warning", "error"]).toContain(String(notify?.notifyType));
+	test("an extension command delivers its status notice to the requesting session", async () => {
+		// Given: a test-owned producer, session and correlation token.
+		const root = mkdtempSync(join(tmpdir(), "zgw-notify-proof-"));
+		let probeHarness: Harness | undefined;
+		try {
+			const probe = join(root, "notify.ts");
+			writeFileSync(probe, `
+export default function (pi) {
+	pi.registerCommand("zgw-notify-probe", {
+		handler: async (args, ctx) => { ctx.ui.notify(args, "warning"); },
 	});
+}
+`);
+			const fixture = await startHarness({ extensions: [probe] });
+			probeHarness = fixture;
+			const open = await fixture.omo.command<{ sessionId: string }>("open_session", {
+				sessionPath: join(fixture.sessionDir, "notify.jsonl"), cwd: fixture.workDir, kind: "interactive",
+			});
+			const token = crypto.randomUUID();
+			const mark = fixture.events.length;
+			const requests = fixture.fakeModelRequests().length;
+			const notice = fixture.waitForEvent("explicit extension notice", (event) =>
+				fixture.events.indexOf(event) >= mark && event.sessionId === open.sessionId &&
+				event.type === "extension_ui_request" && event.method === "notify" && event.message === token, 10_000);
+			// When: subscribe first, then invoke the real extension command.
+			const [notify, receipt] = await within(Promise.all([
+				notice,
+				fixture.omo.command<{ disposition: string }>("prompt", {
+					sessionId: open.sessionId, message: `/zgw-notify-probe ${token}`,
+				}),
+			]), "extension notification", 15_000);
+			// Then: the exact notice arrives without a model request.
+			expect(receipt.disposition).toBe("handled");
+			expect(notify.sessionId).toBe(open.sessionId);
+			expect(typeof notify.id).toBe("string");
+			expect(String(notify.id).length).toBeGreaterThan(0);
+			expect(typeof notify.message).toBe("string");
+			expect(notify.message).toBe(token);
+			expect(["info", "warning", "error"]).toContain(String(notify.notifyType));
+			expect(notify.notifyType).toBe("warning");
+			expect(fixture.fakeModelRequests().length).toBe(requests);
+		} finally {
+			try { await probeHarness?.stop(); }
+			finally { rmSync(root, { recursive: true, force: true }); }
+		}
+	}, 180_000);
 });

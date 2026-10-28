@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "dev": "d2342c19053e191ff817da22e30bb4e34bbe28c7",
+  "originalStagedTree": "e83d227e1034d4030b46a6d43cee04cfdf8f8f9a",
+  "firstCombinedTestTree": "ca078b97e5d558d3633698a53bd6d7312ef92483",
+  "correctedTestTree": "9ff7458e257a5f849fccfba2de3d346832cb5e3e",
+  "candidateManifestSHA256": "e2c1480f3e8a004b9005721f8edfd1f267301bb786b9cf280c689631f4be89c8",
+  "candidatePatchedHashesVerified": 62,
+  "privateListSHA256": "f167490b61868e7849bcd6a1dd41efe4e441734def8cddd6bdf8ac4d253dbd09",
+  "candidateProvenance": [
+    {
+      "path": "package.json",
+      "original": "8ef07806d87f2ffdbe0c9ccb625676446c8949f56f345c1441e4f4d5e16c0bfa",
+      "runtime": "8ef07806d87f2ffdbe0c9ccb625676446c8949f56f345c1441e4f4d5e16c0bfa"
+    },
+    {
+      "path": "bun.lock",
+      "original": "c9237ee886f734a32c329e43786b84f1292a1bae6cde0b5f0d561c9905535a40",
+      "runtime": "c9237ee886f734a32c329e43786b84f1292a1bae6cde0b5f0d561c9905535a40"
+    },
+    {
+      "path": "node_modules/omo-ai/bin/omo.js",
+      "original": "4fe9e5f483f32af8980459fb621f0194883b3475ddae45bff7770bd32484a88f",
+      "runtime": "4fe9e5f483f32af8980459fb621f0194883b3475ddae45bff7770bd32484a88f"
+    }
+  ],
+  "sourceInputs": [
+    {
+      "path": "src/engine/compat.json",
+      "sha256": "b8f50869f1ee0d1b4ba8e7ab59a17236f4a1100b58e4d464c46ab100861da16a"
+    },
+    {
+      "path": "src/engine/install.ts",
+      "sha256": "63e3c3c4c88536e6725d7fd8914400af7f77879428772073d1c13ad3d49ff61d"
+    },
+    {
+      "path": "src/engine/build-id.ts",
+      "sha256": "5acb1b7a23c36b82f4e2687acdd4edc1471ecbf0e447f328431b03941f041310"
+    },
+    {
+      "path": "src/engine/omo-ai.ts",
+      "sha256": "24986c183013fa47fea9990fff54274a62bea02e0eaf56cd53ca683124d031e7"
+    },
+    {
+      "path": "test/contract/omo-plugin.contract.test.ts",
+      "sha256": "a8355c30287adbad27290cc59964909baf13cab0e7fd2e5fb68cccf22ab9e7a8"
+    },
+    {
+      "path": "test/contract/session-reload.contract.test.ts",
+      "sha256": "abad04e656143584df2bf658514d0b8371837a757ae53f02d90d6b2613f6a900"
+    },
+    {
+      "path": "test/fixtures/engine-compaction-preservation.ts",
+      "sha256": "a90bfa57efd775b0a7294cb9795634a8da4d072a67652fe03f36ac3b6f3d5acb"
+    },
+    {
+      "path": "test/fixtures/diagram-server.ts",
+      "sha256": "1d8741311ccfd56f64213ad93dfe7abf9054b2aafafe9c2108629def380ddb1d"
+    },
+    {
+      "path": "test/unit/private-strings.test.ts",
+      "sha256": "e300485b73b6d39a940c55aa6da6b67e46d7a410b74f8e46aaf44be53a425a88"
+    },
+    {
+      "path": "scripts/private-strings.ts",
+      "sha256": "1bd0b21ccc088ea7d2da69f5d8c8c8b1df278b2b61df65855c22ba2d34886169"
+    },
+    {
+      "path": "scripts/private-strings.hashes.json",
+      "sha256": "c096bf7fa6f42f41ed8027db15fee6cc3570745de97d306a3228908b95d2dcde"
+    },
+    {
+      "path": "scripts/secret-rules.ts",
+      "sha256": "7f3456f927458d4784f52528ee4faa8bb75d8ffc19c6ab4d95ac497ef30860dc"
+    },
+    {
+      "path": "scripts/secret-scan.rules.json",
+      "sha256": "99652b762eb519cfb33c52627747e54f685b3b70a7187d552e1350f0d3d8de80"
+    },
+    {
+      "path": "scripts/secret-scan.allow.json",
+      "sha256": "9b7ccfef0487a114d0c625936b6bfa7639c1c2dafbab51e445721dc692d66067"
+    },
+    {
+      "path": "package.json",
+      "sha256": "97da9af4c8d7bf3ab50679391f200e8ace935bf84a1e26e36a9a1007463f68e2"
+    },
+    {
+      "path": "bun.lock",
+      "sha256": "028a36fffe1f44a40149268d2e1339033266d2875dea0b02388c7135ab235a5a"
+    }
+  ],
+  "scopeReceipt": "remote-scope.json",
+  "status": "input identity only; full-suite-final result is recorded separately"
+}

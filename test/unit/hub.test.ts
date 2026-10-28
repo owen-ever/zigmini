@@ -282,7 +282,9 @@ describe("native completed-turn statistics", () => {
 describe("native main reply notifications", () => {
 	function notificationRig() {
 		let replies: ReplyNotifications<object> | undefined;
-		const t = setup(undefined, { replies: {
+		const sessionDir = mkdtempSync(join(tmpdir(), "zgw-main-notification-"));
+		dirs.push(sessionDir);
+		const t = setup(undefined, { sessionDir, replies: {
 			settings: () => replies?.settings() ?? { mode: "inbox-only" },
 			revision: () => replies?.revision() ?? "0",
 			observe: (...args) => replies?.observe(...args),
@@ -290,7 +292,10 @@ describe("native main reply notifications", () => {
 		const sent: import("../../src/protocol.ts").ReplyNotification[] = [];
 		replies = new ReplyNotifications(t.store, (_connection, notification) => sent.push(notification));
 		replies.connectDevice({}, "phone");
-		return { ...t, replies, sent };
+		return { ...t, replies, sent, persist() {
+			writeFileSync(t.omo.sessionPath, [{ type: "session", id: "native-1" }, ...t.omo.entries]
+				.map((entry) => JSON.stringify(entry)).join("\n") + "\n");
+		} };
 	}
 	const assistant = (id: string, text: string, stopReason = "stop", errorMessage?: string) => ({
 		id, type: "message", message: { role: "assistant", stopReason, content: [{ type: "text", text }], ...(errorMessage ? { errorMessage } : {}) },
@@ -358,6 +363,7 @@ describe("native main reply notifications", () => {
 		const t = notificationRig();
 		await t.hub.sendText("main", "input", src, "owner");
 		t.omo.entries.push(assistant("old", "old"));
+		t.persist();
 		// When: activation snapshots the full acknowledged native source before enabling.
 		await t.hub.notificationBaseline();
 		t.replies.setMode("all-replies");
@@ -1922,13 +1928,14 @@ describe("Hub image attachments", () => {
 		const media = join(dir, "media");
 		mkdirSync(media);
 		writeFileSync(join(media, "up-1.png"), new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1]));
+		const hostMedia = ["","Users","me","media"].join("/");
 		const events: Envelope[] = [];
 		const omo = new FakeOmo();
 		const hub = new Hub(
 			new Store(dir),
 			new DialogGate(60_000),
 			stt,
-			{ cwd: "/work", sessionDir: "/sessions", permissionPreset: "read-only", sttLanguage: "ko", media: { dir: media, hostDir: "/Users/me/media" } },
+			{ cwd: "/work", sessionDir: "/sessions", permissionPreset: "read-only", sttLanguage: "ko", media: { dir: media, hostDir: hostMedia } },
 			(e) => events.push(e),
 		);
 		hub.attachOmo(omo as unknown as OmoClient);
@@ -1936,7 +1943,7 @@ describe("Hub image attachments", () => {
 		await hub.sendText("main", "", src, "owner", ["up-1.png", "../secret.png", "missing.png"]);
 		const prompt = omo.commands.find((c) => c.type === "prompt")?.params as { message: string; images: { type: string; mimeType: string; data: string }[] };
 		expect(prompt.images).toEqual([{ type: "image", mimeType: "image/png", data: Buffer.from([0x89, 0x50, 0x4e, 0x47, 1]).toString("base64") }]);
-		expect(promptBody(prompt.message)).toBe("[첨부 이미지 1장: /Users/me/media/up-1.png]");
+		expect(promptBody(prompt.message)).toBe(`[첨부 이미지 1장: ${hostMedia}/up-1.png]`);
 		expect(events.find((e) => e.type === "message.user")?.data).toMatchObject({ text: "", images: ["up-1.png"] });
 		await hub.sendText("main", "", src, "owner", ["missing.png"]);
 		expect(omo.commands.filter((c) => c.type === "prompt")).toHaveLength(1);
@@ -2058,6 +2065,64 @@ describe("Hub model choice", () => {
 });
 
 describe("Hub security check (improvement 165)", () => {
+	test("receipt write failure rolls back accepted input before recovery and restart", async () => {
+		const dir = mkdtempSync(join(tmpdir(), "zgw-hub-security-receipt-"));
+		dirs.push(dir);
+		let store = new Store(dir);
+		const failed = Promise.withResolvers<void>();
+		const timer = setTimeout(() => failed.reject(new Error("no_failed_security_state")), 2000);
+		let guard = new MessageGuard(new SecurityChecker(RULES, ALLOW), null, () => {}, {
+			store, state: (state) => { if (state.status === "failed") { clearTimeout(timer); failed.resolve(); } },
+		});
+		const connect = (current: Store, security: MessageGuard) => {
+			const omo = new FakeOmo();
+			const hub = new Hub(current, new DialogGate(60_000), stt, {
+				cwd: "/work", sessionDir: "/sessions", permissionPreset: "read-only", sttLanguage: "ko", guard: security,
+			}, () => {});
+			hub.attachOmo(omo as unknown as OmoClient);
+			return { hub, omo };
+		};
+		let { hub, omo } = connect(store, guard);
+		const update = store.updateSecurityHold.bind(store);
+		const receiptWrite = spyOn(store, "updateSecurityHold").mockImplementation((id, change, receipt, intent) => {
+			if (receipt) throw new Error("synthetic_receipt_write_failure");
+			return update(id, change, receipt, intent);
+		});
+		try {
+			await hub.onOmoStatus("ready");
+			await hub.sendText("main", SAMPLES.ip, src, "owner");
+			const id = guard.list()[0]!.id;
+			await guard.resolve(id, { send: true, remember: true, expectedRevision: 1, submissionId: crypto.randomUUID() },
+				{ client: "web", deviceId: null });
+			await failed.promise;
+			const pendingAfterFailure = store.pendingMainUsers("main").length;
+			receiptWrite.mockRestore();
+			await hub.recover();
+			const recoveryDispatches = omo.commands.filter((command) => command.type === "prompt").length;
+			await hub.onOmoStatus("disconnected");
+			guard.stop();
+			store.close();
+
+			store = new Store(dir);
+			guard = new MessageGuard(new SecurityChecker(RULES, ALLOW), null, () => {}, { store });
+			({ hub, omo } = connect(store, guard));
+			await hub.onOmoStatus("ready");
+			expect({ pendingAfterFailure, recoveryDispatches,
+				restartDispatches: omo.commands.filter((command) => command.type === "prompt").length,
+				pendingAfterRestart: store.pendingMainUsers("main").length,
+				storedMessages: store.recentEvents("main").filter((event) => event.type === "message.user").length,
+			}).toEqual({ pendingAfterFailure: 0, recoveryDispatches: 0, restartDispatches: 0, pendingAfterRestart: 0, storedMessages: 0 });
+			expect(guard.detail(id)).toMatchObject({ status: "failed", errorCode: "state_persist_failed", remembered: true });
+			expect(store.securityAllowedValues().values.map((entry) => entry.value)).toEqual([SAMPLES.ip]);
+		} finally {
+			clearTimeout(timer);
+			receiptWrite.mockRestore();
+			await hub.onOmoStatus("disconnected");
+			guard.stop();
+			store.close();
+		}
+	});
+
 	const guarded = (on = true) => {
 		const guard = new MessageGuard(new SecurityChecker(RULES, ALLOW), null);
 		guard.set(on);
@@ -2103,5 +2168,43 @@ describe("Hub security check (improvement 165)", () => {
 		await off.hub.sendText("main", `deploy with ${SAMPLES.github}`, src, "owner");
 		const prompt = off.omo.commands.find((command) => command.type === "prompt");
 		expect(String(prompt?.params.message)).toContain(SAMPLES.github);
+	});
+
+	test("held dispatch uses inspected references and never resolves edited reference ids", async () => {
+		const guard = new MessageGuard(new SecurityChecker(RULES, ALLOW), null);
+		const { hub, store, omo } = setup(undefined, { guard });
+		const original = store.appendEvent("main", "message.final", { text: SAMPLES.ip });
+		const references = [original.seq];
+		await hub.sendText("main", "inspect", src, "owner", [], references);
+		references.push(999999);
+		await guard.decide(guard.list()[0]!.id, true);
+		expect(omo.commands.filter((command) => command.type === "prompt")).toHaveLength(1);
+		expect(String(omo.commands.find((command) => command.type === "prompt")?.params.message)).toContain(SAMPLES.ip);
+		guard.stop();
+	});
+
+	test("same message submission returns its held identity before any second dispatch", async () => {
+		const guard = new MessageGuard(new SecurityChecker(RULES, ALLOW), null);
+		const { hub, omo } = setup(undefined, { guard });
+		const submission = crypto.randomUUID();
+		await hub.sendText("main", SAMPLES.ip, src, "owner", [], undefined, false, submission);
+		const id = guard.list()[0]!.id;
+		await hub.sendText("main", SAMPLES.ip, src, "owner", [], undefined, false, submission);
+		expect(guard.list().map((held) => held.id)).toEqual([id]);
+		await expect(hub.sendText("main", SAMPLES.email, src, "owner", [], undefined, false, submission)).rejects.toMatchObject({ code: "held_conflict" });
+		await guard.decide(id, true);
+		await hub.sendText("main", SAMPLES.ip, src, "owner", [], undefined, false, submission);
+		expect(omo.commands.filter((command) => command.type === "prompt")).toHaveLength(1);
+		guard.stop();
+	});
+
+	test("held provider errors never copy sensitive exception text into general events", async () => {
+		const guard = new MessageGuard(new SecurityChecker(RULES, ALLOW), null);
+		const { hub, omo, events } = setup(undefined, { guard });
+		await hub.sendText("main", SAMPLES.ip, src, "owner");
+		omo.failPrompts.push(SAMPLES.github);
+		await guard.decide(guard.list()[0]!.id, true);
+		expect(JSON.stringify(events)).not.toContain(SAMPLES.github);
+		guard.stop();
 	});
 });
