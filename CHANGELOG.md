@@ -4,6 +4,22 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+## 0.9.0-beta.1 - 2026-10-28
+
+Release scope: **0.9.0-beta.1**, Android versionCode **27**. Engine `5.1.44-zgw`
+(upstream OMO `5.1.44`, patch revision 1, senpi `2026.10.21-3`, thread schema 7).
+This source record is prepared before publication; actual artifact identities
+and publication results belong to the same-tag release receipt. See the
+[English release notes](docs/releases/0.9.0-beta.1.md) and
+[Korean release notes](docs/releases/0.9.0-beta.1.ko.md).
+
+The entries below were written while the work was unreleased. Phrases such as
+"no version bump", "no release-version change", "planned target" or "awaiting
+deployment" describe each change at implementation time. This section's header
+is the current release metadata. Bug 80 is documentation only. Bugs 184, 205
+(historical PR 1-19 findings), and 212 (mutation receipt writers) are not fixed.
+Diagnostic reporting and its receiver are excluded.
+
 - Select the diagram test engine from the repository pin and patch revision
   instead of the old fixed 5.1.35 build (213). Keep the explicit immutable
   executable and reported-version checks. Diagram delivery behavior is unchanged.

@@ -101,18 +101,22 @@ Both the main and the work `open_session` requests set the existing `promptSurfa
 
 ### Summary model and recovery
 
-The unreleased source targets OMO `5.1.44`, senpi `2026.10.21-3` and patched
-candidate `5.1.44-zgw`. Thread schema 7 is unchanged. Its three patch files preserve
+Release 0.9.0-beta.1 selects OMO `5.1.44`, senpi `2026.10.21-3` and patched
+engine `5.1.44-zgw`. Thread schema 7 is unchanged. Its three patch files preserve
 the eleven existing behaviors and bind 62 target files. The original candidate
 manifest SHA-256 is `e2c1480f3e8a004b9005721f8edfd1f267301bb786b9cf280c689631f4be89c8`.
-The installed engine remains `5.1.35-zgw.8` until a separately authorized release
-and update. Local fake-provider checks do not establish live-provider reliability.
+The installer uses the patch manifest revision, not only the upstream OMO number.
+`zigmini setup` and `zigmini update` install and smoke-test that revision before
+selecting it. Publishing the release doesn't change an installed gateway or engine:
+a Mac keeps its current engine (for example `5.1.35-zgw.8` from 0.8.0-beta.7) until
+you update it. Local fake-provider checks do not establish live-provider reliability.
 Security checks cover submitted files and the approved retained refs, HEAD and
-shared history under bug 205. Legacy PR 1-19-only history remains deferred, not
-cleared. Exact-source CI remains separate; the beta.7 local-CI exception does not
-apply to this candidate.
+shared history under bug 205. Legacy PR 1-19-only history (14922 findings) remains
+deferred, not cleared. For this release only, the owner's work command replaces the
+required GitHub CI with local checks; that replacement is recorded as such and is
+not a CI pass.
 
-The `0.8.0-beta.7` package manifest selects combined engine `5.1.35-zgw.8` for writing rules, compaction and turn statistics. The upstream pins remain OMO `5.1.35`, senpi `2026.10.16` and thread schema 7. The installer uses the patch manifest revision, not only the upstream OMO number. After publication, `zigmini setup` and `zigmini update` install and smoke-test that revision before selecting it. Local release preparation does not change the installed engine.
+Earlier, the `0.8.0-beta.7` package manifest selected combined engine `5.1.35-zgw.8` for writing rules, compaction and turn statistics, with OMO `5.1.35`, senpi `2026.10.16` and thread schema 7.
 
 `compaction.model` is optional. An absent value or `"auto"` chooses a suitable model within the current session's provider, not the gateway's saved default provider. An explicit `provider/model` remains fixed, including existing settings. If it names a different provider, the summary request sends the conversation to that provider. Invalid or unavailable explicit models fail rather than silently changing provider or model. Global → trusted project → runtime override precedence is unchanged; `"auto"` can override an earlier fixed choice.
 

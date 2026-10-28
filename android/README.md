@@ -14,6 +14,7 @@ A native app (Kotlin + Jetpack Compose) that gives the same conversation as the 
 - **Approval cards and question cards:** handles permission requests (approve/reject), choices, confirmations, inputs and ask_user_question question cards.
 - **Security confirmation:** the gateway holds detected values before engine delivery and shows one item in both the inbox and chat. Approval sends the original and remembers the displayed exact values on that gateway. Cancel stops only that transmission; a held inbox answer leaves the original question unanswered. Android does not restore a cancelled message to the composer and never replaces a newer draft. Processing locks both choices; HTTP replies and cross-client events reconcile the result. Unconfirmed delivery is not retried automatically. Older send-only clients do not register allowed values.
 - **Allowed values:** open the gateway settings screen that contains Manual, not the work status screen. View each value, type, approval time and approving client. Individual removal and clear-all make future transmissions check those values again without cancelling an already approved transmission. The private installation list survives restart. Saving failure prevents dispatch; a later dispatch failure can leave values remembered. This list never changes repository or release security checks.
+- **Diagrams:** draws `zigmini-diagram` blocks in answers (from 0.9.0-beta.1).
 - **Stop:** the stop button next to the input field appears only while work is running.
 - **Commands and skills:** when you type `/` in the input field, the list of commands and skills of the gateway appears. When you pick an item, it is inserted in the input field, and the send button runs it.
 - **Work indicator:** the Zig character moves at twice its normal speed while work is running and goes back to the normal speed when the work ends. It follows the system setting that turns off animations.
@@ -23,6 +24,8 @@ A native app (Kotlin + Jetpack Compose) that gives the same conversation as the 
 - **Talk:** records while you hold the button, and when you release it, sends a message through the gateway STT.
 - **Voice answers:** when turned on, reads a summary aloud when an answer ends. The default is off.
 - **Manual:** the "매뉴얼" (Manual) button on the gateway connection screen (tap the status tag in the header) shows the user manual of the connected gateway. It shows Korean first, and the "English" button switches the language. A gateway version without the manual (before 0.8.0-beta.4) shows "이 게이트웨이 버전에는 매뉴얼이 없습니다".
+
+Release 0.9.0-beta.1 (`versionCode` 27) adds diagrams, the security inbox with exact-value consent and the notification level setting, and keeps room for the model picker in the header. Publishing the APK doesn't install it on your phone; install it yourself as described below. Release notes: [docs/releases/0.9.0-beta.1.md](../docs/releases/0.9.0-beta.1.md).
 
 ## Build (only inside Docker)
 
