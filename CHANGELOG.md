@@ -83,6 +83,12 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   failure prevents dispatch; a later failed or unconfirmed dispatch can leave
   values remembered. No release version or production installation changes.
 
+- Document the 2026-10-23 Android reference-drag report under existing open bug 80.
+  Record horizontal-drag ownership and vertical-scroll locking requirements.
+  Keep beta.12 observations historical; the current phone version and root cause
+  remain unconfirmed. Documentation only; no gesture implementation or release
+  version is assigned.
+
 ## 0.8.0-beta.7 - 2026-10-23
 
 Release scope: **0.8.0-beta.7**, Android versionCode **26**.
