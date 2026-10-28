@@ -1,0 +1,21 @@
+START 2026-10-23T22:40:35+0900
+c6070990f69a15b52281e2fe30c4bba2c97278f4b707a9422de16d96f8caa23a  scripts/private-strings.ts
+c096bf7fa6f42f41ed8027db15fee6cc3570745de97d306a3228908b95d2dcde  scripts/private-strings.hashes.json
+7f3456f927458d4784f52528ee4faa8bb75d8ffc19c6ab4d95ac497ef30860dc  scripts/secret-rules.ts
+99652b762eb519cfb33c52627747e54f685b3b70a7187d552e1350f0d3d8de80  scripts/secret-scan.rules.json
+9b7ccfef0487a114d0c625936b6bfa7639c1c2dafbab51e445721dc692d66067  scripts/secret-scan.allow.json
+e300485b73b6d39a940c55aa6da6b67e46d7a410b74f8e46aaf44be53a425a88  test/unit/private-strings.test.ts
+f167490b61868e7849bcd6a1dd41efe4e441734def8cddd6bdf8ac4d253dbd09  ~/.zigmini-release/private-strings
+$ bun host/heavy-slot.ts run test -- env -i "PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" "USER=<preserved>" "LOGNAME=<preserved>" "HOME=/tmp/zgw5144-heads-tags/home" "TMPDIR=/tmp/zgw5144-heads-tags/tmp" "ZIGMINI_HOME=/tmp/zgw5144-heads-tags/runtime" "ZGW_HOME=/tmp/zgw5144-heads-tags/runtime" "ZGW_HEAVY_SLOT=test" "ZIGMINI_PRIVATE_STRINGS=~/.zigmini-release/private-strings" "ZGW_PRIVATE_SCAN_GIT_DIR=~/Developer/zigmini-engine-5144-heads-tags-diagnostic.git" "DO_NOT_TRACK=1" "LANG=en_US.UTF-8" bun test test/unit/private-strings.test.ts -t "every commit, tag"
+bun test v1.4.2 (744846f84)
+
+test/unit/private-strings.test.ts:
+(pass) every commit, tag and file reachable from the refs has no private string, home folder path or user name [38857.18ms]
+
+ 1 pass
+ 19 filtered out
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [38.89s]
+RESULT exit=0
+END 2026-10-23T22:41:14+0900

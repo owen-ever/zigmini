@@ -1,0 +1,1386 @@
+START 2026-10-23T21:38:43+0900
+$ bun host/heavy-slot.ts run test -- env -i "PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" "USER=<preserved>" "LOGNAME=<preserved>" "HOME=/tmp/zgw5144-candidate-dist-compaction/home" "TMPDIR=/tmp/zgw5144-candidate-dist-compaction/tmp" "ZIGMINI_HOME=/tmp/zgw5144-candidate-dist-compaction/runtime" "ZGW_HOME=/tmp/zgw5144-candidate-dist-compaction/runtime" "OMO_MEMORY_HOME=/tmp/zgw5144-candidate-dist-compaction/memory" "ZGW_HEAVY_SLOT=test" "ZIGMINI_PRIVATE_STRINGS=~/.zigmini-release/private-strings" "ZGW_PRIVATE_SCAN_GIT_DIR=~/Developer/zigmini-engine-5144-history.git" "DO_NOT_TRACK=1" "LANG=en_US.UTF-8" "ZGW_COMPACTION_SOURCE_ROOT=~/Developer/zigmini-engine-5144-lab/omo/5.1.44-zgw" "ZGW_COMPACTION_IDLE_BASELINE=1" "ZGW_COMPACTION_EVIDENCE_DIR=~/Developer/zigmini-engine-5144-readiness/.omo/evidence/engine-5144-readiness/candidate-dist-compaction" bun test test/unit/engine-compaction-preservation.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/engine-compaction-preservation.test.ts:
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation-idle.guards.ts:24:32)
+      at withHub (~/Developer/zigmini-engine-5144-readiness/test/unit/compaction-notices.guards.ts:80:9)
+      at async <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation-idle.guards.ts:22:9)
+(fail) real producer idle success preserves notice ownership [19.93ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation-idle.guards.ts:24:32)
+      at withHub (~/Developer/zigmini-engine-5144-readiness/test/unit/compaction-notices.guards.ts:80:9)
+      at async <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation-idle.guards.ts:22:9)
+(fail) real producer idle stale preserves notice ownership [4.66ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation-idle.guards.ts:24:32)
+      at withHub (~/Developer/zigmini-engine-5144-readiness/test/unit/compaction-notices.guards.ts:80:9)
+      at async <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation-idle.guards.ts:22:9)
+(fail) real producer idle abort preserves notice ownership [4.47ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation-idle.guards.ts:24:32)
+      at withHub (~/Developer/zigmini-engine-5144-readiness/test/unit/compaction-notices.guards.ts:80:9)
+      at async <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation-idle.guards.ts:22:9)
+(fail) real producer idle exception preserves notice ownership [3.80ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation-idle.guards.ts:24:32)
+      at withHub (~/Developer/zigmini-engine-5144-readiness/test/unit/compaction-notices.guards.ts:80:9)
+      at async <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation-idle.guards.ts:22:9)
+(fail) real producer manual success preserves notice ownership [3.67ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation-idle.guards.ts:24:32)
+      at withHub (~/Developer/zigmini-engine-5144-readiness/test/unit/compaction-notices.guards.ts:80:9)
+      at async <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation-idle.guards.ts:22:9)
+(fail) real producer blocking consumes warm speculative summary preserves notice ownership [4.12ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:43:60)
+(fail) final active fit includes large pending input arriving duringFit=false [0.44ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:43:60)
+(fail) final active fit includes large pending input arriving duringFit=true [0.87ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:48:27)
+(fail) final active fit uses the routed physical model with an unchanged selector [0.48ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:50:27)
+(fail) routed physical model change during asynchronous fit is stale [0.36ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:52:27)
+(fail) message revision change alone during asynchronous fit is stale [0.30ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:55:60)
+(fail) non-idle cursor stands down without summary dispatch [0.30ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:55:60)
+(fail) non-idle cursor-cli-oauth stands down without summary dispatch [0.25ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:60:18)
+(fail) idle cursor reaches dispatch instead of the busy rejection [0.27ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:60:18)
+(fail) idle cursor-cli-oauth reaches dispatch instead of the busy rejection [0.23ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:72:33)
+(fail) actual producer never retries transient error after toolCall output [0.28ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:72:33)
+(fail) actual producer never retries transient error after toolUse output [0.26ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:72:33)
+(fail) actual producer never retries transient error after thinking output [0.28ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:72:33)
+(fail) actual producer never retries transient error after text output [0.24ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:80:32)
+(fail) actual producer retains bounded same-model retries before any output [0.32ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:87:32)
+(fail) actual producer preserves retry suppression even without a content block [0.26ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:93:60)
+(fail) actual SDK refusal output=false prefix=false remains terminal through common apply [0.25ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:93:60)
+(fail) actual SDK refusal output=false prefix=true remains terminal through common apply [0.26ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:93:60)
+(fail) actual SDK refusal output=true prefix=false remains terminal through common apply [0.71ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:93:60)
+(fail) actual SDK refusal output=true prefix=true remains terminal through common apply [0.47ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:97:60)
+(fail) core default rejects length at the actual stream result boundary [0.41ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:97:60)
+(fail) core default rejects toolUse at the actual stream result boundary [0.34ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:97:60)
+(fail) core default rejects aborted at the actual stream result boundary [0.27ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:100:32)
+(fail) core default accepts a normal body through common fit and pending checks [0.35ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:106:123)
+(fail) core default rejects refusal metadata even with a normal stop [0.32ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:109:60)
+(fail) retains three independent projections when non-assistant result fails [0.28ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:109:60)
+(fail) retains three independent projections when length fails [0.21ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:109:60)
+(fail) retains three independent projections when partial error fails [0.21ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:109:60)
+(fail) retains three independent projections when empty fails [0.22ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:109:60)
+(fail) retains three independent projections when empty after parsing fails [0.26ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:109:60)
+(fail) retains three independent projections when intent without body fails [0.28ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:109:60)
+(fail) retains three independent projections when tool use with text fails [0.26ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:109:60)
+(fail) retains three independent projections when stop with tool call fails [0.22ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:109:60)
+(fail) retains three independent projections when unsignalled abort fails [0.20ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:109:60)
+(fail) retains three independent projections when refusal with 429 fails [0.52ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:109:60)
+(fail) retains three independent projections when refusal with retry prefix fails [0.55ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:109:60)
+(fail) retains three independent projections when refusal with normal stop fails [0.41ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:109:60)
+(fail) retains three independent projections when timeout fails [0.27ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:109:60)
+(fail) retains three independent projections when auth auth_missing fails [0.23ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:109:60)
+(fail) retains three independent projections when auth auth_expired fails [0.22ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:109:60)
+(fail) retains three independent projections when auth quota fails [0.21ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:109:60)
+(fail) retains three independent projections when auth org_denied fails [0.26ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:109:60)
+(fail) retains three independent projections when auth model_unavailable fails [0.26ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:109:60)
+(fail) retains three independent projections when provider quota fails [0.25ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:109:60)
+(fail) retains three independent projections when provider org_denied fails [0.23ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:109:60)
+(fail) retains three independent projections when provider model_unavailable fails [0.20ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:109:60)
+(fail) retains three independent projections when provider context_budget fails [0.20ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:109:60)
+(fail) retains three independent projections when structured response quota fails [0.25ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:109:60)
+(fail) retains three independent projections when structured response org_denied fails [0.25ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:109:60)
+(fail) retains three independent projections when structured response auth_expired fails [0.28ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:109:60)
+(fail) retains three independent projections when active fit fails [0.59ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:109:60)
+(fail) retains three independent projections when changed active model fit fails [0.44ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:114:33)
+(fail) applies one valid manual summary with identity-deduped pending input [0.41ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:114:33)
+(fail) applies one valid threshold summary with identity-deduped pending input [0.27ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:114:33)
+(fail) applies one valid overflow summary with identity-deduped pending input [0.26ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:125:123)
+(fail) stale revision preserves newly persisted input without rewind [0.26ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:127:32)
+(fail) manual failure reaches the caller as failure rather than cancellation [0.25ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:132:32)
+(fail) accepted summary deduplicates the same pending identity in both preservation sources [0.23ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:137:113)
+(fail) common apply rejects an empty precomputed candidate [0.20ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:139:32)
+(fail) stale replacement is not rewound to an older snapshot [0.20ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:147:32)
+(fail) actual abort is cancellation without checkpoint or continuation [0.21ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:157:33)
+(fail) native endpoint envelope passes the common apply separately from text [0.20ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:167:34)
+(fail) native endpoint quota after dispatch cannot fall back [0.20ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:167:34)
+(fail) native endpoint timeout after dispatch cannot fall back [0.17ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:167:34)
+(fail) native endpoint malformed after dispatch cannot fall back [0.18ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:157:33)
+(fail) native v2 envelope passes the common apply separately from text [0.17ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:167:34)
+(fail) native v2 quota after dispatch cannot fall back [0.61ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:167:34)
+(fail) native v2 timeout after dispatch cannot fall back [0.25ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:167:34)
+(fail) native v2 malformed after dispatch cannot fall back [0.20ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:157:33)
+(fail) native websocket envelope passes the common apply separately from text [0.21ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:167:34)
+(fail) native websocket quota after dispatch cannot fall back [0.20ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:167:34)
+(fail) native websocket timeout after dispatch cannot fall back [0.24ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:167:34)
+(fail) native websocket malformed after dispatch cannot fall back [0.23ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:174:32)
+(fail) remote pre-dispatch ineligible uses only same-model text [0.29ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:178:125)
+(fail) failed idle warm summary is inherited without a second dispatch [0.22ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:179:104)
+(fail) blocking failure cannot resume queued work [0.21ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:180:127)
+(fail) blocking inherits failed idle warm work without a second dispatch [0.21ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:184:33)
+(fail) blocking remote quota is terminal after exactly one dispatch [0.25ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:184:33)
+(fail) blocking remote timeout is terminal after exactly one dispatch [0.22ms]
+81 | 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
+82 | 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+83 | 		const original = sources.get(path);
+84 | 		if (original === undefined) {
+85 | 			missing.add(path);
+86 | 			throw new Error(`fixture_module_missing:${path}`);
+                  ^
+error: fixture_module_missing:@code-yeongyu/senpi/dist/core/session-entry-file.js
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:86:14)
+      at get (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:101:12)
+      at anonymous (file://~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:647:45)
+      at load (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:123:120)
+      at module (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:130:74)
+      at run (~/Developer/zigmini-engine-5144-readiness/test/fixtures/engine-compaction-preservation.ts:216:27)
+      at <anonymous> (~/Developer/zigmini-engine-5144-readiness/test/unit/engine-compaction-preservation.guards.ts:184:33)
+(fail) blocking remote malformed is terminal after exactly one dispatch [0.23ms]
+(pass) context handoff with breaker=false never truncates or resumes after failure [4.74ms]
+(pass) context handoff with breaker=true never truncates or resumes after failure [2.40ms]
+
+ 2 pass
+ 85 fail
+Ran 87 tests across 1 file. [104.00ms]
+error: script "heavy" exited with code 1
+RESULT exit=1
+END 2026-10-23T21:38:43+0900

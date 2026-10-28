@@ -12,8 +12,20 @@ for (const guard of [...GUARDS, ...REPO_GUARDS]) test(`private-strings guard: ${
 
 /** Where a finding is, never its value: "rule file:line". At most 50 lines and the total. */
 function places(hits: readonly ps.PrivateFinding[]): string[] {
-	const lines = hits.map((hit) => `${hit.rule} ${hit.file}:${hit.line ?? "-"}`);
-	return lines.length > 50 ? [...lines.slice(0, 50), `... ${lines.length} findings`] : lines;
+	if (hits.length === 0) return [];
+	const byRule: Record<string, number> = {};
+	for (const hit of hits) byRule[hit.rule] = (byRule[hit.rule] ?? 0) + 1;
+	console.info("SECURITY_FINDING_COUNTS", JSON.stringify({ total: hits.length, byRule }));
+	const set = ps.withUser(ps.loadPrivateSet(ps.resolvePrivateList()));
+	const lines = hits.slice(0, 50).map((hit) => {
+		let file = ps.tildeHome(hit.file);
+		for (const privateHit of ps.findPrivate(file, set)) {
+			const pattern = privateHit.value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+			file = file.replace(new RegExp(pattern, "gi"), "<redacted>");
+		}
+		return `${hit.rule} ${file}:${hit.line ?? "-"}`;
+	});
+	return hits.length > 50 ? [...lines, `... ${hits.length} findings`] : lines;
 }
 
 // Bug 163: the check before a dev merge. Write a home folder as ~ in every committed file (evidence and logs too).

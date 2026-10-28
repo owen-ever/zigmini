@@ -72,19 +72,25 @@ const identity = <T>(value: T): T => value;
 const unexpected = (name: string) => () => { throw new Error(`unexpected_external_boundary:${name}`); };
 
 /** Imports are lazy bindings. Shipped function bodies, including their internal calls, are not rewritten. */
-function evaluator(sources: ReadonlyMap<string, string>, boundaries: Readonly<Record<string, unknown>>) {
+function evaluator(sources: ReadonlyMap<string, string>, boundaries: Readonly<Record<string, unknown>>, candidate?: string) {
 	const cache = new Map<string, Record<string, unknown>>();
 	const missing = new Set<string>();
-	const load = (path: string): Record<string, unknown> => {
+	const load = (specifier: string): Record<string, unknown> => {
+		const path = candidate && !specifier.endsWith(".js")
+			? posix.relative(join(candidate, "node_modules"), Bun.resolveSync(specifier, candidate))
+			: specifier;
 		const cached = cache.get(path);
 		if (cached) return cached;
 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
-		const original = sources.get(path);
+		const original = sources.get(path) ?? (candidate
+			? readFileSync(join(candidate, "node_modules", path), "utf8")
+			: undefined);
 		if (original === undefined) {
 			missing.add(path);
 			throw new Error(`fixture_module_missing:${path}`);
 		}
+		if (candidate) sourceIdentity.push({ path, kind: "candidate module input", sha256: digest(original) });
 		const bindings: Record<string, unknown> = path === `${K}openai-remote-timeout.js` && typeof boundaries.remoteClock === "object"
 			? { ...boundaries.remoteClock }
 			: path === "@earendil-works/pi-ai/dist/utils/retry.js" && typeof boundaries.retryClock === "object"
@@ -212,7 +218,7 @@ export async function load(_src: string, root: string, baseline = false): Promis
 				convertResponsesMessages: (_model: object, context: { messages: readonly Message[] }) => context.messages.map((message) => ({ role: message.role, content: message.content })),
 				getContextProvenance: () => undefined,
 			};
-			const engine = evaluator(sources, boundaries);
+			const engine = evaluator(sources, boundaries, candidate);
 			const session = engine.module<{ buildSessionContext(entries: readonly Entry[]): { messages: Message[] } }>(`${CORE}session-manager.js`);
 			const compaction = engine.module<{ prepareCompaction(entries: readonly Entry[], settings: object, overflow?: boolean): object; estimateTokens(message: Message): number; compact: unknown }>(`${CORE}compaction/compaction.js`);
 			const lifecycle = engine.module<{ CompactionLifecycleCoordinator: new () => object }>(`${CORE}compaction/lifecycle.js`);
