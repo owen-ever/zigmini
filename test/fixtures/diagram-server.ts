@@ -1,5 +1,8 @@
 import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { engineBuildId } from "../../src/engine/build-id.ts";
+import { manifestOf } from "../../src/engine/install.ts";
+import { omoAi } from "../../src/engine/omo-ai.ts";
 import { Store } from "../../src/store.ts";
 import { DIAGRAM_FIXTURES, DIAGRAM_IMAGE, DIAGRAM_IMAGE_BYTES } from "./diagram-data.ts";
 import { startInboxServer } from "./inbox-server.ts";
@@ -7,8 +10,11 @@ import { installedVersions } from "../contract/harness.ts";
 
 export function requireDiagramEngine(): string {
 	const binary = process.env.ZGW_OMO_BIN;
-	if (!binary || !/\/5\.1\.35-zgw\.8\/node_modules\/omo-ai\/bin\/omo\.js$/.test(realpathSync(binary)) ||
-		installedVersions().omo !== "5.1.35") throw new Error("diagram_delivery_requires_explicit_immutable_zgw_8");
+	const version = omoAi.pinnedVersion();
+	const manifest = manifestOf(version);
+	if (!binary || !manifest ||
+		!realpathSync(binary).endsWith(`/${engineBuildId(version, manifest.revision)}/node_modules/omo-ai/bin/omo.js`) ||
+		installedVersions().omo !== version) throw new Error("diagram_delivery_requires_explicit_immutable_pinned_engine");
 	return binary;
 }
 

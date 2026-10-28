@@ -1,0 +1,14 @@
+START 2026-10-23T21:33:41+0900
+$ bun host/heavy-slot.ts run test -- env -i "PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" "USER=<preserved>" "LOGNAME=<preserved>" "HOME=/tmp/zgw5144-security/home" "TMPDIR=/tmp/zgw5144-security/tmp" "ZIGMINI_HOME=/tmp/zgw5144-security/runtime" "ZGW_HOME=/tmp/zgw5144-security/runtime" "ZIGMINI_PRIVATE_STRINGS=~/.zigmini-release/private-strings" "DO_NOT_TRACK=1" "LANG=en_US.UTF-8" bun test test/unit/private-strings.test.ts -t "every file git tracks"
+bun test v1.4.2 (744846f84)
+
+test/unit/private-strings.test.ts:
+(pass) every file git tracks has no private string, home folder path or user name of this Mac [8302.40ms]
+
+ 1 pass
+ 19 filtered out
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [8.31s]
+RESULT exit=0
+END 2026-10-23T21:33:49+0900

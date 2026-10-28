@@ -1,0 +1,21 @@
+START 2026-10-23T22:44:03+0900
+$ bun host/heavy-slot.ts run test -- env -i "PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" "USER=<preserved>" "LOGNAME=<preserved>" "HOME=/tmp/zgw5144-cleanup-session-metadata-search/home" "TMPDIR=/tmp/zgw5144-cleanup-session-metadata-search/tmp" "ZIGMINI_HOME=/tmp/zgw5144-cleanup-session-metadata-search/runtime" "ZGW_HOME=/tmp/zgw5144-cleanup-session-metadata-search/runtime" "OMO_MEMORY_HOME=/tmp/zgw5144-cleanup-session-metadata-search/memory" "ZGW_HEAVY_SLOT=test" "ZIGMINI_PRIVATE_STRINGS=~/.zigmini-release/private-strings" "ZGW_PRIVATE_SCAN_GIT_DIR=~/Developer/zigmini-engine-5144-history.git" "DO_NOT_TRACK=1" "LANG=en_US.UTF-8" "PYTHONDONTWRITEBYTECODE=1" "REAL_AGENT_ROOT=~/.zigmini-gateway/omo-agent" /bin/bash -o pipefail -c "python3 '~/.zigmini/omo/5.1.35-zgw.8/node_modules/omo-ai/plugin/skills/coding-agent-sessions/scripts/find-agent-sessions.py' find --query 0e135ef7 --query 'First Changed Commit' --platform senpi --root \"\$REAL_AGENT_ROOT\" --from 2026-10-20 --to 2026-10-21 --include-subagents --workers 4 --limit 8 | bun -e 'const root=JSON.parse(await Bun.stdin.text());const found=new Map();const walk=v=>{if(!v||typeof v!==\"object\")return;if(typeof v.id===\"string\"&&typeof v.path===\"string\")found.set(v.id,{id:v.id,path:v.path});for(const x of Object.values(v))walk(x)};walk(root);console.log(JSON.stringify({topKeys:Object.keys(root),sessions:[...found.values()].slice(0,12)},null,2));'"
+{
+  "topKeys": [
+    "count",
+    "queries",
+    "results"
+  ],
+  "sessions": [
+    {
+      "id": "01a159b4-43ae-712c-a0cd-2062e355c3fe",
+      "path": "~/.zigmini-gateway/omo-agent/sessions/zgw-work-7c872335309942119d57d9a0452c3a09b41dd08065c742dc96b533a706f8c2ff.jsonl"
+    },
+    {
+      "id": "01a159af-d0b4-7aba-8168-d604e0a63c1a",
+      "path": "~/.zigmini-gateway/omo-agent/sessions/zgw-work-23a80b01b6ad7e6f0399ea83d33e58637078bb3aef5749d471a8b6ffd1cd9c7f.jsonl"
+    }
+  ]
+}
+RESULT exit=0
+END 2026-10-23T22:44:07+0900

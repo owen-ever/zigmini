@@ -76,10 +76,17 @@ test("supported session reload loads changed extensions and preserves main state
 		expect((await peerEntered).ok).toBe(true);
 		expect((await h.omo.command<State>("get_state", { sessionId: peer.sessionId })).isStreaming).toBe(true);
 
-		// Rows carry the host's current heap sizes (senpi 2026.10.5+), which change on their own.
+		// Heap sizes and idle duration change between queries; only stable registry state must match.
 		const sessions = async () => {
 			const listed = await h.omo.command<{ sessions: Record<string, unknown>[] }>("list_sessions", { include_workers: true });
-			return { ...listed, sessions: listed.sessions.map(({ memory: _memory, ...row }) => row) };
+			return { ...listed, sessions: listed.sessions.map(({ memory: _memory, idleMs, ...row }) => {
+				if (idleMs !== undefined) {
+					expect(typeof idleMs).toBe("number");
+					expect(Number.isFinite(idleMs)).toBe(true);
+					expect(idleMs).toBeGreaterThanOrEqual(0);
+				}
+				return row;
+			}) };
 		};
 		const registry = await sessions();
 		const protocol = await h.omo.command<Record<string, unknown>>("get_protocol_info");

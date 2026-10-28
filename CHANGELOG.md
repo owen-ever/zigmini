@@ -4,6 +4,10 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Select the diagram test engine from the repository pin and patch revision
+  instead of the old fixed 5.1.35 build (213). Keep the explicit immutable
+  executable and reported-version checks. Diagram delivery behavior is unchanged.
+
 - Verify notification saving and settings placement together with the delivered
   header, diagram and security controls. Scroll the existing version-screen
   test to Close before checking visibility; keep its value/display assertions.
@@ -82,6 +86,31 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   registering values. Remembering requires explicit request intent. Saving
   failure prevents dispatch; a later failed or unconfirmed dispatch can leave
   values remembered. No release version or production installation changes.
+
+- Document the 2026-10-23 Android reference-drag report under existing open bug 80.
+  Record horizontal-drag ownership and vertical-scroll locking requirements.
+  Keep beta.12 observations historical; the current phone version and root cause
+  remain unconfirmed. Documentation only; no gesture implementation or release
+  version is assigned.
+- Prepare the immutable `5.1.44-zgw` engine candidate (senpi `2026.10.21-3`,
+  thread schema 7) with the existing eleven patch behaviors and 62 file bindings.
+  Align compatibility and paired installation/operator guidance. Installed
+  `5.1.35-zgw.8` remains unchanged until an authorized release and update.
+- Correct the status-notification contract's missing trigger and event
+  synchronization (200). Validate the optional reload idle duration separately
+  from stable session state (201), retaining the other preservation assertions.
+  These are test corrections, not new notification or reload features.
+- Bind the existing synthetic compaction harness to the newer candidate's module
+  dependencies and package exports. Preserve the sparse baseline mode and record
+  actual candidate module hashes. Add a bounded source-mutation sentinel for
+  real WebSocket notification delivery.
+- Preserve full remote-history security inputs and add per-rule aggregate
+  diagnostics to the canonical check without changing its zero-finding rule.
+  The committed bug 205 gate retains current refs, HEAD and shared history;
+  legacy PR 1-19-only findings stay deferred. Candidate CI remains a separate gate.
+- Reconcile engine 5.1.44 preparation with the latest development tree, preserving
+  the integrated diagram, navigation, notification and security features. Keep
+  historical failed runs separate from the resumed local checks; Support stays on hold.
 
 ## 0.8.0-beta.7 - 2026-10-23
 

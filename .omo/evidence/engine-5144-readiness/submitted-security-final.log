@@ -1,0 +1,15 @@
+START 2026-10-23T22:08:19+0900
+$ bun host/heavy-slot.ts run test -- env -i "PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" "USER=<preserved>" "LOGNAME=<preserved>" "HOME=/tmp/zgw5144-submitted-security-final/home" "TMPDIR=/tmp/zgw5144-submitted-security-final/tmp" "ZIGMINI_HOME=/tmp/zgw5144-submitted-security-final/runtime" "ZGW_HOME=/tmp/zgw5144-submitted-security-final/runtime" "OMO_MEMORY_HOME=/tmp/zgw5144-submitted-security-final/memory" "ZGW_HEAVY_SLOT=test" "ZIGMINI_PRIVATE_STRINGS=~/.zigmini-release/private-strings" "ZGW_PRIVATE_SCAN_GIT_DIR=~/Developer/zigmini-engine-5144-history.git" "DO_NOT_TRACK=1" "LANG=en_US.UTF-8" bun test test/unit/private-strings.test.ts -t "every file git tracks|files npm would pack"
+bun test v1.4.2 (744846f84)
+
+test/unit/private-strings.test.ts:
+(pass) every file git tracks has no private string, home folder path or user name of this Mac [8944.73ms]
+(pass) the files npm would pack and the APK sources have no private string [1695.98ms]
+
+ 2 pass
+ 18 filtered out
+ 0 fail
+ 2 expect() calls
+Ran 2 tests across 1 file. [10.65s]
+RESULT exit=0
+END 2026-10-23T22:08:30+0900
