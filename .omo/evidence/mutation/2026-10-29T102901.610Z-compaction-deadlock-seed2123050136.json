@@ -1,0 +1,186 @@
+{
+  "target": "bug 224 compaction deadlock",
+  "seed": 2123050136,
+  "candidates": 57,
+  "excluded": {},
+  "ms": 2846,
+  "results": [
+    {
+      "id": "src/hub.ts#equality-flip#0#if (data.status === \"failed\" && typeof data.requestId === \"string\") failed.add(data.requestId);",
+      "file": "src/hub.ts",
+      "line": 1378,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (data.status === \"failed\" && typeof data.requestId === \"string\") failed.add(data.requestId);",
+      "after": "\t\t\tif (data.status !== \"failed\" && typeof data.requestId === \"string\") failed.add(data.requestId);",
+      "killedBy": "cancelled compactions neither count nor reset the failures in a row: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 152
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.publishActivity(convId);",
+      "file": "src/hub.ts",
+      "line": 1341,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.publishActivity(convId);",
+      "after": "",
+      "killedBy": "a fresh session does not keep the old session's running turn: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 166
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (rt.rotating || (this.rotationHeldFor(convId, forced) && residue === null)) throw new Error(\"turn_running\");",
+      "file": "src/hub.ts",
+      "line": 1194,
+      "operator": "statement-deletion",
+      "before": "\t\tif (rt.rotating || (this.rotationHeldFor(convId, forced) && residue === null)) throw new Error(\"turn_running\");",
+      "after": "",
+      "killedBy": "manual rotation retires a residual turn on a proven-idle engine and never replays it: a held rotation refuses before asking the engine",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#(hold.state === \"unfinished_turn\" || (hold.state === \"waking\" && rt.waking === null)));",
+      "file": "src/hub.ts",
+      "line": 1308,
+      "operator": "logical-flip",
+      "before": "\t\t\t(hold.state === \"unfinished_turn\" || (hold.state === \"waking\" && rt.waking === null)));",
+      "after": "\t\t\t(hold.state === \"unfinished_turn\" && (hold.state === \"waking\" && rt.waking === null)));",
+      "killedBy": "manual rotation retires a residual turn on a proven-idle engine and never replays it: turn_running",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (!residual) return null;",
+      "file": "src/hub.ts",
+      "line": 1309,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!residual) return null;",
+      "after": "",
+      "killedBy": "manual rotation still refuses a running turn and an in-flight work wake: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 141
+    },
+    {
+      "id": "src/hub.ts#return-change#0#if (reason !== \"manual\") return null;",
+      "file": "src/hub.ts",
+      "line": 1303,
+      "operator": "return-change",
+      "before": "\t\tif (reason !== \"manual\") return null;",
+      "after": "\t\tif (reason !== \"manual\") return \"context_changed\";",
+      "killedBy": "manual rotation retires a residual turn on a proven-idle engine and never replays it: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 127
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (this.maintenanceId || this.omoStatus !== \"ready\") return;",
+      "file": "src/hub.ts",
+      "line": 1321,
+      "operator": "equality-flip",
+      "before": "\t\tif (this.maintenanceId || this.omoStatus !== \"ready\") return;",
+      "after": "\t\tif (this.maintenanceId || this.omoStatus === \"ready\") return;",
+      "killedBy": "cancelled compactions neither count nor reset the failures in a row: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 153
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#error.command === \"prompt\" && error.code === REQUIRED_COMPACTION_REFUSAL && !this.store.mainInputConsumed(input);",
+      "file": "src/hub.ts",
+      "line": 1785,
+      "operator": "equality-flip",
+      "before": "\t\t\t\terror.command === \"prompt\" && error.code === REQUIRED_COMPACTION_REFUSAL && !this.store.mainInputConsumed(input);",
+      "after": "\t\t\t\terror.command !== \"prompt\" && error.code === REQUIRED_COMPACTION_REFUSAL && !this.store.mainInputConsumed(input);",
+      "killedBy": "a prompt the engine refused before acceptance closes only its input and keeps the message: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/hub.ts#logical-flip#2#const refused = input !== null && !nativeCommand && error instanceof OmoCommandError &&",
+      "file": "src/hub.ts",
+      "line": 1784,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst refused = input !== null && !nativeCommand && error instanceof OmoCommandError &&",
+      "after": "\t\t\tconst refused = input !== null && !nativeCommand && error instanceof OmoCommandError ||",
+      "killedBy": "unknown delivery and look-alike errors keep the input open: input stays open after Error: prompt: open_failed: session_worker_exited",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (rt.rotating || (this.rotationHeldFor(convId, forced) && residue === null)) throw new Error(\"turn_running\");",
+      "file": "src/hub.ts",
+      "line": 1194,
+      "operator": "logical-flip",
+      "before": "\t\tif (rt.rotating || (this.rotationHeldFor(convId, forced) && residue === null)) throw new Error(\"turn_running\");",
+      "after": "\t\tif (rt.rotating && (this.rotationHeldFor(convId, forced) && residue === null)) throw new Error(\"turn_running\");",
+      "killedBy": "manual rotation retires a residual turn on a proven-idle engine and never replays it: a held rotation refuses before asking the engine",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (data.status === \"completed\") break;",
+      "file": "src/hub.ts",
+      "line": 1377,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (data.status === \"completed\") break;",
+      "after": "\t\t\tif (data.status !== \"completed\") break;",
+      "killedBy": "cancelled compactions neither count nor reset the failures in a row: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 150
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#error.command === \"prompt\" && error.code === REQUIRED_COMPACTION_REFUSAL && !this.store.mainInputConsumed(input);",
+      "file": "src/hub.ts",
+      "line": 1785,
+      "operator": "logical-flip",
+      "before": "\t\t\t\terror.command === \"prompt\" && error.code === REQUIRED_COMPACTION_REFUSAL && !this.store.mainInputConsumed(input);",
+      "after": "\t\t\t\terror.command === \"prompt\" && error.code === REQUIRED_COMPACTION_REFUSAL || !this.store.mainInputConsumed(input);",
+      "killedBy": "unknown delivery and look-alike errors keep the input open: input stays open after Error: omo_disconnected",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#(hold.state === \"unfinished_turn\" || (hold.state === \"waking\" && rt.waking === null)));",
+      "file": "src/hub.ts",
+      "line": 1308,
+      "operator": "equality-flip",
+      "before": "\t\t\t(hold.state === \"unfinished_turn\" || (hold.state === \"waking\" && rt.waking === null)));",
+      "after": "\t\t\t(hold.state !== \"unfinished_turn\" || (hold.state === \"waking\" && rt.waking === null)));",
+      "killedBy": "manual rotation retires a residual turn on a proven-idle engine and never replays it: turn_running",
+      "verdict": "killed",
+      "ms": 119
+    },
+    {
+      "id": "src/hub.ts#status-change#0#if (data.status === \"completed\") break;",
+      "file": "src/hub.ts",
+      "line": 1377,
+      "operator": "status-change",
+      "before": "\t\t\tif (data.status === \"completed\") break;",
+      "after": "\t\t\tif (data.status === \"cancelled\") break;",
+      "killedBy": "cancelled compactions neither count nor reset the failures in a row: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 149
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#rt.running = false;",
+      "file": "src/hub.ts",
+      "line": 1334,
+      "operator": "boolean-flip",
+      "before": "\t\t\trt.running = false;",
+      "after": "\t\t\trt.running = true;",
+      "killedBy": "a fresh session does not keep the old session's running turn: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 176
+    },
+    {
+      "id": "src/hub.ts#return-change#0#if (!residual) return null;",
+      "file": "src/hub.ts",
+      "line": 1309,
+      "operator": "return-change",
+      "before": "\t\tif (!residual) return null;",
+      "after": "\t\tif (!residual) return \"context_changed\";",
+      "killedBy": "manual rotation still refuses a running turn and an in-flight work wake: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 140
+    }
+  ],
+  "survivors": []
+}

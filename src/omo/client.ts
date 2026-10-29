@@ -25,6 +25,8 @@ export interface OmoEvent {
 export const COMPACTION_FAILURE_KINDS = [
 	"invalid_model", "auth_missing", "auth_expired", "quota", "org_denied", "model_unavailable",
 	"refused", "timeout", "incomplete", "empty", "context_budget", "stale", "provider",
+	// Bug 223: the provider's local account pool refused to send; quota versus auth is not known.
+	"account_blocked",
 ] as const;
 export type CompactionFailureKind = typeof COMPACTION_FAILURE_KINDS[number];
 export type CompactionOutcome =
