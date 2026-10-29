@@ -13,7 +13,8 @@ const CORE = "@code-yeongyu/senpi/dist/core/";
 const K = `${CORE}extensions/builtin/compaction/`;
 type Block = { readonly type: string; readonly text?: string; readonly thinking?: string; readonly raw?: object; readonly id?: string; readonly name?: string; readonly arguments?: object };
 export type Message = { readonly role: string; readonly content: string | readonly Block[]; readonly timestamp: number; readonly stopReason?: string; readonly stopDetails?: { readonly type: string }; readonly errorMessage?: string; readonly failure?: Failure; readonly api?: string; readonly provider?: string; readonly model?: string; readonly usage?: object };
-export type Failure = { readonly kind: string; readonly provider?: string; readonly model?: string };
+export type Failure = { readonly kind: string; readonly provider?: string; readonly model?: string; readonly error?: string;
+	readonly inputTokens?: number; readonly inputTokensSource?: string; readonly requestSent?: boolean; readonly retryAt?: number };
 type Entry = { readonly id: string; readonly parentId: string | null; readonly type: string; readonly timestamp: string; readonly message?: Message; readonly summary?: string; readonly firstKeptEntryId?: string; readonly tokensBefore?: number; readonly details?: object };
 type Model = { readonly id: string; readonly provider: string; readonly api: string; readonly contextWindow: number; readonly maxTokens: number; readonly baseUrl: string; readonly reasoning: boolean; readonly compat?: object };
 type Compaction = { readonly summary: string; readonly firstKeptEntryId: string; readonly tokensBefore: number; readonly details?: { readonly schema?: string; readonly origin?: object; readonly replacementInput?: readonly object[] } };
@@ -24,6 +25,7 @@ export type Scenario = {
 	readonly response?: Partial<Message>;
 	readonly authFailure?: string;
 	readonly providerFailure?: string;
+	readonly providerResponded?: boolean;
 	readonly remote?: "endpoint" | "v2" | "websocket" | "ineligible";
 	readonly remoteFailure?: "quota" | "timeout" | "malformed";
 	readonly concurrent?: "pending" | "pending-duplicate" | "persisted" | "replacement";
@@ -44,6 +46,9 @@ export type Scenario = {
 	readonly precomputedEmpty?: boolean;
 	readonly idleApply?: boolean;
 	readonly applyError?: boolean;
+	readonly summaryProvider?: string;
+	readonly summaryWindow?: number;
+	readonly repeatSummaryAttempts?: number;
 };
 export type Observation = {
 	readonly accepted: boolean;
@@ -55,7 +60,7 @@ export type Observation = {
 	readonly pending: readonly Message[];
 	readonly pendingAfter: readonly Message[];
 	readonly dispatches: readonly { readonly model: string; readonly messages: readonly Message[]; readonly purpose?: string }[];
-	readonly counts: { readonly remote: number; readonly text: number; readonly retries: number; readonly checkpoint: number; readonly invalidate: number; readonly continuation: number; readonly aborted: number };
+	readonly counts: { readonly remote: number; readonly text: number; readonly auth: number; readonly retries: number; readonly checkpoint: number; readonly invalidate: number; readonly continuation: number; readonly aborted: number };
 	readonly failure?: Failure;
 	readonly aborted?: boolean;
 	readonly manualFailureKind?: string;
@@ -73,7 +78,7 @@ const identity = <T>(value: T): T => value;
 const unexpected = (name: string) => () => { throw new Error(`unexpected_external_boundary:${name}`); };
 
 /** Imports are lazy bindings. Shipped function bodies, including their internal calls, are not rewritten. */
-function evaluator(sources: ReadonlyMap<string, string>, boundaries: Readonly<Record<string, unknown>>, candidate?: string) {
+export function evaluator(sources: ReadonlyMap<string, string>, boundaries: Readonly<Record<string, unknown>>, candidate?: string) {
 	const cache = new Map<string, Record<string, unknown>>();
 	const missing = new Set<string>();
 	const load = (specifier: string): Record<string, unknown> => {
@@ -181,7 +186,9 @@ export async function load(_src: string, root: string, baseline = false, patched
 				? { id: "gpt-5.6-luna", provider: scenario.remote === "v2" ? "chatgpt-subscription" : "openai", api: scenario.remote === "v2" ? "openai-codex-responses" : "openai-responses", contextWindow: 400000, maxTokens: 32768, baseUrl: scenario.remote === "v2" ? "https://chatgpt.com/backend-api" : "https://api.example.com/v1", reasoning: false, compat: { supportsRemoteCompactionV2: scenario.remote === "v2", supportsWebSocket: scenario.remote === "websocket" } }
 				: { id: "claude-sonnet-4-6", provider: "anthropic-subscription", api: "anthropic-messages", contextWindow: 200000, maxTokens: 32768, baseUrl: "https://api.example.com", reasoning: false };
 			const model: Model = scenario.busyProvider ? { ...baseModel, provider: scenario.busyProvider } : baseModel;
-			const counts = { remote: 0, text: 0, retries: 0, checkpoint: 0, invalidate: 0, continuation: 0, aborted: 0 };
+			const summaryModel = scenario.summaryProvider || scenario.summaryWindow
+				? { ...model, provider: scenario.summaryProvider ?? model.provider, contextWindow: scenario.summaryWindow ?? model.contextWindow } : model;
+			const counts = { remote: 0, text: 0, auth: 0, retries: 0, checkpoint: 0, invalidate: 0, continuation: 0, aborted: 0 };
 			const dispatches: { model: string; messages: readonly Message[]; purpose?: string }[] = [];
 			const events: Event[] = [];
 			const handlers = new Map<string, ((event: object, context: object) => unknown)[]>();
@@ -229,7 +236,8 @@ export async function load(_src: string, root: string, baseline = false, patched
 			const lifecycle = engine.module<{ CompactionLifecycleCoordinator: new () => object }>(`${CORE}compaction/lifecycle.js`);
 			const speculative = engine.module<Record<string, unknown>>(`${K}speculative.js`);
 			const rejected = engine.module<Record<string, unknown>>(`${K}rejected-recovery.js`);
-			const settings = { reserveTokens: 16384, keepRecentTokens: 4096, enabled: true, restorationEnabled: false };
+			const settings = { reserveTokens: 16384, keepRecentTokens: 4096, enabled: true, restorationEnabled: false,
+				...(scenario.summaryProvider ? { model: `${summaryModel.provider}/${summaryModel.id}` } : {}) };
 			const store = {
 				getBranch: () => entries.slice(), getLeafId: () => entries.at(-1)?.id, getSessionId: () => "public-session",
 				buildSessionContext: () => session.buildSessionContext(entries),
@@ -274,8 +282,14 @@ export async function load(_src: string, root: string, baseline = false, patched
 				_getCompactionSettings: () => settings, _ownsCompactionController: () => true,
 				_extensionRunner: { hasHandlers: () => !scenario.coreDefault, emit },
 				_emit: (event: Event) => { events.push(event); },
-				_modelRuntime: { getAuth: async () => ({}), getModels: () => [holder.model], getAvailableSnapshot: () => [holder.model], isFallbackEligible: () => true,
-					prepareRequest: async () => ({ model: holder.model, options: {} }) },
+				_modelRuntime: { getAuth: async () => ({}), getModels: () => [holder.model, summaryModel],
+					getModel: (provider: string, id: string) => [holder.model, summaryModel].find((item) => item.provider === provider && item.id === id),
+					getAvailableSnapshot: () => [holder.model, summaryModel], isFallbackEligible: () => true,
+					prepareRequest: async (selected: Model) => {
+						counts.auth++;
+						if (scenario.authFailure) throw Object.assign(new Error("public-auth-failure"), { kind: scenario.authFailure });
+						return { model: selected, options: {} };
+					} },
 				_retryFallback: { isProviderSpent: () => false },
 				settingsManager: { getRetrySettings: () => ({ enabled: false }) }, _summarizationRetryCallbacks: () => ({}),
 				_onCompactionContextChanged: async () => { counts.invalidate++; },
@@ -326,11 +340,12 @@ export async function load(_src: string, root: string, baseline = false, patched
 				return overflow;
 			};
 			const normalResponse = (): Message => ({ ...assistantFields, role: "assistant", timestamp: 6, stopReason: "stop", content: [{ type: "text", text: scenario.oversized ? "public ".repeat(200000) : "<summary>PUBLIC_SUMMARY_16</summary>" }], ...scenario.response });
-			const stream = (requestModel: Model, request: { messages: readonly Message[] }, options: { streamKind?: string; onPayload?: (payload: object, model: Model) => Promise<object> }, remote = false) => {
+			const stream = (requestModel: Model, request: { messages: readonly Message[] }, options: { streamKind?: string; onPayload?: (payload: object, model: Model) => Promise<object>; onResponse?: () => void }, remote = false) => {
 				const result = (async () => {
 					if (remote) counts.remote++; else counts.text++;
 					if (!remote) dispatches.push({ model: requestModel.id, messages: structuredClone(request.messages), purpose: options.streamKind });
 					await options.onPayload?.({ input: [], messages: request.messages }, requestModel);
+					if (scenario.providerResponded) options.onResponse?.();
 					append();
 					if (scenario.providerFailure) throw Object.assign(new Error("public-provider-failure"), { failure: { kind: scenario.providerFailure } });
 					if (scenario.sdkRefusal) {
@@ -352,7 +367,7 @@ export async function load(_src: string, root: string, baseline = false, patched
 			};
 			const context = {
 				get model() { return holder.model; }, cwd: "/public/project", mode: "rpc", serviceTier: undefined, sessionManager: store,
-				getCompactionModel: () => holder.model, getCompactionSettings: () => settings, getMessageRevision: () => holder._messageRevision,
+				getCompactionModel: () => summaryModel, getCompactionSettings: () => settings, getMessageRevision: () => holder._messageRevision,
 				getSystemPrompt: () => "PUBLIC_SYSTEM", getContextUsage: () => ({ tokens: Math.floor(model.contextWindow * 0.9), contextWindow: model.contextWindow }),
 				isIdle: () => scenario.idle ?? !scenario.busyProvider, hasPendingMessages: () => false,
 				abort: () => { counts.aborted++; },
@@ -413,6 +428,10 @@ export async function load(_src: string, root: string, baseline = false, patched
 							"kind" in error.failure && typeof error.failure.kind === "string") manualFailureKind = error.failure.kind;
 					}
 				} else if (!scenario.idleApply) await methods._runAutoCompaction.call(holder, scenario.reason ?? "threshold", true);
+				for (let attempt = 0; attempt < (scenario.repeatSummaryAttempts ?? 0); attempt++) {
+					try { await methods.compact.call(holder); } catch (error) { if (!(error instanceof Error)) throw error; }
+					await emit({ type: "agent_end" });
+				}
 				const terminal = events.slice().reverse().find((event) => event.type === "compaction_end");
 				engine.check();
 				observations.push({

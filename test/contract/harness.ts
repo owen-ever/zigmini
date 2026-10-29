@@ -47,6 +47,9 @@ export interface Harness {
 export interface HarnessOptions {
 	/** Copy a candidate registry model's full production geometry into the HTTP fake. */
 	readonly modelGeometry?: { readonly contextWindow: number; readonly maxTokens: number };
+	/** Recovery tests must switch between different real model budgets. */
+	readonly secondModelGeometry?: { readonly contextWindow: number; readonly maxTokens: number };
+	readonly compactionSettings?: Readonly<Record<string, unknown>>;
 	/** Explicit old generation for a package-transition fixture. */
 	readonly omoBin?: string;
 	/** Independent deterministic provider fixture; does not alter the shared inbox model. */
@@ -159,6 +162,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 					...(options.modelGeometry === undefined ? {} : {
 						contextWindow: options.modelGeometry.contextWindow, maxTokens: options.modelGeometry.maxTokens,
 					}),
+					...(id === SECOND_FAKE_MODEL ? options.secondModelGeometry ?? {} : {}),
 					...(options.thinkingLevelMap === undefined ? {} : { thinkingLevelMap: options.thinkingLevelMap }),
 				})),
 			},
@@ -168,6 +172,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 		defaultProvider: FAKE_PROVIDER,
 		defaultModel: FAKE_MODEL,
 		permissionPreset: "read-only",
+		...(options.compactionSettings === undefined ? {} : { compaction: options.compactionSettings }),
 		// Bug 63: MCP servers (bundled grep_app/context7 over the network, local ast_grep) register their tools at an
 		// uncontrolled time after the session binds, and OMO aborts any in-flight compaction on that tool change
 		// (agent-session.js setActiveToolsByName). No contract test uses MCP; senpi docs/mcp.md "Disabling MCP entirely".
