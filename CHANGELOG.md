@@ -4,6 +4,11 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Record bug 224 in the patch notes: when main compaction does not complete, the
+  engine refuses every `prompt`, the refused input never gets `main.input.handled`,
+  so the main turn stays unfinished and "새 세션" rotation is refused too (no way
+  out for the user). Documentation only; no code change.
+
 - Fix bug 222 in the release procedure: publish with
   `bun scripts/release-publish.ts --publish --otp <code>` instead of
   `npm publish <file>.tgz`. The script publishes the checked tarball from its

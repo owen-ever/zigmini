@@ -81,6 +81,7 @@
 | 212 | OMO 변이 기록 두 실행기의 홈 경로 출력 | 증거 수정 완료, 실행기 수정 미착수 | 미정 | 미배정 |
 | 217 | 연결 ready 상태가 thread 저장소 장애를 가림 | 현재 영향 확인·수정 미착수 | 미정 | 조사 b7a3c601 / 수정 미배정 |
 | 222 | [npm 공개 메타데이터에 발행 맥의 홈 절대경로가 남음](#222-npm-공개-메타데이터에-발행-맥의-홈-절대경로가-남음) | 원인 추정·수정 미착수 | 미정 | 미배정 |
+| 224 | [압축이 끝나지 않으면 main이 메시지와 세션 교체를 모두 거절하는 교착에 빠짐](#224-압축이-끝나지-않으면-main이-메시지와-세션-교체를-모두-거절하는-교착에-빠짐) | 미착수 | 미정 | 미배정 |
 
 ### 222. npm 공개 메타데이터에 발행 맥의 홈 절대경로가 남음
 
@@ -90,6 +91,32 @@
 - **수정:** 발행 절차를 `bun scripts/release-publish.ts --publish --otp <코드>`로 바꿉니다. 이 스크립트는 검사한 tarball을 임시 폴더에 풀어 그 폴더를 발행합니다. 실제 발행 전에 로컬 캡처 레지스트리로 npm이 보낼 문서를 받아 위치 필드, 홈 경로, 맥 사용자 이름, 개인 문자열이 하나라도 있으면 발행을 막습니다. 발행 뒤에는 레지스트리 메타데이터를 같은 기준으로 다시 검사합니다. release-pack은 이 명령을 출력합니다. 이미 발행한 6개 버전의 메타데이터는 바꾸지 않습니다(사용자 결정 "발행 절차만 고치기").
 - **담당 / 예정 버전 / 상태:** 작업 3857a321 / 다음 발행 버전 / 수정 완료·배포 대기(dev 머지). 2026-10-29 작업 54120b15가 원격 확인 중 발견했습니다.
 - **근거:** 원본 응답은 저장소 밖 `~/Developer/zigmini-hotfix-results-b7a3c601/remote-verification/`에 있습니다. 저장소의 `.omo/evidence/release-0.9.0-beta.2/remote/npm-registry-0.9.0-beta.2.reduced.json`은 이 값과 계정 이메일을 뺀 사본입니다.
+
+### 224. 압축이 끝나지 않으면 main이 메시지와 세션 교체를 모두 거절하는 교착에 빠짐
+
+- **증상:** 다른 사용자의 화면에서 Claude Opus 5.5 main에 메시지를 보낼 때마다 두 오류가 반복됩니다. 첫째는 "오류: 대화 요약에 실패했습니다…"입니다. 둘째는 "오류: prompt: Context remains above the compaction threshold because compaction did not complete"입니다. 웹의 "새 세션" 버튼을 눌러도 빨간 오류가 다시 나옵니다. 2026-10-29 main이 그 화면을 보고 받아 기록을 맡겼습니다. 그 사용자의 게이트웨이 로그와 "새 세션" 오류 문구는 확인하지 않았습니다.
+- **원인(확인됨, 코드 기준):** 행 번호는 dev `54b90969`(0.9.0-beta.2 코드)의 행입니다.
+  1. 게이트웨이는 사용자 메시지를 `prompt(..., admitted = true)`로 보냅니다(`src/hub.ts:879`). `prompt` 명령을 보내기 전에 `main.input`(`src/hub.ts:1663-1669`)과 `main.user.dispatched`(`src/hub.ts:1670`)를 기록합니다.
+  2. 엔진이 `prompt` 명령을 거절하면(`src/hub.ts:1671`) catch(`src/hub.ts:1678-1683`)는 `error`만 보냅니다. 그 입력의 `main.input.handled`는 남기지 않습니다.
+  3. `store.mainTurn`(`src/store.ts:1018-1044`)은 마지막 `turn.completed` 뒤의 `main.input` 중 `main.input.handled`가 없는 입력을 미완료 턴의 입력으로 셉니다. 그래서 `hasUnfinishedTurn`(`src/hub.ts:2305-2307`)이 참이 됩니다. 메시지를 다시 보내면 거절된 입력이 하나씩 늘어납니다.
+  4. `rotationBlockers`는 이 상태를 `main_turn`/`unfinished_turn`으로 넣습니다(`src/hub.ts:1422`). `rotationHoldsFor`는 `main_turn`을 수동 교체와 강제 교체 모두에 적용합니다(`src/hub.ts:1528-1531`). 그래서 `rotateSession`은 `turn_running`을 던집니다(`src/hub.ts:1188`). `src/main.ts:514-518`은 이 거절을 `ROTATION_HELD_MESSAGE`("진행 중이거나 확인되지 않은 작업이 있어 같은 세션을 유지합니다.", `src/protocol.ts:4`)의 `error`로 보냅니다. 웹 "새 세션" 버튼과 `zigmini rotate-main`은 같은 `conversation.rotate`를 보냅니다(`web/app.js:2153`).
+  5. 버그 72의 해제 경로(`src/hub.ts:1137-1143`, reason `unconsumed_released`)는 엔진이 그 입력 뒤로 차례를 두 번 끝내야 동작합니다(`UNCONSUMED_INPUT_RELEASE_TURNS = 2`, `src/hub.ts:108`; `store.carriedTurns`, `src/store.ts:1191-1197`). `turn.completed`는 엔진 차례가 끝날 때만 기록됩니다(`completeTurn`, `src/hub.ts:2309-2317`). 압축 미완료로 모든 `prompt`가 거절되면 차례가 시작되지 않습니다. 그래서 이 경로는 동작하지 않습니다.
+  - 결과: main은 메시지를 받지 않고, 세션 교체도 받지 않습니다. 사용자가 스스로 벗어날 방법이 없습니다.
+  - 정정: main의 첫 설명은 "거절된 입력이 `pendingMainUsers`에 남는다"였습니다. 코드는 다릅니다. `pendingMainUsers`(`src/store.ts:1205-1220`)는 `main.user.dispatched`가 없는 메시지만 셉니다. `main.user.dispatched`는 `prompt` 전에 기록되므로 거절된 입력은 `pendingMainUsers`에서 빠집니다. 미완료 턴을 만드는 쪽은 `mainTurn`입니다. 교착이라는 결론은 같습니다.
+- **원인(추정):**
+  - 그 사용자의 "새 세션" 거절은 `turn_running`이 아니라 `session_native_busy`일 수 있습니다. `rotateSession`은 엔진 `get_state`의 `isCompacting`이 `false`가 아니거나 `retryAttempt`가 0이 아니면 `session_native_busy`를 던집니다(`src/hub.ts:1230-1240`). 이때 화면 문구는 `ROTATION_HELD_MESSAGE`가 아니라 `Error: session_native_busy`입니다(`src/main.ts:516`). 어느 쪽인지는 그 사용자의 화면 문구나 로그로 확인해야 합니다.
+  - 압축이 끝나지 않는 원인은 확인하지 않았습니다. 후보는 두 가지입니다. (a) 모델 사용 한도 오류입니다. 작업 a2a758aa가 기록 중인 버그 223(압축 실패 분류가 한도 오류를 provider 오류로 보임)과 같은 원인일 수 있습니다. (b) MCP 도구가 늦게 등록되어 엔진이 압축을 취소하는 경우입니다([버그 81](#81-세션-시작-직후-mcp-도구가-늦게-등록되면-omo가-진행-중인-압축을-취소하고-다음-프롬프트를-거부할-수-있음)). 같은 거절 문구는 출하한 버그 63(계약 테스트의 압축 미완료 거절, CHANGELOG 0.7.0-beta.12 절)에서도 나왔습니다.
+- **영향 범위:** 어느 사용자든 main 압축이 끝나지 않으면 생깁니다. main에 메시지를 보낼 수 없습니다. 웹 "새 세션", `zigmini rotate-main`, 크기·압축 횟수 강제 교체도 막힙니다. 화면에는 원인과 다음 행동이 나오지 않습니다.
+- **임시 우회 후보(추정, 시험하지 않음):**
+  1. 압축 실패 원인(사용 한도, 계정 로그인)을 먼저 풉니다. 그 뒤 짧은 메시지를 두 번 보내 엔진 차례를 두 번 끝냅니다. 그러면 버그 72 해제 경로가 거절된 입력을 풀 수 있습니다.
+  2. `zigmini restart bridge`만으로는 풀리지 않을 수 있습니다. 재시작 회복(`src/hub.ts:795-803`)은 미완료 턴을 이어서 보내는데, 압축 원인이 남아 있으면 그 `prompt`도 거절될 수 있습니다.
+- **해결 방향 제안:**
+  1. 엔진이 `prompt`를 확정적으로 거절하면 그 `main.input`을 `main.input.handled`(예: reason `prompt_rejected`)로 닫습니다. 연결 끊김처럼 전달 여부를 모르는 실패는 지금처럼 둡니다.
+  2. 남은 미완료 입력이 모두 거절 확정 입력이면 수동 교체를 허용합니다.
+  3. 압축 실패, `turn_running`, `session_native_busy`로 거절할 때 화면에 원인과 다음 행동(원인 해소, "새 세션")을 안내합니다.
+  4. 압축 미완료로 `prompt`를 거절하는 엔진으로 "메시지 거절 뒤 수동 교체 성공"을 회귀 시험합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 위 행 번호(dev `54b90969`). 2026-10-29 작업 319fe4f0이 코드를 다시 대조했습니다. 다른 사용자의 실제 로그는 없습니다.
 
 ## 버그: 0.9.0-beta.1 업데이트 실패 조사
 
