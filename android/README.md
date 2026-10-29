@@ -27,6 +27,8 @@ A native app (Kotlin + Jetpack Compose) that gives the same conversation as the 
 
 Release 0.9.0-beta.1 (`versionCode` 27) adds diagrams, the security inbox with exact-value consent and the notification level setting, and keeps room for the model picker in the header. Publishing the APK doesn't install it on your phone; install it yourself as described below. Release notes: [docs/releases/0.9.0-beta.1.md](../docs/releases/0.9.0-beta.1.md).
 
+Release 0.9.0-beta.2 (`versionCode` 28) is a gateway hotfix. The app has no behavior change. Release notes: [docs/releases/0.9.0-beta.2.md](../docs/releases/0.9.0-beta.2.md).
+
 ## Build (only inside Docker)
 
 ```sh

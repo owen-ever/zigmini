@@ -27,6 +27,8 @@
 
 0.9.0-beta.1(`versionCode` 27)은 도식, 정확값 허용이 있는 보안 확인함, 알림 수준 설정을 더하고 헤더에 모델 선택기 자리를 남깁니다. APK 발행은 폰에 앱을 설치하지 않습니다. 아래 절차로 직접 설치합니다. 릴리스 노트: [docs/releases/0.9.0-beta.1.ko.md](../docs/releases/0.9.0-beta.1.ko.md).
 
+0.9.0-beta.2(`versionCode` 28)는 게이트웨이 핫픽스입니다. 앱 동작은 바뀌지 않습니다. 릴리스 노트: [docs/releases/0.9.0-beta.2.ko.md](../docs/releases/0.9.0-beta.2.ko.md).
+
 ## 빌드 (도커 안에서만)
 
 ```sh
