@@ -74,6 +74,14 @@ Bun.serve({
 				case "empty": return stream("<summary> </summary>", "stop");
 				case "timeout": return Response.json({ error: { message: "fixture-no-retry: request timeout", type: "timeout" } }, { status: 400 });
 				case "refusal": return Response.json({ error: { message: "fixture-no-retry: provider refused public fixture", type: "invalid_request_error" } }, { status: 400 });
+				case "usage-limit": return Response.json({ error: {
+					message: "You have hit your ChatGPT usage limit. Try again in ~60 min.",
+					code: "usage_limit_reached", type: "usage_limit_reached", resets_at: Math.floor(Date.now() / 1000) + 3600,
+				} }, { status: 429 });
+				case "account-blocked": return Response.json({ error: {
+					message: "No request was sent: the account pool refused it locally.",
+					type: "account_blocked",
+				} }, { status: 400 });
 				case "normal": return stream(`<task-intent>Build the public ledger. ${FACTS.join("\n")}</task-intent><summary>Public ledger progress.${"z ".repeat(summaryPadding * 2)}</summary>`, "stop");
 				default: throw new TypeError("unknown_public_summary_mode");
 			}
