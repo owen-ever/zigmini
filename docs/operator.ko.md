@@ -130,7 +130,7 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
 
 ### 요약 모델과 실패 복구
 
-0.9.0-beta.2는 OMO `5.1.48`, senpi `2026.10.25-2`, 패치 엔진 `5.1.48-zgw`를 선택합니다.
+0.9.0-beta.3은 OMO `5.1.48`, senpi `2026.10.25-2`, 패치 엔진 `5.1.48-zgw` 개정 3(불변 빌드 `5.1.48-zgw.3`)을 선택합니다. 0.9.0-beta.2는 개정 2를 출하했습니다.
 대화 스키마 10을 지원합니다. 후보는 게이트웨이 패치 동작 열한 개를 유지합니다.
 동봉한 매니페스트가 정확한 파일을 고정합니다.
 이전 0.9.0-beta.1의 `5.1.44-zgw`는 스키마 7까지만 지원하므로 기존 스키마 10 저장소에서 시작할 수 없습니다.
@@ -324,7 +324,7 @@ main이 Claude(`anthropic-subscription`) 모델이고 문맥이 크면 재시작
 - 게이트웨이 코드·테스트 수정은 원인·영향·범위를 보고하고 **적용 전에 사용자 컨펌**을 받습니다. 엔진 패치 포팅과 제품 코드 수정은 별개입니다.
 - `com.zigmini.omo-check`의 버전 변경 조건, 예약 재개 허가와 실제 활성화 상태는 [기준 문서의 예약 절](../host/omo-check/patches/README.md#예약-상태와-기존-자동-교체의-차이)을 확인합니다.
 - 운영 게이트웨이가 쓰는 엔진은 `~/.zigmini/omo/current` 하나로만 정합니다. 운영 시작 설정에는 `ZGW_OMO_BIN`을 넣지 않습니다.
-- 엔진 버전은 패키지에 묶여 있습니다(0.9.0-beta.2의 `src/engine/compat.json`은 엔진 5.1.48이며 설치된 릴리스는 자체 고정값을 유지합니다). 패키지의 `src/engine/compat.json`이 버전을 정하고, `zigmini setup`과 `zigmini update`가 그 버전을 `~/.zigmini/omo/<버전>`에 설치하고 `current`를 바꿉니다. 실패하면 업데이트가 이전 엔진으로 되돌립니다. 그래서 엔진 교체는 새 `compat.json`을 넣은 릴리스와 그 업데이트로 합니다.
+- 엔진 버전은 패키지에 묶여 있습니다(0.9.0-beta.3의 `src/engine/compat.json`은 엔진 5.1.48이며 설치된 릴리스는 자체 고정값을 유지합니다). 패키지의 `src/engine/compat.json`이 버전을 정하고, `zigmini setup`과 `zigmini update`가 그 버전을 `~/.zigmini/omo/<버전>`에 설치하고 `current`를 바꿉니다. 실패하면 업데이트가 이전 엔진으로 되돌립니다. 그래서 엔진 교체는 새 `compat.json`을 넣은 릴리스와 그 업데이트로 합니다.
 - `check.ts`는 새 버전을 `omo/<버전>`에 설치합니다. 그 버전의 패치 매니페스트가 있으면 `omo/<버전>-zgw`를 빌드합니다(`host/omo-check/patches/README.md`). 그다음 계약 테스트와 단위 테스트를 실행합니다.
 - 일반 실행 `./check-omo.sh <고정 버전>`은 검증만 합니다. 시험은 `ZIGMINI_HOME`을 임시 폴더로 바꿔 운영 홈과 분리합니다. `check-omo.sh`와 `host/omo-check/check.ts`는 checkout 전용 개발자 명령입니다(`bin`에 없고 패키지에 `test/`가 없음). `--accept`와 `--nightly`는 운영 설치를 바꾸는 데 쓰지 않습니다. 테스트 묶음이 실패하면 체크 JSON에 `processes`(bun·omo 프로세스 요약)와 `slots`(슬롯 상태)가 남습니다.
 

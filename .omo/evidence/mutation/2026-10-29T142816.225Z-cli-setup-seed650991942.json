@@ -1,0 +1,234 @@
+{
+  "target": "plan todo 10 zigmini setup (src/cli/setup.ts, src/model-accounts.ts)",
+  "seed": 650991942,
+  "slice": null,
+  "count": 20,
+  "candidates": 153,
+  "excluded": {
+    "src/model-accounts.ts#statement-deletion#0#return 0;": "providerCount's catch branch: without it auth stays undefined, and the next line returns the same 0 for a non-object"
+  },
+  "ms": 2987,
+  "results": [
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (config.PATH === undefined) updates.PATH = servicePath(dirname(deps.bunPath), deps.env.PATH ?? \"\", deps.env.HOME || homedir(), deps.isDir);",
+      "file": "src/cli/setup.ts",
+      "line": 374,
+      "operator": "equality-flip",
+      "before": "\tif (config.PATH === undefined) updates.PATH = servicePath(dirname(deps.bunPath), deps.env.PATH ?? \"\", deps.env.HOME || homedir(), deps.isDir);",
+      "after": "\tif (config.PATH !== undefined) updates.PATH = servicePath(dirname(deps.bunPath), deps.env.PATH ?? \"\", deps.env.HOME || homedir(), deps.isDir);",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return EXIT_FAILED;",
+      "file": "src/cli/setup.ts",
+      "line": 236,
+      "operator": "statement-deletion",
+      "before": "\t\treturn EXIT_FAILED;",
+      "after": "",
+      "killedBy": "a declined or failed engine install, a bad notion file, a bad config.env and a failed start all stop with a non-zero code: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (typeof access === \"number\") return access;",
+      "file": "src/cli/setup.ts",
+      "line": 370,
+      "operator": "equality-flip",
+      "before": "\tif (typeof access === \"number\") return access;",
+      "after": "\tif (typeof access !== \"number\") return access;",
+      "killedBy": "the interactive language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#return 0;",
+      "file": "src/cli/setup.ts",
+      "line": 230,
+      "operator": "number-shift",
+      "before": "\t\treturn 0;",
+      "after": "\t\treturn 1;",
+      "killedBy": "the interactive language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#if (started !== 0) {",
+      "file": "src/cli/setup.ts",
+      "line": 384,
+      "operator": "number-shift",
+      "before": "\tif (started !== 0) {",
+      "after": "\tif (started !== 1) {",
+      "killedBy": "a second setup leaves every file as it was and keeps operator keys and an existing PATH: false == true",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (!await ensureConsent(consent, { ...deps, out: (text) => deps.out(localize(text, lang)), prompt: (question) => deps.prompt(localize(question, lang)) })) {",
+      "file": "src/cli/setup.ts",
+      "line": 327,
+      "operator": "negation-removal",
+      "before": "\tif (!await ensureConsent(consent, { ...deps, out: (text) => deps.out(localize(text, lang)), prompt: (question) => deps.prompt(localize(question, lang)) })) {",
+      "after": "\tif (await ensureConsent(consent, { ...deps, out: (text) => deps.out(localize(text, lang)), prompt: (question) => deps.prompt(localize(question, lang)) })) {",
+      "killedBy": "the interactive language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 137
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (options.lang !== undefined && !isLanguage(options.lang)) return message(lang, \"badLanguage\");",
+      "file": "src/cli/setup.ts",
+      "line": 91,
+      "operator": "equality-flip",
+      "before": "\tif (options.lang !== undefined && !isLanguage(options.lang)) return message(lang, \"badLanguage\");",
+      "after": "\tif (options.lang === undefined && !isLanguage(options.lang)) return message(lang, \"badLanguage\");",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 135
+    },
+    {
+      "id": "src/cli/setup.ts#return-change#0#return null;",
+      "file": "src/cli/setup.ts",
+      "line": 115,
+      "operator": "return-change",
+      "before": "\treturn null;",
+      "after": "\treturn \"context_changed\";",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/model-accounts.ts#logical-flip#0#if (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "file": "src/model-accounts.ts",
+      "line": 20,
+      "operator": "logical-flip",
+      "before": "\tif (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "after": "\tif (typeof auth !== \"object\" && auth === null || Array.isArray(auth)) return 0;",
+      "killedBy": "provider counting reads only object entries of auth.json and health reports it for npm installs only: Object.values requires that input parameter not be null or undefined",
+      "verdict": "killed",
+      "ms": 135
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (merged !== text) writeFileSync(configFile, merged, { mode: 0o600 });",
+      "file": "src/cli/setup.ts",
+      "line": 377,
+      "operator": "equality-flip",
+      "before": "\tif (merged !== text) writeFileSync(configFile, merged, { mode: 0o600 });",
+      "after": "\tif (merged === text) writeFileSync(configFile, merged, { mode: 0o600 });",
+      "killedBy": "the interactive language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: ENOENT: no such file or directory, chmod '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-TWP1EC/zgw-cli-setup-sbMeCM/home/config.env'",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/cli/setup.ts#boolean-flip#0#if (!match) return false;",
+      "file": "src/cli/setup.ts",
+      "line": 104,
+      "operator": "boolean-flip",
+      "before": "\tif (!match) return false;",
+      "after": "\tif (!match) return true;",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: 1.",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/model-accounts.ts#statement-deletion#0#return Object.values(auth).filter((entry) => typeof entry === \"object\" && entry !== null).length;",
+      "file": "src/model-accounts.ts",
+      "line": 21,
+      "operator": "statement-deletion",
+      "before": "\treturn Object.values(auth).filter((entry) => typeof entry === \"object\" && entry !== null).length;",
+      "after": "",
+      "killedBy": "provider counting reads only object entries of auth.json and health reports it for npm installs only: {}",
+      "verdict": "killed",
+      "ms": 131
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return started;",
+      "file": "src/cli/setup.ts",
+      "line": 386,
+      "operator": "statement-deletion",
+      "before": "\t\treturn started;",
+      "after": "",
+      "killedBy": "a declined or failed engine install, a bad notion file, a bad config.env and a failed start all stop with a non-zero code: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return message(lang, \"loginHint\", { command: `env ${assignments} ${quote(bunPath)} ${quote(bin)}` });",
+      "file": "src/cli/setup.ts",
+      "line": 152,
+      "operator": "statement-deletion",
+      "before": "\treturn message(lang, \"loginHint\", { command: `env ${assignments} ${quote(bunPath)} ${quote(bin)}` });",
+      "after": "",
+      "killedBy": "the login hint never throws and uses the pinned launcher path or the ZGW_OMO_BIN of the given environment: undefined is not an object (evaluating 'hint.includes')",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return answer?.trim().toLowerCase() === \"y\";",
+      "file": "src/cli/setup.ts",
+      "line": 221,
+      "operator": "statement-deletion",
+      "before": "\t\treturn answer?.trim().toLowerCase() === \"y\";",
+      "after": "",
+      "killedBy": "interactive setup asks for the engine license and the notion token; y accepts, anything else declines: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#if (engineCode !== 0) return engineCode;",
+      "file": "src/cli/setup.ts",
+      "line": 347,
+      "operator": "number-shift",
+      "before": "\tif (engineCode !== 0) return engineCode;",
+      "after": "\tif (engineCode !== 1) return engineCode;",
+      "killedBy": "the interactive language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: ENOENT: no such file or directory, open '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-TWP1EC/zgw-cli-setup-h2EDD6/home/language'",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#if (engineCode !== 0) return engineCode;",
+      "file": "src/cli/setup.ts",
+      "line": 347,
+      "operator": "statement-deletion",
+      "before": "\tif (engineCode !== 0) return engineCode;",
+      "after": "",
+      "killedBy": "a declined or failed engine install, a bad notion file, a bad config.env and a failed start all stop with a non-zero code: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#if (options.access !== undefined && !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return message(lang, \"badAccess\", { choices: ACCESS_CHOICES.join(\", \") });",
+      "file": "src/cli/setup.ts",
+      "line": 92,
+      "operator": "statement-deletion",
+      "before": "\tif (options.access !== undefined && !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return message(lang, \"badAccess\", { choices: ACCESS_CHOICES.join(\", \") });",
+      "after": "",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: --access wifi",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (platform.platform !== \"darwin\" || platform.arch !== \"arm64\") {",
+      "file": "src/cli/setup.ts",
+      "line": 111,
+      "operator": "logical-flip",
+      "before": "\tif (platform.platform !== \"darwin\" || platform.arch !== \"arm64\") {",
+      "after": "\tif (platform.platform !== \"darwin\" && platform.arch !== \"arm64\") {",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: undefined == true",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (started !== 0) {",
+      "file": "src/cli/setup.ts",
+      "line": 384,
+      "operator": "equality-flip",
+      "before": "\tif (started !== 0) {",
+      "after": "\tif (started === 0) {",
+      "killedBy": "a second setup leaves every file as it was and keeps operator keys and an existing PATH: false == true",
+      "verdict": "killed",
+      "ms": 86
+    }
+  ],
+  "survivors": []
+}

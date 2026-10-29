@@ -1,0 +1,72 @@
+{
+  "target": "bug 65 build-lock harness cleanup",
+  "seed": 1895989583,
+  "count": 10,
+  "candidates": 6,
+  "excluded": {
+    "statement-deletion#0#rmSync(dir, { recursive: true, force: true });": "bug 141: cleanup first awaits the sandbox reaper, which removes the sandbox before it exits, so this rmSync never finds the dir; it stays only as a second line of defence",
+    "boolean-flip#0#rmSync(dir, { recursive: true, force: true });": "bug 141: cleanup first awaits the sandbox reaper, which removes the sandbox before it exits, so this rmSync never finds the dir; it stays only as a second line of defence",
+    "statement-deletion#0#await Promise.all(runs.map((run) => run.proc.exited));": "the next line waits for EOF on the pipes that build.sh itself holds, so it already waits for build.sh to exit",
+    "statement-deletion#0#await within(Promise.all(runs.map((run) => run.closed)), 5_000, `bug 65: a process of ${dir} still holds the build output pipes`);": "removes only the wait after the group SIGKILL; the kill still ends every process, so a leftover is visible only in a sub-millisecond race and detecting it needs a timing assertion",
+    "equality-flip#1#if (code !== \"ESRCH\" && code !== \"EPERM\") throw error;": "EPERM comes only when every member of the group is an unreaped zombie; the guards cannot create that state on demand, so the mutant shows only in a race",
+    "boolean-flip#1#rmSync(dir, { recursive: true, force: true });": "mkdtemp created the sandbox and nothing else removes it, so it always exists at cleanup; force only ignores a missing path"
+  },
+  "ms": 70282,
+  "results": [
+    {
+      "id": "statement-deletion#0#for (const run of runs) signal(run, \"SIGKILL\");",
+      "file": "test/unit/android-build-lock.guards.ts",
+      "line": 129,
+      "operator": "statement-deletion",
+      "before": "\t\t\tfor (const run of runs) signal(run, \"SIGKILL\");",
+      "after": "\t\t\t",
+      "killedBy": "bug 65 leak check: guard 1 did not fail on the missing lock pid: bug 65: the guard did not settle within 20 s"
+    },
+    {
+      "id": "boolean-flip#0#stdin: \"ignore\", stdout: \"pipe\", stderr: \"pipe\", detached: true,",
+      "file": "test/unit/android-build-lock.guards.ts",
+      "line": 80,
+      "operator": "boolean-flip",
+      "before": "\t\t\tstdin: \"ignore\", stdout: \"pipe\", stderr: \"pipe\", detached: true,",
+      "after": "\t\t\tstdin: \"ignore\", stdout: \"pipe\", stderr: \"pipe\", detached: false,",
+      "killedBy": "bug 65 leak check: guard 1 did not fail on the missing lock pid: bug 65: the guard did not settle within 20 s"
+    },
+    {
+      "id": "equality-flip#0#if (code !== \"ESRCH\" && code !== \"EPERM\") throw error;",
+      "file": "test/unit/android-build-lock.guards.ts",
+      "line": 117,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (code !== \"ESRCH\" && code !== \"EPERM\") throw error;",
+      "after": "\t\t\tif (code === \"ESRCH\" && code !== \"EPERM\") throw error;",
+      "killedBy": "concurrent builds run their containers one after another: kill() failed: ESRCH: No such process"
+    },
+    {
+      "id": "signal-change#0#for (const run of runs) signal(run, \"SIGKILL\");",
+      "file": "test/unit/android-build-lock.guards.ts",
+      "line": 129,
+      "operator": "signal-change",
+      "before": "\t\t\tfor (const run of runs) signal(run, \"SIGKILL\");",
+      "after": "\t\t\tfor (const run of runs) signal(run, \"SIGCONT\");",
+      "killedBy": "bug 65 leak check: guard 1 did not fail on the missing lock pid: bug 65: the guard did not settle within 20 s"
+    },
+    {
+      "id": "statement-deletion#0#await releaseReaper();",
+      "file": "test/unit/android-build-lock.guards.ts",
+      "line": 133,
+      "operator": "statement-deletion",
+      "before": "\t\t\tawait releaseReaper();",
+      "after": "\t\t\t",
+      "killedBy": "bug 65 leak check: leftovers=[6879] sandboxLeft=false"
+    },
+    {
+      "id": "group-to-pid#0#process.kill(-run.proc.pid, sig);",
+      "file": "test/unit/android-build-lock.guards.ts",
+      "line": 113,
+      "operator": "group-to-pid",
+      "before": "\t\t\tprocess.kill(-run.proc.pid, sig);",
+      "after": "\t\t\tprocess.kill(run.proc.pid, sig);",
+      "killedBy": "bug 65 leak check: guard 1 did not fail on the missing lock pid: bug 65: a process of /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-wHGqFe/zgw-build-lock-zkYlg0 still holds the build output pipes"
+    }
+  ],
+  "survivors": []
+}

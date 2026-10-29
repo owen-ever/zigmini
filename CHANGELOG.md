@@ -4,6 +4,21 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+## 0.9.0-beta.3 - 2026-10-29
+
+Release scope: **0.9.0-beta.3**, Android versionCode **29**. Engine `5.1.48-zgw`
+(upstream OMO `5.1.48`, patch manifest revision 3, immutable build `5.1.48-zgw.3`,
+senpi `2026.10.25-2`, thread schema 10). Fixes failed compactions that left main
+stuck (bugs 223-227) and the release procedure that left a local path in npm
+metadata (bug 222). Updating an installed 0.9.0-beta.2 installs and selects the
+revision-3 engine; no store, database or settings migration is needed, and the
+app has no behavior change. GitHub CI is replaced by local checks on the same
+release source for this release only, as the operator authorized; the results
+are in `.omo/evidence/release-0.9.0-beta.3/verification.md`. Known open items:
+228 and 229 (two mutation files fail their unmutated control run; test harness
+only), 217, 80, 184, 205, 212. See the [English release notes](docs/releases/0.9.0-beta.3.md)
+and [Korean release notes](docs/releases/0.9.0-beta.3.ko.md).
+
 - Fix a follow-up of bug 224 found by the integration review: after two failed
   compactions open a fresh session, a late refusal from the retired session no
   longer closes its input again or shows a second error. Docs now give the

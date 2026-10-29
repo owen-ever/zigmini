@@ -1,0 +1,139 @@
+{
+  "seed": 2003972104,
+  "candidates": 62,
+  "results": [
+    {
+      "id": "src/turn-stats.ts#statement-deletion#0#return record(value) && value.version === 1 ? turnId(value.turnId) : null;",
+      "file": "src/turn-stats.ts",
+      "line": 48,
+      "operator": "statement-deletion",
+      "before": "\treturn record(value) && value.version === 1 ? turnId(value.turnId) : null;",
+      "after": "",
+      "killedBy": "native stats reject invalid version identity and timestamp: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/turn-stats.ts#negation-removal#0#if (!id || !messageTimestamp(value.finalMessageTimestamp) || !record(value.stats)) return null;",
+      "file": "src/turn-stats.ts",
+      "line": 27,
+      "operator": "negation-removal",
+      "before": "\tif (!id || !messageTimestamp(value.finalMessageTimestamp) || !record(value.stats)) return null;",
+      "after": "\tif (id || !messageTimestamp(value.finalMessageTimestamp) || !record(value.stats)) return null;",
+      "killedBy": "native stats preserve numeric precision and discard unrelated metadata: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/turn-stats.ts#statement-deletion#0#if (!record(value) || value.version !== 1) return null;",
+      "file": "src/turn-stats.ts",
+      "line": 25,
+      "operator": "statement-deletion",
+      "before": "\tif (!record(value) || value.version !== 1) return null;",
+      "after": "",
+      "killedBy": "native stats reject invalid version identity and timestamp: null is not an object (evaluating 'value.turnId')",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/turn-stats.ts#statement-deletion#0#return typeof value === \"number\" && Number.isSafeInteger(value) && value > 0;",
+      "file": "src/turn-stats.ts",
+      "line": 20,
+      "operator": "statement-deletion",
+      "before": "\treturn typeof value === \"number\" && Number.isSafeInteger(value) && value > 0;",
+      "after": "",
+      "killedBy": "native stats preserve numeric precision and discard unrelated metadata: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/turn-stats.ts#equality-flip#0#if (modelDurationMs !== undefined &&",
+      "file": "src/turn-stats.ts",
+      "line": 32,
+      "operator": "equality-flip",
+      "before": "\tif (modelDurationMs !== undefined &&",
+      "after": "\tif (modelDurationMs === undefined &&",
+      "killedBy": "missing metrics remain absent and measured zero cache remains valid: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/turn-stats.ts#equality-flip#0#return record(value) && value.version === 1 ? turnId(value.turnId) : null;",
+      "file": "src/turn-stats.ts",
+      "line": 48,
+      "operator": "equality-flip",
+      "before": "\treturn record(value) && value.version === 1 ? turnId(value.turnId) : null;",
+      "after": "\treturn record(value) && value.version !== 1 ? turnId(value.turnId) : null;",
+      "killedBy": "native stats reject invalid version identity and timestamp: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/turn-stats.ts#logical-flip#1#return typeof value === \"number\" && Number.isSafeInteger(value) && value > 0;",
+      "file": "src/turn-stats.ts",
+      "line": 20,
+      "operator": "logical-flip",
+      "before": "\treturn typeof value === \"number\" && Number.isSafeInteger(value) && value > 0;",
+      "after": "\treturn typeof value === \"number\" && Number.isSafeInteger(value) || value > 0;",
+      "killedBy": "native stats reject invalid version identity and timestamp: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/turn-stats.ts#logical-flip#0#if (!record(value) || value.version !== 1) return null;",
+      "file": "src/turn-stats.ts",
+      "line": 25,
+      "operator": "logical-flip",
+      "before": "\tif (!record(value) || value.version !== 1) return null;",
+      "after": "\tif (!record(value) && value.version !== 1) return null;",
+      "killedBy": "native stats reject invalid version identity and timestamp: null is not an object (evaluating 'value.version')",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/turn-stats.ts#return-change#0#if (!record(value) || value.version !== 1) return null;",
+      "file": "src/turn-stats.ts",
+      "line": 25,
+      "operator": "return-change",
+      "before": "\tif (!record(value) || value.version !== 1) return null;",
+      "after": "\tif (!record(value) || value.version !== 1) return \"context_changed\";",
+      "killedBy": "native stats reject invalid version identity and timestamp: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/turn-stats.ts#equality-flip#0#if (typeof value.finalMessageIndex !== \"number\" || !Number.isSafeInteger(value.finalMessageIndex) || value.finalMessageIndex <= 0) return null;",
+      "file": "src/turn-stats.ts",
+      "line": 28,
+      "operator": "equality-flip",
+      "before": "\tif (typeof value.finalMessageIndex !== \"number\" || !Number.isSafeInteger(value.finalMessageIndex) || value.finalMessageIndex <= 0) return null;",
+      "after": "\tif (typeof value.finalMessageIndex === \"number\" || !Number.isSafeInteger(value.finalMessageIndex) || value.finalMessageIndex <= 0) return null;",
+      "killedBy": "native stats preserve numeric precision and discard unrelated metadata: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/turn-stats.ts#negation-removal#0#(typeof modelDurationMs !== \"number\" || !Number.isFinite(modelDurationMs) || modelDurationMs <= 0)) return null;",
+      "file": "src/turn-stats.ts",
+      "line": 33,
+      "operator": "negation-removal",
+      "before": "\t\t(typeof modelDurationMs !== \"number\" || !Number.isFinite(modelDurationMs) || modelDurationMs <= 0)) return null;",
+      "after": "\t\t(typeof modelDurationMs !== \"number\" || Number.isFinite(modelDurationMs) || modelDurationMs <= 0)) return null;",
+      "killedBy": "native stats preserve numeric precision and discard unrelated metadata: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/turn-stats.ts#logical-flip#0#return record(value) && value.version === 1 ? turnId(value.turnId) : null;",
+      "file": "src/turn-stats.ts",
+      "line": 48,
+      "operator": "logical-flip",
+      "before": "\treturn record(value) && value.version === 1 ? turnId(value.turnId) : null;",
+      "after": "\treturn record(value) || value.version === 1 ? turnId(value.turnId) : null;",
+      "killedBy": "native stats reject invalid version identity and timestamp: null is not an object (evaluating 'value.version')",
+      "verdict": "killed",
+      "ms": 47
+    }
+  ],
+  "survivors": []
+}

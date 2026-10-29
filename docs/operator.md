@@ -103,8 +103,9 @@ Both the main and the work `open_session` requests set the existing `promptSurfa
 
 ### Summary model and recovery
 
-0.9.0-beta.2 selects OMO `5.1.48`, senpi `2026.10.25-2` and patched
-engine `5.1.48-zgw`, which supports thread schema 10. The candidate preserves
+0.9.0-beta.3 selects OMO `5.1.48`, senpi `2026.10.25-2` and patched
+engine `5.1.48-zgw` revision 3 (immutable build `5.1.48-zgw.3`; 0.9.0-beta.2
+shipped revision 2), which supports thread schema 10. The candidate preserves
 the eleven gateway patch behaviors; its shipped manifest binds the exact files.
 The earlier 0.9.0-beta.1 engine `5.1.44-zgw` supports only schema 7 and cannot
 start against an existing schema 10 store.
@@ -300,7 +301,7 @@ If main uses a Claude (`anthropic-subscription`) model and the context is large,
 - For gateway code or test changes, report the cause, effect and scope, and get **user confirmation before applying them**. Porting engine patches and changing product code are separate.
 - For the version change conditions, the permission to resume the schedule and the real activation state of `com.zigmini.omo-check`, see [the schedule section of the reference document](../host/omo-check/patches/README.md#예약-상태와-기존-자동-교체의-차이).
 - The engine that the production gateway uses is decided only by `~/.zigmini/omo/current`. Do not put `ZGW_OMO_BIN` in the production start settings.
-- The engine version is tied to the package (engine 5.1.48 in 0.9.0-beta.2; installed releases keep their own pin). `src/engine/compat.json` in the package decides the version, and `zigmini setup` and `zigmini update` install that version in `~/.zigmini/omo/<버전>` and change `current`. If this fails, the update goes back to the previous engine. So an engine replacement is done with a release that contains a new `compat.json` and its update.
+- The engine version is tied to the package (engine 5.1.48 in 0.9.0-beta.3; installed releases keep their own pin). `src/engine/compat.json` in the package decides the version, and `zigmini setup` and `zigmini update` install that version in `~/.zigmini/omo/<버전>` and change `current`. If this fails, the update goes back to the previous engine. So an engine replacement is done with a release that contains a new `compat.json` and its update.
 - `check.ts` installs a new version in `omo/<버전>`. If there is a patch manifest for that version, it builds `omo/<버전>-zgw` (`host/omo-check/patches/README.md`). Then it runs the contract tests and the unit tests.
 - The normal run `./check-omo.sh <고정 버전>` (pinned version) only validates. The trial changes `ZIGMINI_HOME` to a temporary folder to separate it from the production home. `check-omo.sh` and `host/omo-check/check.ts` are developer commands for the checkout only (not in `bin`, and the package has no `test/`). Do not use `--accept` and `--nightly` to change the production installation. If a test set fails, the check JSON keeps `processes` (a summary of the bun and omo processes) and `slots` (the slot state).
 
