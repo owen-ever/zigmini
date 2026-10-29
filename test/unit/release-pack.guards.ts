@@ -218,7 +218,7 @@ export const GUARDS: readonly Guard<ReleasePack>[] = [
 			for (const bad of [[], {}, [{ size: 1, files: [] }], [{ filename: "z", files: [] }], [{ filename: "z", size: 1 }], [{ filename: "z", size: 1, files: [{ path: "a" }] }], [{ filename: "z", size: 1, files: [{ size: 1 }] }]]) {
 				throws(() => mod.parsePackResult(JSON.stringify(bad)), /npm_pack_output_unrecognized/, JSON.stringify(bad));
 			}
-			strictEqual(mod.publishCommand("dist/release/z.tgz"), "npm publish dist/release/z.tgz --access public --tag latest --otp <코드>");
+			strictEqual(mod.publishCommand(), "bun scripts/release-publish.ts --publish --otp <코드>");
 		},
 	},
 	{
@@ -261,7 +261,8 @@ export const GUARDS: readonly Guard<ReleasePack>[] = [
 			ok(report.files.some((file: { path: string }) => file.path === "assets/android/zigmini.apk"));
 			deepStrictEqual(report.secretScan.tarball, { total: 0, failing: 0 });
 			strictEqual(flow.out[0], "발행 전에 `npm login`이 필요합니다");
-			ok(flow.out.some((line) => line.endsWith(`npm publish dist/release/zigmini-${VERSION}.tgz --access public --tag latest --otp <코드>`)), flow.out.join("\n"));
+			ok(flow.out.some((line) => line.endsWith("bun scripts/release-publish.ts --publish --otp <코드>")), flow.out.join("\n"));
+			ok(!flow.out.some((line) => line.includes("npm publish")), flow.out.join("\n"));
 			deepStrictEqual(flow.err, []);
 		}),
 	},

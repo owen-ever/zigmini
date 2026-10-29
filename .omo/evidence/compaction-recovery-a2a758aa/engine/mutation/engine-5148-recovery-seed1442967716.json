@@ -1,0 +1,50 @@
+{
+  "seed": 1442967716,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch#logical-flip#0#+    if (failure.kind !== \"quota\" && failure.kind !== \"account_blocked\") return;",
+      "file": "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch",
+      "line": 408,
+      "operator": "logical-flip",
+      "before": "+    if (failure.kind !== \"quota\" && failure.kind !== \"account_blocked\") return;",
+      "after": "+    if (failure.kind !== \"quota\" || failure.kind !== \"account_blocked\") return;",
+      "killedBy": "quota terminal parks actual summary model across subsequent compactions: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch#logical-flip#0#+        if (!projection.usable && !this._summaryUnavailableForSwitch()) {",
+      "file": "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch",
+      "line": 81,
+      "operator": "logical-flip",
+      "before": "+        if (!projection.usable && !this._summaryUnavailableForSwitch()) {",
+      "after": "+        if (!projection.usable || !this._summaryUnavailableForSwitch()) {",
+      "killedBy": "blocked pending switch appends slice before durable model changed: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 129
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch#unsafe-diagnostic#0#+    const diagnostic = sanitizeSummaryDiagnostic(details.error ?? error?.message ?? WITHHELD);",
+      "file": "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch",
+      "line": 470,
+      "operator": "unsafe-diagnostic",
+      "before": "+    const diagnostic = sanitizeSummaryDiagnostic(details.error ?? error?.message ?? WITHHELD);",
+      "after": "+    const diagnostic = details.error;",
+      "killedBy": "terminal projection sanitizes every failed emitter shape: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 139
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch#negation-removal#1#+        if (!snapshot || !canStartSummary(ctx, snapshot))",
+      "file": "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch",
+      "line": 332,
+      "operator": "negation-removal",
+      "before": "+        if (!snapshot || !canStartSummary(ctx, snapshot))",
+      "after": "+        if (!snapshot || canStartSummary(ctx, snapshot))",
+      "killedBy": "common start gate allocates no speculative generation while parked: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 124
+    }
+  ],
+  "survivors": []
+}

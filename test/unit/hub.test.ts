@@ -735,17 +735,27 @@ describe("Hub (native omo RPC)", () => {
 		await hub.rotateSession("main", "manual");
 	});
 
-	test("manual rotation cannot retire an ambiguous input as implicit cancellation", async () => {
+	// Bug 224 (user request 2026-10-29): a manual rotation retires a residual input on a proven-idle engine; nothing replays it.
+	test("manual rotation retires an ambiguous input only on a proven-idle engine and never replays it", async () => {
 		const { hub, omo, store, events } = setup();
 		await hub.commands("main");
 		const oldPath = store.getConversation("main")?.threadId;
 		const old = store.appendEvent("main", "message.user", { text: "old ambiguous input" });
 		store.appendEvent("main", "main.input", { origin: "user", input_ref: { message_seq: old.seq }, session_path: oldPath, handoff: null });
 		await expect(hub.rotateSession("main", "age")).rejects.toThrow("turn_running");
-		await expect(hub.rotateSession("main", "manual")).rejects.toThrow("turn_running");
 		expect(events.some((event) => event.type === "turn.completed")).toBe(false);
 		expect(omo.commands.filter((call) => call.type === "close_session")).toHaveLength(0);
+		omo.streaming = true;
+		await expect(hub.rotateSession("main", "manual")).rejects.toThrow("session_native_busy");
+		expect(omo.commands.filter((call) => call.type === "close_session")).toHaveLength(0);
 		expect(store.getConversation("main")?.threadId).toBe(oldPath);
+		omo.streaming = false;
+		await hub.rotateSession("main", "manual");
+		expect(omo.commands.filter((call) => call.type === "close_session")).toHaveLength(1);
+		expect(events.filter((event) => event.type === "turn.completed").map((event) => (event.data as { status: string }).status)).toEqual(["interrupted"]);
+		expect(omo.commands.some((call) => call.type === "prompt")).toBe(false);
+		expect(store.getEvent(old.seq)?.data).toEqual({ text: "old ambiguous input" });
+		expect(store.getConversation("main")?.threadId).not.toBe(oldPath);
 	});
 
 	test("bootstrap settle cannot complete an acknowledged user input before native consumption", async () => {

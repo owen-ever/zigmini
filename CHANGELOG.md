@@ -4,6 +4,105 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+## 0.9.0-beta.3 - 2026-10-29
+
+Release scope: **0.9.0-beta.3**, Android versionCode **29**. Engine `5.1.48-zgw`
+(upstream OMO `5.1.48`, patch manifest revision 3, immutable build `5.1.48-zgw.3`,
+senpi `2026.10.25-2`, thread schema 10). Fixes failed compactions that left main
+stuck (bugs 223-227) and the release procedure that left a local path in npm
+metadata (bug 222). Updating an installed 0.9.0-beta.2 installs and selects the
+revision-3 engine; no store, database or settings migration is needed, and the
+app has no behavior change. GitHub CI is replaced by local checks on the same
+release source for this release only, as the operator authorized; the results
+are in `.omo/evidence/release-0.9.0-beta.3/verification.md`. Known open items:
+228 and 229 (two mutation files fail their unmutated control run; test harness
+only), 217, 80, 184, 205, 212. See the [English release notes](docs/releases/0.9.0-beta.3.md)
+and [Korean release notes](docs/releases/0.9.0-beta.3.ko.md).
+
+- Fix a follow-up of bug 224 found by the integration review: after two failed
+  compactions open a fresh session, a late refusal from the retired session no
+  longer closes its input again or shows a second error. Docs now give the
+  current revision-3 manifest hash and say that a failure logged right after a
+  gateway restart can show `unknown` for a listed model. Record bugs 228 and 229
+  (two local mutation files fail their unmutated control run, also on dev). No
+  migration is needed.
+
+- Harden the unreleased compaction recovery (bugs 223 and 224): manual rotation
+  waits for pending user-input admission, provider diagnostics redact complete
+  private-key blocks, and failure logging uses cached model identities instead
+  of waiting for another engine request. The model-isolation contract also
+  checks the revision-3 response's actual current, pending and applied fields.
+  No configuration migration is needed.
+
+- Fix bugs 226 and 227 in the same engine revision 3: with
+  automatic compaction turned off, a turn no longer starts a proactive summary
+  (the context reduction ceiling ignored the off switch); at the hard limit the
+  engine can append a deterministic checkpoint without a summary request instead
+  of aborting the turn; and pooled summaries use the normal multi-account
+  credential rotation instead of pinning a pre-resolved OAuth token, so a spent
+  account no longer blocks summaries while another account is usable. Explicit
+  keys and manual compaction keep their behavior. Candidate only; no engine
+  activation or gateway deployment.
+
+- Fix bug 225 with engine manifest revision 3 (`5.1.48-zgw.3`, same OMO
+  5.1.48 / senpi 2026.10.25-2 / thread schema 10). After a summary provider's
+  usage limit or account-pool block, the engine does not start or send the same
+  summary again until the retry time (30 minutes when unknown); ordinary 429,
+  5xx and network errors keep the existing bounded retry. An explicit switch to a
+  smaller-window model applies through the existing deterministic resume slice
+  without calling the blocked summarizer; the original branch stays and the old
+  model is kept when nothing fits. `zgw.set_model` reports the actual
+  `current`, `pending` and `applied` state. The new engine is installed only by
+  the next release; a dev merge does not change an installed gateway.
+
+- Fix bug 224 (failed compaction deadlocked main). A prompt the engine refuses
+  before accepting it because compaction did not complete now closes only that
+  input (`main.input.handled`, reason `prompt_rejected`); the message stays in
+  history, is not resent, and the chat says what to do next. Unknown delivery
+  still keeps the input open. A manual "새 세션" / `zigmini rotate-main` now
+  proceeds when the main turn holds only such residue and the engine reports
+  idle with no compaction, retry, queued input or question; the residue closes
+  as `interrupted` without replay. Automatic rotations are unchanged. By the
+  user's decision, two failed blocking compactions in a row of one session
+  (counted once per request ID; a completed compaction resets the count) open a
+  fresh session without waiting for the old one: the old session is detached
+  (its late output is not shown) and gets one abort and one close attempt, its
+  file stays, and the handoff names the old file plus the recent exchange only.
+  No migration; an existing session keeps working.
+
+- Fix bug 223 in the gateway: compaction failures gain the kind
+  `account_blocked` (the provider's local account pool refused to send; quota
+  versus auth is not determined) and every failed blocking compaction writes
+  one `compaction_failed {...}` line to `gateway.log` with failureKind,
+  provider, model, the provider's own error sentence (one line, at most 512
+  characters, every value the repository security check finds replaced by
+  `[redacted]` before the cut, cause wording kept), input tokens with their
+  source (estimate or provider), whether the request was sent, and the retry
+  time. Unlisted providers/models and malformed values are written as
+  `unknown`; the engine's errorMessage and conversation text are not read. The engine fields come with the engine
+  revision of bug 225.
+
+- Record bug 224 in the patch notes: when main compaction does not complete, the
+  engine refuses every `prompt`, the refused input never gets `main.input.handled`,
+  so the main turn stays unfinished and "새 세션" rotation is refused too (no way
+  out for the user). Documentation only; no code change.
+
+- Fix bug 222 in the release procedure: publish with
+  `bun scripts/release-publish.ts --publish --otp <code>` instead of
+  `npm publish <file>.tgz`. The script publishes the checked tarball from its
+  extracted folder (same bytes, no `_resolved`/`_from` local path), checks the
+  document npm would upload on a local capture registry first and blocks the
+  publish on any location field, home path, Mac user name or private string,
+  then checks the registry metadata after the publish. release-pack prints the
+  new command; docs/operator.md and docs/operator.ko.md describe it. Already
+  published versions are unchanged. Operators only; no package change.
+
+- Record the 0.9.0-beta.2 publication results (main merge, tag, npm and GitHub
+  bytes) and remove its shipped items from the patch notes. Record bug 222: npm
+  registry metadata of six published versions holds the publishing Mac's local
+  tarball path. Documentation and evidence only; the tag and package bytes are
+  unchanged.
+
 ## 0.9.0-beta.2 - 2026-10-29
 
 Release scope: **0.9.0-beta.2**, Android versionCode **28**. Engine `5.1.48-zgw`

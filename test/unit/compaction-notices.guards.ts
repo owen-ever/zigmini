@@ -19,6 +19,7 @@ export const RECOVERY = {
 	invalid_model: "settings", auth_missing: "login", auth_expired: "login", quota: "quota",
 	org_denied: "account", model_unavailable: "settings", refused: "retry", timeout: "retry",
 	incomplete: "retry", empty: "retry", context_budget: "retry", stale: "retry", provider: "retry",
+	account_blocked: "account",
 } as const;
 
 function data(event: Envelope): Record<string, unknown> {
@@ -63,7 +64,9 @@ export async function withHub(m: Modules, run: (t: {
 	});
 	const create = () => {
 		const hub = new m.hub.Hub(store, new m.approvals.DialogGate(60_000), { name: "fake", transcribe: async () => "" },
-			{ cwd: "/work", sessionDir: join(dir, "sessions"), permissionPreset: "read-only", sttLanguage: "ko" },
+			// These guards pin notices for a run of terminals; bug 224's fresh session after repeated failures has its own guards.
+			{ cwd: "/work", sessionDir: join(dir, "sessions"), permissionPreset: "read-only", sttLanguage: "ko",
+				rotation: { freshSessionCompactionFailures: Number.POSITIVE_INFINITY } },
 			(event) => events.push(event));
 		hub.attachOmo(rpc);
 		return hub;

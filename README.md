@@ -95,7 +95,7 @@ The gateway runs the agent with the permission preset `full-access`. The agent d
 14. Run the command of step 9 again.
     - If the result is one version line that starts with a number, go to step 15.
     - If the result is still `zsh: command not found: zigmini`, stop the installation. Run `ls "$(bun pm bin -g)"`. If the result does not contain `zigmini`, look for lines that start with `error:` in the output of `bun add -g zigmini` in step 8.
-15. Install the agent engine `omo-ai` globally. This step is required: without the `omo-ai` installation and the model account login, the gateway does not work. If you skip steps 15 to 18, `zigmini setup` installs the global `omo` itself and stops at the login step, but you must still log in. Do the steps here anyway. Use the stock version that the gateway pins (`omo` in `src/engine/compat.json`; 5.1.48 in 0.9.0-beta.2; installed releases keep their own pin).
+15. Install the agent engine `omo-ai` globally. This step is required: without the `omo-ai` installation and the model account login, the gateway does not work. If you skip steps 15 to 18, `zigmini setup` installs the global `omo` itself and stops at the login step, but you must still log in. Do the steps here anyway. Use the stock version that the gateway pins (`omo` in `src/engine/compat.json`; 5.1.48 in 0.9.0-beta.3; installed releases keep their own pin).
     ```sh
     bun add -g omo-ai@5.1.48
     ```
@@ -194,6 +194,16 @@ F0:AB:B3:B2:DC:70:1A:45:19:85:69:7D:58:68:F5:FB:4F:AC:33:4F:D8:6A:68:DD:04:5C:53
 ## User manual
 
 The user manual ([English](docs/manual.md), [한국어](docs/manual.ko.md)) opens from the "매뉴얼" (Manual) button at the top of the web settings dialog, and in the app from the "매뉴얼" button on the connection screen that a short press on the header status tag opens.
+
+## What's new in 0.9.0-beta.3
+
+Release 0.9.0-beta.3 (2026-10-29 KST, Android `versionCode` 29) fixes failed compactions that could leave main stuck. It selects engine `5.1.48-zgw` revision 3 (OMO 5.1.48, immutable build `5.1.48-zgw.3`, senpi 2026.10.25-2, thread schema 10). Full notes: [docs/releases/0.9.0-beta.3.md](docs/releases/0.9.0-beta.3.md).
+
+- **Main no longer locks up after a failed compaction:** a message the engine refuses closes with a notice instead of keeping the turn open, "새 세션" works over such a leftover turn, and two failed compactions in a row open a fresh session.
+- **No repeated summary against a blocked provider:** after a usage limit or a refused account pool, the engine waits for the retry time; a model switch no longer waits for that summary.
+- **Automatic compaction off is respected,** and summaries use the normal multi-account rotation.
+- **Clearer diagnosis:** each failed compaction writes one `compaction_failed` line to `gateway.log` with the provider's own error, sensitive values removed.
+- **App:** no behavior change; `versionCode` 29 only marks this release.
 
 ## What's new in 0.9.0-beta.2
 

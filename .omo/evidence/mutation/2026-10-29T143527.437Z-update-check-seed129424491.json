@@ -1,0 +1,191 @@
+{
+  "target": "plan Todo 22 new version check (src/update/check.ts, src/cli/doctor.ts updateItem)",
+  "seed": 129424491,
+  "count": 16,
+  "candidates": 134,
+  "excluded": {
+    "src/update/check.ts#relational-flip#0#for (let i = 0; i < 3; i++) if (x.core[i] !== y.core[i]) return x.core[i]! > y.core[i]! ? 1 : -1;": "i <= 3 adds index 3, which is undefined on both sides, so the !== test is false and the loop does nothing more",
+    "src/update/check.ts#number-shift#1#for (let i = 0; i < 3; i++) if (x.core[i] !== y.core[i]) return x.core[i]! > y.core[i]! ? 1 : -1;": "i < 4 adds index 3, which is undefined on both sides, so the !== test is false and the loop does nothing more",
+    "src/update/check.ts#relational-flip#1#for (let i = 0; i < 3; i++) if (x.core[i] !== y.core[i]) return x.core[i]! > y.core[i]! ? 1 : -1;": ">= is reached only after !== proved the two numbers differ, where >= and > give the same answer"
+  },
+  "ms": 1521,
+  "results": [
+    {
+      "id": "src/update/check.ts#equality-flip#0#if (typeof body !== \"object\" || body === null) return null;",
+      "file": "src/update/check.ts",
+      "line": 216,
+      "operator": "equality-flip",
+      "before": "\tif (typeof body !== \"object\" || body === null) return null;",
+      "after": "\tif (typeof body === \"object\" || body === null) return null;",
+      "killedBy": "parseUpdateStatus-accepts-only-the-status-shape: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/update/check.ts#equality-flip#0#if (order !== 0) return order;",
+      "file": "src/update/check.ts",
+      "line": 65,
+      "operator": "equality-flip",
+      "before": "\t\tif (order !== 0) return order;",
+      "after": "\t\tif (order === 0) return order;",
+      "killedBy": "versions-compare-by-semver-precedence-including-prerelease-identifiers: 0.7.0-beta.15 vs 0.7.0-beta.14",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/update/check.ts#statement-deletion#0#if (this.latest === null || !isNewerVersion(this.latest, this.deps.current)) return null;",
+      "file": "src/update/check.ts",
+      "line": 180,
+      "operator": "statement-deletion",
+      "before": "\t\tif (this.latest === null || !isNewerVersion(this.latest, this.deps.current)) return null;",
+      "after": "",
+      "killedBy": "the-same-or-an-older-latest-publishes-nothing-and-is-not-available: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/update/check.ts#equality-flip#1#return { current: this.deps.current, latest: this.latest, updatable: this.deps.kind === \"npm\", ...(link === null ? {} : { changelogUrl: link }) };",
+      "file": "src/update/check.ts",
+      "line": 182,
+      "operator": "equality-flip",
+      "before": "\t\treturn { current: this.deps.current, latest: this.latest, updatable: this.deps.kind === \"npm\", ...(link === null ? {} : { changelogUrl: link }) };",
+      "after": "\t\treturn { current: this.deps.current, latest: this.latest, updatable: this.deps.kind === \"npm\", ...(link !== null ? {} : { changelogUrl: link }) };",
+      "killedBy": "a-newer-latest-is-published-once-per-version-with-updatable-only-for-npm: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/update/check.ts#return-change#0#if (typeof body !== \"object\" || body === null) return null;",
+      "file": "src/update/check.ts",
+      "line": 216,
+      "operator": "return-change",
+      "before": "\tif (typeof body !== \"object\" || body === null) return null;",
+      "after": "\tif (typeof body !== \"object\" || body === null) return \"context_changed\";",
+      "killedBy": "parseUpdateStatus-accepts-only-the-status-shape: null",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/update/check.ts#return-change#0#if (this.latest === null || !isNewerVersion(this.latest, this.deps.current)) return null;",
+      "file": "src/update/check.ts",
+      "line": 180,
+      "operator": "return-change",
+      "before": "\t\tif (this.latest === null || !isNewerVersion(this.latest, this.deps.current)) return null;",
+      "after": "\t\tif (this.latest === null || !isNewerVersion(this.latest, this.deps.current)) return \"context_changed\";",
+      "killedBy": "the-same-or-an-older-latest-publishes-nothing-and-is-not-available: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/update/check.ts#equality-flip#1#if (available === null || this.announced === available.latest) return;",
+      "file": "src/update/check.ts",
+      "line": 158,
+      "operator": "equality-flip",
+      "before": "\t\tif (available === null || this.announced === available.latest) return;",
+      "after": "\t\tif (available === null || this.announced !== available.latest) return;",
+      "killedBy": "a-newer-latest-is-published-once-per-version-with-updatable-only-for-npm: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/update/check.ts#statement-deletion#0#if (order !== 0) return order;",
+      "file": "src/update/check.ts",
+      "line": 65,
+      "operator": "statement-deletion",
+      "before": "\t\tif (order !== 0) return order;",
+      "after": "",
+      "killedBy": "versions-compare-by-semver-precedence-including-prerelease-identifiers: 0.7.0-beta.15 vs 0.7.0-beta.14",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/update/check.ts#number-shift#1#if (x.pre.length === 0 && y.pre.length === 0) return 0;",
+      "file": "src/update/check.ts",
+      "line": 59,
+      "operator": "number-shift",
+      "before": "\tif (x.pre.length === 0 && y.pre.length === 0) return 0;",
+      "after": "\tif (x.pre.length === 0 && y.pre.length === 1) return 0;",
+      "killedBy": "versions-compare-by-semver-precedence-including-prerelease-identifiers: 1.2.3 vs 1.2.3",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/update/check.ts#statement-deletion#0#return a < b ? -1 : a > b ? 1 : 0;",
+      "file": "src/update/check.ts",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "\treturn a < b ? -1 : a > b ? 1 : 0;",
+      "after": "",
+      "killedBy": "versions-compare-by-semver-precedence-including-prerelease-identifiers: 0.7.0-beta.15 vs 0.7.0-beta.14",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/update/check.ts#number-shift#1#export const CHECK_INTERVAL_MS = 6 * 60 * 60_000;",
+      "file": "src/update/check.ts",
+      "line": 15,
+      "operator": "number-shift",
+      "before": "export const CHECK_INTERVAL_MS = 6 * 60 * 60_000;",
+      "after": "export const CHECK_INTERVAL_MS = 6 * 61 * 60_000;",
+      "killedBy": "the-registry-url-is-the-public-npm-zigmini-document-unless-ZIGMINI_REGISTRY_URL-is-set: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/update/check.ts#statement-deletion#0#if (error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\")) return { ok: false, error: `시간 초과 (${timeoutMs / 1000}초)` };",
+      "file": "src/update/check.ts",
+      "line": 86,
+      "operator": "statement-deletion",
+      "before": "\t\tif (error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\")) return { ok: false, error: `시간 초과 (${timeoutMs / 1000}초)` };",
+      "after": "",
+      "killedBy": "lookupLatest-reads-dist-tags-latest-and-turns-every-failure-into-an-error-result: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/update/check.ts#relational-flip#1#return a < b ? -1 : a > b ? 1 : 0;",
+      "file": "src/update/check.ts",
+      "line": 50,
+      "operator": "relational-flip",
+      "before": "\treturn a < b ? -1 : a > b ? 1 : 0;",
+      "after": "\treturn a < b ? -1 : a >= b ? 1 : 0;",
+      "killedBy": "versions-compare-by-semver-precedence-including-prerelease-identifiers: 0.7.0-beta.14 vs 0.7.0-beta.15",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/cli/doctor.ts#statement-deletion#0#if (status.checkedAt === null) return { id, label, status: \"info\", detail: `지금 ${status.current}, 아직 확인하지 않음` };",
+      "file": "src/cli/doctor.ts",
+      "line": 84,
+      "operator": "statement-deletion",
+      "before": "\tif (status.checkedAt === null) return { id, label, status: \"info\", detail: `지금 ${status.current}, 아직 확인하지 않음` };",
+      "after": "",
+      "killedBy": "doctor-shows-the-lookup-failure-as-a-warning-and-the-rest-as-ok-or-info: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/update/check.ts#logical-flip#1#if (typeof b.current !== \"string\" || (b.kind !== \"npm\" && b.kind !== \"checkout\") || typeof b.available !== \"boolean\" || typeof b.updatable !== \"boolean\") return null;",
+      "file": "src/update/check.ts",
+      "line": 219,
+      "operator": "logical-flip",
+      "before": "\tif (typeof b.current !== \"string\" || (b.kind !== \"npm\" && b.kind !== \"checkout\") || typeof b.available !== \"boolean\" || typeof b.updatable !== \"boolean\") return null;",
+      "after": "\tif (typeof b.current !== \"string\" || (b.kind !== \"npm\" || b.kind !== \"checkout\") || typeof b.available !== \"boolean\" || typeof b.updatable !== \"boolean\") return null;",
+      "killedBy": "parseUpdateStatus-accepts-only-the-status-shape: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/update/check.ts#number-shift#0#return compareVersions(latest, current) === 1;",
+      "file": "src/update/check.ts",
+      "line": 71,
+      "operator": "number-shift",
+      "before": "\treturn compareVersions(latest, current) === 1;",
+      "after": "\treturn compareVersions(latest, current) === 2;",
+      "killedBy": "isNewerVersion-is-true-only-for-a-strictly-newer-valid-version: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    }
+  ],
+  "survivors": []
+}

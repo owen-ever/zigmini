@@ -1,0 +1,26 @@
+{
+  "note": "Reduced copy of GET https://registry.npmjs.org/zigmini/0.9.0-beta.2 (HTTP 200). Account emails and the local _resolved path (bug 222) are omitted; the full raw response is kept outside the repository.",
+  "name": "zigmini",
+  "version": "0.9.0-beta.2",
+  "gitHead": null,
+  "dist": {
+    "shasum": "22dce13dc9ed7a7e807d8c96f6e85a5b2c24074c",
+    "tarball": "https://registry.npmjs.org/zigmini/-/zigmini-0.9.0-beta.2.tgz",
+    "fileCount": 230,
+    "integrity": "sha512-s3XlQL7fwYMyhnnpC6c7l1T0JKFzDjMENetEy48lPvcJcoA0PZwbpyYCwiw95xvg2i0/wHBA3sQ2dVGc4j0JUQ==",
+    "signatures": [
+      {
+        "sig": "MEYCIQCX/hxmvwZkOCfnWDoie2ER7YUkWzMb5EIm+fQRtAJZYAIhANTH+GtSTzjhHKXL8+9iGdwuqRIp52rrrHO9lIvbH63G",
+        "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+      },
+      {
+        "sig": "MEQCIFzy7J6EkVTfBKnFOgFXoijX1HcxiMmEB7V8/tBm67YyAiAawjRGQ1+2JOR2tcNhregvRowDZDTWxzIfTpsTdFde/Q==",
+        "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+      }
+    ],
+    "unpackedSize": 29509633
+  },
+  "_npmVersion": "11.19.1",
+  "_nodeVersion": "26.9.0",
+  "_hasShrinkwrap": false
+}

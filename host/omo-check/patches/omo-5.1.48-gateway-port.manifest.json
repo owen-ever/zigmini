@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "revision": 2,
+  "revision": 3,
   "upstream": {
     "omo": "5.1.48",
     "senpi": "2026.10.25-2"
   },
-  "candidate": "<zigmini home>/omo/5.1.48-zgw.2",
+  "candidate": "<zigmini home>/omo/5.1.48-zgw.3",
   "pristine": "<zigmini home>/omo/5.1.48",
   "entrypoint": "node_modules/@code-yeongyu/senpi/dist/cli.js",
   "patchRoot": "node_modules",
@@ -13,7 +13,8 @@
     "omo-5.1.48-rpc-port.patch",
     "omo-5.1.48-compaction-port.patch",
     "omo-5.1.48-provider-port.patch",
-    "omo-5.1.48-runtime-compat.patch"
+    "omo-5.1.48-runtime-compat.patch",
+    "omo-5.1.48-compaction-recovery.patch"
   ],
   "files": [
     {
@@ -24,7 +25,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/agent-session.js",
       "originalSha256": "7275ef36a6e5368eaea0d507644208c406f83bfaee2004984b9f94ac348ecc02",
-      "patchedSha256": "80ea2e80fbe4ed72ef42688d453531a78530d89a2d2367a7081f6432bf63b6ba"
+      "patchedSha256": "312825f603d98af540512ff0ee1c02da9ae54d081535a7b851fd788c9b65937d"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/auth-storage.js",
@@ -79,7 +80,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/stream.js",
       "originalSha256": "600dd50df1f34d7367636510a5e63106d674024454ac0c0501d97a266098c489",
-      "patchedSha256": "98c03ca2f9ca197e544702ec070ef107de3840eb9870f2201663b48b78af8e2b"
+      "patchedSha256": "86436c9ba31895ad99da8fd097b3a7dbbcfd71325a959ae574e93c642a2b4623"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/pending.js",
@@ -114,7 +115,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-reduction-lifecycle.js",
       "originalSha256": "6c2a30053a0ff1d8c2c16471ac329f9927777c821dd1fb3c5e73a8bbd7c9e06b",
-      "patchedSha256": "3118a8e4348ff39656b9058dadc4c32bec56bb1bb48b0070bd850e1fdcb51900"
+      "patchedSha256": "b6ebc56683a9abd768f4bc1dfaddaea28dbdc7a24586254729700836d93f3a5e"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/deterministic-fallback.js",
@@ -134,7 +135,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js",
       "originalSha256": "090f17d798e47486e038dc673cf5f20fbd66c54fda73460b20f0d8c770793645",
-      "patchedSha256": "5580493390b03e88bc99794f483da7136ab416affe380968ceed504e0d0b4a66"
+      "patchedSha256": "861ecef9412c7dd7014f2424fc9be18fbec5668e65318b5f51075e1efa463489"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/lane-policy.js",
@@ -194,7 +195,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js",
       "originalSha256": "25dc617e8b999f7b38e638287df81790768279aa78a607e692ccd2b108b88ada",
-      "patchedSha256": "eca87198f3fd588b30bb3dd8b869cff7869caeef39bb5d709d47735da1528fac"
+      "patchedSha256": "103b36b2a4f2755d6ea349ac4e0c38b84058e88adaa15ddecc5605db15718638"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.d.ts",
@@ -204,7 +205,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js",
       "originalSha256": "55332e85de550ea1b3f0c25df4898897fbe646c468fe7bf82ddacb16742becc7",
-      "patchedSha256": "bc8fc57e0ceabc890c93d251890958cc456f3b8ea3b7d8423897f584ca23175b"
+      "patchedSha256": "d3a50b066cee5d21a67af0dff3df7c4e1664159f6c2ad1376c405685f102e74a"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/task-intent.js",
@@ -249,12 +250,12 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/runner.js",
       "originalSha256": "bdd693f5c91dcf507b81262b19c48c5e721070033a75a59de3b0407144fe4346",
-      "patchedSha256": "c749c3663150d7dd26aab7687d7f81980be148732dcdb29033387c7170a9e081"
+      "patchedSha256": "46ee33b918130620bd08c4ba26f402b8274c71e7f7ccf41f9bdc7ca775a439a7"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/types.d.ts",
       "originalSha256": "2bce6e8eec55ef835de724b7b62c8b02afda8e445ad873633bf25da07d37ea1a",
-      "patchedSha256": "e29250ad513e7e584ea11aef07e5f64012624c7f68faa7d80c13e5289866d5a1"
+      "patchedSha256": "359a267b3aec385dacc2f5809addcf6d395eb96610c67cd2914053ecae1fb8ee"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/model-runtime.js",

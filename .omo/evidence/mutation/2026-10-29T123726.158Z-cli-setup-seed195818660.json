@@ -1,0 +1,234 @@
+{
+  "target": "plan todo 10 zigmini setup (src/cli/setup.ts, src/model-accounts.ts)",
+  "seed": 195818660,
+  "slice": null,
+  "count": 20,
+  "candidates": 153,
+  "excluded": {
+    "src/model-accounts.ts#statement-deletion#0#return 0;": "providerCount's catch branch: without it auth stays undefined, and the next line returns the same 0 for a non-object"
+  },
+  "ms": 2814,
+  "results": [
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (!existsSync(paths.omoTokenFile)) writeSecret(paths.omoTokenFile, deps.randomToken());",
+      "file": "src/cli/setup.ts",
+      "line": 343,
+      "operator": "negation-removal",
+      "before": "\tif (!existsSync(paths.omoTokenFile)) writeSecret(paths.omoTokenFile, deps.randomToken());",
+      "after": "\tif (existsSync(paths.omoTokenFile)) writeSecret(paths.omoTokenFile, deps.randomToken());",
+      "killedBy": "the interactive language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: ENOENT: no such file or directory, chmod '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-orLHPe/zgw-cli-setup-5u6fvd/home/secrets/omo-ws-token'",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/model-accounts.ts#equality-flip#1#return Object.values(auth).filter((entry) => typeof entry === \"object\" && entry !== null).length;",
+      "file": "src/model-accounts.ts",
+      "line": 21,
+      "operator": "equality-flip",
+      "before": "\treturn Object.values(auth).filter((entry) => typeof entry === \"object\" && entry !== null).length;",
+      "after": "\treturn Object.values(auth).filter((entry) => typeof entry === \"object\" && entry === null).length;",
+      "killedBy": "provider counting reads only object entries of auth.json and health reports it for npm installs only: {\"a\":{\"k\":1},\"b\":{},\"c\":\"x\",\"d\":null}",
+      "verdict": "killed",
+      "ms": 142
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (answer.trim() === \"2\" || answer.trim() === \"ko\") { lang = \"ko\"; break; }",
+      "file": "src/cli/setup.ts",
+      "line": 315,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (answer.trim() === \"2\" || answer.trim() === \"ko\") { lang = \"ko\"; break; }",
+      "after": "\t\t\tif (answer.trim() === \"2\" && answer.trim() === \"ko\") { lang = \"ko\"; break; }",
+      "killedBy": "the interactive language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/model-accounts.ts#logical-flip#0#return Object.values(auth).filter((entry) => typeof entry === \"object\" && entry !== null).length;",
+      "file": "src/model-accounts.ts",
+      "line": 21,
+      "operator": "logical-flip",
+      "before": "\treturn Object.values(auth).filter((entry) => typeof entry === \"object\" && entry !== null).length;",
+      "after": "\treturn Object.values(auth).filter((entry) => typeof entry === \"object\" || entry !== null).length;",
+      "killedBy": "provider counting reads only object entries of auth.json and health reports it for npm installs only: {\"a\":{\"k\":1},\"b\":{},\"c\":\"x\",\"d\":null}",
+      "verdict": "killed",
+      "ms": 144
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#1#return major > min[0] || (major === min[0] && minor >= min[1]);",
+      "file": "src/cli/setup.ts",
+      "line": 107,
+      "operator": "number-shift",
+      "before": "\treturn major > min[0] || (major === min[0] && minor >= min[1]);",
+      "after": "\treturn major > min[0] || (major === min[1] && minor >= min[1]);",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (!(flag in VALUE_FLAGS)) return message(lang, \"unknownOption\", { flag });",
+      "file": "src/cli/setup.ts",
+      "line": 84,
+      "operator": "negation-removal",
+      "before": "\t\tif (!(flag in VALUE_FLAGS)) return message(lang, \"unknownOption\", { flag });",
+      "after": "\t\tif ((flag in VALUE_FLAGS)) return message(lang, \"unknownOption\", { flag });",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#if (notionCode !== 0) return notionCode;",
+      "file": "src/cli/setup.ts",
+      "line": 367,
+      "operator": "number-shift",
+      "before": "\tif (notionCode !== 0) return notionCode;",
+      "after": "\tif (notionCode !== 1) return notionCode;",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: ENOENT: no such file or directory, stat '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-orLHPe/zgw-cli-setup-vZjBhT/home/config.env'",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (!options.nonInteractive && options.lang === undefined) {",
+      "file": "src/cli/setup.ts",
+      "line": 310,
+      "operator": "equality-flip",
+      "before": "\tif (!options.nonInteractive && options.lang === undefined) {",
+      "after": "\tif (!options.nonInteractive && options.lang !== undefined) {",
+      "killedBy": "the interactive language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#return merged.length === 0 ? \"\" : `${merged.join(\"\\n\")}\\n`;",
+      "file": "src/cli/setup.ts",
+      "line": 141,
+      "operator": "number-shift",
+      "before": "\treturn merged.length === 0 ? \"\" : `${merged.join(\"\\n\")}\\n`;",
+      "after": "\treturn merged.length === 1 ? \"\" : `${merged.join(\"\\n\")}\\n`;",
+      "killedBy": "config.env merging sets only the given keys and keeps every other line: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/cli/setup.ts#boolean-flip#0#if (!existsSync(paths.voiceSettingFile)) writeVoiceSetting(paths.voiceSettingFile, false);",
+      "file": "src/cli/setup.ts",
+      "line": 380,
+      "operator": "boolean-flip",
+      "before": "\tif (!existsSync(paths.voiceSettingFile)) writeVoiceSetting(paths.voiceSettingFile, false);",
+      "after": "\tif (!existsSync(paths.voiceSettingFile)) writeVoiceSetting(paths.voiceSettingFile, true);",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/model-accounts.ts#equality-flip#0#if (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "file": "src/model-accounts.ts",
+      "line": 20,
+      "operator": "equality-flip",
+      "before": "\tif (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "after": "\tif (typeof auth === \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "killedBy": "provider counting reads only object entries of auth.json and health reports it for npm installs only: {\"a\":{\"k\":1},\"b\":{},\"c\":\"x\",\"d\":null}",
+      "verdict": "killed",
+      "ms": 145
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#export const EXIT_USAGE = 2;",
+      "file": "src/cli/setup.ts",
+      "line": 31,
+      "operator": "number-shift",
+      "before": "export const EXIT_USAGE = 2;",
+      "after": "export const EXIT_USAGE = 3;",
+      "killedBy": "Intel and Linux stop with exit code 2 before anything is written: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#for (const [key, value] of Object.entries(updates)) if (!done.has(key)) merged.push(`${key}=${value}`);",
+      "file": "src/cli/setup.ts",
+      "line": 140,
+      "operator": "negation-removal",
+      "before": "\tfor (const [key, value] of Object.entries(updates)) if (!done.has(key)) merged.push(`${key}=${value}`);",
+      "after": "\tfor (const [key, value] of Object.entries(updates)) if (done.has(key)) merged.push(`${key}=${value}`);",
+      "killedBy": "the interactive language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: ENOENT: no such file or directory, chmod '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-orLHPe/zgw-cli-setup-jIVQsC/home/config.env'",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return message(lang, \"platform\", { ...platform });",
+      "file": "src/cli/setup.ts",
+      "line": 112,
+      "operator": "statement-deletion",
+      "before": "\t\treturn message(lang, \"platform\", { ...platform });",
+      "after": "",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: undefined == true",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#if (options.lang !== undefined && !isLanguage(options.lang)) return message(lang, \"badLanguage\");",
+      "file": "src/cli/setup.ts",
+      "line": 91,
+      "operator": "statement-deletion",
+      "before": "\tif (options.lang !== undefined && !isLanguage(options.lang)) return message(lang, \"badLanguage\");",
+      "after": "",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: --lang fr",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#if (value === undefined || value === \"\" || value.startsWith(\"--\")) return message(lang, \"missingValue\", { flag });",
+      "file": "src/cli/setup.ts",
+      "line": 86,
+      "operator": "statement-deletion",
+      "before": "\t\tif (value === undefined || value === \"\" || value.startsWith(\"--\")) return message(lang, \"missingValue\", { flag });",
+      "after": "",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: --access",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return folders.join(\":\");",
+      "file": "src/cli/setup.ts",
+      "line": 126,
+      "operator": "statement-deletion",
+      "before": "\treturn folders.join(\":\");",
+      "after": "",
+      "killedBy": "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#2#if (dir === \"\" || dir.includes(\"/node_modules/\") || dir === join(userHome, \".omo\") || dir.startsWith(`${join(userHome, \".omo\")}/`)) continue;",
+      "file": "src/cli/setup.ts",
+      "line": 122,
+      "operator": "logical-flip",
+      "before": "\t\tif (dir === \"\" || dir.includes(\"/node_modules/\") || dir === join(userHome, \".omo\") || dir.startsWith(`${join(userHome, \".omo\")}/`)) continue;",
+      "after": "\t\tif (dir === \"\" || dir.includes(\"/node_modules/\") || dir === join(userHome, \".omo\") && dir.startsWith(`${join(userHome, \".omo\")}/`)) continue;",
+      "killedBy": "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "src/cli/setup.ts#boolean-flip#0#options[BOOLEAN_FLAGS[flag as keyof typeof BOOLEAN_FLAGS]] = true;",
+      "file": "src/cli/setup.ts",
+      "line": 81,
+      "operator": "boolean-flip",
+      "before": "\t\t\toptions[BOOLEAN_FLAGS[flag as keyof typeof BOOLEAN_FLAGS]] = true;",
+      "after": "\t\t\toptions[BOOLEAN_FLAGS[flag as keyof typeof BOOLEAN_FLAGS]] = false;",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#1#if (value === undefined || value === \"\" || value.startsWith(\"--\")) return message(lang, \"missingValue\", { flag });",
+      "file": "src/cli/setup.ts",
+      "line": 86,
+      "operator": "equality-flip",
+      "before": "\t\tif (value === undefined || value === \"\" || value.startsWith(\"--\")) return message(lang, \"missingValue\", { flag });",
+      "after": "\t\tif (value === undefined || value !== \"\" || value.startsWith(\"--\")) return message(lang, \"missingValue\", { flag });",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 87
+    }
+  ],
+  "survivors": []
+}

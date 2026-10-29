@@ -29,6 +29,8 @@ Release 0.9.0-beta.1 (`versionCode` 27) adds diagrams, the security inbox with e
 
 Release 0.9.0-beta.2 (`versionCode` 28) is a gateway hotfix. The app has no behavior change. Release notes: [docs/releases/0.9.0-beta.2.md](../docs/releases/0.9.0-beta.2.md).
 
+Release 0.9.0-beta.3 (`versionCode` 29) is a gateway fix for failed compactions. The app has no behavior change. Release notes: [docs/releases/0.9.0-beta.3.md](../docs/releases/0.9.0-beta.3.md).
+
 ## Build (only inside Docker)
 
 ```sh

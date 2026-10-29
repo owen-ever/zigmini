@@ -40,7 +40,8 @@ test.each(["low", "xhigh"])("same-model cold reattach preserves explicit high in
 			sessionId: reopened.sessionId, name: "zgw.set_model",
 			data: { provider: FAKE_PROVIDER, modelId: FAKE_MODEL },
 		});
-		expect(selected).toEqual({ provider: FAKE_PROVIDER, modelId: FAKE_MODEL });
+		expect(selected).toEqual({ provider: FAKE_PROVIDER, modelId: FAKE_MODEL,
+			current: { provider: FAKE_PROVIDER, modelId: FAKE_MODEL }, pending: null, applied: true });
 		const preserved = await h.omo.command<State>("get_state", { sessionId: reopened.sessionId });
 		expect(preserved.thinkingLevel).toBe("high");
 		expect(preserved.thinkingSelection).toEqual({ level: "high", source: "explicit" });

@@ -1,0 +1,139 @@
+{
+  "seed": 195818660,
+  "candidates": 62,
+  "results": [
+    {
+      "id": "src/turn-stats.ts#logical-flip#0#if (tokensPerSecond !== undefined &&",
+      "file": "src/turn-stats.ts",
+      "line": 30,
+      "operator": "logical-flip",
+      "before": "\tif (tokensPerSecond !== undefined &&",
+      "after": "\tif (tokensPerSecond !== undefined ||",
+      "killedBy": "native stats preserve numeric precision and discard unrelated metadata: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/turn-stats.ts#statement-deletion#0#if (typeof value.finalMessageIndex !== \"number\" || !Number.isSafeInteger(value.finalMessageIndex) || value.finalMessageIndex <= 0) return null;",
+      "file": "src/turn-stats.ts",
+      "line": 28,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof value.finalMessageIndex !== \"number\" || !Number.isSafeInteger(value.finalMessageIndex) || value.finalMessageIndex <= 0) return null;",
+      "after": "",
+      "killedBy": "native stats reject missing fractional and nonpositive message positions: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/turn-stats.ts#negation-removal#0#(typeof modelDurationMs !== \"number\" || !Number.isFinite(modelDurationMs) || modelDurationMs <= 0)) return null;",
+      "file": "src/turn-stats.ts",
+      "line": 33,
+      "operator": "negation-removal",
+      "before": "\t\t(typeof modelDurationMs !== \"number\" || !Number.isFinite(modelDurationMs) || modelDurationMs <= 0)) return null;",
+      "after": "\t\t(typeof modelDurationMs !== \"number\" || Number.isFinite(modelDurationMs) || modelDurationMs <= 0)) return null;",
+      "killedBy": "native stats preserve numeric precision and discard unrelated metadata: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/store.ts#negation-removal#0#if (!answer) return null;",
+      "file": "src/store.ts",
+      "line": 1167,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!answer) return null;",
+      "after": "\t\t\tif (answer) return null;",
+      "killedBy": "persisted stats bind exact conversation session turn timestamp and answer sequence: null is not an object (evaluating 'answer.itemId')",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/turn-stats.ts#equality-flip#0#...(tokensPerSecond === undefined ? {} : { tokensPerSecond }),",
+      "file": "src/turn-stats.ts",
+      "line": 40,
+      "operator": "equality-flip",
+      "before": "\t\t\t...(tokensPerSecond === undefined ? {} : { tokensPerSecond }),",
+      "after": "\t\t\t...(tokensPerSecond !== undefined ? {} : { tokensPerSecond }),",
+      "killedBy": "native stats preserve numeric precision and discard unrelated metadata: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/turn-stats.ts#equality-flip#0#(typeof cacheHitPercent !== \"number\" || !Number.isFinite(cacheHitPercent) || cacheHitPercent < 0 || cacheHitPercent > 100)) return null;",
+      "file": "src/turn-stats.ts",
+      "line": 35,
+      "operator": "equality-flip",
+      "before": "\t\t(typeof cacheHitPercent !== \"number\" || !Number.isFinite(cacheHitPercent) || cacheHitPercent < 0 || cacheHitPercent > 100)) return null;",
+      "after": "\t\t(typeof cacheHitPercent === \"number\" || !Number.isFinite(cacheHitPercent) || cacheHitPercent < 0 || cacheHitPercent > 100)) return null;",
+      "killedBy": "native stats preserve numeric precision and discard unrelated metadata: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/turn-stats.ts#equality-flip#0#...(modelDurationMs === undefined ? {} : { modelDurationMs }),",
+      "file": "src/turn-stats.ts",
+      "line": 41,
+      "operator": "equality-flip",
+      "before": "\t\t\t...(modelDurationMs === undefined ? {} : { modelDurationMs }),",
+      "after": "\t\t\t...(modelDurationMs !== undefined ? {} : { modelDurationMs }),",
+      "killedBy": "native stats preserve numeric precision and discard unrelated metadata: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/turn-stats.ts#logical-flip#0#(typeof cacheHitPercent !== \"number\" || !Number.isFinite(cacheHitPercent) || cacheHitPercent < 0 || cacheHitPercent > 100)) return null;",
+      "file": "src/turn-stats.ts",
+      "line": 35,
+      "operator": "logical-flip",
+      "before": "\t\t(typeof cacheHitPercent !== \"number\" || !Number.isFinite(cacheHitPercent) || cacheHitPercent < 0 || cacheHitPercent > 100)) return null;",
+      "after": "\t\t(typeof cacheHitPercent !== \"number\" && !Number.isFinite(cacheHitPercent) || cacheHitPercent < 0 || cacheHitPercent > 100)) return null;",
+      "killedBy": "native stats reject nonfinite negative zero rates and invalid cache percentages: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/turn-stats.ts#logical-flip#0#if (modelDurationMs !== undefined &&",
+      "file": "src/turn-stats.ts",
+      "line": 32,
+      "operator": "logical-flip",
+      "before": "\tif (modelDurationMs !== undefined &&",
+      "after": "\tif (modelDurationMs !== undefined ||",
+      "killedBy": "native stats preserve numeric precision and discard unrelated metadata: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/turn-stats.ts#equality-flip#0#if (tokensPerSecond !== undefined &&",
+      "file": "src/turn-stats.ts",
+      "line": 30,
+      "operator": "equality-flip",
+      "before": "\tif (tokensPerSecond !== undefined &&",
+      "after": "\tif (tokensPerSecond === undefined &&",
+      "killedBy": "missing metrics remain absent and measured zero cache remains valid: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/turn-stats.ts#logical-flip#1#(typeof modelDurationMs !== \"number\" || !Number.isFinite(modelDurationMs) || modelDurationMs <= 0)) return null;",
+      "file": "src/turn-stats.ts",
+      "line": 33,
+      "operator": "logical-flip",
+      "before": "\t\t(typeof modelDurationMs !== \"number\" || !Number.isFinite(modelDurationMs) || modelDurationMs <= 0)) return null;",
+      "after": "\t\t(typeof modelDurationMs !== \"number\" || !Number.isFinite(modelDurationMs) && modelDurationMs <= 0)) return null;",
+      "killedBy": "native stats reject nonfinite negative zero rates and invalid cache percentages: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/turn-stats.ts#logical-flip#0#(typeof tokensPerSecond !== \"number\" || !Number.isFinite(tokensPerSecond) || tokensPerSecond <= 0)) return null;",
+      "file": "src/turn-stats.ts",
+      "line": 31,
+      "operator": "logical-flip",
+      "before": "\t\t(typeof tokensPerSecond !== \"number\" || !Number.isFinite(tokensPerSecond) || tokensPerSecond <= 0)) return null;",
+      "after": "\t\t(typeof tokensPerSecond !== \"number\" && !Number.isFinite(tokensPerSecond) || tokensPerSecond <= 0)) return null;",
+      "killedBy": "native stats reject nonfinite negative zero rates and invalid cache percentages: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    }
+  ],
+  "survivors": []
+}
