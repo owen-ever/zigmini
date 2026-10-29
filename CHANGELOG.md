@@ -4,6 +4,14 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix a follow-up of bug 224 found by the integration review: after two failed
+  compactions open a fresh session, a late refusal from the retired session no
+  longer closes its input again or shows a second error. Docs now give the
+  current revision-3 manifest hash and say that a failure logged right after a
+  gateway restart can show `unknown` for a listed model. Record bugs 228 and 229
+  (two local mutation files fail their unmutated control run, also on dev). No
+  migration is needed.
+
 - Harden the unreleased compaction recovery (bugs 223 and 224): manual rotation
   waits for pending user-input admission, provider diagnostics redact complete
   private-key blocks, and failure logging uses cached model identities instead

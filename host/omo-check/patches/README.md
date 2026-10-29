@@ -4,7 +4,7 @@
 
 Immutable candidate `5.1.48-zgw.3` adds `omo-5.1.48-compaction-recovery.patch`
 after the four revision-2 patches. The manifest binds the same 67 target files.
-Manifest SHA-256: `ff6e25472795e9ea36d9d7f841b1cf03c0bfed4c3596b93d14d992232d272387`.
+Manifest SHA-256: `07e4348410f0e089a958a17baf61b0d9b3f4bad19bf5bc99bc77734fa5f4d0d9`.
 Quota-spent and locally blocked summary models remain parked until their retry
 deadline. Explicit pending switches can append a deterministic resume checkpoint
 without another summary request. The original branch remains recorded.

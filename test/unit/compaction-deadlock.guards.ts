@@ -16,7 +16,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "// Hold user admission through RPC settlement", lines: 2 },
 	{ file: "src/hub.ts", anchor: "for (const release of rt.promptAdmissions) release();", lines: 1 },
 	{ file: "src/hub.ts", anchor: "if (rt.promptAdmissions.delete(releaseAdmission)) rt.admitting -= 1;", lines: 1 },
+	{ file: "src/hub.ts", anchor: "// A retired session's late answer", lines: 2 },
 	{ file: "src/hub.ts", anchor: "// Bug 224: the engine refused this prompt before accepting it", lines: 5 },
+	{ file: "src/hub.ts", anchor: "if (retired) return;", lines: 1 },
 	{ file: "src/hub.ts", anchor: "const residue = this.residualTurn(convId, reason);", lines: 2 },
 	{ file: "src/hub.ts", anchor: "(this.rotationHeldFor(convId, forced) && (residue === null", lines: 1 },
 	{ file: "src/hub.ts", anchor: "private residualTurn(conv: string, reason: RotationReason)", lines: 10 },
@@ -221,6 +223,31 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(t.saidByUser().includes("refused message"));
 		strictEqual(data(t.typed("error").at(-1)).kind, "compaction-required");
 		strictEqual(t.typed("turn.completed").length, 0);
+	}) },
+	{ name: "a late refusal from the retired session neither closes its input again nor reports an error", run: (m) => withHub(m, async (t) => {
+		// Given: the old session holds an unanswered prompt that it will refuse.
+		await t.hub.commands("main");
+		const gate = Promise.withResolvers<void>();
+		t.state.promptGate = gate.promise;
+		t.state.promptErrors.push(new m.client.OmoCommandError("prompt", REFUSAL));
+		const entered = t.waitCall("prompt", 1);
+		const sending = t.hub.sendText("main", "late refusal", SRC, "owner");
+		await entered;
+		let errorsBefore = 0;
+		try {
+			// When: two failed compactions open a fresh session before the refusal arrives.
+			await t.compaction("rpc-1", "late-failure-1", "failed");
+			await t.compaction("rpc-1", "late-failure-2", "failed");
+			strictEqual(t.typed("session.rotated").length, 1);
+		} finally {
+			errorsBefore = t.typed("error").length;
+			gate.resolve();
+			await sending;
+		}
+		// Then: the retirement's close is the only one, and the user sees no refusal after the switch.
+		deepStrictEqual(t.typed("main.input.handled").filter((event) => data(event).reason === "prompt_rejected"), []);
+		deepStrictEqual(t.typed("error").slice(errorsBefore).map((event) => data(event).kind ?? data(event).message), []);
+		strictEqual(t.store.mainTurn("main"), null);
 	}) },
 	{ name: "repeated refusals close each input and nothing accumulates", run: (m) => withHub(m, async (t) => {
 		for (const text of ["first", "second"]) {

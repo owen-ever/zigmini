@@ -1795,6 +1795,7 @@ export class Hub {
 		const generation = this.generation;
 		let input: StoredEvent | null = null;
 		let nativeCommand = false;
+		let sessionId: string | null = null;
 		const releaseAdmission = () => {
 			if (rt.promptAdmissions.delete(releaseAdmission)) rt.admitting -= 1;
 		};
@@ -1802,7 +1803,7 @@ export class Hub {
 		// Hold user admission through RPC settlement, including the idle-before-agent_start interval.
 		rt.admitting += 1;
 		try {
-			const { sessionId } = await this.ensureSession(conv);
+			({ sessionId } = await this.ensureSession(conv));
 			if (generation !== this.generation || this.omoStatus !== "ready") return;
 			const reference = messageSeq ?? this.store.lastSeq(convId, "message.user");
 			// sendText and reconnect recovery can share admission; only one may cross the write boundary.
@@ -1843,12 +1844,15 @@ export class Hub {
 			this.decisions?.refresh();
 		} catch (error) {
 			if (generation !== this.generation || this.omoStatus !== "ready") return;
+			// A retired session's late answer: retirement already closed its input, so it must not close or report it again.
+			const retired = sessionId !== null && rt.sessionId !== sessionId;
 			// Bug 224: the engine refused this prompt before accepting it, so it never runs and must not hold the turn.
 			// Native commands ("." continues through a queued custom message) and unknown delivery stay open.
-			const refused = input !== null && !nativeCommand && error instanceof OmoCommandError &&
+			const refused = !retired && input !== null && !nativeCommand && error instanceof OmoCommandError &&
 				error.command === "prompt" && error.code === REQUIRED_COMPACTION_REFUSAL && !this.store.mainInputConsumed(input);
 			if (refused && input) this.emit(convId, "main.input.handled", { input_seq: input.seq, reason: "prompt_rejected" });
 			if (protectedPayload) throw new SecurityRuntimeError("dispatch_unknown");
+			if (retired) return;
 			const message = errorMessage(error);
 			this.emit(convId, "error", refused ? { kind: "compaction-required", message: COMPACTION_REQUIRED_MESSAGE } : this.continuityError(message));
 		} finally {
