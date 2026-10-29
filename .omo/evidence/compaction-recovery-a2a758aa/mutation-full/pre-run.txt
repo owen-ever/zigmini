@@ -1,0 +1,8 @@
+2026-10-29 21:34:54 KST
+/dev/disk3s1s1   460Gi    13Gi    39Gi    26%    484k  407M    0%   /
+ 3144 338592   5.1 ~/.zigmini/omo/5.1.48-zgw.2/node_modules/@anthropic-ai/claude-agent-sdk-darwin-arm64/claude
+ 7317 1296720  17.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+24476 344448   9.8 ~/.zigmini/omo/5.1.48-zgw.2/node_modules/@anthropic-ai/claude-agent-sdk-darwin-arm64/claude
+24499 357776   0.2 ~/.zigmini/omo/5.1.48-zgw.2/node_modules/@anthropic-ai/claude-agent-sdk-darwin-arm64/claude
+70167 304672   0.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+9

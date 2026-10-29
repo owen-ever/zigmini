@@ -1,0 +1,57 @@
+{
+  "candidate": "5.1.48-zgw.3",
+  "root": "/tmp/zgw-compaction-recovery-a2a758aa-engine-dc2B96/release/omo/5.1.48-zgw.3",
+  "manifestSha256": "ff6e25472795e9ea36d9d7f841b1cf03c0bfed4c3596b93d14d992232d272387",
+  "patches": [
+    {
+      "file": "omo-5.1.48-rpc-port.patch",
+      "sha256": "68ece46acb08a51b8b7ec4ec3cc4576fb83a8d79d0b263b1c5019813f8bedecb"
+    },
+    {
+      "file": "omo-5.1.48-compaction-port.patch",
+      "sha256": "9bf2e0d9367d05aa77707600f4b4f8b6d17f6c3153fa87b1f70797459835e314"
+    },
+    {
+      "file": "omo-5.1.48-provider-port.patch",
+      "sha256": "6f9f760a989b81b097ab0e1cc8298a7bcb82f669cccaeb045f1eaf1138446e6a"
+    },
+    {
+      "file": "omo-5.1.48-runtime-compat.patch",
+      "sha256": "232cd798e699d0023cd91e9f832a42a64bafd6ecb5c10b7cf321492f3bd59344"
+    },
+    {
+      "file": "omo-5.1.48-compaction-recovery.patch",
+      "sha256": "20ffae55d9135313ea183160ffcac4ea5a41f6ae153b7de1a4f03dd789a06b98"
+    }
+  ],
+  "changedTargets": [
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/agent-session.js",
+      "sha256": "832d97511033b1770e943903a953eb0beaa5ad530c0e699f41cece267db3fd29"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/stream.js",
+      "sha256": "86436c9ba31895ad99da8fd097b3a7dbbcfd71325a959ae574e93c642a2b4623"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js",
+      "sha256": "157fbdc977ed427dbee9cd3b7694f84622b7816530d581dc81f0dc6f7ed62ec1"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js",
+      "sha256": "103b36b2a4f2755d6ea349ac4e0c38b84058e88adaa15ddecc5605db15718638"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js",
+      "sha256": "79084aabbc7e3d3030ddf012b9b278a13b56452c8c4c29e6e6f18be505f366c8"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/runner.js",
+      "sha256": "46ee33b918130620bd08c4ba26f402b8274c71e7f7ccf41f9bdc7ca775a439a7"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/types.d.ts",
+      "sha256": "359a267b3aec385dacc2f5809addcf6d395eb96610c67cd2914053ecae1fb8ee"
+    }
+  ]
+}

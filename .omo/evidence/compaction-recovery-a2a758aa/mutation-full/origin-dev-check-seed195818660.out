@@ -1,0 +1,49 @@
+$ bun host/heavy-slot.ts run mutation -- bun run test:mutation harness-mcp-isolation version
+$ bun scripts/mutation-run.ts harness-mcp-isolation version
+MUTATION_LOCK taken=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T//zgw-a2a758aa-mutlock pid=66581
+bun test v1.4.2 (744846f84)
+
+test/mutation/harness-mcp-isolation.test.ts:
+MUTATION_SEED seed=195818660 sample=4 candidates=4 excluded=0 omo=/tmp/zgw-compaction-recovery-a2a758aa-autooff-mebclJ/release/omo/5.1.48-zgw.3/node_modules/.bin/omo
+59 | 	const candidates = enumerate();
+60 | 	const sample = sampleMutants(candidates, seed, count);
+61 | 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=0 omo=${omoUnderTest()}`);
+62 | 	const started = performance.now();
+63 | 	const control = await runMutant({ ...sample[0]!, id: "control", after: sample[0]!.before });
+64 | 	expect(control.killedBy).toBeNull();
+                               ^
+error: expect(received).toBeNull()
+
+Received: "mcp-isolation guard: error: omo bridge exited before ready. output:"
+
+      at <anonymous> (/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-29001fe7-origindev-GRARxh/tree/test/mutation/harness-mcp-isolation.test.ts:64:27)
+(fail) bug 63 guard kills a seeded sample of mutants of the contract harness MCP switch [266.74ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [282.00ms]
+MUTATION_FILE_FAILED file=harness-mcp-isolation.test.ts seed=195818660
+bun test v1.4.2 (744846f84)
+
+test/mutation/version.test.ts:
+MUTATION_SEED seed=195818660 sample=6 candidates=6 excluded=0
+294 | 
+295 | export async function runControl(mutant: Mutant, spec: GuardSpec,
+296 | 	run: (mutant: Mutant) => Promise<MutantResult> = (control) => runMutant(control, spec)): Promise<MutantResult> {
+297 | 	const limitMs = mutantLimitMs(spec);
+298 | 	const control = await run({ ...mutant, id: `control-${mutant.file}`, after: mutant.before });
+299 | 	if (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);
+                                                ^
+error: mutation_control_killed: default-compat-pin-is-reported: 버전 정보
+      at runControl (/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-29001fe7-origindev-GRARxh/tree/test/fixtures/mutation.ts:299:43)
+      at async <anonymous> (/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-29001fe7-origindev-GRARxh/tree/test/mutation/version.test.ts:19:8)
+(fail) engine compatibility guards kill sampled version-report mutants [95.99ms]
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [112.00ms]
+MUTATION_FILE_FAILED file=version.test.ts seed=195818660
+MUTATION_RUN files=2 passed=0 failed=2 timedOut=0 notRun=0 seconds=1
+error: script "test:mutation" exited with code 1
+error: script "heavy" exited with code 1

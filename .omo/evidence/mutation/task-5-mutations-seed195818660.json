@@ -1,0 +1,97 @@
+{
+  "seed": 195818660,
+  "candidates": 44,
+  "excluded": {},
+  "ms": 1357,
+  "results": [
+    {
+      "id": "src/hub.ts#negation-removal#0#if (!blockingCompaction(event) || this.compactionSeen(conv, event, false)) return;",
+      "file": "src/hub.ts",
+      "line": 2061,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!blockingCompaction(event) || this.compactionSeen(conv, event, false)) return;",
+      "after": "\t\t\t\tif (blockingCompaction(event) || this.compactionSeen(conv, event, false)) return;",
+      "killedBy": "all-structured-failures-use-safe-recovery-actions: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#1#(previousError?.kind === \"compaction_failed\" || live.lastError?.kind === \"compaction_failed\")) {",
+      "file": "src/work-watch.ts",
+      "line": 322,
+      "operator": "equality-flip",
+      "before": "\t\t\t(previousError?.kind === \"compaction_failed\" || live.lastError?.kind === \"compaction_failed\")) {",
+      "after": "\t\t\t(previousError?.kind === \"compaction_failed\" || live.lastError?.kind !== \"compaction_failed\")) {",
+      "killedBy": "watcher-restores-compaction-failure-after-reconnect-and-store-reopen: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 114
+    },
+    {
+      "id": "src/omo/client.ts#logical-flip#2#const failed = structured || typeof event.errorMessage === \"string\" || event.accepted === false ||",
+      "file": "src/omo/client.ts",
+      "line": 46,
+      "operator": "logical-flip",
+      "before": "\tconst failed = structured || typeof event.errorMessage === \"string\" || event.accepted === false ||",
+      "after": "\tconst failed = structured || typeof event.errorMessage === \"string\" || event.accepted === false &&",
+      "killedBy": "actual-abort-differs-from-failed-extension-and-old-engine: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#if (outcome.status !== \"failed\") return false;",
+      "file": "src/work-watch.ts",
+      "line": 384,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (outcome.status !== \"failed\") return false;",
+      "after": "",
+      "killedBy": "watcher-keeps-failure-safe-and-new-run-recovers: non-failure terminals without a previous error do not schedule a verdict change",
+      "verdict": "killed",
+      "ms": 125
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (!blockingCompaction(event) || this.compactionSeen(conv, event, true)) return;",
+      "file": "src/hub.ts",
+      "line": 2069,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (!blockingCompaction(event) || this.compactionSeen(conv, event, true)) return;",
+      "after": "\t\t\t\tif (!blockingCompaction(event) && this.compactionSeen(conv, event, true)) return;",
+      "killedBy": "request-dedup-survives-a-new-hub-and-separates-requests: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "src/omo/client.ts#logical-flip#1#const failed = structured || typeof event.errorMessage === \"string\" || event.accepted === false ||",
+      "file": "src/omo/client.ts",
+      "line": 46,
+      "operator": "logical-flip",
+      "before": "\tconst failed = structured || typeof event.errorMessage === \"string\" || event.accepted === false ||",
+      "after": "\tconst failed = structured || typeof event.errorMessage === \"string\" && event.accepted === false ||",
+      "killedBy": "actual-abort-differs-from-failed-extension-and-old-engine: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 113
+    },
+    {
+      "id": "src/omo/client.ts#statement-deletion#0#if (event.aborted === true && !structured && event.rejectionCause !== \"cancelled-by-extension\") return { status: \"cancelled\" };",
+      "file": "src/omo/client.ts",
+      "line": 44,
+      "operator": "statement-deletion",
+      "before": "\tif (event.aborted === true && !structured && event.rejectionCause !== \"cancelled-by-extension\") return { status: \"cancelled\" };",
+      "after": "",
+      "killedBy": "request-dedup-survives-a-new-hub-and-separates-requests: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#(previousError?.kind === \"compaction_failed\" || live.lastError?.kind === \"compaction_failed\")) {",
+      "file": "src/work-watch.ts",
+      "line": 322,
+      "operator": "logical-flip",
+      "before": "\t\t\t(previousError?.kind === \"compaction_failed\" || live.lastError?.kind === \"compaction_failed\")) {",
+      "after": "\t\t\t(previousError?.kind === \"compaction_failed\" && live.lastError?.kind === \"compaction_failed\")) {",
+      "killedBy": "watcher-restores-compaction-failure-after-reconnect-and-store-reopen: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 117
+    }
+  ],
+  "survivors": []
+}

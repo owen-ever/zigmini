@@ -69,12 +69,13 @@ describe("omo agent directory isolation", () => {
 			kind: "interactive",
 		});
 		expect(open.state.model).toMatchObject({ provider: FAKE_PROVIDER, id: FAKE_MODEL });
-		const switched = await defaultH.omo.command<{ provider: string; modelId: string }>("extension_request", {
+		const switched = await defaultH.omo.command("extension_request", {
 			sessionId: open.sessionId,
 			name: "zgw.set_model",
 			data: { provider: FAKE_PROVIDER, modelId: SECOND_FAKE_MODEL },
 		});
-		expect(switched).toEqual({ provider: FAKE_PROVIDER, modelId: SECOND_FAKE_MODEL });
+		expect(switched).toEqual({ provider: FAKE_PROVIDER, modelId: SECOND_FAKE_MODEL,
+			current: { provider: FAKE_PROVIDER, modelId: SECOND_FAKE_MODEL }, pending: null, applied: true });
 		const state = await defaultH.omo.command<{ model?: { provider: string; id: string } }>("get_state", { sessionId: open.sessionId });
 		expect(state.model).toMatchObject({ provider: FAKE_PROVIDER, id: SECOND_FAKE_MODEL });
 		const history = await defaultH.omo.command<{ entries: { type: string; provider?: string; modelId?: string }[] }>("get_entries", { sessionId: open.sessionId });

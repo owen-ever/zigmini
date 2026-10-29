@@ -1,8 +1,7 @@
 import { afterAll, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { GUARDS } from "./engine-compaction-preservation.guards.ts";
-import { load } from "./engine-5148-compaction.guards.ts";
+import { GUARDS, load } from "./engine-5148-compaction.guards.ts";
 import { load as loadActual, sourceIdentity } from "../fixtures/engine-compaction-preservation.ts";
 
 // Default runs replay the shipping 5.1.48 patches; explicit actual-dist runs read the candidate itself.

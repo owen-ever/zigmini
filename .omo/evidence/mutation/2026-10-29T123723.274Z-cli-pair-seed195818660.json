@@ -1,0 +1,187 @@
+{
+  "target": "plan Todo 15 src/cli/pair.ts",
+  "seed": 195818660,
+  "count": 16,
+  "candidates": 38,
+  "excluded": {},
+  "ms": 1396,
+  "results": [
+    {
+      "id": "src/cli/pair.ts#number-shift#0#const qr = qrcode(0, \"M\");",
+      "file": "src/cli/pair.ts",
+      "line": 72,
+      "operator": "number-shift",
+      "before": "\tconst qr = qrcode(0, \"M\");",
+      "after": "\tconst qr = qrcode(1, \"M\");",
+      "killedBy": "the terminal QR is the library's half-block art, each line black on bright white, with a 4-module quiet zone and no token: code length overflow. (1260>128)",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/cli/pair.ts#statement-deletion#0#if (res.status !== 200) throw new PairError(`http_${res.status}`);",
+      "file": "src/cli/pair.ts",
+      "line": 56,
+      "operator": "statement-deletion",
+      "before": "\tif (res.status !== 200) throw new PairError(`http_${res.status}`);",
+      "after": "",
+      "killedBy": "minting posts createdBy cli to the web port and maps every failure to a PairError reason: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/cli/pair.ts#return-change#0#if (!payload.startsWith(\"zigmini://enroll?\")) return null;",
+      "file": "src/cli/pair.ts",
+      "line": 65,
+      "operator": "return-change",
+      "before": "\tif (!payload.startsWith(\"zigmini://enroll?\")) return null;",
+      "after": "\tif (!payload.startsWith(\"zigmini://enroll?\")) return \"context_changed\";",
+      "killedBy": "the address in the payload is read back only from a zigmini://enroll payload with an http(s) u parameter: https://enroll?u=http%3A%2F%2F192.0.2.10%3A18301",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/cli/pair.ts#number-shift#0#return 0;",
+      "file": "src/cli/pair.ts",
+      "line": 156,
+      "operator": "number-shift",
+      "before": "\t\treturn 0;",
+      "after": "\t\treturn 1;",
+      "killedBy": "enrollmentQr and pair print the terminal text and exit 0, or print the failure line to stderr and exit 1: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/cli/pair.ts#equality-flip#1#if (typeof body?.payload !== \"string\" || typeof body.expiresAt !== \"string\") throw new PairError(\"bad_response\");",
+      "file": "src/cli/pair.ts",
+      "line": 57,
+      "operator": "equality-flip",
+      "before": "\tif (typeof body?.payload !== \"string\" || typeof body.expiresAt !== \"string\") throw new PairError(\"bad_response\");",
+      "after": "\tif (typeof body?.payload !== \"string\" || typeof body.expiresAt === \"string\") throw new PairError(\"bad_response\");",
+      "killedBy": "minting posts createdBy cli to the web port and maps every failure to a PairError reason: bad_response",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/cli/pair.ts#number-shift#1#return qr.createASCII(1, QR_MARGIN).split(\"\\n\").map((line) => `\\x1b[30;107m${line}\\x1b[0m`).join(\"\\n\") + \"\\n\";",
+      "file": "src/cli/pair.ts",
+      "line": 75,
+      "operator": "number-shift",
+      "before": "\treturn qr.createASCII(1, QR_MARGIN).split(\"\\n\").map((line) => `\\x1b[30;107m${line}\\x1b[0m`).join(\"\\n\") + \"\\n\";",
+      "after": "\treturn qr.createASCII(1, QR_MARGIN).split(\"\\n\").map((line) => `\\x1b[31;107m${line}\\x1b[0m`).join(\"\\n\") + \"\\n\";",
+      "killedBy": "the terminal QR is the library's half-block art, each line black on bright white, with a 4-module quiet zone and no token: line 0",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/cli/pair.ts#equality-flip#0#if (!Number.isFinite(expiresAt) || url === null) throw new PairError(\"bad_response\");",
+      "file": "src/cli/pair.ts",
+      "line": 60,
+      "operator": "equality-flip",
+      "before": "\tif (!Number.isFinite(expiresAt) || url === null) throw new PairError(\"bad_response\");",
+      "after": "\tif (!Number.isFinite(expiresAt) || url !== null) throw new PairError(\"bad_response\");",
+      "killedBy": "minting posts createdBy cli to the web port and maps every failure to a PairError reason: bad_response",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/cli/pair.ts#number-shift#0#export const QR_MARGIN = 4;",
+      "file": "src/cli/pair.ts",
+      "line": 11,
+      "operator": "number-shift",
+      "before": "export const QR_MARGIN = 4;",
+      "after": "export const QR_MARGIN = 5;",
+      "killedBy": "the terminal QR is the library's half-block art, each line black on bright white, with a 4-module quiet zone and no token: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/cli/pair.ts#number-shift#0#return qr.createASCII(1, QR_MARGIN).split(\"\\n\").map((line) => `\\x1b[30;107m${line}\\x1b[0m`).join(\"\\n\") + \"\\n\";",
+      "file": "src/cli/pair.ts",
+      "line": 75,
+      "operator": "number-shift",
+      "before": "\treturn qr.createASCII(1, QR_MARGIN).split(\"\\n\").map((line) => `\\x1b[30;107m${line}\\x1b[0m`).join(\"\\n\") + \"\\n\";",
+      "after": "\treturn qr.createASCII(2, QR_MARGIN).split(\"\\n\").map((line) => `\\x1b[30;107m${line}\\x1b[0m`).join(\"\\n\") + \"\\n\";",
+      "killedBy": "the terminal QR is the library's half-block art, each line black on bright white, with a 4-module quiet zone and no token: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/cli/pair.ts#boolean-flip#0#export async function pairCommand(deps: PairDeps, apk = false): Promise<number> {",
+      "file": "src/cli/pair.ts",
+      "line": 152,
+      "operator": "boolean-flip",
+      "before": "export async function pairCommand(deps: PairDeps, apk = false): Promise<number> {",
+      "after": "export async function pairCommand(deps: PairDeps, apk = true): Promise<number> {",
+      "killedBy": "enrollmentQr and pair print the terminal text and exit 0, or print the failure line to stderr and exit 1: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/cli/pair.ts#statement-deletion#0#return message(lang, \"enrollmentText\", { minutes: minutesLeft(enrollment.expiresAt, now), qr: qrAnsi(qrcode, enrollment.payload), url: enrollment.url });",
+      "file": "src/cli/pair.ts",
+      "line": 84,
+      "operator": "statement-deletion",
+      "before": "\treturn message(lang, \"enrollmentText\", { minutes: minutesLeft(enrollment.expiresAt, now), qr: qrAnsi(qrcode, enrollment.payload), url: enrollment.url });",
+      "after": "",
+      "killedBy": "the terminal text is caption, QR, address and the pair hint, and carries neither the token nor the payload: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/cli/pair.ts#logical-flip#0#if (typeof body?.payload !== \"string\" || typeof body.expiresAt !== \"string\") throw new PairError(\"bad_response\");",
+      "file": "src/cli/pair.ts",
+      "line": 57,
+      "operator": "logical-flip",
+      "before": "\tif (typeof body?.payload !== \"string\" || typeof body.expiresAt !== \"string\") throw new PairError(\"bad_response\");",
+      "after": "\tif (typeof body?.payload !== \"string\" && typeof body.expiresAt !== \"string\") throw new PairError(\"bad_response\");",
+      "killedBy": "minting posts createdBy cli to the web port and maps every failure to a PairError reason: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/cli/pair.ts#statement-deletion#0#return enrollmentText(await loadQrcode(), enrollment, now(), lang);",
+      "file": "src/cli/pair.ts",
+      "line": 148,
+      "operator": "statement-deletion",
+      "before": "\treturn enrollmentText(await loadQrcode(), enrollment, now(), lang);",
+      "after": "",
+      "killedBy": "enrollmentQr and pair print the terminal text and exit 0, or print the failure line to stderr and exit 1: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/cli/pair.ts#statement-deletion#0#if (res.status === 503 && body?.error === \"access_url_unknown\") throw new PairError(\"access_url_unknown\");",
+      "file": "src/cli/pair.ts",
+      "line": 55,
+      "operator": "statement-deletion",
+      "before": "\tif (res.status === 503 && body?.error === \"access_url_unknown\") throw new PairError(\"access_url_unknown\");",
+      "after": "",
+      "killedBy": "minting posts createdBy cli to the web port and maps every failure to a PairError reason: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/cli/pair.ts#negation-removal#0#if (!Number.isFinite(expiresAt) || url === null) throw new PairError(\"bad_response\");",
+      "file": "src/cli/pair.ts",
+      "line": 60,
+      "operator": "negation-removal",
+      "before": "\tif (!Number.isFinite(expiresAt) || url === null) throw new PairError(\"bad_response\");",
+      "after": "\tif (Number.isFinite(expiresAt) || url === null) throw new PairError(\"bad_response\");",
+      "killedBy": "minting posts createdBy cli to the web port and maps every failure to a PairError reason: bad_response",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/cli/pair.ts#statement-deletion#0#return Math.max(0, Math.ceil((expiresAt - now) / 60_000));",
+      "file": "src/cli/pair.ts",
+      "line": 79,
+      "operator": "statement-deletion",
+      "before": "\treturn Math.max(0, Math.ceil((expiresAt - now) / 60_000));",
+      "after": "",
+      "killedBy": "the caption rounds the remaining time up to whole minutes and never below zero: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    }
+  ],
+  "survivors": []
+}

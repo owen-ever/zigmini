@@ -1,0 +1,35 @@
+# Cleanup (work 29001fe7)
+
+## Before
+2026-10-29 22:19:48 KST
+bun/node total: 7
+test procs:
+24258 main's watcher of this work session file (not owned by this work; left running)
+dirs:
+/tmp/zgw-compaction-recovery-a2a758aa-autooff-mebclJ
+/tmp/zgw-compaction-recovery-a2a758aa-engine-dc2B96
+/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T//zgw-29001fe7-origindev-GRARxh
+/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T//zgw-a2a758aa-mirror-o7nx6w15
+/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-29001fe7-origindev-GRARxh/tree              73d32b9f (detached HEAD)
+
+## Removed
+- temporary origin/dev worktree and folder (zgw-29001fe7-origindev-*)
+- /tmp/zgw-compaction-recovery-a2a758aa-autooff-* (candidate engine 5.1.48-zgw.3; hashes kept in engine/auto-off-candidate-hashes.json)
+- /tmp/zgw-compaction-recovery-a2a758aa-engine-* (earlier engine build folder of work a2a758aa)
+- $TMPDIR/zgw-a2a758aa-mirror-* (origin mirror for the security check)
+- $TMPDIR/zgw-a2a758aa-mutlock (mutation lock, already released)
+
+Kept: code, worktrees compaction-recovery-a2a758aa(-engine, -contract), compaction-assist-01a18769, bug223-a2a758aa, branches, evidence, .omo-gate*.log.
+
+## After
+2026-10-29 22:20:30 KST
+bun/node total: 7
+test procs:
+dirs:
+slots:        0
+0
+~/Developer/zigmini-gateway-wt/bug223-a2a758aa                                                a4c101b6 [fix/bug223-compaction-quo
+~/Developer/zigmini-gateway-wt/compaction-assist-01a18769                                     57b96751 [fix/compaction-assist-01a
+~/Developer/zigmini-gateway-wt/compaction-recovery-a2a758aa                                   7f4db1a8 [fix/compaction-recovery-a
+~/Developer/zigmini-gateway-wt/compaction-recovery-a2a758aa-contract                          bd2dc1ac [fix/compaction-recovery-a
+~/Developer/zigmini-gateway-wt/compaction-recovery-a2a758aa-engine                            074bbc99 [fix/compaction-recovery-a

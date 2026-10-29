@@ -1,0 +1,146 @@
+{
+  "target": "Todo 39 scripts/docker-image-check.sh",
+  "seed": 195818660,
+  "count": 15,
+  "candidates": 40,
+  "excluded": {},
+  "ms": 31772,
+  "results": [
+    {
+      "id": "statement-deletion#0#docker rm -f \"$NAME\" >/dev/null 2>&1",
+      "file": "scripts/docker-image-check.sh",
+      "line": 34,
+      "operator": "statement-deletion",
+      "before": "\tdocker rm -f \"$NAME\" >/dev/null 2>&1",
+      "after": "\t:",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: 실패: 정리 뒤에도 zigmini-qa-03825600000017 컨테이너 또는 zigmini-gateway:qa-03825600000017 이미지가 남았습니다."
+    },
+    {
+      "id": "or-to-and#0#docker build -t \"$IMAGE\" --build-arg \"ZGW_BUILD_SHA=qa-$STAMP\" . || fail \"docker build 가 실패했습니다.\"",
+      "file": "scripts/docker-image-check.sh",
+      "line": 59,
+      "operator": "or-to-and",
+      "before": "docker build -t \"$IMAGE\" --build-arg \"ZGW_BUILD_SHA=qa-$STAMP\" . || fail \"docker build 가 실패했습니다.\"",
+      "after": "docker build -t \"$IMAGE\" --build-arg \"ZGW_BUILD_SHA=qa-$STAMP\" . && fail \"docker build 가 실패했습니다.\"",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: 실패: docker build 가 실패했습니다."
+    },
+    {
+      "id": "test-flip#0#[ -n \"$OMO_PIN\" ] || fail \"$COMPAT 에서 엔진 고정 버전을 읽지 못했습니다.\"",
+      "file": "scripts/docker-image-check.sh",
+      "line": 54,
+      "operator": "test-flip",
+      "before": "[ -n \"$OMO_PIN\" ] || fail \"$COMPAT 에서 엔진 고정 버전을 읽지 못했습니다.\"",
+      "after": "[ -z \"$OMO_PIN\" ] || fail \"$COMPAT 에서 엔진 고정 버전을 읽지 못했습니다.\"",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: 실패: src/engine/compat.json 에서 엔진 고정 버전을 읽지 못했습니다."
+    },
+    {
+      "id": "statement-deletion#0#echo \"$report\" | grep -qF \"게이트웨이: $PKG_VERSION \" || fail \"버전 답에 패키지 버전 $PKG_VERSION 이 없습니다.\"",
+      "file": "scripts/docker-image-check.sh",
+      "line": 98,
+      "operator": "statement-deletion",
+      "before": "echo \"$report\" | grep -qF \"게이트웨이: $PKG_VERSION \" || fail \"버전 답에 패키지 버전 $PKG_VERSION 이 없습니다.\"",
+      "after": ":",
+      "killedBy": "a version answer without the package version exits 1: exit code (stderr: )"
+    },
+    {
+      "id": "test-flip#0#if [ -n \"$(docker ps -a -q --filter \"name=$NAME\" 2>/dev/null)\" ] || [ -n \"$(docker images -q \"$IMAGE\" 2>/dev/null)\" ]; then",
+      "file": "scripts/docker-image-check.sh",
+      "line": 37,
+      "operator": "test-flip",
+      "before": "\tif [ -n \"$(docker ps -a -q --filter \"name=$NAME\" 2>/dev/null)\" ] || [ -n \"$(docker images -q \"$IMAGE\" 2>/dev/null)\" ]; then",
+      "after": "\tif [ -z \"$(docker ps -a -q --filter \"name=$NAME\" 2>/dev/null)\" ] || [ -n \"$(docker images -q \"$IMAGE\" 2>/dev/null)\" ]; then",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: 실패: 정리 뒤에도 zigmini-qa-03825600000027 컨테이너 또는 zigmini-gateway:qa-03825600000027 이미지가 남았습니다."
+    },
+    {
+      "id": "or-to-and#0#echo \"$report\" | grep -qF \"게이트웨이: $PKG_VERSION \" || fail \"버전 답에 패키지 버전 $PKG_VERSION 이 없습니다.\"",
+      "file": "scripts/docker-image-check.sh",
+      "line": 98,
+      "operator": "or-to-and",
+      "before": "echo \"$report\" | grep -qF \"게이트웨이: $PKG_VERSION \" || fail \"버전 답에 패키지 버전 $PKG_VERSION 이 없습니다.\"",
+      "after": "echo \"$report\" | grep -qF \"게이트웨이: $PKG_VERSION \" && fail \"버전 답에 패키지 버전 $PKG_VERSION 이 없습니다.\"",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: 실패: 버전 답에 패키지 버전 9.9.9-test 이 없습니다."
+    },
+    {
+      "id": "test-flip#0#[ -n \"$PKG_VERSION\" ] || fail \"package.json 에서 버전을 읽지 못했습니다.\"",
+      "file": "scripts/docker-image-check.sh",
+      "line": 53,
+      "operator": "test-flip",
+      "before": "[ -n \"$PKG_VERSION\" ] || fail \"package.json 에서 버전을 읽지 못했습니다.\"",
+      "after": "[ -z \"$PKG_VERSION\" ] || fail \"package.json 에서 버전을 읽지 못했습니다.\"",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: 실패: package.json 에서 버전을 읽지 못했습니다."
+    },
+    {
+      "id": "equality-flip#0#const report = createVersionReport({",
+      "file": "scripts/docker-image-check.sh",
+      "line": 89,
+      "operator": "equality-flip",
+      "before": "const report = createVersionReport({",
+      "after": "const report != createVersionReport({",
+      "killedBy": "the bun -e code passed to docker exec parses and calls createVersionReport: Parse error"
+    },
+    {
+      "id": "or-to-and#0#[ -n \"$OMO_PIN\" ] || fail \"$COMPAT 에서 엔진 고정 버전을 읽지 못했습니다.\"",
+      "file": "scripts/docker-image-check.sh",
+      "line": 54,
+      "operator": "or-to-and",
+      "before": "[ -n \"$OMO_PIN\" ] || fail \"$COMPAT 에서 엔진 고정 버전을 읽지 못했습니다.\"",
+      "after": "[ -n \"$OMO_PIN\" ] && fail \"$COMPAT 에서 엔진 고정 버전을 읽지 못했습니다.\"",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: 실패: src/engine/compat.json 에서 엔진 고정 버전을 읽지 못했습니다."
+    },
+    {
+      "id": "tag-change#0#IMAGE=\"zigmini-gateway:qa-$STAMP\"",
+      "file": "scripts/docker-image-check.sh",
+      "line": 20,
+      "operator": "tag-change",
+      "before": "IMAGE=\"zigmini-gateway:qa-$STAMP\"",
+      "after": "IMAGE=\"zigmini-gateway:dev-$STAMP\"",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: build must tag zigmini-gateway:qa-<14 digit time>: build -t zigmini-gateway:dev-03825600000040 --build-arg ZGW_BUILD_SHA=qa-03825600000040 ."
+    },
+    {
+      "id": "equality-flip#0#if [ \"$code\" = \"200\" ] && grep -q '\"ok\"' \"$DATA/health.json\"; then healthy=1; break; fi",
+      "file": "scripts/docker-image-check.sh",
+      "line": 81,
+      "operator": "equality-flip",
+      "before": "\tif [ \"$code\" = \"200\" ] && grep -q '\"ok\"' \"$DATA/health.json\"; then healthy=1; break; fi",
+      "after": "\tif [ \"$code\" != \"200\" ] && grep -q '\"ok\"' \"$DATA/health.json\"; then healthy=1; break; fi",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: 실패: /api/health 가 40초 안에 200 과 ok 필드를 주지 않았습니다. (마지막 응답 코드 200)"
+    },
+    {
+      "id": "grep-invert#0#echo \"$report\" | grep -qF \"게이트웨이: $PKG_VERSION \" || fail \"버전 답에 패키지 버전 $PKG_VERSION 이 없습니다.\"",
+      "file": "scripts/docker-image-check.sh",
+      "line": 98,
+      "operator": "grep-invert",
+      "before": "echo \"$report\" | grep -qF \"게이트웨이: $PKG_VERSION \" || fail \"버전 답에 패키지 버전 $PKG_VERSION 이 없습니다.\"",
+      "after": "echo \"$report\" | grep -qvF \"게이트웨이: $PKG_VERSION \" || fail \"버전 답에 패키지 버전 $PKG_VERSION 이 없습니다.\"",
+      "killedBy": "a version answer without the package version exits 1: exit code (stderr: )"
+    },
+    {
+      "id": "test-flip#1#if [ -n \"$(docker ps -a -q --filter \"name=$NAME\" 2>/dev/null)\" ] || [ -n \"$(docker images -q \"$IMAGE\" 2>/dev/null)\" ]; then",
+      "file": "scripts/docker-image-check.sh",
+      "line": 37,
+      "operator": "test-flip",
+      "before": "\tif [ -n \"$(docker ps -a -q --filter \"name=$NAME\" 2>/dev/null)\" ] || [ -n \"$(docker images -q \"$IMAGE\" 2>/dev/null)\" ]; then",
+      "after": "\tif [ -n \"$(docker ps -a -q --filter \"name=$NAME\" 2>/dev/null)\" ] || [ -z \"$(docker images -q \"$IMAGE\" 2>/dev/null)\" ]; then",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: 실패: 정리 뒤에도 zigmini-qa-03825600000049 컨테이너 또는 zigmini-gateway:qa-03825600000049 이미지가 남았습니다."
+    },
+    {
+      "id": "or-to-and#0#echo qa-not-a-secret >\"$DATA/secrets/omo-ws-token\" && : >\"$DATA/secrets/notion-token\" || fail \"시험용 토큰 파일을 만들지 못했습니다.\"",
+      "file": "scripts/docker-image-check.sh",
+      "line": 63,
+      "operator": "or-to-and",
+      "before": "echo qa-not-a-secret >\"$DATA/secrets/omo-ws-token\" && : >\"$DATA/secrets/notion-token\" || fail \"시험용 토큰 파일을 만들지 못했습니다.\"",
+      "after": "echo qa-not-a-secret >\"$DATA/secrets/omo-ws-token\" && : >\"$DATA/secrets/notion-token\" && fail \"시험용 토큰 파일을 만들지 못했습니다.\"",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: 실패: 시험용 토큰 파일을 만들지 못했습니다."
+    },
+    {
+      "id": "statement-deletion#0#trap cleanup EXIT",
+      "file": "scripts/docker-image-check.sh",
+      "line": 43,
+      "operator": "statement-deletion",
+      "before": "trap cleanup EXIT",
+      "after": ":",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: Expected values to be strictly deep-equal:"
+    }
+  ],
+  "survivors": []
+}

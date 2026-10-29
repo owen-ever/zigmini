@@ -10,7 +10,7 @@ const SUB = `${CORE}extensions/builtin/anthropic-subscription/`;
 const COMPACT = `${CORE}extensions/builtin/compaction/`;
 export const FIXTURE = "test/fixtures/engine-5148-pristine.json";
 const PREFIX = "host/omo-check/patches/omo-5.1.48-";
-export const PATCHES = [`${PREFIX}rpc-port.patch`, `${PREFIX}compaction-port.patch`, `${PREFIX}provider-port.patch`, `${PREFIX}runtime-compat.patch`] as const;
+export const PATCHES = [`${PREFIX}rpc-port.patch`, `${PREFIX}compaction-port.patch`, `${PREFIX}provider-port.patch`, `${PREFIX}runtime-compat.patch`, `${PREFIX}compaction-recovery.patch`] as const;
 type Manifest = {
 	readonly upstream: { readonly omo: string; readonly senpi: string };
 	readonly patches: readonly string[];
@@ -29,11 +29,11 @@ function evaluate<T>(text: string, names: string, dependencies: object = {}): T 
 		.replace(/\bexport (?=(?:async |const |let |class |function ))/g, "");
 	return new Function(...Object.keys(dependencies), `${body}\nreturn {${names}};`)(...Object.values(dependencies));
 }
-function method<T>(text: string, name: string): T {
+function method<T>(text: string, name: string, dependencies: object = {}): T {
 	const start = text.search(new RegExp(`^    (?:async )?${name}\\(`, "m"));
 	const end = text.indexOf("\n    }\n", start);
 	if (start < 0 || end < 0) throw new Error(`engine_5148_method_missing:${name}`);
-	return new Function(`return {${text.slice(start, end + 7)}};`)()[name];
+	return new Function(...Object.keys(dependencies), `return {${text.slice(start, end + 7)}};`)(...Object.values(dependencies))[name];
 }
 type Queue = {
 	readonly queueEpoch: string;
@@ -182,7 +182,8 @@ export const BEHAVIOR_GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(replayHistoryImages([first], (name) => name).get(0)?.some((block) => block.type === "image"), true);
 	} },
 	{ name: "5148 compaction selects same provider and refuses spent provider", run: ({ source }) => {
-		const select = method<(this: object, model: Model, tokens?: number) => Model>(source(`${CORE}agent-session.js`), "_resolveCompactionModel");
+		const select = method<(this: object, model: Model, tokens?: number) => Model>(source(`${CORE}agent-session.js`), "_resolveCompactionModel",
+			{ summaryUnavailable: () => undefined });
 		const model = { provider: "anthropic-subscription", id: "claude-opus-public", contextWindow: 200000, maxTokens: 32768 };
 		const sonnet = { ...model, id: "claude-sonnet-public" };
 		const foreign = { ...model, provider: "chatgpt-subscription", id: "gpt-public-luna" };

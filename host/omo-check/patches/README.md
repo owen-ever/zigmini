@@ -1,9 +1,26 @@
 # Gateway OMO patches
 
-## OMO 5.1.48: schema10 candidate
+## OMO 5.1.48 revision 3: compaction recovery
+
+Immutable candidate `5.1.48-zgw.3` adds `omo-5.1.48-compaction-recovery.patch`
+after the four revision-2 patches. The manifest binds the same 67 target files.
+Manifest SHA-256: `07e4348410f0e089a958a17baf61b0d9b3f4bad19bf5bc99bc77734fa5f4d0d9`.
+Quota-spent and locally blocked summary models remain parked until their retry
+deadline. Explicit pending switches can append a deterministic resume checkpoint
+without another summary request. The original branch remains recorded.
+Failed compaction terminals carry the selected model, sanitized original provider
+diagnostic (at most 512 characters), input-size source, known send evidence, and
+known retry deadline. The bridge reads actual current and pending model state.
+The compatibility pin and installed revision-2 candidate are unchanged. Build only
+in an isolated directory with the existing installer; select the result explicitly
+with `ZGW_OMO_BIN`. Recovery guards, fake-provider contracts, and seeded mutation
+results are documented in the engine work handoff under
+`.omo/evidence/compaction-recovery-a2a758aa/engine/`.
+
+## OMO 5.1.48 revision 2: schema10 candidate
 
 The compatibility pin selects OMO `5.1.48`, senpi `2026.10.25-2` and the
-upstream thread schema 10. Revision 2 selects immutable `5.1.48-zgw.2`.
+upstream thread schema 10. Revision 2 selected immutable `5.1.48-zgw.2`.
 The earlier `5.1.48-zgw` candidate remains unchanged.
 The manifest SHA-256 is
 `4b52529f0598e9445d50678a09c5f36bbaa7071cfdb1b3d162f3317e070d6797`.

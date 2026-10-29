@@ -1,0 +1,186 @@
+{
+  "target": "bug 223 compaction failure log",
+  "seed": 32772483,
+  "candidates": 25,
+  "excluded": {},
+  "ms": 2066,
+  "results": [
+    {
+      "id": "src/hub.ts#literal-swap#0#inputTokens: typeof tokens === \"number\" && Number.isSafeInteger(tokens) && tokens >= 0 ? tokens : \"unknown\",",
+      "file": "src/hub.ts",
+      "line": 118,
+      "operator": "literal-swap",
+      "before": "\t\tinputTokens: typeof tokens === \"number\" && Number.isSafeInteger(tokens) && tokens >= 0 ? tokens : \"unknown\",",
+      "after": "\t\tinputTokens: typeof tokens === \"number\" && Number.isSafeInteger(tokens) && tokens >= 0 ? tokens : \"live\",",
+      "killedBy": "the usage limit diagnostic passes and an unlisted model is unknown: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#inputTokensSource: fields.inputTokensSource === \"estimate\" || fields.inputTokensSource === \"provider\" ? fields.inputTokensSource : \"unknown\",",
+      "file": "src/hub.ts",
+      "line": 119,
+      "operator": "equality-flip",
+      "before": "\t\tinputTokensSource: fields.inputTokensSource === \"estimate\" || fields.inputTokensSource === \"provider\" ? fields.inputTokensSource : \"unknown\",",
+      "after": "\t\tinputTokensSource: fields.inputTokensSource !== \"estimate\" || fields.inputTokensSource === \"provider\" ? fields.inputTokensSource : \"unknown\",",
+      "killedBy": "a failed compaction logs one line with only validated fields: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#error: typeof fields.error === \"string\" && COMPACTION_DIAGNOSTICS.has(fields.error) ? fields.error : DIAGNOSTIC_WITHHELD,",
+      "file": "src/hub.ts",
+      "line": 117,
+      "operator": "logical-flip",
+      "before": "\t\terror: typeof fields.error === \"string\" && COMPACTION_DIAGNOSTICS.has(fields.error) ? fields.error : DIAGNOSTIC_WITHHELD,",
+      "after": "\t\terror: typeof fields.error === \"string\" || COMPACTION_DIAGNOSTICS.has(fields.error) ? fields.error : DIAGNOSTIC_WITHHELD,",
+      "killedBy": "tokens, keys, accounts, paths and conversation text never reach the log: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#inputTokens: typeof tokens === \"number\" && Number.isSafeInteger(tokens) && tokens >= 0 ? tokens : \"unknown\",",
+      "file": "src/hub.ts",
+      "line": 118,
+      "operator": "logical-flip",
+      "before": "\t\tinputTokens: typeof tokens === \"number\" && Number.isSafeInteger(tokens) && tokens >= 0 ? tokens : \"unknown\",",
+      "after": "\t\tinputTokens: typeof tokens === \"number\" && Number.isSafeInteger(tokens) || tokens >= 0 ? tokens : \"unknown\",",
+      "killedBy": "tokens, keys, accounts, paths and conversation text never reach the log: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#inputTokensSource: fields.inputTokensSource === \"estimate\" || fields.inputTokensSource === \"provider\" ? fields.inputTokensSource : \"unknown\",",
+      "file": "src/hub.ts",
+      "line": 119,
+      "operator": "logical-flip",
+      "before": "\t\tinputTokensSource: fields.inputTokensSource === \"estimate\" || fields.inputTokensSource === \"provider\" ? fields.inputTokensSource : \"unknown\",",
+      "after": "\t\tinputTokensSource: fields.inputTokensSource === \"estimate\" && fields.inputTokensSource === \"provider\" ? fields.inputTokensSource : \"unknown\",",
+      "killedBy": "a failed compaction logs one line with only validated fields: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#const fields = typeof failure === \"object\" && failure !== null ? failure as Record<string, unknown> : {};",
+      "file": "src/hub.ts",
+      "line": 107,
+      "operator": "logical-flip",
+      "before": "\tconst fields = typeof failure === \"object\" && failure !== null ? failure as Record<string, unknown> : {};",
+      "after": "\tconst fields = typeof failure === \"object\" || failure !== null ? failure as Record<string, unknown> : {};",
+      "killedBy": "account_blocked is a public failure kind with a neutral account action: undefined is not an object (evaluating 'fields.provider')",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#error: typeof fields.error === \"string\" && COMPACTION_DIAGNOSTICS.has(fields.error) ? fields.error : DIAGNOSTIC_WITHHELD,",
+      "file": "src/hub.ts",
+      "line": 117,
+      "operator": "equality-flip",
+      "before": "\t\terror: typeof fields.error === \"string\" && COMPACTION_DIAGNOSTICS.has(fields.error) ? fields.error : DIAGNOSTIC_WITHHELD,",
+      "after": "\t\terror: typeof fields.error !== \"string\" && COMPACTION_DIAGNOSTICS.has(fields.error) ? fields.error : DIAGNOSTIC_WITHHELD,",
+      "killedBy": "a failed compaction logs one line with only validated fields: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#const fields = typeof failure === \"object\" && failure !== null ? failure as Record<string, unknown> : {};",
+      "file": "src/hub.ts",
+      "line": 107,
+      "operator": "equality-flip",
+      "before": "\tconst fields = typeof failure === \"object\" && failure !== null ? failure as Record<string, unknown> : {};",
+      "after": "\tconst fields = typeof failure !== \"object\" && failure !== null ? failure as Record<string, unknown> : {};",
+      "killedBy": "a failed compaction logs one line with only validated fields: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#const model = typeof fields.model === \"string\" ? fields.model : \"\";",
+      "file": "src/hub.ts",
+      "line": 109,
+      "operator": "equality-flip",
+      "before": "\tconst model = typeof fields.model === \"string\" ? fields.model : \"\";",
+      "after": "\tconst model = typeof fields.model !== \"string\" ? fields.model : \"\";",
+      "killedBy": "a failed compaction logs one line with only validated fields: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/hub.ts#literal-swap#0#provider: listed ? provider : \"unknown\",",
+      "file": "src/hub.ts",
+      "line": 115,
+      "operator": "literal-swap",
+      "before": "\t\tprovider: listed ? provider : \"unknown\",",
+      "after": "\t\tprovider: listed ? provider : \"live\",",
+      "killedBy": "the usage limit diagnostic passes and an unlisted model is unknown: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/hub.ts#diagnostic-change#0#inputTokensSource: fields.inputTokensSource === \"estimate\" || fields.inputTokensSource === \"provider\" ? fields.inputTokensSource : \"unknown\",",
+      "file": "src/hub.ts",
+      "line": 119,
+      "operator": "diagnostic-change",
+      "before": "\t\tinputTokensSource: fields.inputTokensSource === \"estimate\" || fields.inputTokensSource === \"provider\" ? fields.inputTokensSource : \"unknown\",",
+      "after": "\t\tinputTokensSource: fields.inputTokensSource === \"estimate\" || fields.inputTokensSource !== \"provider\" ? fields.inputTokensSource : \"unknown\",",
+      "killedBy": "the usage limit diagnostic passes and an unlisted model is unknown: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#inputTokens: typeof tokens === \"number\" && Number.isSafeInteger(tokens) && tokens >= 0 ? tokens : \"unknown\",",
+      "file": "src/hub.ts",
+      "line": 118,
+      "operator": "equality-flip",
+      "before": "\t\tinputTokens: typeof tokens === \"number\" && Number.isSafeInteger(tokens) && tokens >= 0 ? tokens : \"unknown\",",
+      "after": "\t\tinputTokens: typeof tokens !== \"number\" && Number.isSafeInteger(tokens) && tokens >= 0 ? tokens : \"unknown\",",
+      "killedBy": "a failed compaction logs one line with only validated fields: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#const provider = typeof fields.provider === \"string\" ? fields.provider : \"\";",
+      "file": "src/hub.ts",
+      "line": 108,
+      "operator": "equality-flip",
+      "before": "\tconst provider = typeof fields.provider === \"string\" ? fields.provider : \"\";",
+      "after": "\tconst provider = typeof fields.provider !== \"string\" ? fields.provider : \"\";",
+      "killedBy": "a failed compaction logs one line with only validated fields: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (this.knownModels.size === 0) await this.models(conv).catch(() => undefined);",
+      "file": "src/hub.ts",
+      "line": 1396,
+      "operator": "equality-flip",
+      "before": "\t\tif (this.knownModels.size === 0) await this.models(conv).catch(() => undefined);",
+      "after": "\t\tif (this.knownModels.size !== 0) await this.models(conv).catch(() => undefined);",
+      "killedBy": "a failed compaction logs one line with only validated fields: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/hub.ts#literal-swap#0#inputTokensSource: fields.inputTokensSource === \"estimate\" || fields.inputTokensSource === \"provider\" ? fields.inputTokensSource : \"unknown\",",
+      "file": "src/hub.ts",
+      "line": 119,
+      "operator": "literal-swap",
+      "before": "\t\tinputTokensSource: fields.inputTokensSource === \"estimate\" || fields.inputTokensSource === \"provider\" ? fields.inputTokensSource : \"unknown\",",
+      "after": "\t\tinputTokensSource: fields.inputTokensSource === \"estimate\" || fields.inputTokensSource === \"provider\" ? fields.inputTokensSource : \"live\",",
+      "killedBy": "the usage limit diagnostic passes and an unlisted model is unknown: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/hub.ts#literal-swap#0#model: listed ? model : \"unknown\",",
+      "file": "src/hub.ts",
+      "line": 116,
+      "operator": "literal-swap",
+      "before": "\t\tmodel: listed ? model : \"unknown\",",
+      "after": "\t\tmodel: listed ? model : \"live\",",
+      "killedBy": "the usage limit diagnostic passes and an unlisted model is unknown: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 83
+    }
+  ],
+  "survivors": []
+}

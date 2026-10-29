@@ -1,0 +1,30 @@
+$ bun host/heavy-slot.ts run mutation -- env -i "HOME=~" "USER=<user>" "LOGNAME=<user>" "PATH=~/.zigmini/omo/5.1.48-zgw.2/node_modules/.bin:~/.zigmini/omo/5.1.48-zgw.2/node_modules/.bin:~/.zigmini/omo/5.1.48-zgw.2/node_modules/omo-ai/node_modules/.bin:~/.hermes/node/bin:~/.omo/agent/bin:~/.local/lib/node_modules/omo-ai/node_modules/.bin:~/.antigravity/antigravity/bin:~/.local/bin:~/.nvm/versions/node/v25.5.0/bin:/opt/homebrew/bin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:~/.cargo/bin:/Applications/iTerm.app/Contents/Resources/utilities:~/.lmstudio/bin" "TMPDIR=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/" "ZGW_OMO_BIN=/tmp/zgw-compaction-recovery-a2a758aa-autooff-mebclJ/release/omo/5.1.48-zgw.3/node_modules/.bin/omo" "ZGW_MUTATION_SEED=195818660" "ZGW_HEAVY_LOCK=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T//zgw-a2a758aa-mutlock" bun run test:mutation harness-mcp-isolation
+$ bun scripts/mutation-run.ts harness-mcp-isolation
+MUTATION_LOCK taken=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T//zgw-a2a758aa-mutlock pid=66618
+bun test v1.4.2 (744846f84)
+
+test/mutation/harness-mcp-isolation.test.ts:
+MUTATION_SEED seed=195818660 sample=4 candidates=4 excluded=0 omo=/tmp/zgw-compaction-recovery-a2a758aa-autooff-mebclJ/release/omo/5.1.48-zgw.3/node_modules/.bin/omo
+59 | 	const candidates = enumerate();
+60 | 	const sample = sampleMutants(candidates, seed, count);
+61 | 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=0 omo=${omoUnderTest()}`);
+62 | 	const started = performance.now();
+63 | 	const control = await runMutant({ ...sample[0]!, id: "control", after: sample[0]!.before });
+64 | 	expect(control.killedBy).toBeNull();
+                               ^
+error: expect(received).toBeNull()
+
+Received: "mcp-isolation guard: error: omo bridge exited before ready. output:"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/compaction-recovery-a2a758aa/test/mutation/harness-mcp-isolation.test.ts:64:27)
+(fail) bug 63 guard kills a seeded sample of mutants of the contract harness MCP switch [2944.26ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [2.95s]
+MUTATION_FILE_FAILED file=harness-mcp-isolation.test.ts seed=195818660
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=3
+error: script "test:mutation" exited with code 1
+error: script "heavy" exited with code 1
+EXIT=1
