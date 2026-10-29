@@ -4,7 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
-- Fix bug 226 and the automatic-OFF case in the same engine revision 3: with
+- Fix bugs 226 and 227 in the same engine revision 3: with
   automatic compaction turned off, a turn no longer starts a proactive summary
   (the context reduction ceiling ignored the off switch); at the hard limit the
   engine can append a deterministic checkpoint without a summary request instead
