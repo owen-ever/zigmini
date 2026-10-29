@@ -11,6 +11,7 @@ import { type TranscriptLog, toRecord } from "./transcript.ts";
 import { MaintenanceError, nativeMaintenanceBlocker } from "./maintenance.ts";
 import { isVersionCommand, VERSION_COMMAND } from "./version.ts";
 import { isUsageCommand, USAGE_COMMAND } from "./usage.ts";
+import { COMPACT_COMMAND, compactInstructions } from "./compact.ts";
 import { MessageReferenceError, referencedInput, resolveMessageReferences } from "./message-references.ts";
 import { readProfile } from "./profile.ts";
 import type { MessageGuard, SecurityChecker } from "./security-check.ts";
@@ -89,6 +90,17 @@ const COMPACTION_RECOVERY = {
 	provider: { action: "retry", message: "원인을 해결한 뒤 다시 진행해 주세요." },
 	account_blocked: { action: "account", message: "요약 공급자의 계정 묶음이 요청을 보내지 않았습니다. 원인이 사용 한도인지 인증인지는 확정되지 않았습니다. 계정 상태를 확인하거나 다른 모델을 고른 뒤 다시 진행해 주세요." },
 } as const satisfies Record<CompactionFailureKind, { readonly action: string; readonly message: string }>;
+
+/** Improvement 230: why a `/compact` was refused and what to do; a refused `/compact` is never queued. */
+const COMPACT_REFUSED = {
+	engine: "엔진에 연결되지 않아 대화를 요약하지 않았습니다. 연결이 돌아온 뒤 /compact를 다시 보내 주세요.",
+	session: "세션을 교체하고 있어 대화를 요약하지 않았습니다. 교체가 끝난 뒤 /compact를 다시 보내 주세요.",
+	compacting: "이미 대화를 요약하고 있습니다. 요약이 끝난 뒤 필요하면 /compact를 다시 보내 주세요.",
+	retrying: "모델 요청을 재시도하고 있어 대화를 요약하지 않았습니다. 재시도가 끝난 뒤 /compact를 다시 보내 주세요.",
+	answering: "답변이 진행 중이라 대화를 요약하지 않았습니다. 답변이 끝난 뒤 /compact를 다시 보내 주세요.",
+} as const;
+/** Improvement 230: the engine refused `/compact` and no terminal compaction event reported it. */
+const COMPACT_NOT_REPORTED = `대화 요약에 실패했습니다. 이전 내용은 유지했습니다. ${COMPACTION_RECOVERY.provider.message}`;
 
 /** Bug 223: the longest provider error a compaction failure log line keeps, after its sensitive values are removed. */
 export const COMPACTION_ERROR_MAX_CHARS = 512;
@@ -720,6 +732,8 @@ export class Hub {
 	private modelPending = false;
 	private readonly knownModels = new Set<string>();
 	private providerErrorChecker: SecurityChecker | null = null;
+	/** Improvement 230: conversations whose `/compact` RPC has not answered yet. */
+	private readonly manualCompactions = new Set<string>();
 
 	/** The models omo can use right now (its logged-in providers) and the one a conversation's session is on. */
 	async models(convId = "main"): Promise<ModelInfo> {
@@ -909,6 +923,7 @@ export class Hub {
 			this.emit(convId, "notice", { kind: "usage", level: "info", message: await this.options.usageReport() });
 			return;
 		}
+		const compact = images.length === 0 && references.length === 0 ? compactInstructions(body) : null;
 		const dir = this.options.media?.dir;
 		const attached = dir ? [...new Set(images)].filter((n) => mediaFile(dir, n)).slice(0, MAX_ATTACHMENTS) : [];
 		const prompt = referencedInput(body, attached, references);
@@ -920,12 +935,15 @@ export class Hub {
 		const attachmentSnapshot = this.attachments(prompt.images);
 		const send = async (receipt?: (ref: SecurityReceipt) => void) => {
 			if (receipt && prompt.images.some((name) => !dir || !mediaFile(dir, name))) throw new SecurityRuntimeError("dispatch_failed");
+			// A message stored now would cancel the session replacement in progress (it admits no new user message).
+			if (compact !== null && this.rt(convId).rotating) return this.refuseCompact(convId, COMPACT_REFUSED.session, receipt !== undefined);
 			const input = this.store.acceptMainUser(convId, {
 				text: body, src: source, trust, ...(attached.length ? { images: attached } : {}),
 				...(references.length ? { references } : {}),
-			}, receipt);
+			}, receipt, compact !== null);
 			this.publishStored(input);
 			this.decisions?.refresh();
+			if (compact !== null) return this.manualCompact(convId, input.seq, compact, receipt !== undefined);
 			const rotationDone = this.rt(convId).rotationDone;
 			if (rotationDone) await rotationDone;
 			if (this.closeUncertain(convId)) {
@@ -1425,14 +1443,17 @@ export class Hub {
 		return this.options.rotation?.freshSessionCompactionFailures ?? FRESH_SESSION_COMPACTION_FAILURES;
 	}
 
-	/** Bug 224: failed blocking compactions since the last completed one in this session, one per native request id. */
+	/**
+	 * Bug 224: failed blocking compactions since the last completed one in this session, one per native request id.
+	 * Improvement 230: a failed manual summary (`/compact`) does not count.
+	 */
 	private compactionFailuresInRow(conv: string): number {
 		const failed = new Set<string>();
 		for (const event of this.store.eventsAfter(conv, this.store.lastSeq(conv, "session.rotated")).reverse()) {
 			if (event.type !== "session.compaction") continue;
-			const data = event.data as { status?: string; requestId?: unknown };
+			const data = event.data as { status?: string; requestId?: unknown; reason?: unknown };
 			if (data.status === "completed") break;
-			if (data.status === "failed" && typeof data.requestId === "string") failed.add(data.requestId);
+			if (data.status === "failed" && data.reason !== "manual" && typeof data.requestId === "string") failed.add(data.requestId);
 		}
 		return failed.size;
 	}
@@ -1893,6 +1914,69 @@ export class Hub {
 		this.dialogs.cancelScope(this.conversationScope(convId), "사용자가 작업을 중단했습니다.");
 	}
 
+	/**
+	 * Improvement 230: `/compact` asks the engine to summarize this conversation's session now. The message stays in the
+	 * history and its input is closed before the RPC, so recovery never sends it. While an answer runs, a summary runs, a
+	 * retry waits or the session is being replaced it is refused with a notice and never queued. The engine's own
+	 * compaction_start/compaction_end events carry the usual start and terminal notices; this returns once the RPC is sent.
+	 */
+	private async manualCompact(convId: string, messageSeq: number, instructions: string, protectedPayload: boolean): Promise<void> {
+		const conv = this.store.getConversation(convId);
+		if (!conv) return;
+		const rt = this.rt(convId);
+		const refuse = (message: string) => this.refuseCompact(convId, message, protectedPayload);
+		const held = () => rt.rotating || this.closeUncertain(convId) ? COMPACT_REFUSED.session
+			: this.manualCompactions.has(convId) ? COMPACT_REFUSED.compacting
+			: rt.running || rt.promptAdmissions.size > 0 || rt.waking !== null || this.store.pendingMainUsers(convId).length > 0
+				? COMPACT_REFUSED.answering : null;
+		const early = this.omoStatus !== "ready" ? COMPACT_REFUSED.engine : held();
+		if (early) return refuse(early);
+		const generation = this.generation;
+		let sessionId: string;
+		let state: { isStreaming?: boolean; isCompacting?: boolean; isBashRunning?: boolean; pendingMessageCount?: number; retryAttempt?: number };
+		try {
+			({ sessionId } = await this.ensureSession(conv));
+			state = await this.requireOmo().command("get_state", { sessionId });
+		} catch (error) {
+			console.error(`manual compaction state: ${errorMessage(error)}`);
+			return refuse(COMPACT_REFUSED.engine);
+		}
+		if (this.omoStatus !== "ready") return refuse(COMPACT_REFUSED.engine);
+		if (generation !== this.generation || rt.sessionId !== sessionId) return refuse(COMPACT_REFUSED.session);
+		const busy = held() ?? (state.isCompacting ? COMPACT_REFUSED.compacting
+			: (state.retryAttempt ?? 0) > 0 ? COMPACT_REFUSED.retrying
+			: state.isStreaming || state.isBashRunning || (state.pendingMessageCount ?? 0) > 0 ? COMPACT_REFUSED.answering : null);
+		if (busy) return refuse(busy);
+		this.manualCompactions.add(convId);
+		const input = this.emit(convId, "main.input", { origin: "user", input_ref: { message_seq: messageSeq },
+			session_path: this.store.getConversation(convId)?.threadId, handoff: null });
+		if (input) {
+			this.store.ackMainInput(input);
+			this.emit(convId, "main.input.handled", { input_seq: input.seq, reason: "compact" });
+		}
+		const before = this.store.lastSeq(convId, "session.compaction");
+		void this.requireOmo().command("compact", { sessionId, ...(instructions ? { customInstructions: instructions } : {}) })
+			.catch(async (error) => {
+				if (generation !== this.generation || this.rt(convId).sessionId !== sessionId) return;
+				// A summary that started reports its own terminal notice and failure log line (bug 223).
+				const reported = this.store.eventsAfter(convId, before).some((event) => event.type === "session.compaction" &&
+					(event.data as { status?: string }).status !== "running");
+				if (reported) return;
+				if (!this.providerErrorChecker) this.providerErrorChecker = (await import("./security-check.ts")).defaultChecker();
+				console.error("manual_compaction_failed", JSON.stringify({ error: sanitizeProviderError(errorMessage(error), this.providerErrorChecker) ?? "unknown" }));
+				this.emit(convId, "error", { kind: "compaction-failed", action: "retry", message: COMPACT_NOT_REPORTED });
+			})
+			.catch((error) => console.error(`manual compaction: ${errorMessage(error)}`))
+			.finally(() => this.manualCompactions.delete(convId));
+	}
+
+	/** A security hold that released this `/compact` ends as failed (nothing was sent), not as an unconfirmed send. */
+	private refuseCompact(convId: string, message: string, protectedPayload: boolean): void {
+		this.emit(convId, "notice", { kind: "compact-refused", level: "warning", message });
+		if (protectedPayload) throw new SecurityRuntimeError("dispatch_failed");
+	}
+
+
 	/** omo's slash commands and skills for the conversation's session, trimmed to what the input menu shows. */
 	async commands(convId: string): Promise<SlashCommand[]> {
 		const conv = this.store.getConversation(convId);
@@ -1900,7 +1984,7 @@ export class Hub {
 		const { sessionId } = await this.ensureSession(conv);
 		const { commands } = await this.requireOmo().command<{ commands: { name: string; description?: string; source: string }[] }>("get_commands", { sessionId });
 		const listed = commands.map((c) => ({ name: c.name, description: c.description ?? "", source: c.source }));
-		const own = [...(this.options.versionReport ? [VERSION_COMMAND] : []), ...(this.options.usageReport ? [USAGE_COMMAND] : [])];
+		const own = [...(this.options.versionReport ? [VERSION_COMMAND] : []), ...(this.options.usageReport ? [USAGE_COMMAND] : []), COMPACT_COMMAND];
 		return [...listed.filter((c) => !own.some((command) => command.name === c.name)), ...own];
 	}
 
@@ -2064,7 +2148,7 @@ export class Hub {
 			case "compaction_start": {
 				if (!blockingCompaction(event) || this.compactionSeen(conv, event, false)) return;
 				const requestId = typeof event.requestId === "string" ? event.requestId : undefined;
-				this.emit(conv, "session.compaction", { status: "running", requestId });
+				this.emit(conv, "session.compaction", { status: "running", requestId, ...(event.reason === "manual" ? { reason: "manual" } : {}) });
 				this.emit(conv, "notice", { kind: "compaction-started", level: "info", requestId,
 					message: "대화 내용을 요약하고 있습니다. 완료될 때까지 기다려 주세요." });
 				return;
@@ -2075,6 +2159,7 @@ export class Hub {
 				const outcome = compactionOutcome(event);
 				this.emit(conv, "session.compaction", {
 					...outcome, requestId, accepted: outcome.status === "completed",
+					...(event.reason === "manual" ? { reason: "manual" } : {}),
 				});
 				switch (outcome.status) {
 					case "cancelled":
