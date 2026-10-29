@@ -4,6 +4,16 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix bug 222 in the release procedure: publish with
+  `bun scripts/release-publish.ts --publish --otp <code>` instead of
+  `npm publish <file>.tgz`. The script publishes the checked tarball from its
+  extracted folder (same bytes, no `_resolved`/`_from` local path), checks the
+  document npm would upload on a local capture registry first and blocks the
+  publish on any location field, home path, Mac user name or private string,
+  then checks the registry metadata after the publish. release-pack prints the
+  new command; docs/operator.md and docs/operator.ko.md describe it. Already
+  published versions are unchanged. Operators only; no package change.
+
 - Record the 0.9.0-beta.2 publication results (main merge, tag, npm and GitHub
   bytes) and remove its shipped items from the patch notes. Record bug 222: npm
   registry metadata of six published versions holds the publishing Mac's local
