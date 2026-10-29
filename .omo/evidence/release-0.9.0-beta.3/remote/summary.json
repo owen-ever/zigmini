@@ -1,0 +1,34 @@
+{
+ "checkedAt": "2026-10-29T14:52:00Z",
+ "version": "0.9.0-beta.3",
+ "mainMerge": "2c3b0d6a5aa6078593122d32cb19f0cacc4d178d",
+ "tree": "1b3bdef36ebd01c573a4587288cf7b090208b01e",
+ "tag": {
+  "name": "v0.9.0-beta.3",
+  "object": "8955a0b0fdde965b25fcc3b34e637d3837bdf674"
+ },
+ "npm": {
+  "latest": "0.9.0-beta.3",
+  "tarballBytes": 15563080,
+  "tarballSha256": "c5f50c21304eae4fd671d405be99603d93f00af29930199939921090e9e6b49d",
+  "fileCount": 231,
+  "downloadCmpExit": 0,
+  "locationFields": 0
+ },
+ "apk": {
+  "bytes": 9466889,
+  "versionCode": 29,
+  "sha256": "72d0d7e270137e2afd26c76e6bd725fca0ee7d2acbccab2e08769911554e0113",
+  "certificateSha256": "f0abb3b2dc701a451985697d5868f5fb4fac334fd86a68dd045c53b25c94778c",
+  "downloadCmpExit": 0
+ },
+ "githubRelease": {
+  "prerelease": true,
+  "draft": false,
+  "publishedAt": "2026-10-29T14:51:12Z",
+  "asset": "zigmini.apk",
+  "bodyMatchesLocal": "identical except one trailing newline added by the API output"
+ },
+ "ciRuns": "no GitHub Actions run for this release source; local checks replaced CI by operator authorization",
+ "runtime": "no installed gateway or engine updated or restarted; no phone installation"
+}

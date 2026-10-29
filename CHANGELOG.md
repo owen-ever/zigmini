@@ -4,6 +4,10 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Record the 0.9.0-beta.3 publication results (main merge, tag, npm and GitHub
+  bytes) and remove its shipped items 222-227 from the patch notes. Documentation
+  and evidence only; the tag and package bytes are unchanged.
+
 ## 0.9.0-beta.3 - 2026-10-29
 
 Release scope: **0.9.0-beta.3**, Android versionCode **29**. Engine `5.1.48-zgw`
