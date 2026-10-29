@@ -91,3 +91,18 @@ No production health or installed update success is inferred from these tests.
   backpressure failure. Documented under bug 220 in `docs/patch-notes-next.md`.
 - Low findings (unauthenticated fallback when the auth helper is absent,
   exact engine-name match for start refusals) are left unchanged.
+
+## Command 3 resume
+
+- The completed full-suite JUnit and package receipt were read directly.
+  The final original run has 2745 unit passes and 161 contract passes with
+  the packaged opt-in case executed separately. No completed run was repeated.
+- Commit `10e569bf` also contains the reviewed extraction of the unchanged
+  ASCII encoding and its new ordinary regression test.
+- The latest bridge guard now runs through the existing mutation supervisor.
+  Fresh seed `2106575208` killed 4/4 real encoder mutants with no survivor.
+  Evidence: `mutation-command3/bridge-ascii-json-seed2106575208.json`.
+- The guard covers large Hangul, supplementary characters, a lone surrogate,
+  short hexadecimal escapes, exact JSON round trip and unchanged ASCII.
+  Typecheck and its ordinary test pass.
+- Final integration checks and publication receipts follow separately.

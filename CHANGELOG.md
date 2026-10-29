@@ -4,6 +4,10 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Add a bounded, fresh-seed mutation check for the bridge's ASCII JSON encoder.
+  The same guard checks large Unicode round trips, supplementary characters
+  and short escapes in ordinary tests. Product behavior is unchanged.
+
 - Select OMO 5.1.48 / senpi 2026.10.25-2 with thread schema 10 and preserve
   the eleven gateway patch behaviors. Authenticate native RPC through the
   selected engine's client helper without changing retained legacy engines.
