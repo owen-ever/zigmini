@@ -18,9 +18,17 @@ export type Failure = { readonly kind: string; readonly provider?: string; reado
 type Entry = { readonly id: string; readonly parentId: string | null; readonly type: string; readonly timestamp: string; readonly message?: Message; readonly summary?: string; readonly firstKeptEntryId?: string; readonly tokensBefore?: number; readonly details?: object };
 type Model = { readonly id: string; readonly provider: string; readonly api: string; readonly contextWindow: number; readonly maxTokens: number; readonly baseUrl: string; readonly reasoning: boolean; readonly compat?: object };
 type Compaction = { readonly summary: string; readonly firstKeptEntryId: string; readonly tokensBefore: number; readonly details?: { readonly schema?: string; readonly origin?: object; readonly replacementInput?: readonly object[] } };
-type Event = { readonly type: string; readonly accepted?: boolean; readonly aborted?: boolean; readonly failure?: Failure; readonly result?: Compaction; readonly reason?: string; readonly requestId?: string; readonly blocking?: boolean };
+type Event = { readonly type: string; readonly accepted?: boolean; readonly aborted?: boolean; readonly failure?: Failure; readonly result?: Compaction; readonly reason?: string; readonly requestId?: string; readonly blocking?: boolean; readonly messages?: readonly Message[]; readonly source?: string };
 type Execution = { readonly accepted: boolean; readonly failure?: Failure; readonly aborted?: boolean };
 export type Scenario = {
+	readonly autoEnabled?: boolean;
+	readonly turnStart?: boolean;
+	readonly contextTokens?: number;
+	readonly blockedSummary?: boolean;
+	readonly endWhileOff?: boolean;
+	readonly contextOnly?: boolean;
+	readonly pendingContext?: boolean;
+	readonly accountRouting?: "pooled" | "pinned";
 	readonly reason?: "manual" | "threshold" | "overflow" | "extension";
 	readonly response?: Partial<Message>;
 	readonly authFailure?: string;
@@ -65,6 +73,8 @@ export type Observation = {
 	readonly aborted?: boolean;
 	readonly manualFailureKind?: string;
 	readonly afterTokens: number;
+	readonly accountAttempts: readonly string[];
+	readonly forwardedKeys: readonly boolean[];
 };
 export type Modules = {
 	run(scenario: Scenario): Promise<Observation>;
@@ -89,6 +99,7 @@ export function evaluator(sources: ReadonlyMap<string, string>, boundaries: Read
 		if (cached) return cached;
 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+		if (path === "@earendil-works/pi-ai/auth/pool/select") return load("@earendil-works/pi-ai/dist/auth/pool/select.js");
 		if (path.startsWith("@earendil-works/pi-ai/api/")) return load(`${path.replace("/api/", "/dist/api/")}.js`);
 		const original = sources.get(path) ?? (candidate
 			? readFileSync(join(candidate, "node_modules", path), "utf8")
@@ -111,6 +122,7 @@ export function evaluator(sources: ReadonlyMap<string, string>, boundaries: Read
 				if (target === "node:os") return Reflect.get(os, name);
 				if (target === "node:path" || target === "path") return Reflect.get(nodePath, name);
 				if (target === "@earendil-works/pi-ai" && name === "contentText") return load("@earendil-works/pi-ai/dist/utils/text.js")[name];
+				if (target === "@earendil-works/pi-ai" && name === "estimateContextTokens") return load("@earendil-works/pi-ai/dist/utils/estimate.js")[name];
 				if (target === "@earendil-works/pi-ai" && ["retryTransientCall", "retryAssistantCall", "isRetryableAssistantError", "isRetryableErrorMessage"].includes(name)) return load("@earendil-works/pi-ai/dist/utils/retry.js")[name];
 				return load(target)[name];
 			};
@@ -130,7 +142,7 @@ export function evaluator(sources: ReadonlyMap<string, string>, boundaries: Read
 			bind(names.trim(), from, kind === "export");
 			return "";
 		});
-		const names = [...body.matchAll(/^export (?:async )?(?:function|class|const|let) (\w+)/gm)].map((match) => match[1]).filter((name) => name !== undefined);
+		const names = [...body.matchAll(/^export (?:async )?(?:function\*?|class|const|let) (\w+)/gm)].map((match) => match[1]).filter((name) => name !== undefined);
 		if (body.includes("export default function")) names.push("compactionExtension");
 		body = body.replace(/^export default function /gm, "function ").replace(/^export /gm, "");
 		const scope = new Proxy(bindings, { has: (target, name) => Object.hasOwn(target, name) });
@@ -164,6 +176,7 @@ export async function load(_src: string, root: string, baseline = false, patched
 	const candidate = process.env.ZGW_COMPACTION_SOURCE_ROOT;
 	if (candidate) for (const path of sources.keys())
 		sources.set(path, readFileSync(join(candidate, "node_modules", path), "utf8"));
+	if (candidate) sources.set(`${CORE}model-runtime.js`, readFileSync(join(candidate, "node_modules", CORE, "model-runtime.js"), "utf8"));
 	if (patchedSources) for (const [path, text] of patchedSources) sources.set(path, text);
 	const before = new Map(sources);
 	if (!baseline && !patchedSources && process.env.ZGW_COMPACTION_IDLE_BASELINE !== "1") {
@@ -185,11 +198,14 @@ export async function load(_src: string, root: string, baseline = false, patched
 			const baseModel: Model = scenario.remote && scenario.remote !== "ineligible"
 				? { id: "gpt-5.6-luna", provider: scenario.remote === "v2" ? "chatgpt-subscription" : "openai", api: scenario.remote === "v2" ? "openai-codex-responses" : "openai-responses", contextWindow: 400000, maxTokens: 32768, baseUrl: scenario.remote === "v2" ? "https://chatgpt.com/backend-api" : "https://api.example.com/v1", reasoning: false, compat: { supportsRemoteCompactionV2: scenario.remote === "v2", supportsWebSocket: scenario.remote === "websocket" } }
 				: { id: "claude-sonnet-4-6", provider: "anthropic-subscription", api: "anthropic-messages", contextWindow: 200000, maxTokens: 32768, baseUrl: "https://api.example.com", reasoning: false };
-			const model: Model = scenario.busyProvider ? { ...baseModel, provider: scenario.busyProvider } : baseModel;
+			const selectedModel = scenario.turnStart ? { ...baseModel, contextWindow: 100000, maxTokens: 4096 } : baseModel;
+			const model: Model = scenario.busyProvider ? { ...selectedModel, provider: scenario.busyProvider } : selectedModel;
 			const summaryModel = scenario.summaryProvider || scenario.summaryWindow
 				? { ...model, provider: scenario.summaryProvider ?? model.provider, contextWindow: scenario.summaryWindow ?? model.contextWindow } : model;
 			const counts = { remote: 0, text: 0, auth: 0, retries: 0, checkpoint: 0, invalidate: 0, continuation: 0, aborted: 0 };
 			const dispatches: { model: string; messages: readonly Message[]; purpose?: string }[] = [];
+			const accountAttempts: string[] = [];
+			const forwardedKeys: boolean[] = [];
 			const events: Event[] = [];
 			const handlers = new Map<string, ((event: object, context: object) => unknown)[]>();
 			const warmSettled = Promise.withResolvers<void>();
@@ -197,7 +213,7 @@ export async function load(_src: string, root: string, baseline = false, patched
 			let fireRemoteTimeout: () => void = unexpected("unarmed_remote_timeout");
 			const assistantFields = { api: model.api, provider: model.provider, model: model.id, usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } } };
 			const originalMessages: Message[] = [
-				{ role: "user", content: [{ type: "text", text: "PUBLIC_SOURCE_11 " + "public source ".repeat(7000) }], timestamp: 1 },
+				{ role: "user", content: [{ type: "text", text: "PUBLIC_SOURCE_11 " + "public source ".repeat(scenario.contextOnly ? 26000 : scenario.turnStart ? 16000 : 7000) }], timestamp: 1 },
 				{ ...assistantFields, role: "assistant", content: [{ type: "text", text: "PUBLIC_WORK_12" }], timestamp: 2, stopReason: "stop" },
 				{ role: "user", content: [{ type: "text", text: "PUBLIC_TAIL_13 " + "public tail ".repeat(6000) }], timestamp: 3 },
 				{ ...assistantFields, role: "assistant", content: [{ type: "text", text: "PUBLIC_TAIL_14" }], timestamp: 4, stopReason: "stop" },
@@ -236,7 +252,7 @@ export async function load(_src: string, root: string, baseline = false, patched
 			const lifecycle = engine.module<{ CompactionLifecycleCoordinator: new () => object }>(`${CORE}compaction/lifecycle.js`);
 			const speculative = engine.module<Record<string, unknown>>(`${K}speculative.js`);
 			const rejected = engine.module<Record<string, unknown>>(`${K}rejected-recovery.js`);
-			const settings = { reserveTokens: 16384, keepRecentTokens: 4096, enabled: true, restorationEnabled: false,
+			const settings = { reserveTokens: 16384, keepRecentTokens: 4096, enabled: scenario.autoEnabled ?? true, restorationEnabled: false,
 				...(scenario.summaryProvider ? { model: `${summaryModel.provider}/${summaryModel.id}` } : {}) };
 			const store = {
 				getBranch: () => entries.slice(), getLeafId: () => entries.at(-1)?.id, getSessionId: () => "public-session",
@@ -365,16 +381,81 @@ export async function load(_src: string, root: string, baseline = false, patched
 				})();
 				return { result: () => result, async *[Symbol.asyncIterator]() { yield { type: "done", message: await result }; } };
 			};
+			type Request = { messages: readonly Message[] };
+			type StreamOptions = { apiKey?: string; streamKind?: string; onPayload?: (payload: object, model: Model) => Promise<object> };
+			type Runtime = {
+				couldRotateCredentials(model: Model, options?: StreamOptions): boolean;
+				stream(model: Model, request: Request, options: StreamOptions): ReturnType<typeof stream>;
+				prepareRequest(model: Model, options: object): Promise<{ model: Model; options: StreamOptions }>;
+			};
+			let accountRuntime: Runtime | undefined;
+			if (scenario.accountRouting) {
+				const runtimeSource = sources.get(`${CORE}model-runtime.js`);
+				if (!runtimeSource) throw new Error("fixture_runtime_source_missing");
+				const bodies = ["couldRotateCredentials", "stream"].map((name) => {
+					const start = runtimeSource.indexOf(`    ${name}(`);
+					const end = runtimeSource.indexOf("\n    }\n", start);
+					if (start < 0 || end < 0) throw new Error(`fixture_runtime_method_missing:${name}`);
+					return runtimeSource.slice(start, end + 7);
+				});
+				const lazy = engine.module<{ lazyStream: unknown }>("@earendil-works/pi-ai/dist/api/lazy.js");
+				const runtimeMethods: Runtime = new Function("normalizeContext", "lazyStream", "assertChatModel",
+					`return {${bodies.join(",")}};`)(identity, lazy.lazyStream, () => {});
+				const rotationEngine = evaluator(sources, {
+					...boundaries,
+					listRotationSlots: async () => [
+						{ name: "spent", lane: "stored", blockedUntil: Date.now() + 3600000, blockReason: "rate_limit" },
+						{ name: "usable", lane: "stored" },
+					],
+					writeHealthUnlessStoreBusy: (_label: string, update: () => Promise<unknown>) => update(),
+				}, candidate);
+				const rotation = rotationEngine.module<object>(`${CORE}credential-pool/rotation-stream.js`);
+				const pinned = scenario.accountRouting === "pinned";
+				const sourcesForRotation = { providerId: summaryModel.provider,
+					repository: { mutateSlotState: async () => {} } };
+				accountRuntime = Object.assign(runtimeMethods, {
+					credentials: { hasRuntimeApiKey: () => pinned },
+					config: { getProvider: () => undefined },
+					snapshot: { storedProviders: new Set([summaryModel.provider]) },
+					ownsAccountSelection: () => false,
+					credentialRotationSources: async () => sourcesForRotation,
+					loadCredentialPool: async () => ({ rotation }),
+					getCompatibilityRequestConfig: () => ({}),
+					prepareRequest: async () => ({ model: summaryModel, options: { apiKey: "public-" + (pinned ? "pinned" : "spent") } }),
+					attemptWithTokenRecovery: (selected: Model, options: StreamOptions, slot?: { slotName: string }) => {
+						forwardedKeys.push(options.apiKey !== undefined);
+						const name = slot?.slotName ?? (pinned ? "pinned" : "spent");
+						accountAttempts.push(name);
+						if (name === "spent") {
+							const message: Message = { ...normalResponse(), stopReason: "error", content: [],
+								errorMessage: "You have hit your ChatGPT usage limit." };
+							counts.text++;
+							return { result: async () => message, async *[Symbol.asyncIterator]() { yield { type: "done", message }; } };
+						}
+						return stream(selected, requestForAccount, options);
+					},
+				});
+				const requestForAccount: Request = { messages: [] };
+				const actualStream = accountRuntime.stream.bind(accountRuntime);
+				accountRuntime.stream = (selected, request, options) => {
+					requestForAccount.messages = request.messages;
+					return actualStream(selected, request, options);
+				};
+				if (scenario.coreDefault) {
+					Object.assign(holder._modelRuntime, accountRuntime);
+					holder.agent.streamFunction = (selected, request, options) => runtimeMethods.stream(selected, request, options);
+				}
+			}
 			const context = {
 				get model() { return holder.model; }, cwd: "/public/project", mode: "rpc", serviceTier: undefined, sessionManager: store,
 				getCompactionModel: () => summaryModel, getCompactionSettings: () => settings, getMessageRevision: () => holder._messageRevision,
-				getSystemPrompt: () => "PUBLIC_SYSTEM", getContextUsage: () => ({ tokens: Math.floor(model.contextWindow * 0.9), contextWindow: model.contextWindow }),
+				getSystemPrompt: () => "PUBLIC_SYSTEM", getContextUsage: () => ({ tokens: scenario.contextTokens ?? Math.floor(model.contextWindow * 0.9), contextWindow: model.contextWindow }),
 				isIdle: () => scenario.idle ?? !scenario.busyProvider, hasPendingMessages: () => false,
 				abort: () => { counts.aborted++; },
 				ui: { notify: () => {} },
 				modelRegistry: {
 					getApiKeyAndHeaders: async () => ({ ok: true, ambient: true, headers: { ["author" + "ization"]: ["Bearer", "public"].join(" "), "chatgpt-account-id": "public-account" } }),
-					modelRuntime: { prepareRequest: async () => {
+					modelRuntime: accountRuntime ?? { prepareRequest: async () => {
 						if (scenario.authFailure) throw Object.assign(new Error("public-auth-failure"), { kind: scenario.authFailure });
 						return { model: holder.model, options: {} };
 					}, stream },
@@ -387,7 +468,12 @@ export async function load(_src: string, root: string, baseline = false, patched
 					try { return await methods.applyCompaction.call(holder, result, options); }
 					finally { applySettled.resolve(); }
 				},
+				compact: ({ onError }: { onError: () => void }) => { counts.aborted++; onError(); },
 			};
+			if (scenario.blockedSummary) {
+				const availability = engine.module<{ noteSummaryUnavailable(manager: object, model: Model, failure: Failure): void }>(`${K}speculative.js`);
+				availability.noteSummaryUnavailable?.(store, summaryModel, { kind: "account_blocked", retryAt: Date.now() + 3600000 });
+			}
 			const pi = {
 				on: (name: string, handler: (event: object, context: object) => unknown) => { handlers.set(name, [...handlers.get(name) ?? [], handler]); },
 				events: { emit: () => {} }, getAllTools: () => [], getActiveTools: () => [],
@@ -419,7 +505,20 @@ export async function load(_src: string, root: string, baseline = false, patched
 					await emit({ type: "agent_end" });
 					await warmSettled.promise;
 				}
-				if (scenario.precomputedEmpty) await methods.applyCompaction.call(holder, { summary: "", firstKeptEntryId: "public-3", tokensBefore: 42517 }, { reason: "extension" });
+				if (scenario.turnStart) {
+					if (!scenario.contextOnly) await emit({ type: "before_agent_start" });
+					const pendingInput: Message = { role: "user", content: "PUBLIC_UNPERSISTED_INPUT", timestamp: 99 };
+					const requestMessages = scenario.pendingContext ? [...holder.agent.state.messages, pendingInput] : holder.agent.state.messages;
+					const outgoing = await emit({ type: "context", messages: requestMessages, source: "provider" });
+					if (scenario.pendingContext) {
+						if (!outgoing || typeof outgoing !== "object" || !("messages" in outgoing) || !Array.isArray(outgoing.messages))
+							throw new Error("fixture_context_projection_missing");
+						if (!outgoing.messages.some((message: Message) => message.content === pendingInput.content))
+							throw new Error("fixture_pending_context_lost");
+					}
+					if (scenario.endWhileOff) await emit({ type: "agent_end" });
+				}
+				else if (scenario.precomputedEmpty) await methods.applyCompaction.call(holder, { summary: "", firstKeptEntryId: "public-3", tokensBefore: 42517 }, { reason: "extension" });
 				else if (scenario.blocking) await emit({ type: "before_agent_start" });
 				else if (!scenario.idleApply && (scenario.reason ?? "manual") === "manual") {
 					try { await methods.compact.call(holder); } catch (error) {
@@ -447,7 +546,8 @@ export async function load(_src: string, root: string, baseline = false, patched
 					sourceBefore, sourceAfter: structuredClone(entries), pending: structuredClone(pending),
 					pendingAfter: structuredClone(holder.agent.state.messages.filter((message) => pending.includes(message))),
 					dispatches, counts, failure: terminal?.failure, aborted: terminal?.aborted, manualFailureKind,
-					afterTokens: holder.agent.state.messages.reduce((total, message) => total + compaction.estimateTokens(message), 0) };
+					afterTokens: holder.agent.state.messages.reduce((total, message) => total + compaction.estimateTokens(message), 0),
+					accountAttempts, forwardedKeys };
 			} finally {
 				await emit({ type: "session_shutdown" });
 			}
@@ -459,11 +559,11 @@ export async function load(_src: string, root: string, baseline = false, patched
 				ENVIRONMENT_CONTEXT_MESSAGE_TYPE: "public-environment",
 			};
 			const engine = evaluator(sources, boundaries);
-			const handlers = new Map<string, (event: object, ctx: object) => { messages: readonly Message[] }>();
+			const handlers = new Map<string, (event: object, ctx: object) => Promise<{ messages: readonly Message[] }>>();
 			let compact = 0, aborted = 0, continued = 0;
 			const lifecycle = engine.module<{ registerContextReductionLifecycle(pi: object, options: object): object }>(`${K}context-reduction-lifecycle.js`);
 			lifecycle.registerContextReductionLifecycle({
-				on: (name: string, handler: (event: object, ctx: object) => { messages: readonly Message[] }) => handlers.set(name, handler),
+				on: (name: string, handler: (event: object, ctx: object) => Promise<{ messages: readonly Message[] }>) => handlers.set(name, handler),
 				appendEntry: () => {}, sendMessage: () => { continued++; },
 			}, { emergencyPruneLatch: { engaged: false }, emergencyInstructions: "PUBLIC", getTools: () => [],
 				getPolicy: () => ({ breakerTripped: breaker, laneOwnsCompaction: false, appendOnlyTranscript: false }),
@@ -479,8 +579,8 @@ export async function load(_src: string, root: string, baseline = false, patched
 			const handler = handlers.get("context");
 			if (!handler) throw new Error("fixture_context_handler_missing");
 			const before = structuredClone(messages);
-			const result = handler({ messages, source: "provider" }, ctx);
-			handler({ messages, source: "provider" }, ctx);
+			const result = await handler({ messages, source: "provider" }, ctx);
+			await handler({ messages, source: "provider" }, ctx);
 			engine.check();
 			return { before, after: result.messages, compact, aborted, continued };
 		},

@@ -111,6 +111,9 @@
 
 ### 224. 압축이 끝나지 않으면 main이 메시지와 세션 교체를 모두 거절하는 교착에 빠짐
 
+- **224-E1. 자동 압축 OFF를 무시하는 엔진 context 핸드오프:** 원인 확인됨. context 처리의 축소 상한에 자동 설정과 무관하게 threshold를 넣어 `ctx.compact()`를 호출합니다. 요약이 실패하면 fitting 턴도 중단합니다. 영향은 OFF 세션의 turn-start 응답입니다. 작업 a2a758aa 엔진 담당 / 예정 버전 미정(OMO 5.1.48 개정 3 후보) / 수정 완료·배포 대기. 자동 OFF·차단 요약 제공자는 hard 예산만 적용하고, 필요한 축소는 결정적 체크포인트로 처리합니다. 근거: `host/omo-check/patches/omo-5.1.48-compaction-recovery.patch:861-921`, `.omo/evidence/compaction-recovery-a2a758aa/engine/e-investigation.md`.
+- **224-E2. 요약의 사전 OAuth 토큰이 다중 계정 회전을 끔:** 원인 확인됨. 사전 인증에서 받은 키를 요청 키로 다시 넘겨, 일반 응답과 달리 사용 한도를 소진한 계정에 고정될 수 있습니다. 영향은 기본·확장 로컬 요약 경로입니다. 작업 a2a758aa 엔진 담당 / 예정 버전 미정(OMO 5.1.48 개정 3 후보) / 수정 완료·배포 대기. 회전 가능한 요청은 런타임이 계정을 고릅니다. 명시 키는 그대로 고정합니다. 근거: 같은 패치의 `_getCompactionRequestAuth`와 `runExtensionCompaction`, 합성 두 슬롯 가드. 실제 사고의 계정 신원은 미확인입니다. 아래 게이트웨이 교착 수정 상태와 별개입니다.
+
 - **증상:** 다른 사용자의 화면에서 Claude Opus 5.5 main에 메시지를 보낼 때마다 두 오류가 반복됩니다. 첫째는 "오류: 대화 요약에 실패했습니다…"입니다. 둘째는 "오류: prompt: Context remains above the compaction threshold because compaction did not complete"입니다. 웹의 "새 세션" 버튼을 눌러도 빨간 오류가 다시 나옵니다. 2026-10-29 main이 그 화면을 보고 받아 기록을 맡겼습니다. 그 사용자의 게이트웨이 로그와 "새 세션" 오류 문구는 확인하지 않았습니다.
 - **원인(확인됨, 코드 기준):** 행 번호는 dev `54b90969`(0.9.0-beta.2 코드)의 행입니다.
   1. 게이트웨이는 사용자 메시지를 `prompt(..., admitted = true)`로 보냅니다(`src/hub.ts:879`). `prompt` 명령을 보내기 전에 `main.input`(`src/hub.ts:1663-1669`)과 `main.user.dispatched`(`src/hub.ts:1670`)를 기록합니다.

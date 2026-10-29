@@ -1,5 +1,54 @@
 # OMO 5.1.48-zgw.3 engine handoff
 
+## 2026-10-29 automatic-OFF and account-routing follow-up
+
+Implementation and guards:
+`79bb09b7991a9c3edb9ed6811a42a88cd4ad8bbe`
+(`fix(engine): honor automatic compaction off and summary credential rotation`).
+Author and committer: owen-ever, requested GitHub noreply identity.
+This SHA reference is the following documentation-only increment.
+
+Use this candidate instead of the earlier dc2B96 candidate:
+
+`/tmp/zgw-compaction-recovery-a2a758aa-autooff-mebclJ/release/omo/5.1.48-zgw.3`
+
+Executable: the candidate's `node_modules/.bin/omo`.
+The build remains revision 3; no compatibility pin or production engine changed.
+Manifest SHA-256:
+`07e4348410f0e089a958a17baf61b0d9b3f4bad19bf5bc99bc77734fa5f4d0d9`.
+`auto-off-candidate-hashes.json` binds the observed 67 targets and five patches.
+
+The new investigation is `e-investigation.md`. It separates observed log
+events from inferred incident attribution and records exact rev2 source lines.
+The bypass is the context reduction lifecycle's unconditional threshold
+ceiling, not a logged turn-start threshold trigger. OFF/parked providers now
+use the hard request budget. Hard-limit recovery appends an existing
+resume-slice checkpoint and preserves pending input without a summary call.
+Manual compact still works while OFF.
+
+The additional account defect is confirmed. Both extension and core-default
+summaries previously forwarded a resolved token that disabled the normal pool.
+They now let the runtime resolve a healthy slot when rotation is admitted.
+The synthetic spent/usable-slot guards evaluate the real runtime and pool
+bodies. Explicit runtime keys remain pinned. Actual incident login identities
+remain unknown; no account store or provider was accessed.
+
+Final required tests: 126 pass / 0 fail in manifest replay, and 126 pass / 0 fail
+against the new candidate. `node_modules/.bin/tsc --noEmit` passed.
+The existing tracked-file security gate passed (1 pass / 0 fail, zero findings);
+staged evidence was included. The staged whitespace check passed.
+Read-only pre-fix rev3 and rev2: selected ten guards, 3 pass / 7 fail each.
+Fresh mutation seed `482782088`: 10/10 killed, zero survivors and exclusions.
+Both the final seed and earlier `1122550971` (9/10, missing positive start guard
+subsequently added) remain in `auto-off-mutation/`.
+
+No push, merge, activation, restart, gateway change or paid/subscription request.
+Independent review was unavailable: the harness rejected a nested reviewer.
+The parent must not interpret the passing local tests as review approval.
+
+The earlier sections below describe the original revision 3 increment and
+retain its earlier candidate/evidence provenance.
+
 ## Commits and scope
 
 - Implementation: `c5e3e92091fe4a66ed42231bb65a909ca2ca283f` (`fix(engine): add 5.1.48 revision 3 compaction recovery`).

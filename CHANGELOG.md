@@ -4,6 +4,16 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix bug 226 and the automatic-OFF case in the same engine revision 3: with
+  automatic compaction turned off, a turn no longer starts a proactive summary
+  (the context reduction ceiling ignored the off switch); at the hard limit the
+  engine can append a deterministic checkpoint without a summary request instead
+  of aborting the turn; and pooled summaries use the normal multi-account
+  credential rotation instead of pinning a pre-resolved OAuth token, so a spent
+  account no longer blocks summaries while another account is usable. Explicit
+  keys and manual compaction keep their behavior. Candidate only; no engine
+  activation or gateway deployment.
+
 - Fix bug 225 with engine manifest revision 3 (`5.1.48-zgw.3`, same OMO
   5.1.48 / senpi 2026.10.25-2 / thread schema 10). After a summary provider's
   usage limit or account-pool block, the engine does not start or send the same

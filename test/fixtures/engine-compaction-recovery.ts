@@ -68,16 +68,16 @@ export async function load(src: string, root: string) {
 	return {
 		source: patched.source,
 		spec,
-		startParked() {
+		startParked(autoEnabled?: boolean) {
 			const model = { provider: "fake", id: "parked", api: "fake", contextWindow: 100000, maxTokens: 4096 };
 			const manager = { getBranch: () => [] };
-			spec.noteSummaryUnavailable(manager, model, { kind: "quota", retryAt: Date.now() + 3600000 });
+			if (autoEnabled === undefined) spec.noteSummaryUnavailable(manager, model, { kind: "quota", retryAt: Date.now() + 3600000 });
 			const source = sources.get(`${COMPACT}index.js`);
 			if (!source) throw new Error("fixture_start_source_missing");
 			const start = source.indexOf("    function startSpeculativeCompaction(");
 			const end = source.indexOf("\n    }\n", start);
 			if (start < 0 || end < 0) throw new Error("fixture_start_method_missing");
-			const ctx = { model, sessionManager: manager, getCompactionSettings: () => ({}),
+			const ctx = { model, sessionManager: manager, getCompactionSettings: () => ({ enabled: autoEnabled }),
 				getCompactionModel: () => model, getContextUsage: () => ({ tokens: 50000 }) };
 			const snapshot = { model, branchEntries: [], promptVariant: "default", preparation: {
 				messagesToSummarize: [{ role: "user", content: "public source" }], turnPrefixMessages: [],

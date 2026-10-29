@@ -25,7 +25,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/agent-session.js",
       "originalSha256": "7275ef36a6e5368eaea0d507644208c406f83bfaee2004984b9f94ac348ecc02",
-      "patchedSha256": "832d97511033b1770e943903a953eb0beaa5ad530c0e699f41cece267db3fd29"
+      "patchedSha256": "312825f603d98af540512ff0ee1c02da9ae54d081535a7b851fd788c9b65937d"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/auth-storage.js",
@@ -115,7 +115,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-reduction-lifecycle.js",
       "originalSha256": "6c2a30053a0ff1d8c2c16471ac329f9927777c821dd1fb3c5e73a8bbd7c9e06b",
-      "patchedSha256": "3118a8e4348ff39656b9058dadc4c32bec56bb1bb48b0070bd850e1fdcb51900"
+      "patchedSha256": "b6ebc56683a9abd768f4bc1dfaddaea28dbdc7a24586254729700836d93f3a5e"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/deterministic-fallback.js",
@@ -135,7 +135,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js",
       "originalSha256": "090f17d798e47486e038dc673cf5f20fbd66c54fda73460b20f0d8c770793645",
-      "patchedSha256": "157fbdc977ed427dbee9cd3b7694f84622b7816530d581dc81f0dc6f7ed62ec1"
+      "patchedSha256": "861ecef9412c7dd7014f2424fc9be18fbec5668e65318b5f51075e1efa463489"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/lane-policy.js",
@@ -205,7 +205,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js",
       "originalSha256": "55332e85de550ea1b3f0c25df4898897fbe646c468fe7bf82ddacb16742becc7",
-      "patchedSha256": "79084aabbc7e3d3030ddf012b9b278a13b56452c8c4c29e6e6f18be505f366c8"
+      "patchedSha256": "d3a50b066cee5d21a67af0dff3df7c4e1664159f6c2ad1376c405685f102e74a"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/task-intent.js",

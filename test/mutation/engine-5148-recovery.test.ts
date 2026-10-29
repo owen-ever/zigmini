@@ -14,7 +14,7 @@ test("recovery watch guards kill actual availability admission and diagnostic mu
 	const candidates = enumerateMutants(MUTATION_REGIONS, MUTATION_OPERATORS);
 	const sample = MUTATION_REGIONS.flatMap((region, index) => sampleMutants(
 		candidates.filter((mutant) => mutant.file === region.file && mutant.before.includes(region.anchor)), seed + index, 1));
-	if (sample.length !== 4 || !sample[0]) throw new Error("engine_recovery_mutation_sample_incomplete");
+	if (sample.length !== MUTATION_REGIONS.length || !sample[0]) throw new Error("engine_recovery_mutation_sample_incomplete");
 	await runControl(sample[0], SPEC);
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length}`);
 	const results = [];
