@@ -4,6 +4,12 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Record the 0.9.0-beta.2 publication results (main merge, tag, npm and GitHub
+  bytes) and remove its shipped items from the patch notes. Record bug 222: npm
+  registry metadata of six published versions holds the publishing Mac's local
+  tarball path. Documentation and evidence only; the tag and package bytes are
+  unchanged.
+
 ## 0.9.0-beta.2 - 2026-10-29
 
 Release scope: **0.9.0-beta.2**, Android versionCode **28**. Engine `5.1.48-zgw`

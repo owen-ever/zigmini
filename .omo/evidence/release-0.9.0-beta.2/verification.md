@@ -36,3 +36,24 @@ The external results directory is `~/Developer/zigmini-hotfix-results-b7a3c601`.
 | Android `./android/build.sh test` | BUILD SUCCESSFUL; 85 XML suites, 593 cases: 592 pass, 0 failure/error, 1 existing live-only skip | external `logs/release-android-test.log` |
 
 Checks on the published artifacts follow in the release receipt.
+
+## Publication (post-publication record; the tag and package bytes are unchanged)
+
+- PR 23 merged as merge commit `78cb593c5a3f2599a4196e877f2d07d3e90fd506` (tree
+  `bf20b5b9`, equal to the checked dev release tree). GitHub CI run 40827068238
+  did not start any job (billing limit); this is not a CI pass. The operator
+  authorized the local replacement for this release only.
+- Tag `v0.9.0-beta.2`: annotated object `e8c15d83` targets the main merge commit.
+- Canonical release-pack on the clean tag checkout exited 0 (`pack.json`):
+  tarball 15545647 bytes, sha256 `e8c8c575c69ed3df07364f351093500910eb61a2a0357fc96a5996aced752017`;
+  APK 9466889 bytes, versionCode 28, sha256 `3588a9b0124a4d483d84038edf86f68cf3d96e0d071d5eb93ff556908507e012`;
+  certificate sha256 `f0abb3b2…778c` (existing release key); secret scan 0.
+- npm: `zigmini@0.9.0-beta.2` HTTP 200, dist-tag latest, shasum `22dce13d…074c`,
+  integrity `sha512-s3XlQL7f…JUQ==`. The downloaded tarball is byte-identical to the
+  local one. The registry has no gitHead for tarball publishes (beta.1 also none);
+  the packaged `assets/build.json` names commit `78cb593c`.
+- GitHub Pre-release 427519764 (prerelease, not draft) has asset 687558816
+  `zigmini.apk`, 9466889 bytes; the downloaded asset is byte-identical to the
+  checked local APK.
+- Raw responses: `remote/`. No installed gateway or engine was updated or
+  restarted, and no phone app was installed.

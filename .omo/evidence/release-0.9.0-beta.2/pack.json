@@ -1,0 +1,957 @@
+{
+  "package": "zigmini",
+  "version": "0.9.0-beta.2",
+  "tag": "v0.9.0-beta.2",
+  "commit": "78cb593c5a3f2599a4196e877f2d07d3e90fd506",
+  "createdAt": "2026-10-29T06:09:21.937Z",
+  "ok": true,
+  "problems": [],
+  "npm": {
+    "loggedIn": true,
+    "name": "ours"
+  },
+  "tarball": {
+    "file": "dist/release/zigmini-0.9.0-beta.2.tgz",
+    "size": 15545647,
+    "maxBytes": 62914560,
+    "sha256": "e8c8c575c69ed3df07364f351093500910eb61a2a0357fc96a5996aced752017"
+  },
+  "apk": {
+    "versionCode": 28,
+    "versionName": "0.9.0-beta.2",
+    "sha256": "3588a9b0124a4d483d84038edf86f68cf3d96e0d071d5eb93ff556908507e012",
+    "size": 9466889
+  },
+  "secretScan": {
+    "packAndApkSources": {
+      "total": 0,
+      "failing": 0
+    },
+    "tarball": {
+      "total": 0,
+      "failing": 0
+    }
+  },
+  "files": [
+    {
+      "path": "LICENSE.md",
+      "size": 4017
+    },
+    {
+      "path": "README.ko.md",
+      "size": 31117
+    },
+    {
+      "path": "README.md",
+      "size": 29371
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "size": 1674
+    },
+    {
+      "path": "assets/agent/gateway-request-rules.md",
+      "size": 428
+    },
+    {
+      "path": "assets/agent/gateway-rules.md",
+      "size": 6842
+    },
+    {
+      "path": "assets/android/zigmini.apk",
+      "size": 9466889
+    },
+    {
+      "path": "assets/android/zigmini.apk.json",
+      "size": 137
+    },
+    {
+      "path": "assets/build.json",
+      "size": 54
+    },
+    {
+      "path": "assets/permission-notice.json",
+      "size": 1405
+    },
+    {
+      "path": "bin/zigmini",
+      "size": 747
+    },
+    {
+      "path": "docs/manual.ko.md",
+      "size": 34192
+    },
+    {
+      "path": "docs/manual.md",
+      "size": 28669
+    },
+    {
+      "path": "host/omo-bridge/ascii-json.ts",
+      "size": 329
+    },
+    {
+      "path": "host/omo-bridge/bridge.ts",
+      "size": 24406
+    },
+    {
+      "path": "host/omo-bridge/continuity-control.ts",
+      "size": 6160
+    },
+    {
+      "path": "host/omo-bridge/maintenance.ts",
+      "size": 4683
+    },
+    {
+      "path": "host/omo-bridge/model-control.ts",
+      "size": 2010
+    },
+    {
+      "path": "host/omo-bridge/rpc-host-gc.ts",
+      "size": 13721
+    },
+    {
+      "path": "host/omo-bridge/task-control.ts",
+      "size": 17525
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.10-gateway-port.manifest.json",
+      "size": 6007
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.10-question-permission.patch",
+      "size": 581
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.10-shared-auth.patch",
+      "size": 2749
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.10-task7.patch",
+      "size": 34776
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.19-gateway-port.manifest.json",
+      "size": 8157
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.19-question-permission.patch",
+      "size": 581
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.19-required-question.patch",
+      "size": 7107
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.19-shared-auth.patch",
+      "size": 2749
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.19-task7.patch",
+      "size": 33221
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.30-gateway-port.manifest.json",
+      "size": 8952
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.30-gateway-port.patch",
+      "size": 41242
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.30-required-question-resume.patch",
+      "size": 8167
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.35-compaction-idle.patch",
+      "size": 3795
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.35-compaction-intent.patch",
+      "size": 14390
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.35-compaction-model.patch",
+      "size": 18872
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "size": 64133
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.35-compaction-refusal.patch",
+      "size": 4555
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.35-gateway-port.manifest.json",
+      "size": 19030
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.35-gateway-port.patch",
+      "size": 49226
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.35-image-replay.patch",
+      "size": 3504
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.35-phantom-attach.patch",
+      "size": 1968
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.35-question-capability.patch",
+      "size": 3974
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.35-request-rules.patch",
+      "size": 5536
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.35-turn-stats.patch",
+      "size": 4402
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.44-compaction-port.patch",
+      "size": 149849
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.44-gateway-port.manifest.json",
+      "size": 18697
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.44-provider-port.patch",
+      "size": 22095
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.44-rpc-port.patch",
+      "size": 37124
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.48-compaction-port.patch",
+      "size": 157818
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.48-gateway-port.manifest.json",
+      "size": 20187
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.48-provider-port.patch",
+      "size": 23898
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.48-rpc-port.patch",
+      "size": 41863
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.48-runtime-compat.patch",
+      "size": 1528
+    },
+    {
+      "path": "host/omo-check/patches/senpi-2026.9.27-shared-auth.patch",
+      "size": 2044
+    },
+    {
+      "path": "host/schedule/cli.ts",
+      "size": 9776
+    },
+    {
+      "path": "host/stt-server/server.py",
+      "size": 3616
+    },
+    {
+      "path": "host/tts-server/server.py",
+      "size": 3550
+    },
+    {
+      "path": "host/voice/fetch-models.py",
+      "size": 971
+    },
+    {
+      "path": "host/voice/uv.lock.json",
+      "size": 251
+    },
+    {
+      "path": "package.json",
+      "size": 3072
+    },
+    {
+      "path": "scripts/secret-rules.ts",
+      "size": 4008
+    },
+    {
+      "path": "scripts/secret-scan.allow.json",
+      "size": 37078
+    },
+    {
+      "path": "scripts/secret-scan.rules.json",
+      "size": 4174
+    },
+    {
+      "path": "src/adapters/voice/stt.ts",
+      "size": 1438
+    },
+    {
+      "path": "src/adapters/voice/tts.ts",
+      "size": 5240
+    },
+    {
+      "path": "src/agent-request-rules.ts",
+      "size": 4227
+    },
+    {
+      "path": "src/agent-rules.ts",
+      "size": 3434
+    },
+    {
+      "path": "src/app-download.ts",
+      "size": 7618
+    },
+    {
+      "path": "src/approvals.ts",
+      "size": 4173
+    },
+    {
+      "path": "src/cli/access.ts",
+      "size": 10800
+    },
+    {
+      "path": "src/cli/doctor.ts",
+      "size": 18234
+    },
+    {
+      "path": "src/cli/launchd.ts",
+      "size": 29121
+    },
+    {
+      "path": "src/cli/main.ts",
+      "size": 6007
+    },
+    {
+      "path": "src/cli/messages.ts",
+      "size": 29044
+    },
+    {
+      "path": "src/cli/migrate.ts",
+      "size": 34049
+    },
+    {
+      "path": "src/cli/pair.ts",
+      "size": 7618
+    },
+    {
+      "path": "src/cli/rotate-main.ts",
+      "size": 20370
+    },
+    {
+      "path": "src/cli/setup-hint.ts",
+      "size": 1208
+    },
+    {
+      "path": "src/cli/setup.ts",
+      "size": 22086
+    },
+    {
+      "path": "src/client-topics.ts",
+      "size": 652
+    },
+    {
+      "path": "src/config.ts",
+      "size": 3467
+    },
+    {
+      "path": "src/consent/consent.ts",
+      "size": 10152
+    },
+    {
+      "path": "src/decision-context.ts",
+      "size": 2493
+    },
+    {
+      "path": "src/decisions.ts",
+      "size": 34661
+    },
+    {
+      "path": "src/devices.ts",
+      "size": 4253
+    },
+    {
+      "path": "src/engine/adapter.ts",
+      "size": 956
+    },
+    {
+      "path": "src/engine/apply-patch.ts",
+      "size": 2719
+    },
+    {
+      "path": "src/engine/build-id.ts",
+      "size": 485
+    },
+    {
+      "path": "src/engine/compat.json",
+      "size": 101
+    },
+    {
+      "path": "src/engine/index.ts",
+      "size": 342
+    },
+    {
+      "path": "src/engine/install.ts",
+      "size": 17375
+    },
+    {
+      "path": "src/engine/omo-ai-LICENSE.md",
+      "size": 3973
+    },
+    {
+      "path": "src/engine/omo-ai.ts",
+      "size": 3995
+    },
+    {
+      "path": "src/engine/rpc-socket.ts",
+      "size": 1601
+    },
+    {
+      "path": "src/engine/schema-guard.ts",
+      "size": 11794
+    },
+    {
+      "path": "src/engine/thread-schema.ts",
+      "size": 1817
+    },
+    {
+      "path": "src/enroll.ts",
+      "size": 8577
+    },
+    {
+      "path": "src/gc.ts",
+      "size": 14979
+    },
+    {
+      "path": "src/hub.ts",
+      "size": 133234
+    },
+    {
+      "path": "src/main.ts",
+      "size": 47263
+    },
+    {
+      "path": "src/maintenance.ts",
+      "size": 10713
+    },
+    {
+      "path": "src/manual.ts",
+      "size": 1750
+    },
+    {
+      "path": "src/media.ts",
+      "size": 3211
+    },
+    {
+      "path": "src/memo-images.ts",
+      "size": 2298
+    },
+    {
+      "path": "src/message-references.ts",
+      "size": 2387
+    },
+    {
+      "path": "src/model-accounts.ts",
+      "size": 1223
+    },
+    {
+      "path": "src/notification-history.ts",
+      "size": 2268
+    },
+    {
+      "path": "src/omo-check-instructions.ts",
+      "size": 3907
+    },
+    {
+      "path": "src/omo-check-notifications.ts",
+      "size": 3673
+    },
+    {
+      "path": "src/omo-check-policy.ts",
+      "size": 1433
+    },
+    {
+      "path": "src/omo-check.ts",
+      "size": 3094
+    },
+    {
+      "path": "src/omo/client.ts",
+      "size": 9814
+    },
+    {
+      "path": "src/omo/frame-socket.ts",
+      "size": 11651
+    },
+    {
+      "path": "src/omo/generations.ts",
+      "size": 16347
+    },
+    {
+      "path": "src/omo/lifecycle.ts",
+      "size": 3114
+    },
+    {
+      "path": "src/omo/recovery-receipt-types.ts",
+      "size": 2360
+    },
+    {
+      "path": "src/omo/recovery-receipt.ts",
+      "size": 10774
+    },
+    {
+      "path": "src/profile-icon.ts",
+      "size": 5198
+    },
+    {
+      "path": "src/profile.ts",
+      "size": 3813
+    },
+    {
+      "path": "src/protocol.ts",
+      "size": 6051
+    },
+    {
+      "path": "src/question-notifications.ts",
+      "size": 5029
+    },
+    {
+      "path": "src/reply-notifications.ts",
+      "size": 6325
+    },
+    {
+      "path": "src/runtime/generations.ts",
+      "size": 3318
+    },
+    {
+      "path": "src/runtime/install-kind.ts",
+      "size": 1409
+    },
+    {
+      "path": "src/runtime/overlap-policy.ts",
+      "size": 3362
+    },
+    {
+      "path": "src/runtime/paths.ts",
+      "size": 5592
+    },
+    {
+      "path": "src/runtime/resource-sample.ts",
+      "size": 3730
+    },
+    {
+      "path": "src/runtime/slots.ts",
+      "size": 4681
+    },
+    {
+      "path": "src/schedule/notion.ts",
+      "size": 14382
+    },
+    {
+      "path": "src/schedule/reminders.ts",
+      "size": 9609
+    },
+    {
+      "path": "src/security-allow.ts",
+      "size": 6045
+    },
+    {
+      "path": "src/security-check.ts",
+      "size": 27422
+    },
+    {
+      "path": "src/speech-summary.ts",
+      "size": 4825
+    },
+    {
+      "path": "src/store.ts",
+      "size": 144975
+    },
+    {
+      "path": "src/transcript.ts",
+      "size": 2789
+    },
+    {
+      "path": "src/turn-stats.ts",
+      "size": 2354
+    },
+    {
+      "path": "src/update/check.ts",
+      "size": 9650
+    },
+    {
+      "path": "src/update/cli.ts",
+      "size": 11050
+    },
+    {
+      "path": "src/update/handoff-system.ts",
+      "size": 11655
+    },
+    {
+      "path": "src/update/handoff.ts",
+      "size": 9476
+    },
+    {
+      "path": "src/update/helper.ts",
+      "size": 13550
+    },
+    {
+      "path": "src/update/request.ts",
+      "size": 13114
+    },
+    {
+      "path": "src/update/state.ts",
+      "size": 7047
+    },
+    {
+      "path": "src/update/strategy.ts",
+      "size": 4170
+    },
+    {
+      "path": "src/update/target.ts",
+      "size": 6913
+    },
+    {
+      "path": "src/usage.ts",
+      "size": 14527
+    },
+    {
+      "path": "src/version.ts",
+      "size": 7151
+    },
+    {
+      "path": "src/voice-api.ts",
+      "size": 6727
+    },
+    {
+      "path": "src/voice-setting.ts",
+      "size": 2813
+    },
+    {
+      "path": "src/voice/agents.ts",
+      "size": 2782
+    },
+    {
+      "path": "src/voice/install.ts",
+      "size": 13859
+    },
+    {
+      "path": "src/work-status.ts",
+      "size": 10974
+    },
+    {
+      "path": "src/work-watch.ts",
+      "size": 24641
+    },
+    {
+      "path": "src/work.ts",
+      "size": 48395
+    },
+    {
+      "path": "web/activity.d.ts",
+      "size": 1034
+    },
+    {
+      "path": "web/activity.js",
+      "size": 2978
+    },
+    {
+      "path": "web/agent-icon.d.ts",
+      "size": 817
+    },
+    {
+      "path": "web/agent-icon.js",
+      "size": 5962
+    },
+    {
+      "path": "web/app-download.d.ts",
+      "size": 2124
+    },
+    {
+      "path": "web/app-download.js",
+      "size": 4937
+    },
+    {
+      "path": "web/app.js",
+      "size": 160978
+    },
+    {
+      "path": "web/autocopy.d.ts",
+      "size": 523
+    },
+    {
+      "path": "web/autocopy.js",
+      "size": 2498
+    },
+    {
+      "path": "web/boot.js",
+      "size": 2758
+    },
+    {
+      "path": "web/cardbind.d.ts",
+      "size": 181
+    },
+    {
+      "path": "web/cardbind.js",
+      "size": 933
+    },
+    {
+      "path": "web/chatorder.d.ts",
+      "size": 652
+    },
+    {
+      "path": "web/chatorder.js",
+      "size": 1705
+    },
+    {
+      "path": "web/clap-worklet.js",
+      "size": 644
+    },
+    {
+      "path": "web/clap.js",
+      "size": 1397
+    },
+    {
+      "path": "web/commands.d.ts",
+      "size": 297
+    },
+    {
+      "path": "web/commands.js",
+      "size": 2253
+    },
+    {
+      "path": "web/decisions.d.ts",
+      "size": 6900
+    },
+    {
+      "path": "web/decisions.js",
+      "size": 27294
+    },
+    {
+      "path": "web/DESIGN.md",
+      "size": 14835
+    },
+    {
+      "path": "web/devlog.js",
+      "size": 4710
+    },
+    {
+      "path": "web/diagram.d.ts",
+      "size": 1308
+    },
+    {
+      "path": "web/diagram.js",
+      "size": 8813
+    },
+    {
+      "path": "web/enroll.d.ts",
+      "size": 3211
+    },
+    {
+      "path": "web/enroll.js",
+      "size": 8536
+    },
+    {
+      "path": "web/gc.d.ts",
+      "size": 998
+    },
+    {
+      "path": "web/gc.js",
+      "size": 2858
+    },
+    {
+      "path": "web/index.html",
+      "size": 18978
+    },
+    {
+      "path": "web/lastsent.d.ts",
+      "size": 533
+    },
+    {
+      "path": "web/lastsent.js",
+      "size": 1747
+    },
+    {
+      "path": "web/manual.d.ts",
+      "size": 407
+    },
+    {
+      "path": "web/manual.js",
+      "size": 1349
+    },
+    {
+      "path": "web/memo.js",
+      "size": 7597
+    },
+    {
+      "path": "web/notifications.d.ts",
+      "size": 1312
+    },
+    {
+      "path": "web/notifications.js",
+      "size": 3734
+    },
+    {
+      "path": "web/profile.d.ts",
+      "size": 2096
+    },
+    {
+      "path": "web/profile.js",
+      "size": 5667
+    },
+    {
+      "path": "web/recall.d.ts",
+      "size": 401
+    },
+    {
+      "path": "web/recall.js",
+      "size": 1195
+    },
+    {
+      "path": "web/reference.d.ts",
+      "size": 2323
+    },
+    {
+      "path": "web/reference.js",
+      "size": 9361
+    },
+    {
+      "path": "web/security-inbox.d.ts",
+      "size": 1953
+    },
+    {
+      "path": "web/security-inbox.js",
+      "size": 9454
+    },
+    {
+      "path": "web/shortcuts.d.ts",
+      "size": 368
+    },
+    {
+      "path": "web/shortcuts.js",
+      "size": 1016
+    },
+    {
+      "path": "web/slash.js",
+      "size": 2445
+    },
+    {
+      "path": "web/style.css",
+      "size": 51706
+    },
+    {
+      "path": "web/tooltip.d.ts",
+      "size": 941
+    },
+    {
+      "path": "web/tooltip.js",
+      "size": 4443
+    },
+    {
+      "path": "web/turn-stats.d.ts",
+      "size": 769
+    },
+    {
+      "path": "web/turn-stats.js",
+      "size": 2374
+    },
+    {
+      "path": "web/update.d.ts",
+      "size": 2065
+    },
+    {
+      "path": "web/update.js",
+      "size": 6635
+    },
+    {
+      "path": "web/vendor/marked.umd.js",
+      "size": 46891
+    },
+    {
+      "path": "web/vendor/ort-wasm-simd-threaded.mjs",
+      "size": 24381
+    },
+    {
+      "path": "web/vendor/ort-wasm-simd-threaded.wasm",
+      "size": 14239897
+    },
+    {
+      "path": "web/vendor/ort.wasm.min.js",
+      "size": 50196
+    },
+    {
+      "path": "web/vendor/purify.min.js",
+      "size": 28885
+    },
+    {
+      "path": "web/vendor/qrcode.d.ts",
+      "size": 1771
+    },
+    {
+      "path": "web/vendor/qrcode.js",
+      "size": 56694
+    },
+    {
+      "path": "web/vendor/silero_vad_v5.onnx",
+      "size": 2327524
+    },
+    {
+      "path": "web/vendor/three.LICENSE.txt",
+      "size": 1081
+    },
+    {
+      "path": "web/vendor/three.points.min.js",
+      "size": 535920
+    },
+    {
+      "path": "web/vendor/vad.bundle.min.js",
+      "size": 69345
+    },
+    {
+      "path": "web/vendor/vad.worklet.bundle.min.js",
+      "size": 2480
+    },
+    {
+      "path": "web/vendor/VERSIONS.txt",
+      "size": 309
+    },
+    {
+      "path": "web/voice.d.ts",
+      "size": 1837
+    },
+    {
+      "path": "web/voice.js",
+      "size": 4691
+    },
+    {
+      "path": "web/wake.js",
+      "size": 1597
+    },
+    {
+      "path": "web/workid.d.ts",
+      "size": 987
+    },
+    {
+      "path": "web/workid.js",
+      "size": 3506
+    },
+    {
+      "path": "web/workstatus-gl.js",
+      "size": 15505
+    },
+    {
+      "path": "web/workstatus.d.ts",
+      "size": 5363
+    },
+    {
+      "path": "web/workstatus.js",
+      "size": 27500
+    },
+    {
+      "path": "web/zigmini-profile.svg",
+      "size": 7645
+    }
+  ]
+}
