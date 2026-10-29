@@ -4,6 +4,17 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix bug 225 with engine manifest revision 3 (`5.1.48-zgw.3`, same OMO
+  5.1.48 / senpi 2026.10.25-2 / thread schema 10). After a summary provider's
+  usage limit or account-pool block, the engine does not start or send the same
+  summary again until the retry time (30 minutes when unknown); ordinary 429,
+  5xx and network errors keep the existing bounded retry. An explicit switch to a
+  smaller-window model applies through the existing deterministic resume slice
+  without calling the blocked summarizer; the original branch stays and the old
+  model is kept when nothing fits. `zgw.set_model` reports the actual
+  `current`, `pending` and `applied` state. The new engine is installed only by
+  the next release; a dev merge does not change an installed gateway.
+
 - Fix bug 224 (failed compaction deadlocked main). A prompt the engine refuses
   before accepting it because compaction did not complete now closes only that
   input (`main.input.handled`, reason `prompt_rejected`); the message stays in
