@@ -2,6 +2,9 @@
 
 Date: 2026-10-29. Baseline branch HEAD: `5557cec3`.
 Scope: the existing OMO `5.1.48-zgw.3` patch, without activation.
+Implementation commit: `79bb09b7991a9c3edb9ed6811a42a88cd4ad8bbe`.
+Author and committer: owen-ever, requested GitHub noreply identity.
+This reference is recorded by a following documentation-only commit.
 
 ## Incident observations
 
@@ -179,6 +182,11 @@ MUTATION_SEED seed=482782088 sample=10 candidates=24
 MUTATION_RESULT seed=482782088 killed=10/10
 MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0
 ```
+
+Repository security gate:
+`env -u ZIGMINI_HOME -u ZGW_HOME -u ZIGMINI_PRIVATE_STRINGS bun run heavy test -- bun test test/unit/private-strings.test.ts -t 'every file git tracks'`.
+The committed scanner passed (1 pass / 0 fail; zero findings), including
+staged evidence. `git diff --cached --check` also passed.
 
 Mutation evidence: `auto-off-mutation/engine-5148-recovery-seed482782088.json`.
 The earlier seed `1122550971` killed 9/10. The missing positive speculative

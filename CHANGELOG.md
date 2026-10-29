@@ -4,6 +4,10 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Record the verified automatic-OFF/account-routing implementation commit in
+  the engine investigation and handoff, with candidate and security evidence.
+  Documentation only; deployment state is unchanged.
+
 - Fix turn-start compaction in the OMO 5.1.48 revision 3 candidate: automatic
   OFF now bypasses proactive context handoffs, hard limits can use an appended
   deterministic checkpoint without a summary request, and pooled summaries use

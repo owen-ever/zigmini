@@ -2,6 +2,12 @@
 
 ## 2026-10-29 automatic-OFF and account-routing follow-up
 
+Implementation and guards:
+`79bb09b7991a9c3edb9ed6811a42a88cd4ad8bbe`
+(`fix(engine): honor automatic compaction off and summary credential rotation`).
+Author and committer: owen-ever, requested GitHub noreply identity.
+This SHA reference is the following documentation-only increment.
+
 Use this candidate instead of the earlier dc2B96 candidate:
 
 `/tmp/zgw-compaction-recovery-a2a758aa-autooff-mebclJ/release/omo/5.1.48-zgw.3`
@@ -29,6 +35,8 @@ remain unknown; no account store or provider was accessed.
 
 Final required tests: 126 pass / 0 fail in manifest replay, and 126 pass / 0 fail
 against the new candidate. `node_modules/.bin/tsc --noEmit` passed.
+The existing tracked-file security gate passed (1 pass / 0 fail, zero findings);
+staged evidence was included. The staged whitespace check passed.
 Read-only pre-fix rev3 and rev2: selected ten guards, 3 pass / 7 fail each.
 Fresh mutation seed `482782088`: 10/10 killed, zero survivors and exclusions.
 Both the final seed and earlier `1122550971` (9/10, missing positive start guard
