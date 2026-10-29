@@ -4,6 +4,13 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix turn-start compaction in the OMO 5.1.48 revision 3 candidate: automatic
+  OFF now bypasses proactive context handoffs, hard limits can use an appended
+  deterministic checkpoint without a summary request, and pooled summaries use
+  normal credential rotation instead of pinning a pre-resolved OAuth token.
+  Explicit keys and manual compaction retain their semantics. Candidate only;
+  no engine activation or gateway deployment.
+
 - Record bug 224 in the patch notes: when main compaction does not complete, the
   engine refuses every `prompt`, the refused input never gets `main.input.handled`,
   so the main turn stays unfinished and "새 세션" rotation is refused too (no way

@@ -21,6 +21,77 @@ const privateText = () => ["Bearer " + "public-secret-canary", "key=" + "public-
 	"conversation: UNRELATED_CONVERSATION_CANARY"].join("\n");
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "automatic off common start allocates no speculative generation", run: ({ startParked }) => {
+		deepStrictEqual(startParked(false), { generation: 12, job: false });
+	} },
+	{ name: "automatic on usable common start allocates one speculative generation", run: ({ startParked }) => {
+		deepStrictEqual(startParked(true), { generation: 13, job: true });
+	} },
+	{ name: "summary pool skips spent slot through real runtime rotation", run: async ({ run }) => {
+		for (const coreDefault of [false, true]) {
+			const result = await run({ coreDefault, accountRouting: "pooled", summaryProvider: "chatgpt-subscription" });
+			strictEqual(result.accepted, true, JSON.stringify(result.failure));
+			deepStrictEqual(result.accountAttempts, ["usable"]);
+			deepStrictEqual(result.forwardedKeys, [false]);
+			strictEqual(result.counts.text, 1);
+		}
+	} },
+	{ name: "explicit runtime key keeps summary pinned without rotation", run: async ({ run }) => {
+		for (const coreDefault of [false, true]) {
+			const result = await run({ coreDefault, accountRouting: "pinned", summaryProvider: "chatgpt-subscription" });
+			strictEqual(result.accepted, true);
+			deepStrictEqual(result.accountAttempts, ["pinned"]);
+			deepStrictEqual(result.forwardedKeys, [true]);
+			strictEqual(result.counts.text, 1);
+		}
+	} },
+	{ name: "automatic off threshold admits turn without summary or abort", run: async ({ run }) => {
+		const result = await run({ turnStart: true, autoEnabled: false, contextTokens: 80000 });
+		strictEqual(result.counts.text, 0);
+		strictEqual(result.counts.aborted, 0);
+		deepStrictEqual(result.sourceAfter, result.sourceBefore);
+	} },
+	{ name: "automatic off idle and speculative starts dispatch nothing", run: async ({ run }) => {
+		const result = await run({ turnStart: true, autoEnabled: false, contextTokens: 60000, endWhileOff: true });
+		strictEqual(result.counts.text, 0);
+		strictEqual(result.counts.aborted, 0);
+	} },
+	{ name: "automatic off hard limit uses checkpoint without blocked summary", run: async ({ run }) => {
+		for (const [autoEnabled, blockedSummary] of [[false, true], [false, false], [true, true]]) {
+			const result = await run({ turnStart: true, autoEnabled, contextTokens: 99000, blockedSummary });
+			strictEqual(result.counts.text, 0);
+			strictEqual(result.counts.aborted, 0);
+			ok(result.sourceAfter.some((entry) => entry.type === "compaction"));
+			ok(result.afterTokens < 83616);
+			for (const entry of result.sourceBefore) deepStrictEqual(result.sourceAfter.find((value) => value.id === entry.id), entry);
+		}
+	} },
+	{ name: "automatic on transient summary retains bounded retry attempts", run: async ({ run }) => {
+		const result = await run({ blocking: true, autoEnabled: true,
+			response: { stopReason: "error", content: [], errorMessage: "HTTP 503" } });
+		strictEqual(result.counts.text, 4);
+		strictEqual(result.counts.retries, 3);
+	} },
+	{ name: "explicit manual compact still dispatches while automatic off", run: async ({ run }) => {
+		const result = await run({ autoEnabled: false, reason: "manual" });
+		strictEqual(result.counts.text, 1);
+		strictEqual(result.accepted, true);
+	} },
+	{ name: "automatic on parked provider admits fitting context without summary", run: async ({ run }) => {
+		const result = await run({ turnStart: true, autoEnabled: true, contextTokens: 80000, blockedSummary: true });
+		strictEqual(result.counts.text, 0);
+		strictEqual(result.counts.aborted, 0);
+		deepStrictEqual(result.sourceAfter, result.sourceBefore);
+	} },
+	{ name: "context hard limit reduces deterministically and preserves pending input", run: async ({ run }) => {
+		const result = await run({ turnStart: true, contextOnly: true, pendingContext: true,
+			autoEnabled: false, contextTokens: 80000, blockedSummary: true });
+		strictEqual(result.counts.text, 0);
+		strictEqual(result.counts.aborted, 0);
+		ok(result.sourceAfter.some((entry) => entry.type === "compaction"));
+		ok(result.afterTokens < 83616);
+		for (const entry of result.sourceBefore) deepStrictEqual(result.sourceAfter.find((value) => value.id === entry.id), entry);
+	} },
 	{ name: "quota terminal parks actual summary model across subsequent compactions", run: async ({ run }) => {
 		// Given / When: a real summary producer receives provider-scoped usage-limit prose.
 		const result = await run({ summaryProvider: "chatgpt-subscription", repeatSummaryAttempts: 3,
@@ -193,6 +264,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch",
+		anchor: '+        if (this._modelRuntime.couldRotateCredentials?.(model, { signal }))', lines: 1 },
+	{ file: "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch",
+		anchor: '+        if (runtime?.couldRotateCredentials?.(selectedModel, { signal })) {', lines: 1 },
+	{ file: "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch",
+		anchor: '+        if (state.compactionRequired && !automatic && options.reduceContext) {', lines: 1 },
+	{ file: "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch",
+		anchor: '+        const automatic = settings.enabled !== false && !options.isSummaryUnavailable?.(ctx);', lines: 1 },
+	{ file: "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch",
+		anchor: '+        if (ctx.getCompactionSettings().enabled === false)', lines: 1 },
+	{ file: "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch",
+		anchor: '+            if (ctx.getCompactionSettings().enabled === false || summaryIsUnavailable(ctx)) {', lines: 1 },
+	{ file: "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch",
 		anchor: '+    if (failure.kind !== "quota" && failure.kind !== "account_blocked") return;', lines: 1 },
 	{ file: "host/omo-check/patches/omo-5.1.48-compaction-recovery.patch",
 		anchor: '+        if (!projection.usable && !this._summaryUnavailableForSwitch()) {', lines: 1 },
@@ -202,5 +285,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 		anchor: '+        if (!snapshot || !canStartSummary(ctx, snapshot))', lines: 1 },
 ];
 export const MUTATION_OPERATORS: readonly MutationOperator[] = [
+	{ name: "core-summary-rotation-disabled", pattern: /this\._modelRuntime\.couldRotateCredentials\?\.\(model, \{ signal \}\)/g, replace: () => "false" },
+	{ name: "summary-rotation-disabled", pattern: /runtime\?\.couldRotateCredentials\?\.\(selectedModel, \{ signal \}\)/g, replace: () => "false" },
 	{ name: "unsafe-diagnostic", pattern: /sanitizeSummaryDiagnostic\(details.error \?\? error\?\.message \?\? WITHHELD\)/g, replace: () => "details.error" },
 ];

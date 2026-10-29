@@ -9,18 +9,18 @@
  import { CompactionLifecycleCoordinator } from "./compaction/lifecycle.js";
  import { isTurnStuckOnContextOverflow } from "./compaction/stuck-overflow.js";
  import { isWarmSummaryAnchorValid } from "./compaction/warm-anchor.js";
-@@ -1033,6 +1033,11 @@
+@@ -1032,6 +1032,11 @@
+                 explicit ? "Compaction model unavailable; check compaction.model or set it to auto."
                      : "No usable compaction model within the active provider."),
                  { failure: { kind, provider: model.provider, model: model.id } });
-         };
++        };
 +        const admit = (model) => {
 +            const unavailable = summaryUnavailable(this.sessionManager, model);
 +            if (unavailable) throw Object.assign(new Error("Compaction summary provider unavailable"), { failure: { ...unavailable, inputTokens, inputTokensSource: "estimate", requestSent: false } });
 +            return model;
-+        };
+         };
          const chat = this._modelRuntime.getModels();
          const available = this._modelRuntime.getAvailableSnapshot();
-         const same = (left, right) => left.provider === right.provider && left.id === right.id;
 @@ -1056,7 +1061,7 @@
                  return fail("model_unavailable", configured);
              if (!fits(configured))
@@ -39,7 +39,16 @@
          }
          return fail(usable(sessionModel) ? "context_budget" : "model_unavailable");
      }
-@@ -1702,6 +1707,15 @@
+@@ -1085,6 +1090,8 @@
+         });
+     }
+     async _getCompactionRequestAuth(model, signal, callbacks) {
++        if (this._modelRuntime.couldRotateCredentials?.(model, { signal }))
++            return { model, thinkingLevel: this.thinkingLevel };
+         const prepared = await retryTransientCall(() => this._modelRuntime.prepareRequest(model, { signal }),
+             isOAuthRefreshUnavailableError, this.settingsManager.getRetrySettings(), signal,
+             callbacks ?? this._summarizationRetryCallbacks({ source: "compaction" }));
+@@ -1702,6 +1709,15 @@
          this._emitEntryAppended(entry.id);
      }
      _emit(event) {
@@ -55,7 +64,7 @@
          if (event.type === "session_paused" ||
              event.type === "session_resumed" ||
              event.type === "compaction_start" ||
-@@ -6871,18 +6885,34 @@
+@@ -6871,18 +6887,34 @@
       * fits is allowed to carry the switch. The deterministic slice is the floor when
       * summarization did not get there, so a repairable switch cannot strand itself.
       */
@@ -92,7 +101,7 @@
                  projection = this._projectSwitchFit(pending.model);
              }
          }
-@@ -6892,6 +6922,10 @@
+@@ -6892,6 +6924,10 @@
              this._recordRejectedModelChange(pending.model, error);
              throw error;
          }
@@ -103,7 +112,7 @@
          this._pendingModelSwitch = undefined;
          try {
              await this._switchActiveModel(pending.model, {
-@@ -6943,10 +6977,11 @@
+@@ -6943,10 +6979,11 @@
          this._resumeCompactionRequirement = createResumeCompactionRequirement(projection);
      }
      /** Reduce an over-window restored context deterministically while the recorded transcript stays intact. */
@@ -116,7 +125,7 @@
          });
          this.agent.state.messages = this.sessionManager.buildSessionContext().messages;
          this._resumeSlice = plan;
-@@ -7077,6 +7112,8 @@
+@@ -7077,6 +7114,8 @@
          // surface its failure a whole message later.
          if (deferral !== undefined) {
              this._admitSwitchCompactionRequired(model, deferral, updateGlobalDefaults, origin);
@@ -125,7 +134,7 @@
              return undefined;
          }
          // A manual model change abandons any active fallback window; if a fallback
-@@ -7782,6 +7819,9 @@
+@@ -7782,6 +7821,9 @@
              }
          }
          const checkedStream = async (model, context, options) => {
@@ -135,7 +144,7 @@
              const stream = await this.agent.streamFunction(model, context, {
                  ...options, refusalFallbacks: undefined, streamKind: "auxiliary",
              });
-@@ -7789,7 +7829,13 @@
+@@ -7789,7 +7831,13 @@
                  [Symbol.asyncIterator]: () => stream[Symbol.asyncIterator](),
                  result: async () => {
                      const response = await stream.result();
@@ -150,7 +159,7 @@
                      return response;
                  },
              };
-@@ -7884,7 +7930,7 @@
+@@ -7884,7 +7932,7 @@
              }
              const message = error instanceof Error ? error.message : String(error);
              const aborted = isCompactionExecutionAborted(error);
@@ -159,7 +168,7 @@
              this._emit({
                  type: "compaction_end",
                  reason: "manual",
-@@ -7893,6 +7939,7 @@
+@@ -7893,6 +7941,7 @@
                  willRetry: false,
                  requestId,
                  errorMessage,
@@ -167,7 +176,7 @@
              });
              await this._emitSessionCompactFailed({
                  reason: "manual",
-@@ -7974,7 +8021,8 @@
+@@ -7974,7 +8023,8 @@
                  aborted,
                  willRetry: false,
                  requestId,
@@ -177,7 +186,7 @@
              });
              return { applied: false, reason: "rejected" };
          }
-@@ -8044,6 +8092,7 @@
+@@ -8044,6 +8094,7 @@
      }
      async _executeCompaction(request) {
          const model = this.model;
@@ -185,7 +194,7 @@
          if (!model)
              throw new Error(formatNoModelSelectedMessage());
          const controller = request.controller;
-@@ -8120,8 +8169,20 @@
+@@ -8120,8 +8171,20 @@
                          Math.ceil(JSON.stringify([this.agent.state.systemPrompt, this.agent.state.tools,
                              preparation.previousSummary, request.customInstructions]).length / 4) + 8192;
                      const compactionModel = this._resolveCompactionModel(model, inputTokens);
@@ -208,7 +217,7 @@
                      compactionResult.details = { ...compactionResult.details,
                          selectionMode: settings.model === undefined || settings.model === "auto" ? "auto" : "explicit",
                          requestedProvider: compactionModel.provider, requestedModel: compactionModel.id };
-@@ -8259,7 +8320,7 @@
+@@ -8259,7 +8322,7 @@
              const aborted = signal.aborted;
              if (ownsTerminalTransition && lifecycleState.status === "running")
                  return await this._rejectCompaction(request, requestId, operationId, "cancelled-by-extension", aborted,
@@ -217,7 +226,7 @@
              throw new CompactionExecutionError(error, ownsTerminalTransition, aborted);
          }
          finally {
-@@ -8392,6 +8453,8 @@
+@@ -8392,6 +8455,8 @@
       * deeper in compaction or the provider request.
       */
      async _assertModelReadyForTurn() {
@@ -226,7 +235,7 @@
          if (!this.model) {
              throw new ModelNotReadyError(formatNoModelSelectedMessage());
          }
-@@ -8429,6 +8492,11 @@
+@@ -8429,6 +8494,11 @@
       * @returns Whether the post-run loop should call `agent.continue()` for overflow recovery or queued messages
       */
      async _enforceCompactionBeforeProvider(assistantMessage, skipAbortedCheck, inlineReason, retryAfterCompaction = false) {
@@ -238,7 +247,7 @@
          this._releaseBlockedPostCompactionAdmissionIfReduced();
          const blockedAdmission = this._blockedPostCompactionAssistant;
          if (blockedAdmission !== undefined && blockedAdmission.assistant === assistantMessage) {
-@@ -8436,9 +8504,6 @@
+@@ -8436,9 +8506,6 @@
          }
          const settings = this._getCompactionSettings();
          const model = this.model;
@@ -248,7 +257,7 @@
          if (this._resumeCompactionRequirement !== undefined) {
              if (!model)
                  throw new RequiredCompactionError();
-@@ -8822,6 +8887,7 @@
+@@ -8822,6 +8889,7 @@
          // The flag reports THIS attempt's "nothing to compact" outcome only; a value left by an earlier attempt
          // must not make a caller treat a cancelled or rejected compaction as too small (senpi#2925 review).
          this._compactionSkippedTooSmall = false;
@@ -256,7 +265,7 @@
          if (isAutomaticCompactionBlocked(this.sessionManager.getBranch(), this.model, this._getCompactionSettings())) {
              return false;
          }
-@@ -8851,9 +8917,11 @@
+@@ -8851,9 +8919,11 @@
                  isContextOverflow(lastAssistantMessage, this.model?.contextWindow ?? 0)) {
                  this._overflowRecoveryRungs = 0;
              }
@@ -268,7 +277,7 @@
              if (!compactionExecutionOwnsTerminalTransition(error)) {
                  return false;
              }
-@@ -8870,7 +8938,8 @@
+@@ -8870,7 +8940,8 @@
                  aborted,
                  willRetry: false,
                  requestId,
@@ -278,7 +287,7 @@
              });
              return false;
          }
-@@ -9520,6 +9589,7 @@
+@@ -9520,6 +9591,7 @@
          }, {
              offload: (id, args, options) => offload(this._toolDispatcher, this._extensionRunner.getAllChildModules(), id, args, options),
              getModel: () => this.model,
@@ -286,7 +295,7 @@
              getServiceTier: () => this.serviceTier,
              getEffectiveServiceTier: () => this.effectiveServiceTier,
              getScopedModels: () => this._scopedModels,
-@@ -9668,7 +9738,8 @@
+@@ -9668,7 +9740,8 @@
                              aborted,
                              willRetry: false,
                              requestId,
@@ -331,16 +340,33 @@
          }
 --- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js
 +++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js
-@@ -14,7 +14,7 @@
+@@ -14,7 +14,9 @@
  import * as policy from "./policy.js";
  import { compactionRecoveryStateKey, isAutomaticCompactionBlocked, REJECTED_RECOVERY_ENTRY, wouldCompactionOverflow, } from "./rejected-recovery.js";
  import * as restoration from "./restoration-tracker.js";
 -import { applyGeneratedCompaction, createEmergencyPruneLatch, createSpeculativeCompactionSnapshot, getPromptVariant, runExtensionCompaction, SummaryGenerationError, compactionFailure, } from "./speculative.js";
-+import { applyGeneratedCompaction, createEmergencyPruneLatch, createSpeculativeCompactionSnapshot, getPromptVariant, runExtensionCompaction, SummaryGenerationError, compactionFailure, canStartSummary, } from "./speculative.js";
++import { applyGeneratedCompaction, createEmergencyPruneLatch, createSpeculativeCompactionSnapshot, getPromptVariant, runExtensionCompaction, SummaryGenerationError, compactionFailure, canStartSummary, summaryUnavailable, } from "./speculative.js";
++import { planResumeSlice } from "./resume-slice.js";
++import { projectModelUsabilityBudget } from "./model-usability-budget.js";
  import { trackSpeculativeJob } from "./speculative-job.js";
  import { createInitialState, resetTurnCounter } from "./state.js";
  import { resolveInheritedTaskIntent } from "./task-intent.js";
-@@ -192,15 +192,16 @@
+@@ -121,6 +123,8 @@
+                 return;
+             if (isContextRetired(ctx))
+                 return;
++            if (ctx.getCompactionSettings().enabled === false)
++                return;
+             if (!ctx.isIdle())
+                 return;
+             if (lanePolicy.disablesSenpiCompaction(ctx))
+@@ -188,19 +192,22 @@
+         speculativeJob = undefined;
+     }
+     function startSpeculativeCompaction(ctx, customInstructions) {
++        if (ctx.getCompactionSettings().enabled === false)
++            return;
+         if (speculativeJob)
              return;
          if (isAutomaticCompactionBlocked(ctx.sessionManager.getBranch(), ctx.model, ctx.getCompactionSettings()))
              return;
@@ -359,6 +385,114 @@
          getLogger(ctx).debug("speculative_started", { generation, origin: "speculative" });
          const controller = new AbortController();
          const settled = generateCompaction(ctx, snapshot, controller.signal).then((result) => ({ result, error: undefined }), (error) => ({ result: undefined, error: error instanceof Error ? error : new Error(String(error)) }));
+@@ -236,9 +243,43 @@
+     async function generateCompaction(ctx, snapshot, signal, onProgress) {
+         return await runExtensionCompaction(ctx, snapshot, signal, onProgress);
+     }
+-    async function applyBlockingCompaction(ctx, customInstructions) {
++    function summaryIsUnavailable(ctx) {
++        try {
++            return summaryUnavailable(ctx.sessionManager, ctx.getCompactionModel?.() ?? ctx.model) !== undefined;
++        }
++        catch (error) {
++            if (error?.failure?.kind === "quota" || error?.failure?.kind === "account_blocked")
++                return true;
++            throw error;
++        }
++    }
++    function deterministicCompaction(ctx, pendingTokens = 0) {
++        const entries = ctx.sessionManager.getBranch();
++        const projection = projectModelUsabilityBudget({
++            model: ctx.model,
++            liveContextTokens: ctx.getContextUsage()?.tokens ?? 0,
++            systemPrompt: ctx.getSystemPrompt(), tools: getSummarizationTools(),
++            compaction: { ...ctx.getCompactionSettings(), enabled: true, speculativeEnabled: false },
++            includeSpeculationLead: false,
++        });
++        projection.safetyMarginTokens += pendingTokens;
++        const plan = planResumeSlice({ entries, projection });
++        if (!plan)
++            throw new SummaryGenerationError("context_budget", "No replay-safe context suffix fits the request budget");
++        return { ...plan, details: { schema: "senpi.compaction.resume-slice.v1", recoveryOrigin: "turn-start",
++            originalLeafId: ctx.sessionManager.getLeafId() } };
++    }
++    async function applyBlockingCompaction(ctx, customInstructions, pendingTokens = 0) {
+         const feedbackSignal = ctx.beginCompaction?.({ reason: "extension" });
+         try {
++            if (ctx.getCompactionSettings().enabled === false || summaryIsUnavailable(ctx)) {
++                invalidateSpeculativeCompaction(ctx);
++                const result = await ctx.applyCompaction(deterministicCompaction(ctx, pendingTokens), {
++                    reason: "extension", blocking: true, expectedRevision: ctx.getMessageRevision(), signal: feedbackSignal,
++                });
++                endCompactionFeedback(ctx, feedbackSignal, result);
++                return result;
++            }
+             const provider = ctx.model?.provider;
+             if ((provider === "cursor" || provider === "cursor-cli-oauth") && !ctx.isIdle())
+                 throw new SummaryGenerationError("provider", "Compaction unavailable while provider is busy");
+@@ -306,6 +347,8 @@
+             if (breaker.isTripped(state, Date.now()) && !breaker.shouldBypass(state, { reason: event.reason }))
+                 return { cancel: true, rejectionCause: "circuit-breaker", failure: { kind: "provider" } };
+             capturePendingMetadata(event.requestId, ctx);
++            if (event.reason !== "manual" && (ctx.getCompactionSettings().enabled === false || summaryIsUnavailable(ctx)))
++                return { compaction: deterministicCompaction(ctx) };
+             const model = ctx.model;
+             if (!model)
+                 throw new SummaryGenerationError("model_unavailable", "Compaction model unavailable");
+@@ -436,7 +479,7 @@
+         // The SDK owns this lane's context entirely, so even the hard-limit valve stands down;
+         // the circuit breaker never blocks that valve for senpi-owned lanes.
+         const laneOwnsCompaction = lanePolicy.disablesSenpiCompaction(ctx);
+-        const breakerCoolingDown = breaker.isTripped(state, Date.now()) || laneOwnsCompaction;
++        const breakerCoolingDown = breaker.isTripped(state, Date.now()) || laneOwnsCompaction || settings.enabled === false || summaryIsUnavailable(ctx);
+         const { reserveTokens, thresholdTokens, leadTokens } = resolveCompactionGeometry({
+             contextWindow,
+             settings,
+@@ -450,7 +493,7 @@
+                 tokens: usage.tokens ?? 0,
+                 threshold: settings.reserveTokens,
+             });
+-            const result = await applyBlockingCompaction(ctx, EMERGENCY_COMPACTION_INSTRUCTIONS);
++            const result = await applyBlockingCompaction(ctx, EMERGENCY_COMPACTION_INSTRUCTIONS, pendingPromptTokens);
+             if (!result.applied) { ctx.abort("system"); return; }
+         }
+         else if (!breakerCoolingDown &&
+@@ -512,6 +555,8 @@
+     pi.on("before_agent_start", onBeforeAgentStart, { previewSafe: true });
+     const contextReduction = registerContextReductionLifecycle(pi, {
+         emergencyPruneLatch,
++        isSummaryUnavailable: summaryIsUnavailable,
++        reduceContext: (ctx, pendingTokens) => applyBlockingCompaction(ctx, EMERGENCY_COMPACTION_INSTRUCTIONS, pendingTokens),
+         emergencyInstructions: EMERGENCY_COMPACTION_INSTRUCTIONS,
+         getTools: getSummarizationTools,
+         getPolicy: (ctx) => ({
+@@ -545,7 +590,7 @@
+     });
+     pi.on("turn_end", async (_event, ctx) => {
+         try {
+-            if (lanePolicy.disablesSenpiCompaction(ctx))
++            if (lanePolicy.disablesSenpiCompaction(ctx) || ctx.getCompactionSettings().enabled === false)
+                 return;
+             handleTurnEnd(degradationState);
+             if (degradationState.recoveryTriggeredThisCycle)
+@@ -560,7 +605,7 @@
+     });
+     pi.on("agent_end", async (event, ctx) => {
+         state = resetTurnCounter(state, "");
+-        if (lanePolicy.disablesSenpiCompaction(ctx))
++        if (lanePolicy.disablesSenpiCompaction(ctx) || ctx.getCompactionSettings().enabled === false)
+             return;
+         const usage = ctx.getContextUsage();
+         const contextWindow = usage?.contextWindow ?? ctx.model?.contextWindow ?? DEFAULT_CONTEXT_WINDOW;
+@@ -615,7 +660,7 @@
+         if (isAbortedAssistantMessage(event)) {
+             invalidateSpeculativeCompaction(ctx);
+         }
+-        if (isMonitorableMessageEvent(event) && !lanePolicy.disablesSenpiCompaction(ctx)) {
++        if (ctx.getCompactionSettings().enabled !== false && isMonitorableMessageEvent(event) && !lanePolicy.disablesSenpiCompaction(ctx)) {
+             await handleMessageEnd(degradationState, event, {
+                 applyCompaction: async (options) => {
+                     return await applyBlockingCompaction(ctx, options.customInstructions);
 --- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js
 +++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js
 @@ -83,6 +83,8 @@
@@ -550,7 +684,7 @@
      const prompt = buildPrompt({
          variant: snapshot.promptVariant,
          previousSummary: snapshot.preparation.previousSummary,
-@@ -165,6 +241,23 @@
+@@ -165,11 +241,33 @@
          { role: "user", content: JSON.stringify(snapshot.tools ?? []) },
      ]);
      const selectedModel = context.getCompactionModel?.(inputTokens) ?? snapshot.model;
@@ -574,7 +708,18 @@
      const selectedSnapshot = { ...snapshot, model: selectedModel, contextWindow: selectedModel.contextWindow, selectionMode: context.getCompactionSettings?.().model === undefined || context.getCompactionSettings?.().model === "auto" ? "auto" : "explicit" };
      let auth;
      try {
-@@ -180,16 +273,17 @@
+         const runtime = context.modelRegistry?.modelRuntime;
+-        if (runtime) {
++        if (runtime?.couldRotateCredentials?.(selectedModel, { signal })) {
++            // Let the runtime select and authenticate a healthy slot. A resolved OAuth
++            // token here would become an explicit request key and disable rotation.
++            auth = { ok: true, ambient: true };
++        }
++        else if (runtime) {
+             const prepared = await runtime.prepareRequest(selectedModel, { signal });
+             auth = { ok: true, ...prepared.options, baseUrl: prepared.model.baseUrl, ambient: true };
+         }
+@@ -180,16 +278,17 @@
      catch (error) {
          if (signal?.aborted)
              return undefined;
@@ -597,7 +742,7 @@
          throw Object.assign(new SummaryGenerationError(failure.kind, "Compaction request authentication unavailable"), { failure });
      }
      const requestSnapshot = auth.baseUrl
-@@ -222,6 +316,8 @@
+@@ -222,6 +321,8 @@
              // surrounding loop keeps overflow shrinking and abort handling, which
              // must never be answered by replaying the same request.
              response = await retryTransientCall(async () => {
@@ -606,7 +751,7 @@
                  const attempt = await generateSummaryMessage({
                      context,
                      forbidToolCalls: true,
-@@ -244,8 +340,10 @@
+@@ -244,8 +345,10 @@
                      isAssistantMessage(attempt) &&
                      (attempt.stopReason === "error" || isRefusalStop(attempt)) &&
                      !isContextOverflow(attempt, requestSnapshot.contextWindow)) {
@@ -619,7 +764,7 @@
                  }
                  return attempt;
              }, (error) => retryEligible &&
-@@ -256,15 +354,23 @@
+@@ -256,15 +359,23 @@
          catch (error) {
              if (signal?.aborted)
                  return undefined;
@@ -693,3 +838,75 @@
      /**
       * Longest a tool may block in the foreground before the active model's prompt
       * cache expires, or `undefined` when no cache-derived budget applies. Reads the
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-reduction-lifecycle.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-reduction-lifecycle.js
+@@ -1,3 +1,4 @@
++import { buildSessionContext, getSessionContextEntryId } from "../../../session-manager.js";
+ import { buildCompactionContext } from "./context-pipeline.js";
+ import { createReductionHandoff } from "./context-reduction-handoff.js";
+ import { CONTEXT_REDUCTION_ENTRY_TYPE, clearReductionAnchor, createContextReductionState, readContextReductionState, recordReductionUsage, snapshotReductionState, } from "./context-reduction-state.js";
+@@ -63,7 +64,7 @@
+         pending = undefined;
+         persist(before);
+     });
+-    pi.on("context", (event, ctx) => {
++    pi.on("context", async (event, ctx) => {
+         restore(ctx);
+         // The journal may not yet contain the current user/tool message.
+         // The dispatcher, not transcript equality, owns request provenance.
+@@ -78,6 +79,7 @@
+         const contextWindow = usage?.contextWindow ?? ctx.model?.contextWindow ?? 200_000;
+         const settings = ctx.getCompactionSettings();
+         const policy = options.getPolicy(ctx);
++        const automatic = settings.enabled !== false && !options.isSummaryUnavailable?.(ctx);
+         const overheadTokens = estimateTotalTokens([
+             { role: "user", content: `${ctx.getSystemPrompt()}\n${JSON.stringify(options.getTools())}`, timestamp: 0 },
+         ]);
+@@ -94,21 +96,22 @@
+             usage.tokens >= contextWindow * computeEffectiveThreshold(contextWindow, policy.lastYield);
+         if (breakerFallback)
+             options.logBreakerFallback(ctx, usage.tokens ?? 0);
+-        const messages = buildCompactionContext({
++        const buildInput = {
+             event,
+             ctx,
+             contextWindow,
+             promptContextWindow,
+             contextReductionState: working,
+             contextOverheadTokens: overheadTokens,
+-            reductionCeilingTokens: Math.min(promptContextWindow, contextWindow - reserveTokens, thresholdTokens),
++            reductionCeilingTokens: Math.min(promptContextWindow, contextWindow - reserveTokens, automatic ? thresholdTokens : Infinity),
+             toolAdmissionEnabled: settings.toolAdmissionEnabled !== false,
+             breakerFallback,
+             laneOwnsCompaction: policy.laneOwnsCompaction,
+             appendOnlyTranscript: policy.appendOnlyTranscript,
+             emergencyPruneLatch: live ? options.emergencyPruneLatch : { ...options.emergencyPruneLatch },
+             logEmergencyPrune: (fields) => options.logEmergencyPrune(ctx, fields),
+-        });
++        };
++        let messages = buildCompactionContext(buildInput);
+         const managed = !policy.laneOwnsCompaction;
+         if (!live)
+             return { messages };
+@@ -116,6 +119,21 @@
+             pending = undefined;
+             return { messages };
+         }
++        if (state.compactionRequired && !automatic && options.reduceContext) {
++            const ids = new Set(ctx.sessionManager.getBranch().map((entry) => entry.id));
++            const additions = event.messages.filter((message) => !ids.has(getSessionContextEntryId(message)));
++            const result = await options.reduceContext(ctx, estimateTotalTokens(additions));
++            if (!result.applied) {
++                ctx.abort("system");
++                return { messages };
++            }
++            messages = buildCompactionContext({ ...buildInput, contextReductionState: state,
++                event: { ...event, messages: [...buildSessionContext(ctx.sessionManager.getBranch()).messages, ...additions] } });
++            if (state.compactionRequired) {
++                ctx.abort("system");
++                return { messages };
++            }
++        }
+         if (state.compactionRequired) {
+             pending = undefined;
+             persist(before);
