@@ -1171,11 +1171,15 @@ export class Store {
 		}).immediate();
 	}
 
-	/** Acceptance, unsent intent and the optional receipt link commit together before session admission. */
-	acceptMainUser(conv: string, data: unknown, receipt?: (ref: SecurityReceipt) => void): StoredEvent {
+	/**
+	 * Acceptance, unsent intent and the optional receipt link commit together before session admission. A `handled`
+	 * message (improvement 230: `/compact`) is closed in the same transaction, so recovery never sends it as a prompt.
+	 */
+	acceptMainUser(conv: string, data: unknown, receipt?: (ref: SecurityReceipt) => void, handled = false): StoredEvent {
 		return this.db.transaction(() => {
 			const message = this.appendEvent(conv, "message.user", data);
 			this.appendEvent(conv, "main.user.pending", { message_seq: message.seq });
+			if (handled) this.appendEvent(conv, "main.user.dispatched", { message_seq: message.seq, reason: "compact" });
 			receipt?.({ kind: "message", conv, messageSeq: message.seq });
 			return message;
 		}).immediate();

@@ -295,6 +295,7 @@ An update to a version that does not support the zero-downtime switch (including
 | `zigmini --help` | Prints the help |
 
 When you send `/usage` in the chat, the gateway replies at once with the usage of the logged-in model account.
+Send `/compact` in a gateway chat to summarize the conversation right away. Text after it, like `/compact focus on decisions`, becomes extra instructions for the summary. It's refused with a short notice, and not queued, while an answer, another summary, a model retry or a session replacement is running, or while the engine is disconnected.
 
 ## Agent rules
 

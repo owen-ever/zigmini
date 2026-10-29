@@ -4,6 +4,13 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Add `/compact` to gateway chats (improvement 230). The web and app "/" menu
+  now lists it. Sending `/compact` makes the gateway ask the engine to summarize
+  that chat's session right away instead of passing the text to the model;
+  `/compact <text>` adds summary instructions. It's refused with a one-line notice
+  and not queued while an answer, summary, retry or session replacement runs or
+  the engine is disconnected. A failed
+  `/compact` doesn't count toward bug 224's fresh-session rule. No migration.
 - Record the 0.9.0-beta.3 publication results (main merge, tag, npm and GitHub
   bytes) and remove its shipped items 222-227 from the patch notes. Documentation
   and evidence only; the tag and package bytes are unchanged.
