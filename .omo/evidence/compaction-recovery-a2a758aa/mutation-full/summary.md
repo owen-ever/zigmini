@@ -38,3 +38,10 @@ Command: `ZGW_MUTATION_SEED=<seed> bun run heavy mutation -- bun run test:mutati
 21:19:25 KST, commit `549084d4`, clean environment (`env -i`), candidate `5.1.48-zgw.3`, security scan on the origin mirror
 plus this branch: unit 2,836 pass / 0 fail, contract 164 pass / 1 skip / 0 fail. Log: `.omo-gate2.log` in this worktree
 (git-ignored).
+
+## test:all after the follow-up fix
+
+22:07:58-22:18:23 KST, commit `f7f97eb5`, clean environment (`env -i`), candidate `5.1.48-zgw.3`
+(`ZGW_OMO_BIN`), security scan on the origin mirror plus this branch (`ZGW_PRIVATE_SCAN_GIT_DIR`):
+`bun run heavy test -- env -i ... bun run test:all`, EXIT=0. tsc pass; unit 2,837 pass / 0 fail (one new guard);
+contract 164 pass / 1 skip / 0 fail. Log: `.omo-gate3.log` in this worktree (git-ignored).
