@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { enumerateMutants, type GuardSpec, type MutantResult, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS } from "../unit/compaction-failure-log.guards.ts";
 
-const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/compaction-failure-log.guards.ts") };
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/compaction-failure-log.guards.ts"),
+	copy: ["src", "scripts/secret-rules.ts", "scripts/secret-scan.rules.json", "scripts/secret-scan.allow.json"] };
 
 const EQUIVALENT: Record<string, string> = {};
 

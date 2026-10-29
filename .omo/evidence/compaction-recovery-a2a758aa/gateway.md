@@ -20,8 +20,10 @@ are on `fix/compaction-recovery-a2a758aa-engine`; this file covers the gateway o
   `compaction_failed` and a handoff naming the old file plus the recent exchange, then one best-effort `abort` and
   `close_session` of the old session. Option seam `rotation.freshSessionCompactionFailures` (default 2).
 - D (bug 223, gateway half): failure kind `account_blocked` (`src/omo/client.ts`), recovery action `account`, and one
-  `compaction_failed {...}` line per failed blocking compaction built by `compactionFailureLog` (closed vocabulary,
-  provider/model only when the engine listed them, numbers validated).
+  `compaction_failed {...}` line per failed blocking compaction built by `compactionFailureLog` (provider error text
+  through `sanitizeProviderError`: repository security-check values replaced by `[redacted]`, one line, cut at 512
+  characters after redaction; provider/model only when the engine listed them, numbers validated). Command 11 replaced
+  the first closed-vocabulary version (commit 54ef13aa) with this sanitized original text.
 
 ## Tests
 

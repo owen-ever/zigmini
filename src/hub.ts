@@ -13,7 +13,7 @@ import { isVersionCommand, VERSION_COMMAND } from "./version.ts";
 import { isUsageCommand, USAGE_COMMAND } from "./usage.ts";
 import { MessageReferenceError, referencedInput, resolveMessageReferences } from "./message-references.ts";
 import { readProfile } from "./profile.ts";
-import type { MessageGuard } from "./security-check.ts";
+import type { MessageGuard, SecurityChecker } from "./security-check.ts";
 import { SecurityRuntimeError, type SecurityReceipt } from "./security-allow.ts";
 import { nativeReplyEntry, type NativeReplyObserver } from "./reply-notifications.ts";
 import { notificationHistory } from "./notification-history.ts";
@@ -90,20 +90,38 @@ const COMPACTION_RECOVERY = {
 	account_blocked: { action: "account", message: "요약 공급자의 계정 묶음이 요청을 보내지 않았습니다. 원인이 사용 한도인지 인증인지는 확정되지 않았습니다. 계정 상태를 확인하거나 다른 모델을 고른 뒤 다시 진행해 주세요." },
 } as const satisfies Record<CompactionFailureKind, { readonly action: string; readonly message: string }>;
 
-/** Bug 223: the only provider diagnostics a compaction failure log line may carry; the engine sends one of these. */
-const COMPACTION_DIAGNOSTICS: ReadonlySet<string> = new Set([
-	"You have hit your ChatGPT usage limit.",
-	"No request was sent: the account pool refused it locally.",
-	"Compaction request exceeds the selected model context budget",
-]);
-const DIAGNOSTIC_WITHHELD = "[provider diagnostic withheld]";
+/** Bug 223: the longest provider error a compaction failure log line keeps, after its sensitive values are removed. */
+export const COMPACTION_ERROR_MAX_CHARS = 512;
 
 /**
- * Bug 223: the fields of one gateway log line per failed blocking compaction. Fails closed: a provider/model the engine
- * did not list, a diagnostic outside COMPACTION_DIAGNOSTICS or a malformed number never reaches the log, so no token,
- * key, account value, path or conversation text can. errorMessage and other free text are never read.
+ * Bug 223: the provider's own error text with every value the repository security check finds (tokens, keys,
+ * credentials, home paths, e-mail, internal addresses, device ids) replaced by [redacted], on one line, at most
+ * COMPACTION_ERROR_MAX_CHARS. The cause wording stays. Values are found before the text is cut.
  */
-export function compactionFailureLog(failureKind: CompactionFailureKind, failure: unknown, knownModels: ReadonlySet<string>): Record<string, unknown> {
+export function sanitizeProviderError(text: unknown, checker: Pick<SecurityChecker, "runtimeOccurrences">): string | null {
+	if (typeof text !== "string") return null;
+	const flat = text.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim();
+	if (!flat) return null;
+	const spans = checker.runtimeOccurrences([flat])
+		.map((found) => [found.start ?? 0, found.end ?? flat.length] as const).sort((a, b) => a[0] - b[0]);
+	let kept = "";
+	let at = 0;
+	for (const [start, end] of spans) {
+		if (end <= at) continue;
+		if (start >= at) kept += `${flat.slice(at, start)}[redacted]`;
+		at = end;
+	}
+	kept += flat.slice(at);
+	return kept.length > COMPACTION_ERROR_MAX_CHARS ? `${kept.slice(0, COMPACTION_ERROR_MAX_CHARS)}…` : kept;
+}
+
+/**
+ * Bug 223: the fields of one gateway log line per failed blocking compaction. A provider/model the engine did not list
+ * or a malformed number never reaches the log. The provider error is kept only through sanitizeProviderError;
+ * errorMessage and other free text are never read.
+ */
+export function compactionFailureLog(failureKind: CompactionFailureKind, failure: unknown, knownModels: ReadonlySet<string>,
+	sanitize: (text: unknown) => string | null = () => null): Record<string, unknown> {
 	const fields = typeof failure === "object" && failure !== null ? failure as Record<string, unknown> : {};
 	const provider = typeof fields.provider === "string" ? fields.provider : "";
 	const model = typeof fields.model === "string" ? fields.model : "";
@@ -114,7 +132,7 @@ export function compactionFailureLog(failureKind: CompactionFailureKind, failure
 		failureKind,
 		provider: listed ? provider : "unknown",
 		model: listed ? model : "unknown",
-		error: typeof fields.error === "string" && COMPACTION_DIAGNOSTICS.has(fields.error) ? fields.error : DIAGNOSTIC_WITHHELD,
+		error: sanitize(fields.error) ?? "unknown",
 		inputTokens: typeof tokens === "number" && Number.isSafeInteger(tokens) && tokens >= 0 ? tokens : "unknown",
 		inputTokensSource: fields.inputTokensSource === "estimate" || fields.inputTokensSource === "provider" ? fields.inputTokensSource : "unknown",
 		requestSent: typeof fields.requestSent === "boolean" ? fields.requestSent : "unknown",
@@ -699,6 +717,7 @@ export class Hub {
 	/** Whether the last model answer named a held switch; the next settled main turn re-reads it. */
 	private modelPending = false;
 	private readonly knownModels = new Set<string>();
+	private providerErrorChecker: SecurityChecker | null = null;
 
 	/** The models omo can use right now (its logged-in providers) and the one a conversation's session is on. */
 	async models(convId = "main"): Promise<ModelInfo> {
@@ -1394,7 +1413,11 @@ export class Hub {
 	/** Bug 223: the models the engine listed; a failure naming anything else logs "unknown". Read once when still empty. */
 	private async logCompactionFailure(conv: string, failureKind: CompactionFailureKind, failure: unknown): Promise<void> {
 		if (this.knownModels.size === 0) await this.models(conv).catch(() => undefined);
-		console.error("compaction_failed", JSON.stringify(compactionFailureLog(failureKind, failure, this.knownModels)));
+		// Loaded on first use: the security rules ship beside src/, and only a failure needs them.
+		if (!this.providerErrorChecker) this.providerErrorChecker = (await import("./security-check.ts")).defaultChecker();
+		const checker = this.providerErrorChecker;
+		console.error("compaction_failed", JSON.stringify(compactionFailureLog(failureKind, failure, this.knownModels,
+			(text) => sanitizeProviderError(text, checker))));
 	}
 
 	private freshSessionCompactionFailures(): number {
@@ -2048,7 +2071,8 @@ export class Hub {
 						const recovery = COMPACTION_RECOVERY[outcome.failureKind];
 						this.emit(conv, "error", { kind: "compaction-failed", requestId, failureKind: outcome.failureKind,
 							action: recovery.action, message: `대화 요약에 실패했습니다. 이전 내용은 유지했습니다. ${recovery.message}` });
-						void this.logCompactionFailure(conv, outcome.failureKind, event.failure);
+						void this.logCompactionFailure(conv, outcome.failureKind, event.failure)
+							.catch((error) => console.error(`compaction failure log: ${errorMessage(error)}`));
 						if (this.compactionFailuresInRow(conv) >= this.freshSessionCompactionFailures()) this.openFreshSession(conv);
 						break;
 					}

@@ -1,20 +1,23 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
-import { type Modules, withHub } from "./compaction-deadlock.guards.ts";
+import { type Modules as HubModules, withHub } from "./compaction-deadlock.guards.ts";
 
-export type { Modules };
+export type Modules = HubModules & { readonly security: typeof import("../../src/security-check.ts") };
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: "src/hub.ts", anchor: "export function compactionFailureLog(", lines: 21 },
-	{ file: "src/hub.ts", anchor: "private async logCompactionFailure(", lines: 4 },
+	{ file: "src/hub.ts", anchor: "export function sanitizeProviderError(", lines: 16 },
+	{ file: "src/hub.ts", anchor: "export function compactionFailureLog(", lines: 22 },
+	{ file: "src/hub.ts", anchor: "private async logCompactionFailure(", lines: 8 },
 	{ file: "src/hub.ts", anchor: "for (const option of options) this.knownModels.add(", lines: 1 },
-	{ file: "src/hub.ts", anchor: "void this.logCompactionFailure(conv, outcome.failureKind, event.failure);", lines: 1 },
+	{ file: "src/hub.ts", anchor: "void this.logCompactionFailure(conv, outcome.failureKind, event.failure)", lines: 1 },
 ];
 
 const LISTED = { provider: "anthropic-subscription", id: "claude-opus-5", name: "Claude Opus 5" };
-const POOL = "No request was sent: the account pool refused it locally.";
-const USAGE = "You have hit your ChatGPT usage limit.";
+const KEY = ["sk", "proj", "Zq8vT3nWm4Xr7Kc2Lp9Hd6Fy1Bs5Ja0Ue"].join("-");
+const MAIL = ["alice.kim", "mailbox-host.kr"].join("@");
+const POOL = "All Claude accounts for anthropic-subscription are currently blocked (rate limit or auth errors). Soonest automatic retry: 2026-10-29T09:52:31.000Z. No request was sent: the account pool refused it locally.";
+const USAGE = "You have hit your ChatGPT usage limit (prolite plan). Buy credits at https://chatgpt.com/settings/usage. To keep going now, add an OpenAI API key, sign in with another ChatGPT account, or switch providers. Try again in ~8766 min.";
 
 /** The real console.error sink, captured for one run; each "compaction_failed" line is parsed back into its fields. */
 async function captureLog(run: (lines: Record<string, unknown>[], next: (count: number) => Promise<void>) => Promise<void>): Promise<string[]> {
@@ -94,26 +97,49 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const raw = await captureLog(async (lines, next) => {
 			t.hub.onEvent(failed("c-1", {
 				kind: "provider", provider: `acct-${canary}-alice@example.com`, model: `/Users/${canary}/secret`,
-				error: `Bearer sk-live-${canary} said: ${canary} conversation text`, inputTokens: canary, inputTokensSource: canary,
-				requestSent: canary, retryAt: 9e99,
-			}, `${canary} Bearer sk-live-${canary} /Users/${canary}`));
-			t.hub.onEvent(failed("c-2", { kind: "quota", provider: LISTED.provider, model: LISTED.id, error: `${USAGE} ${canary} plan`,
+				error: `Upstream refused: authorization: Bearer ${KEY} for ${MAIL} from /Users/${canary}/agent; cause: overloaded`,
+				inputTokens: canary, inputTokensSource: canary, requestSent: canary, retryAt: 9e99,
+			}, `${canary} said this conversation text`));
+			t.hub.onEvent(failed("c-2", { kind: "quota", provider: LISTED.provider, model: LISTED.id, error: `${USAGE}\napi_key=${KEY}`,
 				inputTokens: -5, inputTokensSource: "estimate", retryAt: Number.NaN }));
 			await next(2);
-			deepStrictEqual(lines[0], { failureKind: "provider", provider: "unknown", model: "unknown", error: "[provider diagnostic withheld]",
+			const first = String(lines[0]?.error);
+			ok(first.startsWith("Upstream refused: ") && first.endsWith("; cause: overloaded"), `cause wording stays: ${first}`);
+			ok(first.includes("[redacted]"), "sensitive values are replaced");
+			deepStrictEqual({ ...lines[0], error: "" }, { failureKind: "provider", provider: "unknown", model: "unknown", error: "",
 				inputTokens: "unknown", inputTokensSource: "unknown", requestSent: "unknown" });
-			deepStrictEqual(lines[1], { failureKind: "quota", provider: LISTED.provider, model: LISTED.id, error: "[provider diagnostic withheld]",
+			const second = String(lines[1]?.error);
+			ok(second.startsWith(`${USAGE} api_key=`), `usage limit cause stays: ${second}`);
+			deepStrictEqual({ ...lines[1], error: "" }, { failureKind: "quota", provider: LISTED.provider, model: LISTED.id, error: "",
 				inputTokens: "unknown", inputTokensSource: "estimate", requestSent: "unknown" });
 		});
 		const logged = raw.filter((line) => line.startsWith("compaction_failed")).join("\n");
-		for (const secret of [canary, "alice", "/Users", "sk-live", "Bearer", "conversation text"]) ok(!logged.includes(secret), `log omits ${secret}`);
+		for (const secret of [canary, MAIL, "/Users", KEY, "conversation text"]) ok(!logged.includes(secret), `log omits ${secret}`);
 	}) },
+	{ name: "the provider text is cut to the limit only after its sensitive values are removed", run: async (m) => {
+		const checker = m.security.defaultChecker();
+		const max = m.hub.COMPACTION_ERROR_MAX_CHARS;
+		strictEqual(m.hub.sanitizeProviderError(POOL, checker), POOL);
+		strictEqual(m.hub.sanitizeProviderError(USAGE, checker), USAGE);
+		strictEqual(m.hub.sanitizeProviderError("  line one\n\tline\u2028two \u0007 ", checker), "line one line two");
+		strictEqual(m.hub.sanitizeProviderError(" \n ", checker), null);
+		strictEqual(m.hub.sanitizeProviderError(42, checker), null);
+		const long = `${"a".repeat(max - 10)} ${KEY} tail`;
+		const cut = String(m.hub.sanitizeProviderError(long, checker));
+		strictEqual(cut.length, max + 1);
+		ok(cut.endsWith("\u2026") && !cut.includes(KEY.slice(0, 12)), `secret across the limit is removed: ${cut.slice(-40)}`);
+		const exact = "b".repeat(max);
+		strictEqual(m.hub.sanitizeProviderError(exact, checker), exact);
+		strictEqual(m.hub.sanitizeProviderError(`x ${KEY} y ${KEY} z`, checker), "x [redacted] y [redacted] z");
+		strictEqual(m.hub.compactionFailureLog("quota", { error: USAGE }, new Set(), (text) => m.hub.sanitizeProviderError(text, checker)).error, USAGE);
+	} },
 	{ name: "account_blocked is a public failure kind with a neutral account action", run: async (m) => {
 		ok((m.client.COMPACTION_FAILURE_KINDS as readonly string[]).includes("account_blocked"));
 		deepStrictEqual(m.client.compactionOutcome({ type: "compaction_end", accepted: false, failure: { kind: "account_blocked" } }),
 			{ status: "failed", failureKind: "account_blocked" });
 		deepStrictEqual(m.hub.compactionFailureLog("account_blocked", undefined, new Set()), { failureKind: "account_blocked", provider: "unknown",
-			model: "unknown", error: "[provider diagnostic withheld]", inputTokens: "unknown", inputTokensSource: "unknown", requestSent: "unknown" });
+			model: "unknown", error: "unknown", inputTokens: "unknown", inputTokensSource: "unknown", requestSent: "unknown" });
+		strictEqual(m.hub.compactionFailureLog("quota", { error: USAGE }, new Set()).error, "unknown");
 		for (const retryAt of [-5, 0, 1.5, Number.MAX_SAFE_INTEGER, 9e99, Number.NaN, "1793266351000"]) {
 			strictEqual("retryAt" in m.hub.compactionFailureLog("quota", { retryAt }, new Set()), false, `no retry time from ${String(retryAt)}`);
 		}
@@ -125,4 +151,5 @@ export const GUARDS: readonly Guard<Modules>[] = [
 export const load = async (src: string): Promise<Modules> => ({
 	hub: await import(join(src, "hub.ts")), store: await import(join(src, "store.ts")),
 	approvals: await import(join(src, "approvals.ts")), client: await import(join(src, "omo/client.ts")),
+	security: await import(join(src, "security-check.ts")),
 });
