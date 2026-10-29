@@ -4,6 +4,12 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Connect the gateway to its engine bridge through a small RFC 6455 client over TCP
+  for `ws://` bridge URLs instead of Bun's built-in WebSocket client (221). Bun
+  1.4.2 and 1.4.4 misread valid bridge frames in long sessions and closed the
+  connection (1002/1011), which dropped requests with engine 5.1.48. The bridge
+  server and wire protocol are unchanged; non-`ws://` URLs keep the built-in client.
+
 - Add a bounded, fresh-seed mutation check for the bridge's ASCII JSON encoder.
   The same guard checks large Unicode round trips, supplementary characters
   and short escapes in ordinary tests. Product behavior is unchanged.

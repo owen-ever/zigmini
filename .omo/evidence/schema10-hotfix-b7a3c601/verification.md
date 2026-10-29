@@ -106,3 +106,35 @@ No production health or installed update success is inferred from these tests.
   short hexadecimal escapes, exact JSON round trip and unchanged ASCII.
   Typecheck and its ordinary test pass.
 - Final integration checks and publication receipts follow separately.
+
+## Bug 221 - Bun WebSocket client misreads valid bridge frames (work 54120b15)
+
+- The final integration test:all on the candidate engine first failed one
+  senpi RPC contract. Repeating the 14-case `senpi RPC:` bundle failed 5 of 13
+  runs on engine 5.1.48-zgw.2 and 0 of 8 on 5.1.35-zgw.8 with the same gateway.
+- Temporary diagnostics captured the actual close: the gateway's Bun 1.4.2
+  WebSocket client closed with 1002/1011 (`unsupported control frame`,
+  `control frame is fragmented`, `Compression not implemented yet`). Raw bytes
+  delivered to that client on three failing connections parse as valid frames
+  (268, 268 and 792 frames, none invalid); the bridge got success from every
+  send and no compression was negotiated. Bun 1.4.4 also failed 1 of 13 runs.
+  Replaying the captured streams to Bun alone did not reproduce (60 runs), so
+  the exact trigger inside Bun stays unknown. Corking bridge sends made it
+  worse (10 of 13) and was reverted. All temporary diagnostics were removed.
+- Fix: `src/omo/frame-socket.ts`, an RFC 6455 client over TCP used by
+  `OmoClient` for `ws://` bridge URLs only. The bridge is unchanged.
+- Proof: the same 14-case bundle passed 20 consecutive runs on the final code
+  (280/280; external `qa/rpc-fix-20x-final2/`). Final test:all with the
+  candidate engine: typecheck, 2766 unit, 161 contract pass, 1 opt-in skip,
+  0 fail; security check 0 findings (external `logs/fix221-test-all.log`).
+- Mutation: all 202 candidate mutants of the new client were killed
+  (`mutation-frame-socket/`, seed 1493620254, four slices). Final fresh-seed
+  run over all 12 changed groups: no survivor (`mutation-final/`). The 20 new
+  unit tests are all mutation-watch guards. Earlier development runs with
+  survivors are kept outside the repository and were fixed by stronger guards
+  or by removing equivalent code, never by exclusions.
+- An independent review approved the client; its findings were applied
+  (`../frame-socket-221-code-review.md`).
+- Cleanup note: a qa cleanup also removed earlier harness archive folders that
+  this record and the b7a3c601 notes cite (`contracts-revision2/zgw-contract-*`,
+  `final-contracts/zgw-contract-*`). Their JUnit reports and logs remain.
