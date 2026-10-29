@@ -61,7 +61,9 @@ test.each(["low", "xhigh"])("same-model cold reattach preserves explicit high in
 		});
 		const switchedBack = await h.omo.command<State>("get_state", { sessionId: reopened.sessionId });
 		expect(switchedBack.model.id).toBe(FAKE_MODEL);
-		expect(switchedBack.thinkingSelection).toEqual({ level: remembered, source: "explicit" });
+		// Native session-local model memory (senpi#3819) precedes global model memory.
+		// Returning to this model restores medium without changing its global preference.
+		expect(switchedBack.thinkingSelection).toEqual({ level: "medium", source: "explicit" });
 		expect(readFileSync(join(h.agentDir, "settings.json"), "utf8")).toBe(settings);
 		expect(memory()).toEqual(remembers);
 		expect(readFileSync(join(h.agentDir, "auth.json"), "utf8")).toBe(h.canonicalAuth);

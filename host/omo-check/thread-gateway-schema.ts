@@ -101,6 +101,17 @@ export function doctorReport(paths: { readonly agentDir: string; readonly omoDir
 	return { lines, warn };
 }
 
+export type HostCompatibility = "compatible" | "incompatible" | "unverified";
+
+/**
+ * Findings 214-217: whether the candidate can use this host's store, kept apart from the functional test result. A
+ * missing or unreadable store (an isolated check home) or an unknown support value is unverified, never an approval.
+ */
+export function hostCompatibility(store: StoreReading, supported: number | null): HostCompatibility {
+	const result = verdict(store, supported);
+	return result === "ok" ? "compatible" : result === "newer" ? "incompatible" : "unverified";
+}
+
 export function candidateReport(candidateDir: string, productionDir: string | null, agentDir: string) {
 	const store = readStoreSchema(agentDir);
 	const candidate = support(candidateDir);
@@ -118,7 +129,8 @@ export function candidateReport(candidateDir: string, productionDir: string | nu
 	if (production !== null && candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {
 		lines.push(`주의: 후보는 스키마를 ${candidate.supported}까지 올립니다. 후보가 같은 에이전트 폴더를 쓰면 운영 OMO ${production.label}(지원 ${production.supported})가 세션을 등록하지 못합니다.`);
 	}
-	return { lines, data: { agentDir, store, candidate, production } };
+	const compatibility = hostCompatibility(store, candidate.supported);
+	return { lines, data: { agentDir, store, candidate, production, compatibility } };
 }
 
 if (import.meta.main) {

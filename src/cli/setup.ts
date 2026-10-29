@@ -49,7 +49,7 @@ export interface SetupDeps {
 	readonly env: Env;
 	readonly paths: RuntimePaths;
 	readonly bunPath: string;
-	readonly installEngine: (options: { home: string; acceptLicense: boolean; engineOnly: boolean; confirmLicense?: (summary: string, path: string) => Promise<boolean> }) => Promise<string>;
+	readonly installEngine: (options: { home: string; agentDir: string; acceptLicense: boolean; engineOnly: boolean; confirmLicense?: (summary: string, path: string) => Promise<boolean> }) => Promise<string>;
 	readonly globalOmoVersion: () => Promise<string | null>;
 	readonly installGlobalOmo: (version: string) => Promise<void>;
 	/** The executable checked or installed above; injected installers may keep the plain omo command. */
@@ -221,7 +221,11 @@ async function engineStep(options: SetupOptions, deps: SetupDeps): Promise<numbe
 		return answer?.trim().toLowerCase() === "y";
 	};
 	try {
-		const target = await deps.installEngine({ home: deps.paths.home, acceptLicense: options.acceptLicense, engineOnly: options.engineOnly, confirmLicense });
+		// Findings 214-217: the candidate is checked against the store of the agent folder the bridge will use.
+		const configFile = join(deps.paths.home, "config.env");
+		const dedicated = options.agentDir ?? (existsSync(configFile) ? parseConfigEnv(readFileSync(configFile, "utf8")).ZGW_OMO_AGENT_DIR : undefined);
+		const agentDir = dedicated ? resolve(dedicated) : defaultAgentDir(deps.env);
+		const target = await deps.installEngine({ home: deps.paths.home, agentDir, acceptLicense: options.acceptLicense, engineOnly: options.engineOnly, confirmLicense });
 		deps.out(message(lang, "engineDone", { target }));
 		return 0;
 	} catch (error) {

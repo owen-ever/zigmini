@@ -1,0 +1,231 @@
+{
+  "target": "plan Todo 32 scripts/fresh-install-check.ts",
+  "seed": 1897471537,
+  "count": 20,
+  "candidates": 144,
+  "excluded": {},
+  "ms": 1474,
+  "results": [
+    {
+      "id": "scripts/fresh-install-check.ts#equality-flip#0#if (typeof payload !== \"string\") return null;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 235,
+      "operator": "equality-flip",
+      "before": "\tif (typeof payload !== \"string\") return null;",
+      "after": "\tif (typeof payload === \"string\") return null;",
+      "killedBy": "enroll-url-reads-only-an-app-address: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#equality-flip#0#if (fromRegistry !== null && apk !== null) return \"--apk 는 --from-registry 와 함께 쓰지 않습니다(레지스트리 패키지의 APK를 씁니다)\";",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 145,
+      "operator": "equality-flip",
+      "before": "\tif (fromRegistry !== null && apk !== null) return \"--apk 는 --from-registry 와 함께 쓰지 않습니다(레지스트리 패키지의 APK를 씁니다)\";",
+      "after": "\tif (fromRegistry === null && apk !== null) return \"--apk 는 --from-registry 와 함께 쓰지 않습니다(레지스트리 패키지의 APK를 씁니다)\";",
+      "killedBy": "parse-args-run-options: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#negation-removal#0#if (!baselinePackage || !candidatePackage || !baselineEngine || !candidateEngine || !out) return \"schema_update_explicit_inputs_required\";",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 74,
+      "operator": "negation-removal",
+      "before": "\tif (!baselinePackage || !candidatePackage || !baselineEngine || !candidateEngine || !out) return \"schema_update_explicit_inputs_required\";",
+      "after": "\tif (baselinePackage || !candidatePackage || !baselineEngine || !candidateEngine || !out) return \"schema_update_explicit_inputs_required\";",
+      "killedBy": "schema-update-explicit-inputs-sentinel: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#logical-flip#0#if (env.BUN_INSTALL !== undefined && env.BUN_INSTALL !== l.bunInstall) problems.push(\"bun_install_not_isolated\");",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 205,
+      "operator": "logical-flip",
+      "before": "\tif (env.BUN_INSTALL !== undefined && env.BUN_INSTALL !== l.bunInstall) problems.push(\"bun_install_not_isolated\");",
+      "after": "\tif (env.BUN_INSTALL !== undefined || env.BUN_INSTALL !== l.bunInstall) problems.push(\"bun_install_not_isolated\");",
+      "killedBy": "isolation-accepts-the-qa-environment: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#equality-flip#0#if (name === undefined || !names.includes(name) || values.has(name)) return \"schema_update_unknown_or_duplicate_option\";",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 65,
+      "operator": "equality-flip",
+      "before": "\t\tif (name === undefined || !names.includes(name) || values.has(name)) return \"schema_update_unknown_or_duplicate_option\";",
+      "after": "\t\tif (name !== undefined || !names.includes(name) || values.has(name)) return \"schema_update_unknown_or_duplicate_option\";",
+      "killedBy": "schema-update-explicit-inputs-sentinel: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#logical-flip#0#return typeof message === \"string\" && message.trim() !== \"\" ? message : null;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 256,
+      "operator": "logical-flip",
+      "before": "\treturn typeof message === \"string\" && message.trim() !== \"\" ? message : null;",
+      "after": "\treturn typeof message === \"string\" || message.trim() !== \"\" ? message : null;",
+      "killedBy": "usage-message-only-from-usage-notices: {\"type\":\"notice\",\"data\":{\"kind\":\"usage\",\"message\":\"  \"}}",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#logical-flip#0#if (value === undefined || value === \"\" || value.startsWith(\"--\")) return `${arg} 에 값이 필요합니다`;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 138,
+      "operator": "logical-flip",
+      "before": "\t\tif (value === undefined || value === \"\" || value.startsWith(\"--\")) return `${arg} 에 값이 필요합니다`;",
+      "after": "\t\tif (value === undefined && value === \"\" || value.startsWith(\"--\")) return `${arg} 에 값이 필요합니다`;",
+      "killedBy": "parse-args-refuses-bad-input: undefined is not an object (evaluating 'value.startsWith')",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#relational-flip#0#for (let i = 0; i < argv.length; i++) {",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 130,
+      "operator": "relational-flip",
+      "before": "\tfor (let i = 0; i < argv.length; i++) {",
+      "after": "\tfor (let i = 0; i <= argv.length; i++) {",
+      "killedBy": "parse-args-run-options: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#negation-removal#1#if (!baselinePackage || !candidatePackage || !baselineEngine || !candidateEngine || !out) return \"schema_update_explicit_inputs_required\";",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 74,
+      "operator": "negation-removal",
+      "before": "\tif (!baselinePackage || !candidatePackage || !baselineEngine || !candidateEngine || !out) return \"schema_update_explicit_inputs_required\";",
+      "after": "\tif (!baselinePackage || candidatePackage || !baselineEngine || !candidateEngine || !out) return \"schema_update_explicit_inputs_required\";",
+      "killedBy": "schema-update-explicit-inputs-sentinel: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#logical-flip#0#if (name === undefined || !names.includes(name) || values.has(name)) return \"schema_update_unknown_or_duplicate_option\";",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 65,
+      "operator": "logical-flip",
+      "before": "\t\tif (name === undefined || !names.includes(name) || values.has(name)) return \"schema_update_unknown_or_duplicate_option\";",
+      "after": "\t\tif (name === undefined && !names.includes(name) || values.has(name)) return \"schema_update_unknown_or_duplicate_option\";",
+      "killedBy": "schema-update-rejects-mixed-or-duplicate-options-sentinel: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#equality-flip#0#if (fromRegistry !== null && parseVersion(fromRegistry) === null) return `--from-registry 에는 버전이 필요합니다: ${fromRegistry}`;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 144,
+      "operator": "equality-flip",
+      "before": "\tif (fromRegistry !== null && parseVersion(fromRegistry) === null) return `--from-registry 에는 버전이 필요합니다: ${fromRegistry}`;",
+      "after": "\tif (fromRegistry === null && parseVersion(fromRegistry) === null) return `--from-registry 에는 버전이 필요합니다: ${fromRegistry}`;",
+      "killedBy": "parse-args-run-options: null is not an object (evaluating 'value.trim')",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#number-shift#0#const id = argv[1]!;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 123,
+      "operator": "number-shift",
+      "before": "\t\tconst id = argv[1]!;",
+      "after": "\t\tconst id = argv[2]!;",
+      "killedBy": "parse-args-refuses-bad-input: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#equality-flip#0#if (arg !== \"--apk\" && arg !== \"--from-registry\" && arg !== \"--out\") return `알 수 없는 옵션: ${arg}`;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 136,
+      "operator": "equality-flip",
+      "before": "\t\tif (arg !== \"--apk\" && arg !== \"--from-registry\" && arg !== \"--out\") return `알 수 없는 옵션: ${arg}`;",
+      "after": "\t\tif (arg === \"--apk\" && arg !== \"--from-registry\" && arg !== \"--out\") return `알 수 없는 옵션: ${arg}`;",
+      "killedBy": "parse-args-run-options: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#return-change#0#return null;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 240,
+      "operator": "return-change",
+      "before": "\t\treturn null;",
+      "after": "\t\treturn \"context_changed\";",
+      "killedBy": "enroll-url-reads-only-an-app-address: not a url",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#equality-flip#0#if (value === undefined || value === \"\" || value.startsWith(\"--\")) return \"schema_update_missing_value\";",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 66,
+      "operator": "equality-flip",
+      "before": "\t\tif (value === undefined || value === \"\" || value.startsWith(\"--\")) return \"schema_update_missing_value\";",
+      "after": "\t\tif (value !== undefined || value === \"\" || value.startsWith(\"--\")) return \"schema_update_missing_value\";",
+      "killedBy": "schema-update-explicit-inputs-sentinel: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#statement-deletion#0#return { ok: failed === 0 && passed > 0, passed, failed, skipped: count(\"skip\") };",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 271,
+      "operator": "statement-deletion",
+      "before": "\treturn { ok: failed === 0 && passed > 0, passed, failed, skipped: count(\"skip\") };",
+      "after": "",
+      "killedBy": "summary-is-ok-only-without-failures-and-with-a-pass: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#equality-flip#0#if (msg.type !== \"notice\" || msg.data?.kind !== \"usage\") return null;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 254,
+      "operator": "equality-flip",
+      "before": "\tif (msg.type !== \"notice\" || msg.data?.kind !== \"usage\") return null;",
+      "after": "\tif (msg.type === \"notice\" || msg.data?.kind !== \"usage\") return null;",
+      "killedBy": "usage-message-only-from-usage-notices: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#statement-deletion#0#return { mode: \"schema-update\", baselinePackage, candidatePackage, baselineEngine, candidateEngine, out };",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 75,
+      "operator": "statement-deletion",
+      "before": "\treturn { mode: \"schema-update\", baselinePackage, candidatePackage, baselineEngine, candidateEngine, out };",
+      "after": "",
+      "killedBy": "schema-update-explicit-inputs-sentinel: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#relational-flip#0#for (let index = 1; index < argv.length; index += 2) {",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 62,
+      "operator": "relational-flip",
+      "before": "\tfor (let index = 1; index < argv.length; index += 2) {",
+      "after": "\tfor (let index = 1; index <= argv.length; index += 2) {",
+      "killedBy": "schema-update-explicit-inputs-sentinel: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#number-shift#0#for (let i = 0; i < argv.length; i++) {",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 130,
+      "operator": "number-shift",
+      "before": "\tfor (let i = 0; i < argv.length; i++) {",
+      "after": "\tfor (let i = 1; i < argv.length; i++) {",
+      "killedBy": "parse-args-run-options: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    }
+  ],
+  "survivors": []
+}

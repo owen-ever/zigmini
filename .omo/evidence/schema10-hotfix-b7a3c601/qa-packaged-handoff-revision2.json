@@ -1,0 +1,171 @@
+{
+  "mode": "schema-update",
+  "root": "/private/tmp/z7-lgtBpE/zgw-contract-schema-update-buVzp2",
+  "startedAt": "2026-10-28T17:13:46.206Z",
+  "proof": {
+    "initialSchema": 7,
+    "migratedSchema": 10,
+    "oldAliveAfterMigration": true,
+    "updateSucceeded": true,
+    "firstCompletion": true,
+    "nextCompletion": true,
+    "oldDrained": true,
+    "registeredControls": true,
+    "settingsPreserved": true,
+    "historyPreserved": true
+  },
+  "inputs": {
+    "baseline": {
+      "path": "~/Developer/zigmini-release-build-52ea26a7/dist/release/zigmini-0.8.0-beta.7.tgz",
+      "sha256": "3aac1969127822aefb179fce1cb11c61072ef767d4878d362ff4ec421a81d156",
+      "version": "0.8.0-beta.7",
+      "engine": {
+        "omo": "5.1.35",
+        "threadSchema": 7,
+        "revision": 8
+      }
+    },
+    "candidate": {
+      "path": "~/Developer/zigmini-hotfix-results-b7a3c601/qa-candidate-revision2.tgz",
+      "sha256": "2e8c5b12ba2e7cdefbc77b7914ebb00739379c813941c0e494914af9529301ec",
+      "version": "0.9.0-beta.1",
+      "engine": {
+        "omo": "5.1.48",
+        "threadSchema": 10,
+        "revision": 2
+      }
+    }
+  },
+  "candidateManifestSha256": "4b52529f0598e9445d50678a09c5f36bbaa7071cfdb1b3d162f3317e070d6797",
+  "engineInputs": {
+    "baseline": {
+      "path": "~/Developer/zigmini-hotfix-lab-b7a3c601/baseline/omo/5.1.35-zgw.8",
+      "version": "omo 5.1.35 (engine: senpi 2026.10.16)"
+    },
+    "candidate": {
+      "path": "~/Developer/zigmini-hotfix-lab-b7a3c601/engine/omo/5.1.48-zgw.2",
+      "version": "omo 5.1.48 (engine: senpi 2026.10.25-2)"
+    }
+  },
+  "settingsBeforeSha256": "8c9bc1871001ddcbda3bdbab85076db22ea016945b7695bd980b1eb192fc03e6",
+  "webEndpoint": "http://127.0.0.1:51793",
+  "oldEngine": {
+    "slot": "a",
+    "slotMode": false,
+    "pid": 25188,
+    "omoPid": 25191,
+    "omo": "running",
+    "exitCode": null,
+    "draining": false,
+    "binary": "/private/tmp/z7-lgtBpE/zgw-contract-schema-update-buVzp2/gateway/omo/5.1.35-zgw.8/node_modules/omo-ai/bin/omo.js",
+    "engineRoot": null,
+    "links": 1
+  },
+  "oldAfterMigration": {
+    "slot": "a",
+    "slotMode": false,
+    "pid": 25188,
+    "omoPid": 25191,
+    "omo": "running",
+    "exitCode": null,
+    "draining": false,
+    "binary": "/private/tmp/z7-lgtBpE/zgw-contract-schema-update-buVzp2/gateway/omo/5.1.35-zgw.8/node_modules/omo-ai/bin/omo.js",
+    "engineRoot": null,
+    "links": 1
+  },
+  "updateRequest": {
+    "status": 202,
+    "body": {
+      "ok": true,
+      "id": "umvsdjj9q",
+      "from": "0.8.0-beta.7",
+      "to": "0.9.0-beta.1"
+    }
+  },
+  "registeredWorker": {
+    "durableId": "01a18382-72d7-7c45-867f-59c346dfb822",
+    "incarnation": "e3340f0c-c16b-47fd-84e0-fe8350d79483",
+    "endpointSocket": "/private/tmp/z7-lgtBpE/zgw-contract-schema-update-buVzp2/gateway/run/omo-rpc-b.sock",
+    "endpointKind": "rpc_host",
+    "walCopied": true
+  },
+  "settingsAfterSha256": "8c9bc1871001ddcbda3bdbab85076db22ea016945b7695bd980b1eb192fc03e6",
+  "history": [
+    {
+      "path": "/private/tmp/z7-lgtBpE/zgw-contract-schema-update-buVzp2/gateway/sessions/zgw-main.jsonl",
+      "sessionId": "01a18381-6a48-7789-903d-4217d299fb40",
+      "afterSessionId": "01a18381-6a48-7789-903d-4217d299fb40",
+      "before": 16,
+      "after": 37,
+      "missingEntryHashes": [],
+      "intact": true
+    }
+  ],
+  "installed": {
+    "version": "0.9.0-beta.1",
+    "packageJsonSha256": "e831f57b2dd06931e3e502b6f1b58171ef38aeafa1a34c0e9281932b45154e1d",
+    "engine": "/private/tmp/z7-lgtBpE/zgw-contract-schema-update-buVzp2/gateway/omo/5.1.48-zgw.2"
+  },
+  "active": {
+    "slot": "b",
+    "state": "active",
+    "port": 51798,
+    "version": "0.9.0-beta.1",
+    "snapshot": "/private/tmp/z7-lgtBpE/zgw-contract-schema-update-buVzp2/gateway/generations/0.9.0-beta.1-c8f942ab7add",
+    "engine": "5.1.48-zgw.2",
+    "since": "2026-10-28T17:14:24.133Z"
+  },
+  "update": {
+    "id": "umvsdjj9q",
+    "from": "0.8.0-beta.7",
+    "to": "0.9.0-beta.1",
+    "phase": "done",
+    "at": "2026-10-28T17:14:26.540Z",
+    "result": {
+      "ok": true,
+      "rolledBack": false,
+      "omo": "ready",
+      "message": "0.9.0-beta.1으로 업데이트했습니다",
+      "from": "0.8.0-beta.7",
+      "to": "0.9.0-beta.1",
+      "logPath": "/private/tmp/z7-lgtBpE/zgw-contract-schema-update-buVzp2/gateway/update/update-umvsdjj9q.log",
+      "finishedAt": "2026-10-28T17:14:26.540Z"
+    }
+  },
+  "ownedProcessCleanup": {
+    "root": "/private/tmp/z7-lgtBpE/zgw-contract-schema-update-buVzp2",
+    "remaining": [],
+    "stopped": [
+      26194,
+      26212
+    ]
+  },
+  "finalUpdateState": {
+    "id": "umvsdjj9q",
+    "from": "0.8.0-beta.7",
+    "to": "0.9.0-beta.1",
+    "phase": "done",
+    "at": "2026-10-28T17:14:26.540Z",
+    "result": {
+      "ok": true,
+      "rolledBack": false,
+      "omo": "ready",
+      "message": "0.9.0-beta.1으로 업데이트했습니다",
+      "from": "0.8.0-beta.7",
+      "to": "0.9.0-beta.1",
+      "logPath": "/private/tmp/z7-lgtBpE/zgw-contract-schema-update-buVzp2/gateway/update/update-umvsdjj9q.log",
+      "finishedAt": "2026-10-28T17:14:26.540Z"
+    }
+  },
+  "fakeProvider": {
+    "requests": 6,
+    "logSha256": "12cd0db473549a4122b56188be4af796536d6656e70852a6a101a028a36f4e1a"
+  },
+  "cleanup": {
+    "ok": true,
+    "errors": [],
+    "rootRemoved": true
+  },
+  "ok": true,
+  "finishedAt": "2026-10-28T17:15:33.225Z"
+}

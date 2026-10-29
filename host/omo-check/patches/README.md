@@ -1,5 +1,36 @@
 # Gateway OMO patches
 
+## OMO 5.1.48: schema10 candidate
+
+The compatibility pin selects OMO `5.1.48`, senpi `2026.10.25-2` and the
+upstream thread schema 10. Revision 2 selects immutable `5.1.48-zgw.2`.
+The earlier `5.1.48-zgw` candidate remains unchanged.
+The manifest SHA-256 is
+`4b52529f0598e9445d50678a09c5f36bbaa7071cfdb1b3d162f3317e070d6797`.
+Four version-specific patches preserve all eleven gateway behaviors across
+67 files. The preserved 5.1.44 manifest and patches are byte-identical.
+The fourth patch passes the session working directory to auxiliary requests
+and finishes a handoff socket before closing it. Fatal socket closure still
+destroys the connection. Existing actual SDK and running-worker handoff
+contracts exercise both corrections.
+
+No complete gateway behavior is absorbed upstream. Thirty-nine of the old
+62 pristine targets are byte-identical. The RPC router and type declarations
+have moved: shutdown preservation now belongs to `session-router-close.js`;
+live question capability and ownerless retained-reopen detach belong to
+`session-router-open.js`; command, response, state and question declarations
+belong to their extracted RPC modules. The port retains upstream lifecycle,
+tool-barrier, resumed-question delivery, attachment-order and relocation logic.
+No supported-schema constant or gateway-store migration is patched.
+
+Direct source provenance and runtime regressions live in
+`test/unit/engine-5148-provenance.test.ts`; mutation sentinels live in the
+matching mutation test. Full eleven-behavior mapping, registry identity,
+hashes and actual check results are recorded in the engine lane handoff,
+`~/Developer/zigmini-hotfix-results-b7a3c601/engine.md`.
+Build with the existing installer and select the candidate explicitly with
+`ZGW_OMO_BIN`. This preparation does not select an installed production engine.
+
 ## OMO 5.1.44: preserved candidate
 
 The unreleased compatibility pin selects OMO `5.1.44`, senpi `2026.10.21-3`

@@ -1,0 +1,21 @@
+{
+  "status": 409,
+  "body": {
+    "ok": false,
+    "code": "schema_incompatible",
+    "message": "공유 폴더 스키마 10를 99.0.0-qa.schema7의 엔진 5.1.35(지원 7)이 읽지 못해 업데이트하지 않았습니다. 스키마 10를 지원하는 버전이 필요합니다",
+    "lines": [
+      "저장소 스키마 10",
+      "대상 엔진 지원 7"
+    ]
+  },
+  "before": {
+    "packageSha256": "e831f57b2dd06931e3e502b6f1b58171ef38aeafa1a34c0e9281932b45154e1d",
+    "engine": "5.1.48-zgw"
+  },
+  "after": {
+    "packageSha256": "e831f57b2dd06931e3e502b6f1b58171ef38aeafa1a34c0e9281932b45154e1d",
+    "engine": "5.1.48-zgw"
+  },
+  "unchanged": true
+}
