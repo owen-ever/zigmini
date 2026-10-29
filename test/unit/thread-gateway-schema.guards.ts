@@ -15,7 +15,7 @@ export type Schema = typeof import("../../host/omo-check/thread-gateway-schema.t
 // readStoreSchema moved to src/engine/schema-guard.ts; test/mutation/schema-guard.test.ts mutates it there.
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	"export function verdict(", "export function warningsSinceStart(", "export function support(", "export function storeText(",
-	"function supportText(", "export function doctorReport(", "export function candidateReport(",
+	"function supportText(", "export function doctorReport(", "export function candidateReport(", "export function hostCompatibility(",
 ].map((anchor) => ({ file: SCRIPT_FILE, anchor }));
 
 // Element shapes seen in minified bundles: SQL strings with commas, template and single-quoted strings, escaped quotes,
@@ -225,6 +225,25 @@ export const GUARDS: readonly Guard<Schema>[] = [
 			const broken = m.candidateReport(join(dir, "gone"), cur, agentDir);
 			ok(broken.lines[0]!.includes("후보 gone 지원 읽지 못함(ENOENT"), broken.lines.join("\n"));
 			strictEqual(broken.lines.length, 2, broken.lines.join("\n"));
+		}),
+	},
+	{
+		name: "host compatibility is reported apart from the functional result and a missing store is never an approval",
+		run: (m) => withTemp((dir) => {
+			const c = m.hostCompatibility;
+			strictEqual(c({ state: "ok", version: 10 }, 7), "incompatible");
+			strictEqual(c({ state: "ok", version: 10 }, 10), "compatible");
+			strictEqual(c({ state: "ok", version: 7 }, 10), "compatible");
+			strictEqual(c({ state: "missing" }, 10), "unverified");
+			strictEqual(c({ state: "unreadable", reason: "x" }, 10), "unverified");
+			strictEqual(c({ state: "ok", version: 7 }, null), "unverified");
+			const agentDir = join(dir, "agent");
+			makeStore(agentDir, 10);
+			const seven = makeOmo(dir, "5.1.44-zgw", workerText(7));
+			const ten = makeOmo(dir, "5.1.48-zgw", workerText(10));
+			strictEqual(m.candidateReport(seven, null, agentDir).data.compatibility, "incompatible");
+			strictEqual(m.candidateReport(ten, seven, agentDir).data.compatibility, "compatible");
+			strictEqual(m.candidateReport(seven, null, join(dir, "isolated")).data.compatibility, "unverified");
 		}),
 	},
 ];

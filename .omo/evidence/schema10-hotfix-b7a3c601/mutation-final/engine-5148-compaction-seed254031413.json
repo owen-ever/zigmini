@@ -1,0 +1,28 @@
+{
+  "seed": 254031413,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.48-compaction-port.patch#failure-ownership-inversion#0#+            failure: aborted ? undefined : options.failure ?? { kind: \"provider\" },",
+      "file": "host/omo-check/patches/omo-5.1.48-compaction-port.patch",
+      "line": 350,
+      "operator": "failure-ownership-inversion",
+      "before": "+            failure: aborted ? undefined : options.failure ?? { kind: \"provider\" },",
+      "after": "+            failure: !aborted ? undefined : options.failure ?? { kind: \"provider\" },",
+      "killedBy": "non-idle cursor stands down without summary dispatch: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 184
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.48-compaction-port.patch#idle-blocking-loss#0#+                blocking: request.blocking,",
+      "file": "host/omo-check/patches/omo-5.1.48-compaction-port.patch",
+      "line": 475,
+      "operator": "idle-blocking-loss",
+      "before": "+                blocking: request.blocking,",
+      "after": "+                blocking: true,",
+      "killedBy": "real producer idle success preserves notice ownership: idle producer must not transmit waiting notices",
+      "verdict": "killed",
+      "ms": 89
+    }
+  ],
+  "survivors": []
+}

@@ -357,11 +357,16 @@ export async function main(): Promise<void> {
 		slot?.release();
 	}
 	const passed = results.every((r) => r.fail === 0 && r.pass > 0);
-	const report = { checkedAt: new Date().toISOString(), version, target, versions, pinned, passed, threadGatewaySchema: threadGatewaySchema.data, results, ...failureFields(failureContext) };
+	// Findings 214-217: passed is the functional suite result only; hostCompatibility is reported beside it.
+	const hostCompatibility = threadGatewaySchema.data.compatibility;
+	const report = { checkedAt: new Date().toISOString(), version, target, versions, pinned, passed, hostCompatibility, threadGatewaySchema: threadGatewaySchema.data, results, ...failureFields(failureContext) };
 	writeFileSync(join(CHECKS, `${report.checkedAt.replace(/[:.]/g, "-")}-${target}.json`), `${JSON.stringify(report, null, 2)}\n`.split(homedir()).join("~"));
 	for (const line of resultLines(results)) log(line);
-	log(`omo ${target} (senpi ${versions.senpi}): ${passed ? "통과" : "실패"}`);
-	if ((values.accept || values.nightly) && passed) {
+	log(`omo ${target} (senpi ${versions.senpi}): 기능 ${passed ? "통과" : "실패"}, 호스트 저장소 호환 ${hostCompatibility}`);
+	if ((values.accept || values.nightly) && passed && hostCompatibility === "incompatible") {
+		log(`omo ${target} 은 이 호스트의 저장소를 읽지 못해 적용하지 않습니다`);
+		process.exitCode = 1;
+	} else if ((values.accept || values.nightly) && passed) {
 		try {
 			await applyVersion(target, versions, pinned, values.nightly === true);
 		} catch (error) {

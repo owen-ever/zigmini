@@ -10,6 +10,9 @@ import { type BridgeGeneration, type HandoffDeps, type OverlapControl, runHandof
 import { installedVersion } from "./helper.ts";
 import { initialOverlap, observe, type OverlapState } from "../runtime/overlap-policy.ts";
 import { sampleResources } from "../runtime/resource-sample.ts";
+import { agentDir } from "../model-accounts.ts";
+import { attemptRefusal, readGuardState, readStoreSchema, storeIncompatibility } from "../engine/schema-guard.ts";
+import { supportedSchema } from "../engine/thread-schema.ts";
 
 const OVERLAP_REASONS: Readonly<Record<string, string>> = {
 	critical_pressure: "메모리 압박 단계가 위험입니다",
@@ -110,6 +113,25 @@ export function systemHandoffDeps(launchd: LaunchdDeps, ctx: LaunchdContext, opt
 		writeRegistry: (registry: SlotRegistry | null) => registry === null ? rmSync(paths.slotsFile, { force: true }) : writeRegistry(paths.slotsFile, registry),
 		snapshot: () => createSnapshot(ctx.packageRoot, paths.generations, version),
 		engineFolder: () => existsSync(paths.omoCurrent) ? basename(realpathSync(paths.omoCurrent)) : null,
+		// Same agent folder rule as the bridge's own guard (process env overlaid with config.env) and its pinned engine folder.
+		preflight: (record) => {
+			let supported: number | null = null;
+			try {
+				supported = supportedSchema(record.engine === null ? paths.omoCurrent : join(paths.omo, record.engine));
+			} catch {
+				supported = null;
+			}
+			let config: Record<string, string>;
+			try {
+				config = readConfig(launchd, ctx);
+			} catch {
+				// A broken config.env is reported by startBridge, which reads it next and fails the attempt untouched.
+				return null;
+			}
+			const found = storeIncompatibility(readStoreSchema(agentDir({ ...ctx.env, ...config })), supported);
+			return found === null ? null : `저장소 스키마 ${found.store} > 엔진 지원 ${found.supported}`;
+		},
+		startRefusal: (record) => attemptRefusal(readGuardState(paths.run), { slot: record.slot, engine: record.engine, since: record.since }),
 		startBridge: async (record) => {
 			let config: Record<string, string>;
 			try {

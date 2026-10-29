@@ -28,6 +28,10 @@ interface Script {
 	readonly runningPolls?: number;
 	readonly deadlineMs?: number;
 	readonly shortenAtMs?: number;
+	/** Findings 214-217: the pre-start compatibility answer for the new slot. */
+	readonly preflight?: string;
+	/** The current attempt's startup refusal, seen from this start-wait poll on (1 = the first poll). */
+	readonly refusalAtPoll?: number;
 }
 
 function fake(m: Modules, script: Script = {}) {
@@ -45,7 +49,14 @@ function fake(m: Modules, script: Script = {}) {
 	let shortened = false;
 	let terminated = false;
 	let afterTerminate = 0;
+	let refusalPolls = 0;
+	const preflights: string[] = [];
 	const deps: HandoffModule.HandoffDeps = {
+		preflight: (record) => { preflights.push(`${record.slot}:${record.engine}:${record.state}`); return script.preflight ?? null; },
+		startRefusal: (record) => {
+			refusalPolls++;
+			return script.refusalAtPoll !== undefined && refusalPolls >= script.refusalAtPoll ? `refused ${record.slot}:${record.engine}: schema 10 > 7` : null;
+		},
 		version: "0.8.1",
 		legacyPort: 18990,
 		readRegistry: () => registry,
@@ -98,7 +109,7 @@ function fake(m: Modules, script: Script = {}) {
 			now += ms;
 		},
 	};
-	return { deps, calls, registries, signals, notices, logs, registry: () => registry, now: () => now };
+	return { deps, calls, registries, signals, notices, logs, preflights, registry: () => registry, now: () => now };
 }
 
 const A_ACTIVE: SlotRecord = { slot: "a", state: "active", port: 18990, version: "0.8.0", snapshot: "/h/generations/0.8.0-111111111111", engine: "5.1.30-zgw", since: "x" };
@@ -108,6 +119,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "a-legacy-install-hands-off-to-slot-b-and-drains-slot-a-to-the-end", run: async (m) => {
 		const f = fake(m, { runningPolls: 2 });
 		strictEqual(await m.handoff.runHandoff(f.deps), "promoted");
+		deepStrictEqual(f.preflights, ["b:5.1.30-zgw.2:starting"]);
 		deepStrictEqual(f.calls, ["snapshot", "start b:18991", "status b", "health b", "restart gateway", "reload", "drain a",
 			"status a", "status a", "status a", "stop a", "reload", "cleanup 0.8.1-abcdef012345 5.1.30-zgw.2"]);
 		deepStrictEqual(f.signals, [m.strategy.HANDOFF_PROMOTED]);
@@ -168,6 +180,28 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const kept = fake(m, { registry: { schema: 1, slots: [A_ACTIVE] }, unhealthy: "x" });
 		await m.handoff.runHandoff(kept.deps);
 		deepStrictEqual(kept.registry(), { schema: 1, slots: [A_ACTIVE] });
+	} },
+	{ name: "a-preflight-incompatibility-refuses-before-the-registry-or-a-bridge-changes", run: async (m) => {
+		const f = fake(m, { registry: { schema: 1, slots: [A_ACTIVE] }, preflight: "store 10 > engine 7" });
+		strictEqual(await m.handoff.runHandoff(f.deps), "untouched_failure");
+		deepStrictEqual([f.calls, f.preflights], [["snapshot"], ["b:5.1.30-zgw.2:starting"]]);
+		deepStrictEqual(f.registries, []);
+		const failure = JSON.parse(f.signals[0]!.slice(m.strategy.HANDOFF_FAILED.length));
+		deepStrictEqual([failure.untouched, failure.message.includes("store 10 > engine 7")], [true, true]);
+	} },
+	{ name: "a-current-attempt-startup-refusal-fails-at-once-with-its-exact-cause", run: async (m) => {
+		const f = fake(m, { neverRunning: true, refusalAtPoll: 2 });
+		strictEqual(await m.handoff.runHandoff(f.deps), "untouched_failure");
+		strictEqual(f.now() - 1_000_000, m.handoff.POLL_MS, "failed on the second poll, not at the start deadline");
+		strictEqual(f.calls.includes("health b"), false);
+		ok(f.calls.includes("stop b"));
+		strictEqual(f.registry(), null);
+		const failure = JSON.parse(f.signals[0]!.slice(m.strategy.HANDOFF_FAILED.length));
+		deepStrictEqual([failure.untouched, failure.message.includes("refused b:5.1.30-zgw.2: schema 10 > 7")], [true, true]);
+		const late = fake(m, { neverRunning: true });
+		strictEqual(await late.deps.startRefusal({ ...A_ACTIVE, slot: "b" }), null);
+		strictEqual(await m.handoff.runHandoff(late.deps), "untouched_failure");
+		ok(late.now() - 1_000_000 >= m.handoff.BRIDGE_START_WAIT_MS, "without a refusal the start wait runs to its deadline");
 	} },
 	{ name: "a-gateway-that-does-not-come-back-is-a-full-failure-after-the-new-generation-is-removed", run: async (m) => {
 		for (const script of [{ gatewayError: "kickstart 3" }, { gatewayNeverReady: true }] satisfies Script[]) {

@@ -1,0 +1,133 @@
+{
+  "date": "2026-10-29",
+  "tree": "bb3e5c21 + staged bug 221 fix",
+  "runs": [
+    "MUTATION_RUN files=12 passed=11 failed=1 timedOut=0 notRun=0 seconds=88",
+    "MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=1"
+  ],
+  "note": "engine-5148-compaction failed the runner control speed gate (1165 ms > 1000 ms) while test:all ran in parallel; it was rerun alone and passed. No mutant survived in any group.",
+  "seeds": [
+    {
+      "seed": 1473466566,
+      "sample": 4,
+      "candidates": 4
+    },
+    {
+      "seed": 1339090244,
+      "sample": 4,
+      "candidates": 8
+    },
+    {
+      "seed": 1108095862,
+      "sample": 16,
+      "candidates": 81
+    },
+    {
+      "seed": 1967884941,
+      "sample": 16,
+      "candidates": 60
+    },
+    {
+      "seed": 1801214352,
+      "sample": 10,
+      "candidates": 10
+    },
+    {
+      "seed": 491128819,
+      "sample": 20,
+      "candidates": 202
+    },
+    {
+      "seed": 1903389004,
+      "sample": 20,
+      "candidates": 144
+    },
+    {
+      "seed": 1561809081,
+      "sample": 16,
+      "candidates": 123
+    },
+    {
+      "seed": 611907810,
+      "sample": 12,
+      "candidates": 50
+    },
+    {
+      "seed": 1029239100,
+      "sample": 24,
+      "candidates": 71
+    },
+    {
+      "seed": 334132916,
+      "sample": 20,
+      "candidates": 299
+    },
+    {
+      "seed": 254031413,
+      "sample": 2,
+      "candidates": 2
+    }
+  ],
+  "results": [
+    {
+      "seed": 1473466566,
+      "killed": 4,
+      "total": 4
+    },
+    {
+      "seed": 1339090244,
+      "killed": 4,
+      "total": 4
+    },
+    {
+      "seed": 1108095862,
+      "killed": 16,
+      "total": 16
+    },
+    {
+      "seed": 1967884941,
+      "killed": 16,
+      "total": 16
+    },
+    {
+      "seed": 1801214352,
+      "killed": 10,
+      "total": 10
+    },
+    {
+      "seed": 491128819,
+      "killed": 20,
+      "total": 20
+    },
+    {
+      "seed": 1903389004,
+      "killed": 20,
+      "total": 20
+    },
+    {
+      "seed": 1561809081,
+      "killed": 16,
+      "total": 16
+    },
+    {
+      "seed": 611907810,
+      "killed": 12,
+      "total": 12
+    },
+    {
+      "seed": 1029239100,
+      "killed": 24,
+      "total": 24
+    },
+    {
+      "seed": 334132916,
+      "killed": 20,
+      "total": 20
+    },
+    {
+      "seed": 254031413,
+      "killed": 2,
+      "total": 2
+    }
+  ]
+}

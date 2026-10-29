@@ -13,6 +13,7 @@ export interface Modules { readonly check: typeof import("../../scripts/fresh-in
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	"export function isRunId", "export function makeRunId", "export function parseArgs", "export function layout",
+	"export function parseSchemaUpdateArgs",
 	"export function qaVersions", "export function shellEnv", "export function isolationProblems", "export function labelsWithPrefix",
 	"export function redact", "export function outputTail", "export function enrollUrl", "export function usageMessage",
 	"export function blockedBy", "export function summarize", "export function cleanupProblems", "export function fakeAgentFiles",
@@ -29,6 +30,30 @@ function step(name: string, status: StepResult["status"]): StepResult {
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "schema-update-explicit-inputs-sentinel", run: ({ check }) => {
+		deepStrictEqual(check.parseArgs(["--schema-update", "--baseline-package", "old.tgz", "--candidate-package", "new.tgz",
+			"--baseline-engine", "/tmp/old", "--candidate-engine", "/tmp/new", "--out", "receipt.json"]), {
+			mode: "schema-update", baselinePackage: "old.tgz", candidatePackage: "new.tgz",
+			baselineEngine: "/tmp/old", candidateEngine: "/tmp/new", out: "receipt.json",
+		});
+	} },
+	{ name: "schema-update-missing-inputs-sentinel", run: ({ check }) => {
+		const pairs = [["--baseline-package", "old.tgz"], ["--candidate-package", "new.tgz"],
+			["--baseline-engine", "/tmp/old"], ["--candidate-engine", "/tmp/new"], ["--out", "receipt.json"]];
+		for (let index = 0; index < pairs.length; index++) {
+			strictEqual(typeof check.parseArgs(["--schema-update", ...pairs.filter((_, i) => i !== index).flat()]), "string");
+		}
+		for (const args of [[], ["--out"], ["--out", ""], ["--out", "--candidate-engine"]]) {
+			strictEqual(typeof check.parseArgs(["--schema-update", ...args]), "string");
+		}
+	} },
+	{ name: "schema-update-rejects-mixed-or-duplicate-options-sentinel", run: ({ check }) => {
+		const args = ["--schema-update", "--baseline-package", "old.tgz", "--candidate-package", "new.tgz",
+			"--baseline-engine", "/tmp/old", "--candidate-engine", "/tmp/new", "--out", "receipt.json"];
+		for (const extra of [["--out", "other.json"], ["--with-voice"], ["--from-registry", "0.8.0-beta.7"], ["--cleanup", ID]]) {
+			strictEqual(typeof check.parseArgs([...args, ...extra]), "string");
+		}
+	} },
 	{ name: "run-id-is-fourteen-digits", run: ({ check }) => {
 		strictEqual(check.isRunId(ID), true);
 		for (const bad of ["2026101514160", "202610151416070", "2026101514160a", "../../etc/x", "", ` ${ID}`]) strictEqual(check.isRunId(bad), false, bad);

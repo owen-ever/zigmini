@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { CONSENT_WORD, type ConsentRecord, noticeSha256, type PermissionNotice, writePending } from "../consent/consent.ts";
-import { type StoreReading, updateSchemaNotice } from "../engine/schema-guard.ts";
+import { SCHEMA_INCOMPATIBLE, storeIncompatibility, type StoreReading, updateSchemaNotice } from "../engine/schema-guard.ts";
 import type { InstallKind } from "../runtime/install-kind.ts";
 import { type Origin, REQUEST_FILE, type UpdateRequest, readState, updateDir, updateRunning, writeJson, writeState } from "./state.ts";
 import { TargetError, type TargetInfo } from "./target.ts";
@@ -21,7 +21,7 @@ export const CHECKOUT_MESSAGE = "이 설치(checkout)는 저장소에서 배포�
 
 export const DRAINING_MESSAGE = "이전 업데이트가 아직 이전 세대를 정리하고 있습니다. 정리가 끝난 뒤 다시 하세요";
 
-export type RefusalCode = "not_updatable" | "in_progress" | "same_version" | "busy" | "consent_on_mac" | "consent_required" | "schema_confirm" | "pending_questions";
+export type RefusalCode = "not_updatable" | "in_progress" | "same_version" | "busy" | "consent_on_mac" | "consent_required" | "schema_confirm" | "pending_questions" | typeof SCHEMA_INCOMPATIBLE;
 
 export interface Refusal {
 	readonly ok: false;
@@ -78,10 +78,23 @@ export function schemaLines(target: TargetInfo, store: StoreReading, globalEngin
 	return notice.confirm ? [...notice.lines, ROLLBACK_SCHEMA_WARNING] : null;
 }
 
+/**
+ * Findings 214-217: the target's engine cannot read the shared store, so the update is refused before any package
+ * install or engine-link change. Neither `force` nor `confirmSchema` overrides it; null when not known to be incompatible.
+ */
+export function schemaRefusal(target: TargetInfo, store: StoreReading): Refusal | null {
+	const found = storeIncompatibility(store, target.engine?.threadSchema ?? null);
+	if (found === null) return null;
+	return refuse(SCHEMA_INCOMPATIBLE, `공유 폴더 스키마 ${found.store}를 ${target.version}의 엔진 ${target.engine?.omo ?? ""}(지원 ${found.supported})이 읽지 못해 업데이트하지 않았습니다. 스키마 ${found.store}를 지원하는 버전이 필요합니다`,
+		{ lines: [`저장소 스키마 ${found.store}`, `대상 엔진 지원 ${found.supported}`] });
+}
+
 export function precheck(input: PrecheckInput): Precheck {
 	if (input.kind !== "npm") return refuse("not_updatable", CHECKOUT_MESSAGE);
 	if (input.running) return refuse("in_progress", "업데이트가 이미 진행 중입니다");
 	if (input.target.version === input.current.version) return refuse("same_version", `이미 ${input.current.version}입니다`);
+	const incompatible = schemaRefusal(input.target, input.store);
+	if (incompatible !== null) return incompatible;
 	if (input.busy && !input.force && input.target.handoff !== true) return refuse("busy", BUSY_MESSAGE);
 	const notice = input.target.notice;
 	const noticeChanged = input.consent?.noticeVersion !== notice.version;

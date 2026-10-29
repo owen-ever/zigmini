@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
+import * as nodePath from "node:path";
 import * as crypto from "node:crypto";
 import * as os from "node:os";
 import { applyPatch } from "../../src/engine/apply-patch.ts";
@@ -83,6 +84,7 @@ function evaluator(sources: ReadonlyMap<string, string>, boundaries: Readonly<Re
 		if (cached) return cached;
 		if (path === `${CORE}compaction/index.js`) return load(`${CORE}compaction/compaction.js`);
 		if (path === "@earendil-works/pi-ai/utils/estimate") return load("@earendil-works/pi-ai/dist/utils/estimate.js");
+		if (path.startsWith("@earendil-works/pi-ai/api/")) return load(`${path.replace("/api/", "/dist/api/")}.js`);
 		const original = sources.get(path) ?? (candidate
 			? readFileSync(join(candidate, "node_modules", path), "utf8")
 			: undefined);
@@ -102,6 +104,7 @@ function evaluator(sources: ReadonlyMap<string, string>, boundaries: Readonly<Re
 				if (Object.hasOwn(boundaries, name)) return boundaries[name];
 				if (target === "node:crypto" || target === "crypto") return Reflect.get(crypto, name);
 				if (target === "node:os") return Reflect.get(os, name);
+				if (target === "node:path" || target === "path") return Reflect.get(nodePath, name);
 				if (target === "@earendil-works/pi-ai" && name === "contentText") return load("@earendil-works/pi-ai/dist/utils/text.js")[name];
 				if (target === "@earendil-works/pi-ai" && ["retryTransientCall", "retryAssistantCall", "isRetryableAssistantError", "isRetryableErrorMessage"].includes(name)) return load("@earendil-works/pi-ai/dist/utils/retry.js")[name];
 				return load(target)[name];
@@ -149,14 +152,16 @@ function evaluator(sources: ReadonlyMap<string, string>, boundaries: Readonly<Re
 	};
 }
 
-export async function load(_src: string, root: string, baseline = false): Promise<Modules> {
+/** `patchedSources` supplies complete, already-patched distribution files for a version-specific replay. */
+export async function load(_src: string, root: string, baseline = false, patchedSources?: ReadonlyMap<string, string>): Promise<Modules> {
 	const sources = readSources(root, baseline, ["model", "refusal", ...(baseline ? [] : ["preservation", "intent"])]);
 	// Read-only actual candidate mode binds every evaluated body to its full dist file.
 	const candidate = process.env.ZGW_COMPACTION_SOURCE_ROOT;
 	if (candidate) for (const path of sources.keys())
 		sources.set(path, readFileSync(join(candidate, "node_modules", path), "utf8"));
+	if (patchedSources) for (const [path, text] of patchedSources) sources.set(path, text);
 	const before = new Map(sources);
-	if (!baseline && process.env.ZGW_COMPACTION_IDLE_BASELINE !== "1") {
+	if (!baseline && !patchedSources && process.env.ZGW_COMPACTION_IDLE_BASELINE !== "1") {
 		const patch = readFileSync(join(root, "host/omo-check/patches/omo-5.1.35-compaction-idle.patch"), "utf8");
 		for (const [path, text] of applyPatch(patch, (path) => {
 			const source = sources.get(path);
@@ -346,7 +351,7 @@ export async function load(_src: string, root: string, baseline = false): Promis
 				return { result: () => result, async *[Symbol.asyncIterator]() { yield { type: "done", message: await result }; } };
 			};
 			const context = {
-				get model() { return holder.model; }, mode: "rpc", serviceTier: undefined, sessionManager: store,
+				get model() { return holder.model; }, cwd: "/public/project", mode: "rpc", serviceTier: undefined, sessionManager: store,
 				getCompactionModel: () => holder.model, getCompactionSettings: () => settings, getMessageRevision: () => holder._messageRevision,
 				getSystemPrompt: () => "PUBLIC_SYSTEM", getContextUsage: () => ({ tokens: Math.floor(model.contextWindow * 0.9), contextWindow: model.contextWindow }),
 				isIdle: () => scenario.idle ?? !scenario.busyProvider, hasPendingMessages: () => false,

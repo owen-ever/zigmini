@@ -1,0 +1,89 @@
+{
+  "work": "b7a3c601 via 54120b15",
+  "date": "2026-10-29",
+  "command": "bun run heavy mutation -- bun run test:mutation engine-5148-compaction engine-5148-provenance engine-adapter engine-install engine-rpc-socket fresh-install-check schema-guard thread-gateway-schema update-handoff update-helper",
+  "tree": "fix/schema10-hotfix-b7a3c601 revision2 + bug220 bridge ASCII wire",
+  "runLine": "MUTATION_RUN files=10 passed=10 failed=0 timedOut=0 notRun=0 seconds=20",
+  "exit": "EXIT 0",
+  "groups": [
+    {
+      "seed": 775659499,
+      "sample": 2,
+      "resultSeed": 1818592140,
+      "killed": 4,
+      "total": 4
+    },
+    {
+      "seed": 1406107205,
+      "sample": 16,
+      "resultSeed": 1406107205,
+      "killed": 16,
+      "total": 16
+    },
+    {
+      "seed": 1944347049,
+      "sample": 16,
+      "resultSeed": 1944347049,
+      "killed": 16,
+      "total": 16
+    },
+    {
+      "seed": 335634107,
+      "sample": 10,
+      "resultSeed": 335634107,
+      "killed": 10,
+      "total": 10
+    },
+    {
+      "seed": 1897471537,
+      "sample": 20,
+      "resultSeed": 1897471537,
+      "killed": 20,
+      "total": 20
+    },
+    {
+      "seed": 274376419,
+      "sample": 16,
+      "resultSeed": 274376419,
+      "killed": 16,
+      "total": 16
+    },
+    {
+      "seed": 567546051,
+      "sample": 12,
+      "resultSeed": 567546051,
+      "killed": 12,
+      "total": 12
+    },
+    {
+      "seed": 1651699129,
+      "sample": 24,
+      "resultSeed": 1651699129,
+      "killed": 24,
+      "total": 24
+    },
+    {
+      "seed": 1854238503,
+      "sample": 20,
+      "resultSeed": 1854238503,
+      "killed": 20,
+      "total": 20
+    }
+  ],
+  "mutantLines": 137,
+  "verdicts": {
+    "unparsed": 93,
+    "killed": 44
+  },
+  "survivors": 0,
+  "files": [
+    "2026-10-29T041037.945Z-engine-adapter-seed1406107205.json",
+    "2026-10-29T041040.822Z-engine-install-seed1944347049.json",
+    "2026-10-29T041043.984Z-engine-rpc-socket-seed335634107.json",
+    "2026-10-29T041045.532Z-fresh-install-check-seed1897471537.json",
+    "2026-10-29T041047.766Z-schema-guard-seed274376419.json",
+    "2026-10-29T041049.123Z-thread-gateway-schema-seed567546051.json",
+    "2026-10-29T041051.507Z-update-handoff-seed1651699129.json",
+    "2026-10-29T041054.260Z-update-helper-seed1854238503.json"
+  ]
+}

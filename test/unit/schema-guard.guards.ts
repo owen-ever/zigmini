@@ -20,7 +20,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 		"export function globalEngineVersion(", "export function compareVersions(", "export function tooNewMessage(",
 		"export function checkSchema(", "export function guardStart(", "export function readGuardState(",
 		"export function healthOmo(", "export function pendingNotice(", "export function globalEngineWarning(",
-		"export function updateSchemaNotice("].map((anchor) => ({ file: GUARD_FILE, anchor })),
+		"export function updateSchemaNotice(", "export function storeIncompatibility(", "export function attemptRefusal("].map((anchor) => ({ file: GUARD_FILE, anchor })),
 	...["export function servicesToStart(", "export function reportSchema(", "export function schemaRefused("]
 		.map((anchor) => ({ file: "src/cli/launchd.ts", anchor })),
 ];
@@ -29,7 +29,7 @@ export const AT = "2026-10-15T00:00:00.000Z";
 const now = () => new Date(AT);
 
 export function message(schema: number, global: string): string {
-	return `다른 OMO(전역 ${global})가 공유 폴더 스키마를 ${schema}으로 올렸습니다. ` +
+	return `공유 폴더 스키마가 ${schema}이라 이 게이트웨이 엔진이 읽지 못합니다(지금 설치된 전역 OMO: ${global}, 스키마를 올린 주체는 확인하지 않음). ` +
 		"`zigmini update`로 맞는 버전을 받거나, 이 게이트웨이 전용 에이전트 폴더를 쓰세요(`zigmini setup --agent-dir`)";
 }
 
@@ -58,7 +58,7 @@ function input(m: Modules, dir: string, mode: GuardModule.GuardMode, supported: 
 }
 
 function saved(state: string, mode: string, extra: Record<string, unknown> = {}) {
-	return { state, store: 8, supported: 7, globalVersion: "5.2.0", message: message(8, "5.2.0"), mode, at: AT, ...extra } as GuardModule.SavedGuard;
+	return { state, store: 8, supported: 7, globalVersion: "5.2.0", message: message(8, "5.2.0"), mode, at: AT, slot: null, engine: null, ...extra } as GuardModule.SavedGuard;
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
@@ -270,6 +270,39 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(notice({ store: { state: "ok", version: 8 }, next: 8, other: null }), { confirm: false, lines: [] });
 			deepStrictEqual(notice({ store: { state: "missing" }, next: 8, other: null }), { confirm: false, lines: [] });
 		},
+	},
+	{
+		name: "only a readable store newer than the engine support is a known incompatibility",
+		run: (m) => {
+			const found = m.guard.storeIncompatibility;
+			deepStrictEqual(found({ state: "ok", version: 10 }, 7), { store: 10, supported: 7 });
+			deepStrictEqual(found({ state: "ok", version: 8 }, 7), { store: 8, supported: 7 });
+			strictEqual(found({ state: "ok", version: 10 }, 10), null);
+			strictEqual(found({ state: "ok", version: 7 }, 10), null);
+			strictEqual(found({ state: "ok", version: 10 }, null), null);
+			strictEqual(found({ state: "missing" }, 7), null);
+			strictEqual(found({ state: "unreadable", reason: "x" }, 7), null);
+		},
+	},
+	{
+		name: "a refusal records its slot and engine and only the current attempt's refusal is reported",
+		run: (m) => withTemp((dir) => {
+			makeStore(join(dir, "agent"), 8);
+			m.guard.guardStart({ ...input(m, dir, "enforce", () => 7), origin: { slot: "b", engine: "5.1.44-zgw" } });
+			const record = m.guard.readGuardState(join(dir, "run"));
+			deepStrictEqual(record, saved("too_new", "enforce", { slot: "b", engine: "5.1.44-zgw" }));
+			const attempt = { slot: "b", engine: "5.1.44-zgw", since: AT };
+			const cause = m.guard.attemptRefusal(record, attempt);
+			ok(cause !== null && cause.includes(message(8, "5.2.0")) && cause.includes("5.1.44-zgw"), String(cause));
+			ok(m.guard.attemptRefusal(record, { ...attempt, since: "2026-10-14T23:59:59.999Z" }) !== null, "a refusal after the start time is current");
+			for (const other of [{ slot: "a" }, { engine: "5.1.35-zgw.8" }, { engine: null }, { since: "2026-10-15T00:00:00.001Z" }, { since: "not a time" }]) {
+				strictEqual(m.guard.attemptRefusal(record, { ...attempt, ...other }), null, JSON.stringify(other));
+			}
+			strictEqual(m.guard.attemptRefusal(saved("too_new", "enforce"), attempt), null, "a common record without slot and engine is stale");
+			strictEqual(m.guard.attemptRefusal(saved("too_new", "warn", { slot: "b", engine: "5.1.44-zgw" }), attempt), null);
+			strictEqual(m.guard.attemptRefusal(null, attempt), null);
+			ok(m.guard.attemptRefusal(saved("too_new", "enforce", { slot: "a", engine: null }), { slot: "a", engine: null, since: AT }) !== null, "an unpinned engine matches null");
+		}),
 	},
 	{
 		name: "zigmini start with a refused guard registers the gateway alone and exits 1 without waiting",

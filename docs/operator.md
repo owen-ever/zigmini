@@ -101,10 +101,11 @@ Both the main and the work `open_session` requests set the existing `promptSurfa
 
 ### Summary model and recovery
 
-Release 0.9.0-beta.1 selects OMO `5.1.44`, senpi `2026.10.21-3` and patched
-engine `5.1.44-zgw`. Thread schema 7 is unchanged. Its three patch files preserve
-the eleven existing behaviors and bind 62 target files. The original candidate
-manifest SHA-256 is `e2c1480f3e8a004b9005721f8edfd1f267301bb786b9cf280c689631f4be89c8`.
+This hotfix source selects OMO `5.1.48`, senpi `2026.10.25-2` and patched
+engine `5.1.48-zgw`, which supports thread schema 10. The candidate preserves
+the eleven gateway patch behaviors; its shipped manifest binds the exact files.
+The earlier 0.9.0-beta.1 engine `5.1.44-zgw` supports only schema 7 and cannot
+start against an existing schema 10 store.
 The installer uses the patch manifest revision, not only the upstream OMO number.
 `zigmini setup` and `zigmini update` install and smoke-test that revision before
 selecting it. Publishing the release doesn't change an installed gateway or engine:
@@ -115,6 +116,15 @@ shared history under bug 205. Legacy PR 1-19-only history (14922 findings) remai
 deferred, not cleared. For this release only, the owner's work command replaces the
 required GitHub CI with local checks; that replacement is recorded as such and is
 not a CI pass.
+
+Before installation, a known newer store format is refused even with force or
+schema confirmation. The installer also checks the built candidate before
+changing the selected engine. A new bridge's startup refusal is matched to its
+slot, engine and start time, rather than replaced with a generic 90-second
+timeout. Isolated smoke results and target-store compatibility are reported
+separately. Keep the shared agent directory; this hotfix does not require a new
+folder or reset. Returning to an engine that supports only schema 7 does not
+make a schema 10 store readable. RPC connectivity alone is not storage health.
 
 Earlier, the `0.8.0-beta.7` package manifest selected combined engine `5.1.35-zgw.8` for writing rules, compaction and turn statistics, with OMO `5.1.35`, senpi `2026.10.16` and thread schema 7.
 
@@ -284,7 +294,7 @@ If main uses a Claude (`anthropic-subscription`) model and the context is large,
 - For gateway code or test changes, report the cause, effect and scope, and get **user confirmation before applying them**. Porting engine patches and changing product code are separate.
 - For the version change conditions, the permission to resume the schedule and the real activation state of `com.zigmini.omo-check`, see [the schedule section of the reference document](../host/omo-check/patches/README.md#예약-상태와-기존-자동-교체의-차이).
 - The engine that the production gateway uses is decided only by `~/.zigmini/omo/current`. Do not put `ZGW_OMO_BIN` in the production start settings.
-- The engine version is tied to the package (engine 5.1.44 in this unreleased source; installed releases keep their own pin). `src/engine/compat.json` in the package decides the version, and `zigmini setup` and `zigmini update` install that version in `~/.zigmini/omo/<버전>` and change `current`. If this fails, the update goes back to the previous engine. So an engine replacement is done with a release that contains a new `compat.json` and its update.
+- The engine version is tied to the package (engine 5.1.48 in this hotfix source; installed releases keep their own pin). `src/engine/compat.json` in the package decides the version, and `zigmini setup` and `zigmini update` install that version in `~/.zigmini/omo/<버전>` and change `current`. If this fails, the update goes back to the previous engine. So an engine replacement is done with a release that contains a new `compat.json` and its update.
 - `check.ts` installs a new version in `omo/<버전>`. If there is a patch manifest for that version, it builds `omo/<버전>-zgw` (`host/omo-check/patches/README.md`). Then it runs the contract tests and the unit tests.
 - The normal run `./check-omo.sh <고정 버전>` (pinned version) only validates. The trial changes `ZIGMINI_HOME` to a temporary folder to separate it from the production home. `check-omo.sh` and `host/omo-check/check.ts` are developer commands for the checkout only (not in `bin`, and the package has no `test/`). Do not use `--accept` and `--nightly` to change the production installation. If a test set fails, the check JSON keeps `processes` (a summary of the bun and omo processes) and `slots` (the slot state).
 

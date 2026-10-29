@@ -1,8 +1,19 @@
+import { FrameSocket } from "./frame-socket.ts";
 import { NativeLifecycleLog, type NativeLifecycleRecord } from "./lifecycle.ts";
 import { RecoveryReceiptLog } from "./recovery-receipt.ts";
 import type { RecoveryOpenContext, RecoveryReceiptRecord } from "./recovery-receipt-types.ts";
 
 export type OmoStatus = "connecting" | "ready" | "disconnected";
+
+interface OmoSocket {
+	readonly readyState: number;
+	onopen: (() => void) | null;
+	onmessage: ((event: { readonly data: string }) => void) | null;
+	onclose: ((event: { readonly code: number; readonly reason: string; readonly wasClean: boolean }) => void) | null;
+	onerror: ((event: { readonly message?: string }) => void) | null;
+	send(text: string): void;
+	close(): void;
+}
 
 export interface OmoEvent {
 	type: string;
@@ -79,7 +90,7 @@ type Pending = {
 const STABLE_READY_MS = 10_000;
 
 export class OmoClient {
-	private ws: WebSocket | null = null;
+	private ws: OmoSocket | null = null;
 	private nextId = 1;
 	private readonly instanceId = crypto.randomUUID();
 	private readonly pending = new Map<string, Pending>();
@@ -157,10 +168,12 @@ export class OmoClient {
 		this.setStatus("connecting");
 		this.recovery?.connecting();
 		if (this.stopped) return;
-		const ws = new WebSocket(this.url, { headers: {
+		const headers: Record<string, string> = {
 			Authorization: `Bearer ${this.token}`,
 			...(this.connectionId ? { "x-zgw-connection-id": this.connectionId } : {}),
-		} } as unknown as string[]);
+		};
+		const ws: OmoSocket = this.url.startsWith("ws://") ? new FrameSocket(this.url, headers)
+			: new WebSocket(this.url, { headers } as unknown as string[]) as unknown as OmoSocket;
 		this.ws = ws;
 		ws.onopen = () => {
 			let continuityLoss: string | undefined;

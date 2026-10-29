@@ -34,6 +34,10 @@ export interface HandoffDeps {
 	readonly writeRegistry: (registry: SlotRegistry | null) => void;
 	readonly snapshot: () => { readonly name: string; readonly dir: string };
 	readonly engineFolder: () => string | null;
+	/** Findings 214-217: why the new slot's engine cannot use the shared store, checked before it starts; null when it can. */
+	readonly preflight: (record: SlotRecord) => string | null;
+	/** The startup refusal of this attempt (this slot, engine and start time) only; a stale shared record is null. */
+	readonly startRefusal: (record: SlotRecord) => string | null;
 	readonly startBridge: (record: SlotRecord) => Promise<string | null>;
 	readonly stopBridge: (slot: RuntimeSlot) => Promise<void>;
 	readonly generation: (record: SlotRecord, action: "status" | "drain" | "terminate") => Promise<BridgeGeneration | null>;
@@ -111,14 +115,18 @@ export async function runHandoff(deps: HandoffDeps): Promise<HandoffResult> {
 		await deps.stopBridge(slot);
 		deps.writeRegistry(stored);
 	};
+	const blocked = deps.preflight(fresh);
+	if (blocked !== null) return fail(true, `새 세대(슬롯 ${slot}, 엔진 ${fresh.engine ?? "current"})를 시작하지 않았습니다: ${blocked}`);
 	deps.writeRegistry({ schema: 1, slots: [old, fresh] });
 	const started = await deps.startBridge(fresh);
 	if (started !== null) {
 		await undo();
 		return fail(true, `새 세대(슬롯 ${slot})를 시작하지 못했습니다: ${started}`);
 	}
-	const up = await until(deps, BRIDGE_START_WAIT_MS, async () => (await deps.generation(fresh, "status"))?.omo === "running");
-	const unhealthy = up ? await deps.healthCheck(fresh) : NOT_UP;
+	let refused: string | null = null;
+	const up = await until(deps, BRIDGE_START_WAIT_MS, async () => (refused = deps.startRefusal(fresh)) !== null ||
+		(await deps.generation(fresh, "status"))?.omo === "running");
+	const unhealthy = refused ?? (up ? await deps.healthCheck(fresh) : NOT_UP);
 	if (unhealthy !== null) {
 		await undo();
 		return fail(true, `새 세대(슬롯 ${slot}) 확인 실패: ${unhealthy}`);

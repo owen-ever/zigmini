@@ -1,0 +1,171 @@
+{
+  "mode": "schema-update",
+  "root": "/private/tmp/z7-lgtBpE/zgw-contract-schema-update-SippAi",
+  "startedAt": "2026-10-28T16:12:12.589Z",
+  "proof": {
+    "initialSchema": 7,
+    "migratedSchema": 10,
+    "oldAliveAfterMigration": true,
+    "updateSucceeded": true,
+    "firstCompletion": true,
+    "nextCompletion": true,
+    "oldDrained": true,
+    "registeredControls": true,
+    "settingsPreserved": true,
+    "historyPreserved": true
+  },
+  "inputs": {
+    "baseline": {
+      "path": "~/Developer/zigmini-release-build-52ea26a7/dist/release/zigmini-0.8.0-beta.7.tgz",
+      "sha256": "3aac1969127822aefb179fce1cb11c61072ef767d4878d362ff4ec421a81d156",
+      "version": "0.8.0-beta.7",
+      "engine": {
+        "omo": "5.1.35",
+        "threadSchema": 7,
+        "revision": 8
+      }
+    },
+    "candidate": {
+      "path": "~/Developer/zigmini-hotfix-results-b7a3c601/qa-candidate-unreleased.tgz",
+      "sha256": "72ca0bc17a85142a43e409e59a8c410430f140377298ee84c66a4c8ebb1f4547",
+      "version": "0.9.0-beta.1",
+      "engine": {
+        "omo": "5.1.48",
+        "threadSchema": 10,
+        "revision": 1
+      }
+    }
+  },
+  "candidateManifestSha256": "0d678d9c65070788f865136e1deea2dd9a4687f0eb124df9f4bd6236b28c3f81",
+  "engineInputs": {
+    "baseline": {
+      "path": "~/Developer/zigmini-hotfix-lab-b7a3c601/baseline/omo/5.1.35-zgw.8",
+      "version": "omo 5.1.35 (engine: senpi 2026.10.16)"
+    },
+    "candidate": {
+      "path": "~/Developer/zigmini-hotfix-lab-b7a3c601/engine/omo/5.1.48-zgw",
+      "version": "omo 5.1.48 (engine: senpi 2026.10.25-2)"
+    }
+  },
+  "settingsBeforeSha256": "8c9bc1871001ddcbda3bdbab85076db22ea016945b7695bd980b1eb192fc03e6",
+  "webEndpoint": "http://127.0.0.1:65070",
+  "oldEngine": {
+    "slot": "a",
+    "slotMode": false,
+    "pid": 91527,
+    "omoPid": 91529,
+    "omo": "running",
+    "exitCode": null,
+    "draining": false,
+    "binary": "/private/tmp/z7-lgtBpE/zgw-contract-schema-update-SippAi/gateway/omo/5.1.35-zgw.8/node_modules/omo-ai/bin/omo.js",
+    "engineRoot": null,
+    "links": 1
+  },
+  "oldAfterMigration": {
+    "slot": "a",
+    "slotMode": false,
+    "pid": 91527,
+    "omoPid": 91529,
+    "omo": "running",
+    "exitCode": null,
+    "draining": false,
+    "binary": "/private/tmp/z7-lgtBpE/zgw-contract-schema-update-SippAi/gateway/omo/5.1.35-zgw.8/node_modules/omo-ai/bin/omo.js",
+    "engineRoot": null,
+    "links": 1
+  },
+  "updateRequest": {
+    "status": 202,
+    "body": {
+      "ok": true,
+      "id": "umvsbcbb6",
+      "from": "0.8.0-beta.7",
+      "to": "0.9.0-beta.1"
+    }
+  },
+  "registeredWorker": {
+    "durableId": "01a1834a-0cfc-70ee-bdf8-2eb7d06ba23d",
+    "incarnation": "239b4044-999f-4dfe-bf16-6eb9efd14780",
+    "endpointSocket": "/private/tmp/z7-lgtBpE/zgw-contract-schema-update-SippAi/gateway/run/omo-rpc-b.sock",
+    "endpointKind": "rpc_host",
+    "walCopied": true
+  },
+  "settingsAfterSha256": "8c9bc1871001ddcbda3bdbab85076db22ea016945b7695bd980b1eb192fc03e6",
+  "history": [
+    {
+      "path": "/private/tmp/z7-lgtBpE/zgw-contract-schema-update-SippAi/gateway/sessions/zgw-main.jsonl",
+      "sessionId": "01a18349-0433-7c71-9fb7-1a0949600785",
+      "afterSessionId": "01a18349-0433-7c71-9fb7-1a0949600785",
+      "before": 16,
+      "after": 37,
+      "missingEntryHashes": [],
+      "intact": true
+    }
+  ],
+  "installed": {
+    "version": "0.9.0-beta.1",
+    "packageJsonSha256": "e831f57b2dd06931e3e502b6f1b58171ef38aeafa1a34c0e9281932b45154e1d",
+    "engine": "/private/tmp/z7-lgtBpE/zgw-contract-schema-update-SippAi/gateway/omo/5.1.48-zgw"
+  },
+  "active": {
+    "slot": "b",
+    "state": "active",
+    "port": 65075,
+    "version": "0.9.0-beta.1",
+    "snapshot": "/private/tmp/z7-lgtBpE/zgw-contract-schema-update-SippAi/gateway/generations/0.9.0-beta.1-35044999bdd7",
+    "engine": "5.1.48-zgw",
+    "since": "2026-10-28T16:12:48.101Z"
+  },
+  "update": {
+    "id": "umvsbcbb6",
+    "from": "0.8.0-beta.7",
+    "to": "0.9.0-beta.1",
+    "phase": "done",
+    "at": "2026-10-28T16:12:50.508Z",
+    "result": {
+      "ok": true,
+      "rolledBack": false,
+      "omo": "ready",
+      "message": "0.9.0-beta.1으로 업데이트했습니다",
+      "from": "0.8.0-beta.7",
+      "to": "0.9.0-beta.1",
+      "logPath": "/private/tmp/z7-lgtBpE/zgw-contract-schema-update-SippAi/gateway/update/update-umvsbcbb6.log",
+      "finishedAt": "2026-10-28T16:12:50.508Z"
+    }
+  },
+  "ownedProcessCleanup": {
+    "root": "/private/tmp/z7-lgtBpE/zgw-contract-schema-update-SippAi",
+    "remaining": [],
+    "stopped": [
+      93904,
+      93923
+    ]
+  },
+  "finalUpdateState": {
+    "id": "umvsbcbb6",
+    "from": "0.8.0-beta.7",
+    "to": "0.9.0-beta.1",
+    "phase": "done",
+    "at": "2026-10-28T16:12:50.508Z",
+    "result": {
+      "ok": true,
+      "rolledBack": false,
+      "omo": "ready",
+      "message": "0.9.0-beta.1으로 업데이트했습니다",
+      "from": "0.8.0-beta.7",
+      "to": "0.9.0-beta.1",
+      "logPath": "/private/tmp/z7-lgtBpE/zgw-contract-schema-update-SippAi/gateway/update/update-umvsbcbb6.log",
+      "finishedAt": "2026-10-28T16:12:50.508Z"
+    }
+  },
+  "fakeProvider": {
+    "requests": 6,
+    "logSha256": "8d214a1b07ac45ec33051b730676a26bfc6376cc8743b1d5eed082a65e3c88b5"
+  },
+  "cleanup": {
+    "ok": true,
+    "errors": [],
+    "rootRemoved": true
+  },
+  "ok": true,
+  "finishedAt": "2026-10-28T16:13:57.673Z"
+}
