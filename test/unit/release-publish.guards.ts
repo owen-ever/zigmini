@@ -1,0 +1,316 @@
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type * as Publish from "../../scripts/release-publish.ts";
+import type { PrivateSet } from "../../scripts/private-strings.ts";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+
+const VERSION = "9.9.9-beta.1";
+const SECRET_USER = "qzprivuser";
+const SET: PrivateSet = { hashes: new Set(), terms: [SECRET_USER] };
+const TGZ = new TextEncoder().encode("tarball bytes for the guard");
+const TGZ_SHA = createHash("sha256").update(TGZ).digest("hex");
+const TGZ_SHA1 = createHash("sha1").update(TGZ).digest("hex");
+
+function manifest(extra: Record<string, unknown> = {}): Record<string, unknown> {
+	return { name: "zigmini", version: VERSION, _id: `zigmini@${VERSION}`, _nodeVersion: "24.0.0", _npmVersion: "11.0.0", dist: { shasum: TGZ_SHA1 }, ...extra };
+}
+
+function doc(version: Record<string, unknown> = manifest(), data: Uint8Array = TGZ, tag = VERSION): Record<string, unknown> {
+	return { name: "zigmini", "dist-tags": { latest: tag }, versions: { [VERSION]: version }, _attachments: { [`zigmini-${VERSION}.tgz`]: { data: Buffer.from(data).toString("base64") } } };
+}
+
+function rules(problems: readonly Publish.Problem[]): string[] {
+	return problems.map((p) => `${p.rule} ${p.where}`);
+}
+
+type Fake = { root: string; deps: Publish.Deps; calls: string[][]; outs: string[]; errs: string[]; captured: Record<string, unknown>[] };
+
+function fake(options: { captured?: Record<string, unknown>; registry?: unknown; publishCode?: number; statuses?: number[]; packOk?: boolean; tamper?: boolean; noPrivateList?: boolean; untarStderr?: string; captureStderr?: string; noPack?: boolean; noTarball?: boolean } = {}): Fake {
+	const root = mkdtempSync(join(tmpdir(), "zgw-release-publish-guard-"));
+	writeFileSync(join(root, "package.json"), JSON.stringify({ name: "zigmini", version: VERSION }));
+	mkdirSync(join(root, "dist/release"), { recursive: true });
+	if (!options.noTarball) writeFileSync(join(root, `dist/release/zigmini-${VERSION}.tgz`), options.tamper ? new TextEncoder().encode("changed") : TGZ);
+	mkdirSync(join(root, `.omo/evidence/release/${VERSION}`), { recursive: true });
+	if (!options.noPack) writeFileSync(join(root, `.omo/evidence/release/${VERSION}/pack.json`), JSON.stringify({ ok: options.packOk ?? true, version: VERSION, tarball: { file: `dist/release/zigmini-${VERSION}.tgz`, sha256: TGZ_SHA } }));
+	const calls: string[][] = [];
+	const outs: string[] = [];
+	const errs: string[] = [];
+	const captured: Record<string, unknown>[] = [];
+	const statuses = [...(options.statuses ?? [200])];
+	const deps: Publish.Deps = {
+		root,
+		exec: (cmd, cwd, env) => {
+			calls.push([...cmd, `cwd=${cwd.endsWith("/package") ? "package" : "root"}`, ...Object.keys(env ?? {}).map((k) => `env=${k.replace(/\d+/g, "N")}`)]);
+			if (cmd[0] === "tar") return options.untarStderr === undefined ? { code: 0, stdout: "", stderr: "" } : { code: 2, stdout: "", stderr: options.untarStderr };
+			if (cmd.includes("--registry") && cmd.includes("http://127.0.0.1:1/")) {
+				if (options.captureStderr !== undefined) return { code: 1, stdout: "", stderr: options.captureStderr };
+				if (options.captured !== undefined) captured.push(options.captured);
+				return { code: 0, stdout: "", stderr: "" };
+			}
+			return { code: options.publishCode ?? 0, stdout: "", stderr: "npm error E403 forbidden" };
+		},
+		capture: () => ({ registry: "http://127.0.0.1:1/", documents: captured, stop: () => calls.push(["capture-stop"]) }),
+		fetchVersion: async () => {
+			calls.push(["fetch"]);
+			return { status: statuses.shift() ?? 404, body: options.registry ?? manifest() };
+		},
+		sleep: async () => {},
+		privateSet: options.noPrivateList ? null : SET,
+		registry: null,
+		now: () => new Date("2026-10-29T00:00:00Z"),
+		out: (text) => outs.push(text),
+		err: (text) => errs.push(text),
+	};
+	return { root, deps, calls, outs, errs, captured };
+}
+
+export const GUARDS: readonly Guard<typeof Publish>[] = [{
+	name: "arguments-allow-check-only-or-publish-with-a-numeric-otp",
+	run: ({ parseArgs }) => {
+		deepStrictEqual(parseArgs([]), { publish: false, otp: null });
+		deepStrictEqual(parseArgs(["--publish"]), { publish: true, otp: null });
+		deepStrictEqual(parseArgs(["--publish", "--otp", "123456"]), { publish: true, otp: "123456" });
+		ok(typeof parseArgs(["--otp", "123456"]) === "string");
+		ok(typeof parseArgs(["--publish", "--otp", "12a456"]) === "string");
+		ok(typeof parseArgs(["--publish", "--otp", "12345"]) === "string");
+		ok(typeof parseArgs(["--publish", "--otp", "123456789"]) === "string");
+		deepStrictEqual(parseArgs(["--publish", "--otp", "12345678"]), { publish: true, otp: "12345678" });
+		ok(typeof parseArgs(["--publish", "--otp"]) === "string");
+		ok(typeof parseArgs(["--dry"]) === "string");
+	},
+}, {
+	name: "a-clean-manifest-passes-and-each-location-field-is-reported-by-path",
+	run: ({ manifestProblems, LOCATION_FIELDS }) => {
+		deepStrictEqual(manifestProblems(manifest(), VERSION, SET), []);
+		for (const field of LOCATION_FIELDS) deepStrictEqual(rules(manifestProblems(manifest({ [field]: "registry-side-value" }), VERSION, SET)), [`location_field $.${field}`]);
+		deepStrictEqual(rules(manifestProblems(manifest(), "0.0.1", SET)), ["version_mismatch $.version"]);
+		deepStrictEqual(rules(manifestProblems(null, VERSION, SET)), ["manifest_missing $"]);
+		deepStrictEqual(rules(manifestProblems([manifest()], VERSION, SET)), ["manifest_missing $"]);
+	},
+}, {
+	name: "home-paths-and-the-mac-user-name-anywhere-in-the-manifest-are-reported-without-values",
+	run: ({ manifestProblems }) => {
+		const nested = manifest({ scripts: { x: `cd /Users/${SECRET_USER}/x` }, files: ["a", `/home/${SECRET_USER}/b`], [SECRET_USER]: 1 });
+		const found = rules(manifestProblems(nested, VERSION, SET));
+		ok(found.includes("private-list $.scripts.x"), found.join(","));
+		ok(found.includes("user-home-path $.scripts.x"), found.join(","));
+		ok(found.includes("user-home-path $.files[1]"), found.join(","));
+		ok(found.includes(`private-list $.${SECRET_USER}`), found.join(","));
+		ok(!found.join(" ").includes(`/Users/${SECRET_USER}`));
+	},
+}, {
+	name: "registry-account-fields-at-the-top-are-skipped-but-not-nested-copies",
+	run: ({ manifestProblems, stringLeaves }) => {
+		deepStrictEqual(manifestProblems(manifest({ _npmUser: { name: SECRET_USER }, maintainers: [{ name: SECRET_USER }] }), VERSION, SET), []);
+		deepStrictEqual(rules(manifestProblems(manifest({ dist: { maintainers: SECRET_USER } }), VERSION, SET)), ["private-list $.dist.maintainers"]);
+		deepStrictEqual(stringLeaves({ a: ["x", { b: "y" }] }), [{ path: "$.a", text: "a" }, { path: "$.a[0]", text: "x" }, { path: "$.a[1].b", text: "b" }, { path: "$.a[1].b", text: "y" }]);
+		deepStrictEqual(stringLeaves(7), []);
+	},
+}, {
+	name: "the-publish-document-must-tag-latest-and-upload-exactly-the-checked-tarball",
+	run: ({ publishDocumentProblems }) => {
+		deepStrictEqual(publishDocumentProblems(doc(), VERSION, TGZ_SHA, SET), []);
+		deepStrictEqual(rules(publishDocumentProblems(doc(manifest(), new TextEncoder().encode("other")), VERSION, TGZ_SHA, SET)), ["attachment_mismatch $._attachments"]);
+		deepStrictEqual(rules(publishDocumentProblems(doc(manifest(), TGZ, "0.0.1"), VERSION, TGZ_SHA, SET)), ["dist_tag_mismatch $.dist-tags.latest"]);
+		deepStrictEqual(rules(publishDocumentProblems({ ...doc(), _attachments: {} }, VERSION, TGZ_SHA, SET)), ["attachment_missing $._attachments"]);
+		deepStrictEqual(rules(publishDocumentProblems({ ...doc(), _attachments: { a: null } }, VERSION, TGZ_SHA, SET)), ["attachment_missing $._attachments"]);
+		const both = { data: Buffer.from(TGZ).toString("base64") };
+		deepStrictEqual(rules(publishDocumentProblems({ ...doc(), _attachments: { a: both, b: both } }, VERSION, TGZ_SHA, SET)), ["attachment_missing $._attachments"]);
+		deepStrictEqual(rules(publishDocumentProblems(doc(manifest({ _resolved: "x" })), VERSION, TGZ_SHA, SET)), [`location_field $.versions.${VERSION}._resolved`]);
+		deepStrictEqual(rules(publishDocumentProblems("x", VERSION, TGZ_SHA, SET)), ["publish_document_missing $"]);
+	},
+}, {
+	name: "every-field-of-the-publish-document-is-scanned-except-the-attachment-bytes",
+	run: ({ publishDocumentProblems }) => {
+		const leaky = { ...doc(), description: `built in /Users/${SECRET_USER}/x`, _attachments: { [`${SECRET_USER}.tgz`]: { content_type: "application/octet-stream", data: Buffer.from(TGZ).toString("base64") } } };
+		const found = rules(publishDocumentProblems(leaky, VERSION, TGZ_SHA, SET));
+		ok(found.includes("user-home-path $.description"), found.join(","));
+		ok(found.includes("private-list $.description"), found.join(","));
+		ok(found.includes(`private-list $._attachments.${SECRET_USER}.tgz`), found.join(","));
+		strictEqual(found.length, 3, found.join(","));
+		const inData: PrivateSet = { hashes: new Set(), terms: [Buffer.from(TGZ).toString("base64").slice(0, 12).toLowerCase()] };
+		deepStrictEqual(publishDocumentProblems(doc(), VERSION, TGZ_SHA, inData), []);
+	},
+}, {
+	name: "a-missing-private-string-list-stops-before-any-npm-call",
+	run: async ({ releasePublish }) => {
+		const f = fake({ captured: doc(), noPrivateList: true });
+		try {
+			strictEqual(await releasePublish(f.deps, { publish: true, otp: null }), 1);
+			strictEqual(f.calls.length, 0);
+			ok(f.errs[0]!.startsWith("release-publish: private_list_missing"), f.errs.join(" | "));
+		} finally {
+			rmSync(f.root, { recursive: true, force: true });
+		}
+	},
+}, {
+	name: "the-capture-registry-keeps-each-put-body-and-refuses-other-methods",
+	run: async ({ startCapture }) => {
+		const capture = startCapture();
+		try {
+			ok(/^http:\/\/127\.0\.0\.1:\d+\/$/.test(capture.registry));
+			strictEqual((await fetch(`${capture.registry}zigmini`)).status, 404);
+			const put = await fetch(`${capture.registry}zigmini`, { method: "PUT", body: JSON.stringify({ a: 1 }), headers: { "content-type": "application/json" } });
+			strictEqual(put.status, 201);
+			deepStrictEqual(capture.documents, [{ a: 1 }]);
+		} finally {
+			capture.stop();
+		}
+	},
+}, {
+	name: "a-child-process-gets-its-put-answered-by-the-in-process-capture-registry",
+	run: async ({ startCapture, defaultExec }) => {
+		const capture = startCapture();
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		try {
+			const script = `const r = await fetch(${JSON.stringify(`${capture.registry}zigmini`)}, { method: "PUT", body: JSON.stringify({ b: process.env.ZGW_GUARD_VALUE }) }); console.log(r.status);`;
+			const run = await Promise.race([
+				defaultExec([process.execPath, "-e", script], tmpdir(), { ZGW_GUARD_VALUE: "2" }),
+				new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), 10_000); }),
+			]);
+			ok(run !== null, "defaultExec blocked the capture registry");
+			deepStrictEqual([run.code, run.stdout.trim()], [0, "201"]);
+			deepStrictEqual(capture.documents, [{ b: "2" }]);
+		} finally {
+			clearTimeout(timer);
+			capture.stop();
+		}
+	},
+}, {
+	name: "check-only-captures-from-the-extracted-package-and-never-publishes",
+	run: async ({ releasePublish }) => {
+		const f = fake({ captured: doc() });
+		try {
+			strictEqual(await releasePublish(f.deps, { publish: false, otp: null }), 0);
+			deepStrictEqual(f.errs, []);
+			const npm = f.calls.filter((c) => c[0] === "npm");
+			strictEqual(npm.length, 1);
+			ok(npm[0]!.includes("--ignore-scripts") && npm[0]!.includes("cwd=package") && npm[0]!.some((c) => c === "env=npm_config_//N.N.N.N:N/:_authToken"));
+			ok(!npm[0]!.some((c) => c.endsWith(".tgz")));
+			ok(f.calls.some((c) => c[0] === "capture-stop"));
+			ok(f.outs.at(-1)!.includes("--publish --otp"));
+			const evidence = JSON.parse(readFileSync(join(f.root, `.omo/evidence/release/${VERSION}/publish.json`), "utf8"));
+			deepStrictEqual(evidence.capture, { problems: [] });
+		} finally {
+			rmSync(f.root, { recursive: true, force: true });
+		}
+	},
+}, {
+	name: "a-captured-location-field-stops-before-the-real-publish",
+	run: async ({ releasePublish }) => {
+		const f = fake({ captured: doc(manifest({ _resolved: "file:x.tgz" })) });
+		try {
+			strictEqual(await releasePublish(f.deps, { publish: true, otp: "123456" }), 1);
+			strictEqual(f.calls.filter((c) => c[0] === "npm").length, 1);
+			deepStrictEqual(f.errs, [`release-publish: location_field $.versions.${VERSION}._resolved`]);
+		} finally {
+			rmSync(f.root, { recursive: true, force: true });
+		}
+	},
+}, {
+	name: "a-changed-tarball-a-failed-pack-or-no-capture-stops-without-any-npm-call",
+	run: async ({ releasePublish }) => {
+		for (const [options, code] of [[{ tamper: true, captured: doc() }, "tarball_changed"], [{ packOk: false, captured: doc() }, "pack_not_ok"]] as const) {
+			const f = fake(options);
+			try {
+				strictEqual(await releasePublish(f.deps, { publish: true, otp: null }), 1);
+				strictEqual(f.calls.filter((c) => c[0] === "npm").length, 0);
+				ok(f.errs[0]!.startsWith(`release-publish: ${code}`), f.errs.join(" | "));
+			} finally {
+				rmSync(f.root, { recursive: true, force: true });
+			}
+		}
+		for (const [options, code] of [[{ noPack: true }, "pack_missing"], [{ noTarball: true }, "tarball_missing"]] as const) {
+			const f = fake({ captured: doc(), ...options });
+			try {
+				strictEqual(await releasePublish(f.deps, { publish: true, otp: null }), 1);
+				strictEqual(f.calls.length, 0);
+				ok(f.errs[0]!.startsWith(`release-publish: ${code}`), f.errs.join(" | "));
+			} finally {
+				rmSync(f.root, { recursive: true, force: true });
+			}
+		}
+		const refused = fake({ captureStderr: "npm error first\nnpm error code E500\nnpm error last line" });
+		try {
+			strictEqual(await releasePublish(refused.deps, { publish: true, otp: null }), 1);
+			deepStrictEqual(refused.errs, ["release-publish: capture_publish_failed: npm error last line"]);
+		} finally {
+			rmSync(refused.root, { recursive: true, force: true });
+		}
+		const broken = fake({ captured: doc(), untarStderr: "tar: first line\ntar: second line" });
+		try {
+			strictEqual(await releasePublish(broken.deps, { publish: true, otp: null }), 1);
+			deepStrictEqual(broken.errs, ["release-publish: untar_failed: tar: first line"]);
+			strictEqual(broken.calls.filter((c) => c[0] === "npm").length, 0);
+		} finally {
+			rmSync(broken.root, { recursive: true, force: true });
+		}
+		const none = fake({});
+		try {
+			strictEqual(await releasePublish(none.deps, { publish: true, otp: null }), 1);
+			ok(none.errs[0]!.startsWith("release-publish: capture_publish_failed"));
+			strictEqual(none.calls.filter((c) => c[0] === "npm").length, 1);
+		} finally {
+			rmSync(none.root, { recursive: true, force: true });
+		}
+	},
+}, {
+	name: "publish-runs-in-the-package-directory-with-the-otp-then-checks-the-registry-after-retries",
+	run: async ({ releasePublish }) => {
+		const f = fake({ captured: doc(), statuses: [404, 404, 200] });
+		try {
+			strictEqual(await releasePublish(f.deps, { publish: true, otp: "654321" }), 0);
+			const real = f.calls.filter((c) => c[0] === "npm")[1]!;
+			ok(real.includes("cwd=package") && !real.includes("--registry"));
+			deepStrictEqual(real.slice(real.indexOf("--otp"), real.indexOf("--otp") + 2), ["--otp", "654321"]);
+			deepStrictEqual(f.errs, []);
+			const evidence = JSON.parse(readFileSync(join(f.root, `.omo/evidence/release/${VERSION}/publish.json`), "utf8"));
+			deepStrictEqual([evidence.published, evidence.registry], [true, { problems: [] }]);
+		} finally {
+			rmSync(f.root, { recursive: true, force: true });
+		}
+	},
+}, {
+	name: "registry-metadata-with-a-path-a-wrong-shasum-or-no-answer-fails-after-publish",
+	run: async ({ releasePublish, REGISTRY_TRIES }) => {
+		const cases: [Record<string, unknown>, string][] = [
+			[{ captured: doc(), registry: manifest({ _resolved: `/Users/${SECRET_USER}/z.tgz` }) }, "location_field $._resolved"],
+			[{ captured: doc(), registry: manifest({ dist: { shasum: "0".repeat(40) } }) }, "registry_shasum_mismatch $.dist.shasum"],
+			[{ captured: doc(), registry: { name: "zigmini", version: VERSION } }, "registry_shasum_mismatch $.dist.shasum"],
+			[{ captured: doc(), statuses: [...Array(REGISTRY_TRIES).fill(404), 200] }, "registry_unavailable $"],
+		];
+		for (const [options, expected] of cases) {
+			const f = fake(options);
+			try {
+				strictEqual(await releasePublish(f.deps, { publish: true, otp: null }), 1);
+				if (expected === "registry_unavailable $") strictEqual(f.calls.filter((c) => c[0] === "fetch").length, REGISTRY_TRIES);
+				ok(f.errs[0]!.includes("발행은 끝났습니다"));
+				ok(f.errs.includes(`release-publish: ${expected}`), f.errs.join(" | "));
+			} finally {
+				rmSync(f.root, { recursive: true, force: true });
+			}
+		}
+		const failed = fake({ captured: doc(), publishCode: 1 });
+		try {
+			strictEqual(await releasePublish(failed.deps, { publish: true, otp: null }), 1);
+			deepStrictEqual(failed.errs, ["release-publish: npm_publish_failed: npm error E403 forbidden"]);
+		} finally {
+			rmSync(failed.root, { recursive: true, force: true });
+		}
+	},
+}];
+
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "scripts/release-publish.ts", anchor: "export function parseArgs(", lines: 15 },
+	{ file: "scripts/release-publish.ts", anchor: "export function stringLeaves(", lines: 12 },
+	{ file: "scripts/release-publish.ts", anchor: "export function manifestProblems(", lines: 10 },
+	{ file: "scripts/release-publish.ts", anchor: "export function publishDocumentProblems(", lines: 19 },
+	{ file: "scripts/release-publish.ts", anchor: "export async function releasePublish(", lines: 64 },
+	{ file: "scripts/release-publish.ts", anchor: "export async function defaultExec(", lines: 5 },
+];
+
+export const load = async (_src: string, root: string): Promise<typeof Publish> =>
+	await import(join(root, "scripts/release-publish.ts"));

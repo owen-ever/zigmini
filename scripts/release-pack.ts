@@ -3,6 +3,7 @@
 // Steps: (0) npm login and package name check, (1) clean tree with HEAD tagged v<version>, permission notice and Android versionName,
 // (3) secret scan of the files to pack and the APK sources, (2) release APK into assets/android, (4) npm pack, tarball checks
 // (secret scan, file list, 60 MB limit, APK sha256) and .omo/evidence/release/<version>/pack.json, (5) the publish command to run by hand.
+// Bug 222: the printed command is scripts/release-publish.ts, never `npm publish <file>.tgz` (that records the local tarball path).
 // Exit codes: 0 tarball ready, 1 a check failed (the tarball is removed), 2 usage error.
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -124,8 +125,8 @@ export function packProblems(pack: PackResult, apkShaInTarball: string | null, m
 	return problems;
 }
 
-export function publishCommand(tarball: string): string {
-	return `npm publish ${tarball} --access public --tag latest --otp <코드>`;
+export function publishCommand(): string {
+	return "bun scripts/release-publish.ts --publish --otp <코드>";
 }
 
 export function sha256(bytes: Uint8Array): string {
@@ -225,7 +226,7 @@ export function releasePack(deps: Deps): number {
 		}
 		out(`release-pack: ${relative(root, tarball)} ${pack.size} bytes sha256 ${report.tarball.sha256}`);
 		out(`release-pack: 기록 ${relative(root, evidence)}`);
-		out(`발행(사용자가 npm login과 2FA 코드로 직접 실행): ${publishCommand(relative(root, tarball))}`);
+		out(`발행(사용자가 npm login과 2FA 코드로 직접 실행): ${publishCommand()}`);
 		out(`발행 뒤 확인: npm view ${PACKAGE_NAME}@${version} version, GitHub Pre-release v${version}에 ${APK_ASSET} 첨부`);
 		return 0;
 	} finally {

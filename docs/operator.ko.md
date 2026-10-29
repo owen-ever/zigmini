@@ -259,7 +259,11 @@ zigmini rotate-main [--restart] [--wait <초>] [--foreground]
 6. npm 패키지를 만들고 발행합니다. 이 단계는 릴리스 맥에서 사용자가 합니다.
    1. 태그 커밋의 깨끗한 체크아웃에서 릴리스 서명 변수(`ZIGMINI_ANDROID_*` 4개)를 정하고 `bun scripts/release-pack.ts`를 실행합니다. 이 스크립트는 작업 트리와 `v<버전>` 태그, 권한 안내문, Android `versionName`을 확인하고, 비밀 값을 검사하고, `./android/build.sh release`로 `assets/android/zigmini.apk`와 `zigmini.apk.json`을 만들고, `npm pack`으로 `dist/release/zigmini-<버전>.tgz`를 만듭니다. tarball을 다시 검사하고(비밀 값 0건, 파일 목록, 60MB 이하, APK sha256) 결과를 `.omo/evidence/release/<버전>/pack.json`에 씁니다. 검사가 하나라도 실패하면 tarball을 지우고 종료 코드 1로 끝납니다. 발행은 하지 않습니다.
    2. `npm whoami`로 npm 로그인을 확인합니다. 로그인하지 않았으면 `npm login`을 합니다.
-   3. 스크립트가 출력한 명령 `npm publish dist/release/zigmini-<버전>.tgz --access public --tag latest --otp <코드>`를 실행합니다.
+   3. 스크립트가 출력한 명령 `bun scripts/release-publish.ts --publish --otp <코드>`를 실행합니다. `npm publish dist/release/zigmini-<버전>.tgz`는 실행하지 않습니다. 이 명령은 로컬 tarball 경로(홈 폴더와 맥 사용자 이름)를 공개 레지스트리 메타데이터 `_resolved`에 남깁니다(버그 222).
+      - 스크립트는 tarball이 `pack.json`의 것과 같은지(sha256) 확인하고, 임시 폴더에 풀어 그 폴더를 발행합니다. 폴더 발행은 같은 바이트를 보내고 위치 필드를 보내지 않습니다.
+      - 실제 발행 전에 `127.0.0.1`의 로컬 캡처 레지스트리로 한 번 발행하고, npm이 보내는 문서를 검사합니다. `_resolved`, `_from`, `_where`, `_location`이 없어야 하고, 모든 필드에 홈 경로·맥 사용자 이름·개인 문자열이 0건이어야 하고, `latest` 태그와 업로드 바이트가 검사한 tarball과 같아야 합니다. 검사가 실패하면 실제 발행 전에 종료 코드 1로 멈춥니다.
+      - 발행 뒤에는 레지스트리의 `zigmini@<버전>`을 읽어(최대 10분) 같은 필드와 `dist.shasum`을 검사합니다. 결과는 `.omo/evidence/release/<버전>/publish.json`에 씁니다.
+      - 발행 없이 검사만 하려면 인자 없이 `bun scripts/release-publish.ts`를 실행합니다.
    4. `npm view zigmini@<버전> version`이 새 버전을 출력하는지 확인합니다.
    5. GitHub Pre-release `v<버전>`에 같은 APK(`assets/android/zigmini.apk`)를 첨부합니다.
 7. main 체크아웃을 `git pull --ff-only origin main`으로 갱신하고, 설치된 게이트웨이를 새 버전으로 업데이트합니다(6의 발행 뒤, 사용자 허가).
