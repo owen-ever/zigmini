@@ -100,7 +100,8 @@ export const COMPACTION_ERROR_MAX_CHARS = 512;
  */
 export function sanitizeProviderError(text: unknown, checker: Pick<SecurityChecker, "runtimeOccurrences">): string | null {
 	if (typeof text !== "string") return null;
-	const flat = text.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim();
+	const withoutPrivateKeys = text.replace(/-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY-----|$)/g, "[redacted]");
+	const flat = withoutPrivateKeys.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim();
 	if (!flat) return null;
 	const spans = checker.runtimeOccurrences([flat])
 		.map((found) => [found.start ?? 0, found.end ?? flat.length] as const).sort((a, b) => a[0] - b[0]);
@@ -246,6 +247,7 @@ interface ConvRuntime {
 	run: number;
 	rotating: boolean;
 	admitting: number;
+	promptAdmissions: Set<() => void>;
 	clientInputIdentity: boolean;
 	atomicQueuedResume: boolean;
 	/** `open_session` state.sessionId: the session file's own identity, which survives reconnects. */
@@ -1410,9 +1412,8 @@ export class Hub {
 		}
 	}
 
-	/** Bug 223: the models the engine listed; a failure naming anything else logs "unknown". Read once when still empty. */
-	private async logCompactionFailure(conv: string, failureKind: CompactionFailureKind, failure: unknown): Promise<void> {
-		if (this.knownModels.size === 0) await this.models(conv).catch(() => undefined);
+	/** Bug 223: log with cached model identities; an unhealthy engine must never hold its own failure diagnostic. */
+	private async logCompactionFailure(failureKind: CompactionFailureKind, failure: unknown): Promise<void> {
 		// Loaded on first use: the security rules ship beside src/, and only a failure needs them.
 		if (!this.providerErrorChecker) this.providerErrorChecker = (await import("./security-check.ts")).defaultChecker();
 		const checker = this.providerErrorChecker;
@@ -1452,6 +1453,7 @@ export class Hub {
 
 	private finishRetirement(convId: string, retirement: SessionRetirement): void {
 		const rt = this.rt(convId);
+		for (const release of rt.promptAdmissions) release();
 		if (retirement.sessionId) {
 			const owner = this.ownerForConversation(convId, retirement.sessionId);
 			this.sessionToConv.delete(retirement.sessionId);
@@ -1793,6 +1795,12 @@ export class Hub {
 		const generation = this.generation;
 		let input: StoredEvent | null = null;
 		let nativeCommand = false;
+		const releaseAdmission = () => {
+			if (rt.promptAdmissions.delete(releaseAdmission)) rt.admitting -= 1;
+		};
+		rt.promptAdmissions.add(releaseAdmission);
+		// Hold user admission through RPC settlement, including the idle-before-agent_start interval.
+		rt.admitting += 1;
 		try {
 			const { sessionId } = await this.ensureSession(conv);
 			if (generation !== this.generation || this.omoStatus !== "ready") return;
@@ -1843,6 +1851,8 @@ export class Hub {
 			if (protectedPayload) throw new SecurityRuntimeError("dispatch_unknown");
 			const message = errorMessage(error);
 			this.emit(convId, "error", refused ? { kind: "compaction-required", message: COMPACTION_REQUIRED_MESSAGE } : this.continuityError(message));
+		} finally {
+			releaseAdmission();
 		}
 	}
 
@@ -2071,7 +2081,7 @@ export class Hub {
 						const recovery = COMPACTION_RECOVERY[outcome.failureKind];
 						this.emit(conv, "error", { kind: "compaction-failed", requestId, failureKind: outcome.failureKind,
 							action: recovery.action, message: `대화 요약에 실패했습니다. 이전 내용은 유지했습니다. ${recovery.message}` });
-						void this.logCompactionFailure(conv, outcome.failureKind, event.failure)
+						void this.logCompactionFailure(outcome.failureKind, event.failure)
 							.catch((error) => console.error(`compaction failure log: ${errorMessage(error)}`));
 						if (this.compactionFailuresInRow(conv) >= this.freshSessionCompactionFailures()) this.openFreshSession(conv);
 						break;
@@ -2743,7 +2753,7 @@ export class Hub {
 		if (!rt) {
 			rt = {
 				sessionId: null, opening: null, running: false, run: 0, rotating: false, admitting: 0, clientInputIdentity: false, atomicQueuedResume: false, durableId: null,
-				waking: null, wake: null, notified: new Set(),
+				waking: null, wake: null, notified: new Set(), promptAdmissions: new Set(),
 				itemId: null, itemText: "", statsTurnId: null, statsMessageIndex: 0,
 				rotationDone: null, finishRotation: null,
 			};

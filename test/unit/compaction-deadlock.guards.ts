@@ -13,6 +13,9 @@ export interface Modules {
 }
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/hub.ts", anchor: "// Hold user admission through RPC settlement", lines: 2 },
+	{ file: "src/hub.ts", anchor: "for (const release of rt.promptAdmissions) release();", lines: 1 },
+	{ file: "src/hub.ts", anchor: "if (rt.promptAdmissions.delete(releaseAdmission)) rt.admitting -= 1;", lines: 1 },
 	{ file: "src/hub.ts", anchor: "// Bug 224: the engine refused this prompt before accepting it", lines: 5 },
 	{ file: "src/hub.ts", anchor: "const residue = this.residualTurn(convId, reason);", lines: 2 },
 	{ file: "src/hub.ts", anchor: "(this.rotationHeldFor(convId, forced) && (residue === null", lines: 1 },
@@ -54,6 +57,8 @@ export function rigParts(m: Modules) {
 	const state = {
 		ids: ["rpc-1", "rpc-2", "rpc-3"], current: "", sessionPath: "",
 		busy: {} as Record<string, unknown>, promptErrors: [] as unknown[],
+		promptGate: null as Promise<void> | null,
+		modelsGate: null as Promise<void> | null,
 		customGate: null as Promise<void> | null,
 		duringState: null as (() => void) | null,
 		models: [] as { provider: string; id: string; name: string }[],
@@ -74,7 +79,10 @@ export function rigParts(m: Modules) {
 			}
 			if (type === "get_entries") return { entries: [], leafId: null };
 			if (type === "get_commands") return { commands: [] };
-			if (type === "get_available_models") return { models: state.models };
+			if (type === "get_available_models") {
+				if (state.modelsGate) await state.modelsGate;
+				return { models: state.models };
+			}
 			if (type === "get_state") {
 				const during = state.duringState;
 				state.duringState = null;
@@ -86,6 +94,7 @@ export function rigParts(m: Modules) {
 			if (type === "extension_request") return { version: 1, status: "ready", reason: null,
 				sessionId: `native-${state.current}`, sessionPath: state.sessionPath };
 			if (type === "prompt") {
+				if (state.promptGate) await state.promptGate;
 				const error = state.promptErrors.shift();
 				if (error) throw error;
 				return { disposition: "started" };
@@ -125,6 +134,80 @@ export function rigParts(m: Modules) {
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "failed compactions cannot start a second retirement during manual rotation", run: (m) => withHub(m, async (t) => {
+		// Given: failure events arrive while the manual rotation is reading engine state.
+		await t.hub.commands("main");
+		t.state.duringState = () => {
+			t.compaction("rpc-1", "during-rotation-1", "failed");
+			t.compaction("rpc-1", "during-rotation-2", "failed");
+		};
+		// When: the manual rotation owns retirement.
+		await t.hub.rotateSession("main", "manual");
+		// Then: no automatic retirement races it or replaces its result.
+		deepStrictEqual(t.typed("session.rotated").map((event) => data(event).reason), ["manual"]);
+		strictEqual(t.named("close_session").length, 1);
+		strictEqual(t.named("abort").length, 0);
+	}) },
+	{ name: "fresh retirement releases only the old prompt admission and late settlement keeps the new hold", run: (m) => withHub(m, async (t) => {
+		// Given: the old session's prompt remains unanswered.
+		await t.hub.commands("main");
+		const oldGate = Promise.withResolvers<void>();
+		const newGate = Promise.withResolvers<void>();
+		t.state.promptGate = oldGate.promise;
+		const oldEntered = t.waitCall("prompt", 1);
+		const oldSending = t.hub.sendText("main", "old admission", SRC, "owner");
+		await oldEntered;
+		let newSending: Promise<void> | undefined;
+		try {
+			// When: two failed compactions retire that session without settling the prompt.
+			await t.compaction("rpc-1", "old-failure-1", "failed");
+			await t.compaction("rpc-1", "old-failure-2", "failed");
+			await t.hub.commands("main");
+			// Then: the new idle session can rotate despite the old unanswered RPC.
+			await t.hub.rotateSession("main", "manual");
+			strictEqual(t.typed("session.rotated").length, 2);
+
+			// A new request gets its own admission, which an old acknowledgement must not release.
+			t.state.promptGate = newGate.promise;
+			const newEntered = t.waitCall("prompt", 2);
+			newSending = t.hub.sendText("main", "new admission", SRC, "owner");
+			await newEntered;
+			oldGate.resolve();
+			await oldSending;
+			await rejects(t.hub.rotateSession("main", "manual"), /turn_running/);
+			strictEqual(t.typed("session.rotated").length, 2);
+		} finally {
+			oldGate.resolve();
+			newGate.resolve();
+			await oldSending;
+			await newSending;
+		}
+		await t.hub.rotateSession("main", "manual");
+		strictEqual(t.typed("session.rotated").length, 3);
+	}) },
+	{ name: "manual rotation waits for user prompt admission until its RPC settles", run: (m) => withHub(m, async (t) => {
+		// Given: an idle engine has received a prompt, but has not acknowledged it.
+		await t.hub.commands("main");
+		const gate = Promise.withResolvers<void>();
+		t.state.promptGate = gate.promise;
+		const entered = t.waitCall("prompt", 1);
+		const sending = t.hub.sendText("main", "pending admission", SRC, "owner");
+		await entered;
+		try {
+			// When: manual rotation races that pending admission.
+			await rejects(t.hub.rotateSession("main", "manual"), /turn_running/);
+			// Then: the session and input remain owned by the in-flight request.
+			strictEqual(t.named("close_session").length, 0);
+			strictEqual(t.typed("session.rotated").length, 0);
+			ok(t.store.mainTurn("main") !== null);
+		} finally {
+			gate.resolve();
+			await sending;
+		}
+		// Settlement releases the admission hold; the existing idle-residue path still works.
+		await t.hub.rotateSession("main", "manual");
+		strictEqual(t.typed("session.rotated").length, 1);
+	}) },
 	{ name: "a prompt the engine refused before acceptance closes only its input and keeps the message", run: (m) => withHub(m, async (t) => {
 		// Given: the engine refuses the next prompt because compaction did not complete.
 		t.state.promptErrors.push(new m.client.OmoCommandError("prompt", REFUSAL));

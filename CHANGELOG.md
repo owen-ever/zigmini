@@ -4,6 +4,13 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Harden the unreleased compaction recovery (bugs 223 and 224): manual rotation
+  waits for pending user-input admission, provider diagnostics redact complete
+  private-key blocks, and failure logging uses cached model identities instead
+  of waiting for another engine request. The model-isolation contract also
+  checks the revision-3 response's actual current, pending and applied fields.
+  No configuration migration is needed.
+
 - Fix bugs 226 and 227 in the same engine revision 3: with
   automatic compaction turned off, a turn no longer starts a proactive summary
   (the context reduction ceiling ignored the off switch); at the hard limit the

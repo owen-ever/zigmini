@@ -11,11 +11,15 @@ const EQUIVALENT: Record<string, string> = {};
 test("bug 224 guards kill a fresh seeded sample of compaction deadlock mutants", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 	const candidates = enumerateMutants(MUTATION_REGIONS, [
+		{ name: "prompt-admission-bypass", pattern: /rt\.admitting \+= 1;/g, replace: () => "rt.admitting += 0;" },
+		{ name: "retired-admission-release-bypass", pattern: /for \(const release of rt\.promptAdmissions\) release\(\);/g, replace: () => "" },
 		{ name: "refusal-command-change", pattern: /error\.command === "prompt"/g, replace: () => 'error.command !== "send_custom_message"' },
 		{ name: "rotation-reason-change", pattern: /reason !== "manual"/g, replace: () => 'reason === "age"' },
 		{ name: "status-change", pattern: /"completed"\) break/g, replace: () => '"cancelled") break' },
 	]).filter((mutant) => !(mutant.id in EQUIVALENT));
-	const sample = sampleMutants(candidates, seed, 16);
+	const admission = candidates.filter((mutant) => mutant.operator === "prompt-admission-bypass" || mutant.operator === "retired-admission-release-bypass"
+		|| (mutant.operator === "logical-flip" && mutant.before.includes("!conv?.threadId || rt.rotating")));
+	const sample = [...admission, ...sampleMutants(candidates.filter((mutant) => !admission.includes(mutant)), seed, 16 - admission.length)];
 	const first = sample[0];
 	if (!first) throw new Error("mutation_candidates_missing");
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length}`);

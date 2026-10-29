@@ -6,11 +6,11 @@ import { type Modules as HubModules, withHub } from "./compaction-deadlock.guard
 export type Modules = HubModules & { readonly security: typeof import("../../src/security-check.ts") };
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: "src/hub.ts", anchor: "export function sanitizeProviderError(", lines: 16 },
+	{ file: "src/hub.ts", anchor: "export function sanitizeProviderError(", lines: 17 },
 	{ file: "src/hub.ts", anchor: "export function compactionFailureLog(", lines: 22 },
 	{ file: "src/hub.ts", anchor: "private async logCompactionFailure(", lines: 8 },
 	{ file: "src/hub.ts", anchor: "for (const option of options) this.knownModels.add(", lines: 1 },
-	{ file: "src/hub.ts", anchor: "void this.logCompactionFailure(conv, outcome.failureKind, event.failure)", lines: 1 },
+	{ file: "src/hub.ts", anchor: "void this.logCompactionFailure(outcome.failureKind, event.failure)", lines: 1 },
 ];
 
 const LISTED = { provider: "anthropic-subscription", id: "claude-opus-5", name: "Claude Opus 5" };
@@ -47,9 +47,53 @@ function failed(requestId: string, failure: Record<string, unknown>, errorMessag
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "a failure logs without requesting engine metadata when the cache is empty", run: (m) => withHub(m, async (t) => {
+		// Given: model inventory would remain unanswered.
+		await t.hub.commands("main");
+		const gate = Promise.withResolvers<void>();
+		t.state.modelsGate = gate.promise;
+		const inventoryCount = t.named("get_available_models").length;
+		await captureLog(async (lines, next) => {
+			const logged = next(1);
+			const queried = t.waitCall("get_available_models", inventoryCount + 1);
+			try {
+				// When: the engine reports a failed compaction.
+				t.hub.onEvent(failed("no-inventory", { kind: "quota", provider: LISTED.provider, model: LISTED.id }));
+				const first = await Promise.race([logged.then(() => "logged"), queried.then(() => "queried")]);
+				// Then: the diagnostic is written without depending on a further engine response.
+				strictEqual(first, "logged");
+				strictEqual(t.named("get_available_models").length, inventoryCount);
+				strictEqual(lines[0]?.provider, "unknown");
+				strictEqual(lines[0]?.model, "unknown");
+				strictEqual(lines[0]?.failureKind, "quota");
+			} finally {
+				gate.resolve();
+				await logged;
+			}
+		});
+	}) },
+	{ name: "private key blocks lose their entire bodies before flattening and truncation", run: async (m) => {
+		const checker = m.security.defaultChecker();
+		// Given: synthetic key bodies, including a truncated provider error without an END marker.
+		for (const kind of ["PRIVATE KEY", "RSA PRIVATE KEY", "EC PRIVATE KEY", "OPENSSH PRIVATE KEY", "ENCRYPTED PRIVATE KEY"]) {
+			const body = "SYNTHETIC_KEY_BODY\nSECOND_SECRET_LINE";
+			for (const closed of [true, false]) {
+				const prefix = "failure-code=429 ";
+				const suffix = closed ? " retry-code=60" : "";
+				const source = `${prefix}-----BEGIN ${kind}-----\n${body}${closed ? `\n-----END ${kind}-----${suffix}` : ""}`;
+				// When: the provider error is sanitized.
+				const result = m.hub.sanitizeProviderError(source, checker);
+				// Then: body and delimiters are absent; surrounding diagnostics remain.
+				strictEqual(result, `${prefix}[redacted]${suffix}`);
+				ok(!String(result).includes("SYNTHETIC_KEY_BODY"));
+				ok(!String(result).includes("SECOND_SECRET_LINE"));
+			}
+		}
+	} },
 	{ name: "a failed compaction logs one line with only validated fields", run: (m) => withHub(m, async (t) => {
 		t.state.models = [LISTED];
 		await t.hub.commands("main");
+		await t.hub.models("main");
 		await captureLog(async (lines, next) => {
 			t.hub.onEvent(failed("c-1", { kind: "account_blocked", provider: LISTED.provider, model: LISTED.id, error: POOL,
 				inputTokens: 939_192, inputTokensSource: "estimate", requestSent: false, retryAt: Date.UTC(2026, 9, 29, 9, 52, 31) }));
@@ -64,6 +108,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "the usage limit diagnostic passes and an unlisted model is unknown", run: (m) => withHub(m, async (t) => {
 		t.state.models = [LISTED];
 		await t.hub.commands("main");
+		await t.hub.models("main");
 		await captureLog(async (lines, next) => {
 			t.hub.onEvent(failed("c-1", { kind: "quota", provider: LISTED.provider, model: LISTED.id, error: USAGE,
 				inputTokens: 801_393, inputTokensSource: "provider", requestSent: true }));
@@ -78,6 +123,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "a duplicate terminal logs once and cancelled or completed compactions log nothing", run: (m) => withHub(m, async (t) => {
 		t.state.models = [LISTED];
 		await t.hub.commands("main");
+		await t.hub.models("main");
 		await captureLog(async (lines, next) => {
 			const failure = { kind: "provider", provider: LISTED.provider, model: LISTED.id };
 			t.hub.onEvent(failed("c-1", failure));
@@ -93,6 +139,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "tokens, keys, accounts, paths and conversation text never reach the log", run: (m) => withHub(m, async (t) => {
 		t.state.models = [LISTED];
 		await t.hub.commands("main");
+		await t.hub.models("main");
 		const canary = "CANARY7731";
 		const raw = await captureLog(async (lines, next) => {
 			t.hub.onEvent(failed("c-1", {
