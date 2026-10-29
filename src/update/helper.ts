@@ -19,6 +19,9 @@ export const STOP_WAIT_MS = 15_000;
 export const LOST_RECORDS = "업데이트 전 백업 뒤에 생긴 기록(대화 등)은 없어졌을 수 있습니다.";
 export const UPDATE_AGAIN = "옛 엔진이 공유 폴더 스키마를 읽지 못해 브리지가 멈췄습니다. 다시 업데이트하세요(새 엔진 필요).";
 
+/** The installer's refusal code (src/engine/install.ts ENGINE_SCHEMA_INCOMPATIBLE) as printed by `setup --engine-only`. */
+export const ENGINE_SCHEMA_REFUSAL = "engine_schema_incompatible";
+
 export interface CommandOutput { readonly code: number; readonly stdout: string; readonly stderr: string }
 
 export interface Probe { readonly status: number; readonly omo: string | null; readonly version: string | null }
@@ -143,7 +146,14 @@ export async function runHelper(request: UpdateRequest, deps: HelperDeps): Promi
 		}
 		if (request.engineChanged) {
 			phase("engine");
-			await bun([join(deps.packageRoot, "src/cli/main.ts"), "setup", "--non-interactive", "--engine-only"], "새 엔진 설치");
+			try {
+				await bun([join(deps.packageRoot, "src/cli/main.ts"), "setup", "--non-interactive", "--engine-only"], "새 엔진 설치");
+			} catch (error) {
+				// Findings 214-217: the installer refused before selecting the engine and nothing running was restarted.
+				if (!(error instanceof StepError) || !error.message.includes(ENGINE_SCHEMA_REFUSAL)) throw error;
+				log(`실패(실행 중인 것은 그대로): ${error.message}`);
+				return await untouchedRollback(request, deps, { failure: { untouched: true, message: error.message }, prevTgz, log, phase, bun, finish });
+			}
 		}
 		phase("restart");
 		const restarted = await deps.strategy.run({ restart: deps.restart, log, request });

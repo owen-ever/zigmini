@@ -231,8 +231,11 @@ test("oversized original-user provenance rejects before summary dispatch and pre
 	const end = h.events.slice(eventMark).find((event) => event.sessionId === sessionId && event.type === "compaction_end");
 	expect(end).toMatchObject({ accepted: false, aborted: false, failure: { kind: "context_budget" } });
 	expect((await captures()).length).toBe(requestCount);
-	const after = await h.omo.command<{ entries: { type: string }[] }>("get_entries", { sessionId });
-	expect(after.entries).toEqual(before.entries);
+	const after = await h.omo.command<{ entries: { type: string; customType?: string }[] }>("get_entries", { sessionId });
+	expect(after.entries.slice(0, before.entries.length)).toEqual(before.entries);
+	// The native lifecycle ledger records control activity, not conversation mutation.
+	expect(after.entries.slice(before.entries.length).every((entry) =>
+		entry.type === "custom" && entry.customType === "session-lifecycle")).toBe(true);
 	expect(after.entries.some((entry) => entry.type === "compaction")).toBe(false);
 	expect(await h.omo.command<{ messages: Message[] }>("get_messages", { sessionId })).toEqual(activeBefore);
 	const evidenceDir = process.env.ZGW_REQUEST_RULES_EVIDENCE_DIR;

@@ -237,9 +237,16 @@ The update button is held, or asks for more, in these cases.
 | Inbox questions are waiting for you | The button is disabled. A line says N questions are waiting, with a 확인함 열기 (open inbox) button. Answer them, then update. |
 | The permission notice changed | The new notice shows. Type the consent word (동의) in the field to go on. |
 | Shared data format change | The changes are shown and you confirm them. |
+| Stored data is newer than the target engine supports | The update stops before installation. The error names the stored and supported formats. Confirmation or forcing the update cannot bypass this refusal. |
 | Work is running | A notice says the gateway is busy. |
 
 An update restarts the gateway and the bridge. Connections and running chats may drop for a moment. Progress shows below. When it's done, reload the page.
+
+A newer shared data format needs a compatible engine release. Do not lower the
+stored format number or reset the agent folder. If a new generation refuses to
+start, the update reports that reason and keeps the old running generation when
+it has not been changed. A connected agent alone does not prove that its shared
+thread storage works.
 
 #### Device registration (기기 등록)
 

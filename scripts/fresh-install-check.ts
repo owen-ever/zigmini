@@ -37,13 +37,43 @@ export const EXIT_USAGE = 2;
 export const USAGE = `사용법:
   bun scripts/fresh-install-check.ts [--apk <파일>] [--with-voice] [--out <결과 JSON>]
   bun scripts/fresh-install-check.ts --from-registry <버전> [--with-voice] [--out <결과 JSON>]
+  bun scripts/fresh-install-check.ts --schema-update --baseline-package <tgz> --candidate-package <tgz> --baseline-engine <dir> --candidate-engine <dir> --out <JSON>
   bun scripts/fresh-install-check.ts --cleanup <id>`;
 
 const MINUTE = 60_000;
 
 export type Options =
 	| { readonly mode: "run"; readonly withVoice: boolean; readonly apk: string | null; readonly fromRegistry: string | null; readonly out: string | null }
+	| SchemaUpdateOptions
 	| { readonly mode: "cleanup"; readonly id: string };
+
+export interface SchemaUpdateOptions {
+	readonly mode: "schema-update";
+	readonly baselinePackage: string;
+	readonly candidatePackage: string;
+	readonly baselineEngine: string;
+	readonly candidateEngine: string;
+	readonly out: string;
+}
+
+export function parseSchemaUpdateArgs(argv: readonly string[]): SchemaUpdateOptions | string {
+	const values = new Map<string, string>();
+	const names = ["--baseline-package", "--candidate-package", "--baseline-engine", "--candidate-engine", "--out"];
+	for (let index = 1; index < argv.length; index += 2) {
+		const name = argv[index];
+		const value = argv[index + 1];
+		if (name === undefined || !names.includes(name) || values.has(name)) return "schema_update_unknown_or_duplicate_option";
+		if (value === undefined || value === "" || value.startsWith("--")) return "schema_update_missing_value";
+		values.set(name, value);
+	}
+	const baselinePackage = values.get("--baseline-package");
+	const candidatePackage = values.get("--candidate-package");
+	const baselineEngine = values.get("--baseline-engine");
+	const candidateEngine = values.get("--candidate-engine");
+	const out = values.get("--out");
+	if (!baselinePackage || !candidatePackage || !baselineEngine || !candidateEngine || !out) return "schema_update_explicit_inputs_required";
+	return { mode: "schema-update", baselinePackage, candidatePackage, baselineEngine, candidateEngine, out };
+}
 
 export interface Ports { readonly web: number; readonly app: number; readonly bridge: number; readonly stt: number; readonly tts: number; readonly model: number }
 
@@ -87,6 +117,7 @@ export function makeRunId(now: Date): string {
 }
 
 export function parseArgs(argv: readonly string[]): Options | string {
+	if (argv[0] === "--schema-update") return parseSchemaUpdateArgs(argv);
 	if (argv[0] === "--cleanup") {
 		if (argv.length !== 2) return "--cleanup 에는 실행 id 하나만 줍니다";
 		const id = argv[1]!;
@@ -891,6 +922,15 @@ export async function main(argv: readonly string[]): Promise<number> {
 		const result = await cleanupRun(layout(options.id), (line) => console.log(line));
 		console.log(JSON.stringify({ id: options.id, ...result }, null, 2));
 		return result.ok ? EXIT_OK : EXIT_FAILED;
+	}
+	if (options.mode === "schema-update") {
+		const { runSchemaUpdate } = await import("../test/fixtures/schema-update-handoff.ts");
+		const controlFile = process.env.ZGW_SCHEMA_QA_WEB_CONTROL_FILE;
+		if (controlFile) {
+			const { inspectIncompatibleUpdate } = await import("../test/fixtures/schema-update-web.ts");
+			return await runSchemaUpdate(options, (context) => inspectIncompatibleUpdate(context, controlFile));
+		}
+		return await runSchemaUpdate(options);
 	}
 	return await runCheck(options);
 }

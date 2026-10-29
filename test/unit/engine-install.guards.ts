@@ -1,18 +1,66 @@
 import { deepStrictEqual, rejects, strictEqual, throws } from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { isAbsolute, join, relative } from "node:path";
+import { existsSync, mkdirSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import type * as Installer from "../../src/engine/install.ts";
 import type * as Patch from "../../src/engine/apply-patch.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { fixtureLicense, fixturePatch, hash, installFixture } from "../fixtures/engine-install.ts";
-import { engineHostSource } from "../fixtures/engine-install-host.ts";
+import { authModuleSource, engineHostSource } from "../fixtures/engine-install-host.ts";
+import { makeStore, workerText } from "./thread-gateway-schema.guards.ts";
+
+const WORKER = "node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs";
+
+const AUTH_MODULE = "node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-auth-client.js";
+
+/** An engine whose host demands authentication; `auth` is the stock's rpc-auth-client.js, or absent with null. */
+async function authInstall(m: Modules, auth: string | null): Promise<{ readonly result: Promise<string>; readonly link: () => string; readonly clean: () => void }> {
+	const f = installFixture();
+	writeFileSync(join(f.stock, "node_modules/omo-ai/bin/omo.js"), engineHostSource(undefined, true));
+	if (auth !== null) {
+		mkdirSync(dirname(join(f.stock, AUTH_MODULE)), { recursive: true });
+		writeFileSync(join(f.stock, AUTH_MODULE), auth);
+	}
+	symlinkSync("previous", join(f.omo, "current"));
+	const result = m.installEngine({ home: f.home, version: "1.0.0", patchDir: f.patches, acceptLicense: true, smoke: { timeoutMs: 5000 } });
+	result.catch(() => {});
+	return { result, link: () => readlinkSync(join(f.omo, "current")), clean: f.clean };
+}
+
+function writeWorker(candidate: string, migrations: number): void {
+	mkdirSync(dirname(join(candidate, WORKER)), { recursive: true });
+	writeFileSync(join(candidate, WORKER), workerText(migrations));
+}
 
 export type Modules = typeof Installer & typeof Patch;
 const authoritativeLicense = readFileSync(new URL("../../src/engine/omo-ai-LICENSE.md", import.meta.url), "utf8");
 const authoritativeHash = hash(authoritativeLicense);
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "known-incompatible-shipping-pin-refuses-before-installation-or-link-change", async run(m) {
+		const f = installFixture();
+		const pin: { threadSchema: number } = JSON.parse(readFileSync(new URL("../../src/engine/compat.json", import.meta.url), "utf8"));
+		const agentDir = join(f.home, "shared-agent");
+		let downloads = 0;
+		const registry = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => {
+			downloads++;
+			return new Response("not found", { status: 404 });
+		} });
+		try {
+			makeStore(agentDir, pin.threadSchema + 1);
+			symlinkSync("previous", join(f.omo, "current"));
+			const before = readdirSync(f.omo).sort();
+			await rejects(m.installEngine({ home: f.home, agentDir, acceptLicense: true,
+				registry: `http://127.0.0.1:${registry.port}` }),
+				new RegExp(`engine_schema_incompatible:store=${pin.threadSchema + 1},supported=${pin.threadSchema}$`));
+			strictEqual(downloads, 0);
+			deepStrictEqual(readdirSync(f.omo).sort(), before);
+			strictEqual(readlinkSync(join(f.omo, "current")), "previous");
+		} finally {
+			await registry.stop(true);
+			f.clean();
+		}
+	} },
 	{ name: "exact-patch-and-idempotent-candidate-preserve-stock", run(m) {
 		const f = installFixture();
 		try {
@@ -236,9 +284,69 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(readlinkSync(join(f.omo, "current")), "previous");
 		} finally { f.clean(); }
 	} },
+	{ name: "a-candidate-that-cannot-read-the-agent-store-is-refused-before-license-smoke-or-link", async run(m) {
+		const f = installFixture();
+		try {
+			m.buildPatched("1.0.0", f.omo, f.patches);
+			writeWorker(f.candidate, 7);
+			const agentDir = join(f.home, "agent");
+			makeStore(agentDir, 10);
+			symlinkSync("previous", join(f.omo, "current"));
+			await rejects(m.installEngine({ home: f.home, version: "1.0.0", patchDir: f.patches, acceptLicense: true, agentDir }), /engine_schema_incompatible:store=10,supported=7$/);
+			strictEqual(readlinkSync(join(f.omo, "current")), "previous");
+			strictEqual(existsSync(join(f.omo, "LICENSE-ACCEPTED.json")), false);
+			deepStrictEqual(readdirSync(f.omo).filter((name) => name.startsWith(".")), []);
+			throws(() => m.assertStoreCompatible(agentDir, f.candidate), /engine_schema_incompatible/);
+			makeStore(join(f.home, "same"), 7);
+			m.assertStoreCompatible(join(f.home, "same"), f.candidate);
+			m.assertStoreCompatible(join(f.home, "none"), f.candidate);
+			rmSync(join(f.candidate, WORKER));
+			m.assertStoreCompatible(agentDir, f.candidate);
+		} finally { f.clean(); }
+	} },
+	{ name: "smoke-authenticates-through-the-selected-engine-with-the-smoke-agent-key-root-and-keeps-queued-frames", async run(m) {
+		const run = await authInstall(m, authModuleSource());
+		try {
+			strictEqual(await run.result, "1.0.0-zgw");
+			strictEqual(run.link(), "1.0.0-zgw");
+		} finally { run.clean(); }
+	} },
+	{ name: "an-engine-that-requires-authentication-is-never-reached-by-raw-legacy-access", async run(m) {
+		const run = await authInstall(m, null);
+		try {
+			await rejects(run.result, /engine_smoke_disconnected/);
+			strictEqual(run.link(), "previous");
+		} finally { run.clean(); }
+	} },
+	{ name: "a-failed-authentication-fails-the-smoke-with-its-cause-and-never-falls-back", async run(m) {
+		const run = await authInstall(m, authModuleSource("rpc_auth_key_missing"));
+		try {
+			await rejects(run.result, /rpc_auth_key_missing/);
+			strictEqual(run.link(), "previous");
+		} finally { run.clean(); }
+	} },
+	{ name: "a-candidate-that-supports-the-store-schema-is-selected", async run(m) {
+		const f = installFixture();
+		try {
+			writeFileSync(join(f.stock, "node_modules/omo-ai/bin/omo.js"), engineHostSource());
+			m.buildPatched("1.0.0", f.omo, f.patches);
+			writeWorker(f.candidate, 10);
+			const agentDir = join(f.home, "agent");
+			makeStore(agentDir, 10);
+			symlinkSync("previous", join(f.omo, "current"));
+			strictEqual(await m.installEngine({ home: f.home, version: "1.0.0", patchDir: f.patches, acceptLicense: true, agentDir }), "1.0.0-zgw");
+			strictEqual(readlinkSync(join(f.omo, "current")), "1.0.0-zgw");
+		} finally { f.clean(); }
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/engine/install.ts", anchor: "if (options.agentDir !== undefined && version === pin.omo)" },
+	{ file: "src/engine/install.ts", anchor: "export function assertStoreCompatible(" },
+	{ file: "src/engine/install.ts", anchor: "if (options.agentDir !== undefined) assertStoreCompatible", lines: 1 },
+	{ file: "src/engine/install.ts", anchor: "else ws.data.queue.push(String(message));", lines: 1 },
+	{ file: "src/engine/install.ts", anchor: "for (const frame of ws.data.queue.splice(0))", lines: 1 },
+	{ file: "src/engine/install.ts", anchor: "handshake.reject(error instanceof Error", lines: 1 },
 	{ file: "src/engine/apply-patch.ts", anchor: "export function patchPath" },
 	{ file: "src/engine/apply-patch.ts", anchor: "if (oldAt < cursor", lines: 1 },
 	{ file: "src/engine/apply-patch.ts", anchor: "if (output.length !==", lines: 1 },

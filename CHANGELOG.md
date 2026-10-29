@@ -4,12 +4,73 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+## 0.9.0-beta.2 - 2026-10-29
+
+Release scope: **0.9.0-beta.2**, Android versionCode **28**. Engine `5.1.48-zgw`
+(upstream OMO `5.1.48`, patch manifest revision 2, immutable build `5.1.48-zgw.2`,
+senpi `2026.10.25-2`, thread schema 10). A hotfix so an installed 0.8.0-beta.7
+(engine `5.1.35-zgw.8`, schema 7) can update without losing state; 0.9.0-beta.1
+could not start against a schema 10 store. No manual migration; the app has no
+behavior change. Verified locally on the candidate engine (typecheck, 2766 unit,
+161 contract, the actual packaged beta.7-to-candidate update, 20 consecutive RPC
+bundle runs after bug 221, fresh-seed mutation with no survivor, security check
+0 findings, two independent reviews). GitHub CI is replaced by these local
+checks for this release only, as the operator authorized. Known open items: 217
+(health model), 80, 184, 205, 212. See the [English release notes](docs/releases/0.9.0-beta.2.md)
+and [Korean release notes](docs/releases/0.9.0-beta.2.ko.md).
+
+- Connect the gateway to its engine bridge through a small RFC 6455 client over TCP
+  for `ws://` bridge URLs instead of Bun's built-in WebSocket client (221). Bun
+  1.4.2 and 1.4.4 misread valid bridge frames in long sessions and closed the
+  connection (1002/1011), which dropped requests with engine 5.1.48. The bridge
+  server and wire protocol are unchanged; non-`ws://` URLs keep the built-in client.
+
+- Add a bounded, fresh-seed mutation check for the bridge's ASCII JSON encoder.
+  The same guard checks large Unicode round trips, supplementary characters
+  and short escapes in ordinary tests. Product behavior is unchanged.
+
+- Select OMO 5.1.48 / senpi 2026.10.25-2 with thread schema 10 and preserve
+  the eleven gateway patch behaviors. Authenticate native RPC through the
+  selected engine's client helper without changing retained legacy engines.
+- Pass the session working directory to Claude auxiliary compaction requests
+  (218). Finish the native handoff socket before closing it so the last
+  worker's terminal record reaches the gateway (219). Use immutable engine
+  revision 2; retain the earlier candidate and its failed verification records.
+- Encode non-ASCII native JSON text as JSON escapes on the bridge WebSocket
+  wire (220). Preserve decoded message contents and bounded queues while
+  avoiding the reproduced Bun 1.4.2 protocol closure after large Korean events.
+- Reject a target that cannot read the shared thread schema before package
+  installation or engine selection, even with force and schema consent (214).
+  Preserve a matching candidate startup refusal instead of reporting only
+  a readiness timeout (215). Report isolated functional checks separately
+  from target-store compatibility (216). No state downgrade is performed.
+- Add a repeatable existing-state package check: keep the old engine alive
+  while its synthetic schema 7 store moves to 10, then verify real update,
+  durable registration, both replies, prior history, settings and cleanup.
+  Add real authentication and bounded mutation regression coverage.
+
+- Record the failed 0.9.0-beta.1 update investigation (214-217): the shared
+  thread store is schema 10 while both the old 5.1.35-zgw.8 engine and the
+  5.1.44-zgw candidate support 7. Document the missing compatibility refusal,
+  the startup error lost behind a 90-second timeout, the isolated-check gap,
+  and thread-store failures hidden by a live RPC connection. This is an
+  investigation record, not a fix or a migration. Production remains unchanged.
+
 ## 0.9.0-beta.1 - 2026-10-28
 
 Release scope: **0.9.0-beta.1**, Android versionCode **27**. Engine `5.1.44-zgw`
 (upstream OMO `5.1.44`, patch revision 1, senpi `2026.10.21-3`, thread schema 7).
-This source record is prepared before publication; actual artifact identities
-and publication results belong to the same-tag release receipt. See the
+Published to npm latest and GitHub Pre-release on 2026-10-28 KST from PR 22,
+main merge `0109d29906dd908fce5cd3ba0c02eecbe33283b1`, tag `v0.9.0-beta.1`.
+Downloaded npm and GitHub artifact bytes match the checked local outputs.
+Fresh typecheck, 85 release regressions, 592 Android tests (1 existing live-only
+skip), submitted-file and retained-history security checks passed. The unchanged
+2621 unit, 152 contract, 87 candidate and 47 mutation results were reused.
+The independent readiness review approved this release. Canonical signed
+release-pack passed with 0 security findings. GitHub CI did not run; the operator
+authorized the local replacement for this release only. No installed gateway,
+engine or phone was updated. This is a post-publication local record; the tag and
+published package bytes remain unchanged. See the
 [English release notes](docs/releases/0.9.0-beta.1.md) and
 [Korean release notes](docs/releases/0.9.0-beta.1.ko.md).
 

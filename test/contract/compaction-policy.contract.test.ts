@@ -125,7 +125,11 @@ for (const mode of ["normal", "refusal"] as const) {
 			const compact = h.omo.command("compact", { sessionId }).then(
 				() => true, (error: unknown) => { if (!(error instanceof Error)) throw error; return false; },
 			);
-			await entered;
+			const auxiliary = await Promise.race([
+				entered.then(() => ({ kind: "entered" })),
+				Promise.all([compact, terminal]).then(([accepted, end]) => ({ kind: "early-end", accepted, end })),
+			]);
+			expect(auxiliary).toEqual({ kind: "entered" });
 			if (mode === "refusal") await h.omo.command("append_user_message", { sessionId, content: "PUBLIC_SDK_PENDING_REFUSAL" });
 			await probe({ op: "release" });
 			const [accepted, end] = await Promise.all([compact, terminal]);

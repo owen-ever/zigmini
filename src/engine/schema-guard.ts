@@ -38,6 +38,15 @@ export interface SchemaCheck {
 export interface SavedGuard extends SchemaCheck {
 	readonly mode: GuardMode;
 	readonly at: string;
+	/** The refusing bridge's runtime slot and pinned engine folder; null for a bridge that did not say (findings 214-217). */
+	readonly slot?: string | null;
+	readonly engine?: string | null;
+}
+
+/** Which bridge start ran the guard: a slot bridge passes its slot and pinned engine folder. */
+export interface GuardOrigin {
+	readonly slot: string | null;
+	readonly engine: string | null;
 }
 
 export interface GuardInput {
@@ -48,6 +57,7 @@ export interface GuardInput {
 	readonly supported: () => number;
 	readonly bunInstall: string;
 	readonly now: () => Date;
+	readonly origin?: GuardOrigin;
 }
 
 export interface GuardResult {
@@ -116,9 +126,21 @@ export function compareVersions(a: string, b: string): number {
 	return preA < preB ? -1 : 1;
 }
 
+/** Findings 214-217: the installed global version is an observation, not the proven actor of the schema change. */
 export function tooNewMessage(schema: number, globalVersion: string | null): string {
-	return `다른 OMO(전역 ${globalVersion ?? "버전 알 수 없음"})가 공유 폴더 스키마를 ${schema}으로 올렸습니다. ` +
+	return `공유 폴더 스키마가 ${schema}이라 이 게이트웨이 엔진이 읽지 못합니다(지금 설치된 전역 OMO: ${globalVersion ?? "버전 알 수 없음"}, 스키마를 올린 주체는 확인하지 않음). ` +
 		"`zigmini update`로 맞는 버전을 받거나, 이 게이트웨이 전용 에이전트 폴더를 쓰세요(`zigmini setup --agent-dir`)";
+}
+
+export const SCHEMA_INCOMPATIBLE = "schema_incompatible";
+
+/**
+ * Findings 214-217: a known incompatibility is a readable store newer than what the engine supports. A missing or
+ * unreadable store, or an engine whose support is unknown, is not known to be incompatible.
+ */
+export function storeIncompatibility(store: StoreReading, supported: number | null): { readonly store: number; readonly supported: number } | null {
+	if (store.state !== "ok" || supported === null || store.version <= supported) return null;
+	return { store: store.version, supported };
 }
 
 export function checkSchema(store: StoreReading, supported: number | null, globalVersion: string | null): SchemaCheck {
@@ -147,7 +169,7 @@ export function guardStart(input: GuardInput): GuardResult {
 	const file = join(input.run, GUARD_FILE);
 	if (refuse) {
 		mkdirSync(input.run, { recursive: true, mode: 0o700 });
-		const saved: SavedGuard = { ...check, mode: input.mode, at: input.now().toISOString() };
+		const saved: SavedGuard = { ...check, mode: input.mode, at: input.now().toISOString(), slot: input.origin?.slot ?? null, engine: input.origin?.engine ?? null };
 		writeFileSync(file, `${JSON.stringify(saved)}\n`, { mode: 0o600 });
 	} else rmSync(file, { force: true });
 	if (check.state === "too_new") {
@@ -168,6 +190,16 @@ export function readGuardState(run: string): SavedGuard | null {
 	} catch {
 		return null;
 	}
+}
+
+/**
+ * Findings 214-217: the refusal of this start attempt only. The shared run/schema-guard.json may be left by another slot,
+ * engine or an earlier start, which must not fail (or explain) the current one.
+ */
+export function attemptRefusal(saved: SavedGuard | null, attempt: { readonly slot: string; readonly engine: string | null; readonly since: string }): string | null {
+	if (saved === null || saved.mode !== "enforce" || saved.slot !== attempt.slot || saved.engine !== attempt.engine) return null;
+	if (!(Date.parse(saved.at) >= Date.parse(attempt.since))) return null;
+	return `저장소 스키마 ${saved.store} > 엔진 ${attempt.engine ?? "current"} 지원 ${saved.supported}로 브리지가 시작을 거부했습니다. ${saved.message}`;
 }
 
 /** `/api/health` `omo`: a connected bridge wins over a stale file; otherwise an enforced refusal shows as schema_too_new. */

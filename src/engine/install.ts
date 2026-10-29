@@ -1,10 +1,13 @@
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
-import { createConnection } from "node:net";
+import type { Socket } from "node:net";
+import { connectEngineSocket } from "./rpc-socket.ts";
 import type { ServerWebSocket } from "bun";
 import { OmoClient } from "../omo/client.ts";
 import { applyPatch, patchPath } from "./apply-patch.ts";
 import { engineBuildId, engineRevision } from "./build-id.ts";
+import { readStoreSchema, storeIncompatibility } from "./schema-guard.ts";
+import { supportedSchema } from "./thread-schema.ts";
 
 const PATCHES = new URL("../../host/omo-check/patches/", import.meta.url).pathname;
 const LICENSE = "Sustainable Use License 1.0";
@@ -219,34 +222,54 @@ export async function smokeEngine(home: string, candidate: string, options: { re
 	void proc.exited.then((code) => ready.reject(new Error(`engine_smoke_exit:${code}`)));
 	let server: ReturnType<typeof Bun.serve> | undefined;
 	let client: OmoClient | undefined;
-	const sockets = new Set<ReturnType<typeof createConnection>>();
+	const sockets = new Set<Socket>();
+	const handshake = Promise.withResolvers<void>();
 	try {
 		await bounded(ready.promise, timeout);
 		server = Bun.serve({
 			hostname: "127.0.0.1", port: options.port ?? 0,
-			fetch: (req, srv) => srv.upgrade(req, { data: {} }) ? undefined : new Response("", { status: 400 }),
+			fetch: (req, srv) => srv.upgrade(req, { data: { queue: [], closed: false } }) ? undefined : new Response("", { status: 400 }),
 			websocket: {
-				open(ws: ServerWebSocket<{ upstream?: ReturnType<typeof createConnection> }>) {
-					const upstream = createConnection(socket);
-					sockets.add(upstream);
-					ws.data = { upstream };
-					let pending = "";
-					upstream.on("data", (chunk) => {
-						pending += chunk.toString();
-						let newline: number;
-						while ((newline = pending.indexOf("\n")) !== -1) {
-							ws.send(pending.slice(0, newline));
-							pending = pending.slice(newline + 1);
+				// The engine's own authenticated connection (socket_auth, key root = the smoke agent folder). Frames the client
+				// sends while authentication runs are queued in order; a failed authentication fails the smoke, never falls back.
+				open(ws: ServerWebSocket<{ upstream?: Socket; queue: string[]; closed: boolean }>) {
+					void connectEngineSocket({ socketPath: socket, binary: join(candidate, "node_modules/.bin/omo"), agentDir: join(scratch, "agent") }).then((upstream) => {
+						if (ws.data.closed) {
+							upstream.destroy();
+							return;
 						}
+						sockets.add(upstream);
+						ws.data.upstream = upstream;
+						relay(ws, upstream);
+						for (const frame of ws.data.queue.splice(0)) upstream.write(`${frame}\n`);
+					}, (error: unknown) => {
+						handshake.reject(error instanceof Error ? error : new Error(String(error)));
+						ws.close();
 					});
-					upstream.once("error", () => ws.close());
-					upstream.once("close", () => { sockets.delete(upstream); ws.close(); });
 				},
-				message(ws, message) { ws.data.upstream?.write(`${message}\n`); },
-				close(ws) { ws.data.upstream?.destroy(); },
+				message(ws, message) {
+					if (ws.data.upstream) ws.data.upstream.write(`${message}\n`);
+					else ws.data.queue.push(String(message));
+				},
+				close(ws) {
+					ws.data.closed = true;
+					ws.data.upstream?.destroy();
+				},
 			},
 		});
-		const handshake = Promise.withResolvers<void>();
+		const relay = (ws: ServerWebSocket<{ upstream?: Socket; queue: string[]; closed: boolean }>, upstream: Socket) => {
+			let pending = "";
+			upstream.on("data", (chunk) => {
+				pending += chunk.toString();
+				let newline: number;
+				while ((newline = pending.indexOf("\n")) !== -1) {
+					ws.send(pending.slice(0, newline));
+					pending = pending.slice(newline + 1);
+				}
+			});
+			upstream.once("error", () => ws.close());
+			upstream.once("close", () => { sockets.delete(upstream); ws.close(); });
+		};
 		client = new OmoClient(`ws://127.0.0.1:${server.port}`, "", {
 			onEvent() {},
 			onStatus(status) {
@@ -271,8 +294,27 @@ export async function smokeEngine(home: string, candidate: string, options: { re
 	}
 }
 
+/**
+ * Findings 214-217: the candidate must read the agent folder's shared store before it is selected. The store is read
+ * through the guard's temp copy; an unknown support value or an unreadable store is not a known incompatibility.
+ */
+export function assertStoreCompatible(agentDir: string, candidate: string): void {
+	let supported: number | null = null;
+	try {
+		supported = supportedSchema(candidate);
+	} catch {
+		supported = null;
+	}
+	const found = storeIncompatibility(readStoreSchema(agentDir), supported);
+	if (found !== null) throw new Error(`${ENGINE_SCHEMA_INCOMPATIBLE}:store=${found.store},supported=${found.supported}`);
+}
+
+export const ENGINE_SCHEMA_INCOMPATIBLE = "engine_schema_incompatible";
+
 export async function installEngine(options: {
 	readonly home: string;
+	/** The agent folder the bridge uses; when set, a candidate that cannot read its store is never selected. */
+	readonly agentDir?: string;
 	readonly version?: string;
 	readonly patchDir?: string;
 	readonly registry?: string;
@@ -281,11 +323,17 @@ export async function installEngine(options: {
 	readonly confirmLicense?: (summary: string, path: string) => Promise<boolean>;
 	readonly smoke?: { readonly port?: number; readonly timeoutMs?: number };
 }): Promise<string> {
-	const version = options.version ?? JSON.parse(readFileSync(new URL("./compat.json", import.meta.url), "utf8")).omo;
+	const pin: { readonly omo: string; readonly threadSchema?: number } = JSON.parse(readFileSync(new URL("./compat.json", import.meta.url), "utf8"));
+	const version = options.version ?? pin.omo;
+	if (options.agentDir !== undefined && version === pin.omo) {
+		const found = storeIncompatibility(readStoreSchema(options.agentDir), pin.threadSchema ?? null);
+		if (found !== null) throw new Error(`${ENGINE_SCHEMA_INCOMPATIBLE}:store=${found.store},supported=${found.supported}`);
+	}
 	const omoDir = join(resolve(options.home), "omo");
 	await installStock(version, omoDir, options.registry);
 	const target = buildPatched(version, omoDir, options.patchDir);
 	const candidate = join(omoDir, target);
+	if (options.agentDir !== undefined) assertStoreCompatible(options.agentDir, candidate);
 	await acceptEngineLicense(options.home, candidate, options);
 	await smokeEngine(options.home, candidate, options.smoke);
 	candidateExecutable(candidate);

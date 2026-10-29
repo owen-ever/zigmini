@@ -74,7 +74,11 @@ test("slash pin updates shared selection without changing credentials or session
 	const h = fixture();
 	const path = join(h.agentDir, "auth.json");
 	const settings = readFileSync(join(h.agentDir, "settings.json"), "utf8");
-	const state = await h.omo.command<Record<string, unknown>>("get_state", { sessionId: second });
+	type State = {
+		readonly lifecycle: { readonly since: string; readonly humanInputRevision: number; readonly [key: string]: unknown };
+		readonly [key: string]: unknown;
+	};
+	const state = await h.omo.command<State>("get_state", { sessionId: second });
 	const entries = await h.omo.command<Record<string, unknown>>("get_entries", { sessionId: second });
 	const legacy = readFileSync(join(h.legacyAgentDir, "auth.json"), "utf8");
 	expect((await slash("/gpt-account pin login-2")).notifyType).toBe("info");
@@ -86,7 +90,16 @@ test("slash pin updates shared selection without changing credentials or session
 	}
 	expect(readFileSync(join(h.agentDir, "settings.json"), "utf8")).toBe(settings);
 	expect(readFileSync(join(h.legacyAgentDir, "auth.json"), "utf8")).toBe(legacy);
-	expect(await h.omo.command<Record<string, unknown>>("get_state", { sessionId: second })).toEqual(state);
+	const after = await h.omo.command<State>("get_state", { sessionId: second });
+	const { lifecycle: beforeLifecycle, ...beforeConfiguration } = state;
+	const { lifecycle: afterLifecycle, ...afterConfiguration } = after;
+	expect(afterConfiguration).toEqual(beforeConfiguration);
+	const { since: beforeSince, humanInputRevision: beforeRevision, ...beforeLifecycleState } = beforeLifecycle;
+	const { since: afterSince, humanInputRevision: afterRevision, ...afterLifecycleState } = afterLifecycle;
+	expect(afterLifecycleState).toEqual(beforeLifecycleState);
+	expect(afterRevision).toBe(beforeRevision + 1);
+	expect(typeof beforeSince).toBe("string");
+	expect(typeof afterSince).toBe("string");
 	expect(await h.omo.command<Record<string, unknown>>("get_entries", { sessionId: second })).toEqual(entries);
 });
 

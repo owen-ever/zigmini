@@ -1,15 +1,18 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { randomBytes, randomUUID } from "node:crypto";
 import { basename, dirname, join } from "node:path";
-import type { ServerWebSocket, Socket, Subprocess } from "bun";
+import type { ServerWebSocket, Subprocess } from "bun";
+import type { Socket } from "node:net";
 import { bounded, maintenanceAuth, MaintenanceError } from "../../src/maintenance.ts";
 import { runtimePaths } from "../../src/runtime/paths.ts";
 import { installKind } from "../../src/runtime/install-kind.ts";
 import { loadNotice, startRefusal } from "../../src/consent/consent.ts";
 import { engine, engineSearchPath } from "../../src/engine/index.ts";
+import { connectEngineSocket } from "../../src/engine/rpc-socket.ts";
 import { bunInstallDir, guardMode, guardStart } from "../../src/engine/schema-guard.ts";
 import { bridgeMayRun, readRegistry } from "../../src/runtime/slots.ts";
 import { BridgeMaintenance } from "./maintenance.ts";
+import { asciiJson } from "./ascii-json.ts";
 
 const paths = runtimePaths();
 const home = paths.home;
@@ -39,6 +42,7 @@ if (slotMode) {
 const agentDir = process.env.ZGW_OMO_AGENT_DIR ?? join(process.env.HOME ?? ".", ".omo", "agent");
 // Bug 73: a shared store newer than the pinned engine keeps the bridge down (exit 0: launchd does not restart it).
 const schemaGuard = guardStart({ agentDir, run: paths.run, mode: guardMode(process.env),
+	origin: { slot: slotMode ? paths.slot : null, engine: engineRoot ? basename(engineRoot) : null },
 	supported: () => engine.supportedThreadSchema(home, engineRoot), bunInstall: bunInstallDir(process.env), now: () => new Date() });
 if (schemaGuard.log !== null) console.error(`${new Date().toISOString()} ${schemaGuard.log}`);
 if (schemaGuard.refuse) process.exit(0);
@@ -124,7 +128,8 @@ type Link = {
 	readonly identity: string | null;
 	readonly epoch: string;
 	readonly previousFailure: string | null;
-	upstream: Socket<undefined> | null;
+	upstream: Socket | null;
+	upstreamBlocked: boolean;
 	frontend: ServerWebSocket<Link> | null;
 	connecting: boolean;
 	ready: boolean;
@@ -150,7 +155,7 @@ const links = new Set<Link>();
 maintenance = new BridgeMaintenance(paths.maintenanceFile,
 	() => ({ generation: nativeGeneration, binary: nativeBinary }),
 	() => omo.exitCode === null && [...links].filter((link) => link.nativeGeneration === nativeGeneration).every((link) =>
-		!link.connecting && !link.activeOut && link.out.length === 0 && link.pending.size === 0 &&
+		!link.connecting && !link.upstreamBlocked && !link.activeOut && link.out.length === 0 && link.pending.size === 0 &&
 		!link.frontendBlocked && !link.frontendPending && link.frontendOut.length === 0 &&
 		link.pendingUiWrites.size === 0 && !link.untrackedWrite && link.ui.size === 0),
 	async () => {
@@ -191,8 +196,9 @@ function fail(link: Link, reason: string): void {
 	link.failure = reason;
 	logBridgeError(`omo bridge: requester ${link.epoch} lost: ${reason}`);
 	link.frontend?.close(1011, reason);
-	link.upstream?.end();
+	link.upstream?.destroy();
 	link.upstream = null;
+	link.upstreamBlocked = false;
 	link.activeOut = null;
 	link.out = [];
 	link.outBytes = 0;
@@ -234,6 +240,7 @@ function flushFrontend(link: Link): void {
 }
 
 function deliver(link: Link, line: string): void {
+	line = asciiJson(line);
 	const ws = link.frontend;
 	if (!ws || ws.readyState !== WebSocket.OPEN) return;
 	if (link.frontendBlocked || link.frontendPending || link.frontendOut.length > 0) {
@@ -314,17 +321,20 @@ function receive(link: Link, line: string): void {
 
 const encoder = new TextEncoder();
 
-// Bun's Socket.write writes only what fits in the socket buffer (8 KB for macOS unix sockets) and returns that count.
-// The rest must be queued and written on drain; otherwise a long line (a pasted text, a session handoff) is cut, omo
-// cannot parse it, and the next command glued to the cut-off tail is lost too.
+// net.Socket accepts the complete chunk; false means wait for drain before writing the next one.
+// Keep later commands in the bounded bridge queue instead of the socket's unbounded writable queue.
 function flush(link: Link): void {
 	const upstream = link.upstream;
-	if (!upstream) return;
+	if (!upstream || link.upstreamBlocked) return;
+	if (!link.activeOut) {
+		link.activeOut = link.out.shift() ?? null;
+		if (link.activeOut) link.outBytes -= link.activeOut.length;
+	}
 	while (link.activeOut) {
-		const chunk = link.activeOut;
-		const written = Math.max(upstream.write(chunk), 0);
-		if (written < chunk.length) {
-			link.activeOut = chunk.subarray(written);
+		const writable = upstream.write(link.activeOut);
+		link.activeOut = null;
+		if (!writable) {
+			link.upstreamBlocked = true;
 			return;
 		}
 		link.activeOut = link.out.shift() ?? null;
@@ -334,7 +344,7 @@ function flush(link: Link): void {
 
 function forward(link: Link, line: string): void {
 	const chunk = encoder.encode(`${line}\n`);
-	if (!link.activeOut) {
+	if (!link.activeOut && !link.upstreamBlocked) {
 		link.activeOut = chunk;
 		flush(link);
 		return;
@@ -401,6 +411,7 @@ const server = Bun.serve<Link>({
 			epoch: randomUUID(),
 			previousFailure: existing?.failure ?? null,
 			upstream: null,
+			upstreamBlocked: false,
 			frontend: null,
 			connecting: false,
 			ready: false,
@@ -440,42 +451,37 @@ const server = Bun.serve<Link>({
 			if (link.upstream || link.connecting) return;
 			link.connecting = true;
 			try {
-				const upstream = await Bun.connect({
-					unix: socketPath,
-					socket: {
-						data(_s, chunk) {
-							if (link.failure) return;
-							const text = link.decoder.decode(chunk, { stream: true });
-							let start = 0;
-							let at = text.indexOf("\n");
-							while (at >= 0) {
-								const line = `${link.buffer.join("")}${text.slice(start, at)}`.replace(/\r$/, "");
-								link.buffer = [];
-								if (line) receive(link, line);
-								start = at + 1;
-								at = text.indexOf("\n", start);
-							}
-							if (start < text.length) link.buffer.push(text.slice(start));
-						},
-						drain() {
-							flush(link);
-						},
-						close() {
-							fail(link, "omo_requester_disconnected");
-						},
-						error() {
-							fail(link, "omo_requester_error");
-						},
-					},
-				});
+				const upstream = await connectEngineSocket({ socketPath, binary: nativeBinary, agentDir });
 				if (link.failure || shuttingDown) {
-					upstream.end();
+					upstream.destroy();
 					return;
 				}
+				upstream.on("data", (chunk: Buffer) => {
+					if (link.failure) return;
+					const text = link.decoder.decode(chunk, { stream: true });
+					let start = 0;
+					let at = text.indexOf("\n");
+					while (at >= 0) {
+						const line = `${link.buffer.join("")}${text.slice(start, at)}`.replace(/\r$/, "");
+						link.buffer = [];
+						if (line) receive(link, line);
+						start = at + 1;
+						at = text.indexOf("\n", start);
+					}
+					if (start < text.length) link.buffer.push(text.slice(start));
+				});
+				upstream.on("drain", () => {
+					link.upstreamBlocked = false;
+					flush(link);
+				});
+				upstream.on("close", () => fail(link, "omo_requester_disconnected"));
+				upstream.on("error", () => fail(link, "omo_requester_error"));
 				link.upstream = upstream;
 				flush(link);
-			} catch {
-				fail(link, "omo_requester_unavailable");
+			} catch (error) {
+				const code = error instanceof Error && "code" in error && typeof error.code === "string" ? error.code : null;
+				fail(link, code === "auth_failed" || code === "auth_required" || code === "unsafe_key_record" ||
+					code === "host_identity_unproven" ? code : "omo_requester_unavailable");
 			} finally {
 				link.connecting = false;
 			}

@@ -60,6 +60,8 @@ interface BoxOptions {
 	readonly broken?: readonly string[];
 	readonly packFails?: boolean;
 	readonly engineFails?: boolean;
+	/** `setup --engine-only` refuses the candidate before selecting it (findings 214-217); omo/current stays. */
+	readonly engineRefuses?: boolean;
 	readonly restartFails?: boolean;
 	readonly rollbackOmo?: string;
 	readonly newEngine?: string;
@@ -107,6 +109,7 @@ function box(m: Modules, options: BoxOptions = {}): Box {
 					writeFileSync(join(root, "package.json"), JSON.stringify({ version }));
 					return { code: 0, stdout: "", stderr: "" };
 				}
+				if (options.engineRefuses) return { code: 1, stdout: "", stderr: "engine_schema_incompatible:store=10,supported=7" };
 				if (options.engineFails) return { code: 1, stdout: "", stderr: "engine broke" };
 				rmSync(join(home, "omo", "current"), { force: true });
 				symlinkSync(options.newEngine ?? "5.1.30-zgw", join(home, "omo", "current"));
@@ -225,6 +228,53 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.request.schemaLines(TARGET, { state: "ok", version: 6 }, "5.2.0"),
 			["이 업데이트는 공유 스키마를 6→7로 올립니다.", "같은 폴더를 쓰는 다른 OMO 5.2.0은 7를 지원 여부를 알 수 없습니다.", "되돌리면 옛 엔진이 공유 폴더를 읽지 못할 수 있습니다"]);
 		strictEqual(m.request.schemaLines(TARGET, { state: "ok", version: 7 }, null), null);
+	} },
+	{ name: "a-store-newer-than-the-target-engine-is-refused-first-and-force-or-confirm-cannot-bypass-it", run: (m) => {
+		const old = { target: { ...TARGET, engine: { omo: "5.1.44", revision: 1, threadSchema: 7 } }, store: { state: "ok", version: 10 } as const };
+		const code = (over: Partial<RequestModule.PrecheckInput>) => { const r = m.request.precheck(input({ ...old, ...over })); return r.ok ? "ok" : r.code; };
+		for (const over of [{}, { force: true }, { confirmSchema: true }, { force: true, confirmSchema: true, busy: true },
+			{ current: { version: "1.0.0", engineOmo: "5.1.44", engineRevision: 1 } }, { target: { ...old.target, notice: NOTICE_2 } }] satisfies Partial<RequestModule.PrecheckInput>[]) {
+			strictEqual(code(over), "schema_incompatible", JSON.stringify(over));
+		}
+		const refused = m.request.precheck(input(old));
+		ok(!refused.ok);
+		deepStrictEqual(refused.lines?.length, 2);
+		strictEqual(code({ current: { version: "1.0.1", engineOmo: "5.1.30" } }), "same_version");
+		strictEqual(code({ target: { ...TARGET, engine: { omo: "5.1.48", threadSchema: 10 } } }), "ok");
+		strictEqual(code({ target: { ...TARGET, engine: { omo: "5.1.48", threadSchema: 11 } }, confirmSchema: true }), "ok");
+		strictEqual(code({ target: { ...TARGET, engine: { omo: "x", threadSchema: null } }, confirmSchema: true }), "ok");
+		strictEqual(code({ target: { ...TARGET, engine: null } }), "ok");
+		strictEqual(code({ store: { state: "missing" } }), "ok");
+		strictEqual(code({ store: { state: "unreadable", reason: "x" }, confirmSchema: true }), "ok");
+		strictEqual(m.request.schemaRefusal(TARGET, { state: "ok", version: 7 }), null);
+		strictEqual(m.request.schemaRefusal(TARGET, { state: "ok", version: 8 })?.code, "schema_incompatible");
+	} },
+	{ name: "a-forced-incompatible-request-answers-409-before-backup-request-file-or-helper", run: async (m) => {
+		const home = temp();
+		try {
+			m.consent.writeConsent(home, record(NOTICE_1));
+			const { deps, snapshots, launched } = apiDeps(m, home, { store: () => ({ state: "ok", version: 10 }) });
+			const answer = await m.request.requestUpdate({ version: "1.0.1", force: true, confirmSchema: true }, "web", deps);
+			deepStrictEqual([answer.status, (answer.body as { code: string }).code], [409, "schema_incompatible"]);
+			deepStrictEqual([snapshots.length, launched.length, m.state.readState(home), existsSync(join(home, "update", "request.json"))], [0, 0, null, false]);
+		} finally {
+			rmSync(home, { recursive: true, force: true });
+		}
+	} },
+	{ name: "an-installer-schema-refusal-is-an-untouched-rollback-without-stop-start-or-db-restore", run: async (m) => {
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" }, engineRefuses: true }, async (b) => {
+			const result = await m.helper.runHelper(request({ engineChanged: true }, b.home), b.deps);
+			deepStrictEqual([result.ok, result.rolledBack], [false, true]);
+			ok(result.message.includes("engine_schema_incompatible:store=10,supported=7"), result.message);
+			strictEqual(b.calls.some((call) => /^(stop|start|restart) /.test(call)), false, b.calls.join("\n"));
+			strictEqual(readFileSync(join(b.home, "data", "gateway.sqlite"), "utf8"), "after-update");
+			strictEqual(readlinkSync(join(b.home, "omo", "current")), "5.1.19-zgw");
+			strictEqual(b.installed, "1.0.0");
+		});
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" }, engineFails: true }, async (b) => {
+			await m.helper.runHelper(request({ engineChanged: true }, b.home), b.deps);
+			ok(b.calls.includes("stop gateway"), "another engine failure keeps the full rollback");
+		});
 	} },
 	{ name: "the-update-body-defaults-to-latest-and-rejects-wrong-types", run: (m) => {
 		deepStrictEqual(m.request.parseUpdateBody({}), { version: "latest", force: false, confirmSchema: false });
@@ -510,6 +560,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.target.integrityMatches(bytes, integrity.replace("sha512-", "sha1-")), false);
 		strictEqual(m.target.integrityMatches(bytes, integrity.replace("sha512-", "sha1-xx")), false, "only a sha512 value is accepted");
 	} },
+	{ name: "the-engine-revision-is-read-only-for-a-target-that-has-an-engine-pin", run: (m) => {
+		const pkg = JSON.stringify({ name: "zigmini", version: "1.0.1", zigmini: { permissionNotice: { version: 2, sha256: "x", text: "t" } } });
+		const pin = '{"omo":"5.1.48","threadSchema":10}';
+		deepStrictEqual(m.target.parseTarget(pkg, pin, "s", '{"revision":2}').engine, { omo: "5.1.48", threadSchema: 10, revision: 2 });
+		strictEqual(m.target.parseTarget(pkg, null, "s", '{"revision":2}').engine, null);
+		deepStrictEqual(m.target.parseTarget(pkg, pin, "s", null).engine, { omo: "5.1.48", threadSchema: 10 });
+		let thrown: unknown = null;
+		try { m.target.parseTarget(pkg, pin, "s", "{"); } catch (error) { thrown = error; }
+		ok(thrown instanceof m.target.TargetError, String(thrown));
+	} },
 	{ name: "resolveTarget-uses-the-local-source-or-a-verified-registry-download", run: async (m) => {
 		const dir = temp();
 		try {
@@ -669,6 +729,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/update/request.ts", anchor: "export function pendingMatches(" },
 	{ file: "src/update/request.ts", anchor: "export function schemaLines(" },
+	{ file: "src/update/request.ts", anchor: "export function schemaRefusal(" },
 	{ file: "src/update/request.ts", anchor: "export function precheck(" },
 	{ file: "src/update/request.ts", anchor: "export function questionRefusal(" },
 	{ file: "src/update/request.ts", anchor: "export function parseUpdateBody(" },
