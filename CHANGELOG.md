@@ -4,6 +4,21 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+## 0.9.0-beta.2 - 2026-10-29
+
+Release scope: **0.9.0-beta.2**, Android versionCode **28**. Engine `5.1.48-zgw`
+(upstream OMO `5.1.48`, patch manifest revision 2, immutable build `5.1.48-zgw.2`,
+senpi `2026.10.25-2`, thread schema 10). A hotfix so an installed 0.8.0-beta.7
+(engine `5.1.35-zgw.8`, schema 7) can update without losing state; 0.9.0-beta.1
+could not start against a schema 10 store. No manual migration; the app has no
+behavior change. Verified locally on the candidate engine (typecheck, 2766 unit,
+161 contract, the actual packaged beta.7-to-candidate update, 20 consecutive RPC
+bundle runs after bug 221, fresh-seed mutation with no survivor, security check
+0 findings, two independent reviews). GitHub CI is replaced by these local
+checks for this release only, as the operator authorized. Known open items: 217
+(health model), 80, 184, 205, 212. See the [English release notes](docs/releases/0.9.0-beta.2.md)
+and [Korean release notes](docs/releases/0.9.0-beta.2.ko.md).
+
 - Connect the gateway to its engine bridge through a small RFC 6455 client over TCP
   for `ws://` bridge URLs instead of Bun's built-in WebSocket client (221). Bun
   1.4.2 and 1.4.4 misread valid bridge frames in long sessions and closed the
