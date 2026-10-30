@@ -126,6 +126,7 @@ Bun.serve({
 			messages?: ChatMessage[];
 			tools?: { function?: { name?: string } }[];
 			tool_choice?: string;
+			stream?: boolean;
 		};
 		const messages = body.messages ?? [];
 		if (logPath) {
@@ -138,6 +139,8 @@ Bun.serve({
 				}));
 			appendFileSync(logPath, `${JSON.stringify({
 				at: Date.now(),
+				toolChoice: body.tool_choice ?? null,
+				stream: body.stream ?? null,
 				count: messages.length,
 				roles: messages.map((message) => message.role),
 				userMessages: messages.filter((message) => message.role === "user").map(messageText),

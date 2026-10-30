@@ -1,0 +1,23 @@
+TypeScript:
+  command: bunx tsc --noEmit
+  exit: 0
+  stdout: (no output)
+
+Compaction contracts (cleanrun.sh test):
+  command: bun test test/contract/persona-compaction.contract.test.ts test/contract/compaction-policy.contract.test.ts
+  14 pass
+  0 fail
+  Ran 14 tests across 2 files. [56.13s]
+  exit: 0
+
+F3 browser recheck (cleanrun.sh test):
+  command: bun .omo/evidence/persona-sessions/F3-recheck/launch.ts
+  exit: 0
+  report.json: pass=true, all five groups ok=true
+  Final emitted-script equality: create-chat, edit-stale-rotate (including compact),
+    delete-restore, mobile-390 all byteIdentical=true against executed invocation files.
+
+Independent cleanup:
+  OWNED_PROCESSES_AND_HARNESS_REMOVED
+  QA_PORT_CLOSED
+  Aside: {"pageNull":true,"ownedTabCount":0}
