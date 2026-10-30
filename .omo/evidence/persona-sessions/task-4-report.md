@@ -4,6 +4,7 @@ DoneClaim
 ```json
 {
   "task": 4,
+  "commit_sha": "24cc68e27530d2c51056a2828e40a06e8e3cfb9f",
   "changed_files": [
     "src/persona/api.ts",
     "src/hub.ts",
@@ -56,6 +57,7 @@ DoneClaim
     "No real OMO child, model request, browser, production service, or production DB was started or accessed."
   ],
   "risks": [
+    "Only this post-commit SHA receipt is uncommitted. Implementation, tests, QA evidence and the report body are in the commit.",
     "LSP unavailable: installed TypeScript 7.0.2 has no tsserver.js. Required bunx tsc --noEmit exits 0.",
     "Persona session model routing and persona.applied emission belong to task 5; stale calculation consumes those records."
   ],
