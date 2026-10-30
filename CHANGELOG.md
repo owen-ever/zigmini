@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs only: `docs/patch-notes-next.md` improvement 231 records a review of formal verification tools (TLA+, Alloy, Z3, Dafny, Lean 4, Coq/Rocq) with project candidates, selection rules, cost and licenses checked against the official repositories. No product or operation change.
+
 - App: the open 쪽지 (memo) now hides the chat input and the "새 앱 버전" row and fills
   the chat area, so the memo shows many lines with the keyboard up. A new 닫기 button
   (or Back) closes it and brings the input back; tapping beside the memo no longer
