@@ -1,0 +1,112 @@
+{
+  "seed": 792923903,
+  "killed": 13,
+  "survived": 0,
+  "excluded": {},
+  "results": [
+    {
+      "id": "host/omo-bridge/persona-control.ts#negation-removal#1#return part === \"\" || (!isAbsolute(part) && part !== \"..\" && !part.startsWith(`..${sep}`));",
+      "file": "host/omo-bridge/persona-control.ts", "line": 46, "operator": "negation-removal",
+      "before": "\treturn part === \"\" || (!isAbsolute(part) && part !== \"..\" && !part.startsWith(`..${sep}`));",
+      "after": "\treturn part === \"\" || (!isAbsolute(part) && part !== \"..\" && part.startsWith(`..${sep}`));",
+      "killedBy": "tool allowlist is exact with web disabled and enabled: persona_memory_outside_knowledge",
+      "verdict": "killed", "ms": 62
+    },
+    {
+      "id": "host/omo-bridge/persona-control.ts#logical-flip#1#return part === \"\" || (!isAbsolute(part) && part !== \"..\" && !part.startsWith(`..${sep}`));",
+      "file": "host/omo-bridge/persona-control.ts", "line": 46, "operator": "logical-flip",
+      "before": "\treturn part === \"\" || (!isAbsolute(part) && part !== \"..\" && !part.startsWith(`..${sep}`));",
+      "after": "\treturn part === \"\" || (!isAbsolute(part) || part !== \"..\" && !part.startsWith(`..${sep}`));",
+      "killedBy": "new daily files are allowed but traversal and symlink escapes are blocked: Expected values to be strictly equal:",
+      "verdict": "killed", "ms": 72
+    },
+    {
+      "id": "host/omo-bridge/persona-control.ts#negation-removal#0#return part === \"\" || (!isAbsolute(part) && part !== \"..\" && !part.startsWith(`..${sep}`));",
+      "file": "host/omo-bridge/persona-control.ts", "line": 46, "operator": "negation-removal",
+      "before": "\treturn part === \"\" || (!isAbsolute(part) && part !== \"..\" && !part.startsWith(`..${sep}`));",
+      "after": "\treturn part === \"\" || (isAbsolute(part) && part !== \"..\" && !part.startsWith(`..${sep}`));",
+      "killedBy": "tool allowlist is exact with web disabled and enabled: persona_memory_outside_knowledge",
+      "verdict": "killed", "ms": 62
+    },
+    {
+      "id": "host/omo-bridge/persona-control.ts#negation-removal#1#if (!ready || !tools.includes(event.toolName)) return blocked(\"persona_tool_not_allowed\");",
+      "file": "host/omo-bridge/persona-control.ts", "line": 190, "operator": "negation-removal",
+      "before": "\t\tif (!ready || !tools.includes(event.toolName)) return blocked(\"persona_tool_not_allowed\");",
+      "after": "\t\tif (!ready || tools.includes(event.toolName)) return blocked(\"persona_tool_not_allowed\");",
+      "killedBy": "tool allowlist is exact with web disabled and enabled: Expected values to be strictly equal:",
+      "verdict": "killed", "ms": 64
+    },
+    {
+      "id": "host/omo-bridge/persona-control.ts#statement-deletion#0#if (!ready || !tools.includes(event.toolName)) return blocked(\"persona_tool_not_allowed\");",
+      "file": "host/omo-bridge/persona-control.ts", "line": 190, "operator": "statement-deletion",
+      "before": "\t\tif (!ready || !tools.includes(event.toolName)) return blocked(\"persona_tool_not_allowed\");",
+      "after": "",
+      "killedBy": "tool allowlist is exact with web disabled and enabled: Expected values to be strictly equal:",
+      "verdict": "killed", "ms": 73
+    },
+    {
+      "id": "host/omo-bridge/persona-control.ts#negation-removal#0#if (!ready || !tools.includes(event.toolName)) return blocked(\"persona_tool_not_allowed\");",
+      "file": "host/omo-bridge/persona-control.ts", "line": 190, "operator": "negation-removal",
+      "before": "\t\tif (!ready || !tools.includes(event.toolName)) return blocked(\"persona_tool_not_allowed\");",
+      "after": "\t\tif (ready || !tools.includes(event.toolName)) return blocked(\"persona_tool_not_allowed\");",
+      "killedBy": "tool allowlist is exact with web disabled and enabled: Expected values to be strictly equal:",
+      "verdict": "killed", "ms": 70
+    },
+    {
+      "id": "host/omo-bridge/persona-control.ts#statement-deletion#0#if (!claimLock(root, sessionId)) return \"persona_knowledge_locked\";",
+      "file": "host/omo-bridge/persona-control.ts", "line": 108, "operator": "statement-deletion",
+      "before": "\t\tif (!claimLock(root, sessionId)) return \"persona_knowledge_locked\";",
+      "after": "",
+      "killedBy": "only the live lock owner writes and shutdown never releases another owner: Expected values to be strictly equal:",
+      "verdict": "killed", "ms": 84
+    },
+    {
+      "id": "host/omo-bridge/persona-control.ts#negation-removal#0#if (!claimLock(root, sessionId)) return \"persona_knowledge_locked\";",
+      "file": "host/omo-bridge/persona-control.ts", "line": 108, "operator": "negation-removal",
+      "before": "\t\tif (!claimLock(root, sessionId)) return \"persona_knowledge_locked\";",
+      "after": "\t\tif (claimLock(root, sessionId)) return \"persona_knowledge_locked\";",
+      "killedBy": "new daily files are allowed but traversal and symlink escapes are blocked: Expected values to be strictly equal:",
+      "verdict": "killed", "ms": 70
+    },
+    {
+      "id": "host/omo-bridge/persona-control.ts#boolean-flip#0#if (held && !ours && live(held.pid)) return false;",
+      "file": "host/omo-bridge/persona-control.ts", "line": 81, "operator": "boolean-flip",
+      "before": "\t\tif (held && !ours && live(held.pid)) return false;",
+      "after": "\t\tif (held && !ours && live(held.pid)) return true;",
+      "killedBy": "only the live lock owner writes and shutdown never releases another owner: Expected values to be strictly equal:",
+      "verdict": "killed", "ms": 88
+    },
+    {
+      "id": "host/omo-bridge/persona-control.ts#negation-removal#0#if (held && !ours && live(held.pid)) return false;",
+      "file": "host/omo-bridge/persona-control.ts", "line": 81, "operator": "negation-removal",
+      "before": "\t\tif (held && !ours && live(held.pid)) return false;",
+      "after": "\t\tif (held && ours && live(held.pid)) return false;",
+      "killedBy": "new daily files are allowed but traversal and symlink escapes are blocked: Expected values to be strictly equal:",
+      "verdict": "killed", "ms": 70
+    },
+    {
+      "id": "host/omo-bridge/persona-control.ts#statement-deletion#0#if (held && !ours && live(held.pid)) return false;",
+      "file": "host/omo-bridge/persona-control.ts", "line": 81, "operator": "statement-deletion",
+      "before": "\t\tif (held && !ours && live(held.pid)) return false;",
+      "after": "",
+      "killedBy": "only the live lock owner writes and shutdown never releases another owner: Expected values to be strictly equal:",
+      "verdict": "killed", "ms": 85
+    },
+    {
+      "id": "host/omo-bridge/persona-control.ts#relational-flip#0#if (bytes > maxBytes) { memoryCall = undefined; return blocked(MEMORY_CAP_MESSAGE); }",
+      "file": "host/omo-bridge/persona-control.ts", "line": 223, "operator": "relational-flip",
+      "before": "\t\t\tif (bytes > maxBytes) { memoryCall = undefined; return blocked(MEMORY_CAP_MESSAGE); }",
+      "after": "\t\t\tif (bytes >= maxBytes) { memoryCall = undefined; return blocked(MEMORY_CAP_MESSAGE); }",
+      "killedBy": "MEMORY writes enforce UTF-8 bytes including the exact cap: Expected values to be strictly equal:",
+      "verdict": "killed", "ms": 89
+    },
+    {
+      "id": "host/omo-bridge/persona-control.ts#statement-deletion#0#if (inside(join(root, \"source\"), path)) return \"persona_source_read_only\";",
+      "file": "host/omo-bridge/persona-control.ts", "line": 106, "operator": "statement-deletion",
+      "before": "\t\tif (inside(join(root, \"source\"), path)) return \"persona_source_read_only\";",
+      "after": "",
+      "killedBy": "source and lock files cannot be changed through direct paths or aliases: Expected values to be strictly equal:",
+      "verdict": "killed", "ms": 70
+    }
+  ]
+}

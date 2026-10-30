@@ -4,6 +4,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Persona sessions: new bridge extension `persona-control` gives persona sessions their
+  instructions, MEMORY.md snapshot and a tool allowlist (no shell or code execution; file
+  writes only inside the persona `knowledge/` folder).
 - Persona sessions: persona file store under `~/.zigmini/personas` with definition history
   (newest 20), clone, trash (`.trash/`) and restore.
 - Persona sessions: persona definition model and field registry (`src/persona/`): YAML

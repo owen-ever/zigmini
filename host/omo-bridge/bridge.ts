@@ -85,7 +85,7 @@ function spawnOmo(): Subprocess {
 	if (existsSync(socketPath)) rmSync(socketPath);
 	const child = Bun.spawn(engine.launchCommand({
 		home, socket: socketPath, sessionDir,
-		extensions: [join(import.meta.dir, "model-control.ts"), join(import.meta.dir, "task-control.ts")],
+		extensions: [join(import.meta.dir, "model-control.ts"), join(import.meta.dir, "task-control.ts"), join(import.meta.dir, "persona-control.ts")],
 		...(engineRoot ? { engineRoot } : {}),
 	}), {
 		cwd: process.env.HOME ?? home,
