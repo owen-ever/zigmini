@@ -4,6 +4,12 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Development check: the pre-dev-merge security check (`test:all`, bug 163) now reads Git objects only from the work branch
+  and dev: the current HEAD, the local `dev`, `origin/dev` (each when it exists) and every tag. Other local branches,
+  other remote-tracking branches and PR refs belong to other work and no longer block a merge. Tracked-file checks,
+  detection patterns and `ZGW_PRIVATE_SCAN_GIT_DIR` are unchanged. No product or operation change; no migration.
+
+- Docs only: `docs/patch-notes-next.md` improvement 231 records a review of formal verification tools (TLA+, Alloy, Z3, Dafny, Lean 4, Coq/Rocq) with project candidates, selection rules, cost and licenses checked against the official repositories. No product or operation change.
 - Persona sessions: compaction, manual `/compact`, context overflow, compaction failure,
   forced rotation and restart recovery are covered for persona chats by a contract suite. A
   MEMORY.md over the size cap now shows a warning in the persona conversation.

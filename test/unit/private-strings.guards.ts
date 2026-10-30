@@ -308,11 +308,11 @@ export const REPO_GUARDS: readonly Guard<Modules>[] = [
 		git("add", "a.txt", "clean.txt", "my app.apk");
 		git("commit", "-q", "-m", `author ${TERM}`);
 		git("tag", "-a", "v1", "-m", `built in ${HOME}/x`);
-		git("branch", `fix/${LISTED}`);
+		git("tag", `fix/${LISTED}`);
 		const found = (hits: readonly { rule: string; file: string; line?: number }[]) => hits.map((hit) => `${hit.rule} ${hit.file.split(" ").slice(0, 2).join(" ")}:${hit.line ?? "-"}`);
 		deepStrictEqual(found(ps.scanTracked(dir, set(ps))), ["private-list a.txt:2", "private-term my app.apk!classes.dex:-"]);
 		const objects = ps.scanGitObjects(join(dir, ".git"), set(ps)).map((hit) => `${hit.rule} ${hit.file.replace(/[0-9a-f]{40}/, "<id>")}:${hit.line ?? "-"}`).sort();
-		deepStrictEqual(objects, ["private-list blob a.txt <id>:2", "private-list ref refs/heads/fix/fixture-id-4417:-", "private-term blob my app.apk <id>:-",
+		deepStrictEqual(objects, ["private-list blob a.txt <id>:2", "private-list ref refs/tags/fix/fixture-id-4417:-", "private-term blob my app.apk <id>:-",
 			"private-term commit <id>:5", "user-home-path tag <id>:6"]);
 		rmSync(join(dir, "a.txt"));
 		deepStrictEqual(found(ps.scanTracked(dir, set(ps))), ["private-term my app.apk!classes.dex:-"]);

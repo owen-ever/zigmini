@@ -4,7 +4,7 @@
 
 보안검사는 공개했을 때 소유자의 Mac, 서버 또는 계정에 접근하거나 공격할 단서를 주는 값을 찾습니다. 공개 식별자 자체는 비밀로 취급하지 않습니다. 실제 개인 값, 토큰, 기기 식별자를 이 문서에 쓰지 않습니다. 홈 폴더는 항상 `~`로 씁니다.
 
-- `bun run test:all`은 Git 추적 파일, 증거 파일, 보존 시작점에서 도달하는 파일 내용, 커밋·태그 메시지와 보존 ref 이름을 검사합니다. 보존 시작점은 아래 "Git 객체 검사 범위"에 정합니다. 이 검사는 발견 건수가 0이어야 통과합니다. 새 보안검사 문서와 공통 검사 모듈도 검사합니다.
+- `bun run test:all`은 Git 추적 파일, 증거 파일, 검사 시작점에서 도달하는 파일 내용, 커밋·태그 메시지와 검사 대상 ref 이름을 검사합니다. 검사 시작점은 아래 "Git 객체 검사 범위"에 정합니다. 이 검사는 발견 건수가 0이어야 통과합니다. 새 보안검사 문서와 공통 검사 모듈도 검사합니다.
 - 커밋의 author·committer 헤더와 태그의 tagger 헤더는 검사하지 않습니다. 메시지 안에 같은 단어로 시작하는 줄이 있어도 내용이므로 검사합니다.
 - npm 배포 파일, Android 소스, ZIP/APK 항목도 검사합니다. 바이너리는 UTF-8과 UTF-16의 출력 가능한 문자열을 읽습니다. 바이너리의 기존 MAC·NAS·모델 패턴 제외는 유지합니다. 토큰, 홈 경로, 해시·목록과 공통 보안 규칙은 바이너리에도 적용합니다. 서로 다른 출력 문자열 사이를 하나의 값으로 연결하지 않습니다.
 - DEX는 확장자가 아니라 magic으로 식별합니다. 표준 035·037·038·039·040 헤더, 테이블·영역 경계와 문자열 길이를 검사하고 `string_data_item`의 MUTF-8만 문자열로 해석합니다. 실행 명령·오프셋·길이 바이트에서 가짜 문자열을 만들지 않습니다. 손상·잘림·미지원 버전은 깨끗한 결과로 넘기지 않고 입력 오류로 실패합니다.
@@ -17,18 +17,20 @@
 
 `scripts/private-strings.ts`의 `gitObjectScope`가 시작점을 정하고 `scanGitObjects`가 같은 결과를 씁니다.
 
-- 제외: 정확히 `refs/pull/1..19/head`와 `refs/pull/1..19/merge`만 제외합니다. 정규식은 `^refs/pull/(?:[1-9]|1[0-9])/(?:head|merge)$`입니다. 이 ref들은 ref 이름 검사와 순회 시작점에서 모두 빠집니다.
-- 보존: 모든 branch head, 모든 tag(annotated tag 메시지 포함), PR 20 이후 ref, `refs/pull/0`·`refs/pull/01`·`refs/pull/190`·`refs/pull/19/other` 같은 다른 ref와 현재 HEAD(detached 통합 commit 포함)를 시작점으로 씁니다.
-- 공유 객체: 보존 시작점을 양수 시작점으로만 `git rev-list --objects --stdin`에 넘깁니다. 제외 OID를 빼지 않습니다. 따라서 제외 ref와 공유하는 commit·blob도 보존 시작점에서 닿으면 검사합니다.
+- 범위(사용자 결정 "작업 브랜치 + dev", 작업 b49f3b6f): dev 머지 전 검사는 작업 브랜치와 dev만 봅니다. 다른 작업의 브랜치에 있는 발견은 이 머지를 막지 않습니다.
+- 시작점: 현재 HEAD(작업 브랜치, detached 통합 commit 포함), 로컬 `refs/heads/dev`, `refs/remotes/origin/dev`(각각 있을 때)와 모든 tag(annotated tag 메시지 포함)입니다. 정규식은 `SCOPE_REF` = `^refs/(?:heads/dev|remotes/origin/dev|tags/.+)$`입니다.
+- 제외: 다른 로컬 브랜치, 다른 원격 추적 브랜치(`origin/dev` 밖), `refs/pull/*`와 그 밖의 모든 ref입니다. `dev2`, `work/dev`, `upstream/dev`처럼 이름만 비슷한 ref도 제외합니다. 제외 ref는 ref 이름 검사와 순회 시작점에서 모두 빠집니다.
+- 공유 객체: 검사 시작점을 양수 시작점으로만 `git rev-list --objects --stdin`에 넘깁니다. 제외 OID를 빼지 않습니다. 따라서 제외 ref와 공유하는 commit·blob도 검사 시작점에서 닿으면 검사합니다.
+- 원격 전체(모든 브랜치) 검사용 별도 명령은 없습니다.
 - 바꾸지 않은 것: 검출기, 등록 해시, 비공개 목록, `scripts/secret-scan.allow.json`의 허용 항목은 그대로입니다.
-- 과거 실패 기록: PR 1~19 전용 객체에서 난 기존 실패 기록(historical 14922 건)은 증거로 보존합니다. ref 삭제·이력 재작성·허용 완화는 하지 않습니다. GitHub에 PR ref 삭제를 요청하는 지원 요청은 보류(ON HOLD) 상태입니다.
+- 과거 실패 기록: PR 1~19 전용 객체에서 난 기존 실패 기록(historical 14922 건)은 증거로 보존합니다. 지금 범위에서는 PR ref를 읽지 않습니다. ref 삭제·이력 재작성·허용 완화는 하지 않습니다. GitHub에 PR ref 삭제를 요청하는 지원 요청은 보류(ON HOLD) 상태입니다.
 - 증거: 검사 직전에 같은 함수로 포함·제외 ref 이름과 OID, 검사한 HEAD SHA를 기록합니다. 객체 내용과 비공개 값은 기록하지 않습니다.
 
 ### 최소 환경과 통합 전 검사
 
 `env -i` 같은 최소 환경에서 검사를 돌려도 실제 `USER`·`LOGNAME`과 실제 비공개 목록 경로(`ZIGMINI_PRIVATE_STRINGS` 또는 `~/.zigmini-release/private-strings`)를 유지합니다. 목록 경로가 빠지면 설치별 검사 입력이 누락됩니다. 계정 환경이 빠지면 대체 이름을 검사어로 잘못 쓸 수 있습니다. 그런 실행은 증거로 쓰지 않습니다.
 
-통합(dev 머지) 전에는 제안한 모든 파일을 검사합니다. 새 파일, 수정 파일과 `.omo/evidence` 증거를 포함합니다. 그다음 실제 보존 ref에 Git 객체 검사를 돌립니다. 발견이 0건이어야 머지합니다.
+통합(dev 머지) 전에는 제안한 모든 파일을 검사합니다. 새 파일, 수정 파일과 `.omo/evidence` 증거를 포함합니다. 그다음 위 범위(HEAD, dev, origin/dev, 태그)에 Git 객체 검사를 돌립니다. 발견이 0건이어야 머지합니다.
 
 ## 검사 항목
 
@@ -86,7 +88,7 @@
 
 ## 원격 입력과 승인 범위의 결과 보존
 
-전체 원격 이력을 확인할 때는 필터 없는 mirror를 사용합니다. 획득 전후 원격 ref 목록과 mirror가 일치하는지 확인합니다. HEAD·peeled tag 행과 실제 ref 수를 구분합니다. 순회 시작점은 위의 `gitObjectScope` 정책으로 정하며 mirror의 ref를 삭제하지 않습니다. 일반 clone이나 일부 릴리스 ref의 결과는 승인 범위 전체의 통과를 뜻하지 않습니다.
+전체 원격 이력을 확인할 때는 필터 없는 mirror를 사용합니다. 획득 전후 원격 ref 목록과 mirror가 일치하는지 확인합니다. HEAD·peeled tag 행과 실제 ref 수를 구분합니다. 순회 시작점은 위의 `gitObjectScope` 정책(mirror의 HEAD, dev, 태그)으로 정하며 mirror의 ref를 삭제하지 않습니다. 일반 clone이나 일부 릴리스 ref의 결과는 승인 범위 전체의 통과를 뜻하지 않습니다.
 
 기존 Git 객체 검사는 `ZGW_PRIVATE_SCAN_GIT_DIR`로 mirror를 지정할 수 있습니다. 격리 HOME에서 실행하면 `ZIGMINI_PRIVATE_STRINGS`에 실제 비공개 목록 경로를 명시합니다. 부모 USER·LOGNAME도 유지합니다. 목록 내용이나 계정 이름은 로그에 남기지 않습니다.
 
