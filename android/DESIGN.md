@@ -57,7 +57,7 @@ and chat images, 10dp status chips, `CircleShape` avatars, badges, nav and overl
 `1.dp, Zig.neutral`. Dividers are a 1dp `Zig.deep` line.
 
 Fixed sizes: avatar column 36dp (face image 30dp), nav button 40dp, thumbnail 64dp with a 22dp remove button, overlay
-icon button 34dp, memo text field 300dp tall, chat image max width 280dp (220dp for user photos), slash menu max height
+icon button 34dp, memo text field filling the chat area, chat image max width 280dp (220dp for user photos), slash menu max height
 280dp with its command name capped at 200dp, model picker max width 200dp, table column max width 220dp.
 
 ## 5. Components (Screens.kt unless noted)
@@ -91,7 +91,8 @@ icon button 34dp, memo text field 300dp tall, chat image max width 280dp (220dp 
   deadline line, answer controls, `CardGateNote`.
 - **Composer**: `input` surface, 8dp radius; optional attachment strip of 64dp thumbnails, input row (쪽지 pill, field,
   전송), control row (📎, PTT bar, 취소/중단).
-- **Overlay panel** (MemoPanel, SlashMenu): anchored to the bottom of the chat area over a tap-to-close scrim or none,
+- **Overlay panel** (MemoPanel, SlashMenu): MemoPanel fills the chat area and, while open, hides the composer and the
+  "새 앱 버전" row (닫기 pill or Back closes it); SlashMenu is anchored to the bottom of the chat area;
   `card` background, 1dp neutral border, 8dp radius, 12dp outer margin, 10dp (memo) / 4dp (menu) inner padding.
 - **SlashMenu**: a list of `/name` (monospace 13sp text), one-line description (12sp muted, ellipsis), source
   OutlineTag; the active row on `highlight`; a 12sp muted note for loading / failure (with a 다시 시도 pill) / no match.
@@ -230,8 +231,8 @@ remain in accessibility semantics. The model must never collapse to zero width u
 Absent model/voice controls reserve no phantom gap. The header stays fixed above the chat's sole vertical scroller.
 The Galaxy Fold cover screen and the inner
 screen use the same code with no breakpoints (checked at 360dp and 416dp too); `ScreensTest` renders at 390x844dp and at
-390x460dp (keyboard open). Overlays never push the composer: the memo panel and the slash menu are placed over the
-chat area with `Alignment.BottomCenter`.
+390x460dp (keyboard open). The slash menu never pushes the composer: it is placed over the chat area with
+`Alignment.BottomCenter`. The open memo replaces the composer, so its field keeps the height above the keyboard.
 
 ## 8. Accessibility and testing hooks
 

@@ -26,6 +26,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.IntOffset
 import dev.zigmini.core.MEMO_MAX_IMAGES
+import dev.zigmini.core.chatBottomRowsOf
 import dev.zigmini.core.ManualLang
 import dev.zigmini.core.SlashCommand
 import dev.zigmini.core.commandInsertText
@@ -568,12 +569,8 @@ fun ChatScreen(
                 MessageList(state.chat.items, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox, state.security, online = state.connection == GatewaySocket.State.OPEN, referencesEnabled = !state.sendingImages)
             }
             if (state.memoOpen) {
-                Box(
-                    Modifier.matchParentSize().testTag("memo-scrim").pointerInput(Unit) {
-                        detectTapGestures(onPress = { actions.setMemoOpen(false) })
-                    },
-                )
-                MemoPanel(state, actions, Modifier.align(Alignment.BottomCenter))
+                BackHandler { actions.setMemoOpen(false) }
+                MemoPanel(state, actions, Modifier.matchParentSize())
             }
             if (menuOpen) {
                 SlashMenu(state, commands, active, onHighlight = { menu.index = it }, onPick = pick, retry = actions.loadCommands, modifier = Modifier.align(Alignment.BottomCenter))
@@ -585,8 +582,9 @@ fun ChatScreen(
         }
         state.updateLine?.let { Text(it, color = Zig.text, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().testTag("update-line")) }
         state.notice?.let { NoticeBar(it, state, actions.dismissNotice, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
-        state.appUpdate?.let { AppUpdateBar(it.versionName, state.appDownloadBusy, actions.downloadApp, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
-        Composer(state, actions, draft, setDraft, onKey)
+        val bottom = chatBottomRowsOf(state.memoOpen, state.appUpdate != null)
+        if (bottom.appUpdate) state.appUpdate?.let { AppUpdateBar(it.versionName, state.appDownloadBusy, actions.downloadApp, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
+        if (bottom.composer) Composer(state, actions, draft, setDraft, onKey)
     }
 }
 
@@ -1958,6 +1956,8 @@ private fun MemoPanel(state: UiState, actions: AppActions, modifier: Modifier) {
             Spacer(Modifier.weight(1f))
             Text("자동 저장", color = Zig.muted, fontSize = 11.sp)
             Spacer(Modifier.width(8.dp))
+            PillButton("닫기", Zig.neutral, modifier = Modifier.testTag("memo-close")) { actions.setMemoOpen(false) }
+            Spacer(Modifier.width(8.dp))
             PillButton(
                 if (photos > 0) "📎 $photos/$MEMO_MAX_IMAGES" else "📎",
                 Zig.neutral,
@@ -2002,7 +2002,7 @@ private fun MemoPanel(state: UiState, actions: AppActions, modifier: Modifier) {
             onValueChange = actions.editMemo,
             placeholder = { Text("자주 쓰는 프롬프트나 메모를 적어 두세요.") },
             colors = fieldColors(),
-            modifier = Modifier.fillMaxWidth().height(300.dp).testTag("memo"),
+            modifier = Modifier.fillMaxWidth().weight(1f).testTag("memo"),
         )
     }
 }
