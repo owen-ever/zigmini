@@ -1,0 +1,1894 @@
+[
+  {
+    "v": 1,
+    "id": "smvvcopvx",
+    "ts": "2026-10-30T19:13:42.669Z",
+    "conv": "*",
+    "type": "state.snapshot",
+    "data": {
+      "conversations": [
+        {
+          "id": "main",
+          "title": "main",
+          "threadId": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-main.jsonl",
+          "createdAt": "2026-10-30T19:13:42.097Z",
+          "personaId": null
+        }
+      ],
+      "activity": {
+        "main": {
+          "main": false,
+          "works": 0,
+          "state": "idle",
+          "rev": 2
+        }
+      },
+      "approvals": [],
+      "sessionTransitions": [],
+      "omo": "ready",
+      "stt": "openai-compatible",
+      "workStatus": {
+        "rev": 2,
+        "items": [
+          {
+            "kind": "session",
+            "id": "main",
+            "conv": "main",
+            "title": "main",
+            "state": "idle",
+            "updatedAt": "2026-10-30T19:13:42.097Z"
+          }
+        ],
+        "slots": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "queued": 0
+      }
+    }
+  },
+  {
+    "v": 1,
+    "id": "smvvcopvx",
+    "ts": "2026-10-30T19:13:42.669Z",
+    "conv": "*",
+    "type": "device.list",
+    "data": []
+  },
+  {
+    "v": 1,
+    "id": "smvvcopvx",
+    "ts": "2026-10-30T19:13:42.669Z",
+    "conv": "*",
+    "type": "device.pairing",
+    "data": {
+      "failures": 0,
+      "max": 3,
+      "locked": false
+    }
+  },
+  {
+    "v": 1,
+    "id": "emvvcor1r5",
+    "ts": "2026-10-30T19:13:44.175Z",
+    "conv": "*",
+    "type": "conversation.created",
+    "data": {
+      "id": "cmvvcor1q4",
+      "title": "면접관",
+      "threadId": null,
+      "createdAt": "2026-10-30T19:13:44.174Z",
+      "personaId": "203ca395"
+    }
+  },
+  {
+    "v": 1,
+    "id": "emvvcor1r6",
+    "ts": "2026-10-30T19:13:44.175Z",
+    "conv": "cmvvcor1q4",
+    "type": "activity.updated",
+    "data": {
+      "main": false,
+      "works": 0,
+      "state": "idle",
+      "rev": 3
+    }
+  },
+  {
+    "v": 1,
+    "id": "emvvcor1u7",
+    "ts": "2026-10-30T19:13:44.178Z",
+    "conv": "*",
+    "type": "persona.updated",
+    "data": {
+      "id": "203ca395",
+      "name": "면접관",
+      "description": "공고 회사의 면접관 역할로 내 이력서 기반 모의 면접을 진행",
+      "icon": null,
+      "convId": "cmvvcor1q4",
+      "definitionSha": "47ddd3c6e66405ea52b0cec1969296783daa11498666c9a01580ed216ab8681e",
+      "stale": false
+    }
+  },
+  {
+    "v": 1,
+    "id": "w3-mvvcor1v",
+    "ts": "2026-10-30T19:13:44.180Z",
+    "conv": "*",
+    "type": "work.status",
+    "data": {
+      "rev": 3,
+      "items": [
+        {
+          "kind": "session",
+          "id": "cmvvcor1q4",
+          "conv": "cmvvcor1q4",
+          "title": "면접관",
+          "state": "idle",
+          "updatedAt": "2026-10-30T19:13:44.174Z"
+        },
+        {
+          "kind": "session",
+          "id": "main",
+          "conv": "main",
+          "title": "main",
+          "state": "idle",
+          "updatedAt": "2026-10-30T19:13:42.097Z"
+        }
+      ],
+      "slots": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "queued": 0
+    }
+  },
+  {
+    "v": 1,
+    "id": "emvvcorez8",
+    "ts": "2026-10-30T19:13:44.649Z",
+    "conv": "cmvvcor1q4",
+    "type": "message.user",
+    "data": {
+      "text": "안녕하세요. 모의 면접을 시작해 주세요.",
+      "src": {
+        "channel": "web",
+        "adapter": "web-1"
+      },
+      "trust": "owner"
+    },
+    "seq": 1
+  },
+  {
+    "v": 1,
+    "id": "emvvcoril9",
+    "ts": "2026-10-30T19:13:44.781Z",
+    "conv": "cmvvcor1q4",
+    "type": "conversation.thread",
+    "data": {
+      "threadId": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4.jsonl"
+    },
+    "seq": 3
+  },
+  {
+    "v": 1,
+    "id": "emvvcorila",
+    "ts": "2026-10-30T19:13:44.781Z",
+    "conv": "cmvvcor1q4",
+    "type": "persona.applied",
+    "data": {
+      "sha": "47ddd3c6e66405ea52b0cec1969296783daa11498666c9a01580ed216ab8681e",
+      "at": "2026-10-30T19:13:44.781Z",
+      "notify": false
+    },
+    "seq": 4
+  },
+  {
+    "v": 1,
+    "id": "emvvcorinb",
+    "ts": "2026-10-30T19:13:44.783Z",
+    "conv": "cmvvcor1q4",
+    "type": "main.input",
+    "data": {
+      "origin": "user",
+      "input_ref": {
+        "message_seq": 1
+      },
+      "session_path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4.jsonl",
+      "handoff": null,
+      "input_id": "7523f95f-8d3f-4836-bff0-a1ef4ec59f25",
+      "wire_message": "안녕하세요. 모의 면접을 시작해 주세요.",
+      "native_identity": true
+    },
+    "seq": 5
+  },
+  {
+    "v": 1,
+    "id": "emvvcorlqc",
+    "ts": "2026-10-30T19:13:44.894Z",
+    "conv": "cmvvcor1q4",
+    "type": "activity.updated",
+    "data": {
+      "main": true,
+      "works": 0,
+      "state": "busy",
+      "rev": 4
+    }
+  },
+  {
+    "v": 1,
+    "id": "w4-mvvcorlq",
+    "ts": "2026-10-30T19:13:44.894Z",
+    "conv": "*",
+    "type": "work.status",
+    "data": {
+      "rev": 4,
+      "items": [
+        {
+          "kind": "session",
+          "id": "cmvvcor1q4",
+          "conv": "cmvvcor1q4",
+          "title": "면접관",
+          "state": "running",
+          "updatedAt": "2026-10-30T19:13:44.886Z"
+        },
+        {
+          "kind": "session",
+          "id": "main",
+          "conv": "main",
+          "title": "main",
+          "state": "idle",
+          "updatedAt": "2026-10-30T19:13:42.097Z"
+        }
+      ],
+      "slots": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "queued": 0
+    }
+  },
+  {
+    "v": 1,
+    "id": "emvvcorlrd",
+    "ts": "2026-10-30T19:13:44.895Z",
+    "conv": "cmvvcor1q4",
+    "type": "main.input.consumed",
+    "data": {
+      "input_seq": 5
+    },
+    "seq": 8
+  },
+  {
+    "v": 1,
+    "id": "emvvcorlre",
+    "ts": "2026-10-30T19:13:44.895Z",
+    "conv": "cmvvcor1q4",
+    "type": "turn.started",
+    "data": {
+      "origin": "user",
+      "input_ref": {
+        "message_seq": 1
+      }
+    },
+    "seq": 9
+  },
+  {
+    "v": 1,
+    "id": "emvvcorlug",
+    "ts": "2026-10-30T19:13:44.898Z",
+    "conv": "cmvvcor1q4",
+    "type": "message.delta",
+    "data": {
+      "itemId": "mmvvcorlrf",
+      "delta": "Hello from the fake model. "
+    }
+  },
+  {
+    "v": 1,
+    "id": "emvvcorluh",
+    "ts": "2026-10-30T19:13:44.898Z",
+    "conv": "cmvvcor1q4",
+    "type": "message.delta",
+    "data": {
+      "itemId": "mmvvcorlrf",
+      "delta": "Done."
+    }
+  },
+  {
+    "v": 1,
+    "id": "emvvcorlui",
+    "ts": "2026-10-30T19:13:44.898Z",
+    "conv": "cmvvcor1q4",
+    "type": "message.final",
+    "data": {
+      "itemId": "mmvvcorlrf",
+      "text": "Hello from the fake model. Done.",
+      "engineTurn": {
+        "id": "f57033f8-0d50-4299-a806-d0a986c7ffb5",
+        "sessionId": "01a18e3b-78d2-7981-b78b-4e63591d295f",
+        "messageTimestamp": 1793387624884,
+        "messageIndex": 1
+      }
+    },
+    "seq": 10
+  },
+  {
+    "v": 1,
+    "id": "emvvcorlwj",
+    "ts": "2026-10-30T19:13:44.900Z",
+    "conv": "cmvvcor1q4",
+    "type": "message.stats",
+    "data": {
+      "itemId": "mmvvcorlrf",
+      "messageSeq": 10,
+      "turnId": "f57033f8-0d50-4299-a806-d0a986c7ffb5",
+      "stats": {
+        "modelDurationMs": 1.2205830000002607,
+        "cacheHitPercent": 0
+      }
+    },
+    "seq": 11
+  },
+  {
+    "v": 1,
+    "id": "emvvcormok",
+    "ts": "2026-10-30T19:13:44.928Z",
+    "conv": "cmvvcor1q4",
+    "type": "activity.updated",
+    "data": {
+      "main": false,
+      "works": 0,
+      "state": "idle",
+      "rev": 5
+    }
+  },
+  {
+    "v": 1,
+    "id": "emvvcormpl",
+    "ts": "2026-10-30T19:13:44.929Z",
+    "conv": "cmvvcor1q4",
+    "type": "turn.completed",
+    "data": {
+      "status": "completed"
+    },
+    "seq": 12
+  },
+  {
+    "v": 1,
+    "id": "w5-mvvcormp",
+    "ts": "2026-10-30T19:13:44.929Z",
+    "conv": "*",
+    "type": "work.status",
+    "data": {
+      "rev": 5,
+      "items": [
+        {
+          "kind": "session",
+          "id": "cmvvcor1q4",
+          "conv": "cmvvcor1q4",
+          "title": "면접관",
+          "state": "idle",
+          "updatedAt": "2026-10-30T19:13:44.929Z"
+        },
+        {
+          "kind": "session",
+          "id": "main",
+          "conv": "main",
+          "title": "main",
+          "state": "idle",
+          "updatedAt": "2026-10-30T19:13:42.097Z"
+        }
+      ],
+      "slots": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "queued": 0
+    }
+  },
+  {
+    "v": 1,
+    "id": "smvvcorym",
+    "ts": "2026-10-30T19:13:45.358Z",
+    "conv": "cmvvcor1q4",
+    "type": "history",
+    "data": {
+      "conv": "cmvvcor1q4",
+      "mode": "latest",
+      "events": [
+        {
+          "v": 1,
+          "id": "h1",
+          "ts": "2026-10-30T19:13:44.649Z",
+          "conv": "cmvvcor1q4",
+          "type": "message.user",
+          "data": {
+            "text": "안녕하세요. 모의 면접을 시작해 주세요.",
+            "src": {
+              "channel": "web",
+              "adapter": "web-1"
+            },
+            "trust": "owner"
+          },
+          "seq": 1
+        },
+        {
+          "v": 1,
+          "id": "h2",
+          "ts": "2026-10-30T19:13:44.650Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.user.pending",
+          "data": {
+            "message_seq": 1
+          },
+          "seq": 2
+        },
+        {
+          "v": 1,
+          "id": "h3",
+          "ts": "2026-10-30T19:13:44.781Z",
+          "conv": "cmvvcor1q4",
+          "type": "conversation.thread",
+          "data": {
+            "threadId": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4.jsonl"
+          },
+          "seq": 3
+        },
+        {
+          "v": 1,
+          "id": "h4",
+          "ts": "2026-10-30T19:13:44.781Z",
+          "conv": "cmvvcor1q4",
+          "type": "persona.applied",
+          "data": {
+            "sha": "47ddd3c6e66405ea52b0cec1969296783daa11498666c9a01580ed216ab8681e",
+            "at": "2026-10-30T19:13:44.781Z",
+            "notify": false
+          },
+          "seq": 4
+        },
+        {
+          "v": 1,
+          "id": "h5",
+          "ts": "2026-10-30T19:13:44.783Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.input",
+          "data": {
+            "origin": "user",
+            "input_ref": {
+              "message_seq": 1
+            },
+            "session_path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4.jsonl",
+            "handoff": null,
+            "input_id": "7523f95f-8d3f-4836-bff0-a1ef4ec59f25",
+            "wire_message": "안녕하세요. 모의 면접을 시작해 주세요.",
+            "native_identity": true
+          },
+          "seq": 5
+        },
+        {
+          "v": 1,
+          "id": "h6",
+          "ts": "2026-10-30T19:13:44.783Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.user.dispatched",
+          "data": {
+            "message_seq": 1,
+            "input_seq": 5
+          },
+          "seq": 6
+        },
+        {
+          "v": 1,
+          "id": "h7",
+          "ts": "2026-10-30T19:13:44.886Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.input.ack",
+          "data": {
+            "input_seq": 5,
+            "session_path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4.jsonl"
+          },
+          "seq": 7
+        },
+        {
+          "v": 1,
+          "id": "h8",
+          "ts": "2026-10-30T19:13:44.895Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.input.consumed",
+          "data": {
+            "input_seq": 5
+          },
+          "seq": 8
+        },
+        {
+          "v": 1,
+          "id": "h9",
+          "ts": "2026-10-30T19:13:44.895Z",
+          "conv": "cmvvcor1q4",
+          "type": "turn.started",
+          "data": {
+            "origin": "user",
+            "input_ref": {
+              "message_seq": 1
+            }
+          },
+          "seq": 9
+        },
+        {
+          "v": 1,
+          "id": "h10",
+          "ts": "2026-10-30T19:13:44.898Z",
+          "conv": "cmvvcor1q4",
+          "type": "message.final",
+          "data": {
+            "itemId": "mmvvcorlrf",
+            "text": "Hello from the fake model. Done.",
+            "engineTurn": {
+              "id": "f57033f8-0d50-4299-a806-d0a986c7ffb5",
+              "sessionId": "01a18e3b-78d2-7981-b78b-4e63591d295f",
+              "messageTimestamp": 1793387624884,
+              "messageIndex": 1
+            }
+          },
+          "seq": 10
+        },
+        {
+          "v": 1,
+          "id": "h11",
+          "ts": "2026-10-30T19:13:44.900Z",
+          "conv": "cmvvcor1q4",
+          "type": "message.stats",
+          "data": {
+            "itemId": "mmvvcorlrf",
+            "messageSeq": 10,
+            "turnId": "f57033f8-0d50-4299-a806-d0a986c7ffb5",
+            "stats": {
+              "modelDurationMs": 1.2205830000002607,
+              "cacheHitPercent": 0
+            }
+          },
+          "seq": 11
+        },
+        {
+          "v": 1,
+          "id": "h12",
+          "ts": "2026-10-30T19:13:44.929Z",
+          "conv": "cmvvcor1q4",
+          "type": "turn.completed",
+          "data": {
+            "status": "completed"
+          },
+          "seq": 12
+        }
+      ],
+      "hasMore": false
+    }
+  },
+  {
+    "v": 1,
+    "id": "emvvcotcum",
+    "ts": "2026-10-30T19:13:47.166Z",
+    "conv": "*",
+    "type": "persona.updated",
+    "data": {
+      "id": "203ca395",
+      "name": "면접관",
+      "description": "공고 회사의 면접관 역할로 내 이력서 기반 모의 면접을 진행",
+      "icon": null,
+      "convId": "cmvvcor1q4",
+      "definitionSha": "7ff1ee41268fbdbc7297191cb73555b572941cd652a16b2367f10cd063769c56",
+      "stale": true
+    }
+  },
+  {
+    "v": 1,
+    "id": "emvvcou2on",
+    "ts": "2026-10-30T19:13:48.096Z",
+    "conv": "cmvvcor1q4",
+    "type": "session.transition",
+    "data": {
+      "active": true,
+      "label": "세션 교체 중"
+    }
+  },
+  {
+    "v": 1,
+    "id": "emvvcou45o",
+    "ts": "2026-10-30T19:13:48.149Z",
+    "conv": "cmvvcor1q4",
+    "type": "conversation.thread",
+    "data": {
+      "threadId": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4-20261030T191348Z-e854ae18.jsonl"
+    },
+    "seq": 13
+  },
+  {
+    "v": 1,
+    "id": "emvvcou45p",
+    "ts": "2026-10-30T19:13:48.149Z",
+    "conv": "cmvvcor1q4",
+    "type": "session.rotated",
+    "data": {
+      "reason": "manual",
+      "from": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4.jsonl",
+      "to": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4-20261030T191348Z-e854ae18.jsonl"
+    },
+    "seq": 14
+  },
+  {
+    "v": 1,
+    "id": "emvvcou45q",
+    "ts": "2026-10-30T19:13:48.149Z",
+    "conv": "cmvvcor1q4",
+    "type": "notice",
+    "data": {
+      "kind": "session-rotated",
+      "level": "info",
+      "message": "새 엔진 세션으로 교체했습니다 (직접 요청). 화면의 대화 기록은 그대로이고, 다음 메시지부터 새 세션에서 이어집니다."
+    },
+    "seq": 15
+  },
+  {
+    "v": 1,
+    "id": "emvvcou45r",
+    "ts": "2026-10-30T19:13:48.149Z",
+    "conv": "cmvvcor1q4",
+    "type": "session.transition",
+    "data": {
+      "active": false,
+      "label": null
+    }
+  },
+  {
+    "v": 1,
+    "id": "emvvcoufus",
+    "ts": "2026-10-30T19:13:48.570Z",
+    "conv": "cmvvcor1q4",
+    "type": "message.user",
+    "data": {
+      "text": "새 세션 확인",
+      "src": {
+        "channel": "web",
+        "adapter": "web-1"
+      },
+      "trust": "owner"
+    },
+    "seq": 16
+  },
+  {
+    "v": 1,
+    "id": "emvvcoujft",
+    "ts": "2026-10-30T19:13:48.698Z",
+    "conv": "cmvvcor1q4",
+    "type": "persona.applied",
+    "data": {
+      "sha": "7ff1ee41268fbdbc7297191cb73555b572941cd652a16b2367f10cd063769c56",
+      "at": "2026-10-30T19:13:48.698Z",
+      "notify": true
+    },
+    "seq": 18
+  },
+  {
+    "v": 1,
+    "id": "emvvcoujhu",
+    "ts": "2026-10-30T19:13:48.701Z",
+    "conv": "cmvvcor1q4",
+    "type": "main.input",
+    "data": {
+      "origin": "user",
+      "input_ref": {
+        "message_seq": 16
+      },
+      "session_path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4-20261030T191348Z-e854ae18.jsonl",
+      "handoff": "[게이트웨이 알림] 이 대화는 새 엔진 세션으로 교체됐습니다 (직접 요청).\n이전 세션의 전체 기록은 /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4.jsonl 에 남아 있습니다. 파일이 크니 필요할 때 끝부분이나 필요한 부분만 검색해서 보고, 전체를 읽지 마세요.\n아래는 직전 대화의 최근 부분입니다. 맥락으로만 참고하세요.\n---\n나: 안녕하세요. 모의 면접을 시작해 주세요.\n지그: Hello from the fake model. Done.\n---",
+      "input_id": "8f086220-63fd-4eb0-a744-8a770ead933b",
+      "wire_message": "[게이트웨이 알림] 이 대화는 새 엔진 세션으로 교체됐습니다 (직접 요청).\n이전 세션의 전체 기록은 /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4.jsonl 에 남아 있습니다. 파일이 크니 필요할 때 끝부분이나 필요한 부분만 검색해서 보고, 전체를 읽지 마세요.\n아래는 직전 대화의 최근 부분입니다. 맥락으로만 참고하세요.\n---\n나: 안녕하세요. 모의 면접을 시작해 주세요.\n지그: Hello from the fake model. Done.\n---\n\nZGW_WORK_STATE []\n\n[이번 메시지]\n새 세션 확인",
+      "native_identity": true
+    },
+    "seq": 19
+  },
+  {
+    "v": 1,
+    "id": "emvvcoukdv",
+    "ts": "2026-10-30T19:13:48.733Z",
+    "conv": "cmvvcor1q4",
+    "type": "activity.updated",
+    "data": {
+      "main": true,
+      "works": 0,
+      "state": "busy",
+      "rev": 6
+    }
+  },
+  {
+    "v": 1,
+    "id": "w6-mvvcoukd",
+    "ts": "2026-10-30T19:13:48.733Z",
+    "conv": "*",
+    "type": "work.status",
+    "data": {
+      "rev": 6,
+      "items": [
+        {
+          "kind": "session",
+          "id": "cmvvcor1q4",
+          "conv": "cmvvcor1q4",
+          "title": "면접관",
+          "state": "running",
+          "updatedAt": "2026-10-30T19:13:48.731Z"
+        },
+        {
+          "kind": "session",
+          "id": "main",
+          "conv": "main",
+          "title": "main",
+          "state": "idle",
+          "updatedAt": "2026-10-30T19:13:42.097Z"
+        }
+      ],
+      "slots": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "queued": 0
+    }
+  },
+  {
+    "v": 1,
+    "id": "emvvcoukew",
+    "ts": "2026-10-30T19:13:48.733Z",
+    "conv": "cmvvcor1q4",
+    "type": "main.input.consumed",
+    "data": {
+      "input_seq": 19
+    },
+    "seq": 22
+  },
+  {
+    "v": 1,
+    "id": "emvvcoukex",
+    "ts": "2026-10-30T19:13:48.734Z",
+    "conv": "cmvvcor1q4",
+    "type": "turn.started",
+    "data": {
+      "origin": "user",
+      "input_ref": {
+        "message_seq": 16
+      }
+    },
+    "seq": 23
+  },
+  {
+    "v": 1,
+    "id": "emvvcoukgz",
+    "ts": "2026-10-30T19:13:48.736Z",
+    "conv": "cmvvcor1q4",
+    "type": "message.delta",
+    "data": {
+      "itemId": "mmvvcoukey",
+      "delta": "Hello from the fake model. "
+    }
+  },
+  {
+    "v": 1,
+    "id": "emvvcoukg10",
+    "ts": "2026-10-30T19:13:48.736Z",
+    "conv": "cmvvcor1q4",
+    "type": "message.delta",
+    "data": {
+      "itemId": "mmvvcoukey",
+      "delta": "Done."
+    }
+  },
+  {
+    "v": 1,
+    "id": "emvvcoukg11",
+    "ts": "2026-10-30T19:13:48.736Z",
+    "conv": "cmvvcor1q4",
+    "type": "message.final",
+    "data": {
+      "itemId": "mmvvcoukey",
+      "text": "Hello from the fake model. Done.",
+      "engineTurn": {
+        "id": "4e35fbaf-a303-4ab6-929d-982f8229411e",
+        "sessionId": "01a18e3b-8821-715d-8d28-b99b09539c6a",
+        "messageTimestamp": 1793387628730,
+        "messageIndex": 1
+      }
+    },
+    "seq": 24
+  },
+  {
+    "v": 1,
+    "id": "emvvcoukh12",
+    "ts": "2026-10-30T19:13:48.737Z",
+    "conv": "cmvvcor1q4",
+    "type": "message.stats",
+    "data": {
+      "itemId": "mmvvcoukey",
+      "messageSeq": 24,
+      "turnId": "4e35fbaf-a303-4ab6-929d-982f8229411e",
+      "stats": {
+        "modelDurationMs": 0.7502080000003843,
+        "cacheHitPercent": 0
+      }
+    },
+    "seq": 25
+  },
+  {
+    "v": 1,
+    "id": "emvvcoul213",
+    "ts": "2026-10-30T19:13:48.758Z",
+    "conv": "cmvvcor1q4",
+    "type": "activity.updated",
+    "data": {
+      "main": false,
+      "works": 0,
+      "state": "idle",
+      "rev": 7
+    }
+  },
+  {
+    "v": 1,
+    "id": "emvvcoul314",
+    "ts": "2026-10-30T19:13:48.759Z",
+    "conv": "cmvvcor1q4",
+    "type": "turn.completed",
+    "data": {
+      "status": "completed"
+    },
+    "seq": 26
+  },
+  {
+    "v": 1,
+    "id": "w7-mvvcoul3",
+    "ts": "2026-10-30T19:13:48.759Z",
+    "conv": "*",
+    "type": "work.status",
+    "data": {
+      "rev": 7,
+      "items": [
+        {
+          "kind": "session",
+          "id": "cmvvcor1q4",
+          "conv": "cmvvcor1q4",
+          "title": "면접관",
+          "state": "idle",
+          "updatedAt": "2026-10-30T19:13:48.759Z"
+        },
+        {
+          "kind": "session",
+          "id": "main",
+          "conv": "main",
+          "title": "main",
+          "state": "idle",
+          "updatedAt": "2026-10-30T19:13:42.097Z"
+        }
+      ],
+      "slots": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "queued": 0
+    }
+  },
+  {
+    "v": 1,
+    "id": "smvvcouti",
+    "ts": "2026-10-30T19:13:49.062Z",
+    "conv": "cmvvcor1q4",
+    "type": "history",
+    "data": {
+      "conv": "cmvvcor1q4",
+      "mode": "latest",
+      "events": [
+        {
+          "v": 1,
+          "id": "h1",
+          "ts": "2026-10-30T19:13:44.649Z",
+          "conv": "cmvvcor1q4",
+          "type": "message.user",
+          "data": {
+            "text": "안녕하세요. 모의 면접을 시작해 주세요.",
+            "src": {
+              "channel": "web",
+              "adapter": "web-1"
+            },
+            "trust": "owner"
+          },
+          "seq": 1
+        },
+        {
+          "v": 1,
+          "id": "h2",
+          "ts": "2026-10-30T19:13:44.650Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.user.pending",
+          "data": {
+            "message_seq": 1
+          },
+          "seq": 2
+        },
+        {
+          "v": 1,
+          "id": "h3",
+          "ts": "2026-10-30T19:13:44.781Z",
+          "conv": "cmvvcor1q4",
+          "type": "conversation.thread",
+          "data": {
+            "threadId": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4.jsonl"
+          },
+          "seq": 3
+        },
+        {
+          "v": 1,
+          "id": "h4",
+          "ts": "2026-10-30T19:13:44.781Z",
+          "conv": "cmvvcor1q4",
+          "type": "persona.applied",
+          "data": {
+            "sha": "47ddd3c6e66405ea52b0cec1969296783daa11498666c9a01580ed216ab8681e",
+            "at": "2026-10-30T19:13:44.781Z",
+            "notify": false
+          },
+          "seq": 4
+        },
+        {
+          "v": 1,
+          "id": "h5",
+          "ts": "2026-10-30T19:13:44.783Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.input",
+          "data": {
+            "origin": "user",
+            "input_ref": {
+              "message_seq": 1
+            },
+            "session_path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4.jsonl",
+            "handoff": null,
+            "input_id": "7523f95f-8d3f-4836-bff0-a1ef4ec59f25",
+            "wire_message": "안녕하세요. 모의 면접을 시작해 주세요.",
+            "native_identity": true
+          },
+          "seq": 5
+        },
+        {
+          "v": 1,
+          "id": "h6",
+          "ts": "2026-10-30T19:13:44.783Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.user.dispatched",
+          "data": {
+            "message_seq": 1,
+            "input_seq": 5
+          },
+          "seq": 6
+        },
+        {
+          "v": 1,
+          "id": "h7",
+          "ts": "2026-10-30T19:13:44.886Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.input.ack",
+          "data": {
+            "input_seq": 5,
+            "session_path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4.jsonl"
+          },
+          "seq": 7
+        },
+        {
+          "v": 1,
+          "id": "h8",
+          "ts": "2026-10-30T19:13:44.895Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.input.consumed",
+          "data": {
+            "input_seq": 5
+          },
+          "seq": 8
+        },
+        {
+          "v": 1,
+          "id": "h9",
+          "ts": "2026-10-30T19:13:44.895Z",
+          "conv": "cmvvcor1q4",
+          "type": "turn.started",
+          "data": {
+            "origin": "user",
+            "input_ref": {
+              "message_seq": 1
+            }
+          },
+          "seq": 9
+        },
+        {
+          "v": 1,
+          "id": "h10",
+          "ts": "2026-10-30T19:13:44.898Z",
+          "conv": "cmvvcor1q4",
+          "type": "message.final",
+          "data": {
+            "itemId": "mmvvcorlrf",
+            "text": "Hello from the fake model. Done.",
+            "engineTurn": {
+              "id": "f57033f8-0d50-4299-a806-d0a986c7ffb5",
+              "sessionId": "01a18e3b-78d2-7981-b78b-4e63591d295f",
+              "messageTimestamp": 1793387624884,
+              "messageIndex": 1
+            }
+          },
+          "seq": 10
+        },
+        {
+          "v": 1,
+          "id": "h11",
+          "ts": "2026-10-30T19:13:44.900Z",
+          "conv": "cmvvcor1q4",
+          "type": "message.stats",
+          "data": {
+            "itemId": "mmvvcorlrf",
+            "messageSeq": 10,
+            "turnId": "f57033f8-0d50-4299-a806-d0a986c7ffb5",
+            "stats": {
+              "modelDurationMs": 1.2205830000002607,
+              "cacheHitPercent": 0
+            }
+          },
+          "seq": 11
+        },
+        {
+          "v": 1,
+          "id": "h12",
+          "ts": "2026-10-30T19:13:44.929Z",
+          "conv": "cmvvcor1q4",
+          "type": "turn.completed",
+          "data": {
+            "status": "completed"
+          },
+          "seq": 12
+        },
+        {
+          "v": 1,
+          "id": "h13",
+          "ts": "2026-10-30T19:13:48.149Z",
+          "conv": "cmvvcor1q4",
+          "type": "conversation.thread",
+          "data": {
+            "threadId": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4-20261030T191348Z-e854ae18.jsonl"
+          },
+          "seq": 13
+        },
+        {
+          "v": 1,
+          "id": "h14",
+          "ts": "2026-10-30T19:13:48.149Z",
+          "conv": "cmvvcor1q4",
+          "type": "session.rotated",
+          "data": {
+            "reason": "manual",
+            "from": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4.jsonl",
+            "to": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4-20261030T191348Z-e854ae18.jsonl"
+          },
+          "seq": 14
+        },
+        {
+          "v": 1,
+          "id": "h15",
+          "ts": "2026-10-30T19:13:48.149Z",
+          "conv": "cmvvcor1q4",
+          "type": "notice",
+          "data": {
+            "kind": "session-rotated",
+            "level": "info",
+            "message": "새 엔진 세션으로 교체했습니다 (직접 요청). 화면의 대화 기록은 그대로이고, 다음 메시지부터 새 세션에서 이어집니다."
+          },
+          "seq": 15
+        },
+        {
+          "v": 1,
+          "id": "h16",
+          "ts": "2026-10-30T19:13:48.570Z",
+          "conv": "cmvvcor1q4",
+          "type": "message.user",
+          "data": {
+            "text": "새 세션 확인",
+            "src": {
+              "channel": "web",
+              "adapter": "web-1"
+            },
+            "trust": "owner"
+          },
+          "seq": 16
+        },
+        {
+          "v": 1,
+          "id": "h17",
+          "ts": "2026-10-30T19:13:48.570Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.user.pending",
+          "data": {
+            "message_seq": 16
+          },
+          "seq": 17
+        },
+        {
+          "v": 1,
+          "id": "h18",
+          "ts": "2026-10-30T19:13:48.698Z",
+          "conv": "cmvvcor1q4",
+          "type": "persona.applied",
+          "data": {
+            "sha": "7ff1ee41268fbdbc7297191cb73555b572941cd652a16b2367f10cd063769c56",
+            "at": "2026-10-30T19:13:48.698Z",
+            "notify": true
+          },
+          "seq": 18
+        },
+        {
+          "v": 1,
+          "id": "h19",
+          "ts": "2026-10-30T19:13:48.701Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.input",
+          "data": {
+            "origin": "user",
+            "input_ref": {
+              "message_seq": 16
+            },
+            "session_path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4-20261030T191348Z-e854ae18.jsonl",
+            "handoff": "[게이트웨이 알림] 이 대화는 새 엔진 세션으로 교체됐습니다 (직접 요청).\n이전 세션의 전체 기록은 /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4.jsonl 에 남아 있습니다. 파일이 크니 필요할 때 끝부분이나 필요한 부분만 검색해서 보고, 전체를 읽지 마세요.\n아래는 직전 대화의 최근 부분입니다. 맥락으로만 참고하세요.\n---\n나: 안녕하세요. 모의 면접을 시작해 주세요.\n지그: Hello from the fake model. Done.\n---",
+            "input_id": "8f086220-63fd-4eb0-a744-8a770ead933b",
+            "wire_message": "[게이트웨이 알림] 이 대화는 새 엔진 세션으로 교체됐습니다 (직접 요청).\n이전 세션의 전체 기록은 /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4.jsonl 에 남아 있습니다. 파일이 크니 필요할 때 끝부분이나 필요한 부분만 검색해서 보고, 전체를 읽지 마세요.\n아래는 직전 대화의 최근 부분입니다. 맥락으로만 참고하세요.\n---\n나: 안녕하세요. 모의 면접을 시작해 주세요.\n지그: Hello from the fake model. Done.\n---\n\nZGW_WORK_STATE []\n\n[이번 메시지]\n새 세션 확인",
+            "native_identity": true
+          },
+          "seq": 19
+        },
+        {
+          "v": 1,
+          "id": "h20",
+          "ts": "2026-10-30T19:13:48.701Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.user.dispatched",
+          "data": {
+            "message_seq": 16,
+            "input_seq": 19
+          },
+          "seq": 20
+        },
+        {
+          "v": 1,
+          "id": "h21",
+          "ts": "2026-10-30T19:13:48.731Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.input.ack",
+          "data": {
+            "input_seq": 19,
+            "session_path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4-20261030T191348Z-e854ae18.jsonl"
+          },
+          "seq": 21
+        },
+        {
+          "v": 1,
+          "id": "h22",
+          "ts": "2026-10-30T19:13:48.733Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.input.consumed",
+          "data": {
+            "input_seq": 19
+          },
+          "seq": 22
+        },
+        {
+          "v": 1,
+          "id": "h23",
+          "ts": "2026-10-30T19:13:48.734Z",
+          "conv": "cmvvcor1q4",
+          "type": "turn.started",
+          "data": {
+            "origin": "user",
+            "input_ref": {
+              "message_seq": 16
+            }
+          },
+          "seq": 23
+        },
+        {
+          "v": 1,
+          "id": "h24",
+          "ts": "2026-10-30T19:13:48.736Z",
+          "conv": "cmvvcor1q4",
+          "type": "message.final",
+          "data": {
+            "itemId": "mmvvcoukey",
+            "text": "Hello from the fake model. Done.",
+            "engineTurn": {
+              "id": "4e35fbaf-a303-4ab6-929d-982f8229411e",
+              "sessionId": "01a18e3b-8821-715d-8d28-b99b09539c6a",
+              "messageTimestamp": 1793387628730,
+              "messageIndex": 1
+            }
+          },
+          "seq": 24
+        },
+        {
+          "v": 1,
+          "id": "h25",
+          "ts": "2026-10-30T19:13:48.737Z",
+          "conv": "cmvvcor1q4",
+          "type": "message.stats",
+          "data": {
+            "itemId": "mmvvcoukey",
+            "messageSeq": 24,
+            "turnId": "4e35fbaf-a303-4ab6-929d-982f8229411e",
+            "stats": {
+              "modelDurationMs": 0.7502080000003843,
+              "cacheHitPercent": 0
+            }
+          },
+          "seq": 25
+        },
+        {
+          "v": 1,
+          "id": "h26",
+          "ts": "2026-10-30T19:13:48.759Z",
+          "conv": "cmvvcor1q4",
+          "type": "turn.completed",
+          "data": {
+            "status": "completed"
+          },
+          "seq": 26
+        }
+      ],
+      "hasMore": false
+    }
+  },
+  {
+    "v": 1,
+    "id": "emvvcovlw15",
+    "ts": "2026-10-30T19:13:50.082Z",
+    "conv": "cmvvcor1q4",
+    "type": "message.user",
+    "data": {
+      "text": "/compact",
+      "src": {
+        "channel": "web",
+        "adapter": "web-1"
+      },
+      "trust": "owner"
+    },
+    "seq": 27
+  },
+  {
+    "v": 1,
+    "id": "emvvcovm616",
+    "ts": "2026-10-30T19:13:50.094Z",
+    "conv": "cmvvcor1q4",
+    "type": "main.input",
+    "data": {
+      "origin": "user",
+      "input_ref": {
+        "message_seq": 27
+      },
+      "session_path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4-20261030T191348Z-e854ae18.jsonl",
+      "handoff": null
+    },
+    "seq": 30
+  },
+  {
+    "v": 1,
+    "id": "emvvcovm617",
+    "ts": "2026-10-30T19:13:50.094Z",
+    "conv": "cmvvcor1q4",
+    "type": "main.input.handled",
+    "data": {
+      "input_seq": 30,
+      "reason": "compact"
+    },
+    "seq": 32
+  },
+  {
+    "v": 1,
+    "id": "emvvcovmf18",
+    "ts": "2026-10-30T19:13:50.102Z",
+    "conv": "cmvvcor1q4",
+    "type": "session.compaction",
+    "data": {
+      "status": "running",
+      "requestId": "55aedc58-f0e9-4773-ab3e-7c777660b9fe",
+      "reason": "manual"
+    },
+    "seq": 33
+  },
+  {
+    "v": 1,
+    "id": "emvvcovmf19",
+    "ts": "2026-10-30T19:13:50.103Z",
+    "conv": "cmvvcor1q4",
+    "type": "notice",
+    "data": {
+      "kind": "compaction-started",
+      "level": "info",
+      "requestId": "55aedc58-f0e9-4773-ab3e-7c777660b9fe",
+      "message": "대화 내용을 요약하고 있습니다. 완료될 때까지 기다려 주세요."
+    },
+    "seq": 34
+  },
+  {
+    "v": 1,
+    "id": "emvvcovmk1a",
+    "ts": "2026-10-30T19:13:50.107Z",
+    "conv": "cmvvcor1q4",
+    "type": "session.compaction",
+    "data": {
+      "status": "failed",
+      "failureKind": "provider",
+      "requestId": "55aedc58-f0e9-4773-ab3e-7c777660b9fe",
+      "accepted": false,
+      "reason": "manual"
+    },
+    "seq": 35
+  },
+  {
+    "v": 1,
+    "id": "emvvcovmk1b",
+    "ts": "2026-10-30T19:13:50.108Z",
+    "conv": "cmvvcor1q4",
+    "type": "error",
+    "data": {
+      "kind": "compaction-failed",
+      "requestId": "55aedc58-f0e9-4773-ab3e-7c777660b9fe",
+      "failureKind": "provider",
+      "action": "retry",
+      "message": "대화 요약에 실패했습니다. 이전 내용은 유지했습니다. 원인을 해결한 뒤 다시 진행해 주세요."
+    },
+    "seq": 36
+  },
+  {
+    "v": 1,
+    "id": "emvvcow831c",
+    "ts": "2026-10-30T19:13:50.883Z",
+    "conv": "*",
+    "type": "persona.updated",
+    "data": {
+      "id": "203ca395",
+      "name": "면접관",
+      "description": "공고 회사의 면접관 역할로 내 이력서 기반 모의 면접을 진행",
+      "icon": null,
+      "convId": "cmvvcor1q4",
+      "definitionSha": "7ff1ee41268fbdbc7297191cb73555b572941cd652a16b2367f10cd063769c56",
+      "stale": false
+    }
+  },
+  {
+    "v": 1,
+    "id": "smvvcowuk",
+    "ts": "2026-10-30T19:13:51.692Z",
+    "conv": "cmvvcor1q4",
+    "type": "history",
+    "data": {
+      "conv": "cmvvcor1q4",
+      "mode": "latest",
+      "events": [
+        {
+          "v": 1,
+          "id": "h1",
+          "ts": "2026-10-30T19:13:44.649Z",
+          "conv": "cmvvcor1q4",
+          "type": "message.user",
+          "data": {
+            "text": "안녕하세요. 모의 면접을 시작해 주세요.",
+            "src": {
+              "channel": "web",
+              "adapter": "web-1"
+            },
+            "trust": "owner"
+          },
+          "seq": 1
+        },
+        {
+          "v": 1,
+          "id": "h2",
+          "ts": "2026-10-30T19:13:44.650Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.user.pending",
+          "data": {
+            "message_seq": 1
+          },
+          "seq": 2
+        },
+        {
+          "v": 1,
+          "id": "h3",
+          "ts": "2026-10-30T19:13:44.781Z",
+          "conv": "cmvvcor1q4",
+          "type": "conversation.thread",
+          "data": {
+            "threadId": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4.jsonl"
+          },
+          "seq": 3
+        },
+        {
+          "v": 1,
+          "id": "h4",
+          "ts": "2026-10-30T19:13:44.781Z",
+          "conv": "cmvvcor1q4",
+          "type": "persona.applied",
+          "data": {
+            "sha": "47ddd3c6e66405ea52b0cec1969296783daa11498666c9a01580ed216ab8681e",
+            "at": "2026-10-30T19:13:44.781Z",
+            "notify": false
+          },
+          "seq": 4
+        },
+        {
+          "v": 1,
+          "id": "h5",
+          "ts": "2026-10-30T19:13:44.783Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.input",
+          "data": {
+            "origin": "user",
+            "input_ref": {
+              "message_seq": 1
+            },
+            "session_path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4.jsonl",
+            "handoff": null,
+            "input_id": "7523f95f-8d3f-4836-bff0-a1ef4ec59f25",
+            "wire_message": "안녕하세요. 모의 면접을 시작해 주세요.",
+            "native_identity": true
+          },
+          "seq": 5
+        },
+        {
+          "v": 1,
+          "id": "h6",
+          "ts": "2026-10-30T19:13:44.783Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.user.dispatched",
+          "data": {
+            "message_seq": 1,
+            "input_seq": 5
+          },
+          "seq": 6
+        },
+        {
+          "v": 1,
+          "id": "h7",
+          "ts": "2026-10-30T19:13:44.886Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.input.ack",
+          "data": {
+            "input_seq": 5,
+            "session_path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4.jsonl"
+          },
+          "seq": 7
+        },
+        {
+          "v": 1,
+          "id": "h8",
+          "ts": "2026-10-30T19:13:44.895Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.input.consumed",
+          "data": {
+            "input_seq": 5
+          },
+          "seq": 8
+        },
+        {
+          "v": 1,
+          "id": "h9",
+          "ts": "2026-10-30T19:13:44.895Z",
+          "conv": "cmvvcor1q4",
+          "type": "turn.started",
+          "data": {
+            "origin": "user",
+            "input_ref": {
+              "message_seq": 1
+            }
+          },
+          "seq": 9
+        },
+        {
+          "v": 1,
+          "id": "h10",
+          "ts": "2026-10-30T19:13:44.898Z",
+          "conv": "cmvvcor1q4",
+          "type": "message.final",
+          "data": {
+            "itemId": "mmvvcorlrf",
+            "text": "Hello from the fake model. Done.",
+            "engineTurn": {
+              "id": "f57033f8-0d50-4299-a806-d0a986c7ffb5",
+              "sessionId": "01a18e3b-78d2-7981-b78b-4e63591d295f",
+              "messageTimestamp": 1793387624884,
+              "messageIndex": 1
+            }
+          },
+          "seq": 10
+        },
+        {
+          "v": 1,
+          "id": "h11",
+          "ts": "2026-10-30T19:13:44.900Z",
+          "conv": "cmvvcor1q4",
+          "type": "message.stats",
+          "data": {
+            "itemId": "mmvvcorlrf",
+            "messageSeq": 10,
+            "turnId": "f57033f8-0d50-4299-a806-d0a986c7ffb5",
+            "stats": {
+              "modelDurationMs": 1.2205830000002607,
+              "cacheHitPercent": 0
+            }
+          },
+          "seq": 11
+        },
+        {
+          "v": 1,
+          "id": "h12",
+          "ts": "2026-10-30T19:13:44.929Z",
+          "conv": "cmvvcor1q4",
+          "type": "turn.completed",
+          "data": {
+            "status": "completed"
+          },
+          "seq": 12
+        },
+        {
+          "v": 1,
+          "id": "h13",
+          "ts": "2026-10-30T19:13:48.149Z",
+          "conv": "cmvvcor1q4",
+          "type": "conversation.thread",
+          "data": {
+            "threadId": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4-20261030T191348Z-e854ae18.jsonl"
+          },
+          "seq": 13
+        },
+        {
+          "v": 1,
+          "id": "h14",
+          "ts": "2026-10-30T19:13:48.149Z",
+          "conv": "cmvvcor1q4",
+          "type": "session.rotated",
+          "data": {
+            "reason": "manual",
+            "from": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4.jsonl",
+            "to": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4-20261030T191348Z-e854ae18.jsonl"
+          },
+          "seq": 14
+        },
+        {
+          "v": 1,
+          "id": "h15",
+          "ts": "2026-10-30T19:13:48.149Z",
+          "conv": "cmvvcor1q4",
+          "type": "notice",
+          "data": {
+            "kind": "session-rotated",
+            "level": "info",
+            "message": "새 엔진 세션으로 교체했습니다 (직접 요청). 화면의 대화 기록은 그대로이고, 다음 메시지부터 새 세션에서 이어집니다."
+          },
+          "seq": 15
+        },
+        {
+          "v": 1,
+          "id": "h16",
+          "ts": "2026-10-30T19:13:48.570Z",
+          "conv": "cmvvcor1q4",
+          "type": "message.user",
+          "data": {
+            "text": "새 세션 확인",
+            "src": {
+              "channel": "web",
+              "adapter": "web-1"
+            },
+            "trust": "owner"
+          },
+          "seq": 16
+        },
+        {
+          "v": 1,
+          "id": "h17",
+          "ts": "2026-10-30T19:13:48.570Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.user.pending",
+          "data": {
+            "message_seq": 16
+          },
+          "seq": 17
+        },
+        {
+          "v": 1,
+          "id": "h18",
+          "ts": "2026-10-30T19:13:48.698Z",
+          "conv": "cmvvcor1q4",
+          "type": "persona.applied",
+          "data": {
+            "sha": "7ff1ee41268fbdbc7297191cb73555b572941cd652a16b2367f10cd063769c56",
+            "at": "2026-10-30T19:13:48.698Z",
+            "notify": true
+          },
+          "seq": 18
+        },
+        {
+          "v": 1,
+          "id": "h19",
+          "ts": "2026-10-30T19:13:48.701Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.input",
+          "data": {
+            "origin": "user",
+            "input_ref": {
+              "message_seq": 16
+            },
+            "session_path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4-20261030T191348Z-e854ae18.jsonl",
+            "handoff": "[게이트웨이 알림] 이 대화는 새 엔진 세션으로 교체됐습니다 (직접 요청).\n이전 세션의 전체 기록은 /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4.jsonl 에 남아 있습니다. 파일이 크니 필요할 때 끝부분이나 필요한 부분만 검색해서 보고, 전체를 읽지 마세요.\n아래는 직전 대화의 최근 부분입니다. 맥락으로만 참고하세요.\n---\n나: 안녕하세요. 모의 면접을 시작해 주세요.\n지그: Hello from the fake model. Done.\n---",
+            "input_id": "8f086220-63fd-4eb0-a744-8a770ead933b",
+            "wire_message": "[게이트웨이 알림] 이 대화는 새 엔진 세션으로 교체됐습니다 (직접 요청).\n이전 세션의 전체 기록은 /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4.jsonl 에 남아 있습니다. 파일이 크니 필요할 때 끝부분이나 필요한 부분만 검색해서 보고, 전체를 읽지 마세요.\n아래는 직전 대화의 최근 부분입니다. 맥락으로만 참고하세요.\n---\n나: 안녕하세요. 모의 면접을 시작해 주세요.\n지그: Hello from the fake model. Done.\n---\n\nZGW_WORK_STATE []\n\n[이번 메시지]\n새 세션 확인",
+            "native_identity": true
+          },
+          "seq": 19
+        },
+        {
+          "v": 1,
+          "id": "h20",
+          "ts": "2026-10-30T19:13:48.701Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.user.dispatched",
+          "data": {
+            "message_seq": 16,
+            "input_seq": 19
+          },
+          "seq": 20
+        },
+        {
+          "v": 1,
+          "id": "h21",
+          "ts": "2026-10-30T19:13:48.731Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.input.ack",
+          "data": {
+            "input_seq": 19,
+            "session_path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4-20261030T191348Z-e854ae18.jsonl"
+          },
+          "seq": 21
+        },
+        {
+          "v": 1,
+          "id": "h22",
+          "ts": "2026-10-30T19:13:48.733Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.input.consumed",
+          "data": {
+            "input_seq": 19
+          },
+          "seq": 22
+        },
+        {
+          "v": 1,
+          "id": "h23",
+          "ts": "2026-10-30T19:13:48.734Z",
+          "conv": "cmvvcor1q4",
+          "type": "turn.started",
+          "data": {
+            "origin": "user",
+            "input_ref": {
+              "message_seq": 16
+            }
+          },
+          "seq": 23
+        },
+        {
+          "v": 1,
+          "id": "h24",
+          "ts": "2026-10-30T19:13:48.736Z",
+          "conv": "cmvvcor1q4",
+          "type": "message.final",
+          "data": {
+            "itemId": "mmvvcoukey",
+            "text": "Hello from the fake model. Done.",
+            "engineTurn": {
+              "id": "4e35fbaf-a303-4ab6-929d-982f8229411e",
+              "sessionId": "01a18e3b-8821-715d-8d28-b99b09539c6a",
+              "messageTimestamp": 1793387628730,
+              "messageIndex": 1
+            }
+          },
+          "seq": 24
+        },
+        {
+          "v": 1,
+          "id": "h25",
+          "ts": "2026-10-30T19:13:48.737Z",
+          "conv": "cmvvcor1q4",
+          "type": "message.stats",
+          "data": {
+            "itemId": "mmvvcoukey",
+            "messageSeq": 24,
+            "turnId": "4e35fbaf-a303-4ab6-929d-982f8229411e",
+            "stats": {
+              "modelDurationMs": 0.7502080000003843,
+              "cacheHitPercent": 0
+            }
+          },
+          "seq": 25
+        },
+        {
+          "v": 1,
+          "id": "h26",
+          "ts": "2026-10-30T19:13:48.759Z",
+          "conv": "cmvvcor1q4",
+          "type": "turn.completed",
+          "data": {
+            "status": "completed"
+          },
+          "seq": 26
+        },
+        {
+          "v": 1,
+          "id": "h27",
+          "ts": "2026-10-30T19:13:50.082Z",
+          "conv": "cmvvcor1q4",
+          "type": "message.user",
+          "data": {
+            "text": "/compact",
+            "src": {
+              "channel": "web",
+              "adapter": "web-1"
+            },
+            "trust": "owner"
+          },
+          "seq": 27
+        },
+        {
+          "v": 1,
+          "id": "h28",
+          "ts": "2026-10-30T19:13:50.083Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.user.pending",
+          "data": {
+            "message_seq": 27
+          },
+          "seq": 28
+        },
+        {
+          "v": 1,
+          "id": "h29",
+          "ts": "2026-10-30T19:13:50.083Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.user.dispatched",
+          "data": {
+            "message_seq": 27,
+            "reason": "compact"
+          },
+          "seq": 29
+        },
+        {
+          "v": 1,
+          "id": "h30",
+          "ts": "2026-10-30T19:13:50.094Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.input",
+          "data": {
+            "origin": "user",
+            "input_ref": {
+              "message_seq": 27
+            },
+            "session_path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4-20261030T191348Z-e854ae18.jsonl",
+            "handoff": null
+          },
+          "seq": 30
+        },
+        {
+          "v": 1,
+          "id": "h31",
+          "ts": "2026-10-30T19:13:50.094Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.input.ack",
+          "data": {
+            "input_seq": 30,
+            "session_path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1jtkt9/gateway/omo-agent/sessions/zgw-cmvvcor1q4-20261030T191348Z-e854ae18.jsonl"
+          },
+          "seq": 31
+        },
+        {
+          "v": 1,
+          "id": "h32",
+          "ts": "2026-10-30T19:13:50.094Z",
+          "conv": "cmvvcor1q4",
+          "type": "main.input.handled",
+          "data": {
+            "input_seq": 30,
+            "reason": "compact"
+          },
+          "seq": 32
+        },
+        {
+          "v": 1,
+          "id": "h33",
+          "ts": "2026-10-30T19:13:50.102Z",
+          "conv": "cmvvcor1q4",
+          "type": "session.compaction",
+          "data": {
+            "status": "running",
+            "requestId": "55aedc58-f0e9-4773-ab3e-7c777660b9fe",
+            "reason": "manual"
+          },
+          "seq": 33
+        },
+        {
+          "v": 1,
+          "id": "h34",
+          "ts": "2026-10-30T19:13:50.103Z",
+          "conv": "cmvvcor1q4",
+          "type": "notice",
+          "data": {
+            "kind": "compaction-started",
+            "level": "info",
+            "requestId": "55aedc58-f0e9-4773-ab3e-7c777660b9fe",
+            "message": "대화 내용을 요약하고 있습니다. 완료될 때까지 기다려 주세요."
+          },
+          "seq": 34
+        },
+        {
+          "v": 1,
+          "id": "h35",
+          "ts": "2026-10-30T19:13:50.107Z",
+          "conv": "cmvvcor1q4",
+          "type": "session.compaction",
+          "data": {
+            "status": "failed",
+            "failureKind": "provider",
+            "requestId": "55aedc58-f0e9-4773-ab3e-7c777660b9fe",
+            "accepted": false,
+            "reason": "manual"
+          },
+          "seq": 35
+        },
+        {
+          "v": 1,
+          "id": "h36",
+          "ts": "2026-10-30T19:13:50.108Z",
+          "conv": "cmvvcor1q4",
+          "type": "error",
+          "data": {
+            "kind": "compaction-failed",
+            "requestId": "55aedc58-f0e9-4773-ab3e-7c777660b9fe",
+            "failureKind": "provider",
+            "action": "retry",
+            "message": "대화 요약에 실패했습니다. 이전 내용은 유지했습니다. 원인을 해결한 뒤 다시 진행해 주세요."
+          },
+          "seq": 36
+        }
+      ],
+      "hasMore": false
+    }
+  }
+]

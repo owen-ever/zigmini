@@ -1,0 +1,11 @@
+{
+  "gatewayPid": 7428,
+  "gatewayExited": true,
+  "isolatedTempRemoved": true,
+  "harnessHomeRemoved": true,
+  "observerClosed": true,
+  "fixtureStopCompleted": true,
+  "bridgeAndOmo": "harness.stop awaited by fixture",
+  "tabs": "each step closed its owned tab; see action logs",
+  "productionUntouched": true
+}
