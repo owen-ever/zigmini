@@ -1,4 +1,31 @@
 Task 1 manual QA - 2026-10-30
+Fix verification after independent review:
+CONFIRMED: src/persona/definition.ts:130 added a separator after retained entries
+that already ended in a newline. Repeated name-only edits grew 58/59/60/61/62 bytes.
+The fix retains entry text and concatenates entries without another separator.
+Only newly generated entries receive their own trailing newline.
+Regression red: bun test test/unit/persona-definition.test.ts exited 1:
+20 pass, 2 fail (the new regression and watcher both caught the extra blank).
+Regression green: the same command exited 0: 22 pass, 0 fail, 52 expect calls.
+The regression checks exact output after every one of five actual name changes,
+including unknown YAML quotes, comments and intentional interior blank lines.
+Manual module API QA: five actual name changes now produce 57/57/57/57/57 bytes.
+Failure QA still returns PersonaDefinitionError: tools.bash: forbidden.
+bunx tsc --noEmit exited 0.
+Bounded mutation command (executed once for this fix):
+env -u ZIGMINI_HOME -u ZGW_HOME ZGW_MUTATION_FILE_S=180 ZGW_MUTATION_TOTAL_S=210 bun run heavy mutation -- bun run test:mutation persona-definition
+Exit 0; seed 1453757522; sample 17 of 94 candidates; 17 killed, 0 survived.
+The new entry-separator-insertion mutant was killed by
+edited-saves-retain-exact-entry-separators. No exclusions or timeouts.
+The new watcher is 1 of 2 added unit cases (50%); total watchers are 9/22.
+Exact JSON: task-1-mutation-fix.json. Original mutation evidence below is historical.
+Cleanup receipt: MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0;
+MUTATION_LOCK_RELEASED. No gateway, bridge, model or browser was started.
+LSP remains unavailable because TypeScript 7.0.2 has no tsserver.js;
+JSON diagnostics also report that Biome is not installed. No dependency was changed.
+Out-of-scope bugs found during the fix: none.
+
+Original implementation evidence follows:
 Runtime: Bun 1.4.2, pure module API, no gateway or DB.
 Source: src/persona/definition.ts; final acceptance: test/unit/persona-definition.test.ts.
 

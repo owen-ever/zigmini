@@ -10,10 +10,21 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/persona/definition.ts", anchor: "export function validatePersonaFields" },
 	{ file: "src/persona/definition.ts", anchor: "export function parsePersonaDefinition" },
 	{ file: "src/persona/definition.ts", anchor: "export function mergePersonaDefinition" },
+	{ file: "src/persona/definition.ts", anchor: "header = Object.keys(definition.fields)", lines: 1 },
 	{ file: "src/persona/fields.ts", anchor: "export const PERSONA_FIELDS", lines: 21 },
 ];
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "edited-saves-retain-exact-entry-separators", run(m) {
+		const source = "---\nname: First\ndescription: Practice\nfuture: { mode: 'kept' } # retained\n---\nRole\n";
+		let saved = source;
+		for (let index = 0; index < 5; index++) {
+			const parsed = m.parsePersonaDefinition(saved);
+			const name = index % 2 === 0 ? "Other" : "First";
+			saved = m.serializePersonaDefinition({ ...parsed, fields: { ...parsed.fields, name } });
+			strictEqual(saved, source.replace("name: First", `name: ${name}`));
+		}
+	} },
 	{ name: "file-byte-boundary", run(m) {
 		const boundary = BASE + "x".repeat(32768 - Buffer.byteLength(BASE));
 		strictEqual(m.parsePersonaDefinition(boundary).body.length, boundary.length - BASE.indexOf("Role"));

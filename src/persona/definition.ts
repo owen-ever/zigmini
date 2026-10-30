@@ -127,7 +127,7 @@ export function serializePersonaDefinition(definition: PersonaDefinition): strin
 				if (Object.hasOwn(definition.fields, key) && canonical(value[key]) === canonical(definition.fields[key])) retained.set(key, entry);
 			}
 		}
-		header = Object.keys(definition.fields).map((key) => retained.get(key) ?? YAML.stringify({ [key]: definition.fields[key] }, null, 2)).join("\n");
+		header = Object.keys(definition.fields).map((key) => retained.get(key) ?? `${YAML.stringify({ [key]: definition.fields[key] }, null, 2).trimEnd()}\n`).join("");
 	}
 	const result = `---\n${header.trimEnd()}\n---\n${definition.body}`;
 	if (Buffer.byteLength(result, "utf8") > PERSONA_MAX_BYTES) throw new PersonaDefinitionError("file", "maximum 32768 bytes");

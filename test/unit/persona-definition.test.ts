@@ -27,6 +27,17 @@ test("preserves unknown YAML entries verbatim when a known field changes", () =>
 	expect(definition.parsePersonaDefinition(saved).fields.name).toBe("Coach");
 });
 
+test("keeps five edited saves byte-stable with unknown YAML text verbatim", () => {
+	const source = "---\nname: First\nfuture: # retained\n  mode: 'kept'\n\n  values: [1, false]\n\n# next entry\ndescription: Practice\n---\nRole\n";
+	let saved = source;
+	for (let index = 0; index < 5; index++) {
+		const parsed = definition.parsePersonaDefinition(saved);
+		const name = index % 2 === 0 ? "Other" : "First";
+		saved = definition.serializePersonaDefinition({ ...parsed, fields: { ...parsed.fields, name } });
+		expect(saved).toBe(source.replace("name: First", `name: ${name}`));
+	}
+});
+
 test("serializes edits to a flow-style root map without duplicating entries", () => {
 	const parsed = definition.parsePersonaDefinition("---\n{ name: Interviewer, description: Practice, future: 4 }\n---\nRole");
 	const saved = definition.serializePersonaDefinition({ ...parsed, fields: { ...parsed.fields, name: "Coach" } });
