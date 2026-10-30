@@ -49,6 +49,8 @@ export class FakeExtension implements Api {
 	setActiveTools(names: string[]): void { this.active = [...names]; }
 	getCommands() { return this.commands; }
 	appendEntry(name: string, data: unknown): void { this.entries.push({ name, data }); }
+	readonly tools = new Map<string, Parameters<Api["registerTool"]>[0]>();
+	registerTool(tool: Parameters<Api["registerTool"]>[0]): void { this.tools.set(tool.name, tool); }
 	registerFilesystemPolicy(policy: Parameters<Api["registerFilesystemPolicy"]>[0]): void { this.policy = policy; }
 	async emit(name: string, data: unknown = {}): Promise<unknown> {
 		const fn = this.handlers.get(name);

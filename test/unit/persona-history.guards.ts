@@ -1,0 +1,117 @@
+import { deepStrictEqual, rejects, strictEqual } from "node:assert/strict";
+import { mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type * as Control from "../../host/omo-bridge/persona-control.ts";
+import type * as StoreModule from "../../src/store.ts";
+import { definition, promptEvent, promptOf, withPersona } from "../fixtures/persona-control.ts";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+
+interface Modules { readonly store: typeof StoreModule; readonly control: typeof Control }
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/store.ts", anchor: 'if (query === "" || limit < 1)', lines: 1 },
+	{ file: "src/store.ts", anchor: "const pattern = `%${query.replace", lines: 1 },
+	{ file: "src/store.ts", anchor: "WHERE c.persona_id = ?", lines: 1 },
+	{ file: "src/store.ts", anchor: ").all(personaId, pattern", lines: 1 },
+	{ file: "host/omo-bridge/persona-control.ts", anchor: "toolSettings.web === true ? [", lines: 1 },
+	{ file: "host/omo-bridge/persona-control.ts", anchor: "if (toolSettings.web === true) sections.push", lines: 1 },
+	{ file: "host/omo-bridge/persona-control.ts", anchor: 'if (typeof params.query !== "string"', lines: 2 },
+	{ file: "host/omo-bridge/persona-control.ts", anchor: "if (!response.ok) throw new Error(`persona_history_http_", lines: 1 },
+];
+
+async function withStore<T>(m: Modules, run: (store: StoreModule.Store) => Promise<T> | T): Promise<T> {
+	const dir = realpathSync(mkdtempSync(join(tmpdir(), "zgw-persona-history-")));
+	const store = new m.store.Store(dir);
+	try {
+		store.createConversation("main", "Main");
+		store.createConversation("c-a", "A", "alpha");
+		store.createConversation("c-b", "B", "beta");
+		return await run(store);
+	} finally { store.close(); rmSync(dir, { recursive: true, force: true }); }
+}
+const texts = (rows: { text: string }[]) => rows.map(row => row.text);
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "history search returns only the asking persona's conversation", run: m => withStore(m, store => {
+		// Given: three conversations that all contain the same word.
+		store.appendEvent("c-a", "message.user", { text: "shared A-ONLY" });
+		store.appendEvent("c-b", "message.user", { text: "shared B-ONLY" });
+		store.appendEvent("main", "message.user", { text: "shared MAIN-ONLY" });
+		store.appendEvent("c-a", "message.final", { text: "shared reply A" });
+		// When/Then: each persona sees its own text, newest first, and never another conversation's.
+		deepStrictEqual(texts(store.searchPersonaHistory("alpha", "shared", 10)), ["shared reply A", "shared A-ONLY"]);
+		deepStrictEqual(texts(store.searchPersonaHistory("beta", "shared", 10)), ["shared B-ONLY"]);
+		deepStrictEqual(store.searchPersonaHistory("missing", "shared", 10), []);
+		deepStrictEqual(store.searchPersonaHistory("alpha", "MAIN-ONLY", 10), []);
+	}) },
+	{ name: "history search escapes percent underscore and backslash", run: m => withStore(m, store => {
+		// Given: text that a raw LIKE would match with wildcards.
+		for (const text of ["100% sure", "1000 sure", "a_b", "axb", "back\\slash", "backslash"]) store.appendEvent("c-a", "message.user", { text });
+		// When/Then: wildcard characters match only themselves.
+		deepStrictEqual(texts(store.searchPersonaHistory("alpha", "100%", 10)), ["100% sure"]);
+		deepStrictEqual(texts(store.searchPersonaHistory("alpha", "a_b", 10)), ["a_b"]);
+		deepStrictEqual(texts(store.searchPersonaHistory("alpha", "k\\s", 10)), ["back\\slash"]);
+		deepStrictEqual(store.searchPersonaHistory("alpha", "%", 10).length, 1);
+	}) },
+	{ name: "history search limit is at least one and at most fifty, and an empty query matches nothing", run: m => withStore(m, store => {
+		// Given: sixty matching messages and one non-message event.
+		for (let i = 0; i < 60; i++) store.appendEvent("c-a", "message.user", { text: `item ${i}` });
+		store.appendEvent("c-a", "turn.started", { text: "item hidden" });
+		// When/Then: bounds are exact.
+		strictEqual(store.searchPersonaHistory("alpha", "item", 500).length, 50);
+		strictEqual(store.searchPersonaHistory("alpha", "item", 1).length, 1);
+		strictEqual(store.searchPersonaHistory("alpha", "item", 0).length, 0);
+		strictEqual(store.searchPersonaHistory("alpha", "item", 60)[0]?.text, "item 59");
+		strictEqual(store.searchPersonaHistory("alpha", "", 10).length, 0);
+		strictEqual(store.searchPersonaHistory("alpha", "hidden", 10).length, 0);
+	}) },
+	{ name: "research rule is in the system prompt only when web is enabled", run: m => withPersona(m.control, async f => {
+		// Given: web off (default).
+		strictEqual(promptOf(await f.api.emit("before_agent_start", promptEvent())).includes(m.control.RESEARCH_RULES), false);
+		strictEqual(f.api.active.includes("webfetch"), false);
+		strictEqual(f.api.active.includes("web_search"), false);
+		// When: a new session of a web-enabled persona starts.
+		f.settings.definition = definition("tools: { web: true }");
+		await f.api.emit("session_shutdown");
+		const web = await f.start("web");
+		// Then: the rule names both storage locations.
+		const prompt = promptOf(await web.emit("before_agent_start", promptEvent()));
+		strictEqual(prompt.includes(m.control.RESEARCH_RULES), true);
+		strictEqual(prompt.includes("notes/companies/<company>.md") && prompt.includes("notes/research/<topic>.md"), true);
+		strictEqual(web.active.includes("webfetch"), true);
+		strictEqual(web.active.includes("web_search"), true);
+	}) },
+	{ name: "history tool asks the gateway with the session's persona id and a bounded limit", run: m => withPersona(m.control, async f => {
+		// Given: a gateway double that records history requests.
+		const seen: URL[] = [];
+		const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(req) {
+			const url = new URL(req.url);
+			if (url.pathname !== "/internal/persona-history") return new Response("no", { status: 404 });
+			seen.push(url);
+			if (req.headers.get("authorization") !== "Bearer persona-fixture-token") return new Response("{}", { status: 401 });
+			return Response.json(url.searchParams.get("query") === "boom" ? { error: "x" } : { hits: [] }, { status: url.searchParams.get("query") === "boom" ? 500 : 200 });
+		} });
+		const saved = process.env.ZGW_WORK_URL;
+		process.env.ZGW_WORK_URL = `http://127.0.0.1:${server.port}`;
+		try {
+			const tool = f.api.tools.get("zgw_persona_history_search");
+			if (!tool) throw new Error("tool_missing");
+			// When/Then: the id comes from the session, a huge limit is clamped, the default is 20, bad input is refused.
+			await tool.execute("c1", { query: "hello", limit: 500, persona: "other" }, undefined);
+			await tool.execute("c2", { query: "hello" }, undefined);
+			await tool.execute("c3", { query: "hello", limit: 0 }, undefined);
+			deepStrictEqual(seen.map(url => [url.searchParams.get("persona"), url.searchParams.get("query"), url.searchParams.get("limit")]),
+				[["fixture", "hello", "50"], ["fixture", "hello", "20"], ["fixture", "hello", "1"]]);
+			await rejects(tool.execute("c4", { query: "" }, undefined), /persona_history_query_required/);
+			await rejects(tool.execute("c5", { query: 5 }, undefined), /persona_history_query_required/);
+			await rejects(tool.execute("c6", { query: "boom" }, undefined), /persona_history_http_500/);
+			strictEqual(seen.length, 4);
+		} finally {
+			server.stop(true);
+			if (saved === undefined) delete process.env.ZGW_WORK_URL; else process.env.ZGW_WORK_URL = saved;
+		}
+	}) },
+];
+export async function load(src: string, root: string): Promise<Modules> {
+	return { store: await import(join(src, "store.ts")), control: await import(join(root, "host/omo-bridge/persona-control.ts")) };
+}
