@@ -7,7 +7,7 @@
 //   3. Generic patterns that need no personal value: MAC addresses, NAS volume paths and phone model numbers.
 //   4. Home folder paths (a macOS or Linux home followed by a user name). Write a home folder as ~ instead.
 // Binary files are read as their printable strings; a zip (the APK) is read entry by entry.
-// The same checks cover every file git tracks and every object reachable from the refs (bug 163), run by test:all.
+// The same checks cover every file git tracks and every object reachable from HEAD, dev and the tags (bug 163), run by test:all.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync, readFileSync } from "node:fs";
@@ -189,6 +189,10 @@ export function scanTracked(root: string, set: PrivateSet): PrivateFinding[] {
 	return scanPrivateFiles(root, files.filter((file) => existsSync(join(root, file)) && !lstatSync(join(root, file)).isSymbolicLink()), set);
 }
 
+/** Refs whose objects the Git object check reads besides HEAD: the local dev, origin/dev and every tag. Other local and
+ * remote-tracking branches, PR refs and any other ref belong to other work and are not read (user decision "작업 브랜치 + dev"). */
+export const SCOPE_REF = /^refs\/(?:heads\/dev|remotes\/origin\/dev|tags\/.+)$/;
+
 /** The exact positive traversal inputs, also available to the security evidence command without reading object contents. */
 export function gitObjectScope(gitDir: string) {
 	const git = (args: string[]) => execFileSync("git", ["--git-dir", gitDir, ...args], { maxBuffer: GIT_OUTPUT_LIMIT }).toString();
@@ -198,15 +202,15 @@ export function gitObjectScope(gitDir: string) {
 		if (line === "") continue;
 		const [oid, ref] = line.split(" ");
 		if (!oid || !ref) throw new Error("private_scan_git_ref_invalid");
-		const historical = /^refs\/pull\/(?:[1-9]|1[0-9])\/(?:head|merge)$/.test(ref);
-		(historical ? excluded : included).push({ ref, oid });
+		const inScope = SCOPE_REF.test(ref);
+		(inScope ? included : excluded).push({ ref, oid });
 	}
 	const sourceSha = git(["rev-parse", "--revs-only", "HEAD"]).trim() || null;
 	const roots = [...new Set([...included.map(({ oid }) => oid), ...(sourceSha ? [sourceSha] : [])])];
 	return { included, excluded, sourceSha, roots };
 }
 
-/** Findings in retained ref names and every blob, commit and annotated tag reachable from retained refs or HEAD. A commit
+/** Findings in the in-scope ref names and every blob, commit and annotated tag reachable from HEAD or an in-scope ref. A commit
  * or tag keeps its message but excludes identity header lines. A blob is named "blob <path>" by the first path that reaches it. */
 export function scanGitObjects(gitDir: string, set: PrivateSet): PrivateFinding[] {
 	const git = (args: string[], input?: string) => execFileSync("git", ["--git-dir", gitDir, ...args], { input, maxBuffer: GIT_OUTPUT_LIMIT });
