@@ -1,0 +1,160 @@
+import { deepStrictEqual, strictEqual } from "node:assert/strict";
+import { existsSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import type { Envelope } from "../../src/protocol.ts";
+
+interface Modules {
+	readonly api: typeof import("../../src/persona/api.ts");
+	readonly files: typeof import("../../src/persona/files.ts");
+	readonly store: typeof import("../../src/store.ts");
+	readonly hub: typeof import("../../src/hub.ts");
+	readonly approvals: typeof import("../../src/approvals.ts");
+}
+
+export async function load(src: string): Promise<Modules> {
+	return {
+		api: await import(join(src, "persona/api.ts")), files: await import(join(src, "persona/files.ts")),
+		store: await import(join(src, "store.ts")), hub: await import(join(src, "hub.ts")),
+		approvals: await import(join(src, "approvals.ts")),
+	};
+}
+
+export const BASE = "---\nname: Interviewer\ndescription: Practice\n---\nRole\n";
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/persona/api.ts", anchor: 'if (!trusted) return Response.json', lines: 1 },
+	{ file: "src/persona/api.ts", anchor: 'if (!object(value) || typeof value.source', lines: 1 },
+	{ file: "src/persona/api.ts", anchor: 'if (!object(body) || body.name', lines: 1 },
+	{ file: "src/persona/api.ts", anchor: 'if (file.size > MEDIA_MAX_BYTES)', lines: 1 },
+	{ file: "src/persona/api.ts", anchor: 'if (!file.name || file.name.startsWith', lines: 1 },
+	{ file: "src/persona/api.ts", anchor: 'if (lstatSync(path).isSymbolicLink())', lines: 1 },
+];
+
+export async function fixture(m: Modules, run: (t: {
+	readonly home: string; readonly files: InstanceType<Modules["files"]["PersonaFileStore"]>;
+	readonly store: InstanceType<Modules["store"]["Store"]>; readonly hub: InstanceType<Modules["hub"]["Hub"]>;
+	readonly api: InstanceType<Modules["api"]["PersonaApi"]>; readonly events: Envelope[];
+}) => Promise<void>): Promise<void> {
+	const home = mkdtempSync(join(tmpdir(), "zgw-persona-api-"));
+	const store = new m.store.Store(join(home, "data"));
+	const events: Envelope[] = [];
+	try {
+		const hub = new m.hub.Hub(store, new m.approvals.DialogGate(60_000), { name: "fake", transcribe: async () => "" },
+			{ cwd: home, sessionDir: join(home, "sessions"), permissionPreset: "read-only", sttLanguage: "ko" }, (event) => events.push(event));
+		const files = new m.files.PersonaFileStore({ ZIGMINI_HOME: home });
+		await run({ home, store, hub, files, api: new m.api.PersonaApi(files, store, hub), events });
+	} finally {
+		store.close();
+		rmSync(home, { recursive: true, force: true });
+	}
+}
+
+export function request(path = "", method = "GET", body?: unknown): Request {
+	return new Request(`http://fixture.invalid/api/personas${path}`, {
+		method, ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }),
+	});
+}
+
+export function upload(id: string, name: string, bytes: number | string = "input"): Request {
+	const form = new FormData();
+	form.append("file", new File([typeof bytes === "number" ? new Uint8Array(bytes) : bytes], name));
+	return new Request(`http://fixture.invalid/api/personas/${id}/source`, { method: "POST", body: form });
+}
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "trusted-only-without-files-or-conversations", async run(m) {
+		await fixture(m, async ({ api, store, files }) => {
+			// Given an untrusted caller; when listing or creating, then deny before IO.
+			strictEqual((await api.handle(request(), false)).status, 403);
+			strictEqual((await api.handle(request("", "POST", { source: BASE }), false)).status, 403);
+			strictEqual(store.listConversations().length, 1);
+			deepStrictEqual(files.list(), []);
+		});
+	} },
+	{ name: "source-boundary-rejects-null-missing-and-nonstring", async run(m) {
+		await fixture(m, async ({ api, files }) => {
+			// Given invalid JSON shapes; when creating, then all fail without creating folders.
+			for (const body of [null, {}, { source: 42 }]) {
+				const response = await api.handle(request("", "POST", body), true);
+				strictEqual(response.status, 400);
+				deepStrictEqual(await response.json(), { error: "source_required" });
+			}
+			deepStrictEqual(files.list(), []);
+		});
+	} },
+	{ name: "delete-requires-exact-current-name", async run(m) {
+		await fixture(m, async ({ api, files, hub, store }) => {
+			// Given a persona; when deletion has a missing or inexact name, then retain it.
+			const id = files.create(BASE);
+			const conv = hub.createConversation("Interviewer", id);
+			for (const body of [null, {}, { name: "interviewer" }, { name: "Interviewer " }]) {
+				strictEqual((await api.handle(request(`/${id}/delete`, "POST", body), true)).status, 400);
+			}
+			strictEqual(files.list().length, 1);
+			strictEqual(store.listConversations(false).some((row) => row.id === conv.id), true);
+			strictEqual((await api.handle(request(`/${id}/delete`, "POST", { name: "Interviewer" }), true)).status, 200);
+			deepStrictEqual(files.list(), []);
+		});
+	} },
+	{ name: "unfinished-input-and-persisted-question-block-delete", async run(m) {
+		await fixture(m, async ({ api, files, hub, store }) => {
+			// Given unfinished input or an unresolved question; when deleting, then preserve both personas.
+			for (const state of ["input", "question"]) {
+				const id = files.create(BASE);
+				const conv = hub.createConversation("Interviewer", id);
+				if (state === "input") store.acceptMainUser(conv.id, { text: "pending" });
+				else store.appendEvent(conv.id, "action.request", { actionId: "q1", method: "question", scope: `conv:${conv.id}` });
+				strictEqual((await api.handle(request(`/${id}/delete`, "POST", { name: "Interviewer" }), true)).status, 409);
+				strictEqual(existsSync(join(files.root, id)), true);
+				strictEqual(store.listConversations(false).some((row) => row.id === conv.id), true);
+			}
+		});
+	} },
+	{ name: "upload-rejects-traversal-empty-hidden-and-oversized-files", async run(m) {
+		await fixture(m, async ({ api, files, hub }) => {
+			// Given a valid source folder; when unsafe uploads arrive, then no file is written.
+			const id = files.create(BASE);
+			hub.createConversation("Interviewer", id);
+			for (const name of ["../x", "a\\x", ".hidden", ""]) strictEqual((await api.handle(upload(id, name), true)).status, 400);
+			strictEqual((await api.handle(upload(id, "empty", ""), true)).status, 400);
+			strictEqual((await api.handle(upload(id, "large", 10 * 1024 * 1024 + 1), true)).status, 413);
+			deepStrictEqual(readdirSync(join(files.root, id, "knowledge/source")), []);
+			// The exact cap is accepted, and a normal filename is sanitized.
+			strictEqual((await api.handle(upload(id, "max", 10 * 1024 * 1024), true)).status, 201);
+			const response = await api.handle(upload(id, "a b?.txt"), true);
+			strictEqual(response.status, 201);
+			deepStrictEqual(await response.json(), { name: "a_b_.txt", size: 5 });
+			const unicode = await api.handle(upload(id, "\uac00".repeat(180)), true);
+			strictEqual(unicode.status, 201);
+			deepStrictEqual(await unicode.json(), { name: "\uac00".repeat(60), size: 5 });
+		});
+	} },
+	{ name: "source-and-tree-refuse-symlink-targets", async run(m) {
+		await fixture(m, async ({ api, files, hub, home }) => {
+			// Given a source symlink; when upload or tree listing follows it, then reject and retain outside bytes.
+			const id = files.create(BASE);
+			hub.createConversation("Interviewer", id);
+			const outside = join(home, "outside");
+			writeFileSync(outside, "unchanged");
+			symlinkSync(outside, join(files.root, id, "knowledge/source/link"));
+			strictEqual((await api.handle(upload(id, "link"), true)).status, 400);
+			strictEqual((await api.handle(request(`/${id}/files`), true)).status, 400);
+		});
+	} },
+	{ name: "list-metadata-and-stale-sha-track-effective-defaults", async run(m) {
+		await fixture(m, async ({ api, files, hub, store }) => {
+			// Given an applied definition; when common defaults change, then list marks it stale without content.
+			const id = files.create(BASE);
+			const conv = hub.createConversation("Interviewer", id);
+			const before: { definitionSha: string } = await (await api.handle(request(`/${id}`), true)).json();
+			store.appendEvent(conv.id, "persona.applied", { sha: before.definitionSha });
+			const current: { stale: boolean }[] = await (await api.handle(request(), true)).json();
+			strictEqual(current[0]?.stale, false);
+			await api.handle(request("/defaults", "PUT", { source: "---\nnotify: true\n---\n" }), true);
+			const rows: { stale: boolean; definitionSha: string }[] = await (await api.handle(request(), true)).json();
+			strictEqual(rows[0]?.stale, true);
+			deepStrictEqual(Object.keys(rows[0] ?? {}).sort(), ["convId", "definitionSha", "description", "icon", "id", "name", "stale"]);
+		});
+	} },
+];

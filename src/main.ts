@@ -71,6 +71,8 @@ import { registryUrl, UPDATE_CHECK_PATH, UPDATE_STATUS_PATH, UpdateChecker, vers
 import { MANUAL_PATH, serveManual } from "./manual.ts";
 import { clean as gcClean, GC_CLEAN_PATH, GC_PATH, type GcRoots, parseSelection as parseGcSelection, report as gcReport, systemGcDeps } from "./gc.ts";
 import { mergePersonaDefinition, parsePersonaDefinition, PersonaDefinitionError } from "./persona/definition.ts";
+import { PersonaApi } from "./persona/api.ts";
+import { PersonaFileStore } from "./persona/files.ts";
 
 // Exit 0 so launchd (KeepAlive SuccessfulExit=false) does not restart a gateway that has no consent.
 const consentRefusal = startRefusal(runtimeHome(), installKind(), () => loadNotice());
@@ -186,6 +188,7 @@ const hub = new Hub(
 	},
 	(e) => publish(e),
 );
+const personaApi = new PersonaApi(new PersonaFileStore(), store, hub);
 const watcher = new WorkWatcher(store, {
 	requestStatus: (workId, requestKey, instructions) => {
 		work.requestStatus(workId, requestKey, instructions);
@@ -581,6 +584,9 @@ function deviceAdmin(req: Request, url: URL): Response {
 
 async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promise<Response | undefined> {
 	const url = new URL(req.url);
+	if (url.pathname === "/api/personas" || url.pathname.startsWith("/api/personas/")) {
+		return personaApi.handle(req, trusted);
+	}
 	if (url.pathname === "/internal/maintenance") return maintenance.handle(req, trusted);
 	if (url.pathname === "/internal/runtime") return runtimeApi(req, trusted);
 	if (url.pathname === "/internal/work") return hub.admitWorkRequest(() => work.handleHttp(req, trusted, omoToken));

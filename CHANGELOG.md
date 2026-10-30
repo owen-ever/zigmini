@@ -4,6 +4,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Persona sessions: trusted-device REST API `/api/personas` (list, create, edit, clone,
+  delete with name retype, trash restore, common defaults, knowledge file list and `source/`
+  upload). Deleting is refused while the persona conversation has a running turn or open question.
 - Persona sessions: gateway cleanup (GC) lists and removes persona trash entries older than
   30 days (`persona-trash` kind). Hidden conversation rows stay in the database.
 - Persona sessions: new bridge extension `persona-control` gives persona sessions their
