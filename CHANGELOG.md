@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Persona sessions: persona definition model and field registry (`src/persona/`): YAML
+  frontmatter definitions, common defaults merge, unknown keys kept, `bash`/`eval` rejected.
 - Persona sessions (improvement 231): conversations get `persona_id` and `hidden` columns
   (added automatically on start); hidden conversations leave the conversation list but stay
   recoverable. No migration step needed.
