@@ -1,0 +1,16 @@
+{
+  "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun run test:mutation persona-api",
+  "exit_code": 1,
+  "seed": 431344815,
+  "sample": 16,
+  "candidates": 17,
+  "killed": 14,
+  "survived": 2,
+  "survivors": [
+    "src/persona/api.ts source() logical-flip: || changed to &&",
+    "src/persona/api.ts source() statement-deletion: source_required boundary removed"
+  ],
+  "cause": "The guard asserted HTTP 400 only. Downstream definition validation also returned 400, with a different machine error code.",
+  "fix": "The existing guard now asserts the source_required error code for invalid source shapes.",
+  "excluded": {}
+}

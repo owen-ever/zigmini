@@ -1,0 +1,107 @@
+{
+  "task": 4,
+  "branch": "feat/persona-sessions-59305b88-t4",
+  "date": "2026-10-30",
+  "implementation": {
+    "routes": "src/persona/api.ts:90",
+    "hub": "src/hub.ts:806",
+    "trusted_gate": "src/main.ts:587",
+    "definition_input": "POST and PUT use JSON {source}; uploads use multipart field file",
+    "list_fields": [
+      "id",
+      "name",
+      "description",
+      "icon",
+      "convId",
+      "definitionSha",
+      "stale"
+    ],
+    "upload_limit": 10485760
+  },
+  "verification": [
+    {
+      "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/unit/persona-definition.test.ts test/unit/persona-files.test.ts test/unit/store.test.ts test/unit/hub.test.ts test/contract/persona-control.contract.test.ts",
+      "result": "169 pass, 0 fail; baseline before edits",
+      "exit_code": 0
+    },
+    {
+      "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/unit/persona-api.test.ts test/contract/persona-api.contract.test.ts",
+      "result": "14 pass, 0 fail on final source",
+      "exit_code": 0
+    },
+    {
+      "command": "bunx tsc --noEmit",
+      "result": "No diagnostics on final source",
+      "exit_code": 0
+    },
+    {
+      "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun run test:mutation persona-api",
+      "result": "16 killed, 0 survived",
+      "seed": 2090079132,
+      "exit_code": 0
+    }
+  ],
+  "manual_qa": {
+    "scenario": "create-clone-delete-restore-and-traversal",
+    "statuses": [
+      {
+        "method": "POST",
+        "path": "",
+        "status": 201
+      },
+      {
+        "method": "POST",
+        "path": "/<id>/clone",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/<id>/delete",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/trash/<id>-2026-10-30T14%3A02%3A01.881Z/restore",
+        "status": 200
+      }
+    ],
+    "restoredConversation": true,
+    "cleanup": {
+      "gatewayExited": true,
+      "rpcStopped": true,
+      "socketClosed": true,
+      "tempRemoved": true
+    },
+    "traversalStatus": 400
+  },
+  "mutation": {
+    "artifact": ".omo/evidence/persona-sessions/task-4-mutation.json",
+    "watcher_cases": 7,
+    "new_behavior_cases": 14,
+    "new_cases_including_mutation_runner": 15,
+    "conservative_watcher_ratio": 0.4666666666666667
+  },
+  "earlier_attempts": [
+    {
+      "result": "Two contract failures because the question-specific RPC fixture did not implement get_commands; replaced only the new test fixture with a persona-specific wire peer. Existing helper unchanged."
+    },
+    {
+      "result": "First mutation run: 14 killed, 2 survived; strengthened machine error-code assertion.",
+      "artifact": ".omo/evidence/persona-sessions/task-4-mutation-attempt1.json"
+    },
+    {
+      "result": "Installed the declared worktree dev dependencies with bun install --no-save --ignore-scripts after the first typecheck lacked bun types; package files and lockfiles unchanged."
+    }
+  ],
+  "cleanup": [
+    "Every contract fixture closes owned WebSockets, awaits gateway exit, stops its fake RPC server, removes its isolated temp home and asserts removal.",
+    "The mutation runner supervisor removes mutant copies and child temp roots; the runner exited 0.",
+    "Direct REST manual QA cleanup receipts are all true.",
+    "No real OMO child, model request, browser, production service, or production DB was started or accessed."
+  ],
+  "risks": [
+    "LSP unavailable: installed TypeScript 7.0.2 has no tsserver.js. Required bunx tsc --noEmit exits 0.",
+    "Persona session model routing and persona.applied emission belong to task 5; stale calculation consumes those records."
+  ],
+  "out_of_scope_bugs": []
+}

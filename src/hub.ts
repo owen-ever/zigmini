@@ -393,6 +393,7 @@ export function modelOptions(models: OmoModel[]): ModelChoice[] {
 
 export class Hub {
 	private readonly runtime = new Map<string, ConvRuntime>();
+	private readonly deletingPersonas = new Set<string>();
 	private readonly sessionToConv = new Map<string, string>();
 	/** Open ask_user_question cards by scope-qualified gateway action ID. omo owns their lifetime. */
 	private readonly questions = new Map<string, QuestionCard>();
@@ -802,11 +803,41 @@ export class Hub {
 		}
 	}
 
-	createConversation(title: string): ConversationInfo {
-		const conv = this.store.createConversation(this.nextId("c"), title.trim() || "새 대화");
+	createConversation(title: string, personaId?: string): ConversationInfo {
+		const conv = this.store.createConversation(this.nextId("c"), title.trim() || "새 대화", personaId);
 		this.emit("*", "conversation.created", conv);
 		this.publishActivity(conv.id);
 		return conv;
+	}
+
+	personaUpdated(data: unknown): void {
+		this.emit("*", "persona.updated", data);
+	}
+
+	/** Keep file movement and visibility changes inside the same deletion admission. */
+	async deletePersonaConversation(convId: string, trash: () => string): Promise<string> {
+		const conv = this.store.getConversation(convId);
+		if (!conv?.personaId) throw new Error("persona_conversation_missing");
+		const rt = this.rt(convId);
+		if (this.maintenanceId || this.deletingPersonas.has(convId) || rt.rotating || this.closeUncertain(convId) ||
+			this.hasUnfinishedTurn(convId) || this.rotationBlocked(convId) ||
+			this.openQuestionCards(convId, this.conversationScope(convId)).size > 0) throw new Error("persona_busy");
+		this.deletingPersonas.add(convId);
+		try {
+			if (conv.threadId || rt.sessionId) {
+				const { sessionId } = await this.ensureSession(conv, true);
+				await this.requireOmo().command("close_session", { sessionId });
+				this.sessionToConv.delete(sessionId);
+				const owner = this.ownerForConversation(convId, sessionId);
+				if (owner) this.releaseScopedUiOwner(owner);
+				rt.sessionId = null;
+			}
+			const entry = trash();
+			this.store.setConversationHidden(convId, true);
+			return entry;
+		} finally {
+			this.deletingPersonas.delete(convId);
+		}
 	}
 
 	onOmoStatus(status: OmoStatus, detail?: string): Promise<number> {
@@ -907,6 +938,7 @@ export class Hub {
 	/** `images` are names of files already uploaded to the media folder; unknown names are dropped. */
 	async sendText(convId: string, text: string, src: Source, trust: Trust, images: string[] = [], referenceIds?: unknown, checked = false, submissionId?: string): Promise<void> {
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
+		this.requireVisiblePersona(convId);
 		if (submissionId !== undefined && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(submissionId)) throw new SecurityRuntimeError("held_conflict");
 		const context = { ...(submissionId ? { key: JSON.stringify(["message", convId, submissionId]), submissionId } : {}),
 			snapshot: structuredClone({ text, src, trust, images, referenceIds }) };
@@ -935,6 +967,7 @@ export class Hub {
 		if (!body && attached.length === 0 && references.length === 0) return;
 		const attachmentSnapshot = this.attachments(prompt.images);
 		const send = async (receipt?: (ref: SecurityReceipt) => void) => {
+			this.requireVisiblePersona(convId);
 			if (receipt && prompt.images.some((name) => !dir || !mediaFile(dir, name))) throw new SecurityRuntimeError("dispatch_failed");
 			// A message stored now would cancel the session replacement in progress (it admits no new user message).
 			if (compact !== null && this.rt(convId).rotating) return this.refuseCompact(convId, COMPACT_REFUSED.session, receipt !== undefined);
@@ -1262,6 +1295,7 @@ export class Hub {
 	 */
 	async rotateSession(convId: string, reason: RotationReason): Promise<ConversationInfo> {
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
+		this.requireVisiblePersona(convId);
 		const conv = this.store.getConversation(convId);
 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
 		const rt = this.rt(convId);
@@ -1810,6 +1844,7 @@ export class Hub {
 
 	/** Sends input once. Native same-session compaction owns overflow recovery, never gateway replay. */
 	private async prompt(convId: string, body: string, images: string[] = [], messageSeq?: number, admitted = false, attachmentSnapshot?: ReturnType<Hub["attachments"]>, protectedPayload = false): Promise<void> {
+		this.requireVisiblePersona(convId);
 		const conv = this.store.getConversation(convId);
 		if (!conv) return;
 		const rt = this.rt(convId);
@@ -2572,6 +2607,14 @@ export class Hub {
 		return this.store.mainTurn(conv) !== null || this.store.pendingMainUsers(conv).length > 0;
 	}
 
+	private requireVisiblePersona(convId: string): void {
+		if (this.deletingPersonas.has(convId)) throw new Error("persona_busy");
+		const conv = this.store.getConversation(convId);
+		if (conv?.personaId && !this.store.listConversations(false).some((visible) => visible.id === convId)) {
+			throw new Error("persona_hidden");
+		}
+	}
+
 	private completeTurn(conv: string, status: "completed" | "interrupted", pendingInputSeqs: number[] = []): void {
 		const turn = this.store.mainTurn(conv);
 		const source = this.store.mainConsumedSource(conv);
@@ -2799,6 +2842,7 @@ export class Hub {
 
 	private async ensureSession(conv: ConversationInfo, duringRotation = false): Promise<OpenResult> {
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
+		if (!duringRotation) this.requireVisiblePersona(conv.id);
 		if (this.omoStatus !== "ready") throw new Error("omo_not_ready");
 		if (this.closeUncertain(conv.id)) throw new Error("session_close_unknown: source retained; verify native closure before retry");
 		const rt = this.rt(conv.id);
