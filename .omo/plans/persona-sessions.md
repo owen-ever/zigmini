@@ -86,10 +86,13 @@ Execute with the **mass-ulw** skill: one phase per wave below; independent todos
 ### Parallel execution waves
 - Wave 1: 1, 3
 - Wave 2: 2, 6
-- Wave 3: 4, 5, 13
-- Wave 4: 7, 8, 10, 12, 14
-- Wave 5: 9
-- Wave 6: 15, 16
+- Wave 3: 4, 13
+- Wave 4: 5, 8
+- Wave 5: 7, 10, 12, 14
+- Wave 6: 9
+- Wave 7: 15, then 16 (sequential)
+
+File ownership (no two todos in one wave edit the same file): `src/hub.ts` = 3 (W1), 4 (W3), 5 (W4), 10 (W5, only /api/commands filter at :1980-1988), 9 (W6, fixes only). `src/main.ts` = 6 (W2, /internal/persona), 4 (W3, /api/personas), 8 (W4, /internal/persona-list), 12 (W5, /internal/persona-history). `host/omo-bridge/task-control.ts` = 8 only. `host/omo-bridge/persona-control.ts` = 6 (W2), 12 (W5). `src/store.ts` = 3 (W1), 12 (W5). `CHANGELOG.md`: todo branches do NOT edit it; the mass-ulw orchestrator, as the single integration owner, appends each todo's one-line Unreleased entry in the merge commit into `feat/persona-sessions`, merging todo branches one at a time.
 
 ### Dependency matrix
 | Todo | Depends on | Blocks | Can parallelize with |
@@ -97,16 +100,16 @@ Execute with the **mass-ulw** skill: one phase per wave below; independent todos
 | 1 | - | 2, 4, 5, 6 | 3 |
 | 2 | 1 | 4, 13 | 6 |
 | 3 | - | 4, 5, 14 | 1 |
-| 4 | 1, 2, 3 | 8, 10 | 5, 13 |
-| 5 | 1, 3, 6 | 7, 9, 12 | 4, 13 |
+| 4 | 1, 2, 3 | 5, 8, 10 | 13 |
+| 5 | 1, 3, 4, 6 | 7, 9, 10, 12 | 8 |
 | 6 | 1 | 5, 7, 9, 12 | 2 |
-| 7 | 5, 6 | 9 | 8, 10, 12, 14 |
-| 8 | 4 | 16 | 7, 10, 12, 14 |
-| 9 | 5, 6, 7 | 16 | - |
-| 10 | 4 | 16 | 7, 8, 12, 14 |
-| 12 | 5, 6 | 16 | 7, 8, 10, 14 |
-| 13 | 2 | 16 | 4, 5 |
-| 14 | 3 | 16 | 7, 8, 10, 12 |
+| 7 | 5, 6 | 9 | 10, 12, 14 |
+| 8 | 4 | 12, 16 | 5 |
+| 9 | 5, 6, 7, 12 | 16 | - |
+| 10 | 4, 5 | 16 | 7, 12, 14 |
+| 12 | 5, 6, 8 | 9, 16 | 7, 10, 14 |
+| 13 | 2 | 16 | 4 |
+| 14 | 3 | 16 | 7, 10, 12 |
 | 15 | 1-14 | 16 | - |
 | 16 | 1-15 | F1-F4 | - |
 
@@ -182,7 +185,7 @@ Execute with the **mass-ulw** skill: one phase per wave below; independent todos
 
 - [ ] 7. Maintenance and continuity admission for persona sessions
   What to do: In `src/maintenance.ts:185-192` accept `kind === "interactive"` sessions with `zgw_role === "persona"` under the same owner/sessionPath checks as main, and run the same `zgw.continuity_readiness` request. In `host/omo-bridge/continuity-control.ts:122-127` treat `role === "persona"` like main for readiness/wake handling. Leave main and work branches byte-identical.
-  Closes: GAP-6 | Parallelization: Wave 4 | Blocked by: 5, 6 | Blocks: 9
+  Closes: GAP-6 | Parallelization: Wave 5 | Blocked by: 5, 6 | Blocks: 9
   References: src/maintenance.ts:160-210; host/omo-bridge/continuity-control.ts:119-140; test/contract/continuity-ownership.contract.test.ts; test/contract/session-continuity.contract.test.ts.
   Acceptance: existing continuity/maintenance contract tests unchanged and passing; new case: restart readiness with one main + one persona session open → ready; unknown role → still `native_owner_unverified`.
   QA: happy = update handoff readiness passes with persona open; failure = persona with mismatched owner path rejected. Evidence task-7.json.
@@ -192,7 +195,7 @@ Execute with the **mass-ulw** skill: one phase per wave below; independent todos
 
 - [ ] 8. main read-only tool zgw_persona_list
   What to do: In `host/omo-bridge/task-control.ts`, main only, register `zgw_persona_list` (no params) calling a new trusted internal endpoint returning `[{name, description, link}]` for non-hidden personas; link = web URL of the conversation. Add one sentence to nothing else in main's prompt.
-  Closes: GAP-8 | Parallelization: Wave 4 | Blocked by: 4 | Blocks: 16
+  Closes: GAP-8 | Parallelization: Wave 4 | Blocked by: 4 | Blocks: 12, 16
   References: task-control.ts:174-200 (tool registration), :115 (gatewayBase fetch); D0.1.
   Acceptance: unit test on registration (main only, absent for work/persona); contract: tool output excludes trashed persona and contains no knowledge text.
   QA: happy = two personas listed; failure = trashed persona absent. Evidence task-8.json.
@@ -202,7 +205,7 @@ Execute with the **mass-ulw** skill: one phase per wave below; independent todos
 
 - [ ] 9. Persona compaction and context-overflow verification suite
   What to do: Add `test/contract/persona-compaction.contract.test.ts` (isolated gateway + bridge + fake model from `test/fixtures/fake-model.ts`, reusing compaction fixtures `test/fixtures/compaction-*.ts`, `compaction-deadlock-model.ts`) covering, for a persona conversation: (a) engine auto compaction start/end notices (hub.ts:2148-2160) and the role instructions + MEMORY snapshot still present in the post-compaction system prompt; (b) manual `/compact` (src/compact.ts, hub.ts:1921-1966) including refusal while a turn runs; (c) context overflow `prompt is too long` (hub.ts:218) handled by same-session compaction, never gateway replay (hub.ts:1810); (d) consecutive compaction failure → `compaction_failed` retirement (hub.ts:1400-1500) and the fresh session opens with the latest definition sha and MEMORY.md, handoff text built (`buildHandoff`) and no auto-resend; (e) forced rotation `size` and `compactions` (hub.ts:1715-1776) with lowered thresholds via `options.rotation`; (f) restart during compaction → recovery reopens same thread (hub.ts:2460) with persona context; (g) `.lock` handover across rotation: old session releases, new acquires, no dual writer; (h) MEMORY.md over cap at fresh session → warning event, session opens; (i) main conversation compaction tests (`compaction-*.contract.test.ts`) still pass unchanged. Fix only defects in persona code paths found by these tests; any defect in shared compaction code is reported to the parent with exact inputs before change.
-  Closes: GAP-7 | Parallelization: Wave 5 | Blocked by: 5, 6, 7 | Blocks: 16
+  Closes: GAP-7 | Parallelization: Wave 6 | Blocked by: 5, 6, 7, 12 | Blocks: 16
   References: listed hub.ts lines; test/contract/compaction-deadlock.contract.test.ts, compaction-policy.contract.test.ts, compaction-recovery.contract.test.ts, session-reload.contract.test.ts; test/runtime/compaction-gateway.test.ts.
   Acceptance: `env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/contract/persona-compaction.contract.test.ts` passes (a)-(h); full compaction contract set passes.
   QA: happy = (d) fresh session sha equals edited definition; failure = (c) no replayed user message in events. Evidence task-9.json.
@@ -212,7 +215,7 @@ Execute with the **mass-ulw** skill: one phase per wave below; independent todos
 
 - [ ] 10. Web persona screens
   What to do: New `web/personas.js` + `web/personas.d.ts` (pure state/render helpers), wire in `web/app.js`, `web/index.html` (sidebar group above `conv-list` :21), `web/style.css`. Screens: sidebar group (icon, name, running dot), "+ 페르소나", editor (all registry widgets generated from `GET /api/personas/:id` field metadata with origin labels, raw YAML for unknown keys, instruction editor), defaults screen, clone, delete dialog with name retype enabling the button, 보관함 with restore, knowledge file list + source upload, conversation header with persona name, stale badge and "새 세션" (`conversation.rotate`, web/app.js:2151-2153). Slash menu hides non-allowlisted skills via `/api/commands?conv=` filtering on the server (src/hub.ts:1980-1988).
-  Closes: GAP-11 | Parallelization: Wave 4 | Blocked by: 4 | Blocks: 16
+  Closes: GAP-11 | Parallelization: Wave 5 | Blocked by: 4, 5 | Blocks: 16
   References: web/app.js:361, :1303, :2019-2022, :2148-2153; web/slash.js; web/DESIGN.md.
   Acceptance: `bun test test/unit/persona-web.test.ts`; browser QA at 1280px and 390px: create example persona, chat with fake model, delete with wrong then right name, restore.
   QA: happy = full flow screenshots; failure = delete button disabled on mismatched name. Evidence task-10/*.png + report.json.
@@ -222,10 +225,11 @@ Execute with the **mass-ulw** skill: one phase per wave below; independent todos
 
 - [ ] 12. Persona history search tool
   What to do: Persona-only tool `zgw_persona_history_search(query, limit≤50)` in persona-control.ts calling a trusted internal endpoint that searches `events` of that persona's `conv` only (store query with conv filter, LIKE with escaping).
-  Closes: GAP-9 | Parallelization: Wave 4 | Blocked by: 5, 6 | Blocks: 16
+  Closes: GAP-9, IS-10 | Parallelization: Wave 5 | Blocked by: 5, 6, 8 | Blocks: 9, 16
   References: src/store.ts:483 (events), D4.6.
-  Acceptance: contract: two personas with distinct messages; search from A never returns B or main text; `%`/`_` escaped.
-  QA: happy = hit in own history; failure = other conv text absent. Evidence task-12.json.
+  Research storage (IS-10, D6): persona-control appends, only when `tools.web: true`, the research rule "write research results to `knowledge/notes/companies/<company>.md` (other topics `knowledge/notes/research/<topic>.md`) and put each source URL on the line of the fact it supports".
+  Acceptance: contract: two personas with distinct messages; search from A never returns B or main text; `%`/`_` escaped. Contract `test/contract/persona-research.contract.test.ts`: a local fixture HTTP server serves a job-posting page; the fake model (test/fixtures/fake-model.ts scripted tool calls) calls `webfetch` on that URL and then `write` to `notes/companies/acme.md`; assert the file exists under the persona's `knowledge/notes/companies/`, contains the fixture URL, and that the same script with `tools.web: false` gets `webfetch` blocked (tool not active) and no file. Also assert the research rule text is in the system prompt only when web is on.
+  QA: happy = hit in own history; research file with source URL created; failure = other conv text absent; web off → webfetch blocked. Evidence task-12.json.
   Mutation watchers: `persona-history.guards.ts`.
   Commit: Y | feat(persona): own history search tool
   Recommended task executor category: unspecified-low
@@ -242,7 +246,7 @@ Execute with the **mass-ulw** skill: one phase per wave below; independent todos
 
 - [ ] 14. Android check for persona and hidden conversations
   What to do: Verify the app (android/core Gateway/Chat models) ignores unknown `personaId` and never shows hidden conversations (server already filters). Add a core unit test with a snapshot containing `personaId`; change code only if parsing fails.
-  Closes: GAP-12 | Parallelization: Wave 4 | Blocked by: 3 | Blocks: 16
+  Closes: GAP-12 | Parallelization: Wave 5 | Blocked by: 3 | Blocks: 16
   References: android/core/src/main/kotlin/dev/zigmini/core/Gateway.kt, Chat.kt.
   Acceptance: `env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy android -- ./android/build.sh test` passes.
   QA: happy = persona conv parsed; failure = malformed personaId tolerated. Evidence task-14.txt.
@@ -251,7 +255,7 @@ Execute with the **mass-ulw** skill: one phase per wave below; independent todos
 
 - [ ] 15. Documentation and release notes
   What to do: Update `docs/manual.md` + `docs/manual.ko.md` (persona section, zigmini-diagram of main/persona/work), `docs/operator.md` + `.ko.md` (personas folder, trash, GC), `CHANGELOG.md` Unreleased, `docs/patch-notes-next.md` improvement 231 status, design doc status line.
-  Closes: IS-1 docs | Parallelization: Wave 6 | Blocked by: 1-14 | Blocks: 16
+  Closes: IS-1 docs | Parallelization: Wave 7 | Blocked by: 1-14 | Blocks: 16
   Acceptance: `bun test test/unit/manual*.test.ts` passes; security check clean.
   Commit: Y | docs(persona): manual, operator guide, changelog
   Recommended task executor category: writing
@@ -259,7 +263,7 @@ Execute with the **mass-ulw** skill: one phase per wave below; independent todos
 - [ ] 16. Integrated verification on feat/persona-sessions
   What to do: Merge latest `dev` into `feat/persona-sessions`; run sequentially, one heavy slot each: `bun run heavy test -- bun run test:all`, `bun run heavy android -- ./android/build.sh test`, `bun run heavy mutation -- bun run test:mutation` (fresh seed; ≥20% watcher ratio report), browser QA rerun of todo 10 flow. Record evidence; report to the parent for the user's dev-merge permission.
   Must NOT do: no dev merge without explicit permission; no version/publish.
-  Closes: all | Parallelization: Wave 6 | Blocked by: 1-15 | Blocks: F1-F4
+  Closes: all | Parallelization: Wave 7 (after 15) | Blocked by: 1-15 | Blocks: F1-F4
   Acceptance: all three commands exit 0; zero surviving mutants; zero security findings.
   Commit: N
   Recommended task executor category: unspecified-high
@@ -267,9 +271,17 @@ Execute with the **mass-ulw** skill: one phase per wave below; independent todos
 ## Final verification wave
 > Runs in parallel after ALL todos. ALL must APPROVE. Surface results and wait for the user's explicit okay before declaring complete.
 - [ ] F1. Plan compliance audit
+  Tool: one `omo-native-gate-reviewer` subagent, read-only, on `git diff dev...feat/persona-sessions`. Steps: for every todo 1-16 check each "What to do" item is present at the named file and each "Must NOT have" line is untouched (`git diff --stat dev...feat/persona-sessions -- src/engine/compat.json` empty; task-control.ts main prompt text at :169-170 unchanged except the zgw_persona_list registration). Pass: every item mapped to file:line, zero violations. Evidence `.omo/evidence/persona-sessions/F1.md`.
+  Recommended task executor category: unspecified-high
 - [ ] F2. Code quality review
+  Tool: `omo-native-code-reviewer` on the same diff, plus `tsc --noEmit` and `lsp_diagnostics` on src/persona, host/omo-bridge, web/personas.js. Pass: zero type errors, zero blocker findings, no `test.skip`/`.only`, no TODO placeholders (`git grep -nE "test\.(skip|only)|TODO" dev...feat/persona-sessions` on changed files empty). Evidence F2.md.
+  Recommended task executor category: unspecified-high
 - [ ] F3. Real manual QA
+  Tool: `omo-native-qa-executor` with an isolated gateway (temp home, fake model) and browser per the order in Verification strategy, desktop 1280px and mobile 390px. Steps: create persona "면접관" with description → send a message → confirm reply → edit definition → see stale badge → press 새 세션 → confirm `persona.applied` sha changed (GET /api/personas/:id) → run `/compact` → upload `source/resume.md` → delete with wrong name (button disabled) then right name → 보관함 restore → conversation back. Pass: every step observed in screenshots + API JSON; temp gateway, bridge, browser, temp home removed afterwards (process list and folder check recorded). Evidence `F3/*.png`, F3.json.
+  Recommended task executor category: unspecified-high
 - [ ] F4. Ideal-state fidelity
+  Tool: gate reviewer reads the Success criteria table and each linked evidence file. Steps: for IS-1..IS-11 open the evidence named in the table and confirm the proving scenario's assertion passed in that file (exit 0 / pass lines). Pass: 11/11 rows proven; any shortfall becomes a new `- [ ] N.` todo. Evidence F4.md.
+  Recommended task executor category: unspecified-high
 
 ## Commit strategy
 Each todo: one focused commit on its own branch (author owen-ever noreply), merged into `feat/persona-sessions` after its tests pass; `CHANGELOG.md` Unreleased line in the same commit. Single dev integration after todo 16 and user permission. No main push, no version bump.
@@ -286,7 +298,7 @@ Each todo: one focused commit on its own branch (author owen-ever noreply), merg
 | IS-7 | 12 | other conv text absent | task-12.json |
 | IS-8 | 13 | 30-day boundary | task-13.txt |
 | IS-9 | 1 | unknown key round-trip | task-1.txt |
-| IS-10 | 6 | allowlist with web on/off | task-6.txt |
+| IS-10 | 6, 12 | allowlist with web on/off; persona-research contract (file + URL) | task-6.txt, task-12.json |
 | IS-11 | 14 | persona conv parsed | task-14.txt |
 
 Out of plan (user step after deployment, design stage 5): the user builds examples 1-3 and reports missing fields.
