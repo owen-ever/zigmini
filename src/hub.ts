@@ -688,9 +688,10 @@ export class Hub {
 	}
 
 	snapshot(): Record<string, unknown> {
+		const conversations = this.store.listConversations(false);
 		return {
-			conversations: this.store.listConversations(),
-			activity: Object.fromEntries(this.store.listConversations().map((conv) => [conv.id, this.activity(conv.id)])),
+			conversations,
+			activity: Object.fromEntries(conversations.map((conv) => [conv.id, this.activity(conv.id)])),
 			approvals: [...this.dialogs.list(), ...this.questions.values(), ...this.releasedMainCards()],
 			sessionTransitions: [...this.runtime]
 				.filter(([, runtime]) => runtime.rotating)

@@ -1,0 +1,15 @@
+{
+  "task": 3,
+  "seed": 1207797670,
+  "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun run test:mutation persona-store-columns",
+  "exit_code": 1,
+  "candidates": 13,
+  "killed": 12,
+  "survived": 1,
+  "survivors": [
+    "src/store.ts#statement-deletion#0#if (!conv) throw new Error(`conversation_create_failed:${id}`);"
+  ],
+  "classification": "equivalent",
+  "reason": "A successful INSERT OR IGNORE with a non-null id guarantees that getConversation finds the row. Removing the unreachable error check cannot change behavior.",
+  "next_run_change": "Record this exact equivalent mutant in the entry exclusion table. Keep every behavioral assertion unchanged."
+}
