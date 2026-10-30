@@ -1,0 +1,68 @@
+$ env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun run test:mutation persona-web
+# cwd: worktree feat/persona-sessions-59305b88-t10; exit=1 ms=1748
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=74253
+bun test v1.4.2 (744846f84)
+MUTATION_SEED seed=903536176 sample=24 candidates=222 excluded=0
+MUTATION_CONTROL ms=97 limit=10000
+MUTANT {"file":"web/personas.js","line":550,"operator":"equality-flip","before":"if (text === \"\") return { value: undefined };","after":"if (text !== \"\") return { value: undefined };","killedBy":"widget-values-coerce-numbers-skills-selects-and-clear-an-empty-optional-text: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/personas.js","line":111,"operator":"equality-flip","before":"else if (ch === \"'\" && quote === \"'\" && line[i + 1] === \"'\") i++;","after":"else if (ch !== \"'\" && quote === \"'\" && line[i + 1] === \"'\") i++;","killedBy":"parse-yaml-reads-the-frontmatter-subset-and-refuses-what-it-does-not-know: unterminated quote"}
+MUTANT {"file":"web/personas.js","line":549,"operator":"equality-flip","before":"if (field.widget === \"select\") {","after":"if (field.widget !== \"select\") {","killedBy":"widget-values-coerce-numbers-skills-selects-and-clear-an-empty-optional-text: undefined == true"}
+MUTANT {"file":"web/personas.js","line":552,"operator":"statement-deletion","before":"return { value: text };","after":"","killedBy":null}
+MUTANT {"file":"web/personas.js","line":118,"operator":"statement-deletion","before":"return line.trimEnd();","after":"","killedBy":"editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values: Expected values to be strictly equal:"}
+MUTANT {"file":"web/personas.js","line":404,"operator":"equality-flip","before":"if (value === null || value === undefined) return \"null\";","after":"if (value !== null || value === undefined) return \"null\";","killedBy":"composed-source-keeps-untouched-entries-verbatim-and-re-emits-touched-or-dropped-ones: Expected values to be strictly equal:"}
+MUTANT {"file":"web/personas.js","line":408,"operator":"logical-flip","before":"if (text === \"\" || PLAIN_UNSAFE.test(text) || PLAIN_RESERVED.test(text) || PLAIN_NUMERIC.test(text)) return JSON.stringify(text);","after":"if (text === \"\" && PLAIN_UNSAFE.test(text) || PLAIN_RESERVED.test(text) || PLAIN_NUMERIC.test(text)) return JSON.stringify(text);","killedBy":"emit-scalar-quotes-what-yaml-would-read-as-another-type-or-structure: Expected values to be strictly equal:"}
+MUTANT {"file":"web/personas.js","line":526,"operator":"negation-removal","before":"clearable: own && !field.required,","after":"clearable: own && field.required,","killedBy":"editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values: Expected values to be strictly equal:"}
+MUTANT {"file":"web/personas.js","line":110,"operator":"equality-flip","before":"if (ch === \"\\\\\" && quote === '\"') i++;","after":"if (ch === \"\\\\\" && quote !== '\"') i++;","killedBy":null}
+MUTANT {"file":"web/personas.js","line":738,"operator":"statement-deletion","before":"return items;","after":"","killedBy":"sidebar-items-are-the-persona-conversations-with-active-running-pending-and-stale: undefined is not an object (evaluating 'items.length')"}
+MUTANT {"file":"web/personas.js","line":623,"operator":"statement-deletion","before":"return errors;","after":"","killedBy":"validation-reports-required-fields-lengths-ranges-the-model-pair-and-forbidden-tools: undefined is not an object (evaluating 'm.validateEditor(fresh).map')"}
+MUTANT {"file":"web/personas.js","line":405,"operator":"equality-flip","before":"if (typeof value === \"boolean\") return String(value);","after":"if (typeof value !== \"boolean\") return String(value);","killedBy":"composed-source-keeps-untouched-entries-verbatim-and-re-emits-touched-or-dropped-ones: Expected values to be strictly equal:"}
+MUTANT {"file":"web/personas.js","line":604,"operator":"equality-flip","before":"if (typeof own.name !== \"string\" || !own.name.trim()) errors.push({ name: \"name\", message: \"이름을 입력하세요\" });","after":"if (typeof own.name === \"string\" || !own.name.trim()) errors.push({ name: \"name\", message: \"이름을 입력하세요\" });","killedBy":"validation-reports-required-fields-lengths-ranges-the-model-pair-and-forbidden-tools: undefined is not an object (evaluating 'own.name.trim')"}
+MUTANT {"file":"web/personas.js","line":116,"operator":"logical-flip","before":"else if (ch === \"#\" && (i === 0 || /\\s/.test(line[i - 1]))) return line.slice(0, i).trimEnd();","after":"else if (ch === \"#\" || (i === 0 || /\\s/.test(line[i - 1]))) return line.slice(0, i).trimEnd();","killedBy":"editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values: Expected values to be strictly equal:"}
+MUTANT {"file":"src/hub.ts","line":261,"operator":"statement-deletion","before":"return commands.filter((command) => command.source !== \"skill\" || skills.has(command.name) || skills.has(command.name.replace(/^skill:/, \"\")));","after":"","killedBy":"persona-command-lists-keep-allowlisted-skills-and-every-other-source: undefined is not an object (evaluating 'allowedPersonaCommands(commands, new Set([\"ulw-research\", \"plain\"])).map')"}
+MUTANT {"file":"web/personas.js","line":679,"operator":"logical-flip","before":"const base = (code && ERROR_LINES[code]) ?? (code ? `요청이 거절됐습니다 (${code})` : `요청이 거절됐습니다 (HTTP ${status})`);","after":"const base = (code || ERROR_LINES[code]) ?? (code ? `요청이 거절됐습니다 (${code})` : `요청이 거절됐습니다 (HTTP ${status})`);","killedBy":"error-lines-name-the-field-and-fall-back-to-the-code-or-the-status: Expected values to be strictly equal:"}
+MUTANT {"file":"web/personas.js","line":243,"operator":"equality-flip","before":"if (t === \"\" || t === \"~\" || /^null$/i.test(t)) return null;","after":"if (t !== \"\" || t === \"~\" || /^null$/i.test(t)) return null;","killedBy":"editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values: Expected values to be strictly equal:"}
+MUTANT {"file":"web/personas.js","line":755,"operator":"statement-deletion","before":"if (!Array.isArray(entries)) return [];","after":"","killedBy":"trash-rows-carry-the-persona-id-and-deletion-time-from-the-entry-name: null is not an object (evaluating 'entries.map')"}
+MUTANT {"file":"web/personas.js","line":699,"operator":"equality-flip","before":"if (!conversations.some((c) => c.id === data.convId)) {","after":"if (!conversations.some((c) => c.id !== data.convId)) {","killedBy":"persona-updated-summary-upserts-and-brings-a-missing-conversation-back: Expected values to be strictly equal:"}
+MUTANT {"file":"web/personas.js","line":618,"operator":"logical-flip","before":"if (typeof provider !== \"string\" || !provider.trim() || typeof modelId !== \"string\" || !modelId.trim()) errors.push({ name: \"model\", message: \"모델은 제공자와 모델 ID를 둘 다 채우거나 둘 다 비웁니다\" });","after":"if (typeof provider !== \"string\" && !provider.trim() || typeof modelId !== \"string\" || !modelId.trim()) errors.push({ name: \"model\", message: \"모델은 제공자와 모델 ID를 둘 다 채우거나 둘 다 비웁니다\" });","killedBy":null}
+MUTANT {"file":"web/personas.js","line":545,"operator":"equality-flip","before":"if (field.widget === \"skills\") {","after":"if (field.widget !== \"skills\") {","killedBy":"widget-values-coerce-numbers-skills-selects-and-clear-an-empty-optional-text: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/personas.js","line":542,"operator":"equality-flip","before":"if (field.min !== undefined && number < field.min || field.max !== undefined && number > field.max) return { error: `${field.label}: ${field.min ?? \"\"}부터 ${field.max ?? \"\"}까지` };","after":"if (field.min === undefined && number < field.min || field.max !== undefined && number > field.max) return { error: `${field.label}: ${field.min ?? \"\"}부터 ${field.max ?? \"\"}까지` };","killedBy":"widget-values-coerce-numbers-skills-selects-and-clear-an-empty-optional-text: undefined == true"}
+MUTANT {"file":"web/personas.js","line":612,"operator":"negation-removal","before":"if (maxBytes !== undefined && (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > MEMORY_MAX_BYTES)) errors.push({ name: \"memory.maxBytes\", message: `MEMORY.md 상한은 0부터 ${MEMORY_MAX_BYTES}까지입니다` });","after":"if (maxBytes !== undefined && (Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > MEMORY_MAX_BYTES)) errors.push({ name: \"memory.maxBytes\", message: `MEMORY.md 상한은 0부터 ${MEMORY_MAX_BYTES}까지입니다` });","killedBy":"validation-reports-required-fields-lengths-ranges-the-model-pair-and-forbidden-tools: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/personas.js","line":116,"operator":"logical-flip","before":"else if (ch === \"#\" && (i === 0 || /\\s/.test(line[i - 1]))) return line.slice(0, i).trimEnd();","after":"else if (ch === \"#\" && (i === 0 && /\\s/.test(line[i - 1]))) return line.slice(0, i).trimEnd();","killedBy":"parse-yaml-reads-the-frontmatter-subset-and-refuses-what-it-does-not-know: text after quote"}
+MUTATION_RESULT seed=903536176 killed=21/24 ms=1624
+MUTATION_EVIDENCE .omo/evidence/persona-sessions/task-10/2026-10-30T154016.607Z-persona-web-seed903536176.json
+MUTATION_FILE_FAILED file=persona-web.test.ts seed=903536176
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=2
+
+--- stderr ---
+$ bun host/heavy-slot.ts run mutation -- bun run test:mutation persona-web
+$ bun scripts/mutation-run.ts persona-web
+
+test/mutation/persona-web.test.ts:
+53 | 	mkdirSync(dir, { recursive: true });
+54 | 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-persona-web-seed${seed}.json`);
+55 | 	writeFileSync(file, `${JSON.stringify({ target: "persona-sessions todo 10 web/personas.js + src/hub.ts allowedPersonaCommands", seed, count, candidates: candidates.length,
+56 | 		excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
+57 | 	console.log(`MUTATION_EVIDENCE ${file}`);
+58 | 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
+                                                       ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "web/personas.js#statement-deletion#0#return { value: text };",
++   "web/personas.js#equality-flip#1#if (ch === "\\" && quote === '"') i++;",
++   "web/personas.js#logical-flip#0#if (typeof provider !== "string" || !provider.trim() || typeof modelId !== "string" || !modelId.trim()) errors.push({ name: "model", message: "모델은 제공자와 모델 ID를 둘 다 채우거나 둘 다 비웁니다" });",
++ ]
+
+- Expected  - 1
++ Received  + 5
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t10/test/mutation/persona-web.test.ts:58:51)
+(fail) persona web guard tests kill a seeded sample of code mutants of web/personas.js and the hub's persona command filter [1626.51ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [1.64s]
+error: script "test:mutation" exited with code 1
+error: script "heavy" exited with code 1

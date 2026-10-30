@@ -583,6 +583,104 @@ button { font: inherit; color: inherit; cursor: pointer; }
 	.app.status-open .ws-caption { font-size: 13px; padding: 4px 10px; }
 }
 
+/* 페르소나 (persona-sessions todo 10, design D5): the sidebar group above 대화, the chat header's name, stale badge and
+   편집, and the 페르소나 dialog (list, editor, 공통 기본값, 보관함) on the 설정 card. Tokens, 12px labels, 13px text,
+   4px/6px/8px radii and the #4e5058 tag outline are the existing ones. */
+.persona-group { margin-bottom: 12px; }
+.persona-manage { font-size: 16px; }
+.persona-list li { gap: 8px; }
+.persona-list li .persona-icon { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--bg-input); font-size: 13px; line-height: 1; }
+.persona-list li.active .persona-icon { background: #4e5058; }
+.persona-list li .persona-name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.persona-list li .persona-run { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--ok); box-shadow: 0 0 6px var(--ok); display: none; }
+.persona-list li.running .persona-run { display: block; }
+.persona-list li .persona-stale-dot { flex: none; font-size: 11px; color: var(--warn); display: none; }
+.persona-list li.stale .persona-stale-dot { display: inline; }
+.persona-list li .dot { margin-left: 0; }
+.persona-list li.persona-empty, .persona-list li.persona-empty:hover { padding: 4px 8px 6px; font-size: 12px; color: var(--muted); background: none; cursor: default; }
+.persona-add { display: block; width: 100%; margin-top: 4px; padding: 6px 8px; border: 1px dashed #4e5058; border-radius: 4px; background: none; color: var(--muted); font-size: 13px; text-align: left; }
+.persona-add:hover { color: var(--text); border-color: var(--text); background: var(--bg-hover); }
+.persona-add:focus-visible, .persona-stale:focus-visible, .pe-clear:focus-visible, .pe-list-row:focus-visible { outline: 2px solid #a3acff; outline-offset: 2px; }
+.persona-head { display: flex; align-items: center; gap: 8px; min-width: 0; flex: none; }
+.persona-head[hidden] { display: none; }
+.persona-head-icon { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--bg-input); font-size: 14px; line-height: 1; }
+.persona-head-name { min-width: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.persona-stale { flex: none; border: 1px solid var(--warn); border-radius: 10px; background: rgba(240, 178, 50, 0.16); color: var(--warn); font: inherit; font-size: 12px; font-weight: 600; padding: 2px 8px; white-space: nowrap; }
+.persona-stale:hover { background: var(--warn); color: #111; }
+.persona-stale[hidden] { display: none; }
+.persona-edit { flex: none; }
+.personas-card { width: min(100%, 640px); height: min(100%, 860px); }
+.personas-head { gap: 8px; }
+.personas-nav { display: flex; flex-wrap: wrap; gap: 6px; }
+.personas-nav .text-btn[aria-current="true"] { background: var(--accent); color: #fff; }
+.personas-status { margin: 0; padding: 8px 16px 0; font-size: 12px; color: var(--muted); }
+.personas-status:empty { display: none; }
+.personas-status.error { color: #f38b8d; }
+.personas-status.ok { color: var(--ok); }
+.personas-body { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+.pe-section { display: flex; flex-direction: column; gap: 8px; }
+.pe-section + .pe-section { border-top: 1px solid var(--border); padding-top: 12px; }
+.pe-section .section-label { padding: 0 0 2px; }
+.pe-group { margin-top: 6px; justify-content: flex-start; flex-wrap: wrap; gap: 4px 8px; }
+.pe-group > span:first-child { flex: none; }
+.pe-group-help { font-weight: 400; text-transform: none; }
+.pe-note { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.pe-row { display: grid; grid-template-columns: minmax(120px, 160px) minmax(0, 1fr); gap: 4px 12px; align-items: start; }
+.pe-label { font-size: 13px; padding-top: 6px; }
+.pe-label small { display: block; font-size: 12px; color: var(--muted); font-weight: 400; }
+.pe-control { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.pe-control-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+.pe-input { flex: 1 1 160px; min-width: 0; padding: 6px 8px; font: inherit; font-size: 13px; color: var(--text); background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px; }
+.pe-input:focus-visible { outline: 2px solid #a3acff; outline-offset: 1px; }
+.pe-input[aria-invalid="true"] { border-color: var(--danger); }
+.pe-input.pe-number { flex: 0 1 140px; font-variant-numeric: tabular-nums; }
+.pe-input.pe-select { flex: 0 1 180px; }
+.pe-toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; padding: 6px 0; cursor: pointer; }
+.pe-toggle input { width: 16px; height: 16px; margin: 0; }
+.pe-textarea { width: 100%; min-height: 72px; resize: vertical; padding: 8px; font: inherit; font-size: 13px; line-height: 1.5; color: var(--text); background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px; }
+.pe-textarea.pe-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; min-height: 96px; }
+.pe-textarea.pe-body { min-height: 180px; }
+.pe-origin { flex: none; font-size: 11px; color: var(--muted); border: 1px solid #4e5058; border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+.pe-origin.persona, .pe-origin.defaults { color: #a3acff; border-color: #5865f2; }
+.pe-clear { background: none; border: 0; padding: 2px 4px; border-radius: 4px; color: #00a8fc; font-size: 12px; }
+.pe-clear:hover { text-decoration: underline; }
+.pe-error { margin: 0; font-size: 12px; color: #f38b8d; }
+.pe-error:empty { display: none; }
+.pe-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pe-actions .pe-spacer { flex: 1; }
+.pe-actions .text-btn.primary { background: var(--accent); color: #fff; }
+.pe-actions .text-btn.primary:disabled, .pe-actions .text-btn.danger:disabled, .pe-actions .text-btn:disabled { opacity: 0.5; cursor: default; }
+.text-btn.danger { background: var(--danger); color: #fff; }
+.pe-delete { display: flex; flex-direction: column; gap: 8px; }
+.pe-delete[hidden] { display: none; }
+.pe-delete .pe-input { flex: none; width: 100%; max-width: 320px; }
+.pe-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.pe-list-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--bg-card); border: 1px solid #4e5058; border-radius: 6px; }
+.pe-list-row .persona-icon { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--bg-input); font-size: 15px; line-height: 1; }
+.pe-list-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pe-list-name { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.pe-list-sub { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pe-list-actions { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.pe-empty { font-size: 13px; color: var(--muted); text-align: center; padding: 16px 8px; }
+.pe-files { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.pe-file { display: flex; align-items: center; gap: 8px; padding: 4px 8px; font-size: 13px; border-radius: 4px; }
+.pe-file:nth-child(odd) { background: var(--bg-card); }
+.pe-file-name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.pe-file-name.directory { color: var(--muted); }
+.pe-file-size { flex: none; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pe-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+@media (max-width: 640px) {
+	.persona-head-name { max-width: 120px; }
+	.pe-row { grid-template-columns: 1fr; }
+	/* A persona conversation's header: the avatar and the persona block share the first row, the action buttons wrap below. */
+	.chat-head:has(.persona-head:not([hidden])) { flex-wrap: wrap; }
+	.persona-head { flex: 1 1 calc(100% - 44px); flex-wrap: wrap; }
+	.pe-label { padding-top: 0; }
+	.personas-body .text-btn, .persona-stale, .pe-clear { min-height: 44px; }
+	.pe-list-row { flex-wrap: wrap; }
+	.pe-list-actions { width: 100%; justify-content: flex-start; }
+}
+
 /* Bug 90: the page-drawn tooltip (web/tooltip.js). */
 .zgw-tip { position: fixed; z-index: 10000; max-width: min(360px, calc(100vw - 16px)); padding: 6px 9px; border-radius: 6px; background: #111214; color: var(--text); border: 1px solid #3f4147; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); font-size: 12px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; pointer-events: none; }
 .zgw-tip[hidden] { display: none; }
