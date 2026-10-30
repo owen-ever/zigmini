@@ -72,6 +72,23 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(merged.origins.schema, "package");
 		strictEqual(merged.body, "Common\n\nRole\n");
 	} },
+	{ name: "non-keys-fields-keep-object-values-whole", run(m) {
+		const persona = m.parsePersonaDefinition(BASE.replace("---\nRole", "future: {}\nextra: { inner: { deep: 1 }, list: [1] }\ntools: {}\n---\nRole"));
+		const defaults = m.parsePersonaDefinition("---\nextra: { stale: true }\n---\n", "defaults");
+		const merged = m.mergePersonaDefinition(persona, defaults);
+		strictEqual(Object.hasOwn(merged.fields, "future"), true);
+		deepStrictEqual(merged.fields.future, {});
+		// An unregistered object replaces as a whole: no key from defaults survives and no nested origin is invented.
+		deepStrictEqual(merged.fields.extra, { inner: { deep: 1 }, list: [1] });
+		deepStrictEqual(merged.fields.tools, { web: false });
+		deepStrictEqual(Object.keys(merged.origins).filter((key) => key.startsWith("future") || key.startsWith("extra")), []);
+		strictEqual(merged.origins.tools, "persona");
+	} },
+	{ name: "non-object-frontmatter-rejected-as-frontmatter", run(m) {
+		for (const kind of ["persona", "defaults"] as const) for (const root of ["[]", "[a]", "text", "5"]) {
+			throws(() => m.parsePersonaDefinition(`---\n${root}\n---\n`, kind), /frontmatter: expected an object/);
+		}
+	} },
 	{ name: "malformed-types-and-frontmatter", run(m) {
 		for (const source of ["", " \n" + BASE, "---\n[]\n---\n", "---\nx: [\n---\n"]) throws(() => m.parsePersonaDefinition(source));
 		for (const line of ["schema: 2", "skills: [1]", "notify: yes", "tools: true", "model: { provider: 3 }", "memory: { maxBytes: '8192' }"]) {
