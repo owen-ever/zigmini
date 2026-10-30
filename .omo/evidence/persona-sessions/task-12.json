@@ -1,0 +1,15 @@
+{
+ "task": 12,
+ "qa": {
+  "happy": "own-history hit; sourced research file notes/companies/acme.md created",
+  "failure": "other persona and main text absent; web off -> webfetch inactive, no file, no rule",
+  "wildcards": "% _ \\ escaped",
+  "auth": "401 without token"
+ },
+ "tests": [
+  "persona-history.contract",
+  "persona-research.contract",
+  "persona-history unit guards"
+ ],
+ "cleanup": "gateway, rpc, sockets, fake model, http servers, temp homes removed"
+}

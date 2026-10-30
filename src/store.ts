@@ -1241,6 +1241,21 @@ export class Store {
 		return rows.map((r) => ({ ...r, data: JSON.parse(r.data) as unknown }));
 	}
 
+	/**
+	 * Text of the user and assistant messages in the one conversation that belongs to `personaId`.
+	 * The persona join is the only scope: no caller-supplied conversation id exists. `%`, `_` and `\` in the query match literally.
+	 */
+	searchPersonaHistory(personaId: string, query: string, limit: number): { seq: number; type: string; ts: string; text: string }[] {
+		if (query === "" || limit < 1) return [];
+		const pattern = `%${query.replace(/[\\%_]/g, "\\$&")}%`;
+		return this.db.query<{ seq: number; type: string; ts: string; text: string }, [string, string, number]>(`
+			SELECT e.seq, e.type, e.ts, json_extract(e.data, '$.text') AS text
+			FROM events AS e JOIN conversations AS c ON c.id = e.conv
+			WHERE c.persona_id = ? AND e.type IN ('message.user', 'message.final')
+				AND json_extract(e.data, '$.text') LIKE ? ESCAPE '\\'
+			ORDER BY e.seq DESC LIMIT ?`).all(personaId, pattern, Math.min(limit, 50));
+	}
+
 	getSetting(key: string): string | null {
 		return this.db.query<{ value: string }, [string]>("SELECT value FROM settings WHERE key = ?").get(key)?.value ?? null;
 	}

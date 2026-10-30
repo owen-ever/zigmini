@@ -24,8 +24,13 @@ interface ExtensionApi {
 	setActiveTools(names: string[]): void;
 	getCommands(): readonly { readonly name: string; readonly source: string }[];
 	appendEntry(name: string, data: unknown): void;
+	registerTool(tool: HistoryTool): void;
 	registerFilesystemPolicy(policy: { check(request: { operation: string; canonicalPath: string }): { allow: true } | { allow: false; reason: string } }): void;
 }
+type HistoryTool = {
+	name: string; label: string; description: string; parameters: unknown;
+	execute(id: string, params: Record<string, unknown>, signal: AbortSignal | undefined): Promise<unknown>;
+};
 type Edit = { readonly oldText: string; readonly newText: string };
 /** The runtime supplies this public SDK. Tests use the same native editor, not a replacement algorithm. */
 export interface PersonaSdk {
@@ -38,6 +43,9 @@ const BASE_TOOLS = ["read", "write", "edit", "ask_user_question", "zgw_persona_h
 export const MEMORY_CAP_MESSAGE = "MEMORY.md를 요약해 줄인 뒤 다시 쓰세요.";
 const DAILY_RULES = "Record each day's facts, results and decisions chronologically in notes/daily/YYYY-MM-DD.md (KST). " +
 	"Keep only long-lived preferences, established facts and ongoing goals summarized in MEMORY.md; do not copy daily logs into it.";
+export const RESEARCH_RULES = "When you research on the web, write the results to knowledge/notes/companies/<company>.md " +
+	"(other topics knowledge/notes/research/<topic>.md) and put each source URL on the line of the fact it supports.";
+const HISTORY_LIMIT = 50;
 const blocked = (reason: string): Block => ({ block: true, reason });
 function record(value: unknown): value is Record<string, unknown> { return typeof value === "object" && value !== null && !Array.isArray(value); }
 function missing(error: unknown): boolean { return error instanceof Error && "code" in error && error.code === "ENOENT"; }
@@ -87,6 +95,27 @@ function claimLock(root: string, sessionId: string, release = false): boolean {
 export default function personaControl(pi: ExtensionApi, loadSdk: () => Promise<PersonaSdk> = () => import(SDK_MODULE)): void {
 	const id = pi.sessionContext.zgw_persona;
 	if (pi.sessionContext.zgw_role !== "persona" || pi.sessionKind !== "interactive" || !id) return;
+	pi.registerTool({
+		name: "zgw_persona_history_search", label: "Persona history search",
+		description: "Search this persona's own past conversation messages for a text. Returns the newest matches first (at most 50). Other conversations are never searched.",
+		parameters: { type: "object", properties: { query: { type: "string", minLength: 1, maxLength: 200 }, limit: { type: "integer", minimum: 1, maximum: HISTORY_LIMIT } }, required: ["query"], additionalProperties: false },
+		async execute(_toolCallId, params, signal) {
+			if (typeof params.query !== "string" || params.query === "") throw new Error("persona_history_query_required");
+			const limit = typeof params.limit === "number" && Number.isInteger(params.limit) ? Math.min(Math.max(params.limit, 1), HISTORY_LIMIT) : 20;
+			const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();
+			const base = process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`;
+			const url = new URL("/internal/persona-history", base);
+			// The persona id comes from the session context, never from the model's arguments.
+			url.search = new URLSearchParams({ persona: id, query: params.query, limit: String(limit) }).toString();
+			const response = await fetch(url, {
+				headers: { authorization: `Bearer ${token}` }, redirect: "error",
+				signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(10_000)]) : AbortSignal.timeout(10_000),
+			});
+			const result: unknown = await response.json();
+			if (!response.ok) throw new Error(`persona_history_http_${response.status}`);
+			return { content: [{ type: "text", text: JSON.stringify(result) }], details: result };
+		},
+	});
 	let root = "", sessionId = "", prompt = "", ready = false;
 	let maxBytes = 0;
 	let tools: string[] = [], skills: string[] = [];
@@ -147,6 +176,7 @@ export default function personaControl(pi: ExtensionApi, loadSdk: () => Promise<
 		}
 		// body already includes defaultsBody. Put the package daily rule first so defaults can override it.
 		sections.push(DAILY_RULES, definition.body);
+		if (toolSettings.web === true) sections.push(RESEARCH_RULES);
 		const memoryPath = personaPath(join(root, "MEMORY.md"));
 		if (!inside(root, memoryPath)) throw new Error("persona_memory_outside_knowledge");
 		if (existsSync(memoryPath)) {

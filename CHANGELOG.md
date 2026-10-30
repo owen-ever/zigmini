@@ -4,6 +4,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Persona sessions: personas can search only their own conversation history
+  (`zgw_persona_history_search`); with `tools.web` on, research notes go to
+  `knowledge/notes/` with source URLs.
 - Persona sessions: gateway restart and update readiness accepts open persona sessions with
   the same owner and continuity checks as main. Main and work behavior is unchanged.
 - Persona sessions: main gets a read-only `zgw_persona_list` tool (name, description, link;
