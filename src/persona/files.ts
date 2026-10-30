@@ -2,7 +2,24 @@ import { randomUUID } from "node:crypto";
 import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { runtimePaths, type Env } from "../runtime/paths.ts";
-import { parsePersonaDefinition, serializePersonaDefinition, type PersonaDefinition } from "./definition.ts";
+import { parsePersonaDefinition, PersonaDefinitionError, serializePersonaDefinition, type PersonaDefinition } from "./definition.ts";
+
+export function personaTrashEntry(id: string, timestamp: string): string {
+	return `${id}-${timestamp}`;
+}
+
+/** Trash names retain the UTC ISO timestamp used by the file store, including colons. */
+export function personaTrashTimestamp(entry: string): number | null {
+	const timestamp = /-(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)$/.exec(entry)?.[1];
+	return timestamp === undefined ? null : Date.parse(timestamp);
+}
+
+/** A broken entry must not prevent the other personas from being listed. */
+export function unreadablePersona(error: unknown): boolean {
+	return error instanceof PersonaDefinitionError || error instanceof PersonaFileError
+		|| (error instanceof Error && "code" in error
+			&& ["ENOENT", "EACCES", "EPERM", "ENOTDIR", "EISDIR", "ELOOP"].includes(String(error.code)));
+}
 
 export class PersonaFileError extends Error {
 	constructor(readonly code: "path" | "exists" | "id", message: string) {
@@ -74,7 +91,14 @@ export class PersonaFileStore {
 	list(): readonly { readonly id: string; readonly definition: PersonaDefinition }[] {
 		return readdirSync(this.root, { withFileTypes: true })
 			.filter((entry) => !entry.name.startsWith(".") && (entry.isDirectory() || entry.isSymbolicLink()))
-			.map((entry) => ({ id: entry.name, definition: this.read(entry.name) }));
+			.flatMap((entry) => {
+				try {
+					return [{ id: entry.name, definition: this.read(entry.name) }];
+				} catch (error) {
+					if (unreadablePersona(error)) return [];
+					throw error;
+				}
+			});
 	}
 
 	private saveFile(path: string, source: string): void {
@@ -145,8 +169,8 @@ export class PersonaFileStore {
 		const source = this.folder(id);
 		const trash = this.checked(".trash");
 		mkdirSync(trash, { recursive: true });
-		let entry = `${id}-${this.timestamp()}`;
-		while (existsSync(this.checked(join(trash, entry)))) entry = `${id}-${this.timestamp()}`;
+		let entry = personaTrashEntry(id, this.timestamp());
+		while (existsSync(this.checked(join(trash, entry)))) entry = personaTrashEntry(id, this.timestamp());
 		renameSync(source, this.checked(join(trash, entry)));
 		return entry;
 	}

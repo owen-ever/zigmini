@@ -11,6 +11,7 @@ export function startPersonaRpc() {
 	let lastSession: string | null = null;
 	let holdClose = false;
 	let failClose = false;
+	let startupWarnings: unknown = { warnings: [] };
 	const server = Bun.serve<undefined>({
 		hostname: "127.0.0.1", port: 0,
 		fetch(req, srv) { return srv.upgrade(req) ? undefined : new Response(null, { status: 400 }); },
@@ -34,6 +35,15 @@ export function startPersonaRpc() {
 						break;
 					}
 					case "get_commands": data = { commands: [] }; break;
+					case "extension_request":
+						if (frame.name === "zgw.persona_warnings") {
+							if (startupWarnings instanceof Error) {
+								ws.send(JSON.stringify({ type: "response", id: frame.id, command: frame.type, success: false, error: startupWarnings.message }));
+								return;
+							}
+							data = startupWarnings;
+						}
+						break;
 					case "get_entries": data = { entries: [], leafId: null }; break;
 					case "prompt": data = { disposition: "started" }; break;
 					case "list_sessions": data = { sessions: [...sessions.values()] }; break;
@@ -53,6 +63,7 @@ export function startPersonaRpc() {
 	});
 	return {
 		url: `ws://127.0.0.1:${server.port}`, calls, sessions,
+		startupWarnings(value: unknown) { startupWarnings = value; },
 		deferClose() { holdClose = true; },
 		rejectClose() { failClose = true; },
 		releaseClose() { closeGate.resolve(); },

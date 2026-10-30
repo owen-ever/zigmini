@@ -4,7 +4,7 @@ import type { Hub } from "../hub.ts";
 import { MEDIA_MAX_BYTES } from "../media.ts";
 import type { Store } from "../store.ts";
 import { mergePersonaDefinition, parsePersonaDefinition, PersonaDefinitionError, serializePersonaDefinition, type PersonaDefinition } from "./definition.ts";
-import { PersonaFileError, PersonaFileStore } from "./files.ts";
+import { PersonaFileError, PersonaFileStore, unreadablePersona } from "./files.ts";
 
 class PersonaApiError extends Error {
 	constructor(readonly status: number, readonly code: string) {
@@ -52,6 +52,12 @@ export class PersonaApi {
 			...mergePersonaDefinition(definition, this.files.readDefaults()) };
 	}
 
+	private list() {
+		const visible = this.store.listConversations(false);
+		return this.files.list().filter(({ id }) => visible.some((conv) => conv.personaId === id))
+			.map(({ id, definition }) => this.summary(id, definition));
+	}
+
 	/** Reject links at every component, including dangling links and links within another persona. */
 	private path(parts: readonly string[]): string {
 		let path = this.files.root;
@@ -92,9 +98,7 @@ export class PersonaApi {
 		try {
 			const path = new URL(req.url).pathname;
 			if (path === "/api/personas") {
-				if (req.method === "GET") return Response.json(this.files.list()
-					.filter(({ id }) => this.store.listConversations(false).some((conv) => conv.personaId === id))
-					.map(({ id, definition }) => this.summary(id, definition)));
+				if (req.method === "GET") return Response.json(this.list());
 				if (req.method !== "POST") throw new PersonaApiError(405, "method_not_allowed");
 				const id = this.files.create(await source(req));
 				const definition = this.files.read(id);
@@ -105,15 +109,20 @@ export class PersonaApi {
 				if (req.method === "GET") return Response.json({ source: this.files.readDefaults()?.source ?? "---\n{}\n---\n" });
 				if (req.method !== "PUT") throw new PersonaApiError(405, "method_not_allowed");
 				this.files.saveDefaults(await source(req));
-				for (const { id } of this.files.list()) this.hub.personaUpdated(this.summary(id, this.files.read(id)));
+				for (const summary of this.list()) this.hub.personaUpdated(summary);
 				return Response.json({ source: this.files.readDefaults()?.source });
 			}
 			if (path === "/api/personas/trash") {
 				if (req.method !== "GET") throw new PersonaApiError(405, "method_not_allowed");
 				const trash = this.path([".trash"]);
-				return Response.json(!existsSync(trash) ? [] : readdirSync(trash).map((entry) => {
-					const definition = parsePersonaDefinition(readFileSync(this.path([".trash", entry, "persona.md"]), "utf8"));
-					return { entry, name: definition.fields.name, description: definition.fields.description, icon: definition.fields.icon ?? null };
+				return Response.json(!existsSync(trash) ? [] : readdirSync(trash).flatMap((entry) => {
+					try {
+						const definition = parsePersonaDefinition(readFileSync(this.path([".trash", entry, "persona.md"]), "utf8"));
+						return [{ entry, name: definition.fields.name, description: definition.fields.description, icon: definition.fields.icon ?? null }];
+					} catch (error) {
+						if (unreadablePersona(error) || (error instanceof PersonaApiError && error.code === "symlink_not_allowed")) return [];
+						throw error;
+					}
 				}));
 			}
 			const restore = /^\/api\/personas\/trash\/([^/]+)\/restore$/.exec(path);

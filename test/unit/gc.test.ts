@@ -10,6 +10,7 @@ import { decisionsJson, etimeMs, type Decision } from "../../host/omo-bridge/rpc
 import { doctorSystem } from "./cli-doctor.guards.ts";
 import { context } from "./cli-launchd.guards.ts";
 import { GUARDS } from "./gc.guards.ts";
+import { personaTrashEntry } from "../../src/persona/files.ts";
 
 const DAY = 86_400_000;
 const ROOT = join(import.meta.dir, "../..");
@@ -104,9 +105,8 @@ test("persona trash GC keeps 29d23h entries and cleans 30d+1m entries", async ()
 	const { roots } = home();
 	const trash = join(roots.personas, ".trash");
 	const now = Date.now();
-	const stamp = (at: number) => new Date(at).toISOString().replace(/T(\d{2}):(\d{2}):(\d{2})/, "T$1-$2-$3");
-	const namedRecent = join(trash, `persona-recent-${stamp(now - (29 * DAY + 23 * 60 * 60 * 1000))}`);
-	const namedOld = join(trash, `persona-old-${stamp(now - (30 * DAY + 60_000))}`);
+	const namedRecent = join(trash, personaTrashEntry("aaaaaaaa", new Date(now - (29 * DAY + 23 * 60 * 60 * 1000)).toISOString()));
+	const namedOld = join(trash, personaTrashEntry("bbbbbbbb", new Date(now - (30 * DAY + 60_000)).toISOString()));
 	mkdirSync(namedRecent);
 	mkdirSync(namedOld);
 	age(namedRecent, 90);

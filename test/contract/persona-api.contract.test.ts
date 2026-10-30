@@ -117,6 +117,27 @@ test("trusted HTTP lifecycle creates, edits, clones, closes, hides and restores 
 	});
 }, 30_000);
 
+for (const [name, response] of [
+	["rejected", new Error("fixture_warnings_failed")],
+	["missing", {}],
+	["non-array", { warnings: {} }],
+	["null", null],
+] as const) test(`persona session opens when startup warnings response is ${name}`, async () => {
+	await fixture(async (t) => {
+		// Given a visible persona and a native peer with a failed or malformed warning response.
+		const web = await t.socket();
+		const persona = await t.create();
+		t.rpc.startupWarnings(response);
+		// When commands open its real gateway session, then optional warnings cannot reject opening.
+		const opened = await fetch(`${t.base}/api/commands?conv=${persona.convId}`, { signal: AbortSignal.timeout(5000) });
+		expect(opened.status).toBe(200);
+		expect(t.rpc.calls.filter((call) => call.type === "open_session")).toHaveLength(1);
+		expect(t.rpc.calls.filter((call) => call.type === "extension_request" && call.name === "zgw.persona_warnings")).toHaveLength(1);
+		expect(web.events.filter((event) => event.type === "notice" && typeof event.data === "object"
+			&& event.data !== null && "kind" in event.data && event.data.kind === "persona-warning")).toEqual([]);
+	});
+}, 30_000);
+
 test("delete with a mismatched current name returns 400 without hiding the conversation", async () => {
 	await fixture(async (t) => {
 		// Given a visible persona.

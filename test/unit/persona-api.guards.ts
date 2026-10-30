@@ -1,5 +1,5 @@
 import { deepStrictEqual, strictEqual } from "node:assert/strict";
-import { existsSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -63,6 +63,57 @@ export function upload(id: string, name: string, bytes: number | string = "input
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "list-skips-missing-and-invalid-definitions", async run(m) {
+		await fixture(m, async ({ api, files, hub }) => {
+			// Given a visible healthy persona and broken definitions with conversations.
+			const id = files.create(BASE);
+			hub.createConversation("Interviewer", id);
+			mkdirSync(join(files.root, "abcdef12"));
+			hub.createConversation("Incomplete", "abcdef12");
+			const invalid = files.create(BASE);
+			hub.createConversation("Invalid", invalid);
+			writeFileSync(join(files.root, invalid, "persona.md"), "invalid");
+			// When listing through the real API, then the healthy entry remains available.
+			const response = await api.handle(request(), true);
+			strictEqual(response.status, 200);
+			const rows: { id: string }[] = await response.json();
+			deepStrictEqual(rows.map((row) => row.id), [id]);
+		});
+	} },
+	{ name: "defaults-save-skips-broken-orphan-and-hidden-personas", async run(m) {
+		await fixture(m, async ({ api, files, hub, store, events }) => {
+			// Given healthy, broken, orphan and hidden personas.
+			const id = files.create(BASE);
+			const conv = hub.createConversation("Interviewer", id);
+			mkdirSync(join(files.root, "abcdef12"));
+			files.create(BASE);
+			const hidden = files.create(BASE);
+			store.setConversationHidden(hub.createConversation("Hidden", hidden).id, true);
+			// When saving common defaults, then success and updates do not depend on those entries.
+			const source = "---\nnotify: true\n---\n";
+			const response = await api.handle(request("/defaults", "PUT", { source }), true);
+			strictEqual(response.status, 200);
+			deepStrictEqual(await response.json(), { source });
+			strictEqual(files.readDefaults()?.source, source);
+			deepStrictEqual(events.filter((event) => event.type === "persona.updated").map((event) =>
+				typeof event.data === "object" && event.data !== null && "convId" in event.data ? event.data.convId : null), [conv.id]);
+		});
+	} },
+	{ name: "trash-list-skips-unreadable-and-invalid-entries", async run(m) {
+		await fixture(m, async ({ api, files }) => {
+			// Given a real trashed persona and entries without a readable definition.
+			const entry = files.trash(files.create(BASE));
+			mkdirSync(join(files.root, ".trash", "incomplete"));
+			mkdirSync(join(files.root, ".trash", "invalid"));
+			writeFileSync(join(files.root, ".trash", "invalid", "persona.md"), "invalid");
+			mkdirSync(join(files.root, ".trash", "directory", "persona.md"), { recursive: true });
+			symlinkSync(join(files.root, ".trash", "absent"), join(files.root, ".trash", "dangling"));
+			// When listing trash through the API, then the healthy entry is still returned.
+			const response = await api.handle(request("/trash"), true);
+			strictEqual(response.status, 200);
+			deepStrictEqual(await response.json(), [{ entry, name: "Interviewer", description: "Practice", icon: null }]);
+		});
+	} },
 	{ name: "trusted-only-without-files-or-conversations", async run(m) {
 		await fixture(m, async ({ api, store, files }) => {
 			// Given an untrusted caller; when listing or creating, then deny before IO.

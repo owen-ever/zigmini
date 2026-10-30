@@ -1,6 +1,7 @@
 import { lstatSync, readdirSync, readFileSync, readlinkSync, rmSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { InstallKind } from "./runtime/install-kind.ts";
+import { personaTrashTimestamp } from "./persona/files.ts";
 
 /**
  * Improvement 66 (plan Todo 24): the gateway's resource cleanup (GC). `findCandidates` only reads and lists; `clean`
@@ -28,7 +29,6 @@ export const TEMP_MIN_AGE_MS = 7 * DAY_MS;
 export const PERSONA_TRASH_MIN_AGE_MS = 30 * DAY_MS;
 export const GC_PATH = "/api/gc";
 export const GC_CLEAN_PATH = "/api/gc/clean";
-const PERSONA_TRASH_TIMESTAMP = /-(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}(?:\.\d{3})?Z)$/;
 
 const TEMP_NAME = /^(?:zgw-|zigmini-)/;
 const UPDATE_NAME = /^(?:.+\.log|request.*\.json)$/;
@@ -186,9 +186,9 @@ export function personaTrashCandidates(roots: GcRoots, deps: GcDeps): GcCandidat
 	const out: GcCandidate[] = [];
 	for (const entry of entries) {
 		if (entry.type !== "dir") continue;
-		const timestamp = PERSONA_TRASH_TIMESTAMP.exec(entry.name)?.[1];
-		const namedAt = timestamp === undefined ? null : Date.parse(timestamp.replace(/T(\d{2})-(\d{2})-(\d{2})/, "T$1:$2:$3"));
-		const ageMs = now - (namedAt !== null && Number.isFinite(namedAt) ? namedAt : entry.mtimeMs);
+		const namedAt = personaTrashTimestamp(entry.name);
+		if (namedAt !== null && !Number.isFinite(namedAt)) continue;
+		const ageMs = now - (namedAt ?? entry.mtimeMs);
 		if (ageMs <= PERSONA_TRASH_MIN_AGE_MS) continue;
 		const target = join(trash, entry.name);
 		out.push({ id: `persona-trash:${target}`, kind: "persona-trash", target, reason: `${PERSONA_TRASH_MIN_AGE_MS / DAY_MS}일 지난 페르소나 보관 폴더`, ageMs, bytes: null });

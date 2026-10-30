@@ -5,6 +5,8 @@ import { join, relative } from "node:path";
 import type * as GcModule from "../../src/gc.ts";
 import type { GcDeps, GcEntry, GcRoots, RpcUnit } from "../../src/gc.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { PersonaFileStore, personaTrashEntry } from "../../src/persona/files.ts";
+import { BASE } from "./persona-files.guards.ts";
 
 // Mutation guard tests for improvement 66 (src/gc.ts). They take the module as a parameter so the mutation run can execute
 // them against a mutated copy of src/. Ages are literal milliseconds so a mutated constant in the module shows.
@@ -14,6 +16,7 @@ export type Modules = typeof GcModule;
 const FILE = "src/gc.ts";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: FILE, anchor: "export const DAY_MS", lines: 5 },
+	{ file: "src/persona/files.ts", anchor: "export function personaTrashTimestamp" },
 	...["export function inside", "function guarded", "export function linkTarget", "export function backupCandidates",
 		"export async function omoCandidates", "export function updateCandidates", "export function personaTrashCandidates", "export async function tempCandidates",
 		"export async function daemonCandidates", "export async function findCandidates", "export async function report",
@@ -70,12 +73,37 @@ async function omoWorld(m: Modules, extra: Parameters<typeof fakeDeps>[0] = {}) 
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	...[0, 30 * DAY, 30 * DAY + 60_000].map((elapsed) => ({
+		name: `persona-trash-writer-round-trip-age-${elapsed}`,
+		run(m: Modules) {
+			// Given an old persona folder whose mtime survives the real trash rename.
+			const home = mkdtempSync(join(tmpdir(), "zgw-gc-trash-"));
+			try {
+				const store = new PersonaFileStore({ ZIGMINI_HOME: home });
+				const id = store.create(BASE);
+				const old = (Date.now() - 40 * DAY) / 1000;
+				utimesSync(join(store.root, id), old, old);
+				const entry = store.trash(id);
+				const deletedAt = Date.parse(entry.slice(id.length + 1));
+				ok(Number.isFinite(deletedAt));
+				const real = m.systemGcDeps(join(import.meta.dir, "../.."), {});
+				// When GC observes the real writer's name at each retention boundary.
+				const found = m.personaTrashCandidates({ ...ROOTS, personas: store.root }, {
+					...real, now: () => deletedAt + elapsed,
+				});
+				// Then deletion time wins over the old folder mtime.
+				deepStrictEqual(targets(found), elapsed > 30 * DAY ? [join(store.root, ".trash", entry)] : []);
+				if (elapsed > 30 * DAY) strictEqual(found[0]?.ageMs, elapsed);
+			} finally {
+				rmSync(home, { recursive: true, force: true });
+			}
+		},
+	})),
 	{ name: "persona-trash-name-timestamp-boundary-and-mtime-fallback", run: (m) => {
 		const trash = `${ROOTS.personas}/.trash`;
 		const now = NOW;
-		const at = (ms: number) => new Date(ms).toISOString().replace(/T(\d{2}):(\d{2}):(\d{2})/, "T$1-$2-$3");
-		const namedRecent = `persona-a-${at(now - (29 * DAY + 23 * 60 * 60 * 1000))}`;
-		const namedOld = `persona-b-${at(now - (30 * DAY + 60_000))}`;
+		const namedRecent = personaTrashEntry("aaaaaaaa", new Date(now - (29 * DAY + 23 * 60 * 60 * 1000)).toISOString());
+		const namedOld = personaTrashEntry("bbbbbbbb", new Date(now - (30 * DAY + 60_000)).toISOString());
 		const found = m.personaTrashCandidates(ROOTS, fakeDeps({ dirs: { [trash]: [dir(namedRecent, 90 * DAY), dir(namedOld, DAY), dir("legacy-entry", 30 * DAY + 60_000), file("not-a-folder", 90 * DAY)] } }));
 		deepStrictEqual(targets(found), [`${trash}/${namedOld}`, `${trash}/legacy-entry`].sort());
 		strictEqual(found.find((candidate) => candidate.target.endsWith(namedOld))!.ageMs, 30 * DAY + 60_000);
@@ -83,7 +111,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "persona-trash-is-npm-only-and-pick-cleaned", run: async (m) => {
 		const trash = `${ROOTS.personas}/.trash`;
-		const old = dir("persona-c-2026-09-01T00-00-00.000Z", DAY);
+		const old = dir(personaTrashEntry("cccccccc", "2026-09-01T00:00:00.000Z"), DAY);
 		const world = { dirs: { [trash]: [old] } };
 		const checkout = fakeDeps(world);
 		deepStrictEqual((await m.report({ ...ROOTS, kind: "checkout" }, checkout)).counts["persona-trash"], 0);
@@ -220,11 +248,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "persona-trash-selection-fails-closed-on-invalid-name-timestamp", run: async (m) => {
 		const trash = `${ROOTS.personas}/.trash`;
-		const malformed = fakeDeps({ dirs: { [trash]: [dir("persona-invalid-2026-99-99T99-99-99.000Z", 40 * DAY)] } });
+		const malformed = fakeDeps({ dirs: { [trash]: [dir("persona-invalid-2026-99-99T99:99:99.000Z", 40 * DAY)] } });
 		const found = m.personaTrashCandidates(ROOTS, malformed);
-		deepStrictEqual(found.map((candidate) => candidate.target), [`${trash}/persona-invalid-2026-99-99T99-99-99.000Z`]);
+		deepStrictEqual(found, []);
 		const selected = await m.clean(ROOTS, malformed, { ids: [], kinds: ["persona-trash"] });
-		deepStrictEqual(malformed.removed, [`${trash}/persona-invalid-2026-99-99T99-99-99.000Z`]);
+		deepStrictEqual(malformed.removed, []);
 		deepStrictEqual(selected.failed, []);
 	} },
 	{ name: "selection-needs-known-kinds-or-string-ids", run: (m) => {
