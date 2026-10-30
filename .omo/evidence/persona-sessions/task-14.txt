@@ -1,0 +1,76 @@
+Task 14: Android persona regression tests
+
+CONFIRMED - final acceptance:
+env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy android -- ./android/build.sh test
+Exit 0. BUILD SUCCESSFUL in 2m 55s.
+Tasks: :core:test :app:testDebugUnitTest :app:assembleDebug.
+Raw output: task-14-android.txt.
+
+CONFIRMED - TypeScript:
+bunx tsc --noEmit
+Exit 0. No compiler output.
+
+CONFIRMED - mutation entry:
+ZGW_MUTATION_EVIDENCE_DIR=.omo/evidence/persona-sessions env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun run test:mutation persona-android
+Exit 0. One file passed; no failures, timeouts or unrun files.
+Seed: 1860645368. Selected 12, killed 12, survived 0.
+32 candidates; 12 equivalent mutants excluded with reasons.
+Raw runner output: task-14-mutation.txt.
+JSON: task-14-mutation-seed1860645368.json.
+
+CONFIRMED - QA scenarios, executed as regression tests rather than device UI QA:
+1. PersonaConversationTest.kt:24 parses main + persona snapshot and keeps ChatState on main.
+2. PersonaConversationTest.kt:36 excludes persona user, delta, final and notice events, both live and through history.
+3. PersonaConversationTest.kt:53 tolerates null, integer, fractional, boolean, string, object and array personaId values.
+4. PersonaConversationAppTest.kt:46 drives AppModel.handleEnvelope with the same snapshot shape and interleaved events.
+   Only the main row u2 is displayed. Only the main user event increments userMessageSignal.
+   Persona user, live delta and stored final events never become displayed main messages.
+5. PersonaConversationAppTest.kt:61 tolerates malformed personaId values through AppModel.
+Source references identify scenario locations; the full Android command verifies the final source tree.
+
+CONFIRMED - mutation coverage:
+Four Kotlin guard cases are reused by the bytecode mutation runner.
+Five other behavior tests + four guards = nine new Android regression cases.
+Watchers: 4/9, or 44.4%. The TypeScript entry is an additional runner, not counted as a watcher.
+test/unit/persona-android.guards.ts bridges to the real Kotlin runner.
+test/mutation/persona-android.test.ts registers that runner with scripts/mutation-run.ts.
+There is no TypeScript imitation of ChatState.
+
+CONFIRMED - equivalent mutants:
+task-14-bytecode.txt records ASM inspection of ChatState.apply.
+ICONST_0 sites #0/#2/#4 supply the unused running placeholder.
+ICONST_0 sites #1/#3/#5 supply the unused seq placeholder.
+copy$default masks 2039 and 1663 both set bits 2 and 5.
+The original running and seq values replace those arguments before copy executes.
+Changing these placeholders from 0 to 1 or -1 cannot change behavior.
+Only these twelve exact mutants are excluded.
+
+Earlier failures, not acceptance evidence:
+- The first Android run failed in the new malformed-personaId test because assertEquals arguments were reversed.
+  Expected/actual/message ordering was corrected; subsequent full Android commands passed.
+- Before all four sequence-aware guards and equivalent exclusions were complete, a full mutation run killed 20/32.
+  Its twelve survivors were the copy$default placeholders above.
+  Original result retained in task-14-failed-all-seed3036942922788512.txt.
+- A temporary ASM inspection test initially did not match the Gradle *MutationTest filter.
+  The corrected temporary test passed and its output is retained in task-14-bytecode.txt.
+  The temporary test source was removed before final acceptance.
+
+Diagnostics:
+Kotlin LSP could not start because kotlin-lsp is not installed.
+TypeScript LSP could not start because the installed TypeScript package provides no tsserver.js.
+No language-server packages were installed. Gradle compilation and bunx tsc --noEmit both passed.
+
+Cleanup receipts:
+- The standard mutation supervisor exited 0 after removing its child temp root.
+- The adapter removes its evidence temp directory in finally, on success or failure.
+- /tmp/zgw-heavy.lock was absent after the completed mutation run.
+- docker ps with label zigmini.android.build returned no containers.
+- Owned /tmp/t14-dump and six owned /tmp/t14-*.log files were removed after preserving the relevant logs here.
+- TmpDumpMutationTest.kt is absent.
+- No gateway, bridge, OMO session, browser, production API or production database was used.
+- Inherited untracked mutation logs outside task-14 and the node_modules symlink were not staged or removed.
+
+Scope:
+No app/core production code changed. No CHANGELOG, branch integration, push or deployment.
+The D5 app-scope documentation correction remains assigned to todo 15.
+No out-of-scope product bug was found.
