@@ -4,6 +4,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Persona sessions (improvement 231): conversations get `persona_id` and `hidden` columns
+  (added automatically on start); hidden conversations leave the conversation list but stay
+  recoverable. No migration step needed.
 - Add the persona sessions design draft (improvement 231,
   `docs/persona-sessions-design.md`): user-defined specialist chats with their own
   engine session and knowledge folder, separate from the main assistant.
