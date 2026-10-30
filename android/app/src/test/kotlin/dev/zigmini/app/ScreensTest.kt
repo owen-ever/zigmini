@@ -111,6 +111,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.unit.dp
+import dev.zigmini.core.ServedApp
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -394,16 +397,40 @@ class ScreensTest {
         rule.onNodeWithTag("input").performClick()
         rule.onNodeWithText("쪽지").performClick()
         rule.onNodeWithTag("memo").assertIsDisplayed()
-        rule.onNodeWithTag("input").performClick()
+        rule.onNodeWithTag("input").assertDoesNotExist()
+        rule.onNodeWithTag("memo-close").performClick()
         rule.onNodeWithTag("memo").assertDoesNotExist()
+        rule.onNodeWithTag("input").assertIsDisplayed()
     }
 
     @Test
-    fun tappingOutsideTheMemoClosesIt() {
+    fun theOpenMemoHidesTheComposerAndTheAppUpdateAndFillsTheChat() {
+        var state by mutableStateOf(
+            UiState(
+                screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, memoText = "첫 줄\n둘째 줄\n셋째 줄",
+                appUpdate = ServedApp(99, "0.9.0-beta.3", "0123456789abcdef".repeat(4)),
+            ),
+        )
+        rule.setContent { ZigTheme { ZigApp(state, AppActions(setMemoOpen = { state = state.copy(memoOpen = it) })) } }
+        rule.onNodeWithTag("app-update-version").assertIsDisplayed()
+        shoot("memo-closed")
+        state = state.copy(memoOpen = true)
+        rule.onNodeWithTag("app-update-version").assertDoesNotExist()
+        rule.onNodeWithTag("input").assertDoesNotExist()
+        val memo = rule.onNodeWithTag("memo").assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue("memo field ${memo.height} fills the chat", memo.height > 500.dp)
+        shoot("memo-open")
+        rule.onNodeWithTag("memo-close").performClick()
+        rule.onNodeWithTag("input").assertIsDisplayed()
+        rule.onNodeWithTag("app-update-version").assertIsDisplayed()
+    }
+
+    @Test
+    fun backClosesTheMemo() {
         val calls = mutableListOf<Boolean>()
         val state = UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, memoOpen = true, memoText = "쪽지")
         rule.setContent { ZigTheme { ZigApp(state, AppActions(setMemoOpen = { calls += it })) } }
-        rule.onNodeWithTag("memo-scrim").performTouchInput { click(percentOffset(0.5f, 0.05f)) }
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
         assertEquals(listOf(false), calls)
     }
 

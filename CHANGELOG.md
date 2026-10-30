@@ -4,6 +4,10 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- App: the open 쪽지 (memo) now hides the chat input and the "새 앱 버전" row and fills
+  the chat area, so the memo shows many lines with the keyboard up. A new 닫기 button
+  (or Back) closes it and brings the input back; tapping beside the memo no longer
+  closes it because the memo now covers the chat. Needs a new APK. No migration.
 - Add `/compact` to gateway chats (improvement 230). The web and app "/" menu
   now lists it. Sending `/compact` makes the gateway ask the engine to summarize
   that chat's session right away instead of passing the text to the model;
