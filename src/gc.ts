@@ -12,20 +12,23 @@ import type { InstallKind } from "./runtime/install-kind.ts";
  *   update-file  `*.log` or `request*.json` file in <home>/update/, older than UPDATE_MIN_AGE_MS.
  *   temp-dir     `zgw-*` or `zigmini-*` folder in $TMPDIR, older than TEMP_MIN_AGE_MS, named by no process, opened by none.
  *   rpc-daemon   old-version RPC host daemon that `rpc-host-gc.ts list --json` judges "stop" (rule of bug 62).
+ *   persona-trash persona folders in personas/.trash, older than PERSONA_TRASH_MIN_AGE_MS by name timestamp or mtime.
  * A checkout (this Mac's Docker gateway) cannot see host processes and folders, so it lists DB backups only.
  * A rule input that cannot be read (current link, process list, lsof) makes its kind list nothing. Daemons get SIGTERM only.
  * Work cards, worktrees and Docker are not part of this (the open decisions of improvement 66).
  */
 
-export const GC_KINDS = ["db-backup", "omo-version", "update-file", "temp-dir", "rpc-daemon"] as const;
+export const GC_KINDS = ["db-backup", "omo-version", "update-file", "temp-dir", "rpc-daemon", "persona-trash"] as const;
 export type GcKind = (typeof GC_KINDS)[number];
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const KEEP_BACKUPS = 10;
 export const BACKUP_KEEP_MS = 30 * DAY_MS;
 export const UPDATE_MIN_AGE_MS = 7 * DAY_MS;
 export const TEMP_MIN_AGE_MS = 7 * DAY_MS;
+export const PERSONA_TRASH_MIN_AGE_MS = 30 * DAY_MS;
 export const GC_PATH = "/api/gc";
 export const GC_CLEAN_PATH = "/api/gc/clean";
+const PERSONA_TRASH_TIMESTAMP = /-(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}(?:\.\d{3})?Z)$/;
 
 const TEMP_NAME = /^(?:zgw-|zigmini-)/;
 const UPDATE_NAME = /^(?:.+\.log|request.*\.json)$/;
@@ -52,6 +55,7 @@ export interface GcRoots {
 	readonly omo: string;
 	readonly update: string;
 	readonly tmp: string;
+	readonly personas: string;
 }
 
 type MaybeAsync<T> = T | Promise<T>;
@@ -174,11 +178,30 @@ export async function daemonCandidates(deps: GcDeps): Promise<GcCandidate[]> {
 	}));
 }
 
+export function personaTrashCandidates(roots: GcRoots, deps: GcDeps): GcCandidate[] {
+	const trash = join(roots.personas, ".trash");
+	const entries = deps.list(trash);
+	if (entries === null) return [];
+	const now = deps.now();
+	const out: GcCandidate[] = [];
+	for (const entry of entries) {
+		if (entry.type !== "dir") continue;
+		const timestamp = PERSONA_TRASH_TIMESTAMP.exec(entry.name)?.[1];
+		const namedAt = timestamp === undefined ? null : Date.parse(timestamp.replace(/T(\d{2})-(\d{2})-(\d{2})/, "T$1:$2:$3"));
+		const ageMs = now - (namedAt !== null && Number.isFinite(namedAt) ? namedAt : entry.mtimeMs);
+		if (ageMs <= PERSONA_TRASH_MIN_AGE_MS) continue;
+		const target = join(trash, entry.name);
+		out.push({ id: `persona-trash:${target}`, kind: "persona-trash", target, reason: `${PERSONA_TRASH_MIN_AGE_MS / DAY_MS}일 지난 페르소나 보관 폴더`, ageMs, bytes: null });
+	}
+	return out;
+}
+
 /** Read-only: every candidate, each path kept strictly inside its own root. */
 export async function findCandidates(roots: GcRoots, deps: GcDeps): Promise<GcCandidate[]> {
 	const found: GcCandidate[] = [];
 	found.push(...backupCandidates(roots, deps).filter((c) => guarded(roots.backups, c.target)));
 	if (roots.kind === "npm") {
+		found.push(...personaTrashCandidates(roots, deps).filter((c) => guarded(join(roots.personas, ".trash"), c.target)));
 		found.push(...(await omoCandidates(roots, deps)).filter((c) => guarded(roots.omo, c.target)));
 		found.push(...updateCandidates(roots, deps).filter((c) => guarded(roots.update, c.target)));
 		found.push(...(await tempCandidates(roots, deps)).filter((c) => guarded(roots.tmp, c.target)));

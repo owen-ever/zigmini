@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Persona sessions: gateway cleanup (GC) lists and removes persona trash entries older than
+  30 days (`persona-trash` kind). Hidden conversation rows stay in the database.
 - Persona sessions: new bridge extension `persona-control` gives persona sessions their
   instructions, MEMORY.md snapshot and a tool allowlist (no shell or code execution; file
   writes only inside the persona `knowledge/` folder).
