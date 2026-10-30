@@ -22,6 +22,18 @@ test("creates a short stable id and empty knowledge layout in the configured hom
 	});
 });
 
+test("listing omits missing and invalid definitions while preserving healthy personas", () => {
+	fixture(files, (store) => {
+		// Given healthy, incomplete and invalid persona folders.
+		const healthy = store.create(BASE);
+		mkdirSync(join(store.root, "abcdef12"));
+		const invalid = store.create(BASE);
+		writeFileSync(join(store.root, invalid, "persona.md"), "invalid");
+		// When listing the real store, then only the healthy definition is returned.
+		expect(store.list().map((entry) => entry.id)).toEqual([healthy]);
+	});
+});
+
 test("rejects malformed definitions before creating or updating files", () => {
 	fixture(files, (store) => {
 		// Given an existing valid persona.
