@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, normalize } from "node:path";
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
@@ -70,6 +70,7 @@ import { resolveTarget, tarEntry } from "./update/target.ts";
 import { registryUrl, UPDATE_CHECK_PATH, UPDATE_STATUS_PATH, UpdateChecker, versionAvailableEnvelope } from "./update/check.ts";
 import { MANUAL_PATH, serveManual } from "./manual.ts";
 import { clean as gcClean, GC_CLEAN_PATH, GC_PATH, type GcRoots, parseSelection as parseGcSelection, report as gcReport, systemGcDeps } from "./gc.ts";
+import { mergePersonaDefinition, parsePersonaDefinition, PersonaDefinitionError } from "./persona/definition.ts";
 
 // Exit 0 so launchd (KeepAlive SuccessfulExit=false) does not restart a gateway that has no consent.
 const consentRefusal = startRefusal(runtimeHome(), installKind(), () => loadNotice());
@@ -583,6 +584,27 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 	if (url.pathname === "/internal/maintenance") return maintenance.handle(req, trusted);
 	if (url.pathname === "/internal/runtime") return runtimeApi(req, trusted);
 	if (url.pathname === "/internal/work") return hub.admitWorkRequest(() => work.handleHttp(req, trusted, omoToken));
+	if (url.pathname.startsWith("/internal/persona/")) {
+		const denied = maintenanceAuth(req, trusted, omoToken);
+		if (denied) return denied;
+		if (req.method !== "GET") return Response.json({ error: "method_not_allowed" }, { status: 405 });
+		const id = url.pathname.slice("/internal/persona/".length);
+		if (!/^[a-zA-Z0-9_-]+$/.test(id)) return Response.json({ error: "invalid_persona_id" }, { status: 400 });
+		try {
+			const root = realpathSync(join(runtimeHome(), "personas"));
+			const file = realpathSync(join(root, id, "persona.md"));
+			if (!file.startsWith(`${root}/${id}/`)) return Response.json({ error: "persona_path_outside_root" }, { status: 400 });
+			const persona = parsePersonaDefinition(readFileSync(file, "utf8"));
+			const defaultsPath = join(root, "defaults.md");
+			if (existsSync(defaultsPath) && realpathSync(defaultsPath) !== defaultsPath) return Response.json({ error: "persona_defaults_symlink" }, { status: 400 });
+			const defaults = existsSync(defaultsPath) ? parsePersonaDefinition(readFileSync(defaultsPath, "utf8"), "defaults") : undefined;
+			return Response.json(mergePersonaDefinition(persona, defaults));
+		} catch (error) {
+			if (error instanceof PersonaDefinitionError) return Response.json({ error: "invalid_persona_definition", field: error.field }, { status: 400 });
+			if (error instanceof Error && "code" in error && error.code === "ENOENT") return Response.json({ error: "persona_not_found" }, { status: 404 });
+			throw error;
+		}
+	}
 	if (url.pathname === "/internal/omo-check") return hub.admitWorkRequest(() => omoCheck.handle(req, trusted));
 	let deviceId: string | null = null;
 	if (trusted) {
