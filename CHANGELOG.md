@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs only: `docs/patch-notes-next.md` records bug 232 (a setup CLI mutation watcher gap
+  found by the persona-sessions full mutation run). No behavior change.
 - Development check: the pre-dev-merge security check (`test:all`, bug 163) now reads Git objects only from the work branch
   and dev: the current HEAD, the local `dev`, `origin/dev` (each when it exists) and every tag. Other local branches,
   other remote-tracking branches and PR refs belong to other work and no longer block a merge. Tracked-file checks,
