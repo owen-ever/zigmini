@@ -122,7 +122,7 @@ export default function continuityControl<Context extends ContinuityContext>(
 	const role = pi.sessionContext.zgw_role;
 	const isMain =
 		pi.sessionKind === "interactive" &&
-		(role === "main" || role === undefined) &&
+		(role === "main" || role === "persona" || role === undefined) &&
 		Boolean(pi.sessionContext.zgw_conv);
 	if (!isMain) return;
 

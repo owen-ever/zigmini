@@ -186,7 +186,7 @@ export async function nativeMaintenanceBlocker(
 			row.kind !== "interactive" ||
 			owners.get(row.sessionId) !== row.sessionPath ||
 			!record(row.context) ||
-			row.context.zgw_role !== "main"
+			(row.context.zgw_role !== "main" && row.context.zgw_role !== "persona")
 		) {
 			return "native_owner_unverified";
 		}

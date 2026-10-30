@@ -1,0 +1,33 @@
+{
+  "task": 7,
+  "seed": 1902928462,
+  "candidates": 18,
+  "sample": 18,
+  "killed": 18,
+  "survived": 0,
+  "excluded": [],
+  "control_ms": 223,
+  "limit_ms": 10000,
+  "exit_code": 0,
+  "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun run test:mutation persona-maintenance",
+  "results": [
+    { "file": "src/maintenance.ts", "line": 189, "operator": "equality-flip", "occurrence": 1, "change": "persona comparison !== becomes ===", "verdict": "killed", "guard": "main and persona both require matching continuity readiness and quiet state", "ms": 367 },
+    { "file": "src/maintenance.ts", "line": 187, "operator": "logical-flip", "occurrence": 0, "change": "owner path disjunction || becomes &&", "verdict": "killed", "guard": "persona owner path mismatch is rejected before its readiness request", "ms": 325 },
+    { "file": "src/maintenance.ts", "line": 189, "operator": "equality-flip", "occurrence": 0, "change": "main comparison !== becomes ===", "verdict": "killed", "guard": "main and persona both require matching continuity readiness and quiet state", "ms": 293 },
+    { "file": "host/omo-bridge/continuity-control.ts", "line": 125, "operator": "logical-flip", "occurrence": 0, "change": "first role disjunction || becomes &&", "verdict": "killed", "guard": "persona continuity requires initialized task ownership for normal and forced readiness", "ms": 482 },
+    { "file": "host/omo-bridge/continuity-control.ts", "line": 125, "operator": "equality-flip", "occurrence": 1, "change": "persona comparison === becomes !==", "verdict": "killed", "guard": "persona continuity requires initialized task ownership for normal and forced readiness", "ms": 200 },
+    { "file": "src/maintenance.ts", "line": 188, "operator": "negation-removal", "occurrence": 0, "change": "!record(row.context) becomes record(row.context)", "verdict": "killed", "guard": "main and persona both require matching continuity readiness and quiet state", "ms": 97 },
+    { "file": "src/maintenance.ts", "line": 186, "operator": "logical-flip", "occurrence": 0, "change": "kind disjunction || becomes &&", "verdict": "killed", "guard": "persona owner path mismatch is rejected before its readiness request", "ms": 105 },
+    { "file": "host/omo-bridge/continuity-control.ts", "line": 125, "operator": "equality-flip", "occurrence": 0, "change": "main comparison === becomes !==", "verdict": "killed", "guard": "continuity still rejects unknown roles workers and missing conversation ownership", "ms": 82 },
+    { "file": "host/omo-bridge/continuity-control.ts", "line": 124, "operator": "equality-flip", "occurrence": 0, "change": "interactive comparison === becomes !==", "verdict": "killed", "guard": "persona continuity requires initialized task ownership for normal and forced readiness", "ms": 94 },
+    { "file": "src/maintenance.ts", "line": 189, "operator": "logical-flip", "occurrence": 0, "change": "role conjunction && becomes ||", "verdict": "killed", "guard": "main and persona both require matching continuity readiness and quiet state", "ms": 101 },
+    { "file": "src/maintenance.ts", "line": 186, "operator": "equality-flip", "occurrence": 0, "change": "interactive comparison !== becomes ===", "verdict": "killed", "guard": "main and persona both require matching continuity readiness and quiet state", "ms": 106 },
+    { "file": "host/omo-bridge/continuity-control.ts", "line": 127, "operator": "negation-removal", "occurrence": 0, "change": "if (!isMain) return becomes if (isMain) return", "verdict": "killed", "guard": "persona continuity requires initialized task ownership for normal and forced readiness", "ms": 80 },
+    { "file": "host/omo-bridge/continuity-control.ts", "line": 125, "operator": "logical-flip", "occurrence": 1, "change": "second role disjunction || becomes &&", "verdict": "killed", "guard": "persona continuity requires initialized task ownership for normal and forced readiness", "ms": 98 },
+    { "file": "src/maintenance.ts", "line": 187, "operator": "equality-flip", "occurrence": 0, "change": "owner path comparison !== becomes ===", "verdict": "killed", "guard": "main and persona both require matching continuity readiness and quiet state", "ms": 108 },
+    { "file": "src/maintenance.ts", "line": 188, "operator": "logical-flip", "occurrence": 0, "change": "context disjunction || becomes &&", "verdict": "killed", "guard": "unknown interactive role remains unverified even with a matching owner", "ms": 203 },
+    { "file": "host/omo-bridge/continuity-control.ts", "line": 125, "operator": "logical-flip", "occurrence": 2, "change": "conversation conjunction && becomes ||", "verdict": "killed", "guard": "continuity still rejects unknown roles workers and missing conversation ownership", "ms": 164 },
+    { "file": "host/omo-bridge/continuity-control.ts", "line": 124, "operator": "logical-flip", "occurrence": 0, "change": "kind conjunction && becomes ||", "verdict": "killed", "guard": "continuity still rejects unknown roles workers and missing conversation ownership", "ms": 457 },
+    { "file": "host/omo-bridge/continuity-control.ts", "line": 125, "operator": "equality-flip", "occurrence": 2, "change": "undefined comparison === becomes !==", "verdict": "killed", "guard": "continuity still rejects unknown roles workers and missing conversation ownership", "ms": 194 }
+  ]
+}
