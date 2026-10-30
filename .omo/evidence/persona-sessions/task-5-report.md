@@ -76,4 +76,12 @@ Persona sessions now open with their merged definition, knowledge cwd and person
 
 ## Commit receipt
 
-The implementation, tests and evidence are ready for the single authorized commit on `feat/persona-sessions-59305b88-t5`. The final commit SHA is recorded after Git creates it.
+Commit SHA: `19643cca2914f31ab6f5c84daba3699c39f171d1`.
+
+Branch: `feat/persona-sessions-59305b88-t5`.
+
+Subject: `feat(hub): open persona sessions with their definition`.
+
+Author: `owen-ever`. `git log -1 --format=%B` contains neither an attribution trailer nor an at-sign.
+
+The commit contains the implementation, tests, QA evidence, mutation result and report. This post-commit SHA receipt is the only task-authored uncommitted change. The pre-existing untracked `node_modules` symlink was not staged. No push or merge was performed.
