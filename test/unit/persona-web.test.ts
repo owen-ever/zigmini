@@ -3,7 +3,7 @@ import { YAML } from "bun";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as personas from "../../web/personas.js";
-import { PERSONA_FIELDS as GATEWAY_FIELDS } from "../../src/persona/fields.ts";
+import { PERSONA_FIELDS as GATEWAY_FIELDS, registryMetadata, type PersonaField } from "../../src/persona/fields.ts";
 import { mergePersonaDefinition, parsePersonaDefinition, PersonaDefinitionError } from "../../src/persona/definition.ts";
 import { allowedPersonaCommands } from "../../src/hub.ts";
 import { GUARDS } from "./persona-web.guards.ts";
@@ -13,12 +13,42 @@ const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 const modules = { personas, hub: async () => ({ allowedPersonaCommands }) };
 
 const frontmatter = (source: string) => /^---\n([\s\S]*?)\n---\n/.exec(source)?.[1] ?? "";
+/** The registry as the API sends it (the detail and defaults answers call the same function). */
+const REGISTRY = registryMetadata();
 
-test("the editor's field registry mirrors the gateway registry row for row", () => {
-	const web = personas.PERSONA_FIELDS.map(({ name, type, default: value, required, merge, applies, widget, forbidden }) => ({ name, type, default: value, required, merge, applies, widget, forbidden }));
-	const gateway = GATEWAY_FIELDS.map(({ name, type, default: value, required, merge, applies, widget, forbidden }) => ({ name, type, default: value, required, merge, applies, widget, forbidden }));
-	expect(web).toEqual(gateway);
-	for (const field of personas.PERSONA_FIELDS) expect(field.label.length).toBeGreaterThan(0);
+test("editor fields come from the registry the gateway sends: a new registry row renders as a widget without a web change", () => {
+	const added: PersonaField[] = [
+		{ name: "greeting", type: "string", default: "안녕", required: false, merge: "replace", applies: "extension", widget: "text", forbidden: false },
+		{ name: "limits", type: "object", default: {}, required: false, merge: "keys", applies: "extension", widget: "group", forbidden: false },
+		{ name: "limits.turns", type: "integer", default: 20, required: false, merge: "replace", applies: "extension", widget: "number", forbidden: false },
+		{ name: "limits.raw", type: "boolean", default: undefined, required: false, merge: "replace", applies: "extension", widget: "toggle", forbidden: true },
+	];
+	// The same function the API answers with, given one more registry row; web/personas.js is not changed for it.
+	const registry = registryMetadata([...GATEWAY_FIELDS, ...added]);
+	const source = "---\nname: 면접관\ndescription: d\nlimits:\n  turns: 3\n---\nbody\n";
+	const state = personas.editorState({ id: "abcdef01", name: "면접관", source, registry, fields: { name: "면접관", description: "d", greeting: "안녕", limits: { turns: 3 } }, origins: { name: "persona", description: "persona", limits: "persona", "limits.turns": "persona" } }, "persona");
+	const rows = personas.editorRows(state);
+	expect(rows.map((r) => r.name)).toEqual(registry.filter((f) => !f.forbidden).map((f) => f.name));
+	expect(rows.find((r) => r.name === "greeting")).toEqual({ kind: "field", name: "greeting", label: "greeting", help: "", widget: "text", type: "string", required: false, value: "안녕", own: false, origin: "package", originLabel: "패키지 기본값", clearable: false, unparsed: false });
+	expect(rows.find((r) => r.name === "limits")).toEqual({ kind: "group", name: "limits", label: "limits", help: "" });
+	expect(rows.find((r) => r.name === "limits.turns")).toMatchObject({ kind: "field", widget: "number", value: 3, own: true, origin: "persona", clearable: true });
+	expect(state.unknownRaw).toBe("");
+	// The new rows take part in editing, saving and pre-validation like every registry row.
+	const turns = rows.find((r) => r.kind === "field" && r.name === "limits.turns");
+	expect(turns && turns.kind === "field" ? personas.widgetValue(turns, " 7 ") : null).toEqual({ value: 7 });
+	const edited = personas.setField(personas.setField(state, "greeting", "hi"), "limits.turns", 7);
+	const saved = personas.composeSource(edited);
+	expect(saved).toBe("---\nname: 면접관\ndescription: d\ngreeting: hi\nlimits:\n  turns: 7\n---\nbody\n");
+	expect(parsePersonaDefinition(saved).fields).toEqual({ name: "면접관", description: "d", greeting: "hi", limits: { turns: 7 } });
+	expect(personas.validateEditor(personas.setField(state, "limits.raw", true)).map((e) => e.name)).toEqual(["limits.raw"]);
+	// Without the extra rows the gateway's registry decides: the same key is unknown and stays raw YAML.
+	const plain = personas.editorState({ id: "abcdef01", name: "면접관", source, registry: REGISTRY, fields: {}, origins: {} }, "persona");
+	expect(plain.unknownRaw).toBe("limits:\n  turns: 3\n");
+	expect(personas.editorRows(plain).some((r) => r.name === "limits" || r.name === "limits.turns")).toBe(false);
+	// Every production row has a Korean label; the forbidden rows are sent marked and never drawn.
+	for (const field of personas.editorFields(REGISTRY)) expect(field.label).not.toBe(field.name);
+	expect(REGISTRY.filter((f) => f.forbidden).map((f) => f.name)).toEqual(["tools.bash", "tools.eval"]);
+	expect(personas.editorRows(plain).some((r) => r.name === "tools.bash" || r.name === "tools.eval")).toBe(false);
 });
 
 test("the YAML subset reader returns what the gateway's YAML writes for registry-shaped definitions", () => {
@@ -42,7 +72,7 @@ test("a hand-written definition splits into entries, round-trips byte for byte w
 		"rules: { gateway: true, install: true }", "memory: { maxBytes: 8192 }", "custom_key: some value", "other:", "  - a", "  - b: 1", "    c: 2",
 		"block: |", "  line one", "  line two", "---", "너는 면접관이다.", "",
 	].join("\n");
-	const state = personas.editorState({ id: "abcdef01", name: "면접관", source, fields: {}, origins: {} }, "persona");
+	const state = personas.editorState({ id: "abcdef01", name: "면접관", source, registry: REGISTRY, fields: {}, origins: {} }, "persona");
 	expect(personas.splitSource(source).entries.map((e) => e.key)).toEqual(["schema", "name", "description", "model", "skills", "tools", "rules", "memory", "custom_key", "other", "block"]);
 	expect(state.unknownRaw).toBe("custom_key: some value\nother:\n  - a\n  - b: 1\n    c: 2\nblock: |\n  line one\n  line two\n");
 	expect([...state.unparsed]).toEqual([]);
@@ -59,7 +89,7 @@ test("a hand-written definition splits into entries, round-trips byte for byte w
 
 test("a known entry the reader cannot parse is kept verbatim until the user changes that field", () => {
 	const source = "---\nname: &anchor 면접관\ndescription: d\n---\nbody\n";
-	const state = personas.editorState({ id: "abcdef01", name: "면접관", source, fields: { name: "면접관", description: "d" }, origins: { name: "persona", description: "persona" } }, "persona");
+	const state = personas.editorState({ id: "abcdef01", name: "면접관", source, registry: REGISTRY, fields: { name: "면접관", description: "d" }, origins: { name: "persona", description: "persona" } }, "persona");
 	expect([...state.unparsed]).toEqual(["name"]);
 	expect(state.own.name).toBeUndefined();
 	const row = personas.editorRows(state).find((r) => r.kind === "field" && r.name === "name");
@@ -70,7 +100,7 @@ test("a known entry the reader cannot parse is kept verbatim until the user chan
 });
 
 test("a new persona composes a definition the gateway accepts and merges with its registry defaults", () => {
-	let state = personas.editorState(null, "new");
+	let state = personas.editorState({ registry: REGISTRY }, "new");
 	expect(state.body).toBe(personas.NEW_PERSONA_BODY);
 	expect(personas.validateEditor(state).map((e) => e.name)).toEqual(["name", "description"]);
 	state = personas.setField(state, "name", "면접관");
@@ -91,7 +121,7 @@ test("a new persona composes a definition the gateway accepts and merges with it
 });
 
 test("the defaults editor hides name and description, labels its own values 공통, and saves what the gateway accepts as defaults", () => {
-	const detail = { source: "---\nskills: [ulw-research]\nrules:\n  install: false\n---\n공통 지시문\n" };
+	const detail = { source: "---\nskills: [ulw-research]\nrules:\n  install: false\n---\n공통 지시문\n", registry: REGISTRY };
 	const state = personas.editorState(detail, "defaults");
 	const rows = personas.editorRows(state).filter((r) => r.kind === "field");
 	expect(rows.map((r) => r.name)).not.toContain("name");
@@ -108,7 +138,7 @@ test("the defaults editor hides name and description, labels its own values 공�
 });
 
 test("requests carry the persona id, the trash entry and the typed name the gateway compares", () => {
-	expect(personas.saveRequest(personas.editorState({ id: "abcdef01", name: "x", source: "---\nname: x\ndescription: y\n---\n", fields: {}, origins: {} }, "persona"))).toMatchObject({ method: "PUT", path: "/api/personas/abcdef01" });
+	expect(personas.saveRequest(personas.editorState({ id: "abcdef01", name: "x", source: "---\nname: x\ndescription: y\n---\n", registry: REGISTRY, fields: {}, origins: {} }, "persona"))).toMatchObject({ method: "PUT", path: "/api/personas/abcdef01" });
 	expect(personas.deleteRequest("abcdef01", "면접관")).toEqual({ method: "POST", path: "/api/personas/abcdef01/delete", headers: { "content-type": "application/json" }, body: '{"name":"면접관"}' });
 	expect(personas.cloneRequest("abcdef01")).toEqual({ method: "POST", path: "/api/personas/abcdef01/clone" });
 	expect(personas.restoreRequest("abcdef01-2026-10-30T05:00:00.000Z")).toEqual({ method: "POST", path: "/api/personas/trash/abcdef01-2026-10-30T05%3A00%3A00.000Z/restore" });
@@ -165,6 +195,8 @@ test("app.js draws the screens from web/personas.js: sidebar group, header badge
 	expect(app).toContain("else if (result.restoredConv) selectConversation(result.restoredConv);");
 	expect(app).toContain('personaApi({ method: "POST", path: sourceUploadPath(id), body: form })');
 	expect(app).toContain("void loadPersonas();\n\t\t\tselectConversation(");
+	expect(app).toContain('personaView.editor = editorState({ registry: defaults.registry }, "new");');
+	expect(app).toContain("const result = widgetValue(row, raw);");
 	const css = read("web/style.css");
 	for (const selector of [".persona-group {", ".persona-list li .persona-run {", ".persona-head {", ".persona-stale {", ".personas-card {", ".pe-row {", ".pe-origin {", ".pe-delete {", ".pe-files {"]) expect(css).toContain(selector);
 	expect(css).toContain("@media (max-width: 640px) {\n\t.persona-head-name { max-width: 120px; }\n\t.pe-row { grid-template-columns: 1fr; }");
@@ -173,14 +205,14 @@ test("app.js draws the screens from web/personas.js: sidebar group, header badge
 
 test("the registry's thinking options are the engine's levels and the origin labels name the three sources", () => {
 	expect([...personas.THINKING_LEVELS]).toEqual(["off", "minimal", "low", "medium", "high", "xhigh", "max"]);
-	expect(personas.fieldByName("thinking")?.options).toBe(personas.THINKING_LEVELS);
+	expect(personas.editorFields(REGISTRY).find((f) => f.name === "thinking")?.options).toBe(personas.THINKING_LEVELS);
 	expect(personas.ORIGIN_LABELS).toEqual({ package: "패키지 기본값", defaults: "공통", persona: "페르소나", none: "값 없음" });
-	expect(personas.topLevelKeys()).toEqual(["schema", "name", "description", "icon", "model", "thinking", "skills", "tools", "notify", "rules", "memory"]);
-	expect(personas.packageDefaults()).toEqual({ schema: 1, skills: [], tools: { web: false }, notify: false, rules: { gateway: true, install: true }, memory: { maxBytes: 8192 } });
+	expect(personas.topLevelKeys(REGISTRY)).toEqual(["schema", "name", "description", "icon", "model", "thinking", "skills", "tools", "notify", "rules", "memory"]);
+	expect(personas.packageDefaults(REGISTRY)).toEqual({ schema: 1, skills: [], tools: { web: false }, notify: false, rules: { gateway: true, install: true }, memory: { maxBytes: 8192 } });
 });
 
 test("setField never changes the previous state and clearing a nested override removes its emptied parent", () => {
-	const state = personas.editorState(null, "new");
+	const state = personas.editorState({ registry: REGISTRY }, "new");
 	const next = personas.setField(state, "tools.web", true);
 	expect(state.own).toEqual({});
 	expect(next.own).toEqual({ tools: { web: true } });

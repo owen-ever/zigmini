@@ -4,6 +4,7 @@ import type { Hub } from "../hub.ts";
 import { MEDIA_MAX_BYTES } from "../media.ts";
 import type { Store } from "../store.ts";
 import { mergePersonaDefinition, parsePersonaDefinition, PersonaDefinitionError, serializePersonaDefinition, type PersonaDefinition } from "./definition.ts";
+import { registryMetadata } from "./fields.ts";
 import { PersonaFileError, PersonaFileStore, unreadablePersona } from "./files.ts";
 
 class PersonaApiError extends Error {
@@ -46,10 +47,15 @@ export class PersonaApi {
 		};
 	}
 
+	/** The definition text, the merged result and the field registry the editor draws its widgets from. */
 	private detail(id: string) {
 		const definition = this.files.read(id);
 		return { ...this.summary(id, definition), source: serializePersonaDefinition(definition),
-			...mergePersonaDefinition(definition, this.files.readDefaults()) };
+			...mergePersonaDefinition(definition, this.files.readDefaults()), registry: registryMetadata() };
+	}
+
+	private defaults() {
+		return { source: this.files.readDefaults()?.source ?? "---\n{}\n---\n", registry: registryMetadata() };
 	}
 
 	private list() {
@@ -106,11 +112,11 @@ export class PersonaApi {
 				return new Response((await this.changed(id)).body, { status: 201, headers: { "Content-Type": "application/json" } });
 			}
 			if (path === "/api/personas/defaults") {
-				if (req.method === "GET") return Response.json({ source: this.files.readDefaults()?.source ?? "---\n{}\n---\n" });
+				if (req.method === "GET") return Response.json(this.defaults());
 				if (req.method !== "PUT") throw new PersonaApiError(405, "method_not_allowed");
 				this.files.saveDefaults(await source(req));
 				for (const summary of this.list()) this.hub.personaUpdated(summary);
-				return Response.json({ source: this.files.readDefaults()?.source });
+				return Response.json(this.defaults());
 			}
 			if (path === "/api/personas/trash") {
 				if (req.method !== "GET") throw new PersonaApiError(405, "method_not_allowed");

@@ -2,6 +2,7 @@ import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type * as Personas from "../../web/personas.js";
+import { PERSONA_FIELDS, registryMetadata, type PersonaField } from "../../src/persona/fields.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Mutation guard tests for the persona web screens (persona-sessions todo 10). They take the modules as a parameter so
@@ -21,8 +22,10 @@ const CONVS = [
 	{ id: "c1", title: "면접관", threadId: null, createdAt: "2026-10-30T00:00:00.000Z", personaId: "abcdef01" },
 ];
 const SOURCE = "---\n# note\nname: 면접관\ndescription: 모의 면접\ntools:\n  web: true\ncustom: kept\n---\n너는 면접관이다.\n";
+/** The registry as the gateway's detail and defaults answers carry it (the same function the API calls). */
+const REGISTRY = registryMetadata();
 const DETAIL = {
-	...PERSONA, source: SOURCE, body: "너는 면접관이다.\n", defaultsBody: "", sha: "sha-1",
+	...PERSONA, source: SOURCE, body: "너는 면접관이다.\n", defaultsBody: "", sha: "sha-1", registry: REGISTRY,
 	fields: { schema: 1, name: "면접관", description: "모의 면접", skills: ["ulw-research"], tools: { web: true }, notify: false, rules: { gateway: true, install: false }, memory: { maxBytes: 8192 } },
 	origins: { name: "persona", description: "persona", tools: "persona", "tools.web": "persona", skills: "defaults", rules: "defaults", "rules.install": "defaults" },
 };
@@ -135,12 +138,54 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(unparsedOf(anchored, "name"), true);
 		strictEqual(unparsedOf(m.setField(anchored, "name", "면접관"), "name"), false);
 		strictEqual(unparsedOf(anchored, "description"), false);
-		const defaults = m.editorRows(m.editorState({ source: "---\nskills: [a]\n---\n" }, "defaults"));
+		const defaults = m.editorRows(m.editorState({ source: "---\nskills: [a]\n---\n", registry: REGISTRY }, "defaults"));
 		strictEqual(defaults.some((r) => r.name === "name" || r.name === "description"), false);
 		const skills = defaults.find((r) => r.name === "skills");
 		ok(skills && skills.kind === "field" && skills.origin === "defaults" && skills.clearable === true);
 		const notify = defaults.find((r) => r.name === "notify");
 		ok(notify && notify.kind === "field" && notify.origin === "package" && notify.value === false);
+	} },
+	{ name: "editor-rows-follow-the-registry-the-gateway-sent-so-a-new-registry-row-renders-without-a-web-change", run: ({ personas: m }) => {
+		const added: PersonaField[] = [
+			{ name: "greeting", type: "string", default: "안녕", required: false, merge: "replace", applies: "extension", widget: "text", forbidden: false },
+			{ name: "limits", type: "object", default: {}, required: false, merge: "keys", applies: "extension", widget: "group", forbidden: false },
+			{ name: "limits.turns", type: "integer", default: 20, required: false, merge: "replace", applies: "extension", widget: "number", forbidden: false },
+			{ name: "limits.raw", type: "boolean", default: undefined, required: false, merge: "replace", applies: "extension", widget: "toggle", forbidden: true },
+		];
+		const registry = registryMetadata([...PERSONA_FIELDS, ...added]);
+		const fields = m.editorFields(registry);
+		strictEqual(fields.length, registry.length);
+		deepStrictEqual(fields.map((f) => f.name), registry.map((f) => f.name));
+		deepStrictEqual(fields.find((f) => f.name === "greeting"), { ...added[0]!, label: "greeting", help: "" });
+		deepStrictEqual([fields.find((f) => f.name === "name")?.label, fields.find((f) => f.name === "thinking")?.options], ["이름", m.THINKING_LEVELS]);
+		deepStrictEqual(m.editorFields(undefined), []);
+		deepStrictEqual(m.topLevelKeys(registry), ["schema", "name", "description", "icon", "model", "thinking", "skills", "tools", "notify", "rules", "memory", "greeting", "limits"]);
+		deepStrictEqual(m.packageDefaults(registry), { schema: 1, skills: [], tools: { web: false }, notify: false, rules: { gateway: true, install: true }, memory: { maxBytes: 8192 }, greeting: "안녕", limits: { turns: 20 } });
+		const source = "---\nname: 면접관\ndescription: d\nlimits:\n  turns: 3\n---\nbody\n";
+		const state = m.editorState({ ...DETAIL, source, registry, fields: { ...DETAIL.fields, greeting: "안녕", limits: { turns: 3 } }, origins: { name: "persona", description: "persona", limits: "persona", "limits.turns": "persona" } }, "persona");
+		strictEqual(state.unknownRaw, "");
+		const rows = m.editorRows(state);
+		deepStrictEqual(rows.map((r) => r.name), registry.filter((f) => !f.forbidden).map((f) => f.name));
+		deepStrictEqual(rows.find((r) => r.name === "greeting"), { kind: "field", name: "greeting", label: "greeting", help: "", widget: "text", type: "string", required: false, value: "안녕", own: false, origin: "package", originLabel: "패키지 기본값", clearable: false, unparsed: false });
+		deepStrictEqual(rows.find((r) => r.name === "limits"), { kind: "group", name: "limits", label: "limits", help: "" });
+		const turns = rows.find((r) => r.name === "limits.turns");
+		if (!turns || turns.kind !== "field") throw new Error("limits.turns row missing");
+		deepStrictEqual([turns.widget, turns.value, turns.own, turns.origin, turns.clearable], ["number", 3, true, "persona", true]);
+		deepStrictEqual(m.widgetValue(turns, " 7 "), { value: 7 });
+		const edited = m.setField(m.setField(state, "greeting", "hi"), "limits.turns", 7);
+		strictEqual(m.composeSource(edited), "---\nname: 면접관\ndescription: d\ngreeting: hi\nlimits:\n  turns: 7\n---\nbody\n");
+		strictEqual(m.composeSource(m.clearField(state, "limits.turns")), "---\nname: 면접관\ndescription: d\n---\nbody\n");
+		deepStrictEqual(m.validateEditor(m.setField(state, "limits.raw", true)).map((e) => e.name), ["limits.raw"]);
+		deepStrictEqual(m.validateEditor(state), []);
+		// The gateway's registry, not a web constant, decides what is a field: without the added rows the same key stays raw YAML.
+		const plain = m.editorState({ ...DETAIL, source }, "persona");
+		strictEqual(plain.unknownRaw, "limits:\n  turns: 3\n");
+		strictEqual(m.editorRows(plain).some((r) => r.name === "limits" || r.name === "limits.turns" || r.name === "greeting"), false);
+		strictEqual(m.composeSource(plain), source);
+		// A new persona and the defaults editor draw from the same registry; a required added row is hidden from defaults.
+		const required = registryMetadata([...PERSONA_FIELDS, { ...added[0]!, name: "title", default: undefined, required: true }]);
+		strictEqual(m.editorRows(m.editorState({ registry: required }, "new")).some((r) => r.name === "title"), true);
+		strictEqual(m.editorRows(m.editorState({ source: "---\n---\n", registry: required }, "defaults")).some((r) => r.name === "title"), false);
 	} },
 	{ name: "composed-source-keeps-untouched-entries-verbatim-and-re-emits-touched-or-dropped-ones", run: ({ personas: m }) => {
 		const state = m.editorState(DETAIL, "persona");
@@ -155,7 +200,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(state.dirty, false);
 	} },
 	{ name: "validation-reports-required-fields-lengths-ranges-the-model-pair-and-forbidden-tools", run: ({ personas: m }) => {
-		const fresh = m.editorState(null, "new");
+		const fresh = m.editorState({ registry: REGISTRY }, "new");
 		deepStrictEqual(m.validateEditor(fresh).map((e) => e.name), ["name", "description"]);
 		const good = m.setField(m.setField(fresh, "name", "면접관"), "description", "가".repeat(120));
 		deepStrictEqual(m.validateEditor(good), []);
@@ -170,13 +215,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.validateEditor(m.setField(good, "thinking", "turbo")).map((e) => e.name), ["thinking"]);
 		deepStrictEqual(m.validateEditor(m.setField(good, "schema", 2)).map((e) => e.name), ["schema"]);
 		deepStrictEqual(m.validateEditor(m.setField(good, "tools.bash", true)).map((e) => e.name), ["tools.bash"]);
-		const defaults = m.editorState({ source: "---\nname: x\n---\n" }, "defaults");
+		const defaults = m.editorState({ source: "---\nname: x\n---\n", registry: REGISTRY }, "defaults");
 		deepStrictEqual(m.validateEditor(defaults).map((e) => e.name), ["name"]);
 		deepStrictEqual(m.validateEditor(m.setBody(good, "가".repeat(32768))).map((e) => e.name), ["file"]);
 	} },
 	{ name: "widget-values-coerce-numbers-skills-selects-and-clear-an-empty-optional-text", run: ({ personas: m }) => {
 		const field = (name: string) => {
-			const row = m.fieldByName(name);
+			const row = m.editorFields(REGISTRY).find((f) => f.name === name);
 			if (!row) throw new Error(`field ${name} missing`);
 			return row;
 		};
@@ -288,6 +333,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/personas.js", anchor: "export function applyPersonaApplied" },
 	{ file: "web/personas.js", anchor: "export function sidebarItems" },
 	{ file: "web/personas.js", anchor: "export function headerView" },
+	{ file: "web/personas.js", anchor: "export function editorFields" },
+	{ file: "web/personas.js", anchor: "export function topLevelKeys" },
 	{ file: "web/personas.js", anchor: "export function editorRows" },
 	{ file: "web/personas.js", anchor: "export function composeSource" },
 	{ file: "web/personas.js", anchor: "export function validateEditor" },
