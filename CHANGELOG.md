@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Persona sessions: main gets a read-only `zgw_persona_list` tool (name, description, link;
+  trashed personas are never listed).
 - Persona sessions: the hub opens a persona conversation with its own knowledge folder, model
   and thinking from the merged definition; a broken definition shows an error instead of opening.
   Reply notifications for persona chats follow the `notify` field (off by default).
