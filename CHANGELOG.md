@@ -4,6 +4,10 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Add the persona sessions design draft (improvement 231,
+  `docs/persona-sessions-design.md`): user-defined specialist chats with their own
+  engine session and knowledge folder, separate from the main assistant.
+  Documentation only; no behavior change.
 - App: the open 쪽지 (memo) now hides the chat input and the "새 앱 버전" row and fills
   the chat area, so the memo shows many lines with the keyboard up. A new 닫기 button
   (or Back) closes it and brings the input back; tapping beside the memo no longer
