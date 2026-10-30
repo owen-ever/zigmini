@@ -1,0 +1,40 @@
+[
+  {
+    "kind": "main",
+    "result": {
+      "v": 1,
+      "id": "emvvd544gp",
+      "ts": "2026-10-30T19:26:27.616Z",
+      "conv": "main",
+      "type": "session.compaction",
+      "data": {
+        "status": "failed",
+        "failureKind": "provider",
+        "requestId": "f73be3c2-bc3f-43d9-b4b9-6454d1a29d54",
+        "accepted": false,
+        "reason": "manual"
+      },
+      "seq": 19
+    },
+    "requests": []
+  },
+  {
+    "kind": "persona",
+    "result": {
+      "v": 1,
+      "id": "emvvd54b11a",
+      "ts": "2026-10-30T19:26:27.853Z",
+      "conv": "cmvvd540z4",
+      "type": "session.compaction",
+      "data": {
+        "status": "failed",
+        "failureKind": "provider",
+        "requestId": "e03be27b-e50d-4494-855d-53bee4196277",
+        "accepted": false,
+        "reason": "manual"
+      },
+      "seq": 41
+    },
+    "requests": []
+  }
+]

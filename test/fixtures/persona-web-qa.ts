@@ -57,7 +57,7 @@ const count = async (selector) => page.evaluate("document.querySelectorAll(" + q
 const disabled = async (selector) => page.evaluate("Boolean(document.querySelector(" + q(selector) + ")?.disabled)");
 const shown = (selector) => "(() => { const el = document.querySelector(" + q(selector) + "); return Boolean(el) && !el.hidden && el.getClientRects().length > 0; })()";
 const isHidden = async (selector) => !(await page.evaluate(shown(selector)));
-const until = async (name, expr, timeout = 20000) => { const started = Date.now(); for (;;) { if (await page.evaluate(expr)) return; if (Date.now() - started > timeout) throw new Error("timeout waiting for " + name); await sleep(300); } };
+const until = async (name, expr, timeout = 20000) => { await page.evaluate("new Promise((resolve, reject) => { const ready = () => Boolean(" + expr + "); if (ready()) return resolve(true); const observer = new MutationObserver(() => { if (ready()) { observer.disconnect(); clearTimeout(timer); resolve(true); } }); observer.observe(document.documentElement, {subtree:true, childList:true, attributes:true, characterData:true}); const timer = setTimeout(() => { observer.disconnect(); reject(new Error(" + JSON.stringify("timeout waiting for " + name) + ")); }, " + timeout + "); })") };
 const visible = (selector, timeout) => until("visible " + selector, shown(selector), timeout);
 const hidden = (selector, timeout) => until("hidden " + selector, "!" + shown(selector), timeout);
 const replies = (needle) => "[...document.querySelectorAll('.msg-text')].filter((el) => el.textContent.includes(" + q(needle) + ")).length";
@@ -162,6 +162,24 @@ const desktopEditStaleRotate = (webUrl: string) => `${common(webUrl, 1280, 900)}
 	check("server and badge agree on stale after the rotation attempt", Array.isArray(serverView) && serverView.length === 1 && serverView[0].stale === !rotated && badgeHidden === rotated,
 		{ serverView, badgeHidden, rotated, refused, note: rotated ? "the new session applied the edited definition and the badge cleared" : "rotation refused on this tree: the persona-role readiness RPC arrives with plan todo 7" });
 	await shot(rotated ? "07-desktop-stale-cleared" : "07-desktop-rotate-refused-before-todo7");
+	// Manual compaction needs history outside the default keepRecentTokens suffix. The fake model's short
+	// replies alone never reach that boundary. Send real turns; do not inject a compaction event or edit the session.
+	if (rotated) {
+		const before = await page.evaluate(replies("Hello from the fake model"));
+		await fill("#input", "Public compaction fixture context. ".repeat(3500));
+		await click("#send");
+		await until("compaction source reply", replies("Hello from the fake model") + " >= " + (before + 1), 90000);
+		await hidden("#interrupt", 60000);
+		await fill("#input", "앞선 대화 내용을 유지해 주세요.");
+		await click("#send");
+		await until("compaction retained reply", replies("Hello from the fake model") + " >= " + (before + 2), 90000);
+		await hidden("#interrupt", 60000);
+		await fill("#input", "/compact");
+		await click("#send");
+		await until("manual compaction completed", "[...document.querySelectorAll('.system')].some(el => /대화 요약을 완료/.test(el.textContent))", 90000);
+		check("manual compaction completed", !(await page.evaluate("[...document.querySelectorAll('.system.error')].some(el => /요약/.test(el.textContent))")));
+		await shot("18-desktop-compact");
+	}
 ${finish}`;
 
 const desktopDeleteAndRestore = (webUrl: string) => `${common(webUrl, 1280, 900)}

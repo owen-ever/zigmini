@@ -1,0 +1,36 @@
+[
+  {
+    "type": "compaction_end",
+    "reason": "manual",
+    "aborted": false,
+    "willRetry": false,
+    "requestId": "f73be3c2-bc3f-43d9-b4b9-6454d1a29d54",
+    "errorMessage": "Compaction failed; previous context retained",
+    "failure": {
+      "kind": "provider",
+      "provider": "fake",
+      "model": "fake-1",
+      "error": "Compaction provider failed",
+      "inputTokens": 0,
+      "inputTokensSource": "estimate"
+    },
+    "sessionId": "rpc-1"
+  },
+  {
+    "type": "compaction_end",
+    "reason": "manual",
+    "aborted": false,
+    "willRetry": false,
+    "requestId": "e03be27b-e50d-4494-855d-53bee4196277",
+    "errorMessage": "Compaction failed; previous context retained",
+    "failure": {
+      "kind": "provider",
+      "provider": "fake",
+      "model": "fake-1",
+      "error": "Compaction provider failed",
+      "inputTokens": 0,
+      "inputTokensSource": "estimate"
+    },
+    "sessionId": "rpc-2"
+  }
+]
