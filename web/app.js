@@ -48,7 +48,7 @@ import { setupNotificationSettings } from "./notifications.js";
 import { cleanRequest, cleanResultLine, formatBytes, GC_CLEAN_PATH, GC_PATH, gcView, selectAllState, selectAllTarget } from "./gc.js";
 import {
 	applyPersonaApplied, applyPersonaUpdate, clearField, cloneRequest, DEFAULTS_PATH, DELETE_HINT, deleteEnabled, deleteRequest, editorRows, editorState,
-	EMPTY_FILES_LINE, EMPTY_PERSONAS_LINE, EMPTY_TRASH_LINE, errorLine, fieldByName, fileRows, filesPath, headerView, mainConversations, PERSONAS_PATH,
+	EMPTY_FILES_LINE, EMPTY_PERSONAS_LINE, EMPTY_TRASH_LINE, errorLine, fileRows, filesPath, headerView, mainConversations, PERSONAS_PATH,
 	restoreRequest, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, sourceUploadPath, STALE_TITLE, TRASH_PATH, trashRows, validateEditor, widgetValue,
 } from "./personas.js";
 import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
@@ -4308,7 +4308,10 @@ async function showPersonaView(view, target = null) {
 			if (load !== personaView.load) return;
 			personaView.editor = editorState(body, "defaults");
 		} else if (target === null) {
-			personaView.editor = editorState(null, "new");
+			// The field registry rides on the defaults answer; a new persona has no detail to take it from yet.
+			const defaults = await personaApi({ method: "GET", path: DEFAULTS_PATH });
+			if (load !== personaView.load) return;
+			personaView.editor = editorState({ registry: defaults.registry }, "new");
 			personaView.files = [];
 		} else {
 			const detail = await personaApi({ method: "GET", path: `${PERSONAS_PATH}/${encodeURIComponent(target)}` });
@@ -4371,7 +4374,6 @@ function renderPersonaList() {
 }
 
 function renderEditorRow(row) {
-	const field = fieldByName(row.name);
 	const wrap = document.createElement("div");
 	wrap.className = "pe-row";
 	wrap.dataset.field = row.name;
@@ -4395,7 +4397,7 @@ function renderEditorRow(row) {
 	// A change updates the state and this row's origin tag only: redrawing the form here would replace the field the
 	// user is moving to (its change fires while focus travels) and lose what they type next.
 	const apply = (raw) => {
-		const result = widgetValue(field, raw);
+		const result = widgetValue(row, raw);
 		if (result.error) {
 			error.textContent = result.error;
 			input.setAttribute("aria-invalid", "true");

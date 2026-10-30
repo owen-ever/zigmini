@@ -31,3 +31,12 @@ export const PERSONA_FIELDS: readonly PersonaField[] = [
 	{ name: "memory", type: "object", default: {}, required: false, merge: "keys", applies: "extension", widget: "group", forbidden: false },
 	{ name: "memory.maxBytes", type: "integer", default: 8192, required: false, merge: "replace", applies: "extension", widget: "number", forbidden: false },
 ];
+
+/**
+ * The registry rows as the persona API sends them with every definition answer (`registry` in GET /api/personas/:id and
+ * /api/personas/defaults). The web editor draws its widgets from these rows, so a new registry row needs no web change.
+ * Forbidden rows are sent marked, so the editor can refuse them before the gateway does.
+ */
+export function registryMetadata(rows: readonly PersonaField[] = PERSONA_FIELDS): PersonaField[] {
+	return rows.map(({ name, type, default: value, required, merge, applies, widget, forbidden }) => ({ name, type, default: value, required, merge, applies, widget, forbidden }));
+}

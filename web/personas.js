@@ -24,31 +24,37 @@ export const EMPTY_FILES_LINE = "지식 파일이 없습니다";
 export const NEW_PERSONA_BODY = "너는 이 페르소나의 역할을 맡는다. 역할과 말투, 해야 할 일과 하지 말아야 할 일을 여기에 적는다.\n";
 
 /**
- * The gateway's field registry (src/persona/fields.ts) with the editor's labels. test/unit/persona-web.test.ts keeps
- * name, type, default, required, merge, applies, widget and forbidden equal to the gateway rows, so a new gateway field
- * fails that test until its row is added here.
+ * The editor's labels and hints by registry field name. The field list itself (names, types, widgets, defaults, forbidden
+ * rows) is the gateway's registry (src/persona/fields.ts), sent as `registry` in every GET /api/personas/:id and
+ * /api/personas/defaults answer; editorFields() joins the two. A gateway row without an entry here renders with its name
+ * as the label, so a new registry row needs no web change.
  */
-export const PERSONA_FIELDS = Object.freeze([
-	{ name: "schema", type: "integer", default: 1, required: false, merge: "replace", applies: "gateway", widget: "number", forbidden: false, label: "스키마 버전", help: "정의 형식의 버전입니다. 지금은 1입니다." },
-	{ name: "name", type: "string", default: undefined, required: true, merge: "replace", applies: "gateway", widget: "text", forbidden: false, label: "이름", help: "사이드바와 대화 머리줄에 보입니다." },
-	{ name: "description", type: "string", default: undefined, required: true, merge: "replace", applies: "gateway", widget: "textarea", forbidden: false, label: "목적 한 줄", help: `120자 이하. 목록과 main의 페르소나 목록 도구에 나옵니다.` },
-	{ name: "icon", type: "string", default: undefined, required: false, merge: "replace", applies: "gateway", widget: "text", forbidden: false, label: "아이콘", help: "이모지 하나." },
-	{ name: "model", type: "object", default: undefined, required: false, merge: "keys", applies: "extension", widget: "model", forbidden: false, label: "모델", help: "비우면 게이트웨이의 현재 모델을 씁니다. 둘 다 채우거나 둘 다 비웁니다." },
-	{ name: "model.provider", type: "string", default: undefined, required: false, merge: "replace", applies: "extension", widget: "text", forbidden: false, label: "제공자", help: "" },
-	{ name: "model.modelId", type: "string", default: undefined, required: false, merge: "replace", applies: "extension", widget: "text", forbidden: false, label: "모델 ID", help: "" },
-	{ name: "thinking", type: "string", default: undefined, required: false, merge: "replace", applies: "extension", widget: "select", forbidden: false, label: "사고 수준", help: "", options: THINKING_LEVELS },
-	{ name: "skills", type: "strings", default: [], required: false, merge: "replace", applies: "extension", widget: "skills", forbidden: false, label: "스킬 허용 목록", help: "쉼표나 줄바꿈으로 나눕니다. 목록 밖 스킬은 이 페르소나의 / 메뉴에서 빠집니다." },
-	{ name: "tools", type: "object", default: {}, required: false, merge: "keys", applies: "extension", widget: "group", forbidden: false, label: "도구", help: "" },
-	{ name: "tools.web", type: "boolean", default: false, required: false, merge: "replace", applies: "extension", widget: "toggle", forbidden: false, label: "웹 리서치 (web_search, webfetch)", help: "" },
-	{ name: "tools.bash", type: "boolean", default: undefined, required: false, merge: "replace", applies: "extension", widget: "toggle", forbidden: true, label: "셸 (금지)", help: "" },
-	{ name: "tools.eval", type: "boolean", default: undefined, required: false, merge: "replace", applies: "extension", widget: "toggle", forbidden: true, label: "코드 실행 (금지)", help: "" },
-	{ name: "notify", type: "boolean", default: false, required: false, merge: "replace", applies: "gateway", widget: "toggle", forbidden: false, label: "답이 끝나면 앱 알림", help: "" },
-	{ name: "rules", type: "object", default: {}, required: false, merge: "keys", applies: "extension", widget: "group", forbidden: false, label: "규칙", help: "" },
-	{ name: "rules.gateway", type: "boolean", default: true, required: false, merge: "replace", applies: "extension", widget: "toggle", forbidden: false, label: "게이트웨이 규칙 붙이기", help: "" },
-	{ name: "rules.install", type: "boolean", default: true, required: false, merge: "replace", applies: "extension", widget: "toggle", forbidden: false, label: "설치 규칙(rules.md) 붙이기", help: "" },
-	{ name: "memory", type: "object", default: {}, required: false, merge: "keys", applies: "extension", widget: "group", forbidden: false, label: "장기 메모", help: "" },
-	{ name: "memory.maxBytes", type: "integer", default: 8192, required: false, merge: "replace", applies: "extension", widget: "number", forbidden: false, label: "MEMORY.md 상한 (바이트)", help: "0부터 32768까지.", min: 0, max: MEMORY_MAX_BYTES },
-]);
+export const FIELD_PRESENTATION = Object.freeze({
+	schema: { label: "스키마 버전", help: "정의 형식의 버전입니다. 지금은 1입니다." },
+	name: { label: "이름", help: "사이드바와 대화 머리줄에 보입니다." },
+	description: { label: "목적 한 줄", help: "120자 이하. 목록과 main의 페르소나 목록 도구에 나옵니다." },
+	icon: { label: "아이콘", help: "이모지 하나." },
+	model: { label: "모델", help: "비우면 게이트웨이의 현재 모델을 씁니다. 둘 다 채우거나 둘 다 비웁니다." },
+	"model.provider": { label: "제공자" },
+	"model.modelId": { label: "모델 ID" },
+	thinking: { label: "사고 수준", options: THINKING_LEVELS },
+	skills: { label: "스킬 허용 목록", help: "쉼표나 줄바꿈으로 나눕니다. 목록 밖 스킬은 이 페르소나의 / 메뉴에서 빠집니다." },
+	tools: { label: "도구" },
+	"tools.web": { label: "웹 리서치 (web_search, webfetch)" },
+	"tools.bash": { label: "셸 (금지)" },
+	"tools.eval": { label: "코드 실행 (금지)" },
+	notify: { label: "답이 끝나면 앱 알림" },
+	rules: { label: "규칙" },
+	"rules.gateway": { label: "게이트웨이 규칙 붙이기" },
+	"rules.install": { label: "설치 규칙(rules.md) 붙이기" },
+	memory: { label: "장기 메모" },
+	"memory.maxBytes": { label: "MEMORY.md 상한 (바이트)", help: "0부터 32768까지.", min: 0, max: MEMORY_MAX_BYTES },
+});
+
+/** The gateway's registry rows with the editor's labels, in registry order; a row the web has no entry for is labelled by its name. */
+export function editorFields(registry) {
+	return (Array.isArray(registry) ? registry : []).map((field) => ({ ...field, label: field.name, help: "", ...(FIELD_PRESENTATION[field.name] ?? {}) }));
+}
 
 const FRONTMATTER = /^---\r?\n([\s\S]*?)^---[ \t]*(?:\r?\n|$)/m;
 
@@ -82,14 +88,10 @@ function setPath(target, keys, value) {
 	setPath(target[head], rest, value);
 }
 
-export function fieldByName(name) {
-	return PERSONA_FIELDS.find((field) => field.name === name) ?? null;
-}
-
 /** Top-level registry keys, in registry order (a group's children share their group's key). */
-export function topLevelKeys() {
+export function topLevelKeys(registry) {
 	const keys = [];
-	for (const field of PERSONA_FIELDS) {
+	for (const field of registry) {
 		const top = field.name.split(".")[0];
 		if (!keys.includes(top)) keys.push(top);
 	}
@@ -464,10 +466,14 @@ export function splitSource(source) {
 	return { ok: true, preamble, entries, body: source.slice(match[0].length) };
 }
 
-/** The editor's state for one definition: `kind` is "new", "persona" or "defaults"; `detail` is the gateway's answer. */
+/**
+ * The editor's state for one definition: `kind` is "new", "persona" or "defaults"; `detail` is the gateway's answer, whose
+ * `registry` decides which frontmatter keys are fields and which stay raw YAML.
+ */
 export function editorState(detail, kind = "persona") {
 	const split = splitSource(detail?.source ?? "");
-	const known = topLevelKeys();
+	const registry = editorFields(detail?.registry);
+	const known = topLevelKeys(registry);
 	const own = {};
 	const rawByKey = {};
 	const unparsed = new Set();
@@ -484,9 +490,9 @@ export function editorState(detail, kind = "persona") {
 			}
 		} else unknownRaw += entry.raw;
 	}
-	const inherited = kind === "persona" && isObject(detail?.fields) ? detail.fields : packageDefaults();
+	const inherited = kind === "persona" && isObject(detail?.fields) ? detail.fields : packageDefaults(registry);
 	return {
-		kind, id: kind === "persona" ? detail?.id ?? null : null, name: kind === "persona" ? detail?.name ?? null : null,
+		kind, registry, id: kind === "persona" ? detail?.id ?? null : null, name: kind === "persona" ? detail?.name ?? null : null,
 		convId: kind === "persona" ? detail?.convId ?? null : null, stale: kind === "persona" && detail?.stale === true,
 		own, rawByKey, touched: new Set(), unparsed, unknownRaw, unknownTouched: false, preamble: split.preamble,
 		body: split.ok ? split.body : kind === "new" ? NEW_PERSONA_BODY : split.body, bodyTouched: false,
@@ -495,16 +501,16 @@ export function editorState(detail, kind = "persona") {
 }
 
 /** The registry's package defaults as nested fields (the values every persona has before defaults.md and persona.md). */
-export function packageDefaults() {
+export function packageDefaults(registry) {
 	const fields = {};
-	for (const field of PERSONA_FIELDS) if (field.default !== undefined) setPath(fields, field.name.split("."), structuredClone(field.default));
+	for (const field of registry) if (field.default !== undefined) setPath(fields, field.name.split("."), structuredClone(field.default));
 	return fields;
 }
 
-/** The rows the editor draws, in registry order: a `group` row before its children and a `field` row per leaf. */
+/** The rows the editor draws, in the gateway's registry order: a `group` row before its children and a `field` row per leaf. */
 export function editorRows(state) {
 	const rows = [];
-	for (const field of PERSONA_FIELDS) {
+	for (const field of state.registry) {
 		if (field.forbidden) continue;
 		if (state.kind === "defaults" && field.required) continue;
 		const top = field.name.split(".")[0];
@@ -578,7 +584,7 @@ export function setUnknownRaw(state, unknownRaw) {
 /** The persona.md text the editor saves: untouched entries keep their exact text, touched ones are emitted anew. */
 export function composeSource(state) {
 	let header = state.preamble ?? "";
-	for (const key of topLevelKeys()) {
+	for (const key of topLevelKeys(state.registry)) {
 		if (!state.touched.has(key) && state.rawByKey[key] !== undefined) {
 			header += state.rawByKey[key];
 			continue;
@@ -616,7 +622,7 @@ export function validateEditor(state) {
 		const modelId = fieldAt(own, "model.modelId");
 		if (typeof provider !== "string" || !provider.trim() || typeof modelId !== "string" || !modelId.trim()) errors.push({ name: "model", message: "모델은 제공자와 모델 ID를 둘 다 채우거나 둘 다 비웁니다" });
 	}
-	for (const name of ["tools.bash", "tools.eval"]) if (fieldAt(own, name) !== undefined) errors.push({ name, message: `${name}은(는) 쓸 수 없습니다` });
+	for (const { name, forbidden } of state.registry) if (forbidden && fieldAt(own, name) !== undefined) errors.push({ name, message: `${name}은(는) 쓸 수 없습니다` });
 	const bytes = new TextEncoder().encode(composeSource(state)).length;
 	if (bytes > PERSONA_MAX_BYTES) errors.push({ name: "file", message: `정의가 ${PERSONA_MAX_BYTES}바이트를 넘습니다 (지금 ${bytes}바이트)` });
 	return errors;

@@ -3,15 +3,29 @@ export type FieldWidget = "text" | "textarea" | "number" | "toggle" | "model" | 
 export type FieldType = "string" | "integer" | "boolean" | "object" | "strings";
 export type EditorKind = "new" | "persona" | "defaults";
 
-export interface PersonaFieldRow {
+/** One gateway registry row as the persona API sends it (`registry` in detail and defaults answers; an absent default is undefined). */
+export interface PersonaFieldMeta {
 	readonly name: string;
 	readonly type: FieldType;
-	readonly default: unknown;
+	readonly default?: unknown;
 	readonly required: boolean;
 	readonly merge: "replace" | "keys";
 	readonly applies: "gateway" | "extension";
 	readonly widget: FieldWidget;
 	readonly forbidden: boolean;
+}
+
+/** The editor's labels and hints for one registry field name. */
+export interface FieldPresentation {
+	readonly label: string;
+	readonly help?: string;
+	readonly options?: readonly string[];
+	readonly min?: number;
+	readonly max?: number;
+}
+
+/** A registry row joined with its presentation: what editorRows() and widgetValue() work from. */
+export interface PersonaFieldRow extends PersonaFieldMeta {
 	readonly label: string;
 	readonly help: string;
 	readonly options?: readonly string[];
@@ -30,7 +44,7 @@ export interface PersonaSummary {
 	readonly stale: boolean;
 }
 
-/** GET /api/personas/:id: the summary with the definition text and the merged result. */
+/** GET /api/personas/:id: the summary with the definition text, the merged result and the field registry. */
 export interface PersonaDetail extends PersonaSummary {
 	readonly source: string;
 	readonly fields: Readonly<Record<string, unknown>>;
@@ -38,6 +52,13 @@ export interface PersonaDetail extends PersonaSummary {
 	readonly defaultsBody: string;
 	readonly origins: Readonly<Record<string, "package" | "defaults" | "persona">>;
 	readonly sha: string;
+	readonly registry: readonly PersonaFieldMeta[];
+}
+
+/** GET and PUT /api/personas/defaults: the defaults.md text and the same field registry. */
+export interface PersonaDefaults {
+	readonly source: string;
+	readonly registry: readonly PersonaFieldMeta[];
 }
 
 export interface ConversationRow {
@@ -57,6 +78,7 @@ export interface SourceSplit {
 
 export interface EditorState {
 	readonly kind: EditorKind;
+	readonly registry: readonly PersonaFieldRow[];
 	readonly id: string | null;
 	readonly name: string | null;
 	readonly convId: string | null;
@@ -96,6 +118,8 @@ export type EditorRow =
 		readonly max?: number;
 	};
 
+/** What widgetValue() reads from a registry row or an editor field row. */
+export type WidgetSpec = Pick<PersonaFieldRow, "widget" | "required" | "label"> & Partial<Pick<PersonaFieldRow, "options" | "min" | "max">>;
 export interface EditorError { readonly name: string; readonly message: string }
 export interface ApiRequest { readonly method: "GET" | "POST" | "PUT"; readonly path: string; readonly headers?: Readonly<Record<string, string>>; readonly body?: string }
 
@@ -139,19 +163,19 @@ export const EMPTY_PERSONAS_LINE: string;
 export const EMPTY_TRASH_LINE: string;
 export const EMPTY_FILES_LINE: string;
 export const NEW_PERSONA_BODY: string;
-export const PERSONA_FIELDS: readonly PersonaFieldRow[];
+export const FIELD_PRESENTATION: Readonly<Record<string, FieldPresentation>>;
 
 export function fieldAt(fields: unknown, name: string): unknown;
-export function fieldByName(name: string): PersonaFieldRow | null;
-export function topLevelKeys(): string[];
+export function editorFields(registry: readonly PersonaFieldMeta[] | null | undefined): PersonaFieldRow[];
+export function topLevelKeys(registry: readonly PersonaFieldMeta[]): string[];
 export function parseYaml(text: string): unknown;
 export function emitScalar(value: unknown): string;
 export function emitEntry(key: string, value: unknown): string;
 export function splitSource(source: string): SourceSplit;
-export function editorState(detail: Partial<PersonaDetail> | { readonly source: string } | null | undefined, kind?: EditorKind): EditorState;
-export function packageDefaults(): Record<string, unknown>;
+export function editorState(detail: Partial<PersonaDetail> | Partial<PersonaDefaults> | null | undefined, kind?: EditorKind): EditorState;
+export function packageDefaults(registry: readonly PersonaFieldMeta[]): Record<string, unknown>;
 export function editorRows(state: EditorState): EditorRow[];
-export function widgetValue(field: PersonaFieldRow, input: unknown): { value?: unknown; error?: string };
+export function widgetValue(field: WidgetSpec, input: unknown): { value?: unknown; error?: string };
 export function setField(state: EditorState, name: string, value: unknown): EditorState;
 export function clearField(state: EditorState, name: string): EditorState;
 export function setBody(state: EditorState, body: string): EditorState;

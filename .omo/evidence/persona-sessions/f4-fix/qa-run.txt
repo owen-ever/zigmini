@@ -1,0 +1,50 @@
+# browser QA (Aside CLI repl, desktop 1280 + mobile 390)
+# command: cleanrun.sh test ~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-f4 bun test/fixtures/persona-web-qa.ts .omo/evidence/persona-sessions/f4-fix
+# exit=0 ms=15437 at=2026-10-30T18:49:28.889Z
+PERSONA_QA_READY {"webUrl":"http://127.0.0.1:55222"}
+QA_STEP desktop-create-chat ok=true shots=4 checks=10
+QA_CHECK desktop-create-chat {"name":"viewport","pass":true,"detail":{"requested":[1280,900],"viewport":"set","size":[1280,900]}}
+QA_CHECK desktop-create-chat {"name":"sidebar group above conversation list","pass":true}
+QA_CHECK desktop-create-chat {"name":"empty persona list line","pass":true}
+QA_CHECK desktop-create-chat {"name":"new editor shows name, description, toggles and body","pass":true}
+QA_CHECK desktop-create-chat {"name":"forbidden tools are not offered","pass":true}
+QA_CHECK desktop-create-chat {"name":"origin labels name package defaults and the persona","pass":true,"detail":["패키지 기본값","페르소나","페르소나","값 없음","값 없음","값 없음","값 없음","페르소나","페르소나","패키지 기본값","패키지 기본값","패키지 기본값","패키지 기본값"]}
+QA_CHECK desktop-create-chat {"name":"header names the persona","pass":true}
+QA_CHECK desktop-create-chat {"name":"sidebar lists the persona","pass":true}
+QA_CHECK desktop-create-chat {"name":"conversation list no longer shows the persona","pass":true}
+QA_CHECK desktop-create-chat {"name":"fake model replied in the persona conversation","pass":true}
+QA_STEP desktop-edit-stale-rotate ok=true shots=3 checks=8
+QA_CHECK desktop-edit-stale-rotate {"name":"viewport","pass":true,"detail":{"requested":[1280,900],"viewport":"set","size":[1280,900]}}
+QA_CHECK desktop-edit-stale-rotate {"name":"persona conversation reopens with its history","pass":true}
+QA_CHECK desktop-edit-stale-rotate {"name":"editor of the existing persona shows the knowledge files and the delete button","pass":true}
+QA_CHECK desktop-edit-stale-rotate {"name":"knowledge tree lists MEMORY.md and source","pass":true}
+QA_CHECK desktop-edit-stale-rotate {"name":"save reports the next-session rule","pass":true}
+QA_CHECK desktop-edit-stale-rotate {"name":"stale badge after editing a persona with an open session","pass":true}
+QA_CHECK desktop-edit-stale-rotate {"name":"새 세션 badge sent conversation.rotate to the gateway","pass":true,"detail":{"rotated":true,"refused":false}}
+QA_CHECK desktop-edit-stale-rotate {"name":"server and badge agree on stale after the rotation attempt","pass":true,"detail":{"serverView":[{"name":"면접관","stale":false,"sha":"7ff1ee41268f"}],"badgeHidden":true,"rotated":true,"refused":false,"note":"the new session applied the edited definition and the badge cleared"}}
+QA_STEP desktop-delete-restore ok=true shots=5 checks=12
+QA_CHECK desktop-delete-restore {"name":"viewport","pass":true,"detail":{"requested":[1280,900],"viewport":"set","size":[1280,900]}}
+QA_CHECK desktop-delete-restore {"name":"delete confirmation stays hidden until 삭제 is pressed","pass":true}
+QA_CHECK desktop-delete-restore {"name":"delete button starts disabled","pass":true}
+QA_CHECK desktop-delete-restore {"name":"delete button stays disabled on a mismatched name","pass":true}
+QA_CHECK desktop-delete-restore {"name":"delete button enables on the exact name","pass":true}
+QA_CHECK desktop-delete-restore {"name":"delete reports the 30-day trash","pass":true}
+QA_CHECK desktop-delete-restore {"name":"list is empty after the delete","pass":true}
+QA_CHECK desktop-delete-restore {"name":"sidebar group is empty after the delete","pass":true}
+QA_CHECK desktop-delete-restore {"name":"chat returned to main","pass":true}
+QA_CHECK desktop-delete-restore {"name":"trash lists the deleted persona","pass":true}
+QA_CHECK desktop-delete-restore {"name":"restored persona conversation is open again","pass":true}
+QA_CHECK desktop-delete-restore {"name":"restored conversation keeps its history","pass":true}
+QA_STEP mobile-390 ok=true shots=5 checks=7
+QA_CHECK mobile-390 {"name":"viewport","pass":true,"detail":{"requested":[390,844],"viewport":"set","size":[390,844]}}
+QA_CHECK mobile-390 {"name":"sidebar hidden on the phone width","pass":true}
+QA_CHECK mobile-390 {"name":"phone list shows the persona with open and edit","pass":true}
+QA_CHECK mobile-390 {"name":"editor does not overflow the phone width","pass":true}
+QA_CHECK mobile-390 {"name":"phone delete button disabled on a wrong name","pass":true}
+QA_CHECK mobile-390 {"name":"phone header names the persona","pass":true}
+QA_CHECK mobile-390 {"name":"phone header shows the name and keeps the persona block above the action buttons","pass":true,"detail":{"nameWidth":41.5234375,"headBottom":36,"actionsTop":46,"badgeRight":0,"viewport":390}}
+PERSONA_QA_RESULT pass=true steps=desktop-create-chat:true,desktop-edit-stale-rotate:true,desktop-delete-restore:true,mobile-390:true
+PERSONA_QA_STOPPED
+
+--- stderr ---
+$ bun host/heavy-slot.ts run test -- bun test/fixtures/persona-web-qa.ts ".omo/evidence/persona-sessions/f4-fix"

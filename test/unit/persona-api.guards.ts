@@ -7,6 +7,7 @@ import type { Envelope } from "../../src/protocol.ts";
 
 interface Modules {
 	readonly api: typeof import("../../src/persona/api.ts");
+	readonly fields: typeof import("../../src/persona/fields.ts");
 	readonly files: typeof import("../../src/persona/files.ts");
 	readonly store: typeof import("../../src/store.ts");
 	readonly hub: typeof import("../../src/hub.ts");
@@ -15,7 +16,7 @@ interface Modules {
 
 export async function load(src: string): Promise<Modules> {
 	return {
-		api: await import(join(src, "persona/api.ts")), files: await import(join(src, "persona/files.ts")),
+		api: await import(join(src, "persona/api.ts")), fields: await import(join(src, "persona/fields.ts")), files: await import(join(src, "persona/files.ts")),
 		store: await import(join(src, "store.ts")), hub: await import(join(src, "hub.ts")),
 		approvals: await import(join(src, "approvals.ts")),
 	};
@@ -155,6 +156,29 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const rows: { stale: boolean; definitionSha: string }[] = await (await api.handle(request(), true)).json();
 			strictEqual(rows[0]?.stale, true);
 			deepStrictEqual(Object.keys(rows[0] ?? {}).sort(), ["convId", "definitionSha", "description", "icon", "id", "name", "stale"]);
+		});
+	} },
+	{ name: "detail-and-defaults-carry-the-field-registry-the-editor-draws-from", async run(m) {
+		await fixture(m, async ({ api, files, hub }) => {
+			// Given the registry; when the editor loads a persona or the defaults, then each answer carries the same marked rows.
+			const id = files.create(BASE);
+			hub.createConversation("Interviewer", id);
+			const expected: unknown = JSON.parse(JSON.stringify(m.fields.registryMetadata()));
+			const detail: { registry: unknown; fields: unknown } = await (await api.handle(request(`/${id}`), true)).json();
+			deepStrictEqual(detail.registry, expected);
+			strictEqual(Array.isArray(detail.registry) && detail.registry.length, m.fields.PERSONA_FIELDS.length);
+			deepStrictEqual((detail.registry as { name: string; forbidden: boolean }[]).filter((row) => row.forbidden).map((row) => row.name), ["tools.bash", "tools.eval"]);
+			deepStrictEqual(Object.keys((detail.registry as object[])[0] ?? {}).sort(), ["applies", "default", "forbidden", "merge", "name", "required", "type", "widget"]);
+			const defaults: { source: string; registry: unknown } = await (await api.handle(request("/defaults"), true)).json();
+			deepStrictEqual(defaults.registry, expected);
+			const saved: { source: string; registry: unknown } = await (await api.handle(request("/defaults", "PUT", { source: "---\nnotify: true\n---\n" }), true)).json();
+			deepStrictEqual(saved.registry, expected);
+			strictEqual(saved.source, "---\nnotify: true\n---\n");
+			const updated: { registry: unknown } = await (await api.handle(request(`/${id}`, "PUT", { source: BASE }), true)).json();
+			deepStrictEqual(updated.registry, expected);
+			// The list stays metadata only.
+			const rows: object[] = await (await api.handle(request(), true)).json();
+			strictEqual("registry" in (rows[0] ?? {}), false);
 		});
 	} },
 ];

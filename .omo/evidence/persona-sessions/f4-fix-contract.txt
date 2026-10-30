@@ -1,0 +1,82 @@
+# contract
+# command: cleanrun.sh test ~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-f4 bun test test/contract/persona-api.contract.test.ts
+# exit=1 ms=397 at=2026-10-30T18:44:55.408Z
+bun test v1.4.2 (744846f84)
+
+--- stderr ---
+$ bun host/heavy-slot.ts run test -- bun test test/contract/persona-api.contract.test.ts
+
+test/contract/persona-api.contract.test.ts:
+92 | 		expect(files).toContainEqual({ path: "source/reference.txt", type: "file", size: 8 });
+93 | 		const rows: Record<string, unknown>[] = await (await t.api()).json();
+94 | 		expect(rows).toHaveLength(2);
+95 | 		expect(Object.keys(rows[0] ?? {}).sort()).toEqual(["convId", "definitionSha", "description", "icon", "id", "name", "stale"]);
+96 | 		// Open an idle engine session before deleting, so the close path is exercised too.
+97 | 		expect((await fetch(`${t.base}/api/commands?conv=${created.convId}`, { signal: AbortSignal.timeout(5000) })).status).toBe(200);
+                                                                                                                            ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 503
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-f4/test/contract/persona-api.contract.test.ts:97:120)
+      at async fixture (~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-f4/test/contract/persona-api.contract.test.ts:37:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-f4/test/contract/persona-api.contract.test.ts:69:8)
+(fail) trusted HTTP lifecycle creates, edits, clones, closes, hides and restores the same conversation [61.99ms]
+(pass) delete with a mismatched current name returns 400 without hiding the conversation [50.93ms]
+(pass) delete during a running turn returns 409 and preserves the persona [52.00ms]
+150 | test("delete with an open native question returns 409 even without user input", async () => {
+151 | 	await fixture(async (t) => {
+152 | 		// Given an idle session and an unresolved native question.
+153 | 		const persona = await t.create();
+154 | 		const web = await t.socket();
+155 | 		expect((await fetch(`${t.base}/api/commands?conv=${persona.convId}`, { signal: AbortSignal.timeout(5000) })).status).toBe(200);
+                                                                                                                             ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 503
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-f4/test/contract/persona-api.contract.test.ts:155:120)
+      at async fixture (~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-f4/test/contract/persona-api.contract.test.ts:37:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-f4/test/contract/persona-api.contract.test.ts:151:8)
+(fail) delete with an open native question returns 409 even without user input [50.58ms]
+165 | test("native close refusal preserves visibility and the source folder", async () => {
+166 | 	await fixture(async (t) => {
+167 | 		// Given an idle native session that refuses close.
+168 | 		const persona = await t.create();
+169 | 		await t.socket();
+170 | 		expect((await fetch(`${t.base}/api/commands?conv=${persona.convId}`, { signal: AbortSignal.timeout(5000) })).status).toBe(200);
+                                                                                                                             ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 503
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-f4/test/contract/persona-api.contract.test.ts:170:120)
+      at async fixture (~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-f4/test/contract/persona-api.contract.test.ts:37:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-f4/test/contract/persona-api.contract.test.ts:166:8)
+(fail) native close refusal preserves visibility and the source folder [50.55ms]
+180 | test("deletion admission rejects concurrent input, mutation and duplicate deletion", async () => {
+181 | 	await fixture(async (t) => {
+182 | 		// Given an idle native session whose close acknowledgement is held by a signal.
+183 | 		const persona = await t.create();
+184 | 		const web = await t.socket();
+185 | 		expect((await fetch(`${t.base}/api/commands?conv=${persona.convId}`, { signal: AbortSignal.timeout(5000) })).status).toBe(200);
+                                                                                                                             ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 503
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-f4/test/contract/persona-api.contract.test.ts:185:120)
+      at async fixture (~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-f4/test/contract/persona-api.contract.test.ts:37:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-f4/test/contract/persona-api.contract.test.ts:181:8)
+(fail) deletion admission rejects concurrent input, mutation and duplicate deletion [48.76ms]
+(pass) upload rejects raw multipart path traversal and the app port denies even an enrolled device [47.84ms]
+
+ 3 pass
+ 4 fail
+ 44 expect() calls
+Ran 7 tests across 1 file. [369.00ms]
+error: script "heavy" exited with code 1
