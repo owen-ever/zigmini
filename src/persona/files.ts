@@ -1,0 +1,163 @@
+import { randomUUID } from "node:crypto";
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { runtimePaths, type Env } from "../runtime/paths.ts";
+import { parsePersonaDefinition, serializePersonaDefinition, type PersonaDefinition } from "./definition.ts";
+
+export class PersonaFileError extends Error {
+	constructor(readonly code: "path" | "exists" | "id", message: string) {
+		super(message);
+		this.name = "PersonaFileError";
+	}
+}
+
+/** Synchronous file operations keep each gateway mutation uninterrupted by another request. */
+export class PersonaFileStore {
+	readonly root: string;
+	private lastTime = 0;
+
+	constructor(env: Env = process.env) {
+		const root = resolve(runtimePaths(env).personas);
+		mkdirSync(root, { recursive: true });
+		if (lstatSync(root).isSymbolicLink()) throw new PersonaFileError("path", "Persona root cannot be a symlink");
+		this.root = realpathSync(root);
+	}
+
+	/** Check existing ancestors too, so a missing child cannot bypass a symlink check. */
+	private checked(path: string): string {
+		const target = resolve(this.root, path);
+		const inside = (candidate: string): boolean => {
+			const rel = relative(this.root, candidate);
+			return rel === "" || (rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
+		};
+		if (!inside(target)) throw new PersonaFileError("path", "Path escapes persona root");
+		let existing = target;
+		while (!existsSync(existing)) {
+			// Dangling symlinks must not be mistaken for new files.
+			try {
+				if (lstatSync(existing).isSymbolicLink()) throw new PersonaFileError("path", "Dangling persona symlink");
+			} catch (error) {
+				if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) throw error;
+			}
+			existing = dirname(existing);
+		}
+		if (!inside(realpathSync(existing))) throw new PersonaFileError("path", "Symlink escapes persona root");
+		return target;
+	}
+
+	private folder(id: string): string {
+		if (!/^[a-f0-9]{8}$/.test(id)) throw new PersonaFileError("id", "Invalid persona id");
+		return this.checked(id);
+	}
+
+	private timestamp(): string {
+		this.lastTime = Math.max(Date.now(), this.lastTime + 1);
+		return new Date(this.lastTime).toISOString();
+	}
+
+	create(source: string): string {
+		parsePersonaDefinition(source);
+		const id = randomUUID().slice(0, 8);
+		const folder = this.folder(id);
+		mkdirSync(folder);
+		mkdirSync(join(folder, "knowledge/source"), { recursive: true });
+		mkdirSync(join(folder, "knowledge/notes/daily"), { recursive: true });
+		writeFileSync(join(folder, "knowledge/MEMORY.md"), "", { flag: "wx" });
+		writeFileSync(join(folder, "persona.md"), source, { flag: "wx" });
+		return id;
+	}
+
+	read(id: string): PersonaDefinition {
+		return parsePersonaDefinition(readFileSync(this.checked(join(this.folder(id), "persona.md")), "utf8"));
+	}
+
+	list(): readonly { readonly id: string; readonly definition: PersonaDefinition }[] {
+		return readdirSync(this.root, { withFileTypes: true })
+			.filter((entry) => !entry.name.startsWith(".") && (entry.isDirectory() || entry.isSymbolicLink()))
+			.map((entry) => ({ id: entry.name, definition: this.read(entry.name) }));
+	}
+
+	private saveFile(path: string, source: string): void {
+		const file = this.checked(path);
+		const history = this.checked(join(dirname(file), file === join(this.root, "defaults.md") ? ".history" : "history"));
+		if (existsSync(file)) {
+			mkdirSync(history, { recursive: true });
+			let previous = this.checked(join(history, `${this.timestamp()}.md`));
+			while (existsSync(previous)) previous = this.checked(join(history, `${this.timestamp()}.md`));
+			copyFileSync(file, previous);
+		}
+		writeFileSync(file, source);
+		if (existsSync(history)) {
+			const entries = readdirSync(history).filter((name) => /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z\.md$/.test(name)).sort().reverse();
+			for (const name of entries.slice(20)) unlinkSync(this.checked(join(history, name)));
+		}
+	}
+
+	save(id: string, source: string): void {
+		parsePersonaDefinition(source);
+		this.saveFile(join(this.folder(id), "persona.md"), source);
+	}
+
+	readDefaults(): PersonaDefinition | undefined {
+		const file = this.checked("defaults.md");
+		return existsSync(file) ? parsePersonaDefinition(readFileSync(file, "utf8"), "defaults") : undefined;
+	}
+
+	saveDefaults(source: string): void {
+		parsePersonaDefinition(source, "defaults");
+		this.saveFile(join(this.root, "defaults.md"), source);
+	}
+
+	/** Clone only regular source files and directories; never carry symlinks into the new persona. */
+	private copy(source: string, target: string): void {
+		const file = this.checked(source);
+		const destination = this.checked(target);
+		const stat = lstatSync(file);
+		if (stat.isSymbolicLink()) throw new PersonaFileError("path", "Cannot clone a symlink");
+		if (stat.isDirectory()) {
+			mkdirSync(destination, { recursive: true });
+			for (const name of readdirSync(file)) this.copy(join(file, name), join(destination, name));
+		} else {
+			copyFileSync(file, destination);
+		}
+	}
+
+	clone(id: string): string {
+		const definition = this.read(id);
+		const original = this.folder(id);
+		// Validate the copy set before allocating the new persona.
+		const validate = (path: string): void => {
+			const stat = lstatSync(this.checked(path));
+			if (stat.isSymbolicLink()) throw new PersonaFileError("path", "Cannot clone a symlink");
+			if (stat.isDirectory()) for (const name of readdirSync(path)) validate(join(path, name));
+		};
+		validate(join(original, "knowledge/source"));
+		validate(join(original, "knowledge/MEMORY.md"));
+		const cloned = this.create(serializePersonaDefinition({
+			...definition, fields: { ...definition.fields, name: `${definition.fields.name} 사본` },
+		}));
+		this.copy(join(original, "knowledge/source"), join(this.folder(cloned), "knowledge/source"));
+		this.copy(join(original, "knowledge/MEMORY.md"), join(this.folder(cloned), "knowledge/MEMORY.md"));
+		return cloned;
+	}
+
+	trash(id: string): string {
+		const source = this.folder(id);
+		const trash = this.checked(".trash");
+		mkdirSync(trash, { recursive: true });
+		let entry = `${id}-${this.timestamp()}`;
+		while (existsSync(this.checked(join(trash, entry)))) entry = `${id}-${this.timestamp()}`;
+		renameSync(source, this.checked(join(trash, entry)));
+		return entry;
+	}
+
+	restore(entry: string): string {
+		const match = /^([a-f0-9]{8})-\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.exec(entry);
+		const id = match?.[1];
+		if (!id) throw new PersonaFileError("id", "Invalid trash entry");
+		const target = this.folder(id);
+		if (existsSync(target)) throw new PersonaFileError("exists", "Persona id already exists");
+		renameSync(this.checked(join(".trash", entry)), target);
+		return id;
+	}
+}

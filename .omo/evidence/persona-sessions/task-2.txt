@@ -1,0 +1,66 @@
+Task 2: persona file store
+Date: 2026-10-30
+Branch: feat/persona-sessions-59305b88-t2
+Base: f0b4f1d5
+Runtime: Bun 1.4.2
+
+CONFIRMED implementation:
+- src/runtime/paths.ts adds personas under the configured runtime home.
+- src/persona/files.ts exports PersonaFileStore and PersonaFileError.
+- create(source) returns an eight-character id and creates the required empty knowledge layout.
+- read(id), list(), readDefaults() return parsed definitions; original definition bytes remain available as source.
+- save(id, source) and saveDefaults(source) validate first, copy previous bytes to UTC history, and retain 20 snapshots.
+- clone(id) assigns a new folder id and the copy name; copies only source documents and MEMORY.md.
+- trash(id) returns the trash entry name; restore(entry) returns the original id and refuses existing destinations.
+- Realpath containment checks cover definitions, history, trash, copy inputs and missing-path ancestors.
+- Source symlinks are rejected before clone allocation. No DB operations. Only history snapshots are deleted by store code.
+
+CONFIRMED command results:
+1. bun test test/unit/runtime-paths.test.ts test/unit/persona-definition.test.ts
+   Baseline before edits: exit 0, 35 pass, 0 fail.
+2. bun test test/unit/persona-files.test.ts test/unit/runtime-paths.test.ts test/unit/persona-definition.test.ts
+   Final focused regression run: exit 0, 47 pass, 0 fail.
+3. bun test test/unit/persona-files.test.ts
+   Acceptance: exit 0, 12 pass, 0 fail. Five guard cases, 41.7% of new unit cases.
+4. bunx tsc --noEmit
+   Final source and mutation entry: exit 0, no diagnostics.
+5. env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun run test:mutation persona-files
+   Final: exit 0, 1 entry passed, seed 1787103754, 8 killed, 0 survived, 0 excluded, no timeouts.
+   Full results: task-2-mutation.json. Fresh seed selects seven mutants plus the retention mutation.
+   Initial exhaustive run: seed 254509767, 11 killed, 0 survived; preserved in task-2-mutation-initial.json.
+   The second run was required because the first sample limit exceeded the candidate count and therefore did not select a random subset.
+6. bun .omo/evidence/persona-sessions/task-2-qa.ts
+   Exit 0. Observed output:
+   HAPPY PASS: create -> clone -> list contains two independent persona ids
+   FAILURE PASS: restore over existing id refused with code=exists
+   ROUND_TRIP PASS: restore succeeds after removing only the empty conflict fixture
+   CLEANUP PASS: QA-owned temp home removed; no services or browser started
+7. GIT_MASTER=1 git diff --check
+   Exit 0.
+8. bun scripts/secret-scan.ts --pack .omo/evidence/persona-sessions/task-2-files.txt
+   Exit 1: three user-home-path findings in inherited synthetic runtime-path fixtures.
+   Locations: test/unit/runtime-paths.guards.ts:114, :119, :145.
+   The task changes only the two personas fixture rows in that file; all three flagged lines are unchanged.
+   No findings in new source, new tests or evidence. Existing fixture cleanup is outside task 2.
+   This task performs no dev integration; these findings are not approval for a later integration.
+
+CONFIRMED cleanup:
+- Unit fixtures remove their own temp homes in finally blocks, on success and failure.
+- The existing mutation supervisor removes copied source trees, child processes and per-run temp folders.
+- Both mutation runs completed normally and released their shared heavy lock.
+- The QA script removed its own temp home in finally.
+- No gateway, bridge, OMO model, browser, database connection or production request was started.
+- bun install --frozen-lockfile installed the existing dependencies inside this worktree; no manifest or lockfile changed.
+
+Resolved local validation issues:
+- Updated the two existing runtime-path fixtures for the newly required personas field.
+- Compared canonical temp paths after macOS resolved its system temp symlink.
+- Initial tsc lacked installed Bun types; frozen dependency installation fixed it.
+- LSP cannot initialize because this repository's TypeScript 7 package has no tsserver.js. The required tsc check passed.
+
+Assessment:
+- The new source file owns persona file storage and has 141 code lines.
+- Input definitions use the existing parser. Store errors have typed codes. No type suppression or new dependencies.
+- Out-of-scope finding: the existing synthetic runtime-path fixtures trigger three security findings.
+- File operations are synchronous, not an OS sandbox or crash-transaction system.
+- Changelog remains owned by the integration orchestrator.
