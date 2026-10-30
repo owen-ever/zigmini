@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Persona sessions: gateway restart and update readiness accepts open persona sessions with
+  the same owner and continuity checks as main. Main and work behavior is unchanged.
 - Persona sessions: main gets a read-only `zgw_persona_list` tool (name, description, link;
   trashed personas are never listed).
 - Persona sessions: the hub opens a persona conversation with its own knowledge folder, model

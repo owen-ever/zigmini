@@ -1,0 +1,10 @@
+src/maintenance.ts
+host/omo-bridge/continuity-control.ts
+test/unit/persona-maintenance.guards.ts
+test/unit/persona-maintenance.test.ts
+test/contract/persona-maintenance.contract.test.ts
+test/mutation/persona-maintenance.test.ts
+.omo/evidence/persona-sessions/task-7.json
+.omo/evidence/persona-sessions/task-7-report.md
+.omo/evidence/persona-sessions/task-7-mutation.json
+.omo/evidence/persona-sessions/task-7-files.txt
