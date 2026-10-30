@@ -1,0 +1,135 @@
+import { deepStrictEqual, match, notStrictEqual, strictEqual, throws } from "node:assert/strict";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type * as Files from "../../src/persona/files.ts";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+
+type Modules = typeof Files;
+export const BASE = "---\nname: Interviewer\ndescription: Practice\nfuture: { keep: true }\n---\nRole\n";
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/persona/files.ts", anchor: 'if (!inside(realpathSync(existing)))', lines: 1 },
+	{ file: "src/persona/files.ts", anchor: "private folder(" },
+	{ file: "src/persona/files.ts", anchor: "private saveFile(" },
+	{ file: "src/persona/files.ts", anchor: "restore(entry:" },
+];
+
+export function fixture(m: Modules, run: (store: Files.PersonaFileStore, home: string) => void): void {
+	const home = mkdtempSync(join(tmpdir(), "zgw-persona-files-"));
+	try {
+		run(new m.PersonaFileStore({ ZIGMINI_HOME: home }), home);
+	} finally {
+		rmSync(home, { recursive: true, force: true });
+	}
+}
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "history-retains-exactly-newest-twenty", run(m) {
+		fixture(m, (store) => {
+			// Given an existing persona.
+			const id = store.create(BASE);
+			// When 25 revisions are saved without waiting for the clock.
+			for (let n = 1; n <= 25; n++) store.save(id, BASE.replace("Role", `Revision ${n}`));
+			// Then exactly the most recent 20 previous definitions remain.
+			const history = join(store.root, id, "history");
+			const names = readdirSync(history).sort();
+			strictEqual(names.length, 20);
+			deepStrictEqual(names.map((name) => readFileSync(join(history, name), "utf8")),
+				Array.from({ length: 20 }, (_, n) => BASE.replace("Role", `Revision ${n + 5}`)));
+			for (const name of names) match(name, /^\d{4}-\d\d-\d\dT.*Z\.md$/);
+			strictEqual(store.read(id).body, "Revision 25\n");
+		});
+	} },
+	{ name: "clone-copies-only-definition-source-and-memory", run(m) {
+		fixture(m, (store) => {
+			// Given source documents, notes, sessions, history and memory.
+			const id = store.create(BASE);
+			const folder = join(store.root, id);
+			mkdirSync(join(folder, "knowledge/source/nested"));
+			writeFileSync(join(folder, "knowledge/source/nested/input.txt"), "original");
+			writeFileSync(join(folder, "knowledge/MEMORY.md"), "remember");
+			writeFileSync(join(folder, "knowledge/notes/daily/2026-10-30.md"), "private notes");
+			writeFileSync(join(folder, "session.jsonl"), "session");
+			store.save(id, BASE);
+			// When the persona is cloned.
+			const clone = store.clone(id);
+			// Then the exact allowed copy set exists, with fresh empty notes.
+			notStrictEqual(clone, id);
+			deepStrictEqual(store.list().map((entry) => entry.id).sort(), [id, clone].sort());
+			strictEqual(store.read(clone).fields.name, "Interviewer 사본");
+			deepStrictEqual(store.read(clone).fields.future, { keep: true });
+			strictEqual(store.read(clone).body, "Role\n");
+			const cloned = join(store.root, clone);
+			deepStrictEqual(readdirSync(cloned).sort(), ["knowledge", "persona.md"]);
+			deepStrictEqual(readdirSync(join(cloned, "knowledge")).sort(), ["MEMORY.md", "notes", "source"]);
+			deepStrictEqual(readdirSync(join(cloned, "knowledge/notes")), ["daily"]);
+			deepStrictEqual(readdirSync(join(cloned, "knowledge/notes/daily")), []);
+			strictEqual(readFileSync(join(cloned, "knowledge/source/nested/input.txt"), "utf8"), "original");
+			strictEqual(readFileSync(join(cloned, "knowledge/MEMORY.md"), "utf8"), "remember");
+			writeFileSync(join(cloned, "knowledge/source/nested/input.txt"), "changed");
+			strictEqual(readFileSync(join(folder, "knowledge/source/nested/input.txt"), "utf8"), "original");
+		});
+	} },
+	{ name: "trash-restores-original-folder-and-refuses-conflicts", run(m) {
+		fixture(m, (store) => {
+			// Given a persona with retained content.
+			const id = store.create(BASE);
+			writeFileSync(join(store.root, id, "knowledge/MEMORY.md"), "retained");
+			// When trashed, then restored over a conflicting id, then restored normally.
+			const entry = store.trash(id);
+			match(entry, new RegExp(`^${id}-.*Z$`));
+			deepStrictEqual(store.list(), []);
+			mkdirSync(join(store.root, id));
+			throws(() => store.restore(entry), /already exists/);
+			strictEqual(existsSync(join(store.root, ".trash", entry, "persona.md")), true);
+			// Remove only the empty conflict fixture, not production content.
+			rmSync(join(store.root, id), { recursive: true });
+			strictEqual(store.restore(entry), id);
+			// Then the original definition and memory survive the round trip.
+			strictEqual(store.read(id).source, BASE);
+			strictEqual(readFileSync(join(store.root, id, "knowledge/MEMORY.md"), "utf8"), "retained");
+		});
+	} },
+	{ name: "symlink-escape-and-traversal-are-rejected", run(m) {
+		fixture(m, (store, home) => {
+			// Given a definition symlink to a sibling outside the personas root.
+			const id = store.create(BASE);
+			const outside = join(home, "outside");
+			mkdirSync(outside);
+			writeFileSync(join(outside, "persona.md"), BASE);
+			const file = join(store.root, id, "persona.md");
+			rmSync(file);
+			symlinkSync(join(outside, "persona.md"), file);
+			// When reads or saves attempt to follow it, then no outside bytes change.
+			throws(() => store.read(id), /escapes/);
+			throws(() => store.save(id, BASE.replace("Role", "Changed")), /escapes/);
+			for (const invalid of ["../outside", "/outside", ".trash", "1234567g", ""]) throws(() => store.read(invalid), /id/);
+			throws(() => store.restore("../outside"), /entry/);
+			strictEqual(readFileSync(join(outside, "persona.md"), "utf8"), BASE);
+		});
+	} },
+	{ name: "defaults-history-and-hidden-directories-stay-separate", run(m) {
+		fixture(m, (store) => {
+			// Given common defaults and an active persona.
+			const defaults = "---\nnotify: false\n---\nCommon\n";
+			strictEqual(store.readDefaults(), undefined);
+			store.saveDefaults(defaults);
+			const id = store.create(BASE);
+			mkdirSync(join(store.root, ".trash"));
+			// When defaults are edited repeatedly.
+			for (let n = 1; n <= 22; n++) store.saveDefaults(defaults.replace("Common", `Common ${n}`));
+			// Then only defaults history is pruned and listing contains only the persona.
+			const history = join(store.root, ".history");
+			const names = readdirSync(history).sort();
+			strictEqual(names.length, 20);
+			strictEqual(readFileSync(join(history, names[0] ?? ""), "utf8"), defaults.replace("Common", "Common 2"));
+			strictEqual(store.readDefaults()?.body, "Common 22\n");
+			deepStrictEqual(store.list().map((entry) => entry.id), [id]);
+			strictEqual(existsSync(join(store.root, id, "history")), false);
+		});
+	} },
+];
+
+export async function load(src: string): Promise<Modules> {
+	return import(join(src, "persona/files.ts"));
+}

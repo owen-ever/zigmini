@@ -1,0 +1,12 @@
+src/persona/files.ts
+src/runtime/paths.ts
+test/unit/persona-files.test.ts
+test/unit/persona-files.guards.ts
+test/unit/runtime-paths.guards.ts
+test/mutation/persona-files.test.ts
+.omo/evidence/persona-sessions/task-2-qa.ts
+.omo/evidence/persona-sessions/task-2-mutation-initial.json
+.omo/evidence/persona-sessions/task-2-mutation.json
+.omo/evidence/persona-sessions/task-2.txt
+.omo/evidence/persona-sessions/task-2-files.txt
+.omo/evidence/persona-sessions/task-2-report.md
