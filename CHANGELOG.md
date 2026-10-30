@@ -4,6 +4,13 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs only: `docs/security-scan-unification-design.md` designs one security baseline owned by the gateway. The
+  security inbox (runtime) and the repository security check would read the same baseline and the same allow list, the
+  gateway would add this Mac's home path and user name automatically, and a new `zigmini scan <repo>` command would run
+  the repository check for every project (work branch + dev scope). The design also covers migrating the release Mac's
+  plain list, the gateway-off fallback file, public-repo exposure (hashes only), another Mac's setup flow, the test scope
+  and a five-step plan. `docs/patch-notes-next.md` improvement 232 records it as 설계 중. No product or operation change.
+
 - Development check: the pre-dev-merge security check (`test:all`, bug 163) now reads Git objects only from the work branch
   and dev: the current HEAD, the local `dev`, `origin/dev` (each when it exists) and every tag. Other local branches,
   other remote-tracking branches and PR refs belong to other work and no longer block a merge. Tracked-file checks,
