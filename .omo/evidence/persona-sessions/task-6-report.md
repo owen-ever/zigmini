@@ -101,3 +101,9 @@ Watcher ratio: `7 / 22` behavior cases, `31.8%`.
 
 - CONFIRMED: the existing TypeScript package cannot start the configured LSP server. The required compiler check passes.
 - CONFIRMED: `.omo/plans/persona-sessions.md:5` has two existing security findings. `git diff HEAD -- .omo/plans/persona-sessions.md` is empty; its last commit is `b2de2632`. The task did not edit this file or relax the scanner.
+
+## Commit receipt
+
+Commit SHA: `b31e6af1e5bc6dfe4653d4a9bd5aea6efa6f45aa`.
+The implementation, tests and complete pre-commit report are in that single commit.
+Only this post-commit SHA receipt is an uncommitted metadata addition.
