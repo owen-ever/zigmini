@@ -302,6 +302,24 @@ Voice features work only while voice is on (음성 켜짐).
 - App: short press the header status tag (for example "작업 상태 확인 중") to open the gateway connection screen, then tap its 매뉴얼 button. The "English" button switches to the English version. 닫기 (close) or Back returns to the connection screen.
 - When the gateway does not serve the manual, the notice "이 게이트웨이 버전에는 매뉴얼이 없습니다" (this gateway version has no manual) shows. Update the gateway to read it.
 
+### 2.11 Personas
+
+A persona is a conversation with a role, which you create on the web. Each persona has its own conversation, history, engine session and knowledge folder. It's separate from main (Zig). Main stays your assistant and keeps managing work and the inbox. A persona does one job, like interview practice, and doesn't manage work or other sessions. No personas come built in.
+
+```zigmini-diagram
+{"version":1,"title":"Main, persona and work sessions","nodes":[{"id":"user","label":"You"},{"id":"main","label":"Main (Zig)"},{"id":"persona","label":"Persona conversation"},{"id":"work","label":"Work"},{"id":"knowledge","label":"Persona knowledge folder"}],"edges":[{"from":"user","to":"main"},{"from":"user","to":"persona"},{"from":"main","to":"work"},{"from":"persona","to":"knowledge"}]}
+```
+
+- **Sidebar.** Personas appear in their own group. Click **+ 페르소나** to create one. The **⋯** button opens the persona screen with three views: 목록 (list), 공통 기본값 (shared defaults) and 보관함 (trash).
+- **Editor.** Name and a one-line purpose are required. Optional fields: icon, model (provider and model ID, both filled or both empty; empty means the gateway's current model), thinking level, skill allow list, web research (web_search, webfetch), app notification when a reply ends, gateway and install rules on or off, and the MEMORY.md size limit (0 to 32768 bytes). Shell and code execution are always off. Each field shows where its value comes from: package default, shared default or this persona. The body is the role instruction.
+- **Changes apply from the next session.** After you edit a persona, its header shows 정의 바뀜 · 새 세션부터 적용 (definition changed, applies from a new session). The open session keeps the old definition. Click the badge to start a new session with the edited one.
+- **Skills.** The "/" menu in a persona conversation hides skills outside its allow list.
+- **Knowledge.** The persona's file tools work only inside its knowledge folder. Upload source files from 편집 (edit). With web research on, research notes are saved under `knowledge/notes/` with the source URL beside each fact. A persona can search only its own conversation history.
+- **Clone.** Cloning copies the definition, source files and MEMORY.md into a new persona named "<name> 사본". The conversation isn't copied.
+- **Delete and restore.** To delete, type the persona's exact name. The conversation is hidden, and the definition and knowledge move to 보관함 for 30 days. You can't delete during a running turn or an open question. Restore from 보관함 brings the conversation back.
+- **Main.** Zig can list personas (name, purpose, link) but can't talk to them. Trashed personas aren't listed.
+- **Android.** The app stays on the main conversation. Persona conversations are web only for now.
+
 ## 3. Keyboard shortcuts
 
 | Key | Where | What it does |
