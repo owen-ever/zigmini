@@ -1,0 +1,40 @@
+[
+  {
+    "task": 5,
+    "verdict": "confirmed",
+    "failure_class": "none",
+    "confidence": 0.88,
+    "evidence": [
+      "git log base..t5: one commit 19643cca by owen-ever <215776236+owen-ever@users.noreply.github.com>, subject 'feat(hub): open persona sessions with their definition'; commit message contains no '@' and no Co-authored-by (scan result: has @=false, coauth=false).",
+      "git diff base...t5 touches 11 files: src/hub.ts, src/reply-notifications.ts, src/transcript.ts, tests (fixture, unit guards, unit, contract, mutation) and .omo/evidence task-5 files. No compat.json, settings.json, android/ or CHANGELOG.md change; no zgw.set_model added (the only set_model at src/hub.ts:786 is pre-existing). Main context branch unchanged ({zgw_conv, zgw_role:'main'}). Privacy scan of 991 added lines: 0 hits for home paths, user names, e-mail addresses, tokens.",
+      "bun test test/unit/hub.test.ts test/unit/persona-session.test.ts: exit 0, 137 pass, 0 fail (Ran 137 tests across 2 files).",
+      "bunx tsc --noEmit: exit 0.",
+      "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/contract/persona-session.contract.test.ts: exit 0, 4 pass, 0 fail (first message opens knowledge cwd with merged fake model + persona context; broken definition -> durable web error, no native open; deleted definition on restart -> error, no main fallback; notify off by default).",
+      "What-to-do anchors: knowledge cwd src/hub.ts:2803; model from definition src/hub.ts:2805-2812; thinking src/hub.ts:2827; persona context src/hub.ts:2834; definition failure -> error event + no open src/hub.ts:2815-2816 (also recovery path, guard 'missing-definition-on-recovery-never-falls-back-to-main'); persona.applied emitted src/hub.ts:2908 only when data.attached !== true (src/hub.ts:2906); transcript kind src/transcript.ts:67,68; notify gate src/reply-notifications.ts:70,76; stale computed from last applied sha src/persona/api.ts:45.",
+      "Mutation evidence .omo/evidence/persona-sessions/task-5-mutation.json: seed 410066793, killed 16, survived 0, 1 equivalent excluded (reply-notifications '>' -> '>=' on applied.seq vs session.rotated seq; RELATIONAL_FLIP only maps ' > ' to ' >= ', and event seqs are unique, so the exclusion is a valid equivalence).",
+      "Watcher ratio: new test cases = 9 guards (persona-session.guards.ts, run by unit file) + 4 contract + 1 mutation entry = 14; watchers 9/14 = 64% >= 20%.",
+      "Stale-state probe: merge-base == base tip 73b11d1d (base ahead by 0); no file overlap with the sibling t8 branch. Dirty-worktree probe: git status --porcelain = 'M .omo/evidence/persona-sessions/task-5-report.md; ?? node_modules'. The tracked change is only the post-commit SHA receipt appended to task-5-report.md (diff shown: 9 insertions, 1 deletion, no product code); node_modules is an untracked symlink. Misleading-output probe: report claims (137 pass unit, tsc 0, contract pass, 0 survivors) match reruns."
+    ],
+    "repro": "cd ~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t5 && bun test test/unit/hub.test.ts test/unit/persona-session.test.ts && bunx tsc --noEmit && env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/contract/persona-session.contract.test.ts && git status --porcelain",
+    "notes": "Non-blocking: the worktree is not clean after the commit. task-5-report.md has an uncommitted SHA receipt. The orchestrator must commit or drop this receipt before the merge; otherwise the merge loses it. Hub falls back to new PersonaFileStore() when options.personas is absent (src/main.ts does not pass it); the default root matches main.ts's own PersonaFileStore() construction."
+  },
+  {
+    "task": 8,
+    "verdict": "confirmed",
+    "failure_class": "none",
+    "confidence": 0.9,
+    "evidence": [
+      "git log base..t8: one commit 89d2b047 by owen-ever <215776236+owen-ever@users.noreply.github.com>, subject 'feat(bridge): main persona list tool'; message has no '@' and no Co-authored-by.",
+      "git diff base...t8 touches 10 files: host/omo-bridge/task-control.ts (+18, tool registration only inside if (isMain)), src/main.ts (+/internal/persona-list route), new src/persona/list.ts, tests and .omo/evidence task-8 files. No change to main's prompt/instructions/session policy, no compat.json/settings.json/android/CHANGELOG.md. Privacy scan of 373 added lines: 0 hits.",
+      "bun test test/unit/persona-list-tool.test.ts: exit 0, 6 pass, 0 fail (registration main-only with empty params; absent for work, persona and worker-kind main; execute calls /internal/persona-list with Bearer token).",
+      "bunx tsc --noEmit: exit 0.",
+      "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/contract/persona-list-tool.contract.test.ts: exit 0, 1 pass, 0 fail ('lists two personas, drops a trashed one and never returns knowledge text').",
+      "What-to-do anchors: tool registration host/omo-bridge/task-control.ts:194-210 (name at :196, gated by isMain at :194); trusted endpoint src/main.ts:595-600 (maintenanceAuth + GET only, store.listConversations(false) = non-hidden); result shape {name, description, link} src/persona/list.ts:10-21.",
+      "Mutation evidence .omo/evidence/persona-sessions/2026-10-30T141526.294Z-persona-list-tool-seed1121519525.json: seed 1121519525, candidates 3, 3 run, survivors [] (negation-removal, statement-deletion, equality-flip all killed).",
+      "Watcher ratio: new test cases = 4 guards + 2 unit + 1 contract + 1 mutation entry = 8; watchers 4/8 = 50% >= 20%.",
+      "Stale-state probe: merge-base == base tip 73b11d1d, base ahead by 0, no file overlap with t5. Dirty-worktree probe: git status --porcelain = '?? node_modules' (only the untracked node_modules symlink). Misleading-output probe: report claims (6 pass, 1 contract pass, 0 survivors, tsc 0) match reruns."
+    ],
+    "repro": "cd ~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t8 && bun test test/unit/persona-list-tool.test.ts && bunx tsc --noEmit && env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/contract/persona-list-tool.contract.test.ts && git status --porcelain",
+    "notes": "Non-blocking: the mutation sample is only 3 mutants (list.ts is small). The main-only gate in task-control.ts has no mutation region; the non-watcher unit test covers it. The link is gateway-relative '/#conv=<id>', and todo 10 must use the same form."
+  }
+]

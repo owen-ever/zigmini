@@ -1,0 +1,116 @@
+{
+  "task": 5,
+  "status": "CONFIRMED",
+  "branch": "feat/persona-sessions-59305b88-t5",
+  "date": "2026-10-30",
+  "scope": ["src/hub.ts", "src/reply-notifications.ts", "src/transcript.ts", "persona session tests and task-5 evidence"],
+  "baseline": {
+    "command": "bun test test/unit/hub.test.ts test/unit/notification-server.test.ts test/unit/transcript.test.ts test/unit/persona-api.test.ts",
+    "exit_code": 0,
+    "passed": 150,
+    "failed": 0
+  },
+  "verification": [
+    {
+      "command": "bun test test/unit/hub.test.ts test/unit/persona-session.test.ts",
+      "exit_code": 0,
+      "passed": 137,
+      "failed": 0
+    },
+    {
+      "command": "bun test test/unit/notification-server.test.ts test/unit/transcript.test.ts test/unit/persona-api.test.ts",
+      "exit_code": 0,
+      "passed": 22,
+      "failed": 0
+    },
+    {
+      "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/contract/persona-session.contract.test.ts test/contract/persona-api.contract.test.ts",
+      "exit_code": 0,
+      "passed": 11,
+      "failed": 0
+    },
+    {
+      "command": "bunx tsc --noEmit",
+      "exit_code": 0,
+      "note": "A new test callback initially returned the wrong Promise value type. It was corrected before this successful run."
+    },
+    {
+      "command": "bun test test/unit/persona-session.test.ts",
+      "exit_code": 0,
+      "passed": 9,
+      "failed": 0,
+      "note": "Final run after the callback type correction."
+    },
+    {
+      "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun run test:mutation persona-session",
+      "exit_code": 0,
+      "seed": 410066793,
+      "killed": 16,
+      "survived": 0,
+      "excluded_equivalent": 1,
+      "artifact": ".omo/evidence/persona-sessions/task-5-mutation.json"
+    },
+    {
+      "command": "bun test test/unit/private-strings.test.ts -t 'every file git tracks'",
+      "exit_code": 0,
+      "passed": 1,
+      "failed": 0,
+      "findings": 0,
+      "scope": "All tracked files including staged task-5 source, tests and evidence; no unrelated-branch history scan."
+    }
+  ],
+  "manual_qa": [
+    {
+      "status": "CONFIRMED",
+      "surface": "Real isolated gateway HTTP and web WebSocket; wire-level fake engine",
+      "scenario": "First web message opens the persona session",
+      "observed": {
+        "cwd": "<isolated-home>/personas/<id>/knowledge",
+        "context": {"zgw_conv": "<conversation-id>", "zgw_role": "persona", "zgw_persona": "<persona-id>"},
+        "provider": "fake",
+        "modelId": "fake-2",
+        "thinkingLevel": "high",
+        "persona.applied": "Merged SHA matches the HTTP definition SHA; at is present; notify is false",
+        "stale": "false after open, true after definition edit",
+        "mid_session_model_switches": 0
+      },
+      "source": "test/contract/persona-session.contract.test.ts:78"
+    },
+    {
+      "status": "CONFIRMED",
+      "scenario": "Broken definition before first input",
+      "observed": "Web receives persona-definition error; history persists persona_definition_invalid; native open count is zero.",
+      "source": "test/contract/persona-session.contract.test.ts:104"
+    },
+    {
+      "status": "CONFIRMED",
+      "scenario": "Delete persona.md while the isolated gateway is stopped, then restart",
+      "observed": "Recovery error appears in web history; open and prompt counts remain one; there is no main fallback.",
+      "source": "test/contract/persona-session.contract.test.ts:123"
+    },
+    {
+      "status": "CONFIRMED",
+      "scenario": "Approved phone with global all-replies and default-off/opted-in personas",
+      "observed": "Default-off persona produces no reply notification; opted-in persona and main each deliver one. The main notification is the processing barrier.",
+      "source": "test/contract/persona-session.contract.test.ts:144"
+    }
+  ],
+  "decisions": [
+    "persona.applied adds notify alongside sha and at, so notification policy is a durable session snapshot. Reading the live definition for every reply would violate next-session-only edits.",
+    "Native attached:true does not record a fresh application; the existing SHA remains stale after edits.",
+    "An empty model object merges to no override. Partial nonempty models without provider/modelId are refused instead of silently falling back.",
+    "Definition/parser/file exceptions are reduced to a stable error code so paths or definition contents do not leak into web events."
+  ],
+  "cleanup": [
+    "All four task-5 contract fixtures logged gateway-exited,rpc-stopped,sockets-closed,temp-home-removed.",
+    "Unit fixtures stop OmoClient, disconnect Hub, stop the RPC server, close the isolated Store, remove the temp home and assert its absence.",
+    "Mutation runner: files=1 passed=1 failed=0 timedOut=0 notRun=0; child supervisors removed mutant roots and released the mutation lock.",
+    "No production API, database, paid model, browser, bridge or native OMO process was used by task-5 tests."
+  ],
+  "limitations": [
+    "LSP could not initialize because the installed TypeScript 7.0.2 package has no tsserver.js. The required bunx tsc --noEmit passed.",
+    "JSON LSP is not installed. Evidence is valid JSON and does not require a new development dependency.",
+    "These acceptance tests observe a fake engine at the RPC boundary. Broader real-native continuity scenarios belong to plan todo 9."
+  ],
+  "out_of_scope_bugs": []
+}

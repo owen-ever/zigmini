@@ -4,6 +4,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Persona sessions: the hub opens a persona conversation with its own knowledge folder, model
+  and thinking from the merged definition; a broken definition shows an error instead of opening.
+  Reply notifications for persona chats follow the `notify` field (off by default).
 - Persona sessions: trusted-device REST API `/api/personas` (list, create, edit, clone,
   delete with name retype, trash restore, common defaults, knowledge file list and `source/`
   upload). Deleting is refused while the persona conversation has a running turn or open question.
