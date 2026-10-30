@@ -86,7 +86,7 @@ const runtime = runtimePaths();
 const schemaRun = runtimePaths().run;
 const gcHome = runtimePaths();
 const gcRoots: GcRoots = { kind: installKind(), home: gcHome.home, backups: join(config.dataDir, "backups"), omo: gcHome.omo,
-	update: join(gcHome.home, "update"), tmp: process.env.TMPDIR || tmpdir() };
+	update: join(gcHome.home, "update"), tmp: process.env.TMPDIR || tmpdir(), personas: gcHome.personas };
 const gcDeps = systemGcDeps(join(import.meta.dir, ".."), { ...process.env, ZIGMINI_HOME: gcHome.home });
 const store = new Store(config.dataDir);
 const GATEWAY_ID = gatewayId(store);
