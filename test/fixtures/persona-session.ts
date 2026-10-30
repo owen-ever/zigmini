@@ -9,6 +9,7 @@ export function startSessionRpc() {
 	const waiters = new Set<() => void>();
 	let attached = false;
 	let failOpen = false;
+	let warnings: { code: string; message: string }[] = [];
 	const server = Bun.serve<undefined>({
 		hostname: "127.0.0.1", port: 0,
 		fetch(req, srv) { return srv.upgrade(req) ? undefined : new Response(null, { status: 400 }); },
@@ -45,7 +46,8 @@ export function startSessionRpc() {
 						isStreaming: false, isCompacting: false, isBashRunning: false,
 						pendingMessageCount: 0, retryAttempt: 0, pendingQuestions: [],
 					}; break;
-					case "extension_request": data = { version: 1, status: "ready", ...session }; break;
+					case "extension_request": data = frame.name === "zgw.persona_warnings"
+						? { warnings } : { version: 1, status: "ready", ...session }; break;
 					case "list_sessions": data = { sessions: [...sessions.values()] }; break;
 					case "close_session": sessions.delete(String(frame.sessionId)); break;
 				}
@@ -57,6 +59,7 @@ export function startSessionRpc() {
 		url: `ws://127.0.0.1:${server.port}`, calls,
 		attach(value: boolean) { attached = value; },
 		rejectOpen() { failOpen = true; },
+		startupWarnings(value: { code: string; message: string }[]) { warnings = value; },
 		async wait(type: string, count = 1) {
 			const ready = Promise.withResolvers<void>();
 			const wake = () => { if (calls.filter((call) => call.type === type).length >= count) ready.resolve(); };

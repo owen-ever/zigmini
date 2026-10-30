@@ -20,7 +20,7 @@ type Events = {
 interface ExtensionApi {
 	readonly sessionKind: string;
 	readonly sessionContext: Readonly<Record<string, string>>;
-	readonly rpc: { emit(name: string, data: unknown): void };
+	readonly rpc: { emit(name: string, data: unknown): void; handle(name: string, handler: () => unknown): void };
 	on<K extends keyof Events>(event: K, handler: (event: Events[K], ctx: Context) => unknown, options?: { previewSafe: boolean }): void;
 	setActiveTools(names: string[]): void;
 	getCommands(): readonly { readonly name: string; readonly source: string }[];
@@ -122,11 +122,16 @@ export default function personaControl(pi: ExtensionApi, loadSdk: () => Promise<
 	const skillSnapshots = new Map<string, string>();
 	let memoryCall: string | undefined;
 	let ui: Context["ui"] | undefined;
+	let startupWarnings: { code: string; message: string }[] = [];
+	// session_start precedes the gateway's open_session attachment. Read this snapshot after binding the owner.
+	pi.rpc.handle("zgw.persona_warnings", () => ({ warnings: startupWarnings }));
 	const warn = (code: string) => {
 		const data = { personaId: id, code };
+		const message = code === "memory_over_cap" ? `MEMORY.md가 크기 상한을 넘어 이번 세션에서 생략되었습니다. ${MEMORY_CAP_MESSAGE}` : `페르소나 요청이 제한되었습니다: ${code}`;
+		if (!ready) startupWarnings.push({ code, message });
 		pi.appendEntry("zgw.persona_warning", data);
 		pi.rpc.emit("zgw.persona_warning", data);
-		ui?.notify(code === "memory_over_cap" ? `MEMORY.md가 크기 상한을 넘어 이번 세션에서 생략되었습니다. ${MEMORY_CAP_MESSAGE}` : `페르소나 요청이 제한되었습니다: ${code}`, "warning");
+		ui?.notify(message, "warning");
 	};
 	const pathDenial = (path: string, write: boolean): string | undefined => {
 		if (!ready) return "persona_not_ready";
@@ -145,6 +150,7 @@ export default function personaControl(pi: ExtensionApi, loadSdk: () => Promise<
 	} });
 	pi.on("session_start", async (_event, ctx) => {
 		ready = false;
+		startupWarnings = [];
 		ui = ctx.ui;
 		pi.setActiveTools([]);
 		const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();
