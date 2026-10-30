@@ -1,0 +1,33 @@
+seed=3036917852872501 mutants=32 excluded=0 chosen=32
+apply@IFEQ#0:negate killed: AssertionError: expected:<[u1]> but was:<[]>
+apply@ICONST_0#0:0to1 SURVIVED
+apply@ICONST_0#0:0to-1 SURVIVED
+apply@IFNONNULL#0:negate killed: AssertionError: expected:<([], ready)> but was:<([], disconnected)>
+apply@ICONST_0#1:0to1 SURVIVED
+apply@ICONST_0#1:0to-1 SURVIVED
+apply@SIPUSH#0:2039to2040 killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.ChatState.copy, parameter conv
+apply@SIPUSH#0:2039to2038 killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.ChatState.copy, parameter conv
+apply@ARETURN#0:returnNull killed: NullPointerException: invoke(...) must not be null
+apply@IFEQ#1:negate killed: AssertionError: expected:<[u1]> but was:<[]>
+apply@ICONST_0#2:0to1 SURVIVED
+apply@ICONST_0#2:0to-1 SURVIVED
+apply@IFNONNULL#1:negate killed: AssertionError: expected:<([], busy)> but was:<([], disconnected)>
+apply@ICONST_0#3:0to1 SURVIVED
+apply@ICONST_0#3:0to-1 SURVIVED
+apply@SIPUSH#1:2039to2040 killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.ChatState.copy, parameter conv
+apply@SIPUSH#1:2039to2038 killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.ChatState.copy, parameter conv
+apply@ARETURN#1:returnNull killed: NullPointerException: invoke(...) must not be null
+apply@IFNE#0:negate killed: AssertionError: expected:<[]> but was:<[u1]>
+apply@ARETURN#2:returnNull killed: NullPointerException: invoke(...) must not be null
+apply@IFNULL#0:negate killed: NullPointerException: Cannot invoke "java.lang.Long.longValue()" because the return value of "dev.zigmini.core.Envelope.getSeq()" is null
+apply@ARETURN#3:returnNull killed: NullPointerException: invoke(...) must not be null
+apply@IFEQ#2:negate killed: AssertionError: expected:<[u1]> but was:<[]>
+apply@ARETURN#4:returnNull killed: NullPointerException: invoke(...) must not be null
+apply@ICONST_0#4:0to1 SURVIVED
+apply@ICONST_0#4:0to-1 SURVIVED
+apply@ICONST_0#5:0to1 SURVIVED
+apply@ICONST_0#5:0to-1 SURVIVED
+apply@INVOKESTATIC#9:tomin killed: AssertionError: expected:<[u3, u5]> but was:<[n-l1, u3]>
+apply@SIPUSH#2:1663to1664 killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.ChatState.copy, parameter conv
+apply@SIPUSH#2:1663to1662 killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.ChatState.copy, parameter conv
+apply@ARETURN#5:returnNull killed: NullPointerException: invoke(...) must not be null

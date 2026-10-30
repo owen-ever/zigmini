@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Persona sessions: Android regression tests confirm the app stays on the main conversation
+  and ignores persona conversations. No app change.
 - Persona sessions: web persona screens (sidebar group, editor with field origins, defaults,
   clone, delete with name retype, 보관함 restore, knowledge files and source upload, stale
   badge with 새 세션). The "/" menu hides skills a persona may not use.

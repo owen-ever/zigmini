@@ -1,0 +1,14 @@
+android/core/src/test/kotlin/dev/zigmini/core/PersonaConversationTest.kt
+android/app/src/test/kotlin/dev/zigmini/app/PersonaConversationAppTest.kt
+android/app/src/test/kotlin/dev/zigmini/app/PersonaConversationGuardTest.kt
+android/app/src/test/kotlin/dev/zigmini/app/PersonaConversationMutationTest.kt
+test/unit/persona-android.guards.ts
+test/mutation/persona-android.test.ts
+.omo/evidence/persona-sessions/task-14.txt
+.omo/evidence/persona-sessions/task-14-report.md
+.omo/evidence/persona-sessions/task-14-android.txt
+.omo/evidence/persona-sessions/task-14-mutation.txt
+.omo/evidence/persona-sessions/task-14-bytecode.txt
+.omo/evidence/persona-sessions/task-14-failed-all-seed3036942922788512.txt
+.omo/evidence/persona-sessions/task-14-mutation-seed1860645368.json
+.omo/evidence/persona-sessions/task-14-files.txt
