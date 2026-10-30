@@ -73,6 +73,7 @@ import { clean as gcClean, GC_CLEAN_PATH, GC_PATH, type GcRoots, parseSelection 
 import { mergePersonaDefinition, parsePersonaDefinition, PersonaDefinitionError } from "./persona/definition.ts";
 import { PersonaApi } from "./persona/api.ts";
 import { PersonaFileStore } from "./persona/files.ts";
+import { personaList } from "./persona/list.ts";
 
 // Exit 0 so launchd (KeepAlive SuccessfulExit=false) does not restart a gateway that has no consent.
 const consentRefusal = startRefusal(runtimeHome(), installKind(), () => loadNotice());
@@ -188,7 +189,8 @@ const hub = new Hub(
 	},
 	(e) => publish(e),
 );
-const personaApi = new PersonaApi(new PersonaFileStore(), store, hub);
+const personaFiles = new PersonaFileStore();
+const personaApi = new PersonaApi(personaFiles, store, hub);
 const watcher = new WorkWatcher(store, {
 	requestStatus: (workId, requestKey, instructions) => {
 		work.requestStatus(workId, requestKey, instructions);
@@ -590,6 +592,12 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 	if (url.pathname === "/internal/maintenance") return maintenance.handle(req, trusted);
 	if (url.pathname === "/internal/runtime") return runtimeApi(req, trusted);
 	if (url.pathname === "/internal/work") return hub.admitWorkRequest(() => work.handleHttp(req, trusted, omoToken));
+	if (url.pathname === "/internal/persona-list") {
+		const denied = maintenanceAuth(req, trusted, omoToken);
+		if (denied) return denied;
+		if (req.method !== "GET") return Response.json({ error: "method_not_allowed" }, { status: 405 });
+		return Response.json(personaList(personaFiles.list(), store.listConversations(false)));
+	}
 	if (url.pathname.startsWith("/internal/persona/")) {
 		const denied = maintenanceAuth(req, trusted, omoToken);
 		if (denied) return denied;
