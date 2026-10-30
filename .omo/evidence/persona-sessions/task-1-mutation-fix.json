@@ -1,0 +1,195 @@
+{
+  "seed": 1453757522,
+  "killed": 17,
+  "survived": 0,
+  "excluded": {},
+  "results": [
+    {
+      "id": "src/persona/definition.ts#entry-separator-insertion#0#header = Object.keys(definition.fields).map((key) => retained.get(key) ?? `${YAML.stringify({ [key]: definition.fields[key] }, null, 2).trimEnd()}\\n`).join(\"\");",
+      "file": "src/persona/definition.ts",
+      "line": 130,
+      "operator": "entry-separator-insertion",
+      "before": "\t\theader = Object.keys(definition.fields).map((key) => retained.get(key) ?? `${YAML.stringify({ [key]: definition.fields[key] }, null, 2).trimEnd()}\\n`).join(\"\");",
+      "after": "\t\theader = Object.keys(definition.fields).map((key) => retained.get(key) ?? `${YAML.stringify({ [key]: definition.fields[key] }, null, 2).trimEnd()}\\n`).join(\"\\n\");",
+      "killedBy": "edited-saves-retain-exact-entry-separators: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/persona/definition.ts#equality-flip#0#if (kind === \"persona\" && field.required && !present) throw new PersonaDefinitionError(field.name, \"required\");",
+      "file": "src/persona/definition.ts",
+      "line": 77,
+      "operator": "equality-flip",
+      "before": "\t\tif (kind === \"persona\" && field.required && !present) throw new PersonaDefinitionError(field.name, \"required\");",
+      "after": "\t\tif (kind !== \"persona\" && field.required && !present) throw new PersonaDefinitionError(field.name, \"required\");",
+      "killedBy": "identity-required-and-forbidden-in-defaults: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/persona/definition.ts#logical-flip#1#if (field.required && typeof value === \"string\" && !value.trim()) throw new PersonaDefinitionError(field.name, \"required\");",
+      "file": "src/persona/definition.ts",
+      "line": 79,
+      "operator": "logical-flip",
+      "before": "\t\tif (field.required && typeof value === \"string\" && !value.trim()) throw new PersonaDefinitionError(field.name, \"required\");",
+      "after": "\t\tif (field.required && typeof value === \"string\" || !value.trim()) throw new PersonaDefinitionError(field.name, \"required\");",
+      "killedBy": "edited-saves-retain-exact-entry-separators: undefined is not an object (evaluating 'value.trim')",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/persona/definition.ts#logical-flip#0#if (present && !matches(value, field.type)) throw new PersonaDefinitionError(field.name, `expected ${field.type}`);",
+      "file": "src/persona/definition.ts",
+      "line": 78,
+      "operator": "logical-flip",
+      "before": "\t\tif (present && !matches(value, field.type)) throw new PersonaDefinitionError(field.name, `expected ${field.type}`);",
+      "after": "\t\tif (present || !matches(value, field.type)) throw new PersonaDefinitionError(field.name, `expected ${field.type}`);",
+      "killedBy": "edited-saves-retain-exact-entry-separators: schema: expected integer",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/persona/definition.ts#statement-deletion#0#if (typeof description === \"string\" && [...description].length > 120) throw new PersonaDefinitionError(\"description\", \"maximum 120 characters\");",
+      "file": "src/persona/definition.ts",
+      "line": 82,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof description === \"string\" && [...description].length > 120) throw new PersonaDefinitionError(\"description\", \"maximum 120 characters\");",
+      "after": "",
+      "killedBy": "description-character-boundary: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/persona/definition.ts#relational-flip#0#if (typeof description === \"string\" && [...description].length > 120) throw new PersonaDefinitionError(\"description\", \"maximum 120 characters\");",
+      "file": "src/persona/definition.ts",
+      "line": 82,
+      "operator": "relational-flip",
+      "before": "\tif (typeof description === \"string\" && [...description].length > 120) throw new PersonaDefinitionError(\"description\", \"maximum 120 characters\");",
+      "after": "\tif (typeof description === \"string\" && [...description].length >= 120) throw new PersonaDefinitionError(\"description\", \"maximum 120 characters\");",
+      "killedBy": "description-character-boundary: description: maximum 120 characters",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/persona/definition.ts#relational-flip#0#if (typeof maxBytes === \"number\" && (maxBytes < 0 || maxBytes > 32768)) throw new PersonaDefinitionError(\"memory.maxBytes\", \"expected 0..32768\");",
+      "file": "src/persona/definition.ts",
+      "line": 84,
+      "operator": "relational-flip",
+      "before": "\tif (typeof maxBytes === \"number\" && (maxBytes < 0 || maxBytes > 32768)) throw new PersonaDefinitionError(\"memory.maxBytes\", \"expected 0..32768\");",
+      "after": "\tif (typeof maxBytes === \"number\" && (maxBytes <= 0 || maxBytes > 32768)) throw new PersonaDefinitionError(\"memory.maxBytes\", \"expected 0..32768\");",
+      "killedBy": "memory-byte-boundary: memory.maxBytes: expected 0..32768",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/persona/definition.ts#statement-deletion#0#if (!match || match.index !== 0) throw new PersonaDefinitionError(\"frontmatter\", \"expected --- YAML frontmatter\");",
+      "file": "src/persona/definition.ts",
+      "line": 97,
+      "operator": "statement-deletion",
+      "before": "\tif (!match || match.index !== 0) throw new PersonaDefinitionError(\"frontmatter\", \"expected --- YAML frontmatter\");",
+      "after": "",
+      "killedBy": "malformed-types-and-frontmatter: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/persona/definition.ts#logical-flip#0#if (kind === \"defaults\" && field.required && present) throw new PersonaDefinitionError(field.name, \"not allowed in defaults\");",
+      "file": "src/persona/definition.ts",
+      "line": 76,
+      "operator": "logical-flip",
+      "before": "\t\tif (kind === \"defaults\" && field.required && present) throw new PersonaDefinitionError(field.name, \"not allowed in defaults\");",
+      "after": "\t\tif (kind === \"defaults\" || field.required && present) throw new PersonaDefinitionError(field.name, \"not allowed in defaults\");",
+      "killedBy": "edited-saves-retain-exact-entry-separators: name: not allowed in defaults",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/persona/fields.ts#boolean-flip#2#{ name: \"rules.install\", type: \"boolean\", default: true, required: false, merge: \"replace\", applies: \"extension\", widget: \"toggle\", forbidden: false },",
+      "file": "src/persona/fields.ts",
+      "line": 30,
+      "operator": "boolean-flip",
+      "before": "\t{ name: \"rules.install\", type: \"boolean\", default: true, required: false, merge: \"replace\", applies: \"extension\", widget: \"toggle\", forbidden: false },",
+      "after": "\t{ name: \"rules.install\", type: \"boolean\", default: true, required: false, merge: \"replace\", applies: \"extension\", widget: \"toggle\", forbidden: true },",
+      "killedBy": "registry-defaults-and-object-merge: rules.install: forbidden",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/persona/fields.ts#boolean-flip#1#{ name: \"tools.eval\", type: \"boolean\", default: undefined, required: false, merge: \"replace\", applies: \"extension\", widget: \"toggle\", forbidden: true },",
+      "file": "src/persona/fields.ts",
+      "line": 26,
+      "operator": "boolean-flip",
+      "before": "\t{ name: \"tools.eval\", type: \"boolean\", default: undefined, required: false, merge: \"replace\", applies: \"extension\", widget: \"toggle\", forbidden: true },",
+      "after": "\t{ name: \"tools.eval\", type: \"boolean\", default: undefined, required: false, merge: \"replace\", applies: \"extension\", widget: \"toggle\", forbidden: false },",
+      "killedBy": "forbidden-tool-presence-not-truthiness: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/persona/fields.ts#boolean-flip#1#{ name: \"model.provider\", type: \"string\", default: undefined, required: false, merge: \"replace\", applies: \"extension\", widget: \"text\", forbidden: false },",
+      "file": "src/persona/fields.ts",
+      "line": 19,
+      "operator": "boolean-flip",
+      "before": "\t{ name: \"model.provider\", type: \"string\", default: undefined, required: false, merge: \"replace\", applies: \"extension\", widget: \"text\", forbidden: false },",
+      "after": "\t{ name: \"model.provider\", type: \"string\", default: undefined, required: false, merge: \"replace\", applies: \"extension\", widget: \"text\", forbidden: true },",
+      "killedBy": "registry-complete-metadata: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/persona/fields.ts#boolean-flip#0#{ name: \"name\", type: \"string\", default: undefined, required: true, merge: \"replace\", applies: \"gateway\", widget: \"text\", forbidden: false },",
+      "file": "src/persona/fields.ts",
+      "line": 15,
+      "operator": "boolean-flip",
+      "before": "\t{ name: \"name\", type: \"string\", default: undefined, required: true, merge: \"replace\", applies: \"gateway\", widget: \"text\", forbidden: false },",
+      "after": "\t{ name: \"name\", type: \"string\", default: undefined, required: false, merge: \"replace\", applies: \"gateway\", widget: \"text\", forbidden: false },",
+      "killedBy": "identity-required-and-forbidden-in-defaults: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/persona/fields.ts#boolean-flip#0#{ name: \"tools.web\", type: \"boolean\", default: false, required: false, merge: \"replace\", applies: \"extension\", widget: \"toggle\", forbidden: false },",
+      "file": "src/persona/fields.ts",
+      "line": 24,
+      "operator": "boolean-flip",
+      "before": "\t{ name: \"tools.web\", type: \"boolean\", default: false, required: false, merge: \"replace\", applies: \"extension\", widget: \"toggle\", forbidden: false },",
+      "after": "\t{ name: \"tools.web\", type: \"boolean\", default: true, required: false, merge: \"replace\", applies: \"extension\", widget: \"toggle\", forbidden: false },",
+      "killedBy": "registry-defaults-and-object-merge: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/persona/fields.ts#boolean-flip#2#{ name: \"tools.web\", type: \"boolean\", default: false, required: false, merge: \"replace\", applies: \"extension\", widget: \"toggle\", forbidden: false },",
+      "file": "src/persona/fields.ts",
+      "line": 24,
+      "operator": "boolean-flip",
+      "before": "\t{ name: \"tools.web\", type: \"boolean\", default: false, required: false, merge: \"replace\", applies: \"extension\", widget: \"toggle\", forbidden: false },",
+      "after": "\t{ name: \"tools.web\", type: \"boolean\", default: false, required: false, merge: \"replace\", applies: \"extension\", widget: \"toggle\", forbidden: true },",
+      "killedBy": "registry-complete-metadata: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/persona/fields.ts#boolean-flip#1#{ name: \"memory.maxBytes\", type: \"integer\", default: 8192, required: false, merge: \"replace\", applies: \"extension\", widget: \"number\", forbidden: false },",
+      "file": "src/persona/fields.ts",
+      "line": 32,
+      "operator": "boolean-flip",
+      "before": "\t{ name: \"memory.maxBytes\", type: \"integer\", default: 8192, required: false, merge: \"replace\", applies: \"extension\", widget: \"number\", forbidden: false },",
+      "after": "\t{ name: \"memory.maxBytes\", type: \"integer\", default: 8192, required: false, merge: \"replace\", applies: \"extension\", widget: \"number\", forbidden: true },",
+      "killedBy": "memory-byte-boundary: memory.maxBytes: forbidden",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/persona/fields.ts#boolean-flip#1#{ name: \"rules.install\", type: \"boolean\", default: true, required: false, merge: \"replace\", applies: \"extension\", widget: \"toggle\", forbidden: false },",
+      "file": "src/persona/fields.ts",
+      "line": 30,
+      "operator": "boolean-flip",
+      "before": "\t{ name: \"rules.install\", type: \"boolean\", default: true, required: false, merge: \"replace\", applies: \"extension\", widget: \"toggle\", forbidden: false },",
+      "after": "\t{ name: \"rules.install\", type: \"boolean\", default: true, required: true, merge: \"replace\", applies: \"extension\", widget: \"toggle\", forbidden: false },",
+      "killedBy": "edited-saves-retain-exact-entry-separators: rules.install: required",
+      "verdict": "killed",
+      "ms": 45
+    }
+  ]
+}

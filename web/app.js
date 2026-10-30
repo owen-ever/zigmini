@@ -45,7 +45,12 @@ import { createEnrollment, NO_DEVICES_LINE, REVOKE_ARMED_LABEL, REVOKE_LABEL } f
 import { canUpdate, checkFailedLine, noticeLine, parseNotice, progressLine, questionGate, resultLine, UPDATE_CHECK_PATH, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
 import { createAppDownload } from "./app-download.js";
 import { setupNotificationSettings } from "./notifications.js";
-import { cleanRequest, cleanResultLine, GC_CLEAN_PATH, GC_PATH, gcView, selectAllState, selectAllTarget } from "./gc.js";
+import { cleanRequest, cleanResultLine, formatBytes, GC_CLEAN_PATH, GC_PATH, gcView, selectAllState, selectAllTarget } from "./gc.js";
+import {
+	applyPersonaApplied, applyPersonaUpdate, clearField, cloneRequest, DEFAULTS_PATH, DELETE_HINT, deleteEnabled, deleteRequest, editorRows, editorState,
+	EMPTY_FILES_LINE, EMPTY_PERSONAS_LINE, EMPTY_TRASH_LINE, errorLine, fileRows, filesPath, headerView, mainConversations, PERSONAS_PATH,
+	restoreRequest, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, sourceUploadPath, STALE_TITLE, TRASH_PATH, trashRows, validateEditor, widgetValue,
+} from "./personas.js";
 import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
 import { canRestoreHeld, completeDetail, createAllowedValues, createSecurityInbox } from "./security-inbox.js";
 
@@ -1031,7 +1036,7 @@ function renderEvent(e, fromHistory = false) {
 			els.thread.textContent = `thread ${e.data.threadId}`;
 			break;
 		case "error":
-			systemLine(`오류: ${e.data.message}`, true);
+			systemLine(e.data?.kind === "persona-definition" ? PERSONA_DEFINITION_ERROR_LINE : `오류: ${e.data.message}`, true);
 			break;
 		case "notice":
 			systemLine(`알림: ${e.data.message}`, e.data.level === "error");
@@ -1043,7 +1048,8 @@ function renderEvent(e, fromHistory = false) {
 
 function renderConversations() {
 	els.convList.innerHTML = "";
-	for (const c of state.conversations) {
+	renderPersonaGroup();
+	for (const c of mainConversations(state.conversations)) {
 		const li = document.createElement("li");
 		li.className = `${c.id === state.current ? "active" : ""}${state.pendingByConv.get(c.id) ? " pending" : ""}`;
 		const hash = document.createElement("span");
@@ -1124,11 +1130,13 @@ function selectConversation(id, resume = false) {
 		clearPendingReportSpeech(state.current);
 		clearReferences(refs.state);
 		renderReferences();
+		resetSlashCommands();
 	}
 	state.current = id;
 	const conv = state.conversations.find((c) => c.id === id);
 	els.title.textContent = conv ? conv.title : id;
 	els.thread.textContent = conv?.threadId ? `thread ${conv.threadId}` : "";
+	renderPersonaHeader();
 	renderConversations();
 	renderInterrupt();
 	renderActivity();
@@ -1264,6 +1272,7 @@ function onServerEvent(e, generation, statusGeneration) {
 			renderWorkStatusAll();
 			setOmo(e.data.omo);
 			void syncInbox({ reset: true });
+			void loadPersonas();
 			selectConversation(state.conversations.some((c) => c.id === state.current) ? state.current : "main", true);
 			return;
 		case "decision.updated":
@@ -1290,7 +1299,10 @@ function onServerEvent(e, generation, statusGeneration) {
 			setOmo(e.data.status);
 			return;
 		case "activity.updated":
-			if (applyActivityEvent(activity, generation, e.conv, e.data) && e.conv === state.current) renderActivity();
+			if (applyActivityEvent(activity, generation, e.conv, e.data)) {
+				if (e.conv === state.current) renderActivity();
+				renderPersonaGroup();
+			}
 			return;
 		case "work.status":
 			if (applyWorkStatusEvent(workStatus, statusGeneration, e.data)) renderWorkStatusAll();
@@ -1301,9 +1313,19 @@ function onServerEvent(e, generation, statusGeneration) {
 			renderSessionTransition();
 			return;
 		case "conversation.created":
-			state.conversations.push(e.data);
+			// A persona's POST answer may have listed its conversation already (receivePersonaUpdate); keep one row.
+			if (state.conversations.some((c) => c.id === e.data.id)) state.conversations = state.conversations.map((c) => (c.id === e.data.id ? e.data : c));
+			else state.conversations.push(e.data);
 			selectConversation(e.data.id);
 			return;
+		case "persona.updated":
+			receivePersonaUpdate(e.data);
+			return;
+		case "persona.applied":
+			personaState.list = applyPersonaApplied(personaState.list, e.conv, e.data);
+			renderPersonaHeader();
+			renderPersonaGroup();
+			break;
 		case "action.request":
 			state.pendingByConv.set(e.conv, (state.pendingByConv.get(e.conv) ?? 0) + 1);
 			renderConversations();
@@ -1384,10 +1406,12 @@ function onServerEvent(e, generation, statusGeneration) {
 		case "turn.started":
 			state.running.add(e.conv);
 			renderInterrupt();
+			renderPersonaGroup();
 			break;
 		case "turn.completed": {
 			state.running.delete(e.conv);
 			renderInterrupt();
+			renderPersonaGroup();
 			// A report-only turn names its published message (report_event_seq); user turns keep the last answer.
 			const speech = e.conv === state.current ? speechTextForTurn(e.data, tts.lastText.get(e.conv), (seq) => tts.finals.get(`${e.conv}/${seq}`)) : null;
 			if (tts.enabled && speech) speakSummary(speech);
@@ -2019,10 +2043,14 @@ els.composer.addEventListener("submit", (ev) => {
 const slash = { el: $("slash-menu"), omo: null, loading: null, failed: false, items: [], index: 0 };
 
 function loadSlashCommands() {
-	slash.loading ??= fetch(`/api/commands?conv=${encodeURIComponent(state.current)}`)
+	// The list is the open conversation's: a persona session's skills are its allowlist (the gateway filters them).
+	const conv = state.current;
+	slash.loading ??= fetch(`/api/commands?conv=${encodeURIComponent(conv)}`)
 		.then(async (res) => {
 			if (!res.ok) throw new Error(String(res.status));
-			slash.omo = await res.json();
+			const list = await res.json();
+			if (conv !== state.current) return;
+			slash.omo = list;
 			slash.failed = false;
 		})
 		.catch(() => {
@@ -2037,6 +2065,12 @@ function loadSlashCommands() {
 function closeSlashMenu() {
 	slash.el.hidden = true;
 	slash.items = [];
+}
+
+function resetSlashCommands() {
+	slash.omo = null;
+	slash.failed = false;
+	closeSlashMenu();
 }
 
 function renderSlashMenu() {
@@ -4102,5 +4136,665 @@ manualEls.el.addEventListener("keydown", (ev) => {
 		first.focus();
 	}
 });
+
+// 페르소나 (persona-sessions todo 10, design D5): web/personas.js decides; this block draws the sidebar group above 대화, the
+// header's name, stale badge and 편집, and the 페르소나 dialog (목록, editor, 공통 기본값, 보관함) over /api/personas.
+const PERSONA_DEFINITION_ERROR_LINE = "오류: 페르소나 정의를 읽지 못해 세션을 열지 않았습니다. 편집에서 정의를 확인하세요.";
+const personaState = { list: [], loaded: false };
+const personaEls = {
+	list: $("persona-list"), add: $("new-persona"), manage: $("persona-manage"),
+	head: $("persona-head"), headIcon: $("persona-head-icon"), headName: $("persona-head-name"), stale: $("persona-stale"), edit: $("persona-edit"),
+	toggle: $("toggle-personas"), el: $("personas"), close: $("personas-close"), title: $("personas-title"), status: $("personas-status"), body: $("personas-body"),
+	nav: { list: $("personas-nav-list"), defaults: $("personas-nav-defaults"), trash: $("personas-nav-trash") },
+};
+const personaView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0 };
+
+async function personaApi(request) {
+	const res = await fetch(request.path, { method: request.method, headers: request.headers, body: request.body });
+	const body = await res.json().catch(() => null);
+	if (!res.ok) throw new Error(errorLine(body, res.status));
+	return body;
+}
+
+async function loadPersonas() {
+	try {
+		const list = await personaApi({ method: "GET", path: PERSONAS_PATH });
+		if (!Array.isArray(list)) return;
+		personaState.list = list;
+		personaState.loaded = true;
+		renderPersonaGroup();
+		renderPersonaHeader();
+		if (personaView.open && personaView.view === "list") renderPersonaList();
+	} catch (error) {
+		console.warn("personas load:", error);
+	}
+}
+
+function personaSidebarView() {
+	return { current: state.current, running: state.running, busy: (id) => isBusy(activity, id), pending: state.pendingByConv };
+}
+
+function currentConversation() {
+	return state.conversations.find((c) => c.id === state.current) ?? null;
+}
+
+function peSpan(className, text) {
+	const el = document.createElement("span");
+	el.className = className;
+	el.textContent = text;
+	return el;
+}
+
+function peButton(text, onClick, id, className = "text-btn", act) {
+	const button = document.createElement("button");
+	button.type = "button";
+	button.className = className;
+	button.textContent = text;
+	if (id) button.id = id;
+	if (act) button.dataset.act = act;
+	button.onclick = onClick;
+	return button;
+}
+
+function peSection(title, note) {
+	const el = document.createElement("section");
+	el.className = "pe-section";
+	const label = document.createElement("div");
+	label.className = "section-label";
+	label.append(peSpan("", title));
+	el.append(label);
+	if (note) {
+		const p = document.createElement("p");
+		p.className = "pe-note";
+		p.textContent = note;
+		el.append(p);
+	}
+	return el;
+}
+
+function renderPersonaGroup() {
+	const items = sidebarItems(state.conversations, personaState.list, personaSidebarView());
+	personaEls.list.replaceChildren();
+	if (items.length === 0) {
+		const empty = document.createElement("li");
+		empty.className = "persona-empty";
+		empty.textContent = EMPTY_PERSONAS_LINE;
+		personaEls.list.append(empty);
+		return;
+	}
+	for (const item of items) {
+		const li = document.createElement("li");
+		li.className = `${item.active ? "active" : ""}${item.pending ? " pending" : ""}${item.running ? " running" : ""}${item.stale ? " stale" : ""}`;
+		li.title = item.description ? `${item.name} · ${item.description}` : item.name;
+		li.dataset.conv = item.convId;
+		const run = peSpan("persona-run", "");
+		run.title = "답하는 중";
+		li.append(peSpan("persona-icon", item.icon), peSpan("persona-name", item.name), peSpan("persona-stale-dot", "정의 바뀜"), run, peSpan("dot", ""));
+		li.onclick = () => selectConversation(item.convId);
+		personaEls.list.appendChild(li);
+	}
+}
+
+function renderPersonaHeader() {
+	const view = headerView(currentConversation(), personaState.list);
+	personaEls.head.hidden = !view.persona;
+	if (!view.persona) return;
+	personaEls.headIcon.textContent = view.icon;
+	personaEls.headName.textContent = view.name;
+	personaEls.headName.title = view.name;
+	personaEls.stale.hidden = !view.stale;
+	personaEls.stale.title = STALE_TITLE;
+}
+
+function receivePersonaUpdate(data) {
+	const result = applyPersonaUpdate(personaState.list, state.conversations, data);
+	personaState.list = result.personas;
+	state.conversations = result.conversations;
+	if (result.removedConv && result.removedConv === state.current) selectConversation("main");
+	else if (result.restoredConv) selectConversation(result.restoredConv);
+	else {
+		renderConversations();
+		renderPersonaHeader();
+	}
+	if (personaView.open && personaView.view === "list") renderPersonaList();
+}
+
+function showPersonaStatus(text, kind = "") {
+	personaEls.status.textContent = text;
+	personaEls.status.className = `personas-status${kind ? ` ${kind}` : ""}`;
+}
+
+function openPersonas(view = "list", target = null) {
+	if (!personaView.open) {
+		personaView.open = true;
+		personaView.returnFocus = document.activeElement;
+		personaEls.el.hidden = false;
+		for (const button of [personaEls.toggle, personaEls.manage]) button.setAttribute("aria-expanded", "true");
+	}
+	showPersonaStatus("");
+	void showPersonaView(view, target);
+	personaEls.title.focus();
+}
+
+function closePersonas() {
+	if (!personaView.open) return;
+	personaView.open = false;
+	personaView.load += 1;
+	personaView.editor = null;
+	personaEls.el.hidden = true;
+	personaEls.body.replaceChildren();
+	for (const button of [personaEls.toggle, personaEls.manage]) button.setAttribute("aria-expanded", "false");
+	const back = personaView.returnFocus;
+	personaView.returnFocus = null;
+	(back instanceof HTMLElement && back !== document.body && document.contains(back) ? back : personaEls.toggle).focus();
+}
+
+async function showPersonaView(view, target = null) {
+	personaView.view = view;
+	for (const [name, button] of Object.entries(personaEls.nav)) button.setAttribute("aria-current", String(name === view));
+	const load = ++personaView.load;
+	personaEls.body.replaceChildren();
+	if (view === "list") {
+		renderPersonaList();
+		return;
+	}
+	if (view === "trash") {
+		await renderPersonaTrash(load);
+		return;
+	}
+	try {
+		if (view === "defaults") {
+			const body = await personaApi({ method: "GET", path: DEFAULTS_PATH });
+			if (load !== personaView.load) return;
+			personaView.editor = editorState(body, "defaults");
+		} else if (target === null) {
+			// The field registry rides on the defaults answer; a new persona has no detail to take it from yet.
+			const defaults = await personaApi({ method: "GET", path: DEFAULTS_PATH });
+			if (load !== personaView.load) return;
+			personaView.editor = editorState({ registry: defaults.registry }, "new");
+			personaView.files = [];
+		} else {
+			const detail = await personaApi({ method: "GET", path: `${PERSONAS_PATH}/${encodeURIComponent(target)}` });
+			const files = await personaApi({ method: "GET", path: filesPath(target) }).catch(() => []);
+			if (load !== personaView.load) return;
+			personaView.editor = editorState(detail, "persona");
+			personaView.files = fileRows(files);
+		}
+	} catch (error) {
+		if (load === personaView.load) showPersonaStatus(error.message, "error");
+		return;
+	}
+	renderPersonaEditor();
+}
+
+function renderPersonaList() {
+	const items = sidebarItems(state.conversations, personaState.list, personaSidebarView());
+	const section = peSection("목록", "페르소나는 목적이 하나인 대화 상대입니다. 각 페르소나는 대화 하나와 전용 지식 폴더를 가집니다.");
+	const actions = document.createElement("div");
+	actions.className = "pe-actions";
+	actions.append(peButton("+ 페르소나", () => openPersonas("editor", null), "pe-new", "text-btn primary"));
+	const list = document.createElement("ul");
+	list.className = "pe-list";
+	list.id = "pe-persona-list";
+	if (items.length === 0) {
+		const empty = document.createElement("li");
+		empty.className = "pe-empty";
+		empty.textContent = EMPTY_PERSONAS_LINE;
+		list.append(empty);
+	}
+	for (const item of items) {
+		const li = document.createElement("li");
+		li.className = "pe-list-row";
+		li.dataset.persona = item.personaId;
+		const main = document.createElement("div");
+		main.className = "pe-list-main";
+		const name = document.createElement("div");
+		name.className = "pe-list-name";
+		name.append(peSpan("", item.name));
+		if (item.stale) name.append(peSpan("persona-stale", "정의 바뀜"));
+		const sub = document.createElement("div");
+		sub.className = "pe-list-sub";
+		sub.textContent = item.description;
+		sub.title = item.description;
+		main.append(name, sub);
+		const rowActions = document.createElement("div");
+		rowActions.className = "pe-list-actions";
+		rowActions.append(
+			peButton("대화 열기", () => {
+				selectConversation(item.convId);
+				closePersonas();
+			}, undefined, "text-btn", "open"),
+			peButton("편집", () => openPersonas("editor", item.personaId), undefined, "text-btn", "edit"),
+		);
+		li.append(peSpan("persona-icon", item.icon), main, rowActions);
+		list.append(li);
+	}
+	section.append(actions, list);
+	personaEls.body.replaceChildren(section);
+}
+
+function renderEditorRow(row) {
+	const wrap = document.createElement("div");
+	wrap.className = "pe-row";
+	wrap.dataset.field = row.name;
+	const id = `pe-field-${row.name.replaceAll(".", "-")}`;
+	const label = document.createElement("label");
+	label.className = "pe-label";
+	label.htmlFor = id;
+	label.textContent = row.label;
+	if (row.help) {
+		const help = document.createElement("small");
+		help.textContent = row.help;
+		label.append(help);
+	}
+	const control = document.createElement("div");
+	control.className = "pe-control";
+	const line = document.createElement("div");
+	line.className = "pe-control-line";
+	const error = document.createElement("p");
+	error.className = "pe-error";
+	let input;
+	// A change updates the state and this row's origin tag only: redrawing the form here would replace the field the
+	// user is moving to (its change fires while focus travels) and lose what they type next.
+	const apply = (raw) => {
+		const result = widgetValue(row, raw);
+		if (result.error) {
+			error.textContent = result.error;
+			input.setAttribute("aria-invalid", "true");
+			return;
+		}
+		error.textContent = "";
+		input.removeAttribute("aria-invalid");
+		personaView.editor = setField(personaView.editor, row.name, result.value);
+		refreshEditorRow(wrap, row.name);
+	};
+	if (row.widget === "toggle") {
+		const toggle = document.createElement("label");
+		toggle.className = "pe-toggle";
+		input = document.createElement("input");
+		input.type = "checkbox";
+		input.id = id;
+		input.checked = row.value === true;
+		toggle.append(input, peSpan("", row.value === true ? "켬" : "끔"));
+		input.addEventListener("change", () => apply(input.checked));
+		line.append(toggle);
+	} else if (row.widget === "select") {
+		input = document.createElement("select");
+		input.className = "pe-input pe-select";
+		input.id = id;
+		input.append(new Option(row.own ? "(지우기)" : "(상속)", ""));
+		for (const option of row.options ?? []) input.append(new Option(option, option));
+		input.value = typeof row.value === "string" ? row.value : "";
+		input.addEventListener("change", () => apply(input.value));
+		line.append(input);
+	} else if (row.widget === "textarea" || row.widget === "skills") {
+		input = document.createElement("textarea");
+		input.className = "pe-textarea";
+		input.id = id;
+		input.rows = 2;
+		input.value = Array.isArray(row.value) ? row.value.join(", ") : typeof row.value === "string" ? row.value : "";
+		input.addEventListener("change", () => apply(input.value));
+		line.append(input);
+	} else {
+		input = document.createElement("input");
+		input.className = `pe-input${row.widget === "number" ? " pe-number" : ""}`;
+		input.id = id;
+		input.type = row.widget === "number" ? "number" : "text";
+		if (row.min !== undefined) input.min = String(row.min);
+		if (row.max !== undefined) input.max = String(row.max);
+		input.value = row.value === null || row.value === undefined ? "" : String(row.value);
+		input.addEventListener("change", () => apply(input.value));
+		line.append(input);
+	}
+	if (row.required) input.required = true;
+	const origin = peSpan(`pe-origin ${row.origin}`, row.originLabel);
+	origin.title = `값의 출처: ${row.originLabel}`;
+	line.append(origin);
+	if (row.clearable) line.append(peClearButton(wrap, row.name, id));
+	if (row.unparsed) {
+		const note = peSpan("pe-origin pe-unparsed", "원문 그대로");
+		note.title = "편집기가 이 항목의 원문을 읽지 못해 저장할 때 그대로 둡니다. 바꾸면 새 값으로 씁니다.";
+		line.append(note);
+	}
+	control.append(line, error);
+	wrap.append(label, control);
+	return wrap;
+}
+
+function peClearButton(wrap, name, id) {
+	const clear = peButton("덮어쓰기 지우기", () => {
+		personaView.editor = clearField(personaView.editor, name);
+		const row = editorRows(personaView.editor).find((r) => r.kind === "field" && r.name === name);
+		if (row) wrap.replaceWith(renderEditorRow(row));
+	}, `${id}-clear`, "pe-clear");
+	clear.title = "이 정의의 값을 지우고 상속값을 씁니다";
+	return clear;
+}
+
+function refreshEditorRow(wrap, name) {
+	const row = editorRows(personaView.editor).find((r) => r.kind === "field" && r.name === name);
+	if (!row) return;
+	const origin = wrap.querySelector(".pe-origin:not(.pe-unparsed)");
+	if (origin) {
+		origin.className = `pe-origin ${row.origin}`;
+		origin.textContent = row.originLabel;
+		origin.title = `값의 출처: ${row.originLabel}`;
+	}
+	wrap.querySelector(".pe-unparsed")?.remove();
+	const clear = wrap.querySelector(".pe-clear");
+	if (row.clearable && !clear && origin) origin.after(peClearButton(wrap, name, `pe-field-${name.replaceAll(".", "-")}`));
+	else if (!row.clearable && clear) clear.remove();
+	const toggleText = wrap.querySelector(".pe-toggle span");
+	if (toggleText) toggleText.textContent = row.value === true ? "켬" : "끔";
+	const select = wrap.querySelector("select.pe-select");
+	if (select?.options[0]) select.options[0].textContent = row.own ? "(지우기)" : "(상속)";
+}
+
+function renderPersonaFiles(id) {
+	const section = peSection("지식 파일", "knowledge/ 폴더입니다. source/에는 여기서만 파일을 올립니다. 페르소나는 notes/와 MEMORY.md에 씁니다.");
+	const list = document.createElement("ul");
+	list.className = "pe-files";
+	list.id = "pe-files";
+	if (personaView.files.length === 0) {
+		const empty = document.createElement("li");
+		empty.className = "pe-empty";
+		empty.textContent = EMPTY_FILES_LINE;
+		list.append(empty);
+	}
+	for (const file of personaView.files) {
+		const li = document.createElement("li");
+		li.className = "pe-file";
+		const name = peSpan(`pe-file-name ${file.type}`, `${"\u00a0\u00a0".repeat(file.depth)}${file.type === "directory" ? `${file.name}/` : file.name}`);
+		name.title = file.path;
+		li.append(name, peSpan("pe-file-size", file.label));
+		list.append(li);
+	}
+	const upload = document.createElement("div");
+	upload.className = "pe-upload";
+	const input = document.createElement("input");
+	input.type = "file";
+	input.id = "pe-source-file";
+	input.setAttribute("aria-label", "source/에 올릴 파일");
+	upload.append(input, peButton("source/에 올리기", () => void uploadPersonaSource(id, input), "pe-source-upload"));
+	section.append(list, upload);
+	return section;
+}
+
+function renderPersonaEditor() {
+	const editor = personaView.editor;
+	if (!editor) return;
+	const focused = document.activeElement?.id || null;
+	const form = document.createElement("form");
+	form.className = "pe-form";
+	form.id = "pe-form";
+	form.noValidate = true;
+	form.addEventListener("submit", (ev) => {
+		ev.preventDefault();
+		void savePersonaEditor();
+	});
+	const isDefaults = editor.kind === "defaults";
+	const fields = peSection(isDefaults ? "공통 설정 (defaults.md)" : editor.kind === "new" ? "새 페르소나" : `설정 · ${editor.name ?? ""}`,
+		isDefaults
+			? "모든 페르소나에 적용되는 기본값입니다. 각 페르소나의 값이 이것을 덮어씁니다. 이름과 목적 한 줄은 둘 수 없습니다."
+			: "각 값 옆의 표시는 값의 출처입니다: 패키지 기본값, 공통(defaults.md), 페르소나(이 정의). 값을 바꾸면 이 페르소나의 값이 됩니다. 저장해도 열린 세션은 이전 정의를 쓰고 새 세션부터 적용됩니다.");
+	for (const row of editorRows(editor)) {
+		if (row.kind === "group") {
+			const group = document.createElement("div");
+			group.className = "section-label pe-group";
+			group.append(peSpan("", row.label));
+			if (row.help) group.append(peSpan("pe-group-help", row.help));
+			fields.append(group);
+			continue;
+		}
+		fields.append(renderEditorRow(row));
+	}
+	const bodySection = peSection(isDefaults ? "공통 지시문" : "역할 지시문",
+		isDefaults ? "모든 페르소나의 역할 지시문 앞에 붙습니다." : "시스템 프롬프트 끝에 붙습니다. 역할, 말투, 해야 할 일과 하지 말아야 할 일을 적습니다.");
+	const bodyArea = document.createElement("textarea");
+	bodyArea.className = "pe-textarea pe-body";
+	bodyArea.id = "pe-body";
+	bodyArea.value = editor.body;
+	bodyArea.setAttribute("aria-label", isDefaults ? "공통 지시문" : "역할 지시문");
+	bodyArea.addEventListener("change", () => {
+		personaView.editor = setBody(personaView.editor, bodyArea.value);
+	});
+	bodySection.append(bodyArea);
+	const rawSection = peSection("기타 설정 (원문 YAML)", "등록표에 없는 항목은 여기에 원문 그대로 보이고, 저장할 때도 그대로 둡니다.");
+	const rawArea = document.createElement("textarea");
+	rawArea.className = "pe-textarea pe-mono";
+	rawArea.id = "pe-unknown";
+	rawArea.value = editor.unknownRaw;
+	rawArea.spellcheck = false;
+	rawArea.setAttribute("aria-label", "기타 설정 원문 YAML");
+	rawArea.addEventListener("change", () => {
+		personaView.editor = setUnknownRaw(personaView.editor, rawArea.value);
+	});
+	rawSection.append(rawArea);
+	form.append(fields, bodySection, rawSection);
+	const existing = editor.kind === "persona" && editor.id;
+	if (existing) form.append(renderPersonaFiles(editor.id));
+	let deleteBox = null;
+	let deleteInput = null;
+	const error = document.createElement("p");
+	error.className = "pe-error";
+	error.id = "pe-form-error";
+	const actions = document.createElement("div");
+	actions.className = "pe-actions";
+	const save = document.createElement("button");
+	save.type = "submit";
+	save.className = "text-btn primary";
+	save.id = "pe-save";
+	save.textContent = editor.kind === "new" ? "만들기" : "저장";
+	actions.append(save);
+	if (existing) {
+		actions.append(peButton("복제", () => void clonePersona(editor.id), "pe-clone"));
+		actions.append(peSpan("pe-spacer", ""));
+		actions.append(peButton("삭제", () => {
+			deleteBox.hidden = !deleteBox.hidden;
+			if (!deleteBox.hidden) deleteInput.focus();
+		}, "pe-delete-open", "text-btn danger"));
+	}
+	form.append(error, actions);
+	if (existing) {
+		deleteBox = document.createElement("div");
+		deleteBox.className = "inbox-dismiss mode-cancel pe-delete";
+		deleteBox.id = "pe-delete";
+		deleteBox.hidden = true;
+		const text = document.createElement("p");
+		text.className = "inbox-dismiss-text";
+		text.textContent = DELETE_HINT;
+		deleteInput = document.createElement("input");
+		deleteInput.className = "pe-input";
+		deleteInput.id = "pe-delete-name";
+		deleteInput.type = "text";
+		deleteInput.autocomplete = "off";
+		deleteInput.placeholder = editor.name ?? "";
+		deleteInput.setAttribute("aria-label", "삭제할 페르소나 이름 다시 입력");
+		const confirm = peButton("삭제", () => void deletePersona(editor.id, deleteInput.value), "pe-delete-confirm", "text-btn danger");
+		confirm.disabled = true;
+		deleteInput.addEventListener("input", () => {
+			confirm.disabled = !deleteEnabled(deleteInput.value, editor.name);
+		});
+		const keep = peButton("그대로 두기", () => {
+			deleteBox.hidden = true;
+			deleteInput.value = "";
+			confirm.disabled = true;
+		}, "pe-delete-keep");
+		const buttons = document.createElement("div");
+		buttons.className = "pe-actions";
+		buttons.append(confirm, keep);
+		deleteBox.append(text, deleteInput, buttons);
+		form.append(deleteBox);
+	}
+	personaEls.body.replaceChildren(form);
+	if (focused) document.getElementById(focused)?.focus();
+}
+
+async function savePersonaEditor() {
+	const editor = personaView.editor;
+	if (!editor) return;
+	const errors = validateEditor(editor);
+	const errorEl = document.getElementById("pe-form-error");
+	if (errors.length) {
+		if (errorEl) errorEl.textContent = errors.map((e) => e.message).join(" · ");
+		showPersonaStatus("저장하지 않았습니다. 표시된 항목을 고치세요", "error");
+		return;
+	}
+	if (errorEl) errorEl.textContent = "";
+	const save = document.getElementById("pe-save");
+	if (save) save.disabled = true;
+	try {
+		const body = await personaApi(saveRequest(editor));
+		if (editor.kind === "defaults") {
+			personaView.editor = editorState(body, "defaults");
+			showPersonaStatus("공통 기본값을 저장했습니다. 열린 세션은 그대로이고 새 세션부터 적용됩니다", "ok");
+			renderPersonaEditor();
+			return;
+		}
+		receivePersonaUpdate(body);
+		if (editor.kind === "new") {
+			closePersonas();
+			systemLine(`페르소나 "${body.name}"을(를) 만들었습니다. 첫 메시지를 보내면 세션이 열립니다.`);
+			return;
+		}
+		personaView.editor = editorState(body, "persona");
+		showPersonaStatus("저장했습니다. 열린 세션은 이전 정의를 쓰고, 새 세션부터 적용됩니다", "ok");
+		renderPersonaEditor();
+	} catch (error) {
+		showPersonaStatus(error.message, "error");
+	} finally {
+		const button = document.getElementById("pe-save");
+		if (button) button.disabled = false;
+	}
+}
+
+async function clonePersona(id) {
+	try {
+		const body = await personaApi(cloneRequest(id));
+		receivePersonaUpdate(body);
+		showPersonaStatus(`"${body.name}"을(를) 만들었습니다`, "ok");
+		await showPersonaView("editor", body.id);
+	} catch (error) {
+		showPersonaStatus(error.message, "error");
+	}
+}
+
+async function deletePersona(id, typed) {
+	const editor = personaView.editor;
+	if (!editor || !deleteEnabled(typed, editor.name)) return;
+	try {
+		await personaApi(deleteRequest(id, typed));
+		showPersonaStatus(`"${editor.name}"을(를) 보관함으로 옮겼습니다. 30일 안에 되살릴 수 있습니다`, "ok");
+		await showPersonaView("list");
+	} catch (error) {
+		showPersonaStatus(error.message, "error");
+	}
+}
+
+async function uploadPersonaSource(id, input) {
+	const file = input.files?.[0];
+	if (!file) {
+		showPersonaStatus("올릴 파일을 고르세요", "error");
+		return;
+	}
+	const form = new FormData();
+	form.append("file", file, file.name);
+	try {
+		const result = await personaApi({ method: "POST", path: sourceUploadPath(id), body: form });
+		personaView.files = fileRows(await personaApi({ method: "GET", path: filesPath(id) }));
+		showPersonaStatus(`source/${result.name} 올림 (${formatBytes(result.size)})`, "ok");
+		renderPersonaEditor();
+	} catch (error) {
+		showPersonaStatus(error.message, "error");
+	}
+}
+
+async function renderPersonaTrash(load) {
+	let rows;
+	try {
+		rows = trashRows(await personaApi({ method: "GET", path: TRASH_PATH }));
+	} catch (error) {
+		if (load === personaView.load) showPersonaStatus(error.message, "error");
+		return;
+	}
+	if (load !== personaView.load) return;
+	const section = peSection("보관함", "삭제한 페르소나입니다. 30일이 지나면 설정의 정리가 지웁니다. 되살리면 정의, 지식, 대화가 돌아옵니다.");
+	const list = document.createElement("ul");
+	list.className = "pe-list";
+	list.id = "pe-trash-list";
+	if (rows.length === 0) {
+		const empty = document.createElement("li");
+		empty.className = "pe-empty";
+		empty.textContent = EMPTY_TRASH_LINE;
+		list.append(empty);
+	}
+	for (const row of rows) {
+		const li = document.createElement("li");
+		li.className = "pe-list-row";
+		li.dataset.entry = row.entry;
+		const main = document.createElement("div");
+		main.className = "pe-list-main";
+		const name = document.createElement("div");
+		name.className = "pe-list-name";
+		name.textContent = row.name;
+		const sub = document.createElement("div");
+		sub.className = "pe-list-sub";
+		sub.textContent = `${row.description}${row.deletedAt ? ` · 삭제 ${new Date(row.deletedAt).toLocaleString("ko-KR")}` : ""}`;
+		main.append(name, sub);
+		const rowActions = document.createElement("div");
+		rowActions.className = "pe-list-actions";
+		rowActions.append(peButton("되살리기", () => void restorePersona(row.entry), undefined, "text-btn primary", "restore"));
+		li.append(peSpan("persona-icon", row.icon), main, rowActions);
+		list.append(li);
+	}
+	section.append(list);
+	personaEls.body.replaceChildren(section);
+}
+
+async function restorePersona(entry) {
+	try {
+		const body = await personaApi(restoreRequest(entry));
+		receivePersonaUpdate(body);
+		showPersonaStatus(`"${body.name}"을(를) 되살렸습니다`, "ok");
+		await showPersonaView("list");
+	} catch (error) {
+		showPersonaStatus(error.message, "error");
+	}
+}
+
+personaEls.add.onclick = () => openPersonas("editor", null);
+personaEls.manage.onclick = () => (personaView.open ? closePersonas() : openPersonas("list"));
+personaEls.toggle.onclick = () => (personaView.open ? closePersonas() : openPersonas("list"));
+personaEls.edit.onclick = () => {
+	const conv = currentConversation();
+	if (conv?.personaId) openPersonas("editor", conv.personaId);
+};
+personaEls.stale.onclick = () => send({ type: "conversation.rotate", conv: state.current });
+personaEls.close.onclick = closePersonas;
+for (const [view, button] of Object.entries(personaEls.nav)) button.onclick = () => openPersonas(view);
+personaEls.el.addEventListener("click", (ev) => {
+	if (ev.target === personaEls.el) closePersonas();
+});
+personaEls.el.addEventListener("keydown", (ev) => {
+	if (ev.isComposing) return;
+	if (ev.key === "Escape") {
+		ev.preventDefault();
+		closePersonas();
+		return;
+	}
+	if (ev.key !== "Tab") return;
+	const focusable = [...personaEls.el.querySelectorAll(FOCUSABLE)].filter((node) => node.offsetParent !== null);
+	if (focusable.length === 0) return;
+	const first = focusable[0];
+	const last = focusable.at(-1);
+	if (ev.shiftKey && (document.activeElement === first || document.activeElement === personaEls.title)) {
+		ev.preventDefault();
+		last.focus();
+	} else if (!ev.shiftKey && document.activeElement === last) {
+		ev.preventDefault();
+		first.focus();
+	}
+});
+void loadPersonas();
 
 connect();

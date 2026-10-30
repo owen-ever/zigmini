@@ -1,0 +1,27 @@
+F3 cleanup verification, 2026-10-30 UTC
+
+The complete foreground QA invocation finished with exit code 1, reporting PERSONA_QA_STOPPED. The nonzero result is the observed compaction failure, not a still-running command.
+
+Invocation: ps -o pid,ppid,stat,command -p 55495,55498,55499,7428,7471,7481,7516,7527
+Observed: header only; no matching process rows.
+Invocation: ps -o pid,ppid,stat,command -p 99776,254,265,99953,99964
+Observed: header only; no matching process rows.
+Invocation: ps -axo pid,ppid,command | /usr/bin/awk '$0 ~ /python3 -c.*kqueue|bun .*F3\/launch.ts/ && $0 !~ /awk/'
+Observed: no rows. The queued command and both event waiters exited.
+
+Invocation: aside repl 'console.log("F3_BROWSER_CLEANUP " + JSON.stringify({pageNull:page===null,ownedTabCount:typeof tabs!=="undefined"?tabs.length:null}));'
+Observed: F3_BROWSER_CLEANUP {"pageNull":true,"ownedTabCount":0}
+Every final-run action log records viewport override cleared=true through page.emulate(null), followed by owned tab closed=true.
+The first attempt's unsupported page.setViewportSize(null) reset failed, but each of its owned tabs was closed. No first-attempt tab remains.
+
+Invocation: curl -i --silent --show-error --max-time 2 http://127.0.0.1:59076/api/health
+Observed: curl (7), connection refused, isolated final gateway stopped.
+Invocation: curl -i --silent --show-error --max-time 2 http://127.0.0.1:58830/api/health
+Observed: curl (7), connection refused, isolated first gateway stopped.
+
+Final fixture cleanup.json: gatewayExited=true, isolatedTempRemoved=true, harnessHomeRemoved=true, observerClosed=true, fixtureStopCompleted=true.
+Final owned-cleanup.txt: remaining=[], stopped=[7471,7481,7516,7527].
+First attempt owned-cleanup.txt: remaining=[], stopped=[254,265,99953,99964].
+Existence checks confirmed both zgw-contract-omJmVz and zgw-contract-1jtkt9 temporary roots removed.
+
+No production gateway request or production data access was performed. The existing Aside application was not terminated; only this QA session's tabs were opened and closed. No owned Chrome profile or other browser temporary directory was created.

@@ -1,0 +1,38 @@
+[
+  {
+    "task": "1. Persona definition model and field registry",
+    "verdict": "needs-fix",
+    "failure_class": "product",
+    "evidence": [
+      "git log -1 (t1): 66cb284a by owen-ever <215776236+owen-ever@users.noreply.github.com>, 'feat(persona): definition model and field registry'; git rev-list --count base..HEAD = 1; merge-base = b2de2632 = tip of feat/persona-sessions-59305b88 (not stale).",
+      "git status --short --branch (t1): only '## feat/persona-sessions-59305b88-t1' (clean, no untracked).",
+      "git diff --name-only base...t1: src/persona/{definition,fields}.ts, test/unit/persona-definition.{test,guards}.ts, test/mutation/persona-definition.test.ts, 3 evidence files. No compat.json, task-control.ts, settings.json, Android, DB or file IO. Privacy grep (home-directory roots, user names, token prefixes, private keys) on the diff: no matches.",
+      "bun test test/unit/persona-definition.test.ts: 20 pass, 0 fail, 47 expect() calls (matches report). bunx tsc --noEmit: exit 0, no output.",
+      "What-to-do locations: registry rows with name/type/default/required/merge/applies/widget/forbidden at src/persona/fields.ts:1-33; tools.bash/tools.eval forbidden at fields.ts:25-26; YAML from 'bun' (no YAML dep in package.json) definition.ts:1,100; 32KB cap definition.ts:5,95,133; name/description required + forbidden in defaults definition.ts:76-79; description <=120 chars definition.ts:82; memory.maxBytes <=32768 definition.ts:84, default 8192 fields.ts:32; schema read-time migration hook definition.ts:90-92; merge package->defaults->persona with keys-merge/list-replace and origin map definition.ts:152-172; SHA-256 over canonical JSON definition.ts:175.",
+      "Direct probe (import of worktree module): untouched round-trip byte-identical=true; tools.bash -> 'tools.bash: forbidden'; tools.eval -> 'tools.eval: forbidden'; 32768 bytes ok, 32769 -> 'file: maximum 32768 bytes'; 120 chars ok, 121 -> 'description: maximum 120 characters'; name in defaults -> 'name: not allowed in defaults'; defaults skills [a,b] replaced by persona [c]; tools.web origin=defaults; body 'common\\n\\nown'; SHA equal across key order; __proto__ key -> no prototype pollution.",
+      "Mutation: task-1-mutation.json seed 155671546, candidates 93, killed 16, survived 0, excluded {}, exitCode 0. Watchers: 8 guard cases of 20 new tests (40% >= 20%), referenced from test/mutation/persona-definition.test.ts.",
+      "DEFECT (CONFIRMED by probe): serializePersonaDefinition with a source and a changed field inserts one extra blank line before each retained top-level entry on every save. Five saves that change only 'name' grew the file 62->63->64->65->66 bytes; final frontmatter 'description: d\\n\\n\\n\\n\\n\\nextra: ...'. Cause: retained entries keep their trailing newline (definition.ts:118-119) and are re-joined with '\\n' (definition.ts:130). This mutates unknown-key source text that the todo requires to be preserved verbatim, and accumulates unboundedly across saves toward the 32KB cap.",
+      "Observation (not counted as defect): plan 'Commit strategy' asks for a CHANGELOG.md Unreleased line in each todo commit; the t1 commit has none. Todo 15 also owns CHANGELOG, so the plan is internally inconsistent; main should decide."
+    ],
+    "repro": "cd ~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t1 && bun -e 'import * as D from \"./src/persona/definition.ts\"; let s=\"---\\nname: A\\ndescription: d\\nextra: { keep: 1 }  # c\\n---\\nbody\\n\"; for (let i=0;i<5;i++){const q=D.parsePersonaDefinition(s); s=D.serializePersonaDefinition({...q, fields:{...q.fields, name:\"N\"+i}}); console.log(s.length)} console.log(JSON.stringify(s))'  # expect constant length; actual 62..66 with growing blank lines",
+    "confidence": "high"
+  },
+  {
+    "task": "3. Conversation columns persona_id and hidden",
+    "verdict": "confirmed",
+    "failure_class": "none",
+    "evidence": [
+      "git log -1 (t3): c2e50df2 by owen-ever <215776236+owen-ever@users.noreply.github.com>, 'feat(store): persona_id and hidden conversation columns'; rev-list count base..HEAD = 1; merge-base = b2de2632 = base tip (not stale).",
+      "git status --short --branch (t3): only branch line (clean).",
+      "git diff --stat base...t3: src/hub.ts (+5/-?), src/protocol.ts (+1), src/store.ts (+21), test/unit/{store,hub}.test.ts (+4 each), test/unit/persona-store-columns.guards.ts, test/mutation/persona-store-columns.test.ts, 4 evidence files. No compat.json, task-control.ts, settings.json, Android, data deletion; existing column semantics unchanged. Privacy grep on diff: no matches.",
+      "bun test test/unit/store*.test.ts test/unit/hub.test.ts: 134 pass, 0 fail, 506 expect() calls across 2 files (matches report). bunx tsc --noEmit: exit 0.",
+      "What-to-do locations: ALTER-if-missing persona_id TEXT and hidden INTEGER NOT NULL DEFAULT 0 at src/store.ts:569-570 (next to omo_cursor/handoff pattern :566-568); listConversations(includeHidden=true) with 'WHERE ? OR hidden = 0' and personaId mapping store.ts:1122-1129; getConversation still uses includeHidden default store.ts:1132; createConversation(id,title,personaId?) store.ts:1135-1141; setConversationHidden store.ts:1143-1145; ConversationInfo.personaId: string|null src/protocol.ts:54; snapshot uses listConversations(false) for conversations and activity src/hub.ts:691-694.",
+      "Plan reference hub.ts:862 is stale: on the base branch that line is recover() (git show base:src/hub.ts), not a snapshot listing. The executor filtered snapshot() instead and left recover() (hub.ts:863) and other internal callers (work.ts:141, work-status.ts:117,138, work-watch.ts:464, transcript.ts:42, omo-check-notifications.ts:91) on includeHidden=true, which matches the todo text 'the listing used by the snapshot exclude hidden rows' and keeps hidden sessions recoverable.",
+      "Guards read in persona-store-columns.guards.ts: old-schema temp DB migrates idempotently over two opens, original file keeps 4 columns, PRAGMA shows persona_id TEXT nullable and hidden INTEGER notnull default '0'; hidden row absent from listConversations(false) and from hub.snapshot().conversations/activity but returned by getConversation with history; restore re-shows it. All temp dirs removed in finally.",
+      "Mutation: task-3-mutation.json seed 2002445098, candidates 12, killed 12, survived 0, 1 equivalent excluded with reason (unreachable 'if (!conv) throw' after INSERT OR IGNORE, since getConversation includes hidden rows - reason holds). Initial failing run preserved as task-3-mutation-initial.json. Watchers: 4 guard cases = all 4 new tests (100%).",
+      "Observation (not counted as defect): no CHANGELOG.md line in the commit despite plan 'Commit strategy'; todo 15 owns CHANGELOG, plan inconsistency for main to decide."
+    ],
+    "repro": "cd ~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t3 && bun test test/unit/store*.test.ts test/unit/hub.test.ts && bunx tsc --noEmit",
+    "confidence": "high"
+  }
+]

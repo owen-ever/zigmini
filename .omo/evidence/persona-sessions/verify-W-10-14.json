@@ -1,0 +1,40 @@
+[
+  {
+    "task": 10,
+    "verdict": "confirmed",
+    "failure_class": "none",
+    "evidence": [
+      "git log base..t10: 1 commit d25fbfb owen-ever <215776236+owen-ever@users.noreply.github.com>, message 'feat(web): persona management screens' with no e-mail and no Co-authored-by line",
+      "git diff --stat base...t10: only web/{personas.js,personas.d.ts,app.js,index.html,style.css}, src/hub.ts, test/unit/persona-web.{test,guards}.ts, test/mutation/persona-web.test.ts, test/fixtures/persona-web-qa.ts and evidence; the diff touches no compat.json, task-control.ts, CHANGELOG.md or android/*/src/main",
+      "added-line scan of the diff: 0 hits for home absolute paths, personal names, tokens, Co-authored-by and non-noreply e-mail",
+      "src/hub.ts diff: allowedPersonaCommands at src/hub.ts:260 and its use in the /api/commands list at :2038 (personaSkills :2045); within the allowed /api/commands filter scope",
+      "bun test test/unit/persona-web.test.ts: exit 0, 30 pass 0 fail, 125 expect() calls",
+      "bunx tsc --noEmit (t10): exit 0",
+      "What to do found: sidebar group web/index.html:17-23 (+ 페르소나 :23); header name/stale/편집 :65-69; personas.js deleteEnabled :635, sidebarItems :724, headerView :741, trashRows :753, fileRows :763, editorRows :505, composeSource :579; app.js delete retype gate :4614/:4682, 보관함+되살리기 :4719/:4744, knowledge list + source/ upload :4492-4516, 복제 :4588, 공통 기본값 :4648, stale badge -> conversation.rotate :4770; style.css :586-592",
+      "mutation: task-10/2026-10-30T154502.929Z-persona-web-seed247968435.json seed 247968435, 24/24 killed, 0 survived, excluded {}; full sweep seed 482503176 killed 221/221; watchers 17 of 30 cases = 57% (>=20%)",
+      "QA report.json pass=true, 42 checks, 0 failing; 17 PNGs exist on disk (ignored by .gitignore:48 '.omo/**/*.png', as the report states)",
+      "git status --porcelain (t10): only '?? node_modules' -> clean after commit"
+    ],
+    "repro": "cd ~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t10 && bun test test/unit/persona-web.test.ts && bunx tsc --noEmit",
+    "notes": "Misleading-success probe: report.json check '새 세션 badge sent conversation.rotate to the gateway' has pass=true with detail {rotated:false, refused:true}. The report discloses this as a todo-7 dependency (continuity readiness RPC). The plan's acceptance flow does not need rotation. The full stale->새 세션->cleared flow must be checked after todo 7 merges (F3/todo 16). The report also lists out-of-scope security-test findings in todo-8 files.",
+    "confidence": "high"
+  },
+  {
+    "task": 14,
+    "verdict": "confirmed",
+    "failure_class": "none",
+    "evidence": [
+      "git log base..t14: 1 commit 0cc518d owen-ever <215776236+owen-ever@users.noreply.github.com>, message 'test(android): persona conversation snapshot' with no e-mail and no Co-authored-by line",
+      "git diff --stat base...t14: 14 files, only tests (android core/app src/test, test/unit/persona-android.guards.ts, test/mutation/persona-android.test.ts) and evidence; no android/*/src/main change ('regression only' kept), no compat.json, task-control.ts or CHANGELOG.md change",
+      "added-line scan of the diff: 0 hits for home paths, personal names, tokens, Co-authored-by and non-noreply e-mail",
+      "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy android -- ./android/build.sh test (bounded with a 1500 s alarm): BUILD SUCCESSFUL in 1m 43s, EXIT=0; :app:testDebugUnitTest executed; :core:test UP-TO-DATE (Gradle cache of a successful run on the same inputs)",
+      "bunx tsc --noEmit (t14): exit 0",
+      "What to do found: core PersonaConversationTest.kt (a) :26 snapshot with persona conv stays on main, (b) :37 persona events not added to main chat, (c) :53 unknown personaId values do not throw; app PersonaConversationAppTest.kt :44 AppModel snapshot displays main-only, :58 malformed personaId tolerated",
+      "The D5 doc line update is assigned to todo 15 by the plan text ('... in todo 15'); docs unchanged in t14 is correct",
+      "mutation: task-14-mutation-seed1860645368.json seed 1860645368, 12 selected, 12 killed, 0 survived; 12 ICONST_0 copy$default placeholder mutants excluded as equivalent, with bytecode reason (task-14-bytecode.txt); watchers 4 of 9 Android cases = 44% (>=20%)"
+    ],
+    "repro": "cd ~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t14 && env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy android -- ./android/build.sh test && bunx tsc --noEmit",
+    "notes": "Dirty-worktree probe: git status shows 2 untracked files under .omo/evidence/mutation/ (android-persona-conversation-...seed3036758573064428.txt and ...seed3036917852872501.txt). These are earlier unfiltered runs: the 3036917852872501 log shows the ICONST_0 placeholder mutants as SURVIVED before the equivalence exclusion was added. The report states they were kept on purpose and left out of the commit. The committed tree is consistent, so this is not a product defect. The integration owner should delete the 2 files or keep them out of the commit. Also, the default evidence path of test/mutation/persona-android.test.ts is .omo/evidence/mutation, not persona-sessions, unless ZGW_MUTATION_EVIDENCE_DIR is set.",
+    "confidence": "high"
+  }
+]

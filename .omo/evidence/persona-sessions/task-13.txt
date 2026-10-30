@@ -1,0 +1,18 @@
+Todo 13 QA: persona-trash GC
+
+Manual QA (isolated temporary home; no production gateway or database used):
+- Created trash directories with timestamp names 29d23h and 30d+1m old.
+- Set the recent directory mtime to 90 days and the old directory mtime to 1 day to verify the name timestamp takes precedence.
+- `bun test test/unit/gc.test.ts test/unit/gc-web.test.ts`: 31 pass, 0 fail.
+- Confirmed the 29d23h entry remains listed as ineligible, the 30d+1m entry is listed and removed through the selected-kind clean flow, and checkout install reports zero persona-trash candidates.
+- Checkout probe output: `{"kind":"checkout","trashCount":0,"candidates":[]}`; isolated temporary home was removed.
+- Confirmed the web label is `페르소나 보관 폴더`.
+
+Mutation QA:
+- Command: `env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun test test/mutation/gc.test.ts`
+- Fresh seed: 804364144
+- Mutants killed: 20/20; survivors: 0
+- JSON result: `.omo/evidence/mutation/2026-10-30T140320.836Z-gc-seed804364144.json`
+
+Type check:
+- `bunx tsc --noEmit`: blocked because this clean worktree has no `node_modules`; TypeScript reports missing type definition `bun`.

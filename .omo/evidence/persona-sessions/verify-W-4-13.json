@@ -1,0 +1,37 @@
+[
+  {
+    "task": 4,
+    "verdict": "confirmed",
+    "failure_class": "none",
+    "evidence": [
+      "CONFIRMED git log -1 (t4): 24cc68e2 owen-ever <215776236+owen-ever@users.noreply.github.com> 'feat(persona): REST API and lifecycle'; git rev-list --count base..t4 = 1.",
+      "CONFIRMED diff scope (git diff --stat base...t4): src/persona/api.ts, src/hub.ts, src/main.ts, test/{contract,unit,mutation}/persona-api*, evidence files only. No compat.json, settings.json, task-control.ts or android/ file. Diff scan: 0 home absolute paths, 0 token patterns.",
+      "CONFIRMED acceptance: 'env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/contract/persona-api.contract.test.ts' exit 0, 7 pass 0 fail, 65 expect() (lifecycle create/edit/clone/close/hide/restore; wrong name 400; running turn 409; open question 409; close refusal; concurrent admission; multipart traversal rejected and app port denied).",
+      "CONFIRMED 'bun test test/unit/persona-api.test.ts' exit 0, 7 pass 0 fail. 'bunx tsc --noEmit' in t4 exit 0, no output.",
+      "CONFIRMED What-to-do at file:line: trusted-only 403 src/persona/api.ts:91; GET list metadata-only (id,name,description,icon,convId,definitionSha,stale) api.ts:37-46,94-97; POST create + conversation with personaId api.ts:99-102 -> hub.ts:806-811 (createConversation(title, personaId) emits conversation.created); GET|PUT defaults api.ts:104-109; GET trash api.ts:111-117; POST trash restore api.ts:119-128; GET /:id api.ts:136; PUT api.ts:137-142; files tree api.ts:144; clone api.ts:145-148; delete name check 400 api.ts:153, busy 409 api.ts:154 + hub.ts:818-841 (hasUnfinishedTurn, openQuestionCards, close_session, setConversationHidden, trash); source upload with MEDIA_MAX_BYTES cap and filename sanitising api.ts:165-182; persona.updated hub.ts:813-815; route wiring src/main.ts:587-589.",
+      "CONFIRMED mutation: .omo/evidence/persona-sessions/task-4-mutation.json seed 2090079132, killed 16, survived 0, exit_code 0. Watcher ratio: 7 watcher guards (test/unit/persona-api.test.ts runs 7 'persona API guard' cases) of 15 new cases (7 contract + 7 unit guard + 1 mutation entry) = 47% >= 20%.",
+      "PROBE dirty_worktree: git status --short in t4 shows ' M .omo/evidence/persona-sessions/task-4-report.md'. git diff shows only two added lines: commit_sha receipt and a risk note saying so. Product code and tests are clean and committed. Harmless, but the integrator must commit or discard it before merging.",
+      "PROBE stale_state: report commit_sha 24cc68e2 equals HEAD. PROBE misleading_success_output: report claims (14 pass, tsc 0, 16 killed 0 survived) match rerun outputs."
+    ],
+    "repro": "cd ~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t4 && env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/contract/persona-api.contract.test.ts && bun test test/unit/persona-api.test.ts && bunx tsc --noEmit && git status --short",
+    "confidence": "high"
+  },
+  {
+    "task": 13,
+    "verdict": "needs-fix",
+    "failure_class": "product",
+    "evidence": [
+      "CONFIRMED git log -1 (t13): 7fa3e060 owen-ever <215776236+owen-ever@users.noreply.github.com> 'feat(gc): persona trash cleanup'; rev-list count 1; git status --short empty (clean).",
+      "CONFIRMED diff scope: src/gc.ts, web/gc.js, test/unit/gc.test.ts, test/unit/gc.guards.ts, evidence files. No Must-NOT item touched; 0 home absolute paths in the diff.",
+      "DEFECT CONFIRMED: src/gc.ts:58 adds required 'readonly personas: string' to GcRoots, but the production construction src/main.ts:86-87 was not updated (keys kind, home, backups, omo, update, tmp only). Type check on a clean 'git archive HEAD' copy of t13 with node_modules linked: 'bunx tsc --noEmit' exit 1, 'src/main.ts(86,7): error TS2741: Property 'personas' is missing in type ... but required in type 'GcRoots''.",
+      "DEFECT RUNTIME IMPACT CONFIRMED: with production-shaped roots (no personas key), 'gc.personaTrashCandidates(roots, deps)' throws 'TypeError ERR_INVALID_ARG_TYPE The \"paths[0]\" property must be of type string, got undefined' (src/gc.ts:182 join(roots.personas, '.trash')). findCandidates calls it first for kind npm (src/gc.ts:204-205), so GET /api/gc and POST /api/gc/clean fail on every npm install.",
+      "MISLEADING OUTPUT: task-13-report.md records tsc as 'BLOCKED: clean worktree has no node_modules ... TS2688'. That environment issue hid the real TS2741. Rerun in the t13 worktree reproduces only TS2688 (exit 1). All unit tests build their own GcRoots with personas, so 31/31 pass while production wiring is broken.",
+      "STALE STATE: report commit.sha 94a6a007... does not equal branch HEAD 7fa3e060 (amended commit, stale receipt).",
+      "Acceptance rerun: 'env -u ZIGMINI_HOME -u ZGW_HOME bun test test/unit/gc.test.ts test/unit/gc-web.test.ts' exit 0, 31 pass 0 fail, 64 expect(): 29d23h kept / 30d+1m cleaned (gc.test.ts persona trash test, guard persona-trash-name-timestamp-boundary-and-mtime-fallback), checkout lists none (guard persona-trash-is-npm-only-and-pick-cleaned).",
+      "What-to-do: GC_KINDS + persona-trash src/gc.ts:21; PERSONA_TRASH_MIN_AGE_MS 30d src/gc.ts:28; name timestamp with mtime fallback src/gc.ts:181-197; npm-only listing src/gc.ts:205; web label web/gc.js:12; doctor needs no change (src/cli/doctor.ts gcTotal reads only total). Missing: the production root (src/main.ts:86-87 should add personas, e.g. from src/runtime/paths.ts:106).",
+      "Mutation: .omo/evidence/mutation/2026-10-30T140320.836Z-gc-seed804364144.json seed 804364144, 20 mutants, survivors [], 1 equivalent exclusion with reason. Only one of the 20 sampled mutants falls in personaTrashCandidates (line 190, number-shift, killed). Watcher ratio: 3 new guards / 5 new cases = 60% >= 20%. Deviations: the plan names the watcher file persona-gc.guards.ts, but guards were added to test/unit/gc.guards.ts. Mutation evidence is under .omo/evidence/mutation/, not .omo/evidence/persona-sessions/."
+    ],
+    "repro": "cd ~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t13 && d=$(mktemp -d /tmp/zgw-verify-XXXX) && git archive HEAD | tar -x -C $d && ln -s ~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t4/node_modules $d/node_modules && (cd $d && bunx tsc --noEmit)  # expect TS2741 at src/main.ts(86,7); fix: add personas: <home>/personas to gcRoots in src/main.ts:86-87 and add a test that builds roots through the production path",
+    "confidence": "high"
+  }
+]

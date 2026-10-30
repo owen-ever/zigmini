@@ -1,0 +1,154 @@
+seed=0 dump
+ICONST_0#0 next=25 var=1 [e:Ldev/zigmini/core/Envelope;:false]
+  opcode=25
+  opcode=18
+  opcode=182 method=dev/zigmini/core/Envelope.str(Ljava/lang/String;)Ljava/lang/String;
+  opcode=89
+  opcode=199
+  opcode=87
+  opcode=25
+  opcode=180
+  opcode=1
+  opcode=3
+  opcode=1
+  opcode=1
+  opcode=9
+  opcode=9
+  opcode=1
+  opcode=17 operand=2039
+  opcode=1
+  opcode=184 method=dev/zigmini/core/ChatState.copy$default(Ldev/zigmini/core/ChatState;Ljava/lang/String;Ljava/util/List;ZLjava/lang/String;Ljava/lang/String;ILjava/util/Map;Ljava/util/Set;JJLjava/util/Map;ILjava/lang/Object;)Ldev/zigmini/core/ChatState;
+  opcode=176
+  opcode=25
+  opcode=182 method=dev/zigmini/core/Envelope.getType()Ljava/lang/String;
+  opcode=18
+  opcode=184 method=kotlin/jvm/internal/Intrinsics.areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
+  opcode=153
+  opcode=25
+  opcode=1
+  opcode=1
+  opcode=3
+ICONST_0#1 next=1
+  opcode=1
+  opcode=1
+  opcode=9
+  opcode=9
+  opcode=1
+  opcode=17 operand=2039
+  opcode=1
+  opcode=184 method=dev/zigmini/core/ChatState.copy$default(Ldev/zigmini/core/ChatState;Ljava/lang/String;Ljava/util/List;ZLjava/lang/String;Ljava/lang/String;ILjava/util/Map;Ljava/util/Set;JJLjava/util/Map;ILjava/lang/Object;)Ldev/zigmini/core/ChatState;
+  opcode=176
+  opcode=25
+  opcode=182 method=dev/zigmini/core/Envelope.getType()Ljava/lang/String;
+  opcode=18
+  opcode=184 method=kotlin/jvm/internal/Intrinsics.areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
+  opcode=153
+  opcode=25
+  opcode=1
+  opcode=1
+  opcode=3
+  opcode=25
+  opcode=18
+  opcode=182 method=dev/zigmini/core/Envelope.str(Ljava/lang/String;)Ljava/lang/String;
+  opcode=89
+  opcode=199
+  opcode=87
+  opcode=25
+  opcode=180
+  opcode=1
+  opcode=3
+ICONST_0#2 next=25 var=1 [e:Ldev/zigmini/core/Envelope;:false]
+  opcode=25
+  opcode=18
+  opcode=182 method=dev/zigmini/core/Envelope.str(Ljava/lang/String;)Ljava/lang/String;
+  opcode=89
+  opcode=199
+  opcode=87
+  opcode=25
+  opcode=180
+  opcode=1
+  opcode=3
+  opcode=1
+  opcode=1
+  opcode=9
+  opcode=9
+  opcode=1
+  opcode=17 operand=2039
+  opcode=1
+  opcode=184 method=dev/zigmini/core/ChatState.copy$default(Ldev/zigmini/core/ChatState;Ljava/lang/String;Ljava/util/List;ZLjava/lang/String;Ljava/lang/String;ILjava/util/Map;Ljava/util/Set;JJLjava/util/Map;ILjava/lang/Object;)Ldev/zigmini/core/ChatState;
+  opcode=176
+  opcode=25
+  opcode=182 method=dev/zigmini/core/Envelope.getConv()Ljava/lang/String;
+  opcode=25
+  opcode=180
+  opcode=184 method=kotlin/jvm/internal/Intrinsics.areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
+  opcode=154
+  opcode=25
+  opcode=176
+  opcode=25
+ICONST_0#3 next=1
+  opcode=1
+  opcode=1
+  opcode=9
+  opcode=9
+  opcode=1
+  opcode=17 operand=2039
+  opcode=1
+  opcode=184 method=dev/zigmini/core/ChatState.copy$default(Ldev/zigmini/core/ChatState;Ljava/lang/String;Ljava/util/List;ZLjava/lang/String;Ljava/lang/String;ILjava/util/Map;Ljava/util/Set;JJLjava/util/Map;ILjava/lang/Object;)Ldev/zigmini/core/ChatState;
+  opcode=176
+  opcode=25
+  opcode=182 method=dev/zigmini/core/Envelope.getConv()Ljava/lang/String;
+  opcode=25
+  opcode=180
+  opcode=184 method=kotlin/jvm/internal/Intrinsics.areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
+  opcode=154
+  opcode=25
+  opcode=176
+  opcode=25
+  opcode=182 method=dev/zigmini/core/Envelope.getSeq()Ljava/lang/Long;
+  opcode=89
+  opcode=198
+  opcode=182 method=java/lang/Long.longValue()J
+  opcode=167
+  opcode=87
+  opcode=25
+  opcode=25
+  opcode=183 method=dev/zigmini/core/ChatState.applyFrame(Ldev/zigmini/core/Envelope;)Ldev/zigmini/core/ChatState;
+  opcode=176
+ICONST_0#4 next=1
+  opcode=1
+  opcode=1
+  opcode=3
+  opcode=1
+  opcode=25
+  opcode=180
+  opcode=22
+  opcode=184 method=java/lang/Long.valueOf(J)Ljava/lang/Long;
+  opcode=184 method=kotlin/collections/SetsKt.plus(Ljava/util/Set;Ljava/lang/Object;)Ljava/util/Set;
+  opcode=25
+  opcode=180
+  opcode=22
+  opcode=184 method=java/lang/Math.max(JJ)J
+  opcode=9
+  opcode=1
+  opcode=17 operand=1663
+  opcode=1
+  opcode=184 method=dev/zigmini/core/ChatState.copy$default(Ldev/zigmini/core/ChatState;Ljava/lang/String;Ljava/util/List;ZLjava/lang/String;Ljava/lang/String;ILjava/util/Map;Ljava/util/Set;JJLjava/util/Map;ILjava/lang/Object;)Ldev/zigmini/core/ChatState;
+  opcode=176
+ICONST_0#5 next=1
+  opcode=1
+  opcode=25
+  opcode=180
+  opcode=22
+  opcode=184 method=java/lang/Long.valueOf(J)Ljava/lang/Long;
+  opcode=184 method=kotlin/collections/SetsKt.plus(Ljava/util/Set;Ljava/lang/Object;)Ljava/util/Set;
+  opcode=25
+  opcode=180
+  opcode=22
+  opcode=184 method=java/lang/Math.max(JJ)J
+  opcode=9
+  opcode=1
+  opcode=17 operand=1663
+  opcode=1
+  opcode=184 method=dev/zigmini/core/ChatState.copy$default(Ldev/zigmini/core/ChatState;Ljava/lang/String;Ljava/util/List;ZLjava/lang/String;Ljava/lang/String;ILjava/util/Map;Ljava/util/Set;JJLjava/util/Map;ILjava/lang/Object;)Ldev/zigmini/core/ChatState;
+  opcode=176

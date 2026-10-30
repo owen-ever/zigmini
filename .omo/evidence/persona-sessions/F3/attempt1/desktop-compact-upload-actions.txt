@@ -1,0 +1,11 @@
+✔︎ Opened a new tab and set it active: tabs[0], page → zigmini gateway (http://127.0.0.1:58830/)
+CHECK {"name":"viewport","pass":true,"detail":{"requested":[1280,900],"viewport":"set","size":[1280,900]}}
+STEP_ERROR {"name":"Error","message":"CDP command timeout: Runtime.evaluate","stack":["    at until (repl.js:11:75)",""]}
+CHECK {"name":"viewport override cleared","pass":false,"detail":"Error: page.emulate: viewport must be { width, height } with positive numbers"}
+[system] last tab closed. `page` is now null. call openTab(url) to open a new one.
+[system] no current open tabs in this session.
+CHECK {"name":"owned tab closed","pass":true}
+CHECKS 1
+[2m[ok | 31180ms][0m
+
+STDERR

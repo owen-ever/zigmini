@@ -191,6 +191,24 @@ export default function taskControl(pi: ExtensionApi): void {
 		});
 	}
 
+	if (isMain) {
+		pi.registerTool({
+			name: "zgw_persona_list", label: "Persona list",
+			description: "List the user's personas read-only: name, one-line description and the web link of each persona's conversation. Use it to answer which personas exist or to give the user the link to open one. Returns no persona knowledge.",
+			parameters: { type: "object", properties: {}, additionalProperties: false },
+			async execute(_toolCallId, _params, signal) {
+				const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();
+				const response = await fetch(new URL("/internal/persona-list", gatewayBase()), {
+					headers: { authorization: `Bearer ${token}` },
+					signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(10_000)]) : AbortSignal.timeout(10_000),
+				});
+				const result: unknown = await response.json();
+				if (!response.ok) throw new Error(`persona_list_http_${response.status}:${JSON.stringify(result)}`);
+				return { content: [{ type: "text", text: JSON.stringify(result) }], details: result };
+			},
+		});
+	}
+
 	for (const operation of isMain ? ["start", "send", "list", "get", "cancel", "publish", "report"] : ["report"]) {
 		const spec = isMain && operation === "report" ? {
 			fields: { kind: { type: "string", enum: ["question"] }, summary: string, details: {} },

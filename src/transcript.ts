@@ -64,6 +64,9 @@ export function toRecord(type: string, data: unknown, base: { ts: string; conv: 
 	if (type === "session.rotated") {
 		return { ...base, role: "system", event: "session.rotated", text: `엔진 세션 교체 (${String(d.reason)}): ${String(d.from)} -> ${String(d.to)}` };
 	}
+	if (type === "persona.applied") {
+		return { ...base, role: "system", event: "persona.applied", text: JSON.stringify({ sha: d.sha, at: d.at }) };
+	}
 	return null;
 }
 

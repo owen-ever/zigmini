@@ -14,6 +14,14 @@
       <span class="badge" id="omo-status" title="엔진 연결 상태">엔진</span>
     </header>
     <div class="sidebar-section">
+      <div class="persona-group" id="persona-group">
+        <div class="section-label">
+          <span>페르소나</span>
+          <button type="button" class="icon-btn persona-manage" id="persona-manage" title="페르소나 관리: 목록, 공통 기본값, 보관함" aria-haspopup="dialog" aria-controls="personas" aria-expanded="false">⋯</button>
+        </div>
+        <ul class="conv-list persona-list" id="persona-list" aria-label="페르소나 대화"></ul>
+        <button type="button" class="persona-add" id="new-persona" title="새 페르소나 만들기" aria-haspopup="dialog" aria-controls="personas">+ 페르소나</button>
+      </div>
       <div class="section-label">
         <span>대화</span>
         <button class="icon-btn" id="new-conv" title="새 대화">+</button>
@@ -54,6 +62,12 @@
     <header class="chat-head">
       <button type="button" class="head-track" id="toggle-status" aria-label="작업 상태 보기" title="작업 상태 보기" aria-controls="work-status" aria-expanded="false"><img class="head-avatar" id="head-avatar" src="zigmini-profile.svg" alt="" width="30" height="30" /></button>
       <span id="conv-title" hidden>main</span>
+      <div class="persona-head" id="persona-head" hidden>
+        <span class="persona-head-icon" id="persona-head-icon" aria-hidden="true"></span>
+        <span class="persona-head-name" id="persona-head-name"></span>
+        <button type="button" class="persona-stale" id="persona-stale" hidden>정의 바뀜 · 새 세션부터 적용</button>
+        <button type="button" class="text-btn persona-edit" id="persona-edit" title="이 페르소나의 정의, 지식 파일, 삭제" aria-haspopup="dialog" aria-controls="personas">편집</button>
+      </div>
       <span class="chat-sub" id="conv-thread"></span>
       <span class="transition-status" id="session-transition" role="status" aria-live="polite" hidden>세션 교체 중</span>
       <span class="login-notice" id="login-notice" role="status" hidden>모델 계정에 로그인하세요</span>
@@ -70,6 +84,7 @@
         <button class="text-btn" id="toggle-tts" data-tip-keep title="답변을 음성으로 읽기" aria-pressed="false">음성 답변 꺼짐</button>
         <button type="button" class="text-btn inbox-toggle" id="toggle-inbox" data-tip-keep title="답을 기다리는 질문과 승인 요청 (Ctrl+C)" aria-haspopup="dialog" aria-expanded="false" aria-controls="inbox" aria-keyshortcuts="Control+C">확인함<span class="inbox-badge" id="inbox-badge" hidden>0</span></button>
         <button type="button" class="text-btn" id="toggle-dev" data-tip-keep title="이벤트 패널 (Ctrl+E)" aria-expanded="false" aria-controls="dev" aria-keyshortcuts="Control+E">이벤트</button>
+        <button type="button" class="text-btn" id="toggle-personas" title="페르소나: 목록, 새로 만들기, 공통 기본값, 보관함" aria-haspopup="dialog" aria-expanded="false" aria-controls="personas">페르소나</button>
         <button type="button" class="text-btn" id="toggle-settings" title="설정: 폰 기기 등록 QR과 등록된 기기" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings">설정</button>
       </div>
     </header>
@@ -213,6 +228,21 @@
         <div class="gc-actions"><button type="button" class="text-btn" id="gc-clean" disabled>선택한 항목 정리</button></div>
       </section>
       </div>
+    </div>
+  </aside>
+  <aside class="settings personas" id="personas" role="dialog" aria-labelledby="personas-title" hidden>
+    <div class="settings-card personas-card">
+      <header class="settings-head personas-head">
+        <h2 class="settings-title" id="personas-title" tabindex="-1">페르소나</h2>
+        <nav class="personas-nav" aria-label="페르소나 화면">
+          <button type="button" class="text-btn" id="personas-nav-list" data-view="list">목록</button>
+          <button type="button" class="text-btn" id="personas-nav-defaults" data-view="defaults">공통 기본값</button>
+          <button type="button" class="text-btn" id="personas-nav-trash" data-view="trash">보관함</button>
+        </nav>
+        <button type="button" class="icon-btn settings-close" id="personas-close" aria-label="페르소나 닫기" title="닫기 (Esc)">×</button>
+      </header>
+      <p class="personas-status" id="personas-status" role="status" aria-live="polite"></p>
+      <div class="settings-body personas-body" id="personas-body"></div>
     </div>
   </aside>
   <aside class="settings manual" id="manual" role="dialog" aria-labelledby="manual-title" hidden>

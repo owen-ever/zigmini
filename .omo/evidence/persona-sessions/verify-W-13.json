@@ -1,0 +1,27 @@
+[
+  {
+    "task": "13. GC kind persona-trash",
+    "verdict": "needs-fix",
+    "failure_class": "product",
+    "evidence": [
+      "CONFIRMED git: branch feat/persona-sessions-59305b88-t13, HEAD 7fa3e060 by owen-ever <215776236+owen-ever@users.noreply.github.com>, one commit ahead of feat/persona-sessions-59305b88; git status --porcelain is empty (clean worktree).",
+      "CONFIRMED scope: diff touches src/gc.ts, web/gc.js, test/unit/gc.test.ts, test/unit/gc.guards.ts and evidence files only; no compat.json, settings, Android, CHANGELOG or task-control.ts change; no home absolute path or token found in the diff text.",
+      "CONFIRMED defect: src/gc.ts:58 adds required GcRoots.personas, but src/main.ts:86-87 (the production gcRoots for GET /api/gc and POST /api/gc/clean, used at src/main.ts:626,630) was not updated and has no personas field.",
+      "CONFIRMED tsc: `bunx tsc --noEmit --typeRoots ~/Developer/zigmini-gateway/node_modules/@types` reports `src/main.ts(86,7): error TS2741: Property 'personas' is missing in type ... but required in type 'GcRoots'`. Other tsc errors (jsqr, fast-check in test files) are missing dependencies in this worktree with no node_modules, and are unrelated to todo 13.",
+      "CONFIRMED runtime repro: calling findCandidates with npm-kind roots that lack personas (the production main.ts shape) throws `TypeError The \"paths[0]\" property must be of type string, got undefined` from join(roots.personas, \".trash\") at src/gc.ts:182. On an npm install, GET /api/gc and POST /api/gc/clean would therefore fail for every GC kind, which is a regression.",
+      "CONFIRMED tests: `bun test test/unit/gc.test.ts test/unit/gc-web.test.ts` -> 31 pass, 0 fail, 64 expect() calls. They pass because every test builds its own GcRoots with personas; no test exercises the main.ts gcRoots.",
+      "CONFIRMED what-to-do items: GC_KINDS includes persona-trash (src/gc.ts:20); PERSONA_TRASH_MIN_AGE_MS = 30 days; name timestamp with mtime fallback (src/gc.ts:181-197); npm-only listing (src/gc.ts:204); web label (web/gc.js:12); doctor uses only gcTotal and does not enumerate kinds (src/cli/doctor.ts:7), so no doctor change is needed.",
+      "CONFIRMED acceptance cases: 29d23h kept and 30d+1m cleaned (test/unit/gc.test.ts new test and guard persona-trash-name-timestamp-boundary-and-mtime-fallback); checkout lists none (guard persona-trash-is-npm-only-and-pick-cleaned).",
+      "CONFIRMED mutation: .omo/evidence/mutation/2026-10-30T140320.836Z-gc-seed804364144.json has seed 804364144, count 20, survivors []; one excluded equivalent mutant with a reason. Only 1 of 20 mutants (line 190, number-shift) falls in the new personaTrashCandidates code.",
+      "CONFIRMED watcher ratio: 5 new test cases (2 in gc.test.ts, 3 guards in gc.guards.ts, which the mutation runner uses); 3/5 = 60% >= 20%. Deviation: the plan names persona-gc.guards.ts; the guards were added to the existing gc.guards.ts instead (minor).",
+      "CONFIRMED stale_state/misleading_success_output: task-13-report.md cites commit 94a6a007, but reflog shows 94a6a007 was amended into 7fa3e060, so the report SHA is stale. The report states tsc was BLOCKED by missing node_modules, which hid the real TS2741 error. Guard name persona-trash-selection-fails-closed-on-invalid-name-timestamp is misleading: the malformed-name entry is cleaned through the mtime fallback, not kept."
+    ],
+    "repro": [
+      "cd ~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t13",
+      "bunx tsc --noEmit --typeRoots ~/Developer/zigmini-gateway/node_modules/@types  # -> src/main.ts(86,7) TS2741 personas missing",
+      "bun -e 'import {findCandidates} from \"./src/gc.ts\"; await findCandidates({kind:\"npm\",home:\"/tmp/x\",backups:\"/tmp/x/b\",omo:\"/tmp/x/o\",update:\"/tmp/x/u\",tmp:\"/tmp/x/t\"} as any, {now:()=>Date.now(),list:()=>[]} as any)'  # -> TypeError paths[0] undefined",
+      "Fix: add personas: join(gcHome.home, \"personas\") (or the runtimeHome() personas root used at src/main.ts:594) to gcRoots at src/main.ts:86-87, and add a test that covers the production gcRoots shape."
+    ],
+    "confidence": "high"
+  }
+]

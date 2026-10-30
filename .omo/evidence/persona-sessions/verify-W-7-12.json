@@ -1,0 +1,43 @@
+[
+ {
+  "task": 7,
+  "verdict": "needs-fix",
+  "failure_class": "harness",
+  "evidence": [
+   "Commit check FAILED: `git log feat/persona-sessions-59305b88..feat/persona-sessions-59305b88-t7` printed nothing at 2026-10-30T15:14Z and again at 15:17:41Z; t7 HEAD = base tip 1cd72aae (Merge todo 8). The plan requires 'Commit: Y | fix(maintenance): admit persona sessions in restart readiness'.",
+   "dirty_worktree: `git status --short` shows staged-but-uncommitted M src/maintenance.ts, M host/omo-bridge/continuity-control.ts, A test/{unit,contract,mutation}/persona-maintenance*, A/AM .omo evidence files, and untracked ?? .omo/evidence/persona-sessions/task-7-files.txt.",
+   "stale_state/misleading_success_output: task-7-report.md changed during this review. At 15:14Z it said status 'verification_interrupted', 'Commit SHA: none', 'Mutation seed: none'. At 15:17Z it says 'Completed continuation ... status verified', but no commit exists. The worker appears to be still finishing.",
+   "What to do is present in the staged diff: src/maintenance.ts:189 `(row.context.zgw_role !== \"main\" && row.context.zgw_role !== \"persona\")` under the unchanged kind/owner-path/record checks (lines 186-189); host/omo-bridge/continuity-control.ts:125 `(role === \"main\" || role === \"persona\" || role === undefined)`. Each change is one line; main and work branches are otherwise unchanged.",
+   "Unit rerun: `bun test test/unit/persona-maintenance.test.ts test/unit/maintenance.test.ts test/unit/continuity.test.ts` printed EXIT=0, 38 pass, 0 fail, including 'unknown interactive role remains unverified even with a matching owner' and 'persona owner path mismatch is rejected before its readiness request'.",
+   "`bunx tsc --noEmit` in t7 printed EXIT=0.",
+   "Contract rerun: `env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/contract/continuity-ownership.contract.test.ts test/contract/session-continuity.contract.test.ts test/contract/maintenance-native.contract.test.ts test/contract/maintenance-guard.contract.test.ts test/contract/persona-maintenance.contract.test.ts` printed EXIT=0, 5 pass, 0 fail. Its QA lines were main-plus-persona phase=held readinessRequests=2; persona-owner-path-mismatch reason=native_owner_unverified; unknown-role-matching-owner reason=native_owner_unverified; cleanup lines were printed.",
+   "Mutation: task-7-mutation.json (staged, written 15:16) has seed 1902928462, candidates 18, killed 18, survived 0, excluded []. Watcher share reported 10/11 new cases (90.9%), which is >= 20%. I did not rerun mutation.",
+   "Scope/privacy: the staged diff has 0 matches for home path, user-name, token or Co-authored-by patterns, and touches no Must-NOT-have item."
+  ],
+  "repro": "cd ~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t7 && git log feat/persona-sessions-59305b88..HEAD (empty) && git status --short (staged changes present)",
+  "fix": "Commit the staged task-7 files and evidence with the owen-ever identity and the plan's message. Decide whether to include or delete task-7-files.txt. Then confirm git status is clean. The code and tests already pass.",
+  "confidence": "high"
+ },
+ {
+  "task": 12,
+  "verdict": "confirmed",
+  "failure_class": "none",
+  "evidence": [
+   "Commit: one commit, 9e4ff17a, by owen-ever (215776236+owen-ever@users.noreply.github.com). The message is only 'feat(persona): own history search tool', with no e-mail and no Co-authored-by line.",
+   "Diff stat: 13 files, +653/-0. The changed files are host/omo-bridge/persona-control.ts, src/main.ts, src/store.ts, test fixtures (fake-model.ts, persona-control.ts), the contract/unit/mutation persona-history and persona-research tests, and task-12 evidence. There is no task-control.ts, compat.json, engine, Android or settings change. The full diff has 0 matches for home path, user-name, token or Co-authored-by patterns.",
+   "What to do item 'tool in persona-control.ts': host/omo-bridge/persona-control.ts:98-118 registerTool zgw_persona_history_search. Its limit schema has maximum 50, and the code clamps the limit with HISTORY_LIMIT=50. The persona id comes from session context (line ~108 comment), not from the model's arguments. It is in BASE_TOOLS at line 42.",
+   "What to do item 'trusted internal endpoint': src/main.ts:601-612 /internal/persona-history. It runs the maintenanceAuth token check, accepts GET only, validates the persona id with ^[a-zA-Z0-9_-]+$, validates query length 1-200, and clamps the limit to 1-50.",
+   "What to do item 'store query with conv filter, LIKE with escaping': src/store.ts:1248-1257 searchPersonaHistory. It joins conversations on c.persona_id, filters to message.user/message.final, escapes [\\\\%_] and uses ESCAPE '\\\\'.",
+   "What to do item 'research rule only when tools.web': persona-control.ts:46-47 RESEARCH_RULES text and line 179 `if (toolSettings.web === true) sections.push(RESEARCH_RULES)`.",
+   "`bunx tsc --noEmit` in t12 printed EXIT=0.",
+   "Unit rerun: `bun test test/unit/persona-history.test.ts test/unit/persona-control.test.ts` printed EXIT=0, 24 pass, 0 fail.",
+   "Contract rerun: `env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/contract/persona-history.contract.test.ts test/contract/persona-research.contract.test.ts` printed EXIT=0, 3 pass, 0 fail, 33 expect(). Its QA lines were happy=own-hit failure=other-persona-and-main-absent wildcards=literal auth=401; web on: webfetch+native write knowledge/notes/companies/acme.md with fact and source URL, rule in prompt; web off: webfetch inactive, no file, no rule, no server hit. Cleanup lines were printed.",
+   "Mutation: task-12-mutation.json has seed 118714807, 15 results, all verdict killed, survived 0, excluded {}. The mutated lines span store.ts 1249/1250/1254/1256 and persona-control.ts 103/104/115/169/179. The test uses a fresh random seed unless ZGW_MUTATION_SEED is set. Watchers are the 5 guard cases in persona-history.guards.ts out of 9 new cases (5 unit + 3 contract + 1 mutation driver), 55.6% >= 20%. I did not rerun mutation.",
+   "dirty_worktree: `git status --short --branch` shows only ?? node_modules, an untracked symlink that is not part of the commit.",
+   "Non-blocking note: `bun test test/unit/private-strings.test.ts -t 'every file git tracks'` in t12 printed EXIT=1. It reported 2 'authorization' findings in test/contract/persona-list-tool.contract.test.ts:42 and test/unit/persona-list-tool.test.ts:59. Both files are inherited from the base (todo 8 merge 1cd72aae) and unchanged by todo 12. The t7 report records the same finding. This finding blocks the final dev merge and belongs to todo 8, not todo 12.",
+   "Minor (non-blocking): persona-control.ts execute() calls response.json() before the response.ok check. A non-JSON error body therefore throws a JSON parse error instead of persona_history_http_<status>. The task-12 report lists the contract command without the env -u prefix, but my rerun with the prefix passed."
+  ],
+  "repro": "cd ~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t12 && bunx tsc --noEmit && bun test test/unit/persona-history.test.ts && env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/contract/persona-history.contract.test.ts test/contract/persona-research.contract.test.ts",
+  "confidence": "high"
+ }
+]

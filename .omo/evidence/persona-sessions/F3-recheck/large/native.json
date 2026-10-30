@@ -1,0 +1,60 @@
+[
+  {
+    "type": "compaction_end",
+    "reason": "manual",
+    "result": {
+      "summary": "Continue the public contract fixture without repeating accepted input or tools.",
+      "firstKeptEntryId": "8439a962",
+      "tokensBefore": 15,
+      "details": {
+        "schema": "senpi.compaction.summary.v1",
+        "selectionMode": "auto",
+        "requestedProvider": "fake",
+        "requestedModel": "fake-1",
+        "promptVariant": "default",
+        "tokenEstimate": 273,
+        "structuralYield": {
+          "savedTokens": 233,
+          "savingsRatio": 15.533333333333333,
+          "tokensBefore": 15
+        },
+        "origin": "core-route"
+      },
+      "estimatedTokensAfter": 30906
+    },
+    "aborted": false,
+    "willRetry": false,
+    "requestId": "20c11d43-9094-413a-8480-f8922d5c8ad7",
+    "accepted": true,
+    "sessionId": "rpc-1"
+  },
+  {
+    "type": "compaction_end",
+    "reason": "manual",
+    "result": {
+      "summary": "Continue the public contract fixture without repeating accepted input or tools.",
+      "firstKeptEntryId": "12494375",
+      "tokensBefore": 15,
+      "details": {
+        "schema": "senpi.compaction.summary.v1",
+        "selectionMode": "auto",
+        "requestedProvider": "fake",
+        "requestedModel": "fake-1",
+        "promptVariant": "default",
+        "tokenEstimate": 219,
+        "structuralYield": {
+          "savedTokens": 179,
+          "savingsRatio": 11.933333333333334,
+          "tokensBefore": 15
+        },
+        "origin": "core-route"
+      },
+      "estimatedTokensAfter": 30669
+    },
+    "aborted": false,
+    "willRetry": false,
+    "requestId": "90494c45-bba8-49b5-a28a-695e209f2f03",
+    "accepted": true,
+    "sessionId": "rpc-2"
+  }
+]

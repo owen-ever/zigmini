@@ -1,0 +1,13 @@
+.omo/evidence/persona-sessions/task-6-files.txt
+.omo/evidence/persona-sessions/task-6-mutation.json
+.omo/evidence/persona-sessions/task-6-report.md
+.omo/evidence/persona-sessions/task-6.txt
+host/omo-bridge/bridge.ts
+host/omo-bridge/persona-control.ts
+src/main.ts
+test/contract/persona-control-native.contract.test.ts
+test/contract/persona-control.contract.test.ts
+test/fixtures/persona-control.ts
+test/mutation/persona-control.test.ts
+test/unit/persona-control.guards.ts
+test/unit/persona-control.test.ts

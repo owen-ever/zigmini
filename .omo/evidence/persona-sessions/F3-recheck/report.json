@@ -1,0 +1,392 @@
+{
+  "task": "persona-sessions todo 10 browser QA",
+  "engine": "Aside CLI repl (browser order 1)",
+  "widths": {
+    "desktop": 1280,
+    "mobile": 390
+  },
+  "pass": true,
+  "steps": [
+    {
+      "name": "desktop-create-chat",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1280,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1280,
+              900
+            ]
+          }
+        },
+        {
+          "name": "sidebar group above conversation list",
+          "pass": true
+        },
+        {
+          "name": "empty persona list line",
+          "pass": true
+        },
+        {
+          "name": "new editor shows name, description, toggles and body",
+          "pass": true
+        },
+        {
+          "name": "forbidden tools are not offered",
+          "pass": true
+        },
+        {
+          "name": "origin labels name package defaults and the persona",
+          "pass": true,
+          "detail": [
+            "패키지 기본값",
+            "페르소나",
+            "페르소나",
+            "값 없음",
+            "값 없음",
+            "값 없음",
+            "값 없음",
+            "페르소나",
+            "페르소나",
+            "패키지 기본값",
+            "패키지 기본값",
+            "패키지 기본값",
+            "패키지 기본값"
+          ]
+        },
+        {
+          "name": "header names the persona",
+          "pass": true
+        },
+        {
+          "name": "sidebar lists the persona",
+          "pass": true
+        },
+        {
+          "name": "conversation list no longer shows the persona",
+          "pass": true
+        },
+        {
+          "name": "fake model replied in the persona conversation",
+          "pass": true
+        },
+        {
+          "name": "viewport override cleared",
+          "pass": true
+        },
+        {
+          "name": "owned tab closed",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "01-desktop-sidebar-empty.png",
+        "02-desktop-editor-new.png",
+        "03-desktop-persona-conversation.png",
+        "04a-desktop-message-sent.png",
+        "04-desktop-chat-reply.png"
+      ],
+      "error": null,
+      "ms": 2772
+    },
+    {
+      "name": "desktop-edit-stale-rotate",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1280,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1280,
+              900
+            ]
+          }
+        },
+        {
+          "name": "persona conversation reopens with its history",
+          "pass": true
+        },
+        {
+          "name": "editor of the existing persona shows the knowledge files and the delete button",
+          "pass": true
+        },
+        {
+          "name": "knowledge tree lists MEMORY.md and source",
+          "pass": true
+        },
+        {
+          "name": "save reports the next-session rule",
+          "pass": true
+        },
+        {
+          "name": "stale badge after editing a persona with an open session",
+          "pass": true
+        },
+        {
+          "name": "새 세션 badge successfully rotates",
+          "pass": true,
+          "detail": {
+            "rotated": true,
+            "refused": false
+          }
+        },
+        {
+          "name": "server and badge agree on stale after the rotation attempt",
+          "pass": true,
+          "detail": {
+            "serverView": [
+              {
+                "name": "면접관",
+                "stale": false,
+                "sha": "7ff1ee41268f"
+              }
+            ],
+            "badgeHidden": true,
+            "rotated": true,
+            "refused": false,
+            "note": "the new session applied the edited definition and the badge cleared"
+          }
+        },
+        {
+          "name": "manual compaction completed",
+          "pass": true
+        },
+        {
+          "name": "viewport override cleared",
+          "pass": true
+        },
+        {
+          "name": "owned tab closed",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "05a-desktop-definition-edited.png",
+        "05-desktop-editor-saved.png",
+        "06-desktop-stale-badge.png",
+        "07a-desktop-new-session.png",
+        "07-desktop-stale-cleared.png",
+        "18-desktop-compact.png"
+      ],
+      "error": null,
+      "ms": 4720
+    },
+    {
+      "name": "desktop-compact-upload",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1280,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1280,
+              900
+            ]
+          }
+        },
+        {
+          "name": "source upload appears in knowledge tree",
+          "pass": true
+        },
+        {
+          "name": "viewport override cleared",
+          "pass": true
+        },
+        {
+          "name": "owned tab closed",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "19-desktop-upload-resume.png"
+      ],
+      "error": null,
+      "ms": 2078
+    },
+    {
+      "name": "desktop-delete-restore",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1280,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1280,
+              900
+            ]
+          }
+        },
+        {
+          "name": "delete confirmation stays hidden until 삭제 is pressed",
+          "pass": true
+        },
+        {
+          "name": "delete button starts disabled",
+          "pass": true
+        },
+        {
+          "name": "delete button stays disabled on a mismatched name",
+          "pass": true
+        },
+        {
+          "name": "delete button enables on the exact name",
+          "pass": true
+        },
+        {
+          "name": "delete reports the 30-day trash",
+          "pass": true
+        },
+        {
+          "name": "list is empty after the delete",
+          "pass": true
+        },
+        {
+          "name": "sidebar group is empty after the delete",
+          "pass": true
+        },
+        {
+          "name": "chat returned to main",
+          "pass": true
+        },
+        {
+          "name": "trash lists the deleted persona",
+          "pass": true
+        },
+        {
+          "name": "restored persona conversation is open again",
+          "pass": true
+        },
+        {
+          "name": "restored conversation keeps its history",
+          "pass": true
+        },
+        {
+          "name": "viewport override cleared",
+          "pass": true
+        },
+        {
+          "name": "owned tab closed",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "08-desktop-delete-wrong-name.png",
+        "09-desktop-delete-right-name.png",
+        "10-desktop-after-delete.png",
+        "11-desktop-trash.png",
+        "12-desktop-restored.png"
+      ],
+      "error": null,
+      "ms": 4640
+    },
+    {
+      "name": "mobile-390",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844
+            ],
+            "viewport": "set",
+            "size": [
+              390,
+              844
+            ]
+          }
+        },
+        {
+          "name": "sidebar hidden on the phone width",
+          "pass": true
+        },
+        {
+          "name": "phone list shows the persona with open and edit",
+          "pass": true
+        },
+        {
+          "name": "editor does not overflow the phone width",
+          "pass": true
+        },
+        {
+          "name": "phone delete button disabled on a wrong name",
+          "pass": true
+        },
+        {
+          "name": "phone header names the persona",
+          "pass": true
+        },
+        {
+          "name": "phone header shows the name and keeps the persona block above the action buttons",
+          "pass": true,
+          "detail": {
+            "nameWidth": 41.5234375,
+            "headBottom": 36,
+            "actionsTop": 46,
+            "badgeRight": 0,
+            "viewport": 390
+          }
+        },
+        {
+          "name": "viewport override cleared",
+          "pass": true
+        },
+        {
+          "name": "owned tab closed",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "13-mobile-chat.png",
+        "14-mobile-persona-list.png",
+        "15-mobile-editor.png",
+        "16-mobile-delete-wrong-name.png",
+        "17-mobile-persona-conversation.png"
+      ],
+      "error": null,
+      "ms": 2658
+    }
+  ],
+  "api": {
+    "personasAfter": [
+      {
+        "id": "8fa64051",
+        "name": "면접관",
+        "description": "공고 회사의 면접관 역할로 내 이력서 기반 모의 면접을 진행",
+        "icon": null,
+        "convId": "cmvvdahvt4",
+        "definitionSha": "7ff1ee41268fbdbc7297191cb73555b572941cd652a16b2367f10cd063769c56",
+        "stale": false
+      }
+    ],
+    "trashAfter": []
+  },
+  "at": "2026-10-30T19:30:54.024Z"
+}

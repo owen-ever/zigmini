@@ -1,0 +1,357 @@
+import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import type * as Personas from "../../web/personas.js";
+import { PERSONA_FIELDS, registryMetadata, type PersonaField } from "../../src/persona/fields.ts";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+
+// Mutation guard tests for the persona web screens (persona-sessions todo 10). They take the modules as a parameter so
+// the mutation run can execute them against a mutated copy of web/personas.js or src/hub.ts. node:assert is used so a
+// killed mutant does not fail the test.
+
+export interface Modules {
+	readonly personas: typeof Personas;
+	readonly hub: () => Promise<Pick<typeof import("../../src/hub.ts"), "allowedPersonaCommands">>;
+}
+
+const ROOT = join(import.meta.dir, "../..");
+
+const PERSONA = { id: "abcdef01", name: "면접관", description: "모의 면접", icon: null, convId: "c1", definitionSha: "sha-1", stale: false };
+const CONVS = [
+	{ id: "main", title: "main", threadId: null, createdAt: "2026-10-30T00:00:00.000Z", personaId: null },
+	{ id: "c1", title: "면접관", threadId: null, createdAt: "2026-10-30T00:00:00.000Z", personaId: "abcdef01" },
+];
+const SOURCE = "---\n# note\nname: 면접관\ndescription: 모의 면접\ntools:\n  web: true\ncustom: kept\n---\n너는 면접관이다.\n";
+/** The registry as the gateway's detail and defaults answers carry it (the same function the API calls). */
+const REGISTRY = registryMetadata();
+const DETAIL = {
+	...PERSONA, source: SOURCE, body: "너는 면접관이다.\n", defaultsBody: "", sha: "sha-1", registry: REGISTRY,
+	fields: { schema: 1, name: "면접관", description: "모의 면접", skills: ["ulw-research"], tools: { web: true }, notify: false, rules: { gateway: true, install: false }, memory: { maxBytes: 8192 } },
+	origins: { name: "persona", description: "persona", tools: "persona", "tools.web": "persona", skills: "defaults", rules: "defaults", "rules.install": "defaults" },
+};
+
+function view(current: string, running: string[] = [], busy: string[] = [], pending: string[] = []) {
+	return { current, running: new Set(running), busy: (id: string) => busy.includes(id), pending: new Map(pending.map((id) => [id, 1])) };
+}
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "delete-button-needs-the-exact-current-name", run: ({ personas: m }) => {
+		strictEqual(m.deleteEnabled("면접관", "면접관"), true);
+		strictEqual(m.deleteEnabled("면접관 ", "면접관"), false);
+		strictEqual(m.deleteEnabled("면접", "면접관"), false);
+		strictEqual(m.deleteEnabled("", ""), false);
+		strictEqual(m.deleteEnabled("x", null), false);
+		strictEqual(m.deleteEnabled("x", undefined), false);
+	} },
+	{ name: "persona-updated-hidden-removes-the-persona-and-its-conversation", run: ({ personas: m }) => {
+		const result = m.applyPersonaUpdate([PERSONA], CONVS, { id: "abcdef01", convId: "c1", hidden: true });
+		deepStrictEqual(result.personas, []);
+		deepStrictEqual(result.conversations.map((c) => c.id), ["main"]);
+		strictEqual(result.removedConv, "c1");
+		strictEqual(result.restoredConv, null);
+		const untouched = m.applyPersonaUpdate([PERSONA], CONVS, { hidden: true });
+		deepStrictEqual(untouched.personas, [PERSONA]);
+		deepStrictEqual(untouched.conversations, CONVS);
+		strictEqual(untouched.removedConv, null);
+		const byPersona = m.applyPersonaUpdate([], CONVS, { id: "abcdef01", hidden: true });
+		deepStrictEqual(byPersona.conversations.map((c) => c.id), ["main"]);
+		strictEqual(byPersona.removedConv, null);
+		const byConv = m.applyPersonaUpdate([PERSONA], [...CONVS, { id: "c9", title: "x", threadId: null, createdAt: "", personaId: null }], { id: "abcdef01", convId: "c9", hidden: true });
+		deepStrictEqual(byConv.conversations.map((c) => c.id), ["main"]);
+		const other = { ...PERSONA, id: "other", convId: "c2" };
+		const twoConvs = [...CONVS, { id: "c2", title: "other", threadId: null, createdAt: "", personaId: "other" }];
+		const ownConv = m.applyPersonaUpdate([PERSONA, other], twoConvs, { id: "abcdef01", hidden: true });
+		strictEqual(ownConv.removedConv, "c1");
+		deepStrictEqual(ownConv.personas, [other]);
+		deepStrictEqual(ownConv.conversations.map((c) => c.id), ["main", "c2"]);
+		for (const bad of [null, "abcdef01", { name: "x" }, { id: 7, hidden: true }]) deepStrictEqual(m.applyPersonaUpdate([PERSONA], CONVS, bad), { personas: [PERSONA], conversations: CONVS, removedConv: null, restoredConv: null });
+	} },
+	{ name: "persona-updated-summary-upserts-and-brings-a-missing-conversation-back", run: ({ personas: m }) => {
+		const restored = m.applyPersonaUpdate([], [CONVS[0]!], { ...PERSONA, definitionSha: "sha-2" }, 0);
+		deepStrictEqual(restored.personas, [{ ...PERSONA, definitionSha: "sha-2" }]);
+		strictEqual(restored.restoredConv, "c1");
+		strictEqual(restored.removedConv, null);
+		deepStrictEqual(restored.conversations[1], { id: "c1", title: "면접관", threadId: null, createdAt: "1970-01-01T00:00:00.000Z", personaId: "abcdef01" });
+		const renamed = m.applyPersonaUpdate([PERSONA], CONVS, { ...PERSONA, name: "면접관 2" });
+		strictEqual(renamed.restoredConv, null);
+		strictEqual(renamed.personas.length, 1);
+		strictEqual(renamed.personas[0]!.name, "면접관 2");
+		strictEqual(renamed.conversations[1]!.title, "면접관 2");
+		strictEqual(renamed.conversations[0]!.title, "main");
+		strictEqual(renamed.conversations.length, 2);
+	} },
+	{ name: "persona-applied-sha-keeps-the-stale-badge-only-while-the-definition-differs", run: ({ personas: m }) => {
+		const stale = m.applyPersonaApplied([PERSONA, { ...PERSONA, id: "other", convId: "c2" }], "c1", { sha: "sha-9" });
+		strictEqual(stale[0]!.stale, true);
+		strictEqual(stale[1]!.stale, false);
+		strictEqual(m.applyPersonaApplied([{ ...PERSONA, stale: true }], "c1", { sha: "sha-1" })[0]!.stale, false);
+		deepStrictEqual(m.applyPersonaApplied([PERSONA], "c1", {}), [PERSONA]);
+	} },
+	{ name: "sidebar-items-are-the-persona-conversations-with-active-running-pending-and-stale", run: ({ personas: m }) => {
+		const items = m.sidebarItems(CONVS, [{ ...PERSONA, stale: true }], view("c1", ["c1"], [], ["c1"]));
+		strictEqual(items.length, 1);
+		deepStrictEqual(items[0], { convId: "c1", personaId: "abcdef01", name: "면접관", description: "모의 면접", icon: "면", active: true, running: true, pending: true, stale: true });
+		const quiet = m.sidebarItems(CONVS, [{ ...PERSONA, icon: "🎯" }], view("main"))[0]!;
+		strictEqual(quiet.active, false);
+		strictEqual(quiet.running, false);
+		strictEqual(quiet.pending, false);
+		strictEqual(quiet.stale, false);
+		strictEqual(quiet.icon, "🎯");
+		strictEqual(m.sidebarItems(CONVS, [PERSONA], view("main", [], ["c1"]))[0]!.running, true);
+		strictEqual(m.sidebarItems(CONVS, [], view("main"))[0]!.name, "면접관");
+	} },
+	{ name: "header-view-names-the-persona-with-its-icon-and-badge-and-nothing-for-main", run: ({ personas: m }) => {
+		deepStrictEqual(m.headerView(CONVS[1], [{ ...PERSONA, stale: true, icon: "🎯" }]), { persona: true, personaId: "abcdef01", name: "면접관", icon: "🎯", stale: true });
+		deepStrictEqual(m.headerView(CONVS[1], [PERSONA]), { persona: true, personaId: "abcdef01", name: "면접관", icon: "면", stale: false });
+		deepStrictEqual(m.headerView(CONVS[0], [PERSONA]), { persona: false, icon: "", name: "", stale: false, personaId: null });
+		strictEqual(m.headerView(null, [PERSONA]).persona, false);
+	} },
+	{ name: "editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values", run: ({ personas: m }) => {
+		const rows = m.editorRows(m.editorState(DETAIL, "persona"));
+		const field = (name: string) => {
+			const row = rows.find((r) => r.kind === "field" && r.name === name);
+			if (!row || row.kind !== "field") throw new Error(`row ${name} missing`);
+			return row;
+		};
+		strictEqual(field("name").origin, "persona");
+		strictEqual(field("name").clearable, false);
+		strictEqual(field("tools.web").origin, "persona");
+		strictEqual(field("tools.web").clearable, true);
+		strictEqual(field("tools.web").value, true);
+		strictEqual(field("skills").origin, "defaults");
+		deepStrictEqual(field("skills").value, ["ulw-research"]);
+		strictEqual(field("rules.install").origin, "defaults");
+		strictEqual(field("rules.gateway").origin, "package");
+		strictEqual(field("notify").origin, "package");
+		strictEqual(field("icon").origin, "none");
+		strictEqual(field("icon").value, null);
+		strictEqual(rows.some((r) => r.name === "tools.bash" || r.name === "tools.eval"), false);
+		strictEqual(rows.filter((r) => r.kind === "group").map((r) => r.name).join(","), "model,tools,rules,memory");
+		deepStrictEqual([field("memory.maxBytes").min, field("memory.maxBytes").max, "min" in field("name"), "max" in field("name")], [0, 32768, false, false]);
+		deepStrictEqual(field("thinking").options, m.THINKING_LEVELS);
+		strictEqual(rows.every((r) => r.kind !== "field" || r.unparsed === false), true);
+		const anchored = m.editorState({ ...DETAIL, source: "---\nname: &a 면접관\ndescription: d\n---\n" }, "persona");
+		const unparsedOf = (state: ReturnType<typeof m.editorState>, name: string) => {
+			const row = m.editorRows(state).find((r) => r.kind === "field" && r.name === name);
+			return row && row.kind === "field" ? row.unparsed : null;
+		};
+		strictEqual(unparsedOf(anchored, "name"), true);
+		strictEqual(unparsedOf(m.setField(anchored, "name", "면접관"), "name"), false);
+		strictEqual(unparsedOf(anchored, "description"), false);
+		const defaults = m.editorRows(m.editorState({ source: "---\nskills: [a]\n---\n", registry: REGISTRY }, "defaults"));
+		strictEqual(defaults.some((r) => r.name === "name" || r.name === "description"), false);
+		const skills = defaults.find((r) => r.name === "skills");
+		ok(skills && skills.kind === "field" && skills.origin === "defaults" && skills.clearable === true);
+		const notify = defaults.find((r) => r.name === "notify");
+		ok(notify && notify.kind === "field" && notify.origin === "package" && notify.value === false);
+	} },
+	{ name: "editor-rows-follow-the-registry-the-gateway-sent-so-a-new-registry-row-renders-without-a-web-change", run: ({ personas: m }) => {
+		const added: PersonaField[] = [
+			{ name: "greeting", type: "string", default: "안녕", required: false, merge: "replace", applies: "extension", widget: "text", forbidden: false },
+			{ name: "limits", type: "object", default: {}, required: false, merge: "keys", applies: "extension", widget: "group", forbidden: false },
+			{ name: "limits.turns", type: "integer", default: 20, required: false, merge: "replace", applies: "extension", widget: "number", forbidden: false },
+			{ name: "limits.raw", type: "boolean", default: undefined, required: false, merge: "replace", applies: "extension", widget: "toggle", forbidden: true },
+		];
+		const registry = registryMetadata([...PERSONA_FIELDS, ...added]);
+		const fields = m.editorFields(registry);
+		strictEqual(fields.length, registry.length);
+		deepStrictEqual(fields.map((f) => f.name), registry.map((f) => f.name));
+		deepStrictEqual(fields.find((f) => f.name === "greeting"), { ...added[0]!, label: "greeting", help: "" });
+		deepStrictEqual([fields.find((f) => f.name === "name")?.label, fields.find((f) => f.name === "thinking")?.options], ["이름", m.THINKING_LEVELS]);
+		deepStrictEqual(m.editorFields(undefined), []);
+		deepStrictEqual(m.topLevelKeys(registry), ["schema", "name", "description", "icon", "model", "thinking", "skills", "tools", "notify", "rules", "memory", "greeting", "limits"]);
+		deepStrictEqual(m.packageDefaults(registry), { schema: 1, skills: [], tools: { web: false }, notify: false, rules: { gateway: true, install: true }, memory: { maxBytes: 8192 }, greeting: "안녕", limits: { turns: 20 } });
+		const source = "---\nname: 면접관\ndescription: d\nlimits:\n  turns: 3\n---\nbody\n";
+		const state = m.editorState({ ...DETAIL, source, registry, fields: { ...DETAIL.fields, greeting: "안녕", limits: { turns: 3 } }, origins: { name: "persona", description: "persona", limits: "persona", "limits.turns": "persona" } }, "persona");
+		strictEqual(state.unknownRaw, "");
+		const rows = m.editorRows(state);
+		deepStrictEqual(rows.map((r) => r.name), registry.filter((f) => !f.forbidden).map((f) => f.name));
+		deepStrictEqual(rows.find((r) => r.name === "greeting"), { kind: "field", name: "greeting", label: "greeting", help: "", widget: "text", type: "string", required: false, value: "안녕", own: false, origin: "package", originLabel: "패키지 기본값", clearable: false, unparsed: false });
+		deepStrictEqual(rows.find((r) => r.name === "limits"), { kind: "group", name: "limits", label: "limits", help: "" });
+		const turns = rows.find((r) => r.name === "limits.turns");
+		if (!turns || turns.kind !== "field") throw new Error("limits.turns row missing");
+		deepStrictEqual([turns.widget, turns.value, turns.own, turns.origin, turns.clearable], ["number", 3, true, "persona", true]);
+		deepStrictEqual(m.widgetValue(turns, " 7 "), { value: 7 });
+		const edited = m.setField(m.setField(state, "greeting", "hi"), "limits.turns", 7);
+		strictEqual(m.composeSource(edited), "---\nname: 면접관\ndescription: d\ngreeting: hi\nlimits:\n  turns: 7\n---\nbody\n");
+		strictEqual(m.composeSource(m.clearField(state, "limits.turns")), "---\nname: 면접관\ndescription: d\n---\nbody\n");
+		deepStrictEqual(m.validateEditor(m.setField(state, "limits.raw", true)).map((e) => e.name), ["limits.raw"]);
+		deepStrictEqual(m.validateEditor(state), []);
+		// The gateway's registry, not a web constant, decides what is a field: without the added rows the same key stays raw YAML.
+		const plain = m.editorState({ ...DETAIL, source }, "persona");
+		strictEqual(plain.unknownRaw, "limits:\n  turns: 3\n");
+		strictEqual(m.editorRows(plain).some((r) => r.name === "limits" || r.name === "limits.turns" || r.name === "greeting"), false);
+		strictEqual(m.composeSource(plain), source);
+		// A new persona and the defaults editor draw from the same registry; a required added row is hidden from defaults.
+		const required = registryMetadata([...PERSONA_FIELDS, { ...added[0]!, name: "title", default: undefined, required: true }]);
+		strictEqual(m.editorRows(m.editorState({ registry: required }, "new")).some((r) => r.name === "title"), true);
+		strictEqual(m.editorRows(m.editorState({ source: "---\n---\n", registry: required }, "defaults")).some((r) => r.name === "title"), false);
+	} },
+	{ name: "composed-source-keeps-untouched-entries-verbatim-and-re-emits-touched-or-dropped-ones", run: ({ personas: m }) => {
+		const state = m.editorState(DETAIL, "persona");
+		strictEqual(m.composeSource(state), SOURCE);
+		const touched = m.setField(state, "tools.web", false);
+		strictEqual(m.composeSource(touched), "---\n# note\nname: 면접관\ndescription: 모의 면접\ntools:\n  web: false\ncustom: kept\n---\n너는 면접관이다.\n");
+		const cleared = m.clearField(state, "tools.web");
+		strictEqual(m.composeSource(cleared), "---\n# note\nname: 면접관\ndescription: 모의 면접\ncustom: kept\n---\n너는 면접관이다.\n");
+		const extra = m.setUnknownRaw(m.setBody(state, "새 본문\n"), "custom: changed\nmore: 1\n\n");
+		strictEqual(m.composeSource(extra), "---\n# note\nname: 면접관\ndescription: 모의 면접\ntools:\n  web: true\ncustom: changed\nmore: 1\n---\n새 본문\n");
+		strictEqual(touched.dirty, true);
+		strictEqual(state.dirty, false);
+	} },
+	{ name: "validation-reports-required-fields-lengths-ranges-the-model-pair-and-forbidden-tools", run: ({ personas: m }) => {
+		const fresh = m.editorState({ registry: REGISTRY }, "new");
+		deepStrictEqual(m.validateEditor(fresh).map((e) => e.name), ["name", "description"]);
+		const good = m.setField(m.setField(fresh, "name", "면접관"), "description", "가".repeat(120));
+		deepStrictEqual(m.validateEditor(good), []);
+		deepStrictEqual(m.validateEditor(m.setField(good, "description", "가".repeat(121))).map((e) => e.name), ["description"]);
+		deepStrictEqual(m.validateEditor(m.setField(good, "memory.maxBytes", 32768)), []);
+		deepStrictEqual(m.validateEditor(m.setField(good, "memory.maxBytes", 32769)).map((e) => e.name), ["memory.maxBytes"]);
+		deepStrictEqual(m.validateEditor(m.setField(good, "memory.maxBytes", -1)).map((e) => e.name), ["memory.maxBytes"]);
+		deepStrictEqual(m.validateEditor(m.setField(good, "model.provider", "anthropic")).map((e) => e.name), ["model"]);
+		deepStrictEqual(m.validateEditor(m.setField(good, "model.modelId", "claude-x")).map((e) => e.name), ["model"]);
+		deepStrictEqual(m.validateEditor(m.setField(m.setField(good, "model.provider", " "), "model.modelId", "claude-x")).map((e) => e.name), ["model"]);
+		deepStrictEqual(m.validateEditor(m.setField(m.setField(good, "model.provider", "anthropic"), "model.modelId", "claude-x")), []);
+		deepStrictEqual(m.validateEditor(m.setField(good, "thinking", "turbo")).map((e) => e.name), ["thinking"]);
+		deepStrictEqual(m.validateEditor(m.setField(good, "schema", 2)).map((e) => e.name), ["schema"]);
+		deepStrictEqual(m.validateEditor(m.setField(good, "tools.bash", true)).map((e) => e.name), ["tools.bash"]);
+		const defaults = m.editorState({ source: "---\nname: x\n---\n", registry: REGISTRY }, "defaults");
+		deepStrictEqual(m.validateEditor(defaults).map((e) => e.name), ["name"]);
+		deepStrictEqual(m.validateEditor(m.setBody(good, "가".repeat(32768))).map((e) => e.name), ["file"]);
+	} },
+	{ name: "widget-values-coerce-numbers-skills-selects-and-clear-an-empty-optional-text", run: ({ personas: m }) => {
+		const field = (name: string) => {
+			const row = m.editorFields(REGISTRY).find((f) => f.name === name);
+			if (!row) throw new Error(`field ${name} missing`);
+			return row;
+		};
+		deepStrictEqual(m.widgetValue(field("memory.maxBytes"), " 12 "), { value: 12 });
+		deepStrictEqual(m.widgetValue(field("memory.maxBytes"), ""), { value: undefined });
+		ok(m.widgetValue(field("memory.maxBytes"), "1.5").error);
+		ok(m.widgetValue(field("memory.maxBytes"), "32769").error);
+		ok(m.widgetValue(field("memory.maxBytes"), "-1").error);
+		deepStrictEqual(m.widgetValue(field("memory.maxBytes"), "32768"), { value: 32768 });
+		deepStrictEqual(m.widgetValue(field("skills"), "a, b\n c,, a "), { value: ["a", "b", "c"] });
+		deepStrictEqual(m.widgetValue(field("skills"), ""), { value: [] });
+		deepStrictEqual(m.widgetValue(field("thinking"), ""), { value: undefined });
+		deepStrictEqual(m.widgetValue(field("thinking"), "high"), { value: "high" });
+		ok(m.widgetValue(field("thinking"), "turbo").error);
+		deepStrictEqual(m.widgetValue(field("icon"), "  "), { value: undefined });
+		deepStrictEqual(m.widgetValue(field("icon"), null), { value: undefined });
+		deepStrictEqual(m.widgetValue(field("icon"), undefined), { value: undefined });
+		deepStrictEqual(m.widgetValue(field("icon"), 7), { value: "7" });
+		deepStrictEqual(m.widgetValue(field("icon"), "🎯"), { value: "🎯" });
+		deepStrictEqual(m.widgetValue(field("name"), ""), { value: "" });
+		deepStrictEqual(m.widgetValue(field("name"), null), { value: "" });
+		deepStrictEqual(m.widgetValue(field("tools.web"), true), { value: true });
+		deepStrictEqual(m.widgetValue(field("tools.web"), false), { value: false });
+	} },
+	{ name: "split-source-separates-the-preamble-the-top-level-entries-and-the-body", run: ({ personas: m }) => {
+		const split = m.splitSource(SOURCE);
+		strictEqual(split.ok, true);
+		strictEqual(split.preamble, "# note\n");
+		deepStrictEqual(split.entries.map((e) => e.key), ["name", "description", "tools", "custom"]);
+		strictEqual(split.entries[2]!.raw, "tools:\n  web: true\n");
+		strictEqual(split.body, "너는 면접관이다.\n");
+		const none = m.splitSource("no frontmatter");
+		strictEqual(none.ok, false);
+		deepStrictEqual(none.entries, []);
+		strictEqual(none.body, "no frontmatter");
+		deepStrictEqual(m.splitSource("---\n{ a: 1 }\n---\n").entries.map((e) => e.key), [null]);
+		deepStrictEqual(m.splitSource("---\nname: x\n---\n").entries, [{ key: "name", raw: "name: x\n" }]);
+		deepStrictEqual(m.splitSource("---\n\"quoted key\": 1\n'single key': 2\n---\n").entries.map((e) => e.key), ["quoted key", "single key"]);
+	} },
+	{ name: "main-conversations-exclude-persona-conversations", run: ({ personas: m }) => {
+		deepStrictEqual(m.mainConversations(CONVS).map((c) => c.id), ["main"]);
+		deepStrictEqual(m.mainConversations([]), []);
+	} },
+	{ name: "emit-scalar-quotes-what-yaml-would-read-as-another-type-or-structure", run: ({ personas: m }) => {
+		strictEqual(m.emitScalar("plain"), "plain");
+		strictEqual(m.emitScalar("한글 이름"), "한글 이름");
+		strictEqual(m.emitScalar("true"), '"true"');
+		strictEqual(m.emitScalar("12"), '"12"');
+		strictEqual(m.emitScalar("1e3"), '"1e3"');
+		strictEqual(m.emitScalar("a: b"), '"a: b"');
+		strictEqual(m.emitScalar("x #y"), '"x #y"');
+		strictEqual(m.emitScalar("[a]"), '"[a]"');
+		strictEqual(m.emitScalar(""), '""');
+		strictEqual(m.emitScalar(" lead"), '" lead"');
+		strictEqual(m.emitScalar(true), "true");
+		strictEqual(m.emitScalar(12), "12");
+		strictEqual(m.emitScalar(null), "null");
+		strictEqual(m.emitScalar(Number.NaN), "null");
+	} },
+	{ name: "trash-rows-carry-the-persona-id-and-deletion-time-from-the-entry-name", run: ({ personas: m }) => {
+		const rows = m.trashRows([{ entry: "abcdef01-2026-10-30T05:00:00.000Z", name: "면접관", description: "d", icon: null }, { entry: "bad", name: "x", description: "", icon: "🎯" }]);
+		deepStrictEqual(rows[0], { entry: "abcdef01-2026-10-30T05:00:00.000Z", id: "abcdef01", name: "면접관", description: "d", icon: "면", deletedAt: "2026-10-30T05:00:00.000Z" });
+		strictEqual(rows[1]!.id, null);
+		strictEqual(rows[1]!.deletedAt, null);
+		strictEqual(rows[1]!.icon, "🎯");
+		strictEqual(m.trashRows([{ entry: "bad", name: "면접관", description: "", icon: "" }])[0]!.icon, "면");
+		deepStrictEqual(m.trashRows(null), []);
+	} },
+	{ name: "error-lines-name-the-field-and-fall-back-to-the-code-or-the-status", run: ({ personas: m }) => {
+		strictEqual(m.errorLine({ error: "name_mismatch" }, 400), "이름이 다릅니다. 페르소나 이름을 똑같이 입력하세요");
+		strictEqual(m.errorLine({ error: "invalid_persona_definition", field: "tools.bash" }, 400), "정의가 올바르지 않습니다: tools.bash");
+		strictEqual(m.errorLine({ error: "zzz" }, 400), "요청이 거절됐습니다 (zzz)");
+		strictEqual(m.errorLine(null, 503), "요청이 거절됐습니다 (HTTP 503)");
+		strictEqual(m.errorLine({ error: "persona_busy", field: "" }, 409), "진행 중인 턴이나 열린 질문이 있어 지금은 할 수 없습니다. 끝난 뒤 다시 시도하세요");
+	} },
+	{ name: "persona-command-lists-keep-allowlisted-skills-and-every-other-source", run: async ({ hub }) => {
+		const { allowedPersonaCommands } = await hub();
+		const commands = [
+			{ name: "skill:ulw-research", description: "", source: "skill" },
+			{ name: "skill:browser", description: "", source: "skill" },
+			{ name: "plain", description: "", source: "skill" },
+			{ name: "compact", description: "", source: "extension" },
+			{ name: "tpl", description: "", source: "prompt" },
+		];
+		deepStrictEqual(allowedPersonaCommands(commands, new Set(["ulw-research", "plain"])).map((c) => c.name), ["skill:ulw-research", "plain", "compact", "tpl"]);
+		deepStrictEqual(allowedPersonaCommands(commands, new Set(["skill:browser"])).map((c) => c.name), ["skill:browser", "compact", "tpl"]);
+		deepStrictEqual(allowedPersonaCommands(commands, new Set()).map((c) => c.name), ["compact", "tpl"]);
+		deepStrictEqual(allowedPersonaCommands([], new Set(["x"])), []);
+	} },
+	{ name: "parse-yaml-reads-the-frontmatter-subset-and-refuses-what-it-does-not-know", run: ({ personas: m }) => {
+		deepStrictEqual(m.parseYaml("a: 1\nb: [x, 'y z']\nc:\n  d: true\n  e: null\nf: \"q\\\"t\"\n"), { a: 1, b: ["x", "y z"], c: { d: true, e: null }, f: 'q"t' });
+		deepStrictEqual(m.parseYaml("s:\n  - a\n  - b: 1\n    c: 2\n  - - 3\n    - 4\n"), { s: ["a", { b: 1, c: 2 }, [3, 4]] });
+		deepStrictEqual(m.parseYaml("a: \"x #y\" # c\nb: false\nc: 'it''s # not'\nd: -12\ne: 1.5\nf: [\"p #q\", 'r''s']\ng: \"x\\\" #y\"\nh: 'a\\' # c\n"), { a: "x #y", b: false, c: "it's # not", d: -12, e: 1.5, f: ["p #q", "r's"], g: 'x" #y', h: "a\\" });
+		deepStrictEqual(m.parseYaml("t: |\n  one\n  two\nu: >-\n  folded\n  text\n"), { t: "one\ntwo\n", u: "folded text" });
+		deepStrictEqual(m.parseYaml("k: v # comment\n# full\n"), { k: "v" });
+		strictEqual(m.parseYaml(""), null);
+		deepStrictEqual(m.parseYaml("n: ~\no: [~, '']\n"), { n: null, o: [null, ""] });
+		throws(() => m.parseYaml("a: 'x' y\n"));
+		throws(() => m.parseYaml("a: \"x\" y\n"));
+		throws(() => m.parseYaml("a: &x 1\n"));
+		throws(() => m.parseYaml("a: 1\n  b: 2\n"));
+		throws(() => m.parseYaml("a: [1, 2\n"));
+	} },
+];
+
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "web/personas.js", anchor: "export function deleteEnabled" },
+	{ file: "web/personas.js", anchor: "export function applyPersonaUpdate" },
+	{ file: "web/personas.js", anchor: "export function applyPersonaApplied" },
+	{ file: "web/personas.js", anchor: "export function sidebarItems" },
+	{ file: "web/personas.js", anchor: "export function headerView" },
+	{ file: "web/personas.js", anchor: "export function editorFields" },
+	{ file: "web/personas.js", anchor: "export function topLevelKeys" },
+	{ file: "web/personas.js", anchor: "export function editorRows" },
+	{ file: "web/personas.js", anchor: "export function composeSource" },
+	{ file: "web/personas.js", anchor: "export function validateEditor" },
+	{ file: "web/personas.js", anchor: "export function widgetValue" },
+	{ file: "web/personas.js", anchor: "export function splitSource" },
+	{ file: "web/personas.js", anchor: "export function mainConversations" },
+	{ file: "web/personas.js", anchor: "export function emitScalar" },
+	{ file: "web/personas.js", anchor: "export function trashRows" },
+	{ file: "web/personas.js", anchor: "export function errorLine" },
+	{ file: "web/personas.js", anchor: "function parsePlain(raw)" },
+	{ file: "web/personas.js", anchor: "function stripComment(line)" },
+	{ file: "src/hub.ts", anchor: "export function allowedPersonaCommands" },
+];
+
+/** Imports what the guards test from a mutant tree the suite prepared: the web module beside `root`, src/hub.ts under `src`. */
+export const load = async (src: string, root: string): Promise<Modules> => {
+	const web = existsSync(join(root, "personas.js")) ? join(root, "personas.js") : join(ROOT, "web/personas.js");
+	const hub = existsSync(join(src, "hub.ts")) ? join(src, "hub.ts") : join(ROOT, "src/hub.ts");
+	return { personas: await import(web) as typeof Personas, hub: () => import(hub) };
+};

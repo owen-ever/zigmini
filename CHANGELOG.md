@@ -4,13 +4,51 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs only: `docs/patch-notes-next.md` records bug 232 (a setup CLI mutation watcher gap
+  found by the persona-sessions full mutation run). No behavior change.
 - Development check: the pre-dev-merge security check (`test:all`, bug 163) now reads Git objects only from the work branch
   and dev: the current HEAD, the local `dev`, `origin/dev` (each when it exists) and every tag. Other local branches,
   other remote-tracking branches and PR refs belong to other work and no longer block a merge. Tracked-file checks,
   detection patterns and `ZGW_PRIVATE_SCAN_GIT_DIR` are unchanged. No product or operation change; no migration.
 
 - Docs only: `docs/patch-notes-next.md` improvement 231 records a review of formal verification tools (TLA+, Alloy, Z3, Dafny, Lean 4, Coq/Rocq) with project candidates, selection rules, cost and licenses checked against the official repositories. No product or operation change.
-
+- Persona sessions: compaction, manual `/compact`, context overflow, compaction failure,
+  forced rotation and restart recovery are covered for persona chats by a contract suite. A
+  MEMORY.md over the size cap now shows a warning in the persona conversation.
+- Persona sessions: Android regression tests confirm the app stays on the main conversation
+  and ignores persona conversations. No app change.
+- Persona sessions: web persona screens (sidebar group, editor with field origins, defaults,
+  clone, delete with name retype, 보관함 restore, knowledge files and source upload, stale
+  badge with 새 세션). The "/" menu hides skills a persona may not use.
+- Persona sessions: personas can search only their own conversation history
+  (`zgw_persona_history_search`); with `tools.web` on, research notes go to
+  `knowledge/notes/` with source URLs.
+- Persona sessions: gateway restart and update readiness accepts open persona sessions with
+  the same owner and continuity checks as main. Main and work behavior is unchanged.
+- Persona sessions: main gets a read-only `zgw_persona_list` tool (name, description, link;
+  trashed personas are never listed).
+- Persona sessions: the hub opens a persona conversation with its own knowledge folder, model
+  and thinking from the merged definition; a broken definition shows an error instead of opening.
+  Reply notifications for persona chats follow the `notify` field (off by default).
+- Persona sessions: trusted-device REST API `/api/personas` (list, create, edit, clone,
+  delete with name retype, trash restore, common defaults, knowledge file list and `source/`
+  upload). Deleting is refused while the persona conversation has a running turn or open question.
+- Persona sessions: gateway cleanup (GC) lists and removes persona trash entries older than
+  30 days (`persona-trash` kind). Hidden conversation rows stay in the database.
+- Persona sessions: new bridge extension `persona-control` gives persona sessions their
+  instructions, MEMORY.md snapshot and a tool allowlist (no shell or code execution; file
+  writes only inside the persona `knowledge/` folder).
+- Persona sessions: persona file store under `~/.zigmini/personas` with definition history
+  (newest 20), clone, trash (`.trash/`) and restore.
+- Persona sessions: persona definition model and field registry (`src/persona/`): YAML
+  frontmatter definitions, common defaults merge, unknown keys kept, `bash`/`eval` rejected.
+- Persona sessions (improvement 231): conversations get `persona_id` and `hidden` columns
+  (added automatically on start); hidden conversations leave the conversation list but stay
+  recoverable. No migration step needed.
+- Add the persona sessions design draft (improvement 231,
+  `docs/persona-sessions-design.md`): user-defined specialist chats with their own
+  engine session and knowledge folder, separate from the main assistant.
+  Documentation only; no behavior change.
 - App: the open 쪽지 (memo) now hides the chat input and the "새 앱 버전" row and fills
   the chat area, so the memo shows many lines with the keyboard up. A new 닫기 button
   (or Back) closes it and brings the input back; tapping beside the memo no longer

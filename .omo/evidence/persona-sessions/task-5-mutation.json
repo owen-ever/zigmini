@@ -1,0 +1,186 @@
+{
+  "seed": 410066793,
+  "killed": 16,
+  "survived": 0,
+  "excluded": {
+    "src/reply-notifications.ts#relational-flip#0#applied.seq > this.store.lastSeq(source.conv, \"session.rotated\") &&": "persona.applied and session.rotated cannot share an event sequence"
+  },
+  "results": [
+    {
+      "id": "src/reply-notifications.ts#boolean-flip#0#typeof applied.data === \"object\" && applied.data !== null && \"notify\" in applied.data && applied.data.notify === true);",
+      "file": "src/reply-notifications.ts",
+      "line": 72,
+      "operator": "boolean-flip",
+      "before": "\t\t\ttypeof applied.data === \"object\" && applied.data !== null && \"notify\" in applied.data && applied.data.notify === true);",
+      "after": "\t\t\ttypeof applied.data === \"object\" && applied.data !== null && \"notify\" in applied.data && applied.data.notify === false);",
+      "killedBy": "notifications-default-off-and-live-definition-edits-do-not-backfill: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 198
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#this.emit(conv.id, \"persona.applied\", { sha: persona.sha, at: new Date(this.now()).toISOString(), notify: persona.fields.notify === true });",
+      "file": "src/hub.ts",
+      "line": 2908,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tthis.emit(conv.id, \"persona.applied\", { sha: persona.sha, at: new Date(this.now()).toISOString(), notify: persona.fields.notify === true });",
+      "after": "\t\t\t\t\tthis.emit(conv.id, \"persona.applied\", { sha: persona.sha, at: new Date(this.now()).toISOString(), notify: persona.fields.notify !== true });",
+      "killedBy": "notifications-default-off-and-live-definition-edits-do-not-backfill: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 176
+    },
+    {
+      "id": "src/transcript.ts#statement-deletion#0#return { ...base, role: \"system\", event: \"persona.applied\", text: JSON.stringify({ sha: d.sha, at: d.at }) };",
+      "file": "src/transcript.ts",
+      "line": 68,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { ...base, role: \"system\", event: \"persona.applied\", text: JSON.stringify({ sha: d.sha, at: d.at }) };",
+      "after": "",
+      "killedBy": "merged-definition-controls-native-open-and-applied-transcript: undefined is not an object (evaluating 'record.text')",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "src/reply-notifications.ts#equality-flip#1#typeof applied.data === \"object\" && applied.data !== null && \"notify\" in applied.data && applied.data.notify === true);",
+      "file": "src/reply-notifications.ts",
+      "line": 72,
+      "operator": "equality-flip",
+      "before": "\t\t\ttypeof applied.data === \"object\" && applied.data !== null && \"notify\" in applied.data && applied.data.notify === true);",
+      "after": "\t\t\ttypeof applied.data === \"object\" && applied.data === null && \"notify\" in applied.data && applied.data.notify === true);",
+      "killedBy": "notifications-default-off-and-live-definition-edits-do-not-backfill: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 176
+    },
+    {
+      "id": "src/reply-notifications.ts#logical-flip#0#const notification = this.settings().mode === \"all-replies\" && personaNotify && text !== null ? {",
+      "file": "src/reply-notifications.ts",
+      "line": 76,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst notification = this.settings().mode === \"all-replies\" && personaNotify && text !== null ? {",
+      "after": "\t\t\tconst notification = this.settings().mode === \"all-replies\" || personaNotify && text !== null ? {",
+      "killedBy": "notifications-default-off-and-live-definition-edits-do-not-backfill: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 176
+    },
+    {
+      "id": "src/reply-notifications.ts#equality-flip#0#const notification = this.settings().mode === \"all-replies\" && personaNotify && text !== null ? {",
+      "file": "src/reply-notifications.ts",
+      "line": 76,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst notification = this.settings().mode === \"all-replies\" && personaNotify && text !== null ? {",
+      "after": "\t\t\tconst notification = this.settings().mode !== \"all-replies\" && personaNotify && text !== null ? {",
+      "killedBy": "notifications-default-off-and-live-definition-edits-do-not-backfill: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 176
+    },
+    {
+      "id": "src/reply-notifications.ts#equality-flip#0#typeof applied.data === \"object\" && applied.data !== null && \"notify\" in applied.data && applied.data.notify === true);",
+      "file": "src/reply-notifications.ts",
+      "line": 72,
+      "operator": "equality-flip",
+      "before": "\t\t\ttypeof applied.data === \"object\" && applied.data !== null && \"notify\" in applied.data && applied.data.notify === true);",
+      "after": "\t\t\ttypeof applied.data !== \"object\" && applied.data !== null && \"notify\" in applied.data && applied.data.notify === true);",
+      "killedBy": "notifications-default-off-and-live-definition-edits-do-not-backfill: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 181
+    },
+    {
+      "id": "src/reply-notifications.ts#logical-flip#1#const notification = this.settings().mode === \"all-replies\" && personaNotify && text !== null ? {",
+      "file": "src/reply-notifications.ts",
+      "line": 76,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst notification = this.settings().mode === \"all-replies\" && personaNotify && text !== null ? {",
+      "after": "\t\t\tconst notification = this.settings().mode === \"all-replies\" && personaNotify || text !== null ? {",
+      "killedBy": "notifications-default-off-and-live-definition-edits-do-not-backfill: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 178
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#this.emit(conv.id, \"persona.applied\", { sha: persona.sha, at: new Date(this.now()).toISOString(), notify: persona.fields.notify === true });",
+      "file": "src/hub.ts",
+      "line": 2908,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\t\tthis.emit(conv.id, \"persona.applied\", { sha: persona.sha, at: new Date(this.now()).toISOString(), notify: persona.fields.notify === true });",
+      "after": "\t\t\t\t\tthis.emit(conv.id, \"persona.applied\", { sha: persona.sha, at: new Date(this.now()).toISOString(), notify: persona.fields.notify === false });",
+      "killedBy": "notifications-default-off-and-live-definition-edits-do-not-backfill: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 180
+    },
+    {
+      "id": "src/reply-notifications.ts#logical-flip#2#typeof applied.data === \"object\" && applied.data !== null && \"notify\" in applied.data && applied.data.notify === true);",
+      "file": "src/reply-notifications.ts",
+      "line": 72,
+      "operator": "logical-flip",
+      "before": "\t\t\ttypeof applied.data === \"object\" && applied.data !== null && \"notify\" in applied.data && applied.data.notify === true);",
+      "after": "\t\t\ttypeof applied.data === \"object\" && applied.data !== null && \"notify\" in applied.data || applied.data.notify === true);",
+      "killedBy": "notifications-default-off-and-live-definition-edits-do-not-backfill: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 181
+    },
+    {
+      "id": "src/reply-notifications.ts#logical-flip#1#typeof applied.data === \"object\" && applied.data !== null && \"notify\" in applied.data && applied.data.notify === true);",
+      "file": "src/reply-notifications.ts",
+      "line": 72,
+      "operator": "logical-flip",
+      "before": "\t\t\ttypeof applied.data === \"object\" && applied.data !== null && \"notify\" in applied.data && applied.data.notify === true);",
+      "after": "\t\t\ttypeof applied.data === \"object\" && applied.data !== null || \"notify\" in applied.data && applied.data.notify === true);",
+      "killedBy": "notifications-default-off-and-live-definition-edits-do-not-backfill: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 179
+    },
+    {
+      "id": "src/reply-notifications.ts#equality-flip#1#const notification = this.settings().mode === \"all-replies\" && personaNotify && text !== null ? {",
+      "file": "src/reply-notifications.ts",
+      "line": 76,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst notification = this.settings().mode === \"all-replies\" && personaNotify && text !== null ? {",
+      "after": "\t\t\tconst notification = this.settings().mode === \"all-replies\" && personaNotify && text === null ? {",
+      "killedBy": "notifications-default-off-and-live-definition-edits-do-not-backfill: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 181
+    },
+    {
+      "id": "src/reply-notifications.ts#equality-flip#2#typeof applied.data === \"object\" && applied.data !== null && \"notify\" in applied.data && applied.data.notify === true);",
+      "file": "src/reply-notifications.ts",
+      "line": 72,
+      "operator": "equality-flip",
+      "before": "\t\t\ttypeof applied.data === \"object\" && applied.data !== null && \"notify\" in applied.data && applied.data.notify === true);",
+      "after": "\t\t\ttypeof applied.data === \"object\" && applied.data !== null && \"notify\" in applied.data && applied.data.notify !== true);",
+      "killedBy": "notifications-default-off-and-live-definition-edits-do-not-backfill: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 174
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#if (persona && data.attached !== true) {",
+      "file": "src/hub.ts",
+      "line": 2906,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\tif (persona && data.attached !== true) {",
+      "after": "\t\t\t\tif (persona && data.attached !== false) {",
+      "killedBy": "merged-definition-controls-native-open-and-applied-transcript: null == true",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (persona && data.attached !== true) {",
+      "file": "src/hub.ts",
+      "line": 2906,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (persona && data.attached !== true) {",
+      "after": "\t\t\t\tif (persona && data.attached === true) {",
+      "killedBy": "merged-definition-controls-native-open-and-applied-transcript: null == true",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "src/transcript.ts#equality-flip#0#if (type === \"persona.applied\") {",
+      "file": "src/transcript.ts",
+      "line": 67,
+      "operator": "equality-flip",
+      "before": "\tif (type === \"persona.applied\") {",
+      "after": "\tif (type !== \"persona.applied\") {",
+      "killedBy": "merged-definition-controls-native-open-and-applied-transcript: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 107
+    }
+  ]
+}

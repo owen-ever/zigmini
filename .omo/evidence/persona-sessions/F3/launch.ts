@@ -1,0 +1,23 @@
+import {readFileSync} from 'node:fs';
+(globalThis as any).__f3Transform = (source:string) => {
+ source=source.replace('import { mkdirSync, writeFileSync }', 'import { mkdirSync, writeFileSync, existsSync }');
+ source=source.replace(/# Resume[^']+/, '# Resume - browser QA fixture.');
+ source=source.replaceAll('page.setViewportSize(null)', 'page.emulate(null)');
+ source=source.replace('/대화 요약을 완료/.test(el.textContent))",90000)', '/대화 요약(?:을 완료|에 실패)/.test(el.textContent))",90000)');
+ source=source.replaceAll('/compact|압축/i', '/compact|압축|요약/i');
+ source=source.replace("check('compact has no visible system error',", `check('compact completed', await page.evaluate("[...document.querySelectorAll('.system')].some(el => /대화 요약을 완료/.test(el.textContent))")); check('compact has no visible system error',`);
+ source=source.replace('const child = Bun.spawn(["aside", "repl", code]', 'writeFileSync(join(evidenceDir, name + "-invocation.js"), tilde(code));\n new Bun.Transpiler({loader:"js"}).transformSync(code);\n const child = Bun.spawn(["aside", "repl", code]');
+ source=source.replace('console.log("SHOT " + name + " " + Buffer.from(bytes).toString("base64"));', `console.log("SHOT " + name + " " + Buffer.from(bytes).toString("base64")); const api = await page.evaluate("fetch('/api/personas').then(r=>r.json()).then(async rows=>({list:rows,details:await Promise.all(rows.map(p=>fetch('/api/personas/'+p.id).then(r=>r.json())))}))"); console.log("API " + name + " " + JSON.stringify(api));`);
+ source=source.replace('if (line.startsWith("CHECK ")) {', 'if (line.startsWith("API ")) { const split=line.indexOf(" ",4); writeFileSync(join(evidenceDir,line.slice(4,split)+"-api.json"),tilde(line.slice(split+1))); } else if (line.startsWith("CHECK ")) {');
+ source=source.replace('await until("fake model reply",', 'await shot("04a-desktop-message-sent"); await until("fake model reply",');
+ source=source.replace('if (rotated) {', 'if (rotated) { await shot("07a-desktop-new-session");');
+ source=source.replace('await page.locator("#pe-field-notify").first().check();', 'await page.locator("#pe-field-notify").first().check(); await shot("05a-desktop-definition-edited");');
+ source=source.replace('await server.stop();', String.raw`await server.stop(); writeFileSync(join(evidenceDir,'gateway.log'),tilde(server.log())); writeFileSync(join(evidenceDir,'owned-cleanup.txt'),tilde(server.harness.processLog().split('\n').filter(line=>line.includes('[owned-cleanup]')).join('\n')));`);
+ source=source.replace('isolatedTempRemoved:!existsSync(ownedRoot)', 'isolatedTempRemoved:!existsSync(ownedRoot),harnessHomeRemoved:!existsSync(server.harness.home)');
+ return source;
+};
+let code=readFileSync('.omo/evidence/persona-sessions/F3/run.ts','utf8');
+code=code.replaceAll('/압축|compact/i','/대화 요약을 완료/');
+code=code.replace("Buffer.from(source).toString('base64')", "Buffer.from(new Bun.Transpiler({loader:'ts'}).transformSync(source)).toString('base64')");
+code=code.replace('process.argv[2] = evidence;', 'source = globalThis.__f3Transform(source); process.argv[2] = evidence;');
+await import('data:text/javascript;base64,'+Buffer.from(new Bun.Transpiler({loader:'ts'}).transformSync(code)).toString('base64'));

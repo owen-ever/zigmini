@@ -9,6 +9,7 @@ export const KIND_LABELS = Object.freeze({
 	"update-file": "업데이트 남은 파일",
 	"temp-dir": "임시 폴더",
 	"rpc-daemon": "이전 RPC 데몬",
+	"persona-trash": "페르소나 보관 폴더",
 });
 export const GC_EMPTY_LINE = "정리할 항목이 없습니다";
 export const GC_FAILED_LINE = "정리 후보를 읽지 못했습니다";

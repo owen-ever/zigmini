@@ -1,0 +1,11 @@
+[
+  {
+    "task": 9,
+    "verdict": "false-positive",
+    "failure_class": "harness",
+    "evidence": "Own report task-9-report.md (untracked in t9 worktree) states status blocked_before_implementation, commit null, mutation not run; scenarios a-h not implemented. | git rev-parse: t9 HEAD == feat/persona-sessions-59305b88 == ee048609; git log base..t9 is empty; git diff --stat base...t9 is empty (no commits, no product changes). | ls: test/contract/persona-compaction.contract.test.ts, test/unit/persona-compaction.guards.ts, test/mutation/persona-compaction.test.ts: No such file or directory; git ls-files has no persona-compaction entry. | Acceptance rerun `env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/contract/persona-compaction.contract.test.ts` -> exit 1, 'The following filters did not match any test files'. | bunx tsc --noEmit -> exit 0 (trivially, base tree unchanged). | No task-9 mutation evidence JSON in .omo/evidence/persona-sessions/ (watcher ratio not applicable: 0 new tests). | git status: 3 untracked entries (task-9-report.md, task-9.json, node_modules); worktree not committed. Commit identity/Co-authored-by check: n/a (no commits). Must-NOT items: none touched (empty diff). | Blocker cited by report (UNVERIFIED by this review, not rerun): harness.ts:425-428 defaults to legacy OMO 5.1.30-zgw (7/9 baseline fail); explicit OMO 5.1.48-zgw.3 fails RPC bootstrap with internal_key_unavailable.",
+    "repro": "cd ~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t9 && git log feat/persona-sessions-59305b88..HEAD (empty) && ls test/contract/persona-compaction.contract.test.ts (missing) && env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/contract/persona-compaction.contract.test.ts (exit 1, no matching file)",
+    "confidence": "high",
+    "note": "Todo 9 is not done. Its own report says it is blocked. The parent must supply a working isolated OMO candidate or route the native bootstrap failure (internal_key_unavailable) to its owner. Then todo 9 must be implemented. Todo 16 stays blocked on todo 9."
+  }
+]

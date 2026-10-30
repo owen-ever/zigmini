@@ -1,0 +1,83 @@
+Task 1 manual QA - 2026-10-30
+Fix verification after independent review:
+CONFIRMED: src/persona/definition.ts:130 added a separator after retained entries
+that already ended in a newline. Repeated name-only edits grew 58/59/60/61/62 bytes.
+The fix retains entry text and concatenates entries without another separator.
+Only newly generated entries receive their own trailing newline.
+Regression red: bun test test/unit/persona-definition.test.ts exited 1:
+20 pass, 2 fail (the new regression and watcher both caught the extra blank).
+Regression green: the same command exited 0: 22 pass, 0 fail, 52 expect calls.
+The regression checks exact output after every one of five actual name changes,
+including unknown YAML quotes, comments and intentional interior blank lines.
+Manual module API QA: five actual name changes now produce 57/57/57/57/57 bytes.
+Failure QA still returns PersonaDefinitionError: tools.bash: forbidden.
+bunx tsc --noEmit exited 0.
+Bounded mutation command (executed once for this fix):
+env -u ZIGMINI_HOME -u ZGW_HOME ZGW_MUTATION_FILE_S=180 ZGW_MUTATION_TOTAL_S=210 bun run heavy mutation -- bun run test:mutation persona-definition
+Exit 0; seed 1453757522; sample 17 of 94 candidates; 17 killed, 0 survived.
+The new entry-separator-insertion mutant was killed by
+edited-saves-retain-exact-entry-separators. No exclusions or timeouts.
+The new watcher is 1 of 2 added unit cases (50%); total watchers are 9/22.
+Exact JSON: task-1-mutation-fix.json. Original mutation evidence below is historical.
+Cleanup receipt: MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0;
+MUTATION_LOCK_RELEASED. No gateway, bridge, model or browser was started.
+LSP remains unavailable because TypeScript 7.0.2 has no tsserver.js;
+JSON diagnostics also report that Biome is not installed. No dependency was changed.
+Out-of-scope bugs found during the fix: none.
+
+Original implementation evidence follows:
+Runtime: Bun 1.4.2, pure module API, no gateway or DB.
+Source: src/persona/definition.ts; final acceptance: test/unit/persona-definition.test.ts.
+
+Happy input:
+---
+name: Coach
+description: Practice
+future: { mode: 'kept' } # retain
+---
+Role
+
+Action: parsePersonaDefinition(source), then serializePersonaDefinition(parsed).
+Observed: roundTripExact=true; unknown={"mode":"kept"}.
+Merged SHA-256: da31de4e797e8fe402da20a092902be3e78545ad620dd8d46bf4663dae39922d
+Result: PASS. Unknown YAML and body survive byte for byte.
+
+Failure input: the same input with tools: { bash: true } in frontmatter.
+Action: parsePersonaDefinition(input).
+Observed error: tools.bash: forbidden
+Result: PASS. The error identifies the forbidden field.
+
+Acceptance: bun test test/unit/persona-definition.test.ts
+Result: exit 0; 20 pass, 0 fail; 47 expect calls.
+Boundary coverage: 32768/32769 UTF-8 bytes, 120/121 description characters,
+memory 0/8192/32768/32769, forbidden bash/eval even when false or null,
+defaults identity rejection, object merge, list replacement, leaf origins,
+canonical SHA ordering, unknown keys, literal dotted keys, prototype-looking keys.
+
+Baseline: bun test test/unit/agent-rules.test.ts
+Result before implementation: exit 0; 13 pass, 0 fail.
+
+Typecheck: bunx tsc --noEmit
+Result: exit 0. The worktree initially had no installed dependencies.
+bun install --frozen-lockfile installed the existing locked dependencies without tracked changes.
+LSP diagnostics unavailable: workspace TypeScript 7.0.2 has no tsserver.js.
+The required TypeScript CLI check passed.
+
+Final mutation command:
+env -u ZIGMINI_HOME -u ZGW_HOME ZGW_MUTATION_FILE_S=180 ZGW_MUTATION_TOTAL_S=210 bun run heavy mutation -- bun run test:mutation persona-definition
+Result: exit 0; seed 155671546; 16 killed, 0 survived; 93 candidates; no exclusions.
+Eight of the 20 unit cases are mutation watchers (40%).
+Exact source mutations and kill receipts: task-1-mutation.json.
+Control completed in 46 ms with a 10000 ms per-mutant bound.
+The runner reported files=1 passed=1 failed=0 timedOut=0 notRun=0.
+An earlier seed 1159553756 also killed 16/16. That evidence was superseded
+because review found and fixed literal dotted unknown keys being interpreted as paths.
+The final seed above covers the corrected merge implementation.
+
+Cleanup:
+No gateway, bridge, OMO model, browser or service was started.
+Mutation fixtures own their temporary trees and child supervisors.
+test/fixtures/mutation.ts:263-286 reaps each child tree and removes its temporary tree in finally.
+scripts/mutation-run.ts:121-124 removes the per-entry supervisor directory.
+The mutation command exited 0. A subsequent shell check printed MUTATION_LOCK_RELEASED.
+No task-owned background command remains.
