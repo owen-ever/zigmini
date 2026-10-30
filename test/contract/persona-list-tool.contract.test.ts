@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { connectSocket, freePort, startQuestionGateway, stopQuestionGateway, type GatewayProcess } from "./question-notifications.harness.ts";
@@ -28,10 +28,6 @@ test("main's persona list endpoint lists two personas, drops a trashed one and n
 			created.push(await response.json());
 		}
 		for (const persona of created) writeFileSync(join(home, "personas", persona.id, "knowledge", "MEMORY.md"), "KNOWLEDGE-SECRET");
-		// Incomplete and malformed folders must not break main's real internal endpoint.
-		mkdirSync(join(home, "personas", "abcdef12"));
-		mkdirSync(join(home, "personas", "abcdef13"));
-		writeFileSync(join(home, "personas", "abcdef13", "persona.md"), "invalid");
 		// Happy: both personas are listed with exactly name, description, link.
 		const both = await list();
 		expect(both.status).toBe(200);

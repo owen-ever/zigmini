@@ -3,6 +3,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { homedir } from "node:os";
 import { INSTALL_RULES_FILE, INSTALL_RULES_HEADING, PACKAGE_RULES_FILE, PACKAGE_RULES_HEADING, readRulesFile } from "../../src/agent-rules.ts";
 import { applyRequestRules, loadRequestRules, type ProviderRequestEvent } from "../../src/agent-request-rules.ts";
+import { loadEngineSdk } from "../../src/engine/index.ts";
 import { validatePersonaFields } from "../../src/persona/definition.ts";
 import { runtimeHome, runtimePaths } from "../../src/runtime/paths.ts";
 
@@ -38,7 +39,6 @@ export interface PersonaSdk {
 		readFile(path: string): Promise<Buffer>; writeFile(path: string, content: string): Promise<void>; access(path: string): Promise<void>;
 	} }): { execute(id: string, input: { path: string; edits: Edit[] }): Promise<unknown> };
 }
-const SDK_MODULE = "@code-yeongyu/senpi";
 const BASE_TOOLS = ["read", "write", "edit", "ask_user_question", "zgw_persona_history_search"];
 export const MEMORY_CAP_MESSAGE = "MEMORY.md를 요약해 줄인 뒤 다시 쓰세요.";
 const DAILY_RULES = "Record each day's facts, results and decisions chronologically in notes/daily/YYYY-MM-DD.md (KST). " +
@@ -92,7 +92,7 @@ function claimLock(root: string, sessionId: string, release = false): boolean {
 	} finally { rmdirSync(claim); }
 }
 
-export default function personaControl(pi: ExtensionApi, loadSdk: () => Promise<PersonaSdk> = () => import(SDK_MODULE)): void {
+export default function personaControl(pi: ExtensionApi, loadSdk: () => Promise<PersonaSdk> = () => loadEngineSdk<PersonaSdk>()): void {
 	const id = pi.sessionContext.zgw_persona;
 	if (pi.sessionContext.zgw_role !== "persona" || pi.sessionKind !== "interactive" || !id) return;
 	pi.registerTool({
