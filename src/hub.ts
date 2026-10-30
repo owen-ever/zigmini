@@ -2902,7 +2902,7 @@ export class Hub {
 		const generation = this.generation;
 		const { sessionPath, opened, persona } = this.openSession(conv);
 		const opening = opened
-			.then((data) => {
+			.then(async (data) => {
 				if (generation !== this.generation || this.omoStatus !== "ready") throw new Error("stale_open_session");
 				rt.sessionId = data.sessionId;
 				rt.durableId = typeof data.state?.sessionId === "string" ? data.state.sessionId : null;
@@ -2919,6 +2919,9 @@ export class Hub {
 				if (persona && data.attached !== true) {
 					// Notification policy is a session snapshot too; edits must not change a live session.
 					this.emit(conv.id, "persona.applied", { sha: persona.sha, at: new Date(this.now()).toISOString(), notify: persona.fields.notify === true });
+					const { warnings } = await this.requireOmo().command<{ warnings: { code: string; message: string }[] }>(
+						"extension_request", { sessionId: data.sessionId, name: "zgw.persona_warnings" });
+					for (const warning of warnings) this.emit(conv.id, "notice", { kind: "persona-warning", level: "warning", ...warning });
 				}
 				this.syncScopedQuestions(owner, data.state?.pendingQuestions ?? []);
 				this.publishActivity(conv.id);

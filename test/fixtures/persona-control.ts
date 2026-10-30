@@ -39,7 +39,11 @@ export class FakeExtension implements Api {
 	readonly entries: { name: string; data: unknown }[] = [];
 	readonly emitted: { name: string; data: unknown }[] = [];
 	readonly notices: { message: string; level: string }[] = [];
-	readonly rpc = { emit: (name: string, data: unknown) => { this.emitted.push({ name, data }); } };
+	readonly rpcHandlers = new Map<string, () => unknown>();
+	readonly rpc = {
+		emit: (name: string, data: unknown) => { this.emitted.push({ name, data }); },
+		handle: (name: string, handler: () => unknown) => { this.rpcHandlers.set(name, handler); },
+	};
 	active: string[] = [];
 	policy: Parameters<Api["registerFilesystemPolicy"]>[0] | undefined;
 	commands = [{ name: "skill:research", source: "skill" }, { name: "skill:unsafe", source: "skill" }];

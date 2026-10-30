@@ -1,0 +1,10 @@
+[
+  {
+    "task": 15,
+    "verdict": "needs-fix",
+    "failure_class": "product",
+    "evidence": "No commit: git rev-parse HEAD and feat/persona-sessions-59305b88 both = ee04860976cc; git log base..t15 is empty; no commit with 'docs(persona)' on any ref. Plan requires Commit: Y 'docs(persona): manual, operator guide, changelog'. | Dirty worktree (01:13:18 KST): git status shows uncommitted M docs/manual.md, docs/manual.ko.md, docs/operator.md, docs/operator.ko.md, docs/patch-notes-next.md, docs/persona-sessions-design.md (+62/-2); mtimes 01:11:51-01:11:56, so a writer may still have been active. | CHANGELOG.md Unreleased not updated: git diff -- CHANGELOG.md is 0 lines (What-to-do item missing). | No report: .omo/evidence/persona-sessions/ in the t15 worktree and the base worktree has no task-15-report.md or any task-15 file (grep -c task-15 = 0). | Present in uncommitted diff: docs/manual.md:305 '### 2.11 Personas' with zigmini-diagram of main/persona/work; patch-notes-next.md:716 item 231 -> '수정 완료·배포 대기'; persona-sessions-design.md:3 status line -> '구현 완료'; operator.md/.ko.md +12 lines each. | Acceptance rerun on the uncommitted tree: bun test test/unit/manual.test.ts test/unit/manual-compact.test.ts -> EXIT=0, 31 pass 0 fail; bunx tsc --noEmit -> EXIT=0. | Privacy grep on git diff added lines for <home-path>|<user-names>|ghp_|sk- -> no match (exit 1). | Mutation: docs-only todo, no new test cases, so the 20% watcher rule does not apply; no task-15 mutation JSON exists (none needed).",
+    "repro": "cd ~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t15 && git log --oneline feat/persona-sessions-59305b88..HEAD (empty) && git status --short (6 modified docs) && git diff --stat -- CHANGELOG.md (empty) && ls .omo/evidence/persona-sessions | grep task-15 (none)",
+    "confidence": "high"
+  }
+]

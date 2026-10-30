@@ -1,0 +1,119 @@
+{
+  "task": 9,
+  "status": "verified",
+  "branch": "feat/persona-sessions-59305b88-t9",
+  "base": "ee048609",
+  "date": "2026-10-30",
+  "runtime": {
+    "bun": "1.4.2",
+    "omo": "5.1.48-zgw.3",
+    "surface": "Isolated production Hub and Store, real bridge/native host, authenticated local definition endpoint, local HTTP fake providers",
+    "restart": "Reconstruct Hub and reopen Store during held native compaction; retain the real bridge/native session",
+    "paid_model_calls": 0,
+    "production_access": false
+  },
+  "acceptance": {
+    "a": "PASS: real pre_prompt compaction, paired request-id notices, old role and MEMORY retained after on-disk edits",
+    "b": "PASS: slash command sends compact with custom instructions, never prompt; active answer refuses compact without queueing",
+    "c": "PASS: HTTP 400 prompt is too long produces native overflow compaction; one gateway prompt, one message.user, same thread",
+    "d": "PASS: two native failed summaries retire with compaction_failed; next explicit input applies latest SHA and MEMORY, receives handoff, no automatic resend",
+    "e": "PASS: size and compactions thresholds independently force rotation through sweepSessions and apply fresh persona",
+    "f": "PASS: reconstructed gateway recovers the same thread and native session while compaction is held; no prompt replay; persona context preserved",
+    "g": "PASS: concurrent native contender cannot write; its close does not release owner; rotation releases old lock, replacement writes with a new owner",
+    "h": "PASS: oversized MEMORY produces a conversation warning; session answers with role but without memory; original file unchanged",
+    "i": "PASS: all eight unchanged compaction contracts and unchanged session-reload contract pass"
+  },
+  "qa": {
+    "happy": {
+      "expected_definition_sha": "f68ad24a0f3a41c43cc8d264266340e774f5b1cf4838bc164b0467c3ecc92a93",
+      "observed_definition_sha": "f68ad24a0f3a41c43cc8d264266340e774f5b1cf4838bc164b0467c3ecc92a93",
+      "latest_memory": true,
+      "handoff_delivered": true,
+      "auto_resend": false,
+      "source": "bash_7 PERSONA_COMPACTION_QA fresh-definition; test/contract/persona-compaction.contract.test.ts:91"
+    },
+    "failure": {
+      "provider_error": "prompt is too long",
+      "native_compaction_reason": "overflow",
+      "http_request_kinds": ["main", "summary", "main"],
+      "gateway_prompt_count": 1,
+      "gateway_message_user_count": 1,
+      "rotation_count": 0,
+      "source": "bash_7 PERSONA_COMPACTION_QA overflow; test/contract/persona-compaction.contract.test.ts:65"
+    }
+  },
+  "defect_fixed": {
+    "classification": "CONFIRMED, persona-only",
+    "symptom": "Oversized MEMORY startup warning did not reach the conversation",
+    "cause": "persona-control emits during session_start before Hub binds the returned native session to a conversation",
+    "source": "host/omo-bridge/persona-control.ts:125-135; src/hub.ts:2080-2086,2919-2925",
+    "red": "bash_5, scenario h: expected warning, received []; first suite 6 pass / 3 fail",
+    "green": "bash_7, scenario h passes after persona startup warnings become a snapshot fetched after owner binding",
+    "scope": "Add zgw.persona_warnings only for persona; retrieve only for a newly opened persona, not main or reattachment",
+    "other_initial_failures": [
+      "Scenario d compared structured HTTP message content with an escaped JSON string; corrected test decoding",
+      "Scenario e tried a second compaction without new history; added history through existing native appendContinuityHistory fixture"
+    ],
+    "shared_compaction_changes": false
+  },
+  "runs": [
+    {
+      "handle": "bash_2",
+      "command": "~/Developer/zigmini-gateway-wt/persona-sessions-59305b88/.omo/ulw-execute/cleanrun.sh test ~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t9 bun test test/contract/compaction-deadlock.contract.test.ts test/contract/session-reload.contract.test.ts",
+      "result": "exit 0; 3 pass, 0 fail",
+      "deadline_ms": 240000
+    },
+    {
+      "handle": "bash_4",
+      "command": "~/Developer/zigmini-gateway-wt/persona-sessions-59305b88/.omo/ulw-execute/cleanrun.sh test ~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t9 bun test test/unit/persona-session.test.ts test/unit/persona-control.test.ts test/contract/persona-session.contract.test.ts",
+      "result": "exit 0; 32 pass, 0 fail",
+      "deadline_ms": 180000
+    },
+    {
+      "handle": "bash_7",
+      "command": "~/Developer/zigmini-gateway-wt/persona-sessions-59305b88/.omo/ulw-execute/cleanrun.sh test ~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t9 bun test test/contract/persona-compaction.contract.test.ts test/contract/compaction-*.contract.test.ts test/contract/session-reload.contract.test.ts test/contract/persona-session.contract.test.ts test/unit/persona-compaction.test.ts test/unit/persona-session.test.ts test/unit/persona-control.test.ts",
+      "result": "exit 0; 54 pass, 0 fail",
+      "deadline_ms": 1200000
+    },
+    {
+      "handle": "bash_10",
+      "command": "~/Developer/zigmini-gateway-wt/persona-sessions-59305b88/.omo/ulw-execute/cleanrun.sh mutation ~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t9 bun run test:mutation persona-compaction",
+      "result": "exit 0; one entry passed; 12 killed, 0 survived",
+      "deadline_ms": 360000
+    },
+    {
+      "handle": "bash_11",
+      "command": "bunx tsc --noEmit && bun test test/unit/persona-compaction.test.ts",
+      "result": "exit 0; TypeScript clean; final four guard cases pass",
+      "deadline_ms": 180000
+    }
+  ],
+  "execution_directory": "~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t9",
+  "security": {
+    "command": "bun scripts/secret-scan.ts --pack <(GIT_MASTER=1 git diff --cached --name-only)",
+    "result": "exit 0; all 13 proposed files scanned; 0 findings, 0 skipped",
+    "scope": "Task files and evidence only; no integration or repository history scan"
+  },
+  "mutation": {
+    "seed": 989258788,
+    "killed": 12,
+    "survived": 0,
+    "watcher_cases": 4,
+    "new_behavior_cases": 13,
+    "artifact": ".omo/evidence/persona-sessions/task-9-mutation.json"
+  },
+  "cleanup": [
+    "All monitored test, compiler and mutation commands exited.",
+    "Nine new contract rigs each reported hub-disconnected,store-closed,http-stopped,native-processes-drained,temp-root-removed.",
+    "Harness stop awaited bridge/model termination and pipe drain, ran owned-processes.py cleanup, and tests asserted temporary root removal.",
+    "Mutation runner reported files=1 passed=1 failed=0 timedOut=0 notRun=0; child supervisor removed mutant trees.",
+    "Final process inventory found zero task-worktree bridge, gateway or model-fixture processes."
+  ],
+  "limitations": [
+    "Scenario f reconstructs the in-process gateway Hub and Store; it does not restart launchd or production.",
+    "LSP initialization cannot find tsserver.js in workspace TypeScript 7.0.2; bunx tsc --noEmit passed instead.",
+    "node_modules is the pre-existing untracked symlink and is excluded from the commit.",
+    "No main/dev merge, push, engine modification, release or production update."
+  ],
+  "out_of_scope_bugs": []
+}

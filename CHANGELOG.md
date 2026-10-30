@@ -4,6 +4,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Persona sessions: compaction, manual `/compact`, context overflow, compaction failure,
+  forced rotation and restart recovery are covered for persona chats by a contract suite. A
+  MEMORY.md over the size cap now shows a warning in the persona conversation.
 - Persona sessions: Android regression tests confirm the app stays on the main conversation
   and ignores persona conversations. No app change.
 - Persona sessions: web persona screens (sidebar group, editor with field origins, defaults,
