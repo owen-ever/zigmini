@@ -1,0 +1,278 @@
+{
+  "target": "persona-sessions todo 10 web/personas.js + src/hub.ts allowedPersonaCommands",
+  "seed": 718633565,
+  "count": 24,
+  "candidates": 218,
+  "excluded": {},
+  "ms": 1968,
+  "results": [
+    {
+      "id": "web/personas.js#equality-flip#1#if (value === null || value === undefined) return \"null\";",
+      "file": "web/personas.js",
+      "line": 403,
+      "operator": "equality-flip",
+      "before": "\tif (value === null || value === undefined) return \"null\";",
+      "after": "\tif (value === null || value !== undefined) return \"null\";",
+      "killedBy": "composed-source-keeps-untouched-entries-verbatim-and-re-emits-touched-or-dropped-ones: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "web/personas.js#statement-deletion#0#if (!Number.isSafeInteger(number)) return { error: `${field.label}: 정수를 입력하세요` };",
+      "file": "web/personas.js",
+      "line": 540,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!Number.isSafeInteger(number)) return { error: `${field.label}: 정수를 입력하세요` };",
+      "after": "",
+      "killedBy": "widget-values-coerce-numbers-skills-selects-and-clear-an-empty-optional-text: undefined == true",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/personas.js#equality-flip#0#if (data.hidden === true) {",
+      "file": "web/personas.js",
+      "line": 685,
+      "operator": "equality-flip",
+      "before": "\tif (data.hidden === true) {",
+      "after": "\tif (data.hidden !== true) {",
+      "killedBy": "persona-updated-hidden-removes-the-persona-and-its-conversation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/personas.js#equality-flip#0#if (field.widget === \"group\" || field.widget === \"model\") {",
+      "file": "web/personas.js",
+      "line": 510,
+      "operator": "equality-flip",
+      "before": "\t\tif (field.widget === \"group\" || field.widget === \"model\") {",
+      "after": "\t\tif (field.widget !== \"group\" || field.widget === \"model\") {",
+      "killedBy": "editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values: row name missing",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/personas.js#logical-flip#0#return typeof name === \"string\" && name !== \"\" && typed === name;",
+      "file": "web/personas.js",
+      "line": 636,
+      "operator": "logical-flip",
+      "before": "\treturn typeof name === \"string\" && name !== \"\" && typed === name;",
+      "after": "\treturn typeof name === \"string\" || name !== \"\" && typed === name;",
+      "killedBy": "delete-button-needs-the-exact-current-name: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/personas.js#negation-removal#0#if (!conversations.some((c) => c.id === data.convId)) {",
+      "file": "web/personas.js",
+      "line": 698,
+      "operator": "negation-removal",
+      "before": "\t\tif (!conversations.some((c) => c.id === data.convId)) {",
+      "after": "\t\tif (conversations.some((c) => c.id === data.convId)) {",
+      "killedBy": "persona-updated-summary-upserts-and-brings-a-missing-conversation-back: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/personas.js#logical-flip#0#if (t[0] === '\"' || t[0] === \"'\") {",
+      "file": "web/personas.js",
+      "line": 247,
+      "operator": "logical-flip",
+      "before": "\tif (t[0] === '\"' || t[0] === \"'\") {",
+      "after": "\tif (t[0] === '\"' && t[0] === \"'\") {",
+      "killedBy": "parse-yaml-reads-the-frontmatter-subset-and-refuses-what-it-does-not-know: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "web/personas.js#logical-flip#0#if (state.kind === \"defaults\" && field.required) continue;",
+      "file": "web/personas.js",
+      "line": 508,
+      "operator": "logical-flip",
+      "before": "\t\tif (state.kind === \"defaults\" && field.required) continue;",
+      "after": "\t\tif (state.kind === \"defaults\" || field.required) continue;",
+      "killedBy": "editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values: row name missing",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#return commands.filter((command) => command.source !== \"skill\" || skills.has(command.name) || skills.has(command.name.replace(/^skill:/, \"\")));",
+      "file": "src/hub.ts",
+      "line": 261,
+      "operator": "logical-flip",
+      "before": "\treturn commands.filter((command) => command.source !== \"skill\" || skills.has(command.name) || skills.has(command.name.replace(/^skill:/, \"\")));",
+      "after": "\treturn commands.filter((command) => command.source !== \"skill\" || skills.has(command.name) && skills.has(command.name.replace(/^skill:/, \"\")));",
+      "killedBy": "persona-command-lists-keep-allowlisted-skills-and-every-other-source: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "web/personas.js#boolean-flip#0#if (!conv?.personaId) return { persona: false, icon: \"\", name: \"\", stale: false, personaId: null };",
+      "file": "web/personas.js",
+      "line": 742,
+      "operator": "boolean-flip",
+      "before": "\tif (!conv?.personaId) return { persona: false, icon: \"\", name: \"\", stale: false, personaId: null };",
+      "after": "\tif (!conv?.personaId) return { persona: true, icon: \"\", name: \"\", stale: false, personaId: null };",
+      "killedBy": "header-view-names-the-persona-with-its-icon-and-badge-and-nothing-for-main: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/personas.js#equality-flip#0#active: conv.id === view.current, running: view.running.has(conv.id) || view.busy(conv.id) === true,",
+      "file": "web/personas.js",
+      "line": 733,
+      "operator": "equality-flip",
+      "before": "\t\t\tactive: conv.id === view.current, running: view.running.has(conv.id) || view.busy(conv.id) === true,",
+      "after": "\t\t\tactive: conv.id !== view.current, running: view.running.has(conv.id) || view.busy(conv.id) === true,",
+      "killedBy": "sidebar-items-are-the-persona-conversations-with-active-running-pending-and-stale: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "web/personas.js#statement-deletion#0#if (typeof value === \"number\") return Number.isFinite(value) ? String(value) : \"null\";",
+      "file": "web/personas.js",
+      "line": 405,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof value === \"number\") return Number.isFinite(value) ? String(value) : \"null\";",
+      "after": "",
+      "killedBy": "emit-scalar-quotes-what-yaml-would-read-as-another-type-or-structure: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "web/personas.js#negation-removal#0#const deletedAt = match && !Number.isNaN(Date.parse(match[2])) ? new Date(match[2]).toISOString() : null;",
+      "file": "web/personas.js",
+      "line": 757,
+      "operator": "negation-removal",
+      "before": "\t\tconst deletedAt = match && !Number.isNaN(Date.parse(match[2])) ? new Date(match[2]).toISOString() : null;",
+      "after": "\t\tconst deletedAt = match && Number.isNaN(Date.parse(match[2])) ? new Date(match[2]).toISOString() : null;",
+      "killedBy": "trash-rows-carry-the-persona-id-and-deletion-time-from-the-entry-name: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/personas.js#logical-flip#0#conversations: conversations.filter((c) => c.id !== convId && c.personaId !== data.id),",
+      "file": "web/personas.js",
+      "line": 689,
+      "operator": "logical-flip",
+      "before": "\t\t\tconversations: conversations.filter((c) => c.id !== convId && c.personaId !== data.id),",
+      "after": "\t\t\tconversations: conversations.filter((c) => c.id !== convId || c.personaId !== data.id),",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 59
+    },
+    {
+      "id": "web/personas.js#logical-flip#1#return typeof name === \"string\" && name !== \"\" && typed === name;",
+      "file": "web/personas.js",
+      "line": 636,
+      "operator": "logical-flip",
+      "before": "\treturn typeof name === \"string\" && name !== \"\" && typed === name;",
+      "after": "\treturn typeof name === \"string\" && name !== \"\" || typed === name;",
+      "killedBy": "delete-button-needs-the-exact-current-name: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/personas.js#return-change#0#if (t === \"\" || t === \"~\" || /^null$/i.test(t)) return null;",
+      "file": "web/personas.js",
+      "line": 242,
+      "operator": "return-change",
+      "before": "\tif (t === \"\" || t === \"~\" || /^null$/i.test(t)) return null;",
+      "after": "\tif (t === \"\" || t === \"~\" || /^null$/i.test(t)) return \"context_changed\";",
+      "killedBy": "parse-yaml-reads-the-frontmatter-subset-and-refuses-what-it-does-not-know: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/personas.js#negation-removal#0#if (field.options && !field.options.includes(text)) return { error: `${field.label}: ${field.options.join(\", \")} 중 하나` };",
+      "file": "web/personas.js",
+      "line": 550,
+      "operator": "negation-removal",
+      "before": "\t\tif (field.options && !field.options.includes(text)) return { error: `${field.label}: ${field.options.join(\", \")} 중 하나` };",
+      "after": "\t\tif (field.options && field.options.includes(text)) return { error: `${field.label}: ${field.options.join(\", \")} 중 하나` };",
+      "killedBy": "widget-values-coerce-numbers-skills-selects-and-clear-an-empty-optional-text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/personas.js#equality-flip#0#if (text === \"\" || PLAIN_UNSAFE.test(text) || PLAIN_RESERVED.test(text) || PLAIN_NUMERIC.test(text)) return JSON.stringify(text);",
+      "file": "web/personas.js",
+      "line": 407,
+      "operator": "equality-flip",
+      "before": "\tif (text === \"\" || PLAIN_UNSAFE.test(text) || PLAIN_RESERVED.test(text) || PLAIN_NUMERIC.test(text)) return JSON.stringify(text);",
+      "after": "\tif (text !== \"\" || PLAIN_UNSAFE.test(text) || PLAIN_RESERVED.test(text) || PLAIN_NUMERIC.test(text)) return JSON.stringify(text);",
+      "killedBy": "composed-source-keeps-untouched-entries-verbatim-and-re-emits-touched-or-dropped-ones: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/personas.js#equality-flip#0#if (value !== undefined) header += emitEntry(key, value);",
+      "file": "web/personas.js",
+      "line": 587,
+      "operator": "equality-flip",
+      "before": "\t\tif (value !== undefined) header += emitEntry(key, value);",
+      "after": "\t\tif (value === undefined) header += emitEntry(key, value);",
+      "killedBy": "composed-source-keeps-untouched-entries-verbatim-and-re-emits-touched-or-dropped-ones: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/personas.js#equality-flip#0#entries.push({ key: key ? (key[1][0] === '\"' || key[1][0] === \"'\" ? parseQuoted(key[1]) : key[1]) : null, raw: `${line}\\n` });",
+      "file": "web/personas.js",
+      "line": 459,
+      "operator": "equality-flip",
+      "before": "\t\t\tentries.push({ key: key ? (key[1][0] === '\"' || key[1][0] === \"'\" ? parseQuoted(key[1]) : key[1]) : null, raw: `${line}\\n` });",
+      "after": "\t\t\tentries.push({ key: key ? (key[1][0] !== '\"' || key[1][0] === \"'\" ? parseQuoted(key[1]) : key[1]) : null, raw: `${line}\\n` });",
+      "killedBy": "editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/personas.js#logical-flip#0#const text = typeof input === \"string\" ? input : input === null || input === undefined ? \"\" : String(input);",
+      "file": "web/personas.js",
+      "line": 536,
+      "operator": "logical-flip",
+      "before": "\tconst text = typeof input === \"string\" ? input : input === null || input === undefined ? \"\" : String(input);",
+      "after": "\tconst text = typeof input === \"string\" ? input : input === null && input === undefined ? \"\" : String(input);",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 79
+    },
+    {
+      "id": "web/personas.js#logical-flip#0#if (own.schema !== undefined && own.schema !== 1) errors.push({ name: \"schema\", message: \"스키마 버전은 1입니다\" });",
+      "file": "web/personas.js",
+      "line": 612,
+      "operator": "logical-flip",
+      "before": "\tif (own.schema !== undefined && own.schema !== 1) errors.push({ name: \"schema\", message: \"스키마 버전은 1입니다\" });",
+      "after": "\tif (own.schema !== undefined || own.schema !== 1) errors.push({ name: \"schema\", message: \"스키마 버전은 1입니다\" });",
+      "killedBy": "validation-reports-required-fields-lengths-ranges-the-model-pair-and-forbidden-tools: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "web/personas.js#statement-deletion#0#return items;",
+      "file": "web/personas.js",
+      "line": 737,
+      "operator": "statement-deletion",
+      "before": "\treturn items;",
+      "after": "",
+      "killedBy": "sidebar-items-are-the-persona-conversations-with-active-running-pending-and-stale: undefined is not an object (evaluating 'items.length')",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/personas.js#logical-flip#0#if (typeof own.description === \"string\" && characters(own.description) > DESCRIPTION_MAX) errors.push({ name: \"description\", message: `목적 한 줄은 ${DESCRIPTION_MAX}자 이하입니다 (지금 ${characters(own.description)}자)` });",
+      "file": "web/personas.js",
+      "line": 609,
+      "operator": "logical-flip",
+      "before": "\tif (typeof own.description === \"string\" && characters(own.description) > DESCRIPTION_MAX) errors.push({ name: \"description\", message: `목적 한 줄은 ${DESCRIPTION_MAX}자 이하입니다 (지금 ${characters(own.description)}자)` });",
+      "after": "\tif (typeof own.description === \"string\" || characters(own.description) > DESCRIPTION_MAX) errors.push({ name: \"description\", message: `목적 한 줄은 ${DESCRIPTION_MAX}자 이하입니다 (지금 ${characters(own.description)}자)` });",
+      "killedBy": "validation-reports-required-fields-lengths-ranges-the-model-pair-and-forbidden-tools: Spread syntax requires ...iterable not be null or undefined",
+      "verdict": "killed",
+      "ms": 52
+    }
+  ],
+  "survivors": [
+    "web/personas.js#logical-flip#0#conversations: conversations.filter((c) => c.id !== convId && c.personaId !== data.id),",
+    "web/personas.js#logical-flip#0#const text = typeof input === \"string\" ? input : input === null || input === undefined ? \"\" : String(input);"
+  ]
+}

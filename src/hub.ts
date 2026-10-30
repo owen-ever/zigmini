@@ -256,6 +256,11 @@ export interface SlashCommand {
 	source: string;
 }
 
+/** A persona session's command list (D5): skill commands outside its `skills` allowlist are left out; other sources stay. */
+export function allowedPersonaCommands<T extends { readonly name: string; readonly source: string }>(commands: readonly T[], skills: ReadonlySet<string>): T[] {
+	return commands.filter((command) => command.source !== "skill" || skills.has(command.name) || skills.has(command.name.replace(/^skill:/, "")));
+}
+
 interface WorkWake {
 	input: StoredEvent;
 	/** Releases a live receipt wait after reconciliation or connection loss. Absent after restart. */
@@ -2030,9 +2035,17 @@ export class Hub {
 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
 		const { sessionId } = await this.ensureSession(conv);
 		const { commands } = await this.requireOmo().command<{ commands: { name: string; description?: string; source: string }[] }>("get_commands", { sessionId });
-		const listed = commands.map((c) => ({ name: c.name, description: c.description ?? "", source: c.source }));
+		const visible = conv.personaId ? allowedPersonaCommands(commands, this.personaSkills(conv.personaId)) : commands;
+		const listed = visible.map((c) => ({ name: c.name, description: c.description ?? "", source: c.source }));
 		const own = [...(this.options.versionReport ? [VERSION_COMMAND] : []), ...(this.options.usageReport ? [USAGE_COMMAND] : []), COMPACT_COMMAND];
 		return [...listed.filter((c) => !own.some((command) => command.name === c.name)), ...own];
+	}
+
+	/** The persona's skills allowlist (D4.2, merged definition `skills`); the extension limits the session to the same set. */
+	private personaSkills(personaId: string): ReadonlySet<string> {
+		const files = this.options.personas ?? new PersonaFileStore();
+		const skills = mergePersonaDefinition(files.read(personaId), files.readDefaults()).fields.skills;
+		return new Set(Array.isArray(skills) ? skills.filter((skill): skill is string => typeof skill === "string") : []);
 	}
 
 	answerAction(data: ActionAnswerData, conv?: string): boolean {

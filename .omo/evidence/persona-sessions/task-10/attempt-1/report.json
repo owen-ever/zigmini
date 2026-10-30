@@ -1,0 +1,141 @@
+{
+  "task": "persona-sessions todo 10 browser QA",
+  "engine": "Aside CLI repl (browser order 1)",
+  "widths": {
+    "desktop": 1280,
+    "mobile": 390
+  },
+  "pass": false,
+  "steps": [
+    {
+      "name": "desktop-create-chat",
+      "ok": false,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1280,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1280,
+              900
+            ]
+          }
+        },
+        {
+          "name": "sidebar group above conversation list",
+          "pass": true
+        },
+        {
+          "name": "empty persona list line",
+          "pass": true
+        },
+        {
+          "name": "new editor shows name, description, toggles and body",
+          "pass": true
+        },
+        {
+          "name": "forbidden tools are not offered",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "01-desktop-sidebar-empty.png"
+      ],
+      "error": "    at <eval> (repl.js:33:70) | ",
+      "ms": 1766
+    },
+    {
+      "name": "desktop-edit-stale-rotate",
+      "ok": false,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1280,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1280,
+              900
+            ]
+          }
+        }
+      ],
+      "shots": [],
+      "error": "    at visible (repl.js:5:100) | ",
+      "ms": 20960
+    },
+    {
+      "name": "desktop-delete-restore",
+      "ok": false,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1280,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1280,
+              900
+            ]
+          }
+        }
+      ],
+      "shots": [],
+      "error": "    at visible (repl.js:5:100) | ",
+      "ms": 21020
+    },
+    {
+      "name": "mobile-390",
+      "ok": false,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844
+            ],
+            "viewport": "set",
+            "size": [
+              390,
+              844
+            ]
+          }
+        },
+        {
+          "name": "sidebar hidden on the phone width",
+          "pass": true
+        },
+        {
+          "name": "phone list shows the persona with open and edit",
+          "pass": false
+        }
+      ],
+      "shots": [
+        "13-mobile-chat.png",
+        "14-mobile-persona-list.png"
+      ],
+      "error": "    at <eval> (repl.js:25:80) | ",
+      "ms": 1063
+    }
+  ],
+  "api": {
+    "personasAfter": [],
+    "trashAfter": []
+  },
+  "at": "2026-10-30T15:15:16.720Z"
+}

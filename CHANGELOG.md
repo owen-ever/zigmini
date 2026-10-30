@@ -4,6 +4,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Persona sessions: web persona screens (sidebar group, editor with field origins, defaults,
+  clone, delete with name retype, 보관함 restore, knowledge files and source upload, stale
+  badge with 새 세션). The "/" menu hides skills a persona may not use.
 - Persona sessions: personas can search only their own conversation history
   (`zgw_persona_history_search`); with `tools.web` on, research notes go to
   `knowledge/notes/` with source URLs.

@@ -1,0 +1,43 @@
+$ env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test/fixtures/persona-web-qa.ts .omo/evidence/persona-sessions/task-10
+# cwd: worktree feat/persona-sessions-59305b88-t10; exit=1 ms=241775
+PERSONA_QA_READY {"webUrl":"http://127.0.0.1:49830"}
+QA_STEP desktop-create-chat ok=false shots=1 checks=5 error=    at <eval> (repl.js:33:70) | 
+QA_CHECK desktop-create-chat {"name":"viewport","pass":true,"detail":{"requested":[1280,900],"viewport":"set","size":[1280,900]}}
+QA_CHECK desktop-create-chat {"name":"sidebar group above conversation list","pass":true}
+QA_CHECK desktop-create-chat {"name":"empty persona list line","pass":true}
+QA_CHECK desktop-create-chat {"name":"new editor shows name, description, toggles and body","pass":true}
+QA_CHECK desktop-create-chat {"name":"forbidden tools are not offered","pass":true}
+QA_STEP desktop-edit-stale-rotate ok=false shots=0 checks=1 error=    at visible (repl.js:5:100) | 
+QA_CHECK desktop-edit-stale-rotate {"name":"viewport","pass":true,"detail":{"requested":[1280,900],"viewport":"set","size":[1280,900]}}
+QA_STEP desktop-delete-restore ok=false shots=0 checks=1 error=    at visible (repl.js:5:100) | 
+QA_CHECK desktop-delete-restore {"name":"viewport","pass":true,"detail":{"requested":[1280,900],"viewport":"set","size":[1280,900]}}
+QA_STEP mobile-390 ok=false shots=2 checks=3 error=    at <eval> (repl.js:25:80) | 
+QA_CHECK mobile-390 {"name":"viewport","pass":true,"detail":{"requested":[390,844],"viewport":"set","size":[390,844]}}
+QA_CHECK mobile-390 {"name":"sidebar hidden on the phone width","pass":true}
+QA_CHECK mobile-390 {"name":"phone list shows the persona with open and edit","pass":false}
+PERSONA_QA_RESULT pass=false steps=desktop-create-chat:false,desktop-edit-stale-rotate:false,desktop-delete-restore:false,mobile-390:false
+PERSONA_QA_STOPPED
+
+--- stderr ---
+$ bun host/heavy-slot.ts run test -- bun test/fixtures/persona-web-qa.ts ".omo/evidence/persona-sessions/task-10"
+슬롯 대기: test (사용 중: 23538, 53128)
+슬롯 대기: test (사용 중: 23538, 53128)
+슬롯 대기: test (사용 중: 23538, 53128)
+슬롯 대기: test (사용 중: 23538, 53128)
+슬롯 대기: test (사용 중: 21981, 53736)
+슬롯 대기: test (사용 중: 21981, 53736)
+슬롯 대기: test (사용 중: 21981, 51137)
+슬롯 대기: test (사용 중: 21981, 51137)
+슬롯 대기: test (사용 중: 21981, 51137)
+슬롯 대기: test (사용 중: 21981, 51137)
+슬롯 대기: test (사용 중: 21981, 51137)
+슬롯 대기: test (사용 중: 21981, 51137)
+슬롯 대기: test (사용 중: 21981, 51137)
+슬롯 대기: test (사용 중: 21981, 51137)
+슬롯 대기: test (사용 중: 21981, 51137)
+슬롯 대기: test (사용 중: 21981, 51137)
+슬롯 대기: test (사용 중: 21981, 35171)
+슬롯 대기: test (사용 중: 21981, 35171)
+슬롯 대기: test (사용 중: 21981, 35171)
+슬롯 대기: test (사용 중: 21981, 55426)
+error: script "heavy" exited with code 1

@@ -1,0 +1,21 @@
+$ bun host/heavy-slot.ts run test -- bun test/fixtures/persona-web-qa.ts "~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t10/.omo/evidence/persona-sessions/task-10"
+PERSONA_QA_READY {"webUrl":"http://127.0.0.1:50306"}
+QA_STEP desktop-create-chat ok=false shots=2 checks=6 error={"name":"Error","message":"timeout waiting for visible #persona-head","stack":["    at until (repl.js:11:185)",""]}
+QA_CHECK desktop-create-chat {"name":"viewport","pass":true,"detail":{"requested":[1280,900],"viewport":"set","size":[1280,900]}}
+QA_CHECK desktop-create-chat {"name":"sidebar group above conversation list","pass":true}
+QA_CHECK desktop-create-chat {"name":"empty persona list line","pass":true}
+QA_CHECK desktop-create-chat {"name":"new editor shows name, description, toggles and body","pass":true}
+QA_CHECK desktop-create-chat {"name":"forbidden tools are not offered","pass":true}
+QA_CHECK desktop-create-chat {"name":"origin labels name package defaults and the persona","pass":true,"detail":["패키지 기본값","페르소나","값 없음","값 없음","값 없음","값 없음","값 없음","페르소나","페르소나","패키지 기본값","패키지 기본값","패키지 기본값","패키지 기본값"]}
+QA_STEP desktop-edit-stale-rotate ok=false shots=0 checks=1 error={"name":"Error","message":"timeout waiting for visible #persona-list li[data-conv]","stack":["    at until (repl.js:11:185)",""]}
+QA_CHECK desktop-edit-stale-rotate {"name":"viewport","pass":true,"detail":{"requested":[1280,900],"viewport":"set","size":[1280,900]}}
+QA_STEP desktop-delete-restore ok=false shots=0 checks=1 error={"name":"Error","message":"timeout waiting for visible #persona-list li[data-conv]","stack":["    at until (repl.js:11:185)",""]}
+QA_CHECK desktop-delete-restore {"name":"viewport","pass":true,"detail":{"requested":[1280,900],"viewport":"set","size":[1280,900]}}
+QA_STEP mobile-390 ok=false shots=2 checks=3 error={"name":"Error","message":"Selector \"#pe-persona-list [data-act='edit']:nth(0)\" not found","stack":["    at <eval> (repl.js:34:13)",""]}
+QA_CHECK mobile-390 {"name":"viewport","pass":true,"detail":{"requested":[390,844],"viewport":"set","size":[390,844]}}
+QA_CHECK mobile-390 {"name":"sidebar hidden on the phone width","pass":true}
+QA_CHECK mobile-390 {"name":"phone list shows the persona with open and edit","pass":false}
+PERSONA_QA_RESULT pass=false steps=desktop-create-chat:false,desktop-edit-stale-rotate:false,desktop-delete-restore:false,mobile-390:false
+PERSONA_QA_STOPPED
+error: script "heavy" exited with code 1
+QA_EXIT=1

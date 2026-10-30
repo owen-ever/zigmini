@@ -1,0 +1,161 @@
+{
+  "task": "persona-sessions todo 10 browser QA",
+  "engine": "Aside CLI repl (browser order 1)",
+  "widths": {
+    "desktop": 1280,
+    "mobile": 390
+  },
+  "pass": false,
+  "steps": [
+    {
+      "name": "desktop-create-chat",
+      "ok": false,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1280,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1280,
+              900
+            ]
+          }
+        },
+        {
+          "name": "sidebar group above conversation list",
+          "pass": true
+        },
+        {
+          "name": "empty persona list line",
+          "pass": true
+        },
+        {
+          "name": "new editor shows name, description, toggles and body",
+          "pass": true
+        },
+        {
+          "name": "forbidden tools are not offered",
+          "pass": true
+        },
+        {
+          "name": "origin labels name package defaults and the persona",
+          "pass": true,
+          "detail": [
+            "패키지 기본값",
+            "페르소나",
+            "값 없음",
+            "값 없음",
+            "값 없음",
+            "값 없음",
+            "값 없음",
+            "페르소나",
+            "페르소나",
+            "패키지 기본값",
+            "패키지 기본값",
+            "패키지 기본값",
+            "패키지 기본값"
+          ]
+        }
+      ],
+      "shots": [
+        "01-desktop-sidebar-empty.png",
+        "02-desktop-editor-new.png"
+      ],
+      "error": "{\"name\":\"Error\",\"message\":\"timeout waiting for visible #persona-head\",\"stack\":[\"    at until (repl.js:11:185)\",\"\"]}",
+      "ms": 22321
+    },
+    {
+      "name": "desktop-edit-stale-rotate",
+      "ok": false,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1280,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1280,
+              900
+            ]
+          }
+        }
+      ],
+      "shots": [],
+      "error": "{\"name\":\"Error\",\"message\":\"timeout waiting for visible #persona-list li[data-conv]\",\"stack\":[\"    at until (repl.js:11:185)\",\"\"]}",
+      "ms": 20881
+    },
+    {
+      "name": "desktop-delete-restore",
+      "ok": false,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1280,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1280,
+              900
+            ]
+          }
+        }
+      ],
+      "shots": [],
+      "error": "{\"name\":\"Error\",\"message\":\"timeout waiting for visible #persona-list li[data-conv]\",\"stack\":[\"    at until (repl.js:11:185)\",\"\"]}",
+      "ms": 20876
+    },
+    {
+      "name": "mobile-390",
+      "ok": false,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844
+            ],
+            "viewport": "set",
+            "size": [
+              390,
+              844
+            ]
+          }
+        },
+        {
+          "name": "sidebar hidden on the phone width",
+          "pass": true
+        },
+        {
+          "name": "phone list shows the persona with open and edit",
+          "pass": false
+        }
+      ],
+      "shots": [
+        "13-mobile-chat.png",
+        "14-mobile-persona-list.png"
+      ],
+      "error": "{\"name\":\"Error\",\"message\":\"Selector \\\"#pe-persona-list [data-act='edit']:nth(0)\\\" not found\",\"stack\":[\"    at <eval> (repl.js:34:13)\",\"\"]}",
+      "ms": 1135
+    }
+  ],
+  "api": {
+    "personasAfter": [],
+    "trashAfter": []
+  },
+  "at": "2026-10-30T15:20:40.925Z"
+}
