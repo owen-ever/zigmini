@@ -39,7 +39,7 @@ Source of truth: `docs/persona-sessions-design.md` on branch `docs/persona-sessi
 | IS-8 | `.trash` entries older than 30 days are removed by gateway GC; hidden conversation rows stay in the DB | D3.1 |
 | IS-9 | Adding a definition field = one registry row + apply code + one test; unknown fields survive load/save | D2.3 |
 | IS-10 | Web research tools (`web_search`, `webfetch`) open only when `tools.web: true`; results go into `knowledge/notes/` with source URLs | D6 |
-| IS-11 | Android app shows persona conversations as normal conversations and never shows hidden ones | D5 |
+| IS-11 | The Android app keeps working unchanged with persona conversations present on the server: it parses snapshots containing `personaId`/hidden rows, stays on the main conversation, and never shows persona events in the main chat. Opening persona conversations in the app is NOT in scope (confirmed requirement "웹 우선, 앱은 추후"; app shows only `main` today: `AppModel.kt:779`, `Chat.kt` filters other conversations) | User requirement; D5 corrected |
 
 | Row | Statement | Reason |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ Source of truth: `docs/persona-sessions-design.md` on branch `docs/persona-sessi
 | GAP-9 | No history search tool | IS-7 |
 | GAP-10 | GC has no persona-trash kind (src/gc.ts:20) | IS-8 |
 | GAP-11 | Web has no persona screens (web/index.html:21, web/app.js:2148-2153) | IS-1 |
-| GAP-12 | Android not checked against hidden/persona conversations | IS-11 |
+| GAP-12 | No test proves the app tolerates persona/hidden conversations and filters persona events out of main | IS-11 |
 
 ### Must have
 - Everything in D2-D6 and D9.1 items 1-8.
@@ -65,7 +65,7 @@ Source of truth: `docs/persona-sessions-design.md` on branch `docs/persona-sessi
 ### Must NOT have (guardrails, anti-slop, scope boundaries)
 - No change to main's instructions, tools, or session policy text in task-control.ts besides adding `zgw_persona_list` to main.
 - No engine (OMO) patch, no change to `src/engine/compat.json`, no `~/.omo/agent/settings.json` change.
-- No Android persona UI, no persona-to-persona or main-to-persona calls, no pre-built personas, no export/import, no per-persona API keys, no `tools.bash` option, no login-required browsing.
+- No Android persona UI and no Android conversation list/switching (later work, user requirement "앱은 추후"), no persona-to-persona or main-to-persona calls, no pre-built personas, no export/import, no per-persona API keys, no `tools.bash` option, no login-required browsing.
 - No opening the production DB (`~/.zigmini/data/gateway.sqlite`) from any process; tests use isolated homes only.
 - No home absolute paths in committed files; write `~`.
 - No dev merge, push to main, version bump, npm publish, or production update inside execution todos; one dev integration at the end with user permission.
@@ -245,11 +245,11 @@ File ownership (no two todos in one wave edit the same file): `src/hub.ts` = 3 (
   Recommended task executor category: quick
 
 - [ ] 14. Android check for persona and hidden conversations
-  What to do: Verify the app (android/core Gateway/Chat models) ignores unknown `personaId` and never shows hidden conversations (server already filters). Add a core unit test with a snapshot containing `personaId`; change code only if parsing fails.
+  What to do: Regression only, no new app feature. Add core unit tests in `android/core/src/test/kotlin/dev/zigmini/core/`: (a) snapshot JSON with conversations `main` + a persona conversation carrying `personaId` parses, and `ChatState` stays on `main`; (b) events whose `conv` is the persona conversation are not added to the main chat (`Chat.kt` filter); (c) unknown `personaId` values (null, number) do not throw. App test in `android/app/src/test/kotlin/dev/zigmini/app/` drives `AppModel` snapshot handling (`AppModel.kt:779`) with the same fixture and asserts the displayed messages are main only. Change app/core code only if a test fails, and only to keep main-only behavior. Also update design doc D5 line "앱은 페르소나 대화를 일반 대화처럼 보여 줍니다" to "앱은 1차에서 main 대화만 보여 주고 페르소나 대화는 열 수 없습니다(추후)" in todo 15.
   Closes: GAP-12 | Parallelization: Wave 5 | Blocked by: 3 | Blocks: 16
   References: android/core/src/main/kotlin/dev/zigmini/core/Gateway.kt, Chat.kt.
   Acceptance: `env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy android -- ./android/build.sh test` passes.
-  QA: happy = persona conv parsed; failure = malformed personaId tolerated. Evidence task-14.txt.
+  QA: happy = persona conv in snapshot, app still shows main messages only; failure = persona event never appears in main chat; malformed personaId tolerated. Evidence task-14.txt.
   Commit: Y | test(android): persona conversation snapshot
   Recommended task executor category: unspecified-low
 
@@ -299,6 +299,6 @@ Each todo: one focused commit on its own branch (author owen-ever noreply), merg
 | IS-8 | 13 | 30-day boundary | task-13.txt |
 | IS-9 | 1 | unknown key round-trip | task-1.txt |
 | IS-10 | 6, 12 | allowlist with web on/off; persona-research contract (file + URL) | task-6.txt, task-12.json |
-| IS-11 | 14 | persona conv parsed | task-14.txt |
+| IS-11 | 14 | app stays main-only with persona conversations present | task-14.txt |
 
 Out of plan (user step after deployment, design stage 5): the user builds examples 1-3 and reports missing fields.
