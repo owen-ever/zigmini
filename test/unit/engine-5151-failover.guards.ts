@@ -208,15 +208,18 @@ async function drain(stream: AsyncIterable<unknown>): Promise<unknown> {
 		return error;
 	}
 }
-async function failoverRun(engine: Engine, failure: string, options: { sessionKey?: string; legacy?: boolean; accounts?: Account[] } = {}) {
+async function failoverRun(engine: Engine, failure: string,
+	options: { sessionKey?: string; legacy?: boolean; accounts?: Account[]; selectAfterFailure?: () => Account } = {}) {
 	const accounts = options.accounts ?? [{ name: "alpha", source: "oauth" }, { name: "beta", source: "oauth" }];
 	const store = memoryStore(accounts);
 	const attempts: string[] = [];
 	const events: FailoverEvent[] = [];
 	const thrown = await drain(engine.runFailover({
 		accounts, store, providerId: "anthropic-subscription", now: () => NOW, model: "claude-opus-5-5",
-		selectFn: (current: readonly Account[]) => engine.selectAccount(current, { now: NOW, model: "claude-opus-5-5",
-			...(options.sessionKey === undefined ? {} : { sessionId: options.sessionKey }), accountOrder: ["alpha", "beta"] }),
+		// Bug 240: selectAfterFailure replaces the selection that follows the first failed attempt.
+		selectFn: (current: readonly Account[]) => attempts.length > 0 && options.selectAfterFailure ? options.selectAfterFailure()
+			: engine.selectAccount(current, { now: NOW, model: "claude-opus-5-5",
+				...(options.sessionKey === undefined ? {} : { sessionId: options.sessionKey }), accountOrder: ["alpha", "beta"] }),
 		classify: (error: unknown) => engine.classifyForRequest(error, options.legacy ?? false),
 		...(options.sessionKey === undefined ? {} : { sessionKey: options.sessionKey }),
 		onFailover: (event: FailoverEvent) => { events.push(event); },
@@ -521,6 +524,15 @@ export const BEHAVIOR_GUARDS: readonly Guard<Modules>[] = [
 		strictEqual((thrown.original.original as Error).message, RATE);
 		deepStrictEqual(result.attempts, ["alpha"]);
 		strictEqual(result.events.length, 1);
+	} },
+	{ name: "5151 a selection error that already carries its own original keeps it", run: async ({ engine }) => {
+		// Bug 240: only an error without .original gets the failed attempt's error.
+		const own = new Error("selection cause");
+		const selectionError = Object.assign(new Error("selection failed"), { original: own });
+		const result = await failoverRun(engine(), RATE, { sessionKey: "session-a", selectAfterFailure: () => { throw selectionError; } });
+		strictEqual(result.thrown, selectionError);
+		strictEqual(selectionError.original, own);
+		deepStrictEqual(result.attempts, ["alpha"]);
 	} },
 ];
 
