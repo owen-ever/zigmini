@@ -1,0 +1,13 @@
+src/security/baseline.ts
+src/runtime/paths.ts
+test/unit/security-baseline.test.ts
+test/unit/security-baseline.guards.ts
+test/mutation/security-baseline.test.ts
+.omo/evidence/security-scan-unification/task-6.json
+.omo/evidence/security-scan-unification/task-6-review.md
+.omo/evidence/security-scan-unification/task-6-checks.log
+.omo/evidence/security-scan-unification/task-6-files.txt
+.omo/evidence/security-scan-unification/2026-10-31T082431.661Z-security-baseline-seed391894099.json
+.omo/evidence/security-scan-unification/2026-10-31T082543.399Z-security-baseline-seed341366745.json
+.omo/evidence/security-scan-unification/2026-10-31T082630.425Z-security-baseline-seed329120968.json
+.omo/evidence/security-scan-unification/2026-10-31T082632.067Z-security-baseline-seed1399212117.json

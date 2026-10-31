@@ -1,0 +1,139 @@
+{
+  "task": 6,
+  "work": "1cedcbe3",
+  "date": "2026-10-31",
+  "status": "acceptance_verified",
+  "branch": "feat/security-engine-move",
+  "upstreamCommit": "dec6586d585b003645d36b30f28c02831ed21793",
+  "scope": [
+    "src/security/baseline.ts",
+    "src/runtime/paths.ts",
+    "test/unit/security-baseline.test.ts",
+    "test/unit/security-baseline.guards.ts",
+    "test/mutation/security-baseline.test.ts"
+  ],
+  "checks": [
+    {
+      "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run typecheck",
+      "exitCode": 0
+    },
+    {
+      "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun test test/unit/security-baseline.test.ts test/unit/runtime-paths.test.ts",
+      "exitCode": 0,
+      "passed": 31,
+      "failed": 0,
+      "baselineGuards": 18,
+      "existingRuntimePathTests": 13
+    },
+    {
+      "command": "ZGW_MUTATION_COUNT=120 ZGW_MUTATION_EVIDENCE_DIR=.omo/evidence/security-scan-unification env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun run test:mutation security-baseline",
+      "exitCode": 0,
+      "seed": 329120968,
+      "candidates": 120,
+      "mutants": 120,
+      "killed": 120,
+      "survivors": 0,
+      "excludedEquivalentMutants": 0,
+      "controlMs": 50,
+      "durationMs": 8931,
+      "receipt": "2026-10-31T082630.425Z-security-baseline-seed329120968.json"
+    },
+    {
+      "command": "ZGW_MUTATION_EVIDENCE_DIR=.omo/evidence/security-scan-unification env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun run test:mutation security-baseline",
+      "exitCode": 0,
+      "seed": 1399212117,
+      "candidates": 120,
+      "mutants": 20,
+      "killed": 20,
+      "survivors": 0,
+      "excludedEquivalentMutants": 0,
+      "controlMs": 45,
+      "durationMs": 1546,
+      "receipt": "2026-10-31T082632.067Z-security-baseline-seed1399212117.json"
+    }
+  ],
+  "acceptance": {
+    "schemaAndTypedResults": "CONFIRMED: src/security/baseline.ts:8-52",
+    "shapeParsing": "CONFIRMED: src/security/baseline.ts:60",
+    "sourcePrecedenceWithoutValidationFallback": "CONFIRMED: src/security/baseline.ts:112",
+    "runtimeDefaultAndEnvironmentOverride": "CONFIRMED: src/runtime/paths.ts:142",
+    "sixReadErrors": "CONFIRMED: test/unit/security-baseline.guards.ts, read-reports-all-six-errors-without-echoing-input",
+    "ownedRegular0600File": "CONFIRMED: src/security/baseline.ts:124; descriptor ownership, special modes, nonregular metadata and symlink-race guards",
+    "privateAtomicWrite": "CONFIRMED: src/security/baseline.ts:147; creation-time 0600 file, 0700 directory and recursive parent, fsync, rename, cleanup and old-file-preservation guards",
+    "cliExitMapping": "Not implemented here; todo 14 owns it"
+  },
+  "mutationGuardRatio": {
+    "newGuardFunctions": 18,
+    "newLiteralTestBlocks": 2,
+    "appendixBRatio": 0.9,
+    "expandedRunnableNewTestsIncludingMutation": 19,
+    "conservativeExpandedRatio": 0.4864864864864865,
+    "minimum": 0.2
+  },
+  "failureHistory": [
+    {
+      "stage": "before implementation",
+      "exitCode": 1,
+      "reason": "The new unit test imported a baseline module that did not yet exist",
+      "evidence": "task-6-checks.log"
+    },
+    {
+      "stage": "initial typecheck",
+      "exitCode": 1,
+      "reason": "The fstatSync test-double implementation omitted the bigint overload",
+      "resolution": "Use a real Stats fixture with mockReturnValue",
+      "evidence": "task-6-checks.log"
+    },
+    {
+      "stage": "initial runtime path regression",
+      "exitCode": 1,
+      "reason": "Adding properties directly to RuntimePaths broke two existing exact-object assertions",
+      "resolution": "Keep runtimePaths unchanged and export securityBaselinePaths using its secrets field",
+      "evidence": "task-6-checks.log"
+    },
+    {
+      "stage": "first mutation sample",
+      "exitCode": 1,
+      "seed": 391894099,
+      "mutants": 20,
+      "killed": 18,
+      "survivors": 2,
+      "resolution": "Add opened-descriptor type and real no-follow symlink-race guards",
+      "receipt": "2026-10-31T082431.661Z-security-baseline-seed391894099.json"
+    },
+    {
+      "stage": "expanded mutation candidates",
+      "exitCode": 1,
+      "seed": 341366745,
+      "mutants": 120,
+      "killed": 117,
+      "survivors": 3,
+      "resolution": "Check unexpected-error propagation and private modes of recursive parent directories",
+      "receipt": "2026-10-31T082543.399Z-security-baseline-seed341366745.json"
+    }
+  ],
+  "decisions": [
+    "Use a dedicated securityBaselinePaths helper instead of expanding the exact existing RuntimePaths object.",
+    "The file parser projects value and scopes for scanner use; it does not import the store or apply store normalization policy.",
+    "The writer reports a value-free typed write_failed result; read validation reports typed expected filesystem and format failures.",
+    "Retain pre-open lstat checks and descriptor checks to reject insecure replacements; no-follow and nonblocking open prevent symlink traversal and FIFO blocking.",
+    "Keep all failed mutation receipts and strengthen guards rather than removing conditions, weakening assertions, or excluding mutants."
+  ],
+  "limitations": [
+    "TypeScript LSP is unavailable because the existing TypeScript 7.0.2 package has no tsserver.js; tsc --noEmit passed.",
+    "Independent reviewer launch was refused by the subagent nesting limit. No independent review approval is claimed.",
+    "The timeout executable was unavailable, but the upstream handoff already existed and began with DONE.",
+    "The first waiting mutation monitor was cancelled before execution to add a creation-time permission observation.",
+    "Unrelated changes appeared in the shared worktree while the mutation slot was pending. They remain outside this node's edit and commit scope."
+  ],
+  "cleanup": {
+    "testDirectories": "Removed in guard finally blocks",
+    "mutationTreesAndChildren": "Removed by the existing mutation supervisor and runner",
+    "heavyCommands": "Finished and released slots",
+    "productionServices": "Never started, stopped, queried or modified"
+  },
+  "supportingEvidence": [
+    "task-6-checks.log",
+    "task-6-review.md"
+  ]
+}
