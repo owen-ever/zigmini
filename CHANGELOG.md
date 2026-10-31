@@ -5,7 +5,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - Mutation suite repairs (bugs 228, 229, 232, 238-244; tests and test tooling only, no product behavior change):
-  - Bug 228: `test:mutation` makes each file's temp dir under a short base (`ZGW_MUTATION_TMP_BASE`, default `/tmp`) so contract-harness socket paths stay under the 103-byte limit; harness-mcp-isolation passes again.
+  - Bug 228: `test:mutation` makes each file's temp dir under a short base (`ZGW_MUTATION_TMP_BASE`, default `/tmp`, owned by the user's own group so file modes such as setgid survive) so contract-harness socket paths stay under the 103-byte limit; harness-mcp-isolation passes again.
   - Bug 229: the version mutation guard reads the engine pin from `src/engine/compat.json` instead of the stale 5.1.44 value.
   - Bug 232: the setup guard checks that an engine-only setup saves the language only when the engine step finishes.
   - Bug 238: the engine-install store guard uses the pinned thread schema + 1, so the pinned-version pre-check is observable again.

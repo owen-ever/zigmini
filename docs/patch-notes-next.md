@@ -104,13 +104,16 @@
 | 242 | [schema-guard 변이 시험에서 거부 안내 문장의 비교 기호 변이가 살아남음](#242-schema-guard-변이-시험에서-거부-안내-문장의-비교-기호-변이가-살아남음) | 수정 완료·배포 대기 | 다음 beta | 작업 d2fdacd8 |
 | 243 | [persona-history 변이 시험에서 기록 조회 개수 검사 조건 변이가 살아남음](#243-persona-history-변이-시험에서-기록-조회-개수-검사-조건-변이가-살아남음) | 수정 완료·배포 대기 | 다음 beta | 작업 d2fdacd8 |
 | 244 | [private-strings 변이 시험에서 DEX 문자열 검사 인자 변이가 살아남음](#244-private-strings-변이-시험에서-dex-문자열-검사-인자-변이가-살아남음) | 수정 완료·배포 대기 | 다음 beta | 작업 d2fdacd8 |
+| 245 | [persona-android 변이 시험이 Android 빌드 도구 이미지가 없는 맥에서 대조 실행 전에 실패함](#245-persona-android-변이-시험이-android-빌드-도구-이미지가-없는-맥에서-대조-실행-전에-실패함) | 미착수 | 미정 | 미배정 |
+| 246 | [release-pack 변이 시험에서 보안 기준 출처 관련 변이 2개가 살아남음](#246-release-pack-변이-시험에서-보안-기준-출처-관련-변이-2개가-살아남음) | 미착수 | 미정 | 미배정 |
+| 247 | [release-publish 변이 시험의 변이 사본에 src/security가 없어 대조 실행이 실패함](#247-release-publish-변이-시험의-변이-사본에-srcsecurity가-없어-대조-실행이-실패함) | 미착수 | 미정 | 미배정 |
 
 ### 228. 변이 시험 실행기의 파일별 임시 폴더 때문에 harness-mcp-isolation 변이 시험의 대조 실행이 실패함
 
 - **증상:** 2026-10-29 21:34 KST 전체 `bun run test:mutation`(시드 195818660)에서 `harness-mcp-isolation.test.ts`가 변이 없는 대조 실행부터 `omo bridge exited before ready`로 실패했습니다. 같은 계약 시험(`test/contract/mcp-isolation.contract.test.ts`)을 직접 돌리면 통과합니다.
 - **원인(확인됨):** `scripts/mutation-run.ts`는 파일마다 `TMPDIR`을 자기 임시 폴더로 바꿉니다(버그 133). 그 아래에 계약 하네스가 게이트웨이 홈을 만들면 브리지 소켓 경로가 126바이트가 되어 103바이트 한도를 넘습니다. 긴 `TMPDIR`로 재현했고, 브리지 오류 원문은 `socket path is 126 bytes, over the 103-byte limit`입니다.
 - **영향 범위:** 로컬 `bun run test:mutation`의 이 파일 하나입니다. 제품 코드와 `test:all`에는 영향이 없습니다. origin/dev(`73d32b9f`)에서도 같은 시드로 같은 실패가 나므로 이번 압축 복구 변경과 관계없습니다.
-- **수정:** 원인 확인됨. `scripts/mutation-run.ts`가 파일별 임시 폴더를 짧은 기본 경로(`ZGW_MUTATION_TMP_BASE`, 기본 `/tmp`) 아래에 만듭니다(커밋 `8992d9f8`, 경로 도우미 이동 `c5b91f44`). 회귀 감시 `bug228-file-temp-dir-sits-under-the-short-base`(고치기 전 실패, 고친 뒤 통과). 재현은 103바이트 검사가 있는 OMO(`ZGW_OMO_BIN`=5.1.48-zgw.3)에서 시드 195818660으로 실패, 수정 뒤 같은 시드와 새 시드 726296443 통과. 증거 `.omo/evidence/mutation-bugs-d2fdacd8/bug-228.md`.
+- **수정:** 원인 확인됨. `scripts/mutation-run.ts`가 파일별 임시 폴더를 짧은 기본 경로(`ZGW_MUTATION_TMP_BASE`, 기본 `/tmp`) 아래에 만듭니다(커밋 `8992d9f8`, 경로 도우미 이동 `c5b91f44`). macOS `/tmp` 아래 폴더는 그룹 wheel을 물려받아 chmod가 setgid를 지우므로(보안 기준 감시의 2600 확인이 대조 실행에서 실패) 폴더 그룹을 사용자 그룹으로 맞춥니다(커밋 `44e2e80d`). 회귀 감시 `bug228-file-temp-dir-sits-under-the-short-base`(고치기 전 실패, 고친 뒤 통과). 재현은 103바이트 검사가 있는 OMO(`ZGW_OMO_BIN`=5.1.48-zgw.3)에서 시드 195818660으로 실패, 수정 뒤 같은 시드와 새 시드 726296443 통과. 증거 `.omo/evidence/mutation-bugs-d2fdacd8/bug-228.md`.
 - **담당 / 예정 버전 / 상태:** 작업 d2fdacd8 / 다음 beta / 수정 완료·배포 대기.
 - **근거:** `.omo/evidence/compaction-recovery-a2a758aa/mutation-full/run-seed195818660.out`, `rerun-clean-env-seed195818660.out`, `origin-dev-check-seed195818660.out`.
 
@@ -194,6 +197,31 @@
 - **수정:** 원인 확인됨(DEX 문자열에 텍스트 전용 규칙(MAC 주소, NAS 볼륨 경로)에 걸리는 값을 넣는 감시가 없음). 보안검사 엔진이 `src/security/repo-scan.ts`로 옮겨진 뒤(작업 1cedcbe3) 그 위에서 고쳤습니다. DEX 문자열에서는 결과가 없고 같은 글이 텍스트 파일이면 두 규칙이 걸리는지 확인합니다(커밋 `8b43e7f7`). 옮기기 전 e0340674에서 시드 2032394165 19/20, 옮긴 뒤 시드 317(이 변이를 표본에 넣는 시드) 19/20 → 20/20, 새 시드 1309951933 20/20. 증거 `.omo/evidence/mutation-bugs-d2fdacd8/bug-244.md`.
 - **담당 / 예정 버전 / 상태:** 작업 d2fdacd8 / 다음 beta / 수정 완료·배포 대기.
 - **근거:** `.omo/evidence/compaction-sonnet55-ad0b0974/mutation-full-rev3.md`.
+
+
+### 245. persona-android 변이 시험이 Android 빌드 도구 이미지가 없는 맥에서 대조 실행 전에 실패함
+
+- **증상:** 2026-11-01 01:1x KST 작업 d2fdacd8의 전체 `bun run test:mutation`에서 `persona-android.test.ts`가 시드 `732399625`로 곧바로 실패했습니다. 오류는 "빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요."이고 종료 코드 1입니다.
+- **원인(확인됨):** 이 변이 시험은 Android 빌드 도구 Docker 이미지로 ChatState 감시를 돌립니다(`test/unit/persona-android.guards.ts:22`). 이 맥에는 그 이미지가 없습니다. 같은 시드로 순수 dev(`9f26ec4a`) 사본에서도 같은 실패가 납니다.
+- **영향 범위:** 로컬 전체 `bun run test:mutation`의 이 파일 하나입니다. 이미지가 없으면 변이를 하나도 시험하지 못한 채 실패로 셉니다. 제품 동작 변경은 없습니다. Android Docker 실행은 별도 허가가 필요해 이 작업에서 돌리지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/mutation-bugs-d2fdacd8/mutation-full.md`, 순수 dev 대조 실행 기록(같은 시드).
+
+### 246. release-pack 변이 시험에서 보안 기준 출처 관련 변이 2개가 살아남음
+
+- **증상:** 같은 실행에서 `release-pack.test.ts`가 시드 `1154045139`로 20개 중 18개만 잡았습니다. 살아남은 변이는 `scripts/release-pack.ts:263`의 `registry: env.ZIGMINI_REGISTRY_URL || null`에서 `||`를 `&&`로 바꾼 것과, `scripts/release-pack.ts:259`의 `privateList: source.kind === "legacy-list" ? source.path : null`에서 `===`를 `!==`로 바꾼 것입니다.
+- **원인(추정):** 보안검사 통합(작업 1cedcbe3)으로 생긴 기준 출처·등록소 값이 감시 테스트의 결과 비교에 들어 있지 않습니다. 같은 시드로 순수 dev(`9f26ec4a`) 사본에서도 같은 두 변이가 살아남습니다(18/20).
+- **영향 범위:** 릴리스 패키지 스크립트의 테스트 감시입니다. 제품 동작 변경은 확인되지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/mutation-bugs-d2fdacd8/mutation-full/`의 release-pack 시드 1154045139 결과, 순수 dev 대조 실행 기록.
+
+### 247. release-publish 변이 시험의 변이 사본에 src/security가 없어 대조 실행이 실패함
+
+- **증상:** 같은 실행에서 `release-publish.test.ts`가 시드 `902876522`로 대조 실행부터 `mutation_control_killed: load: Cannot find module '../src/security/repo-scan.ts'`로 실패했습니다.
+- **원인(확인됨):** 보안검사 엔진이 `src/security/`로 옮겨진 뒤(작업 1cedcbe3) `scripts/release-publish.ts`가 `../src/security/repo-scan.ts`를 가져옵니다. 변이 시험은 변이 사본에 `scripts`만 복사합니다(`test/mutation/release-publish.test.ts`의 `copy: ["scripts"]`). 같은 시드로 순수 dev(`9f26ec4a`) 사본에서도 같은 실패가 납니다.
+- **영향 범위:** 로컬 전체 `bun run test:mutation`의 이 파일 하나입니다. 감시가 변이를 하나도 시험하지 못합니다. 제품 동작 변경은 없습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/mutation-bugs-d2fdacd8/mutation-full.md`, 순수 dev 대조 실행 기록(같은 시드).
 
 ### 235. 모든 계정 차단 오류에 보존한 원래 오류를 사용량 집계와 압축 진단이 읽지 않음
 
