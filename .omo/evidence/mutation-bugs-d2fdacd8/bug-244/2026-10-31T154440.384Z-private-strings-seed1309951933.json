@@ -1,6 +1,6 @@
 {
   "target": "privacy audit src/security",
-  "seed": 39657492,
+  "seed": 1309951933,
   "count": 20,
   "candidates": 292,
   "excluded": {
@@ -13,7 +13,7 @@
     "src/security/repo-scan.ts#logical-flip#0#if (typeof parsed !== \"object\" || parsed === null || !(\"salt\" in parsed) || parsed.salt !== HASH_SALT": "JSON primitives and null cannot be valid hash objects. The changed initial predicate either rejects them later or throws at the salt in check; the enclosing catch maps both paths to the same private_scan_hashes_invalid error. Valid objects take the unchanged salt/hash checks.",
     "src/security/repo-scan.ts#logical-flip#1#if (!value || !range || (rule.minEntropy !== undefined && entropy(value) < rule.minEntropy) || isAllowed(rule.id, value, ALLOW, file)) continue;": "Nonempty d-flag captures have ranges. This only adds below-entropy occurrence keys, which findPrivate already rejects for the same rule/value; entropy depends only on the value, so those keys are never read."
   },
-  "ms": 17408,
+  "ms": 17454,
   "results": [
     {
       "id": "src/security/repo-scan.ts#f2-zip-error-entry-leak#0#if (method !== 0 && method !== 8) throw new RepoScanError(\"private_scan_zip_method\");",
@@ -24,7 +24,7 @@
       "after": "\t\tif (method !== 0 && method !== 8) throw new RepoScanError(`private_scan_zip_method:${name}`);",
       "killedBy": "zip-entries-read-stored-and-deflated-entries: The input did not match the regular expression /^Error: private_scan_zip_method$/. Input:",
       "verdict": "killed",
-      "ms": 47
+      "ms": 44
     },
     {
       "id": "src/security/repo-scan.ts#archive-domain-name-cache#0#const sourceId = Symbol();",
@@ -35,7 +35,7 @@
       "after": "\t\tconst sourceId = Symbol.for(entry.name);",
       "killedBy": "f2-fix2-git-archive-domain-duplicate: Expected values to be strictly deep-equal:",
       "verdict": "killed",
-      "ms": 222
+      "ms": 214
     },
     {
       "id": "src/security/repo-scan.ts#archive-nested-domain-collapse#0#return scanBytes(`${file}!${entry.name}`, entry.data, set).map((hit) => ({ ...hit, sourceId: hit.sourceId ?? sourceId }));",
@@ -46,7 +46,7 @@
       "after": "\t\treturn scanBytes(`${file}!${entry.name}`, entry.data, set).map((hit) => ({ ...hit, sourceId }));",
       "killedBy": "f2-fix2-git-archive-domain-nested-duplicate: Expected values to be strictly deep-equal:",
       "verdict": "killed",
-      "ms": 346
+      "ms": 344
     },
     {
       "id": "src/security/repo-scan.ts#archive-per-hit-domain#0#return scanBytes(`${file}!${entry.name}`, entry.data, set).map((hit) => ({ ...hit, sourceId: hit.sourceId ?? sourceId }));",
@@ -57,7 +57,7 @@
       "after": "\t\treturn scanBytes(`${file}!${entry.name}`, entry.data, set).map((hit) => ({ ...hit, sourceId: Symbol() }));",
       "killedBy": "f2-fix2-archive-domain-is-shared-by-overlapping-findings: Expected values to be strictly deep-equal:",
       "verdict": "killed",
-      "ms": 339
+      "ms": 373
     },
     {
       "id": "src/security/repo-scan.ts#f2-empty-baseline-exit-change#0#if (!result.ok) throw new RepoScanError(`private_scan_baseline_${result.error}`, result.error === \"missing\" || result.error === \"empty\" ? 3 : 2);",
@@ -68,7 +68,7 @@
       "after": "\t\t\tif (!result.ok) throw new RepoScanError(`private_scan_baseline_${result.error}`, result.error === \"missing\" ? 3 : 2);",
       "killedBy": "f2-empty-selected-lists-fail-before-machine-terms: The \"empty\" validation function is expected to return \"true\". Received false",
       "verdict": "killed",
-      "ms": 414
+      "ms": 400
     },
     {
       "id": "src/security/repo-scan.ts#f2-allow-snapshot-removal#0#allow = result.file.allow;",
@@ -79,7 +79,7 @@
       "after": "\t\t\tallow = [];",
       "killedBy": "f2-loader-retains-validated-repo-allow-snapshot: Expected values to be strictly deep-equal:",
       "verdict": "killed",
-      "ms": 395
+      "ms": 400
     },
     {
       "id": "src/security/repo-scan.ts#f2-empty-list-acceptance#0#if (terms.length === 0) throw new RepoScanError(\"private_scan_baseline_empty\", 3);",
@@ -101,7 +101,7 @@
       "after": "\t\tfindings.push(...scanBytes(file, content, set).map((hit) => ({ ...hit, file: label })));",
       "killedBy": "scan-tracked-and-git-objects-read-files-commits-and-tags: Expected values to be strictly deep-equal:",
       "verdict": "killed",
-      "ms": 154
+      "ms": 148
     },
     {
       "id": "src/security/repo-scan.ts#allow-transport-scope#0#const values = new Set(allow.filter((entry) => entry.scopes.includes(\"repo\") && !accounts.has(normalizeTerm(entry.value)))",
@@ -112,7 +112,7 @@
       "after": "\tconst values = new Set(allow.filter((entry) => entry.scopes.includes(\"transport\") && !accounts.has(normalizeTerm(entry.value)))",
       "killedBy": "repo-allow-transport-only: Expected values to be strictly deep-equal:",
       "verdict": "killed",
-      "ms": 576
+      "ms": 592
     },
     {
       "id": "src/security/repo-scan.ts#allow-substring#0#if (values.has(normalizeTerm(occurrence.token))) {",
@@ -123,7 +123,7 @@
       "after": "\t\tif ([...values].some((value) => normalizeTerm(occurrence.token).includes(value))) {",
       "killedBy": "f2-fix2-git-archive-domain-duplicate: Expected values to be strictly deep-equal:",
       "verdict": "killed",
-      "ms": 217
+      "ms": 222
     },
     {
       "id": "src/security/repo-scan.ts#allow-hit-value#0#if (values.has(normalizeTerm(occurrence.token))) {",
@@ -134,7 +134,7 @@
       "after": "\t\tif (values.has(normalizeTerm(hit.value))) {",
       "killedBy": "f2-fix2-git-archive-domain-duplicate: Expected values to be strictly deep-equal:",
       "verdict": "killed",
-      "ms": 216
+      "ms": 219
     },
     {
       "id": "src/security/repo-scan.ts#archive-domain-bypass#0#const allowed = spans.get(hit.sourceId ?? hit.file) ?? [];",
@@ -145,7 +145,7 @@
       "after": "\t\t\tconst allowed = spans.get(hit.file) ?? [];",
       "killedBy": "f2-fix2-archive-domain-accumulates-every-approved-span: Expected values to be strictly deep-equal:",
       "verdict": "killed",
-      "ms": 335
+      "ms": 349
     },
     {
       "id": "src/security/repo-scan.ts#archive-domain-bypass#0#spans.set(hit.sourceId ?? hit.file, allowed);",
@@ -156,7 +156,7 @@
       "after": "\t\t\tspans.set(hit.file, allowed);",
       "killedBy": "f2-fix2-git-archive-domain-duplicate: Expected values to be strictly deep-equal:",
       "verdict": "killed",
-      "ms": 216
+      "ms": 215
     },
     {
       "id": "src/security/repo-scan.ts#allow-account-removal#0#if (hit.rule === \"user-home-path\" || accounts.has(normalizeTerm(hit.value)) || !hit.occurrences?.length) return true;",
@@ -167,7 +167,7 @@
       "after": "\t\tif (hit.rule === \"user-home-path\" || false || !hit.occurrences?.length) return true;",
       "killedBy": "repo-allow-never-hides-an-account-inside-an-approved-value: Expected values to be strictly deep-equal:",
       "verdict": "killed",
-      "ms": 577
+      "ms": 598
     },
     {
       "id": "src/security/repo-scan.ts#archive-domain-bypass#0#const allowedSpans = spans.get(hit.sourceId ?? hit.file) ?? [];",
@@ -178,7 +178,7 @@
       "after": "\t\tconst allowedSpans = spans.get(hit.file) ?? [];",
       "killedBy": "f2-fix2-git-archive-domain-duplicate: Expected values to be strictly deep-equal:",
       "verdict": "killed",
-      "ms": 217
+      "ms": 220
     },
     {
       "id": "src/security/repo-scan.ts#allow-any-occurrence#0#return !hit.occurrences.every((occurrence) => allowedSpans.some((span) => span.start <= occurrence.start && occurrence.end <= span.end));",
@@ -189,7 +189,7 @@
       "after": "\t\treturn !hit.occurrences.some((occurrence) => allowedSpans.some((span) => span.start <= occurrence.start && occurrence.end <= span.end));",
       "killedBy": "repo-allow-all-occurrences: Expected values to be strictly deep-equal:",
       "verdict": "killed",
-      "ms": 582
+      "ms": 580
     },
     {
       "id": "src/security/repo-scan.ts#relational-flip#0#while (hit.value.length > 0 && at >= range.start && at + hit.value.length <= range.end) {",
@@ -200,7 +200,7 @@
       "after": "\t\twhile (hit.value.length >= 0 && at >= range.start && at + hit.value.length <= range.end) {",
       "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
       "verdict": "timeout",
-      "ms": 10038
+      "ms": 10037
     },
     {
       "id": "src/security/repo-scan.ts#allow-masking-offset#0#const start = mapped.starts[at], end = mapped.ends[at + hit.value.length - 1];",
@@ -211,7 +211,7 @@
       "after": "\t\t\tconst start = at, end = at + hit.value.length;",
       "killedBy": "term-occurrences-preserve-all-raw-tokens-and-original-coordinates: Expected values to be strictly deep-equal:",
       "verdict": "killed",
-      "ms": 629
+      "ms": 588
     },
     {
       "id": "src/security/repo-scan.ts#number-shift#0#while (from > 0 && tokenCharacter(from - 1)) from--;",
@@ -222,18 +222,18 @@
       "after": "\t\t\t\twhile (from > 1 && tokenCharacter(from - 1)) from--;",
       "killedBy": "repo-allow-prefixed-token-at-file-start: Expected values to be strictly deep-equal:",
       "verdict": "killed",
-      "ms": 571
+      "ms": 590
     },
     {
-      "id": "src/security/repo-scan.ts#negation-removal#0#const automatic = machineTerms(machine).terms.filter((term) => !terms.includes(term));",
+      "id": "src/security/repo-scan.ts#relational-flip#0#for (const run of decoded.split(/[^\\x20-\\x7e\\uac00-\\ud7a3]+/)) if (run.length >= 4) runs.push(run);",
       "file": "src/security/repo-scan.ts",
-      "line": 367,
-      "operator": "negation-removal",
-      "before": "\tconst automatic = machineTerms(machine).terms.filter((term) => !terms.includes(term));",
-      "after": "\tconst automatic = machineTerms(machine).terms.filter((term) => terms.includes(term));",
-      "killedBy": "hash-only-keeps-hashes-generic-rules-and-the-executing-account: Expected values to be strictly deep-equal:",
+      "line": 187,
+      "operator": "relational-flip",
+      "before": "\t\tfor (const run of decoded.split(/[^\\x20-\\x7e\\uac00-\\ud7a3]+/)) if (run.length >= 4) runs.push(run);",
+      "after": "\t\tfor (const run of decoded.split(/[^\\x20-\\x7e\\uac00-\\ud7a3]+/)) if (run.length > 4) runs.push(run);",
+      "killedBy": "binary-strings-read-utf8-and-utf16-runs-of-four-or-more: false == true",
       "verdict": "killed",
-      "ms": 48
+      "ms": 44
     }
   ],
   "survivors": []
