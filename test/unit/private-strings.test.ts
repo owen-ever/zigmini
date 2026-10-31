@@ -32,7 +32,10 @@ function places(hits: readonly ps.PrivateFinding[]): string[] {
 // Bug 163: the check before a dev merge. Write a home folder as ~ in every committed file (evidence and logs too).
 test("every file git tracks has no private string, home folder path or user name of this Mac", () => {
 	const set = ps.loadPrivateSet(resolveBaselineSource({}));
-	expect(places([...ps.scanTracked(ROOT, set), ...ps.scanPrivateFiles(ROOT, ["docs/security-check.md", "scripts/secret-rules.ts"], set)])).toEqual([]);
+	expect(places([...ps.scanTracked(ROOT, set), ...ps.scanPrivateFiles(ROOT, [
+		"docs/security-check.md", "scripts/secret-rules.ts",
+		"src/security/terms.ts", "src/security/repo-scan.ts", "src/security/baseline.ts",
+	], set)])).toEqual([]);
 }, 120_000);
 
 // ZGW_PRIVATE_SCAN_GIT_DIR checks another git directory (for example a mirror before a push); the default is this repository.

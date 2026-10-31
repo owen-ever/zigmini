@@ -1,0 +1,34 @@
+Todo 7 verification
+Branch: feat/security-engine-move
+Base after upstream todo 5: e74982813836cb034821bd5d4a30a58404b3984d
+
+Passed
+
+Command: env -u ZIGMINI_HOME -u ZGW_HOME bun run typecheck
+Exit code: 0
+Result: tsc --noEmit completed.
+
+Command: env -u ZIGMINI_HOME -u ZGW_HOME bun test test/unit/private-strings.test.ts
+Exit code: 0
+Result: 23 pass, 0 fail, 29 expect() calls; one file.
+
+Command:
+cd ~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-engine && set -o pipefail && npm pack --dry-run --json --ignore-scripts | bun -e 'const p=JSON.parse(await Bun.stdin.text())[0]; const paths=p.files.map(f=>f.path); const want=["src/security/terms.ts","src/security/repo-scan.ts","src/security/baseline.ts","src/security/dex-strings.ts"]; const missing=want.filter(x=>!paths.includes(x)); const forbidden=paths.filter(x=>x.endsWith("security-baseline.json")); console.log(JSON.stringify({files:want.map(path=>({path,present:paths.includes(path)})),forbidden},null,2)); if(missing.length||forbidden.length) process.exit(1)'
+Exit code: 0
+Result:
+- src/security/terms.ts: present
+- src/security/repo-scan.ts: present
+- src/security/baseline.ts: present
+- src/security/dex-strings.ts: present
+- security-baseline.json: absent
+
+Precondition attempt before upstream todo 5 completed
+
+The early focused test exited 1 because src/security/repo-scan.ts had not yet
+arrived. It reported 22 pass and 1 fail. The package assertion exited 1 because
+src/security/repo-scan.ts and src/security/dex-strings.ts were absent. These
+attempts preceded the required s1-t5 handoff. After s1-t5 reported DONE and
+commit e7498281 was present, the commands above passed.
+
+LSP diagnostics could not initialize because the installed TypeScript package
+does not provide tsserver.js. The project typecheck passed.
