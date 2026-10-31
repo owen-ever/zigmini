@@ -311,6 +311,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export const REPO_GUARDS: readonly Guard<Modules>[] = [
+	{ name: "hash-only-keeps-hashes-generic-rules-and-the-executing-account", run: ({ ps }) => withDir((dir) => {
+		// Given: CI has registered hashes but no baseline terms.
+		const hashes = join(dir, "hashes.json");
+		writeFileSync(hashes, JSON.stringify({ salt: ps.HASH_SALT, hashes: [ps.hashTerm(TERM)] }));
+		const loaded = ps.loadPrivateSet(hashOnlySource(), hashes, { home: HOME, user: "PlorBin" });
+		// When: hashed, account-name and generic home-path findings share one input.
+		const found = ps.findPrivate(`${TERM} PLORBIN ${HOME}/file`, loaded);
+		// Then: the declaration drops only baseline terms, not the existing protections.
+		strictEqual(loaded.listTerms, 0);
+		strictEqual(loaded.hashCount, 1);
+		deepStrictEqual(loaded.terms, ["plorbin"]);
+		deepStrictEqual(found.map((hit) => hit.rule), ["private-term", "private-list", "user-home-path"]);
+	}) },
 	{ name: "home-paths-skip-non-personal-names-and-home-folders-inside-a-path", run: ({ ps }) => {
 		const home = (user: string) => ["", "home", user].join("/");
 		deepStrictEqual(ps.homePaths(`see ${HOME}/a and (${home("plorbin")}) end`), [HOME, home("plorbin")]);
@@ -357,10 +370,12 @@ export const REPO_GUARDS: readonly Guard<Modules>[] = [
 		git("commit", "-q", "-m", `author ${TERM}`);
 		git("tag", "-a", "v1", "-m", `built in ${HOME}/x`);
 		git("tag", `fix/${LISTED}`);
+		const phone = ["SM", "F900N"].join("-");
+		git("tag", phone);
 		const found = (hits: readonly { rule: string; file: string; line?: number }[]) => hits.map((hit) => `${hit.rule} ${hit.file.split(" ").slice(0, 2).join(" ")}:${hit.line ?? "-"}`);
 		deepStrictEqual(found(ps.scanTracked(dir, set(ps))), ["private-list a.txt:2", "private-term my app.apk!classes.dex:-"]);
 		const objects = ps.scanGitObjects(join(dir, ".git"), set(ps)).map((hit) => `${hit.rule} ${hit.file.replace(/[0-9a-f]{40}/, "<id>")}:${hit.line ?? "-"}`).sort();
-		deepStrictEqual(objects, ["private-list blob a.txt <id>:2", "private-list ref refs/tags/fix/fixture-id-4417:-", "private-term blob my app.apk <id>:-",
+		deepStrictEqual(objects, [`phone-model ref refs/tags/${phone}:-`, "private-list blob a.txt <id>:2", "private-list ref refs/tags/fix/fixture-id-4417:-", "private-term blob my app.apk <id>:-",
 			"private-term commit <id>:5", "user-home-path tag <id>:6"]);
 		rmSync(join(dir, "a.txt"));
 		deepStrictEqual(found(ps.scanTracked(dir, set(ps))), ["private-term my app.apk!classes.dex:-"]);
