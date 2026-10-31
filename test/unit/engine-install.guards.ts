@@ -330,9 +330,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		try {
 			writeFileSync(join(f.stock, "node_modules/omo-ai/bin/omo.js"), engineHostSource());
 			m.buildPatched("1.0.0", f.omo, f.patches);
-			writeWorker(f.candidate, 10);
+			// Bug 238: a store newer than the pinned engine supports, which this other candidate reads. A fixed 10 stopped
+			// meaning that once the pin moved to schema 10, so the pin-only pre-check could run for every version unseen.
+			const pin: { threadSchema: number } = JSON.parse(readFileSync(new URL("../../src/engine/compat.json", import.meta.url), "utf8"));
+			writeWorker(f.candidate, pin.threadSchema + 1);
 			const agentDir = join(f.home, "agent");
-			makeStore(agentDir, 10);
+			makeStore(agentDir, pin.threadSchema + 1);
 			symlinkSync("previous", join(f.omo, "current"));
 			strictEqual(await m.installEngine({ home: f.home, version: "1.0.0", patchDir: f.patches, acceptLicense: true, agentDir }), "1.0.0-zgw");
 			strictEqual(readlinkSync(join(f.omo, "current")), "1.0.0-zgw");

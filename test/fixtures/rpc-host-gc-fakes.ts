@@ -134,9 +134,11 @@ export class FakeRig {
 		return idle.pid;
 	}
 
-	runGc(script: string, mode: "list" | "stop"): { readonly exitCode: number; readonly out: string } {
-		const result = Bun.spawnSync([process.execPath, script, mode, "--wait-ms", "5000"], { env: { ...process.env, ZGW_HOME: this.home, ZIGMINI_HOME: this.home }, stdout: "pipe", stderr: "pipe" });
-		return { exitCode: result.exitCode, out: result.stdout.toString() + result.stderr.toString() };
+	/** Bug 239: async, so guards that run together are not blocked behind one synchronous child. */
+	async runGc(script: string, mode: "list" | "stop"): Promise<{ readonly exitCode: number; readonly out: string }> {
+		const child = Bun.spawn([process.execPath, script, mode, "--wait-ms", "5000"], { env: { ...process.env, ZGW_HOME: this.home, ZIGMINI_HOME: this.home }, stdout: "pipe", stderr: "pipe" });
+		const [out, err, exitCode] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+		return { exitCode, out: out + err };
 	}
 
 	cleanup(): void {

@@ -1,0 +1,50 @@
+{
+  "seed": 310200111,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.48-compaction-port.patch#gateway-comparison-flip#0#+        if (queueEpoch !== this.queueEpoch)",
+      "file": "host/omo-check/patches/omo-5.1.48-compaction-port.patch",
+      "line": 259,
+      "operator": "gateway-comparison-flip",
+      "before": "+        if (queueEpoch !== this.queueEpoch)",
+      "after": "+        if (queueEpoch === this.queueEpoch)",
+      "killedBy": "5148 atomic resume rejects stale missing and busy inputs before scheduling: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.48-rpc-port.patch#gateway-capability-negation#0#+            if (host.pendingCapabilities.get(connection)?.includes(capability))",
+      "file": "host/omo-check/patches/omo-5.1.48-rpc-port.patch",
+      "line": 657,
+      "operator": "gateway-capability-negation",
+      "before": "+            if (host.pendingCapabilities.get(connection)?.includes(capability))",
+      "after": "+            if (!host.pendingCapabilities.get(connection)?.includes(capability))",
+      "killedBy": "5148 extracted router uses attached live capabilities before fallback: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.48-provider-port.patch#gateway-condition-negation#0#+    return occurrence.answered;",
+      "file": "host/omo-check/patches/omo-5.1.48-provider-port.patch",
+      "line": 141,
+      "operator": "gateway-condition-negation",
+      "before": "+    return occurrence.answered;",
+      "after": "+    return !occurrence.answered;",
+      "killedBy": "5148 answered user images disappear but current uploads remain: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.48-compaction-port.patch#logical-flip#1#+            if (candidate.provider === sessionModel.provider && usable(candidate) && fits(candidate))",
+      "file": "host/omo-check/patches/omo-5.1.48-compaction-port.patch",
+      "line": 223,
+      "operator": "logical-flip",
+      "before": "+            if (candidate.provider === sessionModel.provider && usable(candidate) && fits(candidate))",
+      "after": "+            if (candidate.provider === sessionModel.provider && usable(candidate) || fits(candidate))",
+      "killedBy": "load: patch_context_mismatch:@code-yeongyu/senpi/dist/core/agent-session.js",
+      "verdict": "killed",
+      "ms": 34
+    }
+  ],
+  "survivors": []
+}

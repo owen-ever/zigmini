@@ -8,9 +8,11 @@
  * took the lock around this command) is used as is and left to that caller. Arguments filter file names by substring.
  * Bug 133: each file runs under the supervisor with TMPDIR (and ZGW_MUTATION_TMP) set to its own temp dir, so a killed
  * run script leaves no file process and every file's temp dirs are removed when the file ends.
+ * Bug 228: that temp dir is made under a short base (ZGW_MUTATION_TMP_BASE, default /tmp), not under the long per-user
+ * os.tmpdir() (/var/folders/... on macOS), because the contract harness builds the gateway home, and so a Unix socket
+ * path (103-byte limit), below it.
  */
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { chownSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Subprocess } from "bun";
 import { killGroup, killTree, supervised } from "../test/fixtures/mutation.ts";
@@ -100,7 +102,11 @@ async function pump(stream: ReadableStream<Uint8Array>, sink: NodeJS.WriteStream
 }
 
 async function runFile(file: string, limitS: number): Promise<{ outcome: "passed" | "failed" | "timeout"; seed: string }> {
-	const temp = mkdtempSync(join(tmpdir(), "zgw-mutant-run-"));
+	// Bug 228: the os.tmpdir() of a macOS user alone is ~56 bytes of a 103-byte socket path.
+	const temp = mkdtempSync(join(process.env.ZGW_MUTATION_TMP_BASE ?? "/tmp", "zgw-mutant-run-"));
+	// Bug 228: on macOS a dir made in /tmp gets the group wheel and its files inherit it, so chmod drops their setgid bit
+	// (the security baseline guards check 2600). The user's own group keeps temp files like those under os.tmpdir().
+	chownSync(temp, process.getuid!(), process.getgid!());
 	currentTemp = temp;
 	const child = Bun.spawn(supervised([bunPath(), "test", file], [temp]),
 		{ cwd: ROOT, env: { ...process.env, TMPDIR: temp, ZGW_MUTATION_TMP: temp }, stdin: "pipe", stdout: "pipe", stderr: "pipe" });

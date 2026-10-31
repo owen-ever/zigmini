@@ -1,5 +1,5 @@
 import { ok } from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -8,17 +8,18 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 export interface Modules {
 	readonly version: typeof VersionModule;
+	readonly compat: { omo: string; senpi: string };
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
-	{ name: "default-compat-pin-is-reported", run: async ({ version }) => {
+	{ name: "default-compat-pin-is-reported", run: async ({ version, compat }) => {
 		const report = version.createVersionReport({
 			omoStatus: () => "disconnected",
 			protocolInfo: () => null,
 			latest: { get: async () => ({ version: "5.1.30" }) } as never,
 		});
 		const text = await report();
-		ok(text.includes("5.1.44 / senpi 2026.10.21-3"), text);
+		ok(text.includes(`${compat.omo} / senpi ${compat.senpi}`), text);
 	} },
 	{ name: "only-ready-omo-uses-protocol-info", run: async ({ version }) => {
 		let calls = 0;
@@ -40,13 +41,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		});
 		ok(report.includes("저장소 고정 버전 읽기 실패"), report);
 	} },
-	{ name: "equal-latest-version-does-not-report-an-update", run: ({ version }) => {
+	{ name: "equal-latest-version-does-not-report-an-update", run: ({ version, compat }) => {
 		const report = version.formatVersionReport({
 			gateway: { version: "0.7.0-beta.14", build: null },
 			omo: null,
 			omoStatus: "disconnected",
-			pin: { omo: "5.1.30", senpi: "2026.10.11" },
-			latest: { version: "5.1.30" },
+			pin: compat,
+			latest: { version: compat.omo },
 		});
 		ok(!report.includes("업데이트 가능"), report);
 	} },
@@ -104,4 +105,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 ];
 
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
-export const load = async (src: string, _root: string): Promise<Modules> => ({ version: await import(join(src, "version.ts")) }) as Modules;
+export const load = async (src: string, _root: string): Promise<Modules> => ({
+	version: await import(join(src, "version.ts")),
+	compat: JSON.parse(readFileSync(join(src, "engine/compat.json"), "utf8")) as Modules["compat"],
+});

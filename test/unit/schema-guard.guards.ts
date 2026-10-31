@@ -293,7 +293,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(record, saved("too_new", "enforce", { slot: "b", engine: "5.1.44-zgw" }));
 			const attempt = { slot: "b", engine: "5.1.44-zgw", since: AT };
 			const cause = m.guard.attemptRefusal(record, attempt);
-			ok(cause !== null && cause.includes(message(8, "5.2.0")) && cause.includes("5.1.44-zgw"), String(cause));
+			// Bug 242: the whole notice the web and app show, like the schema guard log line above.
+			strictEqual(cause, `저장소 스키마 8 > 엔진 5.1.44-zgw 지원 7로 브리지가 시작을 거부했습니다. ${message(8, "5.2.0")}`);
 			ok(m.guard.attemptRefusal(record, { ...attempt, since: "2026-10-14T23:59:59.999Z" }) !== null, "a refusal after the start time is current");
 			for (const other of [{ slot: "a" }, { engine: "5.1.35-zgw.8" }, { engine: null }, { since: "2026-10-15T00:00:00.001Z" }, { since: "not a time" }]) {
 				strictEqual(m.guard.attemptRefusal(record, { ...attempt, ...other }), null, JSON.stringify(other));

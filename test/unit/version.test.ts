@@ -183,6 +183,6 @@ describe("latest omo lookup", () => {
 // Bug 111: an npm install shows the packaged build commit; the guards double as mutation guards (test/mutation/version.test.ts).
 for (const guard of GUARDS.filter((g) => ["npm-install-reports-the-packaged-commit", "the env build commit wins over the packaged one", "a packaged value that is not a commit SHA is not shown"].includes(g.name))) {
 	test(`guard (unmutated): ${guard.name}`, async () => {
-		await guard.run({ version: versionModule });
+		await guard.run({ version: versionModule, compat: JSON.parse(await Bun.file(new URL("../../src/engine/compat.json", import.meta.url)).text()) });
 	});
 }
