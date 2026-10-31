@@ -268,6 +268,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const blob = join8(new Uint8Array([0]), utf8(` ${HOME}/x ${MAC} `));
 		deepStrictEqual(ps.scanBytes("blob.bin", blob, set(ps)).map((hit) => hit.rule), ["user-home-path"]);
 	} },
+	{ name: "dex-strings-skip-the-text-only-patterns-like-other-binaries", run: ({ ps }) => {
+		// Bug 244: DEX strings are read as binary text, so the text-only patterns (MAC address, NAS volume path) do not apply.
+		const text = `${MAC} ${["", `volume${7}`, "x"].join("/")}`;
+		deepStrictEqual(ps.scanBytes("classes.dex", makeDex({ strings: [text] }), set(ps)).map((hit) => hit.rule), []);
+		deepStrictEqual(ps.scanBytes("notes.txt", utf8(text), set(ps)).map((hit) => hit.rule).sort(), ["mac-address", "nas-volume-path"]);
+	} },
 	{ name: "dex-source-metadata-keeps-private-registrations-and-ordinary-hosts", run: ({ ps }) => {
 		// Given: declared source metadata and an ordinary occurrence of its package.
 		const host = ["fixture", "code", "internal"].join(".");
