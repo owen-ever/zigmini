@@ -37,7 +37,7 @@ function units(gc: Modules["gc"], procs: readonly Proc[]) {
 	return gc.groupUnits(procs.map((p) => gc.daemonOf(p, OMO)).filter((d): d is Daemon => d !== null));
 }
 
-const PURE: readonly Guard<Modules>[] = [
+export const PURE: readonly Guard<Modules>[] = [
 	{ name: "matches-only-gateway-rpc-daemons", run: ({ gc }) => {
 		const host = gc.daemonOf(proc(10, 1, hostCmd("5.1.10-zgw")), OMO);
 		strictEqual(host?.role, "host");
@@ -151,14 +151,17 @@ const PROCESS: readonly Guard<Modules>[] = [
 	{ name: "stop-signals-only-idle-old-gateway-pairs", run: async ({ script }) => {
 		const rig = new FakeRig(CURRENT);
 		try {
-			const old = await rig.startPair(rig.omoRoot, "5.1.10-zgw");
-			const orphan = await rig.startPair(rig.omoRoot, "5.1.13", true);
-			const current = await rig.startPair(rig.omoRoot, CURRENT);
-			const busy = await rig.startPair(rig.omoRoot, "5.1.19-zgw");
+			// Bug 239: the fake pairs are independent; starting them one after another made the control slow.
+			const [old, orphan, current, busy, foreign] = await Promise.all([
+				rig.startPair(rig.omoRoot, "5.1.10-zgw"),
+				rig.startPair(rig.omoRoot, "5.1.13", true),
+				rig.startPair(rig.omoRoot, CURRENT),
+				rig.startPair(rig.omoRoot, "5.1.19-zgw"),
+				rig.startPair(join(rig.home, "omo-cli"), "5.1.10-zgw"),
+			]);
 			const client = await rig.connectClient(busy.socket);
-			const foreign = await rig.startPair(join(rig.home, "omo-cli"), "5.1.10-zgw");
 			strictEqual(parentOf(old.host), 1, "fake host must be detached");
-			const run = rig.runGc(script, "stop");
+			const run = await rig.runGc(script, "stop");
 			strictEqual(run.exitCode, 0, run.out);
 			for (const pid of [old.host, old.child, orphan.host, orphan.child]) strictEqual(alive(pid), false, `${pid} still running\n${run.out}`);
 			for (const pid of [current.host, current.child, busy.host, busy.child, client, foreign.host, foreign.child]) strictEqual(alive(pid), true, `${pid} stopped\n${run.out}`);
@@ -195,7 +198,7 @@ const PROCESS: readonly Guard<Modules>[] = [
 		const rig = new FakeRig(CURRENT);
 		try {
 			const old = await rig.startPair(rig.omoRoot, "5.1.10-zgw");
-			const run = rig.runGc(script, "list");
+			const run = await rig.runGc(script, "list");
 			strictEqual(run.exitCode, 0, run.out);
 			ok(run.out.includes(`5.1.10-zgw pid ${old.host}(host)/${old.child}(child)`), run.out);
 			ok(run.out.includes("다음 restart.sh 에서 정리 대상"), run.out);
@@ -208,6 +211,24 @@ const PROCESS: readonly Guard<Modules>[] = [
 
 export const GUARDS: readonly Guard<Modules>[] = [...PURE, ...PROCESS];
 export const PROCESS_GUARDS = new Set(PROCESS.map((guard) => guard.name));
+
+/**
+ * Bug 239: the mutation run's guard set. Each process guard owns its rig (temp OMO root and home), so they run together
+ * in the mutant child instead of one after another; the first failure still names its guard.
+ */
+export const PROCESS_BATCH: readonly Guard<Modules>[] = [{
+	name: "process-guards",
+	run: async (modules) => {
+		const results = await Promise.allSettled(PROCESS.map(async (guard) => {
+			try {
+				await guard.run(modules);
+			} catch (error) {
+				throw new Error(`${guard.name}: ${error instanceof Error ? error.message : String(error)}`);
+			}
+		}));
+		for (const result of results) if (result.status === "rejected") throw result.reason;
+	},
+}];
 
 /** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
 export const load = async (_src: string, root: string): Promise<Modules> => ({ gc: await import(join(root, SCRIPT_FILE)) as Modules["gc"], script: join(root, SCRIPT_FILE) });
