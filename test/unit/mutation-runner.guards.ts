@@ -172,7 +172,8 @@ function suites(root: string, names: readonly ("pass" | "fail" | "spin" | "orpha
 		spin: `test("spin", () => { console.log("MUTATION_SEED seed=33 sample=0"); for (;;) {} }, 600_000);`,
 		leave: `test("leave", () => { Bun.spawn(["/usr/bin/perl", "-e", "sleep 30", ${JSON.stringify(marker)}], { stdout: "ignore", stderr: "ignore" }); console.log("MUTATION_SEED seed=44 sample=0"); });`,
 		silent: `test("silent", () => { expect(1).toBe(2); });`,
-		tmpenv: `test("tmpenv", () => { console.log("MUTATION_SEED seed=55 sample=0"); console.log("SUITE_TMPDIR=" + process.env.TMPDIR); });`,
+		tmpenv: `import { statSync } from "node:fs";
+test("tmpenv", () => { console.log("MUTATION_SEED seed=55 sample=0"); console.log("SUITE_TMPDIR=" + process.env.TMPDIR); console.log("SUITE_TMP_GID_MINE=" + (statSync(process.env.TMPDIR).gid === process.getgid())); });`,
 		orphan: `test("orphan", () => { Bun.spawn(["/usr/bin/perl", "-e", "if (fork) { sleep 30 } else { setpgrp(0, 0); sleep 30 }", ${JSON.stringify(marker)}], { stdout: "ignore", stderr: "ignore" }); for (;;) {} }, 600_000);`,
 		tmpspin: `import { mkdtempSync } from "node:fs"; import { tmpdir } from "node:os"; import { join } from "node:path";
 test("tmpspin", () => { mkdtempSync(join(tmpdir(), "zgw-suite-left-")); Bun.spawn(["/usr/bin/perl", "-e", "if (fork) { sleep 30 } else { setpgrp(0, 0); sleep 30 }", ${JSON.stringify(marker)}], { stdout: "ignore", stderr: "ignore" }); for (;;) {} }, 600_000);`,
@@ -441,6 +442,8 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 			const defaults = await runScript(m, env);
 			strictEqual(defaults.code, 0, defaults.out);
 			ok(seen(defaults.out).startsWith("/tmp/zgw-mutant-run-"), `default file TMPDIR ${seen(defaults.out)} is not under /tmp`);
+			// The /tmp dir would get the group wheel; it must carry the user's own group like a dir under os.tmpdir().
+			ok(defaults.out.includes("SUITE_TMP_GID_MINE=true"), defaults.out);
 			strictEqual(existsSync(seen(defaults.out)), false, "default file temp dir left behind");
 		}),
 	},
