@@ -1,0 +1,40 @@
+{
+  "checkedAt": "2026-10-31T08:51:15.309Z",
+  "version": "5.1.51",
+  "target": "5.1.51-zgw.3",
+  "versions": {
+    "omo": "5.1.51",
+    "senpi": "2026.10.27-1"
+  },
+  "pinned": null,
+  "passed": true,
+  "hostCompatibility": "compatible",
+  "threadGatewaySchema": {
+    "agentDir": "~/.omo/agent",
+    "store": {
+      "state": "ok",
+      "version": 10
+    },
+    "candidate": {
+      "label": "5.1.51-zgw.3",
+      "supported": 10,
+      "error": null
+    },
+    "production": null,
+    "compatibility": "compatible"
+  },
+  "results": [
+    {
+      "name": "연동 테스트",
+      "pass": 29,
+      "fail": 0,
+      "failures": []
+    },
+    {
+      "name": "단위 테스트",
+      "pass": 3023,
+      "fail": 0,
+      "failures": []
+    }
+  ]
+}

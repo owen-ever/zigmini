@@ -1,0 +1,101 @@
+{
+  "target": "bug 54 chat overflow rules (web/style.css)",
+  "seed": 779044305,
+  "count": 10,
+  "candidates": 24,
+  "excluded": {},
+  "ms": 12,
+  "results": [
+    {
+      "file": "web/style.css",
+      "line": 147,
+      "before": ".msg-text pre { background: #1e1f22; border: 1px solid #1a1b1e; border-radius: 4px; padding: 8px 10px; overflow-x: auto; }",
+      "id": "web/style.css:147:swap:overflow-x",
+      "operator": "swap-value",
+      "after": ".msg-text pre { background: #1e1f22; border: 1px solid #1a1b1e; border-radius: 4px; padding: 8px 10px; overflow-x: visible; }",
+      "killedBy": "code-block-scrolls-inside-itself: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 165,
+      "before": ".msg-text table { border-collapse: collapse; display: block; overflow-x: auto; }",
+      "id": "web/style.css:165:delete:display",
+      "operator": "delete-declaration",
+      "after": ".msg-text table { border-collapse: collapse;  overflow-x: auto; }",
+      "killedBy": "table-scrolls-inside-itself: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 145,
+      "before": ".msg-text img { max-width: 100%; height: auto; }",
+      "id": "web/style.css:145:delete:max-width",
+      "operator": "delete-declaration",
+      "after": ".msg-text img {  height: auto; }",
+      "killedBy": "markdown-image-shrinks-to-bubble: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 101,
+      "before": ".messages-wrap { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }",
+      "id": "web/style.css:101:swap:min-height",
+      "operator": "swap-value",
+      "after": ".messages-wrap { position: relative; flex: 1; min-height: auto; display: flex; flex-direction: column; }",
+      "killedBy": "message-viewport-retains-bounded-vertical-scroll: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 102,
+      "before": ".messages { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 0; margin-right: 64px; }",
+      "id": "web/style.css:102:swap:margin-right",
+      "operator": "swap-value",
+      "after": ".messages { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 0; margin-right: 0; }",
+      "killedBy": "message-viewport-ends-before-navigation-controls: message viewport gutter 0px overlaps navigation occupying 54px"
+    },
+    {
+      "file": "web/style.css",
+      "line": 102,
+      "before": ".messages { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 0; margin-right: 64px; }",
+      "id": "web/style.css:102:delete:min-height",
+      "operator": "delete-declaration",
+      "after": ".messages { position: relative; flex: 1;  overflow-y: auto; overscroll-behavior: contain; padding: 16px 0; margin-right: 64px; }",
+      "killedBy": "message-viewport-retains-bounded-vertical-scroll: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 145,
+      "before": ".msg-text img { max-width: 100%; height: auto; }",
+      "id": "web/style.css:145:delete:height",
+      "operator": "delete-declaration",
+      "after": ".msg-text img { max-width: 100%;  }",
+      "killedBy": "markdown-image-shrinks-to-bubble: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 19,
+      "before": "body { word-break: keep-all; overflow-wrap: anywhere; overflow: hidden; }",
+      "id": "web/style.css:19:swap:overflow-wrap",
+      "operator": "swap-value",
+      "after": "body { word-break: keep-all; overflow-wrap: normal; overflow: hidden; }",
+      "killedBy": "long-words-wrap: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 147,
+      "before": ".msg-text pre { background: #1e1f22; border: 1px solid #1a1b1e; border-radius: 4px; padding: 8px 10px; overflow-x: auto; }",
+      "id": "web/style.css:147:delete:overflow-x",
+      "operator": "delete-declaration",
+      "after": ".msg-text pre { background: #1e1f22; border: 1px solid #1a1b1e; border-radius: 4px; padding: 8px 10px;  }",
+      "killedBy": "code-block-scrolls-inside-itself: Expected values to be strictly equal:"
+    },
+    {
+      "file": "web/style.css",
+      "line": 102,
+      "before": ".messages { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 0; margin-right: 64px; }",
+      "id": "web/style.css:102:swap:overflow-y",
+      "operator": "swap-value",
+      "after": ".messages { position: relative; flex: 1; min-height: 0; overflow-y: visible; overscroll-behavior: contain; padding: 16px 0; margin-right: 64px; }",
+      "killedBy": "message-viewport-retains-bounded-vertical-scroll: Expected values to be strictly equal:"
+    }
+  ],
+  "survivors": []
+}

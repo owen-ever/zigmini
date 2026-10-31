@@ -1,5 +1,30 @@
 # Gateway OMO patches
 
+## OMO 5.1.51 revision 3: a blocked summary model hands over to the next candidate
+
+Manifest revision 3 builds `5.1.51-zgw.3` from the same pins and seven patches over 68 files. Manifest SHA-256:
+`2da67036d8a2c2078f512bb83c38129c799b3321e71111530a424da3451947b0`.
+The seventh patch now also changes `compaction/speculative.js`; only `core/agent-session.js` and
+`compaction/speculative.js` change their patched hashes. `5.1.51-zgw` and `5.1.51-zgw.2` keep their bytes.
+
+User decision (2026-10-31): Opus 5.5 is used only when Sonnet 5.5 cannot be used, and a recorded summary block counts
+as "cannot be used".
+
+- Selection (`_resolveCompactionModel`, `anthropic-subscription`, automatic): a fitting, usable candidate with a
+  recorded summary block (`summaryUnavailable`: a quota or account block, kept up to 30 minutes) is skipped for the
+  next candidate in the revision 2 order. Only when every fitting candidate is blocked does selection fail, with the
+  first blocked candidate's cause ("Compaction summary provider unavailable").
+- Request (`runExtensionCompaction`, the summary route of every extension compaction): a request that fails with a
+  `quota` or `account_blocked` failure has already recorded its block, so the run asks the resolver again and tries
+  the next model once. A model already tried, an explicit `compaction.model` (the resolver refuses it) or any other
+  failure kind ends the run. When every candidate fails with a block, the first error is thrown.
+- Unchanged: an explicit `compaction.model` never falls back; other providers (the Anthropic API provider, ChatGPT
+  with its Luna order) keep failing on a blocked model. The core default summary path (`_runDefaultCompaction`, used
+  only when no compaction extension answers `session_before_compact`) is not changed.
+
+Guards: `test/unit/engine-5151-failover.guards.ts` ("a blocked newest Sonnet hands the summary to the main model" and
+six more). Evidence: `.omo/evidence/compaction-sonnet55-ad0b0974/rev3-*`.
+
 ## OMO 5.1.51 revision 2: summary model order Sonnet 5.5, then Opus 5.5
 
 Manifest revision 2 builds `5.1.51-zgw.2` from the same pins (OMO `5.1.51`,
