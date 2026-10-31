@@ -10,9 +10,13 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 ].map((anchor) => ({ file: "src/cli/scan.ts", anchor })).concat([
 	{ file: "src/security/baseline.ts", anchor: "export function resolveBaselineSource" },
 	{ file: "src/security/baseline.ts", anchor: "export function readBaseline" },
+	{ file: "src/security/revision-probe.ts", anchor: "export function classifyRevision" },
+	{ file: "src/security/revision-probe.ts", anchor: "export function probeRevision" },
+	{ file: "src/security/revision-probe.ts", anchor: "export function nodeRevisionTransport" },
 ]);
 export { BASELINE_GUARDS } from "./security-scan-cli-baseline.guards.ts";
 export { GUARDS as FILE_GUARDS } from "./security-baseline.guards.ts";
+export { PROBE_GUARDS } from "./security-scan-cli-probe.guards.ts";
 interface Modules { readonly scan: typeof import("../../src/cli/scan.ts") }
 export const INVALID_ARGS: readonly (readonly string[])[] = [
 	["--sync-hashes", "--scope", "all"], ["--sync-hashes", "--scope", "git"],
@@ -205,5 +209,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 export async function load(srcDir: string) {
 	return { scan: await import(join(srcDir, "cli/scan.ts")),
 		baseline: await import(join(srcDir, "security/baseline.ts")),
+		probe: await import(join(srcDir, "security/revision-probe.ts")),
 		paths: await import(join(srcDir, "runtime/paths.ts")) };
 }

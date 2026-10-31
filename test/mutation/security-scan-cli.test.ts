@@ -7,7 +7,7 @@ import { MUTATION_REGIONS, ROOT } from "../unit/security-scan-cli.guards.ts";
 
 const SPEC: GuardSpec = {
 	module: join(ROOT, "test/unit/security-scan-cli.guards.ts"),
-	guards: ["GUARDS", "BASELINE_GUARDS", "FILE_GUARDS"],
+	guards: ["GUARDS", "BASELINE_GUARDS", "FILE_GUARDS", "PROBE_GUARDS"],
 	copy: ["src/cli/scan.ts", "src/security", "src/security-allow.ts", "src/runtime/paths.ts",
 		"scripts/secret-rules.ts", "scripts/secret-scan.rules.json", "scripts/secret-scan.allow.json"],
 };
@@ -26,7 +26,12 @@ test("scan CLI guards kill a fresh seeded sample of argument and exit-code mutat
 		(operator === "equality-flip" && (before.includes('freshness !== "verified"')
 			|| before.includes("options.baselineFlag !==") || before.includes("env.ZGW_SECURITY_BASELINE_FILE !==")))
 		|| (operator === "permission-change" && before.includes("opened.mode"))
-		|| (operator === "exit-code-change" && before.includes('result.error === "empty"')));
+		|| (operator === "exit-code-change" && before.includes('result.error === "empty"'))
+		|| (operator === "relational-flip" && (before.includes("input.revision > file.revision")
+			|| before.includes("clock.now() - started < 1000")))
+		|| (operator === "negation-removal" && before.includes("const offline = !connected"))
+		|| (operator === "equality-flip" && before.includes('throw new ScanError(error.code === "ENOENT"'))
+		|| (operator === "statement-deletion" && before.includes('if (!(error instanceof Error) || !("code" in error)) throw error;')));
 	expect(critical.length).toBeGreaterThan(0);
 	expect(count).toBeGreaterThanOrEqual(critical.length);
 	const criticalIds = new Set(critical.map(({ id }) => id));

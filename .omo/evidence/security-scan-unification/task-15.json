@@ -1,0 +1,137 @@
+{
+  "todo": 15,
+  "status": "verified",
+  "date": "2026-10-31",
+  "branch": "feat/security-scan-cli",
+  "upstreamCommit": "6f9c0fc9cb6470227d44b9bdda463ad58b00d4cd",
+  "commitSubject": "feat(cli): check the baseline revision against the running gateway within one second",
+  "implementation": {
+    "file": "src/security/revision-probe.ts",
+    "entrypoint": "probeRevision(validatedBaseline, { env, clock, transport })",
+    "consumer": "ScanDeps.revision accepts this adapter; subsequent planned CLI wiring supplies the validated in-memory snapshot",
+    "request": "GET /api/settings/security-check/baseline/revision",
+    "transport": "node:http, numeric loopback, runtimePaths(env).ports.web, agent:false, no authentication, retry or redirect",
+    "budgetMs": 1000,
+    "budget": "Strict elapsed < 1000 using performance.now; includes connection, headers, bytes, UTF-8, JSON parsing and revision validation",
+    "bodyLimitBytes": 4096,
+    "completion": "Single settlement cancels the alarm, destroys request/response and releases buffered chunks; late events cannot replace the result",
+    "classification": [
+      { "input": "equal identity and revision", "freshness": "verified", "exitCode": 0 },
+      { "input": "same identity, newer service revision", "freshness": "stale", "exitCode": 3 },
+      { "input": "same identity, newer file revision", "freshness": "mismatch", "exitCode": 3 },
+      { "input": "different identity, regardless of revision", "freshness": "mismatch", "exitCode": 3 },
+      { "input": "ECONNREFUSED, EHOSTUNREACH or ENETUNREACH before connection", "freshness": "unchecked_offline", "exitCode": 0 },
+      { "input": "deadline before connection", "freshness": "unchecked_offline", "exitCode": 0 },
+      { "input": "other transport errors or errors after connection", "freshness": "probe_failed", "exitCode": 3 },
+      { "input": "non-200, non-JSON, empty, malformed, oversized or incomplete response", "freshness": "probe_failed", "exitCode": 3 },
+      { "input": "elapsed >= 1000 after connection, including decoding and validation", "freshness": "probe_failed", "exitCode": 3 },
+      { "input": "legacy list with valid online revision response", "freshness": "legacy_unverifiable", "exitCode": 3 },
+      { "input": "legacy list while offline", "freshness": "unchecked_offline", "exitCode": 0 }
+    ],
+    "exitCodeNote": "Passing freshness permits scanning; the existing scanner still returns 1 for findings. Human report rendering belongs to todo 16."
+  },
+  "environmentPrefix": "env -i HOME=\"$HOME\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" TMPDIR=\"$TMPDIR\" PATH=\"$HOME/.bun/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin\" LANG=en_US.UTF-8",
+  "checks": [
+    {
+      "name": "red-before-implementation",
+      "commandAfterPrefix": "bun test test/unit/security-scan-cli-probe.test.ts",
+      "exitCode": 1,
+      "passed": 0,
+      "failed": 1,
+      "error": "revision-probe.ts did not exist"
+    },
+    {
+      "name": "final-typecheck-and-unit",
+      "commandAfterPrefix": "sh -c 'bun run typecheck && bun test test/unit/security-scan-cli.test.ts test/unit/security-scan-cli-baseline.test.ts test/unit/security-scan-cli-probe.test.ts test/unit/security-baseline.test.ts'",
+      "exitCode": 0,
+      "passed": 71,
+      "failed": 0,
+      "bunExpectCalls": 61,
+      "additionalAssertions": "node:assert assertions in the guards",
+      "log": "task-15-unit-rev2.log"
+    },
+    {
+      "name": "no-test-waits",
+      "command": "grep -n 'sleep\\|setTimeout' test/unit/security-scan-cli-probe.fixture.ts test/unit/security-scan-cli-probe.guards.ts test/unit/security-scan-cli-probe.test.ts test/unit/security-scan-cli-baseline.guards.ts test/unit/security-scan-cli.guards.ts test/mutation/security-scan-cli.test.ts",
+      "exitCode": 1,
+      "matches": 0
+    },
+    {
+      "name": "real-http-adapter",
+      "test": "revision-node-http-sends-one-unauthenticated-request",
+      "cases": 6,
+      "result": "passed",
+      "details": "Owned HTTP server in isolated 18640-18660 port band; verifies GET path, selected port, JSON accept, Connection: close, absent authentication/cookies, single request, 200, 500, redirect, empty, non-JSON and reset handling",
+      "cleanup": "server.close completion and closeAllConnections in finally; no production gateway or database access"
+    },
+    {
+      "name": "whitespace",
+      "command": "git diff --check",
+      "exitCode": 0
+    }
+  ],
+  "mutation": {
+    "commandAfterPrefix": "ZGW_MUTATION_EVIDENCE_DIR=.omo/evidence/security-scan-unification perl -e 'alarm shift; exec @ARGV' 2400 env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun run test:mutation security-scan-cli",
+    "runs": [
+      {
+        "seed": 1227027087,
+        "exitCode": 1,
+        "candidates": 200,
+        "sampled": 24,
+        "killed": 22,
+        "survivors": 2,
+        "controlMs": 119,
+        "receipt": "2026-10-31T110642.858Z-security-scan-cli-seed1227027087.json",
+        "finding": "Existing legacy-baseline guards did not check missing/unreadable machine error codes or preservation of unexpected reader exceptions"
+      },
+      {
+        "seed": 1694509799,
+        "exitCode": 0,
+        "candidates": 200,
+        "sampled": 24,
+        "killed": 24,
+        "survivors": 0,
+        "controlMs": 120,
+        "receipt": "2026-10-31T110748.356Z-security-scan-cli-seed1694509799.json",
+        "mandatoryCoverage": [
+          "revision ordering",
+          "strict 1000 ms boundary",
+          "pre-connection-only offline exemption",
+          "both previously surviving legacy-baseline mutations"
+        ]
+      }
+    ],
+    "equivalentExclusions": 0,
+    "newStaticGuardFunctions": 15,
+    "newStaticTestBlocks": 1,
+    "appendixBRatio": 0.9375,
+    "expandedNewTests": 15,
+    "expandedRatio": 0.5
+  },
+  "decisions": [
+    "Use the validated in-memory baseline snapshot; never reopen its pathname.",
+    "Use node:http socket connect events rather than fetch or a socket inactivity timeout.",
+    "Prioritize identity mismatch over revision ordering.",
+    "Keep transport and malformed-response failures as probe_failed; legacy_unverifiable applies to valid online revision responses.",
+    "Re-arm an early timer only for the remaining budget; never reset the deadline.",
+    "Strengthen existing CLI-bundle guards after actual mutation survivors; no source behavior, test exemption or mutation limit was weakened."
+  ],
+  "review": {
+    "method": "self-review",
+    "sourcePureLines": 134,
+    "responsibility": "one-shot bounded baseline revision probe",
+    "boundary": "unknown response parsed into a freshness result inside the probe",
+    "typeEscapes": 0,
+    "independentReview": "Unavailable: subagent nesting limit rejected the read-only reviewer spawn",
+    "lsp": "Unavailable: workspace TypeScript 7.0.2 does not provide tsserver.js; repository typecheck passed"
+  },
+  "limitations": [
+    "Synthetic isolated todo-level checks, not the later full test:all integration gate.",
+    "Report rendering and CLI registration remain assigned to later plan todos.",
+    "No new outside-scope production bug found; upstream todo 14's direct loadPrivateSet empty-baseline mapping remains for its integration owner."
+  ],
+  "deviations": [
+    "Host instructions require monitored asynchronous commands; all started commands completed before committing and handoff.",
+    "No CHANGELOG edit because the orchestrator owns release notes."
+  ]
+}

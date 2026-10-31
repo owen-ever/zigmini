@@ -1,5 +1,5 @@
 import { spyOn } from "bun:test";
-import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
 import * as fs from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -142,6 +142,7 @@ export const BASELINE_GUARDS: readonly Guard<Modules>[] = [
 				const h = run(scan, env, selection === "flag" ? ["--baseline", path] : []);
 				strictEqual(await scan.runScan(h.input, h.deps), 3, `${selection}:${empty}`);
 				ok(h.errors.length > 0);
+				ok(h.errors.some((error) => error.includes(empty ? "baseline_empty" : "baseline_missing")));
 				deepStrictEqual(h.events, ["prepare", "report"]);
 			}
 		}
@@ -162,6 +163,20 @@ export const BASELINE_GUARDS: readonly Guard<Modules>[] = [
 		const h = run(scan, { ...base, ZIGMINI_PRIVATE_STRINGS: dir });
 		strictEqual(await scan.runScan(h.input, h.deps), 2);
 		strictEqual(h.errors.length, 2); deepStrictEqual(h.events, ["prepare", "report"]);
+		ok(h.errors.some((error) => error.includes("baseline_unreadable")));
+	}) },
+	{ name: "baseline-legacy-reader-preserves-unexpected-errors", run: ({ scan }) => withFiles(async (dir, env) => {
+		// Given: only the OS reader fails, without a recognized Error/code shape.
+		for (const failure of [new Error("fixture-reader"), "fixture-reader", { code: "ENOENT" }]) {
+			const h = run(scan, { ...env, ZIGMINI_PRIVATE_STRINGS: dir });
+			const reader = spyOn(fs, "readFileSync").mockImplementation(() => { throw failure; });
+			try {
+				// When/Then: the boundary must preserve that error, not turn it into a missing baseline.
+				throws(() => scan.resolveScanBaseline(h.input, {
+					env: { ...env, ZIGMINI_PRIVATE_STRINGS: dir }, err: h.deps.err,
+				}), (error) => error === failure);
+			} finally { reader.mockRestore(); }
+		}
 	}) },
 	{ name: "baseline-empty-environment-is-configuration-error", run: ({ scan }) => withFiles(async (dir, base) => {
 		fs.mkdirSync(join(dir, "secrets")); put(join(dir, "secrets/security-baseline.json"));
