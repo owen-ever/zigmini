@@ -1,0 +1,96 @@
+{
+  "task": 10,
+  "work": "1cedcbe3",
+  "status": "passed",
+  "branch": "feat/security-baseline-store",
+  "upstream": "76733055942f57b1a665d3ffcb43e53cdd6d059d",
+  "implementation": {
+    "routes": [
+      "GET /api/settings/security-check/baseline",
+      "POST /api/settings/security-check/baseline",
+      "DELETE /api/settings/security-check/baseline/<id>",
+      "GET /api/settings/security-check/baseline/revision",
+      "PATCH /api/settings/security-check/allowed-values/<id>"
+    ],
+    "health": "Reuses the upstream securityBaseline.status() field in GET /api/health without changing existing fields.",
+    "writes": "Uses SecurityBaseline service mutators for synchronous export before publishing the existing revision event.",
+    "sharedRevision": "security_allow_revision",
+    "portRules": "Authenticated app GET and term DELETE succeed. Authenticated app POST and scope PATCH return forbidden 403. Missing app credentials return 401 before route handling.",
+    "errors": [
+      "term_invalid: empty, too_short, loopback",
+      "term_duplicate: 400",
+      "term_not_found: 404",
+      "baseline_conflict: 409 with current revision",
+      "scopes_invalid: 400 for invalid scopes and automatic home values",
+      "allowlist_conflict: 409 with current revision"
+    ],
+    "revisionResponse": "Exactly revision and baselineId; no term values."
+  },
+  "verification": {
+    "environment": {
+      "prefix": "env -i HOME=\"$HOME\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" TMPDIR=\"$TMPDIR\" PATH=\"$(dirname \"$(command -v bun)\"):/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"",
+      "engine": "ZGW_OMO_BIN=~/Developer/zigmini-omo-check-ad0b0974/omo/5.1.51-zgw.3/node_modules/.bin/omo",
+      "timeout": "perl -e 'alarm shift; exec @ARGV' 600",
+      "gatewayPorts": "Two available ports from 18640 through 18660.",
+      "isolation": "Fresh zgw-contract-security-* root plus startHarness()'s owned zgw-contract-* root. Both gateway homes and both HTTP ports are isolated. Fake provider only.",
+      "baseline": "Synthetic isolated DB rows. No production gateway or baseline accessed."
+    },
+    "red": {
+      "command": "bun run heavy test -- bun test test/contract/security-baseline.contract.test.ts",
+      "exitCode": 1,
+      "passed": 0,
+      "failed": 1,
+      "reason": "GET baseline returned 404 before implementation."
+    },
+    "initialTypecheck": {
+      "command": "bun run typecheck",
+      "exitCode": 1,
+      "reason": "The synthetic fixture tuple inferred possibly undefined SQL bindings.",
+      "resolution": "Use an as const tuple; no assertions suppress compiler errors."
+    },
+    "final": {
+      "command": "bun run typecheck && env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/contract/security-baseline.contract.test.ts test/contract/security*.contract.test.ts",
+      "exitCode": 0,
+      "typecheck": "passed",
+      "passed": 2,
+      "failed": 0,
+      "assertions": 153,
+      "files": [
+        "test/contract/security-baseline.contract.test.ts",
+        "test/contract/security-check.contract.test.ts"
+      ],
+      "summary": "2 pass; 0 fail; 153 expect() calls; 2 files; 6.11 seconds."
+    },
+    "coverage": [
+      "Exact baseline, revision-only, term result and PATCH result response keys",
+      "Authenticated and unauthenticated app reads",
+      "Authenticated app POST and PATCH rejection",
+      "Unauthenticated app writes rejected by existing device gate",
+      "Authenticated app term DELETE and trusted web term DELETE",
+      "Term normalization, duplicate rejection and each specified invalid reason",
+      "Missing, negative, fractional and nonnumeric expected revisions",
+      "Baseline POST and DELETE conflicts preserve terms",
+      "Scope conflicts preserve existing consent",
+      "Repo-only, empty, unknown and malformed scopes rejected",
+      "Automatic home cannot receive repo scope",
+      "Repo scope grant and revocation share the baseline revision",
+      "Health matches revision endpoint before and after changes",
+      "Existing security inbox consent, dispatch, authentication and restart contract"
+    ],
+    "cleanup": "Both red and green executions completed their finally blocks: gateway exit, pipe drain, harness.stop(), owned-processes.py --stop, and removal of the isolated root. Green asserts the root no longer exists and no model request was made.",
+    "review": "Separate local read-only review of the complete source diff and new contract test; git diff --check passed.",
+    "lsp": "Unavailable: workspace TypeScript 7.0.2 provides no tsserver.js. Compiler typecheck passed.",
+    "mutationAccounting": {
+      "newTestBlocks": 1,
+      "newGuardFunctions": 0,
+      "scope": "Appendix B defines the 20 percent threshold across work A, not each todo. Existing baseline mutation guards and fresh-seed execution remain with todo 12 and F6; this todo adds no new mutation bundle or anchor."
+    }
+  },
+  "deviations": [
+    "Health security was already wired by todo 9 and is reused and asserted here.",
+    "A clean environment excludes inherited session control variables; the brief's verified 5.1.51-zgw.3 candidate is used.",
+    "The scheduler wait auto-detached under the tool runtime. No upstream result was consumed and no file was edited until its exit-0 event arrived and the handoff began DONE.",
+    "Full repository test:contract and aggregate mutation gates remain with the stage gate; this node ran the explicitly requested new and existing security contracts together."
+  ],
+  "outOfScopeBugs": []
+}

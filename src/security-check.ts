@@ -4,7 +4,8 @@ import allowConfig from "../scripts/secret-scan.allow.json";
 import { readVoiceSetting, writeVoiceSetting } from "./voice-setting.ts";
 import { isDeepStrictEqual } from "node:util";
 import { canonicalSecurityValue, SecurityRuntimeError, type HeldState, type SecurityApprover, type SecurityHoldRecord, type SecurityIntent, type SecurityReceipt } from "./security-allow.ts";
-import type { Store } from "./store.ts";
+import { SecurityBaselineError, type Store } from "./store.ts";
+import type { SecurityBaseline } from "./security-baseline.ts";
 export type { HeldState, AllowedValue } from "./security-allow.ts";
 
 // Improvement 165: every user text bound for the engine passes one security check first (work 779e5b0e).
@@ -539,6 +540,74 @@ export async function handleHeld(
 }
 
 export const SECURITY_ALLOWED_PATH = `${SECURITY_CHECK_PATH}/allowed-values`;
+export const SECURITY_BASELINE_PATH = `${SECURITY_CHECK_PATH}/baseline`;
+
+/** Baseline reads/deletes use both authenticated ports; adding terms and changing scopes require the web port. */
+export async function handleSecurityBaseline(
+	req: Request, url: URL, trusted: boolean, store: Store, baseline: SecurityBaseline,
+	publish: (revision: number) => void,
+): Promise<Response | null> {
+	const root = url.pathname === SECURITY_BASELINE_PATH;
+	const revision = url.pathname === `${SECURITY_BASELINE_PATH}/revision`;
+	const term = url.pathname.startsWith(`${SECURITY_BASELINE_PATH}/`) && !revision;
+	const scopes = req.method === "PATCH" && url.pathname.startsWith(`${SECURITY_ALLOWED_PATH}/`);
+	if (!root && !revision && !term && !scopes) return null;
+	const json = (value: unknown, status = 200) => Response.json(value, { status, headers: { "Cache-Control": "no-store" } });
+	if ((req.method === "POST" || req.method === "PATCH") && !trusted) return json({ error: "forbidden" }, 403);
+	try {
+		if (req.method === "GET") {
+			if (revision) return json({ revision: baseline.status().baselineRevision, baselineId: baseline.baselineId });
+			if (root) return json({
+				...store.securityBaselineTerms(), baselineId: baseline.baselineId, auto: baseline.auto(),
+				exportedAt: baseline.exportedAt, exportError: baseline.status().exportError,
+			});
+			return null;
+		}
+		if (!(root && req.method === "POST") && !(term && req.method === "DELETE") && !scopes) return null;
+		const body: unknown = await req.json().catch(() => null);
+		if (typeof body !== "object" || body === null || !("expectedRevision" in body) ||
+			typeof body.expectedRevision !== "number" || !Number.isSafeInteger(body.expectedRevision) || body.expectedRevision < 0) {
+			return json({ error: "invalid_held_request" }, 400);
+		}
+		if (scopes) {
+			if (!("scopes" in body) || !Array.isArray(body.scopes) || !body.scopes.every((scope): scope is string => typeof scope === "string")) {
+				return json({ error: "scopes_invalid" }, 400);
+			}
+			const id = decodeURIComponent(url.pathname.slice(SECURITY_ALLOWED_PATH.length + 1));
+			const current = store.securityAllowedValues().values.find((entry) => entry.id === id);
+			if (body.scopes.includes("repo") && current && baseline.isAutomaticValue(current.value)) {
+				return json({ error: "scopes_invalid" }, 400);
+			}
+			const result = baseline.setAllowScopes(id, body.scopes, body.expectedRevision);
+			publish(result.revision);
+			return json(result);
+		}
+		if (root) {
+			if (!("value" in body) || typeof body.value !== "string") return json({ error: "term_invalid", reason: "empty" }, 400);
+			const result = baseline.addTerm(body.value, body.expectedRevision);
+			publish(result.revision);
+			return json(result);
+		}
+		const id = decodeURIComponent(url.pathname.slice(SECURITY_BASELINE_PATH.length + 1));
+		const result = baseline.removeTerm(id, body.expectedRevision);
+		if (result.removed === 0) return json({ error: "term_not_found" }, 404);
+		publish(result.revision);
+		return json(result);
+	} catch (error) {
+		if (error instanceof SecurityBaselineError) {
+			switch (error.code) {
+				case "baseline_conflict": return json({ error: error.code, revision: error.revision }, 409);
+				case "term_invalid": return json({ error: error.code, reason: error.reason }, 400);
+				case "term_duplicate":
+				case "scopes_invalid": return json({ error: error.code }, 400);
+				case "allowlist_not_found": return json({ error: error.code }, 404);
+			}
+		}
+		if (error instanceof SecurityRuntimeError && error.code === "allowlist_conflict") return json({ error: error.code, revision: error.revision }, 409);
+		return json({ error: scopes ? "allowlist_persist_failed" : "baseline_persist_failed" }, 503);
+	}
+}
+
 export async function handleSecurityAllowedValues(req: Request, url: URL, store: Store, publish: (revision: number) => void): Promise<Response | null> {
 	if (url.pathname !== SECURITY_ALLOWED_PATH && !url.pathname.startsWith(`${SECURITY_ALLOWED_PATH}/`)) return null;
 	const json = (value: unknown, status = 200) => Response.json(value, { status, headers: { "Cache-Control": "no-store" } });
