@@ -1,11 +1,11 @@
 import { execFileSync } from "node:child_process";
-import { accessSync, constants, lstatSync, readFileSync, realpathSync } from "node:fs";
+import { accessSync, constants, lstatSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir, userInfo } from "node:os";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { runtimePaths, securityBaselinePaths, type Env } from "../runtime/paths.ts";
 import { hashOnlySource, readBaseline, resolveBaselineSource, type BaselineFile } from "../security/baseline.ts";
 import { applyRepoAllow, loadPrivateSet, parseList, parseObjectExceptions, scanGitObjects, scanTracked, type PrivateFinding } from "../security/repo-scan.ts";
-import { machineTerms } from "../security/terms.ts";
+import { findPrivate, machineTerms, tildeHome, type PrivateSet } from "../security/terms.ts";
 import type { Language } from "./messages.ts";
 
 export type ScanExitCode = 0 | 1 | 2 | 3;
@@ -196,11 +196,19 @@ export function resolveScanBaseline(options: ScanOptions, deps: ScanBaselineDeps
 	return { source: source.kind, revision: file?.revision ?? null, file,
 		terms: [...terms, ...automatic.terms.filter((term) => !terms.includes(term))], home: automatic.home, user: machine.user };
 }
-export interface ScanResult { readonly counts: { readonly total: number } }
+export interface ScanResult {
+	readonly counts: { readonly total: number };
+	readonly findings?: readonly PrivateFinding[];
+	readonly allowedRepo?: number;
+	readonly hashes?: number | "absent";
+	/** Internal snapshot only. Never serialize a result or a finding directly. */
+	readonly redaction?: { readonly home: string; readonly set: PrivateSet };
+}
 export interface RepositoryScanResult extends ScanResult {
 	readonly findings: readonly PrivateFinding[];
 	readonly allowedRepo: number;
 	readonly hashes: number | "absent";
+	readonly redaction: { readonly home: string; readonly set: PrivateSet };
 }
 
 /** Scan the selected snapshot, then apply repository permissions before counting or reporting. */
@@ -213,7 +221,9 @@ export async function scanRepository(options: ScanOptions, target: ScanTarget, b
 		...(options.scope === "tracked" ? [] : scanGitObjects(target.gitDir, set, target.exceptions)),
 	];
 	const { kept, allowedRepo } = applyRepoAllow(findings, baseline.file?.allow ?? [], machine);
-	return { findings: kept, counts: { total: kept.length }, allowedRepo, hashes: loaded.hashCount };
+	return { findings: kept, counts: { total: kept.length }, allowedRepo, hashes: loaded.hashCount,
+		redaction: { home: baseline.home, set: { hashes: set.hashes,
+			terms: [...baseline.terms, ...(baseline.file?.allow.map(({ value }) => value) ?? [])] } } };
 }
 
 export interface ScanReport {
@@ -223,6 +233,46 @@ export interface ScanReport {
 	readonly revision: number | null;
 	readonly freshness: ScanFreshness | null;
 	readonly counts: ScanResult["counts"] | null;
+}
+
+/** Remove complete values before escaping terminal controls; never leave a value prefix. */
+export function redactScanLocation(file: string, redaction: NonNullable<ScanResult["redaction"]>): string {
+	const path = tildeHome(file, redaction.home).normalize("NFC");
+	const values = [...redaction.set.terms, ...findPrivate(path, redaction.set).map((hit) => hit.value)]
+		.filter((value) => value.length > 0).map((value) => value.normalize("NFC"));
+	const pattern = [...new Set(values)].sort((a, b) => b.length - a.length)
+		.map((value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+	const safe = pattern.length === 0 ? path : path.replace(new RegExp(pattern, "gi"), "<redacted>");
+	return safe.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g,
+		(value) => `\\u${value.charCodeAt(0).toString(16).padStart(4, "0")}`);
+}
+
+/** Project trusted metadata and safe locations, never values, tokens or baseline contents. */
+export function renderScanReport(report: ScanReport, options: ScanOptions, result: ScanResult | null): string {
+	const findings = result?.findings ?? [];
+	const byRule: Record<string, number> = {};
+	for (const finding of findings) byRule[finding.rule] = (byRule[finding.rule] ?? 0) + 1;
+	const summary = { type: "summary", ...report,
+		counts: report.counts === null ? null : { ...report.counts, byRule },
+		allowedRepo: result?.allowedRepo ?? null, hashes: result?.hashes ?? null };
+	const locations = options.quiet ? [] : findings.slice(0, options.json ? findings.length : 50).map((finding) => {
+		if (result?.redaction === undefined) throw new ScanError("report_redaction_missing");
+		return { type: "finding", rule: finding.rule, file: redactScanLocation(finding.file, result.redaction), line: finding.line ?? null };
+	});
+	if (options.json) return `${[...locations, summary].map((row) => JSON.stringify(row)).join("\n")}\n`;
+	const lines = [`SECURITY_FINDING_COUNTS ${JSON.stringify(summary.counts)}`,
+		...locations.map((location) => `${location.rule} ${location.file}:${location.line ?? "-"}`)];
+	if (!options.quiet && findings.length > 50) lines.push(`... ${findings.length} findings`);
+	lines.push(`SECURITY_SCAN_SUMMARY ${JSON.stringify(summary)}`);
+	return `${lines.join("\n")}\n`;
+}
+
+/** Exclusive creation also rejects symlinks and races after prepareScan's preflight. */
+export function reportScan(report: ScanReport, options: ScanOptions, result: ScanResult | null,
+	out: (text: string) => void = (text) => { process.stdout.write(text); }): void {
+	const text = renderScanReport(report, options, result);
+	if (options.out === undefined) out(text);
+	else writeFileSync(options.out, text, { flag: "wx", mode: 0o600 });
 }
 /** Later todos supply real baseline/probe/scan/sync/report adapters; no default adapter silently succeeds. */
 export interface ScanDeps<B extends ScanBaseline = ScanBaseline, R extends ScanResult = ScanResult> {
