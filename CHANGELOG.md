@@ -4,6 +4,13 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Plan only: `.omo/plans/security-scan-unification.md` turns the improvement 232 design into an executable plan:
+  28 implementation todos in five phases (engine move to `src/security/`, gateway baseline store and export,
+  `zigmini scan`, settings UI, then 블로그 -> 지그미니 -> 레이더 migration as separate works), six final checks,
+  the API contract, mutation-guard bundles and the parity rules for each migration. Owner decisions recorded: hash list
+  only in the gateway repository, one read-only revision GET allowed for work sessions, per-repository OID exception
+  files. The plan passed the high-accuracy plan review on round 13. No product or operation change.
+
 - Docs only: `docs/security-scan-unification-design.md` designs one security baseline owned by the gateway. The
   security inbox (runtime) and the repository security check would read the same baseline and the same allow list, the
   gateway would add this Mac's home path and user name automatically, and a new `zigmini scan <repo>` command would run
