@@ -28,6 +28,8 @@ test("baseline guards kill a fresh seeded sample including schema and permission
 		{ name: "default-scopes-change", pattern: /\?\? \["transport"\]/g, replace: () => '?? ["repo"]' },
 		{ name: "revision-step-change", pattern: /\brevision \+ 1|revision\+\+/g, replace: (value) => value === "revision++" ? "revision += 2" : "revision + 2" },
 		{ name: "revision-copy-change", pattern: /revision: input\.revision/g, replace: () => "revision: input.revision + 1" },
+		{ name: "f4-machine-term-masks-empty-export", pattern: /\[\.\.\.new Set\(input\.terms\)\]/g,
+			replace: () => "[...new Set([...input.terms, ...automatic.terms])]" },
 	]).filter((mutant) => !(mutant.id in EQUIVALENT));
 	// These acceptance-critical comparisons run on every seed; the remainder varies with the fresh seed.
 	const critical = candidates.filter((mutant) => (mutant.operator === "equality-flip"

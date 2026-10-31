@@ -40,6 +40,8 @@ export interface LoadedPrivateSet extends PrivateSet {
 	/** Report absent hashes separately from an empty, valid hash file. */
 	readonly hashCount: number | "absent";
 	readonly listTerms: number;
+	readonly allow: readonly BaselineAllow[];
+	readonly machine: { readonly home: string; readonly user: string };
 }
 
 /** Exact approved tokens own spans in one file; every occurrence of a finding must be covered. */
@@ -204,7 +206,7 @@ export function zipEntries(bytes: Uint8Array): ZipEntry[] {
 		const name = new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + nameLength));
 		const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
 		const raw = bytes.subarray(start, start + size);
-		if (method !== 0 && method !== 8) throw new Error(`private_scan_zip_method:${name}`);
+		if (method !== 0 && method !== 8) throw new RepoScanError("private_scan_zip_method");
 		entries.push({ name, data: method === 0 ? raw : new Uint8Array(inflateRawSync(raw)) });
 		at += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
 	}
@@ -304,7 +306,8 @@ export function scanGitObjects(gitDir: string, set: PrivateSet, exceptions: Read
 		const label = type === "blob" ? `blob ${names.get(id)} ${id}` : `${type} ${id}`;
 		const content = type === "commit" || type === "tag" ? Buffer.from(body.toString().split("\n").map((line, index, lines) =>
 			index < lines.indexOf("") && /^(?:author|committer|tagger) /.test(line) ? " ".repeat(line.length) : line).join("\n")) : body;
-		findings.push(...scanBytes(names.get(id) || label, content, set).map((hit) => ({ ...hit, file: label })));
+		const file = names.get(id) || label;
+		findings.push(...scanBytes(file, content, set).map((hit) => ({ ...hit, file: `${label}${hit.file.slice(file.length)}` })));
 	}
 	return findings;
 }
@@ -316,11 +319,13 @@ export function parseList(text: string): string[] {
 
 export function loadPrivateSet(source: BaselineSource, hashesFile = HASHES_FILE, machine = { home: homedir(), user: userInfo().username }): LoadedPrivateSet {
 	let terms: readonly string[];
+	let allow: readonly BaselineAllow[] = [];
 	switch (source.kind) {
 		case "baseline": {
 			const result = readBaseline(source);
-			if (!result.ok) throw new RepoScanError(`private_scan_baseline_${result.error}`, result.error === "missing" ? 3 : 2);
+			if (!result.ok) throw new RepoScanError(`private_scan_baseline_${result.error}`, result.error === "missing" || result.error === "empty" ? 3 : 2);
 			terms = result.file.terms;
+			allow = result.file.allow;
 			break;
 		}
 		case "legacy-list":
@@ -329,6 +334,7 @@ export function loadPrivateSet(source: BaselineSource, hashesFile = HASHES_FILE,
 				if (error instanceof Error && "code" in error) throw new RepoScanError(error.code === "ENOENT" ? "private_scan_baseline_missing" : "private_scan_baseline_unreadable", error.code === "ENOENT" ? 3 : 2);
 				throw error;
 			}
+			if (terms.length === 0) throw new RepoScanError("private_scan_baseline_empty", 3);
 			break;
 		case "hash-only": terms = []; break;
 		case "missing": throw new RepoScanError("private_scan_baseline_missing", 3);
@@ -351,5 +357,5 @@ export function loadPrivateSet(source: BaselineSource, hashesFile = HASHES_FILE,
 		if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) throw new RepoScanError("private_scan_hashes_invalid");
 	}
 	const automatic = machineTerms(machine).terms.filter((term) => !terms.includes(term));
-	return { hashes, terms: [...terms, ...automatic], hashCount, listTerms: terms.length };
+	return { hashes, terms: [...terms, ...automatic], hashCount, listTerms: terms.length, allow, machine: { ...machine } };
 }

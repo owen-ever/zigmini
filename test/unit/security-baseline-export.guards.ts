@@ -26,9 +26,11 @@ function withStore(m: Modules, run: (store: Store, secrets: string) => void): vo
 }
 
 function read(m: Modules, secrets: string): BaselineFile {
+	const file: BaselineFile = JSON.parse(fs.readFileSync(join(secrets, "security-baseline.json"), "utf8"));
 	const result = m.baseline.readBaseline({ kind: "baseline", path: join(secrets, "security-baseline.json"), explicit: true });
-	ok(result.ok);
-	return result.file;
+	if (file.terms.length === 0) deepStrictEqual(result, { ok: false, error: "empty" });
+	else { ok(result.ok); deepStrictEqual(result.file, file); }
+	return file;
 }
 
 function remember(store: Store, value: string): string {
@@ -49,11 +51,45 @@ function remember(store: Store, value: string): string {
 const deps = { home: HOME, user: USER, now: () => new Date(AT) };
 
 export const EXPORT_GUARDS: readonly Guard<Modules>[] = [
+	{ name: "f4-empty-export-roundtrip-fails-closed-until-explicit-term", run: async (m) => {
+		const dir = fs.mkdtempSync(join(tmpdir(), "zgw-baseline-roundtrip-"));
+		const store = new m.storage.Store(join(dir, "data"));
+		try {
+			const scan = await import("../../src/cli/scan.ts");
+			const ps = await import("../../src/security/repo-scan.ts");
+			const { harness, options } = await import("./security-scan-cli.guards.ts");
+			const secrets = join(dir, "secrets"), path = join(secrets, "security-baseline.json");
+			const service = new m.projection.SecurityBaseline(store, { secrets, gatewayVersion: VERSION }, deps);
+			const legacy = join(dir, "legacy"); fs.writeFileSync(legacy, "legacy-fixture-term\n");
+			const input = options(scan);
+			const env = { HOME: dir, ZIGMINI_HOME: dir, ZGW_PORT: "18659", ZIGMINI_PRIVATE_STRINGS: legacy };
+			const run = () => {
+				const h = harness(scan);
+				return scan.runScan(input, { ...h.deps,
+					baseline: () => scan.resolveScanBaseline(input, { env, machine: deps, err() {} }),
+					scan: async (_input, _target, baseline) => {
+						const hits = ps.scanBytes("fixture.txt", new TextEncoder().encode(USER), { terms: baseline.terms, hashes: new Set() });
+						deepStrictEqual(hits.map(({ rule }) => rule), ["private-list"]);
+						return { counts: { total: hits.length } };
+					},
+				});
+			};
+			// An existing selected export must not fall back to the populated legacy list.
+			deepStrictEqual(m.baseline.readBaseline({ kind: "baseline", path, explicit: false }), { ok: false, error: "empty" });
+			strictEqual(await run(), 3);
+			const added = service.addTerm("zorblax", 0);
+			strictEqual(m.baseline.readBaseline({ kind: "baseline", path, explicit: false }).ok, true);
+			strictEqual(await run(), 1); // Scanning proceeds and the automatic machine term remains protected.
+			service.removeTerm(added.term.id, 1);
+			deepStrictEqual(m.baseline.readBaseline({ kind: "baseline", path, explicit: false }), { ok: false, error: "empty" });
+			strictEqual(await run(), 3);
+		} finally { store.close(); fs.rmSync(dir, { recursive: true, force: true }); }
+	} },
 	{ name: "startup-exports-only-into-selected-home-with-private-modes", run: (m) => withStore(m, (store, secrets) => {
 		const service = new m.projection.SecurityBaseline(store, { secrets, gatewayVersion: VERSION }, deps);
 		const file = read(m, secrets);
 		deepStrictEqual(file, { schemaVersion: 1, baselineId: service.baselineId, revision: 0,
-			terms: ["plorbin"], home: HOME, user: USER, allow: [], exportedAt: AT, gatewayVersion: VERSION });
+			terms: [], home: HOME, user: USER, allow: [], exportedAt: AT, gatewayVersion: VERSION });
 		strictEqual(fs.statSync(join(secrets, "security-baseline.json")).mode & 0o777, 0o600);
 		strictEqual(fs.statSync(secrets).mode & 0o777, 0o700);
 		deepStrictEqual(fs.readdirSync(secrets), ["security-baseline.json"]);
@@ -65,10 +101,10 @@ export const EXPORT_GUARDS: readonly Guard<Modules>[] = [
 		const service = new m.projection.SecurityBaseline(store, { secrets, gatewayVersion: VERSION }, deps);
 		const added = service.addTerm("ZORBLAX", 0);
 		strictEqual(added.revision, 1);
-		deepStrictEqual(read(m, secrets).terms, ["zorblax", "plorbin"]);
+		deepStrictEqual(read(m, secrets).terms, ["zorblax"]);
 		strictEqual(read(m, secrets).revision, store.securityBaselineTerms().revision);
 		deepStrictEqual(service.removeTerm(added.term.id, 1), { revision: 2, removed: 1 });
-		deepStrictEqual(read(m, secrets).terms, ["plorbin"]);
+		deepStrictEqual(read(m, secrets).terms, []);
 		strictEqual(read(m, secrets).revision, 2);
 		strictEqual(service.status().baselineRevision, 2);
 	}) },

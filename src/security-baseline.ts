@@ -28,13 +28,13 @@ export function isAutomaticBaselineValue(value: string, automatic: AutomaticValu
 	return normalized === normalizeTerm(automatic.home) || normalized === normalizeTerm(automatic.user);
 }
 
-/** Automatic values are computed for the file, never persisted as DB terms. */
+/** Automatic values stay in home/user; terms contain only explicit registrations. */
 export function projectBaseline(input: Omit<BaselineFile, "schemaVersion">): BaselineFile {
 	const automatic = machineTerms(input);
 	return {
 		...input, schemaVersion: SCHEMA_VERSION, revision: input.revision,
 		home: automatic.home,
-		terms: [...new Set([...input.terms, ...automatic.terms])],
+		terms: [...new Set(input.terms)],
 		allow: input.allow.map((entry) => ({
 			value: entry.value,
 			scopes: isAutomaticBaselineValue(entry.value, input)
