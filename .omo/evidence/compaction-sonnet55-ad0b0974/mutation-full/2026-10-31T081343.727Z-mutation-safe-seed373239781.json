@@ -1,0 +1,76 @@
+{
+  "target": "bug 136 signal targets",
+  "seed": 373239781,
+  "count": 6,
+  "candidates": 15,
+  "excluded": {},
+  "results": [
+    {
+      "id": "test/fixtures/mutation-safe.ts#statement-deletion#0#return kept;",
+      "file": "test/fixtures/mutation-safe.ts",
+      "line": 74,
+      "operator": "statement-deletion",
+      "before": "\treturn kept;",
+      "after": "",
+      "killedBy": "tree of a direct child: undefined is not an object (evaluating 'kept.has')",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "test/fixtures/mutation-safe.ts#equality-flip#0#if (ppid !== parent || tree.has(pid) || kept.has(pid)) continue;",
+      "file": "test/fixtures/mutation-safe.ts",
+      "line": 94,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (ppid !== parent || tree.has(pid) || kept.has(pid)) continue;",
+      "after": "\t\t\tif (ppid === parent || tree.has(pid) || kept.has(pid)) continue;",
+      "killedBy": "tree of a direct child: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "test/fixtures/mutation-safe.ts#statement-deletion#0#if (row === undefined) return new Set();",
+      "file": "test/fixtures/mutation-safe.ts",
+      "line": 87,
+      "operator": "statement-deletion",
+      "before": "\tif (row === undefined) return new Set();",
+      "after": "",
+      "killedBy": "a gone root gives an empty tree: undefined is not an object (evaluating 'rows.get(root).ppid')",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "test/fixtures/mutation-safe.ts#logical-flip#0#if (ppid !== parent || tree.has(pid) || kept.has(pid)) continue;",
+      "file": "test/fixtures/mutation-safe.ts",
+      "line": 94,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (ppid !== parent || tree.has(pid) || kept.has(pid)) continue;",
+      "after": "\t\t\tif (ppid !== parent && tree.has(pid) || kept.has(pid)) continue;",
+      "killedBy": "tree of a direct child: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "test/fixtures/mutation-safe.ts#equality-flip#0#if (row === undefined) return new Set();",
+      "file": "test/fixtures/mutation-safe.ts",
+      "line": 87,
+      "operator": "equality-flip",
+      "before": "\tif (row === undefined) return new Set();",
+      "after": "\tif (row !== undefined) return new Set();",
+      "killedBy": "tree of a direct child: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "test/fixtures/mutation-safe.ts#statement-deletion#0#return tree;",
+      "file": "test/fixtures/mutation-safe.ts",
+      "line": 99,
+      "operator": "statement-deletion",
+      "before": "\treturn tree;",
+      "after": "",
+      "killedBy": "tree of a direct child: Spread syntax requires ...iterable not be null or undefined",
+      "verdict": "killed",
+      "ms": 45
+    }
+  ],
+  "survivors": []
+}
