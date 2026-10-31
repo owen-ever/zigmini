@@ -20,6 +20,7 @@ export interface SecurityApprover {
 	readonly deviceId: string | null;
 }
 export interface AllowedValue {
+	readonly scopes?: readonly ("transport" | "repo")[];
 	readonly id: string;
 	readonly value: string;
 	readonly kind: string;

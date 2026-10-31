@@ -1,20 +1,164 @@
 import { spyOn } from "bun:test";
+import { Database } from "bun:sqlite";
 import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
 import * as fs from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import type { BaselineFile } from "../../src/security/baseline.ts";
+import { loadExport } from "./security-baseline-export.guards.ts";
+export { EXPORT_GUARDS } from "./security-baseline-export.guards.ts";
 
 export const ROOT = join(import.meta.dir, "../..");
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/security-baseline.ts", anchor: "export function projectBaseline" },
+	{ file: "src/security-baseline.ts", anchor: "export function isAutomaticBaselineValue" },
+	{ file: "src/store.ts", anchor: "\tsecurityAllowedValues()" },
+	{ file: "src/store.ts", anchor: "\taddSecurityBaselineTerm(" },
+	{ file: "src/store.ts", anchor: "\tremoveSecurityBaselineTerm(" },
+	{ file: "src/store.ts", anchor: "\tsetSecurityAllowScopes(" },
+	...[
 	"export function parseBaseline", "export function resolveBaselineSource",
 	"export function readBaseline", "export function writeBaselineAtomic",
-].map((anchor) => ({ file: "src/security/baseline.ts", anchor }));
+	].map((anchor) => ({ file: "src/security/baseline.ts", anchor })),
+];
 
 interface Modules {
 	readonly baseline: typeof import("../../src/security/baseline.ts");
 	readonly paths: typeof import("../../src/runtime/paths.ts");
+}
+
+interface StoreModules {
+	readonly storage: typeof import("../../src/store.ts");
+}
+
+function withStore(m: StoreModules, body: (store: import("../../src/store.ts").Store, dir: string) => void): void {
+	withDir((dir) => {
+		const store = new m.storage.Store(dir);
+		try { body(store, dir); } finally { store.close(); }
+	});
+}
+
+function legacyValue(dir: string): void {
+	const db = new Database(join(dir, "gateway.sqlite"));
+	try {
+		db.query("INSERT INTO security_allowed_values VALUES (?, ?, ?)").run("fixture-allow", "fixture-value",
+			JSON.stringify({ id: "fixture-allow", value: "fixture-value", kind: "fixture", label: "fixture",
+				approvedAt: "2026-01-02T03:04:05.000Z", approvedBy: { client: "web", deviceId: null }, heldId: "fixture-hold" }));
+	} finally { db.close(); }
+}
+
+export const STORE_GUARDS: readonly Guard<StoreModules>[] = [
+	{ name: "terms-create-persist-and-share-one-revision", run: (m) => withStore(m, (store, dir) => {
+		deepStrictEqual(store.securityBaselineTerms(), { revision: 0, terms: [] });
+		const first = store.addSecurityBaselineTerm("  ZORBLAX  ");
+		const second = store.addSecurityBaselineTerm("plorbin");
+		strictEqual(first.revision, 1);
+		strictEqual(second.revision, 2);
+		strictEqual(first.term.value, "zorblax");
+		ok(first.term.id);
+		ok(Number.isFinite(Date.parse(first.term.addedAt)));
+		deepStrictEqual(store.securityBaselineTerms(), { revision: 2, terms: [first.term, second.term] });
+		strictEqual(store.securityAllowedValues().revision, 2);
+		const reopened = new m.storage.Store(dir);
+		try { deepStrictEqual(reopened.securityBaselineTerms(), store.securityBaselineTerms()); }
+		finally { reopened.close(); }
+	}) },
+	{ name: "terms-reject-case-and-nfc-duplicates-without-revision-change", run: (m) => withStore(m, (store, dir) => {
+		const value = ["ZORB", "\u00c9", "LAX"].join("");
+		const first = store.addSecurityBaselineTerm(value);
+		for (const duplicate of [value, value.toLowerCase(), value.normalize("NFD"), ` ${value} `]) {
+			throws(() => store.addSecurityBaselineTerm(duplicate), { code: "term_duplicate" });
+		}
+		strictEqual(first.term.value, value.normalize("NFC").toLowerCase());
+		deepStrictEqual(store.securityBaselineTerms(), { revision: 1, terms: [first.term] });
+		const db = new Database(join(dir, "gateway.sqlite"));
+		try {
+			throws(() => db.query("INSERT INTO security_baseline_terms VALUES (?, ?, ?)").run("other", first.term.value, "{}"));
+		} finally { db.close(); }
+	}) },
+	{ name: "terms-reject-empty-short-and-loopback-with-exact-reasons", run: (m) => withStore(m, (store) => {
+		for (const value of ["", " \t\n"]) throws(() => store.addSecurityBaselineTerm(value), { code: "term_invalid", reason: "empty" });
+		for (const value of ["x", "xy", " e\u0301 "]) throws(() => store.addSecurityBaselineTerm(value), { code: "term_invalid", reason: "too_short" });
+		for (const value of ["localhost", "LOCALHOST", "::1", "[::1]", "http://localhost:1234/", "127.0.0.1", "ws://127.2.3.4:1234/"]) {
+			throws(() => store.addSecurityBaselineTerm(value), { code: "term_invalid", reason: "loopback" });
+		}
+		strictEqual(store.securityBaselineTerms().revision, 0);
+		strictEqual(store.addSecurityBaselineTerm("abc").revision, 1);
+	}) },
+	{ name: "public-account-masking-is-not-misreported-as-loopback", run: (m) => withStore(m, (store) => {
+		const account = ["owen", "ever"].join("-");
+		for (const value of [account, `${account} fixture`, `fixture ${account}`]) {
+			strictEqual(store.addSecurityBaselineTerm(value).term.value, value);
+		}
+	}) },
+	{ name: "term-delete-increments-only-for-existing-row-and-detects-conflict", run: (m) => withStore(m, (store) => {
+		const { term } = store.addSecurityBaselineTerm("zorblax");
+		throws(() => store.removeSecurityBaselineTerm(term.id, 0), { code: "baseline_conflict", revision: 1 });
+		deepStrictEqual(store.removeSecurityBaselineTerm("missing", 1), { revision: 1, removed: 0 });
+		deepStrictEqual(store.removeSecurityBaselineTerm(term.id, 1), { revision: 2, removed: 1 });
+		deepStrictEqual(store.securityBaselineTerms(), { revision: 2, terms: [] });
+		throws(() => store.addSecurityBaselineTerm("plorbin", 1), { code: "baseline_conflict", revision: 2 });
+	}) },
+	{ name: "legacy-scopes-default-to-transport-without-rewriting-json", run: (m) => withStore(m, (store, dir) => {
+		legacyValue(dir);
+		deepStrictEqual(store.securityAllowedValues().values[0]?.scopes, ["transport"]);
+		strictEqual(store.securityAllowedValues().revision, 0);
+		const db = new Database(join(dir, "gateway.sqlite"));
+		try {
+			strictEqual(db.query<{ scopes: string | null }, []>("SELECT json_extract(data, '$.scopes') AS scopes FROM security_allowed_values").get()?.scopes, null);
+		} finally { db.close(); }
+	}) },
+	{ name: "scope-updates-persist-and-share-term-and-delete-revisions", run: (m) => withStore(m, (store, dir) => {
+		legacyValue(dir);
+		const original = store.securityAllowedValues().values[0];
+		const changed = store.setSecurityAllowScopes("fixture-allow", ["transport", "repo"], 0);
+		strictEqual(changed.revision, 1);
+		deepStrictEqual(changed.value, { ...original, scopes: ["transport", "repo"] });
+		deepStrictEqual(store.securityAllowedValues(), { revision: 1, values: [changed.value] });
+		strictEqual(store.addSecurityBaselineTerm("zorblax", 1).revision, 2);
+		throws(() => store.setSecurityAllowScopes("fixture-allow", ["transport"], 1), { code: "allowlist_conflict", revision: 2 });
+		const reduced = store.setSecurityAllowScopes("fixture-allow", ["transport"], 2);
+		strictEqual(reduced.revision, 3);
+		deepStrictEqual(reduced.value.scopes, ["transport"]);
+		strictEqual(store.setSecurityAllowScopes("fixture-allow", ["transport"], 3).revision, 4);
+		deepStrictEqual(store.deleteSecurityAllowedValues(4, "fixture-allow"), { revision: 5, removed: 1 });
+		strictEqual(store.securityBaselineTerms().revision, 5);
+	}) },
+	{ name: "scope-updates-reject-repo-only-empty-unknown-and-duplicates", run: (m) => withStore(m, (store, dir) => {
+		legacyValue(dir);
+		for (const scopes of [[], ["repo"], ["other"], ["transport", "other"], ["transport", "transport"], ["repo", "transport"], ["transport", "repo", "repo"]]) {
+			throws(() => store.setSecurityAllowScopes("fixture-allow", scopes), { code: "scopes_invalid" });
+		}
+		throws(() => store.setSecurityAllowScopes("missing", ["transport"]), { code: "allowlist_not_found" });
+		deepStrictEqual(store.securityAllowedValues().values[0]?.scopes, ["transport"]);
+		strictEqual(store.securityAllowedValues().revision, 0);
+	}) },
+	{ name: "remember-starts-transport-only-and-never-overwrites-repo-consent", run: (m) => withStore(m, (store) => {
+		const approver = { client: "web", deviceId: null } as const;
+		const remember = (id: string) => {
+			store.createSecurityHold({
+				key: null, intent: null, dispatchReserved: false, receipt: null,
+				state: { id, decisionId: id, revision: 1, conv: "fixture", source: "message",
+					createdAt: "2026-01-02T03:04:05.000Z", originalDecisionId: null, status: "pending",
+					submissionId: null, remembered: false, allowlistRevision: 0, errorCode: null },
+			});
+			store.claimSecurityHold(id, { send: true, remember: true, expectedRevision: 1, submissionId: id });
+			store.reserveSecurityDispatch(id, [{ value: "fixture-value", kind: "fixture", label: "fixture" }], approver);
+		};
+		remember("first-hold");
+		const first = store.securityAllowedValues().values[0];
+		ok(first);
+		deepStrictEqual(first.scopes, ["transport"]);
+		store.setSecurityAllowScopes(first.id, ["transport", "repo"], 1);
+		remember("second-hold");
+		deepStrictEqual(store.securityAllowedValues().values, [{ ...first, scopes: ["transport", "repo"] }]);
+		strictEqual(store.securityAllowedValues().revision, 2);
+	}) },
+];
+
+export async function loadStore(srcDir: string): Promise<StoreModules> {
+	return { storage: await import(join(srcDir, "store.ts")) };
 }
 
 export function fixture(): BaselineFile {
@@ -270,9 +414,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	}) },
 ];
 
-export async function load(srcDir: string): Promise<Modules> {
+export async function load(srcDir: string) {
 	return {
-		baseline: await import(join(srcDir, "security/baseline.ts")),
 		paths: await import(join(srcDir, "runtime/paths.ts")),
+		...await loadExport(srcDir),
 	};
 }

@@ -6,6 +6,7 @@ import { join } from "node:path";
 import type * as Publish from "../../scripts/release-publish.ts";
 import type { PrivateSet } from "../../src/security/terms.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { writeBaselineAtomic } from "../../src/security/baseline.ts";
 
 const VERSION = "9.9.9-beta.1";
 const SECRET_USER = "qzprivuser";
@@ -67,7 +68,52 @@ function fake(options: { captured?: Record<string, unknown>; registry?: unknown;
 	return { root, deps, calls, outs, errs, captured };
 }
 
-export const GUARDS: readonly Guard<typeof Publish>[] = [{
+export const GUARDS: readonly Guard<typeof Publish>[] = [
+	...(["baseline", "legacy", "both", "missing"] as const).map((source) => ({
+		name: `publish preflight uses ${source} source without real npm calls`,
+		run: async (mod: typeof Publish) => {
+			// Given: a synthetic home, with no pack receipt to cross the preflight boundary.
+			const root = mkdtempSync(join(tmpdir(), "zgw-publish-baseline-"));
+			try {
+				const home = join(root, "release-home");
+				const gateway = join(home, "gateway");
+				const legacy = join(home, ".zigmini-release/private-strings");
+				writeFileSync(join(root, "package.json"), JSON.stringify({ version: VERSION }));
+				if (source === "baseline" || source === "both") {
+					strictEqual(writeBaselineAtomic(join(gateway, "secrets/security-baseline.json"), {
+						schemaVersion: 1, baselineId: "release-guard", revision: 1, terms: ["zorblax-baseline"],
+						home: "/home/" + "zorblax", user: "zorblax", allow: [],
+						exportedAt: "2026-10-31T00:00:00Z", gatewayVersion: VERSION,
+					}).ok, true);
+				}
+				if (source === "legacy" || source === "both") {
+					mkdirSync(join(legacy, ".."), { recursive: true });
+					writeFileSync(legacy, "zorblax-legacy\n");
+				}
+				const deps = mod.defaultDeps(root, { HOME: home, ZIGMINI_HOME: gateway });
+				const errors: string[] = [];
+				// When: run preflight; any external command is a test failure.
+				const code = await mod.releasePublish({
+					...deps, exec: () => { throw new Error("unexpected_external_command"); },
+					out: () => {}, err: (text) => errors.push(text),
+				}, { publish: false, otp: null });
+				// Then: selection preserves the preferred terms and emits exactly one legacy warning.
+				strictEqual(code, 1);
+				const warnings = errors.filter((line) => line.startsWith("release-publish: legacy_private_list:"));
+				strictEqual(warnings.length, source === "legacy" ? 1 : 0);
+				ok(warnings.every((line) => !line.includes("\n")));
+				ok(errors.some((line) => line.startsWith(`release-publish: ${source === "missing" ? "private_list_missing:" : "pack_missing:"}`)));
+				if (source === "missing") {
+					strictEqual(deps.privateSet, null);
+					ok(errors.some((line) => line.includes("~/.zigmini/secrets/security-baseline.json") && line.includes("~/.zigmini-release/private-strings")));
+				} else {
+					ok(deps.privateSet?.terms.includes(source === "legacy" ? "zorblax-legacy" : "zorblax-baseline"));
+					if (source === "both") ok(!deps.privateSet?.terms.includes("zorblax-legacy"));
+				}
+			} finally { rmSync(root, { recursive: true, force: true }); }
+		},
+	})),
+{
 	name: "arguments-allow-check-only-or-publish-with-a-numeric-otp",
 	run: ({ parseArgs }) => {
 		deepStrictEqual(parseArgs([]), { publish: false, otp: null });
@@ -310,6 +356,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "scripts/release-publish.ts", anchor: "export function publishDocumentProblems(", lines: 19 },
 	{ file: "scripts/release-publish.ts", anchor: "export async function releasePublish(", lines: 64 },
 	{ file: "scripts/release-publish.ts", anchor: "export async function defaultExec(", lines: 5 },
+	{ file: "scripts/release-publish.ts", anchor: "export function defaultDeps(" },
 ];
 
 export const load = async (_src: string, root: string): Promise<typeof Publish> =>
