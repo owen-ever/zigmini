@@ -1,0 +1,43 @@
+{
+  "task": "F6-final",
+  "work": "1cedcbe3",
+  "status": "FAILED",
+  "classification": "CONFIRMED",
+  "testedHead": "7538b28b9af84c2c7abcae969a879ba4a2be34fc",
+  "branch": "feat/security-scan-unification-v2",
+  "committed": false,
+  "execution": {
+    "cleanEnvironment": true,
+    "seedPolicy": "env -i; no ZGW_MUTATION_SEED; each bundle generated a fresh random seed",
+    "command": "bun run heavy mutation -- bun run test:mutation private-strings private-git-scope private-dex secret-scan security-baseline security-scan-cli security-web",
+    "environment": "HOME USER LOGNAME TMPDIR preserved; SHELL=/bin/bash LANG=en_US.UTF-8; PATH=bun directory plus standard system paths; ZGW_MUTATION_EVIDENCE_DIR=.omo/evidence/security-scan-unification",
+    "deadlineSeconds": 3000,
+    "exitCode": 1,
+    "log": "task-F6-final-run.log",
+    "runnerSummary": "MUTATION_RUN files=7 passed=6 failed=1 timedOut=0 notRun=0 seconds=41",
+    "sharedMutationLockReleased": true
+  },
+  "bundles": [
+    {"bundle":"private-strings","seed":2104177461,"mutants":20,"killed":19,"timeoutKilled":1,"survivors":1,"survivorIds":["src/security/repo-scan.ts#statement-deletion#0#if (hits.length === 0) return [];"],"receipt":"2026-10-31T144839.296Z-private-strings-seed2104177461.json"},
+    {"bundle":"private-git-scope","seed":1893625192,"mutants":9,"killed":9,"timeoutKilled":0,"survivors":0,"survivorIds":[],"receipt":"2026-10-31T144824.498Z-private-git-scope-seed1893625192.json"},
+    {"bundle":"private-dex","seed":1021283623,"mutants":12,"killed":12,"timeoutKilled":0,"survivors":0,"survivorIds":[],"receipt":"private-dex-seed1021283623.json"},
+    {"bundle":"secret-scan","seed":1156709111,"mutants":20,"killed":20,"timeoutKilled":0,"survivors":0,"survivorIds":[],"receipt":"2026-10-31T144840.571Z-secret-scan-seed1156709111.json"},
+    {"bundle":"security-baseline","seed":2100572113,"mutants":20,"killed":20,"timeoutKilled":0,"survivors":0,"survivorIds":[],"receipt":"2026-10-31T144843.308Z-security-baseline-seed2100572113.json"},
+    {"bundle":"security-scan-cli","seed":1269314901,"mutants":24,"killed":24,"timeoutKilled":0,"survivors":0,"survivorIds":[],"receipt":"2026-10-31T144849.172Z-security-scan-cli-seed1269314901.json"},
+    {"bundle":"security-web","seed":820598210,"mutants":24,"killed":24,"timeoutKilled":2,"survivors":0,"survivorIds":[],"receipt":"security-web-seed820598210.json"}
+  ],
+  "totals": {"bundles":7,"passedBundles":6,"failedBundles":1,"mutants":129,"killed":128,"assertionKilled":125,"timeoutKilled":3,"survivors":1},
+  "killAccounting": "The unchanged runner counts non-null killedBy as killed, including bounded per-mutant timeouts. Controls are excluded.",
+  "acceptance": {"exitZero":false,"everyBundleHasMutants":true,"zeroSurvivors":false},
+  "finding": {
+    "source": "src/security/repo-scan.ts:138",
+    "symptom": "Deleting the empty-hits early return survived all guards.",
+    "equivalence": "Not classified. No EQUIVALENT entries or code changed.",
+    "ownerAction": "Investigate the survivor; this evidence-only node did not fix or exempt it."
+  },
+  "deviations": [
+    "The failure stack's home path was replaced with ~ in the log.",
+    "The int-3 handoff existence wait was completed after execution, not before it. No upstream handoff contents were read before that wait. Its first line was DONE.",
+    "No retry, code change, test change, exemption, commit, push or merge."
+  ]
+}
