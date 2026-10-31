@@ -4,7 +4,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as shape from "../../scripts/package-shape.ts";
-import * as ps from "../../scripts/private-strings.ts";
+import * as ps from "../../src/security/repo-scan.ts";
+import { hashOnlySource, resolveBaselineSource } from "../../src/security/baseline.ts";
 import * as scan from "../../scripts/secret-scan.ts";
 import { GUARDS, LISTED, REPO_GUARDS, ROOT, TERM } from "./private-strings.guards.ts";
 
@@ -16,7 +17,7 @@ function places(hits: readonly ps.PrivateFinding[]): string[] {
 	const byRule: Record<string, number> = {};
 	for (const hit of hits) byRule[hit.rule] = (byRule[hit.rule] ?? 0) + 1;
 	console.info("SECURITY_FINDING_COUNTS", JSON.stringify({ total: hits.length, byRule }));
-	const set = ps.withUser(ps.loadPrivateSet(ps.resolvePrivateList()));
+	const set = ps.loadPrivateSet(resolveBaselineSource({}));
 	const lines = hits.slice(0, 50).map((hit) => {
 		let file = ps.tildeHome(hit.file);
 		for (const privateHit of ps.findPrivate(file, set)) {
@@ -30,7 +31,7 @@ function places(hits: readonly ps.PrivateFinding[]): string[] {
 
 // Bug 163: the check before a dev merge. Write a home folder as ~ in every committed file (evidence and logs too).
 test("every file git tracks has no private string, home folder path or user name of this Mac", () => {
-	const set = ps.withUser(ps.loadPrivateSet(ps.resolvePrivateList()));
+	const set = ps.loadPrivateSet(resolveBaselineSource({}));
 	expect(places([...ps.scanTracked(ROOT, set), ...ps.scanPrivateFiles(ROOT, ["docs/security-check.md", "scripts/secret-rules.ts"], set)])).toEqual([]);
 }, 120_000);
 
@@ -38,7 +39,7 @@ test("every file git tracks has no private string, home folder path or user name
 test("every commit, tag and file reachable from the refs has no private string, home folder path or user name", () => {
 	const gitDir = process.env.ZGW_PRIVATE_SCAN_GIT_DIR
 		|| execFileSync("git", ["-C", ROOT, "rev-parse", "--path-format=absolute", "--git-common-dir"]).toString().trim();
-	expect(places(ps.scanGitObjects(gitDir, ps.withUser(ps.loadPrivateSet(ps.resolvePrivateList()))))).toEqual([]);
+	expect(places(ps.scanGitObjects(gitDir, ps.loadPrivateSet(resolveBaselineSource({}))))).toEqual([]);
 }, 300_000);
 
 test("the committed hash file holds only salted hashes, never a plain value", () => {
@@ -46,11 +47,11 @@ test("the committed hash file holds only salted hashes, never a plain value", ()
 	expect(parsed.salt).toBe(ps.HASH_SALT);
 	expect(parsed.hashes.length).toBeGreaterThanOrEqual(10);
 	for (const hash of parsed.hashes) expect(hash).toMatch(/^[0-9a-f]{64}$/);
-	expect(ps.loadPrivateSet(null).hashes.size).toBe(parsed.hashes.length);
+	expect(ps.loadPrivateSet(hashOnlySource()).hashes.size).toBe(parsed.hashes.length);
 });
 
 test("the files npm would pack and the APK sources have no private string", () => {
-	const set = ps.loadPrivateSet(ps.resolvePrivateList());
+	const set = ps.loadPrivateSet(resolveBaselineSource({}));
 	const packed = shape.packDryRun(ROOT).files;
 	const apk = scan.apkSourceFiles(ROOT);
 	expect(ps.scanPrivateFiles(ROOT, [...packed, ...apk], set).map((hit) => `${hit.rule} ${hit.file}:${hit.line ?? "-"}`)).toEqual([]);
@@ -66,7 +67,7 @@ test("secret-scan --pack fails on a private string and prints only the redacted 
 		writeFileSync(join(dir, "private"), `${LISTED}\n`);
 		writeFileSync(join(dir, "pack.txt"), "web/a.js\nlist.txt\n");
 		const report = scan.runScan(scan.parseArgs(["--pack", "pack.txt", "--private-list", "private"], dir));
-		expect(report.privateStrings).toEqual({ hashes: ps.loadPrivateSet(null).hashes.size, list: true, listTerms: 1 });
+		expect(report.privateStrings).toEqual({ hashes: ps.loadPrivateSet(hashOnlySource()).hashes.size, list: true, listTerms: 1 });
 		expect(report.findings).toEqual([
 			{ rule: "private-list", severity: "personal", source: "pack", field: "file", file: "web/a.js", line: 1, redacted: scan.redact(LISTED) },
 			{ rule: "user-home-path", severity: "personal", source: "pack", field: "file", file: "web/a.js", line: 2, redacted: scan.redact(home) },

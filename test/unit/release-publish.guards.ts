@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as Publish from "../../scripts/release-publish.ts";
-import type { PrivateSet } from "../../scripts/private-strings.ts";
+import type { PrivateSet } from "../../src/security/terms.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 const VERSION = "9.9.9-beta.1";

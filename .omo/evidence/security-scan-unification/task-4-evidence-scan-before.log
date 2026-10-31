@@ -1,0 +1,79 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/private-strings.test.ts:
+SECURITY_FINDING_COUNTS {"total":93,"byRule":{"private-term":29,"private-list":29,"user-home-path":35}}
+30 | }
+31 |
+32 | // Bug 163: the check before a dev merge. Write a home folder as ~ in every committed file (evidence and logs too).
+33 | test("every file git tracks has no private string, home folder path or user name of this Mac", () => {
+34 | 	const set = ps.loadPrivateSet(resolveBaselineSource({}));
+35 | 	expect(places([...ps.scanTracked(ROOT, set), ...ps.scanPrivateFiles(ROOT, ["docs/security-check.md", "scripts/secret-rules.ts"], set)])).toEqual([]);
+                                                                                                                                               ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "private-term .omo/evidence/security-scan-unification/task-4-before-dex-offset.log:2275",
++   "private-list .omo/evidence/security-scan-unification/task-4-before-dex-offset.log:2275",
++   "user-home-path .omo/evidence/security-scan-unification/task-4-before-dex-offset.log:2275",
++   "user-home-path .omo/evidence/security-scan-unification/task-4-before-dex-offset.log:2275",
++   "private-term .omo/evidence/security-scan-unification/task-4-before-dex-offset.log:2277",
++   "private-list .omo/evidence/security-scan-unification/task-4-before-dex-offset.log:2277",
++   "user-home-path .omo/evidence/security-scan-unification/task-4-before-dex-offset.log:2277",
++   "user-home-path .omo/evidence/security-scan-unification/task-4-before-dex-offset.log:2277",
++   "private-term .omo/evidence/security-scan-unification/task-4-before-dex-offset.log:2304",
++   "private-list .omo/evidence/security-scan-unification/task-4-before-dex-offset.log:2304",
++   "user-home-path .omo/evidence/security-scan-unification/task-4-before-dex-offset.log:2304",
++   "user-home-path .omo/evidence/security-scan-unification/task-4-before-dex-offset.log:2304",
++   "private-term .omo/evidence/security-scan-unification/task-4-legacy-engine.log:2277",
++   "private-list .omo/evidence/security-scan-unification/task-4-legacy-engine.log:2277",
++   "user-home-path .omo/evidence/security-scan-unification/task-4-legacy-engine.log:2277",
++   "user-home-path .omo/evidence/security-scan-unification/task-4-legacy-engine.log:2277",
++   "private-term .omo/evidence/security-scan-unification/task-4-legacy-engine.log:2279",
++   "private-list .omo/evidence/security-scan-unification/task-4-legacy-engine.log:2279",
++   "user-home-path .omo/evidence/security-scan-unification/task-4-legacy-engine.log:2279",
++   "user-home-path .omo/evidence/security-scan-unification/task-4-legacy-engine.log:2279",
++   "private-term .omo/evidence/security-scan-unification/task-4-legacy-engine.log:2306",
++   "private-list .omo/evidence/security-scan-unification/task-4-legacy-engine.log:2306",
++   "user-home-path .omo/evidence/security-scan-unification/task-4-legacy-engine.log:2306",
++   "user-home-path .omo/evidence/security-scan-unification/task-4-legacy-engine.log:2306",
++   "private-term .omo/evidence/security-scan-unification/task-4-legacy-engine.log:3715",
++   "private-list .omo/evidence/security-scan-unification/task-4-legacy-engine.log:3715",
++   "user-home-path .omo/evidence/security-scan-unification/task-4-legacy-engine.log:3715",
++   "private-term .omo/evidence/security-scan-unification/task-4-legacy-engine.log:3729",
++   "private-list .omo/evidence/security-scan-unification/task-4-legacy-engine.log:3729",
++   "user-home-path .omo/evidence/security-scan-unification/task-4-legacy-engine.log:3729",
++   "private-term .omo/evidence/security-scan-unification/task-4-legacy-engine.log:3760",
++   "private-list .omo/evidence/security-scan-unification/task-4-legacy-engine.log:3760",
++   "user-home-path .omo/evidence/security-scan-unification/task-4-legacy-engine.log:3760",
++   "private-term .omo/evidence/security-scan-unification/task-4-legacy-engine.log:3814",
++   "private-list .omo/evidence/security-scan-unification/task-4-legacy-engine.log:3814",
++   "user-home-path .omo/evidence/security-scan-unification/task-4-legacy-engine.log:3814",
++   "private-term .omo/evidence/security-scan-unification/task-4-legacy-engine.log:3815",
++   "private-list .omo/evidence/security-scan-unification/task-4-legacy-engine.log:3815",
++   "user-home-path .omo/evidence/security-scan-unification/task-4-legacy-engine.log:3815",
++   "private-term .omo/evidence/security-scan-unification/task-4-legacy-engine.log:3816",
++   "private-list .omo/evidence/security-scan-unification/task-4-legacy-engine.log:3816",
++   "user-home-path .omo/evidence/security-scan-unification/task-4-legacy-engine.log:3816",
++   "private-term .omo/evidence/security-scan-unification/task-4-legacy-engine.log:3817",
++   "private-list .omo/evidence/security-scan-unification/task-4-legacy-engine.log:3817",
++   "user-home-path .omo/evidence/security-scan-unification/task-4-legacy-engine.log:3817",
++   "private-term .omo/evidence/security-scan-unification/task-4-legacy-engine.log:3838",
++   "private-list .omo/evidence/security-scan-unification/task-4-legacy-engine.log:3838",
++   "user-home-path .omo/evidence/security-scan-unification/task-4-legacy-engine.log:3838",
++   "private-term .omo/evidence/security-scan-unification/task-4-legacy-engine.log:3850",
++   "private-list .omo/evidence/security-scan-unification/task-4-legacy-engine.log:3850",
++   "... 93 findings",
++ ]
+
+- Expected  - 1
++ Received  + 53
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-engine/test/unit/private-strings.test.ts:35:139)
+(fail) every file git tracks has no private string, home folder path or user name of this Mac [17311.77ms]
+
+ 0 pass
+ 22 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [17.34s]

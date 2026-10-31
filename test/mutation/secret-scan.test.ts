@@ -24,7 +24,12 @@ async function runScriptMutant(mutant: Mutant): Promise<MutantResult> {
 		const lines = readFileSync(join(ROOT, mutant.file), "utf8").split("\n");
 		if (lines[mutant.line - 1] !== mutant.before) throw new Error(`mutation_line_moved:${mutant.id}`);
 		lines[mutant.line - 1] = mutant.after;
-		for (const helper of ["secret-scan.ts", "secret-rules.ts", "private-strings.ts", "dex-strings.ts", "private-strings.hashes.json", "secret-scan.rules.json", "secret-scan.allow.json"]) copyFileSync(join(ROOT, "scripts", helper), join(dir, helper));
+		for (const helper of ["scripts/secret-scan.ts", "scripts/secret-rules.ts", "scripts/private-strings.hashes.json", "scripts/secret-scan.rules.json",
+			"scripts/secret-scan.allow.json", "src/security/repo-scan.ts", "src/security/dex-strings.ts", "src/security/terms.ts",
+			"src/security/baseline.ts", "src/runtime/paths.ts", "src/security-allow.ts"]) {
+			mkdirSync(join(dir, helper, ".."), { recursive: true });
+			copyFileSync(join(ROOT, helper), join(dir, helper));
+		}
 		writeFileSync(join(dir, mutant.file.split("/").at(-1)!), lines.join("\n"));
 		return { ...mutant, ...await runGuardsInChild(SPEC, dir) };
 	} finally {

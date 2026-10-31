@@ -1,0 +1,55 @@
+{
+  "todos": [2, 3, 4],
+  "status": "verified",
+  "baseCommand": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun run test:all",
+  "environment": {
+    "clean": "env -i with HOME, USER, LOGNAME, TMPDIR and Bun/system PATH",
+    "ZGW_OMO_BIN": "$HOME/Developer/zigmini-omo-check-3ca0f87f/omo/5.1.51-zgw/node_modules/.bin/omo",
+    "ZGW_SECURITY_BASELINE_FILE": "$PWD/.omo/evidence/security-scan-unification/task-4-baseline.json",
+    "ZIGMINI_PRIVATE_STRINGS": "/tmp/zgw-secscan-1cedcbe3/no-private-list",
+    "baselinePrecondition": "chmod 600 .omo/evidence/security-scan-unification/task-4-baseline.json",
+    "deadline": "perl -e 'alarm shift; exec @ARGV' 3000"
+  },
+  "runtime": {
+    "omo": "5.1.51",
+    "senpi": "2026.10.27-1",
+    "manifestRevision": 1,
+    "integrity": "src/engine/install.ts verifyHashes(candidate, manifestOf(\"5.1.51\"), \"patchedSha256\") passed",
+    "reasonForOverride": "The legacy harness default points to OMO 5.1.30, while compat.json requires 5.1.51 and several contracts require an explicit immutable candidate."
+  },
+  "testAll": {
+    "exitCode": 0,
+    "typecheck": "passed",
+    "unit": { "passed": 3049, "failed": 0, "files": 185 },
+    "contract": { "passed": 196, "skipped": 1, "failed": 0, "files": 62 },
+    "log": "task-4.log"
+  },
+  "paths": {
+    "oldCallerPaths": "none in code or non-mutation tests",
+    "documentationException": "docs/security-check.md:18 is unchanged and owned by todo 7",
+    "nullBaselineCallers": 0,
+    "log": "task-4-paths.log",
+    "negativeCompilerCheck": { "exitCode": 1, "reason": "A deliberately restored old scanner import produced TS2307.", "log": "task-4-negative-typecheck.log" }
+  },
+  "mutation": { "seed": 1802620396, "killed": 16, "total": 16, "survivors": 0, "exitCode": 0 },
+  "commitGrouping": "Todo 3 is folded into todo 4 so the deleted DEX caller never becomes a committed compiler failure. Todo 2 is included in todo 4 as planned.",
+  "deferredByScope": [
+    "Todo 5 mutation anchors, equivalent-mutant keys and mutant destinations; only helper copy lists changed here.",
+    "Todo 7 documentation and package-shape changes; early edits from that node were restored before this node edited files.",
+    "Changelog remains owned by the orchestrator."
+  ],
+  "outsideScopeObservation": {
+    "confirmed": "One full run failed restart continuity at test/contract/update-restart-continuity.contract.test.ts:276, expecting earlier main-message context to be present but observing false.",
+    "inputs": ["ZGW_TEST_MAIN_PING before-update", "held synthetic work", "bridge restart", "gateway restart", "ZGW_TEST_MAIN_PING after-update"],
+    "baselineControl": { "head": "fbe5d0b470ddc1a81a7c64681e87a9bb0295ec29", "passed": 1, "failed": 0, "exitCode": 0, "log": "task-4-baseline-control.log" },
+    "changedControl": { "passed": 1, "failed": 0, "exitCode": 0, "log": "task-4-changed-control.log" },
+    "finalFullRepeat": "Passed without changing source, assertions, runtime or environment.",
+    "cause": "Unconfirmed; suite context or timing is a guess. No claim that the scanner caused or fixed the failure.",
+    "failureLog": "task-4-restart-continuity-failure.log"
+  },
+  "limits": {
+    "lsp": "The installed TypeScript package has no tsserver.js. Compiler verification passed.",
+    "independentReview": "Reviewer spawn was rejected because depth 2 exceeds maximum depth 1. No independent approval is claimed."
+  },
+  "cleanup": "The owned unchanged-HEAD control fixture was moved to macOS Trash. All watched commands finished or were explicitly stopped. No production service was stopped or restarted; no push, merge, tag or deployment was performed."
+}

@@ -1,0 +1,49 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/private-strings.test.ts:
+259 | 		const metadataDex = makeDex({ strings: [trace], metadata });
+260 | 		const ordinaryDex = makeDex({ strings: [host] });
+261 | 		// When: the same host is also explicitly registered as private.
+262 | 		const privateSet = { hashes: new Set([ps.hashTerm(host)]), terms: [host] };
+263 | 		// Then: metadata findings are omitted, but ordinary registered content remains.
+264 | 		deepStrictEqual(ps.scanBytes("metadata.dex", metadataDex, privateSet), [
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  [
+    {
+      file: 'metadata.dex',
+      occurrences: [
+        {
++         end: 73,
++         start: 52,
+-         end: 21,
+-         start: 0,
+[redacted value-bearing evidence line: internal-host]
+        }
+      ],
+      rule: 'private-term',
+[redacted value-bearing evidence line: internal-host]
+...
+        {
++         end: 73,
++         start: 52,
+-         end: 21,
+-         start: 0,
+[redacted value-bearing evidence line: internal-host]
+        }
+      ],
+      rule: 'private-list',
+[redacted value-bearing evidence line: internal-host]
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-engine/test/unit/private-strings.guards.ts:264:3)
+(fail) private-strings guard: dex-source-metadata-keeps-private-registrations-and-ordinary-hosts [6.31ms]
+
+ 0 pass
+ 22 filtered out
+ 1 fail
+Ran 1 test across 1 file. [35.00ms]

@@ -1,0 +1,37 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/repo-scan.test.ts:
+516 | 		// Given: two separate DEX strings contain the same registered value.
+517 | 		const strings = [LISTED, `x ${LISTED}`], body = strings.join("\n");
+518 | 		// When: both strings produce independent detections in one DEX file.
+519 | 		const hits = ps.scanBytes("fixture.dex", makeDex({ strings }), { hashes: new Set<string>(), terms: [LISTED] });
+520 | 		// Then: the decoded file view cannot falsely overlap independent occurrences.
+521 | 		deepStrictEqual(hits.flatMap((hit) => hit.occurrences ?? []), [body.indexOf(LISTED), body.lastIndexOf(LISTED)]
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    {
+      end: 15,
+      start: 0,
+      token: 'fixture-id-4417'
+    },
+    {
++     end: 17,
++     start: 2,
+-     end: 33,
+-     start: 18,
+      token: 'fixture-id-4417'
+    }
+  ]
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-engine/test/unit/private-strings.guards.ts:521:3)
+(fail) repository scanner guard: dex-occurrences-use-disjoint-ranges-for-separate-decoded-strings [5.00ms]
+
+ 0 pass
+ 13 filtered out
+ 1 fail
+Ran 1 test across 1 file. [28.00ms]

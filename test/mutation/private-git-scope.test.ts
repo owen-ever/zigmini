@@ -53,8 +53,11 @@ test("private Git scope guards kill every fresh-seed source regression", async (
 				const changed = [...lines];
 				changed[candidate.line - 1] = candidate.after;
 				writeFileSync(join(dir, "private-strings.ts"), changed.join("\n"));
-				for (const helper of ["dex-strings.ts", "secret-rules.ts", "secret-scan.rules.json", "secret-scan.allow.json"])
-					copyFileSync(join(ROOT, "scripts", helper), join(dir, helper));
+				for (const helper of ["src/security/repo-scan.ts", "src/security/dex-strings.ts", "src/security/terms.ts", "src/security/baseline.ts",
+					"src/runtime/paths.ts", "src/security-allow.ts", "scripts/secret-rules.ts", "scripts/secret-scan.rules.json", "scripts/secret-scan.allow.json"]) {
+					mkdirSync(join(dir, helper, ".."), { recursive: true });
+					copyFileSync(join(ROOT, helper), join(dir, helper));
+				}
 				return { ...candidate, ...await runGuardsInChild(spec, dir) };
 			} finally {
 				rmSync(dir, { recursive: true, force: true });

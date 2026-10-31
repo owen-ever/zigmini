@@ -7,7 +7,7 @@ import { runControl, runMutant, sampleMutants, type GuardSpec, type Mutant, type
 const ROOT = join(import.meta.dir, "../..");
 const SPEC: GuardSpec = {
 	module: join(ROOT, "test/unit/private-dex.guards.ts"),
-	copy: ["scripts"],
+	copy: ["scripts", "src/security", "src/runtime/paths.ts", "src/security-allow.ts"],
 };
 const DEX = "scripts/dex-strings.ts";
 const SCAN = "scripts/private-strings.ts";
