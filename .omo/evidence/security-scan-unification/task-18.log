@@ -33,3 +33,18 @@ Diff:
 LSP:
   TypeScript diagnostics unavailable. The workspace TypeScript 7.0.2 installation
   has no tsserver.js, and no other valid TypeScript installation was found.
+
+Final localized-help map correction:
+  MESSAGES.help now contains the scan entry directly for both languages.
+  After the correction, typecheck passed again and the CLI unit suite passed again:
+    env -u ZIGMINI_HOME -u ZGW_HOME bun run typecheck
+      Exit 0.
+    env -i HOME="$HOME" USER="$USER" LOGNAME="$LOGNAME" TMPDIR="$TMPDIR" \
+      PATH="$BUN_DIR:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+      LANG=en_US.UTF-8 bun test test/unit/cli-*.test.ts
+      Exit 0: 152 passed, 0 failed; 122 expect() calls; 6 files.
+  Direct MESSAGES.help checks for en and ko both found "scan [<repo>]"; exit 0.
+  Required CLI smoke checks after the correction:
+    scan --help: exit 0.
+    nosuchcommand: exit 2.
+    scan --scope bogus: exit 2.
