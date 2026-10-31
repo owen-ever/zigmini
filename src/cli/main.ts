@@ -13,6 +13,10 @@ import { handoffCommand } from "../update/handoff-system.ts";
 import { HANDOFF_COMMAND } from "../update/strategy.ts";
 import { ROTATE_COMMAND, ROTATE_RUN_COMMAND, rotateCommand } from "./rotate-main.ts";
 import { EXIT_USAGE, parseMigrateArgs, parseMigrateRunArgs, runMigrate, runMigrateRun, systemMigrateDeps, systemMigrateRunDeps } from "./migrate.ts";
+import { parseImportArgs, runImport, systemImportDeps } from "./security-import.ts";
+import { parseScanArgs, prepareScan, reportScan, resolveScanBaseline, runScan, scanBaselinePaths, scanRepository, syncHashes,
+	type ResolvedScanBaseline, type ScanResult } from "./scan.ts";
+import { probeRevision } from "../security/revision-probe.ts";
 
 export const HELP = message("ko", "help");
 
@@ -59,6 +63,29 @@ export async function runCommand(argv: readonly string[], deps: LaunchdDeps, ctx
 if (import.meta.main) {
 	const argv = process.argv.slice(2);
 	if (argv[0] === "setup") process.exit(await setupCommand(argv.slice(1), () => systemSetupDeps(packageVersion()), HELP));
+	if (argv[0] === "security") {
+		const options = argv[1] === "import-baseline" ? parseImportArgs(argv.slice(2)) : "zigmini security import-baseline [--from <file>] [--dry-run]";
+		if (typeof options === "string") {
+			process.stderr.write(`${options}\n\n${HELP}`);
+			process.exit(2);
+		}
+		process.exit(await runImport(options, systemImportDeps()));
+	}
+	if (argv[0] === "scan") {
+		const deps = systemDeps();
+		const ctx = systemContext();
+		const lang = resolveLanguage(ctx.paths.home, ctx.env);
+		const options = parseScanArgs(argv.slice(1), process.cwd(), lang);
+		process.exit(await runScan<ResolvedScanBaseline, ScanResult>(options, {
+			lang, out: deps.out, err: deps.err,
+			prepare: (scanOptions) => prepareScan(scanOptions, scanBaselinePaths(scanOptions, ctx.env)),
+			baseline: (scanOptions) => resolveScanBaseline(scanOptions, { env: ctx.env, lang, err: deps.err }),
+			revision: (baseline) => probeRevision(baseline, { env: ctx.env }),
+			scan: scanRepository,
+			syncHashes,
+			report: (report, scanOptions, result) => reportScan(report, scanOptions, result, deps.out),
+		}));
+	}
 	if (argv[0] === "migrate" || argv[0] === "migrate-run") {
 		const home = process.env.HOME || "";
 		const options = argv[0] === "migrate" ? parseMigrateArgs(argv.slice(1), home) : parseMigrateRunArgs(argv.slice(1), home);

@@ -7,6 +7,7 @@ export const REQUIRED_FILES: readonly string[] = [
 	"bin/zigmini", "src/main.ts", "src/cli/main.ts", "web/index.html", "host/omo-bridge/bridge.ts", "LICENSE.md", "THIRD_PARTY_NOTICES.md",
 	"docs/manual.md", "docs/manual.ko.md",
 	"assets/agent/gateway-rules.md", "assets/agent/gateway-request-rules.md",
+	"src/security/repo-scan.ts",
 ];
 /** The user manual that GET /api/manual serves: the only files shipped from docs/. */
 export const SHIPPED_DOCS: readonly string[] = ["docs/manual.md", "docs/manual.ko.md"];
@@ -14,7 +15,7 @@ export const FORBIDDEN_PREFIXES: readonly string[] = ["android/", ".omo/", "test
 export const FORBIDDEN_BASENAMES: readonly string[] = [
 	"Dockerfile", "compose.yaml", ".dockerignore",
 	// Operator notes and per-install files: release history, agent rules, the patch-notes list and the installed rules.md.
-	"CHANGELOG.md", "AGENTS.md", "CLAUDE.md", "patch-notes-next.md", "rules.md", "private-strings",
+	"CHANGELOG.md", "AGENTS.md", "CLAUDE.md", "patch-notes-next.md", "rules.md", "private-strings", "security-baseline.json",
 ];
 /** Internal operator files under shipped folders. */
 export const FORBIDDEN_PATHS: readonly string[] = ["host/omo-check/patches/README.md"];

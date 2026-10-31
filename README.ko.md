@@ -249,6 +249,8 @@ F0:AB:B3:B2:DC:70:1A:45:19:85:69:7D:58:68:F5:FB:4F:AC:33:4F:D8:6A:68:DD:04:5C:53
 
 보안검사는 기본으로 켜져 있습니다. 웹 설정의 "보안검사 켜짐/꺼짐" 버튼으로 끄고 켭니다. 설정은 `~/.zigmini/data/security-check`에 저장되어 재시작 뒤에도 유지됩니다. 끄면 검사 없이 바로 엔진에 보냅니다. 검사가 찾는 종류의 목록은 [docs/security-check.md](docs/security-check.md)에 있습니다.
 
+같은 규칙으로 저장소도 검사합니다. 게이트웨이는 보안 기준 하나를 갖습니다. 웹 설정의 "보안 기준"에 넣은 용어와, 게이트웨이가 스스로 더하는 이 맥의 홈 경로와 계정 이름입니다. 게이트웨이는 기준을 `~/.zigmini/secrets/security-baseline.json`으로 내보냅니다. Git 저장소에서 `zigmini scan`(또는 `zigmini scan <저장소>`)을 실행하면 추적 파일과 작업 브랜치·`dev`의 Git 객체를 검사합니다. 종료 코드는 0 발견 없음, 1 발견 있음, 2 입력·실행 오류, 3 기준 없음·비어 있음·낡음입니다. 기억한 값은 "저장소 검사에도 허용"을 켜야만 저장소 검사를 통과합니다. 옛 평문 목록은 게이트웨이가 켜진 상태에서 `zigmini security import-baseline`으로 기준에 가져옵니다. 자세한 내용은 [docs/security-check.md](docs/security-check.md#보안-기준과-zigmini-scan)에 있습니다.
+
 ## 업데이트
 
 새 버전이 나오면 웹 화면 위쪽에 새 버전 줄이 나오고, 앱에도 버전 알림이 나옵니다. 업데이트는 웹 화면 설정의 "업데이트" 버튼("지금 확인"은 새 버전을 확인합니다), 앱 버전 알림의 "업데이트" 버튼, 또는 아래 명령으로 합니다.
@@ -290,6 +292,8 @@ zigmini update <버전>     # 지정한 버전으로 업데이트
 | `zigmini rotate-main [--restart] [--wait <초>] [--foreground]` | main 대화를 새 엔진 세션으로 교체합니다. 웹의 "새 세션"과 같은 요청입니다. 분리 실행하고 결과는 `~/.zigmini/logs/rotate-main.log`에 남깁니다. `--restart`는 게이트웨이를 먼저 멈추고 다시 켭니다 |
 | `zigmini migrate` | 옛 Docker 설치(`~/.zigmini-gateway`)를 새 구조로 복사합니다. 옛 폴더는 바꾸지 않습니다 |
 | `zigmini migrate-run` | 유휴를 기다리고, 옛 실행을 멈추고, 백업하고, migrate와 setup을 실행한 뒤 확인합니다. 실패하면 옛 실행으로 되돌립니다 |
+| `zigmini scan [<저장소>] [--scope all\|tracked\|git] [--json] [--out <파일>]` | 보안 기준으로 저장소를 검사합니다(종료 코드 0 깨끗함, 1 발견, 2 오류, 3 기준 사용 불가) |
+| `zigmini security import-baseline [--from <파일>] [--dry-run]` | 평문 목록의 값을 켜진 게이트웨이를 통해 보안 기준에 더합니다. 건수만 출력합니다 |
 | `zigmini --version` | 설치된 버전을 출력합니다 |
 | `zigmini --help` | 도움말을 출력합니다 |
 

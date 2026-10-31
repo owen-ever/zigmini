@@ -137,3 +137,11 @@ export function runtimePaths(env: Env = process.env, exists: (path: string) => b
 		},
 	};
 }
+
+/** Baseline consumers share runtime home resolution without changing the gateway's existing path object. */
+export function securityBaselinePaths(env: Env = process.env, paths: Pick<RuntimePaths, "secrets"> = runtimePaths(env)) {
+	return {
+		securityBaselineFile: value(env, "ZGW_SECURITY_BASELINE_FILE") ?? join(paths.secrets, "security-baseline.json"),
+		legacyPrivateStringsFile: value(env, "ZIGMINI_PRIVATE_STRINGS") ?? join(value(env, "HOME") ?? homedir(), ".zigmini-release", "private-strings"),
+	};
+}

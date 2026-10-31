@@ -10,7 +10,10 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { findPrivate, loadPrivateSet, resolvePrivateList, tildeHome, withUser, type PrivateSet } from "./private-strings.ts";
+import { loadPrivateSet } from "../src/security/repo-scan.ts";
+import { findPrivate, tildeHome, type PrivateSet } from "../src/security/terms.ts";
+import { resolveBaselineSource } from "../src/security/baseline.ts";
+import type { Env } from "../src/runtime/paths.ts";
 
 export const PACKAGE_NAME = "zigmini";
 export const PACK_DIR = "dist/release";
@@ -36,8 +39,9 @@ export interface Deps {
 	readonly capture: () => Capture;
 	readonly fetchVersion: (name: string, version: string) => Promise<{ readonly status: number; readonly body: unknown }>;
 	readonly sleep: (ms: number) => Promise<void>;
-	/** null when the release Mac's private string list is missing; the run then stops before any npm call. */
+	/** null when both baseline sources are missing; the run then stops before any npm call. */
 	readonly privateSet: PrivateSet | null;
+	readonly legacyList?: boolean;
 	readonly registry: string | null;
 	readonly now: () => Date;
 	readonly out: (text: string) => void;
@@ -149,7 +153,8 @@ export async function releasePublish(deps: Deps, options: Options): Promise<numb
 		return 1;
 	};
 	const set = deps.privateSet;
-	if (set === null) return fail(["private_list_missing: 개인 문자열 목록(~/.zigmini-release/private-strings 또는 ZIGMINI_PRIVATE_STRINGS)이 없습니다"]);
+	if (set === null) return fail(["private_list_missing: 게이트웨이 기준(~/.zigmini/secrets/security-baseline.json 또는 ZGW_SECURITY_BASELINE_FILE)과 옛 목록(~/.zigmini-release/private-strings 또는 ZIGMINI_PRIVATE_STRINGS)이 없습니다"]);
+	if (deps.legacyList) err("release-publish: legacy_private_list: using the legacy private list; import it into the gateway baseline");
 	const version = String((JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { version?: unknown }).version);
 	const evidenceDir = join(root, EVIDENCE_DIR, version);
 	const packFile = join(evidenceDir, "pack.json");
@@ -213,9 +218,9 @@ export async function defaultExec(cmd: readonly string[], cwd: string, env: Read
 	return { code, stdout, stderr };
 }
 
-export function defaultDeps(root: string): Deps {
-	const registry = process.env.ZIGMINI_REGISTRY_URL || null;
-	const privateList = resolvePrivateList();
+export function defaultDeps(root: string, env: Env = process.env): Deps {
+	const registry = env.ZIGMINI_REGISTRY_URL || null;
+	const source = resolveBaselineSource({ env });
 	const base = (registry ?? "https://registry.npmjs.org/").replace(/\/?$/, "/");
 	return {
 		root,
@@ -226,7 +231,8 @@ export function defaultDeps(root: string): Deps {
 			return { status: response.status, body: response.status === 200 ? await response.json() : null };
 		},
 		sleep: (ms) => Bun.sleep(ms),
-		privateSet: privateList === null ? null : withUser(loadPrivateSet(privateList)),
+		privateSet: source.kind === "missing" ? null : loadPrivateSet(source, join(root, "scripts/private-strings.hashes.json")),
+		legacyList: source.kind === "legacy-list",
 		registry,
 		now: () => new Date(),
 		out: (text) => console.log(text),

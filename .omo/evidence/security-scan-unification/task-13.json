@@ -1,0 +1,128 @@
+{
+  "todo": 13,
+  "work": "1cedcbe3",
+  "date": "2026-10-31",
+  "status": "passed",
+  "branch": "feat/security-scan-cli",
+  "base": "1ccaa7d8",
+  "upstream": "/tmp/zgw-secscan-1cedcbe3/handoff/s1-gate.md",
+  "upstreamFirstLine": "DONE",
+  "files": [
+    "src/cli/scan.ts",
+    "test/unit/security-scan-cli.test.ts",
+    "test/unit/security-scan-cli.guards.ts",
+    "test/mutation/security-scan-cli.test.ts"
+  ],
+  "executionEnvironment": {
+    "cwd": "~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-cli",
+    "runtime": "Bun 1.4.2",
+    "prefix": "env -i HOME=\"$HOME\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" TMPDIR=\"$TMPDIR\" PATH=\"$HOME/.bun/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin\" LANG=en_US.UTF-8",
+    "isolation": "Focused fixtures create temporary repositories, a linked worktree, and a bare clone. Fixtures clean their entire temporary root in finally. Baseline/probe/execution/report stages use injected dependencies. No gateway, production API, baseline contents, or database was accessed."
+  },
+  "checks": [
+    {
+      "command": "bun test test/unit/security-scan-cli.test.ts",
+      "stage": "before implementation",
+      "exitCode": 1,
+      "passed": 0,
+      "failed": 1,
+      "reason": "src/cli/scan.ts did not yet exist"
+    },
+    {
+      "command": "bun run typecheck",
+      "stage": "first type check",
+      "exitCode": 1,
+      "reason": "Fixture table used number instead of ScanExitCode; corrected the fixture type."
+    },
+    {
+      "command": "bun test test/unit/security-scan-cli.test.ts --test-name-pattern broken-stdout",
+      "stage": "output regression before fix",
+      "exitCode": 1,
+      "passed": 0,
+      "failed": 1,
+      "filtered": 16,
+      "reason": "A thrown stdout/stderr error escaped runScan. The final CLI boundary now converts it to exit code 2."
+    },
+    {
+      "command": "bun run typecheck && bun test test/unit/security-scan-cli.test.ts",
+      "stage": "final",
+      "exitCode": 0,
+      "passed": 17,
+      "failed": 0,
+      "bunExpectCalls": 61
+    }
+  ],
+  "mutation": {
+    "command": "ZGW_MUTATION_EVIDENCE_DIR=.omo/evidence/security-scan-unification env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun run test:mutation security-scan-cli",
+    "deadline": "perl -e 'alarm shift; exec @ARGV' 2400",
+    "final": {
+      "exitCode": 0,
+      "seed": 158027558,
+      "candidates": 69,
+      "sample": 24,
+      "killed": 24,
+      "survivors": 0,
+      "equivalentExclusions": 0,
+      "controlMs": 50,
+      "elapsedMs": 2354,
+      "receipt": "2026-10-31T105444.153Z-security-scan-cli-seed158027558.json"
+    },
+    "previousRunsPreserved": [
+      {
+        "seed": 1116763849,
+        "exitCode": 1,
+        "sample": 24,
+        "killed": 21,
+        "survivors": 3,
+        "receipt": "2026-10-31T105244.219Z-security-scan-cli-seed1116763849.json",
+        "resolution": "Two survivors changed prose language branches; replaced these branches with a language-keyed text table rather than pin prose in tests. One survivor changed help option defaults; added assertions for the parsed help contract."
+      },
+      {
+        "seed": 77840402,
+        "exitCode": 0,
+        "sample": 24,
+        "killed": 24,
+        "survivors": 0,
+        "receipt": "2026-10-31T105342.907Z-security-scan-cli-seed77840402.json",
+        "supersededBy": "The final run follows the additional broken stdout/stderr regression fix."
+      }
+    ],
+    "guardFunctions": 16,
+    "newStaticTestBlocks": 3,
+    "appendixBRatio": 0.842105,
+    "expandedTestInstancesIncludingMutation": 18,
+    "conservativeExpandedRatio": 0.470588
+  },
+  "acceptanceEvidence": {
+    "arguments": "Twenty invalid argument rows, value-option missing/empty/control/duplicate cases, duplicate switches, four accepted dev-ref spellings, every positive flag, and both unconditional help aliases.",
+    "inputValidation": "Twenty-seven real Git/filesystem table rows cover bare repositories, missing refs, mismatched Git directories, existing and dangling output links, protected baseline/hash/Git paths, aliased Git directories, malformed JSON and invalid exception OIDs.",
+    "headSelection": "The linked worktree has a distinct commit. prepareScan returns its HEAD and per-worktree gitDir while keeping the shared commonGitDir. Selecting either dev ref spelling does not change that target.",
+    "checkOnlyDevRef": "Only canonical local dev or origin/dev refs are checked with show-ref. The target does not add or replace traversal roots.",
+    "orderingAndCodes": "Guard events verify prepare, baseline, revision, scan-or-sync, report order. Input errors never reach baseline loading. Baseline failures distinguish 2/3, stale revisions stop with 3, completed findings return 1, clean/sync return 0, execution and output failures return 2.",
+    "outputSafety": "Input failure clears the unvalidated out path before reporting. Existing output content remains unchanged. The report adapter owns exclusive file creation in todo 16.",
+    "mainRegistration": "src/cli/main.ts is unchanged."
+  },
+  "integrationContract": [
+    "runScan accepts parseScanArgs output, including the error string; adapters are mandatory, with no success stubs.",
+    "Pass the result of the existing resolveLanguage function as parseScanArgs lang and deps.lang when wiring the CLI.",
+    "The repository operand defaults to cwd and always selects HEAD. --git-dir checks common repository identity rather than replacing that worktree HEAD.",
+    "Todo 14 supplies selectable baseline paths to prepareScan protectedPaths without reading baseline contents before input validation.",
+    "Use ScanTarget.gitDir for the existing Git scanner; it retains the selected linked HEAD and accesses objects through Git's common-directory mechanism.",
+    "Todo 14/15/16/17 adapters extend ScanBaseline and ScanResult as needed. Errors use ScanError with exitCode 2 or 3. The renderer receives options.json, options.quiet, and the validated options.out."
+  ],
+  "review": {
+    "sourcePureLines": 184,
+    "guardsPureLines": 196,
+    "testPureLines": 80,
+    "mutationPureLines": 50,
+    "selfReview": "Completed in a separate read pass. No placeholders, skipped tests, modified scanner policy, source assertions, or unowned file edits.",
+    "independentReview": "Unavailable: subagent nesting depth 2 exceeds the session maximum of 1. No independent approval is claimed.",
+    "lsp": "Unavailable: installed TypeScript 7.0.2 provides no tsserver.js. The repository tsc --noEmit command passed."
+  },
+  "deviations": [
+    "Clean env -i was added to all verification commands to avoid inherited production variables.",
+    "Waiting and long commands used the required platform completion-monitor mechanism. All runs finished before the handoff.",
+    "Baseline/probe/report/sync system adapters and command registration remain with their designated later todos, as requested."
+  ],
+  "outsideScopeBugs": []
+}

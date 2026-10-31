@@ -1,0 +1,329 @@
+Todo 12: release baseline source order
+
+Working directory: ~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-store
+Upstream handoffs s2a-t8.md, s2a-t9.md, s2a-t10.md, s2a-t11.md: DONE.
+All four prerequisite waits exited 0 before edits.
+
+Red-before-fix command:
+env -i HOME="$HOME" USER="$USER" LOGNAME="$LOGNAME" TMPDIR="$TMPDIR" PATH="$(dirname "$(command -v bun)"):/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" perl -e 'alarm shift; exec @ARGV' 120 bun test test/unit/release-pack.test.ts test/unit/release-publish.test.ts --test-name-pattern preflight
+Exit 1: 2 passed, 6 failed, 31 filtered out.
+Failures: legacy warning absent in both scripts; publisher ignored isolated source selection; missing-source pack preflight incorrectly reached scanning.
+The pack baseline and both-source cases happened to pass through the real default legacy source before env injection existed. A selected-path assertion now prevents that false positive.
+
+New coverage: 8 injected guard cases, 8 guard functions (four source states per script).
+Conservative appendix B ratio: 8 / (8 + 8) = 50%.
+Both release mutation region lists include defaultDeps. Baseline stage-gate mutations run separately.
+The new cases intercept every npm command. No new case calls npm or a live registry.
+Pack valid sources deliberately stop at apk_build_failed after a successful real scan.
+Publish valid sources deliberately stop at pack_missing after baseline loading.
+Synthetic HOME and gateway secrets are isolated. Temporary fixtures are removed in finally.
+LSP cannot initialize: TypeScript 7.0.2 provides no tsserver.js. Compiler typecheck is the required check.
+
+Green verification follows.
+$ bun host/heavy-slot.ts run test -- bash -c "bun run typecheck && bun test test/unit/release-pack.test.ts test/unit/release-publish.test.ts"
+$ tsc --noEmit
+bun test v1.4.2 (744846f84)
+
+test/unit/release-publish.test.ts:
+(pass) bug 222: publish preflight uses baseline source without real npm calls [2.04ms]
+(pass) bug 222: publish preflight uses legacy source without real npm calls [0.86ms]
+(pass) bug 222: publish preflight uses both source without real npm calls [1.12ms]
+(pass) bug 222: publish preflight uses missing source without real npm calls [0.22ms]
+(pass) bug 222: arguments-allow-check-only-or-publish-with-a-numeric-otp [0.13ms]
+(pass) bug 222: a-clean-manifest-passes-and-each-location-field-is-reported-by-path [1.51ms]
+(pass) bug 222: home-paths-and-the-mac-user-name-anywhere-in-the-manifest-are-reported-without-values [0.21ms]
+(pass) bug 222: registry-account-fields-at-the-top-are-skipped-but-not-nested-copies [0.14ms]
+(pass) bug 222: the-publish-document-must-tag-latest-and-upload-exactly-the-checked-tarball [0.79ms]
+(pass) bug 222: every-field-of-the-publish-document-is-scanned-except-the-attachment-bytes [0.23ms]
+(pass) bug 222: a-missing-private-string-list-stops-before-any-npm-call [1.26ms]
+(pass) bug 222: the-capture-registry-keeps-each-put-body-and-refuses-other-methods [1.56ms]
+(pass) bug 222: a-child-process-gets-its-put-answered-by-the-in-process-capture-registry [12.24ms]
+(pass) bug 222: check-only-captures-from-the-extracted-package-and-never-publishes [2.01ms]
+(pass) bug 222: a-captured-location-field-stops-before-the-real-publish [1.46ms]
+(pass) bug 222: a-changed-tarball-a-failed-pack-or-no-capture-stops-without-any-npm-call [9.04ms]
+(pass) bug 222: publish-runs-in-the-package-directory-with-the-otp-then-checks-the-registry-after-retries [1.81ms]
+(pass) bug 222: registry-metadata-with-a-path-a-wrong-shasum-or-no-answer-fails-after-publish [7.58ms]
+
+test/unit/release-pack.test.ts:
+(pass) guard (unmutated): release preflight uses baseline source without real npm calls [71.02ms]
+(pass) guard (unmutated): release preflight uses legacy source without real npm calls [63.52ms]
+(pass) guard (unmutated): release preflight uses both source without real npm calls [65.65ms]
+(pass) guard (unmutated): release preflight uses missing source without real npm calls [63.23ms]
+(pass) guard (unmutated): a clean tree tagged v<version> passes; a dirty tree and a missing or different tag are reported [0.06ms]
+(pass) guard (unmutated): npm whoami gives the user only on success with a name [0.02ms]
+(pass) guard (unmutated): npm view decides free, ours, taken, owner unknown and error [0.12ms]
+(pass) guard (unmutated): the Gradle versionCode and versionName are read and a missing one gives null [0.01ms]
+(pass) guard (unmutated): the shipped permission notice must equal the reference in version, text and sha256 [0.07ms]
+(pass) guard (unmutated): npm pack --json output is parsed and anything else is refused [0.26ms]
+(pass) guard (unmutated): the tarball checks report size over the limit, forbidden files and a missing or different APK [0.20ms]
+315 | 			ok(report.files.some((file: { path: string }) => file.path === "assets/android/zigmini.apk"));
+316 | 			deepStrictEqual(report.secretScan.tarball, { total: 0, failing: 0 });
+317 | 			strictEqual(flow.out[0], "발행 전에 `npm login`이 필요합니다");
+318 | 			ok(flow.out.some((line) => line.endsWith("bun scripts/release-publish.ts --publish --otp <코드>")), flow.out.join("\n"));
+319 | 			ok(!flow.out.some((line) => line.includes("npm publish")), flow.out.join("\n"));
+320 | 			deepStrictEqual(flow.err, []);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'release-pack: legacy_private_list: using the legacy private list; import it into the gateway baseline'
++ ]
+- []
+
+ generatedMessage: true,
+     actual: [ "release-pack: legacy_private_list: using the legacy private list; import it into the gateway baseline" ],
+   expected: [],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-store/test/unit/release-pack.guards.ts:320:4
+      at withRepo (~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-store/test/unit/release-pack.guards.ts:135:3)
+      at ~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-store/test/unit/release-pack.test.ts:9:15
+(fail) guard (unmutated): a clean tagged repository gives a tarball whose APK matches zigmini.apk.json, an evidence file and the publish command [629.07ms]
+(pass) guard (unmutated): an APK and tarball left by an earlier run are replaced, not packed stale [415.53ms]
+(pass) guard (unmutated): a logged-in maintainer gets no login hint and an unknown owner only a warning [843.33ms]
+(pass) guard (unmutated): a dirty tree, a wrong tag, a wrong Android versionName or a changed notice stops before the APK build [565.02ms]
+375 | 			withRepo({ files: { "android/app/src/main/Leak.kt": SECRET_LINE } }, (root) => stoppedBeforeBuild(runFlow(mod, root), root, "secret_scan_failed"));
+376 | 			withRepo({}, (root) => {
+377 | 				const flow = runFlow(mod, root, { whoami: { code: 0, stdout: "alice\n", stderr: "" },
+378 | 					view: { code: 0, stdout: JSON.stringify({ maintainers: ["bob <b@example.com>"] }), stderr: "" } });
+379 | 				stoppedBeforeBuild(flow, root, "name_taken");
+380 | 				ok(flow.err[0]!.includes("@alice/zigmini"), String(flow.err[0]));
+          ^
+AssertionError: release-pack: legacy_private_list: using the legacy private list; import it into the gateway baseline
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-store/test/unit/release-pack.guards.ts:380:5
+      at withRepo (~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-store/test/unit/release-pack.guards.ts:135:3)
+      at run (~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-store/test/unit/release-pack.guards.ts:376:4)
+      at ~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-store/test/unit/release-pack.test.ts:9:15
+(fail) guard (unmutated): a secret in a packed file, a taken name or a registry error stops before the APK build [541.95ms]
+391 | 			});
+392 | 			withRepo({}, (root) => {
+393 | 				writeFileSync(join(root, ".git/index"), "corrupt");
+394 | 				const flow = runFlow(mod, root);
+395 | 				stoppedBeforeBuild(flow, root, "git_failed:");
+396 | 				ok(flow.err[0]!.includes("index"), String(flow.err[0]));
+          ^
+AssertionError: release-pack: legacy_private_list: using the legacy private list; import it into the gateway baseline
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-store/test/unit/release-pack.guards.ts:396:5
+      at withRepo (~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-store/test/unit/release-pack.guards.ts:135:3)
+      at run (~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-store/test/unit/release-pack.guards.ts:392:4)
+      at ~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-store/test/unit/release-pack.test.ts:9:15
+(fail) guard (unmutated): a failed git, npm pack --dry-run or npm pack stops with the first error line and leaves no tarball [136.94ms]
+418 | 		name: "a failed APK build or a secret found in the tarball stops and leaves no tarball",
+419 | 		run: (mod) => {
+420 | 			withRepo({}, (root) => {
+421 | 				const flow = runFlow(mod, root, { buildCode: 1 });
+422 | 				strictEqual(flow.code, 1);
+423 | 				ok(flow.err[0]!.startsWith("release-pack: apk_build_failed"), String(flow.err[0]));
+          ^
+AssertionError: release-pack: legacy_private_list: using the legacy private list; import it into the gateway baseline
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-store/test/unit/release-pack.guards.ts:423:5
+      at withRepo (~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-store/test/unit/release-pack.guards.ts:135:3)
+      at run (~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-store/test/unit/release-pack.guards.ts:420:4)
+      at ~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-store/test/unit/release-pack.test.ts:9:15
+(fail) guard (unmutated): a failed APK build or a secret found in the tarball stops and leaves no tarball [232.11ms]
+(pass) the CLI takes no arguments and exits 2 with the usage on stderr [14.16ms]
+(pass) the release APK and its manifest stay out of git while the files allow list still ships assets/ [0.29ms]
+(pass) the package version and the Android versionName agree, as release-pack requires [0.18ms]
+
+4 tests failed:
+(fail) guard (unmutated): a clean tagged repository gives a tarball whose APK matches zigmini.apk.json, an evidence file and the publish command [629.07ms]
+(fail) guard (unmutated): a secret in a packed file, a taken name or a registry error stops before the APK build [541.95ms]
+(fail) guard (unmutated): a failed git, npm pack --dry-run or npm pack stops with the first error line and leaves no tarball [136.94ms]
+(fail) guard (unmutated): a failed APK build or a secret found in the tarball stops and leaves no tarball [232.11ms]
+
+ 35 pass
+ 4 fail
+ 7 expect() calls
+Ran 39 tests across 2 files. [3.71s]
+error: script "heavy" exited with code 1
+TODO12_CHECK_EXIT=1
+$ bun host/heavy-slot.ts run test -- bash -c "bun run typecheck && bun test test/unit/release-pack.test.ts test/unit/release-publish.test.ts"
+$ tsc --noEmit
+bun test v1.4.2 (744846f84)
+
+test/unit/release-publish.test.ts:
+(pass) bug 222: publish preflight uses baseline source without real npm calls [2.01ms]
+(pass) bug 222: publish preflight uses legacy source without real npm calls [0.62ms]
+(pass) bug 222: publish preflight uses both source without real npm calls [1.17ms]
+(pass) bug 222: publish preflight uses missing source without real npm calls [0.22ms]
+(pass) bug 222: arguments-allow-check-only-or-publish-with-a-numeric-otp [0.11ms]
+(pass) bug 222: a-clean-manifest-passes-and-each-location-field-is-reported-by-path [1.49ms]
+(pass) bug 222: home-paths-and-the-mac-user-name-anywhere-in-the-manifest-are-reported-without-values [0.22ms]
+(pass) bug 222: registry-account-fields-at-the-top-are-skipped-but-not-nested-copies [0.14ms]
+(pass) bug 222: the-publish-document-must-tag-latest-and-upload-exactly-the-checked-tarball [0.77ms]
+(pass) bug 222: every-field-of-the-publish-document-is-scanned-except-the-attachment-bytes [0.23ms]
+(pass) bug 222: a-missing-private-string-list-stops-before-any-npm-call [1.19ms]
+(pass) bug 222: the-capture-registry-keeps-each-put-body-and-refuses-other-methods [1.66ms]
+(pass) bug 222: a-child-process-gets-its-put-answered-by-the-in-process-capture-registry [13.11ms]
+(pass) bug 222: check-only-captures-from-the-extracted-package-and-never-publishes [2.00ms]
+(pass) bug 222: a-captured-location-field-stops-before-the-real-publish [1.51ms]
+(pass) bug 222: a-changed-tarball-a-failed-pack-or-no-capture-stops-without-any-npm-call [8.30ms]
+(pass) bug 222: publish-runs-in-the-package-directory-with-the-otp-then-checks-the-registry-after-retries [1.72ms]
+(pass) bug 222: registry-metadata-with-a-path-a-wrong-shasum-or-no-answer-fails-after-publish [7.04ms]
+
+test/unit/release-pack.test.ts:
+(pass) guard (unmutated): release preflight uses baseline source without real npm calls [73.53ms]
+(pass) guard (unmutated): release preflight uses legacy source without real npm calls [69.05ms]
+(pass) guard (unmutated): release preflight uses both source without real npm calls [68.38ms]
+(pass) guard (unmutated): release preflight uses missing source without real npm calls [69.34ms]
+(pass) guard (unmutated): a clean tree tagged v<version> passes; a dirty tree and a missing or different tag are reported [0.07ms]
+(pass) guard (unmutated): npm whoami gives the user only on success with a name [0.02ms]
+(pass) guard (unmutated): npm view decides free, ours, taken, owner unknown and error [0.14ms]
+(pass) guard (unmutated): the Gradle versionCode and versionName are read and a missing one gives null [0.01ms]
+(pass) guard (unmutated): the shipped permission notice must equal the reference in version, text and sha256 [0.09ms]
+(pass) guard (unmutated): npm pack --json output is parsed and anything else is refused [0.27ms]
+(pass) guard (unmutated): the tarball checks report size over the limit, forbidden files and a missing or different APK [0.23ms]
+(pass) guard (unmutated): a clean tagged repository gives a tarball whose APK matches zigmini.apk.json, an evidence file and the publish command [606.15ms]
+(pass) guard (unmutated): an APK and tarball left by an earlier run are replaced, not packed stale [444.61ms]
+(pass) guard (unmutated): a logged-in maintainer gets no login hint and an unknown owner only a warning [847.25ms]
+(pass) guard (unmutated): a dirty tree, a wrong tag, a wrong Android versionName or a changed notice stops before the APK build [563.99ms]
+(pass) guard (unmutated): a secret in a packed file, a taken name or a registry error stops before the APK build [616.31ms]
+402 | 			withRepo({}, (root) => {
+403 | 				rmSync(join(root, ".git"), { recursive: true, force: true });
+404 | 				git(root, "init", "-q");
+405 | 				const flow = runFlow(mod, root);
+406 | 				stoppedBeforeBuild(flow, root, "git_failed:");
+407 | 				deepStrictEqual(flow.err.length, 1);
+          ^
+AssertionError: Expected values to be strictly deep-equal:
+
+2 !== 1
+
+ generatedMessage: true,
+     actual: 2,
+   expected: 1,
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-store/test/unit/release-pack.guards.ts:407:5
+      at withRepo (~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-store/test/unit/release-pack.guards.ts:135:3)
+      at run (~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-store/test/unit/release-pack.guards.ts:402:4)
+      at ~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-store/test/unit/release-pack.test.ts:9:15
+(fail) guard (unmutated): a failed git, npm pack --dry-run or npm pack stops with the first error line and leaves no tarball [243.67ms]
+428 | 				deepStrictEqual(tarballs(root), []);
+429 | 			});
+430 | 			withRepo({}, (root) => {
+431 | 				const flow = runFlow(mod, root, { buildWritesApk: false });
+432 | 				strictEqual(flow.code, 1);
+433 | 				deepStrictEqual(flow.err, ["release-pack: apk_missing: android/dist/zigmini.apk"]);
+          ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'release-pack: legacy_private_list: using the legacy private list; import it into the gateway baseline',
+    'release-pack: apk_missing: android/dist/zigmini.apk'
+  ]
+
+ generatedMessage: true,
+     actual: [ "release-pack: legacy_private_list: using the legacy private list; import it into the gateway baseline",
+  "release-pack: apk_missing: android/dist/zigmini.apk"
+],
+   expected: [ "release-pack: apk_missing: android/dist/zigmini.apk" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-store/test/unit/release-pack.guards.ts:433:5
+      at withRepo (~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-store/test/unit/release-pack.guards.ts:135:3)
+      at run (~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-store/test/unit/release-pack.guards.ts:430:4)
+      at ~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-store/test/unit/release-pack.test.ts:9:15
+(fail) guard (unmutated): a failed APK build or a secret found in the tarball stops and leaves no tarball [475.85ms]
+(pass) the CLI takes no arguments and exits 2 with the usage on stderr [14.68ms]
+(pass) the release APK and its manifest stay out of git while the files allow list still ships assets/ [0.31ms]
+(pass) the package version and the Android versionName agree, as release-pack requires [0.20ms]
+
+2 tests failed:
+(fail) guard (unmutated): a failed git, npm pack --dry-run or npm pack stops with the first error line and leaves no tarball [243.67ms]
+(fail) guard (unmutated): a failed APK build or a secret found in the tarball stops and leaves no tarball [475.85ms]
+
+ 37 pass
+ 2 fail
+ 7 expect() calls
+Ran 39 tests across 2 files. [4.16s]
+error: script "heavy" exited with code 1
+TODO12_FINAL_CHECK_EXIT=1
+$ bun host/heavy-slot.ts run test -- bash -c "bun run typecheck && bun test test/unit/release-pack.test.ts test/unit/release-publish.test.ts"
+$ tsc --noEmit
+bun test v1.4.2 (744846f84)
+
+test/unit/release-publish.test.ts:
+(pass) bug 222: publish preflight uses baseline source without real npm calls [2.12ms]
+(pass) bug 222: publish preflight uses legacy source without real npm calls [0.67ms]
+(pass) bug 222: publish preflight uses both source without real npm calls [1.09ms]
+(pass) bug 222: publish preflight uses missing source without real npm calls [0.33ms]
+(pass) bug 222: arguments-allow-check-only-or-publish-with-a-numeric-otp [0.13ms]
+(pass) bug 222: a-clean-manifest-passes-and-each-location-field-is-reported-by-path [1.57ms]
+(pass) bug 222: home-paths-and-the-mac-user-name-anywhere-in-the-manifest-are-reported-without-values [0.21ms]
+(pass) bug 222: registry-account-fields-at-the-top-are-skipped-but-not-nested-copies [0.14ms]
+(pass) bug 222: the-publish-document-must-tag-latest-and-upload-exactly-the-checked-tarball [0.80ms]
+(pass) bug 222: every-field-of-the-publish-document-is-scanned-except-the-attachment-bytes [0.24ms]
+(pass) bug 222: a-missing-private-string-list-stops-before-any-npm-call [1.17ms]
+(pass) bug 222: the-capture-registry-keeps-each-put-body-and-refuses-other-methods [1.52ms]
+(pass) bug 222: a-child-process-gets-its-put-answered-by-the-in-process-capture-registry [11.76ms]
+(pass) bug 222: check-only-captures-from-the-extracted-package-and-never-publishes [1.83ms]
+(pass) bug 222: a-captured-location-field-stops-before-the-real-publish [1.41ms]
+(pass) bug 222: a-changed-tarball-a-failed-pack-or-no-capture-stops-without-any-npm-call [7.52ms]
+(pass) bug 222: publish-runs-in-the-package-directory-with-the-otp-then-checks-the-registry-after-retries [1.51ms]
+(pass) bug 222: registry-metadata-with-a-path-a-wrong-shasum-or-no-answer-fails-after-publish [7.24ms]
+
+test/unit/release-pack.test.ts:
+(pass) guard (unmutated): release preflight uses baseline source without real npm calls [67.89ms]
+(pass) guard (unmutated): release preflight uses legacy source without real npm calls [66.09ms]
+(pass) guard (unmutated): release preflight uses both source without real npm calls [65.86ms]
+(pass) guard (unmutated): release preflight uses missing source without real npm calls [70.74ms]
+(pass) guard (unmutated): a clean tree tagged v<version> passes; a dirty tree and a missing or different tag are reported [0.08ms]
+(pass) guard (unmutated): npm whoami gives the user only on success with a name [0.02ms]
+(pass) guard (unmutated): npm view decides free, ours, taken, owner unknown and error [0.13ms]
+(pass) guard (unmutated): the Gradle versionCode and versionName are read and a missing one gives null [0.01ms]
+(pass) guard (unmutated): the shipped permission notice must equal the reference in version, text and sha256 [0.08ms]
+(pass) guard (unmutated): npm pack --json output is parsed and anything else is refused [0.24ms]
+(pass) guard (unmutated): the tarball checks report size over the limit, forbidden files and a missing or different APK [0.22ms]
+(pass) guard (unmutated): a clean tagged repository gives a tarball whose APK matches zigmini.apk.json, an evidence file and the publish command [567.91ms]
+(pass) guard (unmutated): an APK and tarball left by an earlier run are replaced, not packed stale [416.48ms]
+(pass) guard (unmutated): a logged-in maintainer gets no login hint and an unknown owner only a warning [816.37ms]
+(pass) guard (unmutated): a dirty tree, a wrong tag, a wrong Android versionName or a changed notice stops before the APK build [559.51ms]
+(pass) guard (unmutated): a secret in a packed file, a taken name or a registry error stops before the APK build [609.67ms]
+(pass) guard (unmutated): a failed git, npm pack --dry-run or npm pack stops with the first error line and leaves no tarball [569.79ms]
+(pass) guard (unmutated): a failed APK build or a secret found in the tarball stops and leaves no tarball [1143.11ms]
+(pass) the CLI takes no arguments and exits 2 with the usage on stderr [13.69ms]
+(pass) the release APK and its manifest stay out of git while the files allow list still ships assets/ [0.13ms]
+(pass) the package version and the Android versionName agree, as release-pack requires [0.27ms]
+
+ 39 pass
+ 0 fail
+ 7 expect() calls
+Ran 39 tests across 2 files. [5.03s]
+TODO12_VERIFIED_EXIT=0
+
+Final focused command (clean environment, no baseline overrides):
+env -i HOME="$HOME" USER="$USER" LOGNAME="$LOGNAME" TMPDIR="$TMPDIR" PATH="$(dirname "$(command -v bun)"):/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" perl -e 'alarm shift; exec @ARGV' 600 bun run heavy test -- bash -c 'bun run typecheck && bun test test/unit/release-pack.test.ts test/unit/release-publish.test.ts'
+Exit 0: compiler passed; 39 passed, 0 failed across 2 files.
+The two intermediate green attempts exited 1 because existing failure assertions assumed stderr contained no legacy warning. They are preserved above.
+Existing guards now distinguish the legacy_private_list warning code from failure lines. All original failure codes, counts, ordering, tarball deletion and APK outcomes remain asserted. New guards assert warning count separately.
+No production writes, npm login, npm view, npm publish, service restart, push or dev/main merge occurred.

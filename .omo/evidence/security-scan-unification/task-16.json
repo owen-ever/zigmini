@@ -1,0 +1,96 @@
+{
+  "todo": 16,
+  "work": "1cedcbe3",
+  "branch": "feat/security-scan-cli",
+  "upstream": "a760e9a2afae2535494c3e1a53b28d798af7b0a5",
+  "commitSubject": "feat(cli): report scan findings by location only, never by value",
+  "status": "verified",
+  "implementation": {
+    "adapter": "src/cli/scan.ts:reportScan",
+    "renderer": "src/cli/scan.ts:renderScanReport",
+    "redaction": "src/cli/scan.ts:redactScanLocation",
+    "summary": [
+      "status", "didScan", "source", "revision", "freshness",
+      "counts.total", "counts.byRule", "allowedRepo", "hashes"
+    ],
+    "human": "SECURITY_FINDING_COUNTS, at most 50 locations, overflow total, SECURITY_SCAN_SUMMARY",
+    "jsonLines": "Location-only finding records followed by one summary record",
+    "quiet": "Suppresses location and overflow lines; preserves summaries and existing stderr diagnostics",
+    "out": "Entire report goes to a mode-600 file created with wx; existing files and symlink targets remain untouched",
+    "internalSnapshot": "Repository adapter supplies the current home, terms, allowed values and local hashes for output redaction; none are serialized",
+    "escaping": "Home replacement, NFC normalization, complete-value replacement, then escaped control characters"
+  },
+  "acceptance": {
+    "exit0": "complete, didScan true, zero total, known allowed/hash counts",
+    "exit1": "complete, didScan true, positive total, known allowed/hash counts",
+    "exit2": "Execution failure is incomplete with didScan true and null unavailable counts; output failure returns 2",
+    "exit3": "not_scanned, didScan false, null unavailable counts; baseline identity fields remain null when resolution fails",
+    "noValues": "Parsed JSON records and complete human/JSON reports exclude synthetic content and filename values",
+    "exclusiveCreate": "Existing regular files and symlink targets retain their original bytes after exit 2",
+    "realRepository": "Both output formats show two findings at lines 1 and 3; baseline and transport-allowed filename values are redacted and filename newline is escaped"
+  },
+  "environment": {
+    "cwd": "~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-cli",
+    "prefix": "env -i HOME=\"$HOME\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" TMPDIR=\"$TMPDIR\" PATH=\"$HOME/.bun/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin\" LANG=en_US.UTF-8",
+    "fixtures": "Synthetic baseline and Git repositories; injected revision result; no production API or DB access",
+    "cleanup": "Test finally blocks and mutation supervisor remove owned temporary fixtures; no gateway or browser process started"
+  },
+  "checks": [
+    {
+      "command": "bun test test/unit/security-scan-cli-report.test.ts -t json-records",
+      "stage": "before implementation",
+      "exitCode": 1,
+      "passed": 0,
+      "failed": 1,
+      "reason": "renderScanReport did not exist"
+    },
+    {
+      "command": "perl -e 'alarm shift; exec @ARGV' 2400 bun run heavy test -- sh -c 'bun run typecheck && bun test test/unit/security-scan-cli.test.ts test/unit/security-scan-cli-allow.test.ts test/unit/security-scan-cli-baseline.test.ts test/unit/security-scan-cli-probe.test.ts test/unit/security-scan-cli-report.test.ts'",
+      "exitCode": 0,
+      "typecheck": "passed",
+      "passed": 105,
+      "failed": 0,
+      "reportTests": 17,
+      "log": "task-16-unit.log"
+    },
+    {
+      "command": "ZGW_MUTATION_EVIDENCE_DIR=.omo/evidence/security-scan-unification perl -e 'alarm shift; exec @ARGV' 2400 bun run heavy mutation -- bun run test:mutation security-scan-cli",
+      "exitCode": 0,
+      "seed": 474271543,
+      "candidates": 218,
+      "sampled": 24,
+      "killed": 24,
+      "survivors": 0,
+      "excluded": 0,
+      "controlMs": 776,
+      "receipt": "2026-10-31T112702.812Z-security-scan-cli-seed474271543.json",
+      "log": "task-16-mutation.log",
+      "mandatoryNewMutations": [
+        "bypass output redaction",
+        "change exclusive file creation to overwrite",
+        "invert didScan"
+      ]
+    }
+  ],
+  "mutationGuardRatio": {
+    "newGuardFunctions": 15,
+    "newStaticTestCallSites": 2,
+    "ratio": 0.8823529412,
+    "expandedTests": 17,
+    "expandedConservativeRatio": 0.46875
+  },
+  "limitations": [
+    "TypeScript LSP cannot initialize because workspace TypeScript 7.0.2 has no tsserver.js; compiler typecheck passed",
+    "This todo-level run is not the later full test:all gate",
+    "CLI main command registration belongs to todo 18; real repository verification here uses runScan with real baseline, scan and report adapters",
+    "CHANGELOG and patch notes belong to the orchestrator"
+  ],
+  "outsideScope": [
+    {
+      "status": "inherited, not changed",
+      "certainty": "CONFIRMED by upstream handoff",
+      "source": "src/security/repo-scan.ts:322",
+      "finding": "Direct loadPrivateSet callers map an empty JSON baseline to exit 2 rather than 3; the CLI snapshot adapter does not use that loading branch"
+    }
+  ]
+}

@@ -1,0 +1,245 @@
+{
+  "target": "src/security/baseline.ts",
+  "seed": 391894099,
+  "count": 20,
+  "candidates": 120,
+  "excluded": {},
+  "control": {
+    "id": "control-src/security/baseline.ts",
+    "file": "src/security/baseline.ts",
+    "line": 68,
+    "operator": "equality-flip",
+    "before": "\tif (input.schemaVersion !== SCHEMA_VERSION) return { ok: false, error: \"unsupported\" };",
+    "after": "\tif (input.schemaVersion !== SCHEMA_VERSION) return { ok: false, error: \"unsupported\" };",
+    "killedBy": null,
+    "verdict": "survived",
+    "ms": 48
+  },
+  "ms": 1805,
+  "results": [
+    {
+      "id": "src/security/baseline.ts#equality-flip#0#if (input.schemaVersion !== SCHEMA_VERSION) return { ok: false, error: \"unsupported\" };",
+      "file": "src/security/baseline.ts",
+      "line": 68,
+      "operator": "equality-flip",
+      "before": "\tif (input.schemaVersion !== SCHEMA_VERSION) return { ok: false, error: \"unsupported\" };",
+      "after": "\tif (input.schemaVersion === SCHEMA_VERSION) return { ok: false, error: \"unsupported\" };",
+      "killedBy": "parse-roundtrip-preserves-the-file-contract: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/security/baseline.ts#equality-flip#0#if ((entry.mode & 0o7777) !== 0o600 || entry.uid !== process.getuid?.()) return { ok: false, error: \"insecure\" };",
+      "file": "src/security/baseline.ts",
+      "line": 129,
+      "operator": "equality-flip",
+      "before": "\t\tif ((entry.mode & 0o7777) !== 0o600 || entry.uid !== process.getuid?.()) return { ok: false, error: \"insecure\" };",
+      "after": "\t\tif ((entry.mode & 0o7777) === 0o600 || entry.uid !== process.getuid?.()) return { ok: false, error: \"insecure\" };",
+      "killedBy": "read-reports-all-six-errors-without-echoing-input: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/security/baseline.ts#equality-flip#1#if ((entry.mode & 0o7777) !== 0o600 || entry.uid !== process.getuid?.()) return { ok: false, error: \"insecure\" };",
+      "file": "src/security/baseline.ts",
+      "line": 129,
+      "operator": "equality-flip",
+      "before": "\t\tif ((entry.mode & 0o7777) !== 0o600 || entry.uid !== process.getuid?.()) return { ok: false, error: \"insecure\" };",
+      "after": "\t\tif ((entry.mode & 0o7777) !== 0o600 || entry.uid === process.getuid?.()) return { ok: false, error: \"insecure\" };",
+      "killedBy": "read-reports-all-six-errors-without-echoing-input: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/security/baseline.ts#statement-deletion#0#return { ok: false, error: \"unreadable\" };",
+      "file": "src/security/baseline.ts",
+      "line": 142,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { ok: false, error: \"unreadable\" };",
+      "after": "",
+      "killedBy": "read-classifies-os-read-failures-without-leaking-paths: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/security/baseline.ts#logical-flip#0#if (typeof input.baselineId !== \"string\" || input.baselineId.trim().length === 0",
+      "file": "src/security/baseline.ts",
+      "line": 69,
+      "operator": "logical-flip",
+      "before": "\tif (typeof input.baselineId !== \"string\" || input.baselineId.trim().length === 0",
+      "after": "\tif (typeof input.baselineId !== \"string\" && input.baselineId.trim().length === 0",
+      "killedBy": "parse-rejects-invalid-json-and-field-types-without-values: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/security/baseline.ts#statement-deletion#0#if (present(paths.securityBaselineFile)) return { kind: \"baseline\", path: paths.securityBaselineFile, explicit: false };",
+      "file": "src/security/baseline.ts",
+      "line": 117,
+      "operator": "statement-deletion",
+      "before": "\tif (present(paths.securityBaselineFile)) return { kind: \"baseline\", path: paths.securityBaselineFile, explicit: false };",
+      "after": "",
+      "killedBy": "resolve-selects-default-before-legacy-without-validating-content: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/security/baseline.ts#logical-flip#0#|| !Array.isArray(input.allow)",
+      "file": "src/security/baseline.ts",
+      "line": 73,
+      "operator": "logical-flip",
+      "before": "\t\t|| !Array.isArray(input.allow)",
+      "after": "\t\t&& !Array.isArray(input.allow)",
+      "killedBy": "parse-rejects-invalid-json-and-field-types-without-values: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/security/baseline.ts#negation-removal#0#|| typeof input.exportedAt !== \"string\" || !Number.isFinite(Date.parse(input.exportedAt))",
+      "file": "src/security/baseline.ts",
+      "line": 74,
+      "operator": "negation-removal",
+      "before": "\t\t|| typeof input.exportedAt !== \"string\" || !Number.isFinite(Date.parse(input.exportedAt))",
+      "after": "\t\t|| typeof input.exportedAt !== \"string\" || Number.isFinite(Date.parse(input.exportedAt))",
+      "killedBy": "parse-roundtrip-preserves-the-file-contract: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/security/baseline.ts#statement-deletion#0#if (!opened.isFile()) return { ok: false, error: \"unreadable\" };",
+      "file": "src/security/baseline.ts",
+      "line": 134,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!opened.isFile()) return { ok: false, error: \"unreadable\" };",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 50
+    },
+    {
+      "id": "src/security/baseline.ts#logical-flip#1#|| !entry.scopes.includes(\"transport\") || new Set(entry.scopes).size !== entry.scopes.length) {",
+      "file": "src/security/baseline.ts",
+      "line": 83,
+      "operator": "logical-flip",
+      "before": "\t\t\t|| !entry.scopes.includes(\"transport\") || new Set(entry.scopes).size !== entry.scopes.length) {",
+      "after": "\t\t\t|| !entry.scopes.includes(\"transport\") && new Set(entry.scopes).size !== entry.scopes.length) {",
+      "killedBy": "parse-allows-only-explicit-transport-and-optional-repo-scopes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/security/baseline.ts#equality-flip#0#|| typeof input.gatewayVersion !== \"string\" || input.gatewayVersion.length === 0) {",
+      "file": "src/security/baseline.ts",
+      "line": 75,
+      "operator": "equality-flip",
+      "before": "\t\t|| typeof input.gatewayVersion !== \"string\" || input.gatewayVersion.length === 0) {",
+      "after": "\t\t|| typeof input.gatewayVersion === \"string\" || input.gatewayVersion.length === 0) {",
+      "killedBy": "parse-roundtrip-preserves-the-file-contract: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/security/baseline.ts#logical-flip#0#|| typeof input.revision !== \"number\" || !Number.isSafeInteger(input.revision) || input.revision < 0",
+      "file": "src/security/baseline.ts",
+      "line": 70,
+      "operator": "logical-flip",
+      "before": "\t\t|| typeof input.revision !== \"number\" || !Number.isSafeInteger(input.revision) || input.revision < 0",
+      "after": "\t\t&& typeof input.revision !== \"number\" || !Number.isSafeInteger(input.revision) || input.revision < 0",
+      "killedBy": "parse-rejects-invalid-json-and-field-types-without-values: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/security/baseline.ts#statement-deletion#0#if (!entry.isFile()) return { ok: false, error: \"unreadable\" };",
+      "file": "src/security/baseline.ts",
+      "line": 128,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!entry.isFile()) return { ok: false, error: \"unreadable\" };",
+      "after": "",
+      "killedBy": "read-reports-all-six-errors-without-echoing-input: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/security/baseline.ts#negation-removal#0#|| typeof input.revision !== \"number\" || !Number.isSafeInteger(input.revision) || input.revision < 0",
+      "file": "src/security/baseline.ts",
+      "line": 70,
+      "operator": "negation-removal",
+      "before": "\t\t|| typeof input.revision !== \"number\" || !Number.isSafeInteger(input.revision) || input.revision < 0",
+      "after": "\t\t|| typeof input.revision !== \"number\" || Number.isSafeInteger(input.revision) || input.revision < 0",
+      "killedBy": "parse-roundtrip-preserves-the-file-contract: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/security/baseline.ts#statement-deletion#0#if ((entry.mode & 0o7777) !== 0o600 || entry.uid !== process.getuid?.()) return { ok: false, error: \"insecure\" };",
+      "file": "src/security/baseline.ts",
+      "line": 129,
+      "operator": "statement-deletion",
+      "before": "\t\tif ((entry.mode & 0o7777) !== 0o600 || entry.uid !== process.getuid?.()) return { ok: false, error: \"insecure\" };",
+      "after": "",
+      "killedBy": "read-requires-exact-0600-mode-and-a-regular-owned-file: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/security/baseline.ts#negation-removal#0#|| !entry.scopes.includes(\"transport\") || new Set(entry.scopes).size !== entry.scopes.length) {",
+      "file": "src/security/baseline.ts",
+      "line": 83,
+      "operator": "negation-removal",
+      "before": "\t\t\t|| !entry.scopes.includes(\"transport\") || new Set(entry.scopes).size !== entry.scopes.length) {",
+      "after": "\t\t\t|| entry.scopes.includes(\"transport\") || new Set(entry.scopes).size !== entry.scopes.length) {",
+      "killedBy": "parse-roundtrip-preserves-the-file-contract: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/security/baseline.ts#equality-flip#0#|| typeof input.revision !== \"number\" || !Number.isSafeInteger(input.revision) || input.revision < 0",
+      "file": "src/security/baseline.ts",
+      "line": 70,
+      "operator": "equality-flip",
+      "before": "\t\t|| typeof input.revision !== \"number\" || !Number.isSafeInteger(input.revision) || input.revision < 0",
+      "after": "\t\t|| typeof input.revision === \"number\" || !Number.isSafeInteger(input.revision) || input.revision < 0",
+      "killedBy": "parse-roundtrip-preserves-the-file-contract: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/security/baseline.ts#statement-deletion#0#if (error instanceof Error) return { ok: false, error: \"write_failed\" };",
+      "file": "src/security/baseline.ts",
+      "line": 166,
+      "operator": "statement-deletion",
+      "before": "\t\tif (error instanceof Error) return { ok: false, error: \"write_failed\" };",
+      "after": "",
+      "killedBy": "interrupted-fsync-preserves-old-file-and-cleans-only-owned-temp: fixture-interrupted-write",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/security/baseline.ts#statement-deletion#0#if (error.code === \"ELOOP\") return { ok: false, error: \"insecure\" };",
+      "file": "src/security/baseline.ts",
+      "line": 141,
+      "operator": "statement-deletion",
+      "before": "\t\tif (error.code === \"ELOOP\") return { ok: false, error: \"insecure\" };",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 48
+    },
+    {
+      "id": "src/security/baseline.ts#negation-removal#1#if (!(error instanceof Error) || !(\"code\" in error)) throw error;",
+      "file": "src/security/baseline.ts",
+      "line": 139,
+      "operator": "negation-removal",
+      "before": "\t\tif (!(error instanceof Error) || !(\"code\" in error)) throw error;",
+      "after": "\t\tif (!(error instanceof Error) || (\"code\" in error)) throw error;",
+      "killedBy": "resolve-explicit-sources-never-fall-through-to-existing-defaults: ENOENT: no such file or directory, lstat '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-hUPGyO/zgw-security-baseline-EPBEwU/flag.json'",
+      "verdict": "killed",
+      "ms": 47
+    }
+  ],
+  "survivors": [
+    "src/security/baseline.ts#statement-deletion#0#if (!opened.isFile()) return { ok: false, error: \"unreadable\" };",
+    "src/security/baseline.ts#statement-deletion#0#if (error.code === \"ELOOP\") return { ok: false, error: \"insecure\" };"
+  ]
+}

@@ -1,6 +1,7 @@
 // Installation-local, memory-only client state. Never persist held details or drafts.
 export const HELD_PATH = "/api/security-check/held";
 export const ALLOWED_PATH = "/api/settings/security-check/allowed-values";
+export const BASELINE_PATH = "/api/settings/security-check/baseline";
 const TERMINAL = new Set(["sent", "cancelled", "failed", "unconfirmed"]);
 const STATUSES = new Set(["pending", "processing", ...TERMINAL]);
 
@@ -170,7 +171,7 @@ export function createSecurityInbox(fetcher, changed = () => {}) {
 }
 
 export function createAllowedValues(fetcher, changed = () => {}) {
-	const state = { revision: -1, values: [], online: false, busy: false, loading: false, error: "", ready: false };
+	const state = { revision: -1, values: [], online: false, busy: false, loading: false, error: "", notice: "", ready: false };
 	let generation = 0;
 	let read = 0;
 	let wanted = -1;
@@ -180,6 +181,7 @@ export function createAllowedValues(fetcher, changed = () => {}) {
 		const request = ++read;
 		state.loading = true;
 		state.error = "";
+		state.notice = "";
 		changed();
 		try {
 			const response = await fetcher(ALLOWED_PATH, { cache: "no-store", signal: AbortSignal.timeout(30_000) });
@@ -233,5 +235,167 @@ export function createAllowedValues(fetcher, changed = () => {}) {
 				if (epoch === generation) { state.busy = false; changed(); }
 			}
 		},
+		/** One PATCH against the shown revision. Resolves true only when the server applied it; 409 and 404 re-read the newest list. */
+		setScope: async (id, repo) => {
+			// ready implies online: disconnect clears it, and a read applies it only inside its own generation.
+			if (!state.ready || state.busy || state.loading || state.error) return false;
+			state.busy = true;
+			state.notice = "";
+			const epoch = generation;
+			changed();
+			try {
+				const response = await fetcher(`${ALLOWED_PATH}/${encodeURIComponent(id)}`, {
+					method: "PATCH", headers: { "content-type": "application/json" },
+					body: JSON.stringify({ expectedRevision: state.revision, scopes: scopesFor(repo) }), signal: AbortSignal.timeout(30_000),
+				});
+				const body = await response.json();
+				if (epoch !== generation) return false;
+				if (response.status === 400) {
+					state.notice = `서버가 거부했습니다: ${body?.error ?? "scopes_invalid"} (자동 항목과 같은 값이거나 쓸 수 없는 범위입니다)`;
+					return false;
+				}
+				const stale = response.status === 409 || response.status === 404;
+				if (!response.ok && !stale) throw new Error("scope_unconfirmed");
+				if (Number.isSafeInteger(body?.revision)) wanted = Math.max(wanted, body.revision);
+				await refresh();
+				if (stale && epoch === generation) state.notice = "다른 곳에서 목록이 바뀌어 반영하지 않았습니다. 최신 목록을 다시 읽었습니다.";
+				return response.ok;
+			} catch {
+				if (epoch === generation) state.error = "저장소 허용 변경 결과를 확인하지 못했습니다. 목록을 다시 확인하세요. 변경을 자동 반복하지 않습니다.";
+				return false;
+			} finally {
+				if (epoch === generation) { state.busy = false; changed(); }
+			}
+		},
+	};
+}
+
+/** Whether a remembered value also passes the repository scan; a row saved without scopes carries the transport default only. */
+export function repoAllowed(value) {
+	return Array.isArray(value.scopes) && value.scopes.includes("repo");
+}
+
+/** The scopes the toggle writes: on adds "repo" beside the transport default, off returns to the default alone. */
+export function scopesFor(repo) {
+	return repo ? ["transport", "repo"] : ["transport"];
+}
+
+/** The repository scan's term normalization (src/security/terms.ts normalizeTerm), so the screen judges like the export. */
+const normalizeTerm = (value) => value.normalize("NFC").toLowerCase();
+
+/**
+ * Why this value's repository toggle stays disabled, or "" when it may switch. The judgment is the export's
+ * (src/security-baseline.ts isAutomaticBaselineValue): the home path and the account name stay protected, and an
+ * unread automatic list fails closed.
+ */
+export function repoScopeBlock(value, auto) {
+	if (!auto) return "보안 기준의 자동 항목을 아직 읽지 못해 저장소 허용을 바꿀 수 없습니다. 아래 보안 기준 목록을 확인하세요.";
+	const normalized = normalizeTerm(value.trim());
+	if (normalized === normalizeTerm(auto.home) || normalized === normalizeTerm(auto.user)) {
+		return "자동 항목(홈 폴더 경로·계정 이름)과 같은 값이라 저장소 허용을 켤 수 없습니다. 저장소 검사는 이 값을 계속 찾습니다.";
+	}
+	return "";
+}
+
+/** The screen's words for a server rejection; the raw reason stays beside them. */
+const TERM_REJECTIONS = { empty: "빈 값입니다", too_short: "3글자보다 짧습니다", loopback: "루프백 주소처럼 검사에서 제외되는 값입니다" };
+
+/**
+ * The repository baseline of this installation: its terms, the read-only automatic items and the exported file's state.
+ * Terms share the allowed values' revision, so a stale write gets 409 and re-reads instead of retrying on top of it.
+ */
+export function createSecurityBaseline(fetcher, changed = () => {}) {
+	const state = {
+		revision: -1, terms: [], auto: null, exportedAt: null, exportError: null,
+		online: false, busy: false, loading: false, error: "", notice: "", ready: false,
+	};
+	let generation = 0;
+	let read = 0;
+	let wanted = -1;
+	async function refresh() {
+		if (!state.online) return;
+		const epoch = generation;
+		const request = ++read;
+		state.loading = true;
+		state.error = "";
+		state.notice = "";
+		changed();
+		try {
+			const response = await fetcher(BASELINE_PATH, { cache: "no-store", signal: AbortSignal.timeout(30_000) });
+			const body = await response.json();
+			if (epoch !== generation || request !== read) return;
+			if (!response.ok || !Number.isSafeInteger(body.revision) || !Array.isArray(body.terms)) throw new Error("list_unavailable");
+			if (body.revision >= state.revision && body.revision >= wanted) {
+				state.revision = body.revision;
+				state.terms = body.terms;
+				state.auto = body.auto ?? null;
+				state.exportedAt = body.exportedAt ?? null;
+				state.exportError = body.exportError ?? null;
+				state.ready = true;
+			} else state.error = "목록이 변경됐습니다. 다시 확인하세요.";
+		} catch {
+			if (epoch === generation && request === read) state.error = "보안 기준을 확인하지 못했습니다. 다시 시도하세요.";
+		} finally {
+			if (epoch === generation && request === read) {
+				state.loading = false;
+				changed();
+			}
+		}
+	}
+	/** One write against the shown revision. Resolves true only when the server applied it; 409 and 404 re-read the newest list. */
+	async function write(path, method, payload, unconfirmed) {
+		// ready implies online: disconnect clears it, and a read applies it only inside its own generation.
+		if (!state.ready || state.busy || state.loading || state.error) return false;
+		state.busy = true;
+		state.notice = "";
+		const epoch = generation;
+		changed();
+		try {
+			const response = await fetcher(path, {
+				method, headers: { "content-type": "application/json" },
+				body: JSON.stringify({ ...payload, expectedRevision: state.revision }), signal: AbortSignal.timeout(30_000),
+			});
+			const body = await response.json();
+			if (epoch !== generation) return false;
+			if (response.status === 400) {
+				state.notice = body?.error === "term_duplicate" ? "이미 기준에 있는 값입니다."
+					: `서버가 거부했습니다: ${body?.reason ?? body?.error} (${TERM_REJECTIONS[body?.reason] ?? "기준에 넣을 수 없는 값입니다"})`;
+				return false;
+			}
+			const stale = response.status === 409 || response.status === 404;
+			if (!response.ok && !stale) throw new Error("write_unconfirmed");
+			if (Number.isSafeInteger(body?.revision)) wanted = Math.max(wanted, body.revision);
+			await refresh();
+			if (stale && epoch === generation) state.notice = "다른 곳에서 목록이 바뀌어 반영하지 않았습니다. 최신 목록을 다시 읽었습니다.";
+			return response.ok;
+		} catch {
+			if (epoch === generation) state.error = unconfirmed;
+			return false;
+		} finally {
+			if (epoch === generation) { state.busy = false; changed(); }
+		}
+	}
+	return {
+		state, refresh,
+		connect: () => { generation++; state.online = true; return refresh(); },
+		disconnect: () => {
+			generation++; state.online = false; state.busy = false; state.loading = false; state.ready = false; changed();
+		},
+		updated: (revision) => {
+			if (revision <= Math.max(wanted, state.revision)) return;
+			wanted = revision;
+			void refresh();
+		},
+		add: async (value) => {
+			const term = typeof value === "string" ? value.trim() : "";
+			if (term === "") {
+				state.notice = "추가할 값을 입력하세요.";
+				changed();
+				return false;
+			}
+			return write(BASELINE_PATH, "POST", { value: term }, "추가 결과를 확인하지 못했습니다. 목록을 다시 확인하세요. 추가를 자동 반복하지 않습니다.");
+		},
+		remove: (id) => write(`${BASELINE_PATH}/${encodeURIComponent(id)}`, "DELETE", {},
+			"삭제 결과를 확인하지 못했습니다. 목록을 다시 확인하세요. 삭제를 자동 반복하지 않습니다."),
 	};
 }

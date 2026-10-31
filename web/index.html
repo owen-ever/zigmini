@@ -197,7 +197,7 @@
         <p class="update-line">보낸 메시지에 비밀키, 토큰, 비밀번호, 홈 폴더 경로, 내부 IP 같은 값이 있으면 엔진에 보내지 않고 보류한 뒤, 값을 보여 주고 보낼지 묻습니다.</p>
         <div class="update-buttons"><button type="button" class="text-btn" id="toggle-security" aria-pressed="true">보안검사 켜짐</button></div>
         <div class="section-label">기억한 정확한 값</div>
-        <p class="update-note">이 설치에서 승인한 값만 다음 검사부터 허용합니다. 제거·전체 삭제는 실행 시점의 값을 지웁니다. 다음 검사에서 다시 보류되며 이미 시작한 전송은 취소하지 않습니다. 저장소·릴리스 보안검사는 바뀌지 않습니다.</p>
+        <p class="update-note">이 설치에서 승인한 값만 다음 검사부터 허용합니다. 제거·전체 삭제는 실행 시점의 값을 지웁니다. 다음 검사에서 다시 보류되며 이미 시작한 전송은 취소하지 않습니다. 전송 허용은 저장소·릴리스 보안검사에 영향이 없습니다. 값마다 "저장소 검사에도 허용"을 켠 값만 저장소 검사에서 통과합니다. 자동 항목(홈 폴더 경로·계정 이름)과 같은 값은 켤 수 없습니다.</p>
         <div class="update-buttons">
           <button type="button" class="text-btn" id="security-allowed-refresh">목록 확인 / 다시 시도</button>
           <button type="button" class="text-btn" id="security-allowed-clear" disabled>전체 삭제</button>
@@ -208,6 +208,21 @@
           <p class="inbox-dismiss-text">선택한 값 또는 실행 시점의 전체 값을 제거합니다. 다음 검사부터 다시 보류되며 이미 시작한 전송은 취소되지 않습니다.</p>
           <button type="button" class="text-btn danger" id="security-allowed-remove">제거 확인</button>
           <button type="button" class="text-btn" id="security-allowed-keep">그대로 두기</button>
+        </div>
+        <div class="section-label"><span id="security-baseline-title">보안 기준</span></div>
+        <p class="update-note">저장소·릴리스 보안검사가 찾는 개인 문자열입니다. 게이트웨이가 이 목록을 기준 파일로 내보내고, <code>zigmini scan</code>이 그 파일로 검사합니다. 홈 폴더 경로와 계정 이름은 자동 항목이라 지울 수 없습니다. 값은 이 화면에서만 보입니다.</p>
+        <form class="access-form" id="security-baseline-form" aria-labelledby="security-baseline-title">
+          <input class="access-input" id="security-baseline-input" type="text" autocomplete="off" spellcheck="false" placeholder="추가할 개인 문자열" aria-label="추가할 개인 문자열">
+          <button type="submit" class="text-btn" id="security-baseline-add" disabled>추가</button>
+          <button type="button" class="text-btn" id="security-baseline-refresh" disabled>목록 확인 / 다시 시도</button>
+        </form>
+        <p class="enroll-message" id="security-baseline-status" role="status" aria-live="polite"></p>
+        <p class="enroll-message" id="security-baseline-export"></p>
+        <ul class="security-allowed-list" id="security-baseline-list" aria-label="보안 기준 용어"></ul>
+        <div class="inbox-dismiss mode-cancel" id="security-baseline-confirm" hidden>
+          <p class="inbox-dismiss-text">이 용어를 기준에서 지웁니다. 다음 저장소 검사부터 이 값을 찾지 않습니다. 이미 시작한 검사는 바뀌지 않습니다.</p>
+          <button type="button" class="text-btn danger" id="security-baseline-remove">삭제 확인</button>
+          <button type="button" class="text-btn" id="security-baseline-keep">그대로 두기</button>
         </div>
       </section>
       <section class="settings-section" id="notification-settings" aria-labelledby="notification-title">

@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { makeDex } from "../fixtures/private-dex.ts";
 import { makeZip } from "./private-strings.guards.ts";
+import { writeBaselineAtomic } from "../../src/security/baseline.ts";
 
 // Mutation guard tests for scripts/release-pack.ts (npm distribution plan, Todo 28). They take the module as a parameter so
 // the mutation run can execute them against a mutated copy. Flow guards build a small git repository in a temp directory,
@@ -17,14 +18,14 @@ export type ReleasePack = typeof import("../../scripts/release-pack.ts");
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	"export function treeProblems", "export function npmUser", "export function nameStatus", "export function gradleVersion",
 	"export function noticeProblems", "export function parsePackResult", "export function packProblems", "export function tarballFileSha",
-	"export function releasePack",
+	"export function releasePack", "export function defaultDeps",
 ].map((anchor) => ({ file: PACK_FILE, anchor }));
 
 const VERSION = "1.2.3-beta.4";
 const ROOT_PKG = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as Record<string, unknown>;
 const NOTICE = JSON.parse(readFileSync(join(ROOT, "assets/permission-notice.json"), "utf8")) as { version: number; text: string };
 const REQUIRED = ["bin/zigmini", "src/main.ts", "src/cli/main.ts", "web/index.html", "host/omo-bridge/bridge.ts", "LICENSE.md", "THIRD_PARTY_NOTICES.md", "docs/manual.md", "docs/manual.ko.md",
-	"assets/agent/gateway-rules.md", "assets/agent/gateway-request-rules.md"];
+	"assets/agent/gateway-rules.md", "assets/agent/gateway-request-rules.md", "src/security/repo-scan.ts"];
 const APK_BYTES = makeZip([{ name: "classes.dex", data: makeDex({ strings: ["zgw-qa"] }) }]);
 const NOT_LOGGED_IN = { code: 1, stdout: "", stderr: "npm error code ENEEDAUTH\n" };
 const NAME_FREE = { code: 1, stdout: '{"error":{"code":"E404","summary":"Not Found"}}', stderr: "npm error code E404\n" };
@@ -149,10 +150,67 @@ function stoppedBeforeBuild(flow: Flow, root: string, problem: string): void {
 	ok(!existsSync(join(root, "assets/android")));
 }
 
+function failureLines(flow: Flow): string[] {
+	return flow.err.filter((line) => !line.startsWith("release-pack: legacy_private_list:"));
+}
+
 const PACK = { filename: "zigmini-1.tgz", size: 10, files: [...REQUIRED, "assets/android/zigmini.apk"].map((path) => ({ path, size: 1 })) };
 const MANIFEST = { versionCode: 21, versionName: VERSION, sha256: "a".repeat(64) };
 
 export const GUARDS: readonly Guard<ReleasePack>[] = [
+	...(["baseline", "legacy", "both", "missing"] as const).map((source) => ({
+		name: `release preflight uses ${source} source without real npm calls`,
+		run: (mod: ReleasePack) => withRepo({}, (root) => {
+			// Given: an isolated home with only the selected synthetic sources.
+			const home = join(root, "release-home");
+			const gateway = join(home, "gateway");
+			const baseline = join(gateway, "secrets/security-baseline.json");
+			const legacy = join(home, ".zigmini-release/private-strings");
+			if (source === "baseline" || source === "both") {
+				strictEqual(writeBaselineAtomic(baseline, {
+					schemaVersion: 1, baselineId: "release-guard", revision: 1, terms: ["zorblax-baseline"],
+					home: "/home/" + "zorblax", user: "zorblax", allow: [],
+					exportedAt: "2026-10-31T00:00:00Z", gatewayVersion: VERSION,
+				}).ok, true);
+			}
+			if (source === "legacy" || source === "both") {
+				mkdirSync(join(legacy, ".."), { recursive: true });
+				writeFileSync(legacy, "zorblax-legacy\n");
+			}
+			const deps = mod.defaultDeps(root, { HOME: home, ZIGMINI_HOME: gateway });
+			strictEqual(deps.privateList, source === "missing" ? null : source === "legacy" ? legacy : baseline);
+			const errors: string[] = [];
+			let scanned = false;
+			let built = false;
+			// When: execute only the preflight, with every external command injected.
+			const code = mod.releasePack({
+				...deps,
+				exec: (cmd) => {
+					if (cmd[0] === "npm" && cmd[1] === "whoami") return NOT_LOGGED_IN;
+					if (cmd[0] === "npm" && cmd[1] === "view") return NAME_FREE;
+					if (cmd[0] === "git" && cmd[1] === "status") return { code: 0, stdout: "", stderr: "" };
+					if (cmd[0] === "git" && cmd[1] === "tag") return { code: 0, stdout: `v${VERSION}\n`, stderr: "" };
+					deepStrictEqual(cmd, ["npm", "pack", "--dry-run", "--json", "--ignore-scripts"]);
+					return { code: 0, stdout: '[{"files":[]}]', stderr: "" };
+				},
+				scan: (target) => { scanned = true; return deps.scan(target); },
+				buildApk: () => { built = true; return 1; },
+				out: () => {},
+				err: (text) => errors.push(text),
+			});
+			// Then: valid sources reach the build boundary; absence stops at preflight.
+			strictEqual(code, 1);
+			strictEqual(scanned, source !== "missing");
+			strictEqual(built, source !== "missing");
+			const warnings = errors.filter((line) => line.startsWith("release-pack: legacy_private_list:"));
+			strictEqual(warnings.length, source === "legacy" ? 1 : 0);
+			ok(warnings.every((line) => !line.includes("\n")));
+			ok(errors.some((line) => line.startsWith(`release-pack: ${source === "missing" ? "private_list_missing:" : "apk_build_failed:"}`)));
+			if (source === "missing") {
+				ok(errors.some((line) => line.includes("~/.zigmini/secrets/security-baseline.json") && line.includes("~/.zigmini-release/private-strings")));
+			}
+		}),
+	})),
 	{
 		name: "a clean tree tagged v<version> passes; a dirty tree and a missing or different tag are reported",
 		run: (mod) => {
@@ -263,7 +321,7 @@ export const GUARDS: readonly Guard<ReleasePack>[] = [
 			strictEqual(flow.out[0], "발행 전에 `npm login`이 필요합니다");
 			ok(flow.out.some((line) => line.endsWith("bun scripts/release-publish.ts --publish --otp <코드>")), flow.out.join("\n"));
 			ok(!flow.out.some((line) => line.includes("npm publish")), flow.out.join("\n"));
-			deepStrictEqual(flow.err, []);
+			deepStrictEqual(failureLines(flow), []);
 		}),
 	},
 	{
@@ -323,7 +381,7 @@ export const GUARDS: readonly Guard<ReleasePack>[] = [
 				const flow = runFlow(mod, root, { whoami: { code: 0, stdout: "alice\n", stderr: "" },
 					view: { code: 0, stdout: JSON.stringify({ maintainers: ["bob <b@example.com>"] }), stderr: "" } });
 				stoppedBeforeBuild(flow, root, "name_taken");
-				ok(flow.err[0]!.includes("@alice/zigmini"), String(flow.err[0]));
+				ok(failureLines(flow)[0]!.includes("@alice/zigmini"), flow.err.join("\n"));
 			});
 			withRepo({}, (root) => stoppedBeforeBuild(runFlow(mod, root, { view: { code: 1, stdout: "", stderr: "npm error code ECONNREFUSED\n" } }), root, "npm_view_failed: npm error code ECONNREFUSED"));
 		},
@@ -339,22 +397,22 @@ export const GUARDS: readonly Guard<ReleasePack>[] = [
 				writeFileSync(join(root, ".git/index"), "corrupt");
 				const flow = runFlow(mod, root);
 				stoppedBeforeBuild(flow, root, "git_failed:");
-				ok(flow.err[0]!.includes("index"), String(flow.err[0]));
+				ok(failureLines(flow)[0]!.includes("index"), flow.err.join("\n"));
 			});
 			withRepo({}, (root) => {
 				rmSync(join(root, ".git"), { recursive: true, force: true });
 				git(root, "init", "-q");
 				const flow = runFlow(mod, root);
 				stoppedBeforeBuild(flow, root, "git_failed:");
-				deepStrictEqual(flow.err.length, 1);
-				ok(!flow.err[0]!.includes("dirty_tree") && flow.err[0]!.includes("HEAD"), String(flow.err[0]));
+				deepStrictEqual(failureLines(flow).length, 1);
+				ok(!failureLines(flow)[0]!.includes("dirty_tree") && failureLines(flow)[0]!.includes("HEAD"), flow.err.join("\n"));
 			});
 			withRepo({}, (root) => stoppedBeforeBuild(runFlow(mod, root, { packFails: "dry-run" }), root, "npm_pack_failed: npm error code EJSONPARSE"));
 			withRepo({}, (root) => {
 				const flow = runFlow(mod, root, { packFails: "pack" });
 				strictEqual(flow.code, 1);
 				strictEqual(flow.builds, 1);
-				deepStrictEqual(flow.err, ["release-pack: npm_pack_failed: npm error code EJSONPARSE"]);
+				deepStrictEqual(failureLines(flow), ["release-pack: npm_pack_failed: npm error code EJSONPARSE"]);
 				deepStrictEqual(tarballs(root), []);
 				ok(!existsSync(join(root, `.omo/evidence/release/${VERSION}/pack.json`)));
 			});
@@ -366,19 +424,19 @@ export const GUARDS: readonly Guard<ReleasePack>[] = [
 			withRepo({}, (root) => {
 				const flow = runFlow(mod, root, { buildCode: 1 });
 				strictEqual(flow.code, 1);
-				ok(flow.err[0]!.startsWith("release-pack: apk_build_failed"), String(flow.err[0]));
+				ok(failureLines(flow)[0]!.startsWith("release-pack: apk_build_failed"), flow.err.join("\n"));
 				deepStrictEqual(tarballs(root), []);
 			});
 			withRepo({}, (root) => {
 				const flow = runFlow(mod, root, { buildWritesApk: false });
 				strictEqual(flow.code, 1);
-				deepStrictEqual(flow.err, ["release-pack: apk_missing: android/dist/zigmini.apk"]);
+				deepStrictEqual(failureLines(flow), ["release-pack: apk_missing: android/dist/zigmini.apk"]);
 				deepStrictEqual(tarballs(root), []);
 			});
 			withRepo({ gradleCode: 0 }, (root) => {
 				const flow = runFlow(mod, root);
 				strictEqual(flow.code, 1);
-				deepStrictEqual(flow.err, [`release-pack: apk_manifest_invalid: versionCode 0, versionName ${VERSION}`]);
+				deepStrictEqual(failureLines(flow), [`release-pack: apk_manifest_invalid: versionCode 0, versionName ${VERSION}`]);
 				deepStrictEqual(tarballs(root), []);
 				ok(!existsSync(join(root, "assets/android/zigmini.apk.json")));
 			});

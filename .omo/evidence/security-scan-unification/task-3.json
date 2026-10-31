@@ -1,0 +1,23 @@
+{
+  "todo": 3,
+  "status": "verified",
+  "move": "git mv scripts/dex-strings.ts src/security/dex-strings.ts",
+  "parserChanged": false,
+  "finalFocusedCheck": { "passed": 77, "failed": 0, "exitCode": 0, "log": "task-2-dex-offset-after.log", "note": "Includes all 63 DEX tests after the scanner occurrence-offset correction." },
+  "originalBlob": "e739ee5617b46901ceddd651cdcefc873791949d",
+  "movedBlob": "e739ee5617b46901ceddd651cdcefc873791949d",
+  "stagedRenameSimilarity": "100%",
+  "checks": {
+    "typecheck": { "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run typecheck", "exitCode": 0 },
+    "dex": {
+      "command": "ZGW_SECURITY_BASELINE_FILE=\"$PWD/.omo/evidence/security-scan-unification/task-4-baseline.json\" ZIGMINI_PRIVATE_STRINGS=/tmp/zgw-secscan-1cedcbe3/no-private-list env -u ZIGMINI_HOME -u ZGW_HOME bun test test/unit/private-dex.test.ts",
+      "exitCode": 0,
+      "passed": 63,
+      "failed": 0,
+      "log": "task-3-dex.log"
+    }
+  },
+  "commit": "Folded into the todo 4 commit: moving DEX without migrating the deleted scanner caller would leave typecheck failing.",
+  "mutationScope": "Only helper copy lists changed in test/mutation. Todo 5 retains ownership of mutation anchors, mutant destinations and equivalent keys.",
+  "sourceIsolation": "The initial focused DEX run used ambient source selection and may have read its default source. The final DEX fixtures pass an explicit empty synthetic list. No source contents were printed."
+}

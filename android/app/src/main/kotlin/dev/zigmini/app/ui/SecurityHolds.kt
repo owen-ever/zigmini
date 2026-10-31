@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.zigmini.core.SecurityAllowedValues
+import dev.zigmini.core.SecurityBaseline
 import dev.zigmini.core.SecurityHold
 import dev.zigmini.core.securityCanApprove
 import java.time.Instant
@@ -102,7 +103,7 @@ internal fun SecurityHoldCard(hold: SecurityHold, supported: Boolean, online: Bo
 
 /** Only the connection/settings screen containing Manual opens this panel. */
 @Composable
-internal fun SecurityAllowedPanel(state: SecurityAllowedValues, online: Boolean, actions: AppActions) {
+internal fun SecurityAllowedPanel(state: SecurityAllowedValues, online: Boolean, actions: AppActions, baseline: SecurityBaseline = SecurityBaseline()) {
     var removing by remember(state.revision) { mutableStateOf<String?>(null) }
     val enabled = online && !state.loading && !state.busy && state.error == null
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp).testTag("security-allowed-panel"),
@@ -143,6 +144,47 @@ internal fun SecurityAllowedPanel(state: SecurityAllowedValues, online: Boolean,
                 actions.removeAllowedValue(id.takeIf { it.isNotEmpty() })
             }
             PillButton("그대로 두기", Zig.neutral, modifier = Modifier.testTag("security-allowed-keep")) { removing = null }
+        }
+        SecurityBaselinePanel(baseline, online, actions)
+    }
+}
+
+@Composable
+private fun SecurityBaselinePanel(state: SecurityBaseline, online: Boolean, actions: AppActions) {
+    var removing by remember(state.revision) { mutableStateOf<String?>(null) }
+    val enabled = online && !state.loading && !state.busy && state.error == null
+    Column(Modifier.fillMaxWidth().testTag("security-baseline-panel"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("저장소 보안 기준 용어", color = Zig.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text("용어 추가는 웹 설정에서 합니다. 용어 삭제는 다음 저장소 검사부터 적용됩니다.", color = Zig.muted, fontSize = 13.sp)
+        if (state.loading) Text("불러오는 중…", color = Zig.muted, fontSize = 13.sp, modifier = Modifier.testTag("security-baseline-loading"))
+        if (state.busy) Text("삭제 결과 확인 중…", color = Zig.muted, fontSize = 13.sp, modifier = Modifier.testTag("security-baseline-busy"))
+        state.error?.let {
+            Text(it, color = Zig.errorText, fontSize = 13.sp,
+                modifier = Modifier.testTag("security-baseline-error").semantics { liveRegion = LiveRegionMode.Polite })
+        }
+        PillButton("상태 확인", Zig.neutral, enabled = online && !state.loading && !state.busy,
+            modifier = Modifier.testTag("security-baseline-refresh")) { actions.reloadSecurityBaseline() }
+        if (!state.loading && state.error == null && state.terms.isEmpty()) {
+            Text("등록한 기준 용어가 없습니다.", color = Zig.muted, fontSize = 13.sp, modifier = Modifier.testTag("security-baseline-empty"))
+        }
+        for (term in state.terms) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Zig.card).padding(12.dp)
+                .testTag("security-baseline-${term.id}"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SelectionContainer {
+                    Text(term.value, color = Zig.text, fontSize = 15.sp, modifier = Modifier.testTag("security-baseline-value-${term.id}"))
+                }
+                PillButton("제거", Zig.neutral, enabled = enabled,
+                    modifier = Modifier.testTag("security-baseline-remove-${term.id}")) { removing = term.id }
+            }
+        }
+        removing?.let { id ->
+            Text("이 용어를 저장소 보안 기준에서 삭제합니다.", color = Zig.warn, fontSize = 13.sp,
+                modifier = Modifier.testTag("security-baseline-consequence"))
+            PillButton("삭제 확인", Zig.danger, enabled = enabled, modifier = Modifier.testTag("security-baseline-confirm")) {
+                removing = null
+                actions.removeSecurityBaselineTerm(id)
+            }
+            PillButton("그대로 두기", Zig.neutral, modifier = Modifier.testTag("security-baseline-keep")) { removing = null }
         }
     }
 }

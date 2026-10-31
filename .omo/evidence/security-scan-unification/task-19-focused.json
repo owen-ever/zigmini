@@ -1,0 +1,46 @@
+{
+  "task": 19,
+  "status": "passed",
+  "command": "env -i HOME=\"$HOME\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" TMPDIR=\"$TMPDIR\" PATH=\"$CLEAN_PATH\" LANG=en_US.UTF-8 perl -e 'alarm shift; exec @ARGV' 600 bun run heavy test -- bun .omo/evidence/security-scan-unification/task-19-checks.ts focused",
+  "exitCode": 0,
+  "results": [
+    {
+      "name": "missing",
+      "exitCode": 1,
+      "pass": 21,
+      "fail": 3,
+      "sourceDeclaration": null
+    },
+    {
+      "name": "undeclared-mode",
+      "exitCode": 1,
+      "pass": 21,
+      "fail": 3,
+      "sourceDeclaration": null
+    },
+    {
+      "name": "hash-only",
+      "exitCode": 0,
+      "pass": 24,
+      "fail": 0,
+      "sourceDeclaration": "hash-only"
+    },
+    {
+      "name": "baseline",
+      "exitCode": 0,
+      "pass": 24,
+      "fail": 0,
+      "sourceDeclaration": "baseline"
+    },
+    {
+      "name": "empty-legacy",
+      "exitCode": 1,
+      "pass": 0,
+      "fail": 1,
+      "sourceDeclaration": null
+    }
+  ],
+  "failureMeaning": "Expected failures: the three repository assertions reject missing explicit sources or an unrecognized hash-only declaration. The tracked-file assertion rejects an empty legacy list.",
+  "fixtures": "Explicit missing paths and synthetic baseline/list files in a disposable temporary directory. Production source files were not moved or modified.",
+  "cleanup": "TASK19_CLEANUP_COMPLETE"
+}

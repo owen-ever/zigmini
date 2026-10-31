@@ -1,0 +1,115 @@
+{
+  "task": 14,
+  "work": "1cedcbe3",
+  "status": "verified",
+  "branch": "feat/security-scan-cli",
+  "baseCommit": "9918babdee7392f0043071b71ee473acf3e72d21",
+  "commitSubject": "feat(cli): resolve and validate the scan baseline without silent downgrades",
+  "workingDirectory": "~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-cli",
+  "implementation": {
+    "selection": ["--baseline", "ZGW_SECURITY_BASELINE_FILE", "runtime secrets/security-baseline.json", "explicit or default legacy list"],
+    "adapter": "src/cli/scan.ts:resolveScanBaseline",
+    "protectedPaths": "src/cli/scan.ts:scanBaselinePaths",
+    "snapshot": "ResolvedScanBaseline retains the validated BaselineFile, source, revision, terms and current-machine home. Later adapters must consume this snapshot rather than reopen the path.",
+    "exitTwo": ["unreadable", "nonregular", "symlink", "mode other than 0600 including 0644 and 0400", "different owner", "invalid JSON", "unsupported schema", "invalid term entry", "empty or whitespace-only baseline environment variable"],
+    "exitThree": ["missing selected file or no source", "zero source terms before appending machine terms"],
+    "descriptorValidation": "Reuses readBaseline's O_NOFOLLOW open, fstat type/mode/owner checks, descriptor read and finally close. New race guards replace the pathname both before and after open.",
+    "legacy": "One warning line remains on stderr under --quiet. Existing legacy symlink and permission behavior is preserved.",
+    "machineTerms": "Appends current-machine account terms through machineTerms for either source, without duplication or rescuing an empty source."
+  },
+  "environmentPrefix": "env -i HOME=\"$HOME\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" TMPDIR=\"$TMPDIR\" PATH=\"$HOME/.bun/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin\" LANG=en_US.UTF-8",
+  "checks": [
+    {
+      "commandAfterPrefix": "bun test test/unit/security-scan-cli-baseline.test.ts --test-name-pattern baseline-selection",
+      "phase": "before implementation",
+      "exitCode": 1,
+      "passed": 0,
+      "failed": 4,
+      "filtered": 13,
+      "reason": "The four real source-selection cases returned 2 instead of 0 before the adapter existed."
+    },
+    {
+      "commandAfterPrefix": "sh -c 'bun run typecheck && bun test test/unit/security-scan-cli.test.ts test/unit/security-scan-cli-baseline.test.ts test/unit/security-baseline.test.ts'",
+      "phase": "final",
+      "exitCode": 0,
+      "typecheck": "passed",
+      "passed": 56,
+      "failed": 0,
+      "expectCalls": 61,
+      "note": "Guard assertions use node:assert in addition to the reported Bun expect calls. Baselines are synthetic and isolated; later revision, scan and report stages are injected."
+    },
+    {
+      "commandAfterPrefix": "ZGW_MUTATION_EVIDENCE_DIR=.omo/evidence/security-scan-unification perl -e 'alarm shift; exec @ARGV' 2400 env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun run test:mutation security-scan-cli security-baseline",
+      "phase": "final",
+      "exitCode": 0,
+      "heavyInvocations": 1,
+      "bundlesPassed": 2,
+      "bundlesFailed": 0,
+      "timedOut": 0,
+      "notRun": 0,
+      "log": "task-14-mutation.log",
+      "bundles": [
+        {
+          "name": "security-baseline",
+          "seed": 809673927,
+          "candidates": 125,
+          "sampled": 20,
+          "killed": 20,
+          "survivors": 0,
+          "equivalentExclusions": 0,
+          "controlMs": 71,
+          "receipt": "2026-10-31T110024.709Z-security-baseline-seed809673927.json"
+        },
+        {
+          "name": "security-scan-cli",
+          "seed": 649557096,
+          "candidates": 140,
+          "sampled": 24,
+          "killed": 24,
+          "survivors": 0,
+          "equivalentExclusions": 0,
+          "controlMs": 68,
+          "receipt": "2026-10-31T110027.090Z-security-scan-cli-seed649557096.json",
+          "mandatorySample": "Source precedence, opened-descriptor permission comparison, and baseline 2/3 mapping are included on every seed."
+        }
+      ]
+    }
+  ],
+  "testInventory": {
+    "selectionTableRows": 4,
+    "invalidFileTableRows": 8,
+    "newCliGuardInstances": 20,
+    "newBaselineGuardInstances": 1,
+    "newStaticGuardCallbacks": 11,
+    "newStaticTestBlocks": 1,
+    "newExpandedUnitTests": 21,
+    "appendixBStaticRatio": "11 / (1 + 11) = 91.67%",
+    "conservativeExpandedRatio": "11 / (21 + 11) = 34.375%",
+    "meetsTwentyPercent": true
+  },
+  "earlierTypeFailures": [
+    "Readonly Env fixture mutation produced two TS2542 errors; replaced it with immutable object construction.",
+    "An overloaded fstatSync spy produced TS2345; modeled the same pathname replacement at openSync instead."
+  ],
+  "review": {
+    "result": "Self-review of changed source and tests completed; no independent approval is claimed.",
+    "boundary": "Validation occurs before automatic terms and before any later scanner stage. Explicit missing and invalid sources never fall back.",
+    "scope": "Only assigned source, test and evidence files changed. No command registration, renderer, freshness probe or hash synchronization was added.",
+    "assumption": "Empty or whitespace-only baseline environment variables are configuration errors even if another source would otherwise be usable.",
+    "decision": "Retain and pass the validated in-memory snapshot instead of calling loadPrivateSet on the pathname and reading a possibly replaced file."
+  },
+  "limitations": [
+    "The installed TypeScript 7.0.2 package lacks tsserver.js, so LSP initialization failed. Repository tsc --noEmit passed.",
+    "This todo-level check is not a full test:all stage gate. Production baseline contents, gateway APIs and databases were not accessed.",
+    "The host requires monitored asynchronous waits and long commands. The upstream wait and mutation command both completed with exit code 0 before handoff."
+  ],
+  "outsideScopeFinding": {
+    "status": "CONFIRMED by source inspection",
+    "location": "src/security/repo-scan.ts:298",
+    "symptom": "Direct loadPrivateSet consumers still map an empty JSON baseline to exit 2 instead of the new CLI adapter's exit 3.",
+    "cause": "The pre-existing mapping checks only missing; all other BaselineError variants receive 2.",
+    "impact": "Later adapters must use ResolvedScanBaseline. The separate repository-test integration owner should review direct loadPrivateSet callers.",
+    "action": "Reported in handoff; repo-scan.ts and patch notes are outside this node's write scope."
+  },
+  "cleanup": "Temporary unit-test files are removed in finally blocks. Mutation supervisors clean their children and temporary roots. No gateway or browser was started."
+}

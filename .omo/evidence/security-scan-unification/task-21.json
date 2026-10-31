@@ -1,0 +1,119 @@
+{
+  "task": 21,
+  "title": "web settings: per-value repository-scope toggle on the remembered values (PATCH scopes), disabled with a reason for values equal to the automatic items, corrected notice text",
+  "work": "1cedcbe3 (security scan unification, improvement 232)",
+  "branch": "feat/security-baseline-ui",
+  "base": "0037af72 (todo 20)",
+  "worktree": "~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-web",
+  "files": {
+    "web/index.html": "the 기억한 정확한 값 note: the last sentence (저장소·릴리스 보안검사는 바뀌지 않습니다) is replaced by: transport allowance has no effect on the repository/release scan; only values with 저장소 검사에도 허용 switched on pass the repository scan; values equal to the automatic items (home path, account name) cannot be switched on",
+    "web/security-inbox.js": "createAllowedValues: state.notice (cleared by every read and write) and setScope(id, repo): PATCH ALLOWED_PATH/<id> with {expectedRevision, scopes}, locked like the baseline writes (!ready || busy || loading || error), 200 re-reads once with the write's revision as the floor, 409/404 re-read the newest list and show a notice without retrying, 400 shows the server's error as a notice without a re-read, other failures leave an unconfirmed error that blocks writes until a read succeeds, a late answer from a previous generation is dropped. New pure functions: repoAllowed(value) (scopes absent or transport-only => false), scopesFor(repo) ([\"transport\",\"repo\"] / [\"transport\"]), repoScopeBlock(value, auto) (the export's judgment isAutomaticBaselineValue: NFC + lower-case + trim against auto.home and auto.user; auto null fails closed) returning the reason or \"\"",
+    "web/security-inbox.d.ts": "notice on the allowed-values state, setScope, AllowScope, repoAllowed, scopesFor, repoScopeBlock",
+    "web/app.js": "renderAllowedValues: generic busy status (처리 중…), model.notice on the status line, per row a 저장소 검사에도 허용 켜짐/꺼짐 button (aria-pressed, .on like 보안검사 켜짐) beside 제거 inside an .update-buttons row, disabled while the list is locked or when repoScopeBlock(value, securityBaseline.state.auto) returns a reason, which is rendered as an .inbox-note on the row; the click calls allowedValues.setScope(id, !repo). onSecurityBaselineChanged renders the baseline block and then the allowed values, so the toggles follow the automatic items once the baseline list arrives",
+    "web/style.css": "#security-check .text-btn:disabled { opacity: 0.5; cursor: default; } (same values as .pe-actions .text-btn:disabled) so a locked list and a blocked toggle read as disabled",
+    "test/unit/security-web.test.ts": "2 new cases on the real app.js functions (hook-extracted, mocked DOM): the toggle's aria-pressed/.on/disabled per row, the reason note only on blocked rows, each press calls setScope with its own id and the opposite scope, unread automatic items and a busy list disable the toggles, a notice reaches the status line; onSecurityBaselineChanged renders both blocks",
+    "test/unit/security-web.guards.ts": "5 new guards (allowed values start idle; exact PATCH method/path/body for on and off with one re-read and the write's revision floor; locked states refuse without a request and 400/409/404/503/transport outcomes; late answers after a disconnect are dropped; the default scope and the automatic-item judgment), allowedValue() fixture, settings() takes the rows and fails fast when the connect read is missing or not applied, 3 new MUTATION_REGIONS anchors (repoAllowed, scopesFor, repoScopeBlock)",
+    "test/mutation/security-web.test.ts": "unchanged: the bundle reads MUTATION_REGIONS from the guards module"
+  },
+  "new_tests": {
+    "test_blocks": 2,
+    "guard_functions": 5,
+    "guard_share": "5 / (2 + 5) = 0.71"
+  },
+  "checks": [
+    {
+      "name": "typecheck",
+      "command": "clean env (env -i HOME USER LOGNAME TMPDIR SHELL LANG PATH) perl -e 'alarm shift; exec @ARGV' 600 bun run typecheck",
+      "exit": 0
+    },
+    {
+      "name": "unit (green)",
+      "command": "clean env perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/security-web.test.ts",
+      "exit": 0,
+      "result": "68 pass, 0 fail (61 existing + 2 new cases + 5 new guards)"
+    },
+    {
+      "name": "unit (red: the same test and guard files against the previous commit's web files)",
+      "command": "temp tree with test/unit/security-web.{test,guards}.ts from this change and web/{app,security-inbox}.js from 0037af72; clean env bun test test/unit/security-web.test.ts",
+      "exit": 1,
+      "result": "61 pass, 7 fail: exactly the 2 new cases and the 5 new guards (repoAllowed/setScope undefined, missing hook onSecurityBaselineChanged, no toggle in renderAllowedValues); temp tree removed"
+    },
+    {
+      "name": "seed-independent region sweep (scratch script outside the repository, through bun run heavy mutation --, real runMutant with the bundle's spec: copy web/security-inbox.js, 5 s per mutant)",
+      "regions": [
+        "export function createAllowedValues",
+        "export function repoAllowed",
+        "export function scopesFor",
+        "export function repoScopeBlock"
+      ],
+      "candidates": 76,
+      "killed": 76,
+      "survivors": 0,
+      "control_ms": 43,
+      "total_ms": 50551,
+      "per_region": {
+        "createAllowedValues": "66 candidates, 57 killed by an assertion, 9 killed by the 5 s timeout, 0 survivors",
+        "repoAllowed": "2 candidates, 2 killed by an assertion",
+        "scopesFor": "1 candidate, 1 killed by an assertion",
+        "repoScopeBlock": "7 candidates, 7 killed by an assertion"
+      },
+      "timeouts": "9, all on lines that existed before this change (refresh's online gate 179, ready 200, connect 207, remove's lock 217 x4, remove's generation check 228, remove's ok check 229), where an older guard hangs on a request that never comes; every mutant of setScope (lines 239-271) and of the three new functions is killed by an assertion",
+      "first_pass": "76 candidates, 74 killed, 2 survivors (initial state loading flag; disconnect leaving online true) and setScope's lock mutant killed only by the timeout; fixed by the idle-state guard, the online/offline-read assertions after a disconnect, and request-count assertions before every awaited PATCH; second pass 76/76 with 11 timeouts, third pass 76/76 with 9 timeouts; fourth pass (after the guard-message change) 76/76 with 9 timeouts"
+    },
+    {
+      "name": "mutation bundle (official, new random seed)",
+      "command": "clean env ZGW_MUTATION_EVIDENCE_DIR=.omo/evidence/security-scan-unification perl -e 'alarm shift; exec @ARGV' 1200 bun run heavy mutation -- bun run test:mutation security-web",
+      "exit": 0,
+      "seed": 65828197,
+      "sample": 24,
+      "candidates": 243,
+      "killed": "24/24",
+      "survivors": 0,
+      "excluded": 0,
+      "ms": 6817,
+      "receipt": ".omo/evidence/security-scan-unification/security-web-seed65828197.json",
+      "first_run_discarded": "seed 2093170590 (24/24 killed) was removed before the commit: its receipt recorded a guard message that echoed the synthetic home path value, and the repository security check (user-home-path rule) flagged it; the guard message now carries the case index, and the bundle was re-run with a new random seed"
+    },
+    {
+      "name": "repository security check over the staged tree (real legacy list through its default lookup)",
+      "command": "clean env perl -e 'alarm shift; exec @ARGV' 900 bun run heavy test -- bun test test/unit/private-strings.test.ts",
+      "exit": "first run exit 1: 1 finding (user-home-path) in the first mutation receipt, see the bundle entry; final run recorded in handoff s3-t21.md"
+    }
+  ],
+  "visual": {
+    "engine": "Aside CLI `aside repl` (first-priority engine); tabs opened by this task only and closed after each run (tabs left 0 every time); no user tab or setting touched",
+    "page": "static preview served by this task on 127.0.0.1:18656 from the real security-check section of web/index.html inside the real settings dialog markup, the real style.css and the real renderAllowedValues source sliced from web/app.js, fed with synthetic fixture rows (a token-like value, a repository-allowed value, and the home path assembled at run time as a zorblax value)",
+    "states": [
+      "ready (toggle off / toggle on / home-path row blocked)",
+      "notice (400 reason on the status line)",
+      "unread (automatic items not read: every toggle disabled with the reason)",
+      "busy (every control disabled, status 처리 중…)"
+    ],
+    "dom_assertions": "at 320x640 and 1280x800, in all four states: documentElement.scrollWidth == innerWidth; all 11 security-check buttons inside the viewport horizontally; 0 overlapping button rects; toggles 154 px wide, 44 px tall at 320 and 25 px at 1280; rows 288 px (320) / 406 px (1280) wide inside the 320 / 440 px card; aria-pressed and .on follow the row's scopes; the blocked row carries 2 notes, other rows 1; after the style.css change the disabled toggle computes opacity 0.5 and cursor default while enabled toggles stay 1 / pointer",
+    "captures_local_only": [
+      "task-21-ready-320.png",
+      "task-21-notice-320.png",
+      "task-21-unread-320.png",
+      "task-21-ready-1280.png"
+    ],
+    "findings": "the toggle and 제거 share one .update-buttons row (8 px gap, wraps at 320); off uses the plain text-btn, on uses the green .on state like 보안검사 켜짐; the blocked row shows the reason as a muted note under the meta line; before the style.css rule a disabled toggle looked identical to an enabled one, after it the disabled toggle (and the section's other disabled controls) are dimmed"
+  },
+  "behaviour": {
+    "default": "a row without scopes or with [\"transport\"] renders 저장소 검사에도 허용 꺼짐 (aria-pressed false); switching on sends PATCH /api/settings/security-check/allowed-values/<id> {expectedRevision, scopes: [\"transport\",\"repo\"]}; switching off sends scopes [\"transport\"]",
+    "blocked": "a value equal to the automatic home path or account name (NFC, case-insensitive, trimmed) keeps a disabled toggle with the reason; while the baseline list (which carries auto) has not been read, every toggle is disabled with a different reason (fail closed); the server's own 400 for such a value is shown as a notice",
+    "conflicts": "409/404 re-read the newest list once, show a notice and never retry; a 503 or transport failure leaves an error that blocks writes until a read succeeds; a late answer after a disconnect is dropped"
+  },
+  "deviations": [
+    "web/app.js and web/style.css were edited; both are todo 20's files (the node prompt allows the same files as todo 20).",
+    "The notice text keeps the first three sentences of the old note and replaces only the last sentence, as the plan asks (전송 허용은 저장소 검사에 영향이 없고, 저장소 허용을 켠 값만 저장소 검사에서 통과).",
+    "The toggle is disabled in both directions for a blocked value, as the plan says 비활성; a row that already carries \"repo\" and equals an automatic item (only possible if the automatic items change later) therefore keeps its toggle disabled; the export strips \"repo\" from such rows anyway (src/security-baseline.ts projectBaseline).",
+    "settings() in the guards module gained an optional rows parameter and two fail-fast assertions; its default data is unchanged, so the existing guards see the same list.",
+    "CHANGELOG.md and docs/patch-notes-next.md were not edited (orchestrator-owned)."
+  ],
+  "observations_outside_scope": [
+    "CONFIRMED (sweep3.json, lines 179/200/207/217/228/229): nine createAllowedValues mutants that existed before this change are killed only by the 5 s per-mutant timeout, because an older guard waits on a request that the mutant never sends; each such mutant sampled by the bundle costs 5 s of its 120 s budget. Correctness is unaffected.",
+    "CONFIRMED (web/security-inbox.js createSecurityBaseline write(), the stale notice): the string 다른 곳에서 목록이 바뀜어 반영하지 않았습니다 has a typo (바뀜어 -> 바뀌어); it is todo 20's text and was left as is.",
+    "The TypeScript LSP is unavailable in this workspace (TypeScript 7.0.2 ships no tsserver.js); tsc --noEmit was the type gate, as the todo 10 and 20 nodes recorded."
+  ],
+  "cleanup": "preview server stopped; Aside tabs closed; red-check temp tree and scratch sweep files stay under /tmp/zgw-secscan-1cedcbe3/t21 (outside the repository); no gateway, DB or production resource touched"
+}

@@ -4,6 +4,21 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Security check unification (improvement 232, gateway part). The gateway now owns one security baseline:
+  private terms you add in Settings > Security check ("보안 기준"), this Mac's home folder and account name
+  (computed automatically), and the remembered allow values with a scope per value ("transport" only by default;
+  "repository too" only when you switch it on). Every change exports the baseline to
+  `~/.zigmini/secrets/security-baseline.json` (mode 600, folder 700, atomic replace). New `zigmini scan [<repo>]`
+  runs the repository security check for any project from that file without opening the gateway database or
+  starting the gateway: exit 0 clean, 1 findings, 2 usage/input/output error, 3 baseline missing, empty or stale
+  (a weakened check no longer passes silently). Reports show rule, file and line only, never values. New
+  `zigmini security import-baseline` copies the old release list (`~/.zigmini-release/private-strings`) into the
+  baseline over HTTP (counts only). New API `/api/settings/security-check/baseline` (+ `/revision`), `PATCH` scopes on
+  allowed values, and a `security` field in `/api/health`. The Android settings screen lists and deletes baseline
+  terms. The repository scanner moved to `src/security/`; release scripts read the baseline file first. The
+  security inbox (hold/send/remember) and the detection rules, salt and Git-object scope are unchanged.
+  Compatibility: additive DB table and JSON field; after updating, `zigmini scan` exits 3 until terms are added or
+  imported. Other projects (blog, zigmini, radar) switch to `zigmini scan` in separate works.
 - Engine pin moves to OMO 5.1.51 / senpi 2026.10.27-1 (thread schema 10, unchanged). The package selects
   patched build `5.1.51-zgw.3` (manifest revision 3, seven patches, 68 files). The five 5.1.48 patches are ported
   (none absorbed upstream). The sixth fixes bug 234: Claude's "Usage credits required for 1M context" refusal is
@@ -27,6 +42,20 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   context and fails without usage credits; this remains after the bug 234 engine fix). No behavior change.
 - Docs only: `docs/patch-notes-next.md` records bug 232 (a setup CLI mutation watcher gap
   found by the persona-sessions full mutation run). No behavior change.
+- Plan only: `.omo/plans/security-scan-unification.md` turns the improvement 232 design into an executable plan:
+  28 implementation todos in five phases (engine move to `src/security/`, gateway baseline store and export,
+  `zigmini scan`, settings UI, then 블로그 -> 지그미니 -> 레이더 migration as separate works), six final checks,
+  the API contract, mutation-guard bundles and the parity rules for each migration. Owner decisions recorded: hash list
+  only in the gateway repository, one read-only revision GET allowed for work sessions, per-repository OID exception
+  files. The plan passed the high-accuracy plan review on round 13. No product or operation change.
+
+- Docs only: `docs/security-scan-unification-design.md` designs one security baseline owned by the gateway. The
+  security inbox (runtime) and the repository security check would read the same baseline and the same allow list, the
+  gateway would add this Mac's home path and user name automatically, and a new `zigmini scan <repo>` command would run
+  the repository check for every project (work branch + dev scope). The design also covers migrating the release Mac's
+  plain list, the gateway-off fallback file, public-repo exposure (hashes only), another Mac's setup flow, the test scope
+  and a five-step plan. `docs/patch-notes-next.md` improvement 232 records it as 설계 중. No product or operation change.
+
 - Development check: the pre-dev-merge security check (`test:all`, bug 163) now reads Git objects only from the work branch
   and dev: the current HEAD, the local `dev`, `origin/dev` (each when it exists) and every tag. Other local branches,
   other remote-tracking branches and PR refs belong to other work and no longer block a merge. Tracked-file checks,

@@ -1,0 +1,13 @@
+$ bun host/heavy-slot.ts run test -- bun test ".omo/evidence/security-scan-unification/baseline-control-fbe5d0b4/test/contract/update-restart-continuity.contract.test.ts" -t "an update's bridge and gateway restart"
+# This attempt ran no tests: Bun treated the hidden-directory path as a filter. The retry uses the explicit ./ path.
+bun test v1.4.2 (744846f84)
+The following filters did not match any test files:
+ .omo/evidence/security-scan-unification/baseline-control-fbe5d0b4/test/contract/update-restart-continuity.contract.test.ts
+1390 files were searched [4.00ms]
+
+note: Tests need ".test", "_test_", ".spec" or "_spec_" in the filename (ex: "MyApp.test.ts")
+note: To treat the ".omo/evidence/security-scan-unification/baseline-control-fbe5d0b4/test/contract/update-restart-continuity.contract.test.ts" filter as a path, run "bun test ./.omo/evidence/security-scan-unification/baseline-control-fbe5d0b4/test/contract/update-restart-continuity.contract.test.ts"
+
+Learn more about bun test: https://bun.com/docs/cli/test
+error: script "heavy" exited with code 1
+BASELINE_CONTROL_EXIT=1
