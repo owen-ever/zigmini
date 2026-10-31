@@ -4,6 +4,17 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Mutation suite repairs (bugs 228, 229, 232, 238-244; tests and test tooling only, no product behavior change):
+  - Bug 228: `test:mutation` makes each file's temp dir under a short base (`ZGW_MUTATION_TMP_BASE`, default `/tmp`) so contract-harness socket paths stay under the 103-byte limit; harness-mcp-isolation passes again.
+  - Bug 229: the version mutation guard reads the engine pin from `src/engine/compat.json` instead of the stale 5.1.44 value.
+  - Bug 232: the setup guard checks that an engine-only setup saves the language only when the engine step finishes.
+  - Bug 238: the engine-install store guard uses the pinned thread schema + 1, so the pinned-version pre-check is observable again.
+  - Bug 239: the rpc-host-gc guards start independent fake daemons together and run the process guards together; the unmutated control drops from about 1 s to about 0.55 s (limits unchanged).
+  - Bug 240: a new failover guard keeps an existing `.original` on a selection error.
+  - Bug 241: the fresh-install-check guard covers an option whose value position holds the next `--` option.
+  - Bug 242: the schema-guard guard compares the whole refusal notice.
+  - Bug 243: the persona-history guard sends a non-integer limit and expects the default 20.
+  - Bug 244: a private-strings guard checks that DEX strings skip the text-only patterns (MAC address, NAS volume path).
 - Security check unification (improvement 232, gateway part). The gateway now owns one security baseline:
   private terms you add in Settings > Security check ("보안 기준"), this Mac's home folder and account name
   (computed automatically), and the remembered allow values with a scope per value ("transport" only by default;
