@@ -1,0 +1,186 @@
+{
+  "target": "consent gate",
+  "seed": 1060211698,
+  "count": 16,
+  "candidates": 89,
+  "excluded": {},
+  "results": [
+    {
+      "id": "src/consent/consent.ts#statement-deletion#0#return answer !== null && answer.normalize(\"NFC\") === CONSENT_WORD;",
+      "file": "src/consent/consent.ts",
+      "line": 184,
+      "operator": "statement-deletion",
+      "before": "\treturn answer !== null && answer.normalize(\"NFC\") === CONSENT_WORD;",
+      "after": "",
+      "killedBy": "only the exact word 동의 accepts; Enter, other words, spaces and EOF decline: 동의",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/consent/consent.ts#return-change#0#if (typeof noticeVersion !== \"number\" || !Number.isInteger(noticeVersion)) return null;",
+      "file": "src/consent/consent.ts",
+      "line": 67,
+      "operator": "return-change",
+      "before": "\tif (typeof noticeVersion !== \"number\" || !Number.isInteger(noticeVersion)) return null;",
+      "after": "\tif (typeof noticeVersion !== \"number\" || !Number.isInteger(noticeVersion)) return \"context_changed\";",
+      "killedBy": "a consent record round-trips with 0600, creates a missing home, and malformed records read as none: null",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/consent/consent.ts#equality-flip#0#if (typeof text !== \"string\" || text.trim() === \"\") throw new Error(\"permission_notice_invalid\");",
+      "file": "src/consent/consent.ts",
+      "line": 45,
+      "operator": "equality-flip",
+      "before": "\tif (typeof text !== \"string\" || text.trim() === \"\") throw new Error(\"permission_notice_invalid\");",
+      "after": "\tif (typeof text === \"string\" || text.trim() === \"\") throw new Error(\"permission_notice_invalid\");",
+      "killedBy": "the notice parser accepts a positive integer version and non-blank text only: permission_notice_invalid",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/consent/consent.ts#negation-removal#0#if (typeof version !== \"number\" || !Number.isInteger(version) || version < 1) throw new Error(\"permission_notice_invalid\");",
+      "file": "src/consent/consent.ts",
+      "line": 44,
+      "operator": "negation-removal",
+      "before": "\tif (typeof version !== \"number\" || !Number.isInteger(version) || version < 1) throw new Error(\"permission_notice_invalid\");",
+      "after": "\tif (typeof version !== \"number\" || Number.isInteger(version) || version < 1) throw new Error(\"permission_notice_invalid\");",
+      "killedBy": "the notice parser accepts a positive integer version and non-blank text only: permission_notice_invalid",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/consent/consent.ts#logical-flip#0#if (typeof value !== \"object\" || value === null) throw new Error(\"permission_notice_invalid\");",
+      "file": "src/consent/consent.ts",
+      "line": 42,
+      "operator": "logical-flip",
+      "before": "\tif (typeof value !== \"object\" || value === null) throw new Error(\"permission_notice_invalid\");",
+      "after": "\tif (typeof value !== \"object\" && value === null) throw new Error(\"permission_notice_invalid\");",
+      "killedBy": "the notice parser accepts a positive integer version and non-blank text only: null",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/consent/consent.ts#equality-flip#0#if (typeof value !== \"object\" || value === null) throw new Error(\"permission_notice_invalid\");",
+      "file": "src/consent/consent.ts",
+      "line": 42,
+      "operator": "equality-flip",
+      "before": "\tif (typeof value !== \"object\" || value === null) throw new Error(\"permission_notice_invalid\");",
+      "after": "\tif (typeof value === \"object\" || value === null) throw new Error(\"permission_notice_invalid\");",
+      "killedBy": "the notice parser accepts a positive integer version and non-blank text only: permission_notice_invalid",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/consent/consent.ts#statement-deletion#0#if (typeof sha !== \"string\" || typeof acceptedAt !== \"string\" || typeof zigminiVersion !== \"string\") return null;",
+      "file": "src/consent/consent.ts",
+      "line": 68,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof sha !== \"string\" || typeof acceptedAt !== \"string\" || typeof zigminiVersion !== \"string\") return null;",
+      "after": "",
+      "killedBy": "a consent record round-trips with 0600, creates a missing home, and malformed records read as none: {\"noticeVersion\":2,\"noticeSha256\":1,\"acceptedAt\":\"2026-10-01T00:00:00.000Z\",\"zigminiVersion\":\"0.7.0-beta.14\"}",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/consent/consent.ts#boolean-flip#0#rmSync(join(home, PENDING_FILE), { force: true });",
+      "file": "src/consent/consent.ts",
+      "line": 137,
+      "operator": "boolean-flip",
+      "before": "\trmSync(join(home, PENDING_FILE), { force: true });",
+      "after": "\trmSync(join(home, PENDING_FILE), { force: false });",
+      "killedBy": "pending consent is promoted with the old record kept, restored on failure, and nothing happens without one: ENOENT: no such file or directory, lstat '<tmp>/zgw-mutant-run-A8JQV7/zgw-consent-jhb76q/home/consent.pending.json'",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/consent/consent.ts#equality-flip#0#if (readRecord(pending) === null) return false;",
+      "file": "src/consent/consent.ts",
+      "line": 126,
+      "operator": "equality-flip",
+      "before": "\tif (readRecord(pending) === null) return false;",
+      "after": "\tif (readRecord(pending) !== null) return false;",
+      "killedBy": "pending consent is promoted with the old record kept, restored on failure, and nothing happens without one: ENOENT: no such file or directory, rename '<tmp>/zgw-mutant-run-A8JQV7/zgw-consent-MUtD0n/home/consent.pending.json' -> '<tmp>/zgw-mutant-run-A8JQV7/zgw-consent-MUtD0n/home/consent.json'",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (!await ensureConsent(consent, { ...deps, out: (text) => deps.out(localize(text, lang)), prompt: (question) => deps.prompt(localize(question, lang)) })) {",
+      "file": "src/cli/setup.ts",
+      "line": 327,
+      "operator": "negation-removal",
+      "before": "\tif (!await ensureConsent(consent, { ...deps, out: (text) => deps.out(localize(text, lang)), prompt: (question) => deps.prompt(localize(question, lang)) })) {",
+      "after": "\tif (await ensureConsent(consent, { ...deps, out: (text) => deps.out(localize(text, lang)), prompt: (question) => deps.prompt(localize(question, lang)) })) {",
+      "killedBy": "npm setup that is declined exits 3 before creating the home, installing or starting anything: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return EXIT_DECLINED;",
+      "file": "src/cli/setup.ts",
+      "line": 329,
+      "operator": "statement-deletion",
+      "before": "\t\treturn EXIT_DECLINED;",
+      "after": "",
+      "killedBy": "npm setup that is declined exits 3 before creating the home, installing or starting anything: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/consent/consent.ts#statement-deletion#0#if (kind === \"checkout\") return null;",
+      "file": "src/consent/consent.ts",
+      "line": 160,
+      "operator": "statement-deletion",
+      "before": "\tif (kind === \"checkout\") return null;",
+      "after": "",
+      "killedBy": "the start gate refuses an npm install without a valid record and never reads the notice for a checkout: notice_must_not_load",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/consent/consent.ts#equality-flip#0#return record.noticeVersion === notice.version ? { kind: \"valid\", record } : { kind: \"stale\", record };",
+      "file": "src/consent/consent.ts",
+      "line": 148,
+      "operator": "equality-flip",
+      "before": "\treturn record.noticeVersion === notice.version ? { kind: \"valid\", record } : { kind: \"stale\", record };",
+      "after": "\treturn record.noticeVersion !== notice.version ? { kind: \"valid\", record } : { kind: \"stale\", record };",
+      "killedBy": "consent state: none is missing, the same notice version is valid, any other version is stale: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/consent/consent.ts#statement-deletion#0#return consentState(readConsent(home), current).kind === \"valid\" ? null : gateMessage(current.version);",
+      "file": "src/consent/consent.ts",
+      "line": 162,
+      "operator": "statement-deletion",
+      "before": "\treturn consentState(readConsent(home), current).kind === \"valid\" ? null : gateMessage(current.version);",
+      "after": "",
+      "killedBy": "the start gate refuses an npm install without a valid record and never reads the notice for a checkout: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/consent/consent.ts#boolean-flip#0#if (before === null) rmSync(join(home, CONSENT_FILE), { force: true });",
+      "file": "src/consent/consent.ts",
+      "line": 140,
+      "operator": "boolean-flip",
+      "before": "\tif (before === null) rmSync(join(home, CONSENT_FILE), { force: true });",
+      "after": "\tif (before === null) rmSync(join(home, CONSENT_FILE), { force: false });",
+      "killedBy": "pending consent is promoted with the old record kept, restored on failure, and nothing happens without one: ENOENT: no such file or directory, lstat '<tmp>/zgw-mutant-run-A8JQV7/zgw-consent-NPjz8N/fresh/consent.json'",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/consent/consent.ts#logical-flip#1#if (typeof sha !== \"string\" || typeof acceptedAt !== \"string\" || typeof zigminiVersion !== \"string\") return null;",
+      "file": "src/consent/consent.ts",
+      "line": 68,
+      "operator": "logical-flip",
+      "before": "\tif (typeof sha !== \"string\" || typeof acceptedAt !== \"string\" || typeof zigminiVersion !== \"string\") return null;",
+      "after": "\tif (typeof sha !== \"string\" || typeof acceptedAt !== \"string\" && typeof zigminiVersion !== \"string\") return null;",
+      "killedBy": "a consent record round-trips with 0600, creates a missing home, and malformed records read as none: {\"noticeVersion\":2,\"noticeSha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"acceptedAt\":null,\"zigminiVersion\":\"0.7.0-beta.14\"}",
+      "verdict": "killed",
+      "ms": 53
+    }
+  ],
+  "survivors": []
+}

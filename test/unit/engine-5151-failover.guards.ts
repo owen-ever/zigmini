@@ -18,6 +18,7 @@ const FAILOVER_PATCH = PATCHES[5];
 const LONG_CONTEXT_PATCH = PATCHES[6];
 const SESSION = `${CORE}agent-session.js`;
 const WINDOW = `${SUB}context-window.js`;
+const SPECULATIVE = `${CORE}extensions/builtin/compaction/speculative.js`;
 
 type Manifest = {
 	readonly upstream: { readonly omo: string; readonly senpi: string };
@@ -29,8 +30,18 @@ type Account = { readonly name: string; readonly blockedUntil?: number; readonly
 type FailoverEvent = { readonly nextAccount?: Account };
 type Store = { read(id: string): Promise<unknown>; modify(id: string, fn: (value: unknown) => Promise<unknown>): Promise<void> };
 type Model = { readonly provider: string; readonly id: string; readonly contextWindow: number; readonly maxTokens: number };
-type Selection = { readonly session: Model; readonly available: readonly Model[]; readonly inputTokens: number; readonly override?: string };
+// `catalog` is the full model registry in registry order (default: session, then available); a catalog model outside
+// the available snapshot is not usable.
+// `blocked` models carry a recorded summary block (quota) in the session's real block store.
+type Selection = { readonly session: Model; readonly available: readonly Model[]; readonly inputTokens: number; readonly override?: string;
+	readonly catalog?: readonly Model[]; readonly blocked?: readonly Model[] };
 type Resolver = (selection: Selection) => Model;
+type Failure = { readonly kind: string; readonly provider?: string; readonly model?: string };
+type Blocks = { summaryUnavailable(manager: object, model: Model): Failure | undefined; noteSummaryUnavailable(manager: object, model: Model, failure: Failure): void };
+// `failures` maps a model id to the failure kind its summary request returns; other models answer.
+// `unrecorded` keeps a failed model selectable, as if its block were never stored.
+type SummaryRun = Selection & { readonly failures: Readonly<Record<string, string>>; readonly unrecorded?: boolean };
+type SummaryOutcome = { readonly requests: readonly string[]; readonly summary?: string; readonly error?: Error & { readonly failure?: Failure } };
 type Engine = {
 	classify(error: unknown): Classification;
 	classifyForRequest(error: unknown, legacy: boolean): Classification;
@@ -43,6 +54,7 @@ type Engine = {
 	laneSessionKey(input: { readonly sessionId?: string }): { readonly sessionKey?: string };
 	resolveSummaryModel: Resolver;
 	stockResolveSummaryModel: Resolver;
+	runSummary(run: SummaryRun): Promise<SummaryOutcome>;
 	sdkModelId(model: Model): string;
 };
 export interface Modules {
@@ -62,19 +74,53 @@ function method(text: string, name: string, dependencies: object): (...args: nev
 	if (start < 0 || end < 0) throw new Error(`engine_5151_method_missing:${name}`);
 	return new Function(...Object.keys(dependencies), `return {${text.slice(start, end + 7)}};`)(...Object.values(dependencies))[name];
 }
-function resolver(text: string, window: { CLAUDE_CODE_DEFAULT_CONTEXT_WINDOW: number; LEGACY_LONG_CONTEXT_MODEL_IDS: Set<string> }): Resolver {
+function resolver(text: string, window: { CLAUDE_CODE_DEFAULT_CONTEXT_WINDOW: number; LEGACY_LONG_CONTEXT_MODEL_IDS: Set<string> }, blocks: Blocks,
+	managers: WeakMap<Selection, object> = new WeakMap()): Resolver {
 	const resolve = method(text, "_resolveCompactionModel", { ...window, ANTHROPIC_SUBSCRIPTION_PROVIDER_ID: "anthropic-subscription",
-		summaryUnavailable: () => undefined });
-	return ({ session, available, inputTokens, override }) => {
-		const catalog = [session, ...available];
+		summaryUnavailable: blocks.summaryUnavailable });
+	return (selection) => {
+		const { session, available, inputTokens, override, catalog = [session, ...available], blocked = [] } = selection;
+		let sessionManager = managers.get(selection);
+		if (!sessionManager) {
+			sessionManager = {};
+			for (const model of blocked) blocks.noteSummaryUnavailable(sessionManager, model, { kind: "quota", provider: model.provider, model: model.id });
+		}
 		const host = {
 			_getCompactionSettings: () => ({ reserveTokens: 16384, ...(override === undefined ? {} : { model: override }) }),
-			sessionManager: {},
+			sessionManager,
 			_modelRuntime: { getModels: () => catalog, getAvailableSnapshot: () => available, isFallbackEligible: () => true,
 				getModel: (provider: string, id: string) => catalog.find((model) => model.provider === provider && model.id === id) },
 			_retryFallback: { isProviderSpent: () => false },
 		};
 		return (resolve as unknown as (this: object, model: Model, tokens: number) => Model).call(host, session, inputTokens);
+	};
+}
+// The shipped retry wrapper runs against the real resolver and block store; only one summary request is faked.
+function summaryRunner(text: string, resolve: Resolver, blocks: Blocks, managers: WeakMap<Selection, object>): Engine["runSummary"] {
+	const start = text.indexOf("export async function runExtensionCompaction(");
+	const end = text.indexOf("\n}\n", start);
+	if (start < 0 || end < 0) throw new Error("engine_5151_summary_wrapper_missing");
+	const body = text.slice(start, end + 3).replace(/^export /, "");
+	return async (run) => {
+		const sessionManager = {};
+		for (const model of run.blocked ?? []) blocks.noteSummaryUnavailable(sessionManager, model, { kind: "quota", provider: model.provider, model: model.id });
+		managers.set(run, sessionManager);
+		const requests: string[] = [];
+		const select = () => resolve(run);
+		const once = async () => {
+			const model = select();
+			if (requests.length >= 8) throw new Error("summary_loop");
+			requests.push(model.id);
+			const kind = run.failures[model.id];
+			if (kind === undefined) return { summary: model.id };
+			const failure = { kind, provider: model.provider, model: model.id };
+			if (!run.unrecorded) blocks.noteSummaryUnavailable(sessionManager, model, failure);
+			throw Object.assign(new Error(`summary_failed:${model.id}`), { failure });
+		};
+		const wrapper = new Function("selectSummaryModel", "runExtensionCompactionOnce", `${body}\nreturn runExtensionCompaction;`)(
+			() => ({ selectedModel: select() }), once) as (context: object, snapshot: object, signal: AbortSignal) => Promise<{ summary: string }>;
+		try { return { requests, summary: (await wrapper({}, {}, new AbortController().signal)).summary }; }
+		catch (error) { return { requests, error: error as SummaryOutcome["error"] }; }
 	};
 }
 function expression(text: string, pattern: RegExp, parameter: string): (value: never) => never {
@@ -121,8 +167,16 @@ function build(source: (path: string) => string, original: (path: string) => str
 	});
 	const window = evaluate<{ CLAUDE_CODE_DEFAULT_CONTEXT_WINDOW: number; LEGACY_LONG_CONTEXT_MODEL_IDS: Set<string>; sdkModelId(model: Model): string }>(
 		source(WINDOW), "CLAUDE_CODE_DEFAULT_CONTEXT_WINDOW,LEGACY_LONG_CONTEXT_MODEL_IDS,sdkModelId", { longContextAvailable: () => true });
+	const speculative = source(SPECULATIVE);
+	const storeStart = speculative.indexOf("const summaryAvailability = new Map();");
+	const storeEnd = speculative.indexOf("\n}\n", speculative.indexOf("export function noteSummaryUnavailable("));
+	if (storeStart < 0 || storeEnd < 0) throw new Error("engine_5151_summary_store_missing");
+	const blocks = evaluate<Blocks>(speculative.slice(storeStart, storeEnd + 3), "summaryUnavailable,noteSummaryUnavailable");
+	const managers = new WeakMap<Selection, object>();
+	const resolveSummaryModel = resolver(source(SESSION), window, blocks, managers);
 	return {
-		resolveSummaryModel: resolver(source(SESSION), window), stockResolveSummaryModel: resolver(stage6(SESSION), window),
+		resolveSummaryModel, stockResolveSummaryModel: resolver(stage6(SESSION), window, blocks),
+		runSummary: summaryRunner(speculative, resolveSummaryModel, blocks, managers),
 		sdkModelId: window.sdkModelId,
 		classify: errors.classifySdkError, classifyForRequest: retry.classifyForRequest, stockClassify: stock.classifySdkError,
 		runFailover: failover.runFailover, selectAccount: affinity.selectAccount, ClassifiedSdkError: failover.ClassifiedSdkError,
@@ -206,6 +260,12 @@ const OPUS: Model = { provider: "anthropic-subscription", id: "claude-opus-5-5",
 const SONNET_LEGACY: Model = { provider: "anthropic-subscription", id: "claude-sonnet-4-6", contextWindow: 1_000_000, maxTokens: 128_000 };
 const SONNET_NATIVE: Model = { provider: "anthropic-subscription", id: "claude-sonnet-5-5", contextWindow: 1_000_000, maxTokens: 128_000 };
 const HAIKU: Model = { provider: "anthropic-subscription", id: "claude-haiku-4-5", contextWindow: 200_000, maxTokens: 64_000 };
+const SONNET_45: Model = { provider: "anthropic-subscription", id: "claude-sonnet-4-5", contextWindow: 200_000, maxTokens: 64_000 };
+const SONNET_45_DATED: Model = { provider: "anthropic-subscription", id: "claude-sonnet-4-5-20250929", contextWindow: 200_000, maxTokens: 64_000 };
+const SONNET_5: Model = { provider: "anthropic-subscription", id: "claude-sonnet-5", contextWindow: 1_000_000, maxTokens: 128_000 };
+// Registry order of the pi-ai anthropic catalog in OMO 5.1.51: older Sonnets come first.
+const SONNETS: readonly Model[] = [SONNET_45, SONNET_45_DATED, SONNET_LEGACY, SONNET_5, SONNET_NATIVE];
+const api = (model: Model): Model => ({ ...model, provider: "anthropic" });
 const LUNA: Model = { provider: "chatgpt-subscription", id: "gpt-6-luna", contextWindow: 400_000, maxTokens: 64_000 };
 const ASTRA: Model = { provider: "chatgpt-subscription", id: "gpt-6-astra", contextWindow: 1_000_000, maxTokens: 64_000 };
 const LARGE = 437_522;
@@ -233,8 +293,132 @@ export const BEHAVIOR_GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(after.id, "claude-opus-5-5");
 		strictEqual(refusal(e, after), undefined);
 	} },
-	{ name: "5151 a native 1M light model also stays within the standard window", run: ({ engine }) => {
-		strictEqual(engine().resolveSummaryModel({ session: OPUS, available: [SONNET_NATIVE, SONNET_LEGACY, OPUS], inputTokens: LARGE }).id, "claude-opus-5-5");
+	// Revision 2 (user decision 2026-10-31 "sonnet 5.5 > opus 5.5"): revision 1 kept every Sonnet at 200k and sent
+	// this input to Opus; a native 1M Sonnet now takes it within its credit-free window.
+	{ name: "5151 a summary over the standard window goes to the credit-free 1M newest Sonnet", run: ({ engine }) => {
+		const e = engine();
+		for (const inputTokens of [LARGE, 450_000]) {
+			const selection = { session: OPUS, available: [HAIKU, ...SONNETS, OPUS], inputTokens };
+			strictEqual(e.stockResolveSummaryModel(selection).id, "claude-sonnet-4-6", String(inputTokens));
+			const after = e.resolveSummaryModel(selection);
+			strictEqual(after.id, "claude-sonnet-5-5", String(inputTokens));
+			strictEqual(refusal(e, after), undefined);
+		}
+	} },
+	{ name: "5151 a small summary also goes to the newest Sonnet", run: ({ engine }) => {
+		const e = engine();
+		for (const inputTokens of [0, 50_000, 150_000]) {
+			const selection = { session: OPUS, available: [HAIKU, ...SONNETS, OPUS], inputTokens };
+			strictEqual(e.stockResolveSummaryModel(selection).id, "claude-sonnet-4-5", String(inputTokens));
+			strictEqual(e.resolveSummaryModel(selection).id, "claude-sonnet-5-5", String(inputTokens));
+		}
+		strictEqual(e.resolveSummaryModel({ session: OPUS, available: [SONNET_NATIVE, SONNET_5, OPUS], inputTokens: 0 }).id, "claude-sonnet-5-5");
+	} },
+	{ name: "5151 an unusable newest Sonnet hands the summary to the main model before older Sonnets", run: ({ engine }) => {
+		const e = engine();
+		const available = [HAIKU, SONNET_45, SONNET_LEGACY, SONNET_5, OPUS];
+		for (const inputTokens of [0, 150_000, LARGE]) {
+			strictEqual(e.resolveSummaryModel({ session: OPUS, available, inputTokens, catalog: [...available, SONNET_NATIVE] }).id, "claude-opus-5-5",
+				String(inputTokens));
+		}
+	} },
+	{ name: "5151 remaining Sonnets follow the main model newest first within their credit-free window", run: ({ engine }) => {
+		const e = engine();
+		const available = [OPUS, HAIKU, SONNET_45, SONNET_LEGACY, SONNET_5];
+		const catalog = [...available, SONNET_NATIVE];
+		strictEqual(e.resolveSummaryModel({ session: SONNET_45, available, inputTokens: LARGE, catalog }).id, "claude-sonnet-5");
+		strictEqual(e.resolveSummaryModel({ session: SONNET_45, available, inputTokens: 100_000, catalog }).id, "claude-sonnet-4-5");
+		// Without a Sonnet the main model comes first, even when another model precedes it in the registry.
+		strictEqual(e.resolveSummaryModel({ session: OPUS, available: [HAIKU, OPUS], inputTokens: 50_000, catalog: [HAIKU, OPUS] }).id, "claude-opus-5-5");
+	} },
+	{ name: "5151 a legacy Sonnet never gets its credit-gated 1M window", run: ({ engine }) => {
+		const e = engine();
+		throws(() => e.resolveSummaryModel({ session: SONNET_LEGACY, available: [HAIKU, SONNET_45, SONNET_LEGACY], inputTokens: LARGE }),
+			/No usable compaction model/);
+		const after = e.resolveSummaryModel({ session: SONNET_LEGACY, available: [SONNET_LEGACY, SONNET_45, OPUS], inputTokens: LARGE });
+		strictEqual(after.id, "claude-opus-5-5");
+		strictEqual(refusal(e, after), undefined);
+	} },
+	{ name: "5151 an explicit compaction model wins over the newest Sonnet", run: ({ engine }) => {
+		const e = engine();
+		for (const inputTokens of [50_000, LARGE]) {
+			const selection = { session: OPUS, available: [...SONNETS, OPUS], inputTokens, override: "anthropic-subscription/claude-opus-5-5" };
+			strictEqual(e.resolveSummaryModel(selection).id, "claude-opus-5-5", String(inputTokens));
+		}
+	} },
+	{ name: "5151 the Anthropic API provider keeps its summary model choice", run: ({ engine }) => {
+		const e = engine();
+		for (const inputTokens of [50_000, 150_000, LARGE]) {
+			const selection = { session: api(OPUS), available: [...SONNETS.map(api), api(OPUS)], inputTokens };
+			const stock = e.stockResolveSummaryModel(selection);
+			strictEqual(e.resolveSummaryModel(selection).id, stock.id, String(inputTokens));
+			strictEqual(stock.provider, "anthropic");
+		}
+		strictEqual(e.resolveSummaryModel({ session: api(OPUS), available: [...SONNETS.map(api), api(OPUS)], inputTokens: 50_000 }).id, "claude-sonnet-4-5");
+	} },
+	// Revision 3 (user decision 2026-10-31: Opus 5.5 only when Sonnet 5.5 cannot be used): a recorded summary block counts.
+	{ name: "5151 a blocked newest Sonnet hands the summary to the main model", run: ({ engine }) => {
+		const e = engine();
+		for (const inputTokens of [0, 50_000, LARGE]) {
+			const selection = { session: OPUS, available: [...SONNETS, OPUS], inputTokens, blocked: [SONNET_NATIVE] };
+			strictEqual(e.resolveSummaryModel(selection).id, "claude-opus-5-5", String(inputTokens));
+		}
+		strictEqual(e.resolveSummaryModel({ session: OPUS, available: [...SONNETS, OPUS], inputTokens: LARGE, blocked: [SONNET_NATIVE, OPUS] }).id,
+			"claude-sonnet-5");
+	} },
+	{ name: "5151 every blocked candidate fails with the first candidate's block", run: ({ engine }) => {
+		const e = engine();
+		const selection = { session: OPUS, available: [SONNET_LEGACY, SONNET_5, SONNET_NATIVE, OPUS], inputTokens: LARGE,
+			blocked: [OPUS, SONNET_5, SONNET_NATIVE] };
+		const error = (() => { try { e.resolveSummaryModel(selection); } catch (value) { return value as Error & { failure?: Failure }; } })();
+		strictEqual(error?.message, "Compaction summary provider unavailable");
+		strictEqual(error?.failure?.kind, "quota");
+		strictEqual(error?.failure?.model, "claude-sonnet-5-5");
+	} },
+	{ name: "5151 a blocked explicit compaction model still fails without a fallback", run: ({ engine }) => {
+		const e = engine();
+		const selection = { session: OPUS, available: [...SONNETS, OPUS], inputTokens: 50_000, override: "anthropic-subscription/claude-sonnet-5-5",
+			blocked: [SONNET_NATIVE] };
+		throws(() => e.resolveSummaryModel(selection), /Compaction summary provider unavailable/);
+		throws(() => e.resolveSummaryModel({ session: ASTRA, available: [LUNA, ASTRA], inputTokens: 100_000, blocked: [LUNA] }),
+			/Compaction summary provider unavailable/);
+	} },
+	{ name: "5151 a summary request blocked at runtime moves once to the next candidate", run: async ({ engine }) => {
+		const e = engine();
+		for (const kind of ["quota", "account_blocked"]) {
+			const outcome = await e.runSummary({ session: OPUS, available: [...SONNETS, OPUS], inputTokens: LARGE, failures: { "claude-sonnet-5-5": kind } });
+			deepStrictEqual(outcome.requests, ["claude-sonnet-5-5", "claude-opus-5-5"], kind);
+			strictEqual(outcome.summary, "claude-opus-5-5");
+		}
+	} },
+	{ name: "5151 runtime blocks on every candidate try each once and keep the first cause", run: async ({ engine }) => {
+		const failures = { "claude-sonnet-5-5": "quota", "claude-opus-5-5": "account_blocked", "claude-sonnet-5": "quota" };
+		const outcome = await engine().runSummary({ session: OPUS, available: [SONNET_LEGACY, SONNET_5, SONNET_NATIVE, OPUS], inputTokens: LARGE, failures });
+		deepStrictEqual(outcome.requests, ["claude-sonnet-5-5", "claude-opus-5-5", "claude-sonnet-5"]);
+		strictEqual(outcome.error?.message, "summary_failed:claude-sonnet-5-5");
+		deepStrictEqual(outcome.error?.failure, { kind: "quota", provider: "anthropic-subscription", model: "claude-sonnet-5-5" });
+	} },
+	{ name: "5151 an explicit model or another failure is not retried", run: async ({ engine }) => {
+		const e = engine();
+		const explicit = await e.runSummary({ session: OPUS, available: [...SONNETS, OPUS], inputTokens: 50_000,
+			override: "anthropic-subscription/claude-sonnet-5-5", failures: { "claude-sonnet-5-5": "quota" } });
+		deepStrictEqual(explicit.requests, ["claude-sonnet-5-5"]);
+		strictEqual(explicit.error?.message, "summary_failed:claude-sonnet-5-5");
+		const timeout = await e.runSummary({ session: OPUS, available: [...SONNETS, OPUS], inputTokens: 50_000, failures: { "claude-sonnet-5-5": "timeout" } });
+		deepStrictEqual(timeout.requests, ["claude-sonnet-5-5"]);
+		strictEqual(timeout.error?.failure?.kind, "timeout");
+		const luna = await e.runSummary({ session: ASTRA, available: [LUNA, ASTRA], inputTokens: 100_000, failures: { "gpt-6-luna": "quota" } });
+		deepStrictEqual(luna.requests, ["gpt-6-luna"]);
+		const later = await e.runSummary({ session: OPUS, available: [...SONNETS, OPUS], inputTokens: 50_000,
+			failures: { "claude-sonnet-5-5": "quota", "claude-opus-5-5": "timeout" } });
+		deepStrictEqual(later.requests, ["claude-sonnet-5-5", "claude-opus-5-5"]);
+		strictEqual(later.error?.failure?.kind, "timeout");
+	} },
+	{ name: "5151 a model offered again after its block is not requested twice", run: async ({ engine }) => {
+		const outcome = await engine().runSummary({ session: OPUS, available: [...SONNETS, OPUS], inputTokens: 50_000, unrecorded: true,
+			failures: { "claude-sonnet-5-5": "quota" } });
+		deepStrictEqual(outcome.requests, ["claude-sonnet-5-5"]);
+		strictEqual(outcome.error?.message, "summary_failed:claude-sonnet-5-5");
 	} },
 	{ name: "5151 a summary inside the standard window keeps the light model", run: ({ engine }) => {
 		const e = engine();
@@ -351,10 +535,20 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: FAILOVER_PATCH, anchor: "+            ...(affinitySessionId ? { affinitySessionId } : {}),", lines: 1 },
 	{ file: FAILOVER_PATCH, anchor: "+                if (selectError !== null && typeof selectError === \"object\" && selectError.original === undefined)", lines: 1 },
 	{ file: FAILOVER_PATCH, anchor: "+                    selectError.original = classified;", lines: 1 },
-	{ file: LONG_CONTEXT_PATCH, anchor: "+        const standardWindow = (model) => subscription ? Math.min(model.contextWindow, CLAUDE_CODE_DEFAULT_CONTEXT_WINDOW) : model.contextWindow;", lines: 1 },
-	{ file: LONG_CONTEXT_PATCH, anchor: "+        const creditFreeWindow = (model) => subscription && LEGACY_LONG_CONTEXT_MODEL_IDS.has(model.id) ? standardWindow(model) : model.contextWindow;", lines: 1 },
-	{ file: LONG_CONTEXT_PATCH, anchor: "+        const longContext = subscription ? available : [];", lines: 1 },
-	{ file: LONG_CONTEXT_PATCH, anchor: "+            if (candidate.provider === sessionModel.provider && usable(candidate) && fits(candidate, window))", lines: 1 },
+	{ file: LONG_CONTEXT_PATCH, anchor: "+        const subscription = sessionModel.provider === ANTHROPIC_SUBSCRIPTION_PROVIDER_ID;", lines: 1 },
+	{ file: LONG_CONTEXT_PATCH, anchor: "+        const creditFreeWindow = (model) => subscription && LEGACY_LONG_CONTEXT_MODEL_IDS.has(model.id) ? Math.min(", lines: 1 },
+	{ file: LONG_CONTEXT_PATCH, anchor: "+            return match ? Number(match[1]) * 1000 + Number(match[2] ?? 0) : 0;", lines: 1 },
+	{ file: LONG_CONTEXT_PATCH, anchor: "+        const sonnets = subscription ? chat.filter(", lines: 1 },
+	{ file: LONG_CONTEXT_PATCH, anchor: "+        const candidates = subscription ? [...sonnets.slice(0, 1), sessionModel, ...sonnets.slice(1), ...available]", lines: 1 },
+	{ file: LONG_CONTEXT_PATCH, anchor: "+            if (candidate.provider === sessionModel.provider && usable(candidate) && fits(candidate, creditFreeWindow(candidate))) {", lines: 1 },
+	{ file: LONG_CONTEXT_PATCH, anchor: "+                if (subscription && summaryUnavailable(this.sessionManager, candidate)) {", lines: 1 },
+	{ file: LONG_CONTEXT_PATCH, anchor: "+                    blocked ??= candidate;", lines: 1 },
+	{ file: LONG_CONTEXT_PATCH, anchor: "+            return admit(blocked);", lines: 1 },
+	{ file: LONG_CONTEXT_PATCH, anchor: "+        catch (error) { throw first ?? error; }", lines: 1 },
+	{ file: LONG_CONTEXT_PATCH, anchor: "+        if (tried.has(key))", lines: 1 },
+	{ file: LONG_CONTEXT_PATCH, anchor: "+        tried.add(key);", lines: 1 },
+	{ file: LONG_CONTEXT_PATCH, anchor: "+            if (signal?.aborted || (error?.failure?.kind !== \"quota\" && error?.failure?.kind !== \"account_blocked\"))", lines: 1 },
+	{ file: LONG_CONTEXT_PATCH, anchor: "+            first ??= error;", lines: 1 },
 ];
 export const MUTATION_OPERATORS: readonly MutationOperator[] = [
 	{ name: "failover-comparison-flip", pattern: /!==|===/g, replace: (value) => value === "!==" ? "===" : "!==" },
@@ -364,8 +558,20 @@ export const MUTATION_OPERATORS: readonly MutationOperator[] = [
 	{ name: "original-dropped", pattern: /selectError\.original = classified;/g, replace: () => "selectError.original = undefined;" },
 	{ name: "standard-window-ignored", pattern: /Math\.min\(model\.contextWindow, CLAUDE_CODE_DEFAULT_CONTEXT_WINDOW\)/g, replace: () => "model.contextWindow" },
 	{ name: "legacy-check-negated", pattern: /subscription && LEGACY_LONG_CONTEXT_MODEL_IDS\.has\(model\.id\)/g, replace: () => "subscription && !LEGACY_LONG_CONTEXT_MODEL_IDS.has(model.id)" },
-	{ name: "subscription-check-dropped", pattern: /const longContext = subscription \?/g, replace: () => "const longContext = true ?" },
-	{ name: "window-dropped", pattern: /fits\(candidate, window\)/g, replace: () => "fits(candidate)" },
+	{ name: "window-dropped", pattern: /fits\(candidate, creditFreeWindow\(candidate\)\)/g, replace: () => "fits(candidate)" },
+	{ name: "sonnet-minor-ignored", pattern: / \+ Number\(match\[2\] \?\? 0\)/g, replace: () => "" },
+	{ name: "sonnet-order-reversed", pattern: /version\(right\) - version\(left\)/g, replace: () => "version(left) - version(right)" },
+	{ name: "sonnet-pool-available-only", pattern: /chat\.filter\(/g, replace: () => "available.filter(" },
+	{ name: "main-before-newest-sonnet", pattern: /\[\.\.\.sonnets\.slice\(0, 1\), sessionModel,/g, replace: () => "[sessionModel, ...sonnets.slice(0, 1)," },
+	{ name: "remaining-sonnets-dropped", pattern: /\.\.\.sonnets\.slice\(1\), /g, replace: () => "" },
+	{ name: "block-skip-dropped", pattern: /if \(subscription && summaryUnavailable\(this\.sessionManager, candidate\)\) \{/g, replace: () => "if (false) {" },
+	{ name: "first-block-overwritten", pattern: /blocked \?\?= candidate;/g, replace: () => "blocked = candidate;" },
+	{ name: "blocked-cause-dropped", pattern: /return admit\(blocked\);/g, replace: () => "return fail(\"quota\");" },
+	{ name: "first-cause-dropped", pattern: /throw first \?\? error;/g, replace: () => "throw error;" },
+	{ name: "tried-ignored", pattern: /if \(tried\.has\(key\)\)/g, replace: () => "if (false)" },
+	{ name: "tried-not-recorded", pattern: /tried\.add\(key\);/g, replace: () => "void key;" },
+	{ name: "first-overwritten", pattern: /first \?\?= error;/g, replace: () => "first = error;" },
+	{ name: "subscription-order-dropped", pattern: /const candidates = subscription \?/g, replace: () => "const candidates = false ?" },
 ];
 
 export async function load(src: string, root: string): Promise<Modules> {

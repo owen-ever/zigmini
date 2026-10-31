@@ -5,15 +5,21 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - Engine pin moves to OMO 5.1.51 / senpi 2026.10.27-1 (thread schema 10, unchanged). The package selects
-  patched build `5.1.51-zgw` (manifest revision 1, seven patches, 68 files). The five 5.1.48 patches are ported
+  patched build `5.1.51-zgw.3` (manifest revision 3, seven patches, 68 files). The five 5.1.48 patches are ported
   (none absorbed upstream). The sixth fixes bug 234: Claude's "Usage credits required for 1M context" refusal is
   a long-context refusal again (legacy `[1m]` requests retry at the standard window instead of blocking the
   account), compaction summaries carry the caller session so a limit no longer becomes a shared 60-second block
   for every session, and "all accounts blocked" keeps the original provider error. The seventh fixes bug 237:
-  with automatic summary model selection on a Claude subscription, a summary input over the standard 200k
-  window goes to a model that opens 1M without usage credits (the main model, for example Opus 5.5) instead of
-  Sonnet 4.6, which needs credits for 1M. Smaller inputs keep the light model; an explicit `compaction.model`
-  still wins. Installed releases keep their
+  with automatic summary model selection on a Claude subscription, summaries go first to the newest Sonnet
+  (today Sonnet 5.5, which opens 1M without usage credits) for every input size, then to the main model (for
+  example Opus 5.5), then to the older Sonnets newest first, then to another model of the provider. A model with a
+  recorded quota or account block is skipped for the next one, and a summary request that such a block stops is
+  tried once on the next model; only when every candidate is blocked does the summary fail, with the first cause. Each model
+  counts only the window it opens without credits, so Sonnet 4.6's credit-gated 1M window is never used and a
+  summary over 200k no longer fails with "Usage credits required for 1M context". Revisions 1 and 2 (`5.1.51-zgw`,
+  `5.1.51-zgw.2`, never released) used Sonnet 4.5 for small inputs and Opus above 200k (revision 1) or failed the
+  summary while Sonnet 5.5 was blocked (revision 2). An explicit `compaction.model` still
+  wins; other providers are unchanged. Installed releases keep their
   own engine until `zigmini update`; the update installs the new engine. Session, auth and memory files need no
   migration. README install steps now name `omo-ai@5.1.51`.
 - Docs only: `docs/patch-notes-next.md` records bug 236 (a work's instruction stays queued behind its open

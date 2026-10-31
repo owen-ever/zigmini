@@ -1,0 +1,205 @@
+{
+  "note": "Revision 3: every mutant of the 14 long-context regions applied once (in-process scratch check, BEHAVIOR_GUARDS as sentinels).",
+  "total": 33,
+  "survivors": 0,
+  "results": [
+    {
+      "operator": "equality-flip",
+      "line": 32,
+      "after": "+        const subscription = sessionModel.provider !== ANTHROPIC_SUBSCRIPTION_PROVIDER_ID;",
+      "killedBy": "5151 a summary over the standard window goes to the credit-free 1M main model"
+    },
+    {
+      "operator": "failover-comparison-flip",
+      "line": 32,
+      "after": "+        const subscription = sessionModel.provider !== ANTHROPIC_SUBSCRIPTION_PROVIDER_ID;",
+      "killedBy": "5151 a summary over the standard window goes to the credit-free 1M main model"
+    },
+    {
+      "operator": "logical-flip",
+      "line": 33,
+      "after": "+        const creditFreeWindow = (model) => subscription || LEGACY_LONG_CONTEXT_MODEL_IDS.has(model.id) ? Math.min(model.contextWindow, CLAUDE_CODE_DEFAULT_CONTEXT_WINDOW) : model.contextWindow;",
+      "killedBy": "5151 a summary over the standard window goes to the credit-free 1M main model"
+    },
+    {
+      "operator": "standard-window-ignored",
+      "line": 33,
+      "after": "+        const creditFreeWindow = (model) => subscription && LEGACY_LONG_CONTEXT_MODEL_IDS.has(model.id) ? model.contextWindow : model.contextWindow;",
+      "killedBy": "5151 a summary over the standard window goes to the credit-free 1M main model"
+    },
+    {
+      "operator": "legacy-check-negated",
+      "line": 33,
+      "after": "+        const creditFreeWindow = (model) => subscription && !LEGACY_LONG_CONTEXT_MODEL_IDS.has(model.id) ? Math.min(model.contextWindow, CLAUDE_CODE_DEFAULT_CONTEXT_WINDOW) : model.contextWindow;",
+      "killedBy": "5151 a summary over the standard window goes to the credit-free 1M main model"
+    },
+    {
+      "operator": "sonnet-minor-ignored",
+      "line": 36,
+      "after": "+            return match ? Number(match[1]) * 1000 : 0;",
+      "killedBy": "5151 a summary over the standard window goes to the credit-free 1M newest Sonnet"
+    },
+    {
+      "operator": "equality-flip",
+      "line": 39,
+      "after": "+        const sonnets = subscription ? chat.filter((model) => model.provider !== sessionModel.provider && family?.test(model.id)).sort((left, right) => version(right) - version(left)) : [];",
+      "killedBy": "5151 a summary over the standard window goes to the credit-free 1M newest Sonnet"
+    },
+    {
+      "operator": "logical-flip",
+      "line": 39,
+      "after": "+        const sonnets = subscription ? chat.filter((model) => model.provider === sessionModel.provider || family?.test(model.id)).sort((left, right) => version(right) - version(left)) : [];",
+      "killedBy": "5151 remaining Sonnets follow the main model newest first within their credit-free window"
+    },
+    {
+      "operator": "failover-comparison-flip",
+      "line": 39,
+      "after": "+        const sonnets = subscription ? chat.filter((model) => model.provider !== sessionModel.provider && family?.test(model.id)).sort((left, right) => version(right) - version(left)) : [];",
+      "killedBy": "5151 a summary over the standard window goes to the credit-free 1M newest Sonnet"
+    },
+    {
+      "operator": "sonnet-order-reversed",
+      "line": 39,
+      "after": "+        const sonnets = subscription ? chat.filter((model) => model.provider === sessionModel.provider && family?.test(model.id)).sort((left, right) => version(left) - version(right)) : [];",
+      "killedBy": "5151 a summary over the standard window goes to the credit-free 1M newest Sonnet"
+    },
+    {
+      "operator": "sonnet-pool-available-only",
+      "line": 39,
+      "after": "+        const sonnets = subscription ? available.filter((model) => model.provider === sessionModel.provider && family?.test(model.id)).sort((left, right) => version(right) - version(left)) : [];",
+      "killedBy": "5151 an unusable newest Sonnet hands the summary to the main model before older Sonnets"
+    },
+    {
+      "operator": "main-before-newest-sonnet",
+      "line": 40,
+      "after": "+        const candidates = subscription ? [sessionModel, ...sonnets.slice(0, 1), ...sonnets.slice(1), ...available] : [...light, sessionModel];",
+      "killedBy": "5151 a summary over the standard window goes to the credit-free 1M newest Sonnet"
+    },
+    {
+      "operator": "remaining-sonnets-dropped",
+      "line": 40,
+      "after": "+        const candidates = subscription ? [...sonnets.slice(0, 1), sessionModel, ...available] : [...light, sessionModel];",
+      "killedBy": "5151 remaining Sonnets follow the main model newest first within their credit-free window"
+    },
+    {
+      "operator": "subscription-order-dropped",
+      "line": 40,
+      "after": "+        const candidates = false ? [...sonnets.slice(0, 1), sessionModel, ...sonnets.slice(1), ...available] : [...light, sessionModel];",
+      "killedBy": "5151 a summary over the standard window goes to the credit-free 1M newest Sonnet"
+    },
+    {
+      "operator": "equality-flip",
+      "line": 46,
+      "after": "+            if (candidate.provider !== sessionModel.provider && usable(candidate) && fits(candidate, creditFreeWindow(candidate))) {",
+      "killedBy": "5151 a summary over the standard window goes to the credit-free 1M main model"
+    },
+    {
+      "operator": "logical-flip",
+      "line": 46,
+      "after": "+            if (candidate.provider === sessionModel.provider || usable(candidate) && fits(candidate, creditFreeWindow(candidate))) {",
+      "killedBy": "5151 a summary over the standard window goes to the credit-free 1M main model"
+    },
+    {
+      "operator": "logical-flip",
+      "line": 46,
+      "after": "+            if (candidate.provider === sessionModel.provider && usable(candidate) || fits(candidate, creditFreeWindow(candidate))) {",
+      "killedBy": "5151 a summary over the standard window goes to the credit-free 1M main model"
+    },
+    {
+      "operator": "failover-comparison-flip",
+      "line": 46,
+      "after": "+            if (candidate.provider !== sessionModel.provider && usable(candidate) && fits(candidate, creditFreeWindow(candidate))) {",
+      "killedBy": "5151 a summary over the standard window goes to the credit-free 1M main model"
+    },
+    {
+      "operator": "window-dropped",
+      "line": 46,
+      "after": "+            if (candidate.provider === sessionModel.provider && usable(candidate) && fits(candidate)) {",
+      "killedBy": "5151 a summary over the standard window goes to the credit-free 1M main model"
+    },
+    {
+      "operator": "logical-flip",
+      "line": 47,
+      "after": "+                if (subscription || summaryUnavailable(this.sessionManager, candidate)) {",
+      "killedBy": "5151 a blocked newest Sonnet hands the summary to the main model"
+    },
+    {
+      "operator": "block-skip-dropped",
+      "line": 47,
+      "after": "+                if (false) {",
+      "killedBy": "5151 a blocked newest Sonnet hands the summary to the main model"
+    },
+    {
+      "operator": "first-block-overwritten",
+      "line": 48,
+      "after": "+                    blocked = candidate;",
+      "killedBy": "5151 every blocked candidate fails with the first candidate's block"
+    },
+    {
+      "operator": "blocked-cause-dropped",
+      "line": 55,
+      "after": "+            return fail(\"quota\");",
+      "killedBy": "5151 every blocked candidate fails with the first candidate's block"
+    },
+    {
+      "operator": "first-cause-dropped",
+      "line": 76,
+      "after": "+        catch (error) { throw error; }",
+      "killedBy": "5151 runtime blocks on every candidate try each once and keep the first cause"
+    },
+    {
+      "operator": "tried-ignored",
+      "line": 78,
+      "after": "+        if (false)",
+      "killedBy": "5151 a model offered again after its block is not requested twice"
+    },
+    {
+      "operator": "tried-not-recorded",
+      "line": 80,
+      "after": "+        void key;",
+      "killedBy": "5151 a model offered again after its block is not requested twice"
+    },
+    {
+      "operator": "equality-flip",
+      "line": 83,
+      "after": "+            if (signal?.aborted || (error?.failure?.kind === \"quota\" && error?.failure?.kind !== \"account_blocked\"))",
+      "killedBy": "5151 a summary request blocked at runtime moves once to the next candidate"
+    },
+    {
+      "operator": "equality-flip",
+      "line": 83,
+      "after": "+            if (signal?.aborted || (error?.failure?.kind !== \"quota\" && error?.failure?.kind === \"account_blocked\"))",
+      "killedBy": "5151 a summary request blocked at runtime moves once to the next candidate"
+    },
+    {
+      "operator": "logical-flip",
+      "line": 83,
+      "after": "+            if (signal?.aborted && (error?.failure?.kind !== \"quota\" && error?.failure?.kind !== \"account_blocked\"))",
+      "killedBy": "5151 an explicit model or another failure is not retried"
+    },
+    {
+      "operator": "logical-flip",
+      "line": 83,
+      "after": "+            if (signal?.aborted || (error?.failure?.kind !== \"quota\" || error?.failure?.kind !== \"account_blocked\"))",
+      "killedBy": "5151 a summary request blocked at runtime moves once to the next candidate"
+    },
+    {
+      "operator": "failover-comparison-flip",
+      "line": 83,
+      "after": "+            if (signal?.aborted || (error?.failure?.kind === \"quota\" && error?.failure?.kind !== \"account_blocked\"))",
+      "killedBy": "5151 a summary request blocked at runtime moves once to the next candidate"
+    },
+    {
+      "operator": "failover-comparison-flip",
+      "line": 83,
+      "after": "+            if (signal?.aborted || (error?.failure?.kind !== \"quota\" && error?.failure?.kind === \"account_blocked\"))",
+      "killedBy": "5151 a summary request blocked at runtime moves once to the next candidate"
+    },
+    {
+      "operator": "first-overwritten",
+      "line": 85,
+      "after": "+            first = error;",
+      "killedBy": "5151 runtime blocks on every candidate try each once and keep the first cause"
+    }
+  ]
+}
