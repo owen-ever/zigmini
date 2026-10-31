@@ -9,3 +9,5 @@
 - Run 2 (14:12 KST, clean environment `env -i` with HOME, USER, LOGNAME, TMPDIR, PATH): PASS. Contract 29 pass 0 fail,
   unit 3004 pass 0 fail, host store compatibility "compatible" (store schema 10, candidate supports 10). Exit 0.
 - Result JSON: `check-omo-5.1.51-zgw.json` (copied from the lab `omo/checks/`).
+- Run 3 (14:38 KST, clean environment, seven-patch candidate after bug 237): PASS. Contract 29 pass 0 fail, unit 3010 pass
+  0 fail, host store compatibility "compatible". Result JSON: `check-omo-5.1.51-zgw-final.json`.

@@ -7,3 +7,10 @@
 - Result: tsc pass; unit 3004 pass, 0 fail (182 files); contract 196 pass, 1 skip, 0 fail (62 files); exit 0.
 - An earlier attempt stopped at tsc (a missing type field in the new guard file); fixed before this run.
 - Changes after this run: docs/patch-notes-next.md bug 235 entry and review copies under review/ (documentation only).
+
+## Final run on the bug 237 candidate (work command 2)
+
+- Commit `3b446698` (engine port, records branch merge, bug 237 assignment). origin/dev still `86dbc841`, included.
+- Same clean command with the rebuilt seven-patch `5.1.51-zgw`.
+- Result: tsc pass; unit 3010 pass, 0 fail (182 files, includes the security checks); contract 196 pass, 1 skip, 0 fail
+  (62 files); exit 0.
