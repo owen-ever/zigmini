@@ -7,6 +7,7 @@ import { MUTATION_REGIONS, ROOT } from "../unit/security-scan-cli.guards.ts";
 
 const SPEC: GuardSpec = {
 	module: join(ROOT, "test/unit/security-scan-cli.guards.ts"),
+	guards: ["GUARDS", "BASELINE_GUARDS", "FILE_GUARDS"],
 	copy: ["src/cli/scan.ts", "src/security", "src/security-allow.ts", "src/runtime/paths.ts",
 		"scripts/secret-rules.ts", "scripts/secret-scan.rules.json", "scripts/secret-scan.allow.json"],
 };
@@ -17,11 +18,15 @@ test("scan CLI guards kill a fresh seeded sample of argument and exit-code mutat
 	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 24);
 	const candidates = enumerateMutants(MUTATION_REGIONS, [
 		RELATIONAL_FLIP,
-		{ name: "exit-code-change", pattern: /return 2;|return 0;|error\.exitCode/g,
-			replace: (value) => value === "return 2;" ? "return 3;" : value === "return 0;" ? "return 1;" : "2" },
+		{ name: "exit-code-change", pattern: /return 2;|return 0;|error\.exitCode|\? 3 : 2/g,
+			replace: (value) => value === "return 2;" ? "return 3;" : value === "return 0;" ? "return 1;" : value === "? 3 : 2" ? "? 2 : 3" : "2" },
+		{ name: "permission-change", pattern: /0o600/g, replace: () => "0o644" },
 	]).filter(({ id }) => !(id in EQUIVALENT));
-	const critical = candidates.filter(({ operator, before }) => operator === "equality-flip"
-		&& before.includes('freshness !== "verified"'));
+	const critical = candidates.filter(({ operator, before }) =>
+		(operator === "equality-flip" && (before.includes('freshness !== "verified"')
+			|| before.includes("options.baselineFlag !==") || before.includes("env.ZGW_SECURITY_BASELINE_FILE !==")))
+		|| (operator === "permission-change" && before.includes("opened.mode"))
+		|| (operator === "exit-code-change" && before.includes('result.error === "empty"')));
 	expect(critical.length).toBeGreaterThan(0);
 	expect(count).toBeGreaterThanOrEqual(critical.length);
 	const criticalIds = new Set(critical.map(({ id }) => id));

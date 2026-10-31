@@ -6,7 +6,13 @@ import type { ScanDeps, ScanOptions, ScanReport, ScanTarget } from "../../src/cl
 export const ROOT = join(import.meta.dir, "../..");
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	"export function parseScanArgs", "export function scanExitCode", "export async function runScan",
-].map((anchor) => ({ file: "src/cli/scan.ts", anchor }));
+	"export function scanBaselinePaths", "export function resolveScanBaseline",
+].map((anchor) => ({ file: "src/cli/scan.ts", anchor })).concat([
+	{ file: "src/security/baseline.ts", anchor: "export function resolveBaselineSource" },
+	{ file: "src/security/baseline.ts", anchor: "export function readBaseline" },
+]);
+export { BASELINE_GUARDS } from "./security-scan-cli-baseline.guards.ts";
+export { GUARDS as FILE_GUARDS } from "./security-baseline.guards.ts";
 interface Modules { readonly scan: typeof import("../../src/cli/scan.ts") }
 export const INVALID_ARGS: readonly (readonly string[])[] = [
 	["--sync-hashes", "--scope", "all"], ["--sync-hashes", "--scope", "git"],
@@ -196,6 +202,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 ];
 
-export async function load(srcDir: string): Promise<Modules> {
-	return { scan: await import(join(srcDir, "cli/scan.ts")) };
+export async function load(srcDir: string) {
+	return { scan: await import(join(srcDir, "cli/scan.ts")),
+		baseline: await import(join(srcDir, "security/baseline.ts")),
+		paths: await import(join(srcDir, "runtime/paths.ts")) };
 }

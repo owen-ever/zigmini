@@ -108,7 +108,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(baseline.resolveBaselineSource({ env, paths: resolved }), baseline.legacyListSource(env.ZIGMINI_PRIVATE_STRINGS));
 	}) },
 	{ name: "resolve-supports-isolated-runtime-home-and-legacy-default-without-hash-fallback", run: ({ baseline, paths }) => withDir((dir) => {
-		const env = { HOME: dir, ZGW_SECURITY_BASELINE_FILE: "", ZIGMINI_PRIVATE_STRINGS: "" };
+		const env = { HOME: dir };
 		const resolved = paths.securityBaselinePaths(env);
 		deepStrictEqual(baseline.resolveBaselineSource({ env }), { kind: "missing" });
 		strictEqual(resolved.securityBaselineFile, join(dir, ".zigmini/secrets/security-baseline.json"));
@@ -119,6 +119,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const override = join(dir, "override.json");
 		strictEqual(paths.securityBaselinePaths({ ...env, ZGW_SECURITY_BASELINE_FILE: override }).securityBaselineFile, override);
 		strictEqual(paths.securityBaselinePaths({ ZGW_HOME: dir }).securityBaselineFile, join(dir, "secrets/security-baseline.json"));
+	}) },
+	{ name: "resolve-preserves-empty-explicit-environment-without-downgrading", run: ({ baseline }) => withDir((dir) => {
+		deepStrictEqual(baseline.resolveBaselineSource({ env: { HOME: dir, ZGW_SECURITY_BASELINE_FILE: "" } }), source(""));
+		deepStrictEqual(baseline.readBaseline(source("")), { ok: false, error: "invalid" });
+		deepStrictEqual(baseline.resolveBaselineSource({ env: { HOME: dir, ZIGMINI_PRIVATE_STRINGS: "" } }), baseline.legacyListSource(""));
 	}) },
 	{ name: "resolve-keeps-dangling-baseline-links-for-validation", run: ({ baseline, paths }) => withDir((dir) => {
 		const env = { HOME: dir, ZIGMINI_HOME: dir, ZIGMINI_PRIVATE_STRINGS: join(dir, "legacy") };

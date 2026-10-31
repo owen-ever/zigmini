@@ -1,7 +1,11 @@
 import { execFileSync } from "node:child_process";
 import { accessSync, constants, lstatSync, readFileSync, realpathSync } from "node:fs";
+import { homedir, userInfo } from "node:os";
 import { basename, dirname, join, resolve, sep } from "node:path";
-import { parseObjectExceptions } from "../security/repo-scan.ts";
+import { runtimePaths, securityBaselinePaths, type Env } from "../runtime/paths.ts";
+import { readBaseline, resolveBaselineSource, type BaselineFile } from "../security/baseline.ts";
+import { parseList, parseObjectExceptions } from "../security/repo-scan.ts";
+import { machineTerms } from "../security/terms.ts";
 import type { Language } from "./messages.ts";
 
 export type ScanExitCode = 0 | 1 | 2 | 3;
@@ -25,8 +29,10 @@ export class ScanError extends Error {
 }
 const USAGE = "zigmini scan [<repo>] [--scope all|tracked|git] [--dev-ref <ref>] [--git-dir <path>] [--baseline <file>] [--json] [--out <file>] [--sync-hashes] [--prune] [--exceptions <file>] [--quiet] [--help]";
 const TEXT = {
-	en: { usage: "Usage", invalid: "Invalid argument or combination", error: "Scan error", output: "Report output failed" },
-	ko: { usage: "사용법", invalid: "잘못된 인자 또는 조합", error: "검사 오류", output: "보고 출력 실패" },
+	en: { usage: "Usage", invalid: "Invalid argument or combination", error: "Scan error", output: "Report output failed",
+		legacy: "Warning: using the legacy private list; import it into the security baseline." },
+	ko: { usage: "사용법", invalid: "잘못된 인자 또는 조합", error: "검사 오류", output: "보고 출력 실패",
+		legacy: "경고: 기존 비공개 목록을 사용합니다. 보안 기준으로 가져오세요." },
 } as const;
 export function scanHelp(lang: Language): string {
 	return `${TEXT[lang].usage}: ${USAGE}\n`;
@@ -84,7 +90,7 @@ export interface ScanTarget {
 }
 
 /** Validate inputs without opening a baseline. protectedPaths contains all selectable baseline paths (todo 14). */
-export function prepareScan(options: ScanOptions, protectedPaths: readonly string[] = []): ScanTarget {
+export function prepareScan(options: ScanOptions, protectedPaths: readonly string[] = scanBaselinePaths(options)): ScanTarget {
 	const requested = realpathSync(options.repo);
 	const git = (args: readonly string[]) => execFileSync("git", [...args], { encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] }).trim();
 	const selected = ["-C", requested];
@@ -130,6 +136,65 @@ export function prepareScan(options: ScanOptions, protectedPaths: readonly strin
 
 export type ScanFreshness = "verified" | "unchecked_offline" | "stale" | "mismatch" | "probe_failed" | "legacy_unverifiable";
 export interface ScanBaseline { readonly source: "baseline" | "legacy-list"; readonly revision: number | null }
+export interface ResolvedScanBaseline extends ScanBaseline {
+	/** Keep the validated snapshot for revision checks and execution; never reopen the source. */
+	readonly file: BaselineFile | null;
+	readonly terms: readonly string[];
+	readonly home: string;
+}
+export interface ScanBaselineDeps {
+	readonly env?: Env;
+	readonly machine?: { readonly home: string; readonly user: string };
+	readonly lang?: Language;
+	readonly err: (text: string) => void;
+}
+
+/** Protect every candidate, including absent defaults, before selecting or reading a baseline. */
+export function scanBaselinePaths(options: ScanOptions, env: Env = process.env): readonly string[] {
+	const defaults = securityBaselinePaths({ ...env, ZGW_SECURITY_BASELINE_FILE: undefined, ZIGMINI_PRIVATE_STRINGS: undefined }, runtimePaths(env));
+	return [defaults.securityBaselineFile, defaults.legacyPrivateStringsFile,
+		options.baseline, env.ZGW_SECURITY_BASELINE_FILE, env.ZIGMINI_PRIVATE_STRINGS]
+		.filter((path): path is string => path !== undefined && path.trim().length > 0);
+}
+
+/** Select once, validate that source, then append current-machine terms only after nonempty validation. */
+export function resolveScanBaseline(options: ScanOptions, deps: ScanBaselineDeps): ResolvedScanBaseline {
+	const env = deps.env ?? process.env;
+	for (const value of [env.ZGW_SECURITY_BASELINE_FILE, env.ZIGMINI_PRIVATE_STRINGS]) {
+		if (value !== undefined && value.trim().length === 0) throw new ScanError("baseline_env_empty");
+	}
+	const source = resolveBaselineSource({ baselineFlag: options.baseline, env });
+	let file: BaselineFile | null = null;
+	let terms: readonly string[];
+	switch (source.kind) {
+		case "baseline": {
+			const result = readBaseline(source);
+			if (!result.ok) throw new ScanError(`baseline_${result.error}`, result.error === "missing" || result.error === "empty" ? 3 : 2);
+			file = result.file;
+			terms = file.terms;
+			break;
+		}
+		case "legacy-list":
+			deps.err(`${TEXT[deps.lang ?? "en"].legacy}\n`);
+			try { terms = parseList(readFileSync(source.path, "utf8")); }
+			catch (error) {
+				if (!(error instanceof Error) || !("code" in error)) throw error;
+				throw new ScanError(error.code === "ENOENT" ? "baseline_missing" : "baseline_unreadable", error.code === "ENOENT" ? 3 : 2);
+			}
+			if (terms.length === 0) throw new ScanError("baseline_empty", 3);
+			break;
+		case "missing": throw new ScanError("baseline_missing", 3);
+		case "hash-only": throw new ScanError("baseline_source_invalid");
+		default: {
+			const unreachable: never = source;
+			throw new ScanError(`baseline_source_invalid:${unreachable}`);
+		}
+	}
+	const machine = deps.machine ?? { home: homedir(), user: userInfo().username };
+	const automatic = machineTerms(machine);
+	return { source: source.kind, revision: file?.revision ?? null, file,
+		terms: [...terms, ...automatic.terms.filter((term) => !terms.includes(term))], home: automatic.home };
+}
 export interface ScanResult { readonly counts: { readonly total: number } }
 export interface ScanReport {
 	readonly status: "complete" | "incomplete" | "not_scanned";

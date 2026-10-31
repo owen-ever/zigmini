@@ -113,15 +113,16 @@ export function resolveBaselineSource(options: BaselineSourceOptions): BaselineS
 	const env = options.env ?? process.env;
 	const paths = securityBaselinePaths(env, options.paths);
 	if (options.baselineFlag !== undefined) return { kind: "baseline", path: options.baselineFlag, explicit: true };
-	if (env.ZGW_SECURITY_BASELINE_FILE) return { kind: "baseline", path: env.ZGW_SECURITY_BASELINE_FILE, explicit: true };
+	if (env.ZGW_SECURITY_BASELINE_FILE !== undefined) return { kind: "baseline", path: env.ZGW_SECURITY_BASELINE_FILE, explicit: true };
 	if (present(paths.securityBaselineFile)) return { kind: "baseline", path: paths.securityBaselineFile, explicit: false };
-	if (env.ZIGMINI_PRIVATE_STRINGS) return legacyListSource(env.ZIGMINI_PRIVATE_STRINGS);
+	if (env.ZIGMINI_PRIVATE_STRINGS !== undefined) return legacyListSource(env.ZIGMINI_PRIVATE_STRINGS);
 	if (present(paths.legacyPrivateStringsFile)) return legacyListSource(paths.legacyPrivateStringsFile);
 	return { kind: "missing" };
 }
 
 /** Only baseline JSON has this security contract; legacy-list and hash-only are separate consumers. */
 export function readBaseline(source: BaselineFileSource): BaselineResult {
+	if (source.path.trim().length === 0) return { ok: false, error: "invalid" };
 	try {
 		const entry = lstatSync(source.path);
 		if (entry.isSymbolicLink()) return { ok: false, error: "insecure" };
