@@ -1,0 +1,66 @@
+{
+  "target": "bug 52 deploy.sh install step + Todo 55 health wait",
+  "seed": 534271714,
+  "slice": null,
+  "count": 6,
+  "candidates": 22,
+  "excluded": {},
+  "ms": 49258,
+  "results": [
+    {
+      "id": "deploy.sh#constant-change#if healthy \"$HEALTH_WAIT_SECONDS\"; then echo \"  롤백 완료\" >&2; else echo \"  롤백한 컨테이너도 준비되지 않았습니다. ./doctor.sh 로 확인하세요.\" >&2; fi",
+      "file": "deploy.sh",
+      "line": 130,
+      "operator": "constant-change",
+      "before": "\tif healthy \"$HEALTH_WAIT_SECONDS\"; then echo \"  롤백 완료\" >&2; else echo \"  롤백한 컨테이너도 준비되지 않았습니다. ./doctor.sh 로 확인하세요.\" >&2; fi",
+      "after": "\tif healthy 60; then echo \"  롤백 완료\" >&2; else echo \"  롤백한 컨테이너도 준비되지 않았습니다. ./doctor.sh 로 확인하세요.\" >&2; fi",
+      "killedBy": "health-wait-ends-at-the-limit-and-the-rollback-waits-as-long"
+    },
+    {
+      "id": "deploy.sh#statement-deletion#start=\"$(date +%s)\"",
+      "file": "deploy.sh",
+      "line": 46,
+      "operator": "statement-deletion",
+      "before": "\tstart=\"$(date +%s)\"",
+      "after": "\t:",
+      "killedBy": "default-health-wait-outlasts-a-slow-recovery-with-progress"
+    },
+    {
+      "id": "deploy.sh#constant-change#reply=\"$(curl -sf -m 10 http://127.0.0.1:8700/api/health 2>/dev/null || true)\"",
+      "file": "deploy.sh",
+      "line": 48,
+      "operator": "constant-change",
+      "before": "\t\treply=\"$(curl -sf -m 10 http://127.0.0.1:8700/api/health 2>/dev/null || true)\"",
+      "after": "\t\treply=\"$(curl -sf -m 2 http://127.0.0.1:8700/api/health 2>/dev/null || true)\"",
+      "killedBy": "default-health-wait-outlasts-a-slow-recovery-with-progress"
+    },
+    {
+      "id": "deploy.sh#constant-change#echo \"  새 컨테이너가 ${HEALTH_WAIT_SECONDS}초 안에 준비되지 않았습니다. 최근 로그:\" >&2",
+      "file": "deploy.sh",
+      "line": 124,
+      "operator": "constant-change",
+      "before": "echo \"  새 컨테이너가 ${HEALTH_WAIT_SECONDS}초 안에 준비되지 않았습니다. 최근 로그:\" >&2",
+      "after": "echo \"  새 컨테이너가 60초 안에 준비되지 않았습니다. 최근 로그:\" >&2",
+      "killedBy": "health-wait-ends-at-the-limit-and-the-rollback-waits-as-long"
+    },
+    {
+      "id": "deploy.sh#statement-deletion#last=\"$(sed -n 's/.*\"omo\":\"\\([^\"]*\\)\".*/omo=\\1/p' <<<\"$reply\")\"",
+      "file": "deploy.sh",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "\t\tlast=\"$(sed -n 's/.*\"omo\":\"\\([^\"]*\\)\".*/omo=\\1/p' <<<\"$reply\")\"",
+      "after": "\t\t:",
+      "killedBy": "default-health-wait-outlasts-a-slow-recovery-with-progress"
+    },
+    {
+      "id": "deploy.sh#return-value-change#if [ \"$waited\" -ge \"$1\" ]; then return 1; fi",
+      "file": "deploy.sh",
+      "line": 53,
+      "operator": "return-value-change",
+      "before": "\t\tif [ \"$waited\" -ge \"$1\" ]; then return 1; fi",
+      "after": "\t\tif [ \"$waited\" -ge \"$1\" ]; then return 0; fi",
+      "killedBy": "health-wait-ends-at-the-limit-and-the-rollback-waits-as-long"
+    }
+  ],
+  "survivors": []
+}

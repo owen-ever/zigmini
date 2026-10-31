@@ -21,7 +21,7 @@
          };
          if (explicit) {
              if (typeof override !== "string" || !/^[^/\s]+\/\S+$/.test(override))
-@@ -1080,9 +1081,20 @@ export class AgentSession {
+@@ -1080,11 +1081,32 @@ export class AgentSession {
              model.provider === sessionModel.provider && family.test(model.id)) : [];
          // Stable sort preserves registry order within the regular and fast Luna groups.
          preferred.sort((left, right) => Number(/-luna-fast$/.test(left.id)) - Number(/-luna-fast$/.test(right.id)));
@@ -38,9 +38,55 @@
 +        const light = [...(family?.test(sessionModel.id) ? [sessionModel] : []), ...preferred];
 +        const sonnets = subscription ? chat.filter((model) => model.provider === sessionModel.provider && family?.test(model.id)).sort((left, right) => version(right) - version(left)) : [];
 +        const candidates = subscription ? [...sonnets.slice(0, 1), sessionModel, ...sonnets.slice(1), ...available] : [...light, sessionModel];
++        // A subscription candidate with a recorded summary block yields to the next one; if every fitting
++        // candidate is blocked, the first block is the reported cause.
++        let blocked;
          for (const candidate of candidates) {
 -            if (candidate.provider === sessionModel.provider && usable(candidate) && fits(candidate))
-+            if (candidate.provider === sessionModel.provider && usable(candidate) && fits(candidate, creditFreeWindow(candidate)))
++            if (candidate.provider === sessionModel.provider && usable(candidate) && fits(candidate, creditFreeWindow(candidate))) {
++                if (subscription && summaryUnavailable(this.sessionManager, candidate)) {
++                    blocked ??= candidate;
++                    continue;
++                }
                  return admit(candidate);
++            }
          }
++        if (blocked)
++            return admit(blocked);
          return fail(usable(sessionModel) ? "context_budget" : "model_unavailable");
+     }
+     _logCompactionModelFallback(override, reason, sessionModel) {
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js
+@@ -252,7 +252,31 @@ export function canStartSummary(context, snapshot) {
+         return true;
+     }
+ }
++/**
++ * Gateway: a summary that a quota or account block stops moves once to the next model the resolver offers.
++ * The failed request recorded its block, so automatic selection skips that model; an explicit model, a model
++ * already tried and every other failure end the run. When every candidate is blocked the first error is thrown.
++ */
+ export async function runExtensionCompaction(context, snapshot, signal, onProgress) {
++    const tried = new Set();
++    let first;
++    for (;;) {
++        let selectedModel;
++        try { ({ selectedModel } = selectSummaryModel(context, snapshot)); }
++        catch (error) { throw first ?? error; }
++        const key = selectedModel.provider + "/" + selectedModel.id;
++        if (tried.has(key))
++            throw first;
++        tried.add(key);
++        try { return await runExtensionCompactionOnce(context, snapshot, signal, onProgress); }
++        catch (error) {
++            if (signal?.aborted || (error?.failure?.kind !== "quota" && error?.failure?.kind !== "account_blocked"))
++                throw error;
++            first ??= error;
++        }
++    }
++}
++async function runExtensionCompactionOnce(context, snapshot, signal, onProgress) {
+     if (signal?.aborted)
+         return undefined;
+     const { prompt, messages, inputTokens, selectedModel } = selectSummaryModel(context, snapshot);
