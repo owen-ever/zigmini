@@ -1,0 +1,289 @@
+{
+  "target": "src/cli/scan.ts",
+  "seed": 1227027087,
+  "count": 24,
+  "candidates": 200,
+  "excluded": {},
+  "control": {
+    "id": "control-src/cli/scan.ts",
+    "file": "src/cli/scan.ts",
+    "line": 240,
+    "operator": "equality-flip",
+    "before": "\t\t\tif (freshness !== \"verified\" && freshness !== \"unchecked_offline\") throw new ScanError(`baseline_${freshness}`, 3);",
+    "after": "\t\t\tif (freshness !== \"verified\" && freshness !== \"unchecked_offline\") throw new ScanError(`baseline_${freshness}`, 3);",
+    "killedBy": null,
+    "verdict": "survived",
+    "ms": 119
+  },
+  "ms": 2498,
+  "results": [
+    {
+      "id": "src/cli/scan.ts#equality-flip#0#if (freshness !== \"verified\" && freshness !== \"unchecked_offline\") throw new ScanError(`baseline_${freshness}`, 3);",
+      "file": "src/cli/scan.ts",
+      "line": 240,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (freshness !== \"verified\" && freshness !== \"unchecked_offline\") throw new ScanError(`baseline_${freshness}`, 3);",
+      "after": "\t\t\tif (freshness === \"verified\" && freshness !== \"unchecked_offline\") throw new ScanError(`baseline_${freshness}`, 3);",
+      "killedBy": "execution-order-is-prepare-baseline-revision-scan-report: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/cli/scan.ts#equality-flip#1#if (freshness !== \"verified\" && freshness !== \"unchecked_offline\") throw new ScanError(`baseline_${freshness}`, 3);",
+      "file": "src/cli/scan.ts",
+      "line": 240,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (freshness !== \"verified\" && freshness !== \"unchecked_offline\") throw new ScanError(`baseline_${freshness}`, 3);",
+      "after": "\t\t\tif (freshness !== \"verified\" && freshness === \"unchecked_offline\") throw new ScanError(`baseline_${freshness}`, 3);",
+      "killedBy": "freshness-failures-stop-before-scan: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/cli/scan.ts#exit-code-change#0#if (!result.ok) throw new ScanError(`baseline_${result.error}`, result.error === \"missing\" || result.error === \"empty\" ? 3 : 2);",
+      "file": "src/cli/scan.ts",
+      "line": 172,
+      "operator": "exit-code-change",
+      "before": "\t\t\tif (!result.ok) throw new ScanError(`baseline_${result.error}`, result.error === \"missing\" || result.error === \"empty\" ? 3 : 2);",
+      "after": "\t\t\tif (!result.ok) throw new ScanError(`baseline_${result.error}`, result.error === \"missing\" || result.error === \"empty\" ? 2 : 3);",
+      "killedBy": "baseline-validation-unreadable-is-two: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/security/baseline.ts#equality-flip#0#if (options.baselineFlag !== undefined) return { kind: \"baseline\", path: options.baselineFlag, explicit: true };",
+      "file": "src/security/baseline.ts",
+      "line": 115,
+      "operator": "equality-flip",
+      "before": "\tif (options.baselineFlag !== undefined) return { kind: \"baseline\", path: options.baselineFlag, explicit: true };",
+      "after": "\tif (options.baselineFlag === undefined) return { kind: \"baseline\", path: options.baselineFlag, explicit: true };",
+      "killedBy": "baseline-selection-flag: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/security/baseline.ts#equality-flip#0#if (env.ZGW_SECURITY_BASELINE_FILE !== undefined) return { kind: \"baseline\", path: env.ZGW_SECURITY_BASELINE_FILE, explicit: true };",
+      "file": "src/security/baseline.ts",
+      "line": 116,
+      "operator": "equality-flip",
+      "before": "\tif (env.ZGW_SECURITY_BASELINE_FILE !== undefined) return { kind: \"baseline\", path: env.ZGW_SECURITY_BASELINE_FILE, explicit: true };",
+      "after": "\tif (env.ZGW_SECURITY_BASELINE_FILE === undefined) return { kind: \"baseline\", path: env.ZGW_SECURITY_BASELINE_FILE, explicit: true };",
+      "killedBy": "baseline-selection-runtime: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/security/baseline.ts#permission-change#0#if ((opened.mode & 0o7777) !== 0o600 || opened.uid !== process.getuid?.()) return { ok: false, error: \"insecure\" };",
+      "file": "src/security/baseline.ts",
+      "line": 136,
+      "operator": "permission-change",
+      "before": "\t\t\tif ((opened.mode & 0o7777) !== 0o600 || opened.uid !== process.getuid?.()) return { ok: false, error: \"insecure\" };",
+      "after": "\t\t\tif ((opened.mode & 0o7777) !== 0o644 || opened.uid !== process.getuid?.()) return { ok: false, error: \"insecure\" };",
+      "killedBy": "baseline-selection-flag: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/security/revision-probe.ts#relational-flip#0#if (input.revision > file.revision) return \"stale\";",
+      "file": "src/security/revision-probe.ts",
+      "line": 66,
+      "operator": "relational-flip",
+      "before": "\tif (input.revision > file.revision) return \"stale\";",
+      "after": "\tif (input.revision >= file.revision) return \"stale\";",
+      "killedBy": "revision-classification-matrix: equal",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/security/revision-probe.ts#relational-flip#0#if (clock.now() - started < 1000) return true;",
+      "file": "src/security/revision-probe.ts",
+      "line": 91,
+      "operator": "relational-flip",
+      "before": "\t\t\tif (clock.now() - started < 1000) return true;",
+      "after": "\t\t\tif (clock.now() - started <= 1000) return true;",
+      "killedBy": "revision-strict-monotonic-completion-boundary: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/security/revision-probe.ts#negation-removal#0#const offline = !connected && (code === \"ECONNREFUSED\" || code === \"EHOSTUNREACH\" || code === \"ENETUNREACH\");",
+      "file": "src/security/revision-probe.ts",
+      "line": 128,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tconst offline = !connected && (code === \"ECONNREFUSED\" || code === \"EHOSTUNREACH\" || code === \"ENETUNREACH\");",
+      "after": "\t\t\t\tconst offline = connected && (code === \"ECONNREFUSED\" || code === \"EHOSTUNREACH\" || code === \"ENETUNREACH\");",
+      "killedBy": "revision-offline-errors-only-before-connect: false:ECONNREFUSED",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/security/baseline.ts#boolean-flip#0#if (env.ZGW_SECURITY_BASELINE_FILE !== undefined) return { kind: \"baseline\", path: env.ZGW_SECURITY_BASELINE_FILE, explicit: true };",
+      "file": "src/security/baseline.ts",
+      "line": 116,
+      "operator": "boolean-flip",
+      "before": "\tif (env.ZGW_SECURITY_BASELINE_FILE !== undefined) return { kind: \"baseline\", path: env.ZGW_SECURITY_BASELINE_FILE, explicit: true };",
+      "after": "\tif (env.ZGW_SECURITY_BASELINE_FILE !== undefined) return { kind: \"baseline\", path: env.ZGW_SECURITY_BASELINE_FILE, explicit: false };",
+      "killedBy": "resolve-explicit-sources-never-fall-through-to-existing-defaults: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/cli/scan.ts#equality-flip#1#if (value !== undefined && value.trim().length === 0) throw new ScanError(\"baseline_env_empty\");",
+      "file": "src/cli/scan.ts",
+      "line": 164,
+      "operator": "equality-flip",
+      "before": "\t\tif (value !== undefined && value.trim().length === 0) throw new ScanError(\"baseline_env_empty\");",
+      "after": "\t\tif (value !== undefined && value.trim().length !== 0) throw new ScanError(\"baseline_env_empty\");",
+      "killedBy": "baseline-selection-flag: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/security/revision-probe.ts#relational-flip#0#|| !Number.isSafeInteger(input.revision) || input.revision < 0) return \"probe_failed\";",
+      "file": "src/security/revision-probe.ts",
+      "line": 63,
+      "operator": "relational-flip",
+      "before": "\t\t|| !Number.isSafeInteger(input.revision) || input.revision < 0) return \"probe_failed\";",
+      "after": "\t\t|| !Number.isSafeInteger(input.revision) || input.revision <= 0) return \"probe_failed\";",
+      "killedBy": "revision-zero-and-safe-integer-revisions-remain-valid: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/security/revision-probe.ts#boolean-flip#0#if (clock.now() - started < 1000) return true;",
+      "file": "src/security/revision-probe.ts",
+      "line": 91,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (clock.now() - started < 1000) return true;",
+      "after": "\t\t\tif (clock.now() - started < 1000) return false;",
+      "killedBy": "revision-classification-matrix: fixture_probe_not_started",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/security/baseline.ts#statement-deletion#0#return { kind: \"missing\" };",
+      "file": "src/security/baseline.ts",
+      "line": 120,
+      "operator": "statement-deletion",
+      "before": "\treturn { kind: \"missing\" };",
+      "after": "",
+      "killedBy": "baseline-absence-and-invalid-runtime-do-not-use-another-source: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/cli/scan.ts#equality-flip#0#throw new ScanError(error.code === \"ENOENT\" ? \"baseline_missing\" : \"baseline_unreadable\", error.code === \"ENOENT\" ? 3 : 2);",
+      "file": "src/cli/scan.ts",
+      "line": 182,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tthrow new ScanError(error.code === \"ENOENT\" ? \"baseline_missing\" : \"baseline_unreadable\", error.code === \"ENOENT\" ? 3 : 2);",
+      "after": "\t\t\t\tthrow new ScanError(error.code !== \"ENOENT\" ? \"baseline_missing\" : \"baseline_unreadable\", error.code === \"ENOENT\" ? 3 : 2);",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 88
+    },
+    {
+      "id": "src/cli/scan.ts#statement-deletion#0#if (values.has(\"--exceptions\") && syncHashes) return fail(\"--exceptions --sync-hashes\");",
+      "file": "src/cli/scan.ts",
+      "line": 75,
+      "operator": "statement-deletion",
+      "before": "\tif (values.has(\"--exceptions\") && syncHashes) return fail(\"--exceptions --sync-hashes\");",
+      "after": "",
+      "killedBy": "invalid-combinations-win-over-a-missing-baseline: [\"--exceptions\",\"list.json\",\"--sync-hashes\"]",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/cli/scan.ts#statement-deletion#0#if (flag.startsWith(\"-\")) return fail(\"unknown option\");",
+      "file": "src/cli/scan.ts",
+      "line": 60,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (flag.startsWith(\"-\")) return fail(\"unknown option\");",
+      "after": "",
+      "killedBy": "invalid-combinations-win-over-a-missing-baseline: [\"--unknown\"]",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/cli/scan.ts#logical-flip#0#if (value === undefined || value === \"\" || value.startsWith(\"-\") || /[\\0\\r\\n]/.test(value)) return fail(flag);",
+      "file": "src/cli/scan.ts",
+      "line": 57,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (value === undefined || value === \"\" || value.startsWith(\"-\") || /[\\0\\r\\n]/.test(value)) return fail(flag);",
+      "after": "\t\t\tif (value === undefined && value === \"\" || value.startsWith(\"-\") || /[\\0\\r\\n]/.test(value)) return fail(flag);",
+      "killedBy": "value-options-reject-missing-empty-control-and-duplicate-values: undefined is not an object (evaluating 'value.startsWith')",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/security/baseline.ts#statement-deletion#0#return { ok: false, error: \"unreadable\" };",
+      "file": "src/security/baseline.ts",
+      "line": 143,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { ok: false, error: \"unreadable\" };",
+      "after": "",
+      "killedBy": "baseline-validation-unreadable-is-two: false == true",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/cli/scan.ts#equality-flip#0#if (value === undefined || value === \"\" || value.startsWith(\"-\") || /[\\0\\r\\n]/.test(value)) return fail(flag);",
+      "file": "src/cli/scan.ts",
+      "line": 57,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (value === undefined || value === \"\" || value.startsWith(\"-\") || /[\\0\\r\\n]/.test(value)) return fail(flag);",
+      "after": "\t\t\tif (value !== undefined || value === \"\" || value.startsWith(\"-\") || /[\\0\\r\\n]/.test(value)) return fail(flag);",
+      "killedBy": "value-options-reject-missing-empty-control-and-duplicate-values: undefined is not an object (evaluating 'value.startsWith')",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/cli/scan.ts#equality-flip#0#if (syncHashes && devRef !== undefined) return fail(\"--sync-hashes --dev-ref\");",
+      "file": "src/cli/scan.ts",
+      "line": 71,
+      "operator": "equality-flip",
+      "before": "\tif (syncHashes && devRef !== undefined) return fail(\"--sync-hashes --dev-ref\");",
+      "after": "\tif (syncHashes && devRef === undefined) return fail(\"--sync-hashes --dev-ref\");",
+      "killedBy": "invalid-combinations-win-over-a-missing-baseline: [\"--sync-hashes\",\"--dev-ref\",\"dev\"]",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/cli/scan.ts#equality-flip#1#code = phase === \"baseline\" || phase === \"revision\" ? (error instanceof ScanError ? error.exitCode : 2) : 2;",
+      "file": "src/cli/scan.ts",
+      "line": 247,
+      "operator": "equality-flip",
+      "before": "\t\t\tcode = phase === \"baseline\" || phase === \"revision\" ? (error instanceof ScanError ? error.exitCode : 2) : 2;",
+      "after": "\t\t\tcode = phase === \"baseline\" || phase !== \"revision\" ? (error instanceof ScanError ? error.exitCode : 2) : 2;",
+      "killedBy": "freshness-failures-stop-before-scan: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/cli/scan.ts#statement-deletion#0#if (!(error instanceof Error) || !(\"code\" in error)) throw error;",
+      "file": "src/cli/scan.ts",
+      "line": 181,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (!(error instanceof Error) || !(\"code\" in error)) throw error;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 77
+    },
+    {
+      "id": "src/cli/scan.ts#exit-code-change#0#throw new ScanError(error.code === \"ENOENT\" ? \"baseline_missing\" : \"baseline_unreadable\", error.code === \"ENOENT\" ? 3 : 2);",
+      "file": "src/cli/scan.ts",
+      "line": 182,
+      "operator": "exit-code-change",
+      "before": "\t\t\t\tthrow new ScanError(error.code === \"ENOENT\" ? \"baseline_missing\" : \"baseline_unreadable\", error.code === \"ENOENT\" ? 3 : 2);",
+      "after": "\t\t\t\tthrow new ScanError(error.code === \"ENOENT\" ? \"baseline_missing\" : \"baseline_unreadable\", error.code === \"ENOENT\" ? 2 : 3);",
+      "killedBy": "baseline-missing-and-empty-never-downgrade: runtime:false",
+      "verdict": "killed",
+      "ms": 60
+    }
+  ],
+  "survivors": [
+    "src/cli/scan.ts#equality-flip#0#throw new ScanError(error.code === \"ENOENT\" ? \"baseline_missing\" : \"baseline_unreadable\", error.code === \"ENOENT\" ? 3 : 2);",
+    "src/cli/scan.ts#statement-deletion#0#if (!(error instanceof Error) || !(\"code\" in error)) throw error;"
+  ]
+}

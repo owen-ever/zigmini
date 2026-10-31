@@ -1,0 +1,107 @@
+{
+  "todo": 17,
+  "status": "verified",
+  "branch": "feat/security-scan-cli",
+  "upstream": "2481489dab5277bf8678f40919e01532c7ec22d1",
+  "implementation": {
+    "source": "src/cli/scan.ts",
+    "adapter": "syncHashes(options, target, baseline)",
+    "exclusionPredicate": "hashSyncExclusion(term, baseline)",
+    "report": "summary.sync contains counts and changed; didScan stays false",
+    "storage": "salt and sorted unique hashes only; no terms, lengths or source metadata",
+    "atomicity": "same-directory exclusive mode-600 temporary file, fsync, close, rename, failure cleanup",
+    "preservation": "union with existing validated hashes by default; replacement set only with prune",
+    "safety": "reject symlink/nonregular destinations and symlink/nondirectory scripts parents"
+  },
+  "baselineSafety": {
+    "syncInputs": "synthetic in-memory snapshots in temporary Git repositories only",
+    "realHashFileSynchronized": false,
+    "realHashFileChanged": false,
+    "productionApiCalled": false,
+    "productionDatabaseOpened": false,
+    "privateStringsSuite": "normal default baseline lookup; no synthetic override"
+  },
+  "environment": {
+    "prefix": "env -i HOME=\"$HOME\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" TMPDIR=\"$TMPDIR\" PATH=\"$HOME/.bun/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin\" LANG=en_US.UTF-8",
+    "cwd": "~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-cli",
+    "testPorts": "synthetic repositories only; no gateway probe or server",
+    "runtime": "Bun 1.4.2"
+  },
+  "checks": [
+    {
+      "command": "bun test test/unit/security-scan-cli-sync.test.ts -t sync-excludes-tooShort",
+      "phase": "before implementation",
+      "exitCode": 1,
+      "passed": 0,
+      "failed": 1,
+      "reason": "hashSyncExclusion did not exist"
+    },
+    {
+      "command": "perl -e 'alarm shift; exec @ARGV' 2400 bun run heavy test -- sh -c 'bun run typecheck && bun test test/unit/security-scan-cli.test.ts test/unit/security-scan-cli-allow.test.ts test/unit/security-scan-cli-baseline.test.ts test/unit/security-scan-cli-probe.test.ts test/unit/security-scan-cli-report.test.ts test/unit/security-scan-cli-sync.test.ts && bun test test/unit/private-strings.test.ts'",
+      "phase": "final implementation",
+      "exitCode": 0,
+      "typecheckExitCode": 0,
+      "cliPassed": 122,
+      "cliFailed": 0,
+      "privateStringsPassed": 23,
+      "privateStringsFailed": 0,
+      "log": "task-17-verification.log"
+    },
+    {
+      "command": "ZGW_MUTATION_EVIDENCE_DIR=.omo/evidence/security-scan-unification perl -e 'alarm shift; exec @ARGV' 2400 bun run heavy mutation -- bun run test:mutation security-scan-cli",
+      "phase": "first mutation attempt",
+      "exitCode": 1,
+      "seed": 1369733309,
+      "reason": "healthy control took 1012 ms, above unchanged 1000 ms control threshold",
+      "resolution": "unit-level adapter guards construct the validated target contract instead of repeating Git preflight; integration guards retain real prepareScan",
+      "log": "task-17-mutation.log"
+    },
+    {
+      "command": "ZGW_MUTATION_EVIDENCE_DIR=.omo/evidence/security-scan-unification perl -e 'alarm shift; exec @ARGV' 2400 bun run heavy mutation -- bun run test:mutation security-scan-cli",
+      "phase": "final mutation",
+      "exitCode": 0,
+      "seed": 517915277,
+      "candidates": 254,
+      "sampled": 24,
+      "killed": 24,
+      "survivors": 0,
+      "excluded": 0,
+      "controlMs": 850,
+      "log": "task-17-mutation-rev2.log",
+      "receipt": "2026-10-31T113925.293Z-security-scan-cli-seed517915277.json"
+    }
+  ],
+  "coverage": [
+    "all five D8 reasons; loopback and public-GitHub variants",
+    "normalized Unicode code-point lengths 7/8, ASCII lengths 8/9/10",
+    "case/NFC deduplication, stable sorted bytes and unchanged inode on no-op",
+    "append-only preservation including existing duplicates; explicit prune removal",
+    "only salt and hashes in file; no plaintext in report or file",
+    "atomic replacement preserves the old open descriptor and changes the published inode",
+    "mode 600, no leftover temporary files, no implicit Git staging",
+    "malformed JSON, wrong salt, malformed hash, file and parent symlinks",
+    "all-excluded success with an empty hash list and didScan false",
+    "human and JSON reports; exclusive out file separated from hash storage"
+  ],
+  "newTestAccounting": {
+    "staticTestCallSites": 1,
+    "staticGuardFunctions": 8,
+    "staticRatio": 0.8888888889,
+    "expandedGuards": 17,
+    "expandedTests": 17,
+    "conservativeExpandedRatio": 0.5
+  },
+  "decisions": [
+    "Exclusion reasons are exclusive: automatic, loopback, publicGithub, tooShort, asciiShort.",
+    "Automatic exclusions include both the scanning machine and the exported baseline machine.",
+    "Normalized character length counts Unicode code points, not UTF-16 code units.",
+    "Input and unique counts use the resolved baseline snapshot, including appended automatic account terms.",
+    "CLI main registration remains todo 18; this todo verifies the real runScan/report adapters directly.",
+    "No CHANGELOG or patch-note edits; the orchestrator owns those files."
+  ],
+  "limitations": [
+    "TypeScript LSP cannot initialize because workspace TypeScript 7.0.2 has no tsserver.js; compiler typecheck passed.",
+    "This is todo-level verification, not the later test:all stage gate.",
+    "No new outside-scope production defect was found."
+  ]
+}

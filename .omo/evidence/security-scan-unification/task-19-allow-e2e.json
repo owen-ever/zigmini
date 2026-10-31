@@ -1,0 +1,56 @@
+{
+  "task": 19,
+  "status": "passed",
+  "command": "env -i HOME=\"$HOME\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" TMPDIR=\"$TMPDIR\" PATH=\"$CLEAN_PATH\" LANG=en_US.UTF-8 perl -e 'alarm shift; exec @ARGV' 120 bun run heavy test -- bun .omo/evidence/security-scan-unification/task-19-checks.ts allow",
+  "exitCode": 0,
+  "cliPort": 18659,
+  "baseline": "Synthetic terms and isolated Store; exported through SecurityBaseline",
+  "path": [
+    "defaultChecker().runtimeOccurrences",
+    "canonicalValue",
+    "Store.createSecurityHold",
+    "Store.claimSecurityHold",
+    "Store.reserveSecurityDispatch",
+    "SecurityBaseline.export",
+    "SecurityBaseline.setAllowScopes",
+    "bun src/cli/main.ts scan <fixture> --baseline <export> --scope all --json"
+  ],
+  "results": [
+    {
+      "scenario": "canonical-token",
+      "runtimeOccurrences": 1,
+      "rememberedCanonicalValue": true,
+      "transport": {
+        "exitCode": 1,
+        "allowedRepo": 0,
+        "freshness": "unchecked_offline",
+        "total": 2
+      },
+      "repo": {
+        "exitCode": 0,
+        "allowedRepo": 2,
+        "freshness": "unchecked_offline",
+        "total": 0
+      }
+    },
+    {
+      "scenario": "overlapping-term-and-canonical-token",
+      "runtimeOccurrences": 1,
+      "rememberedCanonicalValue": true,
+      "transport": {
+        "exitCode": 1,
+        "allowedRepo": 0,
+        "freshness": "unchecked_offline",
+        "total": 4
+      },
+      "repo": {
+        "exitCode": 0,
+        "allowedRepo": 4,
+        "freshness": "unchecked_offline",
+        "total": 0
+      }
+    }
+  ],
+  "cleanup": "TASK19_CLEANUP_COMPLETE",
+  "productionAccess": "none"
+}

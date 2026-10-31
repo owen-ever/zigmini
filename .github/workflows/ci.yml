@@ -23,6 +23,7 @@ jobs:
   unit:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env: { ZGW_SECURITY_BASELINE: hash-only }
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
