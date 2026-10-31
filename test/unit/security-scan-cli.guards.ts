@@ -7,6 +7,7 @@ export const ROOT = join(import.meta.dir, "../..");
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	"export function parseScanArgs", "export function scanExitCode", "export async function runScan",
 	"export function scanBaselinePaths", "export function resolveScanBaseline",
+	"export async function scanRepository",
 ].map((anchor) => ({ file: "src/cli/scan.ts", anchor })).concat([
 	{ file: "src/security/baseline.ts", anchor: "export function resolveBaselineSource" },
 	{ file: "src/security/baseline.ts", anchor: "export function readBaseline" },
@@ -17,6 +18,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 export { BASELINE_GUARDS } from "./security-scan-cli-baseline.guards.ts";
 export { GUARDS as FILE_GUARDS } from "./security-baseline.guards.ts";
 export { PROBE_GUARDS } from "./security-scan-cli-probe.guards.ts";
+export { CLI_ALLOW_GUARDS } from "./security-scan-cli-allow.guards.ts";
 interface Modules { readonly scan: typeof import("../../src/cli/scan.ts") }
 export const INVALID_ARGS: readonly (readonly string[])[] = [
 	["--sync-hashes", "--scope", "all"], ["--sync-hashes", "--scope", "git"],

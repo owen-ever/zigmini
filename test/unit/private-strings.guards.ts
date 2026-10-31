@@ -7,6 +7,7 @@ import { deflateRawSync } from "node:zlib";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { makeDex } from "../fixtures/private-dex.ts";
 import { hashOnlySource, legacyListSource, resolveBaselineSource, writeBaselineAtomic } from "../../src/security/baseline.ts";
+export { REPO_ALLOW_GUARDS } from "./security-scan-repo-allow.guards.ts";
 
 // Mutation guard tests for src/security/repo-scan.ts (privacy audit, work 25c2b26a). They take the module as a parameter so the
 // mutation run can execute them against a mutated copy. Every fixture value is synthetic; none is a real personal value.
@@ -33,6 +34,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 		"export function binaryStrings", "export function zipEntries", "function isBinary", "function isZip",
 		"export function scanBytes", "export function parseList", "export function loadPrivateSet",
 		"export function scanTracked", "export function scanGitObjects", "export function parseObjectExceptions",
+		"export function applyRepoAllow",
 	].map((anchor) => ({ file: SCRIPT_FILE, anchor })),
 ];
 
@@ -302,7 +304,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const home = join(dir, "home");
 			mkdirSync(join(home, ".zigmini-release"), { recursive: true });
 			writeFileSync(join(home, ".zigmini-release", "private-strings"), "x\n");
-			deepStrictEqual(source({ ZIGMINI_PRIVATE_STRINGS: "" }, home), legacyListSource(join(home, ".zigmini-release", "private-strings")));
+			deepStrictEqual(source({}, home), legacyListSource(join(home, ".zigmini-release", "private-strings")));
+			deepStrictEqual(source({ ZIGMINI_PRIVATE_STRINGS: "" }, home), legacyListSource(""));
 		});
 	} },
 ];
@@ -501,9 +504,9 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 		const email = ["fixture", "mail.invalidmail.org"].join("@");
 		const record = `${"-----BEGIN "}PRIVATE KEY-----\n${email}\n${"-----END "}PRIVATE KEY-----`;
 		const text = `prefix\n${record}\nsuffix`;
-		// When / Then: the nested address retains its capture range but the canonical record token.
+		// When / Then: the remembered record owns the full enclosing range, including the nested address.
 		const hit = ps.scanBytes("fixture.txt", utf8(text), { hashes: new Set<string>(), terms: [] }).find((finding) => finding.rule === "email");
-		deepStrictEqual(hit?.occurrences, [{ start: text.indexOf(email), end: text.indexOf(email) + email.length, token: record }]);
+		deepStrictEqual(hit?.occurrences, [{ start: text.indexOf(record), end: text.indexOf(record) + record.length, token: record }]);
 	} },
 	{ name: "rule-capture-indices-distinguish-values-repeated-in-the-key", run: ({ ps }) => {
 		// Given: indexOf(value) would incorrectly choose the assignment's key.

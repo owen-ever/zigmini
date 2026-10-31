@@ -8,7 +8,7 @@ import { MUTATION_REGIONS, ROOT } from "../unit/private-strings.guards.ts";
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 // Copies the security engine into a matching temp tree, changes one line and runs the guards against that copy.
 
-const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/private-strings.guards.ts"), guards: ["GUARDS", "REPO_GUARDS", "ENGINE_GUARDS"] };
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/private-strings.guards.ts"), guards: ["GUARDS", "REPO_GUARDS", "ENGINE_GUARDS", "REPO_ALLOW_GUARDS"] };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {
@@ -44,8 +44,26 @@ test("privacy audit guard tests kill a seeded sample of security engine mutants"
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 20);
 	const budgetMs = 240_000;
-	const candidates = enumerateMutants(MUTATION_REGIONS, [RELATIONAL_FLIP, NUMBER_SHIFT]).filter((mutant) => !(mutant.id in EQUIVALENT));
-	const sample = sampleMutants(candidates, seed, count);
+	const candidates = enumerateMutants([...MUTATION_REGIONS,
+		{ file: "src/security/repo-scan.ts", anchor: "function termOccurrences" },
+		{ file: "src/security/repo-scan.ts", anchor: "function locatedPrivate" },
+	], [RELATIONAL_FLIP, NUMBER_SHIFT,
+		{ name: "allow-substring", pattern: /values\.has\(normalizeTerm\(occurrence\.token\)\)/g,
+			replace: () => "[...values].some((value) => normalizeTerm(occurrence.token).includes(value))" },
+		{ name: "allow-hit-value", pattern: /normalizeTerm\(occurrence\.token\)/g, replace: () => "normalizeTerm(hit.value)" },
+		{ name: "allow-any-occurrence", pattern: /hit\.occurrences\.every/g, replace: () => "hit.occurrences.some" },
+		{ name: "allow-transport-scope", pattern: /entry\.scopes\.includes\("repo"\)/g, replace: () => 'entry.scopes.includes("transport")' },
+		{ name: "allow-account-removal", pattern: /accounts\.has\(normalizeTerm\(hit\.value\)\)/g, replace: () => "false" },
+		{ name: "allow-masking-offset", pattern: /const start = mapped\.starts\[at\], end = mapped\.ends\[at \+ hit\.value\.length - 1\];/g,
+			replace: () => "const start = at, end = at + hit.value.length;" },
+	]).filter((mutant) => !(mutant.id in EQUIVALENT));
+	const critical = candidates.filter(({ operator, id, before }) => operator.startsWith("allow-")
+		|| (operator === "relational-flip" && id.includes("#0#while (hit.value.length > 0"))
+		|| (operator === "number-shift" && id.includes("#0#") && before.includes("while (from > 0")));
+	expect(new Set(critical.filter(({ operator }) => operator.startsWith("allow-")).map(({ operator }) => operator)).size).toBe(6);
+	expect(count).toBeGreaterThanOrEqual(critical.length);
+	const criticalIds = new Set(critical.map(({ id }) => id));
+	const sample = [...critical, ...sampleMutants(candidates.filter(({ id }) => !criticalIds.has(id)), seed, count - critical.length)];
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length}`);
 	const started = performance.now();
 	await runControl(sample[0]!, SPEC, runScriptMutant);

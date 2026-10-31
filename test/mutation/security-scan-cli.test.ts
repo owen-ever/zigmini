@@ -7,7 +7,7 @@ import { MUTATION_REGIONS, ROOT } from "../unit/security-scan-cli.guards.ts";
 
 const SPEC: GuardSpec = {
 	module: join(ROOT, "test/unit/security-scan-cli.guards.ts"),
-	guards: ["GUARDS", "BASELINE_GUARDS", "FILE_GUARDS", "PROBE_GUARDS"],
+	guards: ["GUARDS", "BASELINE_GUARDS", "FILE_GUARDS", "PROBE_GUARDS", "CLI_ALLOW_GUARDS"],
 	copy: ["src/cli/scan.ts", "src/security", "src/security-allow.ts", "src/runtime/paths.ts",
 		"scripts/secret-rules.ts", "scripts/secret-scan.rules.json", "scripts/secret-scan.allow.json"],
 };
@@ -21,6 +21,7 @@ test("scan CLI guards kill a fresh seeded sample of argument and exit-code mutat
 		{ name: "exit-code-change", pattern: /return 2;|return 0;|error\.exitCode|\? 3 : 2/g,
 			replace: (value) => value === "return 2;" ? "return 3;" : value === "return 0;" ? "return 1;" : value === "? 3 : 2" ? "? 2 : 3" : "2" },
 		{ name: "permission-change", pattern: /0o600/g, replace: () => "0o644" },
+		{ name: "repo-allow-bypass", pattern: /baseline\.file\?\.allow \?\? \[\]/g, replace: () => "[]" },
 	]).filter(({ id }) => !(id in EQUIVALENT));
 	const critical = candidates.filter(({ operator, before }) =>
 		(operator === "equality-flip" && (before.includes('freshness !== "verified"')
@@ -31,7 +32,9 @@ test("scan CLI guards kill a fresh seeded sample of argument and exit-code mutat
 			|| before.includes("clock.now() - started < 1000")))
 		|| (operator === "negation-removal" && before.includes("const offline = !connected"))
 		|| (operator === "equality-flip" && before.includes('throw new ScanError(error.code === "ENOENT"'))
-		|| (operator === "statement-deletion" && before.includes('if (!(error instanceof Error) || !("code" in error)) throw error;')));
+		|| (operator === "statement-deletion" && before.includes('if (!(error instanceof Error) || !("code" in error)) throw error;'))
+		|| (operator === "logical-flip" && before.includes('|| !("baselineId" in input)'))
+		|| operator === "repo-allow-bypass");
 	expect(critical.length).toBeGreaterThan(0);
 	expect(count).toBeGreaterThanOrEqual(critical.length);
 	const criticalIds = new Set(critical.map(({ id }) => id));

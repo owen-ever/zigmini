@@ -18,6 +18,18 @@ const REVISIONS = [
 ] as const;
 
 export const PROBE_GUARDS: readonly Guard<Modules>[] = [
+	{ name: "revision-classifier-returns-failure-for-nonstring-identities", run: ({ probe }) => {
+		// Given / When / Then: the parser boundary rejects wrong field types without throwing.
+		for (const baselineId of [7, null, [], {}]) {
+			strictEqual(probe.classifyRevision(BASELINE.file, { baselineId, revision: 7 }), "probe_failed");
+		}
+	} },
+	{ name: "revision-classifier-rejects-arrays-even-with-valid-named-fields", run: ({ probe }) => {
+		// Given: the unknown-input boundary must distinguish a record from an array with record properties.
+		const input = Object.assign([], BASELINE.file);
+		// When / Then: valid field values do not turn an array into an accepted revision record.
+		strictEqual(probe.classifyRevision(BASELINE.file, input), "probe_failed");
+	} },
 	{ name: "revision-classification-matrix", run: async ({ probe, scan }) => {
 		for (const entry of REVISIONS) {
 			// Given: a validated local snapshot and a reachable service.

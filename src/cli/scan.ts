@@ -3,8 +3,8 @@ import { accessSync, constants, lstatSync, readFileSync, realpathSync } from "no
 import { homedir, userInfo } from "node:os";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { runtimePaths, securityBaselinePaths, type Env } from "../runtime/paths.ts";
-import { readBaseline, resolveBaselineSource, type BaselineFile } from "../security/baseline.ts";
-import { parseList, parseObjectExceptions } from "../security/repo-scan.ts";
+import { hashOnlySource, readBaseline, resolveBaselineSource, type BaselineFile } from "../security/baseline.ts";
+import { applyRepoAllow, loadPrivateSet, parseList, parseObjectExceptions, scanGitObjects, scanTracked, type PrivateFinding } from "../security/repo-scan.ts";
 import { machineTerms } from "../security/terms.ts";
 import type { Language } from "./messages.ts";
 
@@ -141,6 +141,7 @@ export interface ResolvedScanBaseline extends ScanBaseline {
 	readonly file: BaselineFile | null;
 	readonly terms: readonly string[];
 	readonly home: string;
+	readonly user: string;
 }
 export interface ScanBaselineDeps {
 	readonly env?: Env;
@@ -193,9 +194,28 @@ export function resolveScanBaseline(options: ScanOptions, deps: ScanBaselineDeps
 	const machine = deps.machine ?? { home: homedir(), user: userInfo().username };
 	const automatic = machineTerms(machine);
 	return { source: source.kind, revision: file?.revision ?? null, file,
-		terms: [...terms, ...automatic.terms.filter((term) => !terms.includes(term))], home: automatic.home };
+		terms: [...terms, ...automatic.terms.filter((term) => !terms.includes(term))], home: automatic.home, user: machine.user };
 }
 export interface ScanResult { readonly counts: { readonly total: number } }
+export interface RepositoryScanResult extends ScanResult {
+	readonly findings: readonly PrivateFinding[];
+	readonly allowedRepo: number;
+	readonly hashes: number | "absent";
+}
+
+/** Scan the selected snapshot, then apply repository permissions before counting or reporting. */
+export async function scanRepository(options: ScanOptions, target: ScanTarget, baseline: ResolvedScanBaseline): Promise<RepositoryScanResult> {
+	const machine = { home: baseline.home, user: baseline.user };
+	const loaded = loadPrivateSet(hashOnlySource(), join(target.root, "scripts/private-strings.hashes.json"), machine);
+	const set = { hashes: loaded.hashes, terms: baseline.terms };
+	const findings = [
+		...(options.scope === "git" ? [] : scanTracked(target.root, set)),
+		...(options.scope === "tracked" ? [] : scanGitObjects(target.gitDir, set, target.exceptions)),
+	];
+	const { kept, allowedRepo } = applyRepoAllow(findings, baseline.file?.allow ?? [], machine);
+	return { findings: kept, counts: { total: kept.length }, allowedRepo, hashes: loaded.hashCount };
+}
+
 export interface ScanReport {
 	readonly status: "complete" | "incomplete" | "not_scanned";
 	readonly didScan: boolean;

@@ -14,9 +14,9 @@ import { homedir, userInfo } from "node:os";
 import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import { dexStrings } from "./dex-strings.ts";
-import { findPrivate, HASH_SALT, machineTerms, PUBLIC_ACCOUNT, candidates, PATTERNS, HOME_PATH, NON_PERSONAL_HOMES } from "./terms.ts";
+import { findPrivate, HASH_SALT, machineTerms, normalizeTerm, PUBLIC_ACCOUNT, candidates, PATTERNS, HOME_PATH, NON_PERSONAL_HOMES } from "./terms.ts";
 import type { PrivateHit as TermHit, PrivateSet } from "./terms.ts";
-import { readBaseline, type BaselineSource } from "./baseline.ts";
+import { readBaseline, type BaselineAllow, type BaselineSource } from "./baseline.ts";
 import { canonicalSecurityValue } from "../security-allow.ts";
 import { compileRules, entropy, isAllowed, validateAllow, type Rule } from "../../scripts/secret-rules.ts";
 import ruleConfig from "../../scripts/secret-scan.rules.json";
@@ -40,6 +40,27 @@ export interface LoadedPrivateSet extends PrivateSet {
 	/** Report absent hashes separately from an empty, valid hash file. */
 	readonly hashCount: number | "absent";
 	readonly listTerms: number;
+}
+
+/** Exact approved tokens own spans in one file; every occurrence of a finding must be covered. */
+export function applyRepoAllow(findings: readonly PrivateFinding[], allow: readonly BaselineAllow[], machine: { readonly home: string; readonly user: string }) {
+	const accounts = new Set(machineTerms(machine).terms.map(normalizeTerm));
+	const values = new Set(allow.filter((entry) => entry.scopes.includes("repo") && !accounts.has(normalizeTerm(entry.value)))
+		.map((entry) => normalizeTerm(entry.value)));
+	const spans = new Map<string, PrivateOccurrence[]>();
+	for (const hit of findings) for (const occurrence of hit.occurrences ?? []) {
+		if (values.has(normalizeTerm(occurrence.token))) {
+			const allowed = spans.get(hit.file) ?? [];
+			allowed.push(occurrence);
+			spans.set(hit.file, allowed);
+		}
+	}
+	const kept = findings.filter((hit) => {
+		if (hit.rule === "user-home-path" || accounts.has(normalizeTerm(hit.value)) || !hit.occurrences?.length) return true;
+		const allowed = spans.get(hit.file) ?? [];
+		return !hit.occurrences.every((occurrence) => allowed.some((span) => span.start <= occurrence.start && occurrence.end <= span.end));
+	});
+	return { kept, allowedRepo: findings.length - kept.length };
 }
 
 export class RepoScanError extends Error {
@@ -110,7 +131,7 @@ function termOccurrences(text: string, hit: TermHit): PrivateOccurrence[] {
 }
 
 /** Enrich existing detections without changing their order, values, or count. */
-function locatedPrivate(text: string, set: PrivateSet, binary: boolean, file: string, body = text, offset = 0): PrivateHit[] {
+function locatedPrivate(text: string, set: PrivateSet, binary: boolean, file?: string, body = text, offset = 0): PrivateHit[] {
 	const hits = findPrivate(text, set, binary, file);
 	if (hits.length === 0) return [];
 	const positions = new Map<string, PrivateOccurrence[][]>();
@@ -131,7 +152,10 @@ function locatedPrivate(text: string, set: PrivateSet, binary: boolean, file: st
 			const value = match[rule.group ?? 0], range = match.indices?.[rule.group ?? 0];
 			if (!value || !range || (rule.minEntropy !== undefined && entropy(value) < rule.minEntropy) || isAllowed(rule.id, value, ALLOW, file)) continue;
 			const start = lineOffset + range[0], end = lineOffset + range[1];
-			remember(rule.id, value, { start, end, token: canonicalSecurityValue(body, rule.id, offset + start, offset + end) });
+			const token = canonicalSecurityValue(body, rule.id, offset + start, offset + end);
+			// The canonical value is a body substring enclosing this capture, not necessarily the first equal string.
+			const tokenStart = body.lastIndexOf(token, offset + start);
+			remember(rule.id, value, { start: tokenStart - offset, end: tokenStart + token.length - offset, token });
 		}
 		lineOffset += line.length + 1;
 	}
@@ -266,7 +290,7 @@ export function scanGitObjects(gitDir: string, set: PrivateSet, exceptions: Read
 		if (line !== "") names.set(id!, path.join(" "));
 	}
 	const refs = scope.included.map(({ ref }) => ref);
-	const findings: PrivateFinding[] = refs.flatMap((ref) => findPrivate(ref, set).map((hit) => ({ ...hit, file: `ref ${ref}` })));
+	const findings: PrivateFinding[] = refs.flatMap((ref) => locatedPrivate(ref, set, false).map((hit) => ({ ...hit, file: `ref ${ref}` })));
 	const ids = [...names.keys()].filter((id) => !exceptions.has(id));
 	const out = git(["cat-file", "--batch"], `${ids.join("\n")}\n`);
 	let at = 0;

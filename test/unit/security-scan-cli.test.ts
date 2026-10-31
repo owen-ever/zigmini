@@ -4,9 +4,12 @@ import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as scan from "../../src/cli/scan.ts";
+import * as ps from "../../src/security/repo-scan.ts";
 import { GUARDS, harness, options } from "./security-scan-cli.guards.ts";
+import { REPO_ALLOW_GUARDS } from "./security-scan-repo-allow.guards.ts";
 
 for (const guard of GUARDS) test(`scan argument guard: ${guard.name}`, () => guard.run({ scan }));
+for (const guard of REPO_ALLOW_GUARDS) test(`repository allow guard: ${guard.name}`, () => guard.run({ ps }));
 
 test("input validation uses the linked HEAD and rejects unsafe targets before reading any baseline", async () => {
 	// Given: unrelated repositories and a linked branch whose HEAD differs from the common HEAD.
