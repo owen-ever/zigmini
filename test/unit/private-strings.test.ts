@@ -8,6 +8,25 @@ import * as ps from "../../src/security/repo-scan.ts";
 import { hashOnlySource, resolveBaselineSource } from "../../src/security/baseline.ts";
 import * as scan from "../../scripts/secret-scan.ts";
 import { GUARDS, LISTED, REPO_GUARDS, ROOT, TERM } from "./private-strings.guards.ts";
+import { allowBaseline, withAllowRepo } from "./security-scan-cli-allow.guards.ts";
+import { writeBaselineAtomic } from "../../src/security/baseline.ts";
+
+test("f2 actual repository gate agrees with CLI on a repo-allowed Git finding", () => withAllowRepo(async ({ dir, repo, git }) => {
+	writeFileSync(join(repo, "fixture.txt"), `${TERM}\n`);
+	git("add", "fixture.txt"); git("commit", "-q", "-m", "fixture");
+	const path = join(dir, "secrets", "baseline.json");
+	expect(writeBaselineAtomic(path, allowBaseline([{ value: TERM, scopes: ["transport", "repo"] }]))).toEqual({ ok: true });
+	const cli = await import("../../src/cli/scan.ts");
+	const input = cli.parseScanArgs([repo, "--scope", "git", "--baseline", path], ROOT);
+	if (typeof input === "string") throw new Error(input);
+	const baseline = cli.resolveScanBaseline(input, { env: { HOME: dir, ZGW_PORT: "18659" }, err() {} });
+	expect((await cli.scanRepository(input, cli.prepareScan(input, [path]), baseline)).counts.total).toBe(0);
+	// Run the actual gate assertion, not a second implementation of its permission pipeline.
+	const child = Bun.spawnSync([process.execPath, "test", "test/unit/private-strings.test.ts", "-t",
+		"^every commit, tag and file reachable"], { cwd: ROOT, env: { ...process.env,
+		ZGW_SECURITY_BASELINE_FILE: path, ZGW_SECURITY_BASELINE: undefined, ZGW_PRIVATE_SCAN_GIT_DIR: join(repo, ".git") } });
+	expect(child.exitCode).toBe(0);
+}), 120_000);
 
 for (const guard of [...GUARDS, ...REPO_GUARDS]) test(`private-strings guard: ${guard.name}`, () => guard.run({ ps }));
 
@@ -17,7 +36,6 @@ function repositorySet(): ps.LoadedPrivateSet {
 	const source = hashOnly ? hashOnlySource() : resolveBaselineSource({});
 	if (!hashOnly) expect(["baseline", "legacy-list"]).toContain(source.kind);
 	const set = ps.loadPrivateSet(source);
-	if (!hashOnly) expect(set.listTerms).toBeGreaterThan(0);
 	expect(set.hashCount).not.toBe("absent");
 	expect(set.hashes.size).toBeGreaterThanOrEqual(10);
 	console.info("SECURITY_BASELINE_SOURCE", source.kind);
@@ -25,7 +43,8 @@ function repositorySet(): ps.LoadedPrivateSet {
 }
 
 /** Where a finding is, never its value: "rule file:line". At most 50 lines and the total. */
-function places(hits: readonly ps.PrivateFinding[], set: ps.PrivateSet): string[] {
+function places(raw: readonly ps.PrivateFinding[], set: ps.LoadedPrivateSet): string[] {
+	const { kept: hits } = ps.applyRepoAllow(raw, set.allow, set.machine);
 	if (hits.length === 0) return [];
 	const byRule: Record<string, number> = {};
 	for (const hit of hits) byRule[hit.rule] = (byRule[hit.rule] ?? 0) + 1;
@@ -70,7 +89,7 @@ test("the files npm would pack and the APK sources have no private string", () =
 	const set = repositorySet();
 	const packed = shape.packDryRun(ROOT).files;
 	const apk = scan.apkSourceFiles(ROOT);
-	expect(ps.scanPrivateFiles(ROOT, [...packed, ...apk], set).map((hit) => `${hit.rule} ${hit.file}:${hit.line ?? "-"}`)).toEqual([]);
+	expect(places(ps.scanPrivateFiles(ROOT, [...packed, ...apk], set), set)).toEqual([]);
 });
 
 test("secret-scan --pack fails on a private string and prints only the redacted value", () => {

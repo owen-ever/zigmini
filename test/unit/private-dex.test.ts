@@ -33,7 +33,7 @@ for (const fixture of cases) for (const zipped of [false, true]) test(`secret-sc
 		const name = zipped ? "fixture.apk" : "fixture.dex";
 		writeFileSync(join(dir, name), zipped ? makeZip([{ name: "classes.dex", data: fixture.data, deflate: true }]) : fixture.data);
 		writeFileSync(join(dir, "pack.txt"), `${name}\n`);
-		writeFileSync(join(dir, "private-list"), "");
+		writeFileSync(join(dir, "private-list"), "fixture-nonmatching-registration\n");
 		// When: invoke the actual committed CLI surface, not a mocked scanner.
 		const child = Bun.spawn([process.execPath, join(import.meta.dir, "../../scripts/secret-scan.ts"), "--pack", "pack.txt", "--private-list", "private-list"], {
 			cwd: dir, stdout: "pipe", stderr: "pipe", timeout: 15_000,

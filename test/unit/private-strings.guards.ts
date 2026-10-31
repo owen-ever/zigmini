@@ -1,5 +1,6 @@
 import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -233,7 +234,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			{ name: "two.dex", data: utf8(`second ${TERM}`), deflate: true, extra: new Uint8Array(5).fill(1), comment: utf8("x") },
 		]);
 		deepStrictEqual(ps.zipEntries(padded).map((entry) => [entry.name, new TextDecoder().decode(entry.data)]), [["one.txt", "first"], ["two.dex", `second ${TERM}`]]);
-		throws(() => ps.zipEntries(makeZip([{ name: "b.bin", data: utf8("bzip2 body"), method: 12 }])), /private_scan_zip_method:b\.bin/);
+		throws(() => ps.zipEntries(makeZip([{ name: "b.bin", data: utf8("bzip2 body"), method: 12 }])), /^Error: private_scan_zip_method$/);
 	} },
 	{ name: "scan-bytes-reads-text-lines-binaries-and-zip-entries", run: ({ ps }) => {
 		deepStrictEqual(ps.scanBytes("a.txt", utf8(`ok\nsee ${TERM} here`), set(ps)), [{ rule: "private-term", value: TERM, file: "a.txt", line: 2,
@@ -289,7 +290,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			writeFileSync(hashes, JSON.stringify({ salt: ps.HASH_SALT, hashes: [ps.hashTerm(TERM)] }));
 			writeFileSync(list, `# c\n${LISTED.toUpperCase()}\n`);
 			const machine = { home: HOME, user: "" };
-			deepStrictEqual(ps.loadPrivateSet(hashOnlySource(), hashes, machine), { hashes: new Set([ps.hashTerm(TERM)]), terms: [], hashCount: 1, listTerms: 0 });
+			deepStrictEqual(ps.loadPrivateSet(hashOnlySource(), hashes, machine), {
+				hashes: new Set([ps.hashTerm(TERM)]), terms: [], hashCount: 1, listTerms: 0, allow: [], machine,
+			});
 			deepStrictEqual(ps.loadPrivateSet(legacyListSource(list), hashes, machine).terms, [LISTED]);
 			writeFileSync(hashes, JSON.stringify({ salt: "other", hashes: [] }));
 			throws(() => ps.loadPrivateSet(hashOnlySource(), hashes), /private_scan_hashes_invalid/);
@@ -375,7 +378,7 @@ export const REPO_GUARDS: readonly Guard<Modules>[] = [
 		const found = (hits: readonly { rule: string; file: string; line?: number }[]) => hits.map((hit) => `${hit.rule} ${hit.file.split(" ").slice(0, 2).join(" ")}:${hit.line ?? "-"}`);
 		deepStrictEqual(found(ps.scanTracked(dir, set(ps))), ["private-list a.txt:2", "private-term my app.apk!classes.dex:-"]);
 		const objects = ps.scanGitObjects(join(dir, ".git"), set(ps)).map((hit) => `${hit.rule} ${hit.file.replace(/[0-9a-f]{40}/, "<id>")}:${hit.line ?? "-"}`).sort();
-		deepStrictEqual(objects, [`phone-model ref refs/tags/${phone}:-`, "private-list blob a.txt <id>:2", "private-list ref refs/tags/fix/fixture-id-4417:-", "private-term blob my app.apk <id>:-",
+		deepStrictEqual(objects, [`phone-model ref refs/tags/${phone}:-`, "private-list blob a.txt <id>:2", "private-list ref refs/tags/fix/fixture-id-4417:-", "private-term blob my app.apk <id>!classes.dex:-",
 			"private-term commit <id>:5", "user-home-path tag <id>:6"]);
 		rmSync(join(dir, "a.txt"));
 		deepStrictEqual(found(ps.scanTracked(dir, set(ps))), ["private-term my app.apk!classes.dex:-"]);
@@ -384,6 +387,62 @@ export const REPO_GUARDS: readonly Guard<Modules>[] = [
 
 /** Source-contract and location guards also run against real scanner mutants. */
 export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
+	{ name: "f2-git-archive-permissions-stay-entry-local", run: ({ ps }) => withDir((dir) => {
+		// Given: equal capture offsets in two entries, but only one exact approved token.
+		const git = (...args: string[]) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8",
+			env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1",
+				GIT_AUTHOR_NAME: "Fixture", GIT_COMMITTER_NAME: "Fixture",
+				GIT_AUTHOR_EMAIL: ["fixture", "example.invalid"].join("@"), GIT_COMMITTER_EMAIL: ["fixture", "example.invalid"].join("@") } });
+		git("init", "-q", "-b", "dev");
+		writeFileSync(join(dir, "fixture.zip"), makeZip([
+			{ name: "approved.txt", data: utf8(TERM) }, { name: "unapproved.txt", data: utf8(`${TERM}-extra`) },
+		]));
+		git("add", "fixture.zip"); git("commit", "-q", "-m", "fixture");
+		const hits = ps.scanGitObjects(join(dir, ".git"), { terms: [TERM], hashes: new Set() });
+		strictEqual(hits.length, 2);
+		deepStrictEqual(hits[0]?.occurrences?.map(({ start, end }) => [start, end]), hits[1]?.occurrences?.map(({ start, end }) => [start, end]));
+		// When / Then: one entry cannot grant a span to the other entry of the same blob.
+		const result = ps.applyRepoAllow(hits, [{ value: TERM, scopes: ["transport", "repo"] }], { home: HOME, user: "fixture" });
+		deepStrictEqual(result.kept, [hits[1]]);
+		strictEqual(result.allowedRepo, 1);
+	}) },
+	{ name: "f2-loader-retains-validated-repo-allow-snapshot", run: ({ ps }) => withDir((dir) => {
+		const path = join(dir, "secrets", "baseline.json"), hashes = join(dir, "absent");
+		const machine = { home: HOME, user: "PlorBin" };
+		const file = { schemaVersion: 1, baselineId: "fixture", revision: 1, terms: [TERM], home: HOME, user: "other-machine",
+			allow: [{ value: TERM, scopes: ["transport", "repo"] }, { value: "plorbin", scopes: ["transport", "repo"] }],
+			exportedAt: "2000-01-01T00:00:00Z", gatewayVersion: "0.0.0" } as const;
+		deepStrictEqual(writeBaselineAtomic(path, file), { ok: true });
+		const loaded = ps.loadPrivateSet({ kind: "baseline", path, explicit: true }, hashes, machine);
+		deepStrictEqual(writeBaselineAtomic(path, { ...file, allow: [] }), { ok: true });
+		// When / Then: the retained snapshot removes only explicit repo grants, never the local account.
+		const hits = ps.scanBytes("fixture.txt", utf8(`${TERM} plorbin`), loaded);
+		deepStrictEqual(ps.applyRepoAllow(hits, loaded.allow, loaded.machine).kept.map(({ value }) => value), ["plorbin"]);
+		for (const source of [hashOnlySource(), legacyListSource(join(dir, "legacy"))]) {
+			writeFileSync(join(dir, "legacy"), TERM);
+			const other = ps.loadPrivateSet(source, hashes, machine);
+			deepStrictEqual(other.allow, []);
+		}
+	}) },
+	{ name: "f2-empty-selected-lists-fail-before-machine-terms", run: ({ ps }) => withDir((dir) => {
+		const path = join(dir, "legacy"), hashes = join(dir, "absent");
+		const empty = (error: unknown) => error instanceof ps.RepoScanError && error.code === "private_scan_baseline_empty" && error.exitCode === 3;
+		for (const text of ["", " \n# fixture comment\n"]) {
+			writeFileSync(path, text);
+			throws(() => ps.loadPrivateSet(legacyListSource(path), hashes, { home: HOME, user: "PlorBin" }), empty);
+		}
+		// JSON's existing empty result must use the same typed exit code.
+		writeBaselineAtomic(path, { schemaVersion: 1, baselineId: "fixture", revision: 0, terms: [], home: HOME, user: "fixture",
+			allow: [], exportedAt: "2000-01-01T00:00:00Z", gatewayVersion: "0.0.0" });
+		throws(() => ps.loadPrivateSet({ kind: "baseline", path, explicit: true }, hashes), empty);
+		deepStrictEqual(ps.loadPrivateSet(hashOnlySource(), hashes, { home: HOME, user: "PlorBin" }).terms, ["plorbin"]);
+	}) },
+	{ name: "f2-unsupported-zip-method-errors-never-contain-entry-values", run: ({ ps }) => {
+		const registered = ["zorb", "lax"].join("");
+		const bytes = makeZip([{ name: `${registered}.txt`, data: utf8("fixture"), method: 12 }]);
+		throws(() => ps.scanBytes("fixture.zip", bytes, { terms: [registered], hashes: new Set() }),
+			(error: unknown) => error instanceof Error && !error.message.includes(registered) && error.message === "private_scan_zip_method");
+	} },
 	{ name: "object-exceptions-skip-only-listed-oids-and-never-tracked-files", run: ({ ps }) => withDir((dir) => {
 		// Given: one synthetic sensitive blob, with fixed, non-personal commit metadata.
 		const env = { ...process.env, HOME: dir, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1",

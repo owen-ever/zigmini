@@ -3,9 +3,14 @@ import * as fs from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SecurityBaseline } from "../../src/security-baseline.ts";
-import { readBaseline } from "../../src/security/baseline.ts";
+import { readBaseline, type BaselineFile } from "../../src/security/baseline.ts";
 import { defaultChecker, handleHeld, handleSecurityAllowedValues, MessageGuard } from "../../src/security-check.ts";
 import { Store } from "../../src/store.ts";
+
+function emptyExport(path: string): BaselineFile {
+	expect(readBaseline({ kind: "baseline", path, explicit: true })).toEqual({ ok: false, error: "empty" });
+	return JSON.parse(fs.readFileSync(path, "utf8"));
+}
 
 async function fixture(run: (context: {
 	store: Store; guard: MessageGuard; baseline: SecurityBaseline; path: string;
@@ -56,11 +61,9 @@ for (const failure of [false, true]) {
 		expect(sends).toBe(1);
 		expect(events).toEqual([1]);
 		expect(baseline.status().exportError).toBe(failure ? "write_failed" : null);
-		const file = readBaseline({ kind: "baseline", path, explicit: true });
-		expect(file.ok).toBe(true);
-		if (!file.ok) throw new Error("fixture_export_missing");
-		expect(file.file.revision).toBe(failure ? 0 : 1);
-		expect(file.file.allow).toEqual(failure ? [] : [{ value: text, scopes: ["transport"] }]);
+		const file = emptyExport(path);
+		expect(file.revision).toBe(failure ? 0 : 1);
+		expect(file.allow).toEqual(failure ? [] : [{ value: text, scopes: ["transport"] }]);
 	}));
 
 	test(`allow deletion response survives export failure=${failure}`, () => fixture(async ({ store, guard, baseline, path, updated, events }) => {
@@ -86,9 +89,8 @@ for (const failure of [false, true]) {
 		expect(await response?.json()).toEqual({ revision: 2, removed: 1 });
 		expect(events).toEqual([1, 2]);
 		expect(baseline.status().exportError).toBe(failure ? "write_failed" : null);
-		const file = readBaseline({ kind: "baseline", path, explicit: true });
-		if (!file.ok) throw new Error("fixture_export_missing");
-		expect(file.file.revision).toBe(failure ? 1 : 2);
-		expect(file.file.allow).toEqual(failure ? [{ value: text, scopes: ["transport"] }] : []);
+		const file = emptyExport(path);
+		expect(file.revision).toBe(failure ? 1 : 2);
+		expect(file.allow).toEqual(failure ? [{ value: text, scopes: ["transport"] }] : []);
 	}));
 }

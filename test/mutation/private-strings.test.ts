@@ -58,11 +58,21 @@ test("privacy audit guard tests kill a seeded sample of security engine mutants"
 		{ name: "allow-account-removal", pattern: /accounts\.has\(normalizeTerm\(hit\.value\)\)/g, replace: () => "false" },
 		{ name: "allow-masking-offset", pattern: /const start = mapped\.starts\[at\], end = mapped\.ends\[at \+ hit\.value\.length - 1\];/g,
 			replace: () => "const start = at, end = at + hit.value.length;" },
+		{ name: "f2-archive-identity-removal", pattern: /file: `\$\{label\}\$\{hit\.file\.slice\(file\.length\)\}`/g,
+			replace: () => "file: label" },
+		{ name: "f2-allow-snapshot-removal", pattern: /allow = result\.file\.allow;/g, replace: () => "allow = [];" },
+		{ name: "f2-empty-list-acceptance", pattern: /if \(terms\.length === 0\) throw new RepoScanError\("private_scan_baseline_empty", 3\);/g,
+			replace: () => "" },
+		{ name: "f2-empty-baseline-exit-change", pattern: /result\.error === "missing" \|\| result\.error === "empty"/g,
+			replace: () => 'result.error === "missing"' },
+		{ name: "f2-zip-error-entry-leak", pattern: /new RepoScanError\("private_scan_zip_method"\)/g,
+			replace: () => "new RepoScanError(`private_scan_zip_method:${name}`)" },
 	]).filter((mutant) => !(mutant.id in EQUIVALENT));
-	const critical = candidates.filter(({ operator, id, before }) => operator.startsWith("allow-")
+	const critical = candidates.filter(({ operator, id, before }) => operator.startsWith("allow-") || operator.startsWith("f2-")
 		|| (operator === "relational-flip" && id.includes("#0#while (hit.value.length > 0"))
 		|| (operator === "number-shift" && id.includes("#0#") && before.includes("while (from > 0")));
 	expect(new Set(critical.filter(({ operator }) => operator.startsWith("allow-")).map(({ operator }) => operator)).size).toBe(6);
+	expect(new Set(critical.filter(({ operator }) => operator.startsWith("f2-")).map(({ operator }) => operator)).size).toBe(5);
 	expect(count).toBeGreaterThanOrEqual(critical.length);
 	const criticalIds = new Set(critical.map(({ id }) => id));
 	const sample = [...critical, ...sampleMutants(candidates.filter(({ id }) => !criticalIds.has(id)), seed, count - critical.length)];
