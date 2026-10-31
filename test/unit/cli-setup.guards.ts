@@ -330,9 +330,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(box.calls.engine, [{ acceptLicense: true, engineOnly: true, asked: false }]);
 			strictEqual(box.calls.start, 0);
 			deepStrictEqual([existsSync(box.deps.paths.secrets), existsSync(join(box.home, "config.env")), existsSync(box.deps.paths.voiceSettingFile)], [false, false, false]);
+			// Bug 232: a finished engine-only step saves the chosen language; a failed one leaves no language file.
+			strictEqual(readFileSync(join(box.home, LANGUAGE_FILE), "utf8").trim(), "ko");
 		});
 		await withSandbox({ engineError: "boom" }, async (box) => {
 			strictEqual(await setup.runSetup({ ...BASE, engineOnly: true }, box.deps), 1);
+			strictEqual(existsSync(join(box.home, LANGUAGE_FILE)), false);
 		});
 	} },
 	{ name: "interactive setup asks for the engine license and the notion token; y accepts, anything else declines", run: async ({ setup }) => {
