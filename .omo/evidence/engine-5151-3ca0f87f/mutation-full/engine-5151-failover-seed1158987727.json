@@ -1,0 +1,61 @@
+{
+  "seed": 1158987727,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-provider-failover.patch#one-m-phrase-dropped#0#+        /\\busage credits required for 1m context\\b/.test(text)) {",
+      "file": "host/omo-check/patches/omo-5.1.51-provider-failover.patch",
+      "line": 10,
+      "operator": "one-m-phrase-dropped",
+      "before": "+        /\\busage credits required for 1m context\\b/.test(text)) {",
+      "after": "+        /\\busage credits required for 1m context\\b/.test(\"\")) {",
+      "killedBy": "5151 one-m credits refusal is a long-context refusal only on a legacy request: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-provider-failover.patch#summary-request-id-reused#0#+            sessionId: uuidv7(),",
+      "file": "host/omo-check/patches/omo-5.1.51-provider-failover.patch",
+      "line": 46,
+      "operator": "summary-request-id-reused",
+      "before": "+            sessionId: uuidv7(),",
+      "after": "+            sessionId: affinitySessionId,",
+      "killedBy": "5151 summary request keeps a fresh request id and the caller session affinity: false == true",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-provider-failover.patch#summary-affinity-dropped#0#+            ...(affinitySessionId ? { affinitySessionId } : {}),",
+      "file": "host/omo-check/patches/omo-5.1.51-provider-failover.patch",
+      "line": 47,
+      "operator": "summary-affinity-dropped",
+      "before": "+            ...(affinitySessionId ? { affinitySessionId } : {}),",
+      "after": "+            ...({}),",
+      "killedBy": "5151 summary request keeps a fresh request id and the caller session affinity: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-provider-failover.patch#failover-comparison-flip#2#+                if (selectError !== null && typeof selectError === \"object\" && selectError.original === undefined)",
+      "file": "host/omo-check/patches/omo-5.1.51-provider-failover.patch",
+      "line": 23,
+      "operator": "failover-comparison-flip",
+      "before": "+                if (selectError !== null && typeof selectError === \"object\" && selectError.original === undefined)",
+      "after": "+                if (selectError !== null && typeof selectError === \"object\" && selectError.original !== undefined)",
+      "killedBy": "5151 all accounts blocked keeps the failure that blocked the last account: false == true",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-provider-failover.patch#original-dropped#0#+                    selectError.original = classified;",
+      "file": "host/omo-check/patches/omo-5.1.51-provider-failover.patch",
+      "line": 24,
+      "operator": "original-dropped",
+      "before": "+                    selectError.original = classified;",
+      "after": "+                    selectError.original = undefined;",
+      "killedBy": "5151 all accounts blocked keeps the failure that blocked the last account: false == true",
+      "verdict": "killed",
+      "ms": 73
+    }
+  ],
+  "survivors": []
+}

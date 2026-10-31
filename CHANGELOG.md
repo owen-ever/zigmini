@@ -4,6 +4,18 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Engine pin moves to OMO 5.1.51 / senpi 2026.10.27-1 (thread schema 10, unchanged). The package selects
+  patched build `5.1.51-zgw` (manifest revision 1, seven patches, 68 files). The five 5.1.48 patches are ported
+  (none absorbed upstream). The sixth fixes bug 234: Claude's "Usage credits required for 1M context" refusal is
+  a long-context refusal again (legacy `[1m]` requests retry at the standard window instead of blocking the
+  account), compaction summaries carry the caller session so a limit no longer becomes a shared 60-second block
+  for every session, and "all accounts blocked" keeps the original provider error. The seventh fixes bug 237:
+  with automatic summary model selection on a Claude subscription, a summary input over the standard 200k
+  window goes to a model that opens 1M without usage credits (the main model, for example Opus 5.5) instead of
+  Sonnet 4.6, which needs credits for 1M. Smaller inputs keep the light model; an explicit `compaction.model`
+  still wins. Installed releases keep their
+  own engine until `zigmini update`; the update installs the new engine. Session, auth and memory files need no
+  migration. README install steps now name `omo-ai@5.1.51`.
 - Docs only: `docs/patch-notes-next.md` records bug 232 (a setup CLI mutation watcher gap
   found by the persona-sessions full mutation run). No behavior change.
 - Development check: the pre-dev-merge security check (`test:all`, bug 163) now reads Git objects only from the work branch

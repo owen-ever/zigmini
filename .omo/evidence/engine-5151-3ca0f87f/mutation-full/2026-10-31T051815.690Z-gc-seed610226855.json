@@ -1,0 +1,233 @@
+{
+  "target": "improvement 66 resource cleanup (src/gc.ts)",
+  "seed": 610226855,
+  "count": 20,
+  "candidates": 138,
+  "excluded": {
+    "src/gc.ts#statement-deletion#0#return null;": "parseRpcUnits: without the catch's return, body stays undefined and the next line returns null for any non-array"
+  },
+  "ms": 2423,
+  "results": [
+    {
+      "id": "src/gc.ts#equality-flip#0#if (current === null) return [];",
+      "file": "src/gc.ts",
+      "line": 118,
+      "operator": "equality-flip",
+      "before": "\tif (current === null) return [];",
+      "after": "\tif (current !== null) return [];",
+      "killedBy": "omo-folders-spare-current-previous-and-running: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/persona/files.ts#equality-flip#0#return timestamp === undefined ? null : Date.parse(timestamp);",
+      "file": "src/persona/files.ts",
+      "line": 14,
+      "operator": "equality-flip",
+      "before": "\treturn timestamp === undefined ? null : Date.parse(timestamp);",
+      "after": "\treturn timestamp !== undefined ? null : Date.parse(timestamp);",
+      "killedBy": "persona-trash-writer-round-trip-age-0: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/gc.ts#equality-flip#2#if (typeof version !== \"string\" || typeof verdict !== \"string\" || typeof ageMs !== \"number\" || typeof rssKb !== \"number\") return null;",
+      "file": "src/gc.ts",
+      "line": 263,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof version !== \"string\" || typeof verdict !== \"string\" || typeof ageMs !== \"number\" || typeof rssKb !== \"number\") return null;",
+      "after": "\t\tif (typeof version !== \"string\" || typeof verdict !== \"string\" || typeof ageMs === \"number\" || typeof rssKb !== \"number\") return null;",
+      "killedBy": "rpc-listing-is-all-or-nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/gc.ts#negation-removal#0#return inside(root, full) && !PROTECTED_SEGMENTS.some((segment) => full.includes(segment));",
+      "file": "src/gc.ts",
+      "line": 89,
+      "operator": "negation-removal",
+      "before": "\treturn inside(root, full) && !PROTECTED_SEGMENTS.some((segment) => full.includes(segment));",
+      "after": "\treturn inside(root, full) && PROTECTED_SEGMENTS.some((segment) => full.includes(segment));",
+      "killedBy": "persona-trash-is-npm-only-and-pick-cleaned: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/gc.ts#statement-deletion#0#if (!kinds.every((kind) => (GC_KINDS as readonly unknown[]).includes(kind))) return null;",
+      "file": "src/gc.ts",
+      "line": 227,
+      "operator": "statement-deletion",
+      "before": "\tif (!kinds.every((kind) => (GC_KINDS as readonly unknown[]).includes(kind))) return null;",
+      "after": "",
+      "killedBy": "selection-needs-known-kinds-or-string-ids: {\"kinds\":[\"bogus\"]}",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/gc.ts#equality-flip#0#const old = entries.filter((entry) => entry.type === \"dir\" && TEMP_NAME.test(entry.name) && now - entry.mtimeMs > TEMP_MIN_AGE_MS);",
+      "file": "src/gc.ts",
+      "line": 158,
+      "operator": "equality-flip",
+      "before": "\tconst old = entries.filter((entry) => entry.type === \"dir\" && TEMP_NAME.test(entry.name) && now - entry.mtimeMs > TEMP_MIN_AGE_MS);",
+      "after": "\tconst old = entries.filter((entry) => entry.type !== \"dir\" && TEMP_NAME.test(entry.name) && now - entry.mtimeMs > TEMP_MIN_AGE_MS);",
+      "killedBy": "temp-dirs-old-unused-and-named-by-no-process: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/gc.ts#logical-flip#1#return rel !== \"\" && !rel.startsWith(\"..\") && !isAbsolute(rel);",
+      "file": "src/gc.ts",
+      "line": 84,
+      "operator": "logical-flip",
+      "before": "\treturn rel !== \"\" && !rel.startsWith(\"..\") && !isAbsolute(rel);",
+      "after": "\treturn rel !== \"\" && !rel.startsWith(\"..\") || !isAbsolute(rel);",
+      "killedBy": "paths-stay-inside-their-root-and-off-protected-folders: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/gc.ts#negation-removal#0#if (entry.type !== \"file\" || !UPDATE_NAME.test(entry.name)) continue;",
+      "file": "src/gc.ts",
+      "line": 145,
+      "operator": "negation-removal",
+      "before": "\t\tif (entry.type !== \"file\" || !UPDATE_NAME.test(entry.name)) continue;",
+      "after": "\t\tif (entry.type !== \"file\" || UPDATE_NAME.test(entry.name)) continue;",
+      "killedBy": "update-files-only-old-logs-and-requests: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/gc.ts#negation-removal#0#if (namedAt !== null && !Number.isFinite(namedAt)) continue;",
+      "file": "src/gc.ts",
+      "line": 190,
+      "operator": "negation-removal",
+      "before": "\t\tif (namedAt !== null && !Number.isFinite(namedAt)) continue;",
+      "after": "\t\tif (namedAt !== null && Number.isFinite(namedAt)) continue;",
+      "killedBy": "persona-trash-writer-round-trip-age-2592060000: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/gc.ts#return-change#0#if (typeof version !== \"string\" || typeof verdict !== \"string\" || typeof ageMs !== \"number\" || typeof rssKb !== \"number\") return null;",
+      "file": "src/gc.ts",
+      "line": 263,
+      "operator": "return-change",
+      "before": "\t\tif (typeof version !== \"string\" || typeof verdict !== \"string\" || typeof ageMs !== \"number\" || typeof rssKb !== \"number\") return null;",
+      "after": "\t\tif (typeof version !== \"string\" || typeof verdict !== \"string\" || typeof ageMs !== \"number\" || typeof rssKb !== \"number\") return \"context_changed\";",
+      "killedBy": "rpc-listing-is-all-or-nothing: [null]",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/gc.ts#negation-removal#0#return rel !== \"\" && !rel.startsWith(\"..\") && !isAbsolute(rel);",
+      "file": "src/gc.ts",
+      "line": 84,
+      "operator": "negation-removal",
+      "before": "\treturn rel !== \"\" && !rel.startsWith(\"..\") && !isAbsolute(rel);",
+      "after": "\treturn rel !== \"\" && rel.startsWith(\"..\") && !isAbsolute(rel);",
+      "killedBy": "persona-trash-is-npm-only-and-pick-cleaned: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/gc.ts#negation-removal#0#if (!kinds.every((kind) => (GC_KINDS as readonly unknown[]).includes(kind))) return null;",
+      "file": "src/gc.ts",
+      "line": 227,
+      "operator": "negation-removal",
+      "before": "\tif (!kinds.every((kind) => (GC_KINDS as readonly unknown[]).includes(kind))) return null;",
+      "after": "\tif (kinds.every((kind) => (GC_KINDS as readonly unknown[]).includes(kind))) return null;",
+      "killedBy": "persona-trash-is-npm-only-and-pick-cleaned: null == true",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/gc.ts#relational-flip#0#if (ageMs <= UPDATE_MIN_AGE_MS) continue;",
+      "file": "src/gc.ts",
+      "line": 147,
+      "operator": "relational-flip",
+      "before": "\t\tif (ageMs <= UPDATE_MIN_AGE_MS) continue;",
+      "after": "\t\tif (ageMs < UPDATE_MIN_AGE_MS) continue;",
+      "killedBy": "update-files-only-old-logs-and-requests: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/gc.ts#statement-deletion#0#if (old.length === 0) return [];",
+      "file": "src/gc.ts",
+      "line": 159,
+      "operator": "statement-deletion",
+      "before": "\tif (old.length === 0) return [];",
+      "after": "",
+      "killedBy": "temp-dirs-old-unused-and-named-by-no-process: no ps when no folder is old enough",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/gc.ts#statement-deletion#0#if (!Array.isArray(body)) return null;",
+      "file": "src/gc.ts",
+      "line": 259,
+      "operator": "statement-deletion",
+      "before": "\tif (!Array.isArray(body)) return null;",
+      "after": "",
+      "killedBy": "rpc-listing-is-all-or-nothing: {} is not iterable",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/gc.ts#logical-flip#1#if (typeof version !== \"string\" || typeof verdict !== \"string\" || typeof ageMs !== \"number\" || typeof rssKb !== \"number\") return null;",
+      "file": "src/gc.ts",
+      "line": 263,
+      "operator": "logical-flip",
+      "before": "\t\tif (typeof version !== \"string\" || typeof verdict !== \"string\" || typeof ageMs !== \"number\" || typeof rssKb !== \"number\") return null;",
+      "after": "\t\tif (typeof version !== \"string\" || typeof verdict !== \"string\" && typeof ageMs !== \"number\" || typeof rssKb !== \"number\") return null;",
+      "killedBy": "rpc-listing-is-all-or-nothing: [{\"version\":\"5.1.10-zgw\",\"verdict\":null,\"pids\":[2,701],\"ageMs\":5,\"rssKb\":7,\"clients\":[]}]",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/gc.ts#number-shift#0#export const BACKUP_KEEP_MS = 30 * DAY_MS;",
+      "file": "src/gc.ts",
+      "line": 26,
+      "operator": "number-shift",
+      "before": "export const BACKUP_KEEP_MS = 30 * DAY_MS;",
+      "after": "export const BACKUP_KEEP_MS = 31 * DAY_MS;",
+      "killedBy": "backups-keep-the-newest-ten-and-thirty-days: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/gc.ts#number-shift#3#export const DAY_MS = 24 * 60 * 60 * 1000;",
+      "file": "src/gc.ts",
+      "line": 24,
+      "operator": "number-shift",
+      "before": "export const DAY_MS = 24 * 60 * 60 * 1000;",
+      "after": "export const DAY_MS = 24 * 60 * 60 * 1001;",
+      "killedBy": "persona-trash-writer-round-trip-age-2592060000: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/gc.ts#number-shift#0#export const DAY_MS = 24 * 60 * 60 * 1000;",
+      "file": "src/gc.ts",
+      "line": 24,
+      "operator": "number-shift",
+      "before": "export const DAY_MS = 24 * 60 * 60 * 1000;",
+      "after": "export const DAY_MS = 25 * 60 * 60 * 1000;",
+      "killedBy": "persona-trash-writer-round-trip-age-2592060000: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/gc.ts#logical-flip#0#if (typeof version !== \"string\" || typeof verdict !== \"string\" || typeof ageMs !== \"number\" || typeof rssKb !== \"number\") return null;",
+      "file": "src/gc.ts",
+      "line": 263,
+      "operator": "logical-flip",
+      "before": "\t\tif (typeof version !== \"string\" || typeof verdict !== \"string\" || typeof ageMs !== \"number\" || typeof rssKb !== \"number\") return null;",
+      "after": "\t\tif (typeof version !== \"string\" && typeof verdict !== \"string\" || typeof ageMs !== \"number\" || typeof rssKb !== \"number\") return null;",
+      "killedBy": "rpc-listing-is-all-or-nothing: [{\"version\":5,\"verdict\":\"stop\",\"pids\":[2,701],\"ageMs\":5,\"rssKb\":7,\"clients\":[]}]",
+      "verdict": "killed",
+      "ms": 69
+    }
+  ],
+  "survivors": []
+}

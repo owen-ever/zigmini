@@ -86,7 +86,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.ENGINE_PACKAGE, "omo-ai");
 		strictEqual(m.CORE_NAME, "senpi");
 		strictEqual(m.engine.id, "omo-ai");
-		strictEqual(m.engine.pinnedVersion(), "5.1.48");
+		strictEqual(m.engine.pinnedVersion(), "5.1.51");
 	} },
 	{ name: "malformed-pin-fails-instead-of-reporting-success", run: (m) => withHome((home) => {
 		const file = join(home, "compat.json");

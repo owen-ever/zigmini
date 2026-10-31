@@ -1,0 +1,419 @@
+import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Guard, MutationOperator, MutationRegion } from "../fixtures/mutation.ts";
+
+const CORE = "@code-yeongyu/senpi/dist/core/";
+const SUB = `${CORE}extensions/builtin/anthropic-subscription/`;
+const POOL = `${CORE}credential-pool/`;
+const SUMMARY = `${CORE}extensions/builtin/compaction/speculative-summary.js`;
+export const FIXTURE = "test/fixtures/engine-5151-pristine.json";
+const PREFIX = "host/omo-check/patches/omo-5.1.51-";
+export const PATCHES = [`${PREFIX}rpc-port.patch`, `${PREFIX}compaction-port.patch`, `${PREFIX}provider-port.patch`,
+	`${PREFIX}runtime-compat.patch`, `${PREFIX}compaction-recovery.patch`, `${PREFIX}provider-failover.patch`,
+	`${PREFIX}compaction-long-context.patch`] as const;
+export const MANIFEST = `${PREFIX}gateway-port.manifest.json`;
+const FAILOVER_PATCH = PATCHES[5];
+const LONG_CONTEXT_PATCH = PATCHES[6];
+const SESSION = `${CORE}agent-session.js`;
+const WINDOW = `${SUB}context-window.js`;
+
+type Manifest = {
+	readonly upstream: { readonly omo: string; readonly senpi: string };
+	readonly patches: readonly string[];
+	readonly files: readonly { readonly path: string; readonly originalSha256: string; readonly patchedSha256: string }[];
+};
+type Classification = { readonly kind: string; readonly retryable: boolean; readonly modelFamily?: string };
+type Account = { readonly name: string; readonly blockedUntil?: number; readonly blockReason?: string; readonly source?: string };
+type FailoverEvent = { readonly nextAccount?: Account };
+type Store = { read(id: string): Promise<unknown>; modify(id: string, fn: (value: unknown) => Promise<unknown>): Promise<void> };
+type Model = { readonly provider: string; readonly id: string; readonly contextWindow: number; readonly maxTokens: number };
+type Selection = { readonly session: Model; readonly available: readonly Model[]; readonly inputTokens: number; readonly override?: string };
+type Resolver = (selection: Selection) => Model;
+type Engine = {
+	classify(error: unknown): Classification;
+	classifyForRequest(error: unknown, legacy: boolean): Classification;
+	stockClassify(error: unknown): Classification;
+	runFailover(options: object): AsyncIterable<unknown>;
+	selectAccount(accounts: readonly Account[], options: object): Account;
+	ClassifiedSdkError: new (...args: never[]) => Error & { readonly original: unknown; readonly classification: Classification };
+	generateSummaryMessage(options: object): Promise<unknown>;
+	affinityKey(options: object | undefined): string | undefined;
+	laneSessionKey(input: { readonly sessionId?: string }): { readonly sessionKey?: string };
+	resolveSummaryModel: Resolver;
+	stockResolveSummaryModel: Resolver;
+	sdkModelId(model: Model): string;
+};
+export interface Modules {
+	readonly integrity: () => void;
+	readonly engine: () => Engine;
+}
+
+function evaluate<T>(text: string, names: string, dependencies: object = {}): T {
+	const body = text.replace(/^import [\s\S]*?;\n/gm, "")
+		.replace(/^export \{[\s\S]*?;\n/gm, "")
+		.replace(/\bexport (?=(?:async |const |let |class |function ))/g, "");
+	return new Function(...Object.keys(dependencies), `${body}\nreturn {${names}};`)(...Object.values(dependencies));
+}
+function method(text: string, name: string, dependencies: object): (...args: never[]) => never {
+	const start = text.search(new RegExp(`^    ${name}\\(`, "m"));
+	const end = text.indexOf("\n    }\n", start);
+	if (start < 0 || end < 0) throw new Error(`engine_5151_method_missing:${name}`);
+	return new Function(...Object.keys(dependencies), `return {${text.slice(start, end + 7)}};`)(...Object.values(dependencies))[name];
+}
+function resolver(text: string, window: { CLAUDE_CODE_DEFAULT_CONTEXT_WINDOW: number; LEGACY_LONG_CONTEXT_MODEL_IDS: Set<string> }): Resolver {
+	const resolve = method(text, "_resolveCompactionModel", { ...window, ANTHROPIC_SUBSCRIPTION_PROVIDER_ID: "anthropic-subscription",
+		summaryUnavailable: () => undefined });
+	return ({ session, available, inputTokens, override }) => {
+		const catalog = [session, ...available];
+		const host = {
+			_getCompactionSettings: () => ({ reserveTokens: 16384, ...(override === undefined ? {} : { model: override }) }),
+			sessionManager: {},
+			_modelRuntime: { getModels: () => catalog, getAvailableSnapshot: () => available, isFallbackEligible: () => true,
+				getModel: (provider: string, id: string) => catalog.find((model) => model.provider === provider && model.id === id) },
+			_retryFallback: { isProviderSpent: () => false },
+		};
+		return (resolve as unknown as (this: object, model: Model, tokens: number) => Model).call(host, session, inputTokens);
+	};
+}
+function expression(text: string, pattern: RegExp, parameter: string): (value: never) => never {
+	const found = pattern.exec(text)?.[1];
+	if (!found) throw new Error(`engine_5151_expression_missing:${pattern.source}`);
+	return new Function(parameter, `return (${found});`) as (value: never) => never;
+}
+
+function build(source: (path: string) => string, original: (path: string) => string, stage6: (path: string) => string): Engine {
+	const scope = evaluate<Record<string, never>>(source(`${POOL}model-scope.js`),
+		"rateLimitModelFamily,activeModelBlockUntil,mergeModelBlocks,modelBlockKey,pruneModelBlocks,withModelBlock");
+	const { AUTH_BLOCK_REPROBE_MS } = evaluate<{ AUTH_BLOCK_REPROBE_MS: number }>(source(`${POOL}auth-reprobe.js`), "AUTH_BLOCK_REPROBE_MS");
+	const { usageLimitResetMs } = evaluate<{ usageLimitResetMs: never }>(source(`${POOL}reset-time.js`), "usageLimitResetMs");
+	const { applyAccountOrder } = evaluate<{ applyAccountOrder: never }>(source("@earendil-works/pi-ai/dist/auth/pool/select.js"), "applyAccountOrder");
+	const affinity = evaluate<{ AllAccountsBlockedError: never; selectAccount: Engine["selectAccount"]; clearExpiredBlocks: never }>(
+		source(`${SUB}affinity.js`), "AllAccountsBlockedError,selectAccount,clearExpiredBlocks",
+		{ createHash, applyAccountOrder, activeModelBlockUntil: scope.activeModelBlockUntil, pruneModelBlocks: scope.pruneModelBlocks });
+	// The limit store is a live process cache; an empty snapshot is its state before any SDK response.
+	const limits = evaluate<{ isConfirmedAccountUsageLimit: never; usageLimitBlockMs: never }>(source(`${SUB}usage-limit-block.js`),
+		"isConfirmedAccountUsageLimit,usageLimitBlockMs", { usageLimitResetMs, subscriptionLimits: { snapshot: () => [] } });
+	const refusal = evaluate<{ isClaudeSdkRefusal: never; refusalError: never }>(source(`${SUB}refusal.js`), "isClaudeSdkRefusal,refusalError");
+	// Account context only labels errors for guidance; it never changes a classification.
+	const errorDeps = { rateLimitModelFamily: scope.rateLimitModelFamily, inheritAccountContext: (_event: unknown, error: unknown) => error,
+		isClaudeSdkRefusal: refusal.isClaudeSdkRefusal };
+	const errors = evaluate<{ classifySdkError: Engine["classify"]; sdkAssistantFailure: never; sdkResultFailure: never }>(
+		source(`${SUB}errors.js`), "classifySdkError,sdkAssistantFailure,sdkResultFailure", errorDeps);
+	const stock = evaluate<{ classifySdkError: Engine["classify"] }>(original(`${SUB}errors.js`), "classifySdkError", errorDeps);
+	const retry = evaluate<{ classifyForRequest: Engine["classifyForRequest"] }>(source(`${SUB}long-context-retry.js`), "classifyForRequest",
+		{ ...errors, markLongContextRefused: () => {}, refusalError: refusal.refusalError });
+	const failover = evaluate<{ runFailover: Engine["runFailover"]; ClassifiedSdkError: Engine["ClassifiedSdkError"] }>(
+		source(`${SUB}failover.js`), "runFailover,ClassifiedSdkError", {
+			AUTH_BLOCK_REPROBE_MS, activeModelBlockUntil: scope.activeModelBlockUntil, mergeModelBlocks: scope.mergeModelBlocks,
+			modelBlockKey: scope.modelBlockKey, pruneModelBlocks: scope.pruneModelBlocks, withModelBlock: scope.withModelBlock,
+			usageLimitResetMs, clearExpiredBlocks: affinity.clearExpiredBlocks, ...limits,
+		});
+	let request = 0;
+	const summary = evaluate<{ generateSummaryMessage: Engine["generateSummaryMessage"] }>(source(SUMMARY), "generateSummaryMessage", {
+		sanitizeAnthropicPayload: (payload: unknown) => payload, uuidv7: () => `request-${++request}`,
+		stream: () => { throw new Error("compat_stream_unexpected"); }, estimateTokens: () => 1,
+		consumeStreamWithIdleTimeout: async (_stream: unknown, options: { settle(): Promise<unknown> }) => options.settle(),
+		DEFAULT_SUMMARIZATION_IDLE_TIMEOUT_MS: 1, summarizationMaxDurationMs: () => 1000,
+		convertToLlm: (messages: unknown) => messages, repairOrphanedToolResults: (messages: unknown) => messages,
+		estimateTotalTokens: () => 10, normalizeSummarizationTurnOrder: (messages: unknown) => messages,
+	});
+	const window = evaluate<{ CLAUDE_CODE_DEFAULT_CONTEXT_WINDOW: number; LEGACY_LONG_CONTEXT_MODEL_IDS: Set<string>; sdkModelId(model: Model): string }>(
+		source(WINDOW), "CLAUDE_CODE_DEFAULT_CONTEXT_WINDOW,LEGACY_LONG_CONTEXT_MODEL_IDS,sdkModelId", { longContextAvailable: () => true });
+	return {
+		resolveSummaryModel: resolver(source(SESSION), window), stockResolveSummaryModel: resolver(stage6(SESSION), window),
+		sdkModelId: window.sdkModelId,
+		classify: errors.classifySdkError, classifyForRequest: retry.classifyForRequest, stockClassify: stock.classifySdkError,
+		runFailover: failover.runFailover, selectAccount: affinity.selectAccount, ClassifiedSdkError: failover.ClassifiedSdkError,
+		generateSummaryMessage: summary.generateSummaryMessage,
+		affinityKey: expression(source(`${SUB}stream.js`), /const affinityKey = ([^;\n]+);/, "options") as Engine["affinityKey"],
+		laneSessionKey: expression(source(`${SUB}auth-lane.js`),
+			/\.\.\.\((input\.sessionId === undefined \? \{\} : \{ sessionKey: input\.sessionId \})\),/, "input") as Engine["laneSessionKey"],
+	};
+}
+
+const NOW = 1_800_000_000_000;
+const ONE_M = "API Error: Usage credits required for 1M context \u00b7 turn on usage credits at claude.ai/settings/usage, or use /model to switch to standard context (rate_limit)";
+const RATE = "API Error: Request rejected (429) \u00b7 rate limited, slow down (rate_limit)";
+
+function memoryStore(accounts: readonly Account[]): Store & { readonly writes: number } {
+	let credential: unknown = { type: "oauth", accounts };
+	let writes = 0;
+	return {
+		get writes() { return writes; },
+		read: async () => credential,
+		modify: async (_id, fn) => { writes += 1; credential = await fn(credential); },
+	};
+}
+async function drain(stream: AsyncIterable<unknown>): Promise<unknown> {
+	try {
+		for await (const _event of stream) continue;
+		return undefined;
+	} catch (error) {
+		return error;
+	}
+}
+async function failoverRun(engine: Engine, failure: string, options: { sessionKey?: string; legacy?: boolean; accounts?: Account[] } = {}) {
+	const accounts = options.accounts ?? [{ name: "alpha", source: "oauth" }, { name: "beta", source: "oauth" }];
+	const store = memoryStore(accounts);
+	const attempts: string[] = [];
+	const events: FailoverEvent[] = [];
+	const thrown = await drain(engine.runFailover({
+		accounts, store, providerId: "anthropic-subscription", now: () => NOW, model: "claude-opus-5-5",
+		selectFn: (current: readonly Account[]) => engine.selectAccount(current, { now: NOW, model: "claude-opus-5-5",
+			...(options.sessionKey === undefined ? {} : { sessionId: options.sessionKey }), accountOrder: ["alpha", "beta"] }),
+		classify: (error: unknown) => engine.classifyForRequest(error, options.legacy ?? false),
+		...(options.sessionKey === undefined ? {} : { sessionKey: options.sessionKey }),
+		onFailover: (event: FailoverEvent) => { events.push(event); },
+		runAttempt: async (account: Account) => {
+			attempts.push(account.name);
+			const failing = attempts.length === 1;
+			return (async function* () {
+				if (failing) throw new Error(failure);
+				yield { type: "done" };
+			})();
+		},
+	}));
+	return { attempts, writes: store.writes, thrown, events };
+}
+async function summaryOptions(engine: Engine, sessionId: string | undefined): Promise<Record<string, unknown>> {
+	let captured: Record<string, unknown> | undefined;
+	const reply = { role: "assistant", content: [{ type: "text", text: "summary" }], stopReason: "stop" };
+	await engine.generateSummaryMessage({
+		context: {
+			cwd: "/workspace",
+			sessionManager: sessionId === undefined ? undefined : { getSessionId: () => sessionId },
+			modelRegistry: { modelRuntime: { stream: (_model: unknown, _request: unknown, options: Record<string, unknown>) => {
+				captured = options;
+				return { result: async () => reply, [Symbol.asyncIterator]: async function* () {} };
+			} } },
+		},
+		messages: [{ role: "user", content: "history", timestamp: 1 }],
+		prompt: { system: "system", user: "summarize" },
+		snapshot: { model: { provider: "anthropic-subscription", id: "claude-opus-5-5", api: "anthropic-messages", reasoning: false, maxTokens: 64000 },
+			contextWindow: 200000 },
+		auth: { apiKey: "fixture", headers: {} },
+	});
+	if (!captured) throw new Error("summary_options_missing");
+	return captured;
+}
+function laneKey(engine: Engine, options: Record<string, unknown>): string | undefined {
+	return engine.laneSessionKey({ sessionId: engine.affinityKey(options) }).sessionKey;
+}
+
+const OPUS: Model = { provider: "anthropic-subscription", id: "claude-opus-5-5", contextWindow: 1_000_000, maxTokens: 128_000 };
+const SONNET_LEGACY: Model = { provider: "anthropic-subscription", id: "claude-sonnet-4-6", contextWindow: 1_000_000, maxTokens: 128_000 };
+const SONNET_NATIVE: Model = { provider: "anthropic-subscription", id: "claude-sonnet-5-5", contextWindow: 1_000_000, maxTokens: 128_000 };
+const HAIKU: Model = { provider: "anthropic-subscription", id: "claude-haiku-4-5", contextWindow: 200_000, maxTokens: 64_000 };
+const LUNA: Model = { provider: "chatgpt-subscription", id: "gpt-6-luna", contextWindow: 400_000, maxTokens: 64_000 };
+const ASTRA: Model = { provider: "chatgpt-subscription", id: "gpt-6-astra", contextWindow: 1_000_000, maxTokens: 64_000 };
+const LARGE = 437_522;
+function summarize(engine: Engine, model: Model): string {
+	if (engine.sdkModelId(model).endsWith("[1m]")) throw new Error(ONE_M);
+	return model.id;
+}
+function refusal(engine: Engine, model: Model): string | undefined {
+	try {
+		summarize(engine, model);
+		return undefined;
+	} catch (error) {
+		return engine.classify(error).kind;
+	}
+}
+
+export const BEHAVIOR_GUARDS: readonly Guard<Modules>[] = [
+	{ name: "5151 a summary over the standard window goes to the credit-free 1M main model", run: ({ engine }) => {
+		const e = engine();
+		const selection = { session: OPUS, available: [SONNET_LEGACY, OPUS], inputTokens: LARGE };
+		const before = e.stockResolveSummaryModel(selection);
+		strictEqual(before.id, "claude-sonnet-4-6");
+		strictEqual(refusal(e, before), "long_context_unavailable");
+		const after = e.resolveSummaryModel(selection);
+		strictEqual(after.id, "claude-opus-5-5");
+		strictEqual(refusal(e, after), undefined);
+	} },
+	{ name: "5151 a native 1M light model also stays within the standard window", run: ({ engine }) => {
+		strictEqual(engine().resolveSummaryModel({ session: OPUS, available: [SONNET_NATIVE, SONNET_LEGACY, OPUS], inputTokens: LARGE }).id, "claude-opus-5-5");
+	} },
+	{ name: "5151 a summary inside the standard window keeps the light model", run: ({ engine }) => {
+		const e = engine();
+		for (const inputTokens of [0, 150_000, 200_000 - 32_768]) {
+			const selection = { session: OPUS, available: [SONNET_LEGACY, OPUS], inputTokens };
+			strictEqual(e.resolveSummaryModel(selection).id, "claude-sonnet-4-6", String(inputTokens));
+			strictEqual(e.stockResolveSummaryModel(selection).id, "claude-sonnet-4-6", String(inputTokens));
+		}
+		strictEqual(e.resolveSummaryModel({ session: OPUS, available: [SONNET_LEGACY, OPUS], inputTokens: 200_000 - 32_767 }).id, "claude-opus-5-5");
+	} },
+	{ name: "5151 a legacy main model hands a large summary to another credit-free 1M model", run: ({ engine }) => {
+		const e = engine();
+		const selection = { session: SONNET_LEGACY, available: [HAIKU, SONNET_LEGACY, OPUS], inputTokens: LARGE };
+		strictEqual(e.stockResolveSummaryModel(selection).id, "claude-sonnet-4-6");
+		const after = e.resolveSummaryModel(selection);
+		strictEqual(after.id, "claude-opus-5-5");
+		strictEqual(refusal(e, after), undefined);
+	} },
+	{ name: "5151 an explicit compaction model still wins over the 1M choice", run: ({ engine }) => {
+		const e = engine();
+		const selection = { session: OPUS, available: [SONNET_LEGACY, OPUS], inputTokens: LARGE, override: "anthropic-subscription/claude-sonnet-4-6" };
+		strictEqual(e.resolveSummaryModel(selection).id, "claude-sonnet-4-6");
+		strictEqual(e.stockResolveSummaryModel(selection).id, "claude-sonnet-4-6");
+	} },
+	{ name: "5151 other providers keep their summary model choice", run: ({ engine }) => {
+		const e = engine();
+		for (const inputTokens of [100_000, 300_000, 700_000]) {
+			const selection = { session: ASTRA, available: [LUNA, ASTRA], inputTokens };
+			strictEqual(e.resolveSummaryModel(selection).id, e.stockResolveSummaryModel(selection).id, String(inputTokens));
+		}
+		throws(() => e.resolveSummaryModel({ session: LUNA, available: [LUNA, ASTRA], inputTokens: 700_000 }), /No usable compaction model/);
+	} },
+	{ name: "5151 one-m credits refusal is a long-context refusal only on a legacy request", run: ({ engine }) => {
+		const e = engine();
+		deepStrictEqual(e.stockClassify(new Error(ONE_M)), { kind: "rate_limit", retryable: true });
+		deepStrictEqual(e.classify(new Error(ONE_M)), { kind: "long_context_unavailable", retryable: true });
+		deepStrictEqual(e.classifyForRequest(new Error(ONE_M), true), { kind: "long_context_unavailable", retryable: true });
+		deepStrictEqual(e.classifyForRequest(new Error(ONE_M), false), { kind: "other", retryable: false });
+	} },
+	{ name: "5151 existing phrases and real limits classify exactly as stock", run: ({ engine }) => {
+		const e = engine();
+		const texts = [
+			"Extra usage is required for long context requests (rate_limit)",
+			"Usage credits are required for long context (rate_limit)",
+			"You've hit your session limit \u00b7 resets 5am (Asia/Seoul) (rate_limit)",
+			"You've hit your weekly limit \u00b7 resets Mon 9am",
+			"You've hit your Opus limit \u00b7 resets 8pm (rate_limit)",
+			"Fable 5.1 requires usage credits. Switch to another model to continue. (rate_limit)",
+			"Fable 5.1 requires usage credits. Switch to another model to continue.",
+			RATE, "HTTP 529 overloaded", "HTTP 401 unauthorized", "socket hang up",
+		];
+		for (const text of texts) deepStrictEqual(e.classify(new Error(text)), e.stockClassify(new Error(text)), text);
+		strictEqual(e.classify(new Error(texts[2]!)).kind, "rate_limit");
+		strictEqual(e.classify(new Error(texts[6]!)).kind, "entitlement");
+		strictEqual(e.classify(new Error(texts[0]!)).kind, "long_context_unavailable");
+	} },
+	{ name: "5151 legacy one-m refusal retries the same account once and blocks nothing", run: async ({ engine }) => {
+		const result = await failoverRun(engine(), ONE_M, { sessionKey: "session-a", legacy: true });
+		strictEqual(result.thrown, undefined);
+		deepStrictEqual(result.attempts, ["alpha", "alpha"]);
+		strictEqual(result.writes, 0);
+		strictEqual(result.events.length, 0);
+	} },
+	{ name: "5151 summary request keeps a fresh request id and the caller session affinity", run: async ({ engine }) => {
+		const e = engine();
+		const options = await summaryOptions(e, "session-a");
+		strictEqual(options.affinitySessionId, "session-a");
+		ok(typeof options.sessionId === "string" && options.sessionId !== "session-a");
+		strictEqual(options.streamKind, "auxiliary");
+		strictEqual(laneKey(e, options), "session-a");
+		const second = await summaryOptions(e, "session-a");
+		ok(second.sessionId !== options.sessionId);
+	} },
+	{ name: "5151 summary rate limit with a session writes no shared block and tries one other account", run: async ({ engine }) => {
+		const e = engine();
+		const key = laneKey(e, await summaryOptions(e, "session-a"));
+		strictEqual(key, "session-a");
+		const result = await failoverRun(e, RATE, { sessionKey: key });
+		strictEqual(result.thrown, undefined);
+		strictEqual(result.writes, 0);
+		strictEqual(result.attempts.length, 2);
+		ok(result.attempts[1] !== result.attempts[0]);
+		strictEqual(result.events.length, 1);
+	} },
+	{ name: "5151 a sessionless pool request still shares its block", run: async ({ engine }) => {
+		const result = await failoverRun(engine(), RATE);
+		strictEqual(result.writes, 1);
+		strictEqual(result.attempts.length, 2);
+	} },
+	{ name: "5151 all accounts blocked keeps the failure that blocked the last account", run: async ({ engine }) => {
+		const e = engine();
+		const accounts: Account[] = [{ name: "alpha", source: "oauth" }, { name: "beta", source: "oauth", blockedUntil: NOW + 60_000, blockReason: "rate_limit" }];
+		const result = await failoverRun(e, RATE, { sessionKey: "session-a", accounts });
+		const thrown = result.thrown as Error & { readonly original?: Error & { readonly original?: unknown; readonly classification?: Classification } };
+		strictEqual(thrown?.name, "AllAccountsBlockedError");
+		ok(thrown.original instanceof e.ClassifiedSdkError);
+		strictEqual(thrown.original.message, RATE);
+		deepStrictEqual(thrown.original.classification, { kind: "rate_limit", retryable: true });
+		ok(thrown.original.original instanceof Error);
+		strictEqual((thrown.original.original as Error).message, RATE);
+		deepStrictEqual(result.attempts, ["alpha"]);
+		strictEqual(result.events.length, 1);
+	} },
+];
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "5151 full pristine replay binds every original and patched target", run: ({ integrity }) => integrity() },
+	...BEHAVIOR_GUARDS,
+];
+
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: FAILOVER_PATCH, anchor: "+        /\\busage credits required for 1m context\\b/.test(text)) {", lines: 1 },
+	{ file: FAILOVER_PATCH, anchor: "+            sessionId: uuidv7(),", lines: 1 },
+	{ file: FAILOVER_PATCH, anchor: "+            ...(affinitySessionId ? { affinitySessionId } : {}),", lines: 1 },
+	{ file: FAILOVER_PATCH, anchor: "+                if (selectError !== null && typeof selectError === \"object\" && selectError.original === undefined)", lines: 1 },
+	{ file: FAILOVER_PATCH, anchor: "+                    selectError.original = classified;", lines: 1 },
+	{ file: LONG_CONTEXT_PATCH, anchor: "+        const standardWindow = (model) => subscription ? Math.min(model.contextWindow, CLAUDE_CODE_DEFAULT_CONTEXT_WINDOW) : model.contextWindow;", lines: 1 },
+	{ file: LONG_CONTEXT_PATCH, anchor: "+        const creditFreeWindow = (model) => subscription && LEGACY_LONG_CONTEXT_MODEL_IDS.has(model.id) ? standardWindow(model) : model.contextWindow;", lines: 1 },
+	{ file: LONG_CONTEXT_PATCH, anchor: "+        const longContext = subscription ? available : [];", lines: 1 },
+	{ file: LONG_CONTEXT_PATCH, anchor: "+            if (candidate.provider === sessionModel.provider && usable(candidate) && fits(candidate, window))", lines: 1 },
+];
+export const MUTATION_OPERATORS: readonly MutationOperator[] = [
+	{ name: "failover-comparison-flip", pattern: /!==|===/g, replace: (value) => value === "!==" ? "===" : "!==" },
+	{ name: "one-m-phrase-dropped", pattern: /\.test\(text\)\) \{/g, replace: () => ".test(\"\")) {" },
+	{ name: "summary-request-id-reused", pattern: /sessionId: uuidv7\(\),/g, replace: () => "sessionId: affinitySessionId," },
+	{ name: "summary-affinity-dropped", pattern: /\.\.\.\(affinitySessionId \? \{ affinitySessionId \} : \{\}\),/g, replace: () => "...({})," },
+	{ name: "original-dropped", pattern: /selectError\.original = classified;/g, replace: () => "selectError.original = undefined;" },
+	{ name: "standard-window-ignored", pattern: /Math\.min\(model\.contextWindow, CLAUDE_CODE_DEFAULT_CONTEXT_WINDOW\)/g, replace: () => "model.contextWindow" },
+	{ name: "legacy-check-negated", pattern: /subscription && LEGACY_LONG_CONTEXT_MODEL_IDS\.has\(model\.id\)/g, replace: () => "subscription && !LEGACY_LONG_CONTEXT_MODEL_IDS.has(model.id)" },
+	{ name: "subscription-check-dropped", pattern: /const longContext = subscription \?/g, replace: () => "const longContext = true ?" },
+	{ name: "window-dropped", pattern: /fits\(candidate, window\)/g, replace: () => "fits(candidate)" },
+];
+
+export async function load(src: string, root: string): Promise<Modules> {
+	const fixture: { readonly upstream: Manifest["upstream"]; readonly sources: Readonly<Record<string, string | readonly string[]>>;
+		readonly dependencyHashes: Readonly<Record<string, string>> } = JSON.parse(readFileSync(join(root, FIXTURE), "utf8"));
+	const manifest: Manifest = JSON.parse(readFileSync(join(root, MANIFEST), "utf8"));
+	const { applyPatch } = await import(join(src, "engine/apply-patch.ts"));
+	// Lossless chunks keep public documentation from resembling a credential assignment.
+	const originals = new Map(Object.entries(fixture.sources).map(([path, value]) => [path, typeof value === "string" ? value : value.join("")]));
+	const sources = new Map(originals);
+	for (const patch of manifest.patches) {
+		for (const [path, text] of applyPatch(readFileSync(join(root, "host/omo-check/patches", patch), "utf8"), (path: string) => {
+			const value = sources.get(path);
+			if (value === undefined) throw new Error(`engine_5151_pristine_missing:${path}`);
+			return value;
+		})) sources.set(path, text);
+	}
+	const beforeLongContext = new Map(originals);
+	for (const patch of manifest.patches.slice(0, 6)) {
+		for (const [path, text] of applyPatch(readFileSync(join(root, "host/omo-check/patches", patch), "utf8"),
+			(path: string) => beforeLongContext.get(path) ?? "")) beforeLongContext.set(path, text);
+	}
+	const read = (map: Map<string, string>) => (path: string) => {
+		const text = map.get(path);
+		if (text === undefined) throw new Error(`engine_5151_source_missing:${path}`);
+		return text;
+	};
+	const hash = (text: string) => new Bun.CryptoHasher("sha256").update(text).digest("hex");
+	return {
+		engine: () => build(read(sources), read(originals), read(beforeLongContext)),
+		integrity: () => {
+			deepStrictEqual(fixture.upstream, { omo: "5.1.51", senpi: "2026.10.27-1" });
+			deepStrictEqual(manifest.upstream, fixture.upstream);
+			deepStrictEqual(manifest.patches, PATCHES.map((path) => path.split("/").at(-1)));
+			strictEqual(manifest.files.length, 68);
+			for (const [path, expected] of Object.entries(fixture.dependencyHashes)) {
+				const original = originals.get(path);
+				if (original === undefined) throw new Error(`engine_5151_dependency_missing:${path}`);
+				strictEqual(hash(original), expected, path);
+				strictEqual(sources.get(path), original, path);
+			}
+			for (const file of manifest.files) {
+				const path = file.path.replace(/^node_modules\//, "");
+				const original = originals.get(path), patched = sources.get(path);
+				if (original === undefined || patched === undefined) throw new Error(`engine_5151_binding_missing:${path}`);
+				strictEqual(hash(original), file.originalSha256, path);
+				strictEqual(hash(patched), file.patchedSha256, path);
+			}
+		},
+	};
+}

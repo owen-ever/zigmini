@@ -1,0 +1,108 @@
+{
+  "seed": 1205153978,
+  "count": 8,
+  "guardCount": 11,
+  "control": {
+    "id": "control-test/fixtures/compaction-live.ts",
+    "file": "test/fixtures/compaction-live.ts",
+    "line": 167,
+    "operator": "admission-deletion",
+    "before": "\t\trequireLive(Number.isFinite(tokens) && tokens >= 0 && tokens <= this.options.maxInputTokens, \"input_budget\");",
+    "after": "\t\trequireLive(Number.isFinite(tokens) && tokens >= 0 && tokens <= this.options.maxInputTokens, \"input_budget\");",
+    "killedBy": null,
+    "verdict": "survived",
+    "ms": 47
+  },
+  "results": [
+    {
+      "id": "test/fixtures/compaction-live.ts#admission-deletion#0#requireLive(Number.isFinite(tokens) && tokens >= 0 && tokens <= this.options.maxInputTokens, \"input_budget\");",
+      "file": "test/fixtures/compaction-live.ts",
+      "line": 167,
+      "operator": "admission-deletion",
+      "before": "\t\trequireLive(Number.isFinite(tokens) && tokens >= 0 && tokens <= this.options.maxInputTokens, \"input_budget\");",
+      "after": "\t\tvoid 0;",
+      "killedBy": "wall and summary input boundaries are exact and deterministic: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "test/fixtures/compaction-live.ts#relational-flip#0#requireLive(this.queries < this.options.maxQueries, \"query_budget\");",
+      "file": "test/fixtures/compaction-live.ts",
+      "line": 162,
+      "operator": "relational-flip",
+      "before": "\t\trequireLive(this.queries < this.options.maxQueries, \"query_budget\");",
+      "after": "\t\trequireLive(this.queries <= this.options.maxQueries, \"query_budget\");",
+      "killedBy": "query budget refuses the seventh SDK or HTTP start before it starts: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "test/fixtures/compaction-live.ts#admission-deletion#0#requireLive(matches.length === 1, \"account_label_not_unique\");",
+      "file": "test/fixtures/compaction-live.ts",
+      "line": 92,
+      "operator": "admission-deletion",
+      "before": "\trequireLive(matches.length === 1, \"account_label_not_unique\");",
+      "after": "\tvoid 0;",
+      "killedBy": "explicit account selection refuses missing and ambiguous labels without default fallback: The input did not match the regular expression /account_label_not_unique/. Input:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "test/fixtures/compaction-live.ts#relational-flip#0#requireLive(this.now() - this.started < this.options.deadlineMs, \"wall_budget\");",
+      "file": "test/fixtures/compaction-live.ts",
+      "line": 150,
+      "operator": "relational-flip",
+      "before": "\t\trequireLive(this.now() - this.started < this.options.deadlineMs, \"wall_budget\");",
+      "after": "\t\trequireLive(this.now() - this.started <= this.options.deadlineMs, \"wall_budget\");",
+      "killedBy": "wall and summary input boundaries are exact and deterministic: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "test/fixtures/compaction-live.ts#admission-deletion#0#requireLive(this.now() - this.started < this.options.deadlineMs, \"wall_budget\");",
+      "file": "test/fixtures/compaction-live.ts",
+      "line": 150,
+      "operator": "admission-deletion",
+      "before": "\t\trequireLive(this.now() - this.started < this.options.deadlineMs, \"wall_budget\");",
+      "after": "\t\tvoid 0;",
+      "killedBy": "wall and summary input boundaries are exact and deterministic: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "test/fixtures/compaction-live.ts#admission-deletion#0#requireLive(this.dispatches < this.options.maxDispatches, \"dispatch_budget\");",
+      "file": "test/fixtures/compaction-live.ts",
+      "line": 156,
+      "operator": "admission-deletion",
+      "before": "\t\trequireLive(this.dispatches < this.options.maxDispatches, \"dispatch_budget\");",
+      "after": "\t\tvoid 0;",
+      "killedBy": "dispatch budget refuses the seventh native operation before it starts: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "test/fixtures/compaction-live.ts#admission-deletion#0#requireLive(this.queries < this.options.maxQueries, \"query_budget\");",
+      "file": "test/fixtures/compaction-live.ts",
+      "line": 162,
+      "operator": "admission-deletion",
+      "before": "\t\trequireLive(this.queries < this.options.maxQueries, \"query_budget\");",
+      "after": "\t\tvoid 0;",
+      "killedBy": "query budget refuses the seventh SDK or HTTP start before it starts: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "test/fixtures/compaction-live.ts#relational-flip#1#requireLive(Number.isFinite(tokens) && tokens >= 0 && tokens <= this.options.maxInputTokens, \"input_budget\");",
+      "file": "test/fixtures/compaction-live.ts",
+      "line": 167,
+      "operator": "relational-flip",
+      "before": "\t\trequireLive(Number.isFinite(tokens) && tokens >= 0 && tokens <= this.options.maxInputTokens, \"input_budget\");",
+      "after": "\t\trequireLive(Number.isFinite(tokens) && tokens >= 0 && tokens < this.options.maxInputTokens, \"input_budget\");",
+      "killedBy": "wall and summary input boundaries are exact and deterministic: input_budget",
+      "verdict": "killed",
+      "ms": 45
+    }
+  ],
+  "survivors": [],
+  "equivalentExclusions": []
+}

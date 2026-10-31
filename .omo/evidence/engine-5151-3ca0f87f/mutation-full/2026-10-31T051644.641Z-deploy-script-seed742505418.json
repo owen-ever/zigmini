@@ -1,0 +1,66 @@
+{
+  "target": "bug 52 deploy.sh install step + Todo 55 health wait",
+  "seed": 742505418,
+  "slice": null,
+  "count": 6,
+  "candidates": 22,
+  "excluded": {},
+  "ms": 42049,
+  "results": [
+    {
+      "id": "deploy.sh#statement-deletion#[ -n \"$last\" ] || { [ -n \"$reply\" ] && last=\"응답 받음\" || last=\"응답 없음\"; }",
+      "file": "deploy.sh",
+      "line": 51,
+      "operator": "statement-deletion",
+      "before": "\t\t[ -n \"$last\" ] || { [ -n \"$reply\" ] && last=\"응답 받음\" || last=\"응답 없음\"; }",
+      "after": "\t\t:",
+      "killedBy": "health-wait-ends-at-the-limit-and-the-rollback-waits-as-long"
+    },
+    {
+      "id": "deploy.sh#statement-deletion#lsof -nP -iTCP:18990 -sTCP:LISTEN >/dev/null 2>&1 && want='\"omo\":\"ready\"'",
+      "file": "deploy.sh",
+      "line": 45,
+      "operator": "statement-deletion",
+      "before": "\tlsof -nP -iTCP:18990 -sTCP:LISTEN >/dev/null 2>&1 && want='\"omo\":\"ready\"'",
+      "after": "\t:",
+      "killedBy": "default-health-wait-outlasts-a-slow-recovery-with-progress"
+    },
+    {
+      "id": "deploy.sh#constant-change#reply=\"$(curl -sf -m 10 http://127.0.0.1:8700/api/health 2>/dev/null || true)\"",
+      "file": "deploy.sh",
+      "line": 48,
+      "operator": "constant-change",
+      "before": "\t\treply=\"$(curl -sf -m 10 http://127.0.0.1:8700/api/health 2>/dev/null || true)\"",
+      "after": "\t\treply=\"$(curl -sf -m 2 http://127.0.0.1:8700/api/health 2>/dev/null || true)\"",
+      "killedBy": "default-health-wait-outlasts-a-slow-recovery-with-progress"
+    },
+    {
+      "id": "deploy.sh#return-value-change#if [ \"$waited\" -ge \"$1\" ]; then return 1; fi",
+      "file": "deploy.sh",
+      "line": 53,
+      "operator": "return-value-change",
+      "before": "\t\tif [ \"$waited\" -ge \"$1\" ]; then return 1; fi",
+      "after": "\t\tif [ \"$waited\" -ge \"$1\" ]; then return 0; fi",
+      "killedBy": "health-wait-ends-at-the-limit-and-the-rollback-waits-as-long"
+    },
+    {
+      "id": "deploy.sh#return-value-change#grep -q \"$want\" <<<\"$reply\" && return 0",
+      "file": "deploy.sh",
+      "line": 49,
+      "operator": "return-value-change",
+      "before": "\t\tgrep -q \"$want\" <<<\"$reply\" && return 0",
+      "after": "\t\tgrep -q \"$want\" <<<\"$reply\" && return 1",
+      "killedBy": "frozen-install-runs-before-checks"
+    },
+    {
+      "id": "deploy.sh#constant-change#if [ $((waited / 30)) -gt \"$shown\" ]; then",
+      "file": "deploy.sh",
+      "line": 54,
+      "operator": "constant-change",
+      "before": "\t\tif [ $((waited / 30)) -gt \"$shown\" ]; then",
+      "after": "\t\tif [ $((waited / 60)) -gt \"$shown\" ]; then",
+      "killedBy": "default-health-wait-outlasts-a-slow-recovery-with-progress"
+    }
+  ],
+  "survivors": []
+}
