@@ -53,7 +53,32 @@ The term, remove control, inline error and disabled remove control are visible.
 No overlap or clipping observed. Screenshots remain local and git-ignored.
 
 Development refresh and final Android gate:
-Pending.
+Feature commit: d78596c74d07eb5548141502d623ff7ab240099f
+Subject: feat(app): show and remove security baseline terms
+git fetch origin exited 0.
+origin/dev: e03406746361c17af210cc24d6658f227f6e7034
+git merge-base --is-ancestor origin/dev HEAD exited 0.
+Origin/dev was already included; no merge commit was needed.
+No source or test input changed after the successful feature run.
+
+Final command:
+env -u ZIGMINI_HOME -u ZGW_HOME perl -e 'alarm shift; exec @ARGV' 3600 bun run heavy android -- ./android/build.sh test
+Exit 0.
+> Task :core:test UP-TO-DATE
+> Task :app:testDebugUnitTest UP-TO-DATE
+> Task :app:assembleDebug UP-TO-DATE
+BUILD SUCCESSFUL in 17s
+53 actionable tasks: 53 up-to-date
+Gradle reused the verified same-input results recorded above.
+Total: 614 passed, 1 pre-existing live-fixture skip, 0 failures, 0 errors.
+
+The build reported the existing SDK XML-version warning. The executed first
+build also reported an unstripped graphics library; assembly still succeeded.
+No production API, DB, service, settings or baseline was accessed.
+Both full commands exited before the handoff. No background run remains.
+The Docker --rm build containers exited. Build outputs remain in ignored
+android build directories. No temporary gateway or browser was started.
+No push, dev/main merge, deployment, package publication or APK installation.
 
 Diagnostics:
 Kotlin LSP is unavailable (kotlin-lsp executable is not installed).
