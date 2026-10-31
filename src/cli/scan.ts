@@ -1,11 +1,12 @@
 import { execFileSync } from "node:child_process";
-import { accessSync, constants, lstatSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { accessSync, closeSync, constants, fsyncSync, lstatSync, mkdirSync, openSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir, userInfo } from "node:os";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { runtimePaths, securityBaselinePaths, type Env } from "../runtime/paths.ts";
 import { hashOnlySource, readBaseline, resolveBaselineSource, type BaselineFile } from "../security/baseline.ts";
 import { applyRepoAllow, loadPrivateSet, parseList, parseObjectExceptions, scanGitObjects, scanTracked, type PrivateFinding } from "../security/repo-scan.ts";
-import { findPrivate, machineTerms, tildeHome, type PrivateSet } from "../security/terms.ts";
+import { findPrivate, hashTerm, HASH_SALT, machineTerms, normalizeTerm, PUBLIC_ACCOUNT, tildeHome, type PrivateSet } from "../security/terms.ts";
 import type { Language } from "./messages.ts";
 
 export type ScanExitCode = 0 | 1 | 2 | 3;
@@ -203,6 +204,83 @@ export interface ScanResult {
 	readonly hashes?: number | "absent";
 	/** Internal snapshot only. Never serialize a result or a finding directly. */
 	readonly redaction?: { readonly home: string; readonly set: PrivateSet };
+	readonly sync?: HashSyncCounts;
+}
+export interface HashSyncCounts {
+	readonly inputTerms: number;
+	readonly uniqueTerms: number;
+	readonly duplicates: number;
+	readonly excluded: Readonly<Record<HashSyncExclusion, number>>;
+	readonly exportedHashes: number;
+	readonly changed: boolean;
+}
+export type HashSyncExclusion = "tooShort" | "asciiShort" | "automatic" | "loopback" | "publicGithub";
+export interface HashSyncResult extends ScanResult { readonly sync: HashSyncCounts }
+
+/** D8 reasons are exclusive; automatic/public values take precedence over length. */
+export function hashSyncExclusion(term: string, baseline: ResolvedScanBaseline): HashSyncExclusion | null {
+	const value = normalizeTerm(term);
+	if ([baseline.home, baseline.user, baseline.file?.home, baseline.file?.user]
+		.some((automatic) => automatic !== undefined && normalizeTerm(automatic) === value)) return "automatic";
+	if (/^(?:(?:wss?|https?):\/\/)?(?:127\.\d{1,3}\.\d{1,3}\.\d{1,3}|localhost|\[::1\]|::1)(?::\d+)?\/?$/.test(value)) return "loopback";
+	if (value.replace(PUBLIC_ACCOUNT, "") !== value) return "publicGithub";
+	if ([...value].length < 8) return "tooShort";
+	if (/^[a-z]+$/.test(value) && value.length < 10) return "asciiShort";
+	return null;
+}
+
+/** Synchronize only the validated in-memory baseline; never scan, stage or commit. */
+export async function syncHashes(options: ScanOptions, target: ScanTarget, baseline: ResolvedScanBaseline): Promise<HashSyncResult> {
+	const scripts = join(target.root, "scripts"), file = join(scripts, "private-strings.hashes.json");
+	try {
+		const parent = lstatSync(scripts);
+		if (!parent.isDirectory()) throw new ScanError("hash_sync_scripts_invalid");
+	} catch (error) {
+		if (!(error instanceof Error) || !("code" in error) || error.code !== "ENOENT") throw error;
+		mkdirSync(scripts);
+	}
+	let previous: string | null = null;
+	try {
+		const entry = lstatSync(file);
+		if (!entry.isFile()) throw new ScanError("hash_sync_file_invalid");
+		previous = readFileSync(file, "utf8");
+	} catch (error) {
+		if (!(error instanceof Error) || !("code" in error) || error.code !== "ENOENT") throw error;
+	}
+	// Reuse the scanner's salt/hash validation, even for --prune. Invalid files fail closed.
+	const existing = loadPrivateSet(hashOnlySource(), file, { home: baseline.home, user: baseline.user }).hashes;
+	const terms = new Set(baseline.terms.map(normalizeTerm));
+	const excluded = { tooShort: 0, asciiShort: 0, automatic: 0, loopback: 0, publicGithub: 0 };
+	const hashes = new Set(options.prune ? [] : existing);
+	for (const term of terms) {
+		const reason = hashSyncExclusion(term, baseline);
+		if (reason === null) hashes.add(hashTerm(term));
+		else excluded[reason]++;
+	}
+	const text = `${JSON.stringify({ salt: HASH_SALT, hashes: [...hashes].sort() }, null, 2)}\n`;
+	const changed = text !== previous;
+	if (changed) {
+		const temporary = join(scripts, `.private-strings.hashes-${randomUUID()}.tmp`);
+		const fd = openSync(temporary, "wx", 0o600);
+		let renamed = false;
+		try {
+			try { writeFileSync(fd, text); fsyncSync(fd); }
+			finally { closeSync(fd); }
+			// A newly introduced symlink must not become the destination of the replacement.
+			try {
+				const current = lstatSync(file);
+				if (!current.isFile()) throw new ScanError("hash_sync_file_invalid");
+			} catch (error) {
+				if (!(error instanceof Error) || !("code" in error) || error.code !== "ENOENT") throw error;
+			}
+			renameSync(temporary, file);
+			renamed = true;
+		} finally { if (!renamed) unlinkSync(temporary); }
+	}
+	return { counts: { total: 0 }, hashes: hashes.size, sync: {
+		inputTerms: baseline.terms.length, uniqueTerms: terms.size, duplicates: baseline.terms.length - terms.size,
+		excluded, exportedHashes: hashes.size, changed,
+	} };
 }
 export interface RepositoryScanResult extends ScanResult {
 	readonly findings: readonly PrivateFinding[];
@@ -254,7 +332,8 @@ export function renderScanReport(report: ScanReport, options: ScanOptions, resul
 	for (const finding of findings) byRule[finding.rule] = (byRule[finding.rule] ?? 0) + 1;
 	const summary = { type: "summary", ...report,
 		counts: report.counts === null ? null : { ...report.counts, byRule },
-		allowedRepo: result?.allowedRepo ?? null, hashes: result?.hashes ?? null };
+		allowedRepo: result?.allowedRepo ?? null, hashes: result?.hashes ?? null,
+		...(result?.sync === undefined ? {} : { sync: result.sync }) };
 	const locations = options.quiet ? [] : findings.slice(0, options.json ? findings.length : 50).map((finding) => {
 		if (result?.redaction === undefined) throw new ScanError("report_redaction_missing");
 		return { type: "finding", rule: finding.rule, file: redactScanLocation(finding.file, result.redaction), line: finding.line ?? null };
@@ -262,6 +341,7 @@ export function renderScanReport(report: ScanReport, options: ScanOptions, resul
 	if (options.json) return `${[...locations, summary].map((row) => JSON.stringify(row)).join("\n")}\n`;
 	const lines = [`SECURITY_FINDING_COUNTS ${JSON.stringify(summary.counts)}`,
 		...locations.map((location) => `${location.rule} ${location.file}:${location.line ?? "-"}`)];
+	if (result?.sync !== undefined) lines.push("Hash synchronization only; the repository was not scanned.");
 	if (!options.quiet && findings.length > 50) lines.push(`... ${findings.length} findings`);
 	lines.push(`SECURITY_SCAN_SUMMARY ${JSON.stringify(summary)}`);
 	return `${lines.join("\n")}\n`;

@@ -7,7 +7,7 @@ import { MUTATION_REGIONS, ROOT } from "../unit/security-scan-cli.guards.ts";
 
 const SPEC: GuardSpec = {
 	module: join(ROOT, "test/unit/security-scan-cli.guards.ts"),
-	guards: ["GUARDS", "BASELINE_GUARDS", "FILE_GUARDS", "PROBE_GUARDS", "CLI_ALLOW_GUARDS", "REPORT_GUARDS"],
+	guards: ["GUARDS", "BASELINE_GUARDS", "FILE_GUARDS", "PROBE_GUARDS", "CLI_ALLOW_GUARDS", "REPORT_GUARDS", "SYNC_GUARDS"],
 	copy: ["src/cli/scan.ts", "src/security", "src/security-allow.ts", "src/runtime/paths.ts",
 		"scripts/secret-rules.ts", "scripts/secret-scan.rules.json", "scripts/secret-scan.allow.json"],
 };
@@ -25,6 +25,9 @@ test("scan CLI guards kill a fresh seeded sample of argument and exit-code mutat
 		{ name: "redaction-bypass", pattern: /file: redactScanLocation\(finding\.file, result\.redaction\)/g,
 			replace: () => "file: finding.file" },
 		{ name: "out-overwrite", pattern: /flag: "wx"/g, replace: () => 'flag: "w"' },
+		{ name: "sync-prune-invert", pattern: /options\.prune \? \[\] : existing/g, replace: () => "options.prune ? existing : []" },
+		{ name: "sync-length-change", pattern: /length < 8|length < 10/g,
+			replace: (value) => value === "length < 8" ? "length < 7" : "length < 9" },
 	]).filter(({ id }) => !(id in EQUIVALENT));
 	const critical = candidates.filter(({ operator, before }) =>
 		(operator === "equality-flip" && (before.includes('freshness !== "verified"')
@@ -38,7 +41,8 @@ test("scan CLI guards kill a fresh seeded sample of argument and exit-code mutat
 		|| (operator === "statement-deletion" && before.includes('if (!(error instanceof Error) || !("code" in error)) throw error;'))
 		|| (operator === "logical-flip" && before.includes('|| !("baselineId" in input)'))
 		|| operator === "repo-allow-bypass" || operator === "redaction-bypass" || operator === "out-overwrite"
-		|| (operator === "negation-removal" && before.includes("didScan: !options.syncHashes")));
+		|| (operator === "negation-removal" && before.includes("didScan: !options.syncHashes"))
+		|| operator === "sync-prune-invert" || operator === "sync-length-change");
 	expect(critical.length).toBeGreaterThan(0);
 	expect(count).toBeGreaterThanOrEqual(critical.length);
 	const criticalIds = new Set(critical.map(({ id }) => id));
