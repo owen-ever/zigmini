@@ -6,9 +6,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import type { BaselineFile } from "../../src/security/baseline.ts";
+import { loadExport } from "./security-baseline-export.guards.ts";
+export { EXPORT_GUARDS } from "./security-baseline-export.guards.ts";
 
 export const ROOT = join(import.meta.dir, "../..");
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/security-baseline.ts", anchor: "export function projectBaseline" },
+	{ file: "src/security-baseline.ts", anchor: "export function isAutomaticBaselineValue" },
 	{ file: "src/store.ts", anchor: "\tsecurityAllowedValues()" },
 	{ file: "src/store.ts", anchor: "\taddSecurityBaselineTerm(" },
 	{ file: "src/store.ts", anchor: "\tremoveSecurityBaselineTerm(" },
@@ -405,10 +409,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	}) },
 ];
 
-export async function load(srcDir: string): Promise<Modules & StoreModules> {
+export async function load(srcDir: string) {
 	return {
-		baseline: await import(join(srcDir, "security/baseline.ts")),
 		paths: await import(join(srcDir, "runtime/paths.ts")),
-		...await loadStore(srcDir),
+		...await loadExport(srcDir),
 	};
 }

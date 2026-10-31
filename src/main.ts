@@ -5,6 +5,7 @@ import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import { createSttProvider } from "./adapters/voice/stt.ts";
 import { createTtsProvider, speakableText, splitForTts } from "./adapters/voice/tts.ts";
 import { handleHeld, handleSecurityAllowedValues, handleSecurityCheckSetting, MessageGuard, SECURITY_CHECK_PATH, SECURITY_HELD_PATH, SECURITY_ALLOWED_PATH, SecurityCheckError, defaultChecker } from "./security-check.ts";
+import { SecurityBaseline } from "./security-baseline.ts";
 import { handleVoiceInstall, handleVoiceSetting, routeVoiceApi, VOICE_INSTALL_PATH, VOICE_SETTING_PATH, voiceGate, voiceUpdated } from "./voice-api.ts";
 import { readVoiceSetting, VoiceSetting } from "./voice-setting.ts";
 import { applyVoiceAgents } from "./voice/agents.ts";
@@ -92,6 +93,7 @@ const gcDeps = systemGcDeps(join(import.meta.dir, ".."), { ...process.env, ZIGMI
 const store = new Store(config.dataDir);
 const GATEWAY_ID = gatewayId(store);
 const GATEWAY_VERSION = (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
+const securityBaseline = new SecurityBaseline(store, { secrets: runtime.secrets, gatewayVersion: GATEWAY_VERSION });
 const exchangeLimiter = new RateLimiter(EXCHANGE_LIMIT, EXCHANGE_WINDOW_MS);
 const apkSource = new ApkSource(APK_DIR);
 const downloadLinks = new DownloadLinks(Date.now);
@@ -158,12 +160,16 @@ let securityDecisionRefresh = () => {};
 const securityEvent = (type: string, data: unknown) => publish({
 	v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type, data,
 });
+const securityAllowedUpdated = (revision: number) => {
+	securityBaseline.export();
+	securityEvent("security-check.allowed-values.updated", { revision });
+};
 const messageGuard = new MessageGuard(defaultChecker(), runtimePaths().securityCheckFile, (held) => publish({
 	v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: held.conv, type: "security-check.held", data: held,
 }), { store, state: (state) => {
 	securityEvent("security-check.state", state);
 	if (state.status === "sent" || state.status === "cancelled") securityEvent("security-check.resolved", { id: state.id, outcome: state.status === "sent" ? "sent" : "dropped" });
-}, allowedUpdated: (revision) => securityEvent("security-check.allowed-values.updated", { revision }),
+}, allowedUpdated: securityAllowedUpdated,
 	decisionUpdated: () => securityDecisionRefresh() });
 const hub = new Hub(
 	store,
@@ -715,7 +721,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		if (response) return response;
 	}
 	if (url.pathname === SECURITY_ALLOWED_PATH || url.pathname.startsWith(`${SECURITY_ALLOWED_PATH}/`)) {
-		const response = await handleSecurityAllowedValues(req, url, store, (revision) => securityEvent("security-check.allowed-values.updated", { revision }));
+		const response = await handleSecurityAllowedValues(req, url, store, securityAllowedUpdated);
 		if (response) return response;
 	}
 	if (url.pathname === SECURITY_CHECK_PATH) {
@@ -794,6 +800,7 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 		return Response.json({
 			ok: true,
 			omo: omoHealth,
+			security: securityBaseline.status(),
 			...(omoHealth === SCHEMA_TOO_NEW ? { schemaGuard: schema?.message } : {}),
 			stt: stt.name,
 			tts: tts.name,
