@@ -12,6 +12,8 @@ const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/private-strings
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {
+	"src/security/repo-scan.ts#statement-deletion#0#if (hits.length === 0) return [];":
+		"When findPrivate returns no hits, the remaining code only builds an unreturned local positions map and returns hits.map over an empty array. RULES and findPrivate's scanLine use the same patterns, captures, entropy and allow predicates, so no accepted RULES capture can call canonicalSecurityValue in this branch. Binary-only PATTERNS may populate the local map but cannot affect the returned empty array. matchAll does not mutate the shared regexes, and the other helpers are pure. Removing the shortcut changes only work and allocation, not findings, exceptions or external state for valid scanner inputs.",
 	"src/security/repo-scan.ts#relational-flip#0#index < lines.indexOf(\"\") && /^(?:author|committer|tagger) /.test(line) ? \" \".repeat(line.length) : line).join(\"\\n\")) : body;":
 		"At the first empty separator line, the identity-header regex cannot match. Changing < to <= therefore preserves that empty line; every other line has the same predicate.",
 	"src/security/repo-scan.ts#number-shift#0#let end = -1;": "end is only compared with < 0 after the search; -1 and -2 both mean not found",
@@ -67,12 +69,20 @@ test("privacy audit guard tests kill a seeded sample of security engine mutants"
 			replace: () => 'result.error === "missing"' },
 		{ name: "f2-zip-error-entry-leak", pattern: /new RepoScanError\("private_scan_zip_method"\)/g,
 			replace: () => "new RepoScanError(`private_scan_zip_method:${name}`)" },
+		{ name: "archive-domain-bypass", pattern: /hit\.sourceId \?\? hit\.file/g, replace: () => "hit.file" },
+		{ name: "archive-domain-name-cache", pattern: /const sourceId = Symbol\(\);/g,
+			replace: () => "const sourceId = Symbol.for(entry.name);" },
+		{ name: "archive-nested-domain-collapse", pattern: /sourceId: hit\.sourceId \?\? sourceId/g,
+			replace: () => "sourceId" },
+		{ name: "archive-per-hit-domain", pattern: /sourceId: hit\.sourceId \?\? sourceId/g,
+			replace: () => "sourceId: Symbol()" },
 	]).filter((mutant) => !(mutant.id in EQUIVALENT));
-	const critical = candidates.filter(({ operator, id, before }) => operator.startsWith("allow-") || operator.startsWith("f2-")
+	const critical = candidates.filter(({ operator, id, before }) => operator.startsWith("allow-") || operator.startsWith("f2-") || operator.startsWith("archive-")
 		|| (operator === "relational-flip" && id.includes("#0#while (hit.value.length > 0"))
 		|| (operator === "number-shift" && id.includes("#0#") && before.includes("while (from > 0")));
 	expect(new Set(critical.filter(({ operator }) => operator.startsWith("allow-")).map(({ operator }) => operator)).size).toBe(6);
 	expect(new Set(critical.filter(({ operator }) => operator.startsWith("f2-")).map(({ operator }) => operator)).size).toBe(5);
+	expect(critical.filter(({ operator }) => operator.startsWith("archive-")).length).toBe(6);
 	expect(count).toBeGreaterThanOrEqual(critical.length);
 	const criticalIds = new Set(critical.map(({ id }) => id));
 	const sample = [...critical, ...sampleMutants(candidates.filter(({ id }) => !criticalIds.has(id)), seed, count - critical.length)];

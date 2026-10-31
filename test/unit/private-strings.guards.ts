@@ -118,6 +118,18 @@ export function makeZip(entries: readonly ZipFixture[]): Uint8Array {
 	return out;
 }
 
+export function collidingArchive(kind: "duplicate" | "nested-delimiter" | "nested-duplicate"): Uint8Array {
+	const duplicate = () => makeZip([
+		{ name: "entry.txt", data: utf8(TERM) }, { name: "entry.txt", data: utf8(`${TERM}-extra`) },
+	]);
+	if (kind === "duplicate") return duplicate();
+	if (kind === "nested-duplicate") return makeZip([{ name: "inner.zip", data: duplicate() }]);
+	return makeZip([
+		{ name: "inner.zip!entry.txt", data: utf8(TERM) },
+		{ name: "inner.zip", data: makeZip([{ name: "entry.txt", data: utf8(`${TERM}-extra`) }]) },
+	]);
+}
+
 function utf8(text: string): Uint8Array {
 	return new TextEncoder().encode(text);
 }
@@ -242,7 +254,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(ps.scanBytes("b.bin", join8(new Uint8Array([0]), utf8(`blob ${TERM}`)), set(ps)), [{ rule: "private-term", value: TERM, file: "b.bin",
 			occurrences: [{ start: 5, end: 12, token: TERM }] }]);
 		const apk = makeZip([{ name: "classes.dex", data: join8(new Uint8Array([0]), utf8(`dex ${TERM}`)), deflate: true }, { name: "res/x.xml", data: utf8("clean") }]);
-		deepStrictEqual(ps.scanBytes("assets/z.apk", apk, set(ps)), [{ rule: "private-term", value: TERM, file: "assets/z.apk!classes.dex",
+		deepStrictEqual(ps.scanBytes("assets/z.apk", apk, set(ps)).map(({ sourceId, ...hit }) => hit), [{ rule: "private-term", value: TERM, file: "assets/z.apk!classes.dex",
 			occurrences: [{ start: 4, end: 11, token: TERM }] }]);
 		deepStrictEqual(ps.scanBytes("fake.apk", utf8(`text ${TERM}`), set(ps)).map((hit) => hit.file), ["fake.apk"]);
 		throws(() => ps.scanBytes("broken.apk", utf8(`PK broken ${TERM} archive bytes`), set(ps)), /private_scan_zip_invalid/);
@@ -387,6 +399,45 @@ export const REPO_GUARDS: readonly Guard<Modules>[] = [
 
 /** Source-contract and location guards also run against real scanner mutants. */
 export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
+	...(["duplicate", "nested-delimiter", "nested-duplicate"] as const).map((kind): Guard<Modules> => ({
+		name: `f2-fix2-git-archive-domain-${kind}`, run: ({ ps }) => withDir((dir) => {
+			const git = (...args: string[]) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8",
+				env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1",
+					GIT_AUTHOR_NAME: "Fixture", GIT_COMMITTER_NAME: "Fixture",
+					GIT_AUTHOR_EMAIL: ["fixture", "example.invalid"].join("@"), GIT_COMMITTER_EMAIL: ["fixture", "example.invalid"].join("@") } });
+			git("init", "-q", "-b", "dev");
+			writeFileSync(join(dir, "fixture.zip"), collidingArchive(kind));
+			git("add", "fixture.zip"); git("commit", "-q", "-m", "fixture");
+			const hits = ps.scanGitObjects(join(dir, ".git"), { terms: [TERM], hashes: new Set() });
+			strictEqual(hits.length, 2);
+			strictEqual(hits[0]?.file, hits[1]?.file); // Printed locations deliberately still collide.
+			const result = ps.applyRepoAllow(hits, [{ value: TERM, scopes: ["transport", "repo"] }], { home: HOME, user: "fixture" });
+			deepStrictEqual(result.kept, [hits[1]]);
+			strictEqual(result.allowedRepo, 1);
+		}),
+	})),
+	{ name: "f2-fix2-archive-domain-is-shared-by-overlapping-findings", run: ({ ps }) => {
+		const value = `${TERM}/suffix`;
+		const approved = `${["pass", "word"].join("")}="${value}"`;
+		const bytes = makeZip([
+			{ name: "entry.txt", data: utf8(approved) },
+			{ name: "entry.txt", data: utf8(`${" ".repeat(approved.indexOf(TERM))}${TERM}-extra`) },
+		]);
+		const hits = ps.scanBytes("fixture.zip", bytes, { terms: [TERM], hashes: new Set() });
+		strictEqual(hits.length, 3);
+		deepStrictEqual(ps.applyRepoAllow(hits, [{ value, scopes: ["transport", "repo"] }], { home: HOME, user: "fixture" }),
+			{ kept: [hits[2]], allowedRepo: 2 });
+	} },
+	{ name: "f2-fix2-archive-domain-accumulates-every-approved-span", run: ({ ps }) => {
+		const bytes = makeZip([
+			{ name: "entry.txt", data: utf8(`${TERM} ${TERM}`) },
+			{ name: "entry.txt", data: utf8(`${TERM}-extra`) },
+		]);
+		const hits = ps.scanBytes("fixture.zip", bytes, { terms: [TERM], hashes: new Set() });
+		strictEqual(hits.length, 2);
+		deepStrictEqual(ps.applyRepoAllow(hits, [{ value: TERM, scopes: ["transport", "repo"] }], { home: HOME, user: "fixture" }),
+			{ kept: [hits[1]], allowedRepo: 1 });
+	} },
 	{ name: "f2-git-archive-permissions-stay-entry-local", run: ({ ps }) => withDir((dir) => {
 		// Given: equal capture offsets in two entries, but only one exact approved token.
 		const git = (...args: string[]) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8",

@@ -35,7 +35,12 @@ const GRAPHEMES = new Intl.Segmenter("en", { granularity: "grapheme" });
 
 export interface PrivateOccurrence { readonly start: number; readonly end: number; readonly token: string }
 export interface PrivateHit extends TermHit { readonly occurrences?: readonly PrivateOccurrence[] }
-export interface PrivateFinding extends PrivateHit { readonly file: string; readonly line?: number }
+export interface PrivateFinding extends PrivateHit {
+	readonly file: string;
+	readonly line?: number;
+	/** Opaque archive-entry domain, independent of duplicate names and printable separators. */
+	readonly sourceId?: symbol;
+}
 export interface LoadedPrivateSet extends PrivateSet {
 	/** Report absent hashes separately from an empty, valid hash file. */
 	readonly hashCount: number | "absent";
@@ -49,18 +54,18 @@ export function applyRepoAllow(findings: readonly PrivateFinding[], allow: reado
 	const accounts = new Set(machineTerms(machine).terms.map(normalizeTerm));
 	const values = new Set(allow.filter((entry) => entry.scopes.includes("repo") && !accounts.has(normalizeTerm(entry.value)))
 		.map((entry) => normalizeTerm(entry.value)));
-	const spans = new Map<string, PrivateOccurrence[]>();
+	const spans = new Map<string | symbol, PrivateOccurrence[]>();
 	for (const hit of findings) for (const occurrence of hit.occurrences ?? []) {
 		if (values.has(normalizeTerm(occurrence.token))) {
-			const allowed = spans.get(hit.file) ?? [];
+			const allowed = spans.get(hit.sourceId ?? hit.file) ?? [];
 			allowed.push(occurrence);
-			spans.set(hit.file, allowed);
+			spans.set(hit.sourceId ?? hit.file, allowed);
 		}
 	}
 	const kept = findings.filter((hit) => {
 		if (hit.rule === "user-home-path" || accounts.has(normalizeTerm(hit.value)) || !hit.occurrences?.length) return true;
-		const allowed = spans.get(hit.file) ?? [];
-		return !hit.occurrences.every((occurrence) => allowed.some((span) => span.start <= occurrence.start && occurrence.end <= span.end));
+		const allowedSpans = spans.get(hit.sourceId ?? hit.file) ?? [];
+		return !hit.occurrences.every((occurrence) => allowedSpans.some((span) => span.start <= occurrence.start && occurrence.end <= span.end));
 	});
 	return { kept, allowedRepo: findings.length - kept.length };
 }
@@ -225,7 +230,10 @@ function isZip(file: string, bytes: Uint8Array): boolean {
 
 /** Findings of one file: text line by line, a binary as its strings, a zip entry by entry (file "a.apk!classes.dex"). */
 export function scanBytes(file: string, bytes: Uint8Array, set: PrivateSet): PrivateFinding[] {
-	if (isZip(file, bytes)) return zipEntries(bytes).flatMap((entry) => scanBytes(`${file}!${entry.name}`, entry.data, set));
+	if (isZip(file, bytes)) return zipEntries(bytes).flatMap((entry) => {
+		const sourceId = Symbol();
+		return scanBytes(`${file}!${entry.name}`, entry.data, set).map((hit) => ({ ...hit, sourceId: hit.sourceId ?? sourceId }));
+	});
 	const dex = dexStrings(bytes);
 	if (dex !== null) {
 		const body = dex.map(({ text }) => text).join("\n");

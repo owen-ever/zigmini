@@ -7,9 +7,34 @@ import * as shape from "../../scripts/package-shape.ts";
 import * as ps from "../../src/security/repo-scan.ts";
 import { hashOnlySource, resolveBaselineSource } from "../../src/security/baseline.ts";
 import * as scan from "../../scripts/secret-scan.ts";
-import { GUARDS, LISTED, REPO_GUARDS, ROOT, TERM } from "./private-strings.guards.ts";
+import { collidingArchive, GUARDS, LISTED, REPO_GUARDS, ROOT, TERM } from "./private-strings.guards.ts";
 import { allowBaseline, withAllowRepo } from "./security-scan-cli-allow.guards.ts";
 import { writeBaselineAtomic } from "../../src/security/baseline.ts";
+
+for (const kind of ["duplicate", "nested-delimiter"] as const) {
+	test(`f2-fix2 actual repository gate rejects colliding archive ${kind}`, () => withAllowRepo(async ({ dir, repo, git }) => {
+		writeFileSync(join(repo, "fixture.zip"), collidingArchive(kind));
+		git("add", "fixture.zip"); git("commit", "-q", "-m", "fixture");
+		const path = join(dir, "secrets", "baseline.json");
+		expect(writeBaselineAtomic(path, allowBaseline([{ value: TERM, scopes: ["transport", "repo"] }]))).toEqual({ ok: true });
+		const child = Bun.spawnSync([process.execPath, "test", "test/unit/private-strings.test.ts", "-t",
+			"^every commit, tag and file reachable"], { cwd: ROOT, env: { ...process.env,
+			ZGW_SECURITY_BASELINE_FILE: path, ZGW_SECURITY_BASELINE: undefined, ZGW_PRIVATE_SCAN_GIT_DIR: join(repo, ".git") } });
+		expect(child.exitCode).toBe(1);
+		const output = child.stdout.toString() + child.stderr.toString();
+		expect(output).toMatch(/\b1 fail\b/);
+		const counts = /SECURITY_FINDING_COUNTS (\{[^\n]+\})/.exec(output);
+		if (!counts?.[1]) throw new Error("fixture_gate_counts_missing");
+		expect(JSON.parse(counts[1])).toMatchObject({ total: 1 });
+		const cli = await import("../../src/cli/scan.ts");
+		const input = cli.parseScanArgs([repo, "--scope", "git", "--baseline", path], ROOT);
+		if (typeof input === "string") throw new Error(input);
+		const baseline = cli.resolveScanBaseline(input, { env: { HOME: dir, ZGW_PORT: "18659" }, err() {} });
+		const result = await cli.scanRepository(input, cli.prepareScan(input, [path]), baseline);
+		expect(result.counts.total).toBe(1);
+		expect(result.allowedRepo).toBe(1);
+	}), 120_000);
+}
 
 test("f2 actual repository gate agrees with CLI on a repo-allowed Git finding", () => withAllowRepo(async ({ dir, repo, git }) => {
 	writeFileSync(join(repo, "fixture.txt"), `${TERM}\n`);
