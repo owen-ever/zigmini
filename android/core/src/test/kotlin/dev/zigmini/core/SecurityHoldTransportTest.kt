@@ -78,6 +78,28 @@ class SecurityHoldTransportTest {
         assertEquals("DELETE", reqs[1].method)
     }
 
+    @Test fun baselineGetUsesAuthenticatedAppEndpointAndDecodesTerms() = fixture(200,
+        """{"revision":7,"baselineId":"fixture-baseline","terms":[{"id":"term-id","value":"synthetic-term","addedAt":"2026-10-31T00:00:00Z"}],"auto":{"home":"~","user":"fixture"},"exportedAt":null,"exportError":null}"""
+    ) { api, requests ->
+        val page = api.securityBaseline()
+        assertEquals(7, page.revision)
+        assertEquals(listOf(SecurityBaselineTerm("term-id", "synthetic-term", "2026-10-31T00:00:00Z")), page.terms)
+        assertEquals("GET", requests.single().method)
+        assertEquals("/api/settings/security-check/baseline", requests.single().url.encodedPath)
+        assertEquals("Bearer fixture-credential", requests.single().header("Authorization"))
+    }
+
+    @Test fun baselineDeleteUsesExactMethodEncodedPathAndRevisionOnlyBody() = fixture(200,
+        """{"revision":8,"removed":1}"""
+    ) { api, requests ->
+        api.removeSecurityBaselineTerm("term/id", 7)
+        val request = requests.single()
+        assertEquals("DELETE", request.method)
+        assertEquals("/api/settings/security-check/baseline/term%2Fid", request.url.encodedPath)
+        assertEquals(GatewayJson.parseToJsonElement("""{"expectedRevision":7}"""), request.json())
+        assertEquals("Bearer fixture-credential", request.header("Authorization"))
+    }
+
     @Test fun missingDetailDoesNotBecomeDroppedAndTerminalDetailCanRecoverOutcome() {
         fixture(200, """{"id":"h","outcome":"sent"}""") { api, _ ->
             assertNull(api.decideSecurityHold("h", true).held)
