@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sampleMutants, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
 import { omoUnderTest } from "../contract/harness.ts";
-import { tildeHome } from "../../scripts/private-strings.ts";
+import { tildeHome } from "../../src/security/terms.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 // Mutates the bug 63 MCP switch in the contract harness and runs the guard contract test against a scratch tree whose
