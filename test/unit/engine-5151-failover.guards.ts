@@ -29,7 +29,10 @@ type Account = { readonly name: string; readonly blockedUntil?: number; readonly
 type FailoverEvent = { readonly nextAccount?: Account };
 type Store = { read(id: string): Promise<unknown>; modify(id: string, fn: (value: unknown) => Promise<unknown>): Promise<void> };
 type Model = { readonly provider: string; readonly id: string; readonly contextWindow: number; readonly maxTokens: number };
-type Selection = { readonly session: Model; readonly available: readonly Model[]; readonly inputTokens: number; readonly override?: string };
+// `catalog` is the full model registry in registry order (default: session, then available); a catalog model outside
+// the available snapshot is not usable.
+type Selection = { readonly session: Model; readonly available: readonly Model[]; readonly inputTokens: number; readonly override?: string;
+	readonly catalog?: readonly Model[] };
 type Resolver = (selection: Selection) => Model;
 type Engine = {
 	classify(error: unknown): Classification;
@@ -65,8 +68,7 @@ function method(text: string, name: string, dependencies: object): (...args: nev
 function resolver(text: string, window: { CLAUDE_CODE_DEFAULT_CONTEXT_WINDOW: number; LEGACY_LONG_CONTEXT_MODEL_IDS: Set<string> }): Resolver {
 	const resolve = method(text, "_resolveCompactionModel", { ...window, ANTHROPIC_SUBSCRIPTION_PROVIDER_ID: "anthropic-subscription",
 		summaryUnavailable: () => undefined });
-	return ({ session, available, inputTokens, override }) => {
-		const catalog = [session, ...available];
+	return ({ session, available, inputTokens, override, catalog = [session, ...available] }) => {
 		const host = {
 			_getCompactionSettings: () => ({ reserveTokens: 16384, ...(override === undefined ? {} : { model: override }) }),
 			sessionManager: {},
@@ -206,6 +208,12 @@ const OPUS: Model = { provider: "anthropic-subscription", id: "claude-opus-5-5",
 const SONNET_LEGACY: Model = { provider: "anthropic-subscription", id: "claude-sonnet-4-6", contextWindow: 1_000_000, maxTokens: 128_000 };
 const SONNET_NATIVE: Model = { provider: "anthropic-subscription", id: "claude-sonnet-5-5", contextWindow: 1_000_000, maxTokens: 128_000 };
 const HAIKU: Model = { provider: "anthropic-subscription", id: "claude-haiku-4-5", contextWindow: 200_000, maxTokens: 64_000 };
+const SONNET_45: Model = { provider: "anthropic-subscription", id: "claude-sonnet-4-5", contextWindow: 200_000, maxTokens: 64_000 };
+const SONNET_45_DATED: Model = { provider: "anthropic-subscription", id: "claude-sonnet-4-5-20250929", contextWindow: 200_000, maxTokens: 64_000 };
+const SONNET_5: Model = { provider: "anthropic-subscription", id: "claude-sonnet-5", contextWindow: 1_000_000, maxTokens: 128_000 };
+// Registry order of the pi-ai anthropic catalog in OMO 5.1.51: older Sonnets come first.
+const SONNETS: readonly Model[] = [SONNET_45, SONNET_45_DATED, SONNET_LEGACY, SONNET_5, SONNET_NATIVE];
+const api = (model: Model): Model => ({ ...model, provider: "anthropic" });
 const LUNA: Model = { provider: "chatgpt-subscription", id: "gpt-6-luna", contextWindow: 400_000, maxTokens: 64_000 };
 const ASTRA: Model = { provider: "chatgpt-subscription", id: "gpt-6-astra", contextWindow: 1_000_000, maxTokens: 64_000 };
 const LARGE = 437_522;
@@ -233,8 +241,68 @@ export const BEHAVIOR_GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(after.id, "claude-opus-5-5");
 		strictEqual(refusal(e, after), undefined);
 	} },
-	{ name: "5151 a native 1M light model also stays within the standard window", run: ({ engine }) => {
-		strictEqual(engine().resolveSummaryModel({ session: OPUS, available: [SONNET_NATIVE, SONNET_LEGACY, OPUS], inputTokens: LARGE }).id, "claude-opus-5-5");
+	// Revision 2 (user decision 2026-10-31 "sonnet 5.5 > opus 5.5"): revision 1 kept every Sonnet at 200k and sent
+	// this input to Opus; a native 1M Sonnet now takes it within its credit-free window.
+	{ name: "5151 a summary over the standard window goes to the credit-free 1M newest Sonnet", run: ({ engine }) => {
+		const e = engine();
+		for (const inputTokens of [LARGE, 450_000]) {
+			const selection = { session: OPUS, available: [HAIKU, ...SONNETS, OPUS], inputTokens };
+			strictEqual(e.stockResolveSummaryModel(selection).id, "claude-sonnet-4-6", String(inputTokens));
+			const after = e.resolveSummaryModel(selection);
+			strictEqual(after.id, "claude-sonnet-5-5", String(inputTokens));
+			strictEqual(refusal(e, after), undefined);
+		}
+	} },
+	{ name: "5151 a small summary also goes to the newest Sonnet", run: ({ engine }) => {
+		const e = engine();
+		for (const inputTokens of [0, 50_000, 150_000]) {
+			const selection = { session: OPUS, available: [HAIKU, ...SONNETS, OPUS], inputTokens };
+			strictEqual(e.stockResolveSummaryModel(selection).id, "claude-sonnet-4-5", String(inputTokens));
+			strictEqual(e.resolveSummaryModel(selection).id, "claude-sonnet-5-5", String(inputTokens));
+		}
+		strictEqual(e.resolveSummaryModel({ session: OPUS, available: [SONNET_NATIVE, SONNET_5, OPUS], inputTokens: 0 }).id, "claude-sonnet-5-5");
+	} },
+	{ name: "5151 an unusable newest Sonnet hands the summary to the main model before older Sonnets", run: ({ engine }) => {
+		const e = engine();
+		const available = [HAIKU, SONNET_45, SONNET_LEGACY, SONNET_5, OPUS];
+		for (const inputTokens of [0, 150_000, LARGE]) {
+			strictEqual(e.resolveSummaryModel({ session: OPUS, available, inputTokens, catalog: [...available, SONNET_NATIVE] }).id, "claude-opus-5-5",
+				String(inputTokens));
+		}
+	} },
+	{ name: "5151 remaining Sonnets follow the main model newest first within their credit-free window", run: ({ engine }) => {
+		const e = engine();
+		const available = [OPUS, HAIKU, SONNET_45, SONNET_LEGACY, SONNET_5];
+		const catalog = [...available, SONNET_NATIVE];
+		strictEqual(e.resolveSummaryModel({ session: SONNET_45, available, inputTokens: LARGE, catalog }).id, "claude-sonnet-5");
+		strictEqual(e.resolveSummaryModel({ session: SONNET_45, available, inputTokens: 100_000, catalog }).id, "claude-sonnet-4-5");
+		// Without a Sonnet the main model comes first, even when another model precedes it in the registry.
+		strictEqual(e.resolveSummaryModel({ session: OPUS, available: [HAIKU, OPUS], inputTokens: 50_000, catalog: [HAIKU, OPUS] }).id, "claude-opus-5-5");
+	} },
+	{ name: "5151 a legacy Sonnet never gets its credit-gated 1M window", run: ({ engine }) => {
+		const e = engine();
+		throws(() => e.resolveSummaryModel({ session: SONNET_LEGACY, available: [HAIKU, SONNET_45, SONNET_LEGACY], inputTokens: LARGE }),
+			/No usable compaction model/);
+		const after = e.resolveSummaryModel({ session: SONNET_LEGACY, available: [SONNET_LEGACY, SONNET_45, OPUS], inputTokens: LARGE });
+		strictEqual(after.id, "claude-opus-5-5");
+		strictEqual(refusal(e, after), undefined);
+	} },
+	{ name: "5151 an explicit compaction model wins over the newest Sonnet", run: ({ engine }) => {
+		const e = engine();
+		for (const inputTokens of [50_000, LARGE]) {
+			const selection = { session: OPUS, available: [...SONNETS, OPUS], inputTokens, override: "anthropic-subscription/claude-opus-5-5" };
+			strictEqual(e.resolveSummaryModel(selection).id, "claude-opus-5-5", String(inputTokens));
+		}
+	} },
+	{ name: "5151 the Anthropic API provider keeps its summary model choice", run: ({ engine }) => {
+		const e = engine();
+		for (const inputTokens of [50_000, 150_000, LARGE]) {
+			const selection = { session: api(OPUS), available: [...SONNETS.map(api), api(OPUS)], inputTokens };
+			const stock = e.stockResolveSummaryModel(selection);
+			strictEqual(e.resolveSummaryModel(selection).id, stock.id, String(inputTokens));
+			strictEqual(stock.provider, "anthropic");
+		}
+		strictEqual(e.resolveSummaryModel({ session: api(OPUS), available: [...SONNETS.map(api), api(OPUS)], inputTokens: 50_000 }).id, "claude-sonnet-4-5");
 	} },
 	{ name: "5151 a summary inside the standard window keeps the light model", run: ({ engine }) => {
 		const e = engine();
@@ -351,10 +419,12 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: FAILOVER_PATCH, anchor: "+            ...(affinitySessionId ? { affinitySessionId } : {}),", lines: 1 },
 	{ file: FAILOVER_PATCH, anchor: "+                if (selectError !== null && typeof selectError === \"object\" && selectError.original === undefined)", lines: 1 },
 	{ file: FAILOVER_PATCH, anchor: "+                    selectError.original = classified;", lines: 1 },
-	{ file: LONG_CONTEXT_PATCH, anchor: "+        const standardWindow = (model) => subscription ? Math.min(model.contextWindow, CLAUDE_CODE_DEFAULT_CONTEXT_WINDOW) : model.contextWindow;", lines: 1 },
-	{ file: LONG_CONTEXT_PATCH, anchor: "+        const creditFreeWindow = (model) => subscription && LEGACY_LONG_CONTEXT_MODEL_IDS.has(model.id) ? standardWindow(model) : model.contextWindow;", lines: 1 },
-	{ file: LONG_CONTEXT_PATCH, anchor: "+        const longContext = subscription ? available : [];", lines: 1 },
-	{ file: LONG_CONTEXT_PATCH, anchor: "+            if (candidate.provider === sessionModel.provider && usable(candidate) && fits(candidate, window))", lines: 1 },
+	{ file: LONG_CONTEXT_PATCH, anchor: "+        const subscription = sessionModel.provider === ANTHROPIC_SUBSCRIPTION_PROVIDER_ID;", lines: 1 },
+	{ file: LONG_CONTEXT_PATCH, anchor: "+        const creditFreeWindow = (model) => subscription && LEGACY_LONG_CONTEXT_MODEL_IDS.has(model.id) ? Math.min(", lines: 1 },
+	{ file: LONG_CONTEXT_PATCH, anchor: "+            return match ? Number(match[1]) * 1000 + Number(match[2] ?? 0) : 0;", lines: 1 },
+	{ file: LONG_CONTEXT_PATCH, anchor: "+        const sonnets = subscription ? chat.filter(", lines: 1 },
+	{ file: LONG_CONTEXT_PATCH, anchor: "+        const candidates = subscription ? [...sonnets.slice(0, 1), sessionModel, ...sonnets.slice(1), ...available]", lines: 1 },
+	{ file: LONG_CONTEXT_PATCH, anchor: "+            if (candidate.provider === sessionModel.provider && usable(candidate) && fits(candidate, creditFreeWindow(candidate)))", lines: 1 },
 ];
 export const MUTATION_OPERATORS: readonly MutationOperator[] = [
 	{ name: "failover-comparison-flip", pattern: /!==|===/g, replace: (value) => value === "!==" ? "===" : "!==" },
@@ -364,8 +434,13 @@ export const MUTATION_OPERATORS: readonly MutationOperator[] = [
 	{ name: "original-dropped", pattern: /selectError\.original = classified;/g, replace: () => "selectError.original = undefined;" },
 	{ name: "standard-window-ignored", pattern: /Math\.min\(model\.contextWindow, CLAUDE_CODE_DEFAULT_CONTEXT_WINDOW\)/g, replace: () => "model.contextWindow" },
 	{ name: "legacy-check-negated", pattern: /subscription && LEGACY_LONG_CONTEXT_MODEL_IDS\.has\(model\.id\)/g, replace: () => "subscription && !LEGACY_LONG_CONTEXT_MODEL_IDS.has(model.id)" },
-	{ name: "subscription-check-dropped", pattern: /const longContext = subscription \?/g, replace: () => "const longContext = true ?" },
-	{ name: "window-dropped", pattern: /fits\(candidate, window\)/g, replace: () => "fits(candidate)" },
+	{ name: "window-dropped", pattern: /fits\(candidate, creditFreeWindow\(candidate\)\)/g, replace: () => "fits(candidate)" },
+	{ name: "sonnet-minor-ignored", pattern: / \+ Number\(match\[2\] \?\? 0\)/g, replace: () => "" },
+	{ name: "sonnet-order-reversed", pattern: /version\(right\) - version\(left\)/g, replace: () => "version(left) - version(right)" },
+	{ name: "sonnet-pool-available-only", pattern: /chat\.filter\(/g, replace: () => "available.filter(" },
+	{ name: "main-before-newest-sonnet", pattern: /\[\.\.\.sonnets\.slice\(0, 1\), sessionModel,/g, replace: () => "[sessionModel, ...sonnets.slice(0, 1)," },
+	{ name: "remaining-sonnets-dropped", pattern: /\.\.\.sonnets\.slice\(1\), /g, replace: () => "" },
+	{ name: "subscription-order-dropped", pattern: /const candidates = subscription \?/g, replace: () => "const candidates = false ?" },
 ];
 
 export async function load(src: string, root: string): Promise<Modules> {

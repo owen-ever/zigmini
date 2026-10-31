@@ -21,24 +21,26 @@
          };
          if (explicit) {
              if (typeof override !== "string" || !/^[^/\s]+\/\S+$/.test(override))
-@@ -1080,9 +1081,17 @@ export class AgentSession {
+@@ -1080,9 +1081,20 @@ export class AgentSession {
              model.provider === sessionModel.provider && family.test(model.id)) : [];
          // Stable sort preserves registry order within the regular and fast Luna groups.
          preferred.sort((left, right) => Number(/-luna-fast$/.test(left.id)) - Number(/-luna-fast$/.test(right.id)));
 -        const candidates = [...(family?.test(sessionModel.id) ? [sessionModel] : []), ...preferred, sessionModel];
--        for (const candidate of candidates) {
--            if (candidate.provider === sessionModel.provider && usable(candidate) && fits(candidate))
 +        // A subscription opens a legacy model's 1M window only with usage credits; a native-1M model needs none.
-+        // Light summary models stay within the standard window, a larger input goes to a credit-free 1M model.
++        // Subscription order: the newest Sonnet of the catalog, the main model, the other Sonnets newest first, then any
++        // other available model, each within the window it opens without credits. Other providers keep light, then main.
 +        const subscription = sessionModel.provider === ANTHROPIC_SUBSCRIPTION_PROVIDER_ID;
-+        const standardWindow = (model) => subscription ? Math.min(model.contextWindow, CLAUDE_CODE_DEFAULT_CONTEXT_WINDOW) : model.contextWindow;
-+        const creditFreeWindow = (model) => subscription && LEGACY_LONG_CONTEXT_MODEL_IDS.has(model.id) ? standardWindow(model) : model.contextWindow;
++        const creditFreeWindow = (model) => subscription && LEGACY_LONG_CONTEXT_MODEL_IDS.has(model.id) ? Math.min(model.contextWindow, CLAUDE_CODE_DEFAULT_CONTEXT_WINDOW) : model.contextWindow;
++        const version = (model) => {
++            const match = /^claude-sonnet-(\d{1,3})(?:-(\d{1,3}))?(?=-|$)/.exec(model.id);
++            return match ? Number(match[1]) * 1000 + Number(match[2] ?? 0) : 0;
++        };
 +        const light = [...(family?.test(sessionModel.id) ? [sessionModel] : []), ...preferred];
-+        const longContext = subscription ? available : [];
-+        const candidates = [...light.map((model) => [model, standardWindow(model)]), [sessionModel, creditFreeWindow(sessionModel)],
-+            ...longContext.map((model) => [model, creditFreeWindow(model)])];
-+        for (const [candidate, window] of candidates) {
-+            if (candidate.provider === sessionModel.provider && usable(candidate) && fits(candidate, window))
++        const sonnets = subscription ? chat.filter((model) => model.provider === sessionModel.provider && family?.test(model.id)).sort((left, right) => version(right) - version(left)) : [];
++        const candidates = subscription ? [...sonnets.slice(0, 1), sessionModel, ...sonnets.slice(1), ...available] : [...light, sessionModel];
+         for (const candidate of candidates) {
+-            if (candidate.provider === sessionModel.provider && usable(candidate) && fits(candidate))
++            if (candidate.provider === sessionModel.provider && usable(candidate) && fits(candidate, creditFreeWindow(candidate)))
                  return admit(candidate);
          }
          return fail(usable(sessionModel) ? "context_budget" : "model_unavailable");

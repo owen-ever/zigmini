@@ -1,0 +1,187 @@
+{
+  "target": "plan Todo 22 web/update.js",
+  "seed": 1599845650,
+  "count": 16,
+  "candidates": 113,
+  "excluded": {},
+  "ms": 1367,
+  "results": [
+    {
+      "id": "web/update.js#relational-flip#0#return n > 0 ? `답을 기다리는 질문이 ${n}개 있습니다. 확인함에서 먼저 답해 주세요. 답한 뒤 업데이트할 수 있습니다.` : null;",
+      "file": "web/update.js",
+      "line": 63,
+      "operator": "relational-flip",
+      "before": "\treturn n > 0 ? `답을 기다리는 질문이 ${n}개 있습니다. 확인함에서 먼저 답해 주세요. 답한 뒤 업데이트할 수 있습니다.` : null;",
+      "after": "\treturn n >= 0 ? `답을 기다리는 질문이 ${n}개 있습니다. 확인함에서 먼저 답해 주세요. 답한 뒤 업데이트할 수 있습니다.` : null;",
+      "killedBy": "waiting-questions-in-the-inbox-counters-hold-the-update-button-and-name-their-count: null",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "web/update.js#logical-flip#0#if (typeof data.label !== \"string\" || data.phase === \"done\") return null;",
+      "file": "web/update.js",
+      "line": 103,
+      "operator": "logical-flip",
+      "before": "\tif (typeof data.label !== \"string\" || data.phase === \"done\") return null;",
+      "after": "\tif (typeof data.label !== \"string\" && data.phase === \"done\") return null;",
+      "killedBy": "a-failure-result-and-an-update-in-progress-show-on-a-reload-whatever-the-page-version: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "web/update.js#negation-removal#0#if (!checked && failure !== null) {",
+      "file": "web/update.js",
+      "line": 44,
+      "operator": "negation-removal",
+      "before": "\tif (!checked && failure !== null) {",
+      "after": "\tif (checked && failure !== null) {",
+      "killedBy": "a-failed-lookup-is-shown-with-a-retry-hint-in-place-of-the-version-line-or-under-the-last-known-one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "web/update.js#statement-deletion#0#return `새 버전을 확인하지 못했습니다 (${status === 0 ? \"게이트웨이 응답 없음\" : `HTTP ${status}`}). ${RETRY_HINT}`;",
+      "file": "web/update.js",
+      "line": 52,
+      "operator": "statement-deletion",
+      "before": "\treturn `새 버전을 확인하지 못했습니다 (${status === 0 ? \"게이트웨이 응답 없음\" : `HTTP ${status}`}). ${RETRY_HINT}`;",
+      "after": "",
+      "killedBy": "a-failed-lookup-is-shown-with-a-retry-hint-in-place-of-the-version-line-or-under-the-last-known-one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/update.js#logical-flip#0#if (typeof current !== \"string\" || typeof latest !== \"string\" || current === \"\" || latest === \"\") return null;",
+      "file": "web/update.js",
+      "line": 21,
+      "operator": "logical-flip",
+      "before": "\tif (typeof current !== \"string\" || typeof latest !== \"string\" || current === \"\" || latest === \"\") return null;",
+      "after": "\tif (typeof current !== \"string\" && typeof latest !== \"string\" || current === \"\" || latest === \"\") return null;",
+      "killedBy": "parseNotice-is-null-for-no-newer-version-and-for-every-malformed-shape: {\"current\":5,\"latest\":\"0.7.0-beta.15\",\"updatable\":true,\"changelogUrl\":\"https://www.npmjs.com/package/zigmini/v/0.7.0-beta.15\"}",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "web/update.js#statement-deletion#0#return `업데이트 중 (${data.from} → ${data.to}): ${data.label}`;",
+      "file": "web/update.js",
+      "line": 104,
+      "operator": "statement-deletion",
+      "before": "\treturn `업데이트 중 (${data.from} → ${data.to}): ${data.label}`;",
+      "after": "",
+      "killedBy": "a-failure-result-and-an-update-in-progress-show-on-a-reload-whatever-the-page-version: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "web/update.js#equality-flip#1#if (typeof data.label !== \"string\" || data.phase === \"done\") return null;",
+      "file": "web/update.js",
+      "line": 103,
+      "operator": "equality-flip",
+      "before": "\tif (typeof data.label !== \"string\" || data.phase === \"done\") return null;",
+      "after": "\tif (typeof data.label !== \"string\" || data.phase !== \"done\") return null;",
+      "killedBy": "a-failure-result-and-an-update-in-progress-show-on-a-reload-whatever-the-page-version: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "web/update.js#equality-flip#0#const note = status.updatable === true ? null : CHECKOUT_LINE;",
+      "file": "web/update.js",
+      "line": 37,
+      "operator": "equality-flip",
+      "before": "\tconst note = status.updatable === true ? null : CHECKOUT_LINE;",
+      "after": "\tconst note = status.updatable !== true ? null : CHECKOUT_LINE;",
+      "killedBy": "the-settings-area-shows-versions-the-checkout-note-and-the-restart-warning-only-with-the-update-button: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "web/update.js#return-change#0#if (available === false) return null;",
+      "file": "web/update.js",
+      "line": 20,
+      "operator": "return-change",
+      "before": "\tif (available === false) return null;",
+      "after": "\tif (available === false) return \"context_changed\";",
+      "killedBy": "parseNotice-is-null-for-no-newer-version-and-for-every-malformed-shape: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "web/update.js#equality-flip#2#if (typeof current !== \"string\" || typeof latest !== \"string\" || current === \"\" || latest === \"\") return null;",
+      "file": "web/update.js",
+      "line": 21,
+      "operator": "equality-flip",
+      "before": "\tif (typeof current !== \"string\" || typeof latest !== \"string\" || current === \"\" || latest === \"\") return null;",
+      "after": "\tif (typeof current !== \"string\" || typeof latest !== \"string\" || current !== \"\" || latest === \"\") return null;",
+      "killedBy": "parseNotice-reads-a-version-available-payload-and-a-status-body-with-a-newer-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "web/update.js#equality-flip#2#if (status === null || typeof status !== \"object\" || typeof status.current !== \"string\") {",
+      "file": "web/update.js",
+      "line": 32,
+      "operator": "equality-flip",
+      "before": "\tif (status === null || typeof status !== \"object\" || typeof status.current !== \"string\") {",
+      "after": "\tif (status === null || typeof status !== \"object\" || typeof status.current === \"string\") {",
+      "killedBy": "the-settings-area-shows-versions-the-checkout-note-and-the-restart-warning-only-with-the-update-button: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "web/update.js#logical-flip#0#if (result === null || typeof result !== \"object\" || typeof result.ok !== \"boolean\") return null;",
+      "file": "web/update.js",
+      "line": 87,
+      "operator": "logical-flip",
+      "before": "\tif (result === null || typeof result !== \"object\" || typeof result.ok !== \"boolean\") return null;",
+      "after": "\tif (result === null && typeof result !== \"object\" || typeof result.ok !== \"boolean\") return null;",
+      "killedBy": "a-stored-ok-result-still-shows-on-a-page-loaded-on-another-version-or-without-a-known-version: null is not an object (evaluating 'result.ok')",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/update.js#equality-flip#0#if (available === false) return null;",
+      "file": "web/update.js",
+      "line": 20,
+      "operator": "equality-flip",
+      "before": "\tif (available === false) return null;",
+      "after": "\tif (available !== false) return null;",
+      "killedBy": "parseNotice-reads-a-version-available-payload-and-a-status-body-with-a-newer-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "web/update.js#equality-flip#1#if (data.result !== undefined && data.result !== null) {",
+      "file": "web/update.js",
+      "line": 99,
+      "operator": "equality-flip",
+      "before": "\tif (data.result !== undefined && data.result !== null) {",
+      "after": "\tif (data.result !== undefined && data.result === null) {",
+      "killedBy": "a-stored-ok-result-still-shows-on-a-page-loaded-on-another-version-or-without-a-known-version: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/update.js#number-shift#0#const n = counters ? counters.pending + counters.needsReview : 0;",
+      "file": "web/update.js",
+      "line": 62,
+      "operator": "number-shift",
+      "before": "\tconst n = counters ? counters.pending + counters.needsReview : 0;",
+      "after": "\tconst n = counters ? counters.pending + counters.needsReview : 1;",
+      "killedBy": "waiting-questions-in-the-inbox-counters-hold-the-update-button-and-name-their-count: null",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/update.js#logical-flip#0#return `${typeof result.message === \"string\" ? result.message : \"업데이트에 실패했습니다.\"}${typeof result.logPath === \"string\" && result.logPath !== \"\" ? ` (로그: ${result.logPath})` : \"\"}`;",
+      "file": "web/update.js",
+      "line": 89,
+      "operator": "logical-flip",
+      "before": "\treturn `${typeof result.message === \"string\" ? result.message : \"업데이트에 실패했습니다.\"}${typeof result.logPath === \"string\" && result.logPath !== \"\" ? ` (로그: ${result.logPath})` : \"\"}`;",
+      "after": "\treturn `${typeof result.message === \"string\" ? result.message : \"업데이트에 실패했습니다.\"}${typeof result.logPath === \"string\" || result.logPath !== \"\" ? ` (로그: ${result.logPath})` : \"\"}`;",
+      "killedBy": "a-failure-result-and-an-update-in-progress-show-on-a-reload-whatever-the-page-version: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    }
+  ],
+  "survivors": []
+}
