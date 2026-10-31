@@ -1,0 +1,52 @@
+import { expect, test } from "bun:test";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { enumerateMutants, RELATIONAL_FLIP, runControl, runMutant, sampleMutants,
+	type GuardSpec, type MutantResult } from "../fixtures/mutation.ts";
+import { MUTATION_REGIONS, ROOT } from "../unit/security-scan-cli.guards.ts";
+
+const SPEC: GuardSpec = {
+	module: join(ROOT, "test/unit/security-scan-cli.guards.ts"),
+	copy: ["src/cli/scan.ts", "src/security", "src/security-allow.ts", "src/runtime/paths.ts",
+		"scripts/secret-rules.ts", "scripts/secret-scan.rules.json", "scripts/secret-scan.allow.json"],
+};
+const EQUIVALENT: Readonly<Record<string, string>> = {};
+
+test("scan CLI guards kill a fresh seeded sample of argument and exit-code mutations", async () => {
+	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
+	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 24);
+	const candidates = enumerateMutants(MUTATION_REGIONS, [
+		RELATIONAL_FLIP,
+		{ name: "exit-code-change", pattern: /return 2;|return 0;|error\.exitCode/g,
+			replace: (value) => value === "return 2;" ? "return 3;" : value === "return 0;" ? "return 1;" : "2" },
+	]).filter(({ id }) => !(id in EQUIVALENT));
+	const critical = candidates.filter(({ operator, before }) => operator === "equality-flip"
+		&& before.includes('freshness !== "verified"'));
+	expect(critical.length).toBeGreaterThan(0);
+	expect(count).toBeGreaterThanOrEqual(critical.length);
+	const criticalIds = new Set(critical.map(({ id }) => id));
+	const sample = [...critical, ...sampleMutants(candidates.filter(({ id }) => !criticalIds.has(id)), seed, count - critical.length)];
+	expect(sample.length).toBeGreaterThan(0);
+	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length}`);
+	const first = sample[0];
+	if (!first) throw new Error("scan_cli_mutation_sample_empty");
+	const started = performance.now();
+	const control = await runControl(first, SPEC);
+	const results: MutantResult[] = [];
+	for (const mutant of sample) {
+		if (performance.now() - started > 240_000) throw new Error("scan_cli_mutation_budget_exceeded");
+		const result = await runMutant(mutant, SPEC);
+		results.push(result);
+		console.log(`MUTANT ${JSON.stringify(result)}`);
+	}
+	const survivors = results.filter(({ killedBy }) => killedBy === null);
+	const ms = Math.round(performance.now() - started);
+	console.log(`MUTATION_RESULT seed=${seed} killed=${results.length - survivors.length}/${results.length} ms=${ms}`);
+	const directory = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(ROOT, ".omo/evidence/mutation");
+	mkdirSync(directory, { recursive: true });
+	const file = join(directory, `${new Date().toISOString().replaceAll(":", "")}-security-scan-cli-seed${seed}.json`);
+	writeFileSync(file, `${JSON.stringify({ target: "src/cli/scan.ts", seed, count, candidates: candidates.length,
+		excluded: EQUIVALENT, control, ms, results, survivors: survivors.map(({ id }) => id) }, null, 2)}\n`);
+	console.log(`MUTATION_EVIDENCE ${file.replace(process.env.HOME ?? "\0", "~")}`);
+	expect(survivors.map(({ id }) => id)).toEqual([]);
+}, 300_000);
