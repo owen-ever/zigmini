@@ -93,6 +93,12 @@
 | 228 | [변이 시험 실행기의 파일별 임시 폴더 때문에 harness-mcp-isolation 변이 시험의 대조 실행이 실패함](#228-변이-시험-실행기의-파일별-임시-폴더-때문에-harness-mcp-isolation-변이-시험의-대조-실행이-실패함) | 미착수 | 미정 | 미배정 |
 | 229 | [version 변이 시험의 감시 테스트가 옛 엔진 고정값(5.1.44)을 기대해 대조 실행이 실패함](#229-version-변이-시험의-감시-테스트가-옛-엔진-고정값5144을-기대해-대조-실행이-실패함) | 미착수 | 미정 | 미배정 |
 | 232 | [설치 CLI의 언어 저장 조건(`code === 0`) 변이가 감시 테스트에서 살아남음](#232-설치-cli의-언어-저장-조건code--0-변이가-감시-테스트에서-살아남음) | 미착수 | 미정 | 미배정 |
+| 234 | [1M 문맥 사용 크레딧 거부가 계정 차단으로 번지고, 모든 계정 차단 오류가 원래 원인을 잃음](#234-1m-문맥-사용-크레딧-거부가-계정-차단으로-번지고-모든-계정-차단-오류가-원래-원인을-잃음) | 수정 완료·배포 대기 | 다음 beta | 작업 3ca0f87f (버그 237과 같은 엔진 후보) |
+| 235 | [모든 계정 차단 오류에 보존한 원래 오류를 사용량 집계와 압축 진단이 읽지 않음](#235-모든-계정-차단-오류에-보존한-원래-오류를-사용량-집계와-압축-진단이-읽지-않음) | 미착수 | 미정 | 미배정 |
+| 236 | [작업이 필수 질문을 기다리는 동안 main의 지시가 큐에만 쌓이고 질문이 닫힐 때까지 전달되지 않음](#236-작업이-필수-질문을-기다리는-동안-main의-지시가-큐에만-쌓이고-질문이-닫힐-때까지-전달되지-않음) | 미착수 | 미정 | 미배정 |
+| 237 | [main 대화 요약 입력이 20만 토큰을 넘으면 1M 문맥 거부로 요약 자체가 실패함 (버그 234 수정 뒤에도 남음)](#237-main-대화-요약-입력이-20만-토큰을-넘으면-1m-문맥-거부로-요약-자체가-실패함-버그-234-수정-뒤에도-남음) | 수정 중 | 다음 beta | 작업 3ca0f87f (버그 234와 같은 엔진 후보) |
+| 238 | [engine-install 변이 시험에서 스키마 사전 검사 조건(`&&`→`||`) 변이가 살아남음](#238-engine-install-변이-시험에서-스키마-사전-검사-조건-변이가-살아남음) | 미착수 | 미정 | 미배정 |
+| 239 | [rpc-host-gc 변이 시험의 대조 실행이 약 1초로 한도(10초의 1/10)에 걸려 간헐적으로 실패함](#239-rpc-host-gc-변이-시험의-대조-실행이-약-1초로-한도에-걸려-간헐적으로-실패함) | 미착수 | 미정 | 미배정 |
 
 ### 228. 변이 시험 실행기의 파일별 임시 폴더 때문에 harness-mcp-isolation 변이 시험의 대조 실행이 실패함
 
@@ -110,6 +116,39 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 작업 59305b88의 전체 변이 실행 로그, 증거 `.omo/evidence/mutation/2026-10-30T190251.280Z-cli-setup-seed1552682430.json`(파일 이름 시각은 UTC).
 
+### 234. 1M 문맥 사용 크레딧 거부가 계정 차단으로 번지고, 모든 계정 차단 오류가 원래 원인을 잃음
+
+- **증상:** 2026-10-31 13:23~13:30 KST에 Claude 구독 계정의 요청이 연달아 "All Claude accounts for anthropic-subscription are currently blocked"로 실패했습니다. 원래 원인인 SDK 문구("API Error: Usage credits required for 1M context · turn on usage credits …")는 오류에 남지 않았습니다.
+- **원인(확인됨):** 세 가지입니다. (1) 엔진 `anthropic-subscription/errors.js`가 이 문구를 긴 문맥 거부(`long_context_unavailable`)로 알아보지 못하고, 뒤에 붙은 `(rate_limit)` 코드 때문에 일반 사용 제한으로 분류했습니다. (2) `compaction/speculative-summary.js`의 요약 요청이 세션 식별자를 넘기지 않아, 계정 전환 코드(`failover.js`)가 그 제한을 세션 없는 요청으로 보고 공유 저장소에 60초 차단으로 기록했습니다. 그래서 다른 세션까지 막혔습니다. (3) `failover.js`가 다음 계정을 고를 때 나오는 `AllAccountsBlockedError`가 방금 실패한 원래 오류를 버렸습니다. OMO 5.1.51도 세 가지를 고치지 않았습니다.
+- **수정:** 엔진 5.1.51 후보(`5.1.51-zgw`)의 여섯 번째 패치 `omo-5.1.51-provider-failover.patch`입니다. 새 문구를 긴 문맥 거부로 인식합니다. 요청별 구분(legacy `[1m]` 요청만 긴 문맥 거부, native 1M 요청은 일반 실패)과 기존 문구·실제 사용 제한 분류는 그대로입니다. 요약 요청은 새 요청 식별자와 호출한 세션의 `affinitySessionId`를 넘깁니다(`core/compaction/compaction.js`의 방식과 같음). 모든 계정 차단 오류는 원래 오류를 `.original`로 보존합니다.
+- **영향 범위:** Claude 구독 계정을 쓰는 main·작업 세션과 압축 요약입니다. 설치된 엔진(`5.1.48-zgw.3`)에는 아직 들어 있지 않습니다.
+- **담당 / 예정 버전 / 상태:** 작업 3ca0f87f / 다음 beta / 수정 완료·배포 대기.
+- **근거:** `~/.omo/agent/logs/session.log`의 2026-10-31T04:23Z `provider_error`(모든 계정 차단) 항목, 5.1.48 설치본 `errors.js:91`, `speculative-summary.js:128-148`, `stream.js:68,160`, `auth-lane.js:200`, `failover.js:140-154,310-320,342-345,366`. 재현 시험 `test/unit/engine-5151-failover.test.ts`는 수정 패치를 뺀 후보에서 5건이 실패하고 수정 후 모두 통과합니다(`.omo/evidence/engine-5151-3ca0f87f/`).
+
+### 238. engine-install 변이 시험에서 스키마 사전 검사 조건 변이가 살아남음
+
+- **증상:** 2026-10-31 14:17 KST 전체 `bun run test:mutation`에서 `engine-install.test.ts`가 시드 `1065332332`로 16개 중 15개만 잡았습니다. 살아남은 변이는 `src/engine/install.ts`의 `if (options.agentDir !== undefined && version === pin.omo) {`에서 `&&`를 `||`로 바꾼 것입니다.
+- **원인(추정):** 감시 테스트가 고정 버전이 아닌 엔진을 설치하면서, 저장소 스키마가 고정값 스키마와는 맞지 않고 후보와는 맞는 경우를 확인하지 않습니다. 그래서 사전 검사가 모든 버전에 돌아도 구분하지 못합니다.
+- **영향 범위:** 엔진 설치기의 테스트 감시입니다. 제품 동작 변경은 확인되지 않았습니다. 같은 시드로 origin/dev(`86dbc841`) 사본에서도 같은 변이가 살아남아 엔진 5.1.51 작업과 관계없습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 3ca0f87f의 전체 변이 실행 기록 `.omo/evidence/engine-5151-3ca0f87f/mutation-full/`의 engine-install 시드 1065332332 결과, origin/dev 사본 재실행 결과(15/16).
+
+### 239. rpc-host-gc 변이 시험의 대조 실행이 약 1초로 한도에 걸려 간헐적으로 실패함
+
+- **증상:** `rpc-host-gc.test.ts`가 `mutation_control_slow: 1005~1034 ms is over a tenth of the 10000 ms mutant limit`로 실패합니다. 같은 파일을 다시 돌리면 통과하기도 합니다(12/12).
+- **원인(추정):** 변이 없는 대조 실행이 평소 약 1초 걸려, 대조 한도(변이 한도 10초의 1/10)와 거의 같습니다. 맥의 부하에 따라 한도를 넘습니다.
+- **영향 범위:** 로컨 `bun run test:mutation`의 이 파일 하나입니다. origin/dev(`86dbc841`) 사본에서도 두 번 중 한 번 같은 실패가 나서 이번 변경과 관계없습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 3ca0f87f의 전체 변이 실행 로그와 단독 재실행 결과(작업 브랜치 1회 실패, origin/dev 사본 1회 통과·1회 실패).
+
+### 235. 모든 계정 차단 오류에 보존한 원래 오류를 사용량 집계와 압축 진단이 읽지 않음
+
+- **증상:** 버그 234 수정으로 `AllAccountsBlockedError.original`에 원래 오류(`ClassifiedSdkError`, 그 안에 SDK 실패)가 남습니다. 그러나 (1) 실패한 요청의 청구 사용량을 읽는 `sdkResultFailureUsage`는 한 단계 `.original`만 봅니다. 두 단계인 이 경우 사용량을 집계하지 않습니다. (2) 압축 실패 기록은 여전히 일반 "모든 계정 차단" 안내만 남기고 원래 제공자 문구는 남기지 않습니다.
+- **원인(확인됨):** `anthropic-subscription/errors.js`의 `sdkResultFailureUsage`가 오류 자신과 바로 아래 `.original`만 확인합니다. `stream.js`는 바깥 오류를 `withAuthGuidance`에 넘기고, 이 함수는 `AllAccountsBlockedError`이면 `.original`을 읽지 않고 계정 풀 안내만 돌려줍니다(`stream-guidance.js:6-10`). 버그 234 수정 전에는 원래 오류 자체가 없었으므로 새 회귀가 아니라 기존 한계입니다.
+- **영향 범위:** 마지막으로 남은 계정이 청구된 실패를 내고 다른 계정이 모두 막힌 경우의 사용량 표시와, 그때의 압축 실패 진단 문구입니다. 계정 차단 분류와 재시도는 영향이 없습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 3ca0f87f의 상류 포팅 검토(provider) 결과. 5.1.51 후보의 `errors.js:47-52`, `stream.js:266-274`, `failover.js:369-374`, 원본 `stream-guidance.js:6-10`, `compaction/speculative.js:65-85`.
+
 ### 229. version 변이 시험의 감시 테스트가 옛 엔진 고정값(5.1.44)을 기대해 대조 실행이 실패함
 
 - **증상:** 같은 전체 실행에서 `version.test.ts`가 `mutation_control_killed: default-compat-pin-is-reported`로 실패했습니다.
@@ -117,6 +156,27 @@
 - **영향 범위:** 로컬 `bun run test:mutation`의 이 파일 하나입니다. origin/dev(`73d32b9f`)에서도 같은 실패가 나므로 이번 변경과 관계없습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/compaction-recovery-a2a758aa/mutation-full/run-seed195818660.out`, `origin-dev-check-seed195818660.out`.
+
+### 236. 작업이 필수 질문을 기다리는 동안 main의 지시가 큐에만 쌓이고 질문이 닫힐 때까지 전달되지 않음
+
+- **증상:** 2026-10-31 작업 cf23c52c가 같은 제목("검토 계속")의 필수 질문을 13:08~13:32 KST에 네 번 올렸습니다. 13:30:32 KST 질문에 사용자가 자유 답변을 하자, 작업은 13:32:18 KST에 같은 결정을 묻는 새 질문(결정 5f7b3dd9)을 다시 올렸습니다. 사용자가 채팅으로 준 지시를 main이 13:40:16 KST에 작업 지시 seq 4(`zgw_work_send`)로 보냈습니다. 이 지시는 disposition `queued`로 남았고, 작업 세션은 `waiting_human` 상태로 약 47분 멈췄습니다. 14:19:35 KST에 main이 질문을 닫자(dismiss) 그때 seq 4가 전달됐습니다. main과 사용자는 지시가 질문을 대신한다고 알고 있었습니다. 게이트웨이는 지시가 열린 질문 뒤에 막혀 있다는 것을 알리지 않았습니다(main 관찰).
+- **원인(확인됨):** 작업 세션이 필수 질문을 기다리는 동안(`waiting_human`) 엔진은 새 지시를 받아도 `queued`로만 둡니다. 세션 기록에서 13:40:16 KST의 `pending_input_transition` 뒤 `rpc_client_message_admission`이 `queued`입니다. 같은 입력의 `pending_input_transition`과 `running` 승격은 질문이 닫힌 14:19:35 KST에야 기록됩니다.
+- **원인(추정):** 작업이 자유 답변을 받은 뒤 같은 결정을 다시 묻는 새 질문을 올렸습니다. 그래서 사용자 화면에 같은 제목의 질문이 두 개로 보였습니다.
+- **영향 범위:** 필수 질문을 연 작업 세션 전체입니다. 작업이 사용자 지시를 받지 못하고 멈춥니다. 작업 감시와 상태 화면에는 "대기 중"으로만 보여, main과 사용자는 지시가 막힌 것을 알 수 없습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 세션 기록 `~/.zigmini-gateway/omo-agent/sessions/zgw-work-1d34a741….jsonl`의 `ask-user:question`(headers "검토 계속", 2026-10-31T04:08:18Z, 04:19:01Z, 04:30:32Z, 04:32:18Z), `session-lifecycle`(`waiting_human` since 04:32:18Z, `running` 05:19:35Z), `pending_input_transition`(04:40:16Z, 05:19:35Z)과 `rpc_client_message_admission`(`queued` 04:40:16Z, `running` 05:19:35Z) 항목입니다. 결정 5f7b3dd9 기록(`GET /api/decisions/<id>`)은 main이 조회했습니다. 이 기록 작업은 운영 API를 조회하지 않았습니다.
+
+### 237. main 대화 요약 입력이 20만 토큰을 넘으면 1M 문맥 거부로 요약 자체가 실패함 (버그 234 수정 뒤에도 남음)
+
+- **증상:** 2026-10-31 `~/.zigmini/logs/gateway.log`에 main의 `compaction_failed`가 2건 연속 기록됐습니다. 두 건 모두 제공자 `anthropic-subscription`, 모델 `claude-sonnet-4-6`, 오류 "API Error: Usage credits required for 1M context … (rate_limit)"입니다. 요약 입력은 437,522와 454,332 토큰(추정값, `inputTokensSource: estimate`)입니다. 2회 연속 실패로 main 세션이 14:17 KST에 새 세션으로 교체됐습니다. 같은 시기 main 세션에는 요약 시점마다 "모든 Claude 계정 차단" 오류가 약 1분씩 반복됐습니다(main 관찰).
+- **원인(확인됨):** 요약 입력이 20만 토큰을 넘어 1M 문맥 요청이 필요합니다. 계정에 사용량 크레딧이 없어 제공자가 이 요청을 거부합니다. 엔진이 이 거부를 사용량 제한으로 잘못 분류해 공유 계정이 잠시 막힙니다(버그 234).
+- **버그 234와의 관계(추정):** 버그 234(작업 3ca0f87f, 엔진 5.1.51 후보 패치, 2026-10-31 현재 dev 미반영)는 오분류, 계정 차단, 원래 오류 보존을 고칩니다(작업 지시 범위 기준). 요약 입력이 20만 토큰을 넘는 한 요약 자체는 버그 234 수정 뒤에도 계속 실패할 수 있습니다. 이 항목은 그 남은 실패를 기록합니다.
+- **영향 범위:** Claude 구독 계정으로 요약하는 main 세션입니다. 요약이 실패하고, 2회 연속 실패하면 main 세션이 새 세션으로 교체됩니다. 버그 234가 배포되기 전에는 다른 세션의 Claude 요청도 계정 차단으로 잠시 실패합니다.
+- **수정(작업 3ca0f87f, 2026-10-31 사용자 지시 "'1M 문맥을 쓸 수 있는 모델로 요약' 이걸로 방향 바꿔"):** 엔진 5.1.51 후보(`5.1.51-zgw`)의 일곱 번째 패치 `omo-5.1.51-compaction-long-context.patch`입니다. 요약 모델 자동 선택(`compaction.model` 없음 또는 `auto`)에서 Claude 구독의 가벼운 요약 모델(Sonnet 계열)은 입력이 표준 20만 토큰 창(`CLAUDE_CODE_DEFAULT_CONTEXT_WINDOW`)에 들어갈 때만 씁니다. 더 큰 입력은 크레딧 없이 1M을 여는 모델로 보냅니다. 먼저 세션의 main 모델(지금은 `claude-opus-5-5`)을 쓰고, main이 크레딧이 필요한 모델이면 같은 제공자의 다른 1M 모델을 씁니다. 크레딧이 필요한 모델은 `context-window.js`의 `LEGACY_LONG_CONTEXT_MODEL_IDS`(Claude Code 목록에서 `supports_1m_beta`이고 `native_1m`이 아닌 모델, `[1m]`으로 요청함)입니다. `claude-sonnet-4-6`이 여기에 들고 `claude-opus-5-5`는 들지 않습니다. 명시 `compaction.model`과 다른 제공자의 선택은 그대로입니다.
+- **버그 234와의 관계(확인됨):** 버그 234 수정은 이 거부를 긴 문맥 거부로 분류하고 계정을 막지 않게 합니다. 이 항목은 요약이 처음부터 크레딧이 필요한 요청을 보내지 않게 합니다. 두 수정은 같은 엔진 후보에 들어 있습니다.
+- **재현 시험:** `test/unit/engine-5151-failover.test.ts`의 5151 요약 모델 감시 6개입니다. 일곱 번째 패치를 뺀 후보에서는 437,522 토큰 입력이 `claude-sonnet-4-6`으로 가서 가짜 제공자의 "Usage credits required for 1M context"로 실패하고, 수정 후에는 `claude-opus-5-5`로 가서 통과합니다. 근거: `.omo/evidence/engine-5151-3ca0f87f/repro.md`.
+- **담당 / 예정 버전 / 상태:** 작업 3ca0f87f / 다음 beta / 수정 중.
+- **근거:** `~/.zigmini/logs/gateway.log`의 `compaction_failed` 2줄(`failureKind: provider`, `inputTokens` 437522·454332)과 두 번째 실패 뒤의 `zgw.recovery_receipt` `open_session`(at 2026-10-31T05:17:24Z) 기록입니다. 버그 234의 원인과 수정은 작업 3ca0f87f worktree의 패치 예정 노트 버그 234 항목에 있습니다.
 
 ## 버그: 0.9.0-beta.1 업데이트 실패 조사
 

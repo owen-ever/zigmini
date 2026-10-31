@@ -1,0 +1,237 @@
+{
+  "target": "scripts/release-publish.ts",
+  "seed": 1823963966,
+  "candidates": 89,
+  "excluded": {
+    "scripts/release-publish.ts#number-shift#3#if (value === undefined || !/^\\d{6,8}$/.test(value)) return \"--otp 에는 6~8자리 숫자 코드가 필요합니다\";": "changes only the digits in the human-readable usage message; the regex and the returned error kind stay the same",
+    "scripts/release-publish.ts#number-shift#2#if (value === undefined || !/^\\d{6,8}$/.test(value)) return \"--otp 에는 6~8자리 숫자 코드가 필요합니다\";": "changes only the digits in the human-readable usage message; the regex and the returned error kind stay the same",
+    "scripts/release-publish.ts#number-shift#0#out(`release-publish: 발행 메타데이터 검사 통과(로컬 캡처, 위치 필드·개인 문자열 0건, 업로드 바이트 = 검사한 tarball)`);": "changes only a digit in the human-readable success line; no machine reads it",
+    "scripts/release-publish.ts#number-shift#0#writeFileSync(join(evidenceDir, \"publish.json\"), tildeHome(`${JSON.stringify(report, null, 2)}\\n`));": "changes only the JSON indentation of publish.json; the parsed evidence is the same",
+    "scripts/release-publish.ts#boolean-flip#1#rmSync(scratch, { recursive: true, force: true });": "scratch is made by mkdtempSync just before and always exists, so force has no effect",
+    "scripts/release-publish.ts#number-shift#0#if (Array.isArray(value)) value.forEach((item, index) => leaves.push(...stringLeaves(item, `${path}[${index}]`, depth + 1)));": "depth is only compared with 0 (account fields at the top); depth + 2 is still above 0 for every nested value",
+    "scripts/release-publish.ts#number-shift#0#leaves.push({ path: `${path}.${key}`, text: key }, ...stringLeaves(item, `${path}.${key}`, depth + 1));": "depth is only compared with 0 (account fields at the top); depth + 2 is still above 0 for every nested value"
+  },
+  "results": [
+    {
+      "id": "scripts/release-publish.ts#boolean-flip#0#let publish = false;",
+      "file": "scripts/release-publish.ts",
+      "line": 48,
+      "operator": "boolean-flip",
+      "before": "\tlet publish = false;",
+      "after": "\tlet publish = true;",
+      "killedBy": "arguments-allow-check-only-or-publish-with-a-numeric-otp: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "scripts/release-publish.ts#equality-flip#0#if (tarballSha256 !== pack.tarball?.sha256) return fail([\"tarball_changed: tarball sha256이 pack.json과 다릅니다\"]);",
+      "file": "scripts/release-publish.ts",
+      "line": 163,
+      "operator": "equality-flip",
+      "before": "\tif (tarballSha256 !== pack.tarball?.sha256) return fail([\"tarball_changed: tarball sha256이 pack.json과 다릅니다\"]);",
+      "after": "\tif (tarballSha256 === pack.tarball?.sha256) return fail([\"tarball_changed: tarball sha256이 pack.json과 다릅니다\"]);",
+      "killedBy": "check-only-captures-from-the-extracted-package-and-never-publishes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "scripts/release-publish.ts#logical-flip#0#const dist = record(response.body) && record(response.body.dist) ? response.body.dist : {};",
+      "file": "scripts/release-publish.ts",
+      "line": 192,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tconst dist = record(response.body) && record(response.body.dist) ? response.body.dist : {};",
+      "after": "\t\t\t\tconst dist = record(response.body) || record(response.body.dist) ? response.body.dist : {};",
+      "killedBy": "registry-metadata-with-a-path-a-wrong-shasum-or-no-answer-fails-after-publish: undefined is not an object (evaluating '(record(response.body) || record(response.body.dist) ? response.body.dist : {}).shasum')",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "scripts/release-publish.ts#number-shift#0#if (after.length > 0) return fail([\"발행은 끝났습니다. 레지스트리 메타데이터 검사가 실패했습니다\", ...lines(after)]);",
+      "file": "scripts/release-publish.ts",
+      "line": 199,
+      "operator": "number-shift",
+      "before": "\t\tif (after.length > 0) return fail([\"발행은 끝났습니다. 레지스트리 메타데이터 검사가 실패했습니다\", ...lines(after)]);",
+      "after": "\t\tif (after.length > 1) return fail([\"발행은 끝났습니다. 레지스트리 메타데이터 검사가 실패했습니다\", ...lines(after)]);",
+      "killedBy": "registry-metadata-with-a-path-a-wrong-shasum-or-no-answer-fails-after-publish: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "scripts/release-publish.ts#equality-flip#0#if (dist.shasum !== sha1(bytes)) after.push({ rule: \"registry_shasum_mismatch\", where: \"$.dist.shasum\" });",
+      "file": "scripts/release-publish.ts",
+      "line": 193,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (dist.shasum !== sha1(bytes)) after.push({ rule: \"registry_shasum_mismatch\", where: \"$.dist.shasum\" });",
+      "after": "\t\t\t\tif (dist.shasum === sha1(bytes)) after.push({ rule: \"registry_shasum_mismatch\", where: \"$.dist.shasum\" });",
+      "killedBy": "publish-runs-in-the-package-directory-with-the-otp-then-checks-the-registry-after-retries: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "scripts/release-publish.ts#equality-flip#0#if (typeof value === \"string\") return [{ path, text: value }];",
+      "file": "scripts/release-publish.ts",
+      "line": 77,
+      "operator": "equality-flip",
+      "before": "\tif (typeof value === \"string\") return [{ path, text: value }];",
+      "after": "\tif (typeof value !== \"string\") return [{ path, text: value }];",
+      "killedBy": "a-clean-manifest-passes-and-each-location-field-is-reported-by-path: text.replace is not a function. (In 'text.replace(PUBLIC_ACCOUNT, \" \")', 'text.replace' is undefined)",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "scripts/release-publish.ts#logical-flip#0#if (value === undefined || !/^\\d{6,8}$/.test(value)) return \"--otp 에는 6~8자리 숫자 코드가 필요합니다\";",
+      "file": "scripts/release-publish.ts",
+      "line": 55,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (value === undefined || !/^\\d{6,8}$/.test(value)) return \"--otp 에는 6~8자리 숫자 코드가 필요합니다\";",
+      "after": "\t\t\tif (value === undefined && !/^\\d{6,8}$/.test(value)) return \"--otp 에는 6~8자리 숫자 코드가 필요합니다\";",
+      "killedBy": "arguments-allow-check-only-or-publish-with-a-numeric-otp: false == true",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "scripts/release-publish.ts#statement-deletion#0#if (untar.code !== 0) return fail([`untar_failed: ${untar.stderr.trim().split(\"\\n\")[0] ?? \"\"}`]);",
+      "file": "scripts/release-publish.ts",
+      "line": 170,
+      "operator": "statement-deletion",
+      "before": "\t\tif (untar.code !== 0) return fail([`untar_failed: ${untar.stderr.trim().split(\"\\n\")[0] ?? \"\"}`]);",
+      "after": "",
+      "killedBy": "a-changed-tarball-a-failed-pack-or-no-capture-stops-without-any-npm-call: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "scripts/release-publish.ts#number-shift#0#if (value === undefined || !/^\\d{6,8}$/.test(value)) return \"--otp 에는 6~8자리 숫자 코드가 필요합니다\";",
+      "file": "scripts/release-publish.ts",
+      "line": 55,
+      "operator": "number-shift",
+      "before": "\t\t\tif (value === undefined || !/^\\d{6,8}$/.test(value)) return \"--otp 에는 6~8자리 숫자 코드가 필요합니다\";",
+      "after": "\t\t\tif (value === undefined || !/^\\d{7,8}$/.test(value)) return \"--otp 에는 6~8자리 숫자 코드가 필요합니다\";",
+      "killedBy": "arguments-allow-check-only-or-publish-with-a-numeric-otp: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "scripts/release-publish.ts#number-shift#0#if (dry.code !== 0 || doc === undefined) return fail([`capture_publish_failed: ${dry.stderr.trim().split(\"\\n\").at(-1) ?? \"\"}`]);",
+      "file": "scripts/release-publish.ts",
+      "line": 175,
+      "operator": "number-shift",
+      "before": "\t\tif (dry.code !== 0 || doc === undefined) return fail([`capture_publish_failed: ${dry.stderr.trim().split(\"\\n\").at(-1) ?? \"\"}`]);",
+      "after": "\t\tif (dry.code !== 1 || doc === undefined) return fail([`capture_publish_failed: ${dry.stderr.trim().split(\"\\n\").at(-1) ?? \"\"}`]);",
+      "killedBy": "check-only-captures-from-the-extracted-package-and-never-publishes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "scripts/release-publish.ts#number-shift#0#if (response.status === 200) {",
+      "file": "scripts/release-publish.ts",
+      "line": 190,
+      "operator": "number-shift",
+      "before": "\t\t\tif (response.status === 200) {",
+      "after": "\t\t\tif (response.status === 201) {",
+      "killedBy": "publish-runs-in-the-package-directory-with-the-otp-then-checks-the-registry-after-retries: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "scripts/release-publish.ts#logical-flip#0#if (dry.code !== 0 || doc === undefined) return fail([`capture_publish_failed: ${dry.stderr.trim().split(\"\\n\").at(-1) ?? \"\"}`]);",
+      "file": "scripts/release-publish.ts",
+      "line": 175,
+      "operator": "logical-flip",
+      "before": "\t\tif (dry.code !== 0 || doc === undefined) return fail([`capture_publish_failed: ${dry.stderr.trim().split(\"\\n\").at(-1) ?? \"\"}`]);",
+      "after": "\t\tif (dry.code !== 0 && doc === undefined) return fail([`capture_publish_failed: ${dry.stderr.trim().split(\"\\n\").at(-1) ?? \"\"}`]);",
+      "killedBy": "a-changed-tarball-a-failed-pack-or-no-capture-stops-without-any-npm-call: false == true",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "scripts/release-publish.ts#equality-flip#0#if (pack.ok !== true || pack.version !== version) return fail([\"pack_not_ok: pack.json이 이 버전의 통과 기록이 아닙니다\"]);",
+      "file": "scripts/release-publish.ts",
+      "line": 159,
+      "operator": "equality-flip",
+      "before": "\tif (pack.ok !== true || pack.version !== version) return fail([\"pack_not_ok: pack.json이 이 버전의 통과 기록이 아닙니다\"]);",
+      "after": "\tif (pack.ok === true || pack.version !== version) return fail([\"pack_not_ok: pack.json이 이 버전의 통과 기록이 아닙니다\"]);",
+      "killedBy": "check-only-captures-from-the-extracted-package-and-never-publishes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "scripts/release-publish.ts#statement-deletion#0#return 0;",
+      "file": "scripts/release-publish.ts",
+      "line": 182,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn 0;",
+      "after": "",
+      "killedBy": "check-only-captures-from-the-extracted-package-and-never-publishes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "scripts/release-publish.ts#number-shift#1#if (real.code !== 0) return fail([`npm_publish_failed: ${real.stderr.trim().split(\"\\n\").at(-1) ?? \"\"}`]);",
+      "file": "scripts/release-publish.ts",
+      "line": 186,
+      "operator": "number-shift",
+      "before": "\t\tif (real.code !== 0) return fail([`npm_publish_failed: ${real.stderr.trim().split(\"\\n\").at(-1) ?? \"\"}`]);",
+      "after": "\t\tif (real.code !== 0) return fail([`npm_publish_failed: ${real.stderr.trim().split(\"\\n\").at(-2) ?? \"\"}`]);",
+      "killedBy": "registry-metadata-with-a-path-a-wrong-shasum-or-no-answer-fails-after-publish: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 101
+    },
+    {
+      "id": "scripts/release-publish.ts#equality-flip#0#report.published = real.code === 0;",
+      "file": "scripts/release-publish.ts",
+      "line": 185,
+      "operator": "equality-flip",
+      "before": "\t\treport.published = real.code === 0;",
+      "after": "\t\treport.published = real.code !== 0;",
+      "killedBy": "publish-runs-in-the-package-directory-with-the-otp-then-checks-the-registry-after-retries: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "scripts/release-publish.ts#statement-deletion#0#if (before.length > 0) return fail(lines(before));",
+      "file": "scripts/release-publish.ts",
+      "line": 178,
+      "operator": "statement-deletion",
+      "before": "\t\tif (before.length > 0) return fail(lines(before));",
+      "after": "",
+      "killedBy": "a-captured-location-field-stops-before-the-real-publish: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "scripts/release-publish.ts#equality-flip#0#if (untar.code !== 0) return fail([`untar_failed: ${untar.stderr.trim().split(\"\\n\")[0] ?? \"\"}`]);",
+      "file": "scripts/release-publish.ts",
+      "line": 170,
+      "operator": "equality-flip",
+      "before": "\t\tif (untar.code !== 0) return fail([`untar_failed: ${untar.stderr.trim().split(\"\\n\")[0] ?? \"\"}`]);",
+      "after": "\t\tif (untar.code === 0) return fail([`untar_failed: ${untar.stderr.trim().split(\"\\n\")[0] ?? \"\"}`]);",
+      "killedBy": "check-only-captures-from-the-extracted-package-and-never-publishes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "scripts/release-publish.ts#statement-deletion#0#return problems;",
+      "file": "scripts/release-publish.ts",
+      "line": 98,
+      "operator": "statement-deletion",
+      "before": "\treturn problems;",
+      "after": "",
+      "killedBy": "a-clean-manifest-passes-and-each-location-field-is-reported-by-path: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "scripts/release-publish.ts#statement-deletion#0#if (value === undefined || !/^\\d{6,8}$/.test(value)) return \"--otp 에는 6~8자리 숫자 코드가 필요합니다\";",
+      "file": "scripts/release-publish.ts",
+      "line": 55,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (value === undefined || !/^\\d{6,8}$/.test(value)) return \"--otp 에는 6~8자리 숫자 코드가 필요합니다\";",
+      "after": "",
+      "killedBy": "arguments-allow-check-only-or-publish-with-a-numeric-otp: false == true",
+      "verdict": "killed",
+      "ms": 51
+    }
+  ],
+  "survivors": []
+}

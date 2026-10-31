@@ -1,5 +1,63 @@
 # Gateway OMO patches
 
+## OMO 5.1.51 revision 1: port, provider failover and 1M summaries (bugs 234, 237)
+
+The compatibility pin selects OMO `5.1.51`, senpi `2026.10.27-1` and thread
+schema 10 (unchanged from 5.1.48). Manifest revision 1 builds `5.1.51-zgw`.
+Manifest SHA-256:
+`cc698c51f5139a433978c2b1239868667d30f948d33209b80283cfb2a07a972b`.
+Seven patches bind 68 files: the five 5.1.48 patches ported to 5.1.51
+(`rpc-port`, `compaction-port`, `provider-port`, `runtime-compat`,
+`compaction-recovery`), `provider-failover` and `compaction-long-context`.
+
+Port method: each 5.1.48 patch stage was replayed and merged onto the same
+stage of 5.1.51 with `git merge-file` (base = 5.1.48 stage k-1, other =
+5.1.48 stage k, current = 5.1.51 stage k-1). 49 of the 67 old targets are
+byte-identical upstream. No gateway behavior is absorbed upstream. Four
+conflicts were resolved by meaning:
+
+- `compaction/index.js` core-route handler: upstream added a deterministic
+  fallback for `summarization-provider-failure` inside the catch block that
+  the gateway replaces with "Compaction failed; previous context retained".
+  The gateway side is kept; the file equals `5.1.48-zgw.3`.
+- `extensions/types.d.ts`: upstream `ephemeral` and gateway
+  `nativePermission`/`required` dialog options are both kept.
+- `anthropic-subscription/errors.js` imports: upstream `inheritAccountContext`
+  and gateway `isClaudeSdkRefusal` are both kept.
+- `agent-session.js` `_emit`: the upstream signature
+  `_emit(event, captureSource = event)` is kept and the gateway
+  `compaction_end` failure rewrite runs first, so the structured lane still
+  captures the raw event.
+
+`provider-failover` changes three files. `errors.js` classifies Claude Code's
+"Usage credits required for 1M context" as `long_context_unavailable`;
+`classifyForRequest` still turns it into an ordinary failure for native 1M
+requests. `speculative-summary.js` sends a fresh request `sessionId` and the
+caller's `affinitySessionId`, like `completeSummarization`, so a summary limit
+binds only its session instead of the shared store. `failover.js` keeps the
+classified failure as `.original` when account selection throws
+`AllAccountsBlockedError`.
+
+`compaction-long-context` changes automatic summary model selection in
+`agent-session.js` (`_resolveCompactionModel`) for `anthropic-subscription`.
+Light summary models (the Sonnet family) are used only when the input fits the
+standard 200k window (`CLAUDE_CODE_DEFAULT_CONTEXT_WINDOW`). A larger input goes
+to the session model when its 1M window needs no usage credits, then to another
+available model of the provider that has one. A model needs credits for 1M when
+its id is in `LEGACY_LONG_CONTEXT_MODEL_IDS` (`context-window.js`: Claude Code
+catalog rows with `supports_1m_beta` and without `native_1m`, which ask for
+`[1m]`); every other model above 200k opens 1M natively. An explicit
+`compaction.model` and other providers are unchanged.
+
+Source provenance and behavior guards live in
+`test/unit/engine-5151-failover.test.ts` (fixture
+`test/fixtures/engine-5151-pristine.json`); mutation sentinels live in
+`test/mutation/engine-5151-failover.test.ts`. Evidence is under
+`.omo/evidence/engine-5151-3ca0f87f/`. The 5.1.48 manifest and patches stay
+for rollback. Build with the existing installer; select the candidate for
+tests with `ZGW_OMO_BIN`. Source preparation does not change an installed
+engine.
+
 ## OMO 5.1.48 revision 3: compaction recovery
 
 Immutable candidate `5.1.48-zgw.3` adds `omo-5.1.48-compaction-recovery.patch`

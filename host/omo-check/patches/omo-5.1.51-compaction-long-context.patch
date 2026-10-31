@@ -1,0 +1,44 @@
+--- a/@code-yeongyu/senpi/dist/core/agent-session.js
++++ b/@code-yeongyu/senpi/dist/core/agent-session.js
+@@ -65,6 +65,7 @@ import { exportSessionToHtml, renderSessionToHtml, } from "./export-html/index.j
+ import { createToolHtmlRenderer } from "./export-html/tool-renderer.js";
+ import { reportExtensionHandlerStall } from "./extension-handler-stall-report.js";
+ import { ANTHROPIC_SUBSCRIPTION_PROVIDER_ID } from "./extensions/builtin/anthropic-subscription/account-management.js";
++import { CLAUDE_CODE_DEFAULT_CONTEXT_WINDOW, LEGACY_LONG_CONTEXT_MODEL_IDS } from "./extensions/builtin/anthropic-subscription/context-window.js";
+ import { askUserAnswerDisplayText } from "./extensions/builtin/ask-user/format.js";
+ import { getPromptCachePrewarmUsage } from "./extensions/builtin/cache-keepalive/prewarm-entry.js";
+ import { ModelUsabilityBudgetError, projectModelUsabilityBudget, } from "./extensions/builtin/compaction/model-usability-budget.js";
+@@ -1053,9 +1054,9 @@ export class AgentSession {
+         const usable = (model) => chat.some((entry) => same(entry, model)) && (!available.some((entry) => entry.provider === model.provider) || available.some((entry) => same(entry, model))) &&
+             !this._retryFallback.isProviderSpent(model.provider) &&
+             this._modelRuntime.isFallbackEligible(model.provider);
+-        const fits = (model) => {
+-            const output = Math.min(32768, model.maxTokens > 0 ? model.maxTokens : 32768, Math.floor(model.contextWindow / 2));
+-            return model.contextWindow > 0 && inputTokens + Math.max(settings.reserveTokens, output) <= model.contextWindow;
++        const fits = (model, window = model.contextWindow) => {
++            const output = Math.min(32768, model.maxTokens > 0 ? model.maxTokens : 32768, Math.floor(window / 2));
++            return window > 0 && inputTokens + Math.max(settings.reserveTokens, output) <= window;
+         };
+         if (explicit) {
+             if (typeof override !== "string" || !/^[^/\s]+\/\S+$/.test(override))
+@@ -1080,9 +1081,17 @@ export class AgentSession {
+             model.provider === sessionModel.provider && family.test(model.id)) : [];
+         // Stable sort preserves registry order within the regular and fast Luna groups.
+         preferred.sort((left, right) => Number(/-luna-fast$/.test(left.id)) - Number(/-luna-fast$/.test(right.id)));
+-        const candidates = [...(family?.test(sessionModel.id) ? [sessionModel] : []), ...preferred, sessionModel];
+-        for (const candidate of candidates) {
+-            if (candidate.provider === sessionModel.provider && usable(candidate) && fits(candidate))
++        // A subscription opens a legacy model's 1M window only with usage credits; a native-1M model needs none.
++        // Light summary models stay within the standard window, a larger input goes to a credit-free 1M model.
++        const subscription = sessionModel.provider === ANTHROPIC_SUBSCRIPTION_PROVIDER_ID;
++        const standardWindow = (model) => subscription ? Math.min(model.contextWindow, CLAUDE_CODE_DEFAULT_CONTEXT_WINDOW) : model.contextWindow;
++        const creditFreeWindow = (model) => subscription && LEGACY_LONG_CONTEXT_MODEL_IDS.has(model.id) ? standardWindow(model) : model.contextWindow;
++        const light = [...(family?.test(sessionModel.id) ? [sessionModel] : []), ...preferred];
++        const longContext = subscription ? available : [];
++        const candidates = [...light.map((model) => [model, standardWindow(model)]), [sessionModel, creditFreeWindow(sessionModel)],
++            ...longContext.map((model) => [model, creditFreeWindow(model)])];
++        for (const [candidate, window] of candidates) {
++            if (candidate.provider === sessionModel.provider && usable(candidate) && fits(candidate, window))
+                 return admit(candidate);
+         }
+         return fail(usable(sessionModel) ? "context_budget" : "model_unavailable");
