@@ -100,12 +100,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await tool.execute("c1", { query: "hello", limit: 500, persona: "other" }, undefined);
 			await tool.execute("c2", { query: "hello" }, undefined);
 			await tool.execute("c3", { query: "hello", limit: 0 }, undefined);
+			// Bug 243: a number that is not an integer falls back to the default instead of being sent as is.
+			await tool.execute("c3b", { query: "hello", limit: 2.5 }, undefined);
 			deepStrictEqual(seen.map(url => [url.searchParams.get("persona"), url.searchParams.get("query"), url.searchParams.get("limit")]),
-				[["fixture", "hello", "50"], ["fixture", "hello", "20"], ["fixture", "hello", "1"]]);
+				[["fixture", "hello", "50"], ["fixture", "hello", "20"], ["fixture", "hello", "1"], ["fixture", "hello", "20"]]);
 			await rejects(tool.execute("c4", { query: "" }, undefined), /persona_history_query_required/);
 			await rejects(tool.execute("c5", { query: 5 }, undefined), /persona_history_query_required/);
 			await rejects(tool.execute("c6", { query: "boom" }, undefined), /persona_history_http_500/);
-			strictEqual(seen.length, 4);
+			strictEqual(seen.length, 5);
 		} finally {
 			server.stop(true);
 			if (saved === undefined) delete process.env.ZGW_WORK_URL; else process.env.ZGW_WORK_URL = saved;
