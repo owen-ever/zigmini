@@ -1,0 +1,241 @@
+{
+  "target": "privacy audit src/security",
+  "seed": 2104177461,
+  "count": 20,
+  "candidates": 287,
+  "excluded": {
+    "src/security/repo-scan.ts#relational-flip#0#index < lines.indexOf(\"\") && /^(?:author|committer|tagger) /.test(line) ? \" \".repeat(line.length) : line).join(\"\\n\")) : body;": "At the first empty separator line, the identity-header regex cannot match. Changing < to <= therefore preserves that empty line; every other line has the same predicate.",
+    "src/security/repo-scan.ts#number-shift#0#let end = -1;": "end is only compared with < 0 after the search; -1 and -2 both mean not found",
+    "src/security/repo-scan.ts#statement-deletion#0#return false;": "isBinary is only used as an if condition; without the statement it returns undefined, which is falsy like false",
+    "src/security/repo-scan.ts#number-shift#1#const body = out.subarray(end + 1, end + 1 + Number(size));": "the one extra byte is always the newline git cat-file --batch writes after each object, so the scanned text only gains an empty last line",
+    "src/security/repo-scan.ts#statement-deletion#0#if (name !== id) throw new Error(`private_scan_git_batch:${id}`);": "a check that git cat-file answered in order; git always does, so removing it changes no result (it is what kills the off-by-one mutants of the parser)",
+    "src/security/repo-scan.ts#logical-flip#0#if (typeof parsed !== \"object\" || parsed === null || !(\"salt\" in parsed) || parsed.salt !== HASH_SALT": "JSON primitives and null cannot be valid hash objects. The changed initial predicate either rejects them later or throws at the salt in check; the enclosing catch maps both paths to the same private_scan_hashes_invalid error. Valid objects take the unchanged salt/hash checks.",
+    "src/security/repo-scan.ts#logical-flip#1#if (!value || !range || (rule.minEntropy !== undefined && entropy(value) < rule.minEntropy) || isAllowed(rule.id, value, ALLOW, file)) continue;": "Nonempty d-flag captures have ranges. This only adds below-entropy occurrence keys, which findPrivate already rejects for the same rule/value; entropy depends only on the value, so those keys are never read."
+  },
+  "ms": 14739,
+  "results": [
+    {
+      "id": "src/security/repo-scan.ts#f2-zip-error-entry-leak#0#if (method !== 0 && method !== 8) throw new RepoScanError(\"private_scan_zip_method\");",
+      "file": "src/security/repo-scan.ts",
+      "line": 209,
+      "operator": "f2-zip-error-entry-leak",
+      "before": "\t\tif (method !== 0 && method !== 8) throw new RepoScanError(\"private_scan_zip_method\");",
+      "after": "\t\tif (method !== 0 && method !== 8) throw new RepoScanError(`private_scan_zip_method:${name}`);",
+      "killedBy": "zip-entries-read-stored-and-deflated-entries: The input did not match the regular expression /^Error: private_scan_zip_method$/. Input:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/security/repo-scan.ts#f2-empty-baseline-exit-change#0#if (!result.ok) throw new RepoScanError(`private_scan_baseline_${result.error}`, result.error === \"missing\" || result.error === \"empty\" ? 3 : 2);",
+      "file": "src/security/repo-scan.ts",
+      "line": 326,
+      "operator": "f2-empty-baseline-exit-change",
+      "before": "\t\t\tif (!result.ok) throw new RepoScanError(`private_scan_baseline_${result.error}`, result.error === \"missing\" || result.error === \"empty\" ? 3 : 2);",
+      "after": "\t\t\tif (!result.ok) throw new RepoScanError(`private_scan_baseline_${result.error}`, result.error === \"missing\" ? 3 : 2);",
+      "killedBy": "f2-empty-selected-lists-fail-before-machine-terms: The \"empty\" validation function is expected to return \"true\". Received false",
+      "verdict": "killed",
+      "ms": 221
+    },
+    {
+      "id": "src/security/repo-scan.ts#f2-allow-snapshot-removal#0#allow = result.file.allow;",
+      "file": "src/security/repo-scan.ts",
+      "line": 328,
+      "operator": "f2-allow-snapshot-removal",
+      "before": "\t\t\tallow = result.file.allow;",
+      "after": "\t\t\tallow = [];",
+      "killedBy": "f2-loader-retains-validated-repo-allow-snapshot: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 208
+    },
+    {
+      "id": "src/security/repo-scan.ts#f2-empty-list-acceptance#0#if (terms.length === 0) throw new RepoScanError(\"private_scan_baseline_empty\", 3);",
+      "file": "src/security/repo-scan.ts",
+      "line": 337,
+      "operator": "f2-empty-list-acceptance",
+      "before": "\t\t\tif (terms.length === 0) throw new RepoScanError(\"private_scan_baseline_empty\", 3);",
+      "after": "\t\t\t",
+      "killedBy": "f2-empty-selected-lists-fail-before-machine-terms: Missing expected exception (empty).",
+      "verdict": "killed",
+      "ms": 206
+    },
+    {
+      "id": "src/security/repo-scan.ts#f2-archive-identity-removal#0#findings.push(...scanBytes(file, content, set).map((hit) => ({ ...hit, file: `${label}${hit.file.slice(file.length)}` })));",
+      "file": "src/security/repo-scan.ts",
+      "line": 310,
+      "operator": "f2-archive-identity-removal",
+      "before": "\t\tfindings.push(...scanBytes(file, content, set).map((hit) => ({ ...hit, file: `${label}${hit.file.slice(file.length)}` })));",
+      "after": "\t\tfindings.push(...scanBytes(file, content, set).map((hit) => ({ ...hit, file: label })));",
+      "killedBy": "scan-tracked-and-git-objects-read-files-commits-and-tags: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 141
+    },
+    {
+      "id": "src/security/repo-scan.ts#allow-transport-scope#0#const values = new Set(allow.filter((entry) => entry.scopes.includes(\"repo\") && !accounts.has(normalizeTerm(entry.value)))",
+      "file": "src/security/repo-scan.ts",
+      "line": 50,
+      "operator": "allow-transport-scope",
+      "before": "\tconst values = new Set(allow.filter((entry) => entry.scopes.includes(\"repo\") && !accounts.has(normalizeTerm(entry.value)))",
+      "after": "\tconst values = new Set(allow.filter((entry) => entry.scopes.includes(\"transport\") && !accounts.has(normalizeTerm(entry.value)))",
+      "killedBy": "repo-allow-transport-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 379
+    },
+    {
+      "id": "src/security/repo-scan.ts#allow-substring#0#if (values.has(normalizeTerm(occurrence.token))) {",
+      "file": "src/security/repo-scan.ts",
+      "line": 54,
+      "operator": "allow-substring",
+      "before": "\t\tif (values.has(normalizeTerm(occurrence.token))) {",
+      "after": "\t\tif ([...values].some((value) => normalizeTerm(occurrence.token).includes(value))) {",
+      "killedBy": "f2-git-archive-permissions-stay-entry-local: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 216
+    },
+    {
+      "id": "src/security/repo-scan.ts#allow-hit-value#0#if (values.has(normalizeTerm(occurrence.token))) {",
+      "file": "src/security/repo-scan.ts",
+      "line": 54,
+      "operator": "allow-hit-value",
+      "before": "\t\tif (values.has(normalizeTerm(occurrence.token))) {",
+      "after": "\t\tif (values.has(normalizeTerm(hit.value))) {",
+      "killedBy": "f2-git-archive-permissions-stay-entry-local: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 233
+    },
+    {
+      "id": "src/security/repo-scan.ts#allow-account-removal#0#if (hit.rule === \"user-home-path\" || accounts.has(normalizeTerm(hit.value)) || !hit.occurrences?.length) return true;",
+      "file": "src/security/repo-scan.ts",
+      "line": 61,
+      "operator": "allow-account-removal",
+      "before": "\t\tif (hit.rule === \"user-home-path\" || accounts.has(normalizeTerm(hit.value)) || !hit.occurrences?.length) return true;",
+      "after": "\t\tif (hit.rule === \"user-home-path\" || false || !hit.occurrences?.length) return true;",
+      "killedBy": "repo-allow-never-hides-an-account-inside-an-approved-value: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 422
+    },
+    {
+      "id": "src/security/repo-scan.ts#allow-any-occurrence#0#return !hit.occurrences.every((occurrence) => allowed.some((span) => span.start <= occurrence.start && occurrence.end <= span.end));",
+      "file": "src/security/repo-scan.ts",
+      "line": 63,
+      "operator": "allow-any-occurrence",
+      "before": "\t\treturn !hit.occurrences.every((occurrence) => allowed.some((span) => span.start <= occurrence.start && occurrence.end <= span.end));",
+      "after": "\t\treturn !hit.occurrences.some((occurrence) => allowed.some((span) => span.start <= occurrence.start && occurrence.end <= span.end));",
+      "killedBy": "repo-allow-all-occurrences: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 436
+    },
+    {
+      "id": "src/security/repo-scan.ts#relational-flip#0#while (hit.value.length > 0 && at >= range.start && at + hit.value.length <= range.end) {",
+      "file": "src/security/repo-scan.ts",
+      "line": 121,
+      "operator": "relational-flip",
+      "before": "\t\twhile (hit.value.length > 0 && at >= range.start && at + hit.value.length <= range.end) {",
+      "after": "\t\twhile (hit.value.length >= 0 && at >= range.start && at + hit.value.length <= range.end) {",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10036
+    },
+    {
+      "id": "src/security/repo-scan.ts#allow-masking-offset#0#const start = mapped.starts[at], end = mapped.ends[at + hit.value.length - 1];",
+      "file": "src/security/repo-scan.ts",
+      "line": 122,
+      "operator": "allow-masking-offset",
+      "before": "\t\t\tconst start = mapped.starts[at], end = mapped.ends[at + hit.value.length - 1];",
+      "after": "\t\t\tconst start = at, end = at + hit.value.length;",
+      "killedBy": "term-occurrences-preserve-all-raw-tokens-and-original-coordinates: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 391
+    },
+    {
+      "id": "src/security/repo-scan.ts#number-shift#0#while (from > 0 && tokenCharacter(from - 1)) from--;",
+      "file": "src/security/repo-scan.ts",
+      "line": 125,
+      "operator": "number-shift",
+      "before": "\t\t\t\twhile (from > 0 && tokenCharacter(from - 1)) from--;",
+      "after": "\t\t\t\twhile (from > 1 && tokenCharacter(from - 1)) from--;",
+      "killedBy": "repo-allow-prefixed-token-at-file-start: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 386
+    },
+    {
+      "id": "src/security/terms.ts#number-shift#1#for (let size = 2; size <= Math.min(4, run.length); size++) {",
+      "file": "src/security/terms.ts",
+      "line": 74,
+      "operator": "number-shift",
+      "before": "\t\t\tfor (let size = 2; size <= Math.min(4, run.length); size++) {",
+      "after": "\t\t\tfor (let size = 2; size <= Math.min(5, run.length); size++) {",
+      "killedBy": "candidates-cover-words-parts-dotted-suffixes-and-short-hangul-runs: false == true",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/security/repo-scan.ts#number-shift#0#const end = out.indexOf(10, at);",
+      "file": "src/security/repo-scan.ts",
+      "line": 300,
+      "operator": "number-shift",
+      "before": "\t\tconst end = out.indexOf(10, at);",
+      "after": "\t\tconst end = out.indexOf(11, at);",
+      "killedBy": "scan-tracked-and-git-objects-read-files-commits-and-tags: private_scan_git_batch:cda878ba8552c2f1e1457d720a0fb7b26204d52c",
+      "verdict": "killed",
+      "ms": 149
+    },
+    {
+      "id": "src/security/repo-scan.ts#number-shift#0#let lineOffset = 0;",
+      "file": "src/security/repo-scan.ts",
+      "line": 151,
+      "operator": "number-shift",
+      "before": "\tlet lineOffset = 0;",
+      "after": "\tlet lineOffset = 1;",
+      "killedBy": "dex-source-metadata-keeps-private-registrations-and-ordinary-hosts: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/security/terms.ts#relational-flip#0#for (const piece of part.split(/[._-]/)) if (piece.length >= 2) out.add(piece);",
+      "file": "src/security/terms.ts",
+      "line": 71,
+      "operator": "relational-flip",
+      "before": "\t\t\tfor (const piece of part.split(/[._-]/)) if (piece.length >= 2) out.add(piece);",
+      "after": "\t\t\tfor (const piece of part.split(/[._-]/)) if (piece.length > 2) out.add(piece);",
+      "killedBy": "candidates-cover-words-parts-dotted-suffixes-and-short-hangul-runs: me",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/security/repo-scan.ts#number-shift#0#const nameLength = view.getUint16(at + 28, true);",
+      "file": "src/security/repo-scan.ts",
+      "line": 204,
+      "operator": "number-shift",
+      "before": "\t\tconst nameLength = view.getUint16(at + 28, true);",
+      "after": "\t\tconst nameLength = view.getUint16(at + 29, true);",
+      "killedBy": "shared-exposure-checks-cover-files-binaries-and-archive-entries: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/security/repo-scan.ts#number-shift#1#? [...mapped.text.matchAll(/[a-z0-9\\uac00-\\ud7a3._@-]+/g)].filter((match) => candidates(match[0]).has(hit.value))",
+      "file": "src/security/repo-scan.ts",
+      "line": 113,
+      "operator": "number-shift",
+      "before": "\t\t? [...mapped.text.matchAll(/[a-z0-9\\uac00-\\ud7a3._@-]+/g)].filter((match) => candidates(match[0]).has(hit.value))",
+      "after": "\t\t? [...mapped.text.matchAll(/[a-z0-9\\uac00-\\ud7a3._@-]+/g)].filter((match) => candidates(match[1]).has(hit.value))",
+      "killedBy": "scan-bytes-reads-text-lines-binaries-and-zip-entries: undefined is not an object (evaluating 'text.normalize')",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/security/repo-scan.ts#statement-deletion#0#if (hits.length === 0) return [];",
+      "file": "src/security/repo-scan.ts",
+      "line": 138,
+      "operator": "statement-deletion",
+      "before": "\tif (hits.length === 0) return [];",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 382
+    }
+  ],
+  "survivors": [
+    "src/security/repo-scan.ts#statement-deletion#0#if (hits.length === 0) return [];"
+  ]
+}

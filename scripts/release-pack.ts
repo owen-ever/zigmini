@@ -12,7 +12,9 @@ import { join, relative } from "node:path";
 import { parseApkManifest, type ApkManifest } from "../src/app-download.ts";
 import { loadNotice, noticeSha256, type PermissionNotice } from "../src/consent/consent.ts";
 import { findPackViolations, MAX_PACKED_BYTES } from "./package-shape.ts";
-import { resolvePrivateList, tildeHome } from "./private-strings.ts";
+import { tildeHome } from "../src/security/terms.ts";
+import { resolveBaselineSource } from "../src/security/baseline.ts";
+import type { Env } from "../src/runtime/paths.ts";
 import { parseArgs as parseScanArgs, runScan } from "./secret-scan.ts";
 
 export const PACKAGE_NAME = "zigmini";
@@ -47,8 +49,9 @@ export interface Deps {
 	readonly buildApk: () => number;
 	readonly scan: (target: { readonly pack: string; readonly apkSources: boolean }) => ScanCounts;
 	readonly registry: string | null;
-	/** The release Mac's private string list; release-pack stops when it is null (scripts/private-strings.ts). */
+	/** Selected gateway baseline or legacy list path; release-pack stops when it is null. */
 	readonly privateList: string | null;
+	readonly legacyList?: boolean;
 	readonly now: () => Date;
 	readonly out: (text: string) => void;
 	readonly err: (text: string) => void;
@@ -157,6 +160,7 @@ export function releasePack(deps: Deps): number {
 	};
 	const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as Record<string, unknown>;
 	const version = String(pkg.version);
+	if (deps.legacyList) err("release-pack: legacy_private_list: using the legacy private list; import it into the gateway baseline");
 
 	const user = npmUser(exec(["npm", "whoami", ...registryArgs(deps.registry)], root));
 	if (user === null) out(LOGIN_HINT);
@@ -174,7 +178,7 @@ export function releasePack(deps: Deps): number {
 	const problems = treeProblems(status.stdout, tags.stdout.split("\n").map((tag) => tag.trim()), version);
 	problems.push(...noticeProblems(pkg, loadNotice(join(root, NOTICE_REFERENCE))));
 	const android = gradleVersion(readFileSync(join(root, GRADLE_FILE), "utf8"));
-	if (deps.privateList === null) problems.push("private_list_missing: 개인 문자열 목록(~/.zigmini-release/private-strings 또는 ZIGMINI_PRIVATE_STRINGS)이 없습니다");
+	if (deps.privateList === null) problems.push("private_list_missing: 게이트웨이 기준(~/.zigmini/secrets/security-baseline.json 또는 ZGW_SECURITY_BASELINE_FILE)과 옛 목록(~/.zigmini-release/private-strings 또는 ZIGMINI_PRIVATE_STRINGS)이 없습니다");
 	if (android === null) problems.push(`gradle_version_unreadable: ${GRADLE_FILE}`);
 	else if (android.versionName !== version) problems.push(`version_name_mismatch: Android versionName ${android.versionName} != package.json ${version}`);
 	if (problems.length > 0 || android === null) return fail(problems);
@@ -239,18 +243,24 @@ export function defaultExec(cmd: readonly string[], cwd: string): Run {
 	return { code: run.exitCode ?? -1, stdout: run.stdout.toString(), stderr: run.stderr.toString() };
 }
 
-export function defaultDeps(root: string): Deps {
-	const privateList = resolvePrivateList();
+export function defaultDeps(root: string, env: Env = process.env): Deps {
+	const source = resolveBaselineSource({ env });
+	const privateList = source.kind === "baseline" || source.kind === "legacy-list" ? source.path : null;
 	return {
 		root,
 		privateList,
+		legacyList: source.kind === "legacy-list",
 		exec: defaultExec,
 		buildApk: () => Bun.spawnSync(["bash", join(root, "android/build.sh"), "release"], { cwd: root, stdout: "inherit", stderr: "inherit", env: process.env }).exitCode ?? -1,
 		scan: ({ pack, apkSources }) => {
-			const report = runScan(parseScanArgs(["--pack", pack, ...(apkSources ? ["--apk-sources"] : []), ...(privateList === null ? [] : ["--private-list", privateList])], root));
+			const report = runScan({
+				...parseScanArgs(["--pack", pack, ...(apkSources ? ["--apk-sources"] : [])], root),
+				baselineSource: source,
+				privateList: source.kind === "legacy-list" ? source.path : null,
+			});
 			return { total: report.counts.total, failing: report.counts.failing };
 		},
-		registry: process.env.ZIGMINI_REGISTRY_URL || null,
+		registry: env.ZIGMINI_REGISTRY_URL || null,
 		now: () => new Date(),
 		out: (text) => console.log(text),
 		err: (text) => console.error(text),

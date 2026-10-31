@@ -1,0 +1,89 @@
+{
+  "task": 1,
+  "work": "1cedcbe3",
+  "branch": "feat/security-engine-move",
+  "status": "CONFIRMED",
+  "implementation": {
+    "module": "src/security/terms.ts",
+    "normalization": "NFC then lowercase, without trimming",
+    "machineTerms": "Lowercase account names of at least three characters; home returned separately and never appended as a term",
+    "legacyCompatibility": "scripts/private-strings.ts imports and temporarily re-exports the matcher; withUser delegates account calculation to machineTerms",
+    "preserved": ["HASH_SALT", "registered hashes", "patterns", "home exclusions", "public account exclusion", "SCOPE_REF", "shared rule configuration"],
+    "references": ["src/security/terms.ts:11", "src/security/terms.ts:46", "src/security/terms.ts:50", "src/security/terms.ts:55", "scripts/private-strings.ts:104"]
+  },
+  "checks": [
+    {
+      "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run typecheck",
+      "exitCode": 0,
+      "evidence": "task-1-final-checks.log"
+    },
+    {
+      "command": "ZIGMINI_PRIVATE_STRINGS=/tmp/zgw-secscan-1cedcbe3/no-private-list env -u ZIGMINI_HOME -u ZGW_HOME bun test test/unit/private-strings.test.ts test/unit/security-terms.test.ts",
+      "exitCode": 0,
+      "pass": 27,
+      "fail": 0,
+      "expectCalls": 30,
+      "evidence": "task-1-final-checks.log"
+    },
+    {
+      "command": "grep -n \"node:fs\\|node:child_process\" src/security/terms.ts",
+      "exitCode": 1,
+      "matches": 0,
+      "evidence": "task-1-final-checks.log"
+    },
+    {
+      "command": "GIT_MASTER=1 git diff --staged --check",
+      "exitCode": 0
+    }
+  ],
+  "mutation": {
+    "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun -e '<script recorded in task-1-mutation-final.log>'",
+    "runner": "Existing test/fixtures/mutation.ts enumerateMutants, sampleMutants, runControl and runMutant",
+    "guardModule": "test/unit/security-terms.guards.ts",
+    "guardDefinitions": "test/unit/private-strings.guards.ts:36",
+    "regionsRun": ["normalizeTerm", "hashTerm", "machineTerms"],
+    "regionsPreparedForTodo5": ["normalizeTerm", "hashTerm", "candidates", "findPrivate", "machineTerms", "homePaths", "tildeHome"],
+    "initial": {
+      "seed": 1952840856,
+      "exitCode": 1,
+      "candidates": 9,
+      "killed": 8,
+      "survivors": 1,
+      "evidence": "task-1-mutation.log",
+      "finding": "Deleting hashTerm's return made both registrations and candidate hashes undefined, so a relational-only assertion passed",
+      "fix": "The hash guard now also asserts the independent synthetic reference digest"
+    },
+    "final": {
+      "seed": 588367615,
+      "exitCode": 0,
+      "candidates": 9,
+      "count": 9,
+      "killed": 9,
+      "survivors": [],
+      "equivalent": [],
+      "controlMs": 48,
+      "perMutantLimitMs": 10000,
+      "evidence": "task-1-mutation-final.log"
+    },
+    "reproduction": "Use the script recorded in the final mutation log with seed set to 588367615; sampleMutants deterministically orders the same nine code mutations",
+    "normalizationRemovalKilled": true,
+    "newGuardFunctions": 3,
+    "newTestBlocks": 2,
+    "appendixBRatio": 0.6,
+    "expandedTermsTests": 4
+  },
+  "verificationNotes": [
+    "The final focused run includes all five staged source and test files.",
+    "The earlier checks log is retained because the hash mutation guard changed after that run.",
+    "The missing synthetic ZIGMINI_PRIVATE_STRINGS path prevents the tests from reading the operator's real legacy list.",
+    "No baseline source or hash-only policy changes were made; those belong to later todos.",
+    "LSP initialization was unavailable because the existing TypeScript 7.0.2 package has no tsserver.js; the required tsc --noEmit check passed."
+  ],
+  "deviations": [
+    "PrivateSet and PrivateHit moved with the matcher and are re-exported from the legacy module, avoiding a reverse type dependency from src/security/terms.ts into scripts/private-strings.ts.",
+    "The full private-strings mutation runner remains owned by todo 5. It still names the old matcher anchors and prepares a flat script tree. Todo 1 ran its new guards through the existing mutation fixture under the heavy slot without editing the out-of-scope runner."
+  ],
+  "outsideScopeBugs": [],
+  "cleanup": "Existing mutation helpers removed all mutant trees and supervised child processes; the heavy wrapper completed and released its slot. No gateway, bridge or browser was started.",
+  "commitSubject": "refactor(security): split the term matcher into src/security/terms.ts"
+}

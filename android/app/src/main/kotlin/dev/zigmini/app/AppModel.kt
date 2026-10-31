@@ -62,6 +62,8 @@ import dev.zigmini.core.SecurityHoldRequest
 import dev.zigmini.core.SecurityHoldsPage
 import dev.zigmini.core.SecurityAllowedPage
 import dev.zigmini.core.SecurityAllowedValues
+import dev.zigmini.core.SecurityBaseline
+import dev.zigmini.core.SecurityBaselinePage
 import dev.zigmini.core.securityHoldOf
 import dev.zigmini.core.securityResponseCurrent
 import dev.zigmini.core.NotificationMode
@@ -182,6 +184,7 @@ data class UiState(
     val inbox: InboxState = InboxState(),
     val security: SecurityHolds = SecurityHolds(),
     val allowedValues: SecurityAllowedValues = SecurityAllowedValues(),
+    val securityBaseline: SecurityBaseline = SecurityBaseline(),
     val inboxOpen: Boolean = false,
     val inboxLoading: Boolean = false,
     val inboxError: String? = null,
@@ -253,6 +256,8 @@ internal data class AppModelTestHooks(
     val decideSecurityHold: suspend (String, SecurityHoldRequest) -> SecurityHoldResult = { _, _ -> error("security hold unavailable") },
     val securityAllowedValues: suspend () -> SecurityAllowedPage = { SecurityAllowedPage(0, emptyList()) },
     val removeSecurityAllowedValue: suspend (String?, Int) -> Unit = { _, _ -> error("allowed values unavailable") },
+    val securityBaseline: suspend () -> SecurityBaselinePage = { SecurityBaselinePage(0, emptyList()) },
+    val removeSecurityBaselineTerm: suspend (String, Int) -> Unit = { _, _ -> error("baseline unavailable") },
     val dismissDecision: suspend (String, Int) -> DecisionAnswerResult? = { _, _ -> error("dismissDecision is not configured") },
     val speak: (String) -> Unit = {},
     val commands: suspend (String) -> List<SlashCommand> = { emptyList() },
@@ -354,6 +359,7 @@ class AppModel internal constructor(
     private var notificationGeneration = 0L
     private var securityLoad: Job? = null
     private var allowedLoad: Job? = null
+    private var baselineLoad: Job? = null
 
     init {
         if (testHooks == null) {
@@ -622,6 +628,7 @@ class AppModel internal constructor(
         inboxLoad?.cancel()
         securityLoad?.cancel()
         allowedLoad?.cancel()
+        baselineLoad?.cancel()
         commandsLoad?.cancel()
         activitySnapshotSeen = false
         workStatusSnapshotSeen = false
@@ -629,7 +636,7 @@ class AppModel internal constructor(
         _ui.update {
             it.copy(
                 inbox = InboxState(), inboxOpen = false, inboxLoading = false, inboxError = null, focusAction = null,
-                security = SecurityHolds(), allowedValues = SecurityAllowedValues(),
+                security = SecurityHolds(), allowedValues = SecurityAllowedValues(), securityBaseline = SecurityBaseline(),
                 commands = null, commandsLoading = false, commandsError = null, activity = null,
                 workStatus = null, statusOpen = false, manual = null, referenceConv = null, draftReferences = emptyList(),
                 appUpdate = null, appDownloadBusy = false, voiceInstall = null, updateBusy = false,
@@ -652,6 +659,7 @@ class AppModel internal constructor(
                 inbox = if (state == GatewaySocket.State.OPEN) it.inbox else it.inbox.dropDetailRequests(),
                 security = if (state == GatewaySocket.State.OPEN) it.security else it.security.disconnected(),
                 allowedValues = if (state == GatewaySocket.State.OPEN) it.allowedValues else it.allowedValues.copy(loading = false, busy = false),
+                securityBaseline = if (state == GatewaySocket.State.OPEN) it.securityBaseline else it.securityBaseline.copy(loading = false, busy = false),
             )
         }
         if (state != GatewaySocket.State.OPEN) {
@@ -669,6 +677,7 @@ class AppModel internal constructor(
                 loadInbox(reset = true)
                 reloadSecurity()
                 if (_ui.value.allowedValues.open) reloadAllowedValues()
+                if (_ui.value.allowedValues.open) reloadSecurityBaseline()
                 syncDecisionDetails()
                 // memo.updated frames missed while offline: the open panel shows the gateway's memo again.
                 if (_ui.value.memoOpen) loadMemo()
@@ -722,7 +731,10 @@ class AppModel internal constructor(
                 loadInbox(reset = true)
             }
             "security-check.resolved" -> reloadSecurity()
-            "security-check.allowed-values.updated" -> if (_ui.value.allowedValues.open && !_ui.value.allowedValues.busy) reloadAllowedValues()
+            "security-check.allowed-values.updated" -> if (_ui.value.allowedValues.open) {
+                if (!_ui.value.allowedValues.busy) reloadAllowedValues()
+                if (!_ui.value.securityBaseline.busy) reloadSecurityBaseline()
+            }
             "thinking.delta" -> Unit
             "history" -> if (e.str("conv") == _ui.value.chat.conv) applyHistory(e.historyPage())
             "memo.updated" -> if (e.str("clientId") != memoClientId) {
@@ -1300,9 +1312,64 @@ class AppModel internal constructor(
     fun openAllowedValues() {
         _ui.update { it.copy(allowedValues = it.allowedValues.copy(open = true), manual = null) }
         reloadAllowedValues()
+        reloadSecurityBaseline()
     }
 
     fun closeAllowedValues() = _ui.update { it.copy(allowedValues = it.allowedValues.copy(open = false)) }
+
+    fun reloadSecurityBaseline() {
+        if (_ui.value.connection != GatewaySocket.State.OPEN || _ui.value.securityBaseline.busy) return
+        baselineLoad?.cancel()
+        val generation = connectionGeneration
+        val server = _ui.value.serverUrl
+        _ui.update { it.copy(securityBaseline = it.securityBaseline.copy(loading = true, error = null)) }
+        baselineLoad = scope.launch {
+            try {
+                val page = if (testHooks != null) testHooks.securityBaseline() else remote { securityBaseline() }
+                if (securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) {
+                    _ui.update { it.copy(securityBaseline = it.securityBaseline.apply(page)) }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) {
+                    _ui.update { it.copy(securityBaseline = it.securityBaseline.copy(
+                        loading = false, error = "기준 용어를 불러오지 못했습니다. 상태를 다시 확인하세요.",
+                    )) }
+                }
+            }
+        }
+    }
+
+    fun removeSecurityBaselineTerm(id: String) {
+        val state = _ui.value
+        val baseline = state.securityBaseline
+        if (state.connection != GatewaySocket.State.OPEN || baseline.busy || baseline.loading || baseline.error != null ||
+            baseline.terms.none { it.id == id }) return
+        baselineLoad?.cancel()
+        val generation = connectionGeneration
+        val server = state.serverUrl
+        _ui.update { it.copy(securityBaseline = it.securityBaseline.copy(busy = true, error = null)) }
+        scope.launch {
+            try {
+                if (testHooks != null) testHooks.removeSecurityBaselineTerm(id, baseline.revision)
+                else remote { removeSecurityBaselineTerm(id, baseline.revision) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) {
+                    _ui.update { it.copy(securityBaseline = it.securityBaseline.copy(
+                        busy = false, error = "삭제 응답을 확인하지 못했습니다. 상태를 다시 확인하세요.",
+                    )) }
+                }
+                return@launch
+            }
+            if (!securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) return@launch
+            _ui.update { it.copy(securityBaseline = it.securityBaseline.copy(busy = false)) }
+            reloadSecurityBaseline()
+            reloadAllowedValues()
+        }
+    }
 
     fun reloadAllowedValues() {
         if (_ui.value.connection != GatewaySocket.State.OPEN || _ui.value.allowedValues.busy) return

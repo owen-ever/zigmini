@@ -1,0 +1,20 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/repo-scan.test.ts:
+(pass) repository scanner guard: object-exceptions-skip-only-listed-oids-and-never-tracked-files [263.72ms]
+(pass) repository scanner guard: object-exceptions-reject-malformed-shapes-and-nonlowercase-oids [0.11ms]
+(pass) repository scanner guard: absent-hashes-skip-only-hash-comparison-not-generic-rules [0.51ms]
+(pass) repository scanner guard: hash-errors-fail-closed-while-valid-empty-hashes-report-zero [0.83ms]
+(pass) repository scanner guard: baseline-and-legacy-sources-retain-terms-and-machine-account [0.85ms]
+(pass) repository scanner guard: missing-and-invalid-selected-sources-never-fall-back [0.39ms]
+(pass) repository scanner guard: term-occurrences-preserve-all-raw-tokens-and-original-coordinates [0.36ms]
+(pass) repository scanner guard: hashed-occurrences-map-composed-hangul-to-decomposed-original [0.78ms]
+(pass) repository scanner guard: hashed-occurrences-do-not-claim-unrelated-substrings [0.06ms]
+(pass) repository scanner guard: rule-occurrences-use-capture-indices-and-canonical-quoted-values [0.21ms]
+(pass) repository scanner guard: canonical-occurrences-can-own-a-multiline-record [0.13ms]
+(pass) repository scanner guard: rule-capture-indices-distinguish-values-repeated-in-the-key [0.05ms]
+(pass) repository scanner guard: generic-occurrences-retain-each-matched-home-and-pattern [0.07ms]
+
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [292.00ms]

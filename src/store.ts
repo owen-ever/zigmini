@@ -6,6 +6,21 @@ import { isDeepStrictEqual } from "node:util";
 import type { ConversationInfo, DecisionAnswerRequest, NotificationMode, ReplyNotification } from "./protocol.ts";
 import type { NativeTurnStats } from "./turn-stats.ts";
 import { SecurityRuntimeError, securityDecision, type AllowedValue, type HeldState, type SecurityApprover, type SecurityHoldRecord, type SecurityIntent, type SecurityReceipt } from "./security-allow.ts";
+import { findPrivate, normalizeTerm, PUBLIC_ACCOUNT } from "./security/terms.ts";
+
+export interface SecurityBaselineTerm {
+	readonly id: string;
+	readonly value: string;
+	readonly addedAt: string;
+}
+
+export class SecurityBaselineError extends Error {
+	constructor(
+		readonly code: "term_invalid" | "term_duplicate" | "baseline_conflict" | "scopes_invalid" | "allowlist_not_found",
+		readonly reason?: "empty" | "too_short" | "loopback",
+		readonly revision?: number,
+	) { super(code); }
+}
 
 export interface StoredEvent {
 	seq: number;
@@ -644,6 +659,9 @@ export class Store {
 			throw error;
 		}
 		this.db.exec(`
+			CREATE TABLE IF NOT EXISTS security_baseline_terms (
+				id TEXT PRIMARY KEY, value TEXT COLLATE BINARY NOT NULL UNIQUE, data TEXT NOT NULL
+			);
 			CREATE TABLE IF NOT EXISTS security_allowed_values (
 				id TEXT PRIMARY KEY, value TEXT COLLATE BINARY NOT NULL UNIQUE, data TEXT NOT NULL
 			);
@@ -665,8 +683,68 @@ export class Store {
 		return this.db.transaction(() => ({
 			revision: this.db.query<{ revision: number }, []>("SELECT revision FROM security_allow_revision WHERE id = 1").get()!.revision,
 			values: this.db.query<{ data: string }, []>("SELECT data FROM security_allowed_values ORDER BY json_extract(data, '$.approvedAt'), id").all()
-				.map((row): AllowedValue => JSON.parse(row.data)),
+				.map((row): AllowedValue => {
+					const value: AllowedValue = JSON.parse(row.data);
+					return { ...value, scopes: value.scopes ?? ["transport"] };
+				}),
 		})).immediate();
+	}
+
+	securityBaselineTerms(): { revision: number; terms: SecurityBaselineTerm[] } {
+		return this.db.transaction(() => ({
+			revision: this.securityAllowedValues().revision,
+			terms: this.db.query<{ data: string }, []>("SELECT data FROM security_baseline_terms ORDER BY rowid").all()
+				.map((row): SecurityBaselineTerm => JSON.parse(row.data)),
+		})).immediate();
+	}
+
+	addSecurityBaselineTerm(value: string, expectedRevision?: number): { revision: number; term: SecurityBaselineTerm } {
+		const normalized = normalizeTerm(value.trim());
+		if (normalized.length === 0) throw new SecurityBaselineError("term_invalid", "empty");
+		if (normalized.length < 3) throw new SecurityBaselineError("term_invalid", "too_short");
+		// The private-list predicate owns LOOPBACK. Public-account masking is not a loopback rejection.
+		if (!normalized.match(PUBLIC_ACCOUNT) &&
+			!findPrivate(normalized, { terms: [normalized], hashes: new Set() }).some((hit) => hit.rule === "private-list")) {
+			throw new SecurityBaselineError("term_invalid", "loopback");
+		}
+		return this.db.transaction(() => {
+			const revision = this.securityAllowedValues().revision;
+			if (expectedRevision !== undefined && revision !== expectedRevision) throw new SecurityBaselineError("baseline_conflict", undefined, revision);
+			if (this.db.query("SELECT id FROM security_baseline_terms WHERE value = ?").get(normalized)) throw new SecurityBaselineError("term_duplicate");
+			const term: SecurityBaselineTerm = { id: crypto.randomUUID(), value: normalized, addedAt: new Date().toISOString() };
+			this.db.query("INSERT INTO security_baseline_terms VALUES (?, ?, ?)").run(term.id, normalized, JSON.stringify(term));
+			this.db.query("UPDATE security_allow_revision SET revision = revision + 1 WHERE id = 1").run();
+			return { revision: revision + 1, term };
+		}).immediate();
+	}
+
+	removeSecurityBaselineTerm(id: string, expectedRevision?: number): { revision: number; removed: number } {
+		return this.db.transaction(() => {
+			let revision = this.securityAllowedValues().revision;
+			if (expectedRevision !== undefined && revision !== expectedRevision) throw new SecurityBaselineError("baseline_conflict", undefined, revision);
+			const removed = this.db.query("DELETE FROM security_baseline_terms WHERE id = ?").run(id).changes;
+			if (removed > 0) {
+				this.db.query("UPDATE security_allow_revision SET revision = revision + 1 WHERE id = 1").run();
+				revision++;
+			}
+			return { revision, removed };
+		}).immediate();
+	}
+
+	setSecurityAllowScopes(id: string, scopes: readonly string[], expectedRevision?: number): { revision: number; value: AllowedValue } {
+		if (scopes[0] !== "transport" || (scopes.length !== 1 && (scopes.length !== 2 || scopes[1] !== "repo"))) {
+			throw new SecurityBaselineError("scopes_invalid");
+		}
+		return this.db.transaction(() => {
+			const { revision, values } = this.securityAllowedValues();
+			if (expectedRevision !== undefined && revision !== expectedRevision) throw new SecurityRuntimeError("allowlist_conflict", undefined, revision);
+			const current = values.find((value) => value.id === id);
+			if (!current) throw new SecurityBaselineError("allowlist_not_found");
+			const value: AllowedValue = { ...current, scopes: scopes.length === 1 ? ["transport"] : ["transport", "repo"] };
+			this.db.query("UPDATE security_allowed_values SET data = ? WHERE id = ?").run(JSON.stringify(value), id);
+			this.db.query("UPDATE security_allow_revision SET revision = revision + 1 WHERE id = 1").run();
+			return { revision: revision + 1, value };
+		}).immediate();
 	}
 
 	securityHolds(): SecurityHoldRecord[] {
@@ -738,7 +816,7 @@ export class Store {
 				for (const occurrence of occurrences) {
 					const value = occurrence.canonicalValue ?? occurrence.value;
 					const entry: AllowedValue = { id: crypto.randomUUID(), value, kind: occurrence.kind, label: occurrence.label,
-						approvedAt: new Date().toISOString(), approvedBy: approver, heldId: id };
+						approvedAt: new Date().toISOString(), approvedBy: approver, heldId: id, scopes: ["transport"] };
 					added += this.db.query("INSERT OR IGNORE INTO security_allowed_values VALUES (?, ?, ?)").run(entry.id, value, JSON.stringify(entry)).changes;
 				}
 				if (added > 0) {

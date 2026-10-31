@@ -200,6 +200,8 @@ class AppActions(
     val closeAllowedValues: () -> Unit = {},
     val reloadAllowedValues: () -> Unit = {},
     val removeAllowedValue: (String?) -> Unit = {},
+    val reloadSecurityBaseline: () -> Unit = {},
+    val removeSecurityBaselineTerm: (String) -> Unit = {},
     val setMemoOpen: (Boolean) -> Unit = {},
     val editMemo: (String) -> Unit = {},
     /** Opens the photo picker for the memo; the memo keeps at most MEMO_MAX_IMAGES photos. */
@@ -292,7 +294,7 @@ private fun ChatSurface(state: UiState, actions: AppActions) {
         }
     } else if (state.gatewaysOpen && state.allowedValues.open) {
         BackHandler { actions.closeAllowedValues() }
-        SecurityAllowedPanel(state.allowedValues, state.connection == GatewaySocket.State.OPEN, actions)
+        SecurityAllowedPanel(state.allowedValues, state.connection == GatewaySocket.State.OPEN, actions, state.securityBaseline)
     } else if (state.gatewaysOpen && state.manual != null) {
         BackHandler { actions.closeManual() }
         ManualPanel(state.manual, Modifier.fillMaxSize().padding(top = 8.dp), onLang = actions.openManual, onClose = actions.closeManual)

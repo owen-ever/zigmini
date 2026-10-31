@@ -4,7 +4,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import type { Subprocess } from "bun";
 import type { SchemaUpdateOptions } from "../../scripts/fresh-install-check.ts";
 import { fakeAgentFiles } from "../../scripts/fresh-install-check.ts";
-import { tildeHome } from "../../scripts/private-strings.ts";
+import { tildeHome } from "../../src/security/terms.ts";
 import { engineBuildId } from "../../src/engine/build-id.ts";
 import { readStoreSchema } from "../../src/engine/schema-guard.ts";
 import { OmoClient } from "../../src/omo/client.ts";

@@ -1,0 +1,866 @@
+{
+  "task": 22,
+  "title": "visual QA of the security baseline block (settings dialog, #security-check) on an isolated real gateway: light/dark x 320px/wide, DOM assertions plus PNG captures",
+  "work": "1cedcbe3 (security scan unification, improvement 232)",
+  "branch": "feat/security-baseline-ui",
+  "base": "1634b94e (todo 21)",
+  "worktree": "~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-web",
+  "verdict": {
+    "allFourCombosTrue": true,
+    "layoutDefectsFound": 0,
+    "fixCommitForLayout": "not needed"
+  },
+  "combos": {
+    "light-320": {
+      "requested": {
+        "width": 320,
+        "height": 640,
+        "scheme": "light"
+      },
+      "result": true,
+      "confirmClosed": {
+        "viewport": {
+          "w": 320,
+          "h": 640,
+          "scheme": "light",
+          "dpr": 2
+        },
+        "scrollWidth": 320,
+        "card": {
+          "w": 320,
+          "h": 640
+        },
+        "confirmRowOpen": false,
+        "assertions": {
+          "scrollWidth_le_innerWidth": true,
+          "baseline_buttons_inside_viewport": true,
+          "baseline_buttons_no_overlap": true,
+          "baseline_buttons_inside_settings_body_and_card": true,
+          "baseline_button_text_not_clipped": true,
+          "section_rows_inside_card": true,
+          "whole_section_buttons_inside_viewport": true,
+          "whole_section_buttons_no_overlap": true,
+          "whole_section_button_text_not_clipped": true
+        },
+        "baselineButtons": {
+          "count": 5,
+          "labels": [
+            "#security-baseline-add",
+            "#security-baseline-refresh",
+            "삭제",
+            "삭제",
+            "삭제"
+          ],
+          "rectsSinglePass": [
+            [
+              261.51,
+              68.5,
+              42.49,
+              44
+            ],
+            [
+              16,
+              120.5,
+              128.17,
+              44
+            ],
+            [
+              25,
+              370,
+              42.49,
+              44
+            ],
+            [
+              25,
+              483,
+              42.49,
+              44
+            ],
+            [
+              25,
+              596,
+              42.49,
+              44
+            ]
+          ],
+          "overlaps": []
+        },
+        "sectionButtons": {
+          "count": 12,
+          "overlaps": []
+        }
+      },
+      "confirmOpen": {
+        "viewport": {
+          "w": 320,
+          "h": 640,
+          "scheme": "light",
+          "dpr": 2
+        },
+        "scrollWidth": 320,
+        "card": {
+          "w": 320,
+          "h": 640
+        },
+        "confirmRowOpen": true,
+        "assertions": {
+          "scrollWidth_le_innerWidth": true,
+          "baseline_buttons_inside_viewport": true,
+          "baseline_buttons_no_overlap": true,
+          "baseline_buttons_inside_settings_body_and_card": true,
+          "baseline_button_text_not_clipped": true,
+          "section_rows_inside_card": true,
+          "whole_section_buttons_inside_viewport": true,
+          "whole_section_buttons_no_overlap": true,
+          "whole_section_button_text_not_clipped": true
+        },
+        "baselineButtons": {
+          "count": 7,
+          "labels": [
+            "#security-baseline-add",
+            "#security-baseline-refresh",
+            "삭제",
+            "삭제",
+            "삭제",
+            "#security-baseline-remove",
+            "#security-baseline-keep"
+          ],
+          "rectsSinglePass": [
+            [
+              261.51,
+              -116,
+              42.49,
+              44
+            ],
+            [
+              16,
+              -64,
+              128.17,
+              44
+            ],
+            [
+              25,
+              185.5,
+              42.49,
+              44
+            ],
+            [
+              25,
+              298.5,
+              42.49,
+              44
+            ],
+            [
+              25,
+              411.5,
+              42.49,
+              44
+            ],
+            [
+              25,
+              544.09,
+              270,
+              44
+            ],
+            [
+              25,
+              596.09,
+              270,
+              44
+            ]
+          ],
+          "overlaps": []
+        },
+        "sectionButtons": {
+          "count": 14,
+          "overlaps": []
+        }
+      },
+      "focusAfterDeletePress": "security-baseline-keep",
+      "captures": {
+        "viewport": "task-22-light-320-viewport.png",
+        "section": "task-22-light-320.png",
+        "sectionRectCss": {
+          "x": 0,
+          "y": 865,
+          "width": 320,
+          "height": 1530.0859375
+        },
+        "tallViewportForSectionCapture": {
+          "width": 320,
+          "height": 2693,
+          "bodyScrollable": false
+        }
+      },
+      "restore": {
+        "reference": {
+          "w": 1440,
+          "h": 900
+        },
+        "mine": {
+          "w": 1440,
+          "h": 900,
+          "scheme": "light"
+        },
+        "equal": true
+      },
+      "tabs": {
+        "before": 25,
+        "after": 25,
+        "activeUnchanged": true
+      }
+    },
+    "dark-320": {
+      "requested": {
+        "width": 320,
+        "height": 640,
+        "scheme": "dark"
+      },
+      "result": true,
+      "confirmClosed": {
+        "viewport": {
+          "w": 320,
+          "h": 640,
+          "scheme": "dark",
+          "dpr": 2
+        },
+        "scrollWidth": 320,
+        "card": {
+          "w": 320,
+          "h": 640
+        },
+        "confirmRowOpen": false,
+        "assertions": {
+          "scrollWidth_le_innerWidth": true,
+          "baseline_buttons_inside_viewport": true,
+          "baseline_buttons_no_overlap": true,
+          "baseline_buttons_inside_settings_body_and_card": true,
+          "baseline_button_text_not_clipped": true,
+          "section_rows_inside_card": true,
+          "whole_section_buttons_inside_viewport": true,
+          "whole_section_buttons_no_overlap": true,
+          "whole_section_button_text_not_clipped": true
+        },
+        "baselineButtons": {
+          "count": 5,
+          "labels": [
+            "#security-baseline-add",
+            "#security-baseline-refresh",
+            "삭제",
+            "삭제",
+            "삭제"
+          ],
+          "rectsSinglePass": [
+            [
+              261.51,
+              68.5,
+              42.49,
+              44
+            ],
+            [
+              16,
+              120.5,
+              128.17,
+              44
+            ],
+            [
+              25,
+              370,
+              42.49,
+              44
+            ],
+            [
+              25,
+              483,
+              42.49,
+              44
+            ],
+            [
+              25,
+              596,
+              42.49,
+              44
+            ]
+          ],
+          "overlaps": []
+        },
+        "sectionButtons": {
+          "count": 12,
+          "overlaps": []
+        }
+      },
+      "confirmOpen": {
+        "viewport": {
+          "w": 320,
+          "h": 640,
+          "scheme": "dark",
+          "dpr": 2
+        },
+        "scrollWidth": 320,
+        "card": {
+          "w": 320,
+          "h": 640
+        },
+        "confirmRowOpen": true,
+        "assertions": {
+          "scrollWidth_le_innerWidth": true,
+          "baseline_buttons_inside_viewport": true,
+          "baseline_buttons_no_overlap": true,
+          "baseline_buttons_inside_settings_body_and_card": true,
+          "baseline_button_text_not_clipped": true,
+          "section_rows_inside_card": true,
+          "whole_section_buttons_inside_viewport": true,
+          "whole_section_buttons_no_overlap": true,
+          "whole_section_button_text_not_clipped": true
+        },
+        "baselineButtons": {
+          "count": 7,
+          "labels": [
+            "#security-baseline-add",
+            "#security-baseline-refresh",
+            "삭제",
+            "삭제",
+            "삭제",
+            "#security-baseline-remove",
+            "#security-baseline-keep"
+          ],
+          "rectsSinglePass": [
+            [
+              261.51,
+              -116,
+              42.49,
+              44
+            ],
+            [
+              16,
+              -64,
+              128.17,
+              44
+            ],
+            [
+              25,
+              185.5,
+              42.49,
+              44
+            ],
+            [
+              25,
+              298.5,
+              42.49,
+              44
+            ],
+            [
+              25,
+              411.5,
+              42.49,
+              44
+            ],
+            [
+              25,
+              544.09,
+              270,
+              44
+            ],
+            [
+              25,
+              596.09,
+              270,
+              44
+            ]
+          ],
+          "overlaps": []
+        },
+        "sectionButtons": {
+          "count": 14,
+          "overlaps": []
+        }
+      },
+      "focusAfterDeletePress": "security-baseline-keep",
+      "captures": {
+        "viewport": "task-22-dark-320-viewport.png",
+        "section": "task-22-dark-320.png",
+        "sectionRectCss": {
+          "x": 0,
+          "y": 865,
+          "width": 320,
+          "height": 1530.0859375
+        },
+        "tallViewportForSectionCapture": {
+          "width": 320,
+          "height": 2693,
+          "bodyScrollable": false
+        }
+      },
+      "restore": {
+        "reference": {
+          "w": 1440,
+          "h": 900
+        },
+        "mine": {
+          "w": 1440,
+          "h": 900,
+          "scheme": "light"
+        },
+        "equal": true
+      },
+      "tabs": {
+        "before": 25,
+        "after": 25,
+        "activeUnchanged": true
+      }
+    },
+    "light-1280": {
+      "requested": {
+        "width": 1280,
+        "height": 800,
+        "scheme": "light"
+      },
+      "result": true,
+      "confirmClosed": {
+        "viewport": {
+          "w": 1280,
+          "h": 800,
+          "scheme": "light",
+          "dpr": 2
+        },
+        "scrollWidth": 1280,
+        "card": {
+          "w": 440,
+          "h": 752
+        },
+        "confirmRowOpen": false,
+        "assertions": {
+          "scrollWidth_le_innerWidth": true,
+          "baseline_buttons_inside_viewport": true,
+          "baseline_buttons_no_overlap": true,
+          "baseline_buttons_inside_settings_body_and_card": true,
+          "baseline_button_text_not_clipped": true,
+          "section_rows_inside_card": true,
+          "whole_section_buttons_inside_viewport": true,
+          "whole_section_buttons_no_overlap": true,
+          "whole_section_button_text_not_clipped": true
+        },
+        "baselineButtons": {
+          "count": 5,
+          "labels": [
+            "#security-baseline-add",
+            "#security-baseline-refresh",
+            "삭제",
+            "삭제",
+            "삭제"
+          ],
+          "rectsSinglePass": [
+            [
+              664.34,
+              186.75,
+              42.49,
+              24.5
+            ],
+            [
+              714.83,
+              186.75,
+              128.17,
+              24.5
+            ],
+            [
+              446,
+              405,
+              42.49,
+              24.5
+            ],
+            [
+              446,
+              498.5,
+              42.49,
+              24.5
+            ],
+            [
+              446,
+              592,
+              42.49,
+              24.5
+            ]
+          ],
+          "overlaps": []
+        },
+        "sectionButtons": {
+          "count": 12,
+          "overlaps": []
+        }
+      },
+      "confirmOpen": {
+        "viewport": {
+          "w": 1280,
+          "h": 800,
+          "scheme": "light",
+          "dpr": 2
+        },
+        "scrollWidth": 1280,
+        "card": {
+          "w": 440,
+          "h": 752
+        },
+        "confirmRowOpen": true,
+        "assertions": {
+          "scrollWidth_le_innerWidth": true,
+          "baseline_buttons_inside_viewport": true,
+          "baseline_buttons_no_overlap": true,
+          "baseline_buttons_inside_settings_body_and_card": true,
+          "baseline_button_text_not_clipped": true,
+          "section_rows_inside_card": true,
+          "whole_section_buttons_inside_viewport": true,
+          "whole_section_buttons_no_overlap": true,
+          "whole_section_button_text_not_clipped": true
+        },
+        "baselineButtons": {
+          "count": 7,
+          "labels": [
+            "#security-baseline-add",
+            "#security-baseline-refresh",
+            "삭제",
+            "삭제",
+            "삭제",
+            "#security-baseline-remove",
+            "#security-baseline-keep"
+          ],
+          "rectsSinglePass": [
+            [
+              664.34,
+              72.75,
+              42.49,
+              24.5
+            ],
+            [
+              714.83,
+              72.75,
+              128.17,
+              24.5
+            ],
+            [
+              446,
+              291,
+              42.49,
+              24.5
+            ],
+            [
+              446,
+              384.5,
+              42.49,
+              24.5
+            ],
+            [
+              446,
+              478,
+              42.49,
+              24.5
+            ],
+            [
+              446,
+              572.89,
+              388,
+              24.5
+            ],
+            [
+              446,
+              605.39,
+              388,
+              24.5
+            ]
+          ],
+          "overlaps": []
+        },
+        "sectionButtons": {
+          "count": 14,
+          "overlaps": []
+        }
+      },
+      "focusAfterDeletePress": "security-baseline-keep",
+      "captures": {
+        "viewport": "task-22-light-1280-viewport.png",
+        "section": "task-22-light-1280.png",
+        "sectionRectCss": {
+          "x": 421,
+          "y": 871.3046875,
+          "width": 438,
+          "height": 1163.390625
+        },
+        "tallViewportForSectionCapture": {
+          "width": 1280,
+          "height": 2287,
+          "bodyScrollable": false
+        }
+      },
+      "restore": {
+        "reference": {
+          "w": 1440,
+          "h": 900
+        },
+        "mine": {
+          "w": 1440,
+          "h": 900,
+          "scheme": "light"
+        },
+        "equal": true
+      },
+      "tabs": {
+        "before": 25,
+        "after": 25,
+        "activeUnchanged": true
+      }
+    },
+    "dark-1280": {
+      "requested": {
+        "width": 1280,
+        "height": 800,
+        "scheme": "dark"
+      },
+      "result": true,
+      "confirmClosed": {
+        "viewport": {
+          "w": 1280,
+          "h": 800,
+          "scheme": "dark",
+          "dpr": 2
+        },
+        "scrollWidth": 1280,
+        "card": {
+          "w": 440,
+          "h": 752
+        },
+        "confirmRowOpen": false,
+        "assertions": {
+          "scrollWidth_le_innerWidth": true,
+          "baseline_buttons_inside_viewport": true,
+          "baseline_buttons_no_overlap": true,
+          "baseline_buttons_inside_settings_body_and_card": true,
+          "baseline_button_text_not_clipped": true,
+          "section_rows_inside_card": true,
+          "whole_section_buttons_inside_viewport": true,
+          "whole_section_buttons_no_overlap": true,
+          "whole_section_button_text_not_clipped": true
+        },
+        "baselineButtons": {
+          "count": 5,
+          "labels": [
+            "#security-baseline-add",
+            "#security-baseline-refresh",
+            "삭제",
+            "삭제",
+            "삭제"
+          ],
+          "rectsSinglePass": [
+            [
+              664.34,
+              186.75,
+              42.49,
+              24.5
+            ],
+            [
+              714.83,
+              186.75,
+              128.17,
+              24.5
+            ],
+            [
+              446,
+              405,
+              42.49,
+              24.5
+            ],
+            [
+              446,
+              498.5,
+              42.49,
+              24.5
+            ],
+            [
+              446,
+              592,
+              42.49,
+              24.5
+            ]
+          ],
+          "overlaps": []
+        },
+        "sectionButtons": {
+          "count": 12,
+          "overlaps": []
+        }
+      },
+      "confirmOpen": {
+        "viewport": {
+          "w": 1280,
+          "h": 800,
+          "scheme": "dark",
+          "dpr": 2
+        },
+        "scrollWidth": 1280,
+        "card": {
+          "w": 440,
+          "h": 752
+        },
+        "confirmRowOpen": true,
+        "assertions": {
+          "scrollWidth_le_innerWidth": true,
+          "baseline_buttons_inside_viewport": true,
+          "baseline_buttons_no_overlap": true,
+          "baseline_buttons_inside_settings_body_and_card": true,
+          "baseline_button_text_not_clipped": true,
+          "section_rows_inside_card": true,
+          "whole_section_buttons_inside_viewport": true,
+          "whole_section_buttons_no_overlap": true,
+          "whole_section_button_text_not_clipped": true
+        },
+        "baselineButtons": {
+          "count": 7,
+          "labels": [
+            "#security-baseline-add",
+            "#security-baseline-refresh",
+            "삭제",
+            "삭제",
+            "삭제",
+            "#security-baseline-remove",
+            "#security-baseline-keep"
+          ],
+          "rectsSinglePass": [
+            [
+              664.34,
+              72.75,
+              42.49,
+              24.5
+            ],
+            [
+              714.83,
+              72.75,
+              128.17,
+              24.5
+            ],
+            [
+              446,
+              291,
+              42.49,
+              24.5
+            ],
+            [
+              446,
+              384.5,
+              42.49,
+              24.5
+            ],
+            [
+              446,
+              478,
+              42.49,
+              24.5
+            ],
+            [
+              446,
+              572.89,
+              388,
+              24.5
+            ],
+            [
+              446,
+              605.39,
+              388,
+              24.5
+            ]
+          ],
+          "overlaps": []
+        },
+        "sectionButtons": {
+          "count": 14,
+          "overlaps": []
+        }
+      },
+      "focusAfterDeletePress": "security-baseline-keep",
+      "captures": {
+        "viewport": "task-22-dark-1280-viewport.png",
+        "section": "task-22-dark-1280.png",
+        "sectionRectCss": {
+          "x": 421,
+          "y": 871.3046875,
+          "width": 438,
+          "height": 1163.390625
+        },
+        "tallViewportForSectionCapture": {
+          "width": 1280,
+          "height": 2287,
+          "bodyScrollable": false
+        }
+      },
+      "restore": {
+        "reference": {
+          "w": 1440,
+          "h": 900
+        },
+        "mine": {
+          "w": 1440,
+          "h": 900,
+          "scheme": "light"
+        },
+        "equal": true
+      },
+      "tabs": {
+        "before": 25,
+        "after": 25,
+        "activeUnchanged": true
+      }
+    }
+  },
+  "assertionDefinitions": {
+    "scrollWidth_le_innerWidth": "document.documentElement.scrollWidth <= window.innerWidth",
+    "baseline_buttons_inside_viewport": "every visible button of #security-baseline-form, #security-baseline-list and #security-baseline-confirm (when shown): after scrollIntoView({block:'nearest'}), getBoundingClientRect() within [0, innerWidth] x [0, innerHeight] (0.5 px sub-pixel allowance)",
+    "baseline_buttons_no_overlap": "for every pair of those buttons, measured in one pass at one scroll position, the rect intersection is empty (0.5 px allowance; touching edges are not overlap)",
+    "extras": "inside the .settings-body clip rect and the .settings-card; button scrollWidth/scrollHeight <= client size + 1 (no clipped text); every li/form/.update-buttons/.inbox-dismiss of #security-check inside the card; the same checks over every visible button of the whole #security-check section (allowed-values toggles and 제거 included)",
+    "states": "confirmClosed = as rendered after the settings dialog opened; confirmOpen = after pressing the first term row's 삭제 (the #security-baseline-confirm row with 삭제 확인 / 그대로 두기 is visible; focus moved to #security-baseline-keep)",
+    "rects": "rectsSinglePass are [left, top, width, height] CSS px in document order at one scroll position"
+  },
+  "theme": "web/style.css has one fixed dark palette (:root tokens, no prefers-color-scheme rule, no theme toggle). 'light' = page.emulateMedia({colorScheme:'light'}) on the same CSS; matchMedia confirmed the emulated scheme per combo. The light and dark section captures are byte-identical at both widths (md5 equal); the 1280 full-viewport captures differ only outside the section (enrollment countdown).",
+  "browser": {
+    "engine": "Aside CLI `aside repl` (rank 1), one one-shot call per combo; `aside guide repl` read first; no `aside help`",
+    "tabs": "each call opened its own gateway tab plus one about:blank reference tab and closed both; listBrowserTabs: 25 before / 25 after every call, the user's active tab targetId unchanged; final check: 0 tabs on 127.0.0.1:18640",
+    "overrides": "per call: setViewportSize + emulateMedia(colorScheme); cleared at the end of the call (emulateMedia({colorScheme:null}), viewport set back to the original 1440x900) and verified equal to a fresh about:blank reference tab's innerWidth/innerHeight before closing",
+    "captureMethod": "page.screenshot({type:'png'}) at the real viewport (-viewport.png) and at a tall viewport whose height fits the whole dialog (section PNG = sips crop of that capture to the #security-check rect at DPR 2). Aside's screenshot clip ignores the x/y origin and locator.screenshot returned WebP, so the crop is done locally.",
+    "privacyMask": "after the DOM assertions and before the captures, the 계정 이름 automatic row's text was replaced by 'u' x 5 (same character count) so the local PNGs carry no account name; the other automatic row shows the isolated root path"
+  },
+  "isolatedGateway": {
+    "runner": "/tmp/zgw-secscan-1cedcbe3/t22/gateway.ts (scratch, outside the repository): startHarness() + bun src/main.ts exactly like test/contract/security-baseline.contract.test.ts",
+    "root": "/private/tmp/zgw-contract-security-7EoeZl (HOME, data, transcripts, media of the gateway)",
+    "gatewayHome": "ZIGMINI_HOME/ZGW_HOME = the harness gateway home under /private/tmp/zgw-contract-OuaODJ (startHarness() root, as in the contract test)",
+    "ports": {
+      "web": 18640,
+      "app": 18641
+    },
+    "engine": "ZGW_OMO_BIN=~/Developer/zigmini-omo-check-ad0b0974/omo/5.1.51-zgw.3/node_modules/.bin/omo, fake model provider",
+    "slot": "env -i clean environment, perl alarm 2700, `bun run heavy test -- bun /tmp/zgw-secscan-1cedcbe3/t22/gateway.ts` (heavy test slot held for the whole run)",
+    "health": "/api/health 200, omo ready, security.baselineRevision 0 -> 4 after seeding",
+    "seed": "3 synthetic baseline terms via POST /api/settings/security-check/baseline (13, 70 and 65 characters; a path-shaped one), 2 synthetic remembered values inserted into the isolated DB before start, one switched to repository scope via PATCH; values assembled at run time from 'zor'+'blax'"
+  },
+  "webFix": {
+    "file": "web/security-inbox.js",
+    "change": "createSecurityBaseline write(): stale-write notice typo 바뀜어 -> 바뀌어 (same wording as the allowed-values notice from todo 21); no layout change",
+    "verification": "clean env (env -i HOME USER LOGNAME TMPDIR SHELL LANG PATH) perl alarm 300 bun test test/unit/security-web.test.ts -> exit 0, 68 pass, 0 fail"
+  },
+  "cleanup": {
+    "browser": "every owned tab closed inside its own call; final listBrowserTabs: 25 tabs, 0 on 127.0.0.1:18640; overrides cleared and the viewport verified equal to a fresh about:blank reference tab in every call; the user's active tab targetId unchanged",
+    "gateway": "runner pid 3023 received SIGTERM: gateway SIGTERM and exit, harness.stop() (its own owned-processes.py --stop on the zgw-contract-OuaODJ root, root removed), CLEANED {errors: []}, RUNNER_EXIT 0; heavy test slot released (heavy-slots empty)",
+    "ownedProcessesStop": {
+      "command": "python3 test/fixtures/owned-processes.py /private/tmp/zgw-contract-security-7EoeZl --stop",
+      "exit": 0,
+      "output": {
+        "root": "/private/tmp/zgw-contract-security-7EoeZl",
+        "remaining": [],
+        "stopped": []
+      }
+    },
+    "leftovers": {
+      "harnessRootExists": false,
+      "ownedProcesses": 0,
+      "listeners18640_18641": 0,
+      "heavySlots": 0
+    },
+    "tempRoot": "moved as one folder to ~/.Trash/zgw-contract-security-7EoeZl-t22-1793454606051 (standing agreement: test temp folders go to the Trash as a whole); /tmp has no zgw-contract-* folder left",
+    "scratch": "/tmp/zgw-secscan-1cedcbe3/t22/ keeps the runner, the REPL script, the per-combo raw JSON and logs (outside the repository)"
+  }
+}

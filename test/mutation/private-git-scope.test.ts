@@ -52,9 +52,12 @@ test("private Git scope guards kill every fresh-seed source regression", async (
 			try {
 				const changed = [...lines];
 				changed[candidate.line - 1] = candidate.after;
-				writeFileSync(join(dir, "private-strings.ts"), changed.join("\n"));
-				for (const helper of ["dex-strings.ts", "secret-rules.ts", "secret-scan.rules.json", "secret-scan.allow.json"])
-					copyFileSync(join(ROOT, "scripts", helper), join(dir, helper));
+				for (const helper of ["src/security/repo-scan.ts", "src/security/dex-strings.ts", "src/security/terms.ts", "src/security/baseline.ts",
+					"src/runtime/paths.ts", "src/security-allow.ts", "scripts/secret-rules.ts", "scripts/secret-scan.rules.json", "scripts/secret-scan.allow.json"]) {
+					mkdirSync(join(dir, helper, ".."), { recursive: true });
+					copyFileSync(join(ROOT, helper), join(dir, helper));
+				}
+				writeFileSync(join(dir, candidate.file), changed.join("\n"));
 				return { ...candidate, ...await runGuardsInChild(spec, dir) };
 			} finally {
 				rmSync(dir, { recursive: true, force: true });
@@ -72,7 +75,7 @@ test("private Git scope guards kill every fresh-seed source regression", async (
 	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
 	mkdirSync(dir, { recursive: true });
 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-private-git-scope-seed${seed}.json`);
-	writeFileSync(file, `${JSON.stringify({ target: "Git object check scope: HEAD, dev, origin/dev and tags (scripts/private-strings.ts)", seed,
+	writeFileSync(file, `${JSON.stringify({ target: "Git object check scope: HEAD, dev, origin/dev and tags (src/security/repo-scan.ts)", seed,
 		candidates: candidates.length, excluded: {}, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
 	console.log(`MUTATION_EVIDENCE ${file.replace(join(import.meta.dir, "../.."), ".")}`);
 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);

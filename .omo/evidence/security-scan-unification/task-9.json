@@ -1,0 +1,132 @@
+{
+  "task": 9,
+  "work": "1cedcbe3",
+  "status": "verified",
+  "branch": "feat/security-baseline-store",
+  "upstream": {
+    "handoff": "/tmp/zgw-secscan-1cedcbe3/handoff/s2a-t8.md",
+    "firstLine": "DONE",
+    "commit": "a9073fda3d02f15265e6bde73a7d090420d8fa7a"
+  },
+  "implementation": {
+    "projection": "src/security-baseline.ts:25-43",
+    "startupAndIdentity": "src/security-baseline.ts:51-57; src/main.ts:96",
+    "postCommitWrites": "src/security-baseline.ts:94-110",
+    "rememberAndDeleteWiring": "src/main.ts:163-166,172,724",
+    "healthWiring": "src/main.ts:803",
+    "behavior": [
+      "BaselineFile contains DB terms plus machineTerms output, DB allow values, shared DB revision, stable installation ID, timestamp and gateway version.",
+      "Home paths and account names lose repo scope on export, including short accounts and normalized equivalents; DB consent rows remain unchanged.",
+      "The writer uses the selected gateway secrets directory, not a scanner input-file override.",
+      "Startup and successful baseline writes export synchronously through writeBaselineAtomic.",
+      "Existing remember and allow deletion paths export synchronously before their revision event.",
+      "File errors preserve DB results and existing HTTP responses; health reports write_failed and the next success clears it.",
+      "Automatic values are injectable and are never stored as DB terms."
+    ],
+    "downstreamContract": "Todo 10 must use securityBaseline.addTerm, removeTerm and setAllowScopes for writes. Use auto(), isAutomaticValue(), exportedAt, baselineId and status() for API projection and automatic-value validation. New API routes remain owned by todo 10."
+  },
+  "environment": {
+    "runtime": "Bun 1.4.2",
+    "cwd": "~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-store",
+    "cleanPrefix": "env -i HOME=\"$HOME\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" TMPDIR=\"$TMPDIR\" PATH=\"$(dirname \"$(command -v bun)\"):/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"",
+    "timeout": "perl -e 'alarm shift; exec @ARGV' 600",
+    "fixtures": "Fresh isolated temp homes and SQLite files, synthetic values, no live gateway or production database access.",
+    "cleanup": "Store connections close and fixture directories are removed in finally. MessageGuard timers are stopped. Mutation children use the existing supervisor cleanup."
+  },
+  "checks": [
+    {
+      "command": "bun test test/unit/security-baseline-export.test.ts",
+      "phase": "before implementation",
+      "exitCode": 1,
+      "passed": 0,
+      "failed": 9,
+      "reason": "The new projection module did not exist."
+    },
+    {
+      "command": "bun test test/unit/security-baseline-export.test.ts",
+      "phase": "initial implementation",
+      "exitCode": 1,
+      "passed": 8,
+      "failed": 1,
+      "resolution": "The test incorrectly assumed allow-row insertion order. Equal approval timestamps are ordered by random IDs. The assertion now compares value-to-scope maps without an order assumption."
+    },
+    {
+      "command": "bun run typecheck",
+      "phase": "initial aggregate guard loader",
+      "exitCode": 1,
+      "reason": "TS2783 duplicate baseline field in the mutation loader.",
+      "resolution": "Load shared modules once through loadExport."
+    },
+    {
+      "command": "bun run typecheck && bun test test/unit/security-baseline-export.test.ts test/unit/security-baseline-export.backend.test.ts",
+      "phase": "final",
+      "exitCode": 0,
+      "passed": 14,
+      "failed": 0
+    },
+    {
+      "command": "bun run heavy test -- bun test test/unit/security*.test.ts",
+      "phase": "final",
+      "exitCode": 0,
+      "passed": 164,
+      "failed": 0,
+      "files": 8,
+      "log": ".omo/evidence/security-scan-unification/task-9-security.log"
+    },
+    {
+      "command": "ZGW_MUTATION_EVIDENCE_DIR=.omo/evidence/security-scan-unification bun run heavy mutation -- bun run test:mutation security-baseline",
+      "phase": "final",
+      "exitCode": 0,
+      "passed": 1,
+      "failed": 0,
+      "seed": 1666590059,
+      "candidates": 166,
+      "generated": 20,
+      "killed": 20,
+      "survivors": 0,
+      "excluded": 0,
+      "controlMs": 185,
+      "log": ".omo/evidence/security-scan-unification/task-9-mutation.log",
+      "receipt": ".omo/evidence/security-scan-unification/2026-10-31T110400.161Z-security-baseline-seed1666590059.json"
+    },
+    {
+      "command": "git diff --check",
+      "exitCode": 0
+    },
+    {
+      "command": "bun run heavy test -- bun test test/unit/private-strings.test.ts",
+      "phase": "staged source and evidence",
+      "exitCode": 0,
+      "passed": 23,
+      "failed": 0,
+      "findings": 0,
+      "baseline": "Real legacy list through the normal default lookup; no baseline override.",
+      "log": ".omo/evidence/security-scan-unification/task-9-privacy.log"
+    }
+  ],
+  "mutationCoverage": {
+    "newGuardFunctions": 10,
+    "expandedNewTests": 14,
+    "conservativeRatio": "10 / (14 + 10) = 41.67%",
+    "requiredEverySeed": "All projection and automatic-value comparison mutants, including revision-copy-change, plus existing Store revision/default-scope and file schema/permission critical mutants.",
+    "ciChanged": false
+  },
+  "review": {
+    "method": "Separate read-only review pass over completed source, wiring, tests and mutation receipt.",
+    "findings": [],
+    "newSourcePureLines": 94,
+    "newGuardPureLines": 165,
+    "externalReviewer": "Unavailable: the task tool rejected nesting beyond max_depth 1.",
+    "lsp": "Unavailable: workspace TypeScript 7.0.2 provides no tsserver.js. Required compiler typecheck passed."
+  },
+  "decisions": [
+    "Keep export at gateway service and existing callback boundaries instead of modifying Store transactions or adding Store hooks outside the allowed accessor scope.",
+    "Inject EACCES at the actual file-open boundary for deterministic permission-failure tests. chmod-only simulation is ineffective because writeBaselineAtomic deliberately restores directory mode 0700.",
+    "Expose the full health security object now because todo 9 requires exportError reporting; todo 10 can reuse this wiring."
+  ],
+  "outOfScopeBugs": [],
+  "notRun": [
+    "Full test:all and live gateway HTTP contract suite belong to the downstream stage gate and todo 10.",
+    "No browser, production update, push or merge was performed."
+  ]
+}

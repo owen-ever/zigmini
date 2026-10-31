@@ -1,0 +1,77 @@
+status: completed exit_code: 0
+(pass) every commit, tag and file reachable from the refs has no private string, home folder path or user name [54101.01ms]
+(pass) the committed hash file holds only salted hashes, never a plain value [1.00ms]
+(pass) the files npm would pack and the APK sources have no private string [2032.99ms]
+(pass) secret-scan --pack fails on a private string and prints only the redacted value [1.69ms]
+(pass) the package shape refuses operator notes, the installed rules file and the patch notes [0.11ms]
+
+test/unit/private-dex.test.ts:
+(pass) private-dex guard: accepts an empty DEX with consistent header and map [0.43ms]
+(pass) private-dex guard: rejects zero string counts with retained map false zipped false [0.12ms]
+(pass) private-dex guard: rejects zero string counts with retained map false zipped true [0.25ms]
+(pass) private-dex guard: rejects zero string counts with retained map true zipped false [0.02ms]
+(pass) private-dex guard: rejects zero string counts with retained map true zipped true [0.08ms]
+(pass) private-dex guard: retains host detection for a reference without an encoded declaration [0.20ms]
+(pass) private-dex guard: accepts a genuine virtual getter declaration [0.12ms]
+(pass) private-dex guard: rejects invalid declaration method prototype index [0.06ms]
+(pass) private-dex guard: rejects invalid declaration prototype return index [0.04ms]
+(pass) private-dex guard: rejects invalid declaration prototype shorty index [0.05ms]
+(pass) private-dex guard: rejects invalid declaration prototype parameters offset [0.03ms]
+(pass) private-dex guard: rejects invalid declaration method owner differs from class [0.04ms]
+(pass) private-dex guard: rejects invalid declaration class data outside its section [0.02ms]
+(pass) private-dex guard: rejects invalid declaration encoded method index [0.04ms]
+(pass) private-dex guard: rejects invalid declaration encoded method count [0.02ms]
+(pass) private-dex guard: rejects invalid declaration encoded code offset [0.03ms]
+(pass) private-dex guard: reads actual string data instead of fabricated code bytes [0.02ms]
+(pass) private-dex guard: retains raw sensitive values in encoding 0 [0.11ms]
+(pass) private-dex guard: retains raw sensitive values in encoding 1 [0.13ms]
+(pass) private-dex guard: retains raw sensitive values in encoding 2 [0.04ms]
+(pass) private-dex guard: classifies a declared getter source trace as metadata [0.07ms]
+(pass) private-dex guard: rejects real sensitive values in DEX strings and APK entries [0.23ms]
+(pass) private-dex guard: retains host detection with missing declaration [0.05ms]
+(pass) private-dex guard: retains host detection with different package [0.05ms]
+(pass) private-dex guard: retains host detection with different source [0.06ms]
+(pass) private-dex guard: retains host detection with different getter [0.06ms]
+(pass) private-dex guard: retains ordinary host beside confirmed source metadata [0.06ms]
+(pass) private-dex guard: retains private list and hash detection inside source metadata [0.10ms]
+(pass) private-dex guard: retains source-shaped strings in ordinary text [0.02ms]
+(pass) private-dex guard: retains suffixed source strings [0.08ms]
+(pass) private-dex guard: decodes MUTF8 null surrogate and multibyte strings without joining [0.11ms]
+(pass) private-dex guard: does not join printable length prefixes to string data [0.02ms]
+(pass) private-dex guard: fails closed on unreferenced bytes inside the string section [0.03ms]
+(pass) private-dex guard: fails closed on truncated header [0.02ms]
+(pass) private-dex guard: fails closed on truncated payload [0.01ms]
+(pass) private-dex guard: fails closed on appended content [0.06ms]
+(pass) private-dex guard: fails closed on unsupported version [0.01ms]
+(pass) private-dex guard: fails closed on wrong endian
+(pass) private-dex guard: fails closed on string table out of bounds
+(pass) private-dex guard: fails closed on string offset into header
+(pass) private-dex guard: fails closed on oversized ULEB [0.01ms]
+(pass) private-dex guard: fails closed on wrong UTF16 length
+(pass) private-dex guard: fails closed on invalid MUTF8
+(pass) private-dex guard: fails closed on bad continuation
+(pass) private-dex guard: fails closed on overlong encoding
+(pass) private-dex guard: fails closed on missing string terminator [0.01ms]
+(pass) private-dex guard: fails closed on missing string map
+(pass) secret-scan CLI returns 0 for DEX with declared source metadata [27.71ms]
+(pass) secret-scan CLI returns 0 for APK with declared source metadata [24.72ms]
+(pass) secret-scan CLI returns 1 for DEX with real sensitive string [24.03ms]
+(pass) secret-scan CLI returns 1 for APK with real sensitive string [31.11ms]
+(pass) secret-scan CLI returns 2 for DEX with truncated DEX [23.59ms]
+(pass) secret-scan CLI returns 2 for APK with truncated DEX [23.17ms]
+(pass) secret-scan CLI returns 2 for DEX with zero counts [23.49ms]
+(pass) secret-scan CLI returns 2 for APK with zero counts [22.83ms]
+(pass) secret-scan CLI returns 2 for DEX with zero counts with retained map [23.45ms]
+(pass) secret-scan CLI returns 2 for APK with zero counts with retained map [22.61ms]
+(pass) secret-scan CLI returns 1 for DEX with reference only [40.80ms]
+(pass) secret-scan CLI returns 1 for APK with reference only [25.82ms]
+(pass) secret-scan CLI returns 0 for DEX with virtual declaration [24.58ms]
+(pass) secret-scan CLI returns 0 for APK with virtual declaration [23.96ms]
+(pass) secret-scan CLI returns 2 for DEX with invalid prototype [21.26ms]
+(pass) secret-scan CLI returns 2 for APK with invalid prototype [21.66ms]
+
+ 136 pass
+ 0 fail
+ 143 expect() calls
+Ran 136 tests across 5 files. [71.23s]
+EXIT_CODE=0

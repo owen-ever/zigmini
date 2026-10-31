@@ -1,0 +1,12 @@
+$ bun host/heavy-slot.ts run test -- bun test "./.omo/evidence/security-scan-unification/baseline-control-fbe5d0b4/test/contract/update-restart-continuity.contract.test.ts" -t "an update's bridge and gateway restart"
+bun test v1.4.2 (744846f84)
+
+.omo/evidence/security-scan-unification/baseline-control-fbe5d0b4/test/contract/update-restart-continuity.contract.test.ts:
+(pass) an update's bridge and gateway restart keeps the conversation and finishes the interrupted work [5624.84ms]
+
+ 1 pass
+ 1 filtered out
+ 0 fail
+ 6 expect() calls
+Ran 1 test across 1 file. [5.63s]
+BASELINE_CONTROL_EXIT=0

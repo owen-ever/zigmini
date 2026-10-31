@@ -4,7 +4,7 @@ import type { Guard } from "../fixtures/mutation.ts";
 import { hideDexStrings, makeDex } from "../fixtures/private-dex.ts";
 import { makeZip } from "./private-strings.guards.ts";
 
-export interface Modules { readonly ps: typeof import("../../scripts/private-strings.ts") }
+export interface Modules { readonly ps: typeof import("../../src/security/repo-scan.ts") }
 const empty = { hashes: new Set<string>(), terms: [] };
 const host = ["fixture", "code", "internal"].join(".");
 const email = ["synthetic", "mail", "invalidmail.org"].join("@").replace("@mail@", "@mail.");
@@ -186,5 +186,5 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export async function load(_src: string, root: string): Promise<Modules> {
-	return { ps: await import(join(root, "scripts/private-strings.ts")) };
+	return { ps: await import(join(root, "src/security/repo-scan.ts")) };
 }
