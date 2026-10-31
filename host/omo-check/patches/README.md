@@ -1,5 +1,67 @@
 # Gateway OMO patches
 
+## OMO 5.1.51 revision 3: a blocked summary model hands over to the next candidate
+
+Manifest revision 3 builds `5.1.51-zgw.3` from the same pins and seven patches over 68 files. Manifest SHA-256:
+`2da67036d8a2c2078f512bb83c38129c799b3321e71111530a424da3451947b0`.
+The seventh patch now also changes `compaction/speculative.js`; only `core/agent-session.js` and
+`compaction/speculative.js` change their patched hashes. `5.1.51-zgw` and `5.1.51-zgw.2` keep their bytes.
+
+User decision (2026-10-31): Opus 5.5 is used only when Sonnet 5.5 cannot be used, and a recorded summary block counts
+as "cannot be used".
+
+- Selection (`_resolveCompactionModel`, `anthropic-subscription`, automatic): a fitting, usable candidate with a
+  recorded summary block (`summaryUnavailable`: a quota or account block, kept up to 30 minutes) is skipped for the
+  next candidate in the revision 2 order. Only when every fitting candidate is blocked does selection fail, with the
+  first blocked candidate's cause ("Compaction summary provider unavailable").
+- Request (`runExtensionCompaction`, the summary route of every extension compaction): a request that fails with a
+  `quota` or `account_blocked` failure has already recorded its block, so the run asks the resolver again and tries
+  the next model once. A model already tried, an explicit `compaction.model` (the resolver refuses it) or any other
+  failure kind ends the run. When every candidate fails with a block, the first error is thrown.
+- Unchanged: an explicit `compaction.model` never falls back; other providers (the Anthropic API provider, ChatGPT
+  with its Luna order) keep failing on a blocked model. The core default summary path (`_runDefaultCompaction`, used
+  only when no compaction extension answers `session_before_compact`) is not changed.
+
+Guards: `test/unit/engine-5151-failover.guards.ts` ("a blocked newest Sonnet hands the summary to the main model" and
+six more). Evidence: `.omo/evidence/compaction-sonnet55-ad0b0974/rev3-*`.
+
+## OMO 5.1.51 revision 2: summary model order Sonnet 5.5, then Opus 5.5
+
+Manifest revision 2 builds `5.1.51-zgw.2` from the same pins (OMO `5.1.51`,
+senpi `2026.10.27-1`, thread schema 10) and the same seven patches over 68
+files. Manifest SHA-256:
+`5670ebfb6e4b308084fa3c25aff17829d7322f363d7cec1721811600ca4639bf`.
+Only `omo-5.1.51-compaction-long-context.patch` and the patched hash of
+`core/agent-session.js` change. The revision 1 candidate `5.1.51-zgw` keeps
+its bytes and is not rebuilt.
+
+User decision (2026-10-31, "sonnet 5.5 > opus 5.5 순서로"): automatic summary
+model selection (`compaction.model` absent or `auto`) for
+`anthropic-subscription` now tries, in order:
+
+1. The newest Sonnet of the provider's catalog (highest `claude-sonnet-<major>-<minor>`
+   version; today `claude-sonnet-5-5`, a native 1M model), for every input size.
+2. The session model (today `claude-opus-5-5`).
+3. The other Sonnets, newest first.
+4. Any other available model of the provider.
+
+Each candidate must be usable (in the catalog and the available snapshot, provider
+not spent) and the input must fit the window it opens without usage credits: a model
+in `LEGACY_LONG_CONTEXT_MODEL_IDS` counts only up to the standard 200k window, so a
+legacy `[1m]` window is never chosen. No model id is hard-coded; the order comes from
+the version in the id. An explicit `compaction.model` and other providers (the
+Anthropic API provider and ChatGPT with its Luna order) keep the revision 1 behavior.
+A summary block recorded for the chosen model (`summaryUnavailable`) still fails
+that summary as before; it does not move to the next candidate.
+
+Revision 1 kept every Sonnet within 200k and preferred the oldest Sonnet first, so a
+small summary used Sonnet 4.5 and an input over 200k skipped Sonnet 5.5 and used
+Opus. The guard "a native 1M light model also stays within the standard window"
+expected Opus for that case; it is replaced by "a summary over the standard window
+goes to the credit-free 1M newest Sonnet". Guards and mutation sentinels stay in
+`test/unit/engine-5151-failover.guards.ts`; evidence is under
+`.omo/evidence/compaction-sonnet55-ad0b0974/`.
+
 ## OMO 5.1.51 revision 1: port, provider failover and 1M summaries (bugs 234, 237)
 
 The compatibility pin selects OMO `5.1.51`, senpi `2026.10.27-1` and thread

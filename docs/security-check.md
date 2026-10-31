@@ -15,7 +15,7 @@
 
 ## Git 객체 검사 범위
 
-`scripts/private-strings.ts`의 `gitObjectScope`가 시작점을 정하고 `scanGitObjects`가 같은 결과를 씁니다.
+`src/security/repo-scan.ts`의 `gitObjectScope`가 시작점을 정하고 `scanGitObjects`가 같은 결과를 씁니다.
 
 - 범위(사용자 결정 "작업 브랜치 + dev", 작업 b49f3b6f): dev 머지 전 검사는 작업 브랜치와 dev만 봅니다. 다른 작업의 브랜치에 있는 발견은 이 머지를 막지 않습니다.
 - 시작점: 현재 HEAD(작업 브랜치, detached 통합 commit 포함), 로컬 `refs/heads/dev`, `refs/remotes/origin/dev`(각각 있을 때)와 모든 tag(annotated tag 메시지 포함)입니다. 정규식은 `SCOPE_REF` = `^refs/(?:heads/dev|remotes/origin/dev|tags/.+)$`입니다.

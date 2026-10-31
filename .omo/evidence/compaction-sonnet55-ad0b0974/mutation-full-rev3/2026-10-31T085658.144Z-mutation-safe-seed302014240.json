@@ -1,0 +1,76 @@
+{
+  "target": "bug 136 signal targets",
+  "seed": 302014240,
+  "count": 6,
+  "candidates": 15,
+  "excluded": {},
+  "results": [
+    {
+      "id": "test/fixtures/mutation-safe.ts#equality-flip#0#if (kept.has(pid) || rows.get(self)?.pgid === pid) refuse(\"protected_group\", pid);",
+      "file": "test/fixtures/mutation-safe.ts",
+      "line": 106,
+      "operator": "equality-flip",
+      "before": "\tif (kept.has(pid) || rows.get(self)?.pgid === pid) refuse(\"protected_group\", pid);",
+      "after": "\tif (kept.has(pid) || rows.get(self)?.pgid !== pid) refuse(\"protected_group\", pid);",
+      "killedBy": "group of a child: mutation_kill_refused:protected_group:900",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "test/fixtures/mutation-safe.ts#logical-flip#0#for (let pid = rows.get(self)?.ppid; pid !== undefined && !kept.has(pid); pid = rows.get(pid)?.ppid) kept.add(pid);",
+      "file": "test/fixtures/mutation-safe.ts",
+      "line": 73,
+      "operator": "logical-flip",
+      "before": "\tfor (let pid = rows.get(self)?.ppid; pid !== undefined && !kept.has(pid); pid = rows.get(pid)?.ppid) kept.add(pid);",
+      "after": "\tfor (let pid = rows.get(self)?.ppid; pid !== undefined || !kept.has(pid); pid = rows.get(pid)?.ppid) kept.add(pid);",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10041
+    },
+    {
+      "id": "test/fixtures/mutation-safe.ts#statement-deletion#0#return kept;",
+      "file": "test/fixtures/mutation-safe.ts",
+      "line": 74,
+      "operator": "statement-deletion",
+      "before": "\treturn kept;",
+      "after": "",
+      "killedBy": "tree of a direct child: undefined is not an object (evaluating 'kept.has')",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "test/fixtures/mutation-safe.ts#logical-flip#0#if (kept.has(pid) || rows.get(self)?.pgid === pid) refuse(\"protected_group\", pid);",
+      "file": "test/fixtures/mutation-safe.ts",
+      "line": 106,
+      "operator": "logical-flip",
+      "before": "\tif (kept.has(pid) || rows.get(self)?.pgid === pid) refuse(\"protected_group\", pid);",
+      "after": "\tif (kept.has(pid) && rows.get(self)?.pgid === pid) refuse(\"protected_group\", pid);",
+      "killedBy": "protected groups are refused: Missing expected exception: group 0",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "test/fixtures/mutation-safe.ts#logical-flip#1#if (ppid !== parent || tree.has(pid) || kept.has(pid)) continue;",
+      "file": "test/fixtures/mutation-safe.ts",
+      "line": 94,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (ppid !== parent || tree.has(pid) || kept.has(pid)) continue;",
+      "after": "\t\t\tif (ppid !== parent || tree.has(pid) && kept.has(pid)) continue;",
+      "killedBy": "a protected pid listed under the tree is left out: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "test/fixtures/mutation-safe.ts#equality-flip#0#if (ppid !== parent || tree.has(pid) || kept.has(pid)) continue;",
+      "file": "test/fixtures/mutation-safe.ts",
+      "line": 94,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (ppid !== parent || tree.has(pid) || kept.has(pid)) continue;",
+      "after": "\t\t\tif (ppid === parent || tree.has(pid) || kept.has(pid)) continue;",
+      "killedBy": "tree of a direct child: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    }
+  ],
+  "survivors": []
+}

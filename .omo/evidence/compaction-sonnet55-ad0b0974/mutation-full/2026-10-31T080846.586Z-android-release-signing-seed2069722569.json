@@ -1,0 +1,101 @@
+{
+  "target": "Todo 21 android release signing",
+  "seed": 2069722569,
+  "count": 10,
+  "candidates": 79,
+  "excluded": {},
+  "ms": 7360,
+  "results": [
+    {
+      "id": "statement-deletion#0#android/build.sh:DOCKER_EXTRA=() # release 서명 마운트 등 추가 docker 인자",
+      "file": "android/build.sh",
+      "line": 88,
+      "operator": "statement-deletion",
+      "before": "DOCKER_EXTRA=() # release 서명 마운트 등 추가 docker 인자",
+      "after": ":",
+      "killedBy": "an exported DOCKER_EXTRA never reaches a docker call of the release build: inherited DOCKER_EXTRA reached a docker call"
+    },
+    {
+      "id": "statement-deletion#0#android/build.sh:volume=\"${keystore#volume:}\"",
+      "file": "android/build.sh",
+      "line": 135,
+      "operator": "statement-deletion",
+      "before": "\t\tvolume=\"${keystore#volume:}\"",
+      "after": "\t\t:",
+      "killedBy": "release accepts keystore volume:<volume>/<file> and mounts that volume read-only: volume not mounted read-only"
+    },
+    {
+      "id": "statement-deletion#0#android/app/build.gradle.kts:storeFile = file(signingEnv.getValue(\"ZIGMINI_ANDROID_KEYSTORE\"))",
+      "file": "android/app/build.gradle.kts",
+      "line": 43,
+      "operator": "statement-deletion",
+      "before": "                storeFile = file(signingEnv.getValue(\"ZIGMINI_ANDROID_KEYSTORE\"))",
+      "after": "                ",
+      "killedBy": "build.gradle.kts reads exactly the four signing variables and treats an empty value as missing: ZIGMINI_ANDROID_KEYSTORE not used"
+    },
+    {
+      "id": "mount-flip#1#android/build.sh:DOCKER_EXTRA+=(-v \"$ZIGMINI_ANDROID_STORE_PASSWORD_FILE\":/signing/store.pass:ro -v \"$ZIGMINI_ANDROID_KEY_PASSWORD_FILE\":/signing/key.pass:ro",
+      "file": "android/build.sh",
+      "line": 145,
+      "operator": "mount-flip",
+      "before": "\tDOCKER_EXTRA+=(-v \"$ZIGMINI_ANDROID_STORE_PASSWORD_FILE\":/signing/store.pass:ro -v \"$ZIGMINI_ANDROID_KEY_PASSWORD_FILE\":/signing/key.pass:ro",
+      "after": "\tDOCKER_EXTRA+=(-v \"$ZIGMINI_ANDROID_STORE_PASSWORD_FILE\":/signing/store.pass:ro -e \"$ZIGMINI_ANDROID_KEY_PASSWORD_FILE\":/signing/key.pass:ro",
+      "killedBy": "release mounts the keystore and both password files read-only and hands the container only container paths: key password file not mounted read-only"
+    },
+    {
+      "id": "variable-rename#0#android/build.sh:for name in ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do",
+      "file": "android/build.sh",
+      "line": 129,
+      "operator": "variable-rename",
+      "before": "\tfor name in ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do",
+      "after": "\tfor name in ZIGMINI_ANDROID_STORE_PASSWORD_FILE_X ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do",
+      "killedBy": "release with a password file that does not exist exits 1 without a container: ZIGMINI_ANDROID_STORE_PASSWORD_FILE: message does not name it"
+    },
+    {
+      "id": "and-or#0#android/app/build.gradle.kts:if (releaseTask && signingMissing.isNotEmpty()) {",
+      "file": "android/app/build.gradle.kts",
+      "line": 22,
+      "operator": "and-or",
+      "before": "    if (releaseTask && signingMissing.isNotEmpty()) {",
+      "after": "    if (releaseTask || signingMissing.isNotEmpty()) {",
+      "killedBy": "build.gradle.kts fails a release task when a variable is missing, naming the variables: check is not conditional on a release task and a missing variable"
+    },
+    {
+      "id": "statement-deletion#0#android/build.sh:DOCKER_EXTRA=(-v \"$keystore\":/signing/release.keystore:ro)",
+      "file": "android/build.sh",
+      "line": 141,
+      "operator": "statement-deletion",
+      "before": "\t\tDOCKER_EXTRA=(-v \"$keystore\":/signing/release.keystore:ro)",
+      "after": "\t\t:",
+      "killedBy": "release mounts the keystore and both password files read-only and hands the container only container paths: keystore not mounted read-only"
+    },
+    {
+      "id": "variable-rename#0#android/build.sh:-e ZIGMINI_ANDROID_KEYSTORE=\"$container_keystore\" -e ZIGMINI_ANDROID_KEY_ALIAS=\"$ZIGMINI_ANDROID_KEY_ALIAS\"",
+      "file": "android/build.sh",
+      "line": 146,
+      "operator": "variable-rename",
+      "before": "\t\t-e ZIGMINI_ANDROID_KEYSTORE=\"$container_keystore\" -e ZIGMINI_ANDROID_KEY_ALIAS=\"$ZIGMINI_ANDROID_KEY_ALIAS\"",
+      "after": "\t\t-e ZIGMINI_ANDROID_KEYSTORE=\"$container_keystore\" -e ZIGMINI_ANDROID_KEY_ALIAS_X=\"$ZIGMINI_ANDROID_KEY_ALIAS\"",
+      "killedBy": "release mounts the keystore and both password files read-only and hands the container only container paths: alias env missing"
+    },
+    {
+      "id": "statement-deletion#0#android/app/build.gradle.kts:val signingMissing = signingEnv.filterValues { it.isEmpty() }.keys",
+      "file": "android/app/build.gradle.kts",
+      "line": 18,
+      "operator": "statement-deletion",
+      "before": "val signingMissing = signingEnv.filterValues { it.isEmpty() }.keys",
+      "after": "",
+      "killedBy": "build.gradle.kts reads exactly the four signing variables and treats an empty value as missing: empty values are not treated as missing"
+    },
+    {
+      "id": "statement-deletion#0#android/build.sh:-e ZIGMINI_ANDROID_KEYSTORE=\"$container_keystore\" -e ZIGMINI_ANDROID_KEY_ALIAS=\"$ZIGMINI_ANDROID_KEY_ALIAS\"",
+      "file": "android/build.sh",
+      "line": 146,
+      "operator": "statement-deletion",
+      "before": "\t\t-e ZIGMINI_ANDROID_KEYSTORE=\"$container_keystore\" -e ZIGMINI_ANDROID_KEY_ALIAS=\"$ZIGMINI_ANDROID_KEY_ALIAS\"",
+      "after": "\t\t:",
+      "killedBy": "release mounts the keystore and both password files read-only and hands the container only container paths: keystore env is not the container path"
+    }
+  ],
+  "survivors": []
+}

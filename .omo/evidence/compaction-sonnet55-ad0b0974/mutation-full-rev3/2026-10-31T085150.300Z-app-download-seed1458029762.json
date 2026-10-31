@@ -1,0 +1,187 @@
+{
+  "target": "plan Todo 20 src/app-download.ts, src/cli/pair.ts (APK)",
+  "seed": 1458029762,
+  "count": 16,
+  "candidates": 122,
+  "excluded": {},
+  "ms": 1159,
+  "results": [
+    {
+      "id": "src/app-download.ts#number-shift#0#if (req.method !== \"GET\" && req.method !== \"HEAD\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "file": "src/app-download.ts",
+      "line": 141,
+      "operator": "number-shift",
+      "before": "\tif (req.method !== \"GET\" && req.method !== \"HEAD\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "after": "\tif (req.method !== \"GET\" && req.method !== \"HEAD\") return Response.json({ error: \"method_not_allowed\" }, { status: 406 });",
+      "killedBy": "the APK path needs a known, unexpired token (403 without one or with an unknown one, 410 expired) and answers GET and HEAD only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/cli/pair.ts#equality-flip#0#if (typeof body?.url !== \"string\" || !/^https?:\\/\\/[^\\s/]+\\/app\\/zigmini\\.apk\\?t=\\S+$/.test(body.url)) throw new PairError(\"bad_response\");",
+      "file": "src/cli/pair.ts",
+      "line": 124,
+      "operator": "equality-flip",
+      "before": "\tif (typeof body?.url !== \"string\" || !/^https?:\\/\\/[^\\s/]+\\/app\\/zigmini\\.apk\\?t=\\S+$/.test(body.url)) throw new PairError(\"bad_response\");",
+      "after": "\tif (typeof body?.url === \"string\" || !/^https?:\\/\\/[^\\s/]+\\/app\\/zigmini\\.apk\\?t=\\S+$/.test(body.url)) throw new PairError(\"bad_response\");",
+      "killedBy": "the CLI mints the link on the web port and maps every failure to a reason: bad_response",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/app-download.ts#statement-deletion#0#return Response.json(versionBody(source.info()));",
+      "file": "src/app-download.ts",
+      "line": 133,
+      "operator": "statement-deletion",
+      "before": "\treturn Response.json(versionBody(source.info()));",
+      "after": "",
+      "killedBy": "the version answer says what is served or why nothing is, to GET only: undefined is not an object (evaluating 'res.status')",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/app-download.ts#equality-flip#0#if (req.method !== \"GET\" && req.method !== \"HEAD\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "file": "src/app-download.ts",
+      "line": 141,
+      "operator": "equality-flip",
+      "before": "\tif (req.method !== \"GET\" && req.method !== \"HEAD\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "after": "\tif (req.method === \"GET\" && req.method !== \"HEAD\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "killedBy": "the APK path needs a known, unexpired token (403 without one or with an unknown one, 410 expired) and answers GET and HEAD only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/app-download.ts#statement-deletion#0#if (typeof versionCode !== \"number\" || !Number.isSafeInteger(versionCode) || versionCode < 1) return null;",
+      "file": "src/app-download.ts",
+      "line": 41,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof versionCode !== \"number\" || !Number.isSafeInteger(versionCode) || versionCode < 1) return null;",
+      "after": "",
+      "killedBy": "the manifest needs a positive integer code, a file-name-safe name of 1 to 64 characters and a 64-digit lowercase sha256: {\"versionCode\":0,\"versionName\":\"1\",\"sha256\":\"ebd855f2e6860579133c9cf39708728a0e0914ef2b731275e92660010ded0cac\"}",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/cli/pair.ts#statement-deletion#0#if (res.status === 404 && body?.error === \"apk_unavailable\") throw new PairError(\"apk_unavailable\");",
+      "file": "src/cli/pair.ts",
+      "line": 122,
+      "operator": "statement-deletion",
+      "before": "\tif (res.status === 404 && body?.error === \"apk_unavailable\") throw new PairError(\"apk_unavailable\");",
+      "after": "",
+      "killedBy": "the CLI mints the link on the web port and maps every failure to a reason: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/app-download.ts#number-shift#0#if (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "file": "src/app-download.ts",
+      "line": 117,
+      "operator": "number-shift",
+      "before": "\tif (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "after": "\tif (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 406 });",
+      "killedBy": "a download link needs POST and a served APK; the web port needs the address, the app port gets the path alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/app-download.ts#statement-deletion#0#if (base === null && deps.requireUrl) return Response.json({ error: \"access_url_unknown\" }, { status: 503 });",
+      "file": "src/app-download.ts",
+      "line": 121,
+      "operator": "statement-deletion",
+      "before": "\tif (base === null && deps.requireUrl) return Response.json({ error: \"access_url_unknown\" }, { status: 503 });",
+      "after": "",
+      "killedBy": "a download link needs POST and a served APK; the web port needs the address, the app port gets the path alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/app-download.ts#number-shift#0#if (check === \"expired\") return Response.json({ error: \"token_expired\" }, { status: 410 });",
+      "file": "src/app-download.ts",
+      "line": 145,
+      "operator": "number-shift",
+      "before": "\tif (check === \"expired\") return Response.json({ error: \"token_expired\" }, { status: 410 });",
+      "after": "\tif (check === \"expired\") return Response.json({ error: \"token_expired\" }, { status: 411 });",
+      "killedBy": "the APK path needs a known, unexpired token (403 without one or with an unknown one, 410 expired) and answers GET and HEAD only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/app-download.ts#relational-flip#0#for (const [hash, at] of this.expiries) if (now - at > EXPIRED_KEEP_MS) this.expiries.delete(hash);",
+      "file": "src/app-download.ts",
+      "line": 86,
+      "operator": "relational-flip",
+      "before": "\t\tfor (const [hash, at] of this.expiries) if (now - at > EXPIRED_KEEP_MS) this.expiries.delete(hash);",
+      "after": "\t\tfor (const [hash, at] of this.expiries) if (now - at >= EXPIRED_KEEP_MS) this.expiries.delete(hash);",
+      "killedBy": "a link token is valid for exactly 10 minutes, many times, and an expired one is remembered for exactly 24 hours: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/app-download.ts#number-shift#0#if (\"off\" in info) return Response.json({ error: \"apk_unavailable\", reason: info.off }, { status: 404 });",
+      "file": "src/app-download.ts",
+      "line": 119,
+      "operator": "number-shift",
+      "before": "\tif (\"off\" in info) return Response.json({ error: \"apk_unavailable\", reason: info.off }, { status: 404 });",
+      "after": "\tif (\"off\" in info) return Response.json({ error: \"apk_unavailable\", reason: info.off }, { status: 405 });",
+      "killedBy": "a download link needs POST and a served APK; the web port needs the address, the app port gets the path alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/app-download.ts#equality-flip#1#if (req.method !== \"GET\" && req.method !== \"HEAD\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "file": "src/app-download.ts",
+      "line": 141,
+      "operator": "equality-flip",
+      "before": "\tif (req.method !== \"GET\" && req.method !== \"HEAD\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "after": "\tif (req.method !== \"GET\" && req.method === \"HEAD\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "killedBy": "the APK path needs a known, unexpired token (403 without one or with an unknown one, 410 expired) and answers GET and HEAD only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/cli/pair.ts#equality-flip#1#if (res.status === 503 && body?.error === \"access_url_unknown\") throw new PairError(\"access_url_unknown\");",
+      "file": "src/cli/pair.ts",
+      "line": 121,
+      "operator": "equality-flip",
+      "before": "\tif (res.status === 503 && body?.error === \"access_url_unknown\") throw new PairError(\"access_url_unknown\");",
+      "after": "\tif (res.status === 503 && body?.error !== \"access_url_unknown\") throw new PairError(\"access_url_unknown\");",
+      "killedBy": "the CLI mints the link on the web port and maps every failure to a reason: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/app-download.ts#equality-flip#0#if (check === \"expired\") return Response.json({ error: \"token_expired\" }, { status: 410 });",
+      "file": "src/app-download.ts",
+      "line": 145,
+      "operator": "equality-flip",
+      "before": "\tif (check === \"expired\") return Response.json({ error: \"token_expired\" }, { status: 410 });",
+      "after": "\tif (check !== \"expired\") return Response.json({ error: \"token_expired\" }, { status: 410 });",
+      "killedBy": "the APK path needs a known, unexpired token (403 without one or with an unknown one, 410 expired) and answers GET and HEAD only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/app-download.ts#number-shift#1#export const EXPIRED_KEEP_MS = 24 * 60 * 60 * 1000;",
+      "file": "src/app-download.ts",
+      "line": 20,
+      "operator": "number-shift",
+      "before": "export const EXPIRED_KEEP_MS = 24 * 60 * 60 * 1000;",
+      "after": "export const EXPIRED_KEEP_MS = 24 * 61 * 60 * 1000;",
+      "killedBy": "a link token is valid for exactly 10 minutes, many times, and an expired one is remembered for exactly 24 hours: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/cli/pair.ts#negation-removal#0#if (!Number.isFinite(expiresAt)) throw new PairError(\"bad_response\");",
+      "file": "src/cli/pair.ts",
+      "line": 127,
+      "operator": "negation-removal",
+      "before": "\tif (!Number.isFinite(expiresAt)) throw new PairError(\"bad_response\");",
+      "after": "\tif (Number.isFinite(expiresAt)) throw new PairError(\"bad_response\");",
+      "killedBy": "the CLI mints the link on the web port and maps every failure to a reason: bad_response",
+      "verdict": "killed",
+      "ms": 51
+    }
+  ],
+  "survivors": []
+}

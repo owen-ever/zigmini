@@ -12,7 +12,8 @@ import { join, relative } from "node:path";
 import { parseApkManifest, type ApkManifest } from "../src/app-download.ts";
 import { loadNotice, noticeSha256, type PermissionNotice } from "../src/consent/consent.ts";
 import { findPackViolations, MAX_PACKED_BYTES } from "./package-shape.ts";
-import { resolvePrivateList, tildeHome } from "./private-strings.ts";
+import { tildeHome } from "../src/security/terms.ts";
+import { resolveBaselineSource } from "../src/security/baseline.ts";
 import { parseArgs as parseScanArgs, runScan } from "./secret-scan.ts";
 
 export const PACKAGE_NAME = "zigmini";
@@ -47,7 +48,7 @@ export interface Deps {
 	readonly buildApk: () => number;
 	readonly scan: (target: { readonly pack: string; readonly apkSources: boolean }) => ScanCounts;
 	readonly registry: string | null;
-	/** The release Mac's private string list; release-pack stops when it is null (scripts/private-strings.ts). */
+	/** The release Mac's private string list; release-pack stops when it is null. */
 	readonly privateList: string | null;
 	readonly now: () => Date;
 	readonly out: (text: string) => void;
@@ -240,7 +241,8 @@ export function defaultExec(cmd: readonly string[], cwd: string): Run {
 }
 
 export function defaultDeps(root: string): Deps {
-	const privateList = resolvePrivateList();
+	const source = resolveBaselineSource({});
+	const privateList = source.kind === "legacy-list" ? source.path : null;
 	return {
 		root,
 		privateList,

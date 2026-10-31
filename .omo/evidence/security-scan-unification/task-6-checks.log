@@ -1,0 +1,55 @@
+Todo 6 focused checks, 2026-10-31.
+Commands run from ~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-engine.
+This is a selected command/output record, not an unredacted terminal transcript.
+
+PRE-IMPLEMENTATION
+$ env -u ZIGMINI_HOME -u ZGW_HOME bun test test/unit/security-baseline.test.ts
+error: Cannot find module '../../src/security/baseline.ts'
+0 pass
+1 fail
+1 error
+Exit: 1
+
+INITIAL TYPECHECK
+$ env -u ZIGMINI_HOME -u ZGW_HOME bun run typecheck
+test/unit/security-baseline.guards.ts(156,59): error TS2345
+The fstatSync test double returned Stats but did not implement its bigint overload.
+Fixed the test double with mockReturnValue on a real Stats fixture.
+Exit: 1
+
+INITIAL RUNTIME PATH REGRESSION
+$ env -u ZIGMINI_HOME -u ZGW_HOME bun run typecheck
+$ env -u ZIGMINI_HOME -u ZGW_HOME bun test test/unit/security-baseline.test.ts test/unit/runtime-paths.test.ts
+Typecheck exit: 0
+25 pass
+2 fail
+The two existing exact-object path tests rejected the new RuntimePaths properties.
+Removed those properties and introduced securityBaselinePaths instead.
+Test exit: 1
+
+FINAL COMPILER AND UNIT CHECK
+$ env -u ZIGMINI_HOME -u ZGW_HOME bun run typecheck
+$ tsc --noEmit
+Exit: 0
+$ env -u ZIGMINI_HOME -u ZGW_HOME bun test test/unit/security-baseline.test.ts test/unit/runtime-paths.test.ts
+bun test v1.4.2 (744846f84)
+31 pass
+0 fail
+29 expect() calls
+Ran 31 tests across 2 files.
+Exit: 0
+Baseline guards: 18 passed.
+Existing runtime-path tests: 13 passed.
+
+LSP
+Request initialize failed: TypeScript 7.0.2 provides no tsserver.js.
+No shared tooling or dependency was changed. The required compiler check passed.
+
+REVIEW
+Independent reviewer launch was refused: Subagent nesting limit reached, depth 2 exceeds maximum depth 1.
+No independent approval is claimed. The implementation owner reviewed the source and tests separately.
+
+UPSTREAM
+The requested timeout executable was unavailable: /bin/bash: timeout: command not found.
+The upstream handoff was already present and its first line was DONE.
+Upstream commit: dec6586d585b003645d36b30f28c02831ed21793.

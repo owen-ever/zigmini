@@ -10,7 +10,9 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { findPrivate, loadPrivateSet, resolvePrivateList, tildeHome, withUser, type PrivateSet } from "./private-strings.ts";
+import { loadPrivateSet } from "../src/security/repo-scan.ts";
+import { findPrivate, tildeHome, type PrivateSet } from "../src/security/terms.ts";
+import { resolveBaselineSource } from "../src/security/baseline.ts";
 
 export const PACKAGE_NAME = "zigmini";
 export const PACK_DIR = "dist/release";
@@ -215,7 +217,7 @@ export async function defaultExec(cmd: readonly string[], cwd: string, env: Read
 
 export function defaultDeps(root: string): Deps {
 	const registry = process.env.ZIGMINI_REGISTRY_URL || null;
-	const privateList = resolvePrivateList();
+	const source = resolveBaselineSource({});
 	const base = (registry ?? "https://registry.npmjs.org/").replace(/\/?$/, "/");
 	return {
 		root,
@@ -226,7 +228,7 @@ export function defaultDeps(root: string): Deps {
 			return { status: response.status, body: response.status === 200 ? await response.json() : null };
 		},
 		sleep: (ms) => Bun.sleep(ms),
-		privateSet: privateList === null ? null : withUser(loadPrivateSet(privateList)),
+		privateSet: source.kind === "missing" ? null : loadPrivateSet(source, join(root, "scripts/private-strings.hashes.json")),
 		registry,
 		now: () => new Date(),
 		out: (text) => console.log(text),

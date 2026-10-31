@@ -1,0 +1,25 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/private-strings.test.ts:
+(pass) private-strings guard: normalize-term-composes-unicode-and-lowercases-without-trimming [0.05ms]
+(pass) private-strings guard: hash-normalization-matches-uppercase-and-decomposed-registrations [0.91ms]
+(pass) private-strings guard: machine-terms-add-only-lowercase-account-names-of-at-least-three-characters [0.04ms]
+(pass) private-strings guard: hash-is-salted-sha256-of-the-normalized-lower-case-term [0.06ms]
+(pass) private-strings guard: candidates-cover-words-parts-dotted-suffixes-and-short-hangul-runs [0.10ms]
+(pass) private-strings guard: find-private-reports-hashed-listed-and-pattern-hits [0.77ms]
+(pass) private-strings guard: find-private-passes-the-public-github-account-and-still-reports-private-values [0.34ms]
+(pass) private-strings guard: shared-exposure-checks-cover-files-binaries-and-archive-entries [1.32ms]
+(pass) private-strings guard: binary-strings-read-utf8-and-utf16-runs-of-four-or-more [0.10ms]
+(pass) private-strings guard: zip-entries-read-stored-and-deflated-entries [1.03ms]
+(pass) private-strings guard: scan-bytes-reads-text-lines-binaries-and-zip-entries [1.32ms]
+(pass) private-strings guard: dex-source-metadata-keeps-private-registrations-and-ordinary-hosts [0.97ms]
+(pass) private-strings guard: list-and-hash-files-are-parsed-and-validated [1.88ms]
+(pass) private-strings guard: home-paths-skip-non-personal-names-and-home-folders-inside-a-path [0.09ms]
+(pass) private-strings guard: tilde-home-writes-the-home-folder-as-tilde [0.03ms]
+(pass) private-strings guard: baseline-loading-adds-the-mac-user-name-once [0.60ms]
+(pass) private-strings guard: scan-tracked-and-git-objects-read-files-commits-and-tags [179.17ms]
+
+ 17 pass
+ 6 filtered out
+ 0 fail
+Ran 17 tests across 1 file. [210.00ms]

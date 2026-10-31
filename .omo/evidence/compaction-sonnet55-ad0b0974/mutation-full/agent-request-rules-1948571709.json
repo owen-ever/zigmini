@@ -1,0 +1,186 @@
+{
+  "seed": 1948571709,
+  "candidates": 60,
+  "results": [
+    {
+      "id": "src/agent-request-rules.ts#logical-flip#0#if (system.type === \"custom\" && typeof system.prompt === \"string\") {",
+      "file": "src/agent-request-rules.ts",
+      "line": 71,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (system.type === \"custom\" && typeof system.prompt === \"string\") {",
+      "after": "\t\t\tif (system.type === \"custom\" || typeof system.prompt === \"string\") {",
+      "killedBy": "unknown payload shapes remain unchanged at the provider boundary: null is not an object (evaluating 'text.includes')",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "src/agent-request-rules.ts#equality-flip#0#if (system.type === \"custom\" && strings(system.prompt)) {",
+      "file": "src/agent-request-rules.ts",
+      "line": 74,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (system.type === \"custom\" && strings(system.prompt)) {",
+      "after": "\t\t\tif (system.type !== \"custom\" && strings(system.prompt)) {",
+      "killedBy": "unknown payload shapes remain unchanged at the provider boundary: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/agent-request-rules.ts#boolean-flip#0#if (typeof system === \"string\") return { ...payload, systemPrompt: { type: \"custom\", prompt: append(system), snapshot: false } };",
+      "file": "src/agent-request-rules.ts",
+      "line": 60,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (typeof system === \"string\") return { ...payload, systemPrompt: { type: \"custom\", prompt: append(system), snapshot: false } };",
+      "after": "\t\t\tif (typeof system === \"string\") return { ...payload, systemPrompt: { type: \"custom\", prompt: append(system), snapshot: true } };",
+      "killedBy": "Claude custom instructions remain stable but are not snapshotted: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/agent-request-rules.ts#boolean-flip#0#return { ...payload, systemPrompt: { type: \"custom\", prompt: system.includes(block) ? system : [...system, block], snapshot: false } };",
+      "file": "src/agent-request-rules.ts",
+      "line": 62,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\treturn { ...payload, systemPrompt: { type: \"custom\", prompt: system.includes(block) ? system : [...system, block], snapshot: false } };",
+      "after": "\t\t\t\treturn { ...payload, systemPrompt: { type: \"custom\", prompt: system.includes(block) ? system : [...system, block], snapshot: true } };",
+      "killedBy": "Claude preset and array forms retain their original configuration: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "src/agent-request-rules.ts#statement-deletion#0#if (!Array.isArray(payload.system)) return { ...payload, system: append(typeof payload.system === \"string\" ? payload.system : \"\") };",
+      "file": "src/agent-request-rules.ts",
+      "line": 53,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!Array.isArray(payload.system)) return { ...payload, system: append(typeof payload.system === \"string\" ? payload.system : \"\") };",
+      "after": "",
+      "killedBy": "plain and absent provider instruction slots receive exactly one request block: payload.system.some is not a function. (In 'payload.system.some((part) => record(part) && part.type === \"text\" && part.text === block)', 'payload.system.some' is undefined)",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/agent-request-rules.ts#equality-flip#1#if (event.streamKind !== \"main\" || rules === \"\" || !record(payload)) return payload;",
+      "file": "src/agent-request-rules.ts",
+      "line": 29,
+      "operator": "equality-flip",
+      "before": "\tif (event.streamKind !== \"main\" || rules === \"\" || !record(payload)) return payload;",
+      "after": "\tif (event.streamKind !== \"main\" || rules !== \"\" || !record(payload)) return payload;",
+      "killedBy": "auxiliary and unclassified requests preserve the original payload: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/agent-request-rules.ts#equality-flip#0#if (event.streamKind !== \"main\" || rules === \"\" || !record(payload)) return payload;",
+      "file": "src/agent-request-rules.ts",
+      "line": 29,
+      "operator": "equality-flip",
+      "before": "\tif (event.streamKind !== \"main\" || rules === \"\" || !record(payload)) return payload;",
+      "after": "\tif (event.streamKind === \"main\" || rules === \"\" || !record(payload)) return payload;",
+      "killedBy": "auxiliary and unclassified requests preserve the original payload: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/agent-request-rules.ts#equality-flip#1#const present = payload.system.some((part) => record(part) && part.type === \"text\" && part.text === block);",
+      "file": "src/agent-request-rules.ts",
+      "line": 54,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst present = payload.system.some((part) => record(part) && part.type === \"text\" && part.text === block);",
+      "after": "\t\t\tconst present = payload.system.some((part) => record(part) && part.type === \"text\" && part.text !== block);",
+      "killedBy": "block-based instruction payloads get one added block without touching cache controls: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/agent-request-rules.ts#equality-flip#1#const present = message.content.some((part) => record(part) && part.type === \"text\" && part.text === block);",
+      "file": "src/agent-request-rules.ts",
+      "line": 47,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tconst present = message.content.some((part) => record(part) && part.type === \"text\" && part.text === block);",
+      "after": "\t\t\t\t\tconst present = message.content.some((part) => record(part) && part.type === \"text\" && part.text !== block);",
+      "killedBy": "block-based instruction payloads get one added block without touching cache controls: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/agent-request-rules.ts#equality-flip#0#if (typeof system === \"string\") return { ...payload, systemPrompt: { type: \"custom\", prompt: append(system), snapshot: false } };",
+      "file": "src/agent-request-rules.ts",
+      "line": 60,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (typeof system === \"string\") return { ...payload, systemPrompt: { type: \"custom\", prompt: append(system), snapshot: false } };",
+      "after": "\t\t\tif (typeof system !== \"string\") return { ...payload, systemPrompt: { type: \"custom\", prompt: append(system), snapshot: false } };",
+      "killedBy": "plain and absent provider instruction slots receive exactly one request block: undefined is not an object (evaluating 'text.includes')",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/agent-request-rules.ts#logical-flip#1#if (event.streamKind !== \"main\" || rules === \"\" || !record(payload)) return payload;",
+      "file": "src/agent-request-rules.ts",
+      "line": 29,
+      "operator": "logical-flip",
+      "before": "\tif (event.streamKind !== \"main\" || rules === \"\" || !record(payload)) return payload;",
+      "after": "\tif (event.streamKind !== \"main\" || rules === \"\" && !record(payload)) return payload;",
+      "killedBy": "auxiliary and unclassified requests preserve the original payload: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/agent-request-rules.ts#statement-deletion#0#if (event.streamKind !== \"main\" || rules === \"\" || !record(payload)) return payload;",
+      "file": "src/agent-request-rules.ts",
+      "line": 29,
+      "operator": "statement-deletion",
+      "before": "\tif (event.streamKind !== \"main\" || rules === \"\" || !record(payload)) return payload;",
+      "after": "",
+      "killedBy": "auxiliary and unclassified requests preserve the original payload: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/agent-request-rules.ts#logical-flip#0#if (index !== at || !record(message)) return message;",
+      "file": "src/agent-request-rules.ts",
+      "line": 44,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tif (index !== at || !record(message)) return message;",
+      "after": "\t\t\t\t\tif (index !== at && !record(message)) return message;",
+      "killedBy": "chat completion replaces only the instruction entry and preserves user history: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/agent-request-rules.ts#logical-flip#1#const at = payload.messages.findIndex((message) => record(message) && (message.role === \"system\" || message.role === \"developer\"));",
+      "file": "src/agent-request-rules.ts",
+      "line": 39,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst at = payload.messages.findIndex((message) => record(message) && (message.role === \"system\" || message.role === \"developer\"));",
+      "after": "\t\t\tconst at = payload.messages.findIndex((message) => record(message) && (message.role === \"system\" && message.role === \"developer\"));",
+      "killedBy": "chat completion replaces only the instruction entry and preserves user history: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/agent-request-rules.ts#negation-removal#0#if (event.streamKind !== \"main\" || rules === \"\" || !record(payload)) return payload;",
+      "file": "src/agent-request-rules.ts",
+      "line": 29,
+      "operator": "negation-removal",
+      "before": "\tif (event.streamKind !== \"main\" || rules === \"\" || !record(payload)) return payload;",
+      "after": "\tif (event.streamKind !== \"main\" || rules === \"\" || record(payload)) return payload;",
+      "killedBy": "responses requests preserve the prefix and never accumulate on repeated hooks: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/agent-request-rules.ts#statement-deletion#0#if (!Array.isArray(payload.messages)) return payload;",
+      "file": "src/agent-request-rules.ts",
+      "line": 38,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!Array.isArray(payload.messages)) return payload;",
+      "after": "",
+      "killedBy": "unknown payload shapes remain unchanged at the provider boundary: undefined is not an object (evaluating 'payload.messages.findIndex')",
+      "verdict": "killed",
+      "ms": 56
+    }
+  ],
+  "survivors": [],
+  "excluded": {
+    "src/agent-request-rules.ts#statement-deletion#0#return payload;": "The final Claude case return falls through to the default branch, which returns the same payload without side effects."
+  }
+}

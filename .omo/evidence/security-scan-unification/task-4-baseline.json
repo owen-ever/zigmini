@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "baselineId": "synthetic-task-234",
+  "revision": 0,
+  "terms": ["secscan\u002dsynthetic\u002d596172"],
+  "home": "~",
+  "user": "fixture",
+  "allow": [],
+  "exportedAt": "2000-01-01T00:00:00Z",
+  "gatewayVersion": "0.0.0"
+}

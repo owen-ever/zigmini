@@ -1,7 +1,7 @@
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { tildeHome } from "../../scripts/private-strings.ts";
+import { tildeHome } from "../../src/security/terms.ts";
 import { bunPath, killGroup, killTree, reapTree, removeTemp } from "./mutation-safe.ts";
 
 /**

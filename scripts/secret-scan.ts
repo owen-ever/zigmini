@@ -6,7 +6,8 @@
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
-import { loadPrivateSet, resolvePrivateList, scanPrivateFiles, type PrivateFinding } from "./private-strings.ts";
+import { loadPrivateSet, scanPrivateFiles, type PrivateFinding } from "../src/security/repo-scan.ts";
+import { legacyListSource, resolveBaselineSource, type BaselineSource } from "../src/security/baseline.ts";
 
 import { compileRules, scanLine, validateAllow, type AllowEntry, type CompiledRule, type Rule, type Severity } from "./secret-rules.ts";
 export { compileRules, scanLine, validateAllow, entropy, ipv4ToInt, inCidr, isAllowed, type AllowEntry, type Rule, type CompiledRule, type Hit, type Severity } from "./secret-rules.ts";
@@ -206,8 +207,9 @@ export interface Options {
 	readonly rules: string;
 	readonly allow: string;
 	readonly out?: string;
-	/** The release Mac's private string list (scripts/private-strings.ts); null when there is none. */
+	/** Legacy list path, retained for the release caller contract. */
 	readonly privateList: string | null;
+	readonly baselineSource?: BaselineSource;
 }
 
 export function parseArgs(argv: readonly string[], cwd: string): Options {
@@ -238,15 +240,17 @@ export function parseArgs(argv: readonly string[], cwd: string): Options {
 	}
 	if (!history && !apkSources && pack === undefined) throw new Error("secret_scan_usage:choose --history, --pack <file> or --apk-sources");
 	const absRoot = resolve(cwd, root);
+	const baselineSource = privateList === undefined ? resolveBaselineSource({}) : legacyListSource(resolve(cwd, privateList));
 	return { history, apkSources, root: absRoot, rules: resolve(cwd, rules), allow: resolve(cwd, allow),
-		privateList: privateList === undefined ? resolvePrivateList() : resolve(cwd, privateList),
+		privateList: baselineSource.kind === "legacy-list" ? baselineSource.path : null, baselineSource,
 		...(pack === undefined ? {} : { pack: resolve(cwd, pack) }), ...(out === undefined ? {} : { out: resolve(cwd, out) }) };
 }
 
 export function runScan(options: Options, which: (bin: string) => string | null = Bun.which) {
 	const rules = compileRules((JSON.parse(readFileSync(options.rules, "utf8")) as { rules: Rule[] }).rules);
 	const allow = validateAllow((JSON.parse(readFileSync(options.allow, "utf8")) as { allow: AllowEntry[] }).allow);
-	const privateSet = loadPrivateSet(options.privateList);
+	const privateSet = loadPrivateSet(options.baselineSource ?? (options.privateList === null ? resolveBaselineSource({}) : legacyListSource(options.privateList)),
+		join(import.meta.dir, "private-strings.hashes.json"));
 	const privateFindings = (found: readonly PrivateFinding[], source: Source, seen: readonly Finding[]): Finding[] => found.filter((hit) =>
 		!seen.some((finding) => finding.rule === hit.rule && finding.file === hit.file && finding.line === hit.line && finding.redacted === redact(hit.value)))
 		.map((hit) => ({ rule: hit.rule, severity: rules.find((rule) => rule.id === hit.rule)?.severity ?? "personal",
@@ -289,7 +293,7 @@ export function runScan(options: Options, which: (bin: string) => string | null 
 		inputs,
 		rules: rules.length,
 		allowEntries: allow.length,
-		privateStrings: { hashes: privateSet.hashes.size, list: options.privateList !== null, listTerms: privateSet.terms.length },
+		privateStrings: { hashes: privateSet.hashCount, list: options.privateList !== null, listTerms: privateSet.listTerms },
 		counts: {
 			total: findings.length,
 			failing,
