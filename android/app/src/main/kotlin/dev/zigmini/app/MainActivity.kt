@@ -110,6 +110,8 @@ class MainActivity : ComponentActivity() {
             closeAllowedValues = model::closeAllowedValues,
             reloadAllowedValues = model::reloadAllowedValues,
             removeAllowedValue = model::removeAllowedValue,
+            reloadSecurityBaseline = model::reloadSecurityBaseline,
+            removeSecurityBaselineTerm = model::removeSecurityBaselineTerm,
             confirmLatest = model::confirmLatest,
             dismissDecision = model::dismissDecision,
             retryDecisionDetail = model::retryDecisionDetail,

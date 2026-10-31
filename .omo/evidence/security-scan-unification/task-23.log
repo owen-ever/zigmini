@@ -1,0 +1,62 @@
+Todo 23: Android baseline term display and deletion
+Worktree: ~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-android
+Branch: feat/security-baseline-android
+
+Upstream:
+Required foreground file wait for s2a-t10.md exited 0.
+First line: DONE.
+API contract: plan appendix A.
+
+Implementation:
+SecurityAllowedPanel includes a separate baseline section.
+AppActions routes refresh and confirmed deletion to AppModel.
+GatewayApi uses the existing authenticated app-port client.
+GET /api/settings/security-check/baseline reads revision and terms.
+DELETE /api/settings/security-check/baseline/<encoded id> sends only expectedRevision.
+No term values are logged.
+Read and delete failures keep displayed terms and show a safe error.
+DELETE is never retried automatically; the refresh button performs GET.
+Connection-generation checks discard responses from a previous gateway.
+Existing held-message and allowed-value behavior is preserved.
+No versionCode or versionName changes.
+
+Tests added:
+3 Compose tests: section entry, exact term display and confirmed AppActions deletion,
+and error display with retained terms, disabled deletion and refresh.
+4 AppModel tests: load/delete/reconcile, read failure and explicit recovery,
+delete failure without destructive retry, and late response after gateway switch.
+2 transport tests: authenticated GET decoding and exact DELETE method/path/body.
+Appendix B defines the mutation ratio across work A; Kotlin adds no mutation bundle.
+Aggregate guard counts and mutation verification remain with F6.
+
+Attempted red run:
+env -u ZIGMINI_HOME -u ZGW_HOME perl -e 'alarm shift; exec @ARGV' 3600 bun run heavy android -- ./android/build.sh app-test dev.zigmini.app.SecurityHoldScreenTest.baselineSectionIsAvailableInSecuritySettings
+Stopped with exit 1 after waiting for occupied slots; Gradle had just started.
+No red test result is claimed. docker ps confirmed no remaining container using
+the Gradle volume after termination.
+
+Feature verification:
+Command:
+env -u ZIGMINI_HOME -u ZGW_HOME perl -e 'alarm shift; exec @ARGV' 3600 bun run heavy android -- ./android/build.sh test
+Exit 0. BUILD SUCCESSFUL in 4m 20s. 53 actionable tasks: 53 executed.
+Gradle tasks: :core:test :app:testDebugUnitTest :app:assembleDebug.
+XML totals: core 139 tests, 138 passed, 1 pre-existing live-fixture skip,
+0 failures and 0 errors; app 476 passed, 0 skipped, 0 failures and 0 errors.
+Feature classes: SecurityHoldTransportTest 8/8, SecurityHoldModelTest 13/13,
+SecurityHoldScreenTest 10/10 passed, including all 9 new tests.
+Existing live test is skipped without its isolated fixture; no new test is skipped.
+git diff --check and git diff --cached --check exited 0.
+Inspected fresh native Robolectric screenshots at 390dp (1170x2532 pixels):
+android/app/build/screenshots/security-baseline-390.png
+android/app/build/screenshots/security-baseline-error-390.png
+The term, remove control, inline error and disabled remove control are visible.
+No overlap or clipping observed. Screenshots remain local and git-ignored.
+
+Development refresh and final Android gate:
+Pending.
+
+Diagnostics:
+Kotlin LSP is unavailable (kotlin-lsp executable is not installed).
+Gradle compilation and Kotlin tests provide the compiler checks.
+An independent reviewer could not be spawned because the scheduler enforces
+max_depth=1. No independent review approval is claimed; F2 remains the parent gate.
