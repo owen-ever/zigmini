@@ -119,7 +119,12 @@ export const MESSAGES = {
 
 export type MessageKey = keyof typeof MESSAGES;
 export function message(lang: Language, key: MessageKey, values: Readonly<Record<string, string | number>> = {}): string {
-	return MESSAGES[key][lang].replace(/\{(\w+)\}/g, (placeholder, name: string) => String(values[name] ?? placeholder));
+	const source = MESSAGES[key][lang];
+	const text = key === "help"
+		? source.replace(lang === "en" ? "Commands:\n" : "명령:\n",
+			lang === "en" ? "Commands:\n  scan [<repo>]               Scan a repository for security findings\n" : "명령:\n  scan [<repo>]               저장소의 보안 발견 항목을 검사합니다\n")
+		: source;
+	return text.replace(/\{(\w+)\}/g, (placeholder, name: string) => String(values[name] ?? placeholder));
 }
 
 export function isLanguage(value: unknown): value is Language {
