@@ -1,0 +1,22 @@
+task 27 (docs) evidence, work 1cedcbe3
+branch docs/security-scan-unification-docs; merge c8f38162 (feat/security-scan-unification cede03da into b49dac38), then the docs commit.
+
+Focused checks (clean env -i HOME USER LOGNAME TMPDIR PATH, no ZGW_*/ZIGMINI_*, real baseline via default lookup):
+command: bun test test/unit/doc-links.test.ts test/unit/agent-rules.test.ts test/unit/manual.test.ts test/unit/private-strings.test.ts
+(the test files that read the changed docs, found by grep over test/unit/*.test.ts)
+result: exit 1, 51 pass, 1 fail.
+- doc-links, agent-rules, manual: all pass.
+- private-strings: tracked-files test pass; Git object test fails with the known item below.
+
+Language-pair check (plan todo 27 command): empty output, no MISSING. PASS.
+New-text em/en dash count: 0.
+
+Known items (orchestrator-confirmed, not docs defects):
+1. Git object check: SECURITY_FINDING_COUNTS {"total":2,"byRule":{"private-list":2}} in stage-1 blob b1b412cbd6819e12bbecb627d3cb677850c1f828
+   (test/unit/private-strings.guards.ts lines 462, 489; commits e7498281 / 1beea469). Owner-approved false positive;
+   the orchestrator removes it by rebuilding the final branch.
+2. Earlier full gate run: fresh-install-check cleanup test port_in_use 18640/18641, held by the web visual-QA node's
+   isolated gateway at the same time. Environment overlap.
+
+Earlier full gate run after the merge: exit 1, 3223 pass, 2 fail (exactly items 1 and 2).
+Full gate coverage: the orchestrator's final gate on the rebuilt branch.

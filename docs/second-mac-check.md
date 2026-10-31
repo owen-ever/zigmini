@@ -273,3 +273,15 @@ This section deletes only what this trial created. Do not delete the OMO (`~/.om
    - If the result is empty, the cleanup is done.
    - If lines remain in the result, also write those lines in the comment of section 8.
 6. (Only if you installed the APK on the trial phone) Delete the trial app on the trial phone.
+
+## 10. Security scan on another Mac
+
+This section applies to versions that include `zigmini scan` (improvement 232). Each Mac keeps its own security baseline. The two baselines don't need to match.
+
+1. Install the gateway with `zigmini setup`.
+2. Add private terms under "보안 기준" (security baseline) in the web settings. Or copy the old plain-text list to this Mac and run `zigmini security import-baseline` while the gateway runs.
+3. Don't type the home path or the account name. The gateway adds this Mac's values by itself.
+4. Clone the repository. The registered hash list (`scripts/private-strings.hashes.json`) comes with it, so shared values (names, domains, device ids) are caught on both Macs.
+5. Run `zigmini scan` in the repository. It uses the same rules and the same scope (work branch and `dev`).
+6. Read the exit code. 0 means no findings, 1 findings, 2 input or run error, 3 the baseline is missing, empty or out of date. Right after setup the baseline is empty and the scan exits 3 until step 2 is done.
+7. If the gateway is off, the scan uses the exported file and can't tell whether it's out of date. Start the gateway and scan again when the result matters.

@@ -11,7 +11,73 @@
 - Kotlin 접근자의 정확한 컴파일러 추적 형식은 DEX 클래스의 패키지, 소스 파일, JVM 접근자 메서드가 모두 일치할 때만 선언 메타데이터로 분류합니다. 이때 그 패키지 이름 발생만 `internal-host`로 보지 않습니다. 모양만 같은 일반 문자열, 같은 이름의 별도 호스트 문자열, 다른 위치의 호스트, 해시·비공개 목록, 이메일·경로·키·암호·토큰 검사는 그대로 적용합니다. 특정 패키지나 이메일 예외는 없습니다.
 - 문자열 개수가 0이어도 헤더·map·데이터 경계를 확인합니다. 남은 문자열을 개수 변경으로 숨긴 DEX와 이를 포함한 ZIP은 CLI 종료 코드 2로 거부합니다. `method_ids`는 참조이므로 선언 증거가 아닙니다. 같은 클래스의 `class_data_item`에서 실제 `encoded_method`를 읽고 메서드 소유 타입, prototype 참조와 코드 오프셋 경계를 확인해야 메타데이터 예외를 적용합니다. 바이트코드 전체를 검증하는 기능은 아닙니다.
 - `scripts/secret-scan.ts --history`는 소스 추가 줄과 커밋 메시지를 검사합니다. 이 CLI의 기존 정책은 이력의 secret 발견만 실패로 세고 personal 발견은 보고하는 것입니다. 별도 Git 객체 검사는 personal도 실패로 셉니다.
-- 무작위 코드 변이 검사는 `bun run test:mutation private-strings private-dex secret-scan`으로 실행합니다. 새 테스트의 20% 이상은 이 실행기가 돌리는 guard에 둡니다. 시드·변이·살아남은 변이를 증거에 남깁니다. 기본 검사와 CI에는 변이 검사를 추가하지 않습니다.
+- 무작위 코드 변이 검사는 `bun run test:mutation private-strings private-dex secret-scan security-baseline security-scan-cli security-web`으로 실행합니다. 새 테스트의 20% 이상은 이 실행기가 돌리는 guard에 둡니다. 시드·변이·살아남은 변이를 증거에 남깁니다. 기본 검사와 CI에는 변이 검사를 추가하지 않습니다.
+
+## 보안 기준과 `zigmini scan`
+
+설계와 계획: [설계 문서](security-scan-unification-design.md), [작업 계획](../.omo/plans/security-scan-unification.md). 개선 232입니다.
+
+### 기준 원천
+
+게이트웨이가 보안 기준 하나를 소유합니다. 기준 용어는 웹 설정의 "보안 기준"에서 넣고 지웁니다. Android 앱은 기준 용어를 보고 지울 수만 있습니다. 게이트웨이는 기준이 바뀔 때마다, 그리고 시작할 때 `~/.zigmini/secrets/security-baseline.json`(권한 600, 폴더 700)으로 내보냅니다. 파일에는 `baselineId`, `revision`, 용어, 이 맥의 홈 경로와 계정 이름(자동 항목), 허용 값과 그 범위가 들어 있습니다. 홈 경로와 계정 이름은 내보낼 때 계산합니다. 사람이 입력하지 않습니다.
+
+저장소의 등록 해시 목록(`scripts/private-strings.hashes.json`)은 그대로 둡니다. 게이트웨이가 없는 GitHub CI는 `ZGW_SECURITY_BASELINE=hash-only`를 선언하고 해시 목록과 일반 규칙만으로 검사합니다. 이 선언이 없는데 기준 원천도 없으면 `test:all`의 보안검사는 실패합니다. 용어 0개로는 통과하지 않습니다.
+
+### 읽기 순서
+
+`zigmini scan`과 `test:all`은 아래 순서에서 처음 찾은 원천 하나만 읽습니다.
+
+1. `--baseline <파일>`(`zigmini scan`만).
+2. `ZGW_SECURITY_BASELINE_FILE`.
+3. 내보낸 기준 파일 `~/.zigmini/secrets/security-baseline.json`(있을 때).
+4. `ZIGMINI_PRIVATE_STRINGS`(옛 평문 목록).
+5. `~/.zigmini-release/private-strings`(옛 평문 목록, 있을 때).
+
+명시한 원천(1, 2, 4)이 없으면 아래로 내려가지 않고 실패합니다. 기준 파일은 심볼릭 링크, 다른 소유자, 600이 아닌 권한을 거부합니다. 옛 평문 목록을 읽으면 경고를 한 줄 출력합니다. 그 목록은 `zigmini security import-baseline`으로 기준에 가져옵니다. 어느 원천이든 읽은 뒤에 실행 맥의 홈 경로와 계정 이름을 용어에 더합니다.
+
+### `zigmini scan`
+
+```sh
+zigmini scan [<저장소>] [--scope all|tracked|git] [--dev-ref <ref>] [--git-dir <경로>] [--baseline <파일>] [--json] [--out <파일>] [--sync-hashes] [--prune] [--exceptions <파일>] [--quiet]
+```
+
+- `--scope all`(기본)은 추적 파일과 Git 객체를 모두 검사합니다. `tracked`는 추적 파일만, `git`은 Git 객체만 봅니다. bare 저장소는 `git`만 됩니다. Git 객체 범위는 아래 "Git 객체 검사 범위"와 같습니다(작업 브랜치 + dev).
+- `--sync-hashes`는 검사하지 않고 기준 용어로 저장소의 해시 목록만 갱신합니다. `--prune`을 함께 주면 기준에 없는 해시를 뺍니다. 스테이징·커밋은 하지 않습니다.
+- 보고에는 규칙, 파일, 줄만 씁니다. 값은 `<redacted>`로 가립니다. 마지막 줄은 `SECURITY_SCAN_SUMMARY`입니다. `--json`은 한 줄에 객체 하나씩 씁니다. `--out`은 새 파일만 만들고 기준 파일, 해시 목록, `.git` 안에는 쓰지 않습니다.
+- 종료 코드:
+
+| 코드 | 뜻 |
+| --- | --- |
+| 0 | 검사를 마쳤고 발견이 0건입니다. `--help`와 `--sync-hashes` 성공도 0입니다. |
+| 1 | 검사를 마쳤고 발견이 1건 이상입니다. |
+| 2 | 인자·입력 오류, 읽을 수 없거나 잘못된 기준 파일, 검사 실행 오류, 보고 출력 실패입니다. |
+| 3 | 기준을 쓸 수 없습니다. 원천이 없거나(`baseline_missing`), 용어가 0개이거나(`baseline_empty`), 개정 확인이 낡음·불일치·확인 실패를 알렸습니다. |
+
+### 허용 범위: 전송과 저장소
+
+보안 확인함에서 기억한 정확한 값은 기본으로 전송에만 허용합니다(`transport`). 메시지·답 전송 검사만 그 값을 넘깁니다. 웹 설정에서 값마다 "저장소 검사에도 허용"을 켜면 범위에 `repo`가 더해집니다. 그때만 `zigmini scan`이 그 값의 발견을 뺍니다. 뺀 건수는 보고의 `allowedRepo`에 나옵니다. 자동 항목(홈 경로, 계정 이름)과 같은 값은 저장소 허용을 켤 수 없습니다. 내보낼 때도 `repo`를 지웁니다.
+
+### 개정 확인
+
+`zigmini scan`은 검사 전에 돌고 있는 게이트웨이에 `GET /api/settings/security-check/baseline/revision`을 한 번 보냅니다. 인증 없는 읽기 전용 요청이고, 응답은 `revision`과 `baselineId`뿐입니다. 상한은 1초입니다.
+
+- 같으면 `verified`입니다. 검사합니다.
+- 연결이 거부되면 `unchecked_offline`입니다. 파일로 검사합니다. 게이트웨이가 꺼져 있으면 파일이 낡았는지 알 수 없습니다. 이것이 오프라인의 한계입니다.
+- 게이트웨이 개정이 더 크면 `stale`, ID가 다르거나 개정이 더 작으면 `mismatch`, 연결 뒤 응답이 잘못되면 `probe_failed`, 옛 평문 목록으로 읽었으면 `legacy_unverifiable`입니다. 이 넷은 종료 코드 3입니다.
+
+작업 세션(에이전트)에도 이 개정 경로의 읽기 전용 GET을 허용합니다. 다른 운영 API 호출은 그대로 금지입니다.
+
+### 업데이트 직후의 빈 기준
+
+이 기능이 들어간 버전으로 운영 게이트웨이를 업데이트하면 기준 용어가 0개입니다. 게이트웨이가 내보낸 파일이 있으므로 옛 평문 목록보다 먼저 읽히고, `zigmini scan`은 종료 코드 3(`baseline_empty`)으로 끝납니다. `zigmini security import-baseline`으로 옛 목록을 가져오거나 웹 설정에서 용어를 넣을 때까지 이 상태가 이어집니다.
+
+### `zigmini security import-baseline`
+
+```sh
+zigmini security import-baseline [--from <파일>] [--dry-run]
+```
+
+읽는 파일은 `--from`, `ZIGMINI_PRIVATE_STRINGS`, `~/.zigmini-release/private-strings` 순서입니다. 형식은 한 줄에 값 하나이고 빈 줄과 `#` 주석은 건너뜁니다. 게이트웨이가 켜져 있어야 합니다. 명령은 운영 DB를 열지 않고 게이트웨이 HTTP API로만 씁니다. 중복은 건너뛰고 짧은 값, 공개 값, 루프백은 거부합니다. 출력은 건수(`read`, `added`, `duplicates`, `rejected`)뿐입니다. `--dry-run`은 쓰지 않고 건수만 셉니다. 성공하면 `~/.zigmini/secrets/baseline-imported`에 시각과 건수를 남깁니다. 운영 게이트웨이에 실제로 가져오는 일은 운영자가 따로 허가합니다. 옛 목록 파일은 지우지 않습니다.
 
 ## Git 객체 검사 범위
 
