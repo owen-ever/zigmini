@@ -366,7 +366,7 @@ export function createSecurityBaseline(fetcher, changed = () => {}) {
 			if (!response.ok && !stale) throw new Error("write_unconfirmed");
 			if (Number.isSafeInteger(body?.revision)) wanted = Math.max(wanted, body.revision);
 			await refresh();
-			if (stale && epoch === generation) state.notice = "다른 곳에서 목록이 바뀜어 반영하지 않았습니다. 최신 목록을 다시 읽었습니다.";
+			if (stale && epoch === generation) state.notice = "다른 곳에서 목록이 바뀌어 반영하지 않았습니다. 최신 목록을 다시 읽었습니다.";
 			return response.ok;
 		} catch {
 			if (epoch === generation) state.error = unconfirmed;
