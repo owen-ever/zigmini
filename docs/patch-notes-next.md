@@ -114,7 +114,7 @@
 - **증상:** 2026-10-29 21:34 KST 전체 `bun run test:mutation`(시드 195818660)에서 `harness-mcp-isolation.test.ts`가 변이 없는 대조 실행부터 `omo bridge exited before ready`로 실패했습니다. 같은 계약 시험(`test/contract/mcp-isolation.contract.test.ts`)을 직접 돌리면 통과합니다.
 - **원인(확인됨):** `scripts/mutation-run.ts`는 파일마다 `TMPDIR`을 자기 임시 폴더로 바꿉니다(버그 133). 그 아래에 계약 하네스가 게이트웨이 홈을 만들면 브리지 소켓 경로가 126바이트가 되어 103바이트 한도를 넘습니다. 긴 `TMPDIR`로 재현했고, 브리지 오류 원문은 `socket path is 126 bytes, over the 103-byte limit`입니다.
 - **영향 범위:** 로컬 `bun run test:mutation`의 이 파일 하나입니다. 제품 코드와 `test:all`에는 영향이 없습니다. origin/dev(`73d32b9f`)에서도 같은 시드로 같은 실패가 나므로 이번 압축 복구 변경과 관계없습니다.
-- **수정:** 원인 확인됨. `scripts/mutation-run.ts`가 파일별 임시 폴더를 짧은 기본 경로(`ZGW_MUTATION_TMP_BASE`, 기본 `/tmp`) 아래에 만듭니다(커밋 `8992d9f8`, 경로 도우미 이동 `c5b91f44`). macOS `/tmp` 아래 폴더는 그룹 wheel을 물려받아 chmod가 setgid를 지우므로(보안 기준 감시의 2600 확인이 대조 실행에서 실패) 폴더 그룹을 사용자 그룹으로 맞춥니다(커밋 `44e2e80d`). 회귀 감시 `bug228-file-temp-dir-sits-under-the-short-base`(고치기 전 실패, 고친 뒤 통과). 재현은 103바이트 검사가 있는 OMO(`ZGW_OMO_BIN`=5.1.48-zgw.3)에서 시드 195818660으로 실패, 수정 뒤 같은 시드와 새 시드 726296443 통과. 증거 `.omo/evidence/mutation-bugs-d2fdacd8/bug-228.md`.
+- **수정:** 원인 확인됨. `scripts/mutation-run.ts`가 파일별 임시 폴더를 짧은 기본 경로(`ZGW_MUTATION_TMP_BASE`, 기본 `/tmp`) 아래에 만듭니다(커밋 `8992d9f8`, 경로 도우미 이동 `fadb08e1`). macOS `/tmp` 아래 폴더는 그룹 wheel을 물려받아 chmod가 setgid를 지우므로(보안 기준 감시의 2600 확인이 대조 실행에서 실패) 폴더 그룹을 사용자 그룹으로 맞춥니다(커밋 `44e2e80d`). 회귀 감시 `bug228-file-temp-dir-sits-under-the-short-base`(고치기 전 실패, 고친 뒤 통과). 재현은 103바이트 검사가 있는 OMO(`ZGW_OMO_BIN`=5.1.48-zgw.3)에서 시드 195818660으로 실패, 수정 뒤 같은 시드와 새 시드 726296443 통과. 증거 `.omo/evidence/mutation-bugs-d2fdacd8/bug-228.md`.
 - **담당 / 예정 버전 / 상태:** 작업 d2fdacd8 / 다음 beta / 수정 완료·배포 대기.
 - **근거:** `.omo/evidence/compaction-recovery-a2a758aa/mutation-full/run-seed195818660.out`, `rerun-clean-env-seed195818660.out`, `origin-dev-check-seed195818660.out`.
 
@@ -150,7 +150,7 @@
 - **증상:** `rpc-host-gc.test.ts`가 `mutation_control_slow: 1005~1034 ms is over a tenth of the 10000 ms mutant limit`로 실패합니다. 같은 파일을 다시 돌리면 통과하기도 합니다(12/12).
 - **원인(추정):** 변이 없는 대조 실행이 평소 약 1초 걸려, 대조 한도(변이 한도 10초의 1/10)와 거의 같습니다. 맥의 부하에 따라 한도를 넘습니다.
 - **영향 범위:** 로컨 `bun run test:mutation`의 이 파일 하나입니다. origin/dev(`86dbc841`) 사본에서도 두 번 중 한 번 같은 실패가 나서 이번 변경과 관계없습니다.
-- **수정:** 원인 확인됨(서로 무관한 프로세스 감시와 가짜 데몬 기동이 차례로 돌아 대조 실행이 약 900~1035ms). 시험 코드만 고쳤습니다: 독립된 가짜 데몬을 함께 띄우고 프로세스 감시를 함께 돌리며 `runGc`를 비동기로 바꿨습니다(커밋 `28a534b4`, `44e4f328`). 시간 한도와 제품 코드는 바꾸지 않았습니다. 대조 실행 984·1035(실패)·939ms → 552·551·530ms, 시드 1004407372·2020872739·2087464289 모두 12/12. 증거 `.omo/evidence/mutation-bugs-d2fdacd8/bug-239.md`.
+- **수정:** 원인 확인됨(서로 무관한 프로세스 감시와 가짜 데몬 기동이 차례로 돌아 대조 실행이 약 900~1035ms). 시험 코드만 고쳤습니다: 독립된 가짜 데몬을 함께 띄우고 프로세스 감시를 함께 돌리며 `runGc`를 비동기로 바꿨습니다(커밋 `15359f5b`). 시간 한도와 제품 코드는 바꾸지 않았습니다. 대조 실행 984·1035(실패)·939ms → 552·551·530ms, 시드 1004407372·2020872739·2087464289 모두 12/12. 증거 `.omo/evidence/mutation-bugs-d2fdacd8/bug-239.md`.
 - **담당 / 예정 버전 / 상태:** 작업 d2fdacd8 / 다음 beta / 수정 완료·배포 대기.
 - **근거:** 작업 3ca0f87f의 전체 변이 실행 로그와 단독 재실행 결과(작업 브랜치 1회 실패, origin/dev 사본 1회 통과·1회 실패). 작업 ad0b0974의 전체 변이 실행(2026-10-31 17:2x KST)에서도 대조 실행 1065 ms로 같은 실패가 났습니다.
 
