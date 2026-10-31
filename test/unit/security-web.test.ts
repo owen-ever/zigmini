@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import * as Security from "../../web/security-inbox.js";
 import type { BaselineState } from "../../web/security-inbox.js";
-import { BASELINE_AUTO, GUARDS, baselineTerm, held } from "./security-web.guards.ts";
+import { BASELINE_AUTO, GUARDS, allowedValue, baselineTerm, held } from "./security-web.guards.ts";
 
 for (const guard of GUARDS) test(guard.name, () => guard.run(Security), 5_000);
 
@@ -345,4 +345,73 @@ test("confirming a delete removes the armed term once and re-renders", async () 
 	await remove();
 	expect(removed).toEqual([TERM.id]);
 	expect(renders).toBe(1);
+});
+
+const ALLOWED_IDS = [
+	"security-allowed-list", "security-allowed-status", "security-allowed-refresh", "security-allowed-clear",
+	"security-allowed-confirm", "security-allowed-remove", "security-allowed-keep",
+];
+type AllowedModel = ReturnType<typeof Security.createAllowedValues>["state"];
+async function renderAllowed(state: Partial<AllowedModel>, auto: BaselineState["auto"] = BASELINE_AUTO) {
+	const nodes = new Map(ALLOWED_IDS.map((id) => [id, new Node("div")]));
+	const model: AllowedModel = { revision: -1, values: [], online: false, busy: false, loading: false, error: "", notice: "", ready: false, ...state };
+	const calls: [string, boolean][] = [];
+	const context = {
+		allowedValues: { state: model, setScope: async (id: string, repo: boolean) => { calls.push([id, repo]); return true; } },
+		securityBaseline: { state: { auto } }, $: (id: string) => nodes.get(id), make,
+		dateTimeLabel: (value: string) => `at ${value}`, allowedRemoval: undefined,
+		repoAllowed: Security.repoAllowed, repoScopeBlock: Security.repoScopeBlock,
+	};
+	const render = new Function(...Object.keys(context), `${await hook("renderAllowedValues")};return renderAllowedValues;`)(...Object.values(context));
+	render();
+	const node = (id: string) => nodes.get(id)!;
+	const rows = () => node("security-allowed-list").children.filter((n): n is Node => n instanceof Node);
+	const notes = (row: Node) => row.all().filter((n) => n.className === "inbox-note");
+	const toggle = (row: Node) => row.all().find((n) => n.className.includes("security-scope"))!;
+	return { model, node, rows, notes, toggle, calls };
+}
+
+test("each remembered value's repository toggle targets its own id with the opposite scope, and an automatic value's toggle stays disabled with the reason", async () => {
+	// Given: a connected list with a transport-only value, a repository-allowed value and a value equal to the account name.
+	const plain = allowedValue("allowed-1", ["synthetic", "token"].join("-"));
+	const repo = allowedValue("allowed-2", ["synthetic", "other"].join("-"), ["transport", "repo"]);
+	const user = allowedValue("allowed-3", BASELINE_AUTO.user.toUpperCase());
+	const ui = await renderAllowed({ online: true, ready: true, revision: 4, values: [plain, repo, user] });
+	const [first, second, third] = ui.rows().map(ui.toggle);
+	expect(first!.attributes.get("aria-pressed")).toBe("false");
+	expect(first!.classes.has("on")).toBe(false);
+	expect(first!.disabled).toBe(false);
+	expect(second!.attributes.get("aria-pressed")).toBe("true");
+	expect(second!.classes.has("on")).toBe(true);
+	expect(second!.disabled).toBe(false);
+	expect(third!.attributes.get("aria-pressed")).toBe("false");
+	expect(third!.disabled).toBe(true);
+	expect(ui.notes(ui.rows()[0]!)).toHaveLength(1);
+	expect(ui.notes(ui.rows()[2]!)).toHaveLength(2);
+	expect(ui.notes(ui.rows()[2]!).at(-1)?.textContent).toBe(Security.repoScopeBlock(user.value, BASELINE_AUTO));
+	expect(ui.rows().map((row) => row.dataset.allowedId)).toEqual([plain.id, repo.id, user.id]);
+	expect(ui.node("security-allowed-status").textContent).toBe("");
+	// When: the two enabled toggles are pressed.
+	await first!.onclick?.();
+	await second!.onclick?.();
+	// Then: each sends its own id with the opposite scope.
+	expect(ui.calls).toEqual([[plain.id, true], [repo.id, false]]);
+	// And: unread automatic items disable every toggle with a reason, a busy list disables them without one, and a notice reaches the status line.
+	const unread = await renderAllowed({ online: true, ready: true, revision: 4, values: [plain] }, null);
+	expect(unread.toggle(unread.rows()[0]!).disabled).toBe(true);
+	expect(unread.notes(unread.rows()[0]!).at(-1)?.textContent).toBe(Security.repoScopeBlock(plain.value, null));
+	const busy = await renderAllowed({ online: true, ready: true, busy: true, revision: 4, values: [plain] });
+	expect(busy.toggle(busy.rows()[0]!).disabled).toBe(true);
+	expect(busy.notes(busy.rows()[0]!)).toHaveLength(1);
+	const noticed = await renderAllowed({ online: true, ready: true, revision: 4, values: [plain], notice: "synthetic notice" });
+	expect(noticed.node("security-allowed-status").textContent).toBe("synthetic notice");
+	expect(noticed.toggle(noticed.rows()[0]!).disabled).toBe(false);
+});
+
+test("a baseline change re-renders the remembered values so their toggles follow the automatic items", async () => {
+	const renders: string[] = [];
+	const context = { renderSecurityBaseline: () => { renders.push("baseline"); }, renderAllowedValues: () => { renders.push("allowed"); } };
+	const changed = new Function(...Object.keys(context), `${await hook("onSecurityBaselineChanged")};return onSecurityBaselineChanged;`)(...Object.values(context));
+	changed();
+	expect(renders).toEqual(["baseline", "allowed"]);
 });

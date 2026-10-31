@@ -1,7 +1,8 @@
 import { deepStrictEqual, strictEqual, ok } from "node:assert/strict";
 import { join } from "node:path";
 import type * as Security from "../../web/security-inbox.js";
-import type { Fetcher, HeldDetail } from "../../web/security-inbox.js";
+import type { AllowScope, Fetcher, HeldDetail } from "../../web/security-inbox.js";
+import type { AllowedValue } from "../../src/security-allow.ts";
 import type { SecurityBaselineTerm } from "../../src/store.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
@@ -62,17 +63,25 @@ async function fixture(m: Modules, changed = () => {}) {
 	controller.merge(held());
 	return { ...network, controller };
 }
-async function settings(m: Modules, changed = () => {}) {
+/** A remembered value as the list returns it; scopes stay absent unless given, like rows saved before repository scopes existed. */
+export function allowedValue(id: string, value: string, scopes?: AllowScope[]): AllowedValue {
+	return {
+		id, value, kind: "fixture", label: "fixture", approvedAt: "2026-10-23T00:00:00.000Z",
+		approvedBy: { client: "web", deviceId: null }, heldId: "hold-1", ...(scopes ? { scopes } : {}),
+	};
+}
+const ALLOWED_ONE = allowedValue("allowed-1", held().occurrences?.[0]?.canonicalValue ?? "");
+const ALLOWED_REPO = allowedValue("allowed-2", ["synthetic", "repository", "value"].join("-"), ["transport", "repo"]);
+/** A connected allowed-values controller holding revision 4 with the given rows (one transport-only value by default). */
+async function settings(m: Modules, changed = () => {}, values: AllowedValue[] = [ALLOWED_ONE]) {
 	const network = wire();
 	const controller = m.createAllowedValues(network.fetcher, changed);
 	const next = network.next();
 	const done = controller.connect();
-	const value = held().occurrences?.[0]?.canonicalValue;
-	(await next).resolve({ revision: 4, values: [{
-		id: "allowed-1", value, kind: "fixture", label: "fixture", approvedAt: "2026-10-23T00:00:00.000Z",
-		approvedBy: { client: "web", deviceId: null }, heldId: "hold-1",
-	}] });
+	strictEqual(network.requests.length, 1, "allowed_connect_read_missing");
+	(await next).resolve({ revision: 4, values });
 	await done;
+	strictEqual(controller.state.ready, true, "allowed_list_not_applied");
 	return { ...network, controller };
 }
 /** Synthetic automatic items, assembled at run time like every other test value. */
@@ -116,6 +125,11 @@ async function settledWithoutRequest(f: ReturnType<typeof wire>, done: Promise<b
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "allowed-values-start-idle-with-nothing-remembered-for-the-repository", run: (m) => {
+		// Before a connection every flag is off and no value exists, let alone a repository-allowed one.
+		deepStrictEqual(m.createAllowedValues(wire().fetcher).state,
+			{ revision: -1, values: [], online: false, busy: false, loading: false, error: "", notice: "", ready: false });
+	} },
 	{ name: "unconnected-inbox-never-offers-or-dispatches-held-choices", run: async (m) => {
 		// Given: a cached hold exists before the first connection opens.
 		const f = wire();
@@ -1179,6 +1193,175 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(f.controller.state.ready, true);
 		}
 	} },
+	{ name: "scope-toggle-sends-the-exact-patch-and-round-trips-through-one-re-read", run: async (m) => {
+		// Given: a connected list at revision 4 with a transport-only value and a repository-allowed value.
+		const f = await settings(m, () => {}, [ALLOWED_ONE, ALLOWED_REPO]);
+		strictEqual(m.repoAllowed(f.controller.state.values[0]!), false);
+		strictEqual(m.repoAllowed(f.controller.state.values[1]!), true);
+		// When: the transport-only value is switched on.
+		const patch = f.next();
+		const on = f.controller.setScope(ALLOWED_ONE.id, true);
+		strictEqual(f.requests.length, 2, "patch_not_sent");
+		const request = await patch;
+		strictEqual(f.controller.state.busy, true);
+		strictEqual(request.path, `/api/settings/security-check/allowed-values/${ALLOWED_ONE.id}`);
+		strictEqual(request.init.method, "PATCH");
+		deepStrictEqual(JSON.parse(String(request.init.body)), { expectedRevision: 4, scopes: ["transport", "repo"] });
+		// Then: the applied write re-reads once, and the newer list replaces the shown one without a notice.
+		const applied = { ...ALLOWED_ONE, scopes: ["transport", "repo"] as AllowScope[] };
+		const reread = rereadOf(f, on);
+		request.resolve({ revision: 5, value: applied });
+		const read = await reread;
+		ok(read, "patch_without_reread");
+		strictEqual(read.path, "/api/settings/security-check/allowed-values");
+		read.resolve({ revision: 5, values: [applied, ALLOWED_REPO] });
+		strictEqual(await on, true);
+		strictEqual(f.controller.state.revision, 5);
+		strictEqual(m.repoAllowed(f.controller.state.values[0]!), true);
+		strictEqual(f.controller.state.busy, false);
+		strictEqual(f.controller.state.notice, "");
+		strictEqual(f.controller.state.error, "");
+		strictEqual(f.requests.length, 3);
+		// And: switching the repository-allowed value off writes the transport default alone against the new revision.
+		const patchOff = f.next();
+		const off = f.controller.setScope(ALLOWED_REPO.id, false);
+		strictEqual(f.requests.length, 4, "patch_off_not_sent");
+		const offRequest = await patchOff;
+		strictEqual(offRequest.path, `/api/settings/security-check/allowed-values/${ALLOWED_REPO.id}`);
+		strictEqual(offRequest.init.method, "PATCH");
+		deepStrictEqual(JSON.parse(String(offRequest.init.body)), { expectedRevision: 5, scopes: ["transport"] });
+		const offReread = rereadOf(f, off);
+		offRequest.resolve({ revision: 6, value: { ...ALLOWED_REPO, scopes: ["transport"] } });
+		const offRead = await offReread;
+		ok(offRead, "patch_off_without_reread");
+		// A re-read older than the write's revision is rejected and blocks the next write until a current list arrives.
+		offRead.resolve({ revision: 5, values: [applied, ALLOWED_REPO] });
+		strictEqual(await off, true);
+		strictEqual(f.controller.state.revision, 5);
+		strictEqual(m.repoAllowed(f.controller.state.values[1]!), true);
+		ok(f.controller.state.error, "stale_reread_applied");
+		strictEqual(await refused(f, () => f.controller.setScope(ALLOWED_REPO.id, false)), false);
+		strictEqual(f.requests.length, 5);
+	} },
+	{ name: "scope-toggle-refuses-locked-lists-and-never-retries-a-rejected-or-stale-write", run: async (m) => {
+		// A read in flight, a write in flight and a disconnected list refuse without sending anything.
+		const f = await settings(m);
+		const reading = f.next();
+		const refresh = f.controller.refresh();
+		const readRequest = await reading;
+		strictEqual(f.controller.state.loading, true);
+		strictEqual(await refused(f, () => f.controller.setScope(ALLOWED_ONE.id, true)), false);
+		readRequest.resolve({ revision: 4, values: [ALLOWED_ONE] });
+		await refresh;
+		const writing = f.next();
+		const first = f.controller.setScope(ALLOWED_ONE.id, true);
+		strictEqual(f.requests.length, 3, "patch_not_sent");
+		const writeRequest = await writing;
+		strictEqual(f.controller.state.busy, true);
+		strictEqual(await refused(f, () => f.controller.setScope(ALLOWED_ONE.id, true)), false);
+		// 400: the server's refusal is shown as a notice, nothing is re-read, and the list stays writable.
+		writeRequest.resolve({ error: "scopes_invalid" }, 400);
+		strictEqual(await settledWithoutRequest(f, first), false);
+		ok(f.controller.state.notice.includes("scopes_invalid"), "rejection_reason_hidden");
+		strictEqual(f.controller.state.error, "");
+		strictEqual(f.controller.state.busy, false);
+		strictEqual(f.controller.state.revision, 4);
+		strictEqual(f.requests.length, 3);
+		f.controller.disconnect();
+		strictEqual(await refused(f, () => f.controller.setScope(ALLOWED_ONE.id, true)), false);
+		strictEqual(f.requests.length, 3);
+		// 409 and 404: the newest list is re-read once, the write is not retried, and the conflict is shown as a notice.
+		for (const [body, status] of [[{ error: "allowlist_conflict", revision: 7 }, 409], [{ error: "allowlist_not_found" }, 404]] as const) {
+			const g = await settings(m);
+			const patch = g.next();
+			const done = g.controller.setScope(ALLOWED_ONE.id, true);
+			strictEqual(g.requests.length, 2, `stale_${status}_patch_not_sent`);
+			const request = await patch;
+			const reread = rereadOf(g, done);
+			request.resolve(body, status);
+			const read = await reread;
+			ok(read, `stale_${status}_without_reread`);
+			read.resolve({ revision: 7, values: [] });
+			strictEqual(await settledWithoutRequest(g, done), false);
+			strictEqual(g.controller.state.revision, 7);
+			strictEqual(g.controller.state.values.length, 0);
+			ok(g.controller.state.notice, `stale_${status}_without_notice`);
+			strictEqual(g.controller.state.error, "");
+			strictEqual(g.controller.state.busy, false);
+			strictEqual(g.requests.length, 3);
+		}
+		// A failed or broken write leaves an unconfirmed error that blocks writes until a read succeeds; nothing is re-read.
+		for (const failure of ["http", "transport"] as const) {
+			const g = await settings(m);
+			const patch = g.next();
+			const done = g.controller.setScope(ALLOWED_ONE.id, true);
+			strictEqual(g.requests.length, 2, `${failure}_patch_not_sent`);
+			const request = await patch;
+			if (failure === "http") request.resolve({ error: "allowlist_persist_failed" }, 503); else request.reject();
+			strictEqual(await settledWithoutRequest(g, done), false);
+			ok(g.controller.state.error, `${failure}_failure_without_error`);
+			strictEqual(g.controller.state.notice, "");
+			strictEqual(g.controller.state.busy, false);
+			strictEqual(g.controller.state.revision, 4);
+			strictEqual(await refused(g, () => g.controller.setScope(ALLOWED_ONE.id, true)), false);
+			strictEqual(g.requests.length, 2);
+		}
+	} },
+	{ name: "scope-toggle-live-generation-drops-a-late-answer-from-before-a-disconnect", run: async (m) => {
+		for (const broken of [false, true]) {
+			// Given: a PATCH is in flight when the socket drops and reconnects with the same list.
+			const f = await settings(m);
+			const patch = f.next();
+			const stale = f.controller.setScope(ALLOWED_ONE.id, true);
+			strictEqual(f.requests.length, 2, "patch_not_sent");
+			const request = await patch;
+			f.controller.disconnect();
+			strictEqual(f.controller.state.busy, false);
+			strictEqual(f.controller.state.online, false);
+			strictEqual(f.controller.state.ready, false);
+			// An offline read sends nothing.
+			const offline = f.controller.refresh();
+			strictEqual(f.requests.length, 2, "offline_read_sent");
+			await offline;
+			const again = f.next();
+			const reconnected = f.controller.connect();
+			(await again).resolve({ revision: 4, values: [ALLOWED_ONE] });
+			await reconnected;
+			const before: number = f.requests.length;
+			// When: the old generation's answer finally arrives, whole or broken.
+			if (broken) request.reject();
+			else request.resolve({ revision: 9, value: { ...ALLOWED_ONE, scopes: ["transport", "repo"] } });
+			// Then: it neither applies, re-reads, errors, notices nor resolves true.
+			strictEqual(await settledWithoutRequest(f, stale), false);
+			strictEqual(f.requests.length, before);
+			strictEqual(f.controller.state.error, "");
+			strictEqual(f.controller.state.notice, "");
+			strictEqual(f.controller.state.revision, 4);
+			strictEqual(f.controller.state.busy, false);
+			strictEqual(f.controller.state.ready, true);
+			strictEqual(m.repoAllowed(f.controller.state.values[0]!), false);
+		}
+	} },
+	{ name: "repo-scope-defaults-to-transport-only-and-blocks-the-automatic-items", run: (m) => {
+		// The default: a row without scopes, or with the transport scope alone, is not repository-allowed; the toggle writes exact scope lists.
+		strictEqual(m.repoAllowed(allowedValue("a", "x")), false);
+		strictEqual(m.repoAllowed(allowedValue("a", "x", ["transport"])), false);
+		strictEqual(m.repoAllowed(allowedValue("a", "x", ["transport", "repo"])), true);
+		deepStrictEqual(m.scopesFor(false), ["transport"]);
+		deepStrictEqual(m.scopesFor(true), ["transport", "repo"]);
+		// The judgment: the home path and the account name stay blocked however they are cased, padded or composed; other values may switch.
+		const token = ["synthetic", "token"].join("-");
+		strictEqual(m.repoScopeBlock(token, BASELINE_AUTO), "");
+		// The message carries the case's index, never the value: a mutation receipt records it and must stay free of path-like text.
+		for (const [index, value] of [BASELINE_AUTO.home, BASELINE_AUTO.user, ` ${BASELINE_AUTO.user} `, BASELINE_AUTO.user.toUpperCase(), BASELINE_AUTO.home.toUpperCase()].entries()) {
+			ok(m.repoScopeBlock(value, BASELINE_AUTO), `automatic_value_unblocked:${index}`);
+		}
+		const accented = { home: BASELINE_AUTO.home, user: "z\u00f6rblax" };
+		ok(m.repoScopeBlock("zo\u0308rblax", accented), "decomposed_account_name_unblocked");
+		strictEqual(m.repoScopeBlock(token, accented), "");
+		// Unread automatic items fail closed.
+		ok(m.repoScopeBlock(token, null), "unread_automatic_items_unblocked");
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -1188,5 +1371,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/security-inbox.js", anchor: "export function createSecurityInbox" },
 	{ file: "web/security-inbox.js", anchor: "export function createAllowedValues" },
 	{ file: "web/security-inbox.js", anchor: "export function createSecurityBaseline" },
+	{ file: "web/security-inbox.js", anchor: "export function repoAllowed" },
+	{ file: "web/security-inbox.js", anchor: "export function scopesFor" },
+	{ file: "web/security-inbox.js", anchor: "export function repoScopeBlock" },
 ];
 export const load = async (_src: string, root: string): Promise<Modules> => await import(join(root, "web/security-inbox.js"));

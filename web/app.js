@@ -52,7 +52,7 @@ import {
 	restoreRequest, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, sourceUploadPath, STALE_TITLE, TRASH_PATH, trashRows, validateEditor, widgetValue,
 } from "./personas.js";
 import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
-import { canRestoreHeld, completeDetail, createAllowedValues, createSecurityBaseline, createSecurityInbox } from "./security-inbox.js";
+import { canRestoreHeld, completeDetail, createAllowedValues, createSecurityBaseline, createSecurityInbox, repoAllowed, repoScopeBlock } from "./security-inbox.js";
 
 installTooltips(document, window);
 
@@ -2754,19 +2754,32 @@ function renderAllowedValues() {
 	const model = allowedValues.state;
 	const list = $("security-allowed-list");
 	list.replaceChildren();
-	$("security-allowed-status").textContent = !model.online ? "연결이 끊겼습니다." : model.busy ? "삭제 처리 중…" : model.loading ? "불러오는 중…" : model.error || (model.ready && model.values.length === 0 ? "기억한 값이 없습니다." : "");
+	$("security-allowed-status").textContent = !model.online ? "연결이 끊겼습니다." : model.busy ? "처리 중…" : model.loading ? "불러오는 중…"
+		: model.error || model.notice || (model.ready && model.values.length === 0 ? "기억한 값이 없습니다." : "");
 	const locked = !model.online || model.loading || model.busy || !model.ready || Boolean(model.error);
 	$("security-allowed-refresh").disabled = !model.online || model.loading || model.busy;
 	$("security-allowed-clear").disabled = locked || model.values.length === 0;
+	// Improvement 232 (todo 21): each value's repository toggle judges against the baseline block's automatic items.
+	const auto = securityBaseline.state.auto;
 	for (const value of model.values) {
 		const row = make("li", "security-allowed-item");
 		row.dataset.allowedId = value.id;
 		const client = value.approvedBy.client === "android" ? "Android 앱" : "웹";
 		row.append(make("code", "security-value", value.value), make("div", "inbox-note", `${value.label} · ${dateTimeLabel(value.approvedAt)} · ${client}`));
+		const repo = repoAllowed(value);
+		const blocked = repoScopeBlock(value.value, auto);
+		if (blocked) row.append(make("div", "inbox-note", blocked));
+		const scope = make("button", "text-btn security-scope", repo ? "저장소 검사에도 허용 켜짐" : "저장소 검사에도 허용 꺼짐");
+		scope.setAttribute("aria-pressed", String(repo));
+		scope.classList.toggle("on", repo);
+		scope.disabled = locked || blocked !== "";
+		scope.onclick = async () => { allowedRemoval = undefined; await allowedValues.setScope(value.id, !repo); renderAllowedValues(); };
 		const remove = make("button", "text-btn", "제거");
 		remove.disabled = locked;
 		remove.onclick = () => { allowedRemoval = value.id; renderAllowedValues(); $("security-allowed-keep").focus(); };
-		row.append(remove); list.append(row);
+		const actions = make("div", "update-buttons");
+		actions.append(scope, remove);
+		row.append(actions); list.append(row);
 	}
 	const confirm = $("security-allowed-confirm");
 	confirm.hidden = allowedRemoval === undefined;
@@ -2785,8 +2798,14 @@ $("security-allowed-remove").onclick = async () => {
 };
 
 // ---- Improvement 232 (todo 20): the repository baseline terms, read-only automatic items and the exported file's state ----
-const securityBaseline = createSecurityBaseline(fetch, renderSecurityBaseline);
+const securityBaseline = createSecurityBaseline(fetch, onSecurityBaselineChanged);
 let baselineRemoval = undefined;
+
+function onSecurityBaselineChanged() {
+	renderSecurityBaseline();
+	// The remembered values' repository toggles judge against this block's automatic items (todo 21).
+	renderAllowedValues();
+}
 
 function renderSecurityBaseline() {
 	const model = securityBaseline.state;

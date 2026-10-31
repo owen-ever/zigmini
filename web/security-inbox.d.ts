@@ -31,10 +31,15 @@ export function createSecurityInbox(fetcher: Fetcher, changed?: () => void): {
 	supported(value: boolean): void; connect(): Promise<void>; disconnect(): void; hide(id: string): boolean;
 };
 export function createAllowedValues(fetcher: Fetcher, changed?: () => void): {
-	state: { revision: number; values: AllowedValue[]; online: boolean; busy: boolean; loading: boolean; error: string; ready: boolean };
+	state: { revision: number; values: AllowedValue[]; online: boolean; busy: boolean; loading: boolean; error: string; notice: string; ready: boolean };
 	refresh(): Promise<void>; connect(): Promise<void>; disconnect(): void; updated(revision: number): void;
 	remove(id?: string | null): Promise<void>;
+	setScope(id: string, repo: boolean): Promise<boolean>;
 };
+export type AllowScope = NonNullable<AllowedValue["scopes"]>[number];
+export function repoAllowed(value: Pick<AllowedValue, "scopes">): boolean;
+export function scopesFor(repo: boolean): AllowScope[];
+export function repoScopeBlock(value: string, auto: BaselineState["auto"]): string;
 export interface BaselineState {
 	revision: number; terms: SecurityBaselineTerm[]; auto: { home: string; user: string } | null;
 	exportedAt: string | null; exportError: string | null;

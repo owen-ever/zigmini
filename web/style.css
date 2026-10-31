@@ -706,6 +706,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .security-allowed-item .security-value { display: block; font-size: 12px; }
 #security-allowed-confirm[hidden], #security-baseline-confirm[hidden] { display: none; }
 .security-baseline-auto { border-style: dashed; }
+/* Improvement 232 (todo 21): a disabled control in the section (locked list, blocked repository toggle) reads as disabled, like .pe-actions. */
+#security-check .text-btn:disabled { opacity: 0.5; cursor: default; }
 @media (max-width: 640px) {
 	.security-actions .text-btn, .security-inbox-item .text-btn, #security-check .text-btn { min-height: 44px; }
 }
