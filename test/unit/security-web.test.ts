@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import * as Security from "../../web/security-inbox.js";
-import { GUARDS, held } from "./security-web.guards.ts";
+import type { BaselineState } from "../../web/security-inbox.js";
+import { BASELINE_AUTO, GUARDS, baselineTerm, held } from "./security-web.guards.ts";
 
 for (const guard of GUARDS) test(guard.name, () => guard.run(Security), 5_000);
 
@@ -16,12 +17,24 @@ class Node {
 	readonly children: (Node | string)[] = [];
 	readonly dataset: Record<string, string> = {};
 	readonly attributes = new Map<string, string>();
+	readonly classes = new Set<string>();
+	readonly classList = {
+		toggle: (name: string, force?: boolean) => {
+			const on = force ?? !this.classes.has(name);
+			if (on) this.classes.add(name); else this.classes.delete(name);
+			return on;
+		},
+	};
 	type = "";
 	disabled = false;
 	isConnected = false;
 	hidden = false;
+	focused = false;
+	value = "";
+	textContent: string;
 	onclick: (() => void | Promise<void>) | null = null;
-	constructor(readonly tag = "", readonly className = "", readonly textContent = "") {}
+	constructor(readonly tag = "", readonly className = "", textContent = "") { this.textContent = textContent; }
+	focus() { this.focused = true; }
 	append(...nodes: (Node | string)[]) { this.children.push(...nodes); }
 	replaceChildren(...nodes: (Node | string)[]) { this.children.splice(0, this.children.length, ...nodes); }
 	setAttribute(name: string, value: string) { this.attributes.set(name, value); }
@@ -212,4 +225,124 @@ test("enabled-only settings leave support discovery to the actual allowed-values
 	context.allowedValues.state.online = false;
 	functions.onAllowedValuesChanged();
 	expect(support).toEqual([false, true, false]);
+});
+
+const BASELINE_IDS = [
+	"security-baseline-list", "security-baseline-status", "security-baseline-refresh", "security-baseline-add", "security-baseline-export",
+	"security-baseline-confirm", "security-baseline-remove", "security-baseline-keep", "security-baseline-input",
+];
+const TERM = baselineTerm("term-1", "synthetic", "term", "one");
+async function renderBaseline(state: Partial<BaselineState>) {
+	const nodes = new Map(BASELINE_IDS.map((id) => [id, new Node("div")]));
+	const model: BaselineState = {
+		revision: -1, terms: [], auto: null, exportedAt: null, exportError: null,
+		online: false, busy: false, loading: false, error: "", notice: "", ready: false, ...state,
+	};
+	const context = {
+		securityBaseline: { state: model }, $: (id: string) => nodes.get(id), make,
+		dateTimeLabel: (value: string) => `at ${value}`, baselineRemoval: undefined,
+	};
+	const render = new Function(...Object.keys(context), `${await hook("renderSecurityBaseline")};return renderSecurityBaseline;`)(...Object.values(context));
+	render();
+	const node = (id: string) => nodes.get(id)!;
+	const rows = () => node("security-baseline-list").children.filter((n): n is Node => n instanceof Node);
+	const buttons = () => rows().flatMap((row) => row.children.filter((n): n is Node => n instanceof Node && n.tag === "button"));
+	return { model, node, rows, buttons, render };
+}
+
+test("the baseline block shows automatic items read-only, terms with delete, and the exported file's state", async () => {
+	// Given: a connected list with one term and both automatic items.
+	const ui = await renderBaseline({
+		online: true, ready: true, revision: 5, terms: [TERM], auto: BASELINE_AUTO, exportedAt: "2026-10-31T01:02:03.000Z",
+	});
+	const rows = ui.rows();
+	expect(rows).toHaveLength(3);
+	for (const [index, value] of [BASELINE_AUTO.home, BASELINE_AUTO.user].entries()) {
+		const row = rows[index]!;
+		expect(row.className).toContain("security-baseline-auto");
+		expect(row.children.find((n): n is Node => n instanceof Node && n.className === "security-value")?.textContent).toBe(value);
+		expect(row.children.find((n): n is Node => n instanceof Node && n.className === "inbox-note")?.textContent).toContain("읽기 전용");
+		expect(row.children.some((n) => n instanceof Node && n.tag === "button")).toBe(false);
+	}
+	const termRow = rows[2]!;
+	expect(termRow.dataset.termId).toBe(TERM.id);
+	expect(termRow.children.find((n): n is Node => n instanceof Node && n.className === "security-value")?.textContent).toBe(TERM.value);
+	expect(ui.buttons()).toHaveLength(1);
+	expect(ui.buttons()[0]?.disabled).toBe(false);
+	expect(ui.node("security-baseline-export").textContent).toBe("기준 파일: 개정 5 · 마지막 기록 at 2026-10-31T01:02:03.000Z");
+	expect(ui.node("security-baseline-export").classes.has("error")).toBe(false);
+	expect(ui.node("security-baseline-status").textContent).toBe("");
+	expect(ui.node("security-baseline-add").disabled).toBe(false);
+	expect(ui.node("security-baseline-refresh").disabled).toBe(false);
+	expect(ui.node("security-baseline-confirm").hidden).toBe(true);
+	// When: the term's delete button is pressed.
+	await ui.buttons()[0]?.onclick?.();
+	// Then: the inline confirmation opens with focus on keeping the term.
+	expect(ui.node("security-baseline-confirm").hidden).toBe(false);
+	expect(ui.node("security-baseline-keep").focused).toBe(true);
+	expect(ui.node("security-baseline-remove").disabled).toBe(false);
+	// And: an export failure and a never-written file are both visible.
+	const failed = await renderBaseline({ online: true, ready: true, revision: 6, exportedAt: "2026-10-31T01:02:03.000Z", exportError: "write_failed" });
+	expect(failed.node("security-baseline-export").textContent).toBe("기준 파일: 개정 6 · 기록 실패 (write_failed)");
+	expect(failed.node("security-baseline-export").classes.has("error")).toBe(true);
+	const unwritten = await renderBaseline({ online: true, ready: true, revision: 0 });
+	expect(unwritten.node("security-baseline-export").textContent).toBe("기준 파일: 개정 0 · 아직 기록하지 않았습니다");
+	expect(unwritten.node("security-baseline-status").textContent).toBe("추가한 용어가 없습니다.");
+});
+
+test("the baseline block locks its controls and shows one status line per state", async () => {
+	const cases: [Partial<BaselineState>, string, { add: boolean; refresh: boolean; remove: boolean }][] = [
+		[{ terms: [TERM] }, "연결이 끊겼습니다.", { add: true, refresh: true, remove: true }],
+		[{ online: true, ready: true, loading: true, terms: [TERM] }, "불러오는 중…", { add: true, refresh: true, remove: true }],
+		[{ online: true, ready: true, busy: true, terms: [TERM] }, "처리 중…", { add: true, refresh: true, remove: true }],
+		[{ online: true, ready: true, error: "read failed", notice: "ignored", terms: [TERM] }, "read failed", { add: true, refresh: false, remove: true }],
+		[{ online: true, ready: true, notice: "server said no", terms: [TERM] }, "server said no", { add: false, refresh: false, remove: false }],
+		[{ online: true, terms: [TERM] }, "", { add: true, refresh: false, remove: true }],
+	];
+	for (const [state, status, disabled] of cases) {
+		const ui = await renderBaseline(state);
+		expect(ui.node("security-baseline-status").textContent).toBe(status);
+		expect(ui.node("security-baseline-add").disabled).toBe(disabled.add);
+		expect(ui.node("security-baseline-refresh").disabled).toBe(disabled.refresh);
+		expect(ui.buttons().map((b) => b.disabled)).toEqual([disabled.remove]);
+		expect(ui.node("security-baseline-remove").disabled).toBe(disabled.remove);
+		expect(ui.node("security-baseline-export").textContent).toBe(state.ready ? `기준 파일: 개정 -1 · 아직 기록하지 않았습니다` : "");
+	}
+});
+
+test("submitting a term clears the input only when the server applied it", async () => {
+	const input = new Node("input");
+	const calls: string[] = [];
+	let prevented = 0;
+	let outcome = false;
+	const context = {
+		securityBaseline: { add: async (value: string) => { calls.push(value); return outcome; } },
+		$: () => input,
+	};
+	const submit = new Function(...Object.keys(context), `${await hook("submitSecurityBaseline")};return submitSecurityBaseline;`)(...Object.values(context));
+	const event = { preventDefault: () => { prevented++; } };
+	input.value = `  ${TERM.value}  `;
+	await submit(event);
+	expect(calls).toEqual([`  ${TERM.value}  `]);
+	expect(input.value).toBe(`  ${TERM.value}  `);
+	outcome = true;
+	await submit(event);
+	expect(calls).toHaveLength(2);
+	expect(input.value).toBe("");
+	expect(prevented).toBe(2);
+});
+
+test("confirming a delete removes the armed term once and re-renders", async () => {
+	const removed: string[] = [];
+	let renders = 0;
+	const context = {
+		baselineRemoval: TERM.id,
+		securityBaseline: { remove: async (id: string) => { removed.push(id); return true; } },
+		renderSecurityBaseline: () => { renders++; },
+	};
+	const remove = new Function(...Object.keys(context), `${await hook("removeSecurityBaselineTerm")};return removeSecurityBaselineTerm;`)(...Object.values(context));
+	await remove();
+	await remove();
+	expect(removed).toEqual([TERM.id]);
+	expect(renders).toBe(1);
 });

@@ -209,6 +209,21 @@
           <button type="button" class="text-btn danger" id="security-allowed-remove">제거 확인</button>
           <button type="button" class="text-btn" id="security-allowed-keep">그대로 두기</button>
         </div>
+        <div class="section-label"><span id="security-baseline-title">보안 기준</span></div>
+        <p class="update-note">저장소·릴리스 보안검사가 찾는 개인 문자열입니다. 게이트웨이가 이 목록을 기준 파일로 내보내고, <code>zigmini scan</code>이 그 파일로 검사합니다. 홈 폴더 경로와 계정 이름은 자동 항목이라 지울 수 없습니다. 값은 이 화면에서만 보입니다.</p>
+        <form class="access-form" id="security-baseline-form" aria-labelledby="security-baseline-title">
+          <input class="access-input" id="security-baseline-input" type="text" autocomplete="off" spellcheck="false" placeholder="추가할 개인 문자열" aria-label="추가할 개인 문자열">
+          <button type="submit" class="text-btn" id="security-baseline-add" disabled>추가</button>
+          <button type="button" class="text-btn" id="security-baseline-refresh" disabled>목록 확인 / 다시 시도</button>
+        </form>
+        <p class="enroll-message" id="security-baseline-status" role="status" aria-live="polite"></p>
+        <p class="enroll-message" id="security-baseline-export"></p>
+        <ul class="security-allowed-list" id="security-baseline-list" aria-label="보안 기준 용어"></ul>
+        <div class="inbox-dismiss mode-cancel" id="security-baseline-confirm" hidden>
+          <p class="inbox-dismiss-text">이 용어를 기준에서 지웁니다. 다음 저장소 검사부터 이 값을 찾지 않습니다. 이미 시작한 검사는 바뀌지 않습니다.</p>
+          <button type="button" class="text-btn danger" id="security-baseline-remove">삭제 확인</button>
+          <button type="button" class="text-btn" id="security-baseline-keep">그대로 두기</button>
+        </div>
       </section>
       <section class="settings-section" id="notification-settings" aria-labelledby="notification-title">
         <div class="section-label"><label id="notification-title" for="notification-mode">알림</label></div>

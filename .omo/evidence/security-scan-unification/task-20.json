@@ -1,0 +1,115 @@
+{
+  "task": 20,
+  "title": "web settings: the security baseline block (terms list/add/delete, read-only automatic items, exported file revision and time)",
+  "work": "1cedcbe3 (security scan unification, improvement 232)",
+  "branch": "feat/security-baseline-ui",
+  "base": "b49dac38",
+  "worktree": "~/Developer/zigmini-gateway-wt/secscan-1cedcbe3-web",
+  "files": {
+    "web/index.html": "security-baseline block inside the existing security-check section: label, note, add form (input + 추가 + 목록 확인 / 다시 시도), live status, export line, list, inline delete confirmation",
+    "web/security-inbox.js": "BASELINE_PATH, createSecurityBaseline(fetcher, changed) following createAllowedValues: revision/wanted gating, add/remove with expectedRevision, 409/404 re-read without retry, 400 reason shown as given, empty value refused locally",
+    "web/security-inbox.d.ts": "BASELINE_PATH, BaselineState, createSecurityBaseline types",
+    "web/app.js": "controller instance, renderSecurityBaseline, submitSecurityBaseline, removeSecurityBaselineTerm, button handlers, connect/disconnect beside allowedValues, security-check.allowed-values.updated also drives securityBaseline.updated",
+    "web/style.css": "#security-baseline-confirm[hidden] rule shared with the allowed confirm; dashed border for read-only automatic rows (.security-baseline-auto)",
+    "test/unit/security-web.test.ts": "4 new cases: render (auto items read-only, terms with delete, export line, confirmation focus), per-state locks and status line, submit clears input only on success, confirmed delete removes once",
+    "test/unit/security-web.guards.ts": "9 new baseline guards, baseline fixtures, wire().arrival() (non-consuming watcher), refused()/settledWithoutRequest()/rereadOf() helpers, new MUTATION_REGIONS anchor createSecurityBaseline",
+    "test/mutation/security-web.test.ts": "unchanged: the bundle reads MUTATION_REGIONS from the guards module"
+  },
+  "new_tests": {
+    "test_blocks": 4,
+    "guard_functions": 9,
+    "guard_share": "9 / (4 + 9) = 0.69"
+  },
+  "checks": [
+    {
+      "name": "typecheck",
+      "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run typecheck",
+      "exit": 0
+    },
+    {
+      "name": "unit (green)",
+      "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun test test/unit/security-web.test.ts",
+      "exit": 0,
+      "pass": 61,
+      "fail": 0,
+      "expects": 94
+    },
+    {
+      "name": "unit (red, base web files)",
+      "command": "same test and guard files run in a temp tree holding b49dac38:web/app.js and b49dac38:web/security-inbox.js",
+      "pass": 48,
+      "fail": 13,
+      "note": "exactly the 13 new cases fail (9 guards + 4 DOM/handler cases); temp tree removed"
+    },
+    {
+      "name": "region sweep (seed-independent)",
+      "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun <scratch script: enumerateMutants([createSecurityBaseline region]) then runMutant for every candidate with the security-web GuardSpec>",
+      "candidates": 59,
+      "killed": 59,
+      "timeouts": 0,
+      "survivors": 0,
+      "control_ms": 67,
+      "max_mutant_ms": 113,
+      "total_ms": 5760,
+      "note": "scratch script lived outside the repository and is not committed; an earlier pass killed 8 candidates only by the 5 s timeout, so the guards were made hang-proof (arrival watcher, count-before-await) and re-run"
+    },
+    {
+      "name": "mutation bundle (official)",
+      "command": "ZGW_MUTATION_EVIDENCE_DIR=.omo/evidence/security-scan-unification env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun run test:mutation security-web",
+      "exit": 0,
+      "seed": 2123230781,
+      "sample": 24,
+      "candidates": 226,
+      "killed": 24,
+      "survivors": 0,
+      "excluded": 0,
+      "ms": 7286,
+      "receipt": ".omo/evidence/security-scan-unification/security-web-seed2123230781.json"
+    }
+  ],
+  "visual": {
+    "engine": "Aside CLI `aside repl` (first-priority engine), tabs opened by this task only and closed after each capture (TABS_LEFT 0)",
+    "page": "static preview served on 127.0.0.1:18655 from the real security-check section of web/index.html, the real style.css and the real renderSecurityBaseline source sliced from web/app.js, fed with synthetic fixture states (home path and account name assembled at run time as zorblax values)",
+    "states": [
+      "ready at 1280 and 320",
+      "notice + delete confirmation at 320",
+      "export error at 1280",
+      "offline at 320"
+    ],
+    "dom_assertions": "documentElement.scrollWidth == innerWidth in every state (320 and 1280); every security-check button inside the viewport; no overlapping button rects; baseline buttons 44 px tall at 320; the confirmation stacks its two buttons full width at 320",
+    "captures_local_only": [
+      "task-20-ready-320.png",
+      "task-20-notice-320.png",
+      "task-20-ready-1280.png"
+    ],
+    "findings": "block matches the allowed-values block (12 px labels, muted notes, text-btn controls, 8 px gaps, 4 px radii, border/muted tokens); long term values wrap inside the card; read-only automatic rows use a dashed border and carry a 읽기 전용 note and no button"
+  },
+  "behaviour": {
+    "add": "POST /api/settings/security-check/baseline {value: <trimmed>, expectedRevision: <shown revision>}; 200 re-reads the list once and clears the input; 400 shows the server's error/reason beside the input and keeps the typed value; 409 re-reads the newest list, never retries, shows a notice",
+    "remove": "DELETE /api/settings/security-check/baseline/<encoded id> {expectedRevision}; 200 re-reads; 404/409 re-read with a notice; other failures leave an unconfirmed error that blocks writes until a read succeeds",
+    "revision_event": "security-check.allowed-values.updated (shared security_allow_revision) calls securityBaseline.updated(revision): a higher revision re-reads, an equal or lower one does not; a list between the cached and the wanted revision is rejected",
+    "storage": "nothing is written to browser storage; values are shown only on this screen"
+  },
+  "deviations": [
+    {
+      "what": "web/app.js was edited although the node's writable list did not name it",
+      "why": "the DOM render of the existing allowed-values block (renderAllowedValues), the socket connect/disconnect calls and the revision event switch all live in web/app.js; the plan's todo 20/21 references place that rendering in web/security-inbox.js, which only holds the pure controllers. Without the app.js wiring the block could neither render nor follow revision events. No parallel wave-3 node edits web/app.js (23 is Android-only, 27 is docs); the diff mirrors the allowed-values wiring and stays local to the security section"
+    },
+    {
+      "what": "write lock is `!ready || busy || loading || error` instead of copying the allowed-values `!online || busy || loading || !ready || error`",
+      "why": "ready already implies online (disconnect clears it synchronously; a read applies it only inside its own generation), and the redundant term made its logical-flip mutants equivalent and unkillable"
+    },
+    {
+      "what": "test/unit/security-web.guards.ts wire() gained a non-consuming arrival() watcher and the baseline guards use refused()/settledWithoutRequest()",
+      "why": "guards must fail fast instead of hanging for the 5 s per-mutant limit when a mutant lets a write or read slip through"
+    }
+  ],
+  "observations_outside_scope": [
+    {
+      "what": "existing createSecurityInbox region: the negation mutant of `if (!entry) return;` (web/security-inbox.js:116, decide) is killed only by the 5 s timeout in this run's sample",
+      "kind": "CONFIRMED (receipt security-web-seed2123230781.json, verdict timeout)",
+      "impact": "none on correctness; each such sample costs 5 s of the 120 s bundle budget"
+    }
+  ],
+  "cleanup": "preview server stopped; Aside tabs closed; red-check temp tree removed; no gateway, DB or production resource touched"
+}

@@ -704,7 +704,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .security-allowed-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .security-allowed-item { padding: 8px; border: 1px solid var(--border); border-radius: 4px; min-width: 0; }
 .security-allowed-item .security-value { display: block; font-size: 12px; }
-#security-allowed-confirm[hidden] { display: none; }
+#security-allowed-confirm[hidden], #security-baseline-confirm[hidden] { display: none; }
+.security-baseline-auto { border-style: dashed; }
 @media (max-width: 640px) {
 	.security-actions .text-btn, .security-inbox-item .text-btn, #security-check .text-btn { min-height: 44px; }
 }

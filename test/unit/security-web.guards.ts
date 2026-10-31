@@ -2,6 +2,7 @@ import { deepStrictEqual, strictEqual, ok } from "node:assert/strict";
 import { join } from "node:path";
 import type * as Security from "../../web/security-inbox.js";
 import type { Fetcher, HeldDetail } from "../../web/security-inbox.js";
+import type { SecurityBaselineTerm } from "../../src/store.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 export type Modules = typeof Security;
@@ -23,6 +24,7 @@ type WireRequest = {
 export function wire() {
 	const requests: WireRequest[] = [];
 	const listeners: ((request: WireRequest) => void)[] = [];
+	const watchers: ((request: WireRequest) => void)[] = [];
 	const queued: WireRequest[] = [];
 	const fetcher: Fetcher = (path, init) => {
 		const gate = Promise.withResolvers<Response>();
@@ -32,6 +34,7 @@ export function wire() {
 			reject: () => gate.reject(new TypeError("synthetic_transport")),
 		};
 		requests.push(request);
+		for (const watcher of watchers) watcher(request);
 		const listener = listeners.shift();
 		if (listener) listener(request); else queued.push(request);
 		return gate.promise;
@@ -44,6 +47,8 @@ export function wire() {
 			if (request) gate.resolve(request); else listeners.push(gate.resolve);
 			return gate.promise;
 		},
+		/** Resolves with the next request without consuming it: a race partner for "no request may follow". */
+		arrival: () => new Promise<WireRequest>((resolve) => { watchers.push(resolve); }),
 	};
 }
 async function fixture(m: Modules, changed = () => {}) {
@@ -69,6 +74,45 @@ async function settings(m: Modules, changed = () => {}) {
 	}] });
 	await done;
 	return { ...network, controller };
+}
+/** Synthetic automatic items, assembled at run time like every other test value. */
+export const BASELINE_AUTO = { home: ["", "Users", "zorblax"].join("/"), user: "zorblax" };
+export function baselineTerm(id: string, ...parts: string[]): SecurityBaselineTerm {
+	return { id, value: parts.join("-"), addedAt: "2026-10-31T00:00:00.000Z" };
+}
+export function baselineList(revision: number, terms: SecurityBaselineTerm[], patch: Record<string, unknown> = {}) {
+	return { revision, baselineId: "baseline-1", terms, auto: BASELINE_AUTO, exportedAt: "2026-10-31T01:02:03.000Z", exportError: null, ...patch };
+}
+const TERM_ONE = baselineTerm("term-1", "synthetic", "term", "one");
+const TERM_TWO = baselineTerm("term-2", "synthetic", "term", "two");
+/** A connected baseline controller holding revision 4 with one term; fails fast when a read is missing or not applied. */
+async function baseline(m: Modules, changed = () => {}) {
+	const network = wire();
+	const controller = m.createSecurityBaseline(network.fetcher, changed);
+	const next = network.next();
+	const done = controller.connect();
+	strictEqual(network.requests.length, 1, "baseline_connect_read_missing");
+	(await next).resolve(baselineList(4, [TERM_ONE]));
+	await done;
+	strictEqual(controller.state.ready, true, "baseline_list_not_applied");
+	return { ...network, controller };
+}
+/** The re-read a write issues, or null when the write settled without one: a fast failure instead of a hang. */
+function rereadOf(f: ReturnType<typeof wire>, done: Promise<boolean>): Promise<WireRequest | null> {
+	return Promise.race([done.then(() => null), f.next()]);
+}
+/** A write the controller must refuse: the request count is checked before awaiting, so a broken lock fails instead of hanging. */
+function refused(f: ReturnType<typeof wire>, write: () => Promise<boolean>): Promise<boolean> {
+	const before: number = f.requests.length;
+	const result = write();
+	strictEqual(f.requests.length, before, "refused_write_sent");
+	return result;
+}
+/** A write that must settle without issuing another request; an unexpected request fails fast instead of hanging. */
+async function settledWithoutRequest(f: ReturnType<typeof wire>, done: Promise<boolean>): Promise<boolean> {
+	const outcome = await Promise.race([done.then((result) => ({ result })), f.arrival().then(() => null)]);
+	ok(outcome, "unexpected_request_after_write");
+	return outcome.result;
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
@@ -744,6 +788,397 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(f.controller.state.revision, 5);
 		strictEqual(f.controller.state.error, "");
 	} },
+	{ name: "baseline-starts-idle-and-sends-nothing-before-a-connection", run: async (m) => {
+		// Given: a baseline controller that has never connected.
+		const f = wire();
+		const controller = m.createSecurityBaseline(f.fetcher);
+		deepStrictEqual(controller.state, {
+			revision: -1, terms: [], auto: null, exportedAt: null, exportError: null,
+			online: false, busy: false, loading: false, error: "", notice: "", ready: false,
+		});
+		// When: reads and writes are attempted offline.
+		const read = controller.refresh();
+		strictEqual(f.requests.length, 0, "offline_read_sent");
+		await read;
+		strictEqual(await refused(f, () => controller.add(TERM_TWO.value)), false);
+		strictEqual(await refused(f, () => controller.remove(TERM_ONE.id)), false);
+		strictEqual(controller.state.notice, "");
+		strictEqual(await refused(f, () => controller.add("   ")), false);
+		// Then: nothing reaches the network, and only the empty input leaves a notice.
+		strictEqual(f.requests.length, 0);
+		ok(controller.state.notice);
+		strictEqual(controller.state.busy, false);
+	} },
+	{ name: "baseline-connect-reads-the-list-and-applies-every-field", run: async (m) => {
+		const f = wire();
+		const seen: boolean[] = [];
+		const controller = m.createSecurityBaseline(f.fetcher, () => { seen.push(controller.state.loading); });
+		const next = f.next();
+		const connected = controller.connect();
+		strictEqual(f.requests.length, 1);
+		const request = await next;
+		strictEqual(request.path, m.BASELINE_PATH);
+		strictEqual(request.init.cache, "no-store");
+		strictEqual(request.init.method, undefined);
+		strictEqual(controller.state.online, true);
+		strictEqual(controller.state.loading, true);
+		strictEqual(controller.state.ready, false);
+		request.resolve(baselineList(4, [TERM_ONE], { exportError: "write_failed" }));
+		await connected;
+		deepStrictEqual(seen, [true, false]);
+		strictEqual(controller.state.revision, 4);
+		deepStrictEqual(controller.state.terms, [TERM_ONE]);
+		deepStrictEqual(controller.state.auto, BASELINE_AUTO);
+		strictEqual(controller.state.exportedAt, "2026-10-31T01:02:03.000Z");
+		strictEqual(controller.state.exportError, "write_failed");
+		strictEqual(controller.state.ready, true);
+		strictEqual(controller.state.loading, false);
+		strictEqual(controller.state.error, "");
+		strictEqual(controller.state.notice, "");
+	} },
+	{ name: "baseline-add-uses-cas-trims-reads-once-and-resolves-true", run: async (m) => {
+		const f = await baseline(m);
+		const next = f.next();
+		const done = f.controller.add(`  ${TERM_TWO.value}  `);
+		strictEqual(f.requests.length, 2);
+		strictEqual(f.controller.state.busy, true);
+		// A second write during the first sends nothing.
+		strictEqual(await refused(f, () => f.controller.add(TERM_TWO.value)), false);
+		strictEqual(await refused(f, () => f.controller.remove(TERM_ONE.id)), false);
+		strictEqual(f.requests.length, 2);
+		const request = await next;
+		strictEqual(request.path, m.BASELINE_PATH);
+		strictEqual(request.init.method, "POST");
+		deepStrictEqual(request.init.headers, { "content-type": "application/json" });
+		deepStrictEqual(JSON.parse(String(request.init.body)), { value: TERM_TWO.value, expectedRevision: 4 });
+		const reread = rereadOf(f, done);
+		request.resolve({ revision: 5, term: TERM_TWO });
+		const read = await reread;
+		ok(read, "add_without_reread");
+		strictEqual(read.path, m.BASELINE_PATH);
+		strictEqual(read.init.method, undefined);
+		read.resolve(baselineList(5, [TERM_ONE, TERM_TWO]));
+		strictEqual(await done, true);
+		strictEqual(f.controller.state.revision, 5);
+		deepStrictEqual(f.controller.state.terms, [TERM_ONE, TERM_TWO]);
+		strictEqual(f.controller.state.busy, false);
+		strictEqual(f.controller.state.error, "");
+		strictEqual(f.controller.state.notice, "");
+		strictEqual(f.requests.length, 3);
+	} },
+	{ name: "baseline-remove-uses-cas-encodes-the-id-and-reads-once", run: async (m) => {
+		const f = await baseline(m);
+		const next = f.next();
+		const done = f.controller.remove("term/1");
+		strictEqual(f.requests.length, 2);
+		const request = await next;
+		strictEqual(request.path, `${m.BASELINE_PATH}/term%2F1`);
+		strictEqual(request.init.method, "DELETE");
+		deepStrictEqual(JSON.parse(String(request.init.body)), { expectedRevision: 4 });
+		const reread = rereadOf(f, done);
+		request.resolve({ revision: 5, removed: 1 });
+		const read = await reread;
+		ok(read, "remove_without_reread");
+		read.resolve(baselineList(5, []));
+		strictEqual(await done, true);
+		strictEqual(f.controller.state.terms.length, 0);
+		strictEqual(f.controller.state.revision, 5);
+		strictEqual(f.controller.state.notice, "");
+		strictEqual(f.requests.length, 3);
+	} },
+	{ name: "baseline-conflict-and-missing-term-re-read-the-newest-list-and-never-retry", run: async (m) => {
+		const f = await baseline(m);
+		const next = f.next();
+		const done = f.controller.add(TERM_TWO.value);
+		const request = await next;
+		const reread = rereadOf(f, done);
+		request.resolve({ error: "baseline_conflict", revision: 6 }, 409);
+		const read = await reread;
+		ok(read, "conflict_without_reread");
+		strictEqual(read.init.method, undefined);
+		strictEqual(read.path, m.BASELINE_PATH);
+		const other = baselineTerm("term-9", "synthetic", "term", "nine");
+		read.resolve(baselineList(6, [TERM_ONE, other]));
+		// Then: the newest list replaces the shown one, the write is not retried, and the next write is possible.
+		strictEqual(await done, false);
+		strictEqual(f.controller.state.revision, 6);
+		deepStrictEqual(f.controller.state.terms, [TERM_ONE, other]);
+		ok(f.controller.state.notice);
+		strictEqual(f.controller.state.error, "");
+		strictEqual(f.controller.state.busy, false);
+		strictEqual(f.requests.filter((r) => r.init.method === "POST").length, 1);
+		const retry = f.next();
+		const retried = f.controller.add(TERM_TWO.value);
+		strictEqual(f.requests.length, 4);
+		const second = await retry;
+		deepStrictEqual(JSON.parse(String(second.init.body)), { value: TERM_TWO.value, expectedRevision: 6 });
+		const after = rereadOf(f, retried);
+		second.resolve({ revision: 7, term: TERM_TWO });
+		const afterRead = await after;
+		ok(afterRead, "retry_without_reread");
+		afterRead.resolve(baselineList(7, [TERM_ONE, other, TERM_TWO]));
+		strictEqual(await retried, true);
+		strictEqual(f.controller.state.notice, "");
+		// A term already removed elsewhere re-reads as well.
+		const gone = f.next();
+		const removing = f.controller.remove(other.id);
+		const deletion = await gone;
+		const afterGone = rereadOf(f, removing);
+		deletion.resolve({ error: "term_not_found" }, 404);
+		const goneRead = await afterGone;
+		ok(goneRead, "missing_term_without_reread");
+		goneRead.resolve(baselineList(8, [TERM_ONE, TERM_TWO]));
+		strictEqual(await removing, false);
+		strictEqual(f.controller.state.revision, 8);
+		deepStrictEqual(f.controller.state.terms, [TERM_ONE, TERM_TWO]);
+		ok(f.controller.state.notice);
+		strictEqual(f.controller.state.error, "");
+	} },
+	{ name: "baseline-rejections-keep-the-list-send-no-read-and-leave-writes-open", run: async (m) => {
+		const f = await baseline(m);
+		strictEqual(await refused(f, () => f.controller.add("   ")), false);
+		strictEqual(f.requests.length, 1);
+		ok(f.controller.state.notice);
+		const next = f.next();
+		const loop = f.controller.add(["loop", "value"].join("-"));
+		strictEqual(f.requests.length, 2);
+		(await next).resolve({ error: "term_invalid", reason: "loopback" }, 400);
+		strictEqual(await settledWithoutRequest(f, loop), false);
+		// Then: the server's reason is shown as given, nothing is re-read, and the list stays.
+		strictEqual(f.requests.length, 2);
+		ok(f.controller.state.notice.includes("loopback"));
+		strictEqual(f.controller.state.error, "");
+		strictEqual(f.controller.state.busy, false);
+		deepStrictEqual(f.controller.state.terms, [TERM_ONE]);
+		const dupNext = f.next();
+		const dup = f.controller.add(TERM_ONE.value);
+		(await dupNext).resolve({ error: "term_duplicate" }, 400);
+		strictEqual(await settledWithoutRequest(f, dup), false);
+		strictEqual(f.controller.state.notice, "이미 기준에 있는 값입니다.");
+		strictEqual(f.requests.length, 3);
+		// A corrected value still goes out against the same revision.
+		const okNext = f.next();
+		const fixed = f.controller.add(TERM_TWO.value);
+		strictEqual(f.requests.length, 4);
+		const accepted = await okNext;
+		deepStrictEqual(JSON.parse(String(accepted.init.body)), { value: TERM_TWO.value, expectedRevision: 4 });
+		const reread = rereadOf(f, fixed);
+		accepted.resolve({ revision: 5, term: TERM_TWO });
+		const read = await reread;
+		ok(read, "accepted_without_reread");
+		read.resolve(baselineList(5, [TERM_ONE, TERM_TWO]));
+		strictEqual(await fixed, true);
+		strictEqual(f.controller.state.notice, "");
+	} },
+	{ name: "baseline-unconfirmed-writes-and-failed-reads-block-writes-until-a-read-succeeds", run: async (m) => {
+		for (const transportFailure of [true, false]) {
+			const f = await baseline(m);
+			const next = f.next();
+			const done = f.controller.add(TERM_TWO.value);
+			const request = await next;
+			if (transportFailure) request.reject();
+			else request.resolve({ error: "baseline_persist_failed" }, 503);
+			strictEqual(await settledWithoutRequest(f, done), false);
+			// Then: no re-read, an unconfirmed error, and every write is refused until a read succeeds.
+			strictEqual(f.requests.length, 2);
+			ok(f.controller.state.error);
+			strictEqual(f.controller.state.busy, false);
+			deepStrictEqual(f.controller.state.terms, [TERM_ONE]);
+			strictEqual(await refused(f, () => f.controller.add(TERM_TWO.value)), false);
+			strictEqual(await refused(f, () => f.controller.remove(TERM_ONE.id)), false);
+			strictEqual(f.requests.length, 2);
+			const reread = f.next();
+			const read = f.controller.refresh();
+			strictEqual(f.requests.length, 3);
+			// A read in flight refuses writes too.
+			strictEqual(await refused(f, () => f.controller.add(TERM_TWO.value)), false);
+			strictEqual(f.requests.length, 3);
+			(await reread).resolve(baselineList(4, [TERM_ONE]));
+			await read;
+			strictEqual(f.controller.state.error, "");
+			const retry = f.next();
+			const retried = f.controller.add(TERM_TWO.value);
+			strictEqual(f.requests.length, 4);
+			const second = await retry;
+			strictEqual(second.init.method, "POST");
+			const after = rereadOf(f, retried);
+			second.resolve({ revision: 5, term: TERM_TWO });
+			const afterRead = await after;
+			ok(afterRead, "retry_without_reread");
+			afterRead.resolve(baselineList(5, [TERM_ONE, TERM_TWO]));
+			strictEqual(await retried, true);
+		}
+		// Failed, malformed and transport-broken reads keep the shown list and block writes.
+		const reads: [unknown, number][] = [
+			[{ revision: 9, terms: [] }, 503], [{ revision: 6.5, terms: [] }, 200], [{ revision: 6, terms: {} }, 200], [{ error: "not_found" }, 404],
+		];
+		for (const [body, status] of reads) {
+			const f = await baseline(m);
+			const next = f.next();
+			const read = f.controller.refresh();
+			(await next).resolve(body, status);
+			await read;
+			strictEqual(f.controller.state.revision, 4);
+			deepStrictEqual(f.controller.state.terms, [TERM_ONE]);
+			strictEqual(f.controller.state.ready, true);
+			strictEqual(f.controller.state.loading, false);
+			ok(f.controller.state.error);
+			strictEqual(await refused(f, () => f.controller.add(TERM_TWO.value)), false);
+			strictEqual(f.requests.length, 2);
+		}
+		const f = await baseline(m);
+		const next = f.next();
+		const read = f.controller.refresh();
+		(await next).reject();
+		await read;
+		ok(f.controller.state.error);
+		strictEqual(f.controller.state.loading, false);
+		strictEqual(f.controller.state.revision, 4);
+	} },
+	{ name: "baseline-revision-gating-rejects-older-lists-and-reads-only-on-higher-events", run: async (m) => {
+		let changed = () => {};
+		const f = await baseline(m, () => changed());
+		// Equal or lower live revisions never read.
+		f.controller.updated(4);
+		f.controller.updated(3);
+		strictEqual(f.requests.length, 1);
+		const settled = Promise.withResolvers<void>();
+		changed = () => { if (!f.controller.state.loading) settled.resolve(); };
+		const next = f.next();
+		f.controller.updated(6);
+		strictEqual(f.requests.length, 2);
+		(await next).resolve(baselineList(5, []));
+		await settled.promise;
+		// A list between the cached and the wanted revision is rejected and blocks writes.
+		strictEqual(f.controller.state.revision, 4);
+		deepStrictEqual(f.controller.state.terms, [TERM_ONE]);
+		ok(f.controller.state.error);
+		strictEqual(await refused(f, () => f.controller.add(TERM_TWO.value)), false);
+		strictEqual(f.requests.length, 2);
+		changed = () => {};
+		const again = f.next();
+		const read = f.controller.refresh();
+		(await again).resolve(baselineList(6, []));
+		await read;
+		strictEqual(f.controller.state.revision, 6);
+		strictEqual(f.controller.state.terms.length, 0);
+		strictEqual(f.controller.state.error, "");
+		f.controller.updated(6);
+		strictEqual(f.requests.length, 3);
+		// An equal revision is accepted again: the comparison is at-or-above, not strictly above.
+		const equal = f.next();
+		const reread = f.controller.refresh();
+		(await equal).resolve(baselineList(6, [TERM_ONE]));
+		await reread;
+		deepStrictEqual(f.controller.state.terms, [TERM_ONE]);
+		strictEqual(f.controller.state.error, "");
+		// A write's reported revision outranks an older re-read.
+		const g = await baseline(m);
+		const post = g.next();
+		const done = g.controller.add(TERM_TWO.value);
+		const request = await post;
+		const stale = rereadOf(g, done);
+		request.resolve({ revision: 5, term: TERM_TWO });
+		const staleRead = await stale;
+		ok(staleRead, "add_without_reread");
+		staleRead.resolve(baselineList(4, [TERM_ONE, TERM_TWO]));
+		strictEqual(await done, true);
+		strictEqual(g.controller.state.revision, 4);
+		deepStrictEqual(g.controller.state.terms, [TERM_ONE]);
+		ok(g.controller.state.error);
+	} },
+	{ name: "baseline-live-generation-outranks-stale-reads-and-writes", run: async (m) => {
+		const observed = Promise.withResolvers<void>();
+		let changed = () => {};
+		const f = await baseline(m, () => changed());
+		let displayedLoading = f.controller.state.loading;
+		changed = () => {
+			displayedLoading = f.controller.state.loading;
+			if (f.controller.state.revision === 6 && !f.controller.state.loading) observed.resolve();
+		};
+		const oldNext = f.next();
+		const oldRead = f.controller.refresh();
+		const request = await oldNext;
+		const updated = f.next();
+		f.controller.updated(6);
+		strictEqual(f.requests.length, 3);
+		const fresh = await updated;
+		fresh.resolve(baselineList(6, []));
+		await observed.promise;
+		request.resolve(baselineList(7, [baselineTerm("stale", "stale", "term")]));
+		await oldRead;
+		strictEqual(f.controller.state.revision, 6);
+		strictEqual(f.controller.state.terms.length, 0);
+		// A read in flight at disconnect: the idle state renders at once, and its late answer is dropped.
+		const abandoned = f.next();
+		const old = f.controller.refresh();
+		const abandonedRequest = await abandoned;
+		strictEqual(displayedLoading, true);
+		f.controller.disconnect();
+		strictEqual(f.controller.state.online, false);
+		strictEqual(f.controller.state.loading, false);
+		strictEqual(f.controller.state.busy, false);
+		strictEqual(f.controller.state.ready, false);
+		strictEqual(displayedLoading, false);
+		const idle = f.controller.refresh();
+		strictEqual(f.requests.length, 4, "offline_read_sent");
+		await idle;
+		strictEqual(await refused(f, () => f.controller.add(TERM_TWO.value)), false);
+		strictEqual(f.requests.length, 4);
+		const reconnect = f.next();
+		const connected = f.controller.connect();
+		strictEqual(f.requests.length, 5);
+		(await reconnect).resolve(baselineList(7, []));
+		await connected;
+		abandonedRequest.resolve(baselineList(8, [baselineTerm("wrong", "wrong", "generation")]));
+		await old;
+		strictEqual(f.controller.state.revision, 7);
+		strictEqual(f.controller.state.terms.length, 0);
+		strictEqual(f.controller.state.ready, true);
+		// Two reads in one generation: the older answer neither applies nor ends the newer read's loading state,
+		// whether it arrives whole or broken.
+		for (const broken of [false, true]) {
+			const olderNext = f.next();
+			const olderRead = f.controller.refresh();
+			const olderRequest = await olderNext;
+			const newestNext = f.next();
+			const newestRead = f.controller.refresh();
+			const newestRequest = await newestNext;
+			if (broken) olderRequest.reject();
+			else olderRequest.resolve(baselineList(8, [baselineTerm("older", "older", "answer")]));
+			await olderRead;
+			strictEqual(f.controller.state.loading, true);
+			strictEqual(displayedLoading, true);
+			strictEqual(f.controller.state.revision, 7);
+			strictEqual(f.controller.state.error, "");
+			newestRequest.resolve(baselineList(7, []));
+			await newestRead;
+			strictEqual(f.controller.state.loading, false);
+			strictEqual(f.controller.state.error, "");
+		}
+		// A write in flight at disconnect: its late answer neither applies, re-reads, errors nor resolves true.
+		for (const broken of [false, true]) {
+			const postNext = f.next();
+			const stalePost = f.controller.add(TERM_TWO.value);
+			const postRequest = await postNext;
+			f.controller.disconnect();
+			strictEqual(f.controller.state.busy, false);
+			const again = f.next();
+			const reconnected = f.controller.connect();
+			(await again).resolve(baselineList(7, []));
+			await reconnected;
+			const before: number = f.requests.length;
+			if (broken) postRequest.reject();
+			else postRequest.resolve({ revision: 10, term: TERM_TWO });
+			strictEqual(await settledWithoutRequest(f, stalePost), false);
+			strictEqual(f.requests.length, before);
+			strictEqual(f.controller.state.error, "");
+			strictEqual(f.controller.state.notice, "");
+			strictEqual(f.controller.state.revision, 7);
+			strictEqual(f.controller.state.busy, false);
+			strictEqual(f.controller.state.ready, true);
+		}
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -752,5 +1187,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/security-inbox.js", anchor: "export function heldView" },
 	{ file: "web/security-inbox.js", anchor: "export function createSecurityInbox" },
 	{ file: "web/security-inbox.js", anchor: "export function createAllowedValues" },
+	{ file: "web/security-inbox.js", anchor: "export function createSecurityBaseline" },
 ];
 export const load = async (_src: string, root: string): Promise<Modules> => await import(join(root, "web/security-inbox.js"));
