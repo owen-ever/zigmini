@@ -21,6 +21,20 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   context and fails without usage credits; this remains after the bug 234 engine fix). No behavior change.
 - Docs only: `docs/patch-notes-next.md` records bug 232 (a setup CLI mutation watcher gap
   found by the persona-sessions full mutation run). No behavior change.
+- Plan only: `.omo/plans/security-scan-unification.md` turns the improvement 232 design into an executable plan:
+  28 implementation todos in five phases (engine move to `src/security/`, gateway baseline store and export,
+  `zigmini scan`, settings UI, then 블로그 -> 지그미니 -> 레이더 migration as separate works), six final checks,
+  the API contract, mutation-guard bundles and the parity rules for each migration. Owner decisions recorded: hash list
+  only in the gateway repository, one read-only revision GET allowed for work sessions, per-repository OID exception
+  files. The plan passed the high-accuracy plan review on round 13. No product or operation change.
+
+- Docs only: `docs/security-scan-unification-design.md` designs one security baseline owned by the gateway. The
+  security inbox (runtime) and the repository security check would read the same baseline and the same allow list, the
+  gateway would add this Mac's home path and user name automatically, and a new `zigmini scan <repo>` command would run
+  the repository check for every project (work branch + dev scope). The design also covers migrating the release Mac's
+  plain list, the gateway-off fallback file, public-repo exposure (hashes only), another Mac's setup flow, the test scope
+  and a five-step plan. `docs/patch-notes-next.md` improvement 232 records it as 설계 중. No product or operation change.
+
 - Development check: the pre-dev-merge security check (`test:all`, bug 163) now reads Git objects only from the work branch
   and dev: the current HEAD, the local `dev`, `origin/dev` (each when it exists) and every tag. Other local branches,
   other remote-tracking branches and PR refs belong to other work and no longer block a merge. Tracked-file checks,
