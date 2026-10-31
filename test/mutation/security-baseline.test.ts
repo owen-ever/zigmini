@@ -9,7 +9,8 @@ import { MUTATION_REGIONS, ROOT } from "../unit/security-baseline.guards.ts";
 
 const SPEC: GuardSpec = {
 	module: join(ROOT, "test/unit/security-baseline.guards.ts"),
-	copy: ["src/security/baseline.ts", "src/runtime/paths.ts"],
+	guards: ["GUARDS", "STORE_GUARDS"],
+	copy: ["src", "scripts/secret-rules.ts", "scripts/secret-scan.rules.json", "scripts/secret-scan.allow.json"],
 };
 
 /** Every exclusion must explain why the mutation preserves observable behavior. */
@@ -24,10 +25,15 @@ test("baseline guards kill a fresh seeded sample including schema and permission
 		{ name: "flush-removal", pattern: /fsyncSync\(fd\);/g, replace: () => "" },
 		{ name: "rename-removal", pattern: /renameSync\(temporary, path\);/g, replace: () => "" },
 		{ name: "cleanup-removal", pattern: /rmSync\(temporary, \{ force: true \}\);/g, replace: () => "" },
+		{ name: "default-scopes-change", pattern: /\?\? \["transport"\]/g, replace: () => '?? ["repo"]' },
+		{ name: "revision-step-change", pattern: /\brevision \+ 1|revision\+\+/g, replace: (value) => value === "revision++" ? "revision += 2" : "revision + 2" },
 	]).filter((mutant) => !(mutant.id in EQUIVALENT));
 	// These acceptance-critical comparisons run on every seed; the remainder varies with the fresh seed.
-	const critical = candidates.filter((mutant) => mutant.operator === "equality-flip"
-		&& (mutant.before.includes("input.schemaVersion !==") || mutant.before.includes("(entry.mode &")));
+	const critical = candidates.filter((mutant) => (mutant.operator === "equality-flip"
+		&& (mutant.before.includes("input.schemaVersion !==") || mutant.before.includes("(entry.mode &")))
+		|| mutant.operator === "default-scopes-change" || mutant.operator === "revision-step-change"
+		|| (mutant.file === "src/store.ts" && mutant.operator === "statement-deletion"
+			&& mutant.before.includes("UPDATE security_allow_revision")));
 	expect(critical.length).toBeGreaterThan(0);
 	expect(count).toBeGreaterThanOrEqual(critical.length);
 	const ids = new Set(critical.map(({ id }) => id));
@@ -52,7 +58,7 @@ test("baseline guards kill a fresh seeded sample including schema and permission
 	mkdirSync(directory, { recursive: true });
 	const file = join(directory, `${new Date().toISOString().replaceAll(":", "")}-security-baseline-seed${seed}.json`);
 	writeFileSync(file, `${JSON.stringify({
-		target: "src/security/baseline.ts", seed, count, candidates: candidates.length, excluded: EQUIVALENT,
+		target: ["src/security/baseline.ts", "src/store.ts"], seed, count, candidates: candidates.length, excluded: EQUIVALENT,
 		control, ms, results, survivors: survivors.map(({ id }) => id),
 	}, null, 2)}\n`);
 	console.log(`MUTATION_EVIDENCE ${file.replace(process.env.HOME ?? "\0", "~")}`);

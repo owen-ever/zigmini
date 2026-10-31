@@ -1,0 +1,110 @@
+{
+  "task": 8,
+  "work": "1cedcbe3",
+  "status": "verified",
+  "branch": "feat/security-baseline-store",
+  "baseCommit": "1ccaa7d8",
+  "commitSubject": "feat(security): store baseline terms and per-value allow scopes",
+  "upstream": {
+    "file": "/tmp/zgw-secscan-1cedcbe3/handoff/s1-gate.md",
+    "firstLine": "DONE",
+    "waitExitCode": 0
+  },
+  "scope": [
+    "src/store.ts",
+    "src/security-allow.ts",
+    "test/unit/security-baseline-store.test.ts",
+    "test/unit/security-baseline.guards.ts",
+    "test/mutation/security-baseline.test.ts"
+  ],
+  "checks": [
+    {
+      "phase": "before implementation",
+      "command": "env -i HOME=\"$HOME\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" TMPDIR=\"$TMPDIR\" PATH=\"$(dirname \"$(command -v bun)\"):/opt/homebrew/bin:/usr/bin:/bin\" perl -e 'alarm shift; exec @ARGV' 120 bun test test/unit/security-baseline-store.test.ts",
+      "exitCode": 1,
+      "passed": 0,
+      "failed": 7,
+      "cause": "The four requested Store methods did not exist, and legacy scopes read as undefined."
+    },
+    {
+      "phase": "final implementation",
+      "command": "env -i HOME=\"$HOME\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" TMPDIR=\"$TMPDIR\" PATH=\"$(dirname \"$(command -v bun)\"):/opt/homebrew/bin:/usr/bin:/bin\" perl -e 'alarm shift; exec @ARGV' 180 bash -c 'bun run typecheck && bun test test/unit/security-baseline-store.test.ts test/unit/security-baseline.test.ts test/unit/security-check.backend.test.ts'",
+      "exitCode": 0,
+      "typecheckExitCode": 0,
+      "passed": 86,
+      "failed": 0,
+      "storeGuardsPassed": 9,
+      "baselineGuardsPassed": 18,
+      "existingBackendTestsPassed": 59,
+      "log": ".omo/evidence/security-scan-unification/task-8-checks.log"
+    },
+    {
+      "phase": "final mutation",
+      "command": "env -i HOME=\"$HOME\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" TMPDIR=\"$TMPDIR\" PATH=\"$(dirname \"$(command -v bun)\"):/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\" ZGW_MUTATION_EVIDENCE_DIR=.omo/evidence/security-scan-unification perl -e 'alarm shift; exec @ARGV' 600 bun run heavy mutation -- bun run test:mutation security-baseline",
+      "exitCode": 0,
+      "passed": 1,
+      "failed": 0,
+      "seed": 337904983,
+      "candidates": 159,
+      "generated": 20,
+      "killed": 20,
+      "survivors": 0,
+      "equivalentExclusions": 0,
+      "controlMilliseconds": 120,
+      "log": ".omo/evidence/security-scan-unification/task-8-mutation.log",
+      "receipt": ".omo/evidence/security-scan-unification/2026-10-31T105624.363Z-security-baseline-seed337904983.json"
+    },
+    {
+      "phase": "preliminary mutation, superseded after the public-account and remembered-scope guards were added",
+      "exitCode": 0,
+      "seed": 1621138529,
+      "generated": 20,
+      "killed": 20,
+      "survivors": 0,
+      "receipt": ".omo/evidence/security-scan-unification/2026-10-31T105324.700Z-security-baseline-seed1621138529.json"
+    }
+  ],
+  "acceptance": {
+    "tableCreationAndPersistence": "CONFIRMED: terms-create-persist-and-share-one-revision",
+    "uniqueNormalizedValue": "CONFIRMED: terms-reject-case-and-nfc-duplicates-without-revision-change, including a direct duplicate SQL INSERT into the isolated fixture DB",
+    "invalidTermReasons": "CONFIRMED: terms-reject-empty-short-and-loopback-with-exact-reasons",
+    "sharedRevisionAndConflicts": "CONFIRMED: term-delete-increments-only-for-existing-row-and-detects-conflict; scope-updates-persist-and-share-term-and-delete-revisions",
+    "legacyReadWithoutMigration": "CONFIRMED: legacy-scopes-default-to-transport-without-rewriting-json",
+    "D7": "CONFIRMED: scope-updates-reject-repo-only-empty-unknown-and-duplicates",
+    "newConsentDefaultsAndExistingRepoConsent": "CONFIRMED: remember-starts-transport-only-and-never-overwrites-repo-consent",
+    "publicAccountNotLoopback": "CONFIRMED: public-account-masking-is-not-misreported-as-loopback",
+    "mutationRegions": "src/store.ts securityAllowedValues, addSecurityBaselineTerm, removeSecurityBaselineTerm, setSecurityAllowScopes",
+    "criticalMutantsEveryRun": "default scopes and revision increments, plus existing schema and permission comparisons"
+  },
+  "mutationRatio": {
+    "newGuardFunctions": 9,
+    "newExpandedTestCases": 9,
+    "newLiteralTestBlocks": 1,
+    "conservativeRatio": 0.5,
+    "minimum": 0.2
+  },
+  "contractsForDownstream": [
+    "securityBaselineTerms returns { revision, terms }; each term has id, normalized value, addedAt.",
+    "addSecurityBaselineTerm(value, expectedRevision?) returns { revision, term }.",
+    "removeSecurityBaselineTerm(id, expectedRevision?) returns { revision, removed }; missing IDs do not increment revision.",
+    "setSecurityAllowScopes(id, scopes, expectedRevision?) returns { revision, value }; every successful update increments revision, including same-scope updates.",
+    "SecurityBaselineError in src/store.ts carries code, optional reason, and optional revision. Codes are term_invalid, term_duplicate, baseline_conflict, scopes_invalid, allowlist_not_found.",
+    "Scope revision conflicts use the existing SecurityRuntimeError allowlist_conflict.",
+    "Only the ordered scopes [transport] and [transport, repo] are accepted. API checks for automatic home/account repo grants remain with the API/projection todos."
+  ],
+  "decisions": [
+    "AllowedValue.scopes is optional for compatibility with legacy JSON and existing callers; Store reads always populate its transport default.",
+    "The LOOPBACK constant is private in src/security/terms.ts, outside this node's write scope. The Store reuses its existing private-list predicate through findPrivate without duplicating the regex or changing that module. Existing public-account masking is excluded from loopback rejection.",
+    "Optional expectedRevision arguments keep the plan's simple method calls valid while providing atomic compare-and-write for the downstream API."
+  ],
+  "environment": {
+    "runtime": "Bun 1.4.2",
+    "database": "Fresh isolated temp DB per guard; closed and removed in finally.",
+    "baseline": "Synthetic fixtures only; these focused checks are not a stage or final security gate.",
+    "productionAccess": "None",
+    "cleanup": "All focused commands exited; Store connections closed; fixture directories removed; mutation supervisor and shared slot wrapper completed.",
+    "lsp": "UNAVAILABLE: installed TypeScript 7.0.2 has no tsserver.js. The required compiler typecheck passed."
+  },
+  "deviations": [],
+  "outOfScopeBugs": []
+}
