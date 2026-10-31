@@ -43,6 +43,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (let index = 0; index < pairs.length; index++) {
 			strictEqual(typeof check.parseArgs(["--schema-update", ...pairs.filter((_, i) => i !== index).flat()]), "string");
 		}
+		strictEqual(check.parseArgs(["--schema-update", "--out", "--candidate-engine"]), "schema_update_missing_value");
 		for (const args of [[], ["--out"], ["--out", ""], ["--out", "--candidate-engine"]]) {
 			strictEqual(typeof check.parseArgs(["--schema-update", ...args]), "string");
 		}
