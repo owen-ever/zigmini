@@ -1,0 +1,41 @@
+$ tsc --noEmit
+TYPECHECK_EXIT=0
+bun test v1.4.2 (744846f84)
+
+test/unit/security-terms.test.ts:
+(pass) hashTerm preserves the registered synthetic reference digest [0.08ms]
+(pass) security terms guard: normalize-term-composes-unicode-and-lowercases-without-trimming [0.03ms]
+(pass) security terms guard: hash-normalization-matches-uppercase-and-decomposed-registrations [0.77ms]
+(pass) security terms guard: machine-terms-add-only-lowercase-account-names-of-at-least-three-characters [0.02ms]
+
+test/unit/private-strings.test.ts:
+(pass) private-strings guard: normalize-term-composes-unicode-and-lowercases-without-trimming
+(pass) private-strings guard: hash-normalization-matches-uppercase-and-decomposed-registrations [0.06ms]
+(pass) private-strings guard: machine-terms-add-only-lowercase-account-names-of-at-least-three-characters
+(pass) private-strings guard: hash-is-salted-sha256-of-the-normalized-lower-case-term [0.09ms]
+(pass) private-strings guard: candidates-cover-words-parts-dotted-suffixes-and-short-hangul-runs [0.08ms]
+(pass) private-strings guard: find-private-reports-hashed-listed-and-pattern-hits [0.86ms]
+(pass) private-strings guard: find-private-passes-the-public-github-account-and-still-reports-private-values [0.16ms]
+(pass) private-strings guard: shared-exposure-checks-cover-files-binaries-and-archive-entries [0.57ms]
+(pass) private-strings guard: binary-strings-read-utf8-and-utf16-runs-of-four-or-more [0.10ms]
+(pass) private-strings guard: zip-entries-read-stored-and-deflated-entries [0.78ms]
+(pass) private-strings guard: scan-bytes-reads-text-lines-binaries-and-zip-entries [0.63ms]
+(pass) private-strings guard: dex-source-metadata-keeps-private-registrations-and-ordinary-hosts [0.87ms]
+(pass) private-strings guard: list-and-hash-files-are-parsed-and-validated [3.36ms]
+(pass) private-strings guard: home-paths-skip-non-personal-names-and-home-folders-inside-a-path [0.06ms]
+(pass) private-strings guard: tilde-home-writes-the-home-folder-as-tilde [0.01ms]
+(pass) private-strings guard: with-user-adds-the-mac-user-name-once [0.06ms]
+(pass) private-strings guard: scan-tracked-and-git-objects-read-files-commits-and-tags [124.51ms]
+(pass) every file git tracks has no private string, home folder path or user name of this Mac [12798.96ms]
+(pass) every commit, tag and file reachable from the refs has no private string, home folder path or user name [52625.77ms]
+(pass) the committed hash file holds only salted hashes, never a plain value [0.98ms]
+(pass) the files npm would pack and the APK sources have no private string [1951.73ms]
+(pass) secret-scan --pack fails on a private string and prints only the redacted value [1.84ms]
+(pass) the package shape refuses operator notes, the installed rules file and the patch notes [0.10ms]
+
+ 27 pass
+ 0 fail
+ 30 expect() calls
+Ran 27 tests across 2 files. [67.53s]
+TEST_EXIT=0
+FORBIDDEN_IMPORT_GREP_EXIT=1

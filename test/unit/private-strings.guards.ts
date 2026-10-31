@@ -27,6 +27,36 @@ export const MAC = ["0a", "1b", "2c", "3d", "4e", "5f"].join(":");
 /** A home folder path of a synthetic user, built at run time so this file holds no home folder path. */
 export const HOME = ["", "Users", "plorbin"].join("/");
 
+/** New pure-term guards are shared with the terms unit tests and the todo 5 mutation bundle. */
+export const TERM_MUTATION_REGIONS: readonly MutationRegion[] = [
+	"export function normalizeTerm", "export function hashTerm", "export function candidates",
+	"export function findPrivate", "export function machineTerms", "export function homePaths", "export function tildeHome",
+].map((anchor) => ({ file: "src/security/terms.ts", anchor }));
+
+export const TERM_GUARDS: readonly Guard<{ readonly ps: typeof import("../../src/security/terms.ts") }>[] = [
+	{ name: "normalize-term-composes-unicode-and-lowercases-without-trimming", run: ({ ps }) => {
+		const value = " A\u030A ZORBLAX ";
+		const normalized = ps.normalizeTerm(value);
+		strictEqual(normalized, " \u00e5 zorblax ");
+		strictEqual(ps.normalizeTerm(""), "");
+	} },
+	{ name: "hash-normalization-matches-uppercase-and-decomposed-registrations", run: ({ ps }) => {
+		const registered = ["ZORBLAX", "\u1100\u1161\u1102\u1161"];
+		strictEqual(ps.hashTerm(TERM), "35b3895e822db693b1b4900e15314915170774716bcddd3473d265f00198512b");
+		const hits = ps.findPrivate("zorblax \uac00\ub098", { hashes: new Set(registered.map(ps.hashTerm)), terms: [] });
+		deepStrictEqual(hits.map(({ rule, value }) => [rule, value]), [["private-term", TERM], ["private-term", "\uac00\ub098"]]);
+	} },
+	{ name: "machine-terms-add-only-lowercase-account-names-of-at-least-three-characters", run: ({ ps }) => {
+		const machine = { home: HOME, user: "AbC" };
+		const result = ps.machineTerms(machine);
+		deepStrictEqual(result, { terms: ["abc"], home: HOME });
+		deepStrictEqual(ps.machineTerms({ home: HOME, user: "Ab" }), { terms: [], home: HOME });
+		deepStrictEqual(ps.machineTerms({ home: HOME, user: "" }), { terms: [], home: HOME });
+		deepStrictEqual(ps.machineTerms({ home: "", user: "PlorBin" }), { terms: ["plorbin"], home: "" });
+		deepStrictEqual(machine, { home: HOME, user: "AbC" });
+	} },
+];
+
 /** A zip archive of stored (method 0) or deflated (method 8) entries; enough for zipEntries and the APK path. */
 export interface ZipFixture { readonly name: string; readonly data: Uint8Array; readonly deflate?: boolean; readonly method?: number; readonly extra?: Uint8Array; readonly comment?: Uint8Array }
 
@@ -113,6 +143,7 @@ function withDir<T>(body: (dir: string) => T): T {
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	...TERM_GUARDS,
 	{ name: "hash-is-salted-sha256-of-the-normalized-lower-case-term", run: ({ ps }) => {
 		strictEqual(ps.hashTerm("ZorBlax"), createHash("sha256").update(`${ps.HASH_SALT}zorblax`).digest("hex"));
 		strictEqual(ps.hashTerm("ZORBLAX"), ps.hashTerm(TERM));
