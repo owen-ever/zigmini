@@ -13,6 +13,7 @@ import { handoffCommand } from "../update/handoff-system.ts";
 import { HANDOFF_COMMAND } from "../update/strategy.ts";
 import { ROTATE_COMMAND, ROTATE_RUN_COMMAND, rotateCommand } from "./rotate-main.ts";
 import { EXIT_USAGE, parseMigrateArgs, parseMigrateRunArgs, runMigrate, runMigrateRun, systemMigrateDeps, systemMigrateRunDeps } from "./migrate.ts";
+import { parseImportArgs, runImport, systemImportDeps } from "./security-import.ts";
 
 export const HELP = message("ko", "help");
 
@@ -59,6 +60,14 @@ export async function runCommand(argv: readonly string[], deps: LaunchdDeps, ctx
 if (import.meta.main) {
 	const argv = process.argv.slice(2);
 	if (argv[0] === "setup") process.exit(await setupCommand(argv.slice(1), () => systemSetupDeps(packageVersion()), HELP));
+	if (argv[0] === "security") {
+		const options = argv[1] === "import-baseline" ? parseImportArgs(argv.slice(2)) : "zigmini security import-baseline [--from <file>] [--dry-run]";
+		if (typeof options === "string") {
+			process.stderr.write(`${options}\n\n${HELP}`);
+			process.exit(2);
+		}
+		process.exit(await runImport(options, systemImportDeps()));
+	}
 	if (argv[0] === "migrate" || argv[0] === "migrate-run") {
 		const home = process.env.HOME || "";
 		const options = argv[0] === "migrate" ? parseMigrateArgs(argv.slice(1), home) : parseMigrateRunArgs(argv.slice(1), home);
