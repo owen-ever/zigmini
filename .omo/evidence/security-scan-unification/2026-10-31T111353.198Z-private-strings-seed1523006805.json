@@ -1,0 +1,238 @@
+{
+  "target": "privacy audit src/security",
+  "seed": 1523006805,
+  "count": 20,
+  "candidates": 277,
+  "excluded": {
+    "src/security/repo-scan.ts#relational-flip#0#index < lines.indexOf(\"\") && /^(?:author|committer|tagger) /.test(line) ? \" \".repeat(line.length) : line).join(\"\\n\")) : body;": "At the first empty separator line, the identity-header regex cannot match. Changing < to <= therefore preserves that empty line; every other line has the same predicate.",
+    "src/security/repo-scan.ts#number-shift#0#let end = -1;": "end is only compared with < 0 after the search; -1 and -2 both mean not found",
+    "src/security/repo-scan.ts#statement-deletion#0#return false;": "isBinary is only used as an if condition; without the statement it returns undefined, which is falsy like false",
+    "src/security/repo-scan.ts#number-shift#1#const body = out.subarray(end + 1, end + 1 + Number(size));": "the one extra byte is always the newline git cat-file --batch writes after each object, so the scanned text only gains an empty last line",
+    "src/security/repo-scan.ts#statement-deletion#0#if (name !== id) throw new Error(`private_scan_git_batch:${id}`);": "a check that git cat-file answered in order; git always does, so removing it changes no result (it is what kills the off-by-one mutants of the parser)",
+    "src/security/repo-scan.ts#logical-flip#0#if (typeof parsed !== \"object\" || parsed === null || !(\"salt\" in parsed) || parsed.salt !== HASH_SALT": "JSON primitives and null cannot be valid hash objects. The changed initial predicate either rejects them later or throws at the salt in check; the enclosing catch maps both paths to the same private_scan_hashes_invalid error. Valid objects take the unchanged salt/hash checks."
+  },
+  "ms": 5142,
+  "results": [
+    {
+      "id": "src/security/repo-scan.ts#allow-transport-scope#0#const values = new Set(allow.filter((entry) => entry.scopes.includes(\"repo\") && !accounts.has(normalizeTerm(entry.value)))",
+      "file": "src/security/repo-scan.ts",
+      "line": 48,
+      "operator": "allow-transport-scope",
+      "before": "\tconst values = new Set(allow.filter((entry) => entry.scopes.includes(\"repo\") && !accounts.has(normalizeTerm(entry.value)))",
+      "after": "\tconst values = new Set(allow.filter((entry) => entry.scopes.includes(\"transport\") && !accounts.has(normalizeTerm(entry.value)))",
+      "killedBy": "repo-allow-transport-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 440
+    },
+    {
+      "id": "src/security/repo-scan.ts#allow-substring#0#if (values.has(normalizeTerm(occurrence.token))) {",
+      "file": "src/security/repo-scan.ts",
+      "line": 52,
+      "operator": "allow-substring",
+      "before": "\t\tif (values.has(normalizeTerm(occurrence.token))) {",
+      "after": "\t\tif ([...values].some((value) => normalizeTerm(occurrence.token).includes(value))) {",
+      "killedBy": "repo-allow-longer-token: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 446
+    },
+    {
+      "id": "src/security/repo-scan.ts#allow-hit-value#0#if (values.has(normalizeTerm(occurrence.token))) {",
+      "file": "src/security/repo-scan.ts",
+      "line": 52,
+      "operator": "allow-hit-value",
+      "before": "\t\tif (values.has(normalizeTerm(occurrence.token))) {",
+      "after": "\t\tif (values.has(normalizeTerm(hit.value))) {",
+      "killedBy": "repo-allow-longer-token: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 448
+    },
+    {
+      "id": "src/security/repo-scan.ts#allow-account-removal#0#if (hit.rule === \"user-home-path\" || accounts.has(normalizeTerm(hit.value)) || !hit.occurrences?.length) return true;",
+      "file": "src/security/repo-scan.ts",
+      "line": 59,
+      "operator": "allow-account-removal",
+      "before": "\t\tif (hit.rule === \"user-home-path\" || accounts.has(normalizeTerm(hit.value)) || !hit.occurrences?.length) return true;",
+      "after": "\t\tif (hit.rule === \"user-home-path\" || false || !hit.occurrences?.length) return true;",
+      "killedBy": "repo-allow-never-hides-an-account-inside-an-approved-value: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 490
+    },
+    {
+      "id": "src/security/repo-scan.ts#allow-any-occurrence#0#return !hit.occurrences.every((occurrence) => allowed.some((span) => span.start <= occurrence.start && occurrence.end <= span.end));",
+      "file": "src/security/repo-scan.ts",
+      "line": 61,
+      "operator": "allow-any-occurrence",
+      "before": "\t\treturn !hit.occurrences.every((occurrence) => allowed.some((span) => span.start <= occurrence.start && occurrence.end <= span.end));",
+      "after": "\t\treturn !hit.occurrences.some((occurrence) => allowed.some((span) => span.start <= occurrence.start && occurrence.end <= span.end));",
+      "killedBy": "repo-allow-all-occurrences: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 410
+    },
+    {
+      "id": "src/security/repo-scan.ts#allow-masking-offset#0#const start = mapped.starts[at], end = mapped.ends[at + hit.value.length - 1];",
+      "file": "src/security/repo-scan.ts",
+      "line": 120,
+      "operator": "allow-masking-offset",
+      "before": "\t\t\tconst start = mapped.starts[at], end = mapped.ends[at + hit.value.length - 1];",
+      "after": "\t\t\tconst start = at, end = at + hit.value.length;",
+      "killedBy": "term-occurrences-preserve-all-raw-tokens-and-original-coordinates: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 370
+    },
+    {
+      "id": "src/security/repo-scan.ts#equality-flip#1#.filter((hit) => hit.rule !== \"internal-host\" || hit.value !== sourcePackage).map((hit) => ({ ...hit, file }));",
+      "file": "src/security/repo-scan.ts",
+      "line": 234,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t.filter((hit) => hit.rule !== \"internal-host\" || hit.value !== sourcePackage).map((hit) => ({ ...hit, file }));",
+      "after": "\t\t\t\t.filter((hit) => hit.rule !== \"internal-host\" || hit.value === sourcePackage).map((hit) => ({ ...hit, file }));",
+      "killedBy": "dex-source-metadata-keeps-private-registrations-and-ordinary-hosts: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/security/terms.ts#statement-deletion#0#return out;",
+      "file": "src/security/terms.ts",
+      "line": 79,
+      "operator": "statement-deletion",
+      "before": "\treturn out;",
+      "after": "",
+      "killedBy": "hash-normalization-matches-uppercase-and-decomposed-registrations: undefined is not an object (evaluating 'candidate of candidates(masked)')",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/security/repo-scan.ts#number-shift#1#|| !input.objects.every((oid): oid is string => typeof oid === \"string\" && /^[0-9a-f]{40}$/.test(oid))) {",
+      "file": "src/security/repo-scan.ts",
+      "line": 80,
+      "operator": "number-shift",
+      "before": "\t\t|| !input.objects.every((oid): oid is string => typeof oid === \"string\" && /^[0-9a-f]{40}$/.test(oid))) {",
+      "after": "\t\t|| !input.objects.every((oid): oid is string => typeof oid === \"string\" && /^[0-9a-f]{41}$/.test(oid))) {",
+      "killedBy": "object-exceptions-skip-only-listed-oids-and-never-tracked-files: private_scan_exceptions_invalid",
+      "verdict": "killed",
+      "ms": 215
+    },
+    {
+      "id": "src/security/repo-scan.ts#equality-flip#0#if (!(error instanceof Error && \"code\" in error && error.code === \"ENOENT\")) throw new RepoScanError(\"private_scan_hashes_invalid\");",
+      "file": "src/security/repo-scan.ts",
+      "line": 351,
+      "operator": "equality-flip",
+      "before": "\t\tif (!(error instanceof Error && \"code\" in error && error.code === \"ENOENT\")) throw new RepoScanError(\"private_scan_hashes_invalid\");",
+      "after": "\t\tif (!(error instanceof Error && \"code\" in error && error.code !== \"ENOENT\")) throw new RepoScanError(\"private_scan_hashes_invalid\");",
+      "killedBy": "list-and-hash-files-are-parsed-and-validated: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/security/repo-scan.ts#equality-flip#0#if (!result.ok) throw new RepoScanError(`private_scan_baseline_${result.error}`, result.error === \"missing\" ? 3 : 2);",
+      "file": "src/security/repo-scan.ts",
+      "line": 322,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (!result.ok) throw new RepoScanError(`private_scan_baseline_${result.error}`, result.error === \"missing\" ? 3 : 2);",
+      "after": "\t\t\tif (!result.ok) throw new RepoScanError(`private_scan_baseline_${result.error}`, result.error !== \"missing\" ? 3 : 2);",
+      "killedBy": "missing-and-invalid-selected-sources-never-fall-back: The \"missing\" validation function is expected to return \"true\". Received false",
+      "verdict": "killed",
+      "ms": 405
+    },
+    {
+      "id": "src/security/repo-scan.ts#negation-removal#0#|| !input.objects.every((oid): oid is string => typeof oid === \"string\" && /^[0-9a-f]{40}$/.test(oid))) {",
+      "file": "src/security/repo-scan.ts",
+      "line": 80,
+      "operator": "negation-removal",
+      "before": "\t\t|| !input.objects.every((oid): oid is string => typeof oid === \"string\" && /^[0-9a-f]{40}$/.test(oid))) {",
+      "after": "\t\t|| input.objects.every((oid): oid is string => typeof oid === \"string\" && /^[0-9a-f]{40}$/.test(oid))) {",
+      "killedBy": "object-exceptions-skip-only-listed-oids-and-never-tracked-files: private_scan_exceptions_invalid",
+      "verdict": "killed",
+      "ms": 253
+    },
+    {
+      "id": "src/security/repo-scan.ts#statement-deletion#0#return text.split(\"\\n\").map((line) => line.trim().toLowerCase()).filter((line) => line !== \"\" && !line.startsWith(\"#\"));",
+      "file": "src/security/repo-scan.ts",
+      "line": 314,
+      "operator": "statement-deletion",
+      "before": "\treturn text.split(\"\\n\").map((line) => line.trim().toLowerCase()).filter((line) => line !== \"\" && !line.startsWith(\"#\"));",
+      "after": "",
+      "killedBy": "list-and-hash-files-are-parsed-and-validated: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/security/repo-scan.ts#number-shift#0#if (method !== 0 && method !== 8) throw new Error(`private_scan_zip_method:${name}`);",
+      "file": "src/security/repo-scan.ts",
+      "line": 207,
+      "operator": "number-shift",
+      "before": "\t\tif (method !== 0 && method !== 8) throw new Error(`private_scan_zip_method:${name}`);",
+      "after": "\t\tif (method !== 1 && method !== 8) throw new Error(`private_scan_zip_method:${name}`);",
+      "killedBy": "shared-exposure-checks-cover-files-binaries-and-archive-entries: private_scan_zip_method:entry.txt",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/security/terms.ts#number-shift#0#for (let i = 0; i + size <= run.length; i++) out.add(run.slice(i, i + size));",
+      "file": "src/security/terms.ts",
+      "line": 75,
+      "operator": "number-shift",
+      "before": "\t\t\t\tfor (let i = 0; i + size <= run.length; i++) out.add(run.slice(i, i + size));",
+      "after": "\t\t\t\tfor (let i = 1; i + size <= run.length; i++) out.add(run.slice(i, i + size));",
+      "killedBy": "candidates-cover-words-parts-dotted-suffixes-and-short-hangul-runs: 홍길동",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/security/terms.ts#statement-deletion#0#return [...text.matchAll(HOME_PATH)].filter((match) => !NON_PERSONAL_HOMES.has(match[1]!)).map((match) => match[0]);",
+      "file": "src/security/terms.ts",
+      "line": 38,
+      "operator": "statement-deletion",
+      "before": "\treturn [...text.matchAll(HOME_PATH)].filter((match) => !NON_PERSONAL_HOMES.has(match[1]!)).map((match) => match[0]);",
+      "after": "",
+      "killedBy": "hash-normalization-matches-uppercase-and-decomposed-registrations: undefined is not an object (evaluating 'path of homePaths(text)')",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/security/repo-scan.ts#negation-removal#0#const values = new Set(allow.filter((entry) => entry.scopes.includes(\"repo\") && !accounts.has(normalizeTerm(entry.value)))",
+      "file": "src/security/repo-scan.ts",
+      "line": 48,
+      "operator": "negation-removal",
+      "before": "\tconst values = new Set(allow.filter((entry) => entry.scopes.includes(\"repo\") && !accounts.has(normalizeTerm(entry.value)))",
+      "after": "\tconst values = new Set(allow.filter((entry) => entry.scopes.includes(\"repo\") && accounts.has(normalizeTerm(entry.value)))",
+      "killedBy": "repo-allow-repo-exact: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 409
+    },
+    {
+      "id": "src/security/repo-scan.ts#number-shift#0#return new TextDecoder(\"utf-16le\").decode(bytes.subarray(from, from + size - (size % 2)));",
+      "file": "src/security/repo-scan.ts",
+      "line": 177,
+      "operator": "number-shift",
+      "before": "\t\treturn new TextDecoder(\"utf-16le\").decode(bytes.subarray(from, from + size - (size % 2)));",
+      "after": "\t\treturn new TextDecoder(\"utf-16le\").decode(bytes.subarray(from, from + size - (size % 3)));",
+      "killedBy": "binary-strings-read-utf8-and-utf16-runs-of-four-or-more: false == true",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/security/repo-scan.ts#number-shift#0#|| !parsed.hashes.every((hash): hash is string => typeof hash === \"string\" && /^[0-9a-f]{64}$/.test(hash))) {",
+      "file": "src/security/repo-scan.ts",
+      "line": 345,
+      "operator": "number-shift",
+      "before": "\t\t\t|| !parsed.hashes.every((hash): hash is string => typeof hash === \"string\" && /^[0-9a-f]{64}$/.test(hash))) {",
+      "after": "\t\t\t|| !parsed.hashes.every((hash): hash is string => typeof hash === \"string\" && /^[1-9a-f]{64}$/.test(hash))) {",
+      "killedBy": "list-and-hash-files-are-parsed-and-validated: private_scan_hashes_invalid",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/security/repo-scan.ts#number-shift#2#for (const decoded of [new TextDecoder(\"utf-8\").decode(bytes), utf16(0), utf16(1)]) {",
+      "file": "src/security/repo-scan.ts",
+      "line": 179,
+      "operator": "number-shift",
+      "before": "\tfor (const decoded of [new TextDecoder(\"utf-8\").decode(bytes), utf16(0), utf16(1)]) {",
+      "after": "\tfor (const decoded of [new TextDecoder(\"utf-8\").decode(bytes), utf16(0), utf16(2)]) {",
+      "killedBy": "binary-strings-read-utf8-and-utf16-runs-of-four-or-more: [\"hello zorblax\"]",
+      "verdict": "killed",
+      "ms": 58
+    }
+  ],
+  "survivors": []
+}

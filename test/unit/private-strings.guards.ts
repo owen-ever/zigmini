@@ -7,6 +7,7 @@ import { deflateRawSync } from "node:zlib";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { makeDex } from "../fixtures/private-dex.ts";
 import { hashOnlySource, legacyListSource, resolveBaselineSource, writeBaselineAtomic } from "../../src/security/baseline.ts";
+export { REPO_ALLOW_GUARDS } from "./security-scan-repo-allow.guards.ts";
 
 // Mutation guard tests for src/security/repo-scan.ts (privacy audit, work 25c2b26a). They take the module as a parameter so the
 // mutation run can execute them against a mutated copy. Every fixture value is synthetic; none is a real personal value.
@@ -33,6 +34,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 		"export function binaryStrings", "export function zipEntries", "function isBinary", "function isZip",
 		"export function scanBytes", "export function parseList", "export function loadPrivateSet",
 		"export function scanTracked", "export function scanGitObjects", "export function parseObjectExceptions",
+		"export function applyRepoAllow",
 	].map((anchor) => ({ file: SCRIPT_FILE, anchor })),
 ];
 
@@ -302,12 +304,26 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const home = join(dir, "home");
 			mkdirSync(join(home, ".zigmini-release"), { recursive: true });
 			writeFileSync(join(home, ".zigmini-release", "private-strings"), "x\n");
-			deepStrictEqual(source({ ZIGMINI_PRIVATE_STRINGS: "" }, home), legacyListSource(join(home, ".zigmini-release", "private-strings")));
+			deepStrictEqual(source({}, home), legacyListSource(join(home, ".zigmini-release", "private-strings")));
+			deepStrictEqual(source({ ZIGMINI_PRIVATE_STRINGS: "" }, home), legacyListSource(""));
 		});
 	} },
 ];
 
 export const REPO_GUARDS: readonly Guard<Modules>[] = [
+	{ name: "hash-only-keeps-hashes-generic-rules-and-the-executing-account", run: ({ ps }) => withDir((dir) => {
+		// Given: CI has registered hashes but no baseline terms.
+		const hashes = join(dir, "hashes.json");
+		writeFileSync(hashes, JSON.stringify({ salt: ps.HASH_SALT, hashes: [ps.hashTerm(TERM)] }));
+		const loaded = ps.loadPrivateSet(hashOnlySource(), hashes, { home: HOME, user: "PlorBin" });
+		// When: hashed, account-name and generic home-path findings share one input.
+		const found = ps.findPrivate(`${TERM} PLORBIN ${HOME}/file`, loaded);
+		// Then: the declaration drops only baseline terms, not the existing protections.
+		strictEqual(loaded.listTerms, 0);
+		strictEqual(loaded.hashCount, 1);
+		deepStrictEqual(loaded.terms, ["plorbin"]);
+		deepStrictEqual(found.map((hit) => hit.rule), ["private-term", "private-list", "user-home-path"]);
+	}) },
 	{ name: "home-paths-skip-non-personal-names-and-home-folders-inside-a-path", run: ({ ps }) => {
 		const home = (user: string) => ["", "home", user].join("/");
 		deepStrictEqual(ps.homePaths(`see ${HOME}/a and (${home("plorbin")}) end`), [HOME, home("plorbin")]);
@@ -354,10 +370,12 @@ export const REPO_GUARDS: readonly Guard<Modules>[] = [
 		git("commit", "-q", "-m", `author ${TERM}`);
 		git("tag", "-a", "v1", "-m", `built in ${HOME}/x`);
 		git("tag", `fix/${LISTED}`);
+		const phone = ["SM", "F900N"].join("-");
+		git("tag", phone);
 		const found = (hits: readonly { rule: string; file: string; line?: number }[]) => hits.map((hit) => `${hit.rule} ${hit.file.split(" ").slice(0, 2).join(" ")}:${hit.line ?? "-"}`);
 		deepStrictEqual(found(ps.scanTracked(dir, set(ps))), ["private-list a.txt:2", "private-term my app.apk!classes.dex:-"]);
 		const objects = ps.scanGitObjects(join(dir, ".git"), set(ps)).map((hit) => `${hit.rule} ${hit.file.replace(/[0-9a-f]{40}/, "<id>")}:${hit.line ?? "-"}`).sort();
-		deepStrictEqual(objects, ["private-list blob a.txt <id>:2", "private-list ref refs/tags/fix/fixture-id-4417:-", "private-term blob my app.apk <id>:-",
+		deepStrictEqual(objects, [`phone-model ref refs/tags/${phone}:-`, "private-list blob a.txt <id>:2", "private-list ref refs/tags/fix/fixture-id-4417:-", "private-term blob my app.apk <id>:-",
 			"private-term commit <id>:5", "user-home-path tag <id>:6"]);
 		rmSync(join(dir, "a.txt"));
 		deepStrictEqual(found(ps.scanTracked(dir, set(ps))), ["private-term my app.apk!classes.dex:-"]);
@@ -501,9 +519,9 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 		const email = ["fixture", "mail.invalidmail.org"].join("@");
 		const record = `${"-----BEGIN "}PRIVATE KEY-----\n${email}\n${"-----END "}PRIVATE KEY-----`;
 		const text = `prefix\n${record}\nsuffix`;
-		// When / Then: the nested address retains its capture range but the canonical record token.
+		// When / Then: the remembered record owns the full enclosing range, including the nested address.
 		const hit = ps.scanBytes("fixture.txt", utf8(text), { hashes: new Set<string>(), terms: [] }).find((finding) => finding.rule === "email");
-		deepStrictEqual(hit?.occurrences, [{ start: text.indexOf(email), end: text.indexOf(email) + email.length, token: record }]);
+		deepStrictEqual(hit?.occurrences, [{ start: text.indexOf(record), end: text.indexOf(record) + record.length, token: record }]);
 	} },
 	{ name: "rule-capture-indices-distinguish-values-repeated-in-the-key", run: ({ ps }) => {
 		// Given: indexOf(value) would incorrectly choose the assignment's key.

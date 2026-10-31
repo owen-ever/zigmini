@@ -11,13 +11,25 @@ import { GUARDS, LISTED, REPO_GUARDS, ROOT, TERM } from "./private-strings.guard
 
 for (const guard of [...GUARDS, ...REPO_GUARDS]) test(`private-strings guard: ${guard.name}`, () => guard.run({ ps }));
 
+/** Local checks require real terms; CI must explicitly declare its reduced source. */
+function repositorySet(): ps.LoadedPrivateSet {
+	const hashOnly = process.env.ZGW_SECURITY_BASELINE === "hash-only";
+	const source = hashOnly ? hashOnlySource() : resolveBaselineSource({});
+	if (!hashOnly) expect(["baseline", "legacy-list"]).toContain(source.kind);
+	const set = ps.loadPrivateSet(source);
+	if (!hashOnly) expect(set.listTerms).toBeGreaterThan(0);
+	expect(set.hashCount).not.toBe("absent");
+	expect(set.hashes.size).toBeGreaterThanOrEqual(10);
+	console.info("SECURITY_BASELINE_SOURCE", source.kind);
+	return set;
+}
+
 /** Where a finding is, never its value: "rule file:line". At most 50 lines and the total. */
-function places(hits: readonly ps.PrivateFinding[]): string[] {
+function places(hits: readonly ps.PrivateFinding[], set: ps.PrivateSet): string[] {
 	if (hits.length === 0) return [];
 	const byRule: Record<string, number> = {};
 	for (const hit of hits) byRule[hit.rule] = (byRule[hit.rule] ?? 0) + 1;
 	console.info("SECURITY_FINDING_COUNTS", JSON.stringify({ total: hits.length, byRule }));
-	const set = ps.loadPrivateSet(resolveBaselineSource({}));
 	const lines = hits.slice(0, 50).map((hit) => {
 		let file = ps.tildeHome(hit.file);
 		for (const privateHit of ps.findPrivate(file, set)) {
@@ -31,18 +43,19 @@ function places(hits: readonly ps.PrivateFinding[]): string[] {
 
 // Bug 163: the check before a dev merge. Write a home folder as ~ in every committed file (evidence and logs too).
 test("every file git tracks has no private string, home folder path or user name of this Mac", () => {
-	const set = ps.loadPrivateSet(resolveBaselineSource({}));
+	const set = repositorySet();
 	expect(places([...ps.scanTracked(ROOT, set), ...ps.scanPrivateFiles(ROOT, [
 		"docs/security-check.md", "scripts/secret-rules.ts",
 		"src/security/terms.ts", "src/security/repo-scan.ts", "src/security/baseline.ts",
-	], set)])).toEqual([]);
+	], set)], set)).toEqual([]);
 }, 120_000);
 
 // ZGW_PRIVATE_SCAN_GIT_DIR checks another git directory (for example a mirror before a push); the default is this repository.
 test("every commit, tag and file reachable from the refs has no private string, home folder path or user name", () => {
 	const gitDir = process.env.ZGW_PRIVATE_SCAN_GIT_DIR
-		|| execFileSync("git", ["-C", ROOT, "rev-parse", "--path-format=absolute", "--git-common-dir"]).toString().trim();
-	expect(places(ps.scanGitObjects(gitDir, ps.loadPrivateSet(resolveBaselineSource({}))))).toEqual([]);
+		|| execFileSync("git", ["-C", ROOT, "rev-parse", "--absolute-git-dir"]).toString().trim();
+	const set = repositorySet();
+	expect(places(ps.scanGitObjects(gitDir, set), set)).toEqual([]);
 }, 300_000);
 
 test("the committed hash file holds only salted hashes, never a plain value", () => {
@@ -54,7 +67,7 @@ test("the committed hash file holds only salted hashes, never a plain value", ()
 });
 
 test("the files npm would pack and the APK sources have no private string", () => {
-	const set = ps.loadPrivateSet(resolveBaselineSource({}));
+	const set = repositorySet();
 	const packed = shape.packDryRun(ROOT).files;
 	const apk = scan.apkSourceFiles(ROOT);
 	expect(ps.scanPrivateFiles(ROOT, [...packed, ...apk], set).map((hit) => `${hit.rule} ${hit.file}:${hit.line ?? "-"}`)).toEqual([]);

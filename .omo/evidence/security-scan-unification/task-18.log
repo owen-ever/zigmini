@@ -1,0 +1,50 @@
+Todo 18 verification
+Branch: feat/security-scan-cli
+
+Typecheck:
+  env -u ZIGMINI_HOME -u ZGW_HOME bun run typecheck
+  Exit 0: tsc --noEmit passed.
+
+CLI unit tests:
+  BUN_DIR="$(dirname "$(command -v bun)")"
+  env -i HOME="$HOME" USER="$USER" LOGNAME="$LOGNAME" TMPDIR="$TMPDIR" \
+    PATH="$BUN_DIR:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+    LANG=en_US.UTF-8 bun test test/unit/cli-*.test.ts
+  Exit 0: 152 passed, 0 failed; 122 expect() calls; 6 files.
+
+CLI acceptance:
+  Clean environment, ZGW_PORT=18659, ZIGMINI_HOME and ZGW_HOME unset.
+  bun src/cli/main.ts scan --help
+    Exit 0; printed scan usage.
+  bun src/cli/main.ts nosuchcommand
+    Exit 2; printed unknown-command error and help.
+  bun src/cli/main.ts scan --scope bogus
+    Exit 2; printed invalid-argument error and scan usage.
+
+Localized help:
+  Loaded message("en", "help") and message("ko", "help").
+  Both contained "scan [<repo>]".
+  Exit 0.
+
+Diff:
+  git diff --check
+  Exit 0; no whitespace errors.
+
+LSP:
+  TypeScript diagnostics unavailable. The workspace TypeScript 7.0.2 installation
+  has no tsserver.js, and no other valid TypeScript installation was found.
+
+Final localized-help map correction:
+  MESSAGES.help now contains the scan entry directly for both languages.
+  After the correction, typecheck passed again and the CLI unit suite passed again:
+    env -u ZIGMINI_HOME -u ZGW_HOME bun run typecheck
+      Exit 0.
+    env -i HOME="$HOME" USER="$USER" LOGNAME="$LOGNAME" TMPDIR="$TMPDIR" \
+      PATH="$BUN_DIR:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+      LANG=en_US.UTF-8 bun test test/unit/cli-*.test.ts
+      Exit 0: 152 passed, 0 failed; 122 expect() calls; 6 files.
+  Direct MESSAGES.help checks for en and ko both found "scan [<repo>]"; exit 0.
+  Required CLI smoke checks after the correction:
+    scan --help: exit 0.
+    nosuchcommand: exit 2.
+    scan --scope bogus: exit 2.
