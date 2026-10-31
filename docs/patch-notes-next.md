@@ -107,6 +107,7 @@
 | 245 | [persona-android 변이 시험이 Android 빌드 도구 이미지가 없는 맥에서 대조 실행 전에 실패함](#245-persona-android-변이-시험이-android-빌드-도구-이미지가-없는-맥에서-대조-실행-전에-실패함) | 미착수 | 미정 | 미배정 |
 | 246 | [release-pack 변이 시험에서 보안 기준 출처 관련 변이 2개가 살아남음](#246-release-pack-변이-시험에서-보안-기준-출처-관련-변이-2개가-살아남음) | 미착수 | 미정 | 미배정 |
 | 247 | [release-publish 변이 시험의 변이 사본에 src/security가 없어 대조 실행이 실패함](#247-release-publish-변이-시험의-변이-사본에-srcsecurity가-없어-대조-실행이-실패함) | 미착수 | 미정 | 미배정 |
+| 248 | [required-question-resume 변이 시험이 증거에 시험 엔진의 홈 절대경로를 그대로 씀](#248-required-question-resume-변이-시험이-증거에-시험-엔진의-홈-절대경로를-그대로-씀) | 미착수 | 미정 | 미배정 |
 
 ### 228. 변이 시험 실행기의 파일별 임시 폴더 때문에 harness-mcp-isolation 변이 시험의 대조 실행이 실패함
 
@@ -222,6 +223,15 @@
 - **영향 범위:** 로컬 전체 `bun run test:mutation`의 이 파일 하나입니다. 감시가 변이를 하나도 시험하지 못합니다. 제품 동작 변경은 없습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/mutation-bugs-d2fdacd8/mutation-full.md`, 순수 dev 대조 실행 기록(같은 시드).
+
+
+### 248. required-question-resume 변이 시험이 증거에 시험 엔진의 홈 절대경로를 그대로 씀
+
+- **증상:** 2026-11-01 작업 d2fdacd8의 전체 `bun run test:mutation`에서 `required-question-resume.test.ts`가 만든 증거 JSON의 `omo` 값에 홈 절대경로가 들어갔습니다. 이 파일을 커밋하면 `test:all`의 보안검사(추적 파일, Git 객체)가 private-term, private-list, user-home-path로 실패합니다.
+- **원인(확인됨):** `test/mutation/required-question-resume.test.ts:106`이 `omo: DIR`을 홈 경로를 `~`로 바꾸지 않고 씁니다. 시험 엔진(`ZGW_OMO_BIN`)이 홈 폴더 아래 있으면 경로가 그대로 남습니다. `harness-mcp-isolation` 변이 시험은 같은 값을 `tildeHome`으로 씁니다.
+- **영향 범위:** 전체 변이 실행 증거를 커밋하는 모든 작업입니다. 커밋 전에 손으로 고쳐야 합니다. 이번 작업은 그 파일의 홈 경로를 `~`로 바꿔 커밋했습니다. 제품 동작 변경은 없습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/mutation-bugs-d2fdacd8/mutation-full/`의 required-question-resume 시드 269062446 결과(커밋본은 `~`로 고침), 보안검사 실패 기록 `.omo/evidence/mutation-bugs-d2fdacd8/mutation-full.md`.
 
 ### 235. 모든 계정 차단 오류에 보존한 원래 오류를 사용량 집계와 압축 진단이 읽지 않음
 

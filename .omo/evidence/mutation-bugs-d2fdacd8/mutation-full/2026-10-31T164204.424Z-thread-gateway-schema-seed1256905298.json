@@ -1,0 +1,143 @@
+{
+  "target": "bug 73 host/omo-check/thread-gateway-schema.ts",
+  "seed": 1256905298,
+  "count": 12,
+  "candidates": 50,
+  "excluded": {},
+  "ms": 1028,
+  "results": [
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#logical-flip#1#if (production !== null && candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 129,
+      "operator": "logical-flip",
+      "before": "\tif (production !== null && candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "after": "\tif (production !== null && candidate.supported !== null || production.supported !== null && candidate.supported > production.supported) {",
+      "killedBy": "check-omo lines compare the store with the candidate and the production OMO: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#equality-flip#0#if (store.state === \"missing\") return \"없음\";",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 69,
+      "operator": "equality-flip",
+      "before": "\tif (store.state === \"missing\") return \"없음\";",
+      "after": "\tif (store.state !== \"missing\") return \"없음\";",
+      "killedBy": "verdict is newer only when the store schema is above the supported schema: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#statement-deletion#0#return { count: hits.length, last: hits.at(-1) ?? null };",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 55,
+      "operator": "statement-deletion",
+      "before": "\treturn { count: hits.length, last: hits.at(-1) ?? null };",
+      "after": "",
+      "killedBy": "bridge log warnings count only after the last bridge start: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#equality-flip#1#return result === \"ok\" ? \"compatible\" : result === \"newer\" ? \"incompatible\" : \"unverified\";",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 112,
+      "operator": "equality-flip",
+      "before": "\treturn result === \"ok\" ? \"compatible\" : result === \"newer\" ? \"incompatible\" : \"unverified\";",
+      "after": "\treturn result === \"ok\" ? \"compatible\" : result !== \"newer\" ? \"incompatible\" : \"unverified\";",
+      "killedBy": "host compatibility is reported apart from the functional result and a missing store is never an approval: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#statement-deletion#0#if (store.state === \"missing\") return \"없음\";",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 69,
+      "operator": "statement-deletion",
+      "before": "\tif (store.state === \"missing\") return \"없음\";",
+      "after": "",
+      "killedBy": "verdict is newer only when the store schema is above the supported schema: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#relational-flip#0#if (production !== null && candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 129,
+      "operator": "relational-flip",
+      "before": "\tif (production !== null && candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "after": "\tif (production !== null && candidate.supported !== null && production.supported !== null && candidate.supported >= production.supported) {",
+      "killedBy": "check-omo lines compare the store with the candidate and the production OMO: thread gateway 스키마: 저장소 없음 (/tmp/zgw-mutant-run-6ySTYv/zgw-bug73-THCdou/fresh/gateway/gateway.sqlite), 후보 5.1.30-zgw 지원 7, 운영 5.1.30-zgw 지원 7",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#relational-flip#0#return store.version > supported ? \"newer\" : \"ok\";",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 45,
+      "operator": "relational-flip",
+      "before": "\treturn store.version > supported ? \"newer\" : \"ok\";",
+      "after": "\treturn store.version >= supported ? \"newer\" : \"ok\";",
+      "killedBy": "verdict is newer only when the store schema is above the supported schema: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#number-shift#0#let start = -1;",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 50,
+      "operator": "number-shift",
+      "before": "\tlet start = -1;",
+      "after": "\tlet start = -2;",
+      "killedBy": "bridge log warnings count only after the last bridge start: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#equality-flip#0#if (production !== null && candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 129,
+      "operator": "equality-flip",
+      "before": "\tif (production !== null && candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "after": "\tif (production === null && candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "killedBy": "check-omo lines compare the store with the candidate and the production OMO: thread gateway 스키마: 저장소 없음 (/tmp/zgw-mutant-run-6ySTYv/zgw-bug73-fJKQto/fresh/gateway/gateway.sqlite), 후보 5.1.40-zgw 지원 9, 운영 5.1.19-zgw 지원 6",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#number-shift#0#return { count: hits.length, last: hits.at(-1) ?? null };",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 55,
+      "operator": "number-shift",
+      "before": "\treturn { count: hits.length, last: hits.at(-1) ?? null };",
+      "after": "\treturn { count: hits.length, last: hits.at(-2) ?? null };",
+      "killedBy": "bridge log warnings count only after the last bridge start: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#logical-flip#0#if (store.state !== \"ok\" || supported === null) return \"unknown\";",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 44,
+      "operator": "logical-flip",
+      "before": "\tif (store.state !== \"ok\" || supported === null) return \"unknown\";",
+      "after": "\tif (store.state !== \"ok\" && supported === null) return \"unknown\";",
+      "killedBy": "verdict is newer only when the store schema is above the supported schema: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#statement-deletion#0#return { lines, data: { agentDir, store, candidate, production, compatibility } };",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 133,
+      "operator": "statement-deletion",
+      "before": "\treturn { lines, data: { agentDir, store, candidate, production, compatibility } };",
+      "after": "",
+      "killedBy": "check-omo lines compare the store with the candidate and the production OMO: undefined is not an object (evaluating 'behind.lines')",
+      "verdict": "killed",
+      "ms": 73
+    }
+  ],
+  "survivors": []
+}
