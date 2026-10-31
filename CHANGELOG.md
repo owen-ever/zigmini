@@ -4,6 +4,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs only: `docs/patch-notes-next.md` records bug 236 (a work's instruction stays queued behind its open
+  required question until the question closes) and bug 237 (main compaction input over 200k tokens needs 1M
+  context and fails without usage credits; this remains after the bug 234 engine fix). No behavior change.
 - Docs only: `docs/patch-notes-next.md` records bug 232 (a setup CLI mutation watcher gap
   found by the persona-sessions full mutation run). No behavior change.
 - Development check: the pre-dev-merge security check (`test:all`, bug 163) now reads Git objects only from the work branch
