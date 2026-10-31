@@ -30,7 +30,7 @@ async function runScriptMutant(mutant: Mutant): Promise<MutantResult> {
 			mkdirSync(join(dir, helper, ".."), { recursive: true });
 			copyFileSync(join(ROOT, helper), join(dir, helper));
 		}
-		writeFileSync(join(dir, mutant.file.split("/").at(-1)!), lines.join("\n"));
+		writeFileSync(join(dir, mutant.file), lines.join("\n"));
 		return { ...mutant, ...await runGuardsInChild(SPEC, dir) };
 	} finally {
 		rmSync(dir, { recursive: true, force: true });

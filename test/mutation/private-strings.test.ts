@@ -3,43 +3,44 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { enumerateMutants, NUMBER_SHIFT, RELATIONAL_FLIP, sampleMutants, type Mutant, type MutantResult, runControl, runGuardsInChild, type GuardSpec } from "../fixtures/mutation.ts";
-import { MUTATION_REGIONS, ROOT, SCRIPT_FILE } from "../unit/private-strings.guards.ts";
+import { MUTATION_REGIONS, ROOT } from "../unit/private-strings.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
-// Copies scripts/private-strings.ts to a temp directory, changes one line and runs the guards against the import of that copy.
+// Copies the security engine into a matching temp tree, changes one line and runs the guards against that copy.
 
-const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/private-strings.guards.ts"), guards: ["GUARDS", "REPO_GUARDS"] };
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/private-strings.guards.ts"), guards: ["GUARDS", "REPO_GUARDS", "ENGINE_GUARDS"] };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {
-	"scripts/private-strings.ts#relational-flip#0#index < lines.indexOf(\"\") && /^(?:author|committer|tagger) /.test(line) ? \"\" : line).join(\"\\n\")) : body;":
+	"src/security/repo-scan.ts#relational-flip#0#index < lines.indexOf(\"\") && /^(?:author|committer|tagger) /.test(line) ? \" \".repeat(line.length) : line).join(\"\\n\")) : body;":
 		"At the first empty separator line, the identity-header regex cannot match. Changing < to <= therefore preserves that empty line; every other line has the same predicate.",
-	"scripts/private-strings.ts#number-shift#0#let end = -1;": "end is only compared with < 0 after the search; -1 and -2 both mean not found",
-	"scripts/private-strings.ts#statement-deletion#0#return false;": "isBinary is only used as an if condition; without the statement it returns undefined, which is falsy like false",
-	"scripts/private-strings.ts#number-shift#1#const body = out.subarray(end + 1, end + 1 + Number(size));": "the one extra byte is always the newline git cat-file --batch writes after each object, so the scanned text only gains an empty last line",
-	"scripts/private-strings.ts#statement-deletion#0#if (name !== id) throw new Error(`private_scan_git_batch:${id}`);": "a check that git cat-file answered in order; git always does, so removing it changes no result (it is what kills the off-by-one mutants of the parser)",
+	"src/security/repo-scan.ts#number-shift#0#let end = -1;": "end is only compared with < 0 after the search; -1 and -2 both mean not found",
+	"src/security/repo-scan.ts#statement-deletion#0#return false;": "isBinary is only used as an if condition; without the statement it returns undefined, which is falsy like false",
+	"src/security/repo-scan.ts#number-shift#1#const body = out.subarray(end + 1, end + 1 + Number(size));": "the one extra byte is always the newline git cat-file --batch writes after each object, so the scanned text only gains an empty last line",
+	"src/security/repo-scan.ts#statement-deletion#0#if (name !== id) throw new Error(`private_scan_git_batch:${id}`);": "a check that git cat-file answered in order; git always does, so removing it changes no result (it is what kills the off-by-one mutants of the parser)",
+	"src/security/repo-scan.ts#logical-flip#0#if (typeof parsed !== \"object\" || parsed === null || !(\"salt\" in parsed) || parsed.salt !== HASH_SALT":
+		"JSON primitives and null cannot be valid hash objects. The changed initial predicate either rejects them later or throws at the salt in check; the enclosing catch maps both paths to the same private_scan_hashes_invalid error. Valid objects take the unchanged salt/hash checks.",
 };
 
 async function runScriptMutant(mutant: Mutant): Promise<MutantResult> {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-mutant-"));
 	try {
-		const lines = readFileSync(join(ROOT, SCRIPT_FILE), "utf8").split("\n");
+		const lines = readFileSync(join(ROOT, mutant.file), "utf8").split("\n");
 		if (lines[mutant.line - 1] !== mutant.before) throw new Error(`mutation_line_moved:${mutant.id}`);
 		lines[mutant.line - 1] = mutant.after;
-		const script = join(dir, "private-strings.ts");
-		writeFileSync(script, lines.join("\n"));
 		for (const helper of ["src/security/repo-scan.ts", "src/security/dex-strings.ts", "src/security/terms.ts", "src/security/baseline.ts",
 			"src/runtime/paths.ts", "src/security-allow.ts", "scripts/secret-rules.ts", "scripts/secret-scan.rules.json", "scripts/secret-scan.allow.json"]) {
 			mkdirSync(join(dir, helper, ".."), { recursive: true });
 			copyFileSync(join(ROOT, helper), join(dir, helper));
 		}
+		writeFileSync(join(dir, mutant.file), lines.join("\n"));
 		return { ...mutant, ...await runGuardsInChild(SPEC, dir) };
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}
 }
 
-test("privacy audit guard tests kill a seeded sample of code mutants of private-strings.ts", async () => {
+test("privacy audit guard tests kill a seeded sample of security engine mutants", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 20);
 	const budgetMs = 240_000;
@@ -61,7 +62,7 @@ test("privacy audit guard tests kill a seeded sample of code mutants of private-
 	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(ROOT, ".omo/evidence/mutation");
 	mkdirSync(dir, { recursive: true });
 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-private-strings-seed${seed}.json`);
-	writeFileSync(file, `${JSON.stringify({ target: "privacy audit scripts/private-strings.ts", seed, count, candidates: candidates.length,
+	writeFileSync(file, `${JSON.stringify({ target: "privacy audit src/security", seed, count, candidates: candidates.length,
 		excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
 	console.log(`MUTATION_EVIDENCE ${file.replace(process.env.HOME ?? "\0", "~")}`);
 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);

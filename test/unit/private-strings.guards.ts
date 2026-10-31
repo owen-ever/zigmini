@@ -15,13 +15,6 @@ export const ROOT = join(import.meta.dir, "..", "..");
 export const SCRIPT_FILE = "src/security/repo-scan.ts";
 export interface Modules { readonly ps: typeof import("../../src/security/repo-scan.ts") }
 
-export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	"export function hashTerm", "export function candidates", "export function findPrivate", "export function binaryStrings",
-	"export function zipEntries", "function isBinary", "function isZip", "export function scanBytes", "export function resolvePrivateList",
-	"export function parseList", "export function loadPrivateSet", "export function homePaths", "export function tildeHome",
-	"export function withUser", "export function scanTracked", "export function scanGitObjects",
-].map((anchor) => ({ file: SCRIPT_FILE, anchor }));
-
 export const TERM = "zorblax";
 export const LISTED = "fixture-id-4417";
 export const MAC = ["0a", "1b", "2c", "3d", "4e", "5f"].join(":");
@@ -33,6 +26,15 @@ export const TERM_MUTATION_REGIONS: readonly MutationRegion[] = [
 	"export function normalizeTerm", "export function hashTerm", "export function candidates",
 	"export function findPrivate", "export function machineTerms", "export function homePaths", "export function tildeHome",
 ].map((anchor) => ({ file: "src/security/terms.ts", anchor }));
+
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	...TERM_MUTATION_REGIONS,
+	...[
+		"export function binaryStrings", "export function zipEntries", "function isBinary", "function isZip",
+		"export function scanBytes", "export function parseList", "export function loadPrivateSet",
+		"export function scanTracked", "export function scanGitObjects", "export function parseObjectExceptions",
+	].map((anchor) => ({ file: SCRIPT_FILE, anchor })),
+];
 
 export const TERM_GUARDS: readonly Guard<{ readonly ps: typeof import("../../src/security/terms.ts") }>[] = [
 	{ name: "normalize-term-composes-unicode-and-lowercases-without-trimming", run: ({ ps }) => {
@@ -337,7 +339,8 @@ export const REPO_GUARDS: readonly Guard<Modules>[] = [
 	}) },
 	{ name: "scan-tracked-and-git-objects-read-files-commits-and-tags", run: ({ ps }) => withDir((dir) => {
 		const env = { ...process.env, HOME: dir, GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: `${TERM} ${HOME}`, GIT_AUTHOR_EMAIL: `t@${TERM}.kr`,
-			GIT_COMMITTER_NAME: `${TERM} ${HOME}`, GIT_COMMITTER_EMAIL: `t@${TERM}.kr` };
+			GIT_COMMITTER_NAME: `${TERM} ${HOME}`, GIT_COMMITTER_EMAIL: `t@${TERM}.kr`,
+			GIT_AUTHOR_DATE: "2000-01-01T00:00:00Z", GIT_COMMITTER_DATE: "2000-01-01T00:00:00Z" };
 		const git = (...args: string[]) => {
 			const run = Bun.spawnSync(["git", "-C", dir, ...args], { env });
 			if (run.exitCode !== 0) throw new Error(`git ${args.join(" ")}: ${run.stderr.toString()}`);
