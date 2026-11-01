@@ -36,6 +36,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			// Then it uses agents/, lists nothing from personas/ and leaves the old folder untouched.
 			strictEqual(store.root.endsWith("/agents"), true);
 			deepStrictEqual(store.list(), []);
+			// And a dot folder inside agents/ holding a valid definition is never listed as an agent.
+			mkdirSync(join(store.root, ".hidden"), { recursive: true });
+			writeFileSync(join(store.root, ".hidden", "agent.md"), BASE);
+			deepStrictEqual(store.list(), []);
 			const id = store.create(BASE);
 			deepStrictEqual(store.list().map((entry) => entry.id), [id]);
 			strictEqual(existsSync(join(home, "personas", "old1", "persona.md")), true);
