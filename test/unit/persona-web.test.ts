@@ -173,12 +173,14 @@ test("the page has the persona group above the conversation list, the header con
 	expect(html.indexOf('id="persona-group"')).toBeGreaterThan(0);
 	expect(html.indexOf('id="persona-group"')).toBeLessThan(html.indexOf('id="conv-list"'));
 	expect(html).toContain('id="persona-list"');
-	expect(html).toContain('id="new-persona"');
-	expect(html).toMatch(/id="new-persona" data-i18n="side\.newPersona"[^>]*>[^<]+<\/button>/);
+	expect(html).not.toContain('id="new-persona"');
+	expect(html).not.toContain("+ 페르소나</button>");
+	expect(html).not.toContain('data-i18n="side.newPersona"');
 	expect(mainStrings.ko["side.newPersona"]).toBe("+ 페르소나");
 	expect(html).toContain('id="persona-head"');
 	expect(html).toContain('id="persona-stale"');
-	expect(html).toContain('id="persona-edit"');
+	expect(html).not.toContain('id="persona-edit"');
+	expect(html).toContain('id="persona-manage"');
 	expect(html).toContain('id="toggle-personas"');
 	expect(html).toContain('<aside class="settings personas" id="personas" role="dialog" aria-labelledby="personas-title" hidden>');
 	for (const id of ["personas-nav-list", "personas-nav-defaults", "personas-nav-trash", "personas-close", "personas-status", "personas-body"]) expect(html).toContain(`id="${id}"`);

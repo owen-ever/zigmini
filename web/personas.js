@@ -761,7 +761,7 @@ export function sidebarItems(conversations, personas, view) {
 	return items;
 }
 
-/** The chat header for the open conversation: the persona name, its stale badge and the edit button, or nothing for main. */
+/** The chat header for the open conversation: the persona name and its stale badge, or nothing for main. */
 export function headerView(conv, personas) {
 	if (!conv?.personaId) return { persona: false, icon: "", name: "", stale: false, personaId: null };
 	const persona = personas.find((p) => p.id === conv.personaId) ?? null;

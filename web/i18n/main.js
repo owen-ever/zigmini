@@ -44,7 +44,6 @@ const STRINGS = [
 	["side.personaManage.tip", "Manage personas: list, shared defaults, archive", "페르소나 관리: 목록, 공통 기본값, 보관함"],
 	["side.personaList.label", "Persona conversations", "페르소나 대화"],
 	["side.newPersona", "+ Persona", "+ 페르소나"],
-	["side.newPersona.tip", "Create a new persona", "새 페르소나 만들기"],
 	["side.conversations", "Conversations", "대화"],
 	["side.newConversation.tip", "New conversation", "새 대화"],
 	["conv.newTitlePrompt", "Name of the new conversation", "새 대화 이름"],
@@ -463,7 +462,6 @@ const STRINGS = [
 	// Personas (sidebar, header and dialog)
 	["persona.staleBadge", "Definition changed · applies from the next session", "정의 바뀜 · 새 세션부터 적용"],
 	["persona.stale", "Definition changed", "정의 바뀜"],
-	["persona.edit.tip", "This persona's definition, knowledge files, deletion", "이 페르소나의 정의, 지식 파일, 삭제"],
 	["persona.answering", "Answering", "답하는 중"],
 	["persona.definitionError", "Error: the persona definition could not be read, so no session was opened. Check the definition in Edit.",
 		"오류: 페르소나 정의를 읽지 못해 세션을 열지 않았습니다. 편집에서 정의를 확인하세요."],

@@ -31,7 +31,7 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 import java.io.File
 
-/** Improvement 251 QA: renders the security settings section (switches on/off, info dialog) in English and Korean to build/screenshots. */
+/** Improvement 252 QA: renders the security settings section (switches on/off, info dialog) in English and Korean to build/screenshots. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w390dp-h844dp-xxhdpi")
