@@ -292,6 +292,14 @@
 - **담당:** 작업 c0651869(발견: 작업 c9d7a5e6). **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
 - **근거:** origin/dev 4b2fa910을 따로 꺼낸 임시 worktree에서 `bun test test/unit/gc.test.ts` 결과 24 통과, 1 실패(2026-11-01).
 
+### 258. runtime 권한 만료 시험이 `work_http_409`로 실패함
+
+- **증상:** `test/runtime/task7-gateway.test.ts`의 "real worker expires an unanswered permission, obtains a new approval, links it explicitly and completes"가 엔진 5.1.51-zgw.3에서 36초 뒤 `inbox_event_timeout`으로 실패합니다. 가짜 모델이 `zgw_work_report` 결과를 JSON으로 읽다가 `JSON Parse error: Unexpected identifier "work_http_409"`를 냅니다(`test/fixtures/fake-model.ts:90`).
+- **원인(추정):** 작업 보고 요청을 게이트웨이가 409(충돌)로 거부하는데, 가짜 모델 시나리오는 성공 응답만 기대합니다. 거부 이유는 확인하지 않았습니다. runtime 테스트는 test:all과 CI에 들지 않아 언제부터 실패했는지 모릅니다.
+- **영향:** 이 runtime 시험 하나입니다. 제품 동작 영향은 확인하지 않았습니다. 같은 파일의 다른 시험과 나머지 runtime 파일 5개는 통과합니다.
+- **담당:** 미배정(발견: 작업 c0651869). **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** origin/dev 16d54199를 따로 꺼낸 임시 worktree에서 같은 시험 단독 실행 결과 1 실패(2026-11-01). `.omo/evidence/test-isolation-c0651869/base-dev-task7-permission-expiry.log`, `after-fix-runtime.log`(12 통과, 1 실패).
+
 ## 버그: 0.9.0-beta.1 업데이트 실패 조사
 
 핫픽스 작업 b7a3c601은 214-216의 코드 수정과 스키마 10 후보 검사를 진행했습니다.

@@ -1,5 +1,5 @@
 import { userInfo } from "node:os";
-import { resolve, sep } from "node:path";
+import { basename, resolve, sep } from "node:path";
 import { DEFAULT_HOME, LEGACY_HOME, runtimeHome, type Env } from "../../src/runtime/paths.ts";
 import { tildeHome } from "../../src/security/terms.ts";
 
@@ -30,8 +30,10 @@ export function childHome(env: Env, userHome: string): string {
 	return resolve(runtimeHome({ ...env, HOME: home }));
 }
 
+/** The guarded entry a bun process runs, or null. Other programs (tar reading `package/src/main.ts`) are not checked. */
 export function guardedEntry(command: readonly string[]): string | null {
-	for (const part of command) {
+	if (basename(command[0] ?? "") !== "bun") return null;
+	for (const part of command.slice(1)) {
 		for (const entry of GUARDED_ENTRIES) if (part === entry || part.endsWith(`/${entry}`)) return entry;
 	}
 	return null;

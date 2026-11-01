@@ -40,6 +40,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.guardedEntry(["bun", "/r/src/cli/main.ts"]), null);
 		strictEqual(m.guardedEntry(["bun", "xsrc/main.ts"]), null);
 		strictEqual(m.guardedEntry([]), null);
+		strictEqual(m.guardedEntry(["/usr/bin/tar", "-xzOf", "/t/p.tgz", "package/src/main.ts"]), null);
+		strictEqual(m.guardedEntry(["src/main.ts"]), null);
+		strictEqual(m.guardedEntry(["/b/bunx", "src/main.ts"]), null);
 		m.assertIsolatedChild(["bun", "src/cli/main.ts", "--help"], {}, USER);
 		refused(m, ["bun", "/r/host/omo-bridge/bridge.ts"], { HOME: USER });
 	} },
