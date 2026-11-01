@@ -1,0 +1,82 @@
+[
+  {
+    "lang": "en",
+    "width": 1280,
+    "languageStatus": 200,
+    "htmlLang": "en",
+    "versionReply": "Notice: Version information / · Gateway: 0.9.0-beta.3 (Build commit unknown) / · Engine: 5.1.30-zgw (senpi 2026.10.11) · Repository-pinned engine 5.1.51 / senpi 2026.10.27-1",
+    "versionInLanguage": true,
+    "otherLanguageAbsent": true,
+    "defaultNames": [
+      [
+        "Me",
+        true
+      ],
+      [
+        "Zig",
+        true
+      ]
+    ],
+    "shot": "en-1280.png"
+  },
+  {
+    "lang": "ko",
+    "width": 1280,
+    "languageStatus": 200,
+    "htmlLang": "ko",
+    "versionReply": "알림: 버전 정보 / · 게이트웨이: 0.9.0-beta.3 (빌드 커밋 알 수 없음) / · 엔진: 5.1.30-zgw (senpi 2026.10.11) · 저장소 고정 엔진 5.1.51 / senpi 2026.10.27-1",
+    "versionInLanguage": true,
+    "otherLanguageAbsent": false,
+    "defaultNames": [
+      [
+        "나",
+        true
+      ],
+      [
+        "지그",
+        true
+      ]
+    ],
+    "shot": "ko-1280.png"
+  },
+  {
+    "lang": "ko",
+    "width": 390,
+    "languageStatus": 200,
+    "htmlLang": "ko",
+    "versionReply": "알림: 버전 정보 / · 게이트웨이: 0.9.0-beta.3 (빌드 커밋 알 수 없음) / · 엔진: 5.1.30-zgw (senpi 2026.10.11) · 저장소 고정 엔진 5.1.51 / senpi 2026.10.27-1",
+    "versionInLanguage": true,
+    "otherLanguageAbsent": false,
+    "defaultNames": [
+      [
+        "나",
+        true
+      ],
+      [
+        "지그",
+        true
+      ]
+    ],
+    "shot": "ko-390.png"
+  },
+  {
+    "lang": "en",
+    "width": 390,
+    "languageStatus": 200,
+    "htmlLang": "en",
+    "versionReply": "Notice: Version information / · Gateway: 0.9.0-beta.3 (Build commit unknown) / · Engine: 5.1.30-zgw (senpi 2026.10.11) · Repository-pinned engine 5.1.51 / senpi 2026.10.27-1",
+    "versionInLanguage": true,
+    "otherLanguageAbsent": false,
+    "defaultNames": [
+      [
+        "Me",
+        true
+      ],
+      [
+        "Zig",
+        true
+      ]
+    ],
+    "shot": "en-390.png"
+  }
+]
