@@ -18,7 +18,7 @@ function refreshStrings() {
 		"update-file": t("gc.updateFile"),
 		"temp-dir": t("gc.tempDir"),
 		"rpc-daemon": t("gc.rpcDaemon"),
-		"persona-trash": t("gc.personaTrash"),
+		"agent-trash": t("gc.agentTrash"),
 	});
 	GC_EMPTY_LINE = t("gc.empty");
 	GC_FAILED_LINE = t("gc.failed");

@@ -1,7 +1,7 @@
 import { lstatSync, readdirSync, readFileSync, readlinkSync, rmSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { InstallKind } from "./runtime/install-kind.ts";
-import { personaTrashTimestamp } from "./persona/files.ts";
+import { agentTrashTimestamp } from "./agent/files.ts";
 
 /**
  * Improvement 66 (plan Todo 24): the gateway's resource cleanup (GC). `findCandidates` only reads and lists; `clean`
@@ -13,20 +13,20 @@ import { personaTrashTimestamp } from "./persona/files.ts";
  *   update-file  `*.log` or `request*.json` file in <home>/update/, older than UPDATE_MIN_AGE_MS.
  *   temp-dir     `zgw-*` or `zigmini-*` folder in $TMPDIR, older than TEMP_MIN_AGE_MS, named by no process, opened by none.
  *   rpc-daemon   old-version RPC host daemon that `rpc-host-gc.ts list --json` judges "stop" (rule of bug 62).
- *   persona-trash persona folders in personas/.trash, older than PERSONA_TRASH_MIN_AGE_MS by name timestamp or mtime.
+ *   agent-trash agent folders in agents/.trash, older than AGENT_TRASH_MIN_AGE_MS by name timestamp or mtime.
  * A checkout (this Mac's Docker gateway) cannot see host processes and folders, so it lists DB backups only.
  * A rule input that cannot be read (current link, process list, lsof) makes its kind list nothing. Daemons get SIGTERM only.
  * Work cards, worktrees and Docker are not part of this (the open decisions of improvement 66).
  */
 
-export const GC_KINDS = ["db-backup", "omo-version", "update-file", "temp-dir", "rpc-daemon", "persona-trash"] as const;
+export const GC_KINDS = ["db-backup", "omo-version", "update-file", "temp-dir", "rpc-daemon", "agent-trash"] as const;
 export type GcKind = (typeof GC_KINDS)[number];
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const KEEP_BACKUPS = 10;
 export const BACKUP_KEEP_MS = 30 * DAY_MS;
 export const UPDATE_MIN_AGE_MS = 7 * DAY_MS;
 export const TEMP_MIN_AGE_MS = 7 * DAY_MS;
-export const PERSONA_TRASH_MIN_AGE_MS = 30 * DAY_MS;
+export const AGENT_TRASH_MIN_AGE_MS = 30 * DAY_MS;
 export const GC_PATH = "/api/gc";
 export const GC_CLEAN_PATH = "/api/gc/clean";
 
@@ -55,7 +55,7 @@ export interface GcRoots {
 	readonly omo: string;
 	readonly update: string;
 	readonly tmp: string;
-	readonly personas: string;
+	readonly agents: string;
 }
 
 type MaybeAsync<T> = T | Promise<T>;
@@ -178,20 +178,20 @@ export async function daemonCandidates(deps: GcDeps): Promise<GcCandidate[]> {
 	}));
 }
 
-export function personaTrashCandidates(roots: GcRoots, deps: GcDeps): GcCandidate[] {
-	const trash = join(roots.personas, ".trash");
+export function agentTrashCandidates(roots: GcRoots, deps: GcDeps): GcCandidate[] {
+	const trash = join(roots.agents, ".trash");
 	const entries = deps.list(trash);
 	if (entries === null) return [];
 	const now = deps.now();
 	const out: GcCandidate[] = [];
 	for (const entry of entries) {
 		if (entry.type !== "dir") continue;
-		const namedAt = personaTrashTimestamp(entry.name);
+		const namedAt = agentTrashTimestamp(entry.name);
 		if (namedAt !== null && !Number.isFinite(namedAt)) continue;
 		const ageMs = now - (namedAt ?? entry.mtimeMs);
-		if (ageMs <= PERSONA_TRASH_MIN_AGE_MS) continue;
+		if (ageMs <= AGENT_TRASH_MIN_AGE_MS) continue;
 		const target = join(trash, entry.name);
-		out.push({ id: `persona-trash:${target}`, kind: "persona-trash", target, reason: `${PERSONA_TRASH_MIN_AGE_MS / DAY_MS}일 지난 페르소나 보관 폴더`, ageMs, bytes: null });
+		out.push({ id: `agent-trash:${target}`, kind: "agent-trash", target, reason: `${AGENT_TRASH_MIN_AGE_MS / DAY_MS}일 지난 에이전트 보관 폴더`, ageMs, bytes: null });
 	}
 	return out;
 }
@@ -201,7 +201,7 @@ export async function findCandidates(roots: GcRoots, deps: GcDeps): Promise<GcCa
 	const found: GcCandidate[] = [];
 	found.push(...backupCandidates(roots, deps).filter((c) => guarded(roots.backups, c.target)));
 	if (roots.kind === "npm") {
-		found.push(...personaTrashCandidates(roots, deps).filter((c) => guarded(join(roots.personas, ".trash"), c.target)));
+		found.push(...agentTrashCandidates(roots, deps).filter((c) => guarded(join(roots.agents, ".trash"), c.target)));
 		found.push(...(await omoCandidates(roots, deps)).filter((c) => guarded(roots.omo, c.target)));
 		found.push(...updateCandidates(roots, deps).filter((c) => guarded(roots.update, c.target)));
 		found.push(...(await tempCandidates(roots, deps)).filter((c) => guarded(roots.tmp, c.target)));

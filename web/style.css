@@ -583,38 +583,38 @@ button { font: inherit; color: inherit; cursor: pointer; }
 	.app.status-open .ws-caption { font-size: 13px; padding: 4px 10px; }
 }
 
-/* 페르소나 (persona-sessions todo 10, design D5): the sidebar group above 대화, the chat header's name, stale badge and
-   편집, and the 페르소나 dialog (list, editor, 공통 기본값, 보관함) on the 설정 card. Tokens, 12px labels, 13px text,
+/* 에이전트 (agent-sessions todo 10, design D5): the sidebar group above 대화, the chat header's name, stale badge and
+   편집, and the 에이전트 dialog (list, editor, 공통 기본값, 보관함) on the 설정 card. Tokens, 12px labels, 13px text,
    4px/6px/8px radii and the #4e5058 tag outline are the existing ones. */
-.persona-group { margin-bottom: 12px; }
-.persona-manage { font-size: 16px; }
-.persona-list li { gap: 8px; }
-.persona-list li .persona-icon { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--bg-input); font-size: 13px; line-height: 1; }
-.persona-list li.active .persona-icon { background: #4e5058; }
-.persona-list li .persona-name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.persona-list li .persona-run { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--ok); box-shadow: 0 0 6px var(--ok); display: none; }
-.persona-list li.running .persona-run { display: block; }
-.persona-list li .persona-stale-dot { flex: none; font-size: 11px; color: var(--warn); display: none; }
-.persona-list li.stale .persona-stale-dot { display: inline; }
-.persona-list li .dot { margin-left: 0; }
-.persona-list li.persona-empty, .persona-list li.persona-empty:hover { padding: 4px 8px 6px; font-size: 12px; color: var(--muted); background: none; cursor: default; }
-.persona-stale:focus-visible, .pe-clear:focus-visible, .pe-list-row:focus-visible { outline: 2px solid #a3acff; outline-offset: 2px; }
-.persona-head { display: flex; align-items: center; gap: 8px; min-width: 0; flex: none; }
-.persona-head[hidden] { display: none; }
-.persona-head-icon { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--bg-input); font-size: 14px; line-height: 1; }
-.persona-head-name { min-width: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-.persona-stale { flex: none; border: 1px solid var(--warn); border-radius: 10px; background: rgba(240, 178, 50, 0.16); color: var(--warn); font: inherit; font-size: 12px; font-weight: 600; padding: 2px 8px; white-space: nowrap; }
-.persona-stale:hover { background: var(--warn); color: #111; }
-.persona-stale[hidden] { display: none; }
-.personas-card { width: min(100%, 640px); height: min(100%, 860px); }
-.personas-head { gap: 8px; }
-.personas-nav { display: flex; flex-wrap: wrap; gap: 6px; }
-.personas-nav .text-btn[aria-current="true"] { background: var(--accent); color: #fff; }
-.personas-status { margin: 0; padding: 8px 16px 0; font-size: 12px; color: var(--muted); }
-.personas-status:empty { display: none; }
-.personas-status.error { color: #f38b8d; }
-.personas-status.ok { color: var(--ok); }
-.personas-body { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+.agent-group { margin-bottom: 12px; }
+.agent-manage { font-size: 16px; }
+.agent-list li { gap: 8px; }
+.agent-list li .agent-icon { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--bg-input); font-size: 13px; line-height: 1; }
+.agent-list li.active .agent-icon { background: #4e5058; }
+.agent-list li .agent-conv-name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-list li .agent-run { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--ok); box-shadow: 0 0 6px var(--ok); display: none; }
+.agent-list li.running .agent-run { display: block; }
+.agent-list li .agent-stale-dot { flex: none; font-size: 11px; color: var(--warn); display: none; }
+.agent-list li.stale .agent-stale-dot { display: inline; }
+.agent-list li .dot { margin-left: 0; }
+.agent-list li.agent-empty, .agent-list li.agent-empty:hover { padding: 4px 8px 6px; font-size: 12px; color: var(--muted); background: none; cursor: default; }
+.agent-stale:focus-visible, .pe-clear:focus-visible, .pe-list-row:focus-visible { outline: 2px solid #a3acff; outline-offset: 2px; }
+.agent-head { display: flex; align-items: center; gap: 8px; min-width: 0; flex: none; }
+.agent-head[hidden] { display: none; }
+.agent-head-icon { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--bg-input); font-size: 14px; line-height: 1; }
+.agent-head-name { min-width: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.agent-stale { flex: none; border: 1px solid var(--warn); border-radius: 10px; background: rgba(240, 178, 50, 0.16); color: var(--warn); font: inherit; font-size: 12px; font-weight: 600; padding: 2px 8px; white-space: nowrap; }
+.agent-stale:hover { background: var(--warn); color: #111; }
+.agent-stale[hidden] { display: none; }
+.agents-card { width: min(100%, 640px); height: min(100%, 860px); }
+.agents-head { gap: 8px; }
+.agents-nav { display: flex; flex-wrap: wrap; gap: 6px; }
+.agents-nav .text-btn[aria-current="true"] { background: var(--accent); color: #fff; }
+.agents-status { margin: 0; padding: 8px 16px 0; font-size: 12px; color: var(--muted); }
+.agents-status:empty { display: none; }
+.agents-status.error { color: #f38b8d; }
+.agents-status.ok { color: var(--ok); }
+.agents-body { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
 .pe-section { display: flex; flex-direction: column; gap: 8px; }
 .pe-section + .pe-section { border-top: 1px solid var(--border); padding-top: 12px; }
 .pe-section .section-label { padding: 0 0 2px; }
@@ -638,7 +638,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pe-textarea.pe-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; min-height: 96px; }
 .pe-textarea.pe-body { min-height: 180px; }
 .pe-origin { flex: none; font-size: 11px; color: var(--muted); border: 1px solid #4e5058; border-radius: 4px; padding: 0 5px; white-space: nowrap; }
-.pe-origin.persona, .pe-origin.defaults { color: #a3acff; border-color: #5865f2; }
+.pe-origin.agent, .pe-origin.defaults { color: #a3acff; border-color: #5865f2; }
 .pe-clear { background: none; border: 0; padding: 2px 4px; border-radius: 4px; color: #00a8fc; font-size: 12px; }
 .pe-clear:hover { text-decoration: underline; }
 .pe-error { margin: 0; font-size: 12px; color: #f38b8d; }
@@ -653,7 +653,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pe-delete .pe-input { flex: none; width: 100%; max-width: 320px; }
 .pe-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .pe-list-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--bg-card); border: 1px solid #4e5058; border-radius: 6px; }
-.pe-list-row .persona-icon { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--bg-input); font-size: 15px; line-height: 1; }
+.pe-list-row .agent-icon { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--bg-input); font-size: 15px; line-height: 1; }
 .pe-list-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .pe-list-name { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
 .pe-list-sub { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -667,13 +667,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pe-file-size { flex: none; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .pe-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 @media (max-width: 640px) {
-	.persona-head-name { max-width: 120px; }
+	.agent-head-name { max-width: 120px; }
 	.pe-row { grid-template-columns: 1fr; }
-	/* A persona conversation's header: the avatar and the persona block share the first row, the action buttons wrap below. */
-	.chat-head:has(.persona-head:not([hidden])) { flex-wrap: wrap; }
-	.persona-head { flex: 1 1 calc(100% - 44px); flex-wrap: wrap; }
+	/* An agent conversation's header: the avatar and the agent block share the first row, the action buttons wrap below. */
+	.chat-head:has(.agent-head:not([hidden])) { flex-wrap: wrap; }
+	.agent-head { flex: 1 1 calc(100% - 44px); flex-wrap: wrap; }
 	.pe-label { padding-top: 0; }
-	.personas-body .text-btn, .persona-stale, .pe-clear { min-height: 44px; }
+	.agents-body .text-btn, .agent-stale, .pe-clear { min-height: 44px; }
 	.pe-list-row { flex-wrap: wrap; }
 	.pe-list-actions { width: 100%; justify-content: flex-start; }
 }

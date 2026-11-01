@@ -15,7 +15,7 @@ const legacyAt = (home: string) => (path: string) => path === `${home}/gateway-d
 
 export const TODAY_LEGACY = {
 	home: "/u/.zigmini-gateway", layout: "legacy",
-	personas: "/u/.zigmini-gateway/personas",
+	agents: "/u/.zigmini-gateway/agents",
 	data: "/u/.zigmini-gateway/gateway-data",
 	transcripts: "/u/.zigmini-gateway/gateway-data/transcripts",
 	media: "/u/.zigmini-gateway/gateway-data/media",
@@ -47,7 +47,7 @@ export const TODAY_LEGACY = {
 
 export const FRESH_INSTALL = {
 	home: "/u/.zigmini", layout: "current",
-	personas: "/u/.zigmini/personas",
+	agents: "/u/.zigmini/agents",
 	data: "/u/.zigmini/data",
 	transcripts: "/u/.zigmini/data/transcripts",
 	media: "/u/.zigmini/data/media",

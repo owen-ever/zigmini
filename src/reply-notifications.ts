@@ -65,15 +65,15 @@ export class ReplyNotifications<Connection extends object> {
 	observe(source: NativeReplySource, entries: readonly NativeReplyEntry[], revision: string): void {
 		if (revision !== this.revision()) return;
 		const conv = this.store.getConversation(source.conv);
-		const applied = conv?.personaId
-			? this.store.getEvent(this.store.lastSeq(source.conv, "persona.applied")) : null;
-		const personaNotify = !conv?.personaId || (applied !== null &&
+		const applied = conv?.agentId
+			? this.store.getEvent(this.store.lastSeq(source.conv, "agent.applied")) : null;
+		const agentNotify = !conv?.agentId || (applied !== null &&
 			applied.seq > this.store.lastSeq(source.conv, "session.rotated") &&
 			typeof applied.data === "object" && applied.data !== null && "notify" in applied.data && applied.data.notify === true);
 		for (const entry of entries) {
 			if (typeof entry.id !== "string" || !entry.id) throw new Error("reply_history_entry_without_id");
 			const text = replyText(entry);
-			const notification = this.settings().mode === "all-replies" && personaNotify && text !== null ? {
+			const notification = this.settings().mode === "all-replies" && agentNotify && text !== null ? {
 				id: crypto.randomUUID(), conv: source.conv, title: source.title, text,
 				...(source.workId ? { workId: source.workId } : {}),
 			} : null;

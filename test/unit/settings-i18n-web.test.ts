@@ -87,7 +87,7 @@ test("a language change redraws every text app.js owns, and an open manual reloa
 		"setWakeStatus(wake.status)", "setMicState(micState)", "renderSendButton()", 'els.input.placeholder = t("composer.placeholder")', "updateScrollNav()",
 		"renderStatusToggle()", "renderTray()", "renderDeviceRequests()", "renderInboxBadge()", "renderInboxOnline()", "renderInboxList()", "renderSecuritySurfaces()",
 		"renderSecurityToggle()", "repoSecurity.render()", "renderFormal()", "renderAllowedValues()", "renderSecurityBaseline()", "renderUpdate(updateStatus)", "if (accessEls.body) renderAccess(accessEls.body)", "enrollment.paint()", "appDownload.paint()", 'if ("body" in gcEls) renderGc(gcEls.body)',
-		"renderPersonaGroup()", "renderPersonaHeader()", "rerenderPersonaDialog()", "if (manualView.open) void loadManual(getLanguage())"]) expect(rerender).toContain(call);
+		"renderAgentGroup()", "renderAgentHeader()", "rerenderAgentDialog()", "if (manualView.open) void loadManual(getLanguage())"]) expect(rerender).toContain(call);
 	expect(appFunction(app, "openManual")).toContain("void loadManual(getLanguage());");
 	expect(app).toMatch(/const manualView = \{ open: false, lang: getLanguage\(\), load: 0 \};/);
 });
