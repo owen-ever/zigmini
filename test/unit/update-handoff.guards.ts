@@ -3,14 +3,16 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as HandoffModule from "../../src/update/handoff.ts";
+import type * as TextModule from "../../src/server-text.ts";
 import type * as StrategyModule from "../../src/update/strategy.ts";
 import type { SlotRecord, SlotRegistry } from "../../src/runtime/slots.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { koreanGuards } from "./update-text.guards.ts";
 
 // Improvement 77 guard tests for `zigmini _update-handoff` (src/update/handoff.ts) and the helper's strategy choice
 // (src/update/strategy.ts). Every system effect is a fake; the clock moves only in the fake sleep.
 
-export interface Modules { readonly handoff: typeof HandoffModule; readonly strategy: typeof StrategyModule }
+export interface Modules { readonly handoff: typeof HandoffModule; readonly strategy: typeof StrategyModule; readonly text: typeof TextModule }
 
 const SLEEP_BUDGET = 2000;
 
@@ -115,7 +117,7 @@ function fake(m: Modules, script: Script = {}) {
 const A_ACTIVE: SlotRecord = { slot: "a", state: "active", port: 18990, version: "0.8.0", snapshot: "/h/generations/0.8.0-111111111111", engine: "5.1.30-zgw", since: "x" };
 const B_ACTIVE: SlotRecord = { slot: "b", state: "active", port: 18991, version: "0.8.0", snapshot: "/h/generations/0.8.0-222222222222", engine: "5.1.30-zgw", since: "x" };
 
-export const GUARDS: readonly Guard<Modules>[] = [
+const KO_GUARDS: readonly Guard<Modules>[] = [
 	{ name: "a-legacy-install-hands-off-to-slot-b-and-drains-slot-a-to-the-end", run: async (m) => {
 		const f = fake(m, { runningPolls: 2 });
 		strictEqual(await m.handoff.runHandoff(f.deps), "promoted");
@@ -301,6 +303,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 ];
 
+export const GUARDS = koreanGuards(KO_GUARDS);
+
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/update/handoff.ts", anchor: "export async function runHandoff(" },
 	{ file: "src/update/handoff.ts", anchor: "async function until(" },
@@ -314,4 +318,5 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 export const load = async (src: string, _root: string): Promise<Modules> => ({
 	handoff: await import(join(src, "update", "handoff.ts")) as Modules["handoff"],
 	strategy: await import(join(src, "update", "strategy.ts")) as Modules["strategy"],
+	text: await import(join(src, "server-text.ts")) as Modules["text"],
 });

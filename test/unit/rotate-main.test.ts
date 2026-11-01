@@ -5,6 +5,7 @@ import { join } from "node:path";
 import * as rm from "../../src/cli/rotate-main.ts";
 import { HELP } from "../../src/cli/main.ts";
 import { ROTATION_HELD_MESSAGE } from "../../src/protocol.ts";
+import { textIn } from "../../src/server-text.ts";
 import { runtimePaths } from "../../src/runtime/paths.ts";
 import type { LaunchdContext, LaunchdDeps } from "../../src/cli/launchd.ts";
 import { FROM, GUARDS, TO } from "./rotate-main.guards.ts";
@@ -58,8 +59,11 @@ test("socketRotate sends one rotate for main after the snapshot and returns the 
 });
 
 test("socketRotate tells a held rotation from a refused one, and ends on its time limit", async () => {
-	const held = gateway((send) => send({ type: "error", conv: "main", data: { message: ROTATION_HELD_MESSAGE } }));
-	expect(await rm.socketRotate(held, 10_000)).toEqual({ kind: "held", message: ROTATION_HELD_MESSAGE });
+	for (const lang of ["en", "ko"] as const) {
+		const message = textIn(lang, ROTATION_HELD_MESSAGE);
+		const held = gateway((send) => send({ type: "error", conv: "main", data: { message } }));
+		expect(await rm.socketRotate(held, 10_000)).toEqual({ kind: "held", message });
+	}
 	const refused = gateway((send) => send({ type: "error", conv: "main", data: { message: "Error: session_retirement_unconfirmed" } }));
 	expect(await rm.socketRotate(refused, 10_000)).toEqual({ kind: "error", message: "Error: session_retirement_unconfirmed" });
 	const silent = gateway(() => {});
@@ -142,5 +146,6 @@ test("the CLI help lists rotate-main with its options", () => {
 
 test("the gateway answers a held rotation with the shared message the runner waits on", async () => {
 	const source = await Bun.file(join(import.meta.dir, "../../src/main.ts")).text();
-	expect(source).toContain('e.message === "turn_running" ? ROTATION_HELD_MESSAGE');
+	// main.ts sends the held message in the UI language (say), which the runner recognizes in either language.
+	expect(source).toMatch(/e\.message === "turn_running" \? (say\()?ROTATION_HELD_MESSAGE/);
 });

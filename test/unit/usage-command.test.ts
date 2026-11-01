@@ -1,9 +1,10 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as usage from "../../src/usage.ts";
 import { collectUsage, createUsageReport, formatUsageReport, isUsageCommand, USAGE_UNAVAILABLE, type UsageKind } from "../../src/usage.ts";
+import { setServerLanguage, textIn } from "../../src/server-text.ts";
 import { GUARDS } from "./usage-command.guards.ts";
 
 for (const guard of GUARDS) test(`usage guard: ${guard.name}`, () => guard.run({ usage }));
@@ -74,6 +75,8 @@ beforeAll(() => {
 	endpoints = { claude: `${base}/claude`, codex: `${base}/codex`, xai: `${base}/xai`, kimi: `${base}/kimi` };
 });
 afterAll(() => server.stop(true));
+beforeEach(() => setServerLanguage(() => "ko"));
+afterEach(() => setServerLanguage(() => "en"));
 
 function agentDir(auth: unknown, pool?: unknown): string {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-usage-"));
@@ -158,8 +161,8 @@ describe("/usage command", () => {
 
 	test("Docker mode answers that the command is unavailable without reading the agent folder", async () => {
 		const dir = agentDir(AUTH);
-		expect(await report(dir, true)).toBe(`계정 사용량\n${USAGE_UNAVAILABLE}`);
-		expect(USAGE_UNAVAILABLE).toBe("이 실행 방식에서는 쓸 수 없습니다(이전 뒤 사용)");
+		expect(await report(dir, true)).toBe("계정 사용량\n이 실행 방식에서는 쓸 수 없습니다(이전 뒤 사용)");
+		expect(textIn("ko", USAGE_UNAVAILABLE)).toBe("이 실행 방식에서는 쓸 수 없습니다(이전 뒤 사용)");
 		rmSync(dir, { recursive: true });
 	});
 

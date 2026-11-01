@@ -1,5 +1,6 @@
 import { dirname, join } from "node:path";
 import { type AgentSpec, agentLabel, agentState, bootstrap, type LaunchdContext, type LaunchdDeps, ownership, plistPath, plistXml } from "../cli/launchd.ts";
+import { say, type Text } from "../server-text.ts";
 import { uvEnvironment, VOICE_MODELS, type VoiceLayout } from "./install.ts";
 
 /**
@@ -10,6 +11,10 @@ import { uvEnvironment, VOICE_MODELS, type VoiceLayout } from "./install.ts";
 
 export const VOICE_SERVICES = ["stt", "tts"] as const;
 export type VoiceService = (typeof VOICE_SERVICES)[number];
+
+const AGENT_FOREIGN: Text = { en: "{label}: this is not a plist of this package, so it is left untouched: {path}", ko: "{label}: 이 패키지의 plist가 아니라 건드리지 않습니다: {path}" };
+const AGENT_STOP_FAILED: Text = { en: "{label} could not be stopped: {error}", ko: "{label} 중지 실패: {error}" };
+const AGENT_REGISTER_FAILED: Text = { en: "{label} could not be registered: {error}", ko: "{label} 등록 실패: {error}" };
 
 export function voiceAgentSpec(ctx: LaunchdContext, layout: VoiceLayout, name: VoiceService): AgentSpec {
 	const server = name === "stt" ? layout.sttServer : layout.ttsServer;
@@ -32,14 +37,14 @@ export async function applyVoiceAgents(deps: LaunchdDeps, ctx: LaunchdContext, l
 		const spec = voiceAgentSpec(ctx, layout, name);
 		const path = plistPath(ctx.userHome, spec.label);
 		if (ownership(deps.readAgent(path), ctx, name) === "foreign") {
-			errors.push(`${spec.label}: 이 패키지의 plist가 아니라 건드리지 않습니다: ${path}`);
+			errors.push(say(AGENT_FOREIGN, { label: spec.label, path }));
 			continue;
 		}
 		const state = agentState(deps, ctx, spec.label);
 		if (!enabled) {
 			if (state.loaded) {
 				const out = deps.launchctl(["bootout", `gui/${ctx.uid}/${spec.label}`]);
-				if (out.code !== 0) errors.push(`${spec.label} 중지 실패: ${out.stderr.trim()}`);
+				if (out.code !== 0) errors.push(say(AGENT_STOP_FAILED, { label: spec.label, error: out.stderr.trim() }));
 			}
 			if (deps.readText(path) !== null) deps.remove(path);
 			continue;
@@ -54,7 +59,7 @@ export async function applyVoiceAgents(deps: LaunchdDeps, ctx: LaunchdContext, l
 		}
 		deps.mkdir(ctx.paths.logs);
 		const booted = await bootstrap(deps, ctx, path);
-		if (booted.code !== 0) errors.push(`${spec.label} 등록 실패: ${booted.stderr.trim()}`);
+		if (booted.code !== 0) errors.push(say(AGENT_REGISTER_FAILED, { label: spec.label, error: booted.stderr.trim() }));
 	}
 	return errors;
 }

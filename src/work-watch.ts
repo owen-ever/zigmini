@@ -1,4 +1,5 @@
 import { blockingCompaction, COMPACTION_FAILURE_KINDS, compactionOutcome, type OmoEvent } from "./omo/client.ts";
+import { say, type Text } from "./server-text.ts";
 import type { Store, WorkCommand, WorkItem, WorkUpdate } from "./store.ts";
 
 /**
@@ -58,7 +59,7 @@ export interface Verdict {
 	readonly waitingFor?: "children";
 	/** Machine-readable basis, e.g. no_activity, status_request_unanswered, model_error. */
 	readonly reason: string;
-	/** One short Korean line for the card's name view. */
+	/** One short line for the card's name view, in the language it was judged in. */
 	readonly note?: string;
 	/** When the basis of this verdict began (ms). The board shows it as the card's time. */
 	readonly since: number;
@@ -103,7 +104,28 @@ export interface JudgeInput {
 
 const TERMINAL = new Set(["completed", "failed", "cancelled"]);
 const UNSETTLED = new Set(["pending", "sending", "unknown"]);
-const ERROR_LABELS = { model_error: "모델 오류", compaction_failed: "컨텍스트 압축 실패", retry_exhausted: "재시도 실패" } as const;
+const ERROR_LABELS = {
+	model_error: { en: "Model error", ko: "모델 오류" },
+	compaction_failed: { en: "Context compaction failed", ko: "컨텍스트 압축 실패" },
+	retry_exhausted: { en: "Retry failed", ko: "재시도 실패" },
+} as const satisfies Record<string, Text>;
+const MODEL_RESPONSE_ERROR: Text = { en: "Model response error", ko: "모델 응답 오류" };
+const NOTE_CHILDREN: Text = { en: "Running child tasks: {count}", ko: "하위 작업 {count}개 실행 중" };
+const NOTE_QUIET: Text = { en: "No activity for over {duration}", ko: "{duration} 넘게 활동이 없습니다" };
+const NOTE_QUIET_IN_TOOL: Text = { en: "No activity for over {duration} while a tool ({tool}) was running", ko: "도구 실행({tool}) 중 {duration} 넘게 활동이 없습니다" };
+const NOTE_CANCEL_STOPPED: Text = { en: "The run stopped after the cancel command", ko: "취소 명령 뒤 실행이 멈췄습니다" };
+const NOTE_UNDELIVERED: Text = { en: "The command was not confirmed as received", ko: "명령 수신을 확인하지 못했습니다" };
+const NOTE_DELIVERY_CHECKING: Text = { en: "Confirming that the command was received", ko: "명령 수신을 확인하는 중입니다" };
+const NOTE_REPORT: Text = { en: "Report: {summary}", ko: "보고: {summary}" };
+const NOTE_REQUEST_UNANSWERED: Text = { en: "The status report request got no response", ko: "상태 보고 요청에 응답이 없습니다" };
+const NOTE_REQUESTED: Text = { en: "Stopped without a report, so a status report was requested", ko: "보고 없이 멈춰 상태 보고를 요청했습니다" };
+const NOTE_STOPPED: Text = { en: "Stopped without a report", ko: "보고 없이 멈췄습니다" };
+const SECONDS: Text = { en: "{count} sec", ko: "{count}초" };
+const MINUTES: Text = { en: "{count} min", ko: "{count}분" };
+const ALERT_SUMMARY: Text = {
+	en: "Work watcher verdict: failed ({note}). The stored work status was not changed, and no automatic restart or cancel was done.",
+	ko: "작업 감시자 판정: 고장 ({note}). 저장된 작업 상태는 바꾸지 않았고 자동 재시작·취소는 하지 않았습니다.",
+};
 
 function record(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -128,7 +150,7 @@ function shorten(text: string, max: number): string {
 }
 
 function duration(ms: number): string {
-	return ms < 60_000 ? `${Math.round(ms / 1000)}초` : `${Math.round(ms / 60_000)}분`;
+	return ms < 60_000 ? say(SECONDS, { count: Math.round(ms / 1000) }) : say(MINUTES, { count: Math.round(ms / 60_000) });
 }
 
 function iso(ms: number): string {
@@ -159,7 +181,7 @@ export function judge(input: JudgeInput, config: WatchConfig = DEFAULT_WATCH): V
 	const waitSince = Date.parse(reports.at(-1)?.receivedAt ?? work.createdAt);
 	const childWait = (next: number): Verdict => ({
 		state: "waiting", waitingFor: "children", reason: "children_running",
-		note: `하위 작업 ${children}개 실행 중`, since: waitSince, next,
+		note: say(NOTE_CHILDREN, { count: children }), since: waitSince, next,
 	});
 	// Without confirmed runtime evidence (no event, no reconciliation yet) the watcher shows the record and never acts.
 	if (live.streaming === null) return { state: storeState(work), reason: "runtime_unknown", since: base, next: Infinity };
@@ -176,12 +198,12 @@ export function judge(input: JudgeInput, config: WatchConfig = DEFAULT_WATCH): V
 		const unresponsiveAt = quietFrom + allowed;
 		const brokenAt = unresponsiveAt + config.brokenAfterMs;
 		const evidence = { signal: "no_activity", last_activity_at: iso(quietFrom), open_tools: tools.map((tool) => tool.name), observed_since: iso(live.observedSince) };
-		const what = tools.length > 0 ? `도구 실행(${shorten(tools[0]?.name ?? "", 24)}) 중 ` : "";
+		const quiet = (ms: number): string => tools.length > 0 ? say(NOTE_QUIET_IN_TOOL, { duration: duration(ms), tool: shorten(tools[0]?.name ?? "", 24) }) : say(NOTE_QUIET, { duration: duration(ms) });
 		if (now >= brokenAt) {
-			return { state: "broken", reason: "no_activity", note: `${what}${duration(allowed + config.brokenAfterMs)} 넘게 활동이 없습니다`, since: quietFrom, next: Infinity, evidence };
+			return { state: "broken", reason: "no_activity", note: quiet(allowed + config.brokenAfterMs), since: quietFrom, next: Infinity, evidence };
 		}
 		if (now >= unresponsiveAt) {
-			return { state: "unresponsive", reason: "no_activity", note: `${what}${duration(allowed)} 넘게 활동이 없습니다`, since: quietFrom, next: brokenAt, evidence };
+			return { state: "unresponsive", reason: "no_activity", note: quiet(allowed), since: quietFrom, next: brokenAt, evidence };
 		}
 		return { state: "running", reason: "active", since: base, next: unresponsiveAt };
 	}
@@ -191,13 +213,13 @@ export function judge(input: JudgeInput, config: WatchConfig = DEFAULT_WATCH): V
 	if (children > 0) return childWait(Infinity);
 	if (command.kind === "cancel" && command.delivery === "accepted") {
 		const at = Math.max(stoppedAt, Date.parse(command.acceptedAt ?? command.createdAt));
-		if (now >= at + config.settleMs) return { state: "cancelled", reason: "cancel_stopped", note: "취소 명령 뒤 실행이 멈췄습니다", since: at, next: Infinity };
+		if (now >= at + config.settleMs) return { state: "cancelled", reason: "cancel_stopped", note: say(NOTE_CANCEL_STOPPED), since: at, next: Infinity };
 		return { state: "unknown", reason: "cancel_settling", since: at, next: at + config.settleMs };
 	}
 	const error = live.lastError;
 	if (error && error.at >= commandAt && !(latestReport && Date.parse(latestReport.receivedAt) > error.at)) {
 		return {
-			state: "broken", reason: error.kind, note: `${ERROR_LABELS[error.kind]}: ${shorten(error.message, 80)}`, since: error.at, next: Infinity,
+			state: "broken", reason: error.kind, note: `${say(ERROR_LABELS[error.kind])}: ${shorten(error.message, 80)}`, since: error.at, next: Infinity,
 			evidence: { signal: error.kind, at: iso(error.at), message: shorten(error.message, 300) },
 		};
 	}
@@ -206,23 +228,23 @@ export function judge(input: JudgeInput, config: WatchConfig = DEFAULT_WATCH): V
 		const at = Math.max(stoppedAt, commandAt);
 		const brokenAt = at + config.reportResponseMs;
 		const evidence = { signal: "command_delivery_unknown", command_seq: command.seq, error: command.error, since: iso(at) };
-		if (now >= brokenAt) return { state: "broken", reason: "command_undelivered", note: "명령 수신을 확인하지 못했습니다", since: at, next: Infinity, evidence };
-		return { state: "unknown", reason: "command_delivery_unknown", note: "명령 수신을 확인하는 중입니다", since: at, next: brokenAt };
+		if (now >= brokenAt) return { state: "broken", reason: "command_undelivered", note: say(NOTE_UNDELIVERED), since: at, next: Infinity, evidence };
+		return { state: "unknown", reason: "command_delivery_unknown", note: say(NOTE_DELIVERY_CHECKING), since: at, next: brokenAt };
 	}
 	if (command.delivery !== "accepted") return { state: "unknown", reason: `command_${command.delivery}`, since: base, next: Infinity };
 	if (latestReport) {
-		return { state: "waiting", reason: `reported_${latestReport.kind}`, note: `보고: ${shorten(latestReport.summary, 80)}`, since: Date.parse(latestReport.receivedAt), next: Infinity };
+		return { state: "waiting", reason: `reported_${latestReport.kind}`, note: say(NOTE_REPORT, { summary: shorten(latestReport.summary, 80) }), since: Date.parse(latestReport.receivedAt), next: Infinity };
 	}
 	if (isStatusRequest(command)) {
 		const at = Math.max(stoppedAt, Date.parse(command.acceptedAt ?? command.createdAt));
 		const brokenAt = at + config.reportResponseMs;
 		if (now >= brokenAt) {
 			return {
-				state: "broken", reason: "status_request_unanswered", note: "상태 보고 요청에 응답이 없습니다", since: at, next: Infinity,
+				state: "broken", reason: "status_request_unanswered", note: say(NOTE_REQUEST_UNANSWERED), since: at, next: Infinity,
 				evidence: { signal: "status_request_unanswered", command_seq: command.seq, requested_at: command.createdAt, stopped_since: iso(at) },
 			};
 		}
-		return { state: "unknown", reason: "status_requested", note: "보고 없이 멈춰 상태 보고를 요청했습니다", since: at, next: brokenAt };
+		return { state: "unknown", reason: "status_requested", note: say(NOTE_REQUESTED), since: at, next: brokenAt };
 	}
 	// The latest command gets the full window from its own acceptance, however long the work had been stopped before it.
 	const requestFrom = Math.max(stoppedAt, Date.parse(command.acceptedAt ?? command.createdAt));
@@ -230,7 +252,7 @@ export function judge(input: JudgeInput, config: WatchConfig = DEFAULT_WATCH): V
 	const interrupted = work.statusReason === "omo_disconnected";
 	const requestAt = interrupted ? requestFrom : requestFrom + config.reportRequestMs;
 	if (now >= requestAt && !commands.some((candidate) => UNSETTLED.has(candidate.delivery))) {
-		return { state: "unknown", reason: "stopped_without_report", note: "보고 없이 멈췄습니다", since: requestFrom, next: Infinity, action: "request_status" };
+		return { state: "unknown", reason: "stopped_without_report", note: say(NOTE_STOPPED), since: requestFrom, next: Infinity, action: "request_status" };
 	}
 	return { state: "unknown", reason: "stopped", since: requestFrom, next: requestAt };
 }
@@ -368,7 +390,7 @@ export class WorkWatcher {
 				// even with errorMessage set; a work that really stops afterwards is judged by the status request (bug 23).
 				if (message.stopReason === "aborted") return false;
 				if (message.stopReason === "error" || typeof message.errorMessage === "string") {
-					live.lastError = { kind: "model_error", message: typeof message.errorMessage === "string" ? message.errorMessage : "모델 응답 오류", at: now };
+					live.lastError = { kind: "model_error", message: typeof message.errorMessage === "string" ? message.errorMessage : say(MODEL_RESPONSE_ERROR), at: now };
 				} else {
 					live.lastError = null;
 				}
@@ -388,7 +410,7 @@ export class WorkWatcher {
 			case "auto_retry_end":
 				// A user abort cancels a pending retry; that is not a breakdown.
 				if (event.success !== false || event.finalError === "Retry cancelled") return false;
-				live.lastError = { kind: "retry_exhausted", message: typeof event.finalError === "string" ? event.finalError : "재시도 실패", at: now };
+				live.lastError = { kind: "retry_exhausted", message: typeof event.finalError === "string" ? event.finalError : say(ERROR_LABELS.retry_exhausted), at: now };
 				return true;
 			case "extension_event": {
 				if (event.name !== "omo.task.updated" || !record(event.data) || !Array.isArray(event.data.tasks)) return false;
@@ -510,7 +532,7 @@ export class WorkWatcher {
 		const recorded = this.store.recordWatchAlert(work.id, {
 			sourceKey: `watch:broken:${work.id}:${command.seq}`,
 			commandSeq: command.seq,
-			summary: `작업 감시자 판정: 고장 (${verdict.note ?? verdict.reason}). 저장된 작업 상태는 바꾸지 않았고 자동 재시작·취소는 하지 않았습니다.`,
+			summary: say(ALERT_SUMMARY, { note: verdict.note ?? verdict.reason }),
 			details: { source: "watcher", verdict: "broken", reason: verdict.reason, judged_at: iso(this.clock()), evidence: verdict.evidence ?? null },
 		});
 		if (recorded) this.hooks.alerted(work);

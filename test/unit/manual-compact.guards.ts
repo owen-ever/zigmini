@@ -216,7 +216,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(t.receipt(t.lastUser()), null);
 		const refused = t.notices("compact-refused");
 		strictEqual(refused.length, 1);
-		ok(String(data(refused[0]).message).includes("답변이 진행 중"));
+		ok(String(data(refused[0]).message).includes("an answer is in progress"));
 		strictEqual(data(refused[0]).level, "warning");
 		closed(t);
 		t.hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
@@ -226,7 +226,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	}) },
 	{ name: "/compact is refused while a prompt is sent, unsent input waits or a work update wakes main", run: async (m) => {
 		const answering = (t: ReturnType<typeof rigParts>) => {
-			ok(String(data(t.notices("compact-refused").at(-1)).message).includes("답변이 진행 중"));
+			ok(String(data(t.notices("compact-refused").at(-1)).message).includes("an answer is in progress"));
 			strictEqual(t.named("compact").length, 0);
 		};
 		await withHub(m, async (t) => {
@@ -268,7 +268,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.store.appendEvent("main", "session.close.unknown", {});
 		const stateReads = t.named("get_state").length;
 		await t.hub.sendText("main", "/compact", SRC, "owner");
-		ok(String(data(t.notices("compact-refused").at(-1)).message).includes("세션을 교체"));
+		ok(String(data(t.notices("compact-refused").at(-1)).message).includes("the session is being switched"));
 		strictEqual(t.named("get_state").length, stateReads);
 		strictEqual(t.named("compact").length, 0);
 	}) },
@@ -276,7 +276,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await withHub(m, async (t) => {
 			t.state.stateError = new Error("state unavailable");
 			await t.hub.sendText("main", "/compact", SRC, "owner");
-			ok(String(data(t.notices("compact-refused").at(-1)).message).includes("엔진에 연결되지"));
+			ok(String(data(t.notices("compact-refused").at(-1)).message).includes("the engine is not connected"));
 			strictEqual(t.named("compact").length, 0);
 		});
 		await withHub(m, async (t) => {
@@ -288,7 +288,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			};
 			await t.hub.sendText("main", "/compact", SRC, "owner");
 			strictEqual(t.typed("session.rotated").length, 1);
-			ok(String(data(t.notices("compact-refused").at(-1)).message).includes("세션을 교체"));
+			ok(String(data(t.notices("compact-refused").at(-1)).message).includes("the session is being switched"));
 			strictEqual(t.named("compact").length, 0);
 		});
 		await withHub(m, async (t) => {
@@ -297,17 +297,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				void t.hub.onOmoStatus("disconnected");
 			};
 			await t.hub.sendText("main", "/compact", SRC, "owner");
-			ok(String(data(t.notices("compact-refused").at(-1)).message).includes("엔진에 연결되지"));
+			ok(String(data(t.notices("compact-refused").at(-1)).message).includes("the engine is not connected"));
 			strictEqual(t.named("compact").length, 0);
 		});
 	} },
 	{ name: "/compact is refused while the engine compacts, retries or streams", run: (m) => withHub(m, async (t) => {
 		const cases: [Record<string, unknown>, string][] = [
-			[{ isCompacting: true }, "이미 대화를 요약"],
-			[{ retryAttempt: 1 }, "재시도"],
-			[{ isStreaming: true }, "답변이 진행 중"],
-			[{ isBashRunning: true }, "답변이 진행 중"],
-			[{ pendingMessageCount: 1 }, "답변이 진행 중"],
+			[{ isCompacting: true }, "already being summarized"],
+			[{ retryAttempt: 1 }, "being retried"],
+			[{ isStreaming: true }, "an answer is in progress"],
+			[{ isBashRunning: true }, "an answer is in progress"],
+			[{ pendingMessageCount: 1 }, "an answer is in progress"],
 		];
 		for (const [busy, reason] of cases) {
 			t.state.busy = busy;
@@ -328,7 +328,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await t.hub.sendText("main", "/compact", SRC, "owner");
 		await t.hub.sendText("main", "/compact", SRC, "owner");
 		strictEqual(t.named("compact").length, 1);
-		ok(String(data(t.notices("compact-refused").at(-1)).message).includes("이미 대화를 요약"));
+		ok(String(data(t.notices("compact-refused").at(-1)).message).includes("already being summarized"));
 		gate.resolve({ summary: "fixture" });
 		await drain();
 		t.state.compact = null;
@@ -349,7 +349,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await sent;
 		// Then: it is refused with the session reason, the replacement still completes and no session gets a compact.
 		ok(sent !== null);
-		ok(String(data(t.notices("compact-refused").at(-1)).message).includes("세션을 교체"));
+		ok(String(data(t.notices("compact-refused").at(-1)).message).includes("the session is being switched"));
 		deepStrictEqual(t.typed("session.rotated").map((event) => data(event).reason), ["manual"]);
 		strictEqual(t.named("compact").length, 0);
 		closed(t);
@@ -357,7 +357,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "/compact is refused while the engine is disconnected", run: (m) => withHub(m, async (t) => {
 		await t.hub.onOmoStatus("disconnected");
 		await t.hub.sendText("main", "/compact", SRC, "owner");
-		ok(String(data(t.notices("compact-refused").at(-1)).message).includes("엔진에 연결되지"));
+		ok(String(data(t.notices("compact-refused").at(-1)).message).includes("the engine is not connected"));
 		await t.hub.onOmoStatus("ready");
 		strictEqual(t.named("compact").length, 0);
 		strictEqual(t.named("prompt").length, 0);
@@ -393,7 +393,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				await t.hub.sendText("main", "/compact", SRC, "owner");
 				const error = await failed;
 				deepStrictEqual({ kind: data(error).kind, action: data(error).action }, { kind: "compaction-failed", action: "retry" });
-				strictEqual(data(error).message, "대화 요약에 실패했습니다. 이전 내용은 유지했습니다. 원인을 해결한 뒤 다시 진행해 주세요.");
+				strictEqual(data(error).message, "Could not summarize the conversation. The earlier content was kept. Fix the cause, then try again.");
 				await drain();
 			}
 		});
@@ -432,7 +432,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		gate.reject(new Error("Compaction failed; previous context retained"));
 		await drain();
 		deepStrictEqual(t.typed("error").map((event) => data(event).kind), ["compaction-failed"]);
-		ok(String(data(t.typed("error")[0]).message).startsWith("대화 요약에 실패했습니다."));
+		ok(String(data(t.typed("error")[0]).message).startsWith("Could not summarize the conversation."));
 		strictEqual(t.typed("session.rotated").length, 0);
 	}) },
 	{ name: "a security-held /compact ends its hold as unsent when refused and as sent when the RPC goes out", run: async (m) => {

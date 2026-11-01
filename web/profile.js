@@ -10,18 +10,36 @@ registerStrings(dict);
 export const NICKNAME_KEY = "zgw.profile.nickname";
 /** A live binding: it follows the UI language, so importers always read the current default. */
 export let DEFAULT_NICKNAME = t("profile.nickname.default");
+export const NICKNAME_MAX = 20;
+export const AGENT_NAME_KEY = "zgw.profile.agentName";
+/** A live binding like DEFAULT_NICKNAME. */
+export let DEFAULT_AGENT_NAME = t("profile.agent.default");
 onLanguageChange(() => {
 	DEFAULT_NICKNAME = t("profile.nickname.default");
+	DEFAULT_AGENT_NAME = t("profile.agent.default");
 });
-export const NICKNAME_MAX = 20;
 
-export function normalizeNickname(value) {
-	const name = typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
-	return name ? [...name].slice(0, NICKNAME_MAX).join("") : DEFAULT_NICKNAME;
+/** True when [name] is a built-in default of either language (the same rule as src/profile.ts). */
+function isBuiltIn(name, key) {
+	return name === dict.en[key] || name === dict.ko[key];
 }
 
-export const AGENT_NAME_KEY = "zgw.profile.agentName";
-export const DEFAULT_AGENT_NAME = dict.ko["profile.agent.default"];
+/** The user's own nickname: whitespace collapsed and trimmed, at most NICKNAME_MAX characters; "" for blank or a built-in default. */
+function ownNickname(value) {
+	const name = typeof value === "string" ? [...value.replace(/\s+/g, " ").trim()].slice(0, NICKNAME_MAX).join("") : "";
+	return isBuiltIn(name, "profile.nickname.default") ? "" : name;
+}
+
+function ownAgentName(value) {
+	const name = typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+	return isBuiltIn(name, "profile.agent.default") ? "" : name;
+}
+
+/** The nickname to show: the user's own, else the current language's default. */
+export function normalizeNickname(value) {
+	return ownNickname(value) || DEFAULT_NICKNAME;
+}
+
 export const AGENT_NAME_WIDTH = 20;
 
 /** Same ranges as src/profile.ts: Hangul, CJK, full-width forms and wide emoji count 2. */
@@ -38,9 +56,9 @@ export function displayWidth(text) {
 	return width;
 }
 
-/** Whitespace collapsed and trimmed; blank becomes the default. A name wider than AGENT_NAME_WIDTH is not shortened. */
+/** Whitespace collapsed and trimmed; blank or a built-in default becomes the current default. A name wider than AGENT_NAME_WIDTH is not shortened. */
 export function normalizeAgentName(value) {
-	return (typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "") || DEFAULT_AGENT_NAME;
+	return ownAgentName(value) || DEFAULT_AGENT_NAME;
 }
 
 export function agentNameFits(value) {
@@ -48,14 +66,13 @@ export function agentNameFits(value) {
 }
 
 export function readAgentName(storage) {
-	const name = normalizeAgentName(storage.getItem(AGENT_NAME_KEY));
-	return agentNameFits(name) ? name : DEFAULT_AGENT_NAME;
+	const name = ownAgentName(storage.getItem(AGENT_NAME_KEY));
+	return name && agentNameFits(name) ? name : DEFAULT_AGENT_NAME;
 }
 
 export function writeAgentName(storage, value) {
-	const name = normalizeAgentName(value);
-	storage.setItem(AGENT_NAME_KEY, name);
-	return name;
+	storage.setItem(AGENT_NAME_KEY, ownAgentName(value));
+	return normalizeAgentName(value);
 }
 
 /**
@@ -103,9 +120,8 @@ export function readNickname(storage) {
 }
 
 export function writeNickname(storage, value) {
-	const name = normalizeNickname(value);
-	storage.setItem(NICKNAME_KEY, name);
-	return name;
+	storage.setItem(NICKNAME_KEY, ownNickname(value));
+	return normalizeNickname(value);
 }
 
 export function nicknameInitial(name) {

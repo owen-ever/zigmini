@@ -46,18 +46,20 @@ test("the icon editor refuses a wrong file in the UI language", () => {
 	expect(iconFileProblem({ type: "image/png", size: ICON_MAX_BYTES + 1 })).toBe("이미지가 1MB보다 큽니다. 더 작은 이미지를 고르세요.");
 });
 
-test("a blank nickname becomes the default of the UI language; the agent's default name stays the gateway's", () => {
+test("blank names and built-in defaults become the default of the UI language", () => {
 	setLanguage("en");
 	expect(DEFAULT_NICKNAME).toBe("Me");
 	expect(normalizeNickname("   ")).toBe("Me");
 	setLanguage("ko");
 	expect(DEFAULT_NICKNAME).toBe("나");
 	expect(normalizeNickname("")).toBe("나");
-	for (const lang of ["en", "ko"]) {
+	for (const [lang, agent] of [["en", "Zig"], ["ko", "지그"]] as const) {
 		setLanguage(lang);
-		expect(DEFAULT_AGENT_NAME).toBe("지그");
-		expect(normalizeAgentName(" ")).toBe("지그");
-		expect(readAgentName({ getItem: () => null })).toBe("지그");
+		expect(DEFAULT_AGENT_NAME).toBe(agent);
+		expect(normalizeAgentName(" ")).toBe(agent);
+		expect(readAgentName({ getItem: () => null })).toBe(agent);
+		expect(readAgentName({ getItem: () => "지그" })).toBe(agent);
+		expect(normalizeNickname("Me")).toBe(lang === "en" ? "Me" : "나");
 	}
 });
 

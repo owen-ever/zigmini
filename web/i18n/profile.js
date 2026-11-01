@@ -2,7 +2,7 @@ export default {
 	en: {
 		"profile.nickname.default": "Me",
 		"profile.nickname.label": "Profile nickname",
-		// The agent's default name is the gateway's own default (src/profile.ts); web/profile.js reads the ko value in every language.
+		// The default names follow the UI language like the gateway's (src/profile.ts); web/profile.js treats the value of either language as the default.
 		"profile.agent.default": "Zig",
 	},
 	ko: {

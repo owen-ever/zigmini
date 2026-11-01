@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { OmoEvent } from "../../src/omo/client.ts";
 import { Store } from "../../src/store.ts";
+import { setServerLanguage } from "../../src/server-text.ts";
 import { DEFAULT_WATCH, isWatchAlert, type WatchConfig, watchConfigFromEnv, WorkWatcher } from "../../src/work-watch.ts";
 import { WATCH_GUARDS, load as loadCompactionGuards } from "./compaction-notices.guards.ts";
 
@@ -110,6 +111,24 @@ test("a turn that ends without a report draws exactly one status request, even a
 	expect(t.store.listWorkCommands(id)).toHaveLength(2);
 });
 
+test("the broken alert summary is made in the Korean UI language and the machine fields stay the same", () => {
+	setServerLanguage(() => "ko");
+	cleanups.push(() => setServerLanguage(() => "en"));
+	const t = setup();
+	const id = t.start();
+	t.event(id, "agent_settled");
+	advance(DEFAULT_WATCH.reportRequestMs + 1000);
+	t.watcher.evaluate();
+	t.store.setWorkCommandDelivery(t.latest(id).id, "accepted");
+	t.event(id, "agent_start");
+	t.event(id, "agent_settled");
+	advance(DEFAULT_WATCH.reportResponseMs + 1000);
+	t.watcher.evaluate();
+	const [alert] = t.alerts(id);
+	expect(alert?.summary).toBe("작업 감시자 판정: 고장 (상태 보고 요청에 응답이 없습니다). 저장된 작업 상태는 바꾸지 않았고 자동 재시작·취소는 하지 않았습니다.");
+	expect(alert?.details).toMatchObject({ verdict: "broken", reason: "status_request_unanswered" });
+});
+
 test("an unanswered status request is broken, alerts main once without changing the work, and a new run reverts it", () => {
 	const t = setup();
 	const id = t.start();
@@ -123,11 +142,12 @@ test("an unanswered status request is broken, alerts main once without changing 
 	t.watcher.evaluate();
 	t.watcher.evaluate();
 
-	expect(t.verdict(id)).toMatchObject({ state: "broken", reason: "status_request_unanswered", note: "상태 보고 요청에 응답이 없습니다" });
+	expect(t.verdict(id)).toMatchObject({ state: "broken", reason: "status_request_unanswered", note: "The status report request got no response" });
 	expect(t.calls.alerts).toBe(1);
 	const [alert] = t.alerts(id);
 	if (!alert) throw new Error("alert missing");
 	expect(t.alerts(id)).toHaveLength(1);
+	expect(alert.summary).toBe("Work watcher verdict: failed (The status report request got no response). The stored work status was not changed, and no automatic restart or cancel was done.");
 	expect(alert).toMatchObject({ kind: "failed", commandSeq: 2, sourceKey: `watch:broken:${id}:2`, details: { source: "watcher", verdict: "broken", reason: "status_request_unanswered" } });
 	expect(t.store.unreportedWorkUpdates("main").map((update) => update.id)).toContain(alert.id);
 	expect(t.store.getWork(id)?.status).not.toBe("failed");
@@ -155,7 +175,7 @@ test("a reply to the status request settles the wait: no further request and no 
 	t.event(id, "agent_settled");
 	advance(10 * DEFAULT_WATCH.reportResponseMs);
 	t.watcher.evaluate();
-	expect(t.verdict(id)).toMatchObject({ state: "waiting", reason: "reported_waiting", note: "보고: waiting summary" });
+	expect(t.verdict(id)).toMatchObject({ state: "waiting", reason: "reported_waiting", note: "Report: waiting summary" });
 	expect(t.calls.requests).toHaveLength(1);
 	expect(t.calls.alerts).toBe(0);
 });
@@ -171,7 +191,7 @@ test("running sub-tasks hold the work as 하위 작업 대기 with no request, a
 	t.event(id, "agent_settled");
 	advance(3 * 60 * MIN);
 	t.watcher.evaluate();
-	expect(t.verdict(id)).toMatchObject({ state: "waiting", waitingFor: "children", note: "하위 작업 2개 실행 중" });
+	expect(t.verdict(id)).toMatchObject({ state: "waiting", waitingFor: "children", note: "Running child tasks: 2" });
 	expect(t.calls.requests).toHaveLength(0);
 
 	t.event(id, "agent_start");
@@ -192,7 +212,7 @@ test("an open tool call stretches the silence allowed before unresponsive", () =
 	advance(DEFAULT_WATCH.unresponsiveMs + 5 * MIN);
 	expect(t.verdict(id).state).toBe("running");
 	advance(DEFAULT_WATCH.toolQuietMs);
-	expect(t.verdict(id)).toMatchObject({ state: "unresponsive", note: "도구 실행(bash) 중 60분 넘게 활동이 없습니다" });
+	expect(t.verdict(id)).toMatchObject({ state: "unresponsive", note: "No activity for over 60 min while a tool (bash) was running" });
 	t.event(id, "tool_execution_end", { toolCallId: "call-1", toolName: "bash" });
 	expect(t.verdict(id).state).toBe("running");
 });
@@ -205,11 +225,11 @@ test("a session stuck with isStreaming=true goes unresponsive, then broken with 
 	expect(t.verdict(id).state).toBe("running");
 	advance(2000);
 	t.watcher.evaluate();
-	expect(t.verdict(id)).toMatchObject({ state: "unresponsive", reason: "no_activity", note: "10분 넘게 활동이 없습니다" });
+	expect(t.verdict(id)).toMatchObject({ state: "unresponsive", reason: "no_activity", note: "No activity for over 10 min" });
 	expect(t.calls.alerts).toBe(0);
 	advance(DEFAULT_WATCH.brokenAfterMs);
 	t.watcher.evaluate();
-	expect(t.verdict(id)).toMatchObject({ state: "broken", reason: "no_activity", note: "30분 넘게 활동이 없습니다" });
+	expect(t.verdict(id)).toMatchObject({ state: "broken", reason: "no_activity", note: "No activity for over 30 min" });
 	expect(t.calls.alerts).toBe(1);
 	expect(t.alerts(id)[0]?.details).toMatchObject({ evidence: { signal: "no_activity", open_tools: [] } });
 
@@ -233,7 +253,7 @@ test("a turn that ends on a model error or a failed compaction is broken at once
 	expect(t.verdict(id).state).toBe("running");
 	t.event(id, "agent_settled");
 	t.watcher.evaluate();
-	expect(t.verdict(id)).toMatchObject({ state: "broken", reason: "model_error", note: "모델 오류: websocket closed" });
+	expect(t.verdict(id)).toMatchObject({ state: "broken", reason: "model_error", note: "Model error: websocket closed" });
 	expect(t.calls.alerts).toBe(1);
 
 	t.event(id, "agent_start");
@@ -288,7 +308,7 @@ test("an aborted reply is not a model error: a following run recovers with no al
 	t.event(id, "message_end", { message: { role: "assistant", stopReason: "aborted", errorMessage: "The operation was aborted." } });
 	t.event(id, "agent_settled");
 	t.watcher.evaluate();
-	expect(t.verdict(id)).toMatchObject({ state: "broken", reason: "model_error", note: "모델 오류: overloaded" });
+	expect(t.verdict(id)).toMatchObject({ state: "broken", reason: "model_error", note: "Model error: overloaded" });
 	expect(t.calls.alerts).toBe(1);
 
 	// A work that really stops after an abort is still judged by the unanswered status request.
@@ -389,7 +409,7 @@ test("signals collected while works are reconciled survive into judging; an unob
 	expect(t.verdict(unseen)).toMatchObject({ state: "running", reason: "runtime_unknown" });
 	advance(DEFAULT_WATCH.toolQuietMs - DEFAULT_WATCH.unresponsiveMs - DEFAULT_WATCH.brokenAfterMs);
 	t.watcher.evaluate();
-	expect(t.verdict(busy)).toMatchObject({ state: "unresponsive", note: "60분 넘게 활동이 없습니다" });
+	expect(t.verdict(busy)).toMatchObject({ state: "unresponsive", note: "No activity for over 60 min" });
 	advance(10 * DEFAULT_WATCH.reportRequestMs);
 	t.watcher.evaluate();
 	expect(t.verdict(unseen).reason).toBe("runtime_unknown");

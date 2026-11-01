@@ -21,7 +21,7 @@ const JAR = new TextEncoder().encode("fake tla2tools jar bytes");
 const JAR_SHA = createHash("sha256").update(JAR).digest("hex");
 
 function tool(m: Modules, overrides: Partial<FormalModule.FormalTool> = {}): FormalModule.FormalTool {
-	return { id: "tla-tlc", label: "TLA+ test", description: "test tool", brew: ["openjdk@21"], java: "openjdk@21",
+	return { id: "tla-tlc", label: "TLA+ test", description: { en: "test tool", ko: "test tool" }, brew: ["openjdk@21"], java: "openjdk@21",
 		artifacts: [{ name: "tla2tools.jar", url: "https://example.invalid/tla2tools.jar", sha256: JAR_SHA, size: JAR.byteLength }],
 		defaultOn: true, ...overrides };
 }
@@ -83,7 +83,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const state = formal.setEnabled(true);
 		ok(typeof state === "object");
 		strictEqual(state.enabled, false);
-		strictEqual(state.error, m.formal.FORMAL_ERRORS.brew_missing);
+		strictEqual(state.error, m.formal.FORMAL_ERRORS.brew_missing!.en);
 		strictEqual(m.formal.readFormalSettings(join(dir, "formal.json"), [tool(m)]).enabled, false);
 		strictEqual(events.at(-1)?.enabled, false);
 	}) },
@@ -114,16 +114,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await formal.idle();
 		const state = formal.state();
 		strictEqual(state.enabled, false);
-		strictEqual(state.error, m.formal.FORMAL_ERRORS.install_failed);
+		strictEqual(state.error, m.formal.FORMAL_ERRORS.install_failed!.en);
 		strictEqual(state.tools[0]?.enabled, false);
 		strictEqual(state.tools[0]?.status, "failed");
-		ok(state.tools[0]?.error?.startsWith(m.formal.FORMAL_ERRORS.hash_mismatch!));
+		ok(state.tools[0]?.error?.startsWith(m.formal.FORMAL_ERRORS.hash_mismatch!.en));
 		ok(!existsSync(join(dir, "tools/tla-tlc/tla2tools.jar")));
 		await inTempDir(async (other) => {
 			const short = make(m, other, deps(m, fakeBrew(other).brew, JAR.slice(1), fakeBrew(other).run));
 			short.formal.setEnabled(true);
 			await short.formal.idle();
-			ok(short.formal.state().tools[0]?.error?.startsWith(m.formal.FORMAL_ERRORS.size_mismatch!));
+			ok(short.formal.state().tools[0]?.error?.startsWith(m.formal.FORMAL_ERRORS.size_mismatch!.en));
 		});
 	}) },
 	{ name: "a-brew-install-failure-names-the-formula-and-the-tool-switch-stays-off", run: (m) => inTempDir(async (dir) => {
@@ -133,7 +133,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		formal.setEnabled(true);
 		await formal.idle();
 		const error = formal.state().tools[0]?.error ?? "";
-		ok(error.startsWith(m.formal.FORMAL_ERRORS.brew_failed!), error);
+		ok(error.startsWith(m.formal.FORMAL_ERRORS.brew_failed!.en), error);
 		ok(error.includes("openjdk@21") && error.includes("no bottle"), error);
 		strictEqual(m.formal.readFormalSettings(join(dir, "formal.json"), [tool(m)]).tools["tla-tlc"], false);
 	}) },
@@ -169,7 +169,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual((await m.formal.handleFormalVerification(put({ enabled: true }), url(`${m.formal.FORMAL_TOOLS_PATH}/nope`), true, formal))?.status, 404);
 		const on = await m.formal.handleFormalVerification(put({ enabled: true }), url(path), true, formal);
 		strictEqual(on?.status, 200);
-		strictEqual(((await on!.json()) as { error: string }).error, m.formal.FORMAL_ERRORS.brew_missing);
+		strictEqual(((await on!.json()) as { error: string }).error, m.formal.FORMAL_ERRORS.brew_missing!.en);
 		strictEqual(await m.formal.handleFormalVerification(new Request("http://127.0.0.1/x"), url("/api/other"), true, formal), null);
 	}) },
 	{ name: "formal-check-skips-off-missing-and-modelless-tools-and-fails-a-failing-model", run: (m) => inTempDir(async (dir) => {

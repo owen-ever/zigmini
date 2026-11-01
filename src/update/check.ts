@@ -1,6 +1,7 @@
 import { PROTOCOL_VERSION, type Envelope } from "../protocol.ts";
 import type { InstallKind } from "../runtime/install-kind.ts";
 import type { Env } from "../runtime/paths.ts";
+import { say, type Text } from "../server-text.ts";
 
 /**
  * New version notice (plan Todo 22). The gateway reads `dist-tags.latest` of the `zigmini` package from the npm registry
@@ -14,6 +15,9 @@ export const PACKAGE_NAME = "zigmini";
 export const DEFAULT_REGISTRY = "https://registry.npmjs.org";
 export const CHECK_INTERVAL_MS = 6 * 60 * 60_000;
 export const LOOKUP_TIMEOUT_MS = 15_000;
+const REGISTRY_HTTP: Text = { en: "Registry HTTP {status}", ko: "레지스트리 HTTP {status}" };
+const NO_LATEST: Text = { en: "The registry response has no dist-tags.latest version", ko: "레지스트리 응답에 dist-tags.latest 버전이 없음" };
+const TIMED_OUT: Text = { en: "Timed out ({seconds} s)", ko: "시간 초과 ({seconds}초)" };
 export const RETRY_MS = 5 * 60_000;
 export const UPDATE_STATUS_PATH = "/api/update/status";
 export const UPDATE_CHECK_PATH = "/api/update/check";
@@ -77,13 +81,13 @@ export type LookupResult = { readonly ok: true; readonly latest: string } | { re
 export async function lookupLatest(url: string, fetcher: typeof fetch, timeoutMs: number): Promise<LookupResult> {
 	try {
 		const res = await fetcher(url, { signal: AbortSignal.timeout(timeoutMs), headers: { accept: "application/vnd.npm.install-v1+json, application/json" } });
-		if (!res.ok) return { ok: false, error: `레지스트리 HTTP ${res.status}` };
+		if (!res.ok) return { ok: false, error: say(REGISTRY_HTTP, { status: res.status }) };
 		const body = (await res.json()) as { "dist-tags"?: { latest?: unknown } } | null;
 		const latest = body?.["dist-tags"]?.latest;
-		if (typeof latest !== "string" || parseVersion(latest) === null) return { ok: false, error: "레지스트리 응답에 dist-tags.latest 버전이 없음" };
+		if (typeof latest !== "string" || parseVersion(latest) === null) return { ok: false, error: say(NO_LATEST) };
 		return { ok: true, latest };
 	} catch (error) {
-		if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) return { ok: false, error: `시간 초과 (${timeoutMs / 1000}초)` };
+		if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) return { ok: false, error: say(TIMED_OUT, { seconds: timeoutMs / 1000 }) };
 		return { ok: false, error: error instanceof Error ? error.message : String(error) };
 	}
 }

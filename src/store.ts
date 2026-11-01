@@ -1,4 +1,5 @@
 import { Database } from "bun:sqlite";
+import { say, type Text } from "./server-text.ts";
 import { OMO_CHECK_BASELINE, omoCheckActionable, omoCheckDaytime } from "./omo-check-policy.ts";
 import { chmodSync, existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -13,6 +14,8 @@ export interface SecurityBaselineTerm {
 	readonly value: string;
 	readonly addedAt: string;
 }
+
+const UNTITLED_QUESTION: Text = { en: "Untitled question", ko: "제목 없는 질문" };
 
 export class SecurityBaselineError extends Error {
 	constructor(
@@ -2613,7 +2616,7 @@ export class Store {
 			.map((row) => {
 				const payload: unknown = JSON.parse(row.payload);
 				const title = object(payload) ? payload.title : null;
-				return typeof title === "string" && title.trim() !== "" ? title : "제목 없는 질문";
+				return typeof title === "string" && title.trim() !== "" ? title : say(UNTITLED_QUESTION);
 			});
 	}
 

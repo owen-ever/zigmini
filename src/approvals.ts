@@ -1,3 +1,8 @@
+import { say, type Text } from "./server-text.ts";
+
+/** Improvement 253: the cancel reason the web and app show on a dialog whose deadline passed. */
+export const DIALOG_TIMEOUT_REASON: Text = { en: "Cancelled automatically because the deadline passed.", ko: "기한이 지나 자동으로 취소했습니다." };
+
 export type DialogMethod = "select" | "confirm" | "input" | "editor";
 
 export interface DialogRequest {
@@ -41,7 +46,7 @@ export class DialogGate {
 		const createdAt = Date.now();
 		const full: DialogRequest = { ...request, createdAt, deadlineAt: createdAt + this.timeoutMs };
 		const timer = setTimeout(() => {
-			this.settle({ actionId: full.actionId, answer: { kind: "cancel", reason: "기한이 지나 자동으로 취소했습니다." }, by: "timeout" });
+			this.settle({ actionId: full.actionId, answer: { kind: "cancel", reason: say(DIALOG_TIMEOUT_REASON) }, by: "timeout" });
 		}, this.timeoutMs);
 		this.pending.set(full.actionId, { request: full, resolve: onResolved, timer });
 		return full;

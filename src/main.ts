@@ -8,7 +8,7 @@ import { handleHeld, handleSecurityAllowedValues, handleSecurityBaseline, handle
 import { defaultFormalDeps, FormalVerification, handleFormalVerification } from "./formal-verification.ts";
 import { handleRepoSecurityCheckSetting, REPO_SECURITY_CHECK_PATH } from "./repo-security-setting.ts";
 import { handleUiLanguage, readUiLanguage, UI_LANGUAGE_EVENT, UI_LANGUAGE_PATH } from "./ui-language.ts";
-import { setServerLanguage } from "./server-text.ts";
+import { say, setServerLanguage } from "./server-text.ts";
 import { SecurityBaseline } from "./security-baseline.ts";
 import { handleVoiceInstall, handleVoiceSetting, routeVoiceApi, VOICE_INSTALL_PATH, VOICE_SETTING_PATH, voiceGate, voiceUpdated } from "./voice-api.ts";
 import { readVoiceSetting, VoiceSetting } from "./voice-setting.ts";
@@ -70,7 +70,7 @@ import { engine } from "./engine/index.ts";
 import { manifestOf } from "./engine/install.ts";
 import { launchUpdater, systemContext, systemDeps } from "./cli/launchd.ts";
 import { acceptUpdateConsent, requestUpdate, type UpdateApiDeps } from "./update/request.ts";
-import { PHASE_LABELS, readState, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, UpdateWatcher } from "./update/state.ts";
+import { phaseLabel, readState, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, UpdateWatcher } from "./update/state.ts";
 import { resolveTarget, tarEntry } from "./update/target.ts";
 import { registryUrl, UPDATE_CHECK_PATH, UPDATE_STATUS_PATH, UpdateChecker, versionAvailableEnvelope } from "./update/check.ts";
 import { MANUAL_PATH, serveManual } from "./manual.ts";
@@ -534,7 +534,7 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 			return;
 		case "conversation.rotate":
 			await hub.rotateSession(msg.conv, "manual").catch((e) => {
-				const message = e instanceof Error && e.message === "turn_running" ? ROTATION_HELD_MESSAGE : String(e);
+				const message = e instanceof Error && e.message === "turn_running" ? say(ROTATION_HELD_MESSAGE) : String(e);
 				ws.send(envelope("error", { message }, msg.conv));
 			});
 			return;
@@ -773,13 +773,13 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		return Response.json(answer.body, { status: answer.status });
 	}
 	if (url.pathname === UPDATE_CONSENT_PATH && req.method === "POST") {
-		if (!trusted) return Response.json({ ok: false, code: "forbidden", message: "권한 동의는 맥에서만 받습니다" }, { status: 403 });
+		if (!trusted) return Response.json({ ok: false, code: "forbidden", message: say({ en: "Permission consent is only accepted on the Mac", ko: "권한 동의는 맥에서만 받습니다" }) }, { status: 403 });
 		const answer = await acceptUpdateConsent(await req.json().catch(() => null), updateApi);
 		return Response.json(answer.body, { status: answer.status });
 	}
 	if (url.pathname === UPDATE_STATE_PATH && req.method === "GET") {
 		const state = readState(runtime.home);
-		return Response.json(state === null ? null : { ...state, label: PHASE_LABELS[state.phase] });
+		return Response.json(state === null ? null : { ...state, label: phaseLabel(state.phase) });
 	}
 	// Reserve before parsing bodies: decisions, voice and auxiliary workers can
 	// otherwise cross native admission after a maintenance check.

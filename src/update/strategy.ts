@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { say, type Text } from "../server-text.ts";
 import type { UpdateRequest } from "./state.ts";
 
 /**
@@ -11,6 +12,12 @@ import type { UpdateRequest } from "./state.ts";
  */
 
 export type RestartTarget = "bridge" | "gateway";
+
+const RESTART_FAILED: Text = { en: "Restarting {target} failed: {error}", ko: "{target} 재시작 실패: {error}" };
+const NO_REQUEST: Text = { en: "There is no update request", ko: "업데이트 요청이 없습니다" };
+const HANDOFF_FAILED_TEXT: Text = { en: "Generation handoff failed", ko: "세대 전환 실패" };
+const HANDOFF_UNREADABLE: Text = { en: "Generation handoff failed (could not read the result)", ko: "세대 전환 실패(결과를 읽지 못함)" };
+const HANDOFF_NO_RESULT: Text = { en: "The generation handoff command ended without a result (exit code {code})", ko: "세대 전환 명령이 결과 없이 끝났습니다(종료 코드 {code})" };
 
 export interface StrategyContext {
 	/** Restarts one launchd agent; resolves to an error text, or null on success. */
@@ -38,7 +45,7 @@ export const restartAll: UpdateStrategy = {
 	async run(ctx) {
 		for (const target of ["bridge", "gateway"] as const) {
 			const error = await ctx.restart(target);
-			if (error !== null) return `${target} 재시작 실패: ${error}`;
+			if (error !== null) return say(RESTART_FAILED, { target, error });
 			ctx.log(`재시작함: ${target}`);
 		}
 		return null;
@@ -70,7 +77,7 @@ export function externalHandoff(spawn: (requestId: string) => HandoffProcess): U
 	return {
 		name: HANDOFF_STRATEGY,
 		async run(ctx) {
-			if (!ctx.request) return "업데이트 요청이 없습니다";
+			if (!ctx.request) return say(NO_REQUEST);
 			const proc = spawn(ctx.request.id);
 			child = proc;
 			for await (const line of proc.lines) {
@@ -79,14 +86,14 @@ export function externalHandoff(spawn: (requestId: string) => HandoffProcess): U
 				if (line.startsWith(HANDOFF_FAILED)) {
 					try {
 						const failure = JSON.parse(line.slice(HANDOFF_FAILED.length)) as { untouched?: unknown; message?: unknown };
-						const message = typeof failure.message === "string" ? failure.message : "세대 전환 실패";
+						const message = typeof failure.message === "string" ? failure.message : say(HANDOFF_FAILED_TEXT);
 						return failure.untouched === true ? { untouched: true, message } : message;
 					} catch {
-						return "세대 전환 실패(결과를 읽지 못함)";
+						return say(HANDOFF_UNREADABLE);
 					}
 				}
 			}
-			return `세대 전환 명령이 결과 없이 끝났습니다(종료 코드 ${await proc.exited})`;
+			return say(HANDOFF_NO_RESULT, { code: await proc.exited });
 		},
 		async settle() {
 			if (child !== null) await child.exited;

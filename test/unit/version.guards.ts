@@ -39,7 +39,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			pin: null,
 			latest: { error: "offline" },
 		});
-		ok(report.includes("저장소 고정 버전 읽기 실패"), report);
+		ok(report.includes("Failed to read repository-pinned version"), report);
 	} },
 	{ name: "equal-latest-version-does-not-report-an-update", run: ({ version, compat }) => {
 		const report = version.formatVersionReport({
@@ -49,7 +49,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			pin: compat,
 			latest: { version: compat.omo },
 		});
-		ok(!report.includes("업데이트 가능"), report);
+		ok(!report.includes("Update available"), report);
 	} },
 	{ name: "generated-report-keeps-build-and-update-details", run: async ({ version }) => {
 		const report = version.createVersionReport({
@@ -62,8 +62,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			build: "guard-commit",
 		});
 		const text = await report();
-		ok(text.includes("빌드 커밋 guard-commit"), text);
-		ok(text.includes("업데이트 가능: 5.1.30-zgw → 5.1.31"), text);
+		ok(text.includes("Build commit guard-commit"), text);
+		ok(text.includes("Update available: 5.1.30-zgw → 5.1.31"), text);
 	} },
 	{ name: "npm-install-reports-the-packaged-commit", run: async ({ version }) => {
 		const text = await version.createVersionReport({
@@ -71,7 +71,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			latest: { get: async () => ({ version: "5.1.30" }) } as never,
 			buildUrl: buildFile({ commit: "0123456789abcdef0123456789abcdef01234567" }),
 		})();
-		ok(text.includes("빌드 커밋 0123456789abcdef0123456789abcdef01234567"), text);
+		ok(text.includes("Build commit 0123456789abcdef0123456789abcdef01234567"), text);
 	} },
 	{ name: "the env build commit wins over the packaged one", run: async ({ version }) => {
 		const text = await version.createVersionReport({
@@ -79,7 +79,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			latest: { get: async () => ({ version: "5.1.30" }) } as never,
 			build: "envcommit", buildUrl: buildFile({ commit: "0123456789abcdef0123456789abcdef01234567" }),
 		})();
-		ok(text.includes("빌드 커밋 envcommit") && !text.includes("0123456789abcdef0123456789abcdef01234567"), text);
+		ok(text.includes("Build commit envcommit") && !text.includes("0123456789abcdef0123456789abcdef01234567"), text);
 	} },
 	{ name: "a packaged value that is not a commit SHA is not shown", run: async ({ version }) => {
 		const text = await version.createVersionReport({
@@ -87,7 +87,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			latest: { get: async () => ({ version: "5.1.30" }) } as never,
 			buildUrl: buildFile({ commit: "/Users/someone/0123456789abcdef0123456789abcdef01234567" }),
 		})();
-		ok(text.includes("빌드 커밋 알 수 없음"), text);
+		ok(text.includes("Build commit unknown"), text);
 	} },
 ];
 

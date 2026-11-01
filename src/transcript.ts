@@ -1,5 +1,6 @@
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { say, type Text } from "./server-text.ts";
 import type { Store } from "./store.ts";
 
 export interface TranscriptRecord {
@@ -15,6 +16,8 @@ export interface TranscriptRecord {
 }
 
 const BACKFILL_MARKER = ".backfilled-v1";
+/** Improvement 253: the transcript line of a session change, in the UI language when the line is written. */
+export const SESSION_ROTATED_TEXT: Text = { en: "Engine session switched ({reason}): {from} -> {to}", ko: "엔진 세션 교체 ({reason}): {from} -> {to}" };
 
 /**
  * Append-only conversation log: `<dir>/<conv>/<YYYY-MM-DD>.jsonl`, one JSON record per line, dated in `timeZone`.
@@ -62,7 +65,7 @@ export function toRecord(type: string, data: unknown, base: { ts: string; conv: 
 	if (type === "message.user" && typeof d.text === "string") return { ...base, role: "user", text: d.text, src: d.src, trust: d.trust };
 	if (type === "message.final" && typeof d.text === "string") return { ...base, role: "assistant", text: d.text };
 	if (type === "session.rotated") {
-		return { ...base, role: "system", event: "session.rotated", text: `엔진 세션 교체 (${String(d.reason)}): ${String(d.from)} -> ${String(d.to)}` };
+		return { ...base, role: "system", event: "session.rotated", text: say(SESSION_ROTATED_TEXT, { reason: String(d.reason), from: String(d.from), to: String(d.to) }) };
 	}
 	if (type === "persona.applied") {
 		return { ...base, role: "system", event: "persona.applied", text: JSON.stringify({ sha: d.sha, at: d.at }) };

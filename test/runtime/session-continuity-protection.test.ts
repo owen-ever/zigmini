@@ -292,7 +292,7 @@ test("gateway retires only a positively idle parent and dispatches the next inpu
 		);
 		client.socket.send(JSON.stringify({ type: "conversation.rotate", conv: "main" }));
 		const [started, rotation] = await Promise.all([transitionStarted, rotated]);
-		expect(started.data).toEqual({ active: true, label: "세션 교체 중" });
+		expect(started.data).toEqual({ active: true, label: "Switching session" });
 		const successorPath = (rotation.data as { to?: string }).to;
 		if (!successorPath) throw new TypeError("successor path missing");
 		await transitionFinished;
