@@ -1,0 +1,44 @@
+{
+  "target": "improvement 87 web/profile.js",
+  "seed": 375849760,
+  "count": 12,
+  "candidates": 3,
+  "excluded": {},
+  "ms": 159,
+  "results": [
+    {
+      "id": "web/profile.js#equality-flip#0#if (img.getAttribute(\"src\") !== src) img.setAttribute(\"src\", src);",
+      "file": "web/profile.js",
+      "line": 79,
+      "operator": "equality-flip",
+      "before": "\tif (img.getAttribute(\"src\") !== src) img.setAttribute(\"src\", src);",
+      "after": "\tif (img.getAttribute(\"src\") === src) img.setAttribute(\"src\", src);",
+      "killedBy": "without-an-icon-the-avatar-is-the-default-zig-picture-not-a-letter: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 29
+    },
+    {
+      "id": "web/profile.js#negation-removal#0#if (!img) {",
+      "file": "web/profile.js",
+      "line": 74,
+      "operator": "negation-removal",
+      "before": "\tif (!img) {",
+      "after": "\tif (img) {",
+      "killedBy": "without-an-icon-the-avatar-is-the-default-zig-picture-not-a-letter: null is not an object (evaluating 'img.getAttribute')",
+      "verdict": "killed",
+      "ms": 27
+    },
+    {
+      "id": "web/profile.js#logical-flip#0#const src = iconUrl || DEFAULT_AGENT_AVATAR;",
+      "file": "web/profile.js",
+      "line": 72,
+      "operator": "logical-flip",
+      "before": "\tconst src = iconUrl || DEFAULT_AGENT_AVATAR;",
+      "after": "\tconst src = iconUrl && DEFAULT_AGENT_AVATAR;",
+      "killedBy": "without-an-icon-the-avatar-is-the-default-zig-picture-not-a-letter: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 29
+    }
+  ],
+  "survivors": []
+}

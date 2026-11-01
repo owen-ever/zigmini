@@ -76,7 +76,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		m.web.setLanguage("en", null);
 		m.web.registerStrings({ en: { "guard.title": "Title", "guard.tip": "Tip", "guard.label": "Label", "guard.hint": "Hint" },
 			ko: { "guard.title": "제목", "guard.tip": "도움말", "guard.label": "이름", "guard.hint": "힌트" } });
-		const child = element({ "data-i18n-tip": "guard.tip", "data-i18n-attr": "aria-label:guard.label; placeholder : guard.hint;broken;:guard.label;title:" });
+		const child = element({ "data-i18n-tip": "guard.tip", "data-i18n-attr": "aria-label:guard.label; placeholder : guard.hint;broken;:guard.label;title:;x:guard.hint" });
 		const plain = element({ id: "plain" });
 		const root = element({ "data-i18n": "guard.title" }, [plain, child]);
 		m.web.applyI18n(root);
@@ -85,6 +85,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(child.getAttribute("aria-label"), "Label");
 		strictEqual(child.getAttribute("placeholder"), "Hint");
 		strictEqual(child.getAttribute("title"), null);
+		strictEqual(child.getAttribute("x"), "Hint");
 		strictEqual(child.getAttribute(""), null);
 		strictEqual(child.textContent, "");
 		strictEqual(plain.textContent, "");

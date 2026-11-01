@@ -9,7 +9,10 @@ import { MUTATION_REGIONS } from "../unit/ui-language.guards.ts";
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/ui-language.guards.ts"), copy: ["src", "web/i18n.js"] };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	// With at === 0 the mutant goes on, but pair.slice(0, 0) is "", and the following `if (name && key)` skips it, so no attribute is set either way.
+	"web/i18n.js#relational-flip#0#if (at <= 0) continue;": "an empty attribute name is skipped by the name && key check",
+};
 
 test("the UI language guard tests kill a seeded sample of code mutants of the language API and the web i18n module", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
