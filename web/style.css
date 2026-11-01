@@ -708,7 +708,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .security-baseline-auto { border-style: dashed; }
 /* Improvement 232 (todo 21): a disabled control in the section (locked list, blocked repository toggle) reads as disabled, like .pe-actions. */
 #security-check .text-btn:disabled { opacity: 0.5; cursor: default; }
+.formal-tools { list-style: none; margin: 0; padding: 0; }
+.formal-tool-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#formal-verification .text-btn:disabled { opacity: 0.5; cursor: default; }
 @media (max-width: 640px) {
-	.security-actions .text-btn, .security-inbox-item .text-btn, #security-check .text-btn { min-height: 44px; }
+	.security-actions .text-btn, .security-inbox-item .text-btn, #security-check .text-btn, #formal-verification .text-btn { min-height: 44px; }
 }
 .security-card .security-value { white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -1354,6 +1354,12 @@ function onServerEvent(e, generation, statusGeneration) {
 		case "security-check.updated":
 			applySecurityBody(e.data);
 			return;
+		case "repo-security-check.updated":
+			repoSecurity.apply(e.data);
+			return;
+		case "formal-verification.updated":
+			applyFormal(e.data);
+			return;
 		case "notifications.updated":
 			notificationSettings.updated(e.data);
 			return;
@@ -1706,6 +1712,8 @@ function connect() {
 		resendPendingReportSpeech();
 		void readVoiceSetting();
 		void readSecuritySetting();
+		void repoSecurity.read();
+		void readFormal();
 		void notificationSettings.connect();
 		void readVoiceInstall();
 		// Also after an update restarted the gateway: the new version and the update result show without a reload.
@@ -2563,7 +2571,7 @@ const security = { enabled: true, busy: false, read: 0 };
 const securityButton = $("toggle-security");
 
 function renderSecurityToggle() {
-	securityButton.textContent = security.enabled ? "보안검사 켜짐" : "보안검사 꺼짐";
+	securityButton.textContent = security.enabled ? "엔진으로 가는 메시지 검사 켜짐" : "엔진으로 가는 메시지 검사 꺼짐";
 	securityButton.setAttribute("aria-pressed", String(security.enabled));
 	securityButton.classList.toggle("on", security.enabled);
 }
@@ -2599,6 +2607,104 @@ async function setSecurityEnabled(enabled) {
 		security.busy = false;
 	}
 }
+
+// ---- Improvement 250: the repository security check switch and the formal verification switches ----
+const repoSecurity = setupSwitch({ path: "/api/settings/repo-security-check", button: $("toggle-repo-security"), on: "결과물 검사 켜짐", off: "결과물 검사 꺼짐", name: "결과물 검사" });
+
+function setupSwitch({ path, button, on, off, name }) {
+	const sw = { enabled: true, busy: false };
+	const render = () => {
+		button.textContent = sw.enabled ? on : off;
+		button.setAttribute("aria-pressed", String(sw.enabled));
+		button.classList.toggle("on", sw.enabled);
+	};
+	sw.apply = (body) => { if (typeof body?.enabled === "boolean") sw.enabled = body.enabled; render(); };
+	sw.read = async () => {
+		try { const res = await fetch(path, { cache: "no-store" }); if (res.ok) sw.apply(await res.json()); } catch { /* Offline: the reconnect reads it again. */ }
+	};
+	button.onclick = async () => {
+		if (sw.busy) return;
+		sw.busy = true;
+		try {
+			const res = await fetch(path, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ enabled: !sw.enabled }) });
+			const body = await res.json().catch(() => ({}));
+			if (!res.ok) throw new Error(body.error ?? String(res.status));
+			sw.apply(body);
+		} catch (err) {
+			systemLine(`${name} 설정을 바꾸지 못했습니다: ${err instanceof Error ? err.message : err}`, true);
+		} finally {
+			sw.busy = false;
+		}
+	};
+	render();
+	return sw;
+}
+
+const FORMAL_PATH = "/api/settings/formal-verification";
+const FORMAL_STATUS = { off: "꺼짐", not_installed: "설치 안 됨", installing: "설치 중…", installed: "설치됨", failed: "설치 실패" };
+const formal = { state: null, busy: false };
+const formalButton = $("toggle-formal");
+
+function renderFormal() {
+	const s = formal.state;
+	const enabled = s?.enabled === true;
+	formalButton.textContent = s?.busy ? "형식 검증 설치 중…" : enabled ? "형식 검증 켜짐" : "형식 검증 꺼짐";
+	formalButton.setAttribute("aria-pressed", String(enabled));
+	formalButton.classList.toggle("on", enabled);
+	formalButton.disabled = s === null || s.busy === true;
+	$("formal-status").textContent = s?.error ?? "";
+	$("formal-status").classList.toggle("error", Boolean(s?.error));
+	const list = $("formal-tools");
+	list.replaceChildren(...(s?.tools ?? []).map((tool) => {
+		const item = document.createElement("li");
+		item.className = "formal-tool";
+		const head = document.createElement("div");
+		head.className = "formal-tool-head";
+		const label = document.createElement("span");
+		label.textContent = `${tool.label} · ${FORMAL_STATUS[tool.status] ?? tool.status}`;
+		const button = document.createElement("button");
+		button.type = "button";
+		button.className = `text-btn${tool.enabled ? " on" : ""}`;
+		button.textContent = tool.enabled ? "켜짐" : "꺼짐";
+		button.setAttribute("aria-pressed", String(tool.enabled));
+		button.setAttribute("aria-label", `${tool.label} ${tool.enabled ? "켜짐" : "꺼짐"}`);
+		button.disabled = s.busy === true;
+		button.onclick = () => changeFormal(`${FORMAL_PATH}/tools/${encodeURIComponent(tool.id)}`, !tool.enabled);
+		head.append(label, button);
+		const note = document.createElement("p");
+		note.className = "update-note";
+		note.textContent = tool.error ? `${tool.description} 실패 원인: ${tool.error}` : tool.description;
+		item.append(head, note);
+		return item;
+	}));
+}
+
+function applyFormal(body) {
+	if (body && Array.isArray(body.tools)) formal.state = body;
+	renderFormal();
+}
+
+async function readFormal() {
+	try { const res = await fetch(FORMAL_PATH, { cache: "no-store" }); if (res.ok) applyFormal(await res.json()); } catch { /* Offline: the reconnect reads it again. */ }
+}
+
+async function changeFormal(path, enabled) {
+	if (formal.busy) return;
+	formal.busy = true;
+	try {
+		const res = await fetch(path, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ enabled }) });
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) { applyFormal(body.state); throw new Error(body.error ?? String(res.status)); }
+		applyFormal(body);
+	} catch (err) {
+		systemLine(`형식 검증 설정을 바꾸지 못했습니다: ${err instanceof Error ? err.message : err}`, true);
+	} finally {
+		formal.busy = false;
+	}
+}
+
+formalButton.onclick = () => changeFormal(FORMAL_PATH, !(formal.state?.enabled === true));
+renderFormal();
 
 /** A held text comes back into an empty composer of its conversation, so the user can fix it and send again. */
 function restoreDraft(conv, text) {

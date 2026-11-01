@@ -192,10 +192,21 @@
         <p class="enroll-message" id="apk-message" role="status" aria-live="polite"></p>
         <div class="enroll-actions"><button type="button" class="text-btn" id="apk-renew" hidden>새로 만들기</button></div>
       </section>
+      <section class="settings-section formal-verification" id="formal-verification" aria-labelledby="formal-verification-title">
+        <div class="section-label"><span id="formal-verification-title">형식 검증</span></div>
+        <p class="update-line">설계가 규칙을 지키는지 가능한 모든 실행 순서로 검사하는 도구입니다. 켜면 게이트웨이가 켜진 도구를 Homebrew로 설치합니다. 시스템 기본 java는 바꾸지 않습니다. 검사는 <code>bun run formal:check</code>로 실행하고, 꺼져 있거나 설치되지 않은 도구는 건너뜁니다.</p>
+        <div class="update-buttons"><button type="button" class="text-btn" id="toggle-formal" aria-pressed="false">형식 검증 꺼짐</button></div>
+        <p class="enroll-message" id="formal-status" role="status" aria-live="polite"></p>
+        <ul class="formal-tools" id="formal-tools" aria-label="형식 검증 도구"></ul>
+      </section>
       <section class="settings-section security-check" id="security-check" aria-labelledby="security-check-title">
         <div class="section-label"><span id="security-check-title">보안검사</span></div>
+        <div class="section-label">엔진으로 가는 메시지 검사</div>
         <p class="update-line">보낸 메시지에 비밀키, 토큰, 비밀번호, 홈 폴더 경로, 내부 IP 같은 값이 있으면 엔진에 보내지 않고 보류한 뒤, 값을 보여 주고 보낼지 묻습니다.</p>
-        <div class="update-buttons"><button type="button" class="text-btn" id="toggle-security" aria-pressed="true">보안검사 켜짐</button></div>
+        <div class="update-buttons"><button type="button" class="text-btn" id="toggle-security" aria-pressed="true">엔진으로 가는 메시지 검사 켜짐</button></div>
+        <div class="section-label">결과물 검사</div>
+        <p class="update-line">작업 결과물(저장소)에서 비밀값·개인정보처럼 보안 문제가 될 수 있는 값과 아래 "보안 기준"에 지정한 값을 <code>zigmini scan</code>으로 찾아, GitHub 같은 외부로 나가지 않게 합니다. 켜져 있으면 새 세션의 규칙에 "머지 전에 검사한다"는 의무도 들어갑니다. 끄면 <code>zigmini scan</code>이 검사하지 않고 종료 코드 4로 끝나며, 새 세션 규칙에서 그 의무가 빠집니다. 운영 규칙으로 정한 저장소의 dev 머지 전 <code>test:all</code> 보안검사는 이 스위치와 관계없이 그대로 돕니다.</p>
+        <div class="update-buttons"><button type="button" class="text-btn" id="toggle-repo-security" aria-pressed="true">결과물 검사 켜짐</button></div>
         <div class="section-label">기억한 정확한 값</div>
         <p class="update-note">이 설치에서 승인한 값만 다음 검사부터 허용합니다. 제거·전체 삭제는 실행 시점의 값을 지웁니다. 다음 검사에서 다시 보류되며 이미 시작한 전송은 취소하지 않습니다. 전송 허용은 저장소·릴리스 보안검사에 영향이 없습니다. 값마다 "저장소 검사에도 허용"을 켠 값만 저장소 검사에서 통과합니다. 자동 항목(홈 폴더 경로·계정 이름)과 같은 값은 켤 수 없습니다.</p>
         <div class="update-buttons">

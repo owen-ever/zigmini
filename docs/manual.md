@@ -215,7 +215,9 @@ In a name field, Enter saves and Esc cancels. Leaving the field also saves. Name
 
 #### Security check (보안검사)
 
-- "보안검사 켜짐/꺼짐" (security check on/off) turns the check of your messages on or off. It is on by default and the gateway keeps the choice.
+- "엔진으로 가는 메시지 검사 켜짐/꺼짐" (check of messages to the engine on/off) turns the check of your messages on or off. It is on by default and the gateway keeps the choice.
+- "결과물 검사 켜짐/꺼짐" (output check on/off) turns the check of work output on or off. On (the default), `zigmini scan` looks for secret-like values and your baseline values, and new sessions get the rule to run it before a merge. Off makes `zigmini scan` stop without scanning (exit code 4) and removes that rule. The message check has its own switch.
+- "형식 검증" (formal verification) is off by default and has one switch per tool. Turning it on installs the tool with Homebrew. Without Homebrew or after a failed install the switch stays off and the cause is shown.
 - When a message or inbox answer contains a detected value that is not allowed, the gateway holds it before sending it to the agent. The same security item appears in the inbox and chat. It shows the complete values to be remembered and their types.
 - Approving sends the original message and remembers the displayed exact values on this gateway. The same values do not prompt again. A different value still needs approval. Existing held messages do not send automatically.
 - Cancel stops only this transmission. It does not stop the existing work. If the held transmission is an inbox answer, the original question remains unanswered and its answer form stays available.

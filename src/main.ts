@@ -5,6 +5,8 @@ import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import { createSttProvider } from "./adapters/voice/stt.ts";
 import { createTtsProvider, speakableText, splitForTts } from "./adapters/voice/tts.ts";
 import { handleHeld, handleSecurityAllowedValues, handleSecurityBaseline, handleSecurityCheckSetting, MessageGuard, SECURITY_BASELINE_PATH, SECURITY_CHECK_PATH, SECURITY_HELD_PATH, SECURITY_ALLOWED_PATH, SecurityCheckError, defaultChecker } from "./security-check.ts";
+import { defaultFormalDeps, FormalVerification, handleFormalVerification } from "./formal-verification.ts";
+import { handleRepoSecurityCheckSetting, REPO_SECURITY_CHECK_PATH } from "./repo-security-setting.ts";
 import { SecurityBaseline } from "./security-baseline.ts";
 import { handleVoiceInstall, handleVoiceSetting, routeVoiceApi, VOICE_INSTALL_PATH, VOICE_SETTING_PATH, voiceGate, voiceUpdated } from "./voice-api.ts";
 import { readVoiceSetting, VoiceSetting } from "./voice-setting.ts";
@@ -94,6 +96,10 @@ const store = new Store(config.dataDir);
 const GATEWAY_ID = gatewayId(store);
 const GATEWAY_VERSION = (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
 const securityBaseline = new SecurityBaseline(store, { secrets: runtime.secrets, gatewayVersion: GATEWAY_VERSION });
+// Improvement 250: formal verification switches; installs run in the gateway process and report through this event.
+const formalVerification = new FormalVerification(runtime.formalVerificationFile, runtime.formalToolsDir, defaultFormalDeps(), (state) => publish({
+	v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "formal-verification.updated", data: state,
+}));
 const exchangeLimiter = new RateLimiter(EXCHANGE_LIMIT, EXCHANGE_WINDOW_MS);
 const apkSource = new ApkSource(APK_DIR);
 const downloadLinks = new DownloadLinks(Date.now);
@@ -728,6 +734,16 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 	}
 	if (url.pathname === SECURITY_ALLOWED_PATH || url.pathname.startsWith(`${SECURITY_ALLOWED_PATH}/`)) {
 		const response = await handleSecurityAllowedValues(req, url, store, securityAllowedUpdated);
+		if (response) return response;
+	}
+	if (url.pathname === REPO_SECURITY_CHECK_PATH) {
+		const response = await handleRepoSecurityCheckSetting(req, trusted, runtime.repoSecurityCheckFile, (enabled) => publish({
+			v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "repo-security-check.updated", data: { enabled },
+		}));
+		if (response) return response;
+	}
+	{
+		const response = await handleFormalVerification(req, url, trusted, formalVerification);
 		if (response) return response;
 	}
 	if (url.pathname === SECURITY_CHECK_PATH) {
