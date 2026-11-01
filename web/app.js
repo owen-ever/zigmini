@@ -3998,7 +3998,11 @@ function renderVersionNotice(notice) {
 	$("update-notice").hidden = line === null;
 }
 
+// The last GET /api/update/status answer (null before the first), drawn again in a new language.
+let updateStatus = null;
+
 function renderUpdate(status) {
+	updateStatus = status;
 	const view = updateView(status);
 	$("update-current").textContent = view.current;
 	$("update-latest").textContent = view.latest;
@@ -4269,6 +4273,16 @@ function gcRow(row) {
 	return li;
 }
 
+/** The last GET /api/gc answer (null when the gateway did not answer), drawn again in a new language. */
+function renderGc(body) {
+	gcEls.body = body;
+	const view = gcView(body);
+	gcEls.summary.textContent = view.summary;
+	gcEls.summary.classList.toggle("error", view.error);
+	gcEls.list.replaceChildren(...view.rows.map(gcRow));
+	gcSync();
+}
+
 async function loadGc() {
 	gcEls.clean.disabled = true;
 	let body = null;
@@ -4278,11 +4292,7 @@ async function loadGc() {
 	} catch {
 		body = null;
 	}
-	const view = gcView(body);
-	gcEls.summary.textContent = view.summary;
-	gcEls.summary.classList.toggle("error", view.error);
-	gcEls.list.replaceChildren(...view.rows.map(gcRow));
-	gcSync();
+	renderGc(body);
 }
 
 gcEls.clean.onclick = async () => {
@@ -5143,7 +5153,13 @@ function rerenderLanguage() {
 	renderFormal();
 	renderAllowedValues();
 	renderSecurityBaseline();
+	renderUpdate(updateStatus);
 	if (accessEls.body) renderAccess(accessEls.body);
+	if (settings.open) {
+		enrollment.paint();
+		appDownload.paint();
+		if ("body" in gcEls) renderGc(gcEls.body);
+	}
 	renderPersonaGroup();
 	renderPersonaHeader();
 	rerenderPersonaDialog();

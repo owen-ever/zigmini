@@ -64,6 +64,8 @@ test("improvement 142: the 전체 선택 box sits beside the summary and app.js 
 	for (const line of ["selectAllState(ticked, gcBoxes().length)", "gcEls.allLabel.hidden = state.hidden;", "gcEls.all.checked = state.checked;",
 		"gcEls.all.indeterminate = state.indeterminate;", "gcEls.clean.disabled = ticked === 0;"]) expect(sync).toContain(line);
 	expect(app).toContain("box.onchange = gcSync;");
+	const render = app.slice(app.indexOf("function renderGc("), app.indexOf("async function loadGc()"));
+	expect(render).toContain("gcEls.list.replaceChildren(...view.rows.map(gcRow));\n\tgcSync();");
 	const load = app.slice(app.indexOf("async function loadGc()"), app.indexOf("gcEls.clean.onclick"));
-	expect(load).toContain("gcEls.list.replaceChildren(...view.rows.map(gcRow));\n\tgcSync();");
+	expect(load).toContain("renderGc(body);");
 });
