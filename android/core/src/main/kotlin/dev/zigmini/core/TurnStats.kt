@@ -4,6 +4,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.longOrNull
+import dev.zigmini.core.strings.TurnStatsStrings
 import java.util.Locale
 
 /**
@@ -67,20 +68,20 @@ fun statsForFinal(pending: MessageStats?, finalSeq: Long?): TurnStats? {
 
 private fun oneDecimal(value: Double): String = String.format(Locale.ROOT, "%.1f", value)
 
-/** The small line under a completed answer, for example `42.5 tok/s · 모델 처리 3.2초 · 캐시 적중 87.5%`; null when nothing is known. */
-fun turnStatsLine(stats: TurnStats): String? {
+/** The small line under a completed answer, for example `42.5 tok/s · model 3.2 s · cache hit 87.5%`; null when nothing is known. */
+fun turnStatsLine(stats: TurnStats, lang: UiLanguage = UiLanguage.EN): String? {
     val parts = ArrayList<String>(3)
     stats.tokensPerSecond?.let { parts.add("${oneDecimal(it)} tok/s") }
-    stats.modelDurationMs?.let { parts.add("모델 처리 ${oneDecimal(it / 1000.0)}초") }
-    stats.cacheHitPercent?.let { parts.add("캐시 적중 ${oneDecimal(it)}%") }
+    stats.modelDurationMs?.let { parts.add(I18n.t(TurnStatsStrings, "turnstats.model", lang, "seconds" to oneDecimal(it / 1000.0))) }
+    stats.cacheHitPercent?.let { parts.add(I18n.t(TurnStatsStrings, "turnstats.cache", lang, "percent" to oneDecimal(it))) }
     return if (parts.isEmpty()) null else parts.joinToString(" · ")
 }
 
 /** What TalkBack reads for [turnStatsLine]; null when nothing is known. */
-fun turnStatsDescription(stats: TurnStats): String? {
+fun turnStatsDescription(stats: TurnStats, lang: UiLanguage = UiLanguage.EN): String? {
     val parts = ArrayList<String>(3)
-    stats.tokensPerSecond?.let { parts.add("초당 ${oneDecimal(it)}토큰") }
-    stats.modelDurationMs?.let { parts.add("모델 처리 시간 ${oneDecimal(it / 1000.0)}초") }
-    stats.cacheHitPercent?.let { parts.add("캐시 적중률 ${oneDecimal(it)}퍼센트") }
-    return if (parts.isEmpty()) null else "답변 통계: " + parts.joinToString(", ")
+    stats.tokensPerSecond?.let { parts.add(I18n.t(TurnStatsStrings, "turnstats.spoken.tps", lang, "value" to oneDecimal(it))) }
+    stats.modelDurationMs?.let { parts.add(I18n.t(TurnStatsStrings, "turnstats.spoken.model", lang, "seconds" to oneDecimal(it / 1000.0))) }
+    stats.cacheHitPercent?.let { parts.add(I18n.t(TurnStatsStrings, "turnstats.spoken.cache", lang, "percent" to oneDecimal(it))) }
+    return if (parts.isEmpty()) null else I18n.t(TurnStatsStrings, "turnstats.spoken.prefix", lang, "parts" to parts.joinToString(", "))
 }

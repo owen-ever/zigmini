@@ -1,5 +1,6 @@
 package dev.zigmini.app
 
+import dev.zigmini.core.UiLanguage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -14,7 +15,7 @@ internal class NoticeRule(
     val clears: (String?, String?) -> Boolean,
 )
 
-internal val shippedNotice = NoticeRule(::noticeHttpText, ::noticeRepeatCount, ::noticeClearsOnRecovery)
+internal val shippedNotice = NoticeRule({ action, status, error -> noticeHttpText(action, status, error, UiLanguage.KO) }, ::noticeRepeatCount, ::noticeClearsOnRecovery)
 
 /** Mutation guard 1: a non-JSON 5xx reads as a proxy error, a JSON error keeps the gateway's code, and the action leads. */
 internal fun guardNoticeText(rule: NoticeRule) {
@@ -45,7 +46,7 @@ internal fun guardNoticeClears(rule: NoticeRule) {
 }
 
 /** The in-house bytecode mutator ([CodeMutator]) on the notice rules in `ErrorNoticeKt`. */
-internal object ErrorNoticeMutator : CodeMutator("dev.zigmini.app.ErrorNoticeKt", { it.startsWith("notice") }, emptyMap()) {
+internal object ErrorNoticeMutator : CodeMutator("dev.zigmini.app.ErrorNoticeKt", { it.startsWith("notice") && !it.endsWith("\$default") }, emptyMap()) {
     fun ruleOf(bytes: ByteArray): NoticeRule {
         val methods = load(bytes).declaredMethods
         fun m(name: String) = methods.single { it.name == name }
@@ -53,7 +54,7 @@ internal object ErrorNoticeMutator : CodeMutator("dev.zigmini.app.ErrorNoticeKt"
         val repeat = m("noticeRepeatCount")
         val clears = m("noticeClearsOnRecovery")
         return NoticeRule(
-            { a, s, e -> call(text, a, s, e) as String },
+            { a, s, e -> call(text, a, s, e, UiLanguage.KO) as String },
             { e, c, t -> call(repeat, e, c, t) as Int },
             { n, e -> call(clears, n, e) as Boolean },
         )

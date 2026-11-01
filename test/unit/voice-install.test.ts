@@ -1,4 +1,5 @@
-import { expect, test } from "bun:test";
+import { beforeEach, expect, test } from "bun:test";
+import { setLanguage } from "../../web/i18n.js";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -13,6 +14,8 @@ import { describeEvent } from "../../web/devlog.js";
 import { installStatusWith, voiceInstallView } from "../../web/voice.js";
 import { context, fakeSystem } from "./cli-launchd.guards.ts";
 import { ASSET, fakeUvTarball, GUARDS } from "./voice-install.guards.ts";
+
+beforeEach(() => setLanguage("ko"));
 
 // The mutation guards also run here against the real code as regression tests; the mutant run is test/mutation only.
 const modules = { install, agents, launchd, setting, api, doctor };

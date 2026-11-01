@@ -5,6 +5,10 @@
 // The gateway validates every save (src/persona/definition.ts); this module composes the source and checks what the
 // editor can tell before the request.
 import { formatBytes } from "./gc.js";
+import strings from "./i18n/personas.js";
+import { onLanguageChange, registerStrings, t } from "./i18n.js";
+
+registerStrings(strings);
 
 export const PERSONAS_PATH = "/api/personas";
 export const DEFAULTS_PATH = "/api/personas/defaults";
@@ -13,15 +17,31 @@ export const PERSONA_MAX_BYTES = 32768;
 export const DESCRIPTION_MAX = 120;
 export const MEMORY_MAX_BYTES = 32768;
 export const THINKING_LEVELS = Object.freeze(["off", "minimal", "low", "medium", "high", "xhigh", "max"]);
-export const ORIGIN_LABELS = Object.freeze({ package: "패키지 기본값", defaults: "공통", persona: "페르소나", none: "값 없음" });
+export let ORIGIN_LABELS = originLabels();
 export const DEFAULT_ICON = "◎";
-export const STALE_LABEL = "정의 바뀜 · 새 세션부터 적용";
-export const STALE_TITLE = "정의가 바뀌었습니다. 열린 세션은 이전 정의를 씁니다. 누르면 새 세션을 시작해 바뀐 정의를 적용합니다.";
-export const DELETE_HINT = "삭제하려면 페르소나 이름을 똑같이 입력하세요. 대화는 숨기고 정의와 지식은 보관함에 30일 둡니다.";
-export const EMPTY_PERSONAS_LINE = "아직 페르소나가 없습니다";
-export const EMPTY_TRASH_LINE = "보관함이 비었습니다";
-export const EMPTY_FILES_LINE = "지식 파일이 없습니다";
-export const NEW_PERSONA_BODY = "너는 이 페르소나의 역할을 맡는다. 역할과 말투, 해야 할 일과 하지 말아야 할 일을 여기에 적는다.\n";
+export let STALE_LABEL = t("personas.stale.label");
+export let STALE_TITLE = t("personas.stale.title");
+export let DELETE_HINT = t("personas.delete.hint");
+export let EMPTY_PERSONAS_LINE = t("personas.empty.list");
+export let EMPTY_TRASH_LINE = t("personas.empty.trash");
+export let EMPTY_FILES_LINE = t("personas.empty.files");
+export let NEW_PERSONA_BODY = t("personas.new.body");
+
+function originLabels() {
+	return Object.freeze({ package: t("personas.origin.package"), defaults: t("personas.origin.defaults"), persona: t("personas.origin.persona"), none: t("personas.origin.none") });
+}
+
+// The exported texts follow the UI language (app.js reads them at render time).
+onLanguageChange(() => {
+	ORIGIN_LABELS = originLabels();
+	STALE_LABEL = t("personas.stale.label");
+	STALE_TITLE = t("personas.stale.title");
+	DELETE_HINT = t("personas.delete.hint");
+	EMPTY_PERSONAS_LINE = t("personas.empty.list");
+	EMPTY_TRASH_LINE = t("personas.empty.trash");
+	EMPTY_FILES_LINE = t("personas.empty.files");
+	NEW_PERSONA_BODY = t("personas.new.body");
+});
 
 /**
  * The editor's labels and hints by registry field name. The field list itself (names, types, widgets, defaults, forbidden
@@ -30,30 +50,28 @@ export const NEW_PERSONA_BODY = "너는 이 페르소나의 역할을 맡는다.
  * as the label, so a new registry row needs no web change.
  */
 export const FIELD_PRESENTATION = Object.freeze({
-	schema: { label: "스키마 버전", help: "정의 형식의 버전입니다. 지금은 1입니다." },
-	name: { label: "이름", help: "사이드바와 대화 머리줄에 보입니다." },
-	description: { label: "목적 한 줄", help: "120자 이하. 목록과 main의 페르소나 목록 도구에 나옵니다." },
-	icon: { label: "아이콘", help: "이모지 하나." },
-	model: { label: "모델", help: "비우면 게이트웨이의 현재 모델을 씁니다. 둘 다 채우거나 둘 다 비웁니다." },
-	"model.provider": { label: "제공자" },
-	"model.modelId": { label: "모델 ID" },
-	thinking: { label: "사고 수준", options: THINKING_LEVELS },
-	skills: { label: "스킬 허용 목록", help: "쉼표나 줄바꿈으로 나눕니다. 목록 밖 스킬은 이 페르소나의 / 메뉴에서 빠집니다." },
-	tools: { label: "도구" },
-	"tools.web": { label: "웹 리서치 (web_search, webfetch)" },
-	"tools.bash": { label: "셸 (금지)" },
-	"tools.eval": { label: "코드 실행 (금지)" },
-	notify: { label: "답이 끝나면 앱 알림" },
-	rules: { label: "규칙" },
-	"rules.gateway": { label: "게이트웨이 규칙 붙이기" },
-	"rules.install": { label: "설치 규칙(rules.md) 붙이기" },
-	memory: { label: "장기 메모" },
-	"memory.maxBytes": { label: "MEMORY.md 상한 (바이트)", help: "0부터 32768까지.", min: 0, max: MEMORY_MAX_BYTES },
+	schema: { label: "personas.field.schema.label", help: "personas.field.schema.help" },
+	name: { label: "personas.field.name.label", help: "personas.field.name.help" },
+	description: { label: "personas.field.description.label", help: "personas.field.description.help" },
+	icon: { label: "personas.field.icon.label", help: "personas.field.icon.help" },
+	model: { label: "personas.field.model.label", help: "personas.field.model.help" },
+	"model.provider": { label: "personas.field.model.provider.label" }, "model.modelId": { label: "personas.field.model.modelId.label" },
+	thinking: { label: "personas.field.thinking.label", options: THINKING_LEVELS },
+	skills: { label: "personas.field.skills.label", help: "personas.field.skills.help" },
+	tools: { label: "personas.field.tools.label" }, "tools.web": { label: "personas.field.tools.web.label" },
+	"tools.bash": { label: "personas.field.tools.bash.label" }, "tools.eval": { label: "personas.field.tools.eval.label" },
+	notify: { label: "personas.field.notify.label" }, rules: { label: "personas.field.rules.label" },
+	"rules.gateway": { label: "personas.field.rules.gateway.label" }, "rules.install": { label: "personas.field.rules.install.label" },
+	memory: { label: "personas.field.memory.label" },
+	"memory.maxBytes": { label: "personas.field.memory.maxBytes.label", help: "personas.field.memory.maxBytes.help", min: 0, max: MEMORY_MAX_BYTES },
 });
 
 /** The gateway's registry rows with the editor's labels, in registry order; a row the web has no entry for is labelled by its name. */
 export function editorFields(registry) {
-	return (Array.isArray(registry) ? registry : []).map((field) => ({ ...field, label: field.name, help: "", ...(FIELD_PRESENTATION[field.name] ?? {}) }));
+	return (Array.isArray(registry) ? registry : []).map((field) => {
+		const presentation = FIELD_PRESENTATION[field.name] ?? {};
+		return { ...field, ...presentation, label: t(presentation.label ?? field.name), help: t(presentation.help ?? "") };
+	});
 }
 
 const FRONTMATTER = /^---\r?\n([\s\S]*?)^---[ \t]*(?:\r?\n|$)/m;
@@ -542,10 +560,10 @@ export function widgetValue(field, input) {
 	if (field.widget === "toggle") return { value: Boolean(input) };
 	const text = typeof input === "string" ? input : input === null || input === undefined ? "" : String(input);
 	if (field.widget === "number") {
-		if (text.trim() === "") return field.required ? { error: `${field.label}: 값이 필요합니다` } : { value: undefined };
+		if (text.trim() === "") return field.required ? { error: t("personas.error.required", { label: field.label }) } : { value: undefined };
 		const number = Number(text.trim());
-		if (!Number.isSafeInteger(number)) return { error: `${field.label}: 정수를 입력하세요` };
-		if (field.min !== undefined && number < field.min || field.max !== undefined && number > field.max) return { error: `${field.label}: ${field.min ?? ""}부터 ${field.max ?? ""}까지` };
+		if (!Number.isSafeInteger(number)) return { error: t("personas.error.integer", { label: field.label }) };
+		if (field.min !== undefined && number < field.min || field.max !== undefined && number > field.max) return { error: t("personas.error.range", { label: field.label, min: field.min ?? "", max: field.max ?? "" }) };
 		return { value: number };
 	}
 	if (field.widget === "skills") {
@@ -554,7 +572,7 @@ export function widgetValue(field, input) {
 	}
 	if (field.widget === "select") {
 		if (text === "") return { value: undefined };
-		if (field.options && !field.options.includes(text)) return { error: `${field.label}: ${field.options.join(", ")} 중 하나` };
+		if (field.options && !field.options.includes(text)) return { error: t("personas.error.option", { label: field.label, options: field.options.join(", ") }) };
 	}
 	if (field.required) return { value: text };
 	return { value: text.trim() === "" ? undefined : text };
@@ -606,25 +624,25 @@ export function validateEditor(state) {
 	const errors = [];
 	const own = state.own;
 	if (state.kind !== "defaults") {
-		if (typeof own.name !== "string" || !own.name.trim()) errors.push({ name: "name", message: "이름을 입력하세요" });
-		if (typeof own.description !== "string" || !own.description.trim()) errors.push({ name: "description", message: "목적 한 줄을 입력하세요" });
+		if (typeof own.name !== "string" || !own.name.trim()) errors.push({ name: "name", message: t("personas.validation.name.required") });
+		if (typeof own.description !== "string" || !own.description.trim()) errors.push({ name: "description", message: t("personas.validation.description.required") });
 	} else {
-		if (own.name !== undefined) errors.push({ name: "name", message: "공통 기본값에는 이름을 둘 수 없습니다" });
-		if (own.description !== undefined) errors.push({ name: "description", message: "공통 기본값에는 목적 한 줄을 둘 수 없습니다" });
+		if (own.name !== undefined) errors.push({ name: "name", message: t("personas.validation.defaults.name") });
+		if (own.description !== undefined) errors.push({ name: "description", message: t("personas.validation.defaults.description") });
 	}
-	if (typeof own.description === "string" && characters(own.description) > DESCRIPTION_MAX) errors.push({ name: "description", message: `목적 한 줄은 ${DESCRIPTION_MAX}자 이하입니다 (지금 ${characters(own.description)}자)` });
+	if (typeof own.description === "string" && characters(own.description) > DESCRIPTION_MAX) errors.push({ name: "description", message: t("personas.validation.description.length", { max: DESCRIPTION_MAX, count: characters(own.description) }) });
 	const maxBytes = fieldAt(own, "memory.maxBytes");
-	if (maxBytes !== undefined && (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > MEMORY_MAX_BYTES)) errors.push({ name: "memory.maxBytes", message: `MEMORY.md 상한은 0부터 ${MEMORY_MAX_BYTES}까지입니다` });
-	if (own.schema !== undefined && own.schema !== 1) errors.push({ name: "schema", message: "스키마 버전은 1입니다" });
-	if (own.thinking !== undefined && !THINKING_LEVELS.includes(own.thinking)) errors.push({ name: "thinking", message: `사고 수준은 ${THINKING_LEVELS.join(", ")} 중 하나입니다` });
+	if (maxBytes !== undefined && (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > MEMORY_MAX_BYTES)) errors.push({ name: "memory.maxBytes", message: t("personas.validation.memory.range", { max: MEMORY_MAX_BYTES }) });
+	if (own.schema !== undefined && own.schema !== 1) errors.push({ name: "schema", message: t("personas.validation.schema") });
+	if (own.thinking !== undefined && !THINKING_LEVELS.includes(own.thinking)) errors.push({ name: "thinking", message: t("personas.validation.thinking", { levels: THINKING_LEVELS.join(", ") }) });
 	if (own.model !== undefined) {
 		const provider = fieldAt(own, "model.provider");
 		const modelId = fieldAt(own, "model.modelId");
-		if (typeof provider !== "string" || !provider.trim() || typeof modelId !== "string" || !modelId.trim()) errors.push({ name: "model", message: "모델은 제공자와 모델 ID를 둘 다 채우거나 둘 다 비웁니다" });
+		if (typeof provider !== "string" || !provider.trim() || typeof modelId !== "string" || !modelId.trim()) errors.push({ name: "model", message: t("personas.validation.model.pair") });
 	}
-	for (const { name, forbidden } of state.registry) if (forbidden && fieldAt(own, name) !== undefined) errors.push({ name, message: `${name}은(는) 쓸 수 없습니다` });
+	for (const { name, forbidden } of state.registry) if (forbidden && fieldAt(own, name) !== undefined) errors.push({ name, message: t("personas.validation.forbidden", { name }) });
 	const bytes = new TextEncoder().encode(composeSource(state)).length;
-	if (bytes > PERSONA_MAX_BYTES) errors.push({ name: "file", message: `정의가 ${PERSONA_MAX_BYTES}바이트를 넘습니다 (지금 ${bytes}바이트)` });
+	if (bytes > PERSONA_MAX_BYTES) errors.push({ name: "file", message: t("personas.validation.size", { max: PERSONA_MAX_BYTES, size: bytes }) });
 	return errors;
 }
 
@@ -663,25 +681,25 @@ export function sourceUploadPath(id) {
 }
 
 const ERROR_LINES = Object.freeze({
-	name_mismatch: "이름이 다릅니다. 페르소나 이름을 똑같이 입력하세요",
-	persona_busy: "진행 중인 턴이나 열린 질문이 있어 지금은 할 수 없습니다. 끝난 뒤 다시 시도하세요",
-	persona_not_found: "페르소나를 찾지 못했습니다",
-	invalid_persona_definition: "정의가 올바르지 않습니다",
-	invalid_request: "요청이 올바르지 않습니다",
-	too_large: "파일이 너무 큽니다",
-	missing_file: "올릴 파일을 고르세요",
-	invalid_filename: "파일 이름을 쓸 수 없습니다",
-	file_exists: "같은 이름의 파일이 이미 있습니다",
-	exists: "같은 ID의 페르소나가 이미 있어 되살리지 못했습니다",
-	invalid_trash_entry: "보관함 항목이 올바르지 않습니다",
-	forbidden: "이 기기에서는 쓸 수 없습니다",
-	method_not_allowed: "허용되지 않는 요청입니다",
+	name_mismatch: "personas.error.name_mismatch",
+	persona_busy: "personas.error.persona_busy",
+	persona_not_found: "personas.error.persona_not_found",
+	invalid_persona_definition: "personas.error.invalid_persona_definition",
+	invalid_request: "personas.error.invalid_request",
+	too_large: "personas.error.too_large",
+	missing_file: "personas.error.missing_file",
+	invalid_filename: "personas.error.invalid_filename",
+	file_exists: "personas.error.file_exists",
+	exists: "personas.error.exists",
+	invalid_trash_entry: "personas.error.invalid_trash_entry",
+	forbidden: "personas.error.forbidden",
+	method_not_allowed: "personas.error.method_not_allowed",
 });
 
 /** The Korean line for a gateway refusal (`{ error, field? }` with its HTTP status). */
 export function errorLine(body, status) {
 	const code = typeof body?.error === "string" ? body.error : null;
-	const base = (code && ERROR_LINES[code]) ?? (code ? `요청이 거절됐습니다 (${code})` : `요청이 거절됐습니다 (HTTP ${status})`);
+	const base = code && ERROR_LINES[code] ? t(ERROR_LINES[code]) : `${t("personas.error.rejected")} (${code ?? `HTTP ${status}`})`;
 	return typeof body?.field === "string" && body.field ? `${base}: ${body.field}` : base;
 }
 
@@ -771,7 +789,7 @@ export function fileRows(entries) {
 	const rows = entries.filter((e) => typeof e?.path === "string").map((e) => ({
 		path: e.path, type: e.type === "directory" ? "directory" : "file", size: typeof e.size === "number" ? e.size : 0,
 		depth: e.path.split("/").length - 1, name: e.path.slice(e.path.lastIndexOf("/") + 1),
-		label: e.type === "directory" ? "폴더" : formatBytes(typeof e.size === "number" ? e.size : null),
+		label: e.type === "directory" ? t("personas.file.folder") : formatBytes(typeof e.size === "number" ? e.size : null),
 		source: e.path === "source" || e.path.startsWith("source/"),
 	}));
 	return rows.sort((a, b) => a.path.localeCompare(b.path, "ko"));

@@ -35,7 +35,7 @@ test("zigmini doctor lists the 외부 접속 item, a failed check makes the repo
 test("the 설정 panel has the 외부 접속 form and app.js loads it on open and posts the choice to /api/access", () => {
 	const html = read("web/index.html");
 	for (const id of ["access-title", "access-current", "access-form", "access-choice", "access-domain", "access-save", "access-message"]) expect(html).toContain(`id="${id}"`);
-	for (const choice of access.ACCESS_CHOICES) expect(html).toContain(`<option value="${choice}">`);
+	for (const choice of access.ACCESS_CHOICES) expect(html).toMatch(new RegExp(`<option value="${choice}" data-i18n="settings\\.access\\.[a-zA-Z]+">`));
 	const app = read("web/app.js");
 	const open = app.slice(app.indexOf("function openSettings()"), app.indexOf("function closeSettings()"));
 	expect(open).toContain("void loadAccess();");

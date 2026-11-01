@@ -102,7 +102,7 @@ class AppUpdateTest {
         drainMain()
         assertFalse(model.ui.value.appDownloadBusy)
         assertTrue(opened.isEmpty())
-        assertTrue(model.ui.value.errorNotice.orEmpty(), model.ui.value.errorNotice.orEmpty().contains("앱 내려받기"))
+        assertTrue(model.ui.value.errorNotice.orEmpty(), model.ui.value.errorNotice.orEmpty().contains("App download"))
     }
 
     @Test
@@ -111,8 +111,8 @@ class AppUpdateTest {
         val state = UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = ChatState(omo = "ready"), appUpdate = ServedApp(99, "0.7.0-beta.15", SHA))
         rule.setContent { ZigTheme { ZigApp(state, AppActions(downloadApp = { pressed++ })) } }
         rule.onNodeWithTag("app-update").assertIsDisplayed()
-        rule.onNodeWithTag("app-update-version").assertTextEquals("새 앱 버전 0.7.0-beta.15")
-        rule.onNodeWithText("출처를 알 수 없는 앱 설치 허가가 필요합니다").assertIsDisplayed()
+        rule.onNodeWithTag("app-update-version").assertTextEquals("New app version 0.7.0-beta.15")
+        rule.onNodeWithText("Permission to install unknown apps is needed").assertIsDisplayed()
         rule.onNodeWithTag("app-update-download").performClick()
         assertEquals(1, pressed)
     }

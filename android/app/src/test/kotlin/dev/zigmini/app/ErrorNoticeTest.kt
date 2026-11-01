@@ -21,7 +21,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class ErrorNoticeTest {
     private val app: Application get() = RuntimeEnvironment.getApplication()
-    private val proxy502 = "중간 프록시 오류 502 (게이트웨이 응답 아님)"
+    private val proxy502 = "Intermediate proxy error 502 (not a gateway response)"
 
     private fun model(initial: UiState = UiState(connection = GatewaySocket.State.OPEN), memo: suspend () -> Memo) = AppModel(app, AppModelTestHooks(
         initialState = initial, decisions = { _, _ -> DecisionsPage() }, answerDecision = { _, _ -> null }, memo = memo,
@@ -60,7 +60,7 @@ class ErrorNoticeTest {
         error = "summary_timeout"
         model.setMemoOpen(true)
         drainMain()
-        assertEquals("게이트웨이 오류 502: summary_timeout", model.ui.value.notice)
+        assertEquals("Gateway error 502: summary_timeout", model.ui.value.notice)
         assertEquals(1, model.ui.value.errorNoticeCount)
     }
 
@@ -82,7 +82,7 @@ class ErrorNoticeTest {
         val model = model { Memo() }
         model.addGateway("not a url", "")
         val shown = model.ui.value.notice
-        assertEquals("서버 주소가 올바르지 않습니다.", shown)
+        assertEquals("The server address is not valid.", shown)
         model.setMemoOpen(true)
         drainMain()
         model.onSocketState(GatewaySocket.State.CLOSED)
@@ -103,6 +103,6 @@ class ErrorNoticeTest {
         fail = false
         model.setMemoOpen(true)
         drainMain()
-        assertEquals("서버 주소가 올바르지 않습니다.", model.ui.value.notice)
+        assertEquals("The server address is not valid.", model.ui.value.notice)
     }
 }

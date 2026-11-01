@@ -9,7 +9,7 @@ import { MUTATION_REGIONS } from "../unit/notification-web.guards.ts";
 
 const SPEC: GuardSpec = {
 	module: join(import.meta.dir, "../unit/notification-web.guards.ts"),
-	copy: ["web/notifications.js"],
+	copy: ["web/notifications.js", "web/i18n.js", "web/i18n/notifications.js"],
 	timeoutMs: 5_000,
 };
 

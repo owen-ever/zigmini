@@ -309,4 +309,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 ];
 
 /** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
-export const load = async (_src: string, root: string): Promise<Modules> => await import(join(root, "enroll.js")) as Modules;
+export const load = async (_src: string, root: string): Promise<Modules> => {
+	const i18n = await import(join(root, "i18n.js"));
+	i18n.setLanguage("ko");
+	return await import(join(root, "enroll.js")) as Modules;
+};

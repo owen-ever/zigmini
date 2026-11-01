@@ -182,5 +182,7 @@ export const MUTATION_REGIONS = [
 ] as const;
 
 export async function load(_src: string, root: string): Promise<Modules> {
+	const i18n = await import(join(root, "web/i18n.js"));
+	i18n.setLanguage("ko");
 	return await import(join(root, "web/turn-stats.js"));
 }

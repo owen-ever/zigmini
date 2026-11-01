@@ -1,4 +1,8 @@
-const WAKE_RE = /(?:^|[\s,.!?])(?:헤이|해이|헤의|해의|에이|hey|hi)[\s,.!?~-]*(?:지그|지급|지구|지기|찌그|치그|지크|직|zig|jig)[\s,.!?~-]*/i;
+import dict from "./i18n/wake.js";
+
+const words = (key) => [...new Set([dict.en[key], dict.ko[key]].flatMap((value) => value.split(",")))].join("|");
+
+const WAKE_RE = new RegExp(`(?:^|[\\s,.!?])(?:${words("wake.hey")})[\\s,.!?~-]*(?:${words("wake.name")})[\\s,.!?~-]*`, "i");
 const WAKE_MAX_OFFSET = 6;
 
 export function matchWake(text) {
@@ -7,8 +11,8 @@ export function matchWake(text) {
 	return { command: text.slice(m.index + m[0].length).trim() };
 }
 
-const TRIPLE_HEY_RE = /^[\s,.!?~-]*(?:(?:헤이|해이|헤의|해의|에이|hey)[\s,.!?~-]*){3,}$/i;
-const CANCEL_RE = /^[\s,.!?~-]*(?:취소|그만|아니야|아니|멈춰)[\s,.!?~-]*$/;
+const TRIPLE_HEY_RE = new RegExp(`^[\\s,.!?~-]*(?:(?:${words("wake.hey.triple")})[\\s,.!?~-]*){3,}$`, "i");
+const CANCEL_RE = new RegExp(`^[\\s,.!?~-]*(?:${words("wake.cancel")})[\\s,.!?~-]*$`);
 
 export function isTripleHey(text) {
 	return TRIPLE_HEY_RE.test(text);

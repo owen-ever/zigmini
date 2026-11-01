@@ -23,7 +23,9 @@ import dev.zigmini.app.ui.AppActions
 import dev.zigmini.app.ui.LocalImageLoader
 import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
+import dev.zigmini.core.I18n
 import dev.zigmini.core.MEMO_MAX_IMAGES
+import dev.zigmini.core.strings.AppStrings
 
 class MainActivity : ComponentActivity() {
     private val model: AppModel by viewModels()
@@ -61,7 +63,7 @@ class MainActivity : ComponentActivity() {
             addGateway = model::addGateway,
             scanQr = {
                 scanQr.launch(
-                    ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("맥의 기기 등록 QR을 비추세요")
+                    ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt(I18n.t(AppStrings, "app.scanPrompt", model.ui.value.uiLanguage))
                         .setBeepEnabled(false).setOrientationLocked(false),
                 )
             },
@@ -120,6 +122,10 @@ class MainActivity : ComponentActivity() {
             openOriginal = model::openOriginal,
             focusHandled = model::focusHandled,
             inboxFocusHandled = model::inboxFocusHandled,
+            setUiLanguage = model::setUiLanguage,
+            setSecuritySetting = model::setSecuritySetting,
+            setFormal = model::setFormal,
+            reloadSecuritySettings = model::loadSecuritySettings,
         )
         setContent {
             ZigTheme {

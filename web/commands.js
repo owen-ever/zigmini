@@ -1,13 +1,22 @@
+import dict from "./i18n/commands.js";
+
+const words = (key) => [...new Set([dict.en[key], dict.ko[key]].flatMap((value) => value.split(",")))];
+const escaped = (list) => list.map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+
 const TARGETS = [
-	{ option: "tts", names: ["/tts", "tts", "음성답변", "음성응답"] },
-	{ option: "wake", names: ["/wake", "wake", "호출어대기", "호출어", "웨이크워드"] },
-	{ option: "clap", names: ["/clap", "clap", "박수감지", "박수"] },
+	{ option: "tts", names: words("commands.tts.names") },
+	{ option: "wake", names: words("commands.wake.names") },
+	{ option: "clap", names: words("commands.clap.names") },
 ];
-const ON = new Set(["on", "켜", "켜줘", "켜기", "켜라", "켜주세요", "활성화", "활성화해", "활성화해줘", "활성화해주세요", "활성화시켜", "활성화시켜줘"]);
-const OFF = new Set(["off", "꺼", "꺼줘", "끄기", "꺼라", "꺼주세요", "비활성화", "비활성화해", "비활성화해줘", "비활성화해주세요", "비활성화시켜", "비활성화시켜줘"]);
-const STATUS = new Set(["/옵션", "/options", "옵션", "옵션상태"]);
-const READ_FULL = new Set(["/read", "전체읽어줘", "전체읽어", "전체다읽어줘", "전부읽어줘", "다읽어줘", "전체읽어주세요", "전체듣기"]);
-const CLOSE_EARS = new Set(["귀닫아", "귀닫아줘", "귀좀닫아", "귀좀닫아줘", "귀닫아라"]);
+const ON = new Set(words("commands.on"));
+const OFF = new Set(words("commands.off"));
+const STATUS = new Set(words("commands.status"));
+const READ_FULL = new Set(words("commands.readFull"));
+const CLOSE_EARS = new Set(words("commands.closeEars"));
+const DEVICES = new Set(words("commands.devices"));
+const DEVICE_DELETE = new RegExp(`^(?:${escaped(words("commands.devices.prefix"))})(?:${escaped(words("commands.devices.delete"))})(\\d+)$`);
+const MODE = new RegExp(`^(?:${escaped(words("commands.mode"))})`);
+const PARTICLE = new RegExp(`^(?:${escaped(words("commands.particle"))})`);
 // Improvement 71: the gateway voice setting (the slash menu offers /voice on and /voice off).
 const VOICE_NAMES = ["/voice", "voice"];
 
@@ -16,13 +25,13 @@ export function parseOptionCommand(text) {
 	if (STATUS.has(s)) return { kind: "status" };
 	if (READ_FULL.has(s)) return { kind: "readFull" };
 	if (CLOSE_EARS.has(s)) return { kind: "set", option: "wake", value: false };
-	if (s === "/기기" || s === "기기목록") return { kind: "devices" };
-	const del = /^\/기기(?:삭제|지워|지워줘)(\d+)$/.exec(s);
+	if (DEVICES.has(s)) return { kind: "devices" };
+	const del = DEVICE_DELETE.exec(s);
 	if (del) return { kind: "deviceDelete", index: Number(del[1]) };
 	for (const { option, names } of TARGETS) {
 		const name = names.find((n) => s.startsWith(n));
 		if (!name) continue;
-		const rest = s.slice(name.length).replace(/^모드/, "").replace(/^[을를]/, "");
+		const rest = s.slice(name.length).replace(MODE, "").replace(PARTICLE, "");
 		if (ON.has(rest)) return { kind: "set", option, value: true };
 		if (OFF.has(rest)) return { kind: "set", option, value: false };
 	}

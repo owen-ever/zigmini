@@ -65,12 +65,12 @@ class SourceContextGuardTest {
 
     @Test fun theInboxShowsTheQuotedContextOnlyWhenOpened() {
         compose.setContent { ZigTheme { SourceContext(listOf(ContextMessage(5, false, "sudo pfctl 5개를 실행할까요?"), ContextMessage(6, true, "확인함으로 물어봐"))) } }
-        compose.onNodeWithText("대화 맥락 (2) 보기").assertIsDisplayed()
+        compose.onNodeWithText("Conversation context (2) Show").assertIsDisplayed()
         compose.onNodeWithTag("decision-context-5").assertDoesNotExist()
         compose.onNodeWithTag("decision-context-toggle").performClick()
         compose.onNodeWithText("sudo pfctl 5개를 실행할까요?").assertIsDisplayed()
         compose.onNodeWithText("확인함으로 물어봐").assertIsDisplayed()
-        compose.onNodeWithText("대화 맥락 (2) 접기").assertIsDisplayed()
+        compose.onNodeWithText("Conversation context (2) Collapse").assertIsDisplayed()
     }
 
     @Test fun noContextShowsNothing() {

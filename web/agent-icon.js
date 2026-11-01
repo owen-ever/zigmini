@@ -1,3 +1,8 @@
+import dict from "./i18n/agent-icon.js";
+import { applyI18n, registerStrings, t } from "./i18n.js";
+
+registerStrings(dict);
+
 // Improvement 60: the agent's (Zig's) profile icon. Double-clicking the agent avatar opens a small editor: choose a
 // PNG/JPEG/WebP of at most 1 MB, see it center-cropped to a square, save it, or go back to the default icon. Escape closes
 // the editor without a change. The gateway keeps the image (/api/profile/icon); `agentIcon` in the profile is its version.
@@ -16,8 +21,8 @@ export function agentIconUrl(version) {
 
 /** Null when [file] can be used, else the Korean message to show. */
 export function iconFileProblem(file) {
-	if (!ICON_TYPES.includes(file?.type)) return "PNG, JPEG, WebP 이미지만 쓸 수 있습니다.";
-	if (file.size > ICON_MAX_BYTES) return "이미지가 1MB보다 큽니다. 더 작은 이미지를 고르세요.";
+	if (!ICON_TYPES.includes(file?.type)) return t("icon.problem.type");
+	if (file.size > ICON_MAX_BYTES) return t("icon.problem.size");
 	return null;
 }
 
@@ -58,17 +63,18 @@ export function editAgentIcon(host, currentUrl, { onSave, onReset }) {
 	const editor = document.createElement("div");
 	editor.className = "icon-editor";
 	editor.setAttribute("role", "dialog");
-	editor.setAttribute("aria-label", "에이전트 아이콘 바꾸기");
+	editor.setAttribute("aria-label", t("icon.editor.label"));
 	editor.innerHTML = `<img class="icon-editor-preview" alt="" width="64" height="64" />
-		<div class="icon-editor-hint">PNG, JPEG, WebP · 1MB 이하 · 가운데를 정사각형으로 자릅니다</div>
+		<div class="icon-editor-hint" data-i18n="icon.editor.hint"></div>
 		<div class="icon-editor-error" role="alert" hidden></div>
 		<input type="file" accept="${ICON_TYPES.join(",")}" hidden />
 		<div class="icon-editor-actions">
-			<button type="button" data-act="pick">이미지 선택</button>
-			<button type="button" data-act="save" disabled>저장</button>
-			<button type="button" data-act="reset">기본 아이콘</button>
-			<button type="button" data-act="cancel">취소</button>
+			<button type="button" data-act="pick" data-i18n="icon.pick"></button>
+			<button type="button" data-act="save" data-i18n="icon.save" disabled></button>
+			<button type="button" data-act="reset" data-i18n="icon.reset"></button>
+			<button type="button" data-act="cancel" data-i18n="icon.cancel"></button>
 		</div>`;
+	applyI18n(editor);
 	const preview = editor.querySelector(".icon-editor-preview");
 	const error = editor.querySelector(".icon-editor-error");
 	const input = editor.querySelector("input");
@@ -107,7 +113,7 @@ export function editAgentIcon(host, currentUrl, { onSave, onReset }) {
 		try {
 			chosen = await squarePng(file);
 		} catch {
-			showError("이미지를 읽지 못했습니다. 다른 이미지를 고르세요.");
+			showError(t("icon.readFailed"));
 			return;
 		}
 		showError(null);

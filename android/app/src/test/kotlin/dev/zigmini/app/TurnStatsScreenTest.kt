@@ -66,9 +66,9 @@ class TurnStatsScreenTest {
     fun theLineSitsUnderItsAnswerWithOnlyTheKnownValuesAndASpokenLabel() {
         show(history())
         rule.onNodeWithTag("answer-stats-m2").assertIsDisplayed()
-            .assertTextEquals("42.3 tok/s · 모델 처리 3.2초 · 캐시 적중 87.5%")
-            .assertContentDescriptionEquals("답변 통계: 초당 42.3토큰, 모델 처리 시간 3.2초, 캐시 적중률 87.5퍼센트")
-        rule.onNodeWithTag("answer-stats-m1").assertTextEquals("캐시 적중 12.0%")
+            .assertTextEquals("42.3 tok/s · model 3.2 s · cache hit 87.5%")
+            .assertContentDescriptionEquals("Answer statistics: 42.3 tokens per second, model processing time 3.2 seconds, cache hit rate 87.5 percent")
+        rule.onNodeWithTag("answer-stats-m1").assertTextEquals("cache hit 12.0%")
         val text = rule.onNodeWithText(answer).getBoundsInRoot()
         val line = rule.onNodeWithTag("answer-stats-m2").getBoundsInRoot()
         assertTrue("the line is below the answer", line.top >= text.bottom)

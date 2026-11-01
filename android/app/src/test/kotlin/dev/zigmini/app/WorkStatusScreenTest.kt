@@ -62,7 +62,7 @@ import androidx.compose.ui.geometry.Offset
 import dev.zigmini.core.parseEnvelope
 import android.content.ClipboardManager
 import androidx.compose.ui.semantics.Role
-import dev.zigmini.app.ui.WORK_ID_COPIED
+import dev.zigmini.app.ui.workIdCopied
 import org.robolectric.shadows.ShadowToast
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -163,7 +163,7 @@ class WorkStatusScreenTest {
         model.handleEnvelope(snapshot(1, *items.toTypedArray()))
         rule.onNodeWithTag("input").assertIsDisplayed()
         val toggle = rule.onNodeWithTag("status-toggle")
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("작업 상태 보기")))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Show the work status")))
             .assertIsNotSelected()
 
         toggle.performClick()
@@ -171,12 +171,12 @@ class WorkStatusScreenTest {
         rule.onNodeWithTag("input").assertDoesNotExist()
         rule.onNodeWithTag("head-avatar").assertIsDisplayed()
         rule.onNodeWithTag("status-toggle")
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("채팅으로 돌아가기")))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Back to the chat")))
             .assertIsSelected()
         rule.onNodeWithText("로그인 화면 리팩터링").assertIsDisplayed()
         rule.onNodeWithTag("work-status-running").assertDoesNotExist()
         rule.onNodeWithTag("work-status-done").assertDoesNotExist()
-        rule.onNodeWithTag("work-status-publisher").assertTextContains("나").assertTextContains("사용자")
+        rule.onNodeWithTag("work-status-publisher").assertTextContains("Me").assertTextContains("User")
         rule.onNodeWithTag("work-status-hub").assertIsDisplayed()
 
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
@@ -194,10 +194,10 @@ class WorkStatusScreenTest {
         val model = model()
         setContent(model)
         rule.onNodeWithTag("status-toggle").performClick()
-        rule.onNodeWithTag("work-status-caption").assertTextEquals("작업 상태를 확인하는 중입니다.")
+        rule.onNodeWithTag("work-status-caption").assertTextEquals("Checking the work status.")
         rule.onNodeWithTag("work-status-hub").assertIsDisplayed()
         model.handleEnvelope(snapshot(1))
-        rule.onNodeWithTag("work-status-caption").assertTextEquals("지금 하고 있는 작업이 없습니다.")
+        rule.onNodeWithTag("work-status-caption").assertTextEquals("No work is running right now.")
         rule.onAllNodesWithTag("work-status-item").assertCountEquals(0)
         rule.onAllNodesWithTag("work-status-empty").assertCountEquals(6)
         shoot("work-status-empty")
@@ -237,8 +237,8 @@ class WorkStatusScreenTest {
         val chips = rule.onAllNodesWithTag("work-status-chip", useUnmergedTree = true).fetchSemanticsNodes()
             .map { it.config[SemanticsProperties.Text].joinToString("") { text -> text.text } }
         assertTrue("chips are text labels: $chips", chips.isNotEmpty() && chips.all { it.isNotBlank() })
-        assertEquals("진행 중", chips.first())
-        rule.onNodeWithTag("work-status-caption").assertTextContains("로그인 화면 리팩터링 · 진행 중 · 3분 전")
+        assertEquals("In progress", chips.first())
+        rule.onNodeWithTag("work-status-caption").assertTextContains("로그인 화면 리팩터링 · In progress · 3 min ago")
         for (title in listOf("로그인 화면 리팩터링", "STT 지연 조사", "백업 검증", "릴리스 빌드", "문서 번역")) {
             assertTrue("the card title '$title' fits its two lines: ${describe(title)}", !overflows(title))
         }
@@ -330,7 +330,7 @@ class WorkStatusScreenTest {
         rule.mainClock.advanceTimeBy(240)
         rule.onAllNodesWithTag("work-status-item").assertCountEquals(4)
         rule.onAllNodesWithTag("work-status-empty").assertCountEquals(2)
-        rule.onNodeWithTag("work-status-more").assertTextEquals("+3 대기")
+        rule.onNodeWithTag("work-status-more").assertTextEquals("+3 waiting")
         rule.onAllNodesWithTag("work-status-item")[0].performClick()
         assertTrue(dismissed.isEmpty())
         rule.onAllNodesWithTag("work-status-item")[1].performClick()
@@ -373,9 +373,9 @@ class WorkStatusScreenTest {
                 ZigApp(model.ui.value.copy(statusOpen = true), AppActions(dismissWorkSlot = { dismissed.add(it) }))
             }
         }
-        rule.onNodeWithText("고장", useUnmergedTree = true).assertIsDisplayed()
-        rule.onNodeWithText("응답 없음", useUnmergedTree = true).assertIsDisplayed()
-        rule.onNodeWithText("확인 중", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithText("Broken", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithText("Not responding", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithText("Checking", useUnmergedTree = true).assertIsDisplayed()
         val cards = rule.onAllNodesWithTag("work-status-item")
         cards[0].assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(brokenNote)))
         cards[1].assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(unresponsiveNote)))
@@ -469,7 +469,7 @@ class WorkStatusScreenTest {
         rule.setContent { ZigTheme { ZigApp(UiState(screen = Screen.Chat, statusOpen = true, workStatus = status.value), AppActions()) } }
         rule.waitForIdle()
         rule.onNodeWithTag("work-status-incoming").assertDoesNotExist()
-        rule.onNodeWithTag("work-status-publisher").assertTextContains("나").assertTextContains("사용자")
+        rule.onNodeWithTag("work-status-publisher").assertTextContains("Me").assertTextContains("User")
         rule.onNodeWithTag("work-status-hub").assertIsDisplayed()
         rule.runOnIdle {
             status.value = baseline.copy(rev = 5, items = listOf(work.copy(reported = 11), queued.copy(reported = 12), main),
@@ -542,7 +542,7 @@ class WorkStatusScreenTest {
         rule.mainClock.advanceTimeBy(3000)
         rule.onNodeWithTag("work-status-hub").assertIsDisplayed()
         rule.onNodeWithTag("work-status-publisher").assertTextContains("재노스")
-        rule.onNodeWithTag("work-status-more").assertTextEquals("+2 대기")
+        rule.onNodeWithTag("work-status-more").assertTextEquals("+2 waiting")
         shoot("work-status-particles-working-$size")
         status.value = WorkStatus(2, listOf(main.copy(state = WorkItemState.Idle)) + works.map { it.copy(state = WorkItemState.Completed) },
             works.map { it.copy(state = WorkItemState.Completed) }, queued = 0)
@@ -556,7 +556,7 @@ class WorkStatusScreenTest {
         setContent(model)
         model.handleEnvelope(snapshot(1, *items.toTypedArray()))
         rule.onNodeWithTag("status-toggle").performClick()
-        rule.onNodeWithTag("work-status-publisher").assertTextContains("나")
+        rule.onNodeWithTag("work-status-publisher").assertTextContains("Me")
         model.handleEnvelope(parseEnvelope("""{"v":1,"id":"p","ts":"2026-10-03T00:00:00.000Z","conv":"*","type":"profile.updated","data":{"nickname":"재노스"}}""")!!)
         rule.onNodeWithTag("work-status-publisher").assertTextContains("재노스")
     }
@@ -598,8 +598,8 @@ class WorkStatusScreenTest {
         val waiting = item("work", "children", "통합 작업", "waiting", 1).dropLast(1) + ""","waitingFor":"children"}"""
         model.handleEnvelope(snapshot(1, waiting))
         rule.onNodeWithTag("status-toggle").performClick()
-        rule.onNodeWithTag("work-status-chip", useUnmergedTree = true).assertTextEquals("하위 작업 대기")
-        rule.onNodeWithTag("work-status-caption").assertTextContains("통합 작업 · 하위 작업 대기", substring = true)
+        rule.onNodeWithTag("work-status-chip", useUnmergedTree = true).assertTextEquals("Waiting for sub-works")
+        rule.onNodeWithTag("work-status-caption").assertTextContains("통합 작업 · Waiting for sub-works", substring = true)
     }
 
 
@@ -627,8 +627,8 @@ class WorkStatusScreenTest {
         rule.onAllNodesWithTag("work-status-item")[0].performTouchInput { longClick() }
         rule.onNodeWithTag("work-status-name").assertTextEquals(running.title)
         val button = rule.onNodeWithTag("work-status-copy-id")
-        button.assertTextEquals("ID 복사").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
-        assertEquals("TalkBack reads the copy as an action", "작업 ID 복사", button.fetchSemanticsNode().config[SemanticsActions.OnClick].label)
+        button.assertTextEquals("Copy ID").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        assertEquals("TalkBack reads the copy as an action", "Copy work ID", button.fetchSemanticsNode().config[SemanticsActions.OnClick].label)
         assertNull(clipboardText())
         button.performClick()
         rule.mainClock.advanceTimeByFrame()
@@ -651,7 +651,7 @@ class WorkStatusScreenTest {
             rule.mainClock.advanceTimeByFrame()
             rule.waitForIdle()
             assertEquals("old-id", clipboardText())
-            assertEquals(WORK_ID_COPIED, ShadowToast.getTextOfLatestToast())
+            assertEquals(workIdCopied(), ShadowToast.getTextOfLatestToast())
         } finally {
             org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build.VERSION::class.java, "SDK_INT", sdk)
         }

@@ -103,7 +103,7 @@ class GatewayUpdateTest {
         screen(chat(NPM), AppActions(updateGateway = { pressed++ }))
         rule.onNodeWithTag("version-update").performClick()
         rule.onNodeWithTag("version-update-confirm-text").assertTextEquals(
-            "게이트웨이를 0.7.0-beta.14 에서 0.7.0-beta.15(으)로 업데이트합니다. 업데이트하는 동안 게이트웨이가 잠시 다시 시작됩니다.",
+            "Update the gateway from 0.7.0-beta.14 to 0.7.0-beta.15. The gateway restarts briefly during the update.",
         )
         rule.onNodeWithTag("version-update-cancel").performClick()
         rule.onNodeWithTag("version-update-confirm").assertDoesNotExist()
@@ -121,7 +121,7 @@ class GatewayUpdateTest {
         rule.setContent { ZigTheme { ZigApp(state, AppActions(setInboxOpen = { if (it) opened++ })) } }
         rule.onNodeWithTag("version-update").assertIsNotEnabled()
         rule.onNodeWithTag("version-update-questions")
-            .assertTextEquals("답을 기다리는 질문이 2개 있습니다. 확인함에서 먼저 답해 주세요. 답한 뒤 업데이트할 수 있습니다.")
+            .assertTextEquals("2 question(s) are waiting for your answer. Answer them in the inbox first, then update.")
         rule.onNodeWithTag("version-update-open-inbox").performClick()
         assertEquals(1, opened)
         state = state.copy(inbox = InboxState(counters = DecisionCounters(submitted = 3)))
@@ -156,7 +156,7 @@ class GatewayUpdateTest {
     @Test
     fun aBusyUpdateDisablesTheButton() {
         screen(chat(NPM, busy = true))
-        rule.onNodeWithTag("version-update").assertIsNotEnabled().assertTextEquals("업데이트 중")
+        rule.onNodeWithTag("version-update").assertIsNotEnabled().assertTextEquals("Updating")
     }
 
     @Test
@@ -167,7 +167,7 @@ class GatewayUpdateTest {
         model.updateGateway()
         drainMain()
         assertTrue(model.ui.value.updateBusy)
-        assertEquals("업데이트를 요청하는 중 (0.7.0-beta.14 → 0.7.0-beta.15)", model.ui.value.updateLine)
+        assertEquals("Asking for the update (0.7.0-beta.14 → 0.7.0-beta.15)", model.ui.value.updateLine)
         model.updateGateway()
         drainMain()
         assertEquals(listOf("0.7.0-beta.15"), asked)
@@ -180,7 +180,7 @@ class GatewayUpdateTest {
         assertTrue("progress keeps it busy", model.ui.value.updateBusy)
         model.handleEnvelope(result(true))
         assertFalse(model.ui.value.updateBusy)
-        assertEquals("업데이트를 마쳤습니다: 0.7.0-beta.14 → 0.7.0-beta.15", model.ui.value.updateLine)
+        assertEquals("Update finished: 0.7.0-beta.14 → 0.7.0-beta.15", model.ui.value.updateLine)
     }
 
     @Test
@@ -207,7 +207,7 @@ class GatewayUpdateTest {
         down.updateGateway()
         drainMain()
         assertFalse(down.ui.value.updateBusy)
-        assertTrue(down.ui.value.updateLine.orEmpty(), down.ui.value.updateLine.orEmpty().startsWith("업데이트 요청 실패"))
+        assertTrue(down.ui.value.updateLine.orEmpty(), down.ui.value.updateLine.orEmpty().startsWith("Update request failed"))
     }
 
     @Test
@@ -231,7 +231,7 @@ class GatewayUpdateTest {
         reconnect(model)
         assertEquals(2, reads)
         assertFalse(model.ui.value.updateBusy)
-        assertEquals("업데이트를 마쳤습니다: 0.7.0-beta.14 → 0.7.0-beta.15", model.ui.value.updateLine)
+        assertEquals("Update finished: 0.7.0-beta.14 → 0.7.0-beta.15", model.ui.value.updateLine)
 
         reconnect(model)
         assertEquals("no wait, no read", 2, reads)
@@ -248,7 +248,7 @@ class GatewayUpdateTest {
         answer = { kotlinx.serialization.json.JsonNull }
         reconnect(model)
         assertFalse(model.ui.value.updateBusy)
-        assertEquals("업데이트를 요청하는 중 (0.7.0-beta.14 → 0.7.0-beta.15)", model.ui.value.updateLine)
+        assertEquals("Asking for the update (0.7.0-beta.14 → 0.7.0-beta.15)", model.ui.value.updateLine)
     }
 
     @Test

@@ -1,10 +1,14 @@
+import strings from "./i18n/turn-stats.js";
+import { registerStrings, t } from "./i18n.js";
+
+registerStrings(strings);
 /** Unknown fields are omitted, not rendered as zero. Model time excludes tools and wall time. */
 export function turnStatsLabel(stats) {
 	if (!stats || typeof stats !== "object") return "";
 	const parts = [];
 	if (Number.isFinite(stats.tokensPerSecond) && stats.tokensPerSecond > 0) parts.push(`TPS ${stats.tokensPerSecond.toFixed(1)} tok/s`);
-	if (Number.isFinite(stats.modelDurationMs) && stats.modelDurationMs > 0) parts.push(`모델 처리 ${(stats.modelDurationMs / 1000).toFixed(1)}초`);
-	if (Number.isFinite(stats.cacheHitPercent) && stats.cacheHitPercent >= 0 && stats.cacheHitPercent <= 100) parts.push(`캐시 적중 ${stats.cacheHitPercent.toFixed(1)}%`);
+	if (Number.isFinite(stats.modelDurationMs) && stats.modelDurationMs > 0) parts.push(t("turnStats.model", { seconds: (stats.modelDurationMs / 1000).toFixed(1) }));
+	if (Number.isFinite(stats.cacheHitPercent) && stats.cacheHitPercent >= 0 && stats.cacheHitPercent <= 100) parts.push(t("turnStats.cache", { percent: stats.cacheHitPercent.toFixed(1) }));
 	return parts.join(" · ");
 }
 

@@ -1,8 +1,18 @@
+import dict from "./i18n/workid.js";
+import { onLanguageChange, registerStrings, t } from "./i18n.js";
+
 // Improvement 76: a right-click (or the ContextMenu key / Shift+F10) on a work card in the work status drawing copies the
 // card's full gateway work id. Only work cards react; every other element keeps the browser's own menu.
 
-export const ID_COPIED = "ID 복사함";
-export const ID_COPY_FAILED = "복사 실패";
+registerStrings(dict);
+
+/** Live bindings: they follow the UI language, so importers always read the current text. */
+export let ID_COPIED = t("workid.copied");
+export let ID_COPY_FAILED = t("workid.copyFailed");
+onLanguageChange(() => {
+	ID_COPIED = t("workid.copied");
+	ID_COPY_FAILED = t("workid.copyFailed");
+});
 const WORK_PREFIX = "work:";
 
 /** The full work id of the work card that holds [target] (`g.ws-node` with `data-key="work:<id>"`), or null. */

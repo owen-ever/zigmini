@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import dev.zigmini.core.strings.GatewayUpdateStrings
 
 /**
  * Plan Todo 48: the app's update button. `POST /api/update` answers 202 `{ ok: true, id, from, to }` when the helper
@@ -14,7 +15,10 @@ import kotlinx.serialization.json.put
  */
 data class UpdateAnswer(val status: Int, val started: Boolean, val code: String?, val message: String?)
 
-const val CONSENT_ON_MAC_TEXT = "맥의 웹 설정에서 새 안내문에 동의한 뒤 업데이트하세요."
+/** The English line; [consentOnMacText] gives it in the UI language. */
+val CONSENT_ON_MAC_TEXT: String = consentOnMacText(UiLanguage.EN)
+
+fun consentOnMacText(lang: UiLanguage = UiLanguage.EN): String = I18n.t(GatewayUpdateStrings, "update.consentOnMac", lang)
 
 /** The `POST /api/update` body: the version the notice offered. The gateway tells an app request by its port. */
 fun updateRequestBody(version: String): String = buildJsonObject { put("version", version) }.toString()
@@ -30,10 +34,10 @@ fun updateAnswerOf(status: Int, text: String): UpdateAnswer {
 }
 
 /** The line to show for [answer]: null when the update started (its progress events follow), otherwise why it did not. */
-fun updateRefusalText(answer: UpdateAnswer): String? = when {
+fun updateRefusalText(answer: UpdateAnswer, lang: UiLanguage = UiLanguage.EN): String? = when {
     answer.started -> null
-    answer.code == "consent_on_mac" -> CONSENT_ON_MAC_TEXT
-    else -> answer.message ?: "업데이트를 시작하지 못했습니다 (HTTP ${answer.status})"
+    answer.code == "consent_on_mac" -> consentOnMacText(lang)
+    else -> answer.message ?: I18n.t(GatewayUpdateStrings, "update.startFailed", lang, "status" to answer.status.toString())
 }
 
 /** An update that ended, or never ran: [result] is the helper's `update.result` payload when it recorded one. */
@@ -60,8 +64,8 @@ fun updateSettledOf(state: JsonElement, nowMs: Long): UpdateSettled? {
  * 2026-10-18 user decision: the update waits while inbox questions wait for the user ([count] is [DecisionCounters.badge]);
  * the gateway refuses it with 409 `pending_questions`. The line, or null when the update may run.
  */
-fun pendingQuestionsText(count: Int): String? =
-    if (count > 0) "답을 기다리는 질문이 ${count}개 있습니다. 확인함에서 먼저 답해 주세요. 답한 뒤 업데이트할 수 있습니다." else null
+fun pendingQuestionsText(count: Int, lang: UiLanguage = UiLanguage.EN): String? =
+    if (count > 0) I18n.t(GatewayUpdateStrings, "update.pendingQuestions", lang, "count" to count.toString()) else null
 
-fun updateConfirmText(current: String, latest: String): String =
-    "게이트웨이를 $current 에서 $latest(으)로 업데이트합니다. 업데이트하는 동안 게이트웨이가 잠시 다시 시작됩니다."
+fun updateConfirmText(current: String, latest: String, lang: UiLanguage = UiLanguage.EN): String =
+    I18n.t(GatewayUpdateStrings, "update.confirm", lang, "current" to current, "latest" to latest)

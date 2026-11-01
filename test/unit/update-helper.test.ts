@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { setLanguage } from "../../web/i18n.js";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -13,6 +14,8 @@ import * as strategy from "../../src/update/strategy.ts";
 import * as target from "../../src/update/target.ts";
 import * as web from "../../web/update.js";
 import { GUARDS } from "./update-helper.guards.ts";
+
+setLanguage("ko");
 
 const modules = { request, helper, state, strategy, target, consent };
 const ROOT = join(import.meta.dir, "../..");

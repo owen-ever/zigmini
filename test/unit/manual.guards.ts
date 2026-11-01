@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as ManualModule from "../../src/manual.ts";
+import type * as WebI18n from "../../web/i18n.js";
 import type * as ManualWeb from "../../web/manual.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
@@ -12,6 +13,8 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 export interface Modules {
 	readonly manual: typeof ManualModule;
 	readonly web: typeof ManualWeb;
+	/** The i18n module the web manual view reads its texts from (the same instance, so the language set here is its language). */
+	readonly i18n: typeof WebI18n;
 }
 
 async function withDocs(files: Record<string, string>, body: (dir: string) => Promise<void>): Promise<void> {
@@ -87,10 +90,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(web.manualLinkLang("manual.md.bak"), null);
 		strictEqual(web.manualLinkLang(null), null);
 	} },
-	{ name: "web-failure-lines", run: ({ web }) => {
-		strictEqual(web.manualFailureText(404), web.MANUAL_MISSING_TEXT);
+	{ name: "web-failure-lines-in-both-languages", run: ({ web, i18n }) => {
+		i18n.setLanguage("en", null);
+		strictEqual(web.manualFailureText(404), i18n.t(web.MANUAL_MISSING_KEY));
+		strictEqual(web.manualFailureText(404), "This gateway version has no manual. Update the gateway to see it.");
+		strictEqual(web.manualFailureText(500), "Could not load the manual (HTTP 500).");
+		strictEqual(web.manualFailureText(0), "Could not load the manual. Check the gateway connection.");
+		i18n.setLanguage("ko", null);
+		strictEqual(web.manualFailureText(404), "이 게이트웨이 버전에는 매뉴얼이 없습니다. 게이트웨이를 업데이트하면 볼 수 있습니다.");
 		strictEqual(web.manualFailureText(500), "매뉴얼을 불러오지 못했습니다 (HTTP 500).");
 		strictEqual(web.manualFailureText(0), "매뉴얼을 불러오지 못했습니다. 게이트웨이 연결을 확인하세요.");
+		i18n.setLanguage("en", null);
 	} },
 ];
 
@@ -104,8 +114,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/manual.js", anchor: "export function manualFailureText" },
 ];
 
-/** Imports the modules the guards test from a mutant tree (runMutant copies src/ and web/ for this spec). */
+/** Imports the modules the guards test from a mutant tree (runMutant copies src/ and the web files for this spec). */
 export const load = async (src: string, root: string): Promise<Modules> => ({
 	manual: await import(join(src, "manual.ts")),
 	web: await import(join(root, "web", "manual.js")),
+	i18n: await import(join(root, "web", "i18n.js")),
 }) as Modules;

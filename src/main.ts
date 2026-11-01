@@ -7,6 +7,7 @@ import { createTtsProvider, speakableText, splitForTts } from "./adapters/voice/
 import { handleHeld, handleSecurityAllowedValues, handleSecurityBaseline, handleSecurityCheckSetting, MessageGuard, SECURITY_BASELINE_PATH, SECURITY_CHECK_PATH, SECURITY_HELD_PATH, SECURITY_ALLOWED_PATH, SecurityCheckError, defaultChecker } from "./security-check.ts";
 import { defaultFormalDeps, FormalVerification, handleFormalVerification } from "./formal-verification.ts";
 import { handleRepoSecurityCheckSetting, REPO_SECURITY_CHECK_PATH } from "./repo-security-setting.ts";
+import { handleUiLanguage, UI_LANGUAGE_EVENT, UI_LANGUAGE_PATH } from "./ui-language.ts";
 import { SecurityBaseline } from "./security-baseline.ts";
 import { handleVoiceInstall, handleVoiceSetting, routeVoiceApi, VOICE_INSTALL_PATH, VOICE_SETTING_PATH, voiceGate, voiceUpdated } from "./voice-api.ts";
 import { readVoiceSetting, VoiceSetting } from "./voice-setting.ts";
@@ -744,6 +745,12 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 	}
 	{
 		const response = await handleFormalVerification(req, url, trusted, formalVerification);
+		if (response) return response;
+	}
+	if (url.pathname === UI_LANGUAGE_PATH) {
+		const response = await handleUiLanguage(req, runtimeHome(), (language) => publish({
+			v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: UI_LANGUAGE_EVENT, data: { language },
+		}));
 		if (response) return response;
 	}
 	if (url.pathname === SECURITY_CHECK_PATH) {

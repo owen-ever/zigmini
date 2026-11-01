@@ -5,7 +5,7 @@ import * as web from "../../web/tooltip.js";
 import { GUARDS } from "./tooltip-web.guards.ts";
 
 // Bug 90: the web draws its own tooltip instead of relying on the browser's title tooltip.
-// Bug 161: only 새 세션, the voice buttons, 확인함 and 이벤트 keep a tooltip.
+// Bug 161: only 새 세션, the voice buttons, 확인함, 이벤트 and (improvement af188563) the settings info icons keep a tooltip.
 
 for (const guard of GUARDS) test(`tooltip-web guard: ${guard.name}`, () => guard.run(web));
 
@@ -19,14 +19,24 @@ test("app.js installs the page tooltip once at start", () => {
 });
 
 const KEPT = ["rotate-session", "toggle-voice", "voice-install", "toggle-clap", "toggle-wake", "toggle-tts", "mic", "toggle-inbox", "toggle-dev"];
+/** The settings info icons: each keeps the full description of its switch as the tip (improvement af188563). */
+const KEPT_INFO_TIPS = ["settings.formal.detail", "settings.security.message.detail", "settings.security.repo.detail"];
 
-test("only 새 세션, the voice buttons, 확인함 and 이벤트 are marked to keep a tooltip, each with a title", () => {
+test("only 새 세션, the voice buttons, 확인함, 이벤트 and the settings info icons are marked to keep a tooltip, each with its text", () => {
 	const html = read("web/index.html");
-	const marked = [...html.matchAll(/<[^>]*\bdata-tip-keep\b[^>]*>/g)].map((tag) => {
-		expect(tag[0]).toMatch(/ title="[^"]+"/);
-		return tag[0].match(/ id="([^"]+)"/)?.[1];
-	});
-	expect(marked.sort()).toEqual([...KEPT].sort());
+	const ids: string[] = [];
+	const tips: string[] = [];
+	for (const [tag] of html.matchAll(/<[^>]*\bdata-tip-keep\b[^>]*>/g)) {
+		expect(tag).toMatch(/ (?:title|data-i18n-tip)="[^"]+"/);
+		const id = tag.match(/ id="([^"]+)"/)?.[1];
+		if (id) ids.push(id);
+		else {
+			expect(tag).toContain('class="info-tip"');
+			tips.push(tag.match(/ data-i18n-tip="([^"]+)"/)?.[1] ?? "");
+		}
+	}
+	expect(ids.sort()).toEqual([...KEPT].sort());
+	expect(tips.sort()).toEqual([...KEPT_INFO_TIPS].sort());
 	expect(html).not.toMatch(/<textarea id="input"[^>]*data-tip-keep/);
 });
 
@@ -36,7 +46,10 @@ test("the 정리 list has no tooltip: no overflow mark, the full path stays as a
 	expect(app).not.toContain("tipOverflow");
 	expect(row).not.toContain("dataset.tip");
 	expect(row).toContain("name.title = row.title");
-	expect(app).not.toContain("data-tip-keep");
+	// app.js marks only the info icons of the per-tool formal rows (infoTipButton) to keep a tip.
+	expect(app.match(/data-tip-keep/g)).toHaveLength(1);
+	const start = app.indexOf("function infoTipButton(");
+	expect(app.slice(start, app.indexOf("\n}", start))).toContain('setAttribute("data-tip-keep", "")');
 });
 
 test("the stylesheet draws the tooltip above every layer and hides it until shown", () => {

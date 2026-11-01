@@ -1,8 +1,11 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { setLanguage } from "../../web/i18n.js";
 import * as update from "../../web/update.js";
 import { GUARDS } from "./update-web.guards.ts";
+
+setLanguage("ko");
 
 const ROOT = join(import.meta.dir, "../..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");

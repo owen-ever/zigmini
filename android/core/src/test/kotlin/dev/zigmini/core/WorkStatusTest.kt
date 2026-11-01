@@ -145,11 +145,15 @@ class WorkStatusTest {
     @Test
     fun timesReadAsRelativeKorean() {
         val now = Instant.parse("2026-10-03T12:00:00Z").toEpochMilli()
-        assertEquals("방금", relativeTime("2026-10-03T11:59:30Z", now))
-        assertEquals("방금", relativeTime("2026-10-03T12:00:30Z", now))
-        assertEquals("59분 전", relativeTime("2026-10-03T11:01:00Z", now))
-        assertEquals("2시간 전", relativeTime("2026-10-03T09:59:00Z", now))
-        assertEquals("3일 전", relativeTime("2026-09-30T12:00:00Z", now))
+        assertEquals("방금", relativeTime("2026-10-03T11:59:30Z", now, UiLanguage.KO))
+        assertEquals("just now", relativeTime("2026-10-03T11:59:30Z", now))
+        assertEquals("방금", relativeTime("2026-10-03T12:00:30Z", now, UiLanguage.KO))
+        assertEquals("59분 전", relativeTime("2026-10-03T11:01:00Z", now, UiLanguage.KO))
+        assertEquals("59 min ago", relativeTime("2026-10-03T11:01:00Z", now))
+        assertEquals("2시간 전", relativeTime("2026-10-03T09:59:00Z", now, UiLanguage.KO))
+        assertEquals("2 h ago", relativeTime("2026-10-03T09:59:00Z", now))
+        assertEquals("3일 전", relativeTime("2026-09-30T12:00:00Z", now, UiLanguage.KO))
+        assertEquals("3 d ago", relativeTime("2026-09-30T12:00:00Z", now))
         assertEquals("", relativeTime("not a time", now))
     }
 }

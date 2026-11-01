@@ -1,5 +1,6 @@
 package dev.zigmini.app
 
+import dev.zigmini.core.UiLanguage
 import dev.zigmini.app.ui.statusGatewayLine
 import dev.zigmini.app.ui.statusGatewaysShown
 import dev.zigmini.app.ui.statusSwitchTarget
@@ -19,7 +20,7 @@ internal class StatusGatewayRule(
     val line: (Boolean, GatewaySocket.State) -> String,
 )
 
-internal val shippedStatusGateways = StatusGatewayRule(::statusGatewaysShown, ::statusSwitchTarget, ::statusGatewayLine)
+internal val shippedStatusGateways = StatusGatewayRule(::statusGatewaysShown, ::statusSwitchTarget, { active, state -> statusGatewayLine(active, state, UiLanguage.KO) })
 
 /** Mutation guard 1: the list appears only with two or more gateways. */
 internal fun guardStatusGatewaysShown(rule: StatusGatewayRule) {
@@ -60,7 +61,7 @@ internal fun statusGatewayRuleOf(bytes: ByteArray?): StatusGatewayRule {
     return StatusGatewayRule(
         { n -> methods.getValue("statusGatewaysShown").callStatic(n) as Boolean },
         { tapped, active -> methods.getValue("statusSwitchTarget").callStatic(tapped, active) as String? },
-        { active, state -> methods.getValue("statusGatewayLine").callStatic(active, state) as String },
+        { active, state -> methods.getValue("statusGatewayLine").callStatic(active, state, UiLanguage.KO) as String },
     )
 }
 

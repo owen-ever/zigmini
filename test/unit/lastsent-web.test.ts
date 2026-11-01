@@ -1,5 +1,8 @@
-import { expect, test } from "bun:test";
+import { beforeEach, expect, test } from "bun:test";
+import { setLanguage } from "../../web/i18n.js";
 import { decisionCommand, lastSentLabel, lastSentTooltip, nextLastSent } from "../../web/lastsent.js";
+
+beforeEach(() => setLanguage("ko"));
 
 const user = (seq: number | undefined, text: string, images = 0) => ({ seq, data: { text, images: Array.from({ length: images }, () => ({})) } });
 

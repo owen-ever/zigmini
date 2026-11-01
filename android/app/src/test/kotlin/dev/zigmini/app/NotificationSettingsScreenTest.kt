@@ -66,8 +66,8 @@ open class NotificationSettingsScreenTest {
         rule.onNodeWithTag("gateways-manual").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("notification-settings").performScrollTo()
         rule.onNodeWithTag("notification-settings").assertIsDisplayed()
-        rule.onNodeWithText("확인함 알림만").assertIsDisplayed()
-        rule.onNodeWithText("모든 답장 알림").assertIsDisplayed()
+        rule.onNodeWithText("Inbox notifications only").assertIsDisplayed()
+        rule.onNodeWithText("All reply notifications").assertIsDisplayed()
         rule.onNodeWithTag("notification-${mode.wire}").assertIsSelected()
         val settings = rule.onNodeWithTag("notification-settings").fetchSemanticsNode().boundsInRoot
         val manual = rule.onNodeWithTag("gateways-manual").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
@@ -106,18 +106,18 @@ open class NotificationSettingsScreenTest {
         show(NotificationMode.INBOX_ONLY, false, saving = true)
         rule.onNodeWithTag("notification-inbox-only").assertIsNotEnabled()
         rule.onNodeWithTag("notification-all-replies").assertIsNotEnabled()
-        rule.onNodeWithText("저장 중").assertIsDisplayed()
+        rule.onNodeWithText("Saving").assertIsDisplayed()
     }
     @Test fun loadingDisablesChoicesAndShowsStatus() {
         show(NotificationMode.INBOX_ONLY, false, loading = true)
         rule.onNodeWithTag("notification-inbox-only").assertIsNotEnabled()
         rule.onNodeWithTag("notification-all-replies").assertIsNotEnabled()
-        rule.onNodeWithText("불러오는 중").assertIsDisplayed()
+        rule.onNodeWithText("Loading").assertIsDisplayed()
     }
     @Test fun errorsAreVisibleWithARetryAction() {
         show(NotificationMode.INBOX_ONLY, false, error = "알림 설정 읽기 실패")
         rule.onNodeWithText("알림 설정 읽기 실패").assertIsDisplayed()
-        rule.onNodeWithText("다시 시도").assertIsDisplayed()
+        rule.onNodeWithText("Try again").assertIsDisplayed()
         rule.onNodeWithTag("notification-retry").performClick()
         rule.runOnIdle { assertEquals(1, retried) }
     }

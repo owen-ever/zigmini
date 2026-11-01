@@ -43,7 +43,7 @@ class ChatStateTest {
 
     @Test
     fun historyRebuildsMessagesCardsAndRunningState() {
-        val s = ChatState().withHistory(
+        val s = ChatState(lang = UiLanguage.KO).withHistory(
             listOf(
                 env("message.user", """{"text":"안녕","trust":"owner-voice"}"""),
                 env("turn.started", "{}"),
@@ -98,9 +98,11 @@ class ChatStateTest {
     @Test
     fun questionAnswersAndTimeoutsReadLikeTheWebCard() {
         val answered = parseEnvelope("""{"type":"x","data":{"actionId":"q","by":"user","answer":{"kind":"question","answers":{"db":{"selected":["SQLite","Postgres"]},"n":{"selected":[],"text":"직접"}},"comment":"끝"}}}""")!!.obj
-        assertEquals("답변: SQLite, Postgres / 직접 / 끝", resolvedLabel(answered))
+        assertEquals("답변: SQLite, Postgres / 직접 / 끝", resolvedLabel(answered, UiLanguage.KO))
+        assertEquals("Answer: SQLite, Postgres / 직접 / 끝", resolvedLabel(answered))
         val timedOut = parseEnvelope("""{"type":"x","data":{"actionId":"a","by":"timeout","answer":{"kind":"cancel","reason":"기한이 지나 자동으로 취소했습니다."}}}""")!!.obj
-        assertEquals("취소됨 (기한 만료) · 기한이 지나 자동으로 취소했습니다.", resolvedLabel(timedOut))
+        assertEquals("취소됨 (기한 만료) · 기한이 지나 자동으로 취소했습니다.", resolvedLabel(timedOut, UiLanguage.KO))
+        assertEquals("Cancelled (expired) · 기한이 지나 자동으로 취소했습니다.", resolvedLabel(timedOut))
     }
 
     @Test

@@ -171,7 +171,7 @@ class ScreensTest {
         rule.onNodeWithTag("server").assertIsDisplayed()
         rule.onNodeWithTag("scan").assertIsEnabled()
         rule.onNodeWithTag("enroll").assertIsNotEnabled()
-        rule.onNodeWithText("이 기기를 등록해야 합니다").assertIsDisplayed()
+        rule.onNodeWithText("Enroll this device").assertIsDisplayed()
     }
 
     @Test
@@ -189,7 +189,7 @@ class ScreensTest {
         rule.onNodeWithTag("interrupt").assertIsDisplayed()
         shoot("chat")
         rule.onAllNodesWithTag("resolved").assertCountEquals(0)
-        rule.onNodeWithText("승인").performClick()
+        rule.onNodeWithText("Allow once").performClick()
         assertEquals(ActionAnswer.Value("a1", "Allow once"), answers.single())
     }
 
@@ -208,7 +208,7 @@ class ScreensTest {
         rule.onNodeWithTag("read-u2", useUnmergedTree = true).assertIsDisplayed()
         rule.onNodeWithTag("read-u1", useUnmergedTree = true).assertDoesNotExist()
         rule.onNodeWithTag("precomment-p3").assertIsDisplayed()
-        rule.onNodeWithText("안내").assertIsDisplayed()
+        rule.onNodeWithText("Note").assertIsDisplayed()
         shoot("chat-precomment")
     }
 
@@ -395,7 +395,7 @@ class ScreensTest {
         var state by mutableStateOf(UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat))
         rule.setContent { ZigTheme { ZigApp(state, AppActions(setMemoOpen = { state = state.copy(memoOpen = it) })) } }
         rule.onNodeWithTag("input").performClick()
-        rule.onNodeWithText("쪽지").performClick()
+        rule.onNodeWithText("Memo").performClick()
         rule.onNodeWithTag("memo").assertIsDisplayed()
         rule.onNodeWithTag("input").assertDoesNotExist()
         rule.onNodeWithTag("memo-close").performClick()
@@ -831,7 +831,7 @@ class ScreensTest {
         )
         rule.setContent { ZigTheme { ZigApp(inbox.state, inbox.actions) } }
         rule.onNodeWithTag("inbox-offline").assertIsDisplayed()
-        rule.onNode(hasText("예") and inItem("d-live")).assertIsNotEnabled().performClick()
+        rule.onNode(hasText("Yes") and inItem("d-live")).assertIsNotEnabled().performClick()
         rule.onNode(hasTestTag("decision-submit") and inItem("d-live")).assertIsNotEnabled().performClick()
         assertTrue(inbox.sent.isEmpty())
         shoot("inbox-offline")
@@ -843,11 +843,11 @@ class ScreensTest {
         assertEquals(1, inbox.reloads)
 
         // the gateway could not take the answer (503), then did not reply at all: the pick stays and the id is reused
-        rule.onNode(hasText("예") and inItem("d-live")).performClick()
+        rule.onNode(hasText("Yes") and inItem("d-live")).performClick()
         rule.onNode(hasTestTag("decision-submit") and inItem("d-live")).performClick()
         inbox.settle("d-live", DecisionAnswerResult.Unavailable(503, "decision_unavailable"))
         rule.onNode(hasTestTag("decision-failure") and inItem("d-live")).assertIsDisplayed()
-        rule.onNode(hasText("예") and inItem("d-live")).assertIsSelected()
+        rule.onNode(hasText("Yes") and inItem("d-live")).assertIsSelected()
         shoot("inbox-error")
         rule.onNode(hasTestTag("decision-submit") and inItem("d-live")).performClick()
         inbox.settle("d-live", null)
@@ -878,8 +878,9 @@ class ScreensTest {
         )
         rule.setContent { ZigTheme { ZigApp(inbox.state, inbox.actions) } }
         shoot("inbox-long")
-        rule.onNode(hasTestTag("decision-detail-toggle") and inItem("d-long")).assertIsDisplayed()
         val list = rule.onNodeWithTag("inbox-list")
+        list.performScrollToNode(hasTestTag("decision-detail-toggle") and inItem("d-long"))
+        rule.onNode(hasTestTag("decision-detail-toggle") and inItem("d-long")).assertIsDisplayed()
         list.performScrollToNode(hasText(options[5]) and inItem("d-long"))
         rule.onNode(hasText(options[5]) and inItem("d-long")).performClick()
         list.performScrollToNode(hasTestTag("decision-submit") and inItem("d-long"))
@@ -913,7 +914,7 @@ class ScreensTest {
         assertEquals(DecisionAnswerRequest(2, request.submissionId, "answer", DecisionResponse.Value("Allow once")), request)
         assertTrue(inbox.answers.isEmpty())
         // while it is in flight the card is inert and the inbox cannot send the same decision
-        rule.onNode(hasTestTag("card-state") and inA1).assertTextEquals("보내는 중…")
+        rule.onNode(hasTestTag("card-state") and inA1).assertTextEquals("Sending…")
         rule.onNode(hasTestTag("decision-submit") and inA1).assertIsNotEnabled().performClick()
         rule.onAllNodes(hasTestTag("answer-choice") and inA1).assertCountEquals(3).assertAll(isNotEnabled())
         assertEquals(1, inbox.sent.size)
@@ -926,11 +927,11 @@ class ScreensTest {
             DecisionAnswerResult.Accepted(permission.copy(revision = 3, status = "submitted", allowedActions = emptyList(), answer = DecisionResponse.Value("Allow once").toJson())),
         )
         rule.onAllNodes(hasTestTag("decision-submit") and inItem("d-a1")).assertCountEquals(0)
-        rule.onNode(hasTestTag("decision-status") and inItem("d-a1")).assertTextEquals("전달 중")
+        rule.onNode(hasTestTag("decision-status") and inItem("d-a1")).assertTextEquals("Delivering")
         rule.onNodeWithTag("inbox-back").performClick()
         rule.onAllNodes(hasTestTag("decision-submit") and inA1).assertCountEquals(0)
         rule.onAllNodes(hasTestTag("answer-choice") and inA1).assertCountEquals(0)
-        rule.onNode(hasText("내 답변: 승인") and inA1).assertIsDisplayed()
+        rule.onNode(hasText("My answer: Allow once") and inA1).assertIsDisplayed()
         rule.onAllNodesWithTag("card-open-inbox").assertCountEquals(0)
         assertEquals(1, inbox.sent.size)
         assertTrue(inbox.answers.isEmpty())
@@ -987,7 +988,7 @@ class ScreensTest {
         assertEquals("d-a1", id)
         assertEquals(DecisionAnswerRequest(1, request.submissionId, "answer", DecisionResponse.Value("Allow once")), request)
         assertTrue(inbox.answers.isEmpty())
-        rule.onNode(hasTestTag("card-state") and inA1).assertTextEquals("보내는 중…")
+        rule.onNode(hasTestTag("card-state") and inA1).assertTextEquals("Sending…")
 
         // the connection drops before any reply: the inbox says so and sends nothing
         inbox.offline()
@@ -1091,8 +1092,8 @@ class ScreensTest {
 
         rule.onNodeWithTag("decision-d-old").assertDoesNotExist()
         rule.onNodeWithTag("decision-d-new").assertIsDisplayed()
-        rule.onNode(hasText("답변 대기") and inItem("d-new")).assertIsDisplayed()
-        rule.onAllNodes(hasText("기한 만료") and inItem("d-new")).assertCountEquals(0)
+        rule.onNode(hasText("Waiting for an answer") and inItem("d-new")).assertIsDisplayed()
+        rule.onAllNodes(hasText("Deadline passed") and inItem("d-new")).assertCountEquals(0)
         shoot("inbox-replacement")
 
         // the replacement card in the chat answers and continues in place with the new decision's own choices
@@ -1100,9 +1101,9 @@ class ScreensTest {
         rule.onAllNodesWithTag("action-work:w1::rep-7").assertCountEquals(1)
         rule.onNodeWithTag("messages").performScrollToNode(hasTestTag("action-work:w1::rep-7"))
         val inCard = hasAnyAncestor(hasTestTag("action-work:w1::rep-7"))
-        rule.onNode(hasText("기한 없음 · 질문") and inCard).assertIsDisplayed()
+        rule.onNode(hasText("No deadline · Question") and inCard).assertIsDisplayed()
         rule.onAllNodes(hasTestTag("answer-choice") and inCard).assertCountEquals(3).assertAll(isEnabled())
-        rule.onNode(hasTestTag("decision-submit") and hasText("답변하고 이어가기") and inCard).assertIsNotEnabled()
+        rule.onNode(hasTestTag("decision-submit") and hasText("Answer and continue") and inCard).assertIsNotEnabled()
         rule.onAllNodesWithTag("card-open-inbox").assertCountEquals(0)
         assertEquals(1, inbox.sent.size)
         // the inbox offers the same decision; this time it is answered there
@@ -1145,9 +1146,9 @@ class ScreensTest {
         rule.onNode(hasTestTag("decision-dismiss") and inItem("d-wait")).performClick()
         list.performScrollToNode(hasTestTag("decision-dismiss-confirm") and inItem("d-wait"))
         rule.onNode(hasTestTag("decision-dismiss-confirm") and inItem("d-wait")).assertIsDisplayed()
-        rule.onNode(hasText("취소로 전달", substring = true) and inItem("d-wait")).assertIsDisplayed()
+        rule.onNode(hasText("gets a cancel", substring = true) and inItem("d-wait")).assertIsDisplayed()
         rule.onNode(hasTestTag("decision-dismiss-yes") and inItem("d-wait"), useUnmergedTree = true).assertExists()
-        rule.onNode(hasText("질문 취소하고 삭제") and inItem("d-wait"), useUnmergedTree = true).assertExists()
+        rule.onNode(hasText("Cancel the question and delete") and inItem("d-wait"), useUnmergedTree = true).assertExists()
         shoot("inbox-dismiss-cancel-confirm")
         rule.onNode(hasTestTag("decision-dismiss-no") and inItem("d-wait")).performClick()
         rule.onNode(hasTestTag("decision-dismiss-confirm") and inItem("d-wait")).assertDoesNotExist()
@@ -1156,7 +1157,7 @@ class ScreensTest {
         list.performScrollToNode(hasTestTag("decision-dismiss") and inItem("d-answered"))
         rule.onNode(hasTestTag("decision-dismiss") and inItem("d-answered")).performClick()
         list.performScrollToNode(hasTestTag("decision-dismiss-yes") and inItem("d-answered"))
-        rule.onNode(hasText("질문과 답변 기록은 남습니다", substring = true) and inItem("d-answered")).assertIsDisplayed()
+        rule.onNode(hasText("The question and answer history stays", substring = true) and inItem("d-answered")).assertIsDisplayed()
         shoot("inbox-dismiss-hide-confirm")
         rule.onNode(hasTestTag("decision-dismiss-yes") and inItem("d-answered")).performClick()
         assertEquals(listOf("d-answered"), dismissed)
@@ -1196,18 +1197,18 @@ class ScreensTest {
             }
         }
         rule.onNodeWithTag("inbox-badge", useUnmergedTree = true).assertTextEquals("15")
-        rule.onNodeWithTag("inbox-open").assertContentDescriptionEquals("확인함, 확인 필요 15건")
-        rule.onNodeWithTag("tts").assertContentDescriptionEquals("음성 답변 꺼짐")
-        assertHeaderOnOneRow("작업 상태 확인 중")
+        rule.onNodeWithTag("inbox-open").assertContentDescriptionEquals("Inbox, 15 need a check")
+        rule.onNodeWithTag("tts").assertContentDescriptionEquals("Voice answers off")
+        assertHeaderOnOneRow("Checking the work state")
         shoot("$shot-tts-off")
         rule.onNodeWithTag("tts").performClick()
         rule.waitForIdle()
         assertTrue(tts)
-        rule.onNodeWithTag("tts").assertContentDescriptionEquals("음성 답변 켜짐")
-        assertHeaderOnOneRow("작업 상태 확인 중")
+        rule.onNodeWithTag("tts").assertContentDescriptionEquals("Voice answers on")
+        assertHeaderOnOneRow("Checking the work state")
         shoot("$shot-tts-on")
         connection = GatewaySocket.State.CLOSED
-        assertHeaderOnOneRow("게이트웨이 재연결 중")
+        assertHeaderOnOneRow("Reconnecting to the gateway")
         shoot("$shot-reconnecting")
     }
 
@@ -1272,7 +1273,7 @@ class ScreensTest {
         rule.onAllNodesWithTag("slash-item").assertCountEquals(3)
         rule.onAllNodesWithTag("slash-item")[0].assertIsSelected()
         rule.onNodeWithText("/skill:frontend").assertIsDisplayed()
-        rule.onNodeWithText("스킬").assertIsDisplayed()
+        rule.onNodeWithText("Skill").assertIsDisplayed()
         shoot("slash-menu")
         // typing narrows the list; a tap fills the draft with the command and a space, and sends nothing
         rule.onNodeWithTag("input").performTextInput("fr")
@@ -1281,8 +1282,8 @@ class ScreensTest {
         rule.onNodeWithTag("slash-menu").assertDoesNotExist()
         rule.onNodeWithTag("input").assertTextContains("/skill:frontend ")
         assertTrue(sent.isEmpty())
-        // 전송 sends the command text as an ordinary message and clears the draft
-        rule.onNodeWithText("전송").performClick()
+        // the composer's Send (the question card above has its own Send) sends the command text as an ordinary message and clears the draft
+        rule.onNodeWithTag("send").assertTextEquals("Send").performClick()
         assertEquals(listOf("/skill:frontend "), sent)
         rule.onNodeWithTag("input").performTextInput("/zzz")
         rule.onAllNodesWithTag("slash-item").assertCountEquals(0)
@@ -1596,18 +1597,18 @@ class ScreensTest {
         val opus = ModelChoice("anthropic-subscription", "claude-opus-5-5", "Claude Opus 5.5")
         val model = liveModel(ModelInfo(current = opus, options = listOf(opus)))
         setContent(model)
-        rule.onNodeWithText("작업 상태 확인 중").assertIsDisplayed()
-        assertHeaderControlsDoNotOverlap("작업 상태 확인 중")
+        rule.onNodeWithText("Checking the work state").assertIsDisplayed()
+        assertHeaderControlsDoNotOverlap("Checking the work state")
         shoot("chat-header-activity-unknown")
         model.handleEnvelope(snapshot("""{"main":false,"works":0,"state":"unknown","rev":1}"""))
-        rule.onNodeWithText("작업 상태 확인 중").assertIsDisplayed()
+        rule.onNodeWithText("Checking the work state").assertIsDisplayed()
         model.handleEnvelope(activity(false, 0, "idle", 2))
-        rule.onNodeWithText("엔진 연결됨").assertIsDisplayed()
-        rule.onNodeWithText("작업 상태 확인 중").assertDoesNotExist()
+        rule.onNodeWithText("Engine connected").assertIsDisplayed()
+        rule.onNodeWithText("Checking the work state").assertDoesNotExist()
         shoot("chat-header-engine-connected")
         model.handleEnvelope(activity(false, 1, "busy", 3))
-        rule.onNodeWithText("엔진 연결됨").assertIsDisplayed()
-        assertHeaderControlsDoNotOverlap("엔진 연결됨")
+        rule.onNodeWithText("Engine connected").assertIsDisplayed()
+        assertHeaderControlsDoNotOverlap("Engine connected")
     }
 
     private fun assertHeaderControlsDoNotOverlap(status: String) {
@@ -1644,7 +1645,7 @@ class ScreensTest {
         assertEquals("a closed gateway parks Zig at the centre", center, still.left.value, 0.5f)
         rule.mainClock.advanceTimeBy(500)
         assertEquals(still, rule.onNodeWithTag("head-avatar").getBoundsInRoot())
-        rule.onNodeWithText("게이트웨이 재연결 중").assertIsDisplayed()
+        rule.onNodeWithText("Reconnecting to the gateway").assertIsDisplayed()
         zig.save()
     }
 
@@ -1669,11 +1670,11 @@ class ScreensTest {
                 stored(4, "turn.completed"),
             ),
         )
-        assertHeaderControlsDoNotOverlap("작업 상태 확인 중")
+        assertHeaderControlsDoNotOverlap("Checking the work state")
         shoot("$shot-checking")
         model.handleEnvelope(snapshot("""{"main":false,"works":1,"state":"busy","rev":7}"""))
         rule.onNodeWithTag("interrupt").assertDoesNotExist()
-        assertHeaderControlsDoNotOverlap("엔진 연결됨")
+        assertHeaderControlsDoNotOverlap("Engine connected")
         val headerBottom = listOf("head-avatar", "inbox-open", "model-picker", "tts").maxOf { rule.onNodeWithTag(it).getBoundsInRoot().bottom }
         val input = rule.onNodeWithTag("input").assertIsDisplayed().getBoundsInRoot()
         assertTrue("the composer ($input) starts below the header ($headerBottom)", input.top >= headerBottom)
@@ -1812,7 +1813,7 @@ class ScreensTest {
         val inResume = inCard("card-d-resume")
         // the expired question answers in place: resume and recheck, no pointer to the inbox and no 원문 보기
         chatNode(hasTestTag("decision-recheck") and inResume).assertIsDisplayed()
-        chatNode(hasTestTag("decision-submit") and hasText("답변하고 이어가기") and inResume).assertIsDisplayed().assertIsNotEnabled()
+        chatNode(hasTestTag("decision-submit") and hasText("Answer and continue") and inResume).assertIsDisplayed().assertIsNotEnabled()
         rule.onAllNodesWithTag("card-open-inbox").assertCountEquals(0)
         rule.onAllNodesWithTag("decision-original").assertCountEquals(0)
         chatNode(hasText("A") and hasClickAction() and inResume).assertTextContains("A안: 세션 유지 방식을 그대로 둡니다").performClick()
@@ -1825,14 +1826,14 @@ class ScreensTest {
         assertEquals(DecisionAnswerRequest(2, request.submissionId, "resume", pickA), request)
         assertTrue(request.submissionId, uuid.matches(request.submissionId))
         // in flight: the card is inert and says so; a second press sends nothing
-        rule.onNode(hasTestTag("card-state") and inResume).assertTextEquals("보내는 중…")
+        rule.onNode(hasTestTag("card-state") and inResume).assertTextEquals("Sending…")
         chatNode(hasTestTag("decision-submit") and inResume).assertIsNotEnabled().performClick()
         rule.onAllNodes(hasTestTag("answer-choice") and inResume).assertCountEquals(2).assertAll(isNotEnabled())
         assertEquals(1, live.requests.size)
         // the inbox holds the same slot: its item is 보내는 중 and cannot send either
         rule.onNodeWithTag("inbox-open").performClick()
         live.settle()
-        rule.onNode(hasTestTag("decision-status") and inItem("d-resume")).assertTextEquals("보내는 중")
+        rule.onNode(hasTestTag("decision-status") and inItem("d-resume")).assertTextEquals("Sending")
         rule.onAllNodes(hasTestTag("answer-choice") and inItem("d-resume")).assertCountEquals(2).assertAll(isNotEnabled())
         inboxNode(hasTestTag("decision-submit") and inItem("d-resume")).assertIsNotEnabled().performClick()
         assertEquals(1, live.requests.size)
@@ -1844,14 +1845,14 @@ class ScreensTest {
         )
         resumeReply.complete(DecisionAnswerResult.Accepted(submitted))
         live.settle()
-        rule.onNode(hasTestTag("decision-status") and inItem("d-resume")).assertTextEquals("전달 중")
-        inboxNode(hasText("내 답변: A") and inItem("d-resume")).assertIsDisplayed()
+        rule.onNode(hasTestTag("decision-status") and inItem("d-resume")).assertTextEquals("Delivering")
+        inboxNode(hasText("My answer: A") and inItem("d-resume")).assertIsDisplayed()
         rule.onAllNodes(hasTestTag("decision-submit") and inItem("d-resume")).assertCountEquals(0)
         shoot("inbox")
         rule.onNodeWithTag("inbox-back").performClick()
         rule.onNodeWithTag("inbox-badge", useUnmergedTree = true).assertTextEquals("2")
-        rule.onNode(hasTestTag("card-state") and inResume).assertTextContains("답변을 전달하는 중입니다", substring = true)
-        chatNode(hasText("내 답변: A") and inResume).assertIsDisplayed()
+        rule.onNode(hasTestTag("card-state") and inResume).assertTextContains("The answer is on its way", substring = true)
+        chatNode(hasText("My answer: A") and inResume).assertIsDisplayed()
         rule.onAllNodes(hasTestTag("decision-submit") and inResume).assertCountEquals(0)
         rule.onAllNodes(hasTestTag("answer-choice") and inResume).assertCountEquals(0)
         shoot("submitted")
@@ -1859,8 +1860,8 @@ class ScreensTest {
         // decision.updated is the delivery receipt: the card is terminal, the inbox drops the item, the badge shrinks
         page = DecisionsPage(listOf(dLive), DecisionCounters(pending = 1, unresolved = 1, required = 1))
         live.update(submitted.copy(revision = 4, status = "delivered"), DecisionCounters(pending = 1, unresolved = 1, required = 1))
-        rule.onNode(hasTestTag("card-state") and inResume).assertTextContains("답변을 전달했습니다", substring = true)
-        chatNode(hasText("내 답변: A") and inResume).assertIsDisplayed()
+        rule.onNode(hasTestTag("card-state") and inResume).assertTextContains("The answer was delivered", substring = true)
+        chatNode(hasText("My answer: A") and inResume).assertIsDisplayed()
         rule.onAllNodes(hasTestTag("decision-submit") and inResume).assertCountEquals(0)
         rule.onAllNodes(hasTestTag("decision-recheck") and inResume).assertCountEquals(0)
         rule.onNodeWithTag("inbox-badge", useUnmergedTree = true).assertTextEquals("1")
@@ -1871,7 +1872,7 @@ class ScreensTest {
         // the other direction: the live question is answered in the inbox with a pick and free text
         inboxNode(hasText("B") and hasClickAction() and inItem("d-live")).assertTextContains("B안: 토큰 갱신으로 바꿉니다").performClick()
         inboxNode(hasTestTag("question-text") and inItem("d-live")).performTextInput("C안도 검토")
-        inboxNode(hasTestTag("decision-submit") and hasText("답변 보내기") and inItem("d-live")).assertIsEnabled().performClick()
+        inboxNode(hasTestTag("decision-submit") and hasText("Send the answer") and inItem("d-live")).assertIsEnabled().performClick()
         val (liveId, liveRequest) = live.requests.last()
         val pickB = DecisionResponse.Answers(mapOf("q1" to QuestionAnswer(listOf("B"), "C안도 검토")))
         assertEquals(dLive.id, liveId)
@@ -1880,7 +1881,7 @@ class ScreensTest {
         // the chat card holds the same slot while the inbox's request is on its way
         rule.onNodeWithTag("inbox-back").performClick()
         val inLive = inCard("card-d-live")
-        rule.onNode(hasTestTag("card-state") and inLive).assertTextEquals("보내는 중…")
+        rule.onNode(hasTestTag("card-state") and inLive).assertTextEquals("Sending…")
         rule.onAllNodes(hasTestTag("answer-choice") and inLive).assertCountEquals(2).assertAll(isNotEnabled())
         rule.onNode(hasTestTag("decision-submit") and inLive).assertIsNotEnabled()
         val liveSubmitted = dLive.copy(
@@ -1889,10 +1890,10 @@ class ScreensTest {
         )
         liveReply.complete(DecisionAnswerResult.Accepted(liveSubmitted))
         live.settle()
-        chatNode(hasText("내 답변: B, C안도 검토") and inLive).assertIsDisplayed()
+        chatNode(hasText("My answer: B, C안도 검토") and inLive).assertIsDisplayed()
         rule.onAllNodes(hasTestTag("decision-submit") and inLive).assertCountEquals(0)
         live.update(liveSubmitted.copy(revision = 3, status = "delivered"), DecisionCounters())
-        rule.onNode(hasTestTag("card-state") and inLive).assertTextContains("답변을 전달했습니다", substring = true)
+        rule.onNode(hasTestTag("card-state") and inLive).assertTextContains("The answer was delivered", substring = true)
         rule.onAllNodesWithTag("inbox-badge", useUnmergedTree = true).assertCountEquals(0)
         shoot("delivered")
         assertEquals(2, live.requests.size)
@@ -1945,7 +1946,7 @@ class ScreensTest {
         chatNode(hasTestTag("card-retry") and inResume).performClick()
         live.settle()
         assertEquals(2, detailCall)
-        rule.onNode(hasTestTag("card-state") and inResume).assertTextEquals("확인 중…")
+        rule.onNode(hasTestTag("card-state") and inResume).assertTextEquals("Checking…")
         rule.onAllNodesWithTag("card-retry").assertCountEquals(0)
         rule.onAllNodes(hasTestTag("decision-submit") and inResume).assertCountEquals(0)
         chatNode(hasText("A") and inResume).performClick()
@@ -1954,7 +1955,7 @@ class ScreensTest {
         // loaded: the form and the resume controls appear against the loaded decision
         gate.complete(dResume)
         live.settle()
-        chatNode(hasTestTag("decision-submit") and hasText("답변하고 이어가기") and inResume).assertIsDisplayed().assertIsNotEnabled()
+        chatNode(hasTestTag("decision-submit") and hasText("Answer and continue") and inResume).assertIsDisplayed().assertIsNotEnabled()
         rule.onAllNodes(hasTestTag("answer-choice") and inResume).assertCountEquals(2).assertAll(isEnabled())
         rule.onNode(hasTestTag("card-state") and inResume).assertIsDisplayed()
         assertTrue(live.requests.isEmpty())
@@ -1975,8 +1976,8 @@ class ScreensTest {
         )
         live.show()
         val inDone = inCard("card-d-done")
-        chatNode(hasText("내 답변: A") and inDone).assertIsDisplayed()
-        rule.onNode(hasTestTag("card-state") and inDone).assertTextContains("답변을 전달했습니다", substring = true)
+        chatNode(hasText("My answer: A") and inDone).assertIsDisplayed()
+        rule.onNode(hasTestTag("card-state") and inDone).assertTextContains("The answer was delivered", substring = true)
         rule.onAllNodes(hasTestTag("decision-submit") and inDone).assertCountEquals(0)
         rule.onAllNodes(hasTestTag("decision-recheck") and inDone).assertCountEquals(0)
         rule.onAllNodes(hasTestTag("answer-choice") and inDone).assertCountEquals(0)
@@ -2020,7 +2021,7 @@ class ScreensTest {
         rule.onAllNodes(hasTestTag("decision-choice") and inPerm).assertCountEquals(3)
         rule.onNode(hasTestTag("card-state") and inPerm).assertIsDisplayed()
         shoot("permission")
-        chatNode(hasTestTag("decision-submit") and hasText("새 승인 요청") and inPerm).assertIsEnabled().performClick()
+        chatNode(hasTestTag("decision-submit") and hasText("Ask for a new approval") and inPerm).assertIsEnabled().performClick()
         live.settle()
         chatNode(hasTestTag("decision-recheck") and inPerm).assertIsEnabled().performClick()
         live.settle()
@@ -2062,12 +2063,12 @@ class ScreensTest {
         val inNew = inCard("work:w1::rep-7")
         // the replaced card: its state, read-only choices, no controls, no answer of its own
         chatNode(hasTestTag("card-replacement") and inOld).assertIsDisplayed()
-        rule.onNode(hasTestTag("card-state") and inOld).assertIsDisplayed()
+        chatNode(hasTestTag("card-state") and inOld).assertIsDisplayed()
         rule.onAllNodes(hasTestTag("decision-choice") and inOld).assertCountEquals(2)
         rule.onAllNodes(hasTestTag("answer-choice") and inOld).assertCountEquals(0)
         rule.onAllNodes(hasTestTag("decision-submit") and inOld).assertCountEquals(0)
         rule.onAllNodes(hasTestTag("decision-recheck") and inOld).assertCountEquals(0)
-        rule.onAllNodes(hasText("내 답변", substring = true) and inOld).assertCountEquals(0)
+        rule.onAllNodes(hasText("My answer", substring = true) and inOld).assertCountEquals(0)
         shoot("replacement")
         // its link brings the replacement into view
         rule.onNode(hasTestTag("card-replacement") and inOld).performClick()
@@ -2076,15 +2077,15 @@ class ScreensTest {
         assertNull(live.model.ui.value.focusAction)
         // the replacement is its own decision: a fresh form with its own options, nothing preselected, answered and continued
         rule.onAllNodes(hasTestTag("answer-choice") and inNew).assertCountEquals(3).assertAll(isEnabled() and isNotSelected())
-        rule.onNode(hasTestTag("decision-submit") and hasText("답변하고 이어가기") and inNew).assertIsNotEnabled()
+        rule.onNode(hasTestTag("decision-submit") and hasText("Answer and continue") and inNew).assertIsNotEnabled()
         chatNode(hasText("E2E") and hasClickAction() and inNew).performClick()
         chatNode(hasTestTag("decision-submit") and inNew).assertIsEnabled().performClick()
         live.settle()
         val (id, request) = live.requests.single()
         assertEquals(fresh.id, id)
         assertEquals(DecisionAnswerRequest(1, request.submissionId, "resume", DecisionResponse.Answers(mapOf("scope" to QuestionAnswer(listOf("E2E"))))), request)
-        chatNode(hasText("내 답변: E2E") and inNew).assertIsDisplayed()
-        rule.onAllNodes(hasText("내 답변", substring = true) and inOld).assertCountEquals(0)
+        chatNode(hasText("My answer: E2E") and inNew).assertIsDisplayed()
+        rule.onAllNodes(hasText("My answer", substring = true) and inOld).assertCountEquals(0)
         assertTrue(live.frames.isEmpty())
     }
 
@@ -2128,7 +2129,7 @@ class ScreensTest {
             DecisionAnswerRequest(1, request.submissionId, "answer", DecisionResponse.Answers(mapOf("q1" to QuestionAnswer(listOf("A")), "q2" to QuestionAnswer(listOf("단위", "통합"))))),
             request,
         )
-        chatNode(hasText("내 답변: A / 단위, 통합") and inTwo).assertIsDisplayed()
+        chatNode(hasText("My answer: A / 단위, 통합") and inTwo).assertIsDisplayed()
     }
 
     /**
@@ -2197,7 +2198,7 @@ class ScreensTest {
         assertEquals(DecisionAnswerRequest(3, again.submissionId, "answer", DecisionResponse.Value("hotfix/0.7.1")), again)
         assertNotEquals(lost.submissionId, again.submissionId)
         assertEquals(2, live.requests.size)
-        rule.onNode(hasTestTag("decision-status") and inItem("d-merge")).assertTextEquals("전달 중")
+        rule.onNode(hasTestTag("decision-status") and inItem("d-merge")).assertTextEquals("Delivering")
         assertTrue(live.frames.isEmpty())
     }
 
@@ -2220,7 +2221,7 @@ class ScreensTest {
         live.show()
         // an answer-looking message is an ordinary message
         rule.onNodeWithTag("input").performTextInput("A")
-        rule.onNodeWithText("전송").performClick()
+        rule.onNodeWithText("Send").performClick()
         assertEquals(listOf(ClientMessages.text("main", "A")), live.frames)
         assertTrue(live.requests.isEmpty())
         val inLive = inCard("card-d-live")
@@ -2239,7 +2240,7 @@ class ScreensTest {
         live.settle()
         assertEquals(2, live.requests.size)
         assertEquals(first, live.requests[1].second)
-        chatNode(hasText("내 답변: A") and inLive).assertIsDisplayed()
+        chatNode(hasText("My answer: A") and inLive).assertIsDisplayed()
         assertEquals(1, live.frames.size)
     }
 
@@ -2275,7 +2276,7 @@ class ScreensTest {
         assertEquals(DecisionAnswerRequest(1, second.submissionId, "answer", DecisionResponse.Answers(mapOf("q1" to QuestionAnswer(listOf("B"))))), second)
         assertNotEquals(first.submissionId, second.submissionId)
         assertEquals(2, live.requests.size)
-        chatNode(hasText("내 답변: B") and inLive).assertIsDisplayed()
+        chatNode(hasText("My answer: B") and inLive).assertIsDisplayed()
     }
 
     @Test

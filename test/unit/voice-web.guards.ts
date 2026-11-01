@@ -76,8 +76,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.TTS_KEY, "zgw.tts.enabled");
 	} },
 	{ name: "toggle-view-follows-the-setting", run: (m) => {
-		deepStrictEqual(m.voiceToggleView(true), { text: "음성 켜짐", pressed: true });
-		deepStrictEqual(m.voiceToggleView(false), { text: "음성 꺼짐", pressed: false });
+		deepStrictEqual(m.voiceToggleView(true), { text: "Voice on", pressed: true });
+		deepStrictEqual(m.voiceToggleView(false), { text: "Voice off", pressed: false });
 	} },
 	{ name: "put-carries-the-json-body", run: (m) => {
 		deepStrictEqual(m.voiceSettingRequest(false), { method: "PUT", headers: { "content-type": "application/json" }, body: '{"enabled":false}' });
@@ -86,10 +86,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "status-line-reports-voice-first", run: (m) => {
 		strictEqual(m.optionStatusLine(false, { tts: true, wake: true, clap: true }), m.VOICE_OFF_STATUS_LINE);
 		const on = m.optionStatusLine(true, { tts: true, wake: false, clap: true });
-		ok(on.startsWith("옵션: 음성 켜짐"), on);
-		ok(on.includes("음성 답변 켜짐") && on.includes("호출어 꺼짐") && on.includes("박수 감지 켜짐"), on);
+		ok(on.startsWith("Options: voice on"), on);
+		ok(on.includes("voice replies on") && on.includes("wake word off") && on.includes("clap detection on"), on);
 		const mixed = m.optionStatusLine(true, { tts: false, wake: true, clap: false });
-		ok(mixed.includes("음성 답변 꺼짐") && mixed.includes("호출어 켜짐") && mixed.includes("박수 감지 꺼짐"), mixed);
+		ok(mixed.includes("voice replies off") && mixed.includes("wake word on") && mixed.includes("clap detection off"), mixed);
 	} },
 ];
 

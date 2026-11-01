@@ -1,3 +1,8 @@
+import { registerStrings, t } from "./i18n.js";
+import strings from "./i18n/security-inbox.js";
+
+registerStrings(strings);
+
 // Installation-local, memory-only client state. Never persist held details or drafts.
 export const HELD_PATH = "/api/security-check/held";
 export const ALLOWED_PATH = "/api/settings/security-check/allowed-values";
@@ -192,9 +197,9 @@ export function createAllowedValues(fetcher, changed = () => {}) {
 				state.revision = body.revision;
 				state.values = body.values;
 				state.ready = true;
-			} else state.error = "목록이 변경됐습니다. 다시 확인하세요.";
+			} else state.error = t("securityInbox.listChanged");
 		} catch {
-			if (epoch === generation && request === read) state.error = "허용 값을 확인하지 못했습니다. 다시 시도하세요.";
+			if (epoch === generation && request === read) state.error = t("securityInbox.allowedReadFailed");
 		} finally {
 			if (epoch === generation && request === read) {
 				state.loading = false;
@@ -230,7 +235,7 @@ export function createAllowedValues(fetcher, changed = () => {}) {
 				wanted = Math.max(wanted, body.revision);
 				await refresh();
 			} catch {
-				if (epoch === generation) state.error = "삭제 결과를 확인하지 못했습니다. 목록을 다시 확인하세요. 삭제를 자동 반복하지 않습니다.";
+				if (epoch === generation) state.error = t("securityInbox.deleteUnconfirmed");
 			} finally {
 				if (epoch === generation) { state.busy = false; changed(); }
 			}
@@ -251,17 +256,17 @@ export function createAllowedValues(fetcher, changed = () => {}) {
 				const body = await response.json();
 				if (epoch !== generation) return false;
 				if (response.status === 400) {
-					state.notice = `서버가 거부했습니다: ${body?.error ?? "scopes_invalid"} (자동 항목과 같은 값이거나 쓸 수 없는 범위입니다)`;
+					state.notice = t("securityInbox.scopeRejected", { error: body?.error ?? "scopes_invalid" });
 					return false;
 				}
 				const stale = response.status === 409 || response.status === 404;
 				if (!response.ok && !stale) throw new Error("scope_unconfirmed");
 				if (Number.isSafeInteger(body?.revision)) wanted = Math.max(wanted, body.revision);
 				await refresh();
-				if (stale && epoch === generation) state.notice = "다른 곳에서 목록이 바뀌어 반영하지 않았습니다. 최신 목록을 다시 읽었습니다.";
+				if (stale && epoch === generation) state.notice = t("securityInbox.listRefreshed");
 				return response.ok;
 			} catch {
-				if (epoch === generation) state.error = "저장소 허용 변경 결과를 확인하지 못했습니다. 목록을 다시 확인하세요. 변경을 자동 반복하지 않습니다.";
+				if (epoch === generation) state.error = t("securityInbox.scopeUnconfirmed");
 				return false;
 			} finally {
 				if (epoch === generation) { state.busy = false; changed(); }
@@ -289,16 +294,16 @@ const normalizeTerm = (value) => value.normalize("NFC").toLowerCase();
  * unread automatic list fails closed.
  */
 export function repoScopeBlock(value, auto) {
-	if (!auto) return "보안 기준의 자동 항목을 아직 읽지 못해 저장소 허용을 바꿀 수 없습니다. 아래 보안 기준 목록을 확인하세요.";
+	if (!auto) return t("securityInbox.autoUnavailable");
 	const normalized = normalizeTerm(value.trim());
 	if (normalized === normalizeTerm(auto.home) || normalized === normalizeTerm(auto.user)) {
-		return "자동 항목(홈 폴더 경로·계정 이름)과 같은 값이라 저장소 허용을 켤 수 없습니다. 저장소 검사는 이 값을 계속 찾습니다.";
+		return t("securityInbox.autoProtected");
 	}
 	return "";
 }
 
 /** The screen's words for a server rejection; the raw reason stays beside them. */
-const TERM_REJECTIONS = { empty: "빈 값입니다", too_short: "3글자보다 짧습니다", loopback: "루프백 주소처럼 검사에서 제외되는 값입니다" };
+const TERM_REJECTIONS = { empty: "securityInbox.rejectEmpty", too_short: "securityInbox.rejectShort", loopback: "securityInbox.rejectLoopback" };
 
 /**
  * The repository baseline of this installation: its terms, the read-only automatic items and the exported file's state.
@@ -332,9 +337,9 @@ export function createSecurityBaseline(fetcher, changed = () => {}) {
 				state.exportedAt = body.exportedAt ?? null;
 				state.exportError = body.exportError ?? null;
 				state.ready = true;
-			} else state.error = "목록이 변경됐습니다. 다시 확인하세요.";
+			} else state.error = t("securityInbox.listChanged");
 		} catch {
-			if (epoch === generation && request === read) state.error = "보안 기준을 확인하지 못했습니다. 다시 시도하세요.";
+			if (epoch === generation && request === read) state.error = t("securityInbox.baselineReadFailed");
 		} finally {
 			if (epoch === generation && request === read) {
 				state.loading = false;
@@ -358,15 +363,15 @@ export function createSecurityBaseline(fetcher, changed = () => {}) {
 			const body = await response.json();
 			if (epoch !== generation) return false;
 			if (response.status === 400) {
-				state.notice = body?.error === "term_duplicate" ? "이미 기준에 있는 값입니다."
-					: `서버가 거부했습니다: ${body?.reason ?? body?.error} (${TERM_REJECTIONS[body?.reason] ?? "기준에 넣을 수 없는 값입니다"})`;
+				state.notice = body?.error === "term_duplicate" ? t("securityInbox.termDuplicate")
+					: t("securityInbox.termRejected", { reason: body?.reason ?? body?.error, detail: TERM_REJECTIONS[body?.reason] ? t(TERM_REJECTIONS[body.reason]) : t("securityInbox.rejectDefault") });
 				return false;
 			}
 			const stale = response.status === 409 || response.status === 404;
 			if (!response.ok && !stale) throw new Error("write_unconfirmed");
 			if (Number.isSafeInteger(body?.revision)) wanted = Math.max(wanted, body.revision);
 			await refresh();
-			if (stale && epoch === generation) state.notice = "다른 곳에서 목록이 바뀌어 반영하지 않았습니다. 최신 목록을 다시 읽었습니다.";
+			if (stale && epoch === generation) state.notice = t("securityInbox.listRefreshed");
 			return response.ok;
 		} catch {
 			if (epoch === generation) state.error = unconfirmed;
@@ -389,13 +394,13 @@ export function createSecurityBaseline(fetcher, changed = () => {}) {
 		add: async (value) => {
 			const term = typeof value === "string" ? value.trim() : "";
 			if (term === "") {
-				state.notice = "추가할 값을 입력하세요.";
+				state.notice = t("securityInbox.enterTerm");
 				changed();
 				return false;
 			}
-			return write(BASELINE_PATH, "POST", { value: term }, "추가 결과를 확인하지 못했습니다. 목록을 다시 확인하세요. 추가를 자동 반복하지 않습니다.");
+			return write(BASELINE_PATH, "POST", { value: term }, t("securityInbox.addUnconfirmed"));
 		},
 		remove: (id) => write(`${BASELINE_PATH}/${encodeURIComponent(id)}`, "DELETE", {},
-			"삭제 결과를 확인하지 못했습니다. 목록을 다시 확인하세요. 삭제를 자동 반복하지 않습니다."),
+			t("securityInbox.deleteUnconfirmed")),
 	};
 }

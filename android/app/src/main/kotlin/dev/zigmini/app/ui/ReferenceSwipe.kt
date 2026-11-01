@@ -1,6 +1,9 @@
 package dev.zigmini.app.ui
 
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import dev.zigmini.core.I18n
+import dev.zigmini.core.UiLanguage
+import dev.zigmini.core.strings.ReferenceSwipeStrings
 import kotlin.math.abs
 
 /** Released [dx] px from the down position adds the reference when it moved left by at least 40.8dp (48dp lowered by 15%, patch 48). */
@@ -29,8 +32,8 @@ internal fun referenceSwipeOffset(dx: Float, cancelled: Boolean, density: Float)
     if (cancelled || dx >= 0f) 0f else maxOf(dx, -REFERENCE_SWIPE_MAX_TRAVEL_DP * density)
 
 /**
- * Improvement 33: the app has no reference button, and a screen reader cannot perform the swipe. TalkBack offers this "참조"
- * action on the message instead. It exists only while a swipe could add the reference, and it adds message [seq].
+ * Improvement 33: the app has no reference button, and a screen reader cannot perform the swipe. TalkBack offers this "Reference"
+ * (Korean: 참조) action on the message instead. It exists only while a swipe could add the reference, and it adds message [seq].
  */
-internal fun referenceSwipeActions(seq: Long, enabled: Boolean, add: (Long) -> Unit): List<CustomAccessibilityAction> =
-    if (!enabled) emptyList() else listOf(CustomAccessibilityAction("참조") { add(seq); true })
+internal fun referenceSwipeActions(seq: Long, enabled: Boolean, add: (Long) -> Unit, lang: UiLanguage = UiLanguage.EN): List<CustomAccessibilityAction> =
+    if (!enabled) emptyList() else listOf(CustomAccessibilityAction(I18n.t(ReferenceSwipeStrings, "swipe.reference", lang)) { add(seq); true })

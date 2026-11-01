@@ -1,10 +1,14 @@
 import { expect, test } from "bun:test";
 import type { WorkStatusData, WorkStatusItem } from "../../src/work-status.ts";
+import { setLanguage } from "../../web/i18n.js";
 import {
 	applyWorkStatusEvent, applyWorkStatusSnapshot, beginGeneration, captionText, createWorkStatus, endGeneration, fitLabel, fitLines, GRAPH, graphLayout,
 	CHILD_WAIT_LABEL, FOLD_KEY, foldLabel, incomingReports, parseWorkStatus, readFolded, relativeTime, SHOT_PERIOD_S, SLOT_COUNT, STATE_LABELS,
 	workStatusView, writeFolded,
 } from "../../web/workstatus.js";
+
+// The expectations below are the Korean texts.
+setLanguage("ko");
 
 const NOW = Date.parse("2026-10-03T12:00:00.000Z");
 const at = (secondsAgo: number) => new Date(NOW - secondsAgo * 1000).toISOString();

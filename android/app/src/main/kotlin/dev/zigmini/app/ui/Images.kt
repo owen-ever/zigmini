@@ -1,5 +1,8 @@
 package dev.zigmini.app.ui
 
+import dev.zigmini.core.I18n
+import dev.zigmini.core.strings.ImagesStrings
+
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
@@ -171,6 +174,7 @@ fun UserImages(names: List<String>, serverUrl: String) {
 @Composable
 private fun SaveButton(url: String, loader: ImageLoader, modifier: Modifier) {
     val context = LocalContext.current
+    val lang = LocalUiLanguage.current
     val scope = rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
     Box(
@@ -180,7 +184,7 @@ private fun SaveButton(url: String, loader: ImageLoader, modifier: Modifier) {
                 scope.launch {
                     val ok = loader.save(url)
                     saving = false
-                    Toast.makeText(context, if (ok) "사진에 저장했습니다 (Pictures/zigmini)" else "저장하지 못했습니다", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, I18n.t(ImagesStrings, if (ok) "images.saved" else "images.saveFailed", lang), Toast.LENGTH_SHORT).show()
                 }
             }
             .testTag("chat-image-save"),
@@ -216,10 +220,10 @@ private fun ChatImage(alt: String, url: String?, original: String, maxWidth: Dp 
             if (url != null) SaveButton(url, loader, Modifier.align(Alignment.BottomEnd))
         }
         Loaded.Loading -> Box(frame.height(120.dp).background(Zig.deep).testTag("chat-image-loading"), contentAlignment = Alignment.Center) {
-            Text("이미지 불러오는 중…", color = Zig.muted, fontSize = 13.sp)
+            Text(tr(ImagesStrings, "images.loading"), color = Zig.muted, fontSize = 13.sp)
         }
         Loaded.Failed -> Text(
-            "🖼 ${alt.ifBlank { "이미지" }}: 불러오지 못했습니다 (${url ?: original})",
+            tr(ImagesStrings, "images.failed", "alt" to alt.ifBlank { tr(ImagesStrings, "images.alt") }, "url" to (url ?: original)),
             color = Zig.muted,
             fontSize = 13.sp,
             modifier = Modifier.padding(vertical = 4.dp).testTag("chat-image-failed"),

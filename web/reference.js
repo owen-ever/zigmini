@@ -1,4 +1,9 @@
-// Message references (backlog 28): a right-click (or the row's 참조 button) on a stored message of the open conversation
+import { registerStrings, t } from "./i18n.js";
+import strings from "./i18n/reference.js";
+
+registerStrings(strings);
+
+// Message references (backlog 28): a right-click (or the row's reference button) on a stored message of the open conversation
 // adds it as a removable tag above the composer. A send carries the sources' stored event seqs
 // (`input.text.data.references`); the gateway stores canonical snapshots on the user message
 // (`message.user.data.references`), which history shows as quotes. Nothing is copied into the draft text.
@@ -7,13 +12,13 @@ export const MAX_REFERENCES = 4;
 // The gateway forwards the tagged sources' images with the new attachments and admits at most this many in one message.
 export const MAX_IMAGES = 4;
 // The assistant label is the agent's profile name (improvement 87): app.js passes `{ ...ROLE_LABELS, assistant: agentName }`.
-export const ROLE_LABELS = { user: "나", assistant: "zigmini" };
-export const NOTICES = {
-	duplicate: "이미 참조한 메시지입니다.",
-	full: `참조는 한 번에 ${MAX_REFERENCES}개까지 넣을 수 있습니다.`,
-	locked: "이미지를 올리는 동안에는 참조를 바꿀 수 없습니다.",
-	images: `이미지는 참조한 메시지의 이미지까지 합쳐 한 번에 ${MAX_IMAGES}장까지 보낼 수 있습니다. 참조나 첨부를 줄여 주세요.`,
-};
+export const ROLE_LABELS = { get user() { return t("reference.user"); }, assistant: "zigmini" };
+export const NOTICES = Object.defineProperties({}, {
+	duplicate: { enumerable: true, get: () => t("reference.duplicate") },
+	full: { enumerable: true, get: () => t("reference.full", { count: MAX_REFERENCES }) },
+	locked: { enumerable: true, get: () => t("reference.locked") },
+	images: { enumerable: true, get: () => t("reference.images", { count: MAX_IMAGES }) },
+});
 
 /**
  * The reference a stored chat event can be the source of, or null. Only an event with a stored seq counts: a user
@@ -42,12 +47,12 @@ function imageNames(list) {
 
 /** One line for a tag: the image count first, then the text with its whitespace collapsed (CSS clips the rest). */
 export function referenceLabel(ref) {
-	const image = ref.images.length > 0 ? `[이미지 ${ref.images.length}장]` : "";
+	const image = ref.images.length > 0 ? t("reference.imageCount", { count: ref.images.length }) : "";
 	return [image, ref.text.replace(/\s+/g, " ").trim()].filter(Boolean).join(" ");
 }
 
 export function referenceTitle(ref) {
-	const image = ref.images.length > 0 ? `[이미지 ${ref.images.length}장]` : "";
+	const image = ref.images.length > 0 ? t("reference.imageCount", { count: ref.images.length }) : "";
 	return [image, ref.text.trim()].filter(Boolean).join("\n");
 }
 
@@ -148,7 +153,7 @@ export function sentReferences(data) {
 // A source row's data comes from its event, never read back from what the row shows.
 const rowSources = new WeakMap();
 
-/** Marks [row] as a source and gives it the 참조 button: the keyboard route to the same tag as a right-click. */
+/** Marks [row] as a source and gives it the reference button: the keyboard route to the same tag as a right-click. */
 export function markReferenceable(row, source) {
 	rowSources.set(row, source);
 	row.dataset.refSeq = String(source.seq);
@@ -156,8 +161,8 @@ export function markReferenceable(row, source) {
 	const button = document.createElement("button");
 	button.type = "button";
 	button.className = "msg-ref-btn";
-	button.textContent = "참조";
-	button.title = "이 메시지를 입력창에 참조로 넣기";
+	button.textContent = t("reference.button");
+	button.title = t("reference.buttonTitle");
 	row.querySelector(".msg-head")?.append(button);
 }
 
@@ -184,8 +189,8 @@ function referenceChip(ref, locked, onRemove, labels) {
 	remove.type = "button";
 	remove.className = "ref-tag-remove";
 	remove.textContent = "×";
-	remove.title = "참조 빼기";
-	remove.setAttribute("aria-label", `참조 빼기: ${label}`);
+	remove.title = t("reference.remove");
+	remove.setAttribute("aria-label", t("reference.removeLabel", { label }));
 	remove.disabled = locked;
 	remove.onclick = () => onRemove(ref.seq, chip);
 	chip.addEventListener("keydown", (ev) => {

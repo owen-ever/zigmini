@@ -1,5 +1,6 @@
 package dev.zigmini.app
 
+import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.ChatItem
 import dev.zigmini.core.Envelope
 import dev.zigmini.core.MessageStats
@@ -101,7 +102,9 @@ internal fun guardTurnStats(rules: TurnStatsRules) {
     guardStatsLine(rules)
 }
 
-internal val shippedTurnStats = TurnStatsRules({ it.messageStats() }, ::statsTargetIndex, ::statsForFinal, ::turnStatsLine, ::turnStatsDescription)
+internal val shippedTurnStats = TurnStatsRules({ it.messageStats() }, ::statsTargetIndex, ::statsForFinal,
+    { turnStatsLine(it, UiLanguage.KO) }, { turnStatsDescription(it, UiLanguage.KO) },
+)
 
 private val TURN_STATS_METHODS = setOf("text", "number", "messageStats", "statsTargetIndex", "statsForFinal", "oneDecimal", "turnStatsLine", "turnStatsDescription")
 
@@ -127,8 +130,8 @@ internal object TurnStatsMutator : CodeMutator("dev.zigmini.core.TurnStatsKt", {
             { call("messageStats", it) as MessageStats? },
             { items, stats -> call("statsTargetIndex", items, stats) as Int },
             { pending, seq -> call("statsForFinal", pending, seq) as TurnStats? },
-            { call("turnStatsLine", it) as String? },
-            { call("turnStatsDescription", it) as String? },
+            { call("turnStatsLine", it, UiLanguage.KO) as String? },
+            { call("turnStatsDescription", it, UiLanguage.KO) as String? },
         )
     }
 }

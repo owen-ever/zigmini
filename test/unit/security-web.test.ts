@@ -1,7 +1,18 @@
 import { expect, test } from "bun:test";
+import { registerStrings, setLanguage, t } from "../../web/i18n.js";
+import mainStrings from "../../web/i18n/main.js";
 import * as Security from "../../web/security-inbox.js";
 import type { BaselineState } from "../../web/security-inbox.js";
 import { BASELINE_AUTO, GUARDS, allowedValue, baselineTerm, held } from "./security-web.guards.ts";
+
+setLanguage("ko");
+registerStrings(mainStrings);
+
+/** The app.js hooks below call t(); the expectations are written in Korean, so every call reads the Korean dictionary. */
+function tKo(key: string, params?: Readonly<Record<string, string | number>>): string {
+	setLanguage("ko");
+	return t(key, params);
+}
 
 for (const guard of GUARDS) test(guard.name, () => guard.run(Security), 5_000);
 
@@ -54,7 +65,7 @@ async function contents(status = "pending", uncertain = false) {
 			decide: (id: string, send: boolean) => { clicked.push({ id, send }); },
 			detail: () => {}, hide: () => {},
 		},
-		make, completeDetail: Security.completeDetail,
+		make, completeDetail: Security.completeDetail, t: tKo, SECURITY_REASONS: [],
 		inbox: { online: true, dismissing: new Set() },
 		renderInboxList: () => {}, renderInboxItem: () => new Node(), decisionById: () => null,
 	};
@@ -117,7 +128,7 @@ test("a cancelled held answer never rewrites the newer shared answer form", asyn
 	card.isConnected = true;
 	const context = {
 		securityInbox: { entries: new Map([["hold-1", entry]]), hidden: new Set() },
-		heldCards: new Map([["hold-1", card]]),
+		heldCards: new Map([["hold-1", card]]), t: tKo,
 		state: { current: "main" }, els: { messages, input: { value: "" } },
 		inbox: { state: { items: new Map() }, forms },
 		attach: { items: [] }, refs: { state: { items: [] } },
@@ -159,7 +170,7 @@ test("terminal original-question cleanup retains a held answer's newer draft", a
 			foot: { hidden: false },
 		},
 		sortedDecisions: () => [], decisionById: () => ({ status: "delivered" }), isUnresolved: () => false,
-		cardForDecision: () => null, make, renderInboxItem: () => {},
+		cardForDecision: () => null, make, renderInboxItem: () => {}, t: tKo,
 	};
 	const render = new Function(...Object.keys(context), `${await hook("renderInboxList")};return renderInboxList;`)(...Object.values(context));
 	render();
@@ -198,7 +209,7 @@ test("local terminal removal immediately hides the cached inbox row and chat cop
 			hidden: new Set(["hold-1"]),
 		},
 		heldCards: new Map([["hold-1", card]]),
-		inbox: { nodes: new Map([["hold-1", row]]) },
+		inbox: { nodes: new Map([["hold-1", row]]) }, t: tKo,
 	};
 	const render = new Function(...Object.keys(context), `${await hook("renderSecuritySurfaces")};return renderSecuritySurfaces;`)(...Object.values(context));
 	render();
@@ -240,7 +251,7 @@ async function renderBaseline(state: Partial<BaselineState>) {
 	};
 	const context = {
 		securityBaseline: { state: model }, $: (id: string) => nodes.get(id), make,
-		dateTimeLabel: (value: string) => `at ${value}`, baselineRemoval: undefined,
+		dateTimeLabel: (value: string) => `at ${value}`, baselineRemoval: undefined, t: tKo,
 	};
 	const render = new Function(...Object.keys(context), `${await hook("renderSecurityBaseline")};return renderSecurityBaseline;`)(...Object.values(context));
 	render();
@@ -359,7 +370,7 @@ async function renderAllowed(state: Partial<AllowedModel>, auto: BaselineState["
 	const context = {
 		allowedValues: { state: model, setScope: async (id: string, repo: boolean) => { calls.push([id, repo]); return true; } },
 		securityBaseline: { state: { auto } }, $: (id: string) => nodes.get(id), make,
-		dateTimeLabel: (value: string) => `at ${value}`, allowedRemoval: undefined,
+		dateTimeLabel: (value: string) => `at ${value}`, allowedRemoval: undefined, t: tKo,
 		repoAllowed: Security.repoAllowed, repoScopeBlock: Security.repoScopeBlock,
 	};
 	const render = new Function(...Object.keys(context), `${await hook("renderAllowedValues")};return renderAllowedValues;`)(...Object.values(context));

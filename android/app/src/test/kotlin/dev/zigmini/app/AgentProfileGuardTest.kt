@@ -1,5 +1,6 @@
 package dev.zigmini.app
 
+import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.AgentProfile
 import dev.zigmini.core.GatewayJson
 import dev.zigmini.core.agentDisplayName
@@ -27,7 +28,10 @@ internal class ProfileRule(
     val iconPath: (String, String) -> String?,
 )
 
-internal val shippedProfile = ProfileRule(::mergeProfile, ::agentDisplayName, ::userDisplayName, ::avatarLetter, ::connectionTitle, ::isIconVersion, ::profileIconPath)
+internal val shippedProfile = ProfileRule(
+    ::mergeProfile, { agentDisplayName(it, UiLanguage.KO) }, { userDisplayName(it, UiLanguage.KO) }, ::avatarLetter,
+    { connectionTitle(it, UiLanguage.KO) }, ::isIconVersion, ::profileIconPath,
+)
 
 private const val GATEWAY = "0123456789abcdef0123456789abcdef"
 
@@ -120,10 +124,10 @@ internal fun profileRuleOf(bytes: ByteArray): ProfileRule {
     fun m(name: String) = methods.getValue(name).also { it.isAccessible = true }
     return ProfileRule(
         { current, data -> callStatic(m("mergeProfile"), current, data) as AgentProfile },
-        { callStatic(m("agentDisplayName"), it) as String },
-        { callStatic(m("userDisplayName"), it) as String },
+        { callStatic(m("agentDisplayName"), it, UiLanguage.KO) as String },
+        { callStatic(m("userDisplayName"), it, UiLanguage.KO) as String },
         { callStatic(m("avatarLetter"), it) as String },
-        { callStatic(m("connectionTitle"), it) as String },
+        { callStatic(m("connectionTitle"), it, UiLanguage.KO) as String },
         { callStatic(m("isIconVersion"), it) as Boolean },
         { id, version -> callStatic(m("profileIconPath"), id, version) as String? },
     )

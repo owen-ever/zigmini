@@ -33,6 +33,6 @@ class ManualApiTest {
     @Test fun anOlderGatewayAndAMissingFileAreMissingAndOtherErrorsFail() {
         assertEquals(ManualResult.Missing, api(404, "not found", "text/plain").manual(ManualLang.Ko))
         assertEquals(ManualResult.Missing, api(404, """{"error":"manual_missing"}""", "application/json").manual(ManualLang.Ko))
-        assertEquals(ManualResult.Failed("매뉴얼을 불러오지 못했습니다 (HTTP 401)"), api(401, """{"error":"unauthorized"}""", "application/json").manual(ManualLang.Ko))
+        assertEquals(ManualResult.Failed("Could not load the manual (HTTP 401)"), api(401, """{"error":"unauthorized"}""", "application/json").manual(ManualLang.Ko))
     }
 }

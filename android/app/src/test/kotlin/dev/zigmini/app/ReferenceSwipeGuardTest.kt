@@ -1,5 +1,6 @@
 package dev.zigmini.app
 
+import dev.zigmini.core.UiLanguage
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import dev.zigmini.app.ui.referenceSwipeActions
 import dev.zigmini.app.ui.referenceSwipeAdds
@@ -23,7 +24,8 @@ internal class SwipeRule(
 )
 
 internal val shippedSwipe =
-    SwipeRule(::referenceSwipeAdds, ::referenceSwipeCancels, ::referenceSwipeOffset, ::referenceSwipeStarted, ::referenceSwipeActions)
+    SwipeRule(::referenceSwipeAdds, ::referenceSwipeCancels, ::referenceSwipeOffset, ::referenceSwipeStarted,
+        { seq, enabled, add -> referenceSwipeActions(seq, enabled, add, UiLanguage.KO) })
 
 /** Patch 48: the previous 48dp distance lowered by about 15% (48 x 0.85). */
 internal const val REFERENCE_SWIPE_DP = 40.8f
@@ -104,7 +106,7 @@ internal fun guardSwipeAction(rule: SwipeRule) {
 
 /** The in-house bytecode mutator ([CodeMutator]) on the swipe rules in `ReferenceSwipeKt`. */
 internal object ReferenceSwipeMutator : CodeMutator(
-    "dev.zigmini.app.ui.ReferenceSwipeKt", { it.startsWith("referenceSwipe") },
+    "dev.zigmini.app.ui.ReferenceSwipeKt", { it.startsWith("referenceSwipe") && !it.endsWith("\$default") },
     mapOf(
         Regex(".*@FCMP[LG]#.*") to "FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite",
         Regex("referenceSwipeOffset@IFLT#0:boundary") to
@@ -123,7 +125,7 @@ internal object ReferenceSwipeMutator : CodeMutator(
             { consumed, pointers, started, elapsed, longPress, dy, slop -> call(cancels, consumed, pointers, started, elapsed, longPress, dy, slop) },
             { dx, cancelled, density -> offset.invoke(null, dx, cancelled, density).unwrapFloat() },
             { started, elapsed, longPress, dx, slop -> call(starts, started, elapsed, longPress, dx, slop) },
-            { seq, enabled, add -> (invoke(actions, seq, enabled, add) as List<*>).map { it as CustomAccessibilityAction } },
+            { seq, enabled, add -> (invoke(actions, seq, enabled, add, UiLanguage.KO) as List<*>).map { it as CustomAccessibilityAction } },
         )
     }
 
