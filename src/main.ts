@@ -7,7 +7,8 @@ import { createTtsProvider, speakableText, splitForTts } from "./adapters/voice/
 import { handleHeld, handleSecurityAllowedValues, handleSecurityBaseline, handleSecurityCheckSetting, MessageGuard, SECURITY_BASELINE_PATH, SECURITY_CHECK_PATH, SECURITY_HELD_PATH, SECURITY_ALLOWED_PATH, SecurityCheckError, defaultChecker } from "./security-check.ts";
 import { defaultFormalDeps, FormalVerification, handleFormalVerification } from "./formal-verification.ts";
 import { handleRepoSecurityCheckSetting, REPO_SECURITY_CHECK_PATH } from "./repo-security-setting.ts";
-import { handleUiLanguage, UI_LANGUAGE_EVENT, UI_LANGUAGE_PATH } from "./ui-language.ts";
+import { handleUiLanguage, readUiLanguage, UI_LANGUAGE_EVENT, UI_LANGUAGE_PATH } from "./ui-language.ts";
+import { setServerLanguage } from "./server-text.ts";
 import { SecurityBaseline } from "./security-baseline.ts";
 import { handleVoiceInstall, handleVoiceSetting, routeVoiceApi, VOICE_INSTALL_PATH, VOICE_SETTING_PATH, voiceGate, voiceUpdated } from "./voice-api.ts";
 import { readVoiceSetting, VoiceSetting } from "./voice-setting.ts";
@@ -80,6 +81,7 @@ import { PersonaFileStore } from "./persona/files.ts";
 import { personaList } from "./persona/list.ts";
 
 // Exit 0 so launchd (KeepAlive SuccessfulExit=false) does not restart a gateway that has no consent.
+setServerLanguage(() => readUiLanguage(runtimeHome()));
 const consentRefusal = startRefusal(runtimeHome(), installKind(), () => loadNotice());
 if (consentRefusal !== null) {
 	console.error(`${new Date().toISOString()} ${consentRefusal}`);
