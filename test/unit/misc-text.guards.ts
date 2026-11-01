@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as GuardModule from "../../src/engine/schema-guard.ts";
 import type * as ManualModule from "../../src/manual.ts";
-import type * as FilesModule from "../../src/persona/files.ts";
+import type * as FilesModule from "../../src/agent/files.ts";
 import type * as QuestionModule from "../../src/question-notifications.ts";
 import type * as RepoModule from "../../src/repo-security-setting.ts";
 import type * as SecurityModule from "../../src/security-check.ts";
@@ -161,7 +161,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}
 	}) },
 	{ name: "agent-copy-suffix-follows-the-server-language", run: (m) => withTemp((dir) => {
-		const store = new m.files.PersonaFileStore({ ZIGMINI_HOME: dir });
+		const store = new m.files.AgentFileStore({ ZIGMINI_HOME: dir });
 		const id = store.create("---\nname: Coach\ndescription: x\n---\nRole\n");
 		strictEqual(inLanguage(m, "en", () => store.read(store.clone(id)).fields.name), "Coach copy");
 		strictEqual(inLanguage(m, "ko", () => store.read(store.clone(id)).fields.name), "Coach 사본");
@@ -178,7 +178,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/security-check.ts", anchor: "export function findingSummary(" },
 	{ file: "src/security-check.ts", anchor: "export function blockedMessage(" },
 	{ file: "src/store.ts", anchor: "say(UNTITLED_QUESTION)", lines: 1 },
-	{ file: "src/persona/files.ts", anchor: "say(COPY_SUFFIX)", lines: 1 },
+	{ file: "src/agent/files.ts", anchor: "say(COPY_SUFFIX)", lines: 1 },
 	{ file: "src/repo-security-setting.ts", anchor: "export function scanDisabledNotice(" },
 ];
 
@@ -191,5 +191,5 @@ export const load = async (src: string): Promise<Modules> => ({
 	voice: await import(join(src, "voice-setting.ts")),
 	check: await import(join(src, "security-check.ts")),
 	store: await import(join(src, "store.ts")),
-	files: await import(join(src, "persona/files.ts")),
+	files: await import(join(src, "agent/files.ts")),
 }) as Modules;

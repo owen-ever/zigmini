@@ -14,12 +14,12 @@
       <span class="badge" id="omo-status" data-i18n="side.engine" data-i18n-attr="title:side.engine.tip">Engine</span>
     </header>
     <div class="sidebar-section">
-      <div class="persona-group" id="persona-group">
+      <div class="agent-group" id="agent-group">
         <div class="section-label">
-          <span data-i18n="side.personas">Personas</span>
-          <button type="button" class="icon-btn persona-manage" id="persona-manage" data-i18n-attr="title:side.personaManage.tip" aria-haspopup="dialog" aria-controls="personas" aria-expanded="false">⋯</button>
+          <span data-i18n="side.agents">Agents</span>
+          <button type="button" class="icon-btn agent-manage" id="agent-manage" data-i18n-attr="title:side.agentManage.tip" aria-haspopup="dialog" aria-controls="agents" aria-expanded="false">⋯</button>
         </div>
-        <ul class="conv-list persona-list" id="persona-list" data-i18n-attr="aria-label:side.personaList.label"></ul>
+        <ul class="conv-list agent-list" id="agent-list" data-i18n-attr="aria-label:side.agentList.label"></ul>
       </div>
       <div class="section-label">
         <span data-i18n="side.conversations">Conversations</span>
@@ -52,7 +52,7 @@
         <div class="avatar agent-avatar" data-i18n-attr="title:profile.editAgentIcon.tip"><img src="zigmini-profile.svg" alt="" width="36" height="36" /></div>
         <div class="me-text">
           <div class="me-name agent-name">Zig</div>
-          <div class="me-sub" data-i18n="profile.agent">Agent</div>
+          <div class="me-sub" data-i18n="profile.agent">Default agent</div>
         </div>
       </div>
     </footer>
@@ -61,10 +61,10 @@
     <header class="chat-head">
       <button type="button" class="head-track" id="toggle-status" data-i18n-attr="aria-label:status.open;title:status.open" aria-controls="work-status" aria-expanded="false"><img class="head-avatar" id="head-avatar" src="zigmini-profile.svg" alt="" width="30" height="30" /></button>
       <span id="conv-title" hidden>main</span>
-      <div class="persona-head" id="persona-head" hidden>
-        <span class="persona-head-icon" id="persona-head-icon" aria-hidden="true"></span>
-        <span class="persona-head-name" id="persona-head-name"></span>
-        <button type="button" class="persona-stale" id="persona-stale" data-i18n="persona.staleBadge" hidden>Definition changed · applies from the next session</button>
+      <div class="agent-head" id="agent-head" hidden>
+        <span class="agent-head-icon" id="agent-head-icon" aria-hidden="true"></span>
+        <span class="agent-head-name" id="agent-head-name"></span>
+        <button type="button" class="agent-stale" id="agent-stale" data-i18n="agent.staleBadge" hidden>Definition changed · applies from the next session</button>
       </div>
       <span class="chat-sub" id="conv-thread"></span>
       <span class="transition-status" id="session-transition" role="status" aria-live="polite" data-i18n="head.sessionTransition" hidden>Switching session</span>
@@ -82,7 +82,7 @@
         <button class="text-btn" id="toggle-tts" data-tip-keep data-i18n-tip="head.tts.tip" aria-pressed="false">Spoken replies off</button>
         <button type="button" class="text-btn inbox-toggle" id="toggle-inbox" data-tip-keep data-i18n-tip="head.inbox.tip" aria-haspopup="dialog" aria-expanded="false" aria-controls="inbox" aria-keyshortcuts="Control+C"><span data-i18n="inbox.title">Inbox</span><span class="inbox-badge" id="inbox-badge" hidden>0</span></button>
         <button type="button" class="text-btn" id="toggle-dev" data-tip-keep data-i18n="dev.title" data-i18n-tip="head.events.tip" aria-expanded="false" aria-controls="dev" aria-keyshortcuts="Control+E">Events</button>
-        <button type="button" class="text-btn" id="toggle-personas" data-i18n="side.personas" data-i18n-attr="title:head.personas.tip" aria-haspopup="dialog" aria-expanded="false" aria-controls="personas">Personas</button>
+        <button type="button" class="text-btn" id="toggle-agents" data-i18n="side.agents" data-i18n-attr="title:head.agents.tip" aria-haspopup="dialog" aria-expanded="false" aria-controls="agents">Agents</button>
         <button type="button" class="text-btn" id="toggle-settings" data-i18n="settings.title" data-i18n-attr="title:head.settings.tip" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings">Settings</button>
       </div>
     </header>
@@ -272,19 +272,19 @@
       </div>
     </div>
   </aside>
-  <aside class="settings personas" id="personas" role="dialog" aria-labelledby="personas-title" hidden>
-    <div class="settings-card personas-card">
-      <header class="settings-head personas-head">
-        <h2 class="settings-title" id="personas-title" tabindex="-1" data-i18n="side.personas">Personas</h2>
-        <nav class="personas-nav" data-i18n-attr="aria-label:personas.nav.label">
-          <button type="button" class="text-btn" id="personas-nav-list" data-view="list" data-i18n="personas.list">List</button>
-          <button type="button" class="text-btn" id="personas-nav-defaults" data-view="defaults" data-i18n="personas.defaults">Shared defaults</button>
-          <button type="button" class="text-btn" id="personas-nav-trash" data-view="trash" data-i18n="personas.trash">Archive</button>
+  <aside class="settings agents" id="agents" role="dialog" aria-labelledby="agents-title" hidden>
+    <div class="settings-card agents-card">
+      <header class="settings-head agents-head">
+        <h2 class="settings-title" id="agents-title" tabindex="-1" data-i18n="side.agents">Agents</h2>
+        <nav class="agents-nav" data-i18n-attr="aria-label:agents.nav.label">
+          <button type="button" class="text-btn" id="agents-nav-list" data-view="list" data-i18n="agents.list">List</button>
+          <button type="button" class="text-btn" id="agents-nav-defaults" data-view="defaults" data-i18n="agents.defaults">Shared defaults</button>
+          <button type="button" class="text-btn" id="agents-nav-trash" data-view="trash" data-i18n="agents.trash">Archive</button>
         </nav>
-        <button type="button" class="icon-btn settings-close" id="personas-close" data-i18n-attr="aria-label:personas.close;title:common.closeEsc">×</button>
+        <button type="button" class="icon-btn settings-close" id="agents-close" data-i18n-attr="aria-label:agents.close;title:common.closeEsc">×</button>
       </header>
-      <p class="personas-status" id="personas-status" role="status" aria-live="polite"></p>
-      <div class="settings-body personas-body" id="personas-body"></div>
+      <p class="agents-status" id="agents-status" role="status" aria-live="polite"></p>
+      <div class="settings-body agents-body" id="agents-body"></div>
     </div>
   </aside>
   <aside class="settings manual" id="manual" role="dialog" aria-labelledby="manual-title" hidden>

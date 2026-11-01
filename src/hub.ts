@@ -20,13 +20,13 @@ import { nativeReplyEntry, type NativeReplyObserver } from "./reply-notification
 import { notificationHistory } from "./notification-history.ts";
 import { messageTimestamp, nativeTurnStarted, nativeTurnStats } from "./turn-stats.ts";
 import { join } from "node:path";
-import { mergePersonaDefinition, PersonaDefinitionError, type MergedPersonaDefinition } from "./persona/definition.ts";
-import { PersonaFileStore } from "./persona/files.ts";
+import { mergeAgentDefinition, AgentDefinitionError, type MergedAgentDefinition } from "./agent/definition.ts";
+import { AgentFileStore } from "./agent/files.ts";
 import { type Language, say, serverLanguage, type Text, textIn } from "./server-text.ts";
 
-class PersonaSessionError extends Error {
+class AgentSessionError extends Error {
 	constructor() {
-		super("persona_definition_invalid");
+		super("agent_definition_invalid");
 	}
 }
 
@@ -52,7 +52,7 @@ const HISTORY_MAX_RESUME = 1000;
 
 export interface HubOptions {
 	replies?: NativeReplyObserver;
-	personas?: PersonaFileStore;
+	agents?: AgentFileStore;
 	cwd: string;
 	sessionDir: string;
 	permissionPreset: string;
@@ -320,8 +320,8 @@ export interface SlashCommand {
 	source: string;
 }
 
-/** A persona session's command list (D5): skill commands outside its `skills` allowlist are left out; other sources stay. */
-export function allowedPersonaCommands<T extends { readonly name: string; readonly source: string }>(commands: readonly T[], skills: ReadonlySet<string>): T[] {
+/** An agent session's command list (D5): skill commands outside its `skills` allowlist are left out; other sources stay. */
+export function allowedAgentCommands<T extends { readonly name: string; readonly source: string }>(commands: readonly T[], skills: ReadonlySet<string>): T[] {
 	return commands.filter((command) => command.source !== "skill" || skills.has(command.name) || skills.has(command.name.replace(/^skill:/, "")));
 }
 
@@ -472,7 +472,7 @@ export function modelOptions(models: OmoModel[]): ModelChoice[] {
 
 export class Hub {
 	private readonly runtime = new Map<string, ConvRuntime>();
-	private readonly deletingPersonas = new Set<string>();
+	private readonly deletingAgents = new Set<string>();
 	private readonly sessionToConv = new Map<string, string>();
 	/** Open ask_user_question cards by scope-qualified gateway action ID. omo owns their lifetime. */
 	private readonly questions = new Map<string, QuestionCard>();
@@ -882,26 +882,26 @@ export class Hub {
 		}
 	}
 
-	createConversation(title: string, personaId?: string): ConversationInfo {
-		const conv = this.store.createConversation(this.nextId("c"), title.trim() || say(HUB_TEXT.newConversation), personaId);
+	createConversation(title: string, agentId?: string): ConversationInfo {
+		const conv = this.store.createConversation(this.nextId("c"), title.trim() || say(HUB_TEXT.newConversation), agentId);
 		this.emit("*", "conversation.created", conv);
 		this.publishActivity(conv.id);
 		return conv;
 	}
 
-	personaUpdated(data: unknown): void {
-		this.emit("*", "persona.updated", data);
+	agentUpdated(data: unknown): void {
+		this.emit("*", "agent.updated", data);
 	}
 
 	/** Keep file movement and visibility changes inside the same deletion admission. */
-	async deletePersonaConversation(convId: string, trash: () => string): Promise<string> {
+	async deleteAgentConversation(convId: string, trash: () => string): Promise<string> {
 		const conv = this.store.getConversation(convId);
-		if (!conv?.personaId) throw new Error("persona_conversation_missing");
+		if (!conv?.agentId) throw new Error("agent_conversation_missing");
 		const rt = this.rt(convId);
-		if (this.maintenanceId || this.deletingPersonas.has(convId) || rt.rotating || this.closeUncertain(convId) ||
+		if (this.maintenanceId || this.deletingAgents.has(convId) || rt.rotating || this.closeUncertain(convId) ||
 			this.hasUnfinishedTurn(convId) || this.rotationBlocked(convId) ||
-			this.openQuestionCards(convId, this.conversationScope(convId)).size > 0) throw new Error("persona_busy");
-		this.deletingPersonas.add(convId);
+			this.openQuestionCards(convId, this.conversationScope(convId)).size > 0) throw new Error("agent_busy");
+		this.deletingAgents.add(convId);
 		try {
 			if (conv.threadId || rt.sessionId) {
 				const { sessionId } = await this.ensureSession(conv, true);
@@ -915,7 +915,7 @@ export class Hub {
 			this.store.setConversationHidden(convId, true);
 			return entry;
 		} finally {
-			this.deletingPersonas.delete(convId);
+			this.deletingAgents.delete(convId);
 		}
 	}
 
@@ -1009,7 +1009,7 @@ export class Hub {
 					this.activityRecoveryFailedGeneration = activityRecovery;
 					this.publishAllActivities();
 				}
-				if (!(error instanceof PersonaSessionError)) this.emit(conv.id, "error", { message: say(HUB_TEXT.recoveryFailed, { error: errorMessage(error) }) });
+				if (!(error instanceof AgentSessionError)) this.emit(conv.id, "error", { message: say(HUB_TEXT.recoveryFailed, { error: errorMessage(error) }) });
 			}
 		}
 	}
@@ -1017,7 +1017,7 @@ export class Hub {
 	/** `images` are names of files already uploaded to the media folder; unknown names are dropped. */
 	async sendText(convId: string, text: string, src: Source, trust: Trust, images: string[] = [], referenceIds?: unknown, checked = false, submissionId?: string): Promise<void> {
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
-		this.requireVisiblePersona(convId);
+		this.requireVisibleAgent(convId);
 		if (submissionId !== undefined && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(submissionId)) throw new SecurityRuntimeError("held_conflict");
 		const context = { ...(submissionId ? { key: JSON.stringify(["message", convId, submissionId]), submissionId } : {}),
 			snapshot: structuredClone({ text, src, trust, images, referenceIds }) };
@@ -1046,7 +1046,7 @@ export class Hub {
 		if (!body && attached.length === 0 && references.length === 0) return;
 		const attachmentSnapshot = this.attachments(prompt.images);
 		const send = async (receipt?: (ref: SecurityReceipt) => void) => {
-			this.requireVisiblePersona(convId);
+			this.requireVisibleAgent(convId);
 			if (receipt && prompt.images.some((name) => !dir || !mediaFile(dir, name))) throw new SecurityRuntimeError("dispatch_failed");
 			// A message stored now would cancel the session replacement in progress (it admits no new user message).
 			if (compact !== null && this.rt(convId).rotating) return this.refuseCompact(convId, COMPACT_REFUSED.session, receipt !== undefined);
@@ -1373,7 +1373,7 @@ export class Hub {
 	 */
 	async rotateSession(convId: string, reason: RotationReason): Promise<ConversationInfo> {
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
-		this.requireVisiblePersona(convId);
+		this.requireVisibleAgent(convId);
 		const conv = this.store.getConversation(convId);
 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
 		const rt = this.rt(convId);
@@ -1923,7 +1923,7 @@ export class Hub {
 
 	/** Sends input once. Native same-session compaction owns overflow recovery, never gateway replay. */
 	private async prompt(convId: string, body: string, images: string[] = [], messageSeq?: number, admitted = false, attachmentSnapshot?: ReturnType<Hub["attachments"]>, protectedPayload = false): Promise<void> {
-		this.requireVisiblePersona(convId);
+		this.requireVisibleAgent(convId);
 		const conv = this.store.getConversation(convId);
 		if (!conv) return;
 		const rt = this.rt(convId);
@@ -1989,7 +1989,7 @@ export class Hub {
 			if (refused && input) this.emit(convId, "main.input.handled", { input_seq: input.seq, reason: "prompt_rejected" });
 			if (protectedPayload) throw new SecurityRuntimeError("dispatch_unknown");
 			if (retired) return;
-			if (error instanceof PersonaSessionError) return; // The definition failure was already persisted and broadcast.
+			if (error instanceof AgentSessionError) return; // The definition failure was already persisted and broadcast.
 			const message = errorMessage(error);
 			this.emit(convId, "error", refused ? { kind: "compaction-required", message: say(COMPACTION_REQUIRED_MESSAGE) } : this.continuityError(message));
 		} finally {
@@ -2099,16 +2099,16 @@ export class Hub {
 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
 		const { sessionId } = await this.ensureSession(conv);
 		const { commands } = await this.requireOmo().command<{ commands: { name: string; description?: string; source: string }[] }>("get_commands", { sessionId });
-		const visible = conv.personaId ? allowedPersonaCommands(commands, this.personaSkills(conv.personaId)) : commands;
+		const visible = conv.agentId ? allowedAgentCommands(commands, this.agentSkills(conv.agentId)) : commands;
 		const listed = visible.map((c) => ({ name: c.name, description: c.description ?? "", source: c.source }));
 		const own = [...(this.options.versionReport ? [VERSION_COMMAND] : []), ...(this.options.usageReport ? [USAGE_COMMAND] : []), COMPACT_COMMAND];
 		return [...listed.filter((c) => !own.some((command) => command.name === c.name)), ...own];
 	}
 
-	/** The persona's skills allowlist (D4.2, merged definition `skills`); the extension limits the session to the same set. */
-	private personaSkills(personaId: string): ReadonlySet<string> {
-		const files = this.options.personas ?? new PersonaFileStore();
-		const skills = mergePersonaDefinition(files.read(personaId), files.readDefaults()).fields.skills;
+	/** The agent's skills allowlist (D4.2, merged definition `skills`); the extension limits the session to the same set. */
+	private agentSkills(agentId: string): ReadonlySet<string> {
+		const files = this.options.agents ?? new AgentFileStore();
+		const skills = mergeAgentDefinition(files.read(agentId), files.readDefaults()).fields.skills;
 		return new Set(Array.isArray(skills) ? skills.filter((skill): skill is string => typeof skill === "string") : []);
 	}
 
@@ -2695,11 +2695,11 @@ export class Hub {
 		return this.store.mainTurn(conv) !== null || this.store.pendingMainUsers(conv).length > 0;
 	}
 
-	private requireVisiblePersona(convId: string): void {
-		if (this.deletingPersonas.has(convId)) throw new Error("persona_busy");
+	private requireVisibleAgent(convId: string): void {
+		if (this.deletingAgents.has(convId)) throw new Error("agent_busy");
 		const conv = this.store.getConversation(convId);
-		if (conv?.personaId && !this.store.listConversations(false).some((visible) => visible.id === convId)) {
-			throw new Error("persona_hidden");
+		if (conv?.agentId && !this.store.listConversations(false).some((visible) => visible.id === convId)) {
+			throw new Error("agent_hidden");
 		}
 	}
 
@@ -2870,27 +2870,27 @@ export class Hub {
 	private openSession(conv: ConversationInfo) {
 		const storedPath = conv.threadId?.startsWith("/") ? conv.threadId : null;
 		const sessionPath = storedPath ?? `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${conv.id}.jsonl`;
-		let persona: MergedPersonaDefinition | undefined;
+		let agent: MergedAgentDefinition | undefined;
 		let cwd = this.options.cwd;
 		let model = this.savedModel();
-		if (conv.personaId) {
+		if (conv.agentId) {
 			try {
-				const files = this.options.personas ?? new PersonaFileStore();
-				persona = mergePersonaDefinition(files.read(conv.personaId), files.readDefaults());
-				cwd = join(files.root, conv.personaId, "knowledge");
-				const selected = persona.fields.model;
+				const files = this.options.agents ?? new AgentFileStore();
+				agent = mergeAgentDefinition(files.read(conv.agentId), files.readDefaults());
+				cwd = join(files.root, conv.agentId, "knowledge");
+				const selected = agent.fields.model;
 				if (selected !== undefined) {
 					if (typeof selected !== "object" || selected === null ||
 						!("provider" in selected) || typeof selected.provider !== "string" || !selected.provider.trim() ||
 						!("modelId" in selected) || typeof selected.modelId !== "string" || !selected.modelId.trim()) {
-						throw new PersonaDefinitionError("model", "provider and modelId required");
+						throw new AgentDefinitionError("model", "provider and modelId required");
 					}
 					model = { provider: selected.provider, modelId: selected.modelId };
 				}
 			} catch {
 				// File/parser errors can contain private paths or definition text. Publish only the stable code.
-				this.emit(conv.id, "error", { kind: "persona-definition", message: "persona_definition_invalid" });
-				throw new PersonaSessionError();
+				this.emit(conv.id, "error", { kind: "agent-definition", message: "agent_definition_invalid" });
+				throw new AgentSessionError();
 			}
 		}
 		const opened = this.requireOmo().command<{ sessionId: string; attached?: boolean; state?: {
@@ -2901,17 +2901,17 @@ export class Hub {
 			sessionPath,
 			// Native ignores creation defaults when the session file already exists.
 			...(model ?? {}),
-			...(typeof persona?.fields.thinking === "string" ? { thinkingLevel: persona.fields.thinking } : {}),
+			...(typeof agent?.fields.thinking === "string" ? { thinkingLevel: agent.fields.thinking } : {}),
 			cwd,
 			permissionPreset: this.options.permissionPreset,
 			retain_on_disconnect: true,
 			kind: "interactive",
 			promptSurface: "app",
-			context: conv.personaId
-				? { zgw_conv: conv.id, zgw_role: "persona", zgw_persona: conv.personaId }
+			context: conv.agentId
+				? { zgw_conv: conv.id, zgw_role: "agent", zgw_agent: conv.agentId }
 				: { zgw_conv: conv.id, zgw_role: "main" },
 		});
-		return { sessionPath, opened, persona };
+		return { sessionPath, opened, agent };
 	}
 
 	private watchAsk(conv: string, toolCallId: string, args: unknown): void {
@@ -2956,7 +2956,7 @@ export class Hub {
 
 	private async ensureSession(conv: ConversationInfo, duringRotation = false): Promise<OpenResult> {
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
-		if (!duringRotation) this.requireVisiblePersona(conv.id);
+		if (!duringRotation) this.requireVisibleAgent(conv.id);
 		if (this.omoStatus !== "ready") throw new Error("omo_not_ready");
 		if (this.closeUncertain(conv.id)) throw new Error("session_close_unknown: source retained; verify native closure before retry");
 		const rt = this.rt(conv.id);
@@ -2964,7 +2964,7 @@ export class Hub {
 		if (rt.sessionId) return { sessionId: rt.sessionId, streaming: rt.running };
 		if (rt.opening) return rt.opening;
 		const generation = this.generation;
-		const { sessionPath, opened, persona } = this.openSession(conv);
+		const { sessionPath, opened, agent } = this.openSession(conv);
 		const opening = opened
 			.then(async (data) => {
 				if (generation !== this.generation || this.omoStatus !== "ready") throw new Error("stale_open_session");
@@ -2980,19 +2980,19 @@ export class Hub {
 				}
 				const owner = { conv: conv.id, scope: this.conversationScope(conv.id), sessionId: data.sessionId, sessionPath };
 				if (!this.bindScopedUiOwner(owner)) throw new Error("omo_owner_not_ready");
-				if (persona && data.attached !== true) {
+				if (agent && data.attached !== true) {
 					// Notification policy is a session snapshot too; edits must not change a live session.
-					this.emit(conv.id, "persona.applied", { sha: persona.sha, at: new Date(this.now()).toISOString(), notify: persona.fields.notify === true });
+					this.emit(conv.id, "agent.applied", { sha: agent.sha, at: new Date(this.now()).toISOString(), notify: agent.fields.notify === true });
 					let warnings: { code: string; message: string }[] = [];
 					try {
 						const result = await this.requireOmo().command<{ warnings?: { code: string; message: string }[] } | null>(
-							"extension_request", { sessionId: data.sessionId, name: "zgw.persona_warnings" });
+							"extension_request", { sessionId: data.sessionId, name: "zgw.agent_warnings" });
 						if (Array.isArray(result?.warnings)) warnings = result.warnings;
-						else console.error(`persona startup warnings failed (${conv.id}): invalid warnings response`);
+						else console.error(`agent startup warnings failed (${conv.id}): invalid warnings response`);
 					} catch (error) {
-						console.error(`persona startup warnings failed (${conv.id}): ${errorMessage(error)}`);
+						console.error(`agent startup warnings failed (${conv.id}): ${errorMessage(error)}`);
 					}
-					for (const warning of warnings) this.emit(conv.id, "notice", { kind: "persona-warning", level: "warning", ...warning });
+					for (const warning of warnings) this.emit(conv.id, "notice", { kind: "agent-warning", level: "warning", ...warning });
 				}
 				this.syncScopedQuestions(owner, data.state?.pendingQuestions ?? []);
 				this.publishActivity(conv.id);

@@ -19,7 +19,7 @@ zigmini has two surfaces.
 
 The web screen has three parts.
 
-- Left sidebar: the conversation list, the new conversation button (+), the work status area, your profile and the agent profile. The "엔진" (engine) badge at the top shows the engine connection.
+- Left sidebar: the conversation list, the new conversation button (+), the work status area, your profile and the default agent profile. The "엔진" (engine) badge at the top shows the engine connection.
 - Center chat: the header, the message list and the input box.
 - Right panels: the inbox, settings and the event panel open here.
 
@@ -212,8 +212,8 @@ The profile sits at the bottom of the sidebar.
 | Target | How | Rules |
 | --- | --- | --- |
 | Your nickname | Double-click your profile. | Up to 20 characters. Blank shows the default of the screen language: "Me" in English, "나" in Korean. |
-| Agent name | Double-click the agent profile. | Up to 10 Korean or 20 Latin characters. Too long and it isn't changed. Blank shows the default of the screen language: "Zig" in English, "지그" in Korean. A name you set stays as you wrote it in both languages. |
-| Agent icon | Double-click the agent icon. | PNG, JPEG or WebP, 1 MB at most. The center is cropped to a square. You can go back to the default icon. |
+| Default agent name | Double-click the default agent profile. | Up to 10 Korean or 20 Latin characters. Too long and it isn't changed. Blank shows the default of the screen language: "Zig" in English, "지그" in Korean. A name you set stays as you wrote it in both languages. |
+| Default agent icon | Double-click the default agent icon. | PNG, JPEG or WebP, 1 MB at most. The center is cropped to a square. You can go back to the default icon. |
 
 In a name field, Enter saves and Esc cancels. Leaving the field also saves. Names are stored on the gateway. If that fails, only this browser shows the new name.
 
@@ -311,23 +311,25 @@ Voice features work only while voice is on (음성 켜짐).
 - App: short press the header status tag (for example "작업 상태 확인 중") to open the gateway connection screen, then tap its 매뉴얼 button. The "English" button switches to the English version. 닫기 (close) or Back returns to the connection screen.
 - When the gateway does not serve the manual, the notice "이 게이트웨이 버전에는 매뉴얼이 없습니다" (this gateway version has no manual) shows. Update the gateway to read it.
 
-### 2.11 Personas
+### 2.11 Agents
 
-A persona is a conversation with a role, which you create on the web. Each persona has its own conversation, history, engine session and knowledge folder. It's separate from main (Zig). Main stays your assistant and keeps managing work and the inbox. A persona does one job, like interview practice, and doesn't manage work or other sessions. No personas come built in.
+An agent is a conversation with a role, which you create on the web. Each agent has its own conversation, history, engine session and knowledge folder. It's separate from the default agent (main, Zig). The default agent stays your assistant and keeps managing work and the inbox. An agent does one job, like interview practice, and doesn't manage work or other sessions. No agents come built in.
+
+Terms: the default agent (main, Zig) is the conversation the gateway has from the start. An agent is a role conversation that you create. A work session or a sub-task is a separate engine session that runs one job; it is not an agent.
 
 ```zigmini-diagram
-{"version":1,"title":"Main, persona and work sessions","nodes":[{"id":"user","label":"You"},{"id":"main","label":"Main (Zig)"},{"id":"persona","label":"Persona conversation"},{"id":"work","label":"Work"},{"id":"knowledge","label":"Persona knowledge folder"}],"edges":[{"from":"user","to":"main"},{"from":"user","to":"persona"},{"from":"main","to":"work"},{"from":"persona","to":"knowledge"}]}
+{"version":1,"title":"Default agent, agents and work sessions","nodes":[{"id":"user","label":"You"},{"id":"main","label":"Default agent (main, Zig)"},{"id":"agent","label":"Agent conversation"},{"id":"work","label":"Work"},{"id":"knowledge","label":"Agent knowledge folder"}],"edges":[{"from":"user","to":"main"},{"from":"user","to":"agent"},{"from":"main","to":"work"},{"from":"agent","to":"knowledge"}]}
 ```
 
-- **Sidebar.** Personas appear in their own group. The **⋯** button beside the group name (or **페르소나** at the top of the chat) opens the persona screen with three views: 목록 (list), 공통 기본값 (shared defaults) and 보관함 (trash). You create and edit personas only on this screen: **+ 페르소나** in 목록 creates one, and **편집** (edit) on a row opens its editor. The sidebar and the chat header have no add or edit button.
-- **Editor.** Name and a one-line purpose are required. Optional fields: icon, model (provider and model ID, both filled or both empty; empty means the gateway's current model), thinking level, skill allow list, web research (web_search, webfetch), app notification when a reply ends, gateway and install rules on or off, and the MEMORY.md size limit (0 to 32768 bytes). Shell and code execution are always off. Each field shows where its value comes from: package default, shared default or this persona. The body is the role instruction.
-- **Changes apply from the next session.** After you edit a persona, its header shows 정의 바뀜 · 새 세션부터 적용 (definition changed, applies from a new session). The open session keeps the old definition. Click the badge to start a new session with the edited one.
-- **Skills.** The "/" menu in a persona conversation hides skills outside its allow list.
-- **Knowledge.** The persona's file tools work only inside its knowledge folder. Upload source files in the persona's editor (페르소나 screen, 목록, 편집). With web research on, research notes are saved under `knowledge/notes/` with the source URL beside each fact. A persona can search only its own conversation history.
-- **Clone.** Cloning copies the definition, source files and MEMORY.md into a new persona named "<name> 사본". The conversation isn't copied.
-- **Delete and restore.** To delete, type the persona's exact name. The conversation is hidden, and the definition and knowledge move to 보관함 for 30 days. You can't delete during a running turn or an open question. Restore from 보관함 brings the conversation back.
-- **Main.** Zig can list personas (name, purpose, link) but can't talk to them. Trashed personas aren't listed.
-- **Android.** The app stays on the main conversation. Persona conversations are web only for now.
+- **Sidebar.** Agents appear in their own group. The **⋯** button beside the group name (or **Agents** at the top of the chat) opens the Agents screen with three views: **List**, **Shared defaults** and **Archive**. You create and edit agents only on this screen: **+ Agent** in **List** creates one, and **Edit** on a row opens its editor. The sidebar and the chat header have no add or edit button.
+- **Editor.** Name and a one-line purpose are required. Optional fields: icon, model (provider and model ID, both filled or both empty; empty means the gateway's current model), thinking level, skill allow list, web research (web_search, webfetch), app notification when a reply ends, gateway and install rules on or off, and the MEMORY.md size limit (0 to 32768 bytes). Shell and code execution are always off. Each field shows where its value comes from: package default, shared default or this agent. The body is the role instruction.
+- **Changes apply from the next session.** After you edit an agent, its header shows **Definition changed · applies from the next session**. The open session keeps the old definition. Click the badge to start a new session with the edited one.
+- **Skills.** The "/" menu in an agent conversation hides skills outside its allow list.
+- **Knowledge.** The agent's file tools work only inside its knowledge folder. Upload source files in the agent's editor (**Agents** screen, **List**, **Edit**). With web research on, research notes are saved under `knowledge/notes/` with the source URL beside each fact. An agent can search only its own conversation history.
+- **Clone.** Cloning copies the definition, source files and MEMORY.md into a new agent named "<name> 사본". The conversation isn't copied.
+- **Delete and restore.** To delete, type the agent's exact name. The conversation is hidden, and the definition and knowledge move to **Archive** for 30 days. You can't delete during a running turn or an open question. **Restore** in **Archive** brings the conversation back.
+- **Default agent.** Zig can list agents (name, purpose, link) but can't talk to them. Trashed agents aren't listed.
+- **Android.** The app stays on the default agent (main) conversation. Agent conversations are web only for now.
 
 ## 3. Keyboard shortcuts
 
@@ -353,9 +355,9 @@ A persona is a conversation with a role, which you create on the web. Each perso
 | Tab, Shift+Tab | Settings | Focus cycles inside settings. |
 | Esc | Manual | Closes the manual and returns to settings. |
 | Tab, Shift+Tab | Manual | Focus cycles inside the manual. |
-| Enter | Nickname or agent name field | Saves. |
-| Esc | Nickname or agent name field | Closes without change. |
-| Esc | Agent icon editor | Closes without change. |
+| Enter | Nickname or default agent name field | Saves. |
+| Esc | Nickname or default agent name field | Closes without change. |
+| Esc | Default agent icon editor | Closes without change. |
 
 Ctrl shortcuts do nothing with Cmd, Alt or Shift held. They match by key position, so a Korean layout works too.
 

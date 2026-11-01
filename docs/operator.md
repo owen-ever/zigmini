@@ -188,17 +188,17 @@ The pinned engine forwards the response/auxiliary stream kind to the existing `b
 
 The rule becomes available to all installations only after a release containing it is installed and new sessions load it. A source change or dev merge does not update an installed gateway. Keep existing local writing guidance until that release is installed. Then the operator can remove only the redundant ASD-STE100 guidance from `rules.md`, while keeping the response-language preference and other installation rules. No automatic rewrite of local rules is required.
 
-### Persona folders
+### Agent folders
 
-Personas live in `~/.zigmini/personas/`. The gateway owns this folder; edit personas on the web, not by hand.
+Agents live in `~/.zigmini/agents/`. The gateway owns this folder; edit agents on the web, not by hand.
 
-- `<id>/persona.md`: the definition. YAML front matter holds the settings, the body holds the role instruction. Unknown keys are kept and ignored. The file is at most 32,768 bytes.
-- `<id>/history/`: the last 20 previous versions of `persona.md`.
-- `<id>/knowledge/`: `MEMORY.md`, `source/` (uploaded files) and `notes/`. The persona's file tools can't leave this folder, and symlinks that point outside are refused.
+- `<id>/agent.md`: the definition. YAML front matter holds the settings, the body holds the role instruction. Unknown keys are kept and ignored. The file is at most 32,768 bytes.
+- `<id>/history/`: the last 20 previous versions of `agent.md`.
+- `<id>/knowledge/`: `MEMORY.md`, `source/` (uploaded files) and `notes/`. The agent's file tools can't leave this folder, and symlinks that point outside are refused.
 - `defaults.md` and `.history/`: the shared defaults and their previous versions.
-- `.trash/<id>-<time>/`: deleted personas. Restoring moves the folder back and shows the conversation again.
+- `.trash/<id>-<time>/`: deleted agents. Restoring moves the folder back and shows the conversation again.
 
-Cleanup (정리) in 설정 lists trash folders older than 30 days as `persona-trash` candidates. Nothing is removed until you select and clean them. Deleted personas' conversations stay hidden in the DB.
+Cleanup (정리) in 설정 lists trash folders older than 30 days as `agent-trash` candidates. Nothing is removed until you select and clean them. Deleted agents' conversations stay hidden in the DB.
 
 ### Update procedure
 

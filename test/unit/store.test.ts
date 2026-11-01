@@ -4,10 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Database } from "bun:sqlite";
 import { Store } from "../../src/store.ts";
-import { STORE_GUARDS, load as loadPersonaGuards } from "./persona-store-columns.guards.ts";
+import { STORE_GUARDS, load as loadAgentGuards } from "./agent-store-columns.guards.ts";
 
-for (const guard of STORE_GUARDS) test(`persona store guard: ${guard.name}`, async () =>
-	guard.run(await loadPersonaGuards(join(import.meta.dir, "../../src"))));
+for (const guard of STORE_GUARDS) test(`agent store guard: ${guard.name}`, async () =>
+	guard.run(await loadAgentGuards(join(import.meta.dir, "../../src"))));
 
 const dirs: string[] = [];
 function tempDir(): string {

@@ -8,7 +8,7 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.loading" to ("Checking the gateway…" to "게이트웨이 확인 중…"),
     "screens.close" to ("Close" to "닫기"),
     "screens.cancel" to ("Cancel" to "취소"),
-    "screens.send" to ("Send" to "보내기"),
+    "screens.send" to ("Submit" to "보내기"),
     "screens.sending" to ("Sending…" to "보내는 중…"),
     "screens.retry" to ("Try again" to "다시 시도"),
     "screens.yes" to ("Yes" to "예"),

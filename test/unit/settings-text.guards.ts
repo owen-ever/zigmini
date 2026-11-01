@@ -273,7 +273,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 					[ROOTS.omo]: [entry("current", "link", 0), entry("5.1.30-zgw", "dir", DAY), entry("5.1.19-zgw", "dir", 3 * DAY), entry("5.0.1", "dir", 30 * DAY)],
 					[ROOTS.update]: [entry("request-1.json", "file", 8 * DAY)],
 					[ROOTS.tmp]: [entry("zgw-old", "dir", 8 * DAY)],
-					[`${ROOTS.personas}/.trash`]: [entry("old-folder", "dir", 31 * DAY)],
+					[`${ROOTS.agents}/.trash`]: [entry("old-folder", "dir", 31 * DAY)],
 				},
 				links: { [`${ROOTS.omo}/current`]: "5.1.30-zgw" },
 				units: [{ version: "5.1.1", verdict: "stop", pids: [4242], ageMs: 5, rssKb: 1 }],
@@ -284,7 +284,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const reasons = Object.fromEntries(found.map((candidate) => [candidate.kind, candidate.reason]));
 		deepStrictEqual(reasons, {
 			"db-backup": say({ en: "Outside the newest 10 and older than 30 days", ko: "최근 10개 밖이고 30일 지남" }),
-			"persona-trash": say({ en: "Agent archive folder older than 30 days", ko: "30일 지난 에이전트 보관 폴더" }),
+			"agent-trash": say({ en: "Agent archive folder older than 30 days", ko: "30일 지난 에이전트 보관 폴더" }),
 			"omo-version": say({ en: "Not the current (5.1.30-zgw) or previous version, and no process is running from it", ko: "현재(5.1.30-zgw)·직전 버전이 아니고 실행 중인 프로세스 없음" }),
 			"update-file": say({ en: "Update log or request file older than 7 days", ko: "7일 지난 업데이트 로그·요청 파일" }),
 			"temp-dir": say({ en: "Older than 7 days and no process uses it", ko: "7일 지났고 쓰는 프로세스 없음" }),

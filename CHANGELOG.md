@@ -5,8 +5,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - Improvement 253: the gateway server writes its fixed messages for people in the saved UI language (English or Korean, the `language` file of improvement 252; a missing file means English): HTTP `message` fields (update, manual, consent), chat notices and errors (compaction, session switch, recovery, work result notices), question cancel reasons, update progress labels, update results and notifications, `/version` and `/usage` replies, slash command descriptions, notification titles, the schema guard notice, security check hold text, formal verification and voice install texts, cleanup reasons and work watcher notes. The server reads the file each time it makes a message, so a language change needs no restart; a message already in the chat keeps its language. Machine values (`error`/`code` fields, event types), text sent to the engine, log lines, terminal CLI output and stored device names don't change. Profile default names follow the language ("Me"/"나", "Zig"/"지그"); a stored name equal to a built-in default reads as the current default, and a name the user set is kept. Compatibility: an installation without a `language` file now gets English server messages; choose 한국어 in the settings to keep Korean. `scripts/docker-image-check.sh` accepts the `/version` reply in both languages. Tests only: the formal verification guards (improvement 250) now kill every mutant of their regions (one unreachable throw recorded as equivalent), and the usage, update handoff and update text guards check the seconds, `ok: false` and the language of the mutant tree.
+- Improvement 254: the user-defined "persona" feature (improvement 231, never released) is renamed "agent" everywhere: web and app text in English and Korean, manual, README, operator and design docs (`docs/agent-sessions-design.md`), REST API `/api/agents` (was `/api/personas`), internal routes `/internal/agent*`, the database column `conversations.agent_id`, the folder `~/.zigmini/agents` with `<id>/agent.md`, the bridge extension `agent-control`, the tools `zgw_agent_list` and `zgw_agent_history_search`, session role `agent`, events `agent.applied`/`agent.updated`, the cleanup kind `agent-trash`, and code and test names. Zig is now the "default agent" (main); its name and icon setting is the "default agent profile". The English answer button of a question card in the chat is "Submit" (web and app); the composer send button stays "Send". Compatibility: no data migration, because no release had personas. A test install from a dev package keeps an unused `persona_id` column and `~/.zigmini/personas` folder; the gateway starts normally, ignores both, and shows old persona conversations as plain conversations.
 - Improvement 252: settings items for the check of messages to the engine, the output check and formal verification (master and per tool) use switches (`role=switch`) on the web and new Switch rows in the app; each item shows a one or two line summary with the full description in an info tooltip (web) or info dialog (app). New gateway-wide UI language (English or Korean) at `GET/PUT /api/settings/language`, stored in the gateway home `language` file written by the setup wizard (English when missing); web screens, tooltips, app screens and the manual follow it. Compatible: existing settings APIs are unchanged; installs whose wizard language was Korean keep Korean, others start in English. Server-sent fixed messages stay Korean for now (improvement 253).
-- Improvement 251: persona add and edit happen only in the 페르소나 screen. The web sidebar no longer has the "+ 페르소나" button under the persona group, and the persona chat header no longer has the "편집" button beside the name. Open the screen with "⋯" beside the group name or "페르소나" at the top of the chat, then use "+ 페르소나" or a row's "편집". No API or Android change.
+- Improvement 251: agent add and edit happen only in the Agents screen. The web sidebar no longer has the "+ Agent" button under the agent group, and the agent chat header no longer has the "Edit" button beside the name. Open the screen with "⋯" beside the group name or "Agents" at the top of the chat, then use "+ Agent" or a row's "Edit". No API or Android change.
 - Improvement 250: the security check group gets a separate output check switch "결과물 검사" (on by default; off makes `zigmini scan` exit 4 without scanning and removes the scan rule from the package agent rules of new sessions; this repository's test:all checks and the check of messages to the engine are not affected) and a formal verification switch (off by default) with one switch per tool (TLA+/TLC 1.7.4 today). Turning formal verification on installs `openjdk@21` with Homebrew (no `brew link`) and the pinned tla2tools.jar (size and SHA-256 checked); a missing Homebrew or a failed install leaves the switch off and shows the cause. New `bun run formal:check` runs the enabled, installed tools and skips the rest. The old "보안검사" button is now "엔진으로 가는 메시지 검사". No migration needed.
 - Docs only: patch notes record improvement 249 (new feature: work status view shows idle, foreground and background apart; background blinks only the lightning particle above the head).
 - Mutation suite repairs (bugs 228, 229, 232, 238-244; tests and test tooling only, no product behavior change):
@@ -18,7 +19,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   - Bug 240: a new failover guard keeps an existing `.original` on a selection error.
   - Bug 241: the fresh-install-check guard covers an option whose value position holds the next `--` option.
   - Bug 242: the schema-guard guard compares the whole refusal notice.
-  - Bug 243: the persona-history guard sends a non-integer limit and expects the default 20.
+  - Bug 243: the agent-history guard sends a non-integer limit and expects the default 20.
   - Bug 244: a private-strings guard checks that DEX strings skip the text-only patterns (MAC address, NAS volume path).
 - Security check unification (improvement 232, gateway part). The gateway now owns one security baseline:
   private terms you add in Settings > Security check ("보안 기준"), this Mac's home folder and account name
@@ -57,7 +58,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   required question until the question closes) and bug 237 (main compaction input over 200k tokens needs 1M
   context and fails without usage credits; this remains after the bug 234 engine fix). No behavior change.
 - Docs only: `docs/patch-notes-next.md` records bug 232 (a setup CLI mutation watcher gap
-  found by the persona-sessions full mutation run). No behavior change.
+  found by the agent-sessions full mutation run). No behavior change.
 - Plan only: `.omo/plans/security-scan-unification.md` turns the improvement 232 design into an executable plan:
   28 implementation todos in five phases (engine move to `src/security/`, gateway baseline store and export,
   `zigmini scan`, settings UI, then 블로그 -> 지그미니 -> 레이더 migration as separate works), six final checks,
@@ -78,41 +79,41 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   detection patterns and `ZGW_PRIVATE_SCAN_GIT_DIR` are unchanged. No product or operation change; no migration.
 
 - Docs only: `docs/patch-notes-next.md` improvement 231 records a review of formal verification tools (TLA+, Alloy, Z3, Dafny, Lean 4, Coq/Rocq) with project candidates, selection rules, cost and licenses checked against the official repositories. No product or operation change.
-- Persona sessions: compaction, manual `/compact`, context overflow, compaction failure,
-  forced rotation and restart recovery are covered for persona chats by a contract suite. A
-  MEMORY.md over the size cap now shows a warning in the persona conversation.
-- Persona sessions: Android regression tests confirm the app stays on the main conversation
-  and ignores persona conversations. No app change.
-- Persona sessions: web persona screens (sidebar group, editor with field origins, defaults,
+- Agent sessions: compaction, manual `/compact`, context overflow, compaction failure,
+  forced rotation and restart recovery are covered for agent chats by a contract suite. A
+  MEMORY.md over the size cap now shows a warning in the agent conversation.
+- Agent sessions: Android regression tests confirm the app stays on the main conversation
+  and ignores agent conversations. No app change.
+- Agent sessions: web agent screens (sidebar group, editor with field origins, defaults,
   clone, delete with name retype, 보관함 restore, knowledge files and source upload, stale
-  badge with 새 세션). The "/" menu hides skills a persona may not use.
-- Persona sessions: personas can search only their own conversation history
-  (`zgw_persona_history_search`); with `tools.web` on, research notes go to
+  badge with 새 세션). The "/" menu hides skills an agent may not use.
+- Agent sessions: agents can search only their own conversation history
+  (`zgw_agent_history_search`); with `tools.web` on, research notes go to
   `knowledge/notes/` with source URLs.
-- Persona sessions: gateway restart and update readiness accepts open persona sessions with
+- Agent sessions: gateway restart and update readiness accepts open agent sessions with
   the same owner and continuity checks as main. Main and work behavior is unchanged.
-- Persona sessions: main gets a read-only `zgw_persona_list` tool (name, description, link;
-  trashed personas are never listed).
-- Persona sessions: the hub opens a persona conversation with its own knowledge folder, model
+- Agent sessions: main gets a read-only `zgw_agent_list` tool (name, description, link;
+  trashed agents are never listed).
+- Agent sessions: the hub opens an agent conversation with its own knowledge folder, model
   and thinking from the merged definition; a broken definition shows an error instead of opening.
-  Reply notifications for persona chats follow the `notify` field (off by default).
-- Persona sessions: trusted-device REST API `/api/personas` (list, create, edit, clone,
+  Reply notifications for agent chats follow the `notify` field (off by default).
+- Agent sessions: trusted-device REST API `/api/agents` (list, create, edit, clone,
   delete with name retype, trash restore, common defaults, knowledge file list and `source/`
-  upload). Deleting is refused while the persona conversation has a running turn or open question.
-- Persona sessions: gateway cleanup (GC) lists and removes persona trash entries older than
-  30 days (`persona-trash` kind). Hidden conversation rows stay in the database.
-- Persona sessions: new bridge extension `persona-control` gives persona sessions their
+  upload). Deleting is refused while the agent conversation has a running turn or open question.
+- Agent sessions: gateway cleanup (GC) lists and removes agent trash entries older than
+  30 days (`agent-trash` kind). Hidden conversation rows stay in the database.
+- Agent sessions: new bridge extension `agent-control` gives agent sessions their
   instructions, MEMORY.md snapshot and a tool allowlist (no shell or code execution; file
-  writes only inside the persona `knowledge/` folder).
-- Persona sessions: persona file store under `~/.zigmini/personas` with definition history
+  writes only inside the agent `knowledge/` folder).
+- Agent sessions: agent file store under `~/.zigmini/agents` with definition history
   (newest 20), clone, trash (`.trash/`) and restore.
-- Persona sessions: persona definition model and field registry (`src/persona/`): YAML
+- Agent sessions: agent definition model and field registry (`src/agent/`): YAML
   frontmatter definitions, common defaults merge, unknown keys kept, `bash`/`eval` rejected.
-- Persona sessions (improvement 231): conversations get `persona_id` and `hidden` columns
+- Agent sessions (improvement 231): conversations get `agent_id` and `hidden` columns
   (added automatically on start); hidden conversations leave the conversation list but stay
   recoverable. No migration step needed.
-- Add the persona sessions design draft (improvement 231,
-  `docs/persona-sessions-design.md`): user-defined specialist chats with their own
+- Add the agent sessions design draft (improvement 231,
+  `docs/agent-sessions-design.md`): user-defined specialist chats with their own
   engine session and knowledge folder, separate from the main assistant.
   Documentation only; no behavior change.
 - App: the open 쪽지 (memo) now hides the chat input and the "새 앱 버전" row and fills

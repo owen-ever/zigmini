@@ -156,14 +156,14 @@ Bun.serve({
 			});
 		}
 		const research = [...messages].reverse().find(message =>
-			message.role === "user" && messageText(message).startsWith("ZGW_TEST_PERSONA_RESEARCH "));
+			message.role === "user" && messageText(message).startsWith("ZGW_TEST_AGENT_RESEARCH "));
 		if (research) {
-			const source = messageText(research).slice("ZGW_TEST_PERSONA_RESEARCH ".length);
+			const source = messageText(research).slice("ZGW_TEST_AGENT_RESEARCH ".length);
 			const fetched = messages.find(message => message.role === "tool" && message.tool_call_id === "research-fetch");
 			const written = messages.some(message => message.role === "tool" && message.tool_call_id === "research-write");
 			const stream = !fetched
 				? toolStream([{ id: "research-fetch", name: "webfetch", args: { url: source, format: "text" } }])
-				: messageText(fetched).includes("persona_tool_not_allowed") || written
+				: messageText(fetched).includes("agent_tool_not_allowed") || written
 					? chunk({ role: "assistant", content: "RESEARCH_DONE" }, null) + chunk({}, "stop")
 					: toolStream([{ id: "research-write", name: "write", args: {
 						path: "notes/companies/acme.md",

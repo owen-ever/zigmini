@@ -584,7 +584,7 @@ export class Store {
 		if (!columns.some((c) => c.name === "omo_cursor")) this.db.exec("ALTER TABLE conversations ADD COLUMN omo_cursor TEXT");
 		if (!columns.some((c) => c.name === "session_started_at")) this.db.exec("ALTER TABLE conversations ADD COLUMN session_started_at TEXT");
 		if (!columns.some((c) => c.name === "handoff")) this.db.exec("ALTER TABLE conversations ADD COLUMN handoff TEXT");
-		if (!columns.some((c) => c.name === "persona_id")) this.db.exec("ALTER TABLE conversations ADD COLUMN persona_id TEXT");
+		if (!columns.some((c) => c.name === "agent_id")) this.db.exec("ALTER TABLE conversations ADD COLUMN agent_id TEXT");
 		if (!columns.some((c) => c.name === "hidden")) this.db.exec("ALTER TABLE conversations ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0");
 		const memoColumns = this.db.query<{ name: string }, []>("PRAGMA table_info(memo)").all();
 		if (!memoColumns.some((c) => c.name === "images")) this.db.exec("ALTER TABLE memo ADD COLUMN images TEXT NOT NULL DEFAULT '[]'");
@@ -1202,20 +1202,20 @@ export class Store {
 	/** Internal callers retain access to hidden rows; snapshots request visible rows only. */
 	listConversations(includeHidden = true): ConversationInfo[] {
 		const rows = this.db
-			.query<{ id: string; title: string; thread_id: string | null; created_at: string; persona_id: string | null }, [number]>(
-				"SELECT id, title, thread_id, created_at, persona_id FROM conversations WHERE ? OR hidden = 0 ORDER BY created_at",
+			.query<{ id: string; title: string; thread_id: string | null; created_at: string; agent_id: string | null }, [number]>(
+				"SELECT id, title, thread_id, created_at, agent_id FROM conversations WHERE ? OR hidden = 0 ORDER BY created_at",
 			)
 			.all(Number(includeHidden));
-		return rows.map((r) => ({ id: r.id, title: r.title, threadId: r.thread_id, createdAt: r.created_at, personaId: r.persona_id }));
+		return rows.map((r) => ({ id: r.id, title: r.title, threadId: r.thread_id, createdAt: r.created_at, agentId: r.agent_id }));
 	}
 
 	getConversation(id: string): ConversationInfo | null {
 		return this.listConversations().find((c) => c.id === id) ?? null;
 	}
 
-	createConversation(id: string, title: string, personaId?: string): ConversationInfo {
+	createConversation(id: string, title: string, agentId?: string): ConversationInfo {
 		const createdAt = new Date().toISOString();
-		this.db.query("INSERT OR IGNORE INTO conversations (id, title, thread_id, created_at, persona_id) VALUES (?, ?, NULL, ?, ?)").run(id, title, createdAt, personaId ?? null);
+		this.db.query("INSERT OR IGNORE INTO conversations (id, title, thread_id, created_at, agent_id) VALUES (?, ?, NULL, ?, ?)").run(id, title, createdAt, agentId ?? null);
 		const conv = this.getConversation(id);
 		if (!conv) throw new Error(`conversation_create_failed:${id}`);
 		return conv;
@@ -1323,18 +1323,18 @@ export class Store {
 	}
 
 	/**
-	 * Text of the user and assistant messages in the one conversation that belongs to `personaId`.
-	 * The persona join is the only scope: no caller-supplied conversation id exists. `%`, `_` and `\` in the query match literally.
+	 * Text of the user and assistant messages in the one conversation that belongs to `agentId`.
+	 * The agent join is the only scope: no caller-supplied conversation id exists. `%`, `_` and `\` in the query match literally.
 	 */
-	searchPersonaHistory(personaId: string, query: string, limit: number): { seq: number; type: string; ts: string; text: string }[] {
+	searchAgentHistory(agentId: string, query: string, limit: number): { seq: number; type: string; ts: string; text: string }[] {
 		if (query === "" || limit < 1) return [];
 		const pattern = `%${query.replace(/[\\%_]/g, "\\$&")}%`;
 		return this.db.query<{ seq: number; type: string; ts: string; text: string }, [string, string, number]>(`
 			SELECT e.seq, e.type, e.ts, json_extract(e.data, '$.text') AS text
 			FROM events AS e JOIN conversations AS c ON c.id = e.conv
-			WHERE c.persona_id = ? AND e.type IN ('message.user', 'message.final')
+			WHERE c.agent_id = ? AND e.type IN ('message.user', 'message.final')
 				AND json_extract(e.data, '$.text') LIKE ? ESCAPE '\\'
-			ORDER BY e.seq DESC LIMIT ?`).all(personaId, pattern, Math.min(limit, 50));
+			ORDER BY e.seq DESC LIMIT ?`).all(agentId, pattern, Math.min(limit, 50));
 	}
 
 	getSetting(key: string): string | null {

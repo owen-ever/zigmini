@@ -1,0 +1,99 @@
+{
+  "target": "small server texts (manual, question title, schema guard, security check, store, persona files)",
+  "seed": 236937257,
+  "count": 8,
+  "candidates": 18,
+  "excluded": {},
+  "ms": 766,
+  "results": [
+    {
+      "id": "src/manual.ts#statement-deletion#0#if (lang === null) return Response.json({ error: \"unknown_lang\", message: say(UNKNOWN_LANG) }, { status: 400 });",
+      "file": "src/manual.ts",
+      "line": 32,
+      "operator": "statement-deletion",
+      "before": "\tif (lang === null) return Response.json({ error: \"unknown_lang\", message: say(UNKNOWN_LANG) }, { status: 400 });",
+      "after": "",
+      "killedBy": "manual-messages-follow-the-server-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/manual.ts#equality-flip#0#if (lang === null) return Response.json({ error: \"unknown_lang\", message: say(UNKNOWN_LANG) }, { status: 400 });",
+      "file": "src/manual.ts",
+      "line": 32,
+      "operator": "equality-flip",
+      "before": "\tif (lang === null) return Response.json({ error: \"unknown_lang\", message: say(UNKNOWN_LANG) }, { status: 400 });",
+      "after": "\tif (lang !== null) return Response.json({ error: \"unknown_lang\", message: say(UNKNOWN_LANG) }, { status: 400 });",
+      "killedBy": "manual-messages-follow-the-server-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/manual.ts#statement-deletion#0#return Response.json({ error: \"manual_missing\", message: say(MANUAL_MISSING) }, { status: 404 });",
+      "file": "src/manual.ts",
+      "line": 35,
+      "operator": "statement-deletion",
+      "before": "\t\treturn Response.json({ error: \"manual_missing\", message: say(MANUAL_MISSING) }, { status: 404 });",
+      "after": "",
+      "killedBy": "manual-messages-follow-the-server-language: ENOENT: no such file or directory, open '/tmp/zgw-mutant-run-kkLDrU/zgw-misc-manual-ZoIzye/manual.md'",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/repo-security-setting.ts#logical-flip#1#if (argv.includes(\"--help\") || argv.includes(\"-h\") || readVoiceSetting(file)) return null;",
+      "file": "src/repo-security-setting.ts",
+      "line": 19,
+      "operator": "logical-flip",
+      "before": "\tif (argv.includes(\"--help\") || argv.includes(\"-h\") || readVoiceSetting(file)) return null;",
+      "after": "\tif (argv.includes(\"--help\") || argv.includes(\"-h\") && readVoiceSetting(file)) return null;",
+      "killedBy": "repository-check-notice-names-the-label-of-its-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#return typeof title === \"string\" && title.trim() !== \"\" ? title : say(UNTITLED_QUESTION);",
+      "file": "src/store.ts",
+      "line": 2619,
+      "operator": "equality-flip",
+      "before": "\t\t\t\treturn typeof title === \"string\" && title.trim() !== \"\" ? title : say(UNTITLED_QUESTION);",
+      "after": "\t\t\t\treturn typeof title !== \"string\" && title.trim() !== \"\" ? title : say(UNTITLED_QUESTION);",
+      "killedBy": "untitled-question-fallback-follows-the-server-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/repo-security-setting.ts#logical-flip#0#if (argv.includes(\"--help\") || argv.includes(\"-h\") || readVoiceSetting(file)) return null;",
+      "file": "src/repo-security-setting.ts",
+      "line": 19,
+      "operator": "logical-flip",
+      "before": "\tif (argv.includes(\"--help\") || argv.includes(\"-h\") || readVoiceSetting(file)) return null;",
+      "after": "\tif (argv.includes(\"--help\") && argv.includes(\"-h\") || readVoiceSetting(file)) return null;",
+      "killedBy": "repository-check-notice-names-the-label-of-its-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/repo-security-setting.ts#statement-deletion#0#return DISABLED_TEXT[lang];",
+      "file": "src/repo-security-setting.ts",
+      "line": 20,
+      "operator": "statement-deletion",
+      "before": "\treturn DISABLED_TEXT[lang];",
+      "after": "",
+      "killedBy": "repository-check-notice-names-the-label-of-its-language: undefined is not an object (evaluating 'en.includes')",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#return say(TOO_NEW, { schema, version: globalVersion ?? say(VERSION_UNKNOWN) });",
+      "file": "src/engine/schema-guard.ts",
+      "line": 140,
+      "operator": "statement-deletion",
+      "before": "\treturn say(TOO_NEW, { schema, version: globalVersion ?? say(VERSION_UNKNOWN) });",
+      "after": "",
+      "killedBy": "schema-guard-notice-and-message-follow-the-server-language: undefined is not an object (evaluating 'en.message.startsWith')",
+      "verdict": "killed",
+      "ms": 44
+    }
+  ],
+  "survivors": []
+}
