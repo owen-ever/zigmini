@@ -1,0 +1,26 @@
+$ bun host/heavy-slot.ts run mutation -- env -i "HOME=~" "PATH=~/.zigmini/omo/5.1.48-zgw.3/node_modules/.bin:~/.zigmini/omo/5.1.48-zgw.3/node_modules/.bin:~/.zigmini/omo/5.1.48-zgw.3/node_modules/omo-ai/node_modules/.bin:~/.hermes/node/bin:~/.omo/agent/bin:~/.local/lib/node_modules/omo-ai/node_modules/.bin:~/.antigravity/antigravity/bin:~/.local/bin:~/.nvm/versions/node/v25.5.0/bin:/opt/homebrew/bin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:~/.cargo/bin:/Applications/iTerm.app/Contents/Resources/utilities:~/.lmstudio/bin" "USER=<user>" "LOGNAME=<user>" "SHELL=/bin/zsh" "TMPDIR=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/" "LANG=en_US.UTF-8" "ZGW_OMO_BIN=~/Developer/zigmini-omo-check-ad0b0974/omo/5.1.51-zgw.3/node_modules/.bin/omo" "ZGW_MUTATION_EVIDENCE_DIR=~/Developer/zigmini-gateway-wt/test-isolation-c0651869/.omo/evidence/test-isolation-c0651869/mutation" bun run test:mutation isolated-home gc.test settings-text
+MUTATION_SEED seed=1730362949 sample=20 candidates=138 excluded=1
+MUTATION_RESULT seed=1730362949 killed=20/20 ms=1824
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/test-isolation-c0651869/.omo/evidence/test-isolation-c0651869/mutation/2026-11-01T135025.559Z-gc-seed1730362949.json
+ 1 pass
+ 0 fail
+Ran 1 test across 1 file. [1.84s]
+MUTATION_SEED seed=299042863 sample=15 candidates=15 excluded=0
+MUTATION_RESULT seed=299042863 killed=15/15 ms=1138
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/test-isolation-c0651869/.omo/evidence/test-isolation-c0651869/mutation/2026-11-01T135026.759Z-isolated-home-seed299042863.json
+ 1 pass
+ 0 fail
+Ran 1 test across 1 file. [1145.00ms]
+MUTATION_SEED seed=1659547392 sample=12 candidates=62 excluded=0
+MUTATION_RESULT seed=1659547392 killed=12/12 ms=956
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/test-isolation-c0651869/.omo/evidence/test-isolation-c0651869/mutation/2026-11-01T135027.777Z-rpc-host-gc-seed1659547392.json
+ 1 pass
+ 0 fail
+Ran 1 test across 1 file. [965.00ms]
+MUTATION_SEED seed=383538512 sample=8 candidates=26 excluded=0
+MUTATION_RESULT seed=383538512 killed=8/8 ms=1263
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/test-isolation-c0651869/.omo/evidence/test-isolation-c0651869/mutation/2026-11-01T135029.100Z-settings-text-seed383538512.json
+ 1 pass
+ 0 fail
+Ran 1 test across 1 file. [1275.00ms]
+MUTATION_RUN files=4 passed=4 failed=0 timedOut=0 notRun=0 seconds=5

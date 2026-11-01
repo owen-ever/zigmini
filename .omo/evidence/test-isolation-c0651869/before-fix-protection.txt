@@ -1,0 +1,10 @@
+46 | 	throw new Error(`test_production_home: ${entry} would run on ${tildeHome(home, userHome)}; `
+error: test_production_home: src/main.ts would run on ~/.zigmini; give the child ZIGMINI_HOME and ZGW_HOME in a temp folder (bug 255)
+(fail) gateway restart keeps the native parent and does not repeat accepted input or tool execution [2734.83ms]
+46 | 	throw new Error(`test_production_home: ${entry} would run on ${tildeHome(home, userHome)}; `
+error: test_production_home: src/main.ts would run on ~/.zigmini; give the child ZIGMINI_HOME and ZGW_HOME in a temp folder (bug 255)
+(fail) gateway retires only a positively idle parent and dispatches the next input once [1278.67ms]
+ 0 pass
+ 2 fail
+Ran 2 tests across 1 file. [4.02s]
+error: script "heavy" exited with code 1

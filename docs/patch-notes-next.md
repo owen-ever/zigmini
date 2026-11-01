@@ -279,7 +279,8 @@
 - **원인(확인됨):** 테스트의 `startGateway`는 `process.env`에 `ZGW_DATA_DIR` 등만 더해 `bun src/main.ts`를 띄웁니다(`test/runtime/session-continuity-protection.test.ts:29-35`, `:221-233`). `ZIGMINI_HOME`을 하네스 홈으로 넣지 않아 `runtimeHome()`이 `~/.zigmini`가 됩니다. 게이트웨이는 시작할 때 보안 기준을 내보냅니다(`src/security-baseline.ts:57`, `src/main.ts:101`). DB는 `ZGW_DATA_DIR`로 격리되어 운영 DB는 열지 않았습니다.
 - **영향:** 이 파일이 있으면 test:all 보안검사가 옛 비공개 목록 대신 이 파일을 읽고 `private_scan_baseline_empty`로 실패합니다. 운영 0.9.0-beta.3에는 보안 기준 내보내기 기능이 없어(설치된 패키지에 `src/security-baseline.ts` 없음) 운영 게이트웨이 재시작으로는 고쳐지지 않습니다(같은 날 재시작 뒤에도 파일 크기·시각 그대로).
 - **복구(사용자 허가, 2026-11-01 21:49 KST):** 작업 c9d7a5e6이 그 파일과 빈 `~/.zigmini/personas` 폴더를 휴지통으로 옮겨 20:40 이전 상태로 되돌렸습니다. 테스트 코드 수정은 하지 않았습니다.
-- **담당:** 미배정(발견: 작업 c9d7a5e6). **예정 버전:** 미정. **상태:** 미착수.
+- **수정(작업 c0651869):** (1) 테스트의 게이트웨이에 하네스 홈(`ZIGMINI_HOME`·`ZGW_HOME`)을 넘깁니다. (2) 모든 `bun test` 실행이 `bunfig.toml`로 `test/preload.ts`를 먼저 읽습니다. 이 파일은 `Bun.spawn`·`Bun.spawnSync`를 감싸서, 게이트웨이(`src/main.ts`, `test/fixtures/maintenance-gateway.ts`)나 브리지(`host/omo-bridge/bridge.ts`)의 홈이 `~/.zigmini`나 옛 홈 `~/.zigmini-gateway` 안이면 자식을 띄우기 전에 `test_production_home` 오류로 멈춥니다(`test/fixtures/isolated-home.ts`). 다른 runtime·contract 테스트와 픽스처는 이미 격리 홈을 넘기고 있었습니다(확인됨: 게이트웨이·브리지를 띄우는 곳 검색). CLI(`src/cli/main.ts`) 실행은 감시 대상이 아닙니다.
+- **담당:** 작업 c0651869(발견: 작업 c9d7a5e6). **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
 - **근거:** 작업 c9d7a5e6의 단위 테스트 기록(20:40 이후 17건 `private_scan_baseline_empty`), `~/.zigmini/secrets/security-baseline.json`의 수정 시각 20:40:38(내용은 열지 않음).
 
 ### 256. GC 화면 라벨 테스트가 파일 실행 순서에 따라 성공·실패함
@@ -287,8 +288,17 @@
 - **증상:** `bun test test/unit/gc.test.ts`를 혼자 돌리면 "the web GC view labels agent trash candidates"가 실패합니다(기대 "에이전트 보관 폴더", 실제 "Archived agent folder"). 전체 `bun test test/unit`에서는 통과합니다.
 - **원인(확인됨):** 테스트가 웹 화면 언어를 정하지 않고 한국어 라벨을 기대합니다(`test/unit/gc.test.ts:124-125`). `web/gc.js`의 `KIND_LABELS`는 현재 웹 언어(기본 영어)를 따릅니다(`web/gc.js:11-15`). 전체 실행에서는 앞서 도는 다른 테스트가 한국어로 바꾼 상태가 남아 통과합니다.
 - **영향:** 테스트만의 문제입니다. 테스트 순서가 바뀌면 test:all이 실패할 수 있습니다. 제품 동작에는 영향이 없습니다.
-- **담당:** 미배정(발견: 작업 c9d7a5e6). **예정 버전:** 미정. **상태:** 미착수.
+- **수정(작업 c0651869):** 테스트가 웹 언어를 영어와 한국어로 직접 정해 두 라벨을 모두 확인하고, 끝나면 원래 언어로 되돌립니다. 같은 작업에서 서버 정리 사유의 영어 이름을 웹 라벨과 같은 "Archived agent folder older than {days} days"로 바꿨습니다(한국어 "{days}일 지난 에이전트 보관 폴더"는 웹 "에이전트 보관 폴더"와 이미 같음). 새 테스트가 두 언어에서 서버 사유와 웹 라벨이 같은 이름인지 확인합니다.
+- **담당:** 작업 c0651869(발견: 작업 c9d7a5e6). **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
 - **근거:** origin/dev 4b2fa910을 따로 꺼낸 임시 worktree에서 `bun test test/unit/gc.test.ts` 결과 24 통과, 1 실패(2026-11-01).
+
+### 258. runtime 권한 만료 시험이 `work_http_409`로 실패함
+
+- **증상:** `test/runtime/task7-gateway.test.ts`의 "real worker expires an unanswered permission, obtains a new approval, links it explicitly and completes"가 엔진 5.1.51-zgw.3에서 36초 뒤 `inbox_event_timeout`으로 실패합니다. 가짜 모델이 `zgw_work_report` 결과를 JSON으로 읽다가 `JSON Parse error: Unexpected identifier "work_http_409"`를 냅니다(`test/fixtures/fake-model.ts:90`).
+- **원인(추정):** 작업 보고 요청을 게이트웨이가 409(충돌)로 거부하는데, 가짜 모델 시나리오는 성공 응답만 기대합니다. 거부 이유는 확인하지 않았습니다. runtime 테스트는 test:all과 CI에 들지 않아 언제부터 실패했는지 모릅니다.
+- **영향:** 이 runtime 시험 하나입니다. 제품 동작 영향은 확인하지 않았습니다. 같은 파일의 다른 시험과 나머지 runtime 파일 5개는 통과합니다.
+- **담당:** 미배정(발견: 작업 c0651869). **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** origin/dev 16d54199를 따로 꺼낸 임시 worktree에서 같은 시험 단독 실행 결과 1 실패(2026-11-01). `.omo/evidence/test-isolation-c0651869/base-dev-task7-permission-expiry.log`, `after-fix-runtime.log`(12 통과, 1 실패).
 
 ## 버그: 0.9.0-beta.1 업데이트 실패 조사
 
