@@ -881,6 +881,7 @@
 | 231 | 페르소나 세션: 사용자가 웹에서 만드는 특화 기능 대화(별도 대화·엔진 세션·전용 지식 저장소). 설계: [`docs/persona-sessions-design.md`](persona-sessions-design.md) | 수정 완료·배포 대기(브랜치 `feat/persona-sessions`, dev 머지 전) | 미정 | 작업 59305b88 |
 | 232 | [보안 기준 통합: 두 검사가 게이트웨이의 한 기준을 쓰고 게이트웨이가 저장소 검사 명령을 제공](#232-보안-기준-통합-두-검사가-게이트웨이의-한-기준을-쓰고-게이트웨이가-저장소-검사-명령을-제공) | 수정 중 | 미정 | 작업 1cedcbe3 |
 | 249 | [작업 상태창에서 쉬는 중·포그라운드·백그라운드 구분 (백그라운드는 머리 위 번개 파티클만 깜빡임)](#249-작업-상태창에서-쉬는-중포그라운드백그라운드-구분-백그라운드는-머리-위-번개-파티클만-깜빡임) | 미착수 | 미정 | 미배정 |
+| 250 | [설정의 스위치 3개: 메시지 검사, 결과물 검사, 형식 검증(도구별 스위치, Homebrew 자동 설치)](#250-설정의-스위치-3개-메시지-검사-결과물-검사-형식-검증도구별-스위치-homebrew-자동-설치) | 수정 완료·배포 대기 | 다음 beta | 작업 a6ada2b3 |
 
 
 ### 249. 작업 상태창에서 쉬는 중·포그라운드·백그라운드 구분 (백그라운드는 머리 위 번개 파티클만 깜빡임)
@@ -1311,6 +1312,18 @@
 - **작업 계획:** [`.omo/plans/security-scan-unification.md`](../.omo/plans/security-scan-unification.md).
 - **담당:** 작업 dea9a3ff(설계), 작업 1cedcbe3(구현). **예정 버전:** 미정. **상태:** 수정 중.
 
+
+### 250. 설정의 스위치 3개: 메시지 검사, 결과물 검사, 형식 검증(도구별 스위치, Homebrew 자동 설치)
+
+- **요청(2026-11-01 사용자):** "그 형식 검증, 보안검사 통합한거 이 2가지는 설정에서 온오프 기능으로 구성해라. 그리고 형식 검증의 경우 앞으로 몇 가지가 더 추가될 예정이니 항목별로 온오프도 가능하게 하면 좋을듯하고 사용자가 형식 검증 기능을 'on'한 경우에 homebrew를 통해서 패키지들이 알아서 설치되야함."
+- **사용자 결정(2026-11-01, 작업 명령 2):** 스위치는 3개입니다. 보안검사 묶음 안에 (a) 엔진으로 가는 메시지 검사와 (b) 결과물 검사를 각각 두고, (c) 형식 검증은 별도 묶음입니다. "dev 머지 전 보안검사 필수"는 운영자의 운영 규칙이고 게이트웨이 기능과 별개입니다.
+- **(a) 엔진으로 가는 메시지 검사:** 기존 개선 165 스위치입니다. 동작은 그대로이고 이름만 "보안검사"에서 "엔진으로 가는 메시지 검사"로 바꿨습니다.
+- **(b) 결과물 검사:** 웹 설정 "결과물 검사 켜짐/꺼짐", API `/api/settings/repo-security-check`, 파일 `~/.zigmini/data/repo-security-check`. 기본은 켜짐입니다. 끄면 `zigmini scan`이 검사하지 않고 종료 코드 4로 끝납니다(`src/repo-security-setting.ts` `scanDisabledNotice`, `src/cli/main.ts`). 새 main·작업·페르소나 세션의 패키지 규칙에서 "`zigmini scan`으로 검사한다" 문장도 빠집니다(`assets/agent/gateway-rules.md`의 표시 구간, `src/agent-rules.ts` `packageRulesDrop`). 이 저장소의 `test:all` 보안검사는 검사 라이브러리를 직접 쓰므로 이 스위치와 관계없이 돕니다. 설치별 규칙(`~/.zigmini/rules.md`)도 바뀌지 않습니다.
+- **(c) 형식 검증:** 웹 설정 "형식 검증", API `/api/settings/formal-verification`(도구별 `/tools/<id>`), 파일 `~/.zigmini/data/formal-verification.json`, 설치 폴더 `~/.zigmini/formal-tools`. 전체 기본은 꺼짐, 도구 기본은 켜짐입니다. 도구 목록(`FORMAL_TOOLS`)은 지금 TLA+(TLC 1.7.4) 하나이고, 항목을 더하면 화면에 스위치가 생깁니다. 켜면 게이트웨이가 `brew install openjdk@21`(`brew link` 없음, 시스템 java 그대로)을 실행하고 tla2tools.jar 1.7.4를 크기·SHA-256 고정값으로 확인해 내려받습니다. Homebrew가 없으면 전체 스위치가 꺼진 채 원인을 보입니다. 도구 설치가 실패하면 그 도구 스위치가 꺼지고, 켜진 도구가 모두 실패하면 전체 스위치도 꺼집니다. 진행과 결과는 이벤트 `formal-verification.updated`로 화면에 보입니다.
+- **실행 진입점:** `bun run formal:check [<저장소>]`(`scripts/formal-check.ts`). 꺼짐·미설치·모델 없음은 안내 뒤 건너뜀(종료 0)이고, 켜진 모델(`specs/tla/<이름>.tla` + `.cfg`)이 실패하면 종료 1입니다. 시간 상한은 `ZGW_FORMAL_TIMEOUT_S`(600초)입니다. MainRotation 모델과 매니페스트 검사는 TLA+ 계획서(`plan/tla-plus`)의 실행 작업 범위로 남았습니다.
+- **Android:** 바꾸지 않았습니다. 두 스위치는 맥에서 쓰는 개발 설정이라 앱에 표시하지 않습니다.
+- **시험:** `test/unit/formal-verification.test.ts`(감시 `formal-verification.guards.ts` 10개 포함), `test/mutation/formal-verification.test.ts`. 가짜 brew로만 시험했고 실제 brew 설치는 하지 않았습니다.
+- **담당:** 작업 a6ada2b3. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
 
 ## 운영 메모 (제품 버그 아님)
 

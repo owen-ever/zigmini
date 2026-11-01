@@ -1,7 +1,7 @@
 import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmdirSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { homedir } from "node:os";
-import { INSTALL_RULES_FILE, INSTALL_RULES_HEADING, PACKAGE_RULES_FILE, PACKAGE_RULES_HEADING, readRulesFile } from "../../src/agent-rules.ts";
+import { INSTALL_RULES_FILE, INSTALL_RULES_HEADING, packageRulesDrop, PACKAGE_RULES_FILE, PACKAGE_RULES_HEADING, readRulesFile } from "../../src/agent-rules.ts";
 import { applyRequestRules, loadRequestRules, type ProviderRequestEvent } from "../../src/agent-request-rules.ts";
 import { loadEngineSdk } from "../../src/engine/index.ts";
 import { validatePersonaFields } from "../../src/persona/definition.ts";
@@ -178,7 +178,7 @@ export default function personaControl(pi: ExtensionApi, loadSdk: () => Promise<
 			[rules.gateway, PACKAGE_RULES_FILE, PACKAGE_RULES_HEADING],
 			[rules.install, join(runtimeHome(), INSTALL_RULES_FILE), INSTALL_RULES_HEADING],
 		] as const) {
-			if (enabled) { const source = readRulesFile(path); if (source.text) sections.push(`${heading}\n\n${source.text}`); }
+			if (enabled) { const source = readRulesFile(path, path === PACKAGE_RULES_FILE ? packageRulesDrop() : undefined); if (source.text) sections.push(`${heading}\n\n${source.text}`); }
 		}
 		// body already includes defaultsBody. Put the package daily rule first so defaults can override it.
 		sections.push(DAILY_RULES, definition.body);

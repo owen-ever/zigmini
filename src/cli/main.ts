@@ -16,6 +16,7 @@ import { EXIT_USAGE, parseMigrateArgs, parseMigrateRunArgs, runMigrate, runMigra
 import { parseImportArgs, runImport, systemImportDeps } from "./security-import.ts";
 import { parseScanArgs, prepareScan, reportScan, resolveScanBaseline, runScan, scanBaselinePaths, scanRepository, syncHashes,
 	type ResolvedScanBaseline, type ScanResult } from "./scan.ts";
+import { SCAN_DISABLED_EXIT, scanDisabledNotice } from "../repo-security-setting.ts";
 import { probeRevision } from "../security/revision-probe.ts";
 
 export const HELP = message("ko", "help");
@@ -75,6 +76,11 @@ if (import.meta.main) {
 		const deps = systemDeps();
 		const ctx = systemContext();
 		const lang = resolveLanguage(ctx.paths.home, ctx.env);
+		const disabled = scanDisabledNotice(ctx.paths.repoSecurityCheckFile, argv.slice(1), lang);
+		if (disabled !== null) {
+			deps.err(`${disabled}\n`);
+			process.exit(SCAN_DISABLED_EXIT);
+		}
 		const options = parseScanArgs(argv.slice(1), process.cwd(), lang);
 		process.exit(await runScan<ResolvedScanBaseline, ScanResult>(options, {
 			lang, out: deps.out, err: deps.err,
