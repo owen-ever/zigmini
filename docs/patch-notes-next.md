@@ -273,11 +273,12 @@
 - **담당 / 예정 버전 / 상태:** 작업 3ca0f87f, 순서 변경 작업 ad0b0974 / 다음 beta / 수정 완료·배포 대기.
 - **근거:** `~/.zigmini/logs/gateway.log`의 `compaction_failed` 2줄(`failureKind: provider`, `inputTokens` 437522·454332)과 두 번째 실패 뒤의 `zgw.recovery_receipt` `open_session`(at 2026-10-31T05:17:24Z) 기록입니다. 버그 234의 원인과 수정은 작업 3ca0f87f worktree의 패치 예정 노트 버그 234 항목에 있습니다.
 
-### 254. 런타임 테스트가 운영 홈에 게이트웨이를 띄워 보안 기준 파일을 덮어씁
+### 254. 런타임 테스트가 운영 홈에 게이트웨이를 띄워 빈 보안 기준 파일을 남김
 
-- **증상:** `test/runtime/session-continuity-protection.test.ts`를 `ZIGMINI_HOME` 없이 실행하면, 테스트가 띄운 게이트웨이가 운영 홈 `~/.zigmini`를 씁니다. 2026-11-01 20:40 KST에 이 테스트가 빈 보안 기준을 `~/.zigmini/secrets/security-baseline.json`에 썼고, 빈 폴더 `~/.zigmini/personas`를 만들었습니다. 그 뒤 test:all의 보안검사 17건이 `private_scan_baseline_empty`로 실패합니다.
+- **증상:** `test/runtime/session-continuity-protection.test.ts`를 `ZIGMINI_HOME` 없이 실행하면, 테스트가 띄운 게이트웨이가 운영 홈 `~/.zigmini`를 씁니다. 2026-11-01 20:40 KST에 이 테스트가 사용자 항목이 없는 보안 기준을 `~/.zigmini/secrets/security-baseline.json`에 썼고, 빈 폴더 `~/.zigmini/personas`를 만들었습니다. 그 뒤 test:all의 보안검사 17건이 `private_scan_baseline_empty`로 실패합니다.
 - **원인(확인됨):** 테스트의 `startGateway`는 `process.env`에 `ZGW_DATA_DIR` 등만 더해 `bun src/main.ts`를 띄웁니다(`test/runtime/session-continuity-protection.test.ts:29-35`, `:221-233`). `ZIGMINI_HOME`을 하네스 홈으로 넣지 않아 `runtimeHome()`이 `~/.zigmini`가 됩니다. 게이트웨이는 시작할 때 보안 기준을 내보냅니다(`src/security-baseline.ts:57`, `src/main.ts:101`). DB는 `ZGW_DATA_DIR`로 격리되어 운영 DB는 열지 않았습니다.
-- **영향:** 운영 게이트웨이가 다시 시작하거나 보안 기준이 바뀔 때까지 `zigmini scan`과 모든 작업의 test:all 보안검사가 실패합니다(종료 코드 3).
+- **영향:** 이 파일이 있으면 test:all 보안검사가 옛 비공개 목록 대신 이 파일을 읽고 `private_scan_baseline_empty`로 실패합니다. 운영 0.9.0-beta.3에는 보안 기준 내보내기 기능이 없어(설치된 패키지에 `src/security-baseline.ts` 없음) 운영 게이트웨이 재시작으로는 고쳐지지 않습니다(같은 날 재시작 뒤에도 파일 크기·시각 그대로).
+- **복구(사용자 허가, 2026-11-01 21:49 KST):** 작업 c9d7a5e6이 그 파일과 빈 `~/.zigmini/personas` 폴더를 휴지통으로 옮겨 20:40 이전 상태로 되돌렸습니다. 테스트 코드 수정은 하지 않았습니다.
 - **담당:** 미배정(발견: 작업 c9d7a5e6). **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** 작업 c9d7a5e6의 단위 테스트 기록(20:40 이후 17건 `private_scan_baseline_empty`), `~/.zigmini/secrets/security-baseline.json`의 수정 시각 20:40:38(내용은 열지 않음).
 
