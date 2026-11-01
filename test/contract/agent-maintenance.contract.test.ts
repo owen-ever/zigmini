@@ -28,7 +28,7 @@ test("main and agent permit maintenance while mismatched agent ownership and unk
 		const listed = await server.harness.omo.command<{
 			sessions: { sessionId: string; sessionPath: string; kind: string; context: { zgw_role: string } }[];
 		}>("list_sessions", { include_workers: true });
-		expect(listed.sessions.map(row => row.context.zgw_role).sort()).toEqual(["main", "agent"]);
+		expect(listed.sessions.map(row => row.context.zgw_role).sort()).toEqual(["agent", "main"]);
 		const agentRow = listed.sessions.find(row => row.context.zgw_role === "agent");
 		if (!agentRow) throw new Error("agent_session_missing");
 		expect(agentRow.kind).toBe("interactive");

@@ -41,7 +41,7 @@ class AgentConversationAppTest {
     )
 
     @Test
-    fun aAgentConversationInTheSnapshotLeavesTheDisplayedMessagesMainOnly() {
+    fun anAgentConversationInTheSnapshotLeavesTheDisplayedMessagesMainOnly() {
         val model = model()
         model.handleEnvelope(snapshot("\"coach\""))
         model.handleEnvelope(stored("c-agent", 1, "에이전트 질문"))

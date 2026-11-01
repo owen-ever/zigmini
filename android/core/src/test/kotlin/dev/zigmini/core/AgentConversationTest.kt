@@ -23,7 +23,7 @@ private fun frame(conv: String, type: String, data: String, seq: Int? = null): E
 class AgentConversationTest {
     // GAP-12: the app opens main only; a snapshot that lists an agent conversation must leave ChatState on main.
     @Test
-    fun snapshotWithAAgentConversationParsesAndTheChatStaysOnMain() {
+    fun snapshotWithAnAgentConversationParsesAndTheChatStaysOnMain() {
         val snap = snapshot("\"coach\"")
         assertEquals("state.snapshot", snap.type)
         val state = ChatState().apply(snap)
