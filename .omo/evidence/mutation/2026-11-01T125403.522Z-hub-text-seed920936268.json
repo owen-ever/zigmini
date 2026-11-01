@@ -1,0 +1,99 @@
+{
+  "target": "hub chat text language selection (src/hub.ts, src/transcript.ts, src/approvals.ts)",
+  "seed": 920936268,
+  "count": 8,
+  "candidates": 16,
+  "excluded": {},
+  "ms": 2870,
+  "results": [
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (protectedPayload) throw new SecurityRuntimeError(\"dispatch_failed\");",
+      "file": "src/hub.ts",
+      "line": 2092,
+      "operator": "statement-deletion",
+      "before": "\t\tif (protectedPayload) throw new SecurityRuntimeError(\"dispatch_failed\");",
+      "after": "",
+      "killedBy": "a-refused-compact-notice-is-said-in-the-ui-language-and-a-protected-payload-fails: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/approvals.ts#statement-deletion#0#this.settle({ actionId: full.actionId, answer: { kind: \"cancel\", reason: say(DIALOG_TIMEOUT_REASON) }, by: \"timeout\" });",
+      "file": "src/approvals.ts",
+      "line": 49,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.settle({ actionId: full.actionId, answer: { kind: \"cancel\", reason: say(DIALOG_TIMEOUT_REASON) }, by: \"timeout\" });",
+      "after": "",
+      "killedBy": "a-dialog-past-its-deadline-is-cancelled-with-a-reason-in-the-ui-language: dialog_timeout_not_settled",
+      "verdict": "killed",
+      "ms": 2062
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.emit(convId, \"notice\", { kind: \"compact-refused\", level: \"warning\", message: say(message) });",
+      "file": "src/hub.ts",
+      "line": 2091,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.emit(convId, \"notice\", { kind: \"compact-refused\", level: \"warning\", message: say(message) });",
+      "after": "",
+      "killedBy": "a-refused-compact-notice-is-said-in-the-ui-language-and-a-protected-payload-fails: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (count <= 0) return \"\";",
+      "file": "src/hub.ts",
+      "line": 3148,
+      "operator": "statement-deletion",
+      "before": "\tif (count <= 0) return \"\";",
+      "after": "",
+      "killedBy": "the-missed-answer-note-counts-in-both-languages: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (reason === \"compaction_failed\") return textIn(lang, ROTATION_REASON.compaction_failed, { count: this.freshSessionCompactionFailures() });",
+      "file": "src/hub.ts",
+      "line": 1890,
+      "operator": "equality-flip",
+      "before": "\t\tif (reason === \"compaction_failed\") return textIn(lang, ROTATION_REASON.compaction_failed, { count: this.freshSessionCompactionFailures() });",
+      "after": "\t\tif (reason !== \"compaction_failed\") return textIn(lang, ROTATION_REASON.compaction_failed, { count: this.freshSessionCompactionFailures() });",
+      "killedBy": "rotation-reasons-are-named-in-the-asked-language: false == true",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (reason === \"compactions\") return textIn(lang, ROTATION_REASON.compactions, { count: this.options.rotation?.forceUpdateCompactions ?? FORCE_ROTATE_UPDATE_COMPACTIONS });",
+      "file": "src/hub.ts",
+      "line": 1889,
+      "operator": "equality-flip",
+      "before": "\t\tif (reason === \"compactions\") return textIn(lang, ROTATION_REASON.compactions, { count: this.options.rotation?.forceUpdateCompactions ?? FORCE_ROTATE_UPDATE_COMPACTIONS });",
+      "after": "\t\tif (reason !== \"compactions\") return textIn(lang, ROTATION_REASON.compactions, { count: this.options.rotation?.forceUpdateCompactions ?? FORCE_ROTATE_UPDATE_COMPACTIONS });",
+      "killedBy": "rotation-reasons-are-named-in-the-asked-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#return count === 1 ? say(HUB_TEXT.recoveredOne) : say(HUB_TEXT.recoveredMany, { count });",
+      "file": "src/hub.ts",
+      "line": 3149,
+      "operator": "statement-deletion",
+      "before": "\treturn count === 1 ? say(HUB_TEXT.recoveredOne) : say(HUB_TEXT.recoveredMany, { count });",
+      "after": "",
+      "killedBy": "the-missed-answer-note-counts-in-both-languages: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (reason === \"compaction_failed\") return textIn(lang, ROTATION_REASON.compaction_failed, { count: this.freshSessionCompactionFailures() });",
+      "file": "src/hub.ts",
+      "line": 1890,
+      "operator": "statement-deletion",
+      "before": "\t\tif (reason === \"compaction_failed\") return textIn(lang, ROTATION_REASON.compaction_failed, { count: this.freshSessionCompactionFailures() });",
+      "after": "",
+      "killedBy": "rotation-reasons-are-named-in-the-asked-language: false == true",
+      "verdict": "killed",
+      "ms": 61
+    }
+  ],
+  "survivors": []
+}
