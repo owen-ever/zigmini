@@ -2,7 +2,8 @@ package dev.zigmini.core.strings
 
 /**
  * The app's security and verification settings and the language choice (app ui/SecuritySettings.kt): key to (English, Korean).
- * `settings.formal.tool.<id>` holds the description of a known formal tool; an unknown tool shows the gateway's own text.
+ * `settings.formal.tool.<id>` holds the description of a known formal tool (shown in its info dialog); an unknown tool shows the gateway's own text.
+ * `settings.formal.toolSummary.<id>` is the short summary under a known tool's switch; without it the description is the summary.
  */
 val SettingsStrings: Map<String, Pair<String, String>> = mapOf(
     "settings.section.title" to ("Security and verification" to "보안과 검증"),
@@ -77,6 +78,11 @@ val SettingsStrings: Map<String, Pair<String, String>> = mapOf(
     "settings.formal.tool.tla-tlc" to (
         "Checks every execution order of concurrent designs, such as a session replacement. Installs Homebrew openjdk@21 and tla2tools.jar 1.7.4." to
             "동시 실행 설계(세션 교체 등)의 모든 실행 순서를 검사합니다. Homebrew openjdk@21과 tla2tools.jar 1.7.4를 설치합니다."
+        ),
+
+    "settings.formal.toolSummary.tla-tlc" to (
+        "Checks every execution order of concurrent designs." to
+            "동시 실행 설계의 모든 실행 순서를 검사합니다."
         ),
 
     "settings.error.forbidden" to (

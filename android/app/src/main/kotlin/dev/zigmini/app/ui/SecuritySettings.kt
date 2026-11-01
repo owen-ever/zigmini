@@ -34,7 +34,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.zigmini.app.UiState
@@ -239,12 +238,14 @@ private fun FormalSwitches(settings: SecuritySettingsState, connected: Boolean, 
     for (tool in formal.tools) {
         val descriptionKey = "settings.formal.tool.${tool.id}"
         val description = if (descriptionKey in SettingsStrings) tr(SettingsStrings, descriptionKey) else tool.description
+        val summaryKey = "settings.formal.toolSummary.${tool.id}"
+        val summary = if (summaryKey in SettingsStrings) tr(SettingsStrings, summaryKey) else description
         val statusKey = "settings.formal.status.${tool.status}"
         val status = if (statusKey in SettingsStrings) tr(SettingsStrings, statusKey) else tool.status
         val failure = tool.error?.let { tr(SettingsStrings, "settings.formal.toolFailed", "error" to it) }
         SettingSwitch(
             title = tr(SettingsStrings, "settings.formal.toolTitle", "label" to tool.label, "status" to status),
-            summary = failure ?: description,
+            summary = failure ?: summary,
             detail = listOfNotNull(description.ifBlank { null }, failure).joinToString("\n\n"),
             checked = tool.enabled,
             enabled = switchUsable(connected, !formal.busy, SettingId.tool(tool.id) in settings.saving),
@@ -283,11 +284,8 @@ private fun LanguageChoice(current: UiLanguage, connected: Boolean, choose: (UiL
 private fun SettingHeader(title: String, summary: String, detail: String, tag: String, modifier: Modifier, summaryColor: androidx.compose.ui.graphics.Color = Zig.muted) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Column(Modifier.weight(1f)) {
-            Text(title, color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            Text(
-                summary, color = summaryColor, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.testTag("$tag-summary"),
-            )
+            Text(title, color = Zig.text, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold)
+            Text(summary, color = summaryColor, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.testTag("$tag-summary"))
         }
         InfoButton(title, detail, tag)
     }
