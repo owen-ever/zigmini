@@ -51,7 +51,7 @@ export interface ConversationInfo {
 	title: string;
 	threadId: string | null;
 	createdAt: string;
-	readonly personaId: string | null;
+	readonly agentId: string | null;
 }
 
 export interface ConversationActivity {

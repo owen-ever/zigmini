@@ -47,10 +47,10 @@ import { createAppDownload } from "./app-download.js";
 import { setupNotificationSettings } from "./notifications.js";
 import { cleanRequest, cleanResultLine, formatBytes, GC_CLEAN_PATH, GC_PATH, gcView, selectAllState, selectAllTarget } from "./gc.js";
 import {
-	applyPersonaApplied, applyPersonaUpdate, clearField, cloneRequest, DEFAULTS_PATH, DELETE_HINT, deleteEnabled, deleteRequest, editorRows, editorState,
-	EMPTY_FILES_LINE, EMPTY_PERSONAS_LINE, EMPTY_TRASH_LINE, errorLine, fileRows, filesPath, headerView, mainConversations, PERSONAS_PATH,
+	applyAgentApplied, applyAgentUpdate, clearField, cloneRequest, DEFAULTS_PATH, DELETE_HINT, deleteEnabled, deleteRequest, editorRows, editorState,
+	EMPTY_FILES_LINE, EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileRows, filesPath, headerView, mainConversations, AGENTS_PATH,
 	restoreRequest, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, sourceUploadPath, STALE_TITLE, TRASH_PATH, trashRows, validateEditor, widgetValue,
-} from "./personas.js";
+} from "./agents.js";
 import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
 import { canRestoreHeld, completeDetail, createAllowedValues, createSecurityBaseline, createSecurityInbox, repoAllowed, repoScopeBlock } from "./security-inbox.js";
 import { getLanguage, isUiLanguage, onLanguageChange, registerStrings, setLanguage, t, UI_LANGUAGES } from "./i18n.js";
@@ -1124,7 +1124,7 @@ function renderEvent(e, fromHistory = false) {
 			els.thread.textContent = `thread ${e.data.threadId}`;
 			break;
 		case "error":
-			systemLine(e.data?.kind === "persona-definition" ? t("persona.definitionError") : t("chat.error", { message: e.data.message }), true);
+			systemLine(e.data?.kind === "agent-definition" ? t("agent.definitionError") : t("chat.error", { message: e.data.message }), true);
 			break;
 		case "notice":
 			systemLine(t("chat.notice", { message: e.data.message }), e.data.level === "error");
@@ -1136,7 +1136,7 @@ function renderEvent(e, fromHistory = false) {
 
 function renderConversations() {
 	els.convList.innerHTML = "";
-	renderPersonaGroup();
+	renderAgentGroup();
 	for (const c of mainConversations(state.conversations)) {
 		const li = document.createElement("li");
 		li.className = `${c.id === state.current ? "active" : ""}${state.pendingByConv.get(c.id) ? " pending" : ""}`;
@@ -1225,7 +1225,7 @@ function selectConversation(id, resume = false) {
 	const conv = state.conversations.find((c) => c.id === id);
 	els.title.textContent = conv ? conv.title : id;
 	els.thread.textContent = conv?.threadId ? `thread ${conv.threadId}` : "";
-	renderPersonaHeader();
+	renderAgentHeader();
 	renderConversations();
 	renderInterrupt();
 	renderActivity();
@@ -1361,7 +1361,7 @@ function onServerEvent(e, generation, statusGeneration) {
 			renderWorkStatusAll();
 			setOmo(e.data.omo);
 			void syncInbox({ reset: true });
-			void loadPersonas();
+			void loadAgents();
 			selectConversation(state.conversations.some((c) => c.id === state.current) ? state.current : "main", true);
 			return;
 		case "decision.updated":
@@ -1390,7 +1390,7 @@ function onServerEvent(e, generation, statusGeneration) {
 		case "activity.updated":
 			if (applyActivityEvent(activity, generation, e.conv, e.data)) {
 				if (e.conv === state.current) renderActivity();
-				renderPersonaGroup();
+				renderAgentGroup();
 			}
 			return;
 		case "work.status":
@@ -1402,18 +1402,18 @@ function onServerEvent(e, generation, statusGeneration) {
 			renderSessionTransition();
 			return;
 		case "conversation.created":
-			// A persona's POST answer may have listed its conversation already (receivePersonaUpdate); keep one row.
+			// An agent's POST answer may have listed its conversation already (receiveAgentUpdate); keep one row.
 			if (state.conversations.some((c) => c.id === e.data.id)) state.conversations = state.conversations.map((c) => (c.id === e.data.id ? e.data : c));
 			else state.conversations.push(e.data);
 			selectConversation(e.data.id);
 			return;
-		case "persona.updated":
-			receivePersonaUpdate(e.data);
+		case "agent.updated":
+			receiveAgentUpdate(e.data);
 			return;
-		case "persona.applied":
-			personaState.list = applyPersonaApplied(personaState.list, e.conv, e.data);
-			renderPersonaHeader();
-			renderPersonaGroup();
+		case "agent.applied":
+			agentState.list = applyAgentApplied(agentState.list, e.conv, e.data);
+			renderAgentHeader();
+			renderAgentGroup();
 			break;
 		case "action.request":
 			state.pendingByConv.set(e.conv, (state.pendingByConv.get(e.conv) ?? 0) + 1);
@@ -1505,12 +1505,12 @@ function onServerEvent(e, generation, statusGeneration) {
 		case "turn.started":
 			state.running.add(e.conv);
 			renderInterrupt();
-			renderPersonaGroup();
+			renderAgentGroup();
 			break;
 		case "turn.completed": {
 			state.running.delete(e.conv);
 			renderInterrupt();
-			renderPersonaGroup();
+			renderAgentGroup();
 			// A report-only turn names its published message (report_event_seq); user turns keep the last answer.
 			const speech = e.conv === state.current ? speechTextForTurn(e.data, tts.lastText.get(e.conv), (seq) => tts.finals.get(`${e.conv}/${seq}`)) : null;
 			if (tts.enabled && speech) speakSummary(speech);
@@ -2159,7 +2159,7 @@ els.composer.addEventListener("submit", (ev) => {
 const slash = { el: $("slash-menu"), omo: null, loading: null, failed: false, items: [], index: 0 };
 
 function loadSlashCommands() {
-	// The list is the open conversation's: a persona session's skills are its allowlist (the gateway filters them).
+	// The list is the open conversation's: an agent session's skills are its allowlist (the gateway filters them).
 	const conv = state.current;
 	slash.loading ??= fetch(`/api/commands?conv=${encodeURIComponent(conv)}`)
 		.then(async (res) => {
@@ -4453,39 +4453,39 @@ manualEls.el.addEventListener("keydown", (ev) => {
 	}
 });
 
-// 페르소나 (persona-sessions todo 10, design D5): web/personas.js decides; this block draws the sidebar group above 대화, the
-// header's name and stale badge, and the 페르소나 dialog (목록, editor, 공통 기본값, 보관함) over /api/personas.
-const personaState = { list: [], loaded: false };
-const personaEls = {
-	list: $("persona-list"), manage: $("persona-manage"),
-	head: $("persona-head"), headIcon: $("persona-head-icon"), headName: $("persona-head-name"), stale: $("persona-stale"),
-	toggle: $("toggle-personas"), el: $("personas"), close: $("personas-close"), title: $("personas-title"), status: $("personas-status"), body: $("personas-body"),
-	nav: { list: $("personas-nav-list"), defaults: $("personas-nav-defaults"), trash: $("personas-nav-trash") },
+// 에이전트 (agent-sessions todo 10, design D5): web/agents.js decides; this block draws the sidebar group above 대화, the
+// header's name and stale badge, and the 에이전트 dialog (목록, editor, 공통 기본값, 보관함) over /api/agents.
+const agentState = { list: [], loaded: false };
+const agentEls = {
+	list: $("agent-list"), manage: $("agent-manage"),
+	head: $("agent-head"), headIcon: $("agent-head-icon"), headName: $("agent-head-name"), stale: $("agent-stale"),
+	toggle: $("toggle-agents"), el: $("agents"), close: $("agents-close"), title: $("agents-title"), status: $("agents-status"), body: $("agents-body"),
+	nav: { list: $("agents-nav-list"), defaults: $("agents-nav-defaults"), trash: $("agents-nav-trash") },
 };
-const personaView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0 };
+const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0 };
 
-async function personaApi(request) {
+async function agentApi(request) {
 	const res = await fetch(request.path, { method: request.method, headers: request.headers, body: request.body });
 	const body = await res.json().catch(() => null);
 	if (!res.ok) throw new Error(errorLine(body, res.status));
 	return body;
 }
 
-async function loadPersonas() {
+async function loadAgents() {
 	try {
-		const list = await personaApi({ method: "GET", path: PERSONAS_PATH });
+		const list = await agentApi({ method: "GET", path: AGENTS_PATH });
 		if (!Array.isArray(list)) return;
-		personaState.list = list;
-		personaState.loaded = true;
-		renderPersonaGroup();
-		renderPersonaHeader();
-		if (personaView.open && personaView.view === "list") renderPersonaList();
+		agentState.list = list;
+		agentState.loaded = true;
+		renderAgentGroup();
+		renderAgentHeader();
+		if (agentView.open && agentView.view === "list") renderAgentList();
 	} catch (error) {
-		console.warn("personas load:", error);
+		console.warn("agents load:", error);
 	}
 }
 
-function personaSidebarView() {
+function agentSidebarView() {
 	return { current: state.current, running: state.running, busy: (id) => isBusy(activity, id), pending: state.pendingByConv };
 }
 
@@ -4527,14 +4527,14 @@ function peSection(title, note) {
 	return el;
 }
 
-function renderPersonaGroup() {
-	const items = sidebarItems(state.conversations, personaState.list, personaSidebarView());
-	personaEls.list.replaceChildren();
+function renderAgentGroup() {
+	const items = sidebarItems(state.conversations, agentState.list, agentSidebarView());
+	agentEls.list.replaceChildren();
 	if (items.length === 0) {
 		const empty = document.createElement("li");
-		empty.className = "persona-empty";
-		empty.textContent = EMPTY_PERSONAS_LINE;
-		personaEls.list.append(empty);
+		empty.className = "agent-empty";
+		empty.textContent = EMPTY_AGENTS_LINE;
+		agentEls.list.append(empty);
 		return;
 	}
 	for (const item of items) {
@@ -4542,131 +4542,131 @@ function renderPersonaGroup() {
 		li.className = `${item.active ? "active" : ""}${item.pending ? " pending" : ""}${item.running ? " running" : ""}${item.stale ? " stale" : ""}`;
 		li.title = item.description ? `${item.name} · ${item.description}` : item.name;
 		li.dataset.conv = item.convId;
-		const run = peSpan("persona-run", "");
-		run.title = t("persona.answering");
-		li.append(peSpan("persona-icon", item.icon), peSpan("persona-name", item.name), peSpan("persona-stale-dot", t("persona.stale")), run, peSpan("dot", ""));
+		const run = peSpan("agent-run", "");
+		run.title = t("agent.answering");
+		li.append(peSpan("agent-icon", item.icon), peSpan("agent-conv-name", item.name), peSpan("agent-stale-dot", t("agent.stale")), run, peSpan("dot", ""));
 		li.onclick = () => selectConversation(item.convId);
-		personaEls.list.appendChild(li);
+		agentEls.list.appendChild(li);
 	}
 }
 
-function renderPersonaHeader() {
-	const view = headerView(currentConversation(), personaState.list);
-	personaEls.head.hidden = !view.persona;
-	if (!view.persona) return;
-	personaEls.headIcon.textContent = view.icon;
-	personaEls.headName.textContent = view.name;
-	personaEls.headName.title = view.name;
-	personaEls.stale.hidden = !view.stale;
-	personaEls.stale.title = STALE_TITLE;
+function renderAgentHeader() {
+	const view = headerView(currentConversation(), agentState.list);
+	agentEls.head.hidden = !view.agent;
+	if (!view.agent) return;
+	agentEls.headIcon.textContent = view.icon;
+	agentEls.headName.textContent = view.name;
+	agentEls.headName.title = view.name;
+	agentEls.stale.hidden = !view.stale;
+	agentEls.stale.title = STALE_TITLE;
 }
 
-function receivePersonaUpdate(data) {
-	const result = applyPersonaUpdate(personaState.list, state.conversations, data);
-	personaState.list = result.personas;
+function receiveAgentUpdate(data) {
+	const result = applyAgentUpdate(agentState.list, state.conversations, data);
+	agentState.list = result.agents;
 	state.conversations = result.conversations;
 	if (result.removedConv && result.removedConv === state.current) selectConversation("main");
 	else if (result.restoredConv) selectConversation(result.restoredConv);
 	else {
 		renderConversations();
-		renderPersonaHeader();
+		renderAgentHeader();
 	}
-	if (personaView.open && personaView.view === "list") renderPersonaList();
+	if (agentView.open && agentView.view === "list") renderAgentList();
 }
 
-function showPersonaStatus(text, kind = "") {
-	personaEls.status.textContent = text;
-	personaEls.status.className = `personas-status${kind ? ` ${kind}` : ""}`;
+function showAgentStatus(text, kind = "") {
+	agentEls.status.textContent = text;
+	agentEls.status.className = `agents-status${kind ? ` ${kind}` : ""}`;
 }
 
-function openPersonas(view = "list", target = null) {
-	if (!personaView.open) {
-		personaView.open = true;
-		personaView.returnFocus = document.activeElement;
-		personaEls.el.hidden = false;
-		for (const button of [personaEls.toggle, personaEls.manage]) button.setAttribute("aria-expanded", "true");
+function openAgents(view = "list", target = null) {
+	if (!agentView.open) {
+		agentView.open = true;
+		agentView.returnFocus = document.activeElement;
+		agentEls.el.hidden = false;
+		for (const button of [agentEls.toggle, agentEls.manage]) button.setAttribute("aria-expanded", "true");
 	}
-	showPersonaStatus("");
-	void showPersonaView(view, target);
-	personaEls.title.focus();
+	showAgentStatus("");
+	void showAgentView(view, target);
+	agentEls.title.focus();
 }
 
-function closePersonas() {
-	if (!personaView.open) return;
-	personaView.open = false;
-	personaView.load += 1;
-	personaView.editor = null;
-	personaEls.el.hidden = true;
-	personaEls.body.replaceChildren();
-	for (const button of [personaEls.toggle, personaEls.manage]) button.setAttribute("aria-expanded", "false");
-	const back = personaView.returnFocus;
-	personaView.returnFocus = null;
-	(back instanceof HTMLElement && back !== document.body && document.contains(back) ? back : personaEls.toggle).focus();
+function closeAgents() {
+	if (!agentView.open) return;
+	agentView.open = false;
+	agentView.load += 1;
+	agentView.editor = null;
+	agentEls.el.hidden = true;
+	agentEls.body.replaceChildren();
+	for (const button of [agentEls.toggle, agentEls.manage]) button.setAttribute("aria-expanded", "false");
+	const back = agentView.returnFocus;
+	agentView.returnFocus = null;
+	(back instanceof HTMLElement && back !== document.body && document.contains(back) ? back : agentEls.toggle).focus();
 }
 
-async function showPersonaView(view, target = null) {
-	personaView.view = view;
-	for (const [name, button] of Object.entries(personaEls.nav)) button.setAttribute("aria-current", String(name === view));
-	const load = ++personaView.load;
-	personaEls.body.replaceChildren();
+async function showAgentView(view, target = null) {
+	agentView.view = view;
+	for (const [name, button] of Object.entries(agentEls.nav)) button.setAttribute("aria-current", String(name === view));
+	const load = ++agentView.load;
+	agentEls.body.replaceChildren();
 	if (view === "list") {
-		renderPersonaList();
+		renderAgentList();
 		return;
 	}
 	if (view === "trash") {
-		await renderPersonaTrash(load);
+		await renderAgentTrash(load);
 		return;
 	}
 	try {
 		if (view === "defaults") {
-			const body = await personaApi({ method: "GET", path: DEFAULTS_PATH });
-			if (load !== personaView.load) return;
-			personaView.editor = editorState(body, "defaults");
+			const body = await agentApi({ method: "GET", path: DEFAULTS_PATH });
+			if (load !== agentView.load) return;
+			agentView.editor = editorState(body, "defaults");
 		} else if (target === null) {
-			// The field registry rides on the defaults answer; a new persona has no detail to take it from yet.
-			const defaults = await personaApi({ method: "GET", path: DEFAULTS_PATH });
-			if (load !== personaView.load) return;
-			personaView.editor = editorState({ registry: defaults.registry }, "new");
-			personaView.files = [];
+			// The field registry rides on the defaults answer; a new agent has no detail to take it from yet.
+			const defaults = await agentApi({ method: "GET", path: DEFAULTS_PATH });
+			if (load !== agentView.load) return;
+			agentView.editor = editorState({ registry: defaults.registry }, "new");
+			agentView.files = [];
 		} else {
-			const detail = await personaApi({ method: "GET", path: `${PERSONAS_PATH}/${encodeURIComponent(target)}` });
-			const files = await personaApi({ method: "GET", path: filesPath(target) }).catch(() => []);
-			if (load !== personaView.load) return;
-			personaView.editor = editorState(detail, "persona");
-			personaView.files = fileRows(files);
+			const detail = await agentApi({ method: "GET", path: `${AGENTS_PATH}/${encodeURIComponent(target)}` });
+			const files = await agentApi({ method: "GET", path: filesPath(target) }).catch(() => []);
+			if (load !== agentView.load) return;
+			agentView.editor = editorState(detail, "agent");
+			agentView.files = fileRows(files);
 		}
 	} catch (error) {
-		if (load === personaView.load) showPersonaStatus(error.message, "error");
+		if (load === agentView.load) showAgentStatus(error.message, "error");
 		return;
 	}
-	renderPersonaEditor();
+	renderAgentEditor();
 }
 
-function renderPersonaList() {
-	const items = sidebarItems(state.conversations, personaState.list, personaSidebarView());
-	const section = peSection(t("personas.list"), t("personas.list.note"));
+function renderAgentList() {
+	const items = sidebarItems(state.conversations, agentState.list, agentSidebarView());
+	const section = peSection(t("agents.list"), t("agents.list.note"));
 	const actions = document.createElement("div");
 	actions.className = "pe-actions";
-	actions.append(peButton(t("side.newPersona"), () => openPersonas("editor", null), "pe-new", "text-btn primary"));
+	actions.append(peButton(t("side.newAgent"), () => openAgents("editor", null), "pe-new", "text-btn primary"));
 	const list = document.createElement("ul");
 	list.className = "pe-list";
-	list.id = "pe-persona-list";
+	list.id = "pe-agent-list";
 	if (items.length === 0) {
 		const empty = document.createElement("li");
 		empty.className = "pe-empty";
-		empty.textContent = EMPTY_PERSONAS_LINE;
+		empty.textContent = EMPTY_AGENTS_LINE;
 		list.append(empty);
 	}
 	for (const item of items) {
 		const li = document.createElement("li");
 		li.className = "pe-list-row";
-		li.dataset.persona = item.personaId;
+		li.dataset.agent = item.agentId;
 		const main = document.createElement("div");
 		main.className = "pe-list-main";
 		const name = document.createElement("div");
 		name.className = "pe-list-name";
 		name.append(peSpan("", item.name));
-		if (item.stale) name.append(peSpan("persona-stale", t("persona.stale")));
+		if (item.stale) name.append(peSpan("agent-stale", t("agent.stale")));
 		const sub = document.createElement("div");
 		sub.className = "pe-list-sub";
 		sub.textContent = item.description;
@@ -4675,17 +4675,17 @@ function renderPersonaList() {
 		const rowActions = document.createElement("div");
 		rowActions.className = "pe-list-actions";
 		rowActions.append(
-			peButton(t("personas.openConversation"), () => {
+			peButton(t("agents.openConversation"), () => {
 				selectConversation(item.convId);
-				closePersonas();
+				closeAgents();
 			}, undefined, "text-btn", "open"),
-			peButton(t("common.edit"), () => openPersonas("editor", item.personaId), undefined, "text-btn", "edit"),
+			peButton(t("common.edit"), () => openAgents("editor", item.agentId), undefined, "text-btn", "edit"),
 		);
-		li.append(peSpan("persona-icon", item.icon), main, rowActions);
+		li.append(peSpan("agent-icon", item.icon), main, rowActions);
 		list.append(li);
 	}
 	section.append(actions, list);
-	personaEls.body.replaceChildren(section);
+	agentEls.body.replaceChildren(section);
 }
 
 function renderEditorRow(row) {
@@ -4720,7 +4720,7 @@ function renderEditorRow(row) {
 		}
 		error.textContent = "";
 		input.removeAttribute("aria-invalid");
-		personaView.editor = setField(personaView.editor, row.name, result.value);
+		agentView.editor = setField(agentView.editor, row.name, result.value);
 		refreshEditorRow(wrap, row.name);
 	};
 	if (row.widget === "toggle") {
@@ -4737,7 +4737,7 @@ function renderEditorRow(row) {
 		input = document.createElement("select");
 		input.className = "pe-input pe-select";
 		input.id = id;
-		input.append(new Option(t(row.own ? "personas.clearOption" : "personas.inheritOption"), ""));
+		input.append(new Option(t(row.own ? "agents.clearOption" : "agents.inheritOption"), ""));
 		for (const option of row.options ?? []) input.append(new Option(option, option));
 		input.value = typeof row.value === "string" ? row.value : "";
 		input.addEventListener("change", () => apply(input.value));
@@ -4763,12 +4763,12 @@ function renderEditorRow(row) {
 	}
 	if (row.required) input.required = true;
 	const origin = peSpan(`pe-origin ${row.origin}`, row.originLabel);
-	origin.title = t("personas.origin.tip", { origin: row.originLabel });
+	origin.title = t("agents.origin.tip", { origin: row.originLabel });
 	line.append(origin);
 	if (row.clearable) line.append(peClearButton(wrap, row.name, id));
 	if (row.unparsed) {
-		const note = peSpan("pe-origin pe-unparsed", t("personas.unparsed"));
-		note.title = t("personas.unparsed.tip");
+		const note = peSpan("pe-origin pe-unparsed", t("agents.unparsed"));
+		note.title = t("agents.unparsed.tip");
 		line.append(note);
 	}
 	control.append(line, error);
@@ -4777,23 +4777,23 @@ function renderEditorRow(row) {
 }
 
 function peClearButton(wrap, name, id) {
-	const clear = peButton(t("personas.clearOverride"), () => {
-		personaView.editor = clearField(personaView.editor, name);
-		const row = editorRows(personaView.editor).find((r) => r.kind === "field" && r.name === name);
+	const clear = peButton(t("agents.clearOverride"), () => {
+		agentView.editor = clearField(agentView.editor, name);
+		const row = editorRows(agentView.editor).find((r) => r.kind === "field" && r.name === name);
 		if (row) wrap.replaceWith(renderEditorRow(row));
 	}, `${id}-clear`, "pe-clear");
-	clear.title = t("personas.clearOverride.tip");
+	clear.title = t("agents.clearOverride.tip");
 	return clear;
 }
 
 function refreshEditorRow(wrap, name) {
-	const row = editorRows(personaView.editor).find((r) => r.kind === "field" && r.name === name);
+	const row = editorRows(agentView.editor).find((r) => r.kind === "field" && r.name === name);
 	if (!row) return;
 	const origin = wrap.querySelector(".pe-origin:not(.pe-unparsed)");
 	if (origin) {
 		origin.className = `pe-origin ${row.origin}`;
 		origin.textContent = row.originLabel;
-		origin.title = t("personas.origin.tip", { origin: row.originLabel });
+		origin.title = t("agents.origin.tip", { origin: row.originLabel });
 	}
 	wrap.querySelector(".pe-unparsed")?.remove();
 	const clear = wrap.querySelector(".pe-clear");
@@ -4802,21 +4802,21 @@ function refreshEditorRow(wrap, name) {
 	const toggleText = wrap.querySelector(".pe-toggle span");
 	if (toggleText) toggleText.textContent = t(row.value === true ? "common.onShort" : "common.offShort");
 	const select = wrap.querySelector("select.pe-select");
-	if (select?.options[0]) select.options[0].textContent = t(row.own ? "personas.clearOption" : "personas.inheritOption");
+	if (select?.options[0]) select.options[0].textContent = t(row.own ? "agents.clearOption" : "agents.inheritOption");
 }
 
-function renderPersonaFiles(id) {
-	const section = peSection(t("personas.files"), t("personas.files.note"));
+function renderAgentFiles(id) {
+	const section = peSection(t("agents.files"), t("agents.files.note"));
 	const list = document.createElement("ul");
 	list.className = "pe-files";
 	list.id = "pe-files";
-	if (personaView.files.length === 0) {
+	if (agentView.files.length === 0) {
 		const empty = document.createElement("li");
 		empty.className = "pe-empty";
 		empty.textContent = EMPTY_FILES_LINE;
 		list.append(empty);
 	}
-	for (const file of personaView.files) {
+	for (const file of agentView.files) {
 		const li = document.createElement("li");
 		li.className = "pe-file";
 		const name = peSpan(`pe-file-name ${file.type}`, `${"\u00a0\u00a0".repeat(file.depth)}${file.type === "directory" ? `${file.name}/` : file.name}`);
@@ -4829,14 +4829,14 @@ function renderPersonaFiles(id) {
 	const input = document.createElement("input");
 	input.type = "file";
 	input.id = "pe-source-file";
-	input.setAttribute("aria-label", t("personas.sourceFile.label"));
-	upload.append(input, peButton(t("personas.sourceUpload"), () => void uploadPersonaSource(id, input), "pe-source-upload"));
+	input.setAttribute("aria-label", t("agents.sourceFile.label"));
+	upload.append(input, peButton(t("agents.sourceUpload"), () => void uploadAgentSource(id, input), "pe-source-upload"));
 	section.append(list, upload);
 	return section;
 }
 
-function renderPersonaEditor() {
-	const editor = personaView.editor;
+function renderAgentEditor() {
+	const editor = agentView.editor;
 	if (!editor) return;
 	const focused = document.activeElement?.id || null;
 	const form = document.createElement("form");
@@ -4845,11 +4845,11 @@ function renderPersonaEditor() {
 	form.noValidate = true;
 	form.addEventListener("submit", (ev) => {
 		ev.preventDefault();
-		void savePersonaEditor();
+		void saveAgentEditor();
 	});
 	const isDefaults = editor.kind === "defaults";
-	const fields = peSection(isDefaults ? t("personas.defaultsSection") : editor.kind === "new" ? t("personas.new") : t("personas.settingsFor", { name: editor.name ?? "" }),
-		t(isDefaults ? "personas.defaults.note" : "personas.editor.note"));
+	const fields = peSection(isDefaults ? t("agents.defaultsSection") : editor.kind === "new" ? t("agents.new") : t("agents.settingsFor", { name: editor.name ?? "" }),
+		t(isDefaults ? "agents.defaults.note" : "agents.editor.note"));
 	for (const row of editorRows(editor)) {
 		if (row.kind === "group") {
 			const group = document.createElement("div");
@@ -4861,7 +4861,7 @@ function renderPersonaEditor() {
 		}
 		fields.append(renderEditorRow(row));
 	}
-	const instructionsKey = isDefaults ? "personas.sharedInstructions" : "personas.roleInstructions";
+	const instructionsKey = isDefaults ? "agents.sharedInstructions" : "agents.roleInstructions";
 	const bodySection = peSection(t(instructionsKey), t(`${instructionsKey}.note`));
 	const bodyArea = document.createElement("textarea");
 	bodyArea.className = "pe-textarea pe-body";
@@ -4869,23 +4869,23 @@ function renderPersonaEditor() {
 	bodyArea.value = editor.body;
 	bodyArea.setAttribute("aria-label", t(instructionsKey));
 	bodyArea.addEventListener("change", () => {
-		personaView.editor = setBody(personaView.editor, bodyArea.value);
+		agentView.editor = setBody(agentView.editor, bodyArea.value);
 	});
 	bodySection.append(bodyArea);
-	const rawSection = peSection(t("personas.rawSection"), t("personas.raw.note"));
+	const rawSection = peSection(t("agents.rawSection"), t("agents.raw.note"));
 	const rawArea = document.createElement("textarea");
 	rawArea.className = "pe-textarea pe-mono";
 	rawArea.id = "pe-unknown";
 	rawArea.value = editor.unknownRaw;
 	rawArea.spellcheck = false;
-	rawArea.setAttribute("aria-label", t("personas.raw.label"));
+	rawArea.setAttribute("aria-label", t("agents.raw.label"));
 	rawArea.addEventListener("change", () => {
-		personaView.editor = setUnknownRaw(personaView.editor, rawArea.value);
+		agentView.editor = setUnknownRaw(agentView.editor, rawArea.value);
 	});
 	rawSection.append(rawArea);
 	form.append(fields, bodySection, rawSection);
-	const existing = editor.kind === "persona" && editor.id;
-	if (existing) form.append(renderPersonaFiles(editor.id));
+	const existing = editor.kind === "agent" && editor.id;
+	if (existing) form.append(renderAgentFiles(editor.id));
 	let deleteBox = null;
 	let deleteInput = null;
 	const error = document.createElement("p");
@@ -4900,7 +4900,7 @@ function renderPersonaEditor() {
 	save.textContent = t(editor.kind === "new" ? "common.create" : "common.save");
 	actions.append(save);
 	if (existing) {
-		actions.append(peButton(t("personas.clone"), () => void clonePersona(editor.id), "pe-clone"));
+		actions.append(peButton(t("agents.clone"), () => void cloneAgent(editor.id), "pe-clone"));
 		actions.append(peSpan("pe-spacer", ""));
 		actions.append(peButton(t("common.delete"), () => {
 			deleteBox.hidden = !deleteBox.hidden;
@@ -4922,8 +4922,8 @@ function renderPersonaEditor() {
 		deleteInput.type = "text";
 		deleteInput.autocomplete = "off";
 		deleteInput.placeholder = editor.name ?? "";
-		deleteInput.setAttribute("aria-label", t("personas.deleteName.label"));
-		const confirm = peButton(t("common.delete"), () => void deletePersona(editor.id, deleteInput.value), "pe-delete-confirm", "text-btn danger");
+		deleteInput.setAttribute("aria-label", t("agents.deleteName.label"));
+		const confirm = peButton(t("common.delete"), () => void deleteAgent(editor.id, deleteInput.value), "pe-delete-confirm", "text-btn danger");
 		confirm.disabled = true;
 		deleteInput.addEventListener("input", () => {
 			confirm.disabled = !deleteEnabled(deleteInput.value, editor.name);
@@ -4939,99 +4939,99 @@ function renderPersonaEditor() {
 		deleteBox.append(text, deleteInput, buttons);
 		form.append(deleteBox);
 	}
-	personaEls.body.replaceChildren(form);
+	agentEls.body.replaceChildren(form);
 	if (focused) document.getElementById(focused)?.focus();
 }
 
-async function savePersonaEditor() {
-	const editor = personaView.editor;
+async function saveAgentEditor() {
+	const editor = agentView.editor;
 	if (!editor) return;
 	const errors = validateEditor(editor);
 	const errorEl = document.getElementById("pe-form-error");
 	if (errors.length) {
 		if (errorEl) errorEl.textContent = errors.map((e) => e.message).join(" · ");
-		showPersonaStatus(t("personas.notSaved"), "error");
+		showAgentStatus(t("agents.notSaved"), "error");
 		return;
 	}
 	if (errorEl) errorEl.textContent = "";
 	const save = document.getElementById("pe-save");
 	if (save) save.disabled = true;
 	try {
-		const body = await personaApi(saveRequest(editor));
+		const body = await agentApi(saveRequest(editor));
 		if (editor.kind === "defaults") {
-			personaView.editor = editorState(body, "defaults");
-			showPersonaStatus(t("personas.defaultsSaved"), "ok");
-			renderPersonaEditor();
+			agentView.editor = editorState(body, "defaults");
+			showAgentStatus(t("agents.defaultsSaved"), "ok");
+			renderAgentEditor();
 			return;
 		}
-		receivePersonaUpdate(body);
+		receiveAgentUpdate(body);
 		if (editor.kind === "new") {
-			closePersonas();
-			systemLine(t("personas.created.line", { name: body.name }));
+			closeAgents();
+			systemLine(t("agents.created.line", { name: body.name }));
 			return;
 		}
-		personaView.editor = editorState(body, "persona");
-		showPersonaStatus(t("personas.saved"), "ok");
-		renderPersonaEditor();
+		agentView.editor = editorState(body, "agent");
+		showAgentStatus(t("agents.saved"), "ok");
+		renderAgentEditor();
 	} catch (error) {
-		showPersonaStatus(error.message, "error");
+		showAgentStatus(error.message, "error");
 	} finally {
 		const button = document.getElementById("pe-save");
 		if (button) button.disabled = false;
 	}
 }
 
-async function clonePersona(id) {
+async function cloneAgent(id) {
 	try {
-		const body = await personaApi(cloneRequest(id));
-		receivePersonaUpdate(body);
-		showPersonaStatus(t("personas.created", { name: body.name }), "ok");
-		await showPersonaView("editor", body.id);
+		const body = await agentApi(cloneRequest(id));
+		receiveAgentUpdate(body);
+		showAgentStatus(t("agents.created", { name: body.name }), "ok");
+		await showAgentView("editor", body.id);
 	} catch (error) {
-		showPersonaStatus(error.message, "error");
+		showAgentStatus(error.message, "error");
 	}
 }
 
-async function deletePersona(id, typed) {
-	const editor = personaView.editor;
+async function deleteAgent(id, typed) {
+	const editor = agentView.editor;
 	if (!editor || !deleteEnabled(typed, editor.name)) return;
 	try {
-		await personaApi(deleteRequest(id, typed));
-		showPersonaStatus(t("personas.archived", { name: editor.name }), "ok");
-		await showPersonaView("list");
+		await agentApi(deleteRequest(id, typed));
+		showAgentStatus(t("agents.archived", { name: editor.name }), "ok");
+		await showAgentView("list");
 	} catch (error) {
-		showPersonaStatus(error.message, "error");
+		showAgentStatus(error.message, "error");
 	}
 }
 
-async function uploadPersonaSource(id, input) {
+async function uploadAgentSource(id, input) {
 	const file = input.files?.[0];
 	if (!file) {
-		showPersonaStatus(t("personas.pickFile"), "error");
+		showAgentStatus(t("agents.pickFile"), "error");
 		return;
 	}
 	const form = new FormData();
 	form.append("file", file, file.name);
 	try {
-		const result = await personaApi({ method: "POST", path: sourceUploadPath(id), body: form });
-		personaView.files = fileRows(await personaApi({ method: "GET", path: filesPath(id) }));
-		showPersonaStatus(t("personas.uploaded", { name: result.name, size: formatBytes(result.size) }), "ok");
-		renderPersonaEditor();
+		const result = await agentApi({ method: "POST", path: sourceUploadPath(id), body: form });
+		agentView.files = fileRows(await agentApi({ method: "GET", path: filesPath(id) }));
+		showAgentStatus(t("agents.uploaded", { name: result.name, size: formatBytes(result.size) }), "ok");
+		renderAgentEditor();
 	} catch (error) {
-		showPersonaStatus(error.message, "error");
+		showAgentStatus(error.message, "error");
 	}
 }
 
-async function renderPersonaTrash(load) {
+async function renderAgentTrash(load) {
 	let rows;
 	try {
-		rows = trashRows(await personaApi({ method: "GET", path: TRASH_PATH }));
+		rows = trashRows(await agentApi({ method: "GET", path: TRASH_PATH }));
 	} catch (error) {
-		if (load === personaView.load) showPersonaStatus(error.message, "error");
+		if (load === agentView.load) showAgentStatus(error.message, "error");
 		return;
 	}
-	if (load !== personaView.load) return;
-	const section = peSection(t("personas.trash"), t("personas.trash.note"));
+	if (load !== agentView.load) return;
+	const section = peSection(t("agents.trash"), t("agents.trash.note"));
 	const list = document.createElement("ul");
 	list.className = "pe-list";
 	list.id = "pe-trash-list";
@@ -5052,50 +5052,50 @@ async function renderPersonaTrash(load) {
 		name.textContent = row.name;
 		const sub = document.createElement("div");
 		sub.className = "pe-list-sub";
-		sub.textContent = `${row.description}${row.deletedAt ? t("personas.deletedAt", { time: new Date(row.deletedAt).toLocaleString(uiLocale()) }) : ""}`;
+		sub.textContent = `${row.description}${row.deletedAt ? t("agents.deletedAt", { time: new Date(row.deletedAt).toLocaleString(uiLocale()) }) : ""}`;
 		main.append(name, sub);
 		const rowActions = document.createElement("div");
 		rowActions.className = "pe-list-actions";
-		rowActions.append(peButton(t("personas.restore"), () => void restorePersona(row.entry), undefined, "text-btn primary", "restore"));
-		li.append(peSpan("persona-icon", row.icon), main, rowActions);
+		rowActions.append(peButton(t("agents.restore"), () => void restoreAgent(row.entry), undefined, "text-btn primary", "restore"));
+		li.append(peSpan("agent-icon", row.icon), main, rowActions);
 		list.append(li);
 	}
 	section.append(list);
-	personaEls.body.replaceChildren(section);
+	agentEls.body.replaceChildren(section);
 }
 
-async function restorePersona(entry) {
+async function restoreAgent(entry) {
 	try {
-		const body = await personaApi(restoreRequest(entry));
-		receivePersonaUpdate(body);
-		showPersonaStatus(t("personas.restored", { name: body.name }), "ok");
-		await showPersonaView("list");
+		const body = await agentApi(restoreRequest(entry));
+		receiveAgentUpdate(body);
+		showAgentStatus(t("agents.restored", { name: body.name }), "ok");
+		await showAgentView("list");
 	} catch (error) {
-		showPersonaStatus(error.message, "error");
+		showAgentStatus(error.message, "error");
 	}
 }
 
-personaEls.manage.onclick = () => (personaView.open ? closePersonas() : openPersonas("list"));
-personaEls.toggle.onclick = () => (personaView.open ? closePersonas() : openPersonas("list"));
-personaEls.stale.onclick = () => send({ type: "conversation.rotate", conv: state.current });
-personaEls.close.onclick = closePersonas;
-for (const [view, button] of Object.entries(personaEls.nav)) button.onclick = () => openPersonas(view);
-personaEls.el.addEventListener("click", (ev) => {
-	if (ev.target === personaEls.el) closePersonas();
+agentEls.manage.onclick = () => (agentView.open ? closeAgents() : openAgents("list"));
+agentEls.toggle.onclick = () => (agentView.open ? closeAgents() : openAgents("list"));
+agentEls.stale.onclick = () => send({ type: "conversation.rotate", conv: state.current });
+agentEls.close.onclick = closeAgents;
+for (const [view, button] of Object.entries(agentEls.nav)) button.onclick = () => openAgents(view);
+agentEls.el.addEventListener("click", (ev) => {
+	if (ev.target === agentEls.el) closeAgents();
 });
-personaEls.el.addEventListener("keydown", (ev) => {
+agentEls.el.addEventListener("keydown", (ev) => {
 	if (ev.isComposing) return;
 	if (ev.key === "Escape") {
 		ev.preventDefault();
-		closePersonas();
+		closeAgents();
 		return;
 	}
 	if (ev.key !== "Tab") return;
-	const focusable = [...personaEls.el.querySelectorAll(FOCUSABLE)].filter((node) => node.offsetParent !== null);
+	const focusable = [...agentEls.el.querySelectorAll(FOCUSABLE)].filter((node) => node.offsetParent !== null);
 	if (focusable.length === 0) return;
 	const first = focusable[0];
 	const last = focusable.at(-1);
-	if (ev.shiftKey && (document.activeElement === first || document.activeElement === personaEls.title)) {
+	if (ev.shiftKey && (document.activeElement === first || document.activeElement === agentEls.title)) {
 		ev.preventDefault();
 		last.focus();
 	} else if (!ev.shiftKey && document.activeElement === last) {
@@ -5103,14 +5103,14 @@ personaEls.el.addEventListener("keydown", (ev) => {
 		first.focus();
 	}
 });
-void loadPersonas();
+void loadAgents();
 
-/** The open persona dialog redrawn from its state: the list, the archive (fetched again) or the editor (unsaved edits kept). */
-function rerenderPersonaDialog() {
-	if (!personaView.open) return;
-	if (personaView.view === "list") renderPersonaList();
-	else if (personaView.view === "trash") void showPersonaView("trash");
-	else if (personaView.editor) renderPersonaEditor();
+/** The open agent dialog redrawn from its state: the list, the archive (fetched again) or the editor (unsaved edits kept). */
+function rerenderAgentDialog() {
+	if (!agentView.open) return;
+	if (agentView.view === "list") renderAgentList();
+	else if (agentView.view === "trash") void showAgentView("trash");
+	else if (agentView.editor) renderAgentEditor();
 }
 
 /**
@@ -5155,9 +5155,9 @@ function rerenderLanguage() {
 		appDownload.paint();
 		if ("body" in gcEls) renderGc(gcEls.body);
 	}
-	renderPersonaGroup();
-	renderPersonaHeader();
-	rerenderPersonaDialog();
+	renderAgentGroup();
+	renderAgentHeader();
+	rerenderAgentDialog();
 	if (manualView.open) void loadManual(getLanguage());
 }
 

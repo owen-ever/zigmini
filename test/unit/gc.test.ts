@@ -10,7 +10,7 @@ import { decisionsJson, etimeMs, type Decision } from "../../host/omo-bridge/rpc
 import { doctorSystem } from "./cli-doctor.guards.ts";
 import { context } from "./cli-launchd.guards.ts";
 import { GUARDS } from "./gc.guards.ts";
-import { personaTrashEntry } from "../../src/persona/files.ts";
+import { agentTrashEntry } from "../../src/agent/files.ts";
 
 const DAY = 86_400_000;
 const ROOT = join(import.meta.dir, "../..");
@@ -32,8 +32,8 @@ function home(): { home: string; roots: gc.GcRoots } {
 	const parent = mkdtempSync(join(tmpdir(), "zgw-gc-test-"));
 	dirs.push(parent);
 	const homeDir = join(parent, "home");
-	const roots: gc.GcRoots = { kind: "npm", home: homeDir, backups: join(homeDir, "data/backups"), omo: join(homeDir, "omo"), update: join(homeDir, "update"), tmp: join(homeDir, "tmp"), personas: join(homeDir, "personas") };
-	for (const dir of [roots.backups, roots.omo, roots.update, roots.tmp, join(roots.personas, ".trash")]) mkdirSync(dir, { recursive: true });
+	const roots: gc.GcRoots = { kind: "npm", home: homeDir, backups: join(homeDir, "data/backups"), omo: join(homeDir, "omo"), update: join(homeDir, "update"), tmp: join(homeDir, "tmp"), agents: join(homeDir, "agents") };
+	for (const dir of [roots.backups, roots.omo, roots.update, roots.tmp, join(roots.agents, ".trash")]) mkdirSync(dir, { recursive: true });
 	return { home: homeDir, roots };
 }
 
@@ -60,7 +60,7 @@ test("on real files, processes and the rpc-host-gc child: 15 old backups give 5 
 
 	const deps = gc.systemGcDeps(ROOT, { ...process.env, ZIGMINI_HOME: homeDir, ZGW_HEAVY_SLOTS: "off" });
 	const listed = await gc.report(roots, deps);
-	expect(listed.counts).toEqual({ "db-backup": 5, "omo-version": 1, "update-file": 0, "temp-dir": 1, "rpc-daemon": 0, "persona-trash": 0 });
+	expect(listed.counts).toEqual({ "db-backup": 5, "omo-version": 1, "update-file": 0, "temp-dir": 1, "rpc-daemon": 0, "agent-trash": 0 });
 	expect(listed.candidates.filter((c) => c.kind !== "db-backup").map((c) => c.target).sort()).toEqual([join(roots.omo, "5.0.1"), idle]);
 	expect(listed.candidates.every((c) => typeof c.bytes === "number" && c.bytes > 0)).toBe(true);
 	expect(readdirSync(roots.backups)).toHaveLength(15);
@@ -101,28 +101,28 @@ test("zigmini doctor shows the gateway's candidate count, also from an async sou
 	for (const body of [null, {}, { total: -1 }, { total: "4" }, { total: 1.5 }]) expect(doctor.gcTotal(body)).toBeNull();
 });
 
-test("persona trash GC keeps 29d23h entries and cleans 30d+1m entries", async () => {
+test("agent trash GC keeps 29d23h entries and cleans 30d+1m entries", async () => {
 	const { roots } = home();
-	const trash = join(roots.personas, ".trash");
+	const trash = join(roots.agents, ".trash");
 	const now = Date.now();
-	const namedRecent = join(trash, personaTrashEntry("aaaaaaaa", new Date(now - (29 * DAY + 23 * 60 * 60 * 1000)).toISOString()));
-	const namedOld = join(trash, personaTrashEntry("bbbbbbbb", new Date(now - (30 * DAY + 60_000)).toISOString()));
+	const namedRecent = join(trash, agentTrashEntry("aaaaaaaa", new Date(now - (29 * DAY + 23 * 60 * 60 * 1000)).toISOString()));
+	const namedOld = join(trash, agentTrashEntry("bbbbbbbb", new Date(now - (30 * DAY + 60_000)).toISOString()));
 	mkdirSync(namedRecent);
 	mkdirSync(namedOld);
 	age(namedRecent, 90);
 	age(namedOld, 1);
 	const deps = gc.systemGcDeps(ROOT, { ...process.env, ZIGMINI_HOME: roots.home });
 	const listed = await gc.report(roots, deps);
-	expect(listed.counts["persona-trash"]).toBe(1);
-	expect(listed.candidates.find((candidate) => candidate.kind === "persona-trash")?.target).toBe(namedOld);
-	const cleaned = await gc.clean(roots, deps, { ids: [], kinds: ["persona-trash"] });
+	expect(listed.counts["agent-trash"]).toBe(1);
+	expect(listed.candidates.find((candidate) => candidate.kind === "agent-trash")?.target).toBe(namedOld);
+	const cleaned = await gc.clean(roots, deps, { ids: [], kinds: ["agent-trash"] });
 	expect(cleaned.cleaned.map((candidate) => candidate.target)).toEqual([namedOld]);
 	expect(existsSync(namedRecent)).toBe(true);
 	expect(existsSync(namedOld)).toBe(false);
 });
 
-test("the web GC view labels persona trash candidates", () => {
-	expect(KIND_LABELS["persona-trash"]).toBe("페르소나 보관 폴더");
+test("the web GC view labels agent trash candidates", () => {
+	expect(KIND_LABELS["agent-trash"]).toBe("에이전트 보관 폴더");
 });
 
 test("the gateway serves GET /api/gc and POST /api/gc/clean on the web port only", async () => {

@@ -34,7 +34,7 @@ export interface RuntimePorts {
 
 export interface RuntimePaths {
 	readonly home: string;
-	readonly personas: string;
+	readonly agents: string;
 	readonly layout: Layout;
 	readonly data: string;
 	readonly transcripts: string;
@@ -106,7 +106,7 @@ export function runtimePaths(env: Env = process.env, exists: (path: string) => b
 	const suffix = slotSuffix(slot);
 	return {
 		home,
-		personas: join(home, "personas"),
+		agents: join(home, "agents"),
 		layout,
 		data,
 		transcripts: value(env, "ZGW_TRANSCRIPT_DIR") ?? join(data, "transcripts"),

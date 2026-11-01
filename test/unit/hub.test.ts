@@ -15,10 +15,10 @@ import { ALLOW, RULES, SAMPLES } from "./security-check.guards.ts";
 import { TranscriptLog } from "../../src/transcript.ts";
 import { ReplyNotifications } from "../../src/reply-notifications.ts";
 import { HUB_GUARDS, load as loadCompactionGuards } from "./compaction-notices.guards.ts";
-import { HUB_GUARDS as PERSONA_HUB_GUARDS, load as loadPersonaGuards } from "./persona-store-columns.guards.ts";
+import { HUB_GUARDS as AGENT_HUB_GUARDS, load as loadAgentGuards } from "./agent-store-columns.guards.ts";
 
-for (const guard of PERSONA_HUB_GUARDS) test(`persona snapshot guard: ${guard.name}`, async () =>
-	guard.run(await loadPersonaGuards(join(import.meta.dir, "../../src"))));
+for (const guard of AGENT_HUB_GUARDS) test(`agent snapshot guard: ${guard.name}`, async () =>
+	guard.run(await loadAgentGuards(join(import.meta.dir, "../../src"))));
 
 for (const guard of HUB_GUARDS) test(`compaction notice guard: ${guard.name}`, async () =>
 	guard.run(await loadCompactionGuards(join(import.meta.dir, "../../src"))));

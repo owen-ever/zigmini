@@ -102,9 +102,9 @@
 | 240 | [engine-5151-failover 변이 시험에서 모든 계정 차단 오류의 원래 오류 보존 조건 변이가 살아남음](#240-engine-5151-failover-변이-시험에서-모든-계정-차단-오류의-원래-오류-보존-조건-변이가-살아남음) | 수정 완료·배포 대기 | 다음 beta | 작업 d2fdacd8 |
 | 241 | [fresh-install-check 변이 시험에서 스키마 갱신 값 누락 조건 변이가 살아남음](#241-fresh-install-check-변이-시험에서-스키마-갱신-값-누락-조건-변이가-살아남음) | 수정 완료·배포 대기 | 다음 beta | 작업 d2fdacd8 |
 | 242 | [schema-guard 변이 시험에서 거부 안내 문장의 비교 기호 변이가 살아남음](#242-schema-guard-변이-시험에서-거부-안내-문장의-비교-기호-변이가-살아남음) | 수정 완료·배포 대기 | 다음 beta | 작업 d2fdacd8 |
-| 243 | [persona-history 변이 시험에서 기록 조회 개수 검사 조건 변이가 살아남음](#243-persona-history-변이-시험에서-기록-조회-개수-검사-조건-변이가-살아남음) | 수정 완료·배포 대기 | 다음 beta | 작업 d2fdacd8 |
+| 243 | [agent-history 변이 시험에서 기록 조회 개수 검사 조건 변이가 살아남음](#243-agent-history-변이-시험에서-기록-조회-개수-검사-조건-변이가-살아남음) | 수정 완료·배포 대기 | 다음 beta | 작업 d2fdacd8 |
 | 244 | [private-strings 변이 시험에서 DEX 문자열 검사 인자 변이가 살아남음](#244-private-strings-변이-시험에서-dex-문자열-검사-인자-변이가-살아남음) | 수정 완료·배포 대기 | 다음 beta | 작업 d2fdacd8 |
-| 245 | [persona-android 변이 시험이 Android 빌드 도구 이미지가 없는 맥에서 대조 실행 전에 실패함](#245-persona-android-변이-시험이-android-빌드-도구-이미지가-없는-맥에서-대조-실행-전에-실패함) | 미착수 | 미정 | 미배정 |
+| 245 | [agent-android 변이 시험이 Android 빌드 도구 이미지가 없는 맥에서 대조 실행 전에 실패함](#245-agent-android-변이-시험이-android-빌드-도구-이미지가-없는-맥에서-대조-실행-전에-실패함) | 미착수 | 미정 | 미배정 |
 | 246 | [release-pack 변이 시험에서 보안 기준 출처 관련 변이 2개가 살아남음](#246-release-pack-변이-시험에서-보안-기준-출처-관련-변이-2개가-살아남음) | 미착수 | 미정 | 미배정 |
 | 247 | [release-publish 변이 시험의 변이 사본에 src/security가 없어 대조 실행이 실패함](#247-release-publish-변이-시험의-변이-사본에-srcsecurity가-없어-대조-실행이-실패함) | 미착수 | 미정 | 미배정 |
 | 248 | [required-question-resume 변이 시험이 증거에 시험 엔진의 홈 절대경로를 그대로 씀](#248-required-question-resume-변이-시험이-증거에-시험-엔진의-홈-절대경로를-그대로-씀) | 미착수 | 미정 | 미배정 |
@@ -122,7 +122,7 @@
 
 - **증상:** 2026-10-31 04:02 KST 전체 `bun run test:mutation`에서 `cli-setup.test.ts`가 시드 `1552682430`으로 20개 중 19개만 잡았습니다. 살아남은 변이는 `src/cli/setup.ts`의 `if (code === 0) saveLanguage(paths.home, lang);`에서 `===`를 `!==`로 바꾼 것입니다.
 - **원인(추정):** 기존 감시 테스트가 설치 명령이 실패했을 때 언어를 저장하지 않는 경우를 확인하지 않습니다. 성공 경로만 확인하면 이 변이를 구분하지 못합니다.
-- **영향 범위:** 설치 CLI의 테스트 감시입니다. 제품 동작 변경은 확인되지 않았습니다. 이 결과는 페르소나 세션 작업(59305b88)과 관계없는 기존 코드입니다.
+- **영향 범위:** 설치 CLI의 테스트 감시입니다. 제품 동작 변경은 확인되지 않았습니다. 이 결과는 에이전트 세션 작업(59305b88)과 관계없는 기존 코드입니다.
 - **수정:** 원인 확인됨(engine-only 감시가 언어 파일을 보지 않음). 감시가 성공 때 언어 파일 저장, 실패 때 미저장을 확인합니다(커밋 `0f698f68`). 시드 1552682430 19/20 → 20/20, 새 시드 156036752 20/20. 증거 `.omo/evidence/mutation-bugs-d2fdacd8/bug-232.md`.
 - **담당 / 예정 버전 / 상태:** 작업 d2fdacd8 / 다음 beta / 수정 완료·배포 대기.
 - **근거:** 작업 59305b88의 전체 변이 실행 로그, 증거 `.omo/evidence/mutation/2026-10-30T190251.280Z-cli-setup-seed1552682430.json`(파일 이름 시각은 UTC).
@@ -181,11 +181,11 @@
 - **담당 / 예정 버전 / 상태:** 작업 d2fdacd8 / 다음 beta / 수정 완료·배포 대기.
 - **근거:** `.omo/evidence/compaction-sonnet55-ad0b0974/mutation-full/` schema-guard 시드 1146744632 결과, `.omo/evidence/compaction-sonnet55-ad0b0974/mutation-full.md`.
 
-### 243. persona-history 변이 시험에서 기록 조회 개수 검사 조건 변이가 살아남음
+### 243. agent-history 변이 시험에서 기록 조회 개수 검사 조건 변이가 살아남음
 
-- **증상:** 2026-10-31 작업 ad0b0974의 두 번째 전체 `bun run test:mutation`에서 `persona-history.test.ts`가 시드 `781597567`로 15개 중 14개만 잡았습니다. 살아남은 변이는 `host/omo-bridge/persona-control.ts:104`의 `typeof params.limit === "number" && Number.isInteger(params.limit)`에서 `&&`를 `||`로 바꾼 것입니다.
+- **증상:** 2026-10-31 작업 ad0b0974의 두 번째 전체 `bun run test:mutation`에서 `agent-history.test.ts`가 시드 `781597567`로 15개 중 14개만 잡았습니다. 살아남은 변이는 `host/omo-bridge/agent-control.ts:104`의 `typeof params.limit === "number" && Number.isInteger(params.limit)`에서 `&&`를 `||`로 바꾼 것입니다.
 - **원인(추정):** 감시 테스트가 정수가 아닌 숫자(예: 2.5)나 숫자가 아닌 `limit` 값을 보내지 않습니다.
-- **영향 범위:** 페르소나 대화 기록 조회의 테스트 감시입니다. 제품 동작 변경은 확인되지 않았습니다. 같은 시드로 origin/dev(`d42caa4e`) 사본에서도 같은 변이가 살아남았습니다(14/15).
+- **영향 범위:** 에이전트 대화 기록 조회의 테스트 감시입니다. 제품 동작 변경은 확인되지 않았습니다. 같은 시드로 origin/dev(`d42caa4e`) 사본에서도 같은 변이가 살아남았습니다(14/15).
 - **수정:** 원인 확인됨(정수가 아닌 `limit` 값을 보내는 감시가 없음). `limit` 2.5가 기본값 20으로 전달되는지 확인합니다(커밋 `46e7fac6`). 시드 781597567 14/15 → 15/15, 새 시드 1772717740 15/15. 증거 `.omo/evidence/mutation-bugs-d2fdacd8/bug-243.md`.
 - **담당 / 예정 버전 / 상태:** 작업 d2fdacd8 / 다음 beta / 수정 완료·배포 대기.
 - **근거:** `.omo/evidence/compaction-sonnet55-ad0b0974/mutation-full-rev3.md`.
@@ -200,10 +200,10 @@
 - **근거:** `.omo/evidence/compaction-sonnet55-ad0b0974/mutation-full-rev3.md`.
 
 
-### 245. persona-android 변이 시험이 Android 빌드 도구 이미지가 없는 맥에서 대조 실행 전에 실패함
+### 245. agent-android 변이 시험이 Android 빌드 도구 이미지가 없는 맥에서 대조 실행 전에 실패함
 
-- **증상:** 2026-11-01 01:1x KST 작업 d2fdacd8의 전체 `bun run test:mutation`에서 `persona-android.test.ts`가 시드 `732399625`로 곧바로 실패했습니다. 오류는 "빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요."이고 종료 코드 1입니다.
-- **원인(확인됨):** 이 변이 시험은 Android 빌드 도구 Docker 이미지로 ChatState 감시를 돌립니다(`test/unit/persona-android.guards.ts:22`). 이 맥에는 그 이미지가 없습니다. 같은 시드로 순수 dev(`9f26ec4a`) 사본에서도 같은 실패가 납니다.
+- **증상:** 2026-11-01 01:1x KST 작업 d2fdacd8의 전체 `bun run test:mutation`에서 `agent-android.test.ts`가 시드 `732399625`로 곧바로 실패했습니다. 오류는 "빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요."이고 종료 코드 1입니다.
+- **원인(확인됨):** 이 변이 시험은 Android 빌드 도구 Docker 이미지로 ChatState 감시를 돌립니다(`test/unit/agent-android.guards.ts:22`). 이 맥에는 그 이미지가 없습니다. 같은 시드로 순수 dev(`9f26ec4a`) 사본에서도 같은 실패가 납니다.
 - **영향 범위:** 로컬 전체 `bun run test:mutation`의 이 파일 하나입니다. 이미지가 없으면 변이를 하나도 시험하지 못한 채 실패로 셉니다. 제품 동작 변경은 없습니다. Android Docker 실행은 별도 허가가 필요해 이 작업에서 돌리지 않았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/mutation-bugs-d2fdacd8/mutation-full.md`, 순수 dev 대조 실행 기록(같은 시드).
@@ -878,10 +878,11 @@
 | 173 | 앱 작업 상태 화면(설정창)에서 게이트웨이 목록을 눌러 채팅 수동 전환 | 수정 완료·배포 대기 | 다음 beta | 작업 abcf5ade |
 | 183 | 완료 응답의 엔진 실측 TPS·모델 처리 시간·캐시 적중률 표시 | 수정 완료·배포 대기 | 다음 beta | 작업 4e82ccb4 |
 | 230 | 게이트웨이 채팅의 `/compact` 명령으로 대화 요약(압축) 바로 실행 | 수정 완료·dev 머지 대기 | 0.9.0-beta.3 다음 beta(번호 미배정) | 작업 01990eb3 |
-| 231 | 페르소나 세션: 사용자가 웹에서 만드는 특화 기능 대화(별도 대화·엔진 세션·전용 지식 저장소). 설계: [`docs/persona-sessions-design.md`](persona-sessions-design.md) | 수정 완료·배포 대기(브랜치 `feat/persona-sessions`, dev 머지 전) | 미정 | 작업 59305b88 |
+| 231 | 에이전트 세션: 사용자가 웹에서 만드는 특화 기능 대화(별도 대화·엔진 세션·전용 지식 저장소). 설계: [`docs/agent-sessions-design.md`](agent-sessions-design.md) | 수정 완료·배포 대기(브랜치 `feat/agent-sessions`, dev 머지 전) | 미정 | 작업 59305b88 |
 | 232 | [보안 기준 통합: 두 검사가 게이트웨이의 한 기준을 쓰고 게이트웨이가 저장소 검사 명령을 제공](#232-보안-기준-통합-두-검사가-게이트웨이의-한-기준을-쓰고-게이트웨이가-저장소-검사-명령을-제공) | 수정 중 | 미정 | 작업 1cedcbe3 |
 | 249 | [작업 상태창에서 쉬는 중·포그라운드·백그라운드 구분 (백그라운드는 머리 위 번개 파티클만 깜빡임)](#249-작업-상태창에서-쉬는-중포그라운드백그라운드-구분-백그라운드는-머리-위-번개-파티클만-깜빡임) | 미착수 | 미정 | 미배정 |
 | 250 | [설정의 스위치 3개: 메시지 검사, 결과물 검사, 형식 검증(도구별 스위치, Homebrew 자동 설치)](#250-설정의-스위치-3개-메시지-검사-결과물-검사-형식-검증도구별-스위치-homebrew-자동-설치) | 수정 완료·배포 대기 | 다음 beta | 작업 a6ada2b3 |
+| 254 | [페르소나 기능 이름을 에이전트로 바꿈(화면·문서·API·DB·폴더·도구·코드)](#254-페르소나-기능-이름을-에이전트로-바꿈화면문서apidb폴더도구코드) | 수정 완료·배포 대기 | 1.0.0-beta.1 | 작업 92195686 |
 
 
 ### 249. 작업 상태창에서 쉬는 중·포그라운드·백그라운드 구분 (백그라운드는 머리 위 번개 파티클만 깜빡임)
@@ -1288,8 +1289,8 @@
 
   | 도구 | 후보 대상 |
   |---|---|
-  | TLA+ | 페르소나 지식 폴더 잠금과 세션 교체 잠금 인계, 대화 요약과 새 세션 교체, 작업 명령 전달과 재시작 복구, 무거운 명령 슬롯 상한, 앱 재연결과 메시지 순서 |
-  | Alloy | 페르소나 정의 규칙, 공통 기본값 덮어쓰기 순서, 쓰기 가능 폴더 권한 |
+  | TLA+ | 에이전트 지식 폴더 잠금과 세션 교체 잠금 인계, 대화 요약과 새 세션 교체, 작업 명령 전달과 재시작 복구, 무거운 명령 슬롯 상한, 앱 재연결과 메시지 순서 |
+  | Alloy | 에이전트 정의 규칙, 공통 기본값 덮어쓰기 순서, 쓰기 가능 폴더 권한 |
   | Z3 | 경로 검사와 보안검사 패턴의 빈틈 |
   | Dafny | 경로 검사, 메모 상한 같은 작은 핵심 함수. 변환된 코드의 가독성 때문에 신중히 씁니다 |
   | Lean 4·Coq | 현재 권장하지 않습니다 |
@@ -1318,20 +1319,20 @@
 - **요청(2026-11-01 사용자):** "그 형식 검증, 보안검사 통합한거 이 2가지는 설정에서 온오프 기능으로 구성해라. 그리고 형식 검증의 경우 앞으로 몇 가지가 더 추가될 예정이니 항목별로 온오프도 가능하게 하면 좋을듯하고 사용자가 형식 검증 기능을 'on'한 경우에 homebrew를 통해서 패키지들이 알아서 설치되야함."
 - **사용자 결정(2026-11-01, 작업 명령 2):** 스위치는 3개입니다. 보안검사 묶음 안에 (a) 엔진으로 가는 메시지 검사와 (b) 결과물 검사를 각각 두고, (c) 형식 검증은 별도 묶음입니다. "dev 머지 전 보안검사 필수"는 운영자의 운영 규칙이고 게이트웨이 기능과 별개입니다.
 - **(a) 엔진으로 가는 메시지 검사:** 기존 개선 165 스위치입니다. 동작은 그대로이고 이름만 "보안검사"에서 "엔진으로 가는 메시지 검사"로 바꿨습니다.
-- **(b) 결과물 검사:** 웹 설정 "결과물 검사 켜짐/꺼짐", API `/api/settings/repo-security-check`, 파일 `~/.zigmini/data/repo-security-check`. 기본은 켜짐입니다. 끄면 `zigmini scan`이 검사하지 않고 종료 코드 4로 끝납니다(`src/repo-security-setting.ts` `scanDisabledNotice`, `src/cli/main.ts`). 새 main·작업·페르소나 세션의 패키지 규칙에서 "`zigmini scan`으로 검사한다" 문장도 빠집니다(`assets/agent/gateway-rules.md`의 표시 구간, `src/agent-rules.ts` `packageRulesDrop`). 이 저장소의 `test:all` 보안검사는 검사 라이브러리를 직접 쓰므로 이 스위치와 관계없이 돕니다. 설치별 규칙(`~/.zigmini/rules.md`)도 바뀌지 않습니다.
+- **(b) 결과물 검사:** 웹 설정 "결과물 검사 켜짐/꺼짐", API `/api/settings/repo-security-check`, 파일 `~/.zigmini/data/repo-security-check`. 기본은 켜짐입니다. 끄면 `zigmini scan`이 검사하지 않고 종료 코드 4로 끝납니다(`src/repo-security-setting.ts` `scanDisabledNotice`, `src/cli/main.ts`). 새 main·작업·에이전트 세션의 패키지 규칙에서 "`zigmini scan`으로 검사한다" 문장도 빠집니다(`assets/agent/gateway-rules.md`의 표시 구간, `src/agent-rules.ts` `packageRulesDrop`). 이 저장소의 `test:all` 보안검사는 검사 라이브러리를 직접 쓰므로 이 스위치와 관계없이 돕니다. 설치별 규칙(`~/.zigmini/rules.md`)도 바뀌지 않습니다.
 - **(c) 형식 검증:** 웹 설정 "형식 검증", API `/api/settings/formal-verification`(도구별 `/tools/<id>`), 파일 `~/.zigmini/data/formal-verification.json`, 설치 폴더 `~/.zigmini/formal-tools`. 전체 기본은 꺼짐, 도구 기본은 켜짐입니다. 도구 목록(`FORMAL_TOOLS`)은 지금 TLA+(TLC 1.7.4) 하나이고, 항목을 더하면 화면에 스위치가 생깁니다. 켜면 게이트웨이가 `brew install openjdk@21`(`brew link` 없음, 시스템 java 그대로)을 실행하고 tla2tools.jar 1.7.4를 크기·SHA-256 고정값으로 확인해 내려받습니다. Homebrew가 없으면 전체 스위치가 꺼진 채 원인을 보입니다. 도구 설치가 실패하면 그 도구 스위치가 꺼지고, 켜진 도구가 모두 실패하면 전체 스위치도 꺼집니다. 진행과 결과는 이벤트 `formal-verification.updated`로 화면에 보입니다.
 - **실행 진입점:** `bun run formal:check [<저장소>]`(`scripts/formal-check.ts`). 꺼짐·미설치·모델 없음은 안내 뒤 건너뜀(종료 0)이고, 켜진 모델(`specs/tla/<이름>.tla` + `.cfg`)이 실패하면 종료 1입니다. 시간 상한은 `ZGW_FORMAL_TIMEOUT_S`(600초)입니다. MainRotation 모델과 매니페스트 검사는 TLA+ 계획서(`plan/tla-plus`)의 실행 작업 범위로 남았습니다.
 - **Android:** 바꾸지 않았습니다. 두 스위치는 맥에서 쓰는 개발 설정이라 앱에 표시하지 않습니다.
 - **시험:** `test/unit/formal-verification.test.ts`(감시 `formal-verification.guards.ts` 10개 포함), `test/mutation/formal-verification.test.ts`. 가짜 brew로만 시험했고 실제 brew 설치는 하지 않았습니다.
 - **담당:** 작업 a6ada2b3. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
 
-### 251. 페르소나 추가·편집 진입점을 페르소나 화면 안으로만 줄임
+### 251. 에이전트 추가·편집 진입점을 에이전트 화면 안으로만 줄임
 
-- **요청(2026-11-01 사용자):** "그리고 페르소나 편집 버튼이 너무 사방팔방 있다. 페르소나 메뉴 안에서만 편집 할 수 있게 이름 옆에 붙는 편집 버튼 제거하고, 페르소나 추가도 페르소나 메뉴 화면 안에서만 할 수 있도록 대화창 목록에 있는 페르소나 추가 버튼 제거해."
-- **없앤 진입점:** 사이드바 페르소나 묶음 아래 "+ 페르소나"(`#new-persona`), 페르소나 대화 머리의 이름 옆 "편집"(`#persona-edit`). `web/index.html`, `web/app.js`, `web/style.css`.
-- **남긴 진입점:** 페르소나 화면을 여는 "⋯"(`#persona-manage`)와 대화창 위쪽 "페르소나"(`#toggle-personas`), 화면 안 목록의 "+ 페르소나"(`#pe-new`)와 줄마다 "편집".
-- **서버·Android:** 바꾸지 않았습니다. Android 앱 소스에는 페르소나 추가·편집 진입점이 없습니다.
-- **시험:** `test/unit/persona-web.test.ts`(두 버튼이 없음을 확인), `test/fixtures/persona-web-qa.ts`(메뉴 안 진입점으로 추가·편집).
+- **요청(2026-11-01 사용자):** "그리고 페르소나 편집 버튼이 너무 사방팔방 있다. 페르소나 메뉴 안에서만 편집 할 수 있게 이름 옆에 붙는 편집 버튼 제거하고, 페르소나 추가도 페르소나 메뉴 화면 안에서만 할 수 있도록 대화창 목록에 있는 페르소나 추가 버튼 제거해." (이 인용의 "페르소나"는 개선 254에서 "에이전트"로 이름을 바꾼 기능입니다.)
+- **없앤 진입점:** 사이드바 에이전트 묶음 아래 "+ 에이전트"(`#new-agent`), 에이전트 대화 머리의 이름 옆 "편집"(`#agent-edit`). `web/index.html`, `web/app.js`, `web/style.css`.
+- **남긴 진입점:** 에이전트 화면을 여는 "⋯"(`#agent-manage`)와 대화창 위쪽 "에이전트"(`#toggle-agents`), 화면 안 목록의 "+ 에이전트"(`#pe-new`)와 줄마다 "편집".
+- **서버·Android:** 바꾸지 않았습니다. Android 앱 소스에는 에이전트 추가·편집 진입점이 없습니다.
+- **시험:** `test/unit/agent-web.test.ts`(두 버튼이 없음을 확인), `test/fixtures/agent-web-qa.ts`(메뉴 안 진입점으로 추가·편집).
 - **담당:** 작업 42d33969. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
 
 ### 252. 설정 스위치 컴포넌트, 요약 설명과 툴팁, 영어·한국어 화면 언어 선택(웹·앱)
@@ -1349,6 +1350,16 @@
 - **대상(조사 결과):** HTTP 오류 JSON의 `message`(`src/main.ts`, `src/manual.ts`), 업데이트 거부·오류 문구(`src/update/request.ts`), 대화 복구·압축 실패 안내(`src/hub.ts`), 질문 알림의 기본 제목(`src/question-notifications.ts`), 프로필 기본 이름 "나"·"지그"(`src/profile.ts`, 영어 화면에서도 한국어로 보임). 명령줄 문구(`src/cli/messages.ts`)는 이미 두 벌입니다. 답변 알림 본문, 엔진 답변, 사용자 내용은 대상이 아닙니다.
 - **방법(추정):** 코드 값은 그대로 두고, 게이트웨이의 화면 언어(`language` 파일)로 문구를 고르거나 화면이 코드로 문구를 고릅니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수. **근거:** 작업 af188563 조사.
+
+### 254. 페르소나 기능 이름을 에이전트로 바꿈(화면·문서·API·DB·폴더·도구·코드)
+
+- **요청(2026-11-01 사용자):** "모두 에이전트로 바꾸는 것까지 수정 진행해" (앞선 말: "페르소나는 내가 설명을 위해서 붙여둔 명칭이고 이건 페르소나라기 보다는 에이전트의 개념이 되어야한다.", "db는 아직 배포된 것도 아닌데 왜 안바꾸려고하는거임?")
+- **용어:** 기본 에이전트(main, 지그)는 게이트웨이에 처음부터 있는 대화입니다. 에이전트는 사용자가 웹에서 만드는 역할 대화입니다. 작업 세션과 하위 작업은 일을 실행하는 별도 엔진 세션이며 에이전트가 아닙니다. 지그의 이름·아이콘 설정은 "기본 에이전트 프로필"입니다.
+- **바뀐 이름:** 화면 문구 페르소나 → 에이전트(웹·앱, 영어·한국어 언어 파일), REST `/api/personas` → `/api/agents`, 내부 경로 `/internal/persona*` → `/internal/agent*`, DB 칸 `conversations.persona_id` → `agent_id`, 폴더 `~/.zigmini/personas` → `~/.zigmini/agents`와 `persona.md` → `agent.md`, 브리지 확장 `persona-control` → `agent-control`, 도구 `zgw_persona_list`·`zgw_persona_history_search` → `zgw_agent_list`·`zgw_agent_history_search`, 세션 역할 `persona` → `agent`, 이벤트 `persona.applied`·`persona.updated` → `agent.*`, 정리 종류 `persona-trash` → `agent-trash`, 코드 `src/persona/` → `src/agent/`, `web/personas.js` → `web/agents.js`, 시험 파일 이름, 설계 문서 `docs/agent-sessions-design.md`.
+- **함께 넣은 변경(2026-11-01 사용자 결정):** 영어 화면에서 대화의 질문 카드 답 버튼을 "Send"에서 "Submit"으로 바꿈(웹 `common.send`, 앱 `screens.send`). 입력창 전송 버튼은 "Send" 그대로, 한국어 문구도 그대로입니다.
+- **남긴 것:** 배포된 CHANGELOG 버전 절, 과거 `.omo` 증거와 계획 파일, 엔진 원본 고정 파일, 사용자 원문 인용(개선 251).
+- **시험 설치 호환:** 이전 코드는 만들지 않았습니다. 옛 `persona_id` 칸과 `~/.zigmini/personas` 폴더가 있어도 게이트웨이는 시작하고 둘을 쓰지 않습니다. 옛 페르소나 대화는 일반 대화로 보입니다. 시험: `test/unit/agent-store-columns.guards.ts`, `test/unit/agent-files.guards.ts`.
+- **담당:** 작업 92195686. **예정 버전:** 1.0.0-beta.1. **상태:** 수정 완료·배포 대기.
 
 ## 운영 메모 (제품 버그 아님)
 

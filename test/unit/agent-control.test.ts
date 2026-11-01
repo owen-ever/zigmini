@@ -1,0 +1,124 @@
+import { expect, test } from "bun:test";
+import { existsSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import * as control from "../../host/omo-bridge/agent-control.ts";
+import { PACKAGE_RULES_FILE, readRulesFile } from "../../src/agent-rules.ts";
+import { applyRequestRules, loadRequestRules } from "../../src/agent-request-rules.ts";
+import { FakeExtension, definition, isBlocked, memoryText, promptEvent, promptOf, withAgent } from "../fixtures/agent-control.ts";
+import { GUARDS } from "./agent-control.guards.ts";
+
+for (const guard of GUARDS) test(`agent guard: ${guard.name}`, () => guard.run(control));
+
+test("extension is inert for main, work, missing agent id and non-interactive agents", () => {
+	// Given/When: each excluded role shape loads the factory.
+	for (const [kind, context] of [
+		["interactive", { zgw_role: "main", zgw_agent: "fixture" }],
+		["worker", { zgw_role: "work", zgw_agent: "fixture" }],
+		["interactive", { zgw_role: "agent" }],
+		["worker", { zgw_role: "agent", zgw_agent: "fixture" }],
+	] as const) {
+		const api = new FakeExtension({ cwd: "", sessionManager: { getSessionId: () => "unused" } }, kind, context);
+		control.default(api);
+		// Then: no handlers or policies affect other roles.
+		expect(api.handlers.size).toBe(0);
+		expect(api.policy).toBeUndefined();
+	}
+});
+
+test("definition and MEMORY are fetched once and remain snapshotted through later turns", async () => withAgent(control, async f => {
+	// Given: the first session has captured its definition and memory.
+	const first = promptOf(await f.api.emit("before_agent_start", promptEvent()));
+	writeFileSync(join(f.knowledge, "MEMORY.md"), "CHANGED_MEMORY_FIXTURE");
+	f.settings.definition = definition("tools: { web: true }", "---\n{}\n---\nCHANGED_DEFAULTS_FIXTURE");
+	// When: another turn starts in the same session.
+	const second = promptOf(await f.api.emit("before_agent_start", promptEvent()));
+	// Then: the original snapshots and exact authenticated HTTP request remain.
+	expect(second).toBe(first);
+	expect(first).toContain("MEMORY_FIXTURE");
+	expect(first).toContain("ROLE_FIXTURE");
+	expect(f.requests).toEqual([{ method: "GET", path: "/internal/agent/fixture" }]);
+}));
+
+test("an over-cap starting MEMORY emits a warning and omits the snapshot", async () => withAgent(control, async f => {
+	// Given/When: session_start has read a six-byte file against a five-byte cap.
+	const prompt = promptOf(await f.api.emit("before_agent_start", promptEvent()));
+	// Then: no partial memory is injected.
+	expect(prompt).not.toContain("<agent-memory>");
+	expect(f.api.emitted).toContainEqual({ name: "zgw.agent_warning", data: { agentId: "fixture", code: "memory_over_cap" } });
+	expect(f.api.notices.map(notice => notice.level)).toEqual(["warning"]);
+	expect(memoryText(f.knowledge)).toBe("123456");
+}, { extra: "memory: { maxBytes: 5 }", memory: "123456" }));
+
+for (const gateway of [false, true]) for (const install of [false, true]) {
+	test(`rules toggles select shipped gateway=${gateway} and installation=${install} sources`, async () => withAgent(control, async f => {
+		// Given: independent, explicit rule toggles.
+		// When: the extension composes the next prompt.
+		const prompt = promptOf(await f.api.emit("before_agent_start", promptEvent()));
+		// Then: compare shipped-copy equality and fixture tokens, not prose.
+		expect(prompt.includes(readRulesFile(PACKAGE_RULES_FILE).text)).toBe(gateway);
+		expect(prompt.includes("INSTALL_FIXTURE")).toBe(install);
+		expect(prompt.match(/DEFAULTS_FIXTURE/g)).toHaveLength(1);
+	}, {
+		extra: `rules: { gateway: ${gateway}, install: ${install} }`,
+		defaults: "---\n{}\n---\nDEFAULTS_FIXTURE",
+	}));
+}
+
+test("only allowlisted skill bodies are available and explicit disallowed skills are intercepted", async () => withAgent(control, async f => {
+	// Given: two installed skills outside knowledge.
+	const skills = join(f.home, "skills");
+	mkdirSync(skills);
+	writeFileSync(join(skills, "research.md"), "ALLOWED_SKILL_FIXTURE");
+	writeFileSync(join(skills, "unsafe.md"), "DENIED_SKILL_FIXTURE");
+	const event = {
+		systemPrompt: "BASE_FIXTURE<available_skills><skill><name>unsafe</name></skill></available_skills>",
+		systemPromptOptions: { skills: [{ name: "research", filePath: join(skills, "research.md") }, { name: "unsafe", filePath: join(skills, "unsafe.md") }] },
+	};
+	// When: compose the prompt and submit skill invocations through the actual input hook.
+	const prompt = promptOf(await f.api.emit("before_agent_start", event));
+	// Then: disallowed instructions never load; the filesystem boundary is not relaxed for skills.
+	expect(prompt).toContain("ALLOWED_SKILL_FIXTURE");
+	expect(prompt).not.toContain("DENIED_SKILL_FIXTURE");
+	expect(prompt).not.toContain("<name>unsafe</name>");
+	for (const text of ["/skill:unsafe", "$unsafe", "please use $skill:unsafe", "please use $unsafe"]) expect(await f.api.emit("input", { text })).toEqual({ action: "handled" });
+	expect(await f.api.emit("input", { text: "/skill:research" })).toEqual({ action: "continue" });
+	expect(isBlocked(await f.call(f.api, "read", { path: join(skills, "research.md") }))).toBe(true);
+}, { extra: "skills: [research]" }));
+
+test("request rules use the shared provider request transformation", async () => withAgent(control, async f => {
+	// Given: a main-stream provider payload.
+	const event = { payload: { instructions: "BASE_FIXTURE", input: [] }, streamKind: "main", model: { api: "openai-responses" } } as const;
+	// When/Then: the extension produces the shared transformation, preserving the original input.
+	expect(await f.api.emit("before_provider_request", event)).toEqual(applyRequestRules(event, loadRequestRules()));
+	expect(event.payload.instructions).toBe("BASE_FIXTURE");
+}));
+
+test("failed reload leaves all tools denied rather than reusing an old definition", async () => withAgent(control, async f => {
+	// Given: the trusted endpoint stops supplying a valid definition.
+	f.settings.status = 404;
+	// When: session_start runs again.
+	await expect(f.api.emit("session_start")).rejects.toThrow("agent_definition_http_404");
+	// Then: a formerly allowed tool and prompt both fail closed.
+	expect(f.api.active).toEqual([]);
+	expect(isBlocked(await f.call(f.api, "write", { path: "notes/new", content: "BAD" }))).toBe(true);
+	await expect(f.api.emit("before_agent_start", promptEvent())).rejects.toThrow("agent_not_ready");
+}));
+
+test("concurrent MEMORY mutations cannot both reserve the same size budget", async () => withAgent(control, async f => {
+	// Given: one accepted write has not yet emitted tool_result.
+	expect(await f.api.emit("tool_call", { toolName: "write", toolCallId: "first", input: { path: "MEMORY.md", content: "A" } })).toBeUndefined();
+	// When/Then: the second call is blocked until the actual result releases the reservation.
+	expect(isBlocked(await f.api.emit("tool_call", { toolName: "write", toolCallId: "second", input: { path: "MEMORY.md", content: "B" } }))).toBe(true);
+	await f.api.emit("tool_result", { toolCallId: "first" });
+	expect(await f.call(f.api, "write", { path: "MEMORY.md", content: "C" })).toBeUndefined();
+}));
+
+test("dangling escape links fail closed and execution-time policies recheck paths", async () => withAgent(control, async f => {
+	// Given: a dangling link whose target is outside knowledge.
+	symlinkSync(join(f.home, "absent"), join(f.knowledge, "dangling"));
+	// When/Then: tool admission and the native I/O policy reject escape targets.
+	expect(isBlocked(await f.call(f.api, "write", { path: "dangling/new", content: "BAD" }))).toBe(true);
+	expect(f.api.policy?.check({ operation: "write", canonicalPath: join(f.home, "outside") }).allow).toBe(false);
+	expect(f.api.policy?.check({ operation: "read", canonicalPath: join(f.knowledge, "MEMORY.md") })).toEqual({ allow: true });
+	expect(existsSync(join(f.home, "absent"))).toBe(false);
+}));

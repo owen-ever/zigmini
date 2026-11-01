@@ -1,0 +1,200 @@
+export type FieldOrigin = "package" | "defaults" | "agent" | "none";
+export type FieldWidget = "text" | "textarea" | "number" | "toggle" | "model" | "select" | "skills" | "group";
+export type FieldType = "string" | "integer" | "boolean" | "object" | "strings";
+export type EditorKind = "new" | "agent" | "defaults";
+
+/** One gateway registry row as the agent API sends it (`registry` in detail and defaults answers; an absent default is undefined). */
+export interface AgentFieldMeta {
+	readonly name: string;
+	readonly type: FieldType;
+	readonly default?: unknown;
+	readonly required: boolean;
+	readonly merge: "replace" | "keys";
+	readonly applies: "gateway" | "extension";
+	readonly widget: FieldWidget;
+	readonly forbidden: boolean;
+}
+
+/** The editor's labels and hints for one registry field name. */
+export interface FieldPresentation {
+	readonly label: string;
+	readonly help?: string;
+	readonly options?: readonly string[];
+	readonly min?: number;
+	readonly max?: number;
+}
+
+/** A registry row joined with its presentation: what editorRows() and widgetValue() work from. */
+export interface AgentFieldRow extends AgentFieldMeta {
+	readonly label: string;
+	readonly help: string;
+	readonly options?: readonly string[];
+	readonly min?: number;
+	readonly max?: number;
+}
+
+/** GET /api/agents rows and `agent.updated` payloads. */
+export interface AgentSummary {
+	readonly id: string;
+	readonly name: string;
+	readonly description: string;
+	readonly icon: string | null;
+	readonly convId: string;
+	readonly definitionSha: string;
+	readonly stale: boolean;
+}
+
+/** GET /api/agents/:id: the summary with the definition text, the merged result and the field registry. */
+export interface AgentDetail extends AgentSummary {
+	readonly source: string;
+	readonly fields: Readonly<Record<string, unknown>>;
+	readonly body: string;
+	readonly defaultsBody: string;
+	readonly origins: Readonly<Record<string, "package" | "defaults" | "agent">>;
+	readonly sha: string;
+	readonly registry: readonly AgentFieldMeta[];
+}
+
+/** GET and PUT /api/agents/defaults: the defaults.md text and the same field registry. */
+export interface AgentDefaults {
+	readonly source: string;
+	readonly registry: readonly AgentFieldMeta[];
+}
+
+export interface ConversationRow {
+	readonly id: string;
+	readonly title: string;
+	readonly threadId?: string | null;
+	readonly createdAt?: string;
+	readonly agentId: string | null;
+}
+
+export interface SourceSplit {
+	readonly ok: boolean;
+	readonly preamble: string;
+	readonly entries: readonly { readonly key: string | null; readonly raw: string }[];
+	readonly body: string;
+}
+
+export interface EditorState {
+	readonly kind: EditorKind;
+	readonly registry: readonly AgentFieldRow[];
+	readonly id: string | null;
+	readonly name: string | null;
+	readonly convId: string | null;
+	readonly stale: boolean;
+	readonly own: Record<string, unknown>;
+	readonly rawByKey: Readonly<Record<string, string>>;
+	readonly touched: ReadonlySet<string>;
+	readonly unparsed: ReadonlySet<string>;
+	readonly unknownRaw: string;
+	readonly unknownTouched: boolean;
+	readonly preamble: string;
+	readonly body: string;
+	readonly bodyTouched: boolean;
+	readonly inherited: Readonly<Record<string, unknown>>;
+	readonly origins: Readonly<Record<string, string>>;
+	readonly dirty: boolean;
+}
+
+export type EditorRow =
+	| { readonly kind: "group"; readonly name: string; readonly label: string; readonly help: string }
+	| {
+		readonly kind: "field";
+		readonly name: string;
+		readonly label: string;
+		readonly help: string;
+		readonly widget: FieldWidget;
+		readonly type: FieldType;
+		readonly required: boolean;
+		readonly value: unknown;
+		readonly own: boolean;
+		readonly origin: FieldOrigin;
+		readonly originLabel: string;
+		readonly clearable: boolean;
+		readonly unparsed: boolean;
+		readonly options?: readonly string[];
+		readonly min?: number;
+		readonly max?: number;
+	};
+
+/** What widgetValue() reads from a registry row or an editor field row. */
+export type WidgetSpec = Pick<AgentFieldRow, "widget" | "required" | "label"> & Partial<Pick<AgentFieldRow, "options" | "min" | "max">>;
+export interface EditorError { readonly name: string; readonly message: string }
+export interface ApiRequest { readonly method: "GET" | "POST" | "PUT"; readonly path: string; readonly headers?: Readonly<Record<string, string>>; readonly body?: string }
+
+export interface SidebarItem {
+	readonly convId: string;
+	readonly agentId: string;
+	readonly name: string;
+	readonly description: string;
+	readonly icon: string;
+	readonly active: boolean;
+	readonly running: boolean;
+	readonly pending: boolean;
+	readonly stale: boolean;
+}
+
+export interface SidebarView {
+	readonly current: string;
+	readonly running: ReadonlySet<string>;
+	readonly busy: (convId: string) => boolean;
+	readonly pending: ReadonlyMap<string, number>;
+}
+
+export interface HeaderView { readonly agent: boolean; readonly agentId: string | null; readonly icon: string; readonly name: string; readonly stale: boolean }
+export interface TrashRow { readonly entry: string; readonly id: string | null; readonly name: string; readonly description: string; readonly icon: string; readonly deletedAt: string | null }
+export interface FileRow { readonly path: string; readonly type: "file" | "directory"; readonly size: number; readonly depth: number; readonly name: string; readonly label: string; readonly source: boolean }
+export interface AgentUpdateResult<P, C> { readonly agents: readonly P[]; readonly conversations: readonly C[]; readonly removedConv: string | null; readonly restoredConv: string | null }
+
+export const AGENTS_PATH: string;
+export const DEFAULTS_PATH: string;
+export const TRASH_PATH: string;
+export const AGENT_MAX_BYTES: number;
+export const DESCRIPTION_MAX: number;
+export const MEMORY_MAX_BYTES: number;
+export const THINKING_LEVELS: readonly string[];
+export const ORIGIN_LABELS: Readonly<Record<FieldOrigin, string>>;
+export const DEFAULT_ICON: string;
+export const STALE_LABEL: string;
+export const STALE_TITLE: string;
+export const DELETE_HINT: string;
+export const EMPTY_AGENTS_LINE: string;
+export const EMPTY_TRASH_LINE: string;
+export const EMPTY_FILES_LINE: string;
+export const NEW_AGENT_BODY: string;
+export const FIELD_PRESENTATION: Readonly<Record<string, FieldPresentation>>;
+
+export function fieldAt(fields: unknown, name: string): unknown;
+export function editorFields(registry: readonly AgentFieldMeta[] | null | undefined): AgentFieldRow[];
+export function topLevelKeys(registry: readonly AgentFieldMeta[]): string[];
+export function parseYaml(text: string): unknown;
+export function emitScalar(value: unknown): string;
+export function emitEntry(key: string, value: unknown): string;
+export function splitSource(source: string): SourceSplit;
+export function editorState(detail: Partial<AgentDetail> | Partial<AgentDefaults> | null | undefined, kind?: EditorKind): EditorState;
+export function packageDefaults(registry: readonly AgentFieldMeta[]): Record<string, unknown>;
+export function editorRows(state: EditorState): EditorRow[];
+export function widgetValue(field: WidgetSpec, input: unknown): { value?: unknown; error?: string };
+export function setField(state: EditorState, name: string, value: unknown): EditorState;
+export function clearField(state: EditorState, name: string): EditorState;
+export function setBody(state: EditorState, body: string): EditorState;
+export function setUnknownRaw(state: EditorState, unknownRaw: string): EditorState;
+export function composeSource(state: EditorState): string;
+export function validateEditor(state: EditorState): EditorError[];
+export function saveRequest(state: EditorState): ApiRequest;
+export function deleteEnabled(typed: string, name: string | null | undefined): boolean;
+export function deleteRequest(id: string, name: string): ApiRequest;
+export function cloneRequest(id: string): ApiRequest;
+export function restoreRequest(entry: string): ApiRequest;
+export function filesPath(id: string): string;
+export function sourceUploadPath(id: string): string;
+export function errorLine(body: unknown, status: number): string;
+export function applyAgentUpdate<P extends { id: string; convId?: string }, C extends ConversationRow>(agents: readonly P[], conversations: readonly C[], data: unknown, now?: number): AgentUpdateResult<P | AgentSummary, C | ConversationRow>;
+export function applyAgentApplied<P extends { convId: string; definitionSha: string; stale: boolean }>(agents: readonly P[], convId: string, data: unknown): P[];
+export function mainConversations<C extends ConversationRow>(conversations: readonly C[]): C[];
+export function agentInitial(name: unknown): string;
+export function sidebarItems(conversations: readonly ConversationRow[], agents: readonly Partial<AgentSummary>[], view: SidebarView): SidebarItem[];
+export function headerView(conv: ConversationRow | null | undefined, agents: readonly Partial<AgentSummary>[]): HeaderView;
+export function trashRows(entries: unknown): TrashRow[];
+export function fileRows(entries: unknown): FileRow[];
