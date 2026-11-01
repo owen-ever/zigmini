@@ -1,0 +1,26 @@
+export default {
+	en: {
+		"reference.user": "Me",
+		"reference.duplicate": "This message is already referenced.",
+		"reference.full": "You can add up to {count} references at a time.",
+		"reference.locked": "References cannot be changed while images are uploading.",
+		"reference.images": "A message can include up to {count} images, including images in referenced messages. Remove references or attachments.",
+		"reference.imageCount": "[{count} images]",
+		"reference.button": "Reference",
+		"reference.buttonTitle": "Add this message as a reference to the input",
+		"reference.remove": "Remove reference",
+		"reference.removeLabel": "Remove reference: {label}",
+	},
+	ko: {
+		"reference.user": "나",
+		"reference.duplicate": "이미 참조한 메시지입니다.",
+		"reference.full": "참조는 한 번에 {count}개까지 넣을 수 있습니다.",
+		"reference.locked": "이미지를 올리는 동안에는 참조를 바꿀 수 없습니다.",
+		"reference.images": "참조한 메시지의 이미지를 포함해 한 번에 {count}장까지 보낼 수 있습니다. 참조나 첨부를 줄여 주세요.",
+		"reference.imageCount": "[이미지 {count}장]",
+		"reference.button": "참조",
+		"reference.buttonTitle": "이 메시지를 입력창에 참조로 넣기",
+		"reference.remove": "참조 빼기",
+		"reference.removeLabel": "참조 빼기: {label}",
+	},
+};

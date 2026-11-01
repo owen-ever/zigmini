@@ -21,10 +21,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.zigmini.app.UiState
 import dev.zigmini.core.GatewaySocket
+import dev.zigmini.core.I18n
+import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.agentDisplayName
+import dev.zigmini.core.strings.StatusGatewaysStrings
 
 /**
- * Improvement 173: the work status screen ("설정창") lists the enrolled gateways only when there is a choice to make.
+ * Improvement 173: the work status screen (the settings window) lists the enrolled gateways only when there is a choice to make.
  * With one gateway the header already names it, so the list stays hidden.
  */
 internal fun statusGatewaysShown(count: Int): Boolean = count > 1
@@ -33,11 +36,15 @@ internal fun statusGatewaysShown(count: Int): Boolean = count > 1
 internal fun statusSwitchTarget(tapped: String, active: String?): String? = if (tapped == active) null else tapped
 
 /** The connection line of a gateway row: the app holds the chat connection of the active gateway only. */
-internal fun statusGatewayLine(active: Boolean, connection: GatewaySocket.State): String = when {
-    !active -> "눌러서 전환"
-    connection == GatewaySocket.State.OPEN -> "사용 중 · 연결됨"
-    else -> "사용 중 · 연결 끊김"
-}
+internal fun statusGatewayLine(active: Boolean, connection: GatewaySocket.State, lang: UiLanguage = UiLanguage.EN): String = I18n.t(
+    StatusGatewaysStrings,
+    when {
+        !active -> "gateway.switch"
+        connection == GatewaySocket.State.OPEN -> "gateway.activeOpen"
+        else -> "gateway.activeClosed"
+    },
+    lang,
+)
 
 /** The gateway list of the work status screen; a tap switches the chat with the connection screen's [onSelect]. */
 @Composable
@@ -60,7 +67,7 @@ internal fun StatusGatewayList(state: UiState, onSelect: (String) -> Unit, modif
                     agentDisplayName(entry.name), Modifier, size = 24,
                 )
                 Text(entry.name ?: entry.baseUrl, color = Zig.text, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Text(statusGatewayLine(active, state.connection), color = if (active) Zig.text else Zig.muted, fontSize = 12.sp, maxLines = 1)
+                Text(statusGatewayLine(active, state.connection, LocalUiLanguage.current), color = if (active) Zig.text else Zig.muted, fontSize = 12.sp, maxLines = 1)
             }
         }
     }

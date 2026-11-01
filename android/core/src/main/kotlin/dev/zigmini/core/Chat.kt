@@ -5,14 +5,20 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
+import dev.zigmini.core.strings.ChatStrings
 
 const val MAX_REFERENCES = 4
 
 /** The server's stored message snapshot; the client sends only [seq]. */
 data class MessageReference(val seq: Long, val role: String, val text: String, val images: List<String> = emptyList()) {
-    val preview: String get() = listOfNotNull(
+    val preview: String get() = preview(UiLanguage.EN)
+
+    fun preview(lang: UiLanguage): String = listOfNotNull(
         text.takeIf { it.isNotBlank() },
-        images.takeIf { it.isNotEmpty() }?.let { "[이미지 ${it.size}장]" },
+        images.takeIf { it.isNotEmpty() }?.let {
+            if (it.size == 1) I18n.t(ChatStrings, "chat.image.one", lang)
+            else I18n.t(ChatStrings, "chat.image.many", lang, "count" to it.size.toString())
+        },
     ).joinToString(" ")
 }
 
@@ -56,11 +62,15 @@ sealed interface ChatItem {
 data class HeldValue(val label: String, val value: String, val line: Int, val column: Int)
 
 /** Same wording as the web card (web/app.js markHeld). */
-fun heldOutcomeLabel(outcome: String?): String = when (outcome) {
-    "sent" -> "보냈습니다."
-    "lost" -> "게이트웨이가 다시 시작해 보류 메시지가 사라졌습니다. 엔진에는 보내지 않았습니다."
-    else -> "보내지 않았습니다. 메시지를 버렸습니다."
-}
+fun heldOutcomeLabel(outcome: String?, lang: UiLanguage = UiLanguage.EN): String = I18n.t(
+    ChatStrings,
+    when (outcome) {
+        "sent" -> "chat.held.sent"
+        "lost" -> "chat.held.lost"
+        else -> "chat.held.dropped"
+    },
+    lang,
+)
 
 /**
  * Bug 82: where a row of place [order] goes in [orders] (each row's place, in list order; null is a streaming answer without
@@ -94,11 +104,13 @@ data class ChatState(
     private val lastAnswerSeq: Long = 0,
     /** `message.stats` that came before their answer's `message.final`, by item id. */
     private val pendingStats: Map<String, MessageStats> = emptyMap(),
+    /** The UI language of the labels the reducer writes into rows (held outcomes, resolved answers, notices). */
+    val lang: UiLanguage = UiLanguage.EN,
 ) {
     val pendingActions: List<ChatItem.Action> get() = items.filterIsInstance<ChatItem.Action>().filter { it.resolved == null }
 
     fun withHistory(events: List<Envelope>): ChatState {
-        var s = ChatState(conv = conv, omo = omo)
+        var s = ChatState(conv = conv, omo = omo, lang = lang)
         for (e in events) s = s.apply(e, fromHistory = true)
         return s.copy(items = s.items.map { if (it is ChatItem.Bot && it.streaming) it.copy(streaming = false) else it })
     }
@@ -173,7 +185,7 @@ data class ChatState(
             "action.resolved" -> {
                 val id = d.str("actionId") ?: return this
                 val index = items.indexOfFirst { it is ChatItem.Action && it.key == id }
-                if (index < 0) this else replace(index) { (it as ChatItem.Action).copy(resolved = resolvedLabel(d)) }
+                if (index < 0) this else replace(index) { (it as ChatItem.Action).copy(resolved = resolvedLabel(d, lang)) }
             }
             "security-check.held" -> {
                 val id = d.str("id") ?: return this
@@ -192,15 +204,15 @@ data class ChatState(
                 items = items.map { if (it is ChatItem.Bot && it.streaming) it.copy(streaming = false) else it },
                 orders = orders + items.filter { it.key !in orders }.associate { it.key to (e.seq ?: lastSeq) },
             )
-            "notice" -> add(ChatItem.System(key("n"), "알림: ${d.str("message").orEmpty()}", error = d.str("level") == "error"), e.seq)
-            "error" -> add(ChatItem.System(key("x"), "오류: ${d.str("message").orEmpty()}", error = true), e.seq)
+            "notice" -> add(ChatItem.System(key("n"), I18n.t(ChatStrings, "chat.notice", lang, "message" to d.str("message").orEmpty()), error = d.str("level") == "error"), e.seq)
+            "error" -> add(ChatItem.System(key("x"), I18n.t(ChatStrings, "chat.error", lang, "message" to d.str("message").orEmpty()), error = true), e.seq)
             else -> this
         }
     }
 
     fun markHeld(id: String, outcome: String?): ChatState {
         val index = items.indexOfFirst { it is ChatItem.Held && it.key == id }
-        return if (index < 0) this else replace(index) { (it as ChatItem.Held).copy(resolved = heldOutcomeLabel(outcome)) }
+        return if (index < 0) this else replace(index) { (it as ChatItem.Held).copy(resolved = heldOutcomeLabel(outcome, lang)) }
     }
 
     private fun nextKey(prefix: String) = "$prefix-l$seq"
@@ -216,30 +228,29 @@ data class ChatState(
     private fun replace(index: Int, f: (ChatItem) -> ChatItem) = copy(items = items.toMutableList().also { it[index] = f(it[index]) })
 }
 
-private val OPTION_LABELS = mapOf("Allow once" to "승인", "Allow always" to "항상 승인", "Deny" to "거절", "Deny with feedback" to "이유와 함께 거절")
-
-fun optionLabel(option: String): String = OPTION_LABELS[option] ?: option
+fun optionLabel(option: String, lang: UiLanguage = UiLanguage.EN): String =
+    "chat.option.$option".let { key -> if (key in ChatStrings) I18n.t(ChatStrings, key, lang) else option }
 
 /** Same wording as the web card footer (web/app.js markResolved). */
-fun resolvedLabel(resolution: JsonObject): String {
+fun resolvedLabel(resolution: JsonObject, lang: UiLanguage = UiLanguage.EN): String {
     val a = resolution.obj("answer")
     val by = resolution.str("by")
     val label = when (a.str("kind")) {
-        "value" -> "선택: ${optionLabel(a.str("value").orEmpty())}"
-        "confirm" -> if (a.bool("confirmed") == true) "예" else "아니오"
+        "value" -> I18n.t(ChatStrings, "chat.resolved.value", lang, "value" to optionLabel(a.str("value").orEmpty(), lang))
+        "confirm" -> I18n.t(ChatStrings, if (a.bool("confirmed") == true) "chat.resolved.yes" else "chat.resolved.no", lang)
         "question" -> if (by == "user") {
             val parts = a.obj("answers").values.mapNotNull { v ->
                 val o = v as? JsonObject ?: return@mapNotNull null
                 val selected = (o["selected"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
                 (selected + listOfNotNull(o.str("text")?.takeIf { it.isNotBlank() })).joinToString(", ").takeIf { it.isNotEmpty() }
             } + listOfNotNull(a.str("comment")?.takeIf { it.isNotBlank() })
-            "답변: ${parts.joinToString(" / ").ifEmpty { "(없음)" }}"
-        } else "취소됨"
-        else -> "취소됨"
+            I18n.t(ChatStrings, "chat.resolved.answer", lang, "answer" to parts.joinToString(" / ").ifEmpty { I18n.t(ChatStrings, "chat.resolved.none", lang) })
+        } else I18n.t(ChatStrings, "chat.resolved.cancelled", lang)
+        else -> I18n.t(ChatStrings, "chat.resolved.cancelled", lang)
     }
     val suffix = when (by) {
-        "timeout" -> " (기한 만료)"
-        "cancelled" -> " (자동 취소)"
+        "timeout" -> I18n.t(ChatStrings, "chat.resolved.timeout", lang)
+        "cancelled" -> I18n.t(ChatStrings, "chat.resolved.autoCancelled", lang)
         else -> ""
     }
     val reason = a.str("reason")?.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()

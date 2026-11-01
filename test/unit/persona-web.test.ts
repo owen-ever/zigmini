@@ -2,11 +2,16 @@ import { expect, test } from "bun:test";
 import { YAML } from "bun";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { setLanguage } from "../../web/i18n.js";
+import mainStrings from "../../web/i18n/main.js";
 import * as personas from "../../web/personas.js";
 import { PERSONA_FIELDS as GATEWAY_FIELDS, registryMetadata, type PersonaField } from "../../src/persona/fields.ts";
 import { mergePersonaDefinition, parsePersonaDefinition, PersonaDefinitionError } from "../../src/persona/definition.ts";
 import { allowedPersonaCommands } from "../../src/hub.ts";
 import { GUARDS } from "./persona-web.guards.ts";
+
+// The expectations below are the Korean texts; English uses the same keys.
+setLanguage("ko");
 
 const ROOT = join(import.meta.dir, "../..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
@@ -170,6 +175,8 @@ test("the page has the persona group above the conversation list, the header con
 	expect(html).toContain('id="persona-list"');
 	expect(html).not.toContain('id="new-persona"');
 	expect(html).not.toContain("+ 페르소나</button>");
+	expect(html).not.toContain('data-i18n="side.newPersona"');
+	expect(mainStrings.ko["side.newPersona"]).toBe("+ 페르소나");
 	expect(html).toContain('id="persona-head"');
 	expect(html).toContain('id="persona-stale"');
 	expect(html).not.toContain('id="persona-edit"');

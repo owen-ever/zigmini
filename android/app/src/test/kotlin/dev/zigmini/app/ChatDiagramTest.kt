@@ -72,7 +72,7 @@ class ChatDiagramTest {
         rule.onNodeWithTag("md-diagram-source-toggle").performClick()
         rule.onNodeWithTag("md-diagram-source").assertTextEquals(fence)
         val reference = rule.onNodeWithTag("reference-action-7")
-            .fetchSemanticsNode().config[SemanticsActions.CustomActions].single { it.label == "참조" }
+            .fetchSemanticsNode().config[SemanticsActions.CustomActions].single { it.label == "Reference" }
         rule.runOnIdle { assertTrue(reference.action()) }
         assertEquals(listOf(7L), references)
         assertEquals(fence, (chat.items.single() as ChatItem.Bot).text)

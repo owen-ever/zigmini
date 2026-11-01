@@ -3,16 +3,17 @@ package dev.zigmini.core
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import dev.zigmini.core.strings.AgentProfileStrings
 
 // Improvement 87: the app shows the active gateway's agent profile (name and icon) wherever it shows Zig, and the user's
 // nickname on the user's own messages. The gateway keeps the profile (`GET /api/profile`, `profile.updated`); the icon is
-// served at `/api/profile/icon?v=<version>`. The launcher name and icon stay "지그미니".
+// served at `/api/profile/icon?v=<version>`. The launcher name and icon stay "Zigmini" (Korean: 지그미니).
 
 /** The agent name shown while the gateway has given none (offline, older gateway). */
-const val DEFAULT_AGENT_NAME = "지그"
+fun defaultAgentName(lang: UiLanguage = UiLanguage.EN): String = I18n.t(AgentProfileStrings, "profile.agentName", lang)
 
 /** The user's name shown while the gateway has given no nickname. */
-const val DEFAULT_USER_NAME = "나"
+fun defaultUserName(lang: UiLanguage = UiLanguage.EN): String = I18n.t(AgentProfileStrings, "profile.userName", lang)
 
 /** A gateway's profile: null fields are unknown or unset, and the app shows its defaults for them. */
 data class AgentProfile(val nickname: String? = null, val agentName: String? = null, val agentIcon: String? = null)
@@ -42,11 +43,11 @@ fun mergeProfile(current: AgentProfile, data: JsonObject): AgentProfile {
     )
 }
 
-/** The agent's name as the app shows it: the profile's name, or [DEFAULT_AGENT_NAME]. */
-fun agentDisplayName(name: String?): String = cleanName(name) ?: DEFAULT_AGENT_NAME
+/** The agent's name as the app shows it: the profile's name, or [defaultAgentName]. */
+fun agentDisplayName(name: String?, lang: UiLanguage = UiLanguage.EN): String = cleanName(name) ?: defaultAgentName(lang)
 
-/** The user's name as the app shows it: the profile's nickname, or [DEFAULT_USER_NAME]. */
-fun userDisplayName(nickname: String?): String = cleanName(nickname) ?: DEFAULT_USER_NAME
+/** The user's name as the app shows it: the profile's nickname, or [defaultUserName]. */
+fun userDisplayName(nickname: String?, lang: UiLanguage = UiLanguage.EN): String = cleanName(nickname) ?: defaultUserName(lang)
 
 private fun cleanName(text: String?): String? {
     val name = text?.trim() ?: return null
@@ -60,8 +61,9 @@ fun avatarLetter(name: String): String {
     return text.substring(0, text.offsetByCodePoints(0, 1)).uppercase()
 }
 
-/** The connection notification's title: the agent's name when the gateway gave one, else the app's name "지그미니". */
-fun connectionTitle(agentName: String?): String = "${cleanName(agentName) ?: "지그미니"} 연결 유지 중"
+/** The connection notification's title: the agent's name when the gateway gave one, else the app's name. */
+fun connectionTitle(agentName: String?, lang: UiLanguage = UiLanguage.EN): String =
+    I18n.t(AgentProfileStrings, "profile.connectionTitle", lang, "name" to (cleanName(agentName) ?: I18n.t(AgentProfileStrings, "profile.appName", lang)))
 
 /** The icon cache path of gateway [gatewayId]'s icon [version] (`<gatewayId>/<version>`), or null when either is unsafe. */
 fun profileIconPath(gatewayId: String, version: String): String? =

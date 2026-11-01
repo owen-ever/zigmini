@@ -68,6 +68,26 @@ import dev.zigmini.core.securityHoldOf
 import dev.zigmini.core.securityResponseCurrent
 import dev.zigmini.core.NotificationMode
 import dev.zigmini.core.notificationModeOf
+import dev.zigmini.core.UiLanguage
+import dev.zigmini.core.I18n
+import dev.zigmini.core.strings.AppStrings
+import dev.zigmini.core.strings.SettingsStrings
+import dev.zigmini.app.ui.ENGINE_CHECK_PATH
+import dev.zigmini.app.ui.FormalSettings
+import dev.zigmini.app.ui.OUTPUT_CHECK_PATH
+import dev.zigmini.app.ui.SecuritySettingsState
+import dev.zigmini.app.ui.SettingId
+import dev.zigmini.app.ui.formalSettings
+import dev.zigmini.app.ui.formalSettingsOf
+import dev.zigmini.app.ui.saveFormal
+import dev.zigmini.app.ui.saveSettingEnabled
+import dev.zigmini.app.ui.settingEnabled
+import dev.zigmini.app.ui.settingEnabledOf
+import dev.zigmini.app.ui.settingRefusalKey
+import dev.zigmini.app.ui.withEnabled
+import dev.zigmini.core.saveUiLanguage
+import dev.zigmini.core.uiLanguage
+import dev.zigmini.core.uiLanguageOf
 import dev.zigmini.core.UpdateAnswer
 import dev.zigmini.core.updateRefusalText
 import dev.zigmini.core.updateSettledOf
@@ -119,7 +139,7 @@ internal fun userAgent() = "zigmini-android/${BuildConfig.VERSION_NAME} (Android
 internal fun defaultServer(stored: String?): String = stored ?: DEFAULT_SERVER
 
 /** The name this phone enrolls under; the gateway keeps at most 64 characters. */
-internal fun enrollDeviceName() = "지그미니 앱 · ${Build.MODEL}".take(64)
+internal fun enrollDeviceName(lang: UiLanguage = UiLanguage.EN) = I18n.t(AppStrings, "app.deviceName", lang, "model" to Build.MODEL.orEmpty()).take(64)
 
 /**
  * One gateway's connection: requests made through a session's [GatewayApi] carry only that gateway's credential, and a
@@ -141,6 +161,10 @@ data class UiState(
     /** The gateway's voice setting (`/api/settings/voice`, `voice.updated`); false hides the voice controls. Unknown is true. */
     val voiceAvailable: Boolean = true,
     val notificationMode: NotificationMode? = null,
+    /** The gateway-wide UI language (`/api/settings/language`, `ui-language.updated`); English until the gateway answers. */
+    val uiLanguage: UiLanguage = UiLanguage.EN,
+    /** Improvement 250: the gateway's security and verification switches, as the gateway answers and broadcasts them. */
+    val securitySettings: SecuritySettingsState = SecuritySettingsState(),
     val notificationsLoading: Boolean = false,
     val notificationsSaving: Boolean = false,
     val notificationsError: String? = null,
@@ -272,6 +296,15 @@ internal data class AppModelTestHooks(
     val voiceSetting: suspend () -> Boolean? = { null },
     val notificationSettings: suspend () -> NotificationMode = { error("notification settings unavailable") },
     val saveNotificationSettings: suspend (NotificationMode) -> NotificationMode = { error("notification settings unavailable") },
+    /** `GET /api/settings/language`: null when unknown; and the `PUT` that saves one. */
+    val uiLanguage: suspend () -> UiLanguage? = { null },
+    val saveUiLanguage: suspend (UiLanguage) -> UiLanguage = { it },
+    /** `GET` of an `{enabled}` setting by path ([ENGINE_CHECK_PATH], [OUTPUT_CHECK_PATH]): null when unknown; and its `PUT`. */
+    val settingEnabled: suspend (String) -> Boolean? = { null },
+    val saveSettingEnabled: suspend (String, Boolean) -> Boolean = { _, enabled -> enabled },
+    /** `GET /api/settings/formal-verification`, and the `PUT` of the overall switch (null tool id) or one tool's switch. */
+    val formalSettings: suspend () -> FormalSettings? = { null },
+    val saveFormal: suspend (String?, Boolean) -> FormalSettings = { _, _ -> error("formal verification is not configured") },
     /** `GET /api/update/status` as [GatewayApi.updateStatus] answers it: null when unknown. */
     val updateStatus: suspend () -> JsonElement? = { null },
     /** `POST /api/update` with the version asked for, as [GatewayApi.requestUpdate] answers it. */
@@ -409,8 +442,8 @@ class AppModel internal constructor(
 
     private fun describe(e: Exception, action: String? = null): String = when (e) {
         is GatewayException -> noticeHttpText(action, e.status, e.error)
-        is IllegalArgumentException -> "서버 주소가 올바르지 않습니다."
-        else -> (action?.let { "$it 실패 · " } ?: "") + "게이트웨이에 연결할 수 없습니다 (${e.message ?: e::class.simpleName})"
+        is IllegalArgumentException -> tx("app.badAddress")
+        else -> (action?.let { tx("app.failed", "action" to it) } ?: "") + tx("app.unreachable", "detail" to (e.message ?: e::class.simpleName.orEmpty()))
     }
 
     fun dismissNotice() = _ui.update { it.copy(notice = null, errorNotice = null, errorNoticeCount = 0) }
@@ -424,9 +457,9 @@ class AppModel internal constructor(
         if (text.startsWith("zigmini://")) return enrollScanned(text)
         val trimmed = url.trim().trimEnd('/')
         val notice = when {
-            trimmed.toHttpUrlOrNull() == null -> "서버 주소가 올바르지 않습니다."
-            !isAllowedGatewayUrl(trimmed) -> EXTERNAL_HTTP
-            !isEnrollToken(text) -> "등록 토큰이 올바르지 않습니다. 맥의 기기 등록 화면에서 새로 만드세요."
+            trimmed.toHttpUrlOrNull() == null -> tx("app.badAddress")
+            !isAllowedGatewayUrl(trimmed) -> tx("app.externalHttp")
+            !isEnrollToken(text) -> tx("app.badToken")
             else -> {
                 enroll(trimmed, text, null, null)
                 return
@@ -442,21 +475,21 @@ class AppModel internal constructor(
             val address = Regex("[?&]u=([^&]*)").find(text)?.groupValues?.get(1)
                 ?.let { runCatching { java.net.URLDecoder.decode(it, Charsets.UTF_8) }.getOrNull() }
             val external = address?.toHttpUrlOrNull() != null && !isAllowedGatewayUrl(address)
-            _ui.update { it.copy(notice = if (external) EXTERNAL_HTTP else "지그미니 기기 등록 QR이 아닙니다.") }
+            _ui.update { it.copy(notice = if (external) tx("app.externalHttp") else tx("app.notEnrollQr")) }
             return
         }
         enroll(payload.baseUrl, payload.token, payload.gatewayId, payload.agentName)
     }
 
-    private fun enroll(url: String, token: String, expectedId: String?, name: String?) = io({ "기기 등록" }) {
+    private fun enroll(url: String, token: String, expectedId: String?, name: String?) = io({ tx("app.action.enroll") }) {
         _ui.update { it.copy(busy = true, pairingMessage = null) }
         val result = try {
-            withContext(ioDispatcher) { GatewayApi(url, { null }, userAgent, http).exchange(token, enrollDeviceName(), Build.MODEL ?: "Android") }
+            withContext(ioDispatcher) { GatewayApi(url, { null }, userAgent, http).exchange(token, enrollDeviceName(_ui.value.uiLanguage), Build.MODEL ?: "Android") }
         } finally {
             _ui.update { it.copy(busy = false) }
         }
         if (expectedId != null && result.gatewayId != expectedId) {
-            _ui.update { it.copy(notice = "QR의 게이트웨이와 응답한 게이트웨이가 다릅니다. 등록하지 않았습니다.") }
+            _ui.update { it.copy(notice = tx("app.gatewayMismatch")) }
             return@io
         }
         gateways.secrets(result.gatewayId).save(result.credential)
@@ -571,7 +604,7 @@ class AppModel internal constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                showErrorNotice(describe(e, "등록 상태 확인"))
+                showErrorNotice(describe(e, tx("app.action.enrollStatus")))
             }
             delay(POLL_MS)
         }
@@ -588,8 +621,8 @@ class AppModel internal constructor(
             else -> {
                 if (clearsCredential(status.state, session.credential != null)) dropCredential()
                 val message = when {
-                    status.locked -> "등록 요청이 3번 실패해 잠겼습니다. 맥에서 잠금을 풀어야 다시 요청할 수 있습니다."
-                    status.state == "denied" -> "등록이 거절됐거나 30초 안에 승인되지 않았습니다."
+                    status.locked -> tx("app.locked")
+                    status.state == "denied" -> tx("app.denied")
                     else -> null
                 }
                 _ui.update { it.copy(screen = Screen.Pairing, pairing = status, pairingMessage = message) }
@@ -683,6 +716,8 @@ class AppModel internal constructor(
                 if (_ui.value.memoOpen) loadMemo()
                 loadProfile()
                 loadVoiceSetting()
+                loadUiLanguage()
+                loadSecuritySettings()
                 loadNotificationSettings()
                 loadVoiceInstall()
                 loadUpdateStatus()
@@ -692,7 +727,7 @@ class AppModel internal constructor(
             GatewaySocket.State.UNAUTHORIZED -> {
                 stopChat()
                 dropCredential()
-                _ui.update { it.copy(screen = Screen.Pairing, pairing = null, pairingMessage = "이 기기의 등록이 해제됐습니다. 맥에서 새 등록 QR을 만들어 다시 등록하세요.") }
+                _ui.update { it.copy(screen = Screen.Pairing, pairing = null, pairingMessage = tx("app.unenrolled")) }
             }
             else -> Unit
         }
@@ -747,6 +782,13 @@ class AppModel internal constructor(
             "voice.updated" -> voiceUpdateOf(e.data)?.let { enabled ->
                 voiceEvents++
                 applyVoiceAvailable(voiceAvailableOf(enabled))
+            }
+            "security-check.updated" -> settingEnabledOf(e.data)?.let { enabled -> applySettingEvent(SettingId.ENGINE) { it.withEnabled(SettingId.ENGINE, enabled) } }
+            "repo-security-check.updated" -> settingEnabledOf(e.data)?.let { enabled -> applySettingEvent(SettingId.OUTPUT) { it.withEnabled(SettingId.OUTPUT, enabled) } }
+            "formal-verification.updated" -> formalSettingsOf(e.data)?.let { formal -> applySettingEvent(SettingId.FORMAL) { it.copy(formal = formal) } }
+            "ui-language.updated" -> uiLanguageOf(e.data)?.let { lang ->
+                languageEvents++
+                _ui.update { it.copy(uiLanguage = lang) }
             }
             "notifications.updated" -> notificationModeOf(e.data)?.let { mode ->
                 notificationGeneration++
@@ -863,7 +905,7 @@ class AppModel internal constructor(
 
     private fun requestReportHistory(reportSeq: Long) {
         if (!sendFrame(ClientMessages.historyGet(_ui.value.chat.conv, after = (reportSeq - 1).coerceAtLeast(0), limit = HISTORY_PAGE))) {
-            _ui.update { it.copy(notice = "작업 보고 음성을 불러오지 못했습니다. 연결 후 다시 확인해 주세요.") }
+            _ui.update { it.copy(notice = tx("app.reportSpeechFailed")) }
         }
     }
 
@@ -929,7 +971,7 @@ class AppModel internal constructor(
                 if (spokenReportSpeech.add(seq)) speakSummary(text)
             } else if (events.any { (it.seq ?: Long.MIN_VALUE) >= seq }) {
                 pendingReportSpeech.remove(seq)
-                _ui.update { it.copy(notice = "지정된 작업 보고를 대화 기록에서 찾지 못해 음성을 재생하지 않았습니다.") }
+                _ui.update { it.copy(notice = tx("app.reportMissing")) }
             }
         }
     }
@@ -965,7 +1007,7 @@ class AppModel internal constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                ManualView(lang, message = describe(e, "매뉴얼 불러오기"))
+                ManualView(lang, message = describe(e, tx("app.action.manual")))
             }
             _ui.update { if (it.activeGateway == gateway && it.manual === loading) it.copy(manual = view) else it }
         }
@@ -1025,7 +1067,7 @@ class AppModel internal constructor(
         val state = _ui.value
         val decision = state.inbox.decision(id) ?: return
         if (state.connection != GatewaySocket.State.OPEN) {
-            _ui.update { it.copy(notice = "게이트웨이 연결이 끊겨 보내지 못했습니다. 연결된 뒤 다시 보내 주세요.") }
+            _ui.update { it.copy(notice = tx("app.offlineSend")) }
             return
         }
         val eligible = state.inbox.requestFor(decision, request.mode, request.response) { request.submissionId } ?: return
@@ -1055,7 +1097,7 @@ class AppModel internal constructor(
         val state = _ui.value
         val decision = state.inbox.decision(id)?.takeIf { it.canDismiss } ?: return
         if (state.connection != GatewaySocket.State.OPEN) {
-            _ui.update { it.copy(notice = "게이트웨이 연결이 끊겨 지우지 못했습니다. 연결된 뒤 다시 지워 주세요.") }
+            _ui.update { it.copy(notice = tx("app.offlineClear")) }
             return
         }
         val started = state.inbox.begin(decision, decision.originalActionId, SubmitVia.Http) ?: return
@@ -1118,7 +1160,7 @@ class AppModel internal constructor(
     /** Closes the inbox and brings the decision's original chat card into view, paging back through history if needed. */
     fun openOriginal(decision: DecisionInfo) {
         if (decision.ownerConv != _ui.value.chat.conv) {
-            _ui.update { it.copy(notice = "원문은 '${decision.ownerConv}' 대화에 있습니다. 앱은 main 대화만 보여 주므로 웹에서 확인해 주세요.") }
+            _ui.update { it.copy(notice = tx("app.originalElsewhere", "conv" to decision.ownerConv)) }
             return
         }
         _ui.update { it.copy(inboxOpen = false, focusAction = decision.originalActionId) }
@@ -1132,7 +1174,7 @@ class AppModel internal constructor(
         val state = _ui.value
         val key = state.focusAction ?: return
         if (state.chat.items.any { it.key == key } || state.loadingOlder) return
-        if (!requestOlder()) _ui.update { it.copy(focusAction = null, notice = "원문 카드가 불러온 대화 기록에 없습니다.") }
+        if (!requestOlder()) _ui.update { it.copy(focusAction = null, notice = tx("app.originalMissing")) }
     }
 
     fun addReference(seq: Long) {
@@ -1140,7 +1182,7 @@ class AppModel internal constructor(
             if (s.sendingImages) return@update s
             val reference = s.chat.items.firstNotNullOfOrNull { it.reference()?.takeIf { ref -> ref.seq == seq } } ?: return@update s
             if (s.references.any { it.seq == seq }) return@update s
-            if (s.references.size >= MAX_REFERENCES) return@update s.copy(notice = "참조는 한 번에 ${MAX_REFERENCES}개까지 보낼 수 있습니다.")
+            if (s.references.size >= MAX_REFERENCES) return@update s.copy(notice = tx("app.referenceLimit", "max" to MAX_REFERENCES.toString()))
             s.copy(referenceConv = s.chat.conv, draftReferences = s.references + reference)
         }
     }
@@ -1155,7 +1197,7 @@ class AppModel internal constructor(
         val body = text.trim()
         if (body.isEmpty() && state.references.isEmpty()) return false
         if (state.references.flatMap { it.images }.distinct().size > MAX_ATTACHMENTS) {
-            _ui.update { it.copy(notice = "참조 이미지가 ${MAX_ATTACHMENTS}장을 넘습니다. 참조를 줄여 주세요.") }
+            _ui.update { it.copy(notice = tx("app.referenceImageLimit", "max" to MAX_ATTACHMENTS.toString())) }
             return false
         }
         val sent = sendFrame(ClientMessages.text(state.chat.conv, body, references = state.references.map { it.seq }))
@@ -1169,7 +1211,7 @@ class AppModel internal constructor(
     fun addImages(uris: List<Uri>) {
         if (uris.isEmpty()) return
         val room = MAX_ATTACHMENTS - _ui.value.attachments.size
-        if (uris.size > room) _ui.update { it.copy(notice = "사진은 한 번에 ${MAX_ATTACHMENTS}장까지 보낼 수 있습니다.") }
+        if (uris.size > room) _ui.update { it.copy(notice = tx("app.photoLimit", "max" to MAX_ATTACHMENTS.toString())) }
         if (room <= 0) return
         val resolver = getApplication<Application>().contentResolver
         io {
@@ -1181,7 +1223,7 @@ class AppModel internal constructor(
                 results.forEach { r -> r.exceptionOrNull()?.let { Log.w("AppModel", "could not read a picked photo", it) } }
                 val ready = results.mapNotNull { it.getOrNull() }
                 _ui.update { it.copy(attachments = (it.attachments + ready).take(MAX_ATTACHMENTS)) }
-                if (ready.size < results.size) _ui.update { it.copy(notice = "사진 ${results.size - ready.size}장을 읽지 못했습니다.") }
+                if (ready.size < results.size) _ui.update { it.copy(notice = tx("app.photosUnreadable", "count" to (results.size - ready.size).toString())) }
             } finally {
                 _ui.update { it.copy(preparingImages = false) }
             }
@@ -1200,11 +1242,11 @@ class AppModel internal constructor(
         }
         if (state.sendingImages || state.preparingImages) return
         if (state.references.flatMap { it.images }.distinct().size + photos.size > MAX_ATTACHMENTS) {
-            _ui.update { it.copy(notice = "이미지는 참조와 첨부를 합쳐 ${MAX_ATTACHMENTS}장까지 보낼 수 있습니다. 참조나 첨부를 줄여 주세요.") }
+            _ui.update { it.copy(notice = tx("app.imageLimit", "max" to MAX_ATTACHMENTS.toString())) }
             return
         }
         if ((socket == null && testHooks == null) || state.connection != GatewaySocket.State.OPEN) {
-            _ui.update { it.copy(notice = "게이트웨이 연결이 끊겨 보내지 못했습니다.") }
+            _ui.update { it.copy(notice = tx("app.offlineSendShort")) }
             return
         }
         io {
@@ -1215,9 +1257,9 @@ class AppModel internal constructor(
                 } catch (e: GatewayException) {
                     if (e.status != 413) throw e
                     val notice = if (e.error == "prepared_image_too_large") {
-                        "전송용 이미지 한 장이 10 MiB를 넘습니다. 이미지 파일 크기를 줄이거나 해당 첨부를 제거해 주세요."
+                        tx("app.imageTooLarge")
                     } else {
-                        "서버 또는 프록시가 이미지 업로드 요청을 크기 제한으로 거절했습니다 (413). 이미지 파일 크기를 줄이거나 해당 첨부를 제거해 주세요."
+                        tx("app.uploadRefused")
                     }
                     _ui.update { it.copy(busy = false, notice = notice) }
                     return@io
@@ -1277,7 +1319,7 @@ class AppModel internal constructor(
                 throw e
             } catch (_: Exception) {
                 if (securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) {
-                    updateSecurity { it.copy(loading = false, rememberSupported = supported, error = "보안 확인 상태를 불러오지 못했습니다.") }
+                    updateSecurity { it.copy(loading = false, rememberSupported = supported, error = tx("app.securityLoadFailed")) }
                 }
             }
         }
@@ -1334,7 +1376,7 @@ class AppModel internal constructor(
             } catch (_: Exception) {
                 if (securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) {
                     _ui.update { it.copy(securityBaseline = it.securityBaseline.copy(
-                        loading = false, error = "기준 용어를 불러오지 못했습니다. 상태를 다시 확인하세요.",
+                        loading = false, error = tx("app.baselineLoadFailed"),
                     )) }
                 }
             }
@@ -1359,7 +1401,7 @@ class AppModel internal constructor(
             } catch (_: Exception) {
                 if (securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) {
                     _ui.update { it.copy(securityBaseline = it.securityBaseline.copy(
-                        busy = false, error = "삭제 응답을 확인하지 못했습니다. 상태를 다시 확인하세요.",
+                        busy = false, error = tx("app.deleteUnconfirmed"),
                     )) }
                 }
                 return@launch
@@ -1387,7 +1429,7 @@ class AppModel internal constructor(
                 throw e
             } catch (_: Exception) {
                 if (securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) {
-                    _ui.update { it.copy(allowedValues = it.allowedValues.copy(loading = false, error = "허용 값을 불러오지 못했습니다. 상태를 다시 확인하세요.")) }
+                    _ui.update { it.copy(allowedValues = it.allowedValues.copy(loading = false, error = tx("app.allowedLoadFailed"))) }
                 }
             }
         }
@@ -1416,7 +1458,7 @@ class AppModel internal constructor(
             _ui.update { it.copy(allowedValues = it.allowedValues.copy(busy = false)) }
             reloadAllowedValues()
             if (deletionFailed) {
-                _ui.update { it.copy(notice = "삭제 응답을 확인하지 못했습니다. 허용 목록의 조회 결과를 확인하세요.") }
+                _ui.update { it.copy(notice = tx("app.allowedDeleteUnconfirmed")) }
             }
         }
     }
@@ -1444,7 +1486,7 @@ class AppModel internal constructor(
 
     private fun sendFrame(frame: String): Boolean {
         val sent = testHooks?.sendFrame?.invoke(frame) ?: (socket?.send(frame) == true)
-        if (!sent) _ui.update { it.copy(notice = "게이트웨이 연결이 끊겨 보내지 못했습니다.") }
+        if (!sent) _ui.update { it.copy(notice = tx("app.offlineSendShort")) }
         return sent
     }
 
@@ -1575,7 +1617,7 @@ class AppModel internal constructor(
             throw e
         } catch (e: Exception) {
             if (s === session && generation == notificationGeneration) {
-                _ui.update { it.copy(notificationsLoading = false, notificationsError = describe(e, "알림 설정 읽기")) }
+                _ui.update { it.copy(notificationsLoading = false, notificationsError = describe(e, tx("app.action.notificationsRead"))) }
             }
         }
     }
@@ -1601,10 +1643,159 @@ class AppModel internal constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (s === session) _ui.update { it.copy(notificationsError = describe(e, "알림 설정 저장")) }
+                if (s === session) _ui.update { it.copy(notificationsError = describe(e, tx("app.action.notificationsSave"))) }
             } finally {
                 if (s === session) _ui.update { it.copy(notificationsSaving = false) }
             }
+        }
+    }
+
+    /** Counts `ui-language.updated` frames and saves so a slower `GET /api/settings/language` never overwrites a newer language. */
+    private var languageEvents = 0
+
+    private fun languageAuth(): Map<String, String> {
+        val s = session
+        val credential = s.credential ?: return emptyMap()
+        return buildMap {
+            put("Authorization", "Bearer $credential")
+            if (s.entry?.legacyCookie == true) put("Cookie", "$DEVICE_COOKIE=$credential")
+        }
+    }
+
+    private fun loadUiLanguage() = scope.launch {
+        val before = languageEvents
+        val auth = languageAuth()
+        val lang = try {
+            if (testHooks != null) testHooks.uiLanguage() else remote { uiLanguage(auth) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AppModel", "could not read the UI language", e)
+            null
+        }
+        if (lang != null && before == languageEvents) _ui.update { it.copy(uiLanguage = lang) }
+    }
+
+    /** A string of the app model in the UI language the gateway set. */
+    private fun tx(key: String, vararg params: Pair<String, String>): String = I18n.t(AppStrings, key, _ui.value.uiLanguage, *params)
+
+    /** Counts events and saves per [SettingId], so a slower `GET` never overwrites a newer value (the same rule as the language). */
+    private val settingEvents = mutableMapOf<String, Int>()
+
+    private fun settingEvent(id: String): Int = settingEvents[id] ?: 0
+
+    private fun updateSettings(change: (SecuritySettingsState) -> SecuritySettingsState) =
+        _ui.update { it.copy(securitySettings = change(it.securitySettings)) }
+
+    private fun applySettingEvent(id: String, change: (SecuritySettingsState) -> SecuritySettingsState) {
+        settingEvents[id] = settingEvent(id) + 1
+        updateSettings(change)
+    }
+
+    private fun settingsText(key: String, vararg params: Pair<String, String>): String = I18n.t(SettingsStrings, key, _ui.value.uiLanguage, *params)
+
+    /** The line a refused or failed change leaves: a 403 or 409 has its own words, anything else names the setting. */
+    private fun settingSaveError(e: Exception, name: String): String =
+        (e as? GatewayException)?.let { settingRefusalKey(it.status) }?.let { settingsText(it) }
+            ?: settingsText("settings.error.save", "name" to name, "detail" to describe(e))
+
+    /** Reads every switch again: on each socket open, and from the retry button after a failure. */
+    fun loadSecuritySettings() {
+        updateSettings { it.copy(error = null) }
+        loadSettingEnabled(SettingId.ENGINE, ENGINE_CHECK_PATH)
+        loadSettingEnabled(SettingId.OUTPUT, OUTPUT_CHECK_PATH)
+        loadFormalSettings()
+    }
+
+    private suspend fun <T> readSetting(id: String, read: suspend () -> T?, apply: (SecuritySettingsState, T) -> SecuritySettingsState) {
+        val s = session
+        val before = settingEvent(id)
+        val value = try {
+            read()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AppModel", "could not read the setting $id", e)
+            if (s === session) updateSettings { it.copy(error = settingsText("settings.error.read", "detail" to describe(e))) }
+            null
+        }
+        if (value != null && s === session && before == settingEvent(id)) updateSettings { apply(it, value) }
+    }
+
+    private fun loadSettingEnabled(id: String, path: String) = scope.launch {
+        val auth = languageAuth()
+        readSetting<Boolean>(id, { if (testHooks != null) testHooks.settingEnabled(path) else remote { settingEnabled(path, auth) } }) { state, enabled ->
+            state.withEnabled(id, enabled)
+        }
+    }
+
+    private fun loadFormalSettings() = scope.launch {
+        val auth = languageAuth()
+        readSetting<FormalSettings>(SettingId.FORMAL, { if (testHooks != null) testHooks.formalSettings() else remote { formalSettings(auth) } }) { state, formal ->
+            state.copy(formal = formal)
+        }
+    }
+
+    /** One change per switch at a time; the switch keeps the gateway's value until the gateway answers. */
+    private fun saveSetting(id: String, name: String, save: suspend () -> (SecuritySettingsState) -> SecuritySettingsState) {
+        if (id in _ui.value.securitySettings.saving) return
+        val s = session
+        updateSettings { it.copy(saving = it.saving + id, error = null) }
+        scope.launch {
+            try {
+                val change = save()
+                if (s !== session) return@launch
+                applySettingEvent(if (id.startsWith(SettingId.FORMAL)) SettingId.FORMAL else id, change)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (s !== session) return@launch
+                updateSettings { it.copy(error = settingSaveError(e, name)) }
+                // A refused formal change (an install still runs) shows the gateway's current state again.
+                if (id.startsWith(SettingId.FORMAL)) loadFormalSettings()
+            } finally {
+                if (s === session) updateSettings { it.copy(saving = it.saving - id) }
+            }
+        }
+    }
+
+    /** The engine-message check ([SettingId.ENGINE]) or the output check ([SettingId.OUTPUT]). */
+    fun setSecuritySetting(id: String, enabled: Boolean) {
+        val (path, name) = when (id) {
+            SettingId.ENGINE -> ENGINE_CHECK_PATH to settingsText("settings.engineCheck.title")
+            SettingId.OUTPUT -> OUTPUT_CHECK_PATH to settingsText("settings.outputCheck.title")
+            else -> return
+        }
+        val auth = languageAuth()
+        saveSetting(id, name) {
+            val saved = if (testHooks != null) testHooks.saveSettingEnabled(path, enabled) else remote { saveSettingEnabled(path, enabled, auth) }
+            val change: (SecuritySettingsState) -> SecuritySettingsState = { state -> state.withEnabled(id, saved) }
+            change
+        }
+    }
+
+    /** The overall formal verification switch ([toolId] null) or one tool's switch. */
+    fun setFormal(toolId: String?, enabled: Boolean) {
+        val id = if (toolId == null) SettingId.FORMAL else SettingId.tool(toolId)
+        val name = toolId?.let { tool -> _ui.value.securitySettings.formal?.tools?.firstOrNull { it.id == tool }?.label ?: tool }
+            ?: settingsText("settings.formal.title")
+        val auth = languageAuth()
+        saveSetting(id, name) {
+            val saved = if (testHooks != null) testHooks.saveFormal(toolId, enabled) else remote { saveFormal(toolId, enabled, auth) }
+            val change: (SecuritySettingsState) -> SecuritySettingsState = { state -> state.copy(formal = saved) }
+            change
+        }
+    }
+
+    fun setUiLanguage(lang: UiLanguage) {
+        if (_ui.value.uiLanguage == lang) return
+        val s = session
+        val auth = languageAuth()
+        io({ tx("app.action.languageSave") }) {
+            val saved = if (testHooks != null) testHooks.saveUiLanguage(lang) else remote { saveUiLanguage(lang, auth) }
+            if (s !== session) return@io
+            languageEvents++
+            _ui.update { it.copy(uiLanguage = saved) }
         }
     }
 
@@ -1670,14 +1861,14 @@ class AppModel internal constructor(
         val notice = state.versionNotice ?: return
         if (!notice.updatable || state.updateBusy || state.inbox.badge > 0) return
         val gateway = state.activeGateway
-        _ui.update { it.copy(updateBusy = true, updateLine = "업데이트를 요청하는 중 (${notice.current} → ${notice.latest})") }
+        _ui.update { it.copy(updateBusy = true, updateLine = tx("app.updateRequesting", "current" to notice.current, "latest" to notice.latest)) }
         scope.launch {
             val refusal = try {
-                updateRefusalText(if (testHooks != null) testHooks.requestUpdate(notice.latest) else remote { requestUpdate(notice.latest) })
+                updateRefusalText(if (testHooks != null) testHooks.requestUpdate(notice.latest) else remote { requestUpdate(notice.latest) }, _ui.value.uiLanguage)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                describe(e, "업데이트 요청")
+                describe(e, tx("app.action.update"))
             }
             if (refusal != null) _ui.update { if (it.activeGateway == gateway) it.copy(updateBusy = false, updateLine = refusal) else it }
         }
@@ -1733,7 +1924,7 @@ class AppModel internal constructor(
     fun downloadApp() {
         if (_ui.value.appDownloadBusy || _ui.value.appUpdate == null) return
         _ui.update { it.copy(appDownloadBusy = true) }
-        io({ "앱 내려받기" }) {
+        io({ tx("app.action.appDownload") }) {
             try {
                 val url = if (testHooks != null) testHooks.appDownloadLink() else remote { appDownloadLink() }
                 if (testHooks != null) testHooks.openUrl(url) else openInBrowser(url)
@@ -1760,7 +1951,7 @@ class AppModel internal constructor(
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                _ui.update { it.copy(notice = "칸을 비우지 못했습니다. 잠시 후 다시 눌러 주세요.") }
+                _ui.update { it.copy(notice = tx("app.slotClearFailed")) }
             } finally {
                 dismissingWork.remove(id)
             }
@@ -1786,10 +1977,10 @@ class AppModel internal constructor(
         if (state.memoImagesBusy) return
         val room = MEMO_MAX_IMAGES - state.memoImages.size
         if (room <= 0) {
-            _ui.update { it.copy(notice = "쪽지 사진은 ${MEMO_MAX_IMAGES}장까지입니다. 먼저 한 장을 지워 주세요.") }
+            _ui.update { it.copy(notice = tx("app.memoPhotosFull", "max" to MEMO_MAX_IMAGES.toString())) }
             return
         }
-        if (uris.size > room) _ui.update { it.copy(notice = "쪽지 사진은 ${MEMO_MAX_IMAGES}장까지입니다. 처음 ${room}장만 올립니다.") }
+        if (uris.size > room) _ui.update { it.copy(notice = tx("app.memoPhotosFirst", "max" to MEMO_MAX_IMAGES.toString(), "room" to room.toString())) }
         val resolver = getApplication<Application>().contentResolver
         val picked = uris.take(room)
         io {
@@ -1805,7 +1996,7 @@ class AppModel internal constructor(
                 }
                 results.forEach { r -> r.exceptionOrNull()?.let { Log.w("AppModel", "could not read a picked memo photo", it) } }
                 val ready = results.mapNotNull { it.getOrNull() }
-                if (ready.size < results.size) _ui.update { it.copy(notice = "사진 ${results.size - ready.size}장을 읽지 못했습니다.") }
+                if (ready.size < results.size) _ui.update { it.copy(notice = tx("app.photosUnreadable", "count" to (results.size - ready.size).toString())) }
                 if (ready.isEmpty()) return@io
                 _ui.update { it.copy(memoUploads = it.memoUploads + ready) }
                 try {
@@ -1815,7 +2006,7 @@ class AppModel internal constructor(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    _ui.update { it.copy(notice = "쪽지 사진을 올리지 못했습니다. ${describe(e)}") }
+                    _ui.update { it.copy(notice = tx("app.memoUploadFailed", "detail" to describe(e))) }
                 } finally {
                     _ui.update { s -> s.copy(memoUploads = s.memoUploads.filterNot { it in ready }) }
                 }
@@ -1840,7 +2031,7 @@ class AppModel internal constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _ui.update { it.copy(notice = "쪽지 사진을 지우지 못했습니다. ${describe(e)}") }
+                _ui.update { it.copy(notice = tx("app.memoDeleteFailed", "detail" to describe(e))) }
             } finally {
                 _ui.update { it.copy(memoImagesBusy = false) }
             }
@@ -1896,7 +2087,7 @@ class AppModel internal constructor(
     }
 
     private fun speakSummary(answer: String) {
-        var stage = "음성 답변 요약"
+        var stage = tx("app.action.speechSummary")
         io({ stage }) {
             if (!speaksReplies(_ui.value.ttsEnabled, _ui.value.voiceAvailable)) return@io
             testHooks?.let {
@@ -1907,7 +2098,7 @@ class AppModel internal constructor(
             try {
                 val wav = remote {
                     val summary = ttsSummary(answer)
-                    stage = "음성 답변 합성"
+                    stage = tx("app.action.speechSynthesis")
                     tts(summary.ifBlank { answer.take(200) })
                 }
                 if (speaksReplies(_ui.value.ttsEnabled, _ui.value.voiceAvailable)) player.play(wav)
@@ -1921,7 +2112,7 @@ class AppModel internal constructor(
         if (!_ui.value.voiceAvailable) return
         runCatching { testHooks?.startRecorder?.invoke() ?: recorder.start() }
             .onSuccess { _ui.update { it.copy(recording = true) } }
-            .onFailure { e -> _ui.update { it.copy(notice = "녹음을 시작하지 못했습니다: ${e.message}") } }
+            .onFailure { e -> _ui.update { it.copy(notice = tx("app.recordFailed", "detail" to e.message.orEmpty())) } }
     }
 
     private fun stopRecorder(): ByteArray? = testHooks?.stopRecorder.let { if (it != null) it() else recorder.stop() }
@@ -1953,7 +2144,6 @@ class AppModel internal constructor(
 
     private companion object {
         const val KEY_TTS = GatewayStore.KEY_TTS
-        const val EXTERNAL_HTTP = "집 밖의 주소는 https만 쓸 수 있습니다. 사설 IP, Tailscale(100.64/10, *.ts.net), .local 주소만 http를 씁니다."
         const val POLL_MS = 2_000L
         const val HISTORY_PAGE = 100
 

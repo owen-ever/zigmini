@@ -7,7 +7,7 @@ const ROOT = join(import.meta.dir, "../..");
 const FILE = "web/diagram.js";
 const SPEC: GuardSpec = {
 	module: join(import.meta.dir, "../unit/diagram-web.guards.ts"),
-	copy: [FILE],
+	copy: [FILE, "web/i18n.js", "web/i18n/diagram.js"],
 };
 const EQUIVALENT: Readonly<Record<number, string>> = {
 	11: "Removing the explicit self-edge check still rejects it as a cycle.",

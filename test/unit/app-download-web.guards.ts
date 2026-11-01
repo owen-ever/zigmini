@@ -66,17 +66,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "each state has its view: loading, failures (no button when no APK), the hint before a link, a live QR, an expired QR", run: (m) => {
 		deepStrictEqual(m.downloadView({ status: "loading", error: "", link: null }, T0), { ...NONE, message: m.LOADING_LINE });
-		deepStrictEqual(m.downloadView({ status: "error", error: "apk_unavailable", link: null }, T0), { ...NONE, error: true, message: "이 설치에는 내려받을 앱(APK)이 없습니다." });
+		deepStrictEqual(m.downloadView({ status: "error", error: "apk_unavailable", link: null }, T0), { ...NONE, error: true, message: m.ERROR_LINES.apk_unavailable });
 		deepStrictEqual(m.downloadView({ status: "error", error: "network", link: null }, T0), { ...NONE, renew: true, error: true, message: m.ERROR_LINES.network });
-		deepStrictEqual(m.downloadView({ status: "error", error: "http_500", link: null }, T0), { ...NONE, renew: true, error: true, message: "내려받기 QR을 만들지 못했습니다 (http_500). 새로 만들기를 누르세요." });
+		deepStrictEqual(m.downloadView({ status: "error", error: "http_500", link: null }, T0), { ...NONE, renew: true, error: true, message: m.errorLine("http_500") });
 		deepStrictEqual(m.downloadView({ status: "idle", error: "", link: null }, T0), { ...NONE, renew: true, message: m.INSTALL_HINT });
 		const link = { url: LINK, expiresAt: T0 + 600_000, versionName: "0.7.0-beta.15" };
 		deepStrictEqual(m.downloadView({ status: "ready", error: "", link }, T0 + 1), {
-			...NONE, qr: true, version: "지그미니 0.7.0-beta.15", countdown: "남은 시간 10:00", message: m.INSTALL_HINT,
+			...NONE, qr: true, version: "지그미니 0.7.0-beta.15", countdown: "남은 시간: 10:00", message: m.INSTALL_HINT,
 		});
-		deepStrictEqual(m.downloadView({ status: "ready", error: "", link }, T0 + 599_001).countdown, "남은 시간 0:01");
+		deepStrictEqual(m.downloadView({ status: "ready", error: "", link }, T0 + 599_001).countdown, "남은 시간: 0:01");
 		deepStrictEqual(m.downloadView({ status: "ready", error: "", link }, T0 + 600_000), { ...NONE, renew: true, expired: true, message: m.EXPIRED_LINE });
-		ok(m.INSTALL_HINT.startsWith("출처를 알 수 없는 앱 설치 허가가 필요합니다"));
+		ok(m.INSTALL_HINT.startsWith("출처를 알 수 없는 앱 설치를 허용해야 합니다"));
 	} },
 	{ name: "the QR is the library's scalable SVG of the link with a 4-module margin", run: (m) => {
 		const qr = qrcode(0, "M");
@@ -118,10 +118,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			[() => { throw new Error("down"); }, m.ERROR_LINES.network!, true],
 			[() => json(404, { error: "apk_unavailable" }), m.ERROR_LINES.apk_unavailable!, false],
 			[() => json(503, { error: "access_url_unknown" }), m.ERROR_LINES.access_url_unknown!, true],
-			[() => json(500, null), "내려받기 QR을 만들지 못했습니다 (http_500). 새로 만들기를 누르세요.", true],
-			[() => json(201, GOOD), "내려받기 QR을 만들지 못했습니다 (http_201). 새로 만들기를 누르세요.", true],
-			[() => json(200, { error: "x" }), "내려받기 QR을 만들지 못했습니다 (x). 새로 만들기를 누르세요.", true],
-			[() => ({ status: 200, json: async () => { throw new Error("bad"); } }), "내려받기 QR을 만들지 못했습니다 (http_200). 새로 만들기를 누르세요.", true],
+			[() => json(500, null), m.errorLine("http_500"), true],
+			[() => json(201, GOOD), m.errorLine("http_201"), true],
+			[() => json(200, { error: "x" }), m.errorLine("x"), true],
+			[() => ({ status: 200, json: async () => { throw new Error("bad"); } }), m.errorLine("http_200"), true],
 		];
 		for (const [answer, message, renew] of reasons) {
 			const h = new Harness();
@@ -165,4 +165,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 ];
 
 /** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
-export const load = async (_src: string, root: string): Promise<Modules> => await import(join(root, "app-download.js")) as Modules;
+export const load = async (_src: string, root: string): Promise<Modules> => {
+	const i18n = await import(join(root, "i18n.js"));
+	i18n.setLanguage("ko");
+	return await import(join(root, "app-download.js")) as Modules;
+};

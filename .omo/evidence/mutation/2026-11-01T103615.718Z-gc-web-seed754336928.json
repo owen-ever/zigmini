@@ -1,0 +1,154 @@
+{
+  "target": "improvement 142 web/gc.js 전체 선택",
+  "seed": 754336928,
+  "count": 16,
+  "candidates": 13,
+  "excluded": {},
+  "ms": 586,
+  "results": [
+    {
+      "id": "web/gc.js#number-shift#1#return { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "file": "web/gc.js",
+      "line": 58,
+      "operator": "number-shift",
+      "before": "\treturn { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "after": "\treturn { hidden: total === 0, checked: total > 1 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "killedBy": "the 전체 선택 box is clear with none ticked, indeterminate with some and checked with all: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 29
+    },
+    {
+      "id": "web/gc.js#logical-flip#1#return { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "file": "web/gc.js",
+      "line": 58,
+      "operator": "logical-flip",
+      "before": "\treturn { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "after": "\treturn { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 || ticked < total };",
+      "killedBy": "the 전체 선택 box is clear with none ticked, indeterminate with some and checked with all: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/gc.js#relational-flip#0#return ticked < total;",
+      "file": "web/gc.js",
+      "line": 63,
+      "operator": "relational-flip",
+      "before": "\treturn ticked < total;",
+      "after": "\treturn ticked <= total;",
+      "killedBy": "a click ticks every row from none or some ticked, and clears them all when all were ticked: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 29
+    },
+    {
+      "id": "web/gc.js#equality-flip#1#return { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "file": "web/gc.js",
+      "line": 58,
+      "operator": "equality-flip",
+      "before": "\treturn { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "after": "\treturn { hidden: total === 0, checked: total > 0 && ticked !== total, indeterminate: ticked > 0 && ticked < total };",
+      "killedBy": "the 전체 선택 box is clear with none ticked, indeterminate with some and checked with all: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/gc.js#number-shift#2#return { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "file": "web/gc.js",
+      "line": 58,
+      "operator": "number-shift",
+      "before": "\treturn { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "after": "\treturn { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 1 && ticked < total };",
+      "killedBy": "the 전체 선택 box is clear with none ticked, indeterminate with some and checked with all: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 30
+    },
+    {
+      "id": "web/gc.js#equality-flip#0#return { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "file": "web/gc.js",
+      "line": 58,
+      "operator": "equality-flip",
+      "before": "\treturn { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "after": "\treturn { hidden: total !== 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "killedBy": "with no rows the 전체 선택 box is hidden and neither checked nor indeterminate: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 30
+    },
+    {
+      "id": "web/gc.js#statement-deletion#0#return { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "file": "web/gc.js",
+      "line": 58,
+      "operator": "statement-deletion",
+      "before": "\treturn { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "after": "",
+      "killedBy": "with no rows the 전체 선택 box is hidden and neither checked nor indeterminate: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 30
+    },
+    {
+      "id": "web/gc.js#statement-deletion#0#return ticked < total;",
+      "file": "web/gc.js",
+      "line": 63,
+      "operator": "statement-deletion",
+      "before": "\treturn ticked < total;",
+      "after": "",
+      "killedBy": "a click ticks every row from none or some ticked, and clears them all when all were ticked: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 30
+    },
+    {
+      "id": "web/gc.js#logical-flip#0#return { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "file": "web/gc.js",
+      "line": 58,
+      "operator": "logical-flip",
+      "before": "\treturn { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "after": "\treturn { hidden: total === 0, checked: total > 0 || ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "killedBy": "with no rows the 전체 선택 box is hidden and neither checked nor indeterminate: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/gc.js#relational-flip#2#return { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "file": "web/gc.js",
+      "line": 58,
+      "operator": "relational-flip",
+      "before": "\treturn { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "after": "\treturn { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked <= total };",
+      "killedBy": "the 전체 선택 box is clear with none ticked, indeterminate with some and checked with all: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 29
+    },
+    {
+      "id": "web/gc.js#number-shift#0#return { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "file": "web/gc.js",
+      "line": 58,
+      "operator": "number-shift",
+      "before": "\treturn { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "after": "\treturn { hidden: total === 1, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "killedBy": "with no rows the 전체 선택 box is hidden and neither checked nor indeterminate: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 30
+    },
+    {
+      "id": "web/gc.js#relational-flip#0#return { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "file": "web/gc.js",
+      "line": 58,
+      "operator": "relational-flip",
+      "before": "\treturn { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "after": "\treturn { hidden: total === 0, checked: total >= 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "killedBy": "with no rows the 전체 선택 box is hidden and neither checked nor indeterminate: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 30
+    },
+    {
+      "id": "web/gc.js#relational-flip#1#return { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "file": "web/gc.js",
+      "line": 58,
+      "operator": "relational-flip",
+      "before": "\treturn { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "after": "\treturn { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked >= 0 && ticked < total };",
+      "killedBy": "the 전체 선택 box is clear with none ticked, indeterminate with some and checked with all: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    }
+  ],
+  "survivors": []
+}

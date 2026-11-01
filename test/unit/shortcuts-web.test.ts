@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import mainStrings from "../../web/i18n/main.js";
 import * as shortcuts from "../../web/shortcuts.js";
 import { panelShortcut } from "../../web/shortcuts.js";
 import { GUARDS } from "./shortcuts-web.guards.ts";
@@ -42,10 +43,13 @@ test("the header puts 확인함 just left of 이벤트, both exposing open state
 	expect(inbox).toContain('aria-expanded="false"');
 	expect(inbox).toContain('aria-controls="inbox"');
 	expect(inbox).toContain('aria-keyshortcuts="Control+C"');
-	expect(inbox).toMatch(/title="[^"]*\(Ctrl\+C\)"/);
+	// The tooltip text is the UI-language dictionary's (data-i18n-tip); both languages name the key.
+	const tip = (tag: string) => /data-i18n-tip="([^"]+)"/.exec(tag)?.[1] ?? "";
+	for (const lang of ["en", "ko"] as const) expect(mainStrings[lang][tip(inbox)]).toMatch(/\(Ctrl\+C\)$/);
 	expect(inbox).not.toContain("Ctrl+I");
+	for (const lang of ["en", "ko"] as const) expect(mainStrings[lang][tip(inbox)]).not.toContain("Ctrl+I");
 	expect(dev).toContain('aria-expanded="false"');
 	expect(dev).toContain('aria-controls="dev"');
 	expect(dev).toContain('aria-keyshortcuts="Control+E"');
-	expect(dev).toMatch(/title="[^"]*\(Ctrl\+E\)"/);
+	for (const lang of ["en", "ko"] as const) expect(mainStrings[lang][tip(dev)]).toMatch(/\(Ctrl\+E\)$/);
 });

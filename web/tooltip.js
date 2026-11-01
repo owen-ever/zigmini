@@ -1,7 +1,10 @@
 // Bug 90: the page draws its own tooltip. Some browsers (the user's, likely Aside) never show the native `title`
 // tooltip, so a `title` moves to `data-tip` and one shared element shows it on hover and keyboard focus, linked with
-// aria-describedby. Bug 161: only elements marked `data-tip-keep` (새 세션, the voice buttons, 확인함, 이벤트) keep a
-// visible tip; every other `title` moves to `aria-description`, so neither the page nor the browser shows a tip for it.
+// aria-describedby. Bug 161: only elements marked `data-tip-keep` keep a visible tip; every other `title` moves to
+// `aria-description`, so neither the page nor the browser shows a tip for it. The allowed set: 새 세션, the voice buttons,
+// 확인함, 이벤트, and (improvement af188563) the `.info-tip` icons of the settings switches (message check, output check,
+// formal verification and its per-tool rows), whose tip is the item's full description (`data-i18n-tip` in index.html,
+// `data-tip` set by app.js for the tool rows).
 
 export const TIP_GAP = 6;
 export const TIP_MARGIN = 8;

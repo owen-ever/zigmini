@@ -1,6 +1,7 @@
 package dev.zigmini.app
 
-import dev.zigmini.core.CONSENT_ON_MAC_TEXT
+import dev.zigmini.core.UiLanguage
+import dev.zigmini.core.consentOnMacText
 import dev.zigmini.core.UpdateAnswer
 import dev.zigmini.core.UpdateSettled
 import dev.zigmini.core.updateAnswerOf
@@ -28,7 +29,10 @@ internal class GatewayUpdateRule(
     val questions: (Int) -> String?,
 )
 
-internal val shippedGatewayUpdate = GatewayUpdateRule(::updateRequestBody, ::updateAnswerOf, ::updateRefusalText, ::updateConfirmText, ::updateSettledOf, ::pendingQuestionsText)
+internal val shippedGatewayUpdate = GatewayUpdateRule(
+    ::updateRequestBody, ::updateAnswerOf, { updateRefusalText(it, UiLanguage.KO) }, { current, latest -> updateConfirmText(current, latest, UiLanguage.KO) },
+    ::updateSettledOf, { pendingQuestionsText(it, UiLanguage.KO) },
+)
 
 /** Mutation guard 1: the request names only the offered version, JSON-escaped. */
 internal fun guardUpdateBody(rule: GatewayUpdateRule) {
@@ -60,8 +64,8 @@ internal fun guardUpdateAnswer(rule: GatewayUpdateRule) {
 internal fun guardUpdateRefusal(rule: GatewayUpdateRule) {
     assertNull(rule.refusal(UpdateAnswer(202, true, null, null)))
     assertNull("a started update wins over any code", rule.refusal(UpdateAnswer(202, true, "consent_on_mac", "m")))
-    assertEquals(CONSENT_ON_MAC_TEXT, rule.refusal(UpdateAnswer(409, false, "consent_on_mac", "맥에서 새 권한 안내에 동의해야 합니다")))
-    assertEquals(CONSENT_ON_MAC_TEXT, rule.refusal(UpdateAnswer(409, false, "consent_on_mac", null)))
+    assertEquals(consentOnMacText(UiLanguage.KO), rule.refusal(UpdateAnswer(409, false, "consent_on_mac", "맥에서 새 권한 안내에 동의해야 합니다")))
+    assertEquals(consentOnMacText(UiLanguage.KO), rule.refusal(UpdateAnswer(409, false, "consent_on_mac", null)))
     assertEquals("진행 중인 턴이 끊깁니다", rule.refusal(UpdateAnswer(409, false, "busy", "진행 중인 턴이 끊깁니다")))
     assertEquals("q", rule.refusal(UpdateAnswer(409, false, "pending_questions", "q")))
     assertEquals("m", rule.refusal(UpdateAnswer(202, false, null, "m")))
@@ -118,7 +122,7 @@ internal fun gatewayUpdateGuards(rule: GatewayUpdateRule) {
 private const val GATEWAY_UPDATE_TARGET = "dev.zigmini.core.GatewayUpdateKt"
 private val GATEWAY_UPDATE_TARGETS = setOf("updateRequestBody", "updateAnswerOf", "updateRefusalText", "updateConfirmText", "updateSettledOf", "pendingQuestionsText")
 
-private fun isGatewayUpdateTarget(name: String) = GATEWAY_UPDATE_TARGETS.any { name == it || name.startsWith("$it$") }
+private fun isGatewayUpdateTarget(name: String) = GATEWAY_UPDATE_TARGETS.any { name == it || (name.startsWith("$it$") && !name.endsWith("\$default")) }
 
 /**
  * Mutants left out of the run, derived from the compiled class: equivalent ones the same way as the enrollment rules
@@ -217,10 +221,10 @@ internal fun gatewayUpdateRuleOf(bytes: ByteArray): GatewayUpdateRule {
     return GatewayUpdateRule(
         { callStatic(m("updateRequestBody"), it) as String },
         { status, text -> callStatic(m("updateAnswerOf"), status, text) as UpdateAnswer },
-        { callStatic(m("updateRefusalText"), it) as String? },
-        { current, latest -> callStatic(m("updateConfirmText"), current, latest) as String },
+        { callStatic(m("updateRefusalText"), it, UiLanguage.KO) as String? },
+        { current, latest -> callStatic(m("updateConfirmText"), current, latest, UiLanguage.KO) as String },
         { state, now -> callStatic(m("updateSettledOf"), state, now) as UpdateSettled? },
-        { callStatic(m("pendingQuestionsText"), it) as String? },
+        { callStatic(m("pendingQuestionsText"), it, UiLanguage.KO) as String? },
     )
 }
 

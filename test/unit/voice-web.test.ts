@@ -1,4 +1,5 @@
-import { expect, test } from "bun:test";
+import { beforeEach, expect, test } from "bun:test";
+import { setLanguage } from "../../web/i18n.js";
 import * as voice from "../../web/voice.js";
 import {
 	CLAP_KEY, fetchVoiceEnabled, needsVoice, optionStatusLine, restorePlan, TTS_KEY, visibleCommands, VOICE_COMMANDS, VOICE_CONTROL_IDS,
@@ -111,8 +112,9 @@ test("the header has an always-visible #toggle-voice button and the voice-off cl
 	expect(button).not.toBeNull();
 	expect(button![0]).toContain('class="text-btn"');
 	expect(button![0]).toContain('aria-pressed="true"');
-	expect(button![0]).toMatch(/title="[^"]*음성 서버[^"]*"/);
-	expect(button![1]).toBe(voiceToggleView(true).text);
+	// The tip and the text follow the UI language (web/i18n/main.js, improvement af188563); renderVoiceToggle draws the text.
+	expect(button![0]).toContain('data-tip-keep data-i18n-tip="head.voice.tip"');
+	expect(button![1]?.trim()).toBeTruthy();
 	expect(between(html, '<div class="chat-actions">', "</div>")).toContain('id="toggle-voice"');
 	for (const id of VOICE_CONTROL_IDS) expect(html).toContain(`id="${id}"`);
 	expect([...VOICE_CONTROL_IDS]).toEqual(["mic", "toggle-wake", "toggle-clap", "toggle-tts"]);
@@ -169,4 +171,6 @@ test("every path to /api/tts, /api/tts/summary, /api/transcribe and /api/voice r
 	expect(between(app, "clapButton.onclick = async () => {", "renderClapToggle();\n};")).toContain("if (voice.enabled) localStorage.setItem(CLAP_KEY");
 });
 
-for (const guard of GUARDS) test(`guard: ${guard.name}`, () => guard.run(voice));
+// The guards also run in the mutation run, where the language is the default (en); here the Korean tests set ko.
+beforeEach(() => setLanguage("ko"));
+for (const guard of GUARDS) test(`guard: ${guard.name}`, () => { setLanguage("en"); return guard.run(voice); });

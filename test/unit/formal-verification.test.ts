@@ -24,11 +24,16 @@ test("the new settings files default under the data dir and the tools under the 
 	expect(paths.formalToolsDir).toBe("/nonexistent-home/formal-tools");
 });
 
-test("the web settings name the message check and the repository check apart", () => {
+test("the web settings name the message check and the repository check apart", async () => {
 	const html = readFileSync(join(import.meta.dir, "../../web/index.html"), "utf8");
 	for (const id of ["toggle-security", "toggle-repo-security", "toggle-formal", "formal-tools"]) expect(html).toContain(`id="${id}"`);
-	expect(html).toContain("엔진으로 가는 메시지 검사");
-	expect(html).toContain("결과물 검사");
+	// The labels are the dictionary's (web/i18n/main.js); index.html names them by key.
+	const strings = (await import("../../web/i18n/main.js")).default;
+	expect(html).toContain('data-i18n="settings.security.message.title"');
+	expect(html).toContain('data-i18n="settings.security.repo.title"');
+	expect(strings.ko["settings.security.message.title"]).toBe("엔진으로 가는 메시지 검사");
+	expect(strings.ko["settings.security.repo.title"]).toBe("결과물 검사");
+	expect(strings.en["settings.security.message.title"]).not.toBe(strings.en["settings.security.repo.title"]);
 	const app = readFileSync(join(import.meta.dir, "../../web/app.js"), "utf8");
 	expect(app).toContain(repo.REPO_SECURITY_CHECK_PATH);
 	expect(app).toContain(formal.FORMAL_VERIFICATION_PATH);

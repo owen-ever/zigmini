@@ -128,7 +128,7 @@ class VoiceInstallStatusTest {
     private fun assertReadOnly() {
         rule.onNodeWithTag("voice-status").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("voice-status-hint").assertTextEquals(VOICE_STATUS_HINT)
-        assertEquals("음성 설치와 켜기·끄기는 맥의 웹 설정에서 합니다.", VOICE_STATUS_HINT)
+        assertEquals("Install voice and turn it on or off in the web settings on the Mac.", VOICE_STATUS_HINT)
         val controls = rule.onAllNodes(hasClickAction() and hasAnyAncestor(hasTestTag("voice-status"))).fetchSemanticsNodes()
         assertEquals("the voice status has no control", 0, controls.size)
     }
@@ -136,8 +136,8 @@ class VoiceInstallStatusTest {
     @Test
     fun notInstalledShowsTheEstimatedSizeAndTheLastFailure() {
         show(NOT_INSTALLED.copy(progress = VoiceInstallProgress("failed", 4, 5, "음성 모델 내려받기", "models_failed")))
-        rule.onNodeWithTag("voice-status-state").assertTextEquals("설치 안 됨 · 약 8GB")
-        rule.onNodeWithTag("voice-status-failure").assertTextEquals("지난 설치 실패: models_failed")
+        rule.onNodeWithTag("voice-status-state").assertTextEquals("Not installed · about 8 GB")
+        rule.onNodeWithTag("voice-status-failure").assertTextEquals("Last install failed: models_failed")
         rule.onNodeWithTag("voice-install-progress").assertDoesNotExist()
         assertReadOnly()
     }
@@ -145,7 +145,7 @@ class VoiceInstallStatusTest {
     @Test
     fun installingShowsTheProgressBarAndTheStage() {
         show(NOT_INSTALLED.copy(progress = VoiceInstallProgress("running", 3, 5, "Python 의존성 설치", null)))
-        rule.onNodeWithTag("voice-status-state").assertTextEquals("설치 중 40%")
+        rule.onNodeWithTag("voice-status-state").assertTextEquals("Installing 40%")
         rule.onNodeWithTag("voice-install-progress").assertRangeInfoEquals(ProgressBarRangeInfo(0.4f, 0f..1f))
         rule.onNodeWithTag("voice-status-stage").assertTextEquals("Python 의존성 설치")
         rule.onNodeWithTag("voice-status-failure").assertDoesNotExist()
@@ -155,14 +155,14 @@ class VoiceInstallStatusTest {
     @Test
     fun installedShowsOn() {
         show(NOT_INSTALLED.copy(installed = true), voiceOn = true)
-        rule.onNodeWithTag("voice-status-state").assertTextEquals("설치됨 · 켜짐")
+        rule.onNodeWithTag("voice-status-state").assertTextEquals("Installed · On")
         assertReadOnly()
     }
 
     @Test
     fun installedShowsOff() {
         show(NOT_INSTALLED.copy(installed = true), voiceOn = false)
-        rule.onNodeWithTag("voice-status-state").assertTextEquals("설치됨 · 꺼짐")
+        rule.onNodeWithTag("voice-status-state").assertTextEquals("Installed · Off")
         rule.onNodeWithTag("voice-install-progress").assertDoesNotExist()
         assertReadOnly()
     }
@@ -170,7 +170,7 @@ class VoiceInstallStatusTest {
     @Test
     fun aHostManagedGatewayShowsOnlyOnOrOff() {
         show(VoiceInstallStatus(false, false, 0, null), voiceOn = false)
-        rule.onNodeWithTag("voice-status-state").assertTextEquals("꺼짐 · 맥의 음성 구성")
+        rule.onNodeWithTag("voice-status-state").assertTextEquals("Off · voice set up on the Mac")
         assertReadOnly()
     }
 

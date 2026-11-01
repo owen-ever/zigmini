@@ -2,6 +2,8 @@ import { expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import type { DecisionCountersInfo, DecisionInfo } from "../../src/protocol.ts";
+import { registerStrings, t } from "../../web/i18n.js";
+import mainStrings from "../../web/i18n/main.js";
 import { clearReferences, createReferences, planSend } from "../../web/reference.js";
 import { held as securityHeld } from "./security-web.guards.ts";
 import {
@@ -11,6 +13,9 @@ import {
 	isSubmitting, isUnresolved, noteConflict, originalActionId, originalChoices, presentation,
 	pruneDetails, questionTitle, reference, sortedDecisions, speechTextForTurn, submitKey, canDismiss, dismissMode,
 } from "../../web/decisions.js";
+
+// The app.js hooks below read their texts through t(); the dictionary of web/index.html and web/app.js is registered once.
+registerStrings(mainStrings);
 
 const COUNTERS: DecisionCountersInfo = { pending: 2, submitted: 1, needsReview: 1, unresolved: 4, required: 4 };
 
@@ -83,6 +88,7 @@ async function renderApprovalHarness({ resolved = null as unknown } = {}) {
 	};
 	const loaded: string[] = [];
 	const context = {
+		t,
 		agentName: "지그",
 		cardRequests: new Map(),
 		decisionForCard: () => null,
@@ -128,6 +134,7 @@ async function renderApprovalHarness({ resolved = null as unknown } = {}) {
 
 async function cardStatusHarness(online: boolean) {
 	const context = {
+		t,
 		inbox: { online },
 		isUnresolved: (value: DecisionInfo) => ["pending", "submitted", "needs_review"].includes(value.status),
 		waitReason: () => "waiting",
@@ -203,6 +210,7 @@ async function aliasAnswerHarness(inbox = createInbox()) {
 		nodes: new Map(),
 	};
 	const context = {
+		t,
 		actionMatchesDecision,
 		applyDecision,
 		beginSubmit,
@@ -370,6 +378,7 @@ async function sharedControlsHarness({ inbox = createInbox(), online = true, res
 	const notes = new Map<string, { readonly text: string; readonly error: boolean }>();
 	const appInbox = { state: inbox, online, forms: new Map(), notes, nodes: new Map() };
 	const context = {
+		t,
 		applyDecision,
 		beginSubmit,
 		buildRequest,
@@ -568,6 +577,7 @@ test("the ordinary composer sends conversation text, never a decision answer", a
 	// Given: the real composer sender over an injected socket, with text typed into the input.
 	const sent: unknown[] = [];
 	const context = {
+		t,
 		state: { sessionTransitions: new Set<string>(), current: "main" },
 		els: { input: { value: "  답변 아님: A  ", style: { height: "" } } },
 		attach: { items: [] },
@@ -618,6 +628,7 @@ test("an item leaving the inbox page keeps the shared draft its mounted chat car
 	};
 	const mounted = new Set(["d-card", "d-done"]);
 	const context = {
+		t,
 		inbox: appInbox,
 		decisionById,
 		isUnresolved,

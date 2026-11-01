@@ -1,8 +1,14 @@
 // The user manual view of 설정 "매뉴얼": decisions only, with no DOM, so test/unit/manual.test.ts and the mutation run
-// drive them directly; app.js fetches GET /api/manual and renders the Markdown with the chat renderer.
+// drive them directly; app.js fetches GET /api/manual and renders the Markdown with the chat renderer. The texts follow
+// the UI language (web/i18n.js) from web/i18n/manual.js.
+
+import { registerStrings, t } from "./i18n.js";
+import manualStrings from "./i18n/manual.js";
+
+registerStrings(manualStrings);
 
 export const MANUAL_PATH = "/api/manual";
-export const MANUAL_MISSING_TEXT = "이 게이트웨이 버전에는 매뉴얼이 없습니다. 게이트웨이를 업데이트하면 볼 수 있습니다.";
+export const MANUAL_MISSING_KEY = "manual.missing";
 
 export function manualUrl(lang) {
 	return `${MANUAL_PATH}?lang=${lang === "en" ? "en" : "ko"}`;
@@ -23,7 +29,7 @@ export function manualLinkLang(href) {
 
 /** The line for a failed load: [status] is the HTTP status, or 0 when the request itself failed. */
 export function manualFailureText(status) {
-	if (status === 404) return MANUAL_MISSING_TEXT;
-	if (status === 0) return "매뉴얼을 불러오지 못했습니다. 게이트웨이 연결을 확인하세요.";
-	return `매뉴얼을 불러오지 못했습니다 (HTTP ${status}).`;
+	if (status === 404) return t(MANUAL_MISSING_KEY);
+	if (status === 0) return t("manual.loadFailedOffline");
+	return t("manual.loadFailedHttp", { status });
 }

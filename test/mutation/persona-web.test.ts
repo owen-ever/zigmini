@@ -6,7 +6,7 @@ import { enumerateMutants, type GuardSpec, type Mutant, type MutantResult, runCo
 import { MUTATION_REGIONS } from "../unit/persona-web.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
-// Mutants of web/personas.js are materialized as the single web module (with gc.js, which it imports) in a temp dir;
+// Mutants of web/personas.js are materialized with gc.js, the i18n runtime and both dictionaries in a temp dir;
 // mutants of src/hub.ts go through runMutant, which copies src/.
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/persona-web.guards.ts") };
@@ -22,6 +22,9 @@ async function runWebMutant(mutant: Mutant): Promise<MutantResult> {
 		lines[mutant.line - 1] = mutant.after;
 		writeFileSync(join(dir, "personas.js"), lines.join("\n"));
 		copyFileSync(join(ROOT, "web/gc.js"), join(dir, "gc.js"));
+		copyFileSync(join(ROOT, "web/i18n.js"), join(dir, "i18n.js"));
+		mkdirSync(join(dir, "i18n"), { recursive: true });
+		for (const name of ["personas.js", "gc.js"]) copyFileSync(join(ROOT, "web/i18n", name), join(dir, "i18n", name));
 		return { ...mutant, ...await runGuardsInChild(SPEC, dir) };
 	} finally {
 		rmSync(dir, { recursive: true, force: true });

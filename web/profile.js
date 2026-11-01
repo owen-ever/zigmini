@@ -1,9 +1,18 @@
-// The user's profile nickname: shown in the sidebar profile, on the user's chat messages and on the 작업 상태 user card.
+import dict from "./i18n/profile.js";
+import { onLanguageChange, registerStrings, t } from "./i18n.js";
+
+registerStrings(dict);
+
+// The user's profile nickname: shown in the sidebar profile, on the user's chat messages and on the work status user card.
 // Double-clicking the profile edits it; the name is kept in this browser's localStorage.
 // The agent's (gateway main) name sits beside it with the same editing; the gateway applies the same rules (src/profile.ts).
 
 export const NICKNAME_KEY = "zgw.profile.nickname";
-export const DEFAULT_NICKNAME = "나";
+/** A live binding: it follows the UI language, so importers always read the current default. */
+export let DEFAULT_NICKNAME = t("profile.nickname.default");
+onLanguageChange(() => {
+	DEFAULT_NICKNAME = t("profile.nickname.default");
+});
 export const NICKNAME_MAX = 20;
 
 export function normalizeNickname(value) {
@@ -12,7 +21,7 @@ export function normalizeNickname(value) {
 }
 
 export const AGENT_NAME_KEY = "zgw.profile.agentName";
-export const DEFAULT_AGENT_NAME = "지그";
+export const DEFAULT_AGENT_NAME = dict.ko["profile.agent.default"];
 export const AGENT_NAME_WIDTH = 20;
 
 /** Same ranges as src/profile.ts: Hangul, CJK, full-width forms and wide emoji count 2. */
@@ -115,7 +124,7 @@ export function editNickname(nameEl, current, onSave, options = {}) {
 	input.className = "me-name-input";
 	input.value = current;
 	input.maxLength = NICKNAME_MAX * 2;
-	input.setAttribute("aria-label", options.label ?? "프로필 닉네임");
+	input.setAttribute("aria-label", options.label ?? t("profile.nickname.label"));
 	const mark = () => input.setAttribute("aria-invalid", String(!fits(input.value)));
 	input.addEventListener("input", mark);
 	mark();

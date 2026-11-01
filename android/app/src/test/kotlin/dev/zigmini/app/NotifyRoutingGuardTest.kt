@@ -1,5 +1,6 @@
 package dev.zigmini.app
 
+import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.ConnectionPlan
 import dev.zigmini.core.GatewaySocket.State
 import dev.zigmini.core.NotifyTarget
@@ -31,7 +32,8 @@ internal class NotifyRule(
 )
 
 internal val shippedNotifyRouting = NotifyRule(
-    ::gatewayChannelId, ::gatewayNotificationId, ::notifyTarget, ::gatewayLabel, ::connectionLine, ::connectionSummary, ::connectionPlan, ::keepsRunning,
+    ::gatewayChannelId, ::gatewayNotificationId, ::notifyTarget, ::gatewayLabel,
+    { label, state -> connectionLine(label, state, UiLanguage.KO) }, { states -> connectionSummary(states, UiLanguage.KO) }, ::connectionPlan, ::keepsRunning,
 )
 
 private val ID_A = "a".repeat(32)
@@ -128,7 +130,7 @@ private val NOTIFY_TARGETS = setOf(
 
 private const val NOTIFY_TARGET = "dev.zigmini.core.NotifyRoutingKt"
 
-private fun isNotifyTarget(name: String) = NOTIFY_TARGETS.any { name == it || name.startsWith("$it$") }
+private fun isNotifyTarget(name: String) = NOTIFY_TARGETS.any { name == it || (name.startsWith("$it$") && !name.endsWith("\$default")) }
 
 /**
  * Equivalent mutants of the routing rules, by site. Sites follow the compiled code of NotifyRoutingKt; a recompile that
@@ -187,8 +189,8 @@ internal fun notifyRuleOf(bytes: ByteArray): NotifyRule {
         { id, kind -> call(m("gatewayNotificationId"), id, kind) as Int },
         { id, type, item -> call(m("notifyTarget"), id, type, item) as NotifyTarget? },
         { name, entry, url -> call(m("gatewayLabel"), name, entry, url) as String },
-        { label, state -> call(m("connectionLine"), label, state) as String },
-        { states -> call(m("connectionSummary"), states) as String },
+        { label, state -> call(m("connectionLine"), label, state, UiLanguage.KO) as String },
+        { states -> call(m("connectionSummary"), states, UiLanguage.KO) as String },
         { running, wanted -> call(m("connectionPlan"), running, wanted) as ConnectionPlan },
         { states -> call(m("keepsRunning"), states) as Boolean },
     )

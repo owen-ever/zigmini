@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,27 +11,27 @@
   <aside class="sidebar">
     <header class="sidebar-head">
       <span class="sidebar-title">zigmini</span>
-      <span class="badge" id="omo-status" title="엔진 연결 상태">엔진</span>
+      <span class="badge" id="omo-status" data-i18n="side.engine" data-i18n-attr="title:side.engine.tip">Engine</span>
     </header>
     <div class="sidebar-section">
       <div class="persona-group" id="persona-group">
         <div class="section-label">
-          <span>페르소나</span>
-          <button type="button" class="icon-btn persona-manage" id="persona-manage" title="페르소나 관리: 목록, 공통 기본값, 보관함" aria-haspopup="dialog" aria-controls="personas" aria-expanded="false">⋯</button>
+          <span data-i18n="side.personas">Personas</span>
+          <button type="button" class="icon-btn persona-manage" id="persona-manage" data-i18n-attr="title:side.personaManage.tip" aria-haspopup="dialog" aria-controls="personas" aria-expanded="false">⋯</button>
         </div>
-        <ul class="conv-list persona-list" id="persona-list" aria-label="페르소나 대화"></ul>
+        <ul class="conv-list persona-list" id="persona-list" data-i18n-attr="aria-label:side.personaList.label"></ul>
       </div>
       <div class="section-label">
-        <span>대화</span>
-        <button class="icon-btn" id="new-conv" title="새 대화">+</button>
+        <span data-i18n="side.conversations">Conversations</span>
+        <button class="icon-btn" id="new-conv" data-i18n-attr="title:side.newConversation.tip">+</button>
       </div>
       <ul class="conv-list" id="conv-list"></ul>
     </div>
     <section class="work-status" id="work-status" aria-labelledby="work-status-title" tabindex="-1">
       <div class="ws-head">
-        <button type="button" class="ws-back" id="status-back" aria-label="채팅으로 돌아가기" title="채팅으로 돌아가기"><img src="zigmini-profile.svg" alt="" width="26" height="26" /></button>
-        <span class="ws-title" id="work-status-title">작업 상태</span>
-        <button type="button" class="ws-fold" id="work-status-fold" aria-controls="work-status-body" aria-expanded="true" aria-label="작업 상태 숨기기" title="작업 상태 숨기기"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+        <button type="button" class="ws-back" id="status-back" data-i18n-attr="aria-label:status.backToChat;title:status.backToChat"><img src="zigmini-profile.svg" alt="" width="26" height="26" /></button>
+        <span class="ws-title" id="work-status-title" data-i18n="status.title">Work status</span>
+        <button type="button" class="ws-fold" id="work-status-fold" aria-controls="work-status-body" aria-expanded="true" data-i18n-attr="aria-label:status.fold;title:status.fold"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
       </div>
       <div class="ws-body" id="work-status-body">
         <div class="ws-graph" id="work-status-graph"></div>
@@ -41,215 +41,233 @@
       <div class="ws-tip" id="work-status-tip" role="tooltip" hidden></div>
     </section>
     <footer class="sidebar-foot">
-      <div class="me" id="owner-profile" title="더블클릭해서 닉네임 바꾸기">
-        <div class="avatar me-avatar">나</div>
+      <div class="me" id="owner-profile" data-i18n-attr="title:profile.editNickname.tip">
+        <div class="avatar me-avatar">Me</div>
         <div class="me-text">
-          <div class="me-name">나</div>
-          <div class="me-sub" id="conn-status">연결 중</div>
+          <div class="me-name">Me</div>
+          <div class="me-sub" id="conn-status">Connecting</div>
         </div>
       </div>
-      <div class="me agent" id="agent-profile" title="더블클릭해서 에이전트 이름 바꾸기">
-        <div class="avatar agent-avatar" title="더블클릭해서 에이전트 아이콘 바꾸기"><img src="zigmini-profile.svg" alt="" width="36" height="36" /></div>
+      <div class="me agent" id="agent-profile" data-i18n-attr="title:profile.editAgentName.tip">
+        <div class="avatar agent-avatar" data-i18n-attr="title:profile.editAgentIcon.tip"><img src="zigmini-profile.svg" alt="" width="36" height="36" /></div>
         <div class="me-text">
-          <div class="me-name agent-name">지그</div>
-          <div class="me-sub">에이전트</div>
+          <div class="me-name agent-name">Zig</div>
+          <div class="me-sub" data-i18n="profile.agent">Agent</div>
         </div>
       </div>
     </footer>
   </aside>
   <main class="chat">
     <header class="chat-head">
-      <button type="button" class="head-track" id="toggle-status" aria-label="작업 상태 보기" title="작업 상태 보기" aria-controls="work-status" aria-expanded="false"><img class="head-avatar" id="head-avatar" src="zigmini-profile.svg" alt="" width="30" height="30" /></button>
+      <button type="button" class="head-track" id="toggle-status" data-i18n-attr="aria-label:status.open;title:status.open" aria-controls="work-status" aria-expanded="false"><img class="head-avatar" id="head-avatar" src="zigmini-profile.svg" alt="" width="30" height="30" /></button>
       <span id="conv-title" hidden>main</span>
       <div class="persona-head" id="persona-head" hidden>
         <span class="persona-head-icon" id="persona-head-icon" aria-hidden="true"></span>
         <span class="persona-head-name" id="persona-head-name"></span>
-        <button type="button" class="persona-stale" id="persona-stale" hidden>정의 바뀜 · 새 세션부터 적용</button>
+        <button type="button" class="persona-stale" id="persona-stale" data-i18n="persona.staleBadge" hidden>Definition changed · applies from the next session</button>
       </div>
       <span class="chat-sub" id="conv-thread"></span>
-      <span class="transition-status" id="session-transition" role="status" aria-live="polite" hidden>세션 교체 중</span>
-      <span class="login-notice" id="login-notice" role="status" hidden>모델 계정에 로그인하세요</span>
+      <span class="transition-status" id="session-transition" role="status" aria-live="polite" data-i18n="head.sessionTransition" hidden>Switching session</span>
+      <span class="login-notice" id="login-notice" role="status" data-i18n="head.loginNotice" hidden>Sign in to your model account</span>
       <span class="login-notice" id="schema-notice" role="alert" hidden></span>
-      <button type="button" class="update-notice" id="update-notice" title="설정의 업데이트 열기" hidden></button>
+      <button type="button" class="update-notice" id="update-notice" data-i18n-attr="title:head.updateNotice.tip" hidden></button>
       <div class="chat-actions">
-        <select class="model-select" id="model-select" title="엔진이 쓸 모델" disabled><option>모델 불러오는 중</option></select>
+        <select class="model-select" id="model-select" data-i18n-attr="title:model.select.tip" disabled><option data-i18n="model.loading">Loading models</option></select>
         <span class="model-pending" id="model-pending" hidden></span>
-        <button class="text-btn" id="rotate-session" data-tip-keep title="이 대화의 엔진 세션을 새로 시작합니다. 화면의 기록은 그대로 남습니다.">새 세션</button>
-        <button class="text-btn" id="toggle-voice" data-tip-keep title="이 게이트웨이의 음성 서버(음성 인식·음성 합성)를 켜고 끄기. 끄면 마이크·호출어·박수 감지·음성 답변을 쓸 수 없습니다." aria-pressed="true">음성 켜짐</button>
-        <button class="text-btn" id="voice-install" data-tip-keep title="음성 서버(uv, Python 환경, 음성 모델)를 이 맥의 zigmini 폴더에 내려받아 설치합니다" hidden>음성 설치</button>
-        <button class="text-btn" id="toggle-clap" data-tip-keep title="박수를 두 번 치면 호출어 대기를 켜고 끄기" aria-pressed="false">박수 감지 꺼짐</button>
-        <button class="text-btn" id="toggle-wake" data-tip-keep title="&quot;헤이 지그&quot;라고 부르면 받아 적어 입력창에 채우기" aria-pressed="false">호출어 꺼짐</button>
-        <button class="text-btn" id="toggle-tts" data-tip-keep title="답변을 음성으로 읽기" aria-pressed="false">음성 답변 꺼짐</button>
-        <button type="button" class="text-btn inbox-toggle" id="toggle-inbox" data-tip-keep title="답을 기다리는 질문과 승인 요청 (Ctrl+C)" aria-haspopup="dialog" aria-expanded="false" aria-controls="inbox" aria-keyshortcuts="Control+C">확인함<span class="inbox-badge" id="inbox-badge" hidden>0</span></button>
-        <button type="button" class="text-btn" id="toggle-dev" data-tip-keep title="이벤트 패널 (Ctrl+E)" aria-expanded="false" aria-controls="dev" aria-keyshortcuts="Control+E">이벤트</button>
-        <button type="button" class="text-btn" id="toggle-personas" title="페르소나: 목록, 새로 만들기, 공통 기본값, 보관함" aria-haspopup="dialog" aria-expanded="false" aria-controls="personas">페르소나</button>
-        <button type="button" class="text-btn" id="toggle-settings" title="설정: 폰 기기 등록 QR과 등록된 기기" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings">설정</button>
+        <button class="text-btn" id="rotate-session" data-tip-keep data-i18n="head.newSession" data-i18n-tip="head.newSession.tip">New session</button>
+        <button class="text-btn" id="toggle-voice" data-tip-keep data-i18n-tip="head.voice.tip" aria-pressed="true">Voice on</button>
+        <button class="text-btn" id="voice-install" data-tip-keep data-i18n-tip="head.voiceInstall.tip" hidden>Install voice</button>
+        <button class="text-btn" id="toggle-clap" data-tip-keep data-i18n-tip="head.clap.tip" aria-pressed="false">Clap detection off</button>
+        <button class="text-btn" id="toggle-wake" data-tip-keep data-i18n-tip="head.wake.tip" aria-pressed="false">Wake word off</button>
+        <button class="text-btn" id="toggle-tts" data-tip-keep data-i18n-tip="head.tts.tip" aria-pressed="false">Spoken replies off</button>
+        <button type="button" class="text-btn inbox-toggle" id="toggle-inbox" data-tip-keep data-i18n-tip="head.inbox.tip" aria-haspopup="dialog" aria-expanded="false" aria-controls="inbox" aria-keyshortcuts="Control+C"><span data-i18n="inbox.title">Inbox</span><span class="inbox-badge" id="inbox-badge" hidden>0</span></button>
+        <button type="button" class="text-btn" id="toggle-dev" data-tip-keep data-i18n="dev.title" data-i18n-tip="head.events.tip" aria-expanded="false" aria-controls="dev" aria-keyshortcuts="Control+E">Events</button>
+        <button type="button" class="text-btn" id="toggle-personas" data-i18n="side.personas" data-i18n-attr="title:head.personas.tip" aria-haspopup="dialog" aria-expanded="false" aria-controls="personas">Personas</button>
+        <button type="button" class="text-btn" id="toggle-settings" data-i18n="settings.title" data-i18n-attr="title:head.settings.tip" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings">Settings</button>
       </div>
     </header>
-    <div class="last-sent" id="last-sent" role="button" tabindex="0" aria-expanded="false" aria-label="마지막으로 보낸 메시지" hidden></div>
+    <div class="last-sent" id="last-sent" role="button" tabindex="0" aria-expanded="false" data-i18n-attr="aria-label:chat.lastSent.label" hidden></div>
     <div class="device-requests" id="device-requests"></div>
     <div class="messages-wrap">
       <section class="messages" id="messages" aria-live="polite"></section>
       <div class="memo" id="memo" hidden>
-        <div class="memo-head"><span>쪽지</span><span id="memo-image-count">0/2</span><button class="text-btn" id="memo-add-image" type="button">이미지 보관</button></div>
-        <textarea class="memo-text" id="memo-text" placeholder="자주 쓰는 프롬프트나 메모를 적어 두세요. 자동 저장됩니다." spellcheck="false"></textarea>
-        <input id="memo-image-input" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple aria-label="쪽지에 보관할 이미지 선택" hidden>
+        <div class="memo-head"><span data-i18n="memo.title">Memo</span><span id="memo-image-count">0/2</span><button class="text-btn" id="memo-add-image" type="button" data-i18n="memo.addImage">Keep an image</button></div>
+        <textarea class="memo-text" id="memo-text" data-i18n-attr="placeholder:memo.placeholder" spellcheck="false"></textarea>
+        <input id="memo-image-input" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple data-i18n-attr="aria-label:memo.imageInput.label" hidden>
         <div id="memo-images" class="memo-images" hidden></div>
         <div id="memo-status" class="memo-status" role="status" aria-live="polite"></div>
-        <div class="memo-resize" id="memo-resize" title="드래그해서 크기 조절"></div>
+        <div class="memo-resize" id="memo-resize" data-i18n-attr="title:memo.resize.tip"></div>
       </div>
       <div class="scroll-nav">
-        <button type="button" class="nav-btn" id="nav-prev" title="이전 내 메시지로" aria-label="이전 내 메시지로">▲</button>
-        <button type="button" class="nav-btn" id="nav-next" title="다음 내 메시지로 · 더블클릭하면 맨 아래로" aria-label="다음 내 메시지로, 더블클릭하면 맨 아래로">▼</button>
+        <button type="button" class="nav-btn" id="nav-prev" data-i18n-attr="title:chat.nav.prev;aria-label:chat.nav.prev">▲</button>
+        <button type="button" class="nav-btn" id="nav-next" data-i18n-attr="title:chat.nav.next;aria-label:chat.nav.next.label">▼</button>
       </div>
     </div>
     <div class="ref-tray" id="ref-tray" hidden>
-      <ul class="ref-list" id="ref-list" aria-label="참조할 메시지"></ul>
+      <ul class="ref-list" id="ref-list" data-i18n-attr="aria-label:refs.label"></ul>
       <span class="ref-note" id="ref-note" role="status" aria-live="polite"></span>
     </div>
     <div class="attach-tray" id="attach-tray" hidden></div>
     <form class="composer" id="composer">
-      <div class="slash-menu" id="slash-menu" role="listbox" aria-label="명령과 스킬" hidden></div>
-      <button type="button" class="mic" id="toggle-memo" title="쪽지 열기/닫기" aria-pressed="false">쪽지</button>
-      <button type="button" class="mic" id="attach" title="이미지 첨부 (최대 4장 · 붙여넣기나 끌어놓기도 됩니다)">이미지</button>
+      <div class="slash-menu" id="slash-menu" role="listbox" data-i18n-attr="aria-label:slash.label" hidden></div>
+      <button type="button" class="mic" id="toggle-memo" data-i18n="memo.title" data-i18n-attr="title:memo.toggle.tip" aria-pressed="false">Memo</button>
+      <button type="button" class="mic" id="attach" data-i18n="attach.button" data-i18n-attr="title:attach.tip">Image</button>
       <input type="file" id="attach-input" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden>
-      <button type="button" class="mic" id="mic" data-tip-keep title="누르고 말하기 (다시 누르면 전송)">마이크</button>
-      <textarea id="input" rows="1" placeholder="메시지 보내기" title="Enter 전송, Shift+Enter 줄바꿈"></textarea>
-      <button type="submit" class="send" id="send">전송</button>
-      <button type="button" class="stop" id="interrupt" title="진행 중인 작업 중단" hidden>중단</button>
+      <button type="button" class="mic" id="mic" data-tip-keep data-i18n-tip="composer.mic.tip">Mic</button>
+      <textarea id="input" rows="1" data-i18n-attr="placeholder:composer.placeholder;title:composer.input.tip"></textarea>
+      <button type="submit" class="send" id="send">Send</button>
+      <button type="button" class="stop" id="interrupt" data-i18n="composer.stop" data-i18n-attr="title:composer.stop.tip" hidden>Stop</button>
     </form>
   </main>
   <aside class="inbox" id="inbox" role="dialog" aria-labelledby="inbox-title" hidden>
     <header class="inbox-head">
-      <h2 class="inbox-title" id="inbox-title" tabindex="-1">확인함</h2>
+      <h2 class="inbox-title" id="inbox-title" tabindex="-1" data-i18n="inbox.title">Inbox</h2>
       <span class="inbox-summary" id="inbox-summary"></span>
-      <button type="button" class="icon-btn inbox-close" id="inbox-close" aria-label="확인함 닫기" title="닫기 (Esc)">×</button>
+      <button type="button" class="icon-btn inbox-close" id="inbox-close" data-i18n-attr="aria-label:inbox.close;title:common.closeEsc">×</button>
     </header>
     <div class="inbox-status" id="inbox-status" role="status" aria-live="polite"></div>
-    <ul class="inbox-list" id="inbox-list" aria-label="미결정 항목"></ul>
+    <ul class="inbox-list" id="inbox-list" data-i18n-attr="aria-label:inbox.list.label"></ul>
     <footer class="inbox-foot" hidden>
-      <button type="button" class="text-btn" id="inbox-more">더 보기</button>
+      <button type="button" class="text-btn" id="inbox-more" data-i18n="common.more">Show more</button>
     </footer>
   </aside>
   <aside class="settings" id="settings" role="dialog" aria-labelledby="settings-title" hidden>
     <div class="settings-card">
       <header class="settings-head">
-        <h2 class="settings-title" id="settings-title" tabindex="-1">설정</h2>
-        <button type="button" class="text-btn" id="manual-open" title="사용자 매뉴얼: 화면, 단축키, 기능" aria-haspopup="dialog" aria-expanded="false" aria-controls="manual">매뉴얼</button>
-        <button type="button" class="icon-btn settings-close" id="settings-close" aria-label="설정 닫기" title="닫기 (Esc)">×</button>
+        <h2 class="settings-title" id="settings-title" tabindex="-1" data-i18n="settings.title">Settings</h2>
+        <button type="button" class="text-btn" id="manual-open" data-i18n="manual.title" data-i18n-attr="title:manual.open.tip" aria-haspopup="dialog" aria-expanded="false" aria-controls="manual">Manual</button>
+        <button type="button" class="icon-btn settings-close" id="settings-close" data-i18n-attr="aria-label:settings.close;title:common.closeEsc">×</button>
       </header>
       <div class="settings-body">
+      <section class="settings-section" id="language-settings" aria-labelledby="language-title">
+        <div class="section-label"><label id="language-title" for="ui-language" data-i18n="settings.language.title">Language</label></div>
+        <div class="access-form">
+          <select class="access-input" id="ui-language" aria-describedby="language-description"></select>
+        </div>
+        <p class="update-note" id="language-description" data-i18n="settings.language.note">Applies to the web UI and the app of this gateway. The manual opens in this language too.</p>
+      </section>
       <section class="settings-section update" id="update" aria-labelledby="update-title">
-        <div class="section-label"><span id="update-title">업데이트</span></div>
+        <div class="section-label"><span id="update-title" data-i18n="settings.update.title">Update</span></div>
         <p class="update-line" id="update-current"></p>
         <p class="update-line" id="update-latest" role="status" aria-live="polite"></p>
         <p class="update-note" id="update-error" role="status" hidden></p>
         <p class="update-note" id="update-note" hidden></p>
-        <a class="update-link" id="update-changelog" target="_blank" rel="noopener noreferrer" hidden>변경 내용 보기</a>
+        <a class="update-link" id="update-changelog" target="_blank" rel="noopener noreferrer" data-i18n="settings.update.changelog" hidden>See what changed</a>
         <p class="update-note" id="update-warning" hidden></p>
         <div class="update-ask update-questions" id="update-questions" hidden>
           <p class="update-line" id="update-questions-line" role="status" aria-live="polite"></p>
-          <button type="button" class="update-run" id="update-questions-open">확인함 열기</button>
+          <button type="button" class="update-run" id="update-questions-open" data-i18n="settings.update.openInbox">Open the inbox</button>
         </div>
         <div class="update-buttons">
-          <button type="button" class="update-run" id="update-check">지금 확인</button>
-          <button type="button" class="update-run" id="update-run" hidden>업데이트</button>
+          <button type="button" class="update-run" id="update-check" data-i18n="settings.update.checkNow">Check now</button>
+          <button type="button" class="update-run" id="update-run" data-i18n="settings.update.run" hidden>Update</button>
         </div>
         <div class="update-ask" id="update-ask" hidden>
           <p class="update-line" id="update-ask-message"></p>
           <pre class="update-ask-text" id="update-ask-text" hidden></pre>
-          <input class="update-ask-input" id="update-ask-input" type="text" autocomplete="off" aria-label="동의하려면 동의를 입력하세요" hidden>
+          <input class="update-ask-input" id="update-ask-input" type="text" autocomplete="off" data-i18n-attr="aria-label:settings.update.consentInput.label" hidden>
           <button type="button" class="update-run" id="update-ask-go"></button>
         </div>
         <p class="update-line" id="update-progress" role="status" aria-live="polite" hidden></p>
       </section>
       <section class="settings-section enroll" id="enroll" aria-labelledby="enroll-title">
-        <div class="section-label"><span id="enroll-title">기기 등록</span><span class="enroll-left" id="enroll-left" role="timer" aria-live="off"></span></div>
-        <div class="enroll-qr" id="enroll-qr" role="img" aria-label="폰 등록 QR" hidden></div>
+        <div class="section-label"><span id="enroll-title" data-i18n="settings.enroll.title">Device enrollment</span><span class="enroll-left" id="enroll-left" role="timer" aria-live="off"></span></div>
+        <div class="enroll-qr" id="enroll-qr" role="img" data-i18n-attr="aria-label:settings.enroll.qrLabel" hidden></div>
         <p class="enroll-message" id="enroll-message" role="status" aria-live="polite"></p>
-        <div class="enroll-actions"><button type="button" class="text-btn" id="enroll-renew" hidden>새로 만들기</button></div>
-        <div class="section-label"><span>등록된 기기</span></div>
-        <ul class="device-list" id="device-list" aria-label="등록된 기기"></ul>
-        <div class="section-label"><span id="access-title">외부 접속</span></div>
+        <div class="enroll-actions"><button type="button" class="text-btn" id="enroll-renew" data-i18n="settings.enroll.renew" hidden>Make a new one</button></div>
+        <div class="section-label"><span data-i18n="settings.devices.title">Registered devices</span></div>
+        <ul class="device-list" id="device-list" data-i18n-attr="aria-label:settings.devices.title"></ul>
+        <div class="section-label"><span id="access-title" data-i18n="settings.access.title">External access</span></div>
         <p class="enroll-message" id="access-current"></p>
         <form class="access-form" id="access-form" aria-labelledby="access-title">
-          <select class="access-input" id="access-choice" aria-label="외부 접속 방식">
-            <option value="lan">집 Wi-Fi만</option>
-            <option value="tailscale">Tailscale</option>
-            <option value="domain">자기 도메인(https)</option>
+          <select class="access-input" id="access-choice" data-i18n-attr="aria-label:settings.access.choice.label">
+            <option value="lan" data-i18n="settings.access.homeWifi">Home Wi-Fi only</option>
+            <option value="tailscale" data-i18n="settings.access.tailscale">Tailscale</option>
+            <option value="domain" data-i18n="settings.access.domainOption">Your own domain (https)</option>
           </select>
-          <input class="access-input" id="access-domain" type="url" placeholder="https://도메인" aria-label="자기 도메인 주소" hidden>
-          <button type="submit" class="text-btn" id="access-save">바꾸기</button>
+          <input class="access-input" id="access-domain" type="url" data-i18n-attr="placeholder:settings.access.domain.placeholder;aria-label:settings.access.domain.label" hidden>
+          <button type="submit" class="text-btn" id="access-save" data-i18n="common.change">Change</button>
         </form>
         <p class="enroll-message" id="access-message" role="status" aria-live="polite"></p>
       </section>
       <section class="settings-section enroll app-download" id="app-download" aria-labelledby="apk-title">
-        <div class="section-label"><span id="apk-title">앱 내려받기</span><span class="enroll-left" id="apk-left" role="timer" aria-live="off"></span></div>
-        <div class="enroll-qr" id="apk-qr" role="img" aria-label="앱 내려받기 QR" hidden></div>
+        <div class="section-label"><span id="apk-title" data-i18n="settings.apk.title">Download the app</span><span class="enroll-left" id="apk-left" role="timer" aria-live="off"></span></div>
+        <div class="enroll-qr" id="apk-qr" role="img" data-i18n-attr="aria-label:settings.apk.qrLabel" hidden></div>
         <p class="apk-version" id="apk-version" hidden></p>
         <p class="enroll-message" id="apk-message" role="status" aria-live="polite"></p>
-        <div class="enroll-actions"><button type="button" class="text-btn" id="apk-renew" hidden>새로 만들기</button></div>
+        <div class="enroll-actions"><button type="button" class="text-btn" id="apk-renew" data-i18n="settings.enroll.renew" hidden>Make a new one</button></div>
       </section>
       <section class="settings-section formal-verification" id="formal-verification" aria-labelledby="formal-verification-title">
-        <div class="section-label"><span id="formal-verification-title">형식 검증</span></div>
-        <p class="update-line">설계가 규칙을 지키는지 가능한 모든 실행 순서로 검사하는 도구입니다. 켜면 게이트웨이가 켜진 도구를 Homebrew로 설치합니다. 시스템 기본 java는 바꾸지 않습니다. 검사는 <code>bun run formal:check</code>로 실행하고, 꺼져 있거나 설치되지 않은 도구는 건너뜁니다.</p>
-        <div class="update-buttons"><button type="button" class="text-btn" id="toggle-formal" aria-pressed="false">형식 검증 꺼짐</button></div>
+        <div class="section-label"><span id="formal-verification-title" data-i18n="settings.formal.title">Formal verification</span></div>
+        <div class="switch-row">
+          <span class="switch-label" id="toggle-formal-label" data-i18n="settings.formal.switch">Use formal verification</span>
+          <span class="switch-status" id="formal-busy" data-i18n="settings.formal.installing" hidden>Installing…</span>
+          <button type="button" class="info-tip" data-tip-keep data-i18n-tip="settings.formal.detail" data-i18n-attr="aria-label:common.details">i</button>
+          <button type="button" class="switch" id="toggle-formal" role="switch" aria-checked="false" aria-labelledby="toggle-formal-label" aria-describedby="toggle-formal-summary" disabled></button>
+        </div>
+        <p class="update-note switch-summary" id="toggle-formal-summary" data-i18n="settings.formal.summary">Checks that the design keeps its rules over every possible execution order. Tools install through Homebrew.</p>
         <p class="enroll-message" id="formal-status" role="status" aria-live="polite"></p>
-        <ul class="formal-tools" id="formal-tools" aria-label="형식 검증 도구"></ul>
+        <ul class="formal-tools" id="formal-tools" data-i18n-attr="aria-label:settings.formal.tools.label"></ul>
       </section>
       <section class="settings-section security-check" id="security-check" aria-labelledby="security-check-title">
-        <div class="section-label"><span id="security-check-title">보안검사</span></div>
-        <div class="section-label">엔진으로 가는 메시지 검사</div>
-        <p class="update-line">보낸 메시지에 비밀키, 토큰, 비밀번호, 홈 폴더 경로, 내부 IP 같은 값이 있으면 엔진에 보내지 않고 보류한 뒤, 값을 보여 주고 보낼지 묻습니다.</p>
-        <div class="update-buttons"><button type="button" class="text-btn" id="toggle-security" aria-pressed="true">엔진으로 가는 메시지 검사 켜짐</button></div>
-        <div class="section-label">결과물 검사</div>
-        <p class="update-line">작업 결과물(저장소)에서 비밀값·개인정보처럼 보안 문제가 될 수 있는 값과 아래 "보안 기준"에 지정한 값을 <code>zigmini scan</code>으로 찾아, GitHub 같은 외부로 나가지 않게 합니다. 켜져 있으면 새 세션의 규칙에 "머지 전에 검사한다"는 의무도 들어갑니다. 끄면 <code>zigmini scan</code>이 검사하지 않고 종료 코드 4로 끝나며, 새 세션 규칙에서 그 의무가 빠집니다. 운영 규칙으로 정한 저장소의 dev 머지 전 <code>test:all</code> 보안검사는 이 스위치와 관계없이 그대로 돕니다.</p>
-        <div class="update-buttons"><button type="button" class="text-btn" id="toggle-repo-security" aria-pressed="true">결과물 검사 켜짐</button></div>
-        <div class="section-label">기억한 정확한 값</div>
-        <p class="update-note">이 설치에서 승인한 값만 다음 검사부터 허용합니다. 제거·전체 삭제는 실행 시점의 값을 지웁니다. 다음 검사에서 다시 보류되며 이미 시작한 전송은 취소하지 않습니다. 전송 허용은 저장소·릴리스 보안검사에 영향이 없습니다. 값마다 "저장소 검사에도 허용"을 켠 값만 저장소 검사에서 통과합니다. 자동 항목(홈 폴더 경로·계정 이름)과 같은 값은 켤 수 없습니다.</p>
+        <div class="section-label"><span id="security-check-title" data-i18n="settings.security.title">Security check</span></div>
+        <div class="switch-row">
+          <span class="switch-label" id="toggle-security-label" data-i18n="settings.security.message.title">Message check before the engine</span>
+          <button type="button" class="info-tip" data-tip-keep data-i18n-tip="settings.security.message.detail" data-i18n-attr="aria-label:common.details">i</button>
+          <button type="button" class="switch" id="toggle-security" role="switch" aria-checked="true" aria-labelledby="toggle-security-label" aria-describedby="toggle-security-summary"></button>
+        </div>
+        <p class="update-note switch-summary" id="toggle-security-summary" data-i18n="settings.security.message.summary">A message that carries a secret, a home folder path or an internal IP is held, and you are asked before it goes to the engine.</p>
+        <div class="switch-row">
+          <span class="switch-label" id="toggle-repo-security-label" data-i18n="settings.security.repo.title">Output check</span>
+          <button type="button" class="info-tip" data-tip-keep data-i18n-tip="settings.security.repo.detail" data-i18n-attr="aria-label:common.details">i</button>
+          <button type="button" class="switch" id="toggle-repo-security" role="switch" aria-checked="true" aria-labelledby="toggle-repo-security-label" aria-describedby="toggle-repo-security-summary"></button>
+        </div>
+        <p class="update-note switch-summary" id="toggle-repo-security-summary" data-i18n="settings.security.repo.summary">zigmini scan finds secrets, personal data and the security baseline values in work output (repositories) before they leave for GitHub.</p>
+        <div class="section-label"><span data-i18n="settings.security.allowed.title">Remembered exact values</span></div>
+        <p class="update-note" data-i18n="settings.security.allowed.note">Only values approved on this installation are allowed from the next check on. Remove and Delete all drop the values as of that moment; they are held again at the next check, and a transfer already started is not cancelled. Allowing a transfer does not affect the repository and release security checks. Only a value with "Also allowed in repository checks" turned on passes the repository check; a value equal to an automatic item (home folder path, account name) cannot be turned on.</p>
         <div class="update-buttons">
-          <button type="button" class="text-btn" id="security-allowed-refresh">목록 확인 / 다시 시도</button>
-          <button type="button" class="text-btn" id="security-allowed-clear" disabled>전체 삭제</button>
+          <button type="button" class="text-btn" id="security-allowed-refresh" data-i18n="settings.security.refreshList">Check the list / retry</button>
+          <button type="button" class="text-btn" id="security-allowed-clear" disabled data-i18n="settings.security.allowed.clearAll">Delete all</button>
         </div>
         <p class="enroll-message" id="security-allowed-status" role="status" aria-live="polite"></p>
-        <ul class="security-allowed-list" id="security-allowed-list" aria-label="기억한 정확한 값"></ul>
+        <ul class="security-allowed-list" id="security-allowed-list" data-i18n-attr="aria-label:settings.security.allowed.title"></ul>
         <div class="inbox-dismiss mode-cancel" id="security-allowed-confirm" hidden>
-          <p class="inbox-dismiss-text">선택한 값 또는 실행 시점의 전체 값을 제거합니다. 다음 검사부터 다시 보류되며 이미 시작한 전송은 취소되지 않습니다.</p>
-          <button type="button" class="text-btn danger" id="security-allowed-remove">제거 확인</button>
-          <button type="button" class="text-btn" id="security-allowed-keep">그대로 두기</button>
+          <p class="inbox-dismiss-text" data-i18n="settings.security.allowed.confirmText">Removes the selected value, or every value as of now. They are held again from the next check; a transfer already started is not cancelled.</p>
+          <button type="button" class="text-btn danger" id="security-allowed-remove" data-i18n="settings.security.allowed.confirmRemove">Confirm removal</button>
+          <button type="button" class="text-btn" id="security-allowed-keep" data-i18n="common.keep">Keep</button>
         </div>
-        <div class="section-label"><span id="security-baseline-title">보안 기준</span></div>
-        <p class="update-note">저장소·릴리스 보안검사가 찾는 개인 문자열입니다. 게이트웨이가 이 목록을 기준 파일로 내보내고, <code>zigmini scan</code>이 그 파일로 검사합니다. 홈 폴더 경로와 계정 이름은 자동 항목이라 지울 수 없습니다. 값은 이 화면에서만 보입니다.</p>
+        <div class="section-label"><span id="security-baseline-title" data-i18n="settings.security.baseline.title">Security baseline</span></div>
+        <p class="update-note" data-i18n="settings.security.baseline.note">The private strings the repository and release security checks look for. The gateway writes this list out as the baseline file, and `zigmini scan` checks with that file. The home folder path and the account name are automatic items and cannot be removed. The values show only on this screen.</p>
         <form class="access-form" id="security-baseline-form" aria-labelledby="security-baseline-title">
-          <input class="access-input" id="security-baseline-input" type="text" autocomplete="off" spellcheck="false" placeholder="추가할 개인 문자열" aria-label="추가할 개인 문자열">
-          <button type="submit" class="text-btn" id="security-baseline-add" disabled>추가</button>
-          <button type="button" class="text-btn" id="security-baseline-refresh" disabled>목록 확인 / 다시 시도</button>
+          <input class="access-input" id="security-baseline-input" type="text" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:settings.security.baseline.input;aria-label:settings.security.baseline.input">
+          <button type="submit" class="text-btn" id="security-baseline-add" disabled data-i18n="common.add">Add</button>
+          <button type="button" class="text-btn" id="security-baseline-refresh" disabled data-i18n="settings.security.refreshList">Check the list / retry</button>
         </form>
         <p class="enroll-message" id="security-baseline-status" role="status" aria-live="polite"></p>
         <p class="enroll-message" id="security-baseline-export"></p>
-        <ul class="security-allowed-list" id="security-baseline-list" aria-label="보안 기준 용어"></ul>
+        <ul class="security-allowed-list" id="security-baseline-list" data-i18n-attr="aria-label:settings.security.baseline.list.label"></ul>
         <div class="inbox-dismiss mode-cancel" id="security-baseline-confirm" hidden>
-          <p class="inbox-dismiss-text">이 용어를 기준에서 지웁니다. 다음 저장소 검사부터 이 값을 찾지 않습니다. 이미 시작한 검사는 바뀌지 않습니다.</p>
-          <button type="button" class="text-btn danger" id="security-baseline-remove">삭제 확인</button>
-          <button type="button" class="text-btn" id="security-baseline-keep">그대로 두기</button>
+          <p class="inbox-dismiss-text" data-i18n="settings.security.baseline.confirmText">Removes this term from the baseline. The next repository check no longer looks for it. A check already started does not change.</p>
+          <button type="button" class="text-btn danger" id="security-baseline-remove" data-i18n="settings.security.baseline.confirmRemove">Confirm deletion</button>
+          <button type="button" class="text-btn" id="security-baseline-keep" data-i18n="common.keep">Keep</button>
         </div>
       </section>
       <section class="settings-section" id="notification-settings" aria-labelledby="notification-title">
-        <div class="section-label"><label id="notification-title" for="notification-mode">알림</label></div>
+        <div class="section-label"><label id="notification-title" for="notification-mode" data-i18n="settings.notification.title">Notifications</label></div>
         <div class="access-form">
           <select class="access-input" id="notification-mode" aria-describedby="notification-description notification-status" disabled>
-            <option value="inbox-only" selected>확인함 알림만</option>
-            <option value="all-replies">모든 답장 알림</option>
+            <option value="inbox-only" selected data-i18n="settings.notification.inboxOnly">Inbox notifications only</option>
+            <option value="all-replies" data-i18n="settings.notification.allReplies">All reply notifications</option>
           </select>
         </div>
-        <p class="update-note" id="notification-description">모든 답장 알림은 확인함 알림과 메인·작업의 완료된 답장 알림을 포함합니다. 이 게이트웨이에 연결된 모든 기기에 적용됩니다.</p>
+        <p class="update-note" id="notification-description" data-i18n="settings.notification.description">All reply notifications include the inbox notifications and the finished-reply notifications of main and of works. Applies to every device connected to this gateway.</p>
         <p class="enroll-message" id="notification-status" role="status" aria-live="polite"></p>
       </section>
       <section class="settings-section gc" id="gc" aria-labelledby="gc-title">
-        <div class="section-label"><span id="gc-title">정리</span><span class="gc-head"><span class="gc-summary" id="gc-summary" role="status" aria-live="polite"></span><label class="gc-all" id="gc-all-label" hidden><input type="checkbox" id="gc-all">전체 선택</label></span></div>
-        <ul class="gc-list" id="gc-list" aria-label="정리 후보"></ul>
+        <div class="section-label"><span id="gc-title" data-i18n="settings.gc.title">Cleanup</span><span class="gc-head"><span class="gc-summary" id="gc-summary" role="status" aria-live="polite"></span><label class="gc-all" id="gc-all-label" hidden><input type="checkbox" id="gc-all"><span data-i18n="settings.gc.selectAll">Select all</span></label></span></div>
+        <ul class="gc-list" id="gc-list" data-i18n-attr="aria-label:settings.gc.list.label"></ul>
         <p class="gc-message" id="gc-message" role="status" aria-live="polite"></p>
-        <div class="gc-actions"><button type="button" class="text-btn" id="gc-clean" disabled>선택한 항목 정리</button></div>
+        <div class="gc-actions"><button type="button" class="text-btn" id="gc-clean" disabled data-i18n="settings.gc.clean">Clean the selected items</button></div>
       </section>
       </div>
     </div>
@@ -257,13 +275,13 @@
   <aside class="settings personas" id="personas" role="dialog" aria-labelledby="personas-title" hidden>
     <div class="settings-card personas-card">
       <header class="settings-head personas-head">
-        <h2 class="settings-title" id="personas-title" tabindex="-1">페르소나</h2>
-        <nav class="personas-nav" aria-label="페르소나 화면">
-          <button type="button" class="text-btn" id="personas-nav-list" data-view="list">목록</button>
-          <button type="button" class="text-btn" id="personas-nav-defaults" data-view="defaults">공통 기본값</button>
-          <button type="button" class="text-btn" id="personas-nav-trash" data-view="trash">보관함</button>
+        <h2 class="settings-title" id="personas-title" tabindex="-1" data-i18n="side.personas">Personas</h2>
+        <nav class="personas-nav" data-i18n-attr="aria-label:personas.nav.label">
+          <button type="button" class="text-btn" id="personas-nav-list" data-view="list" data-i18n="personas.list">List</button>
+          <button type="button" class="text-btn" id="personas-nav-defaults" data-view="defaults" data-i18n="personas.defaults">Shared defaults</button>
+          <button type="button" class="text-btn" id="personas-nav-trash" data-view="trash" data-i18n="personas.trash">Archive</button>
         </nav>
-        <button type="button" class="icon-btn settings-close" id="personas-close" aria-label="페르소나 닫기" title="닫기 (Esc)">×</button>
+        <button type="button" class="icon-btn settings-close" id="personas-close" data-i18n-attr="aria-label:personas.close;title:common.closeEsc">×</button>
       </header>
       <p class="personas-status" id="personas-status" role="status" aria-live="polite"></p>
       <div class="settings-body personas-body" id="personas-body"></div>
@@ -272,9 +290,9 @@
   <aside class="settings manual" id="manual" role="dialog" aria-labelledby="manual-title" hidden>
     <div class="settings-card manual-card">
       <header class="settings-head">
-        <h2 class="settings-title" id="manual-title" tabindex="-1">매뉴얼</h2>
+        <h2 class="settings-title" id="manual-title" tabindex="-1" data-i18n="manual.title">Manual</h2>
         <button type="button" class="text-btn" id="manual-lang">English</button>
-        <button type="button" class="icon-btn settings-close" id="manual-close" aria-label="매뉴얼 닫기" title="닫기 (Esc)">×</button>
+        <button type="button" class="icon-btn settings-close" id="manual-close" data-i18n-attr="aria-label:manual.close;title:common.closeEsc">×</button>
       </header>
       <p class="manual-status" id="manual-status" role="status" aria-live="polite" hidden></p>
       <div class="manual-body msg-text" id="manual-body"></div>
@@ -282,8 +300,8 @@
   </aside>
   <aside class="dev" id="dev">
     <header class="dev-head">
-      <span>이벤트</span>
-      <button class="text-btn" id="clear-dev">지우기</button>
+      <span data-i18n="dev.title">Events</span>
+      <button class="text-btn" id="clear-dev" data-i18n="dev.clear">Clear</button>
     </header>
     <div class="dev-log" id="dev-log"></div>
   </aside>

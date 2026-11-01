@@ -1,6 +1,10 @@
 // 확인함(confirmation inbox) state, presentation rules and request builders.
 // Pure: no DOM, no fetch. Rendering and transport live in app.js.
 // allow: SIZE_OK — one pure reducer owns the indivisible canonical decision and answer-request state machine.
+import strings from "./i18n/decisions.js";
+import { onLanguageChange, registerStrings, t } from "./i18n.js";
+
+registerStrings(strings);
 
 const UNRESOLVED = new Set(["pending", "submitted", "needs_review"]);
 const TERMINAL_WORK = new Set(["completed", "failed", "cancelled"]);
@@ -366,13 +370,17 @@ export function canDismiss(decision) {
 	return isUnresolved(decision) && decision.status !== "submitted";
 }
 
-export const DISMISS_TEXT = {
-	hide: { prompt: "확인함에서 지웁니다. 질문과 답변 기록은 남습니다.", confirm: "삭제" },
-	cancel: {
-		prompt: "아직 답을 기다리는 질문입니다. 지우면 질문을 낸 작업에 취소로 전달되고, 그 작업은 답 없이 진행하거나 멈출 수 있습니다.",
-		confirm: "질문 취소하고 삭제",
-	},
-};
+export let DISMISS_TEXT = dismissText();
+
+function dismissText() {
+	return {
+		hide: { prompt: t("decisions.dismiss.hide.prompt"), confirm: t("decisions.dismiss.hide.confirm") },
+		cancel: {
+			prompt: t("decisions.dismiss.cancel.prompt"),
+			confirm: t("decisions.dismiss.cancel.confirm"),
+		},
+	};
+}
 
 function record(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -380,7 +388,7 @@ function record(value) {
 
 /** One question's line in the inbox: its header, text and the multi-select / optional hints. */
 export function questionTitle(q) {
-	return `${q.header ? `[${q.header}] ` : ""}${typeof q.question === "string" ? q.question : ""}${q.multiSelect === true ? " (여러 개 선택 가능)" : ""}${q.required === false ? " (선택)" : ""}`;
+	return `${q.header ? `[${q.header}] ` : ""}${typeof q.question === "string" ? q.question : ""}${q.multiSelect === true ? t("decisions.question.multi") : ""}${q.required === false ? t("decisions.question.optional") : ""}`;
 }
 
 /**
@@ -399,7 +407,7 @@ export function originalChoices(decision) {
 			return choices.length ? [{ title: "", options: choices }] : [];
 		}
 		case "confirm":
-			return [{ title: "", options: [{ label: "예", description: "" }, { label: "아니오", description: "" }] }];
+			return [{ title: "", options: [{ label: t("decisions.confirm.yes"), description: "" }, { label: t("decisions.confirm.no"), description: "" }] }];
 		case "question":
 			return (Array.isArray(payload.questions) ? payload.questions : []).filter(record)
 				.map((q) => ({ title: questionTitle(q), options: options(q.options) }));
@@ -477,7 +485,7 @@ export function interpretAnswerResponse(status, body) {
 	if (status === 404) return { kind: "gone", error };
 	if (status === 400) return { kind: "rejected", decision, error };
 	if (status === 422 && error === "security_check_blocked") {
-		return { kind: "blocked", error, held: record(body.held) ? body.held : null, message: typeof body.message === "string" ? body.message : "보안검사에 걸려 보내지 않고 보류했습니다." };
+		return { kind: "blocked", error, held: record(body.held) ? body.held : null, message: typeof body.message === "string" ? body.message : t("decisions.blocked") };
 	}
 	return { kind: "unavailable", status, error };
 }
@@ -518,39 +526,52 @@ export function speechTextForTurn(turn, lastText, textAt) {
 	return lastText ?? null;
 }
 
-export const STATUS_LABELS = { pending: "확인 필요", needs_review: "확인 필요", submitted: "전달 중" };
-export const BINDING_LABELS = { live: "답 기다리는 중", expired: "기한 만료", closed: "요청 종료", unknown: "상태 불명" };
+export let STATUS_LABELS = statusLabels();
+export let BINDING_LABELS = bindingLabels();
+
+function statusLabels() {
+	return { pending: t("decisions.status.pending"), needs_review: t("decisions.status.pending"), submitted: t("decisions.status.submitted") };
+}
+
+function bindingLabels() {
+	return { live: t("decisions.binding.live"), expired: t("decisions.binding.expired"), closed: t("decisions.binding.closed"), unknown: t("decisions.binding.unknown") };
+}
 
 /** A closed question that still takes an answer (reported again, or kept open so main does not pause) waits for it. */
 export function bindingLabel(decision) {
-	if (decision.bindingState === "closed" && (decision.reason === "report_only" || decision.reason === "main_released")) return "답변 대기";
+	if (decision.bindingState === "closed" && (decision.reason === "report_only" || decision.reason === "main_released")) return t("decisions.binding.answer");
 	return BINDING_LABELS[decision.bindingState] ?? decision.bindingState;
 }
-export const WORK_STATUS_LABELS = {
-	submitted: "접수됨", running: "실행 중", waiting: "대기 중", waiting_input: "답변 기다리는 중",
-	completed: "완료", failed: "실패", cancelled: "취소됨", unknown: "상태 불명",
-};
-export const ROUTE_LABELS = { live_response: "실행 중인 요청에 바로 전달", follow_up_command: "후속 지시로 전달" };
+export let WORK_STATUS_LABELS = workStatusLabels();
+export let ROUTE_LABELS = routeLabels();
+
+function workStatusLabels() {
+	return {
+		submitted: t("decisions.work.submitted"), running: t("decisions.work.running"), waiting: t("decisions.work.waiting"), waiting_input: t("decisions.work.waiting_input"),
+		completed: t("decisions.work.completed"), failed: t("decisions.work.failed"), cancelled: t("decisions.work.cancelled"), unknown: t("decisions.work.unknown"),
+	};
+}
+
+function routeLabels() {
+	return { live_response: t("decisions.route.live_response"), follow_up_command: t("decisions.route.follow_up_command") };
+}
+
+// The exported texts follow the UI language (app.js reads them at render time).
+onLanguageChange(() => {
+	DISMISS_TEXT = dismissText();
+	STATUS_LABELS = statusLabels();
+	BINDING_LABELS = bindingLabels();
+	WORK_STATUS_LABELS = workStatusLabels();
+	ROUTE_LABELS = routeLabels();
+});
 const REASON_LABELS = {
-	receipt_unknown: "전달 확인을 받지 못했습니다",
-	user_deferred: "나중에 답하기로 미뤘습니다",
-	source_changed: "질문 내용이 바뀌었습니다",
-	recheck_incomplete: "재확인 결과가 아직 오지 않았습니다",
-	engine_wait_closed: "원래 요청이 답 없이 끝났습니다",
-	engine_wait_cancelled: "원래 요청이 취소됐습니다",
-	request_missing: "원래 요청을 찾을 수 없습니다",
-	owner_disconnected: "담당 세션 연결이 끊겼습니다",
-	binding_unknown: "원래 요청 상태를 알 수 없습니다",
-	owner_unknown: "현재 담당 세션을 확인할 수 없습니다",
-	parked: "담당 세션이 잠시 멈춰 있습니다",
-	command_pending: "후속 지시를 보내는 중입니다",
-	timeout: "기한이 지났습니다",
-	report_only: "현재 담당이 다시 낸 질문입니다",
-	main_released: "답을 기다리는 질문입니다",
-	instructions_changed: "질문 이후 새 지시가 추가됐습니다",
-	context_changed: "질문 이후 새 지시가 추가됐습니다",
-	recheck_requested: "현재 상황 확인을 요청했습니다",
-	request_permission_requested: "새 승인 요청을 보냈습니다",
+	receipt_unknown: "decisions.reason.receipt_unknown", user_deferred: "decisions.reason.user_deferred", source_changed: "decisions.reason.source_changed",
+	recheck_incomplete: "decisions.reason.recheck_incomplete", engine_wait_closed: "decisions.reason.engine_wait_closed", engine_wait_cancelled: "decisions.reason.engine_wait_cancelled",
+	request_missing: "decisions.reason.request_missing", owner_disconnected: "decisions.reason.owner_disconnected", binding_unknown: "decisions.reason.binding_unknown",
+	owner_unknown: "decisions.reason.owner_unknown", parked: "decisions.reason.parked", command_pending: "decisions.reason.command_pending",
+	timeout: "decisions.reason.timeout", report_only: "decisions.reason.report_only", main_released: "decisions.reason.main_released",
+	instructions_changed: "decisions.reason.instructions_changed", context_changed: "decisions.reason.context_changed",
+	recheck_requested: "decisions.reason.recheck_requested", request_permission_requested: "decisions.reason.request_permission_requested",
 };
 
 /** Why the item still waits, in the user's words; unmapped server codes are shown as-is. */
@@ -558,30 +579,30 @@ export function waitReason(decision) {
 	const parts = [];
 	const work = decision.work;
 	if (work && TERMINAL_WORK.has(work.status)) {
-		parts.push(`작업이 ${WORK_STATUS_LABELS[work.status] ?? work.status} 상태라 더 실행할 수 없습니다. 원문과 이력만 볼 수 있습니다.`);
+		parts.push(t("decisions.wait.work_ended", { status: WORK_STATUS_LABELS[work.status] ?? work.status }));
 		return parts.join(" ");
 	}
 	if (decision.status === "submitted") {
-		if (decision.reason?.endsWith("_requested")) parts.push(`${REASON_LABELS[decision.reason] ?? decision.reason}. 담당의 응답을 기다립니다.`);
+		if (decision.reason?.endsWith("_requested")) parts.push(t("decisions.wait.requested", { reason: t(REASON_LABELS[decision.reason] ?? decision.reason) }));
 		else {
-			parts.push("답변을 전달하는 중입니다.");
-			if (decision.answerRoute) parts.push(`${ROUTE_LABELS[decision.answerRoute]}.`);
+			parts.push(t("decisions.wait.answer_sending"));
+			if (decision.answerRoute) parts.push(`${ROUTE_LABELS[decision.answerRoute] ?? decision.answerRoute}.`);
 		}
 	} else if (decision.status === "needs_review") {
-		parts.push(`${REASON_LABELS[decision.reason ?? ""] ?? decision.reason ?? "다시 확인이 필요합니다"}. 현재 상황을 확인해 주세요.`);
+		parts.push(t("decisions.wait.recheck", { reason: t(REASON_LABELS[decision.reason ?? ""] ?? decision.reason ?? "decisions.wait.recheck") }));
 	} else if (decision.bindingState === "live") {
-		parts.push("지금 답을 기다리고 있습니다.");
+		parts.push(t("decisions.wait.live"));
 	} else if (decision.bindingState === "expired") {
 		parts.push(decision.permission
-			? "승인 요청 기한이 지났습니다. 이전 승인은 다시 쓰지 않고 현재 실행 내용으로 새 승인 요청을 받아야 합니다."
-			: "기한은 지났지만 결정은 아직 필요합니다. 답하면 현재 작업 상황에 맞춰 이어서 전달합니다.");
+			? t("decisions.wait.permission_expired")
+			: t("decisions.wait.expired"));
 	} else if (decision.bindingState === "closed" && decision.reason === "report_only") {
-		parts.push("현재 담당이 다시 낸 질문입니다. 답하면 그대로 전달합니다.");
+		parts.push(t("decisions.wait.report_only"));
 	} else if (decision.bindingState === "closed" && decision.reason === "main_released") {
-		parts.push("답을 기다리는 질문입니다. 그동안 대화는 멈추지 않습니다. 답하면 그대로 전달합니다.");
+		parts.push(t("decisions.wait.main_released"));
 	} else {
-		parts.push(`${REASON_LABELS[decision.reason ?? ""] ?? decision.reason ?? "요청 상태를 확인할 수 없습니다"}. 현재 상황을 확인해 주세요.`);
+		parts.push(t("decisions.wait.unknown", { reason: t(REASON_LABELS[decision.reason ?? ""] ?? decision.reason ?? "decisions.wait.unknown") }));
 	}
-	if (work) parts.push(`작업 상태: ${WORK_STATUS_LABELS[work.status] ?? work.status}${work.statusReason ? ` (${work.statusReason})` : ""}.`);
+	if (work) parts.push(t("decisions.wait.work_status", { status: WORK_STATUS_LABELS[work.status] ?? work.status, reason: work.statusReason ? ` (${work.statusReason})` : "" }));
 	return parts.join(" ");
 }

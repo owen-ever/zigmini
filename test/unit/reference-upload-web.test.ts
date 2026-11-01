@@ -1,5 +1,10 @@
 import { expect, test } from "bun:test";
+import { registerStrings, t } from "../../web/i18n.js";
+import mainStrings from "../../web/i18n/main.js";
 import { addReference, clearReferences, createReferences, inputData, plannedImages, referenceSeqs } from "../../web/reference.js";
+
+// app.js functions read their texts through the UI-language dictionary.
+registerStrings(mainStrings);
 
 async function appFunctions(names: readonly string[]): Promise<string> {
 	const source = await Bun.file(new URL("../../web/app.js", import.meta.url)).text();
@@ -22,6 +27,7 @@ test("adding files while an upload is in flight cannot exceed the reference imag
 	const uploaded: string[] = [];
 	const sent: unknown[] = [];
 	const context = {
+		t,
 		attach, refs, MAX_ATTACH: 4,
 		state: { current: "main", sessionTransitions: new Set<string>() },
 		els: { input: { value: "draft", style: { height: "" }, focus() {} } },
@@ -58,6 +64,7 @@ test("adding files while an upload is in flight cannot exceed the reference imag
 test("prepared file bytes above the injected small limit are refused before HTTP, while equality uses raw multipart", async () => {
 	const requests: Request[] = [];
 	const context = {
+		t,
 		MAX_UPLOAD_BYTES: 8,
 		prepareImage: async (file: File) => file,
 		fetch: async (path: string, init: RequestInit) => {
@@ -97,6 +104,7 @@ test.each(["json", "html", "network"].flatMap((kind) => [1, 2].map((at) => ({ ki
 		const input = { value: "preserved draft", style: { height: "" } };
 		let requests = 0;
 		const context = {
+		t,
 			MAX_UPLOAD_BYTES: 8, attach, refs, els: { input },
 			state: { current: "main", sessionTransitions: new Set<string>() },
 			referenceSeqs, clearReferences, inputData,

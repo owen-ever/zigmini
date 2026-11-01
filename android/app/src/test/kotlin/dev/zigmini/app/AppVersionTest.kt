@@ -119,7 +119,7 @@ class AppVersionTest {
     @Test
     fun connectionScreenSaysUnknownWithoutAGatewayVersion() {
         show(gatewaysOpen = true)
-        rule.onNodeWithTag("gateways-gateway-version").performScrollTo().assertTextEquals("알 수 없음")
+        rule.onNodeWithTag("gateways-gateway-version").performScrollTo().assertTextEquals("Unknown")
     }
 
     @Test

@@ -353,5 +353,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 export const load = async (src: string, root: string): Promise<Modules> => {
 	const web = existsSync(join(root, "personas.js")) ? join(root, "personas.js") : join(ROOT, "web/personas.js");
 	const hub = existsSync(join(src, "hub.ts")) ? join(src, "hub.ts") : join(ROOT, "src/hub.ts");
+	// The guards compare the Korean texts; the i18n runtime sits beside the module the guards load.
+	const i18n = await import(join(web, "../i18n.js"));
+	i18n.setLanguage("ko");
 	return { personas: await import(web) as typeof Personas, hub: () => import(hub) };
 };

@@ -10,12 +10,12 @@ export type Modules = typeof UpdateModule;
 
 const NOT_CHECKED = "아직 새 버전을 확인하지 않았습니다.";
 const UP_TO_DATE = "최신 버전을 쓰고 있습니다.";
-const CHECKOUT = "이 설치는 저장소에서 배포합니다. 앱 안 업데이트는 npm 설치에서만 씁니다.";
+const CHECKOUT = "이 설치는 저장소에서 배포합니다. 앱 안 업데이트는 npm 설치에서만 쓸 수 있습니다.";
 const EVENT = { current: "0.7.0-beta.14", latest: "0.7.0-beta.15", updatable: true, changelogUrl: "https://www.npmjs.com/package/zigmini/v/0.7.0-beta.15" };
 const STATUS = { current: "0.7.0-beta.14", kind: "npm", updatable: true, latest: "0.7.0-beta.15", available: true, changelogUrl: EVENT.changelogUrl, checkedAt: "2026-10-15T12:00:00.000Z", error: null };
-const RESTART = "업데이트하면 게이트웨이와 브리지가 다시 시작됩니다. 그동안 연결과 진행 중인 대화·작업이 잠시 끊길 수 있습니다.";
+const RESTART = "업데이트하면 게이트웨이와 브리지가 다시 시작됩니다. 연결과 진행 중인 대화나 작업이 잠시 끊길 수 있습니다.";
 const RETRY = "지금 확인을 눌러 다시 시도하세요.";
-const UNKNOWN = { current: "지금 버전: 알 수 없음", latest: NOT_CHECKED, note: null, changelogUrl: null, error: null, warning: null };
+const UNKNOWN = { current: "현재 버전: 알 수 없음", latest: NOT_CHECKED, note: null, changelogUrl: null, error: null, warning: null };
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "parseNotice-reads-a-version-available-payload-and-a-status-body-with-a-newer-version", run: (m) => {
@@ -33,11 +33,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "the-header-line-names-both-versions-and-is-hidden-without-a-notice", run: (m) => {
 		strictEqual(m.noticeLine(null), null);
-		strictEqual(m.noticeLine(m.parseNotice(EVENT)), "새 버전 0.7.0-beta.15이 나왔습니다 (지금 0.7.0-beta.14).");
+		strictEqual(m.noticeLine(m.parseNotice(EVENT)), "새 버전 0.7.0-beta.15이 나왔습니다 (현재 0.7.0-beta.14).");
 		strictEqual(m.UPDATE_STATUS_PATH, "/api/update/status");
 	} },
 	{ name: "the-settings-area-shows-versions-the-checkout-note-and-the-restart-warning-only-with-the-update-button", run: (m) => {
-		const v = (fields: Record<string, unknown>) => ({ current: "지금 버전: 0.7.0-beta.14", note: null, changelogUrl: null, error: null, warning: null, ...fields });
+		const v = (fields: Record<string, unknown>) => ({ current: "현재 버전: 0.7.0-beta.14", note: null, changelogUrl: null, error: null, warning: null, ...fields });
 		deepStrictEqual(m.updateView(STATUS), v({ latest: "새 버전: 0.7.0-beta.15", changelogUrl: EVENT.changelogUrl, warning: RESTART }));
 		deepStrictEqual(m.updateView({ ...STATUS, kind: "checkout", updatable: false, changelogUrl: null }), v({ latest: "새 버전: 0.7.0-beta.15", note: CHECKOUT }));
 		deepStrictEqual(m.updateView({ ...STATUS, latest: "0.7.0-beta.14", available: false, changelogUrl: null }), v({ latest: UP_TO_DATE }));
@@ -47,7 +47,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.RESTART_NOTICE, RESTART);
 	} },
 	{ name: "a-failed-lookup-is-shown-with-a-retry-hint-in-place-of-the-version-line-or-under-the-last-known-one", run: (m) => {
-		const v = (fields: Record<string, unknown>) => ({ current: "지금 버전: 0.7.0-beta.14", note: null, changelogUrl: null, error: null, warning: null, ...fields });
+		const v = (fields: Record<string, unknown>) => ({ current: "현재 버전: 0.7.0-beta.14", note: null, changelogUrl: null, error: null, warning: null, ...fields });
 		const failed = { ...STATUS, latest: null, available: false, changelogUrl: null, error: "시간 초과 (15초)" };
 		deepStrictEqual(m.updateView(failed), v({ latest: `새 버전을 확인하지 못했습니다 (시간 초과 (15초)). ${RETRY}` }));
 		deepStrictEqual(m.updateView({ ...failed, latest: "0.7.0-beta.14" }), v({ latest: UP_TO_DATE, error: `마지막 확인에 실패했습니다 (시간 초과 (15초)). ${RETRY}` }));
@@ -127,4 +127,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 ];
 
 /** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
-export const load = async (_src: string, root: string): Promise<Modules> => await import(join(root, "update.js")) as Modules;
+export const load = async (_src: string, root: string): Promise<Modules> => {
+	const i18n = await import(join(root, "i18n.js"));
+	i18n.setLanguage("ko");
+	return await import(join(root, "update.js")) as Modules;
+};

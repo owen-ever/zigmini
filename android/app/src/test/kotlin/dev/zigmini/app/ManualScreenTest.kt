@@ -58,10 +58,10 @@ class ManualScreenTest {
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    @Test fun theConnectionScreenHasTheManualButtonThatAsksForKorean() {
+    @Test fun theConnectionScreenHasTheManualButtonThatAsksForTheUiLanguage() {
         show()
         rule.onNodeWithTag("gateways-manual").performScrollTo().assertIsDisplayed().performClick()
-        assertEquals(listOf(ManualLang.Ko), opened)
+        assertEquals(listOf(ManualLang.En), opened)
         capture("manual-button-390")
     }
 

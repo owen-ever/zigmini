@@ -1,3 +1,8 @@
+import dict from "./i18n/lastsent.js";
+import { registerStrings, t } from "./i18n.js";
+
+registerStrings(dict);
+
 // The one-line strip under the chat header shows the newest message the user sent in the current conversation.
 // History pages arrive newest-first and then older ones on scroll, so only an event with a higher seq replaces it.
 
@@ -22,14 +27,14 @@ export function nextLastSent(prev, event) {
 export function lastSentLabel(rec) {
 	if (!rec) return "";
 	const text = rec.text.replace(/\s+/g, " ").trim();
-	const image = rec.images > 0 ? `[이미지 ${rec.images}장]` : "";
-	const references = rec.references > 0 ? `[참조 ${rec.references}개]` : "";
+	const image = rec.images > 0 ? t("lastsent.images", { count: rec.images }) : "";
+	const references = rec.references > 0 ? t("lastsent.references", { count: rec.references }) : "";
 	return [references, image, text].filter(Boolean).join(" ");
 }
 
 export function lastSentTooltip(rec) {
 	if (!rec) return "";
-	const image = rec.images > 0 ? `[이미지 ${rec.images}장]` : "";
-	const references = rec.references > 0 ? `[참조 ${rec.references}개]` : "";
+	const image = rec.images > 0 ? t("lastsent.images", { count: rec.images }) : "";
+	const references = rec.references > 0 ? t("lastsent.references", { count: rec.references }) : "";
 	return [references, image, rec.text.trim()].filter(Boolean).join("\n");
 }

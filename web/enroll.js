@@ -1,26 +1,47 @@
 // Plan Todo 15 (improvement 89): the 기기 등록 area of the web 설정 panel. Only decisions live here, with no DOM, so
 // test/unit/enroll-web.test.ts and the mutation run drive them directly; app.js paints the view it gets. The token
 // exists only inside the QR payload: nothing here turns it into text for the screen or the console.
+import strings from "./i18n/enroll.js";
+import { onLanguageChange, registerStrings, t } from "./i18n.js";
+
+registerStrings(strings);
 
 export const ENROLL_TOKENS_PATH = "/api/enroll/tokens";
 export const DEVICES_PATH = "/api/devices";
 export const PAYLOAD_PREFIX = "zigmini://enroll?";
 export const QR_MARGIN = 4;
 export const REVOKE_ARM_MS = 5000;
-export const RENEW_LABEL = "새로 만들기";
-export const REVOKE_LABEL = "등록 취소";
-export const REVOKE_ARMED_LABEL = "다시 누르면 취소";
-export const HINT_LINE = "폰의 지그미니 앱에서 이 QR을 찍으세요. QR 하나는 10분 동안 한 번만 쓸 수 있습니다.";
-export const LOADING_LINE = "QR을 만드는 중…";
-export const EXPIRED_LINE = "QR이 만료되었습니다. 새로 만들어 다시 찍으세요.";
-export const NO_DEVICES_LINE = "등록된 기기가 없습니다.";
-export const NO_CONTACT_LINE = "접속 기록 없음";
+export let RENEW_LABEL = t("enroll.button.renew");
+export let REVOKE_LABEL = t("enroll.button.revoke");
+export let REVOKE_ARMED_LABEL = t("enroll.button.revoke.armed");
+export let HINT_LINE = t("enroll.hint");
+export let LOADING_LINE = t("enroll.loading");
+export let EXPIRED_LINE = t("enroll.expired");
+export let NO_DEVICES_LINE = t("enroll.devices.empty");
+export let NO_CONTACT_LINE = t("enroll.contact.none");
 export const ERROR_LINES = Object.freeze({
-	access_url_unknown: "접속 주소를 알 수 없습니다. 맥이 Wi-Fi에 연결되어 있는지 확인한 뒤 새로 만드세요.",
-	qr_unavailable: "QR 라이브러리를 불러오지 못했습니다. 페이지를 새로 고치세요.",
-	network: "게이트웨이에 연결하지 못했습니다. 잠시 후 새로 만드세요.",
+	access_url_unknown: "enroll.error.access_url_unknown",
+	qr_unavailable: "enroll.error.qr_unavailable",
+	network: "enroll.error.network",
 });
-export const DEVICE_STATUS = Object.freeze({ approved: "승인됨", pending: "승인 대기", denied: "거절됨" });
+export let DEVICE_STATUS = deviceStatus();
+
+function deviceStatus() {
+	return Object.freeze({ approved: t("enroll.device.approved"), pending: t("enroll.device.pending"), denied: t("enroll.device.denied") });
+}
+
+// The exported texts follow the UI language (app.js reads them at render time).
+onLanguageChange(() => {
+	RENEW_LABEL = t("enroll.button.renew");
+	REVOKE_LABEL = t("enroll.button.revoke");
+	REVOKE_ARMED_LABEL = t("enroll.button.revoke.armed");
+	HINT_LINE = t("enroll.hint");
+	LOADING_LINE = t("enroll.loading");
+	EXPIRED_LINE = t("enroll.expired");
+	NO_DEVICES_LINE = t("enroll.devices.empty");
+	NO_CONTACT_LINE = t("enroll.contact.none");
+	DEVICE_STATUS = deviceStatus();
+});
 
 /** A token response as the screen needs it: the payload and the expiry as a time number. Null for any other shape. */
 export function parseEnrollment(body) {
@@ -42,7 +63,7 @@ export function formatLeft(seconds) {
 }
 
 export function errorLine(error) {
-	return ERROR_LINES[error] ?? `QR을 만들지 못했습니다 (${error}). 새로 만들기를 누르세요.`;
+	return t(ERROR_LINES[error] ?? "enroll.error.generic", { error });
 }
 
 /**
@@ -50,12 +71,12 @@ export function errorLine(error) {
  * 새로 만들기 button. The QR and the button never show together, and an expired or failed token leaves only the button.
  */
 export function enrollView(state, now) {
-	if (state.status === "loading") return { qr: false, countdown: null, renew: false, expired: false, error: false, message: LOADING_LINE };
+	if (state.status === "loading") return { qr: false, countdown: null, renew: false, expired: false, error: false, message: t("enroll.loading") };
 	if (state.status === "error") return { qr: false, countdown: null, renew: true, expired: false, error: true, message: errorLine(state.error) };
-	if (!state.enrollment) return { qr: false, countdown: null, renew: true, expired: false, error: false, message: HINT_LINE };
+	if (!state.enrollment) return { qr: false, countdown: null, renew: true, expired: false, error: false, message: t("enroll.hint") };
 	const left = secondsLeft(state.enrollment.expiresAt, now);
-	if (left === 0) return { qr: false, countdown: null, renew: true, expired: true, error: false, message: EXPIRED_LINE };
-	return { qr: true, countdown: `남은 시간 ${formatLeft(left)}`, renew: false, expired: false, error: false, message: HINT_LINE };
+	if (left === 0) return { qr: false, countdown: null, renew: true, expired: true, error: false, message: t("enroll.expired") };
+	return { qr: true, countdown: t("enroll.countdown", { time: formatLeft(left) }), renew: false, expired: false, error: false, message: t("enroll.hint") };
 }
 
 /** The payload as a scalable SVG from the vendored qrcode-generator: black modules on white with a quiet zone. */
@@ -78,10 +99,10 @@ export function lastSeenLabel(iso, now) {
 	const at = typeof iso === "string" ? Date.parse(iso) : NaN;
 	if (!Number.isFinite(at)) return NO_CONTACT_LINE;
 	const seconds = Math.floor((now - at) / 1000);
-	if (seconds < 60) return "방금 접속";
-	if (seconds < 3600) return `${Math.floor(seconds / 60)}분 전 접속`;
-	if (seconds < 86400) return `${Math.floor(seconds / 3600)}시간 전 접속`;
-	return `${Math.floor(seconds / 86400)}일 전 접속`;
+	if (seconds < 60) return t("enroll.contact.now");
+	if (seconds < 3600) return t("enroll.contact.minutes", { count: Math.floor(seconds / 60) });
+	if (seconds < 86400) return t("enroll.contact.hours", { count: Math.floor(seconds / 3600) });
+	return t("enroll.contact.days", { count: Math.floor(seconds / 86400) });
 }
 
 function contactTime(device) {
@@ -100,7 +121,7 @@ export function deviceRows(devices, now) {
 		.map((device) => ({
 			id: device.id,
 			name: device.name,
-			model: device.model ?? "모델 정보 없음",
+			model: device.model ?? t("enroll.device.model.unknown"),
 			lastSeen: lastSeenLabel(device.lastSeen, now),
 			status: DEVICE_STATUS[device.status] ?? device.status,
 			approved: device.status === "approved",

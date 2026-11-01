@@ -29,11 +29,16 @@ import dev.zigmini.core.notifyTarget
 import dev.zigmini.core.questionNotification
 import dev.zigmini.core.questionNotificationAck
 import dev.zigmini.core.reminder
+import dev.zigmini.core.I18n
+import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.connectionTitle
+import dev.zigmini.core.strings.ReminderNotifierStrings
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
 
 /** The gateway a notification comes from: its id, the title its notifications show and its agent icon. */
 internal class NotifyGateway(val id: String, val label: String, val icon: Bitmap?)
@@ -47,12 +52,15 @@ internal class NotifyGateway(val id: String, val label: String, val icon: Bitmap
 class ReminderNotifier(private val context: Context) {
     private val manager = context.getSystemService(NotificationManager::class.java)
 
+    /** The UI language of channel names, the connection title and reminder times; the app sets it from the gateway setting. */
+    var language: UiLanguage = UiLanguage.EN
+
     fun ensureChannels() {
         // The shared reminder and question channels of the single-gateway app; every gateway now has its own.
         manager.deleteNotificationChannel(CHANNEL_REMINDERS)
         manager.deleteNotificationChannel(CHANNEL_QUESTIONS)
         manager.createNotificationChannel(
-            vibratingChannel(CHANNEL_CONNECTION, "연결 유지", NotificationManager.IMPORTANCE_DEFAULT).apply { setShowBadge(false) },
+            vibratingChannel(CHANNEL_CONNECTION, I18n.t(ReminderNotifierStrings, "channel.connection", language), NotificationManager.IMPORTANCE_DEFAULT).apply { setShowBadge(false) },
         )
     }
 
@@ -68,8 +76,8 @@ class ReminderNotifier(private val context: Context) {
         manager.createNotificationChannelGroup(NotificationChannelGroup(gateway.id, gateway.label))
         // Only missing channels are created: an existing channel keeps what the user set for it.
         val missing = listOf(
-            gatewayChannelId(CHANNEL_REMINDERS, gateway.id) to "일정 알림",
-            gatewayChannelId(CHANNEL_QUESTIONS, gateway.id) to "확인 요청",
+            gatewayChannelId(CHANNEL_REMINDERS, gateway.id) to I18n.t(ReminderNotifierStrings, "channel.reminders", language),
+            gatewayChannelId(CHANNEL_QUESTIONS, gateway.id) to I18n.t(ReminderNotifierStrings, "channel.questions", language),
         ).filter { (id, _) -> manager.getNotificationChannel(id) == null }
         if (missing.isEmpty()) return
         manager.createNotificationChannels(
@@ -195,7 +203,7 @@ class ReminderNotifier(private val context: Context) {
     fun connectionNotification(agentName: String? = null, summary: String? = null, lines: List<String> = emptyList()): Notification =
         NotificationCompat.Builder(context, CHANNEL_CONNECTION)
             .setSmallIcon(android.R.drawable.stat_notify_sync_noanim)
-            .setContentTitle(connectionTitle(agentName))
+            .setContentTitle(connectionTitle(agentName, language))
             .setContentText(summary)
             .setStyle(if (lines.isEmpty()) null else NotificationCompat.InboxStyle().also { style -> lines.forEach(style::addLine) })
             .setOngoing(true)
@@ -226,11 +234,15 @@ class ReminderNotifier(private val context: Context) {
 
     private fun describeTime(r: Reminder, zone: ZoneId = ZoneId.systemDefault()): String {
         val today = LocalDate.now(zone)
-        fun dayPrefix(date: LocalDate) = if (date == today) "오늘" else "${date.monthValue}월 ${date.dayOfMonth}일"
-        val lead = if (r.minutesBefore > 0) " 시작 (${r.minutesBefore}분 전 알림)" else ""
+        fun dayPrefix(date: LocalDate) = if (date == today) I18n.t(ReminderNotifierStrings, "reminder.today", language) else I18n.t(
+            ReminderNotifierStrings, "reminder.date", language,
+            "month" to date.monthValue.toString(), "monthName" to date.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH), "day" to date.dayOfMonth.toString(),
+        )
+        fun allDay(day: String) = I18n.t(ReminderNotifierStrings, "reminder.allDay", language, "day" to day)
+        val lead = if (r.minutesBefore > 0) I18n.t(ReminderNotifierStrings, "reminder.lead", language, "minutes" to r.minutesBefore.toString()) else ""
         if (r.allDay || r.start.length == DATE_ONLY_LENGTH) {
-            val date = runCatching { LocalDate.parse(r.start.take(DATE_ONLY_LENGTH)) }.getOrNull() ?: return "${r.start} 종일 일정"
-            return "${dayPrefix(date)} 종일 일정"
+            val date = runCatching { LocalDate.parse(r.start.take(DATE_ONLY_LENGTH)) }.getOrNull() ?: return allDay(r.start)
+            return allDay(dayPrefix(date))
         }
         val start = runCatching { OffsetDateTime.parse(r.start).atZoneSameInstant(zone) }.getOrNull() ?: return "${r.start}$lead"
         val time = start.format(HOUR_MINUTE)

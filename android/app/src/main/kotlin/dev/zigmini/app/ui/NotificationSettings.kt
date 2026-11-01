@@ -1,5 +1,7 @@
 package dev.zigmini.app.ui
 
+import dev.zigmini.core.strings.NotificationSettingsStrings
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,18 +28,18 @@ internal fun NotificationSettingsControl(state: UiState, onSelect: (Notification
     Column(Modifier.fillMaxWidth().testTag("notification-settings").semantics { liveRegion = LiveRegionMode.Polite }
         .padding(horizontal = 12.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        for ((mode, label) in listOf(NotificationMode.INBOX_ONLY to "확인함 알림만", NotificationMode.ALL_REPLIES to "모든 답장 알림")) {
+        for ((mode, label) in listOf(NotificationMode.INBOX_ONLY to tr(NotificationSettingsStrings, "notif.inbox"), NotificationMode.ALL_REPLIES to tr(NotificationSettingsStrings, "notif.all"))) {
             PillButton(label, if (state.notificationMode == mode) Zig.accent else Zig.input, enabled = enabled,
                 modifier = Modifier.fillMaxWidth().testTag("notification-${mode.wire}").semantics { selected = state.notificationMode == mode }) {
                 onSelect(mode)
             }
         }
         when {
-            state.notificationsSaving -> Text("저장 중", color = Zig.muted, fontSize = 12.sp)
-            state.notificationsLoading -> Text("불러오는 중", color = Zig.muted, fontSize = 12.sp)
+            state.notificationsSaving -> Text(tr(NotificationSettingsStrings, "notif.saving"), color = Zig.muted, fontSize = 12.sp)
+            state.notificationsLoading -> Text(tr(NotificationSettingsStrings, "notif.loading"), color = Zig.muted, fontSize = 12.sp)
             state.notificationsError != null -> {
                 Text(state.notificationsError, color = Zig.errorText, fontSize = 12.sp)
-                PillButton("다시 시도", Zig.input, enabled = state.connection == GatewaySocket.State.OPEN,
+                PillButton(tr(NotificationSettingsStrings, "notif.retry"), Zig.input, enabled = state.connection == GatewaySocket.State.OPEN,
                     modifier = Modifier.testTag("notification-retry"), onClick = onRetry)
             }
         }

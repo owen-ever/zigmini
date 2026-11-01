@@ -1,0 +1,143 @@
+{
+  "target": "settings switches and UI language wiring (web/app.js)",
+  "seed": 1025282167,
+  "count": 12,
+  "candidates": 23,
+  "excluded": {},
+  "ms": 843,
+  "results": [
+    {
+      "id": "web/app.js#statement-deletion#0#if (!FORMAL_STATUSES.includes(status)) return status;",
+      "file": "web/app.js",
+      "line": 2765,
+      "operator": "statement-deletion",
+      "before": "\tif (!FORMAL_STATUSES.includes(status)) return status;",
+      "after": "",
+      "killedBy": "formal-tool-rows-read-known-statuses-and-tools-from-the-dictionary-and-fall-back-to-the-gateway-text: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/app.js#statement-deletion#0#return button;",
+      "file": "web/app.js",
+      "line": 131,
+      "operator": "statement-deletion",
+      "before": "\treturn button;",
+      "after": "",
+      "killedBy": "a-switch-carries-its-state-in-aria-checked-and-the-info-icon-keeps-the-full-text-as-its-tip: undefined is not an object (evaluating 'tip.tag')",
+      "verdict": "killed",
+      "ms": 28
+    },
+    {
+      "id": "web/app.js#negation-removal#0#if (!FORMAL_STATUSES.includes(status)) return status;",
+      "file": "web/app.js",
+      "line": 2765,
+      "operator": "negation-removal",
+      "before": "\tif (!FORMAL_STATUSES.includes(status)) return status;",
+      "after": "\tif (FORMAL_STATUSES.includes(status)) return status;",
+      "killedBy": "formal-tool-rows-read-known-statuses-and-tools-from-the-dictionary-and-fall-back-to-the-gateway-text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/app.js#statement-deletion#0#return t(`settings.formal.status.${status}`);",
+      "file": "web/app.js",
+      "line": 2766,
+      "operator": "statement-deletion",
+      "before": "\treturn t(`settings.formal.status.${status}`);",
+      "after": "",
+      "killedBy": "formal-tool-rows-read-known-statuses-and-tools-from-the-dictionary-and-fall-back-to-the-gateway-text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#languageSelect.disabled = true;",
+      "file": "web/app.js",
+      "line": 100,
+      "operator": "boolean-flip",
+      "before": "\tlanguageSelect.disabled = true;",
+      "after": "\tlanguageSelect.disabled = false;",
+      "killedBy": "saving-the-language-puts-it-applies-the-answer-and-a-refused-value-is-reported-without-switching: the select is disabled while the request runs",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/app.js#equality-flip#1#els.mic.textContent = t(state === \"recording\" ? \"composer.mic.recording\" : state === \"recognizing\" ? \"composer.mic.recognizing\" : \"composer.mic\");",
+      "file": "web/app.js",
+      "line": 2324,
+      "operator": "equality-flip",
+      "before": "\tels.mic.textContent = t(state === \"recording\" ? \"composer.mic.recording\" : state === \"recognizing\" ? \"composer.mic.recognizing\" : \"composer.mic\");",
+      "after": "\tels.mic.textContent = t(state === \"recording\" ? \"composer.mic.recording\" : state !== \"recognizing\" ? \"composer.mic.recognizing\" : \"composer.mic\");",
+      "killedBy": "the-mic-send-and-connection-texts-follow-their-state-in-the-ui-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "web/app.js#equality-flip#0#return text === key ? tool.description : text;",
+      "file": "web/app.js",
+      "line": 2773,
+      "operator": "equality-flip",
+      "before": "\treturn text === key ? tool.description : text;",
+      "after": "\treturn text !== key ? tool.description : text;",
+      "killedBy": "formal-tool-rows-read-known-statuses-and-tools-from-the-dictionary-and-fall-back-to-the-gateway-text: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/app.js#equality-flip#0#els.mic.classList.toggle(\"busy\", state === \"recognizing\");",
+      "file": "web/app.js",
+      "line": 2323,
+      "operator": "equality-flip",
+      "before": "\tels.mic.classList.toggle(\"busy\", state === \"recognizing\");",
+      "after": "\tels.mic.classList.toggle(\"busy\", state !== \"recognizing\");",
+      "killedBy": "the-mic-send-and-connection-texts-follow-their-state-in-the-ui-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "web/app.js#equality-flip#0#els.mic.classList.toggle(\"recording\", state === \"recording\");",
+      "file": "web/app.js",
+      "line": 2322,
+      "operator": "equality-flip",
+      "before": "\tels.mic.classList.toggle(\"recording\", state === \"recording\");",
+      "after": "\tels.mic.classList.toggle(\"recording\", state !== \"recording\");",
+      "killedBy": "the-mic-send-and-connection-texts-follow-their-state-in-the-ui-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#languageSelect.disabled = false;",
+      "file": "web/app.js",
+      "line": 110,
+      "operator": "boolean-flip",
+      "before": "\t\tlanguageSelect.disabled = false;",
+      "after": "\t\tlanguageSelect.disabled = true;",
+      "killedBy": "saving-the-language-puts-it-applies-the-answer-and-a-refused-value-is-reported-without-switching: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#function renderSwitch(button, on, busy = false) {",
+      "file": "web/app.js",
+      "line": 118,
+      "operator": "boolean-flip",
+      "before": "function renderSwitch(button, on, busy = false) {",
+      "after": "function renderSwitch(button, on, busy = true) {",
+      "killedBy": "a-switch-carries-its-state-in-aria-checked-and-the-info-icon-keeps-the-full-text-as-its-tip: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (first || language !== getLanguage()) setLanguage(language);",
+      "file": "web/app.js",
+      "line": 95,
+      "operator": "equality-flip",
+      "before": "\tif (first || language !== getLanguage()) setLanguage(language);",
+      "after": "\tif (first || language === getLanguage()) setLanguage(language);",
+      "killedBy": "the-language-is-read-before-the-first-render-and-applied-only-when-it-is-a-known-other-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    }
+  ],
+  "survivors": []
+}

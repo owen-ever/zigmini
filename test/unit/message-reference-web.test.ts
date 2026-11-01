@@ -1,10 +1,13 @@
 import { expect, test } from "bun:test";
+import { setLanguage } from "../../web/i18n.js";
 import { parseOptionCommand } from "../../web/commands.js";
 import {
 	addReference, clearReferences, createReferences, inputData, MAX_IMAGES, MAX_REFERENCES, NOTICES, plannedImages, planSend, referenceLabel,
 	referenceSeqs, referenceSource, referenceTitle, removeReference, sentReferences,
 } from "../../web/reference.js";
 import type { ReferenceSource } from "../../web/reference.js";
+
+setLanguage("ko");
 
 const user = (seq: number, text: string, images: string[] = []) => ({ type: "message.user", seq, conv: "main", data: { text, images } });
 const final = (seq: number, text: string) => ({ type: "message.final", seq, conv: "main", data: { itemId: `i${seq}`, text } });

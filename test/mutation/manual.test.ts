@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { enumerateMutants, type GuardSpec, type MutantResult, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS } from "../unit/manual.guards.ts";
 
-const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/manual.guards.ts"), copy: ["src", "web/manual.js"] };
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/manual.guards.ts"), copy: ["src", "web/manual.js", "web/i18n.js", "web/i18n/manual.js"] };
 
 const EQUIVALENT: Record<string, string> = {};
 
@@ -30,7 +30,7 @@ test("user manual guards kill sampled mutants of the manual route and the web ma
 	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
 	mkdirSync(dir, { recursive: true });
 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-manual-seed${seed}.json`);
-	await Bun.write(file, `${JSON.stringify({ target: "user manual (src/manual.ts, web/manual.js)", seed, count,
+	await Bun.write(file, `${JSON.stringify({ target: "user manual (src/manual.ts, web/manual.js with web/i18n/manual.js)", seed, count,
 		candidates: candidates.length, excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
 	console.log(`MUTATION_EVIDENCE ${file}`);
 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);

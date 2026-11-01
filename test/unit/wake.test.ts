@@ -1,5 +1,4 @@
 import { expect, test } from "bun:test";
-// @ts-expect-error plain browser module without type declarations
 import { encodeWav, isCancelWord, isTripleHey, matchWake } from "../../web/wake.js";
 
 test("isTripleHey accepts three or more heys and nothing else", () => {

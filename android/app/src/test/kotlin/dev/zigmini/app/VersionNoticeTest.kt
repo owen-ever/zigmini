@@ -58,13 +58,16 @@ class VersionNoticeTest {
     @Test
     fun updateProgressAndResultFramesBecomeOneLine() {
         val progress = buildJsonObject { put("id", "u1"); put("from", "0.7.0-beta.14"); put("to", "0.7.0-beta.15"); put("phase", "install"); put("label", "새 버전을 설치하는 중") }
-        assertEquals("업데이트 중 (0.7.0-beta.14 → 0.7.0-beta.15): 새 버전을 설치하는 중", updateLineOf("update.progress", progress))
+        assertEquals("업데이트 중 (0.7.0-beta.14 → 0.7.0-beta.15): 새 버전을 설치하는 중", updateLineOf("update.progress", progress, dev.zigmini.core.UiLanguage.KO))
+        assertEquals("Updating (0.7.0-beta.14 → 0.7.0-beta.15): 새 버전을 설치하는 중", updateLineOf("update.progress", progress))
         val ok = buildJsonObject { put("from", "0.7.0-beta.14"); put("to", "0.7.0-beta.15"); put("ok", true); put("rolledBack", false); put("message", "m") }
-        assertEquals("업데이트를 마쳤습니다: 0.7.0-beta.14 → 0.7.0-beta.15", updateLineOf("update.result", ok))
+        assertEquals("업데이트를 마쳤습니다: 0.7.0-beta.14 → 0.7.0-beta.15", updateLineOf("update.result", ok, dev.zigmini.core.UiLanguage.KO))
+        assertEquals("Update finished: 0.7.0-beta.14 → 0.7.0-beta.15", updateLineOf("update.result", ok))
         val failed = buildJsonObject { put("from", "0.7.0-beta.14"); put("to", "0.7.0-beta.15"); put("ok", false); put("rolledBack", true); put("message", "되돌렸습니다") }
         assertEquals("되돌렸습니다", updateLineOf("update.result", failed))
         val noMessage = buildJsonObject { put("from", "1"); put("to", "2"); put("ok", false) }
-        assertEquals("업데이트에 실패했습니다: 1 → 2", updateLineOf("update.result", noMessage))
+        assertEquals("업데이트에 실패했습니다: 1 → 2", updateLineOf("update.result", noMessage, dev.zigmini.core.UiLanguage.KO))
+        assertEquals("Update failed: 1 → 2", updateLineOf("update.result", noMessage))
         for (bad in listOf(null, JsonPrimitive("x"), buildJsonObject { put("to", "2"); put("label", "l") },
             buildJsonObject { put("from", "1"); put("to", "2") },
             buildJsonObject { put("from", "1"); put("to", "2"); put("ok", "true") })) {
@@ -75,7 +78,8 @@ class VersionNoticeTest {
 
     @Test
     fun theBarTextNamesBothVersionsAndAStaleReadNeverOverwritesANewerFrame() {
-        assertEquals("새 버전 0.7.0-beta.15이 나왔습니다 (지금 0.7.0-beta.14).", versionNoticeText(VersionNotice("0.7.0-beta.14", "0.7.0-beta.15", true)))
+        assertEquals("새 버전 0.7.0-beta.15이 나왔습니다 (지금 0.7.0-beta.14).", versionNoticeText(VersionNotice("0.7.0-beta.14", "0.7.0-beta.15", true), dev.zigmini.core.UiLanguage.KO))
+        assertEquals("A new version 0.7.0-beta.15 is available (now 0.7.0-beta.14).", versionNoticeText(VersionNotice("0.7.0-beta.14", "0.7.0-beta.15", true)))
         assertTrue(appliesUpdateRead(2, 2))
         assertFalse(appliesUpdateRead(2, 3))
     }

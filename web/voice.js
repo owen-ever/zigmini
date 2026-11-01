@@ -2,6 +2,11 @@
 // servers). Only decisions live here, with no DOM, so test/unit/voice-web.test.ts and the mutation run can exercise
 // them directly. Contract: .omo/evidence/improvement-71/design.md, "Clients".
 
+import dict from "./i18n/voice.js";
+import { onLanguageChange, registerStrings, t } from "./i18n.js";
+
+registerStrings(dict);
+
 export const VOICE_SETTING_PATH = "/api/settings/voice";
 /** Todo 26: an npm install's voice install (GET status, POST start; the POST works on the web port only). */
 export const VOICE_INSTALL_PATH = "/api/settings/voice/install";
@@ -10,8 +15,13 @@ export const VOICE_OFF_CLASS = "voice-off";
 export const VOICE_CONTROL_IDS = Object.freeze(["mic", "toggle-wake", "toggle-clap", "toggle-tts"]);
 /** The web slash commands that need the voice servers: out of the menu and refused while voice is off. */
 export const VOICE_COMMANDS = Object.freeze(["tts on", "tts off", "wake on", "wake off", "clap on", "clap off", "read"]);
-export const VOICE_DISABLED_LINE = "음성 기능이 꺼져 있습니다";
-export const VOICE_OFF_STATUS_LINE = "옵션: 음성 꺼짐 (음성 답변·호출어·박수 감지를 쓸 수 없습니다)";
+/** Live bindings: they follow the UI language, so importers always read the current text. */
+export let VOICE_DISABLED_LINE = t("voice.disabledLine");
+export let VOICE_OFF_STATUS_LINE = t("voice.offStatusLine");
+onLanguageChange(() => {
+	VOICE_DISABLED_LINE = t("voice.disabledLine");
+	VOICE_OFF_STATUS_LINE = t("voice.offStatusLine");
+});
 export const TTS_KEY = "zgw.tts.enabled";
 export const CLAP_KEY = "zgw.clap.enabled";
 
@@ -50,7 +60,7 @@ export function restorePlan(storage, micAvailable) {
 
 /** The header toggle's text and pressed state. */
 export function voiceToggleView(enabled) {
-	return { text: enabled ? "음성 켜짐" : "음성 꺼짐", pressed: enabled };
+	return { text: enabled ? t("voice.toggle.on") : t("voice.toggle.off"), pressed: enabled };
 }
 
 /** The PUT that changes the setting (web port only; the gateway answers {"enabled":...} and publishes voice.updated). */
@@ -64,9 +74,9 @@ export function voiceInstallView(status) {
 		return { hidden: true, text: "", disabled: true };
 	}
 	const progress = status.progress ?? {};
-	if (progress.state === "running") return { hidden: false, text: `음성 설치 중 ${progress.index}/${progress.total}: ${progress.message}`, disabled: true };
-	const size = `약 ${Math.round(status.estimateBytes / 1024 ** 3)}GB`;
-	return { hidden: false, text: progress.state === "failed" ? `음성 설치 다시 시도 (${size})` : `음성 설치 (${size})`, disabled: false };
+	if (progress.state === "running") return { hidden: false, text: t("voice.install.running", { index: progress.index, total: progress.total, message: progress.message }), disabled: true };
+	const size = t("voice.install.size", { gb: Math.round(status.estimateBytes / 1024 ** 3) });
+	return { hidden: false, text: t(progress.state === "failed" ? "voice.install.retry" : "voice.install.start", { size }), disabled: false };
 }
 
 /** A voice.install.progress payload applied to the last known status; "done" marks voice as installed. */
@@ -78,6 +88,6 @@ export function installStatusWith(status, progress) {
 /** The /옵션 line. With voice off the three features are reported as unavailable instead of their stored states. */
 export function optionStatusLine(voiceEnabled, { tts, wake, clap }) {
 	if (!voiceEnabled) return VOICE_OFF_STATUS_LINE;
-	const onOff = (on) => (on ? "켜짐" : "꺼짐");
-	return `옵션: 음성 켜짐 · 음성 답변 ${onOff(tts)} · 호출어 ${onOff(wake)} · 박수 감지 ${onOff(clap)}`;
+	const onOff = (on) => t(on ? "voice.state.on" : "voice.state.off");
+	return t("voice.status.line", { tts: onOff(tts), wake: onOff(wake), clap: onOff(clap) });
 }
