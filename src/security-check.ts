@@ -6,6 +6,7 @@ import { isDeepStrictEqual } from "node:util";
 import { canonicalSecurityValue, SecurityRuntimeError, type HeldState, type SecurityApprover, type SecurityHoldRecord, type SecurityIntent, type SecurityReceipt } from "./security-allow.ts";
 import { SecurityBaselineError, type Store } from "./store.ts";
 import type { SecurityBaseline } from "./security-baseline.ts";
+import { say, type Text } from "./server-text.ts";
 export type { HeldState, AllowedValue } from "./security-allow.ts";
 
 // Improvement 165: every user text bound for the engine passes one security check first (work 779e5b0e).
@@ -57,7 +58,7 @@ export const SECURITY_CHECK_PATH = "/api/settings/security-check";
 export const SECURITY_BLOCKED = "security_check_blocked";
 export const SECURITY_HELD_PATH = "/api/security-check/held";
 
-/** User-facing names of the finding kinds; rule ids without an entry fall back to "기타 보안 값". */
+/** User-facing names of the finding kinds; rule ids without an entry fall back to "other". */
 const KIND_OF_RULE: Readonly<Record<string, string>> = {
 	"private-key": "private-key",
 	"ssh-public-key": "private-key",
@@ -70,16 +71,21 @@ const KIND_OF_RULE: Readonly<Record<string, string>> = {
 	"email": "email", "phone-number": "phone",
 	"adb-device": "device-id", "device-serial": "device-id",
 };
-export const KIND_LABELS: Readonly<Record<string, string>> = {
-	"private-key": "비밀키",
-	"token": "토큰·API 키",
-	"credential": "비밀번호·인증·쿠키 값",
-	"home-path": "홈 폴더 경로",
-	"internal-address": "내부 IP·호스트",
-	"email": "이메일 주소",
-	"phone": "전화번호",
-	"device-id": "기기 식별값",
-	"other": "기타 보안 값",
+export const KIND_LABELS: Readonly<Record<string, Text>> = {
+	"private-key": { en: "Private key", ko: "비밀키" },
+	"token": { en: "Token / API key", ko: "토큰·API 키" },
+	"credential": { en: "Password / auth / cookie value", ko: "비밀번호·인증·쿠키 값" },
+	"home-path": { en: "Home folder path", ko: "홈 폴더 경로" },
+	"internal-address": { en: "Internal IP / host", ko: "내부 IP·호스트" },
+	"email": { en: "Email address", ko: "이메일 주소" },
+	"phone": { en: "Phone number", ko: "전화번호" },
+	"device-id": { en: "Device identifier", ko: "기기 식별값" },
+	"other": { en: "Other security value", ko: "기타 보안 값" },
+};
+const FINDING_COUNT: Text = { en: "{label}: {count}", ko: "{label} {count}건" };
+const HOLD_MESSAGE: Text = {
+	en: "The security check held this message and did not send it to the engine: {summary}.",
+	ko: "보안검사에 걸려 엔진에 보내지 않고 보류했습니다: {summary}.",
 };
 
 interface Compiled { readonly id: string; readonly kind: string; readonly regex: RegExp; readonly group: number; readonly minEntropy?: number }
@@ -136,7 +142,7 @@ export class SecurityChecker {
 					const end = match.indices?.[rule.group]?.[1] ?? start + value.length;
 					const before = text.slice(0, at);
 					const line = before.split("\n").length;
-					found.push({ kind: rule.kind, label: KIND_LABELS[rule.kind]!, value, text: index, line, column: at - before.lastIndexOf("\n"),
+					found.push({ kind: rule.kind, label: say(KIND_LABELS[rule.kind]!), value, text: index, line, column: at - before.lastIndexOf("\n"),
 						...(runtime ? { ruleId: rule.id, start, end,
 							canonicalValue: canonicalSecurityValue(text, rule.id, start, end) } : {}),
 					});
@@ -151,16 +157,16 @@ export function countFindings(occurrences: readonly SecurityOccurrence[]): Secur
 	const counts = new Map<string, number>();
 	for (const occurrence of occurrences) counts.set(occurrence.kind, (counts.get(occurrence.kind) ?? 0) + 1);
 	return Object.keys(KIND_LABELS).filter((kind) => counts.has(kind))
-		.map((kind) => ({ kind, label: KIND_LABELS[kind]!, count: counts.get(kind)! }));
+		.map((kind) => ({ kind, label: say(KIND_LABELS[kind]!), count: counts.get(kind)! }));
 }
 
 /** "토큰·API 키 2건, 홈 폴더 경로 1건" */
 export function findingSummary(findings: readonly SecurityFinding[]): string {
-	return findings.map((finding) => `${finding.label} ${finding.count}건`).join(", ");
+	return findings.map((finding) => say(FINDING_COUNT, { label: finding.label, count: finding.count })).join(", ");
 }
 
 export function blockedMessage(findings: readonly SecurityFinding[]): string {
-	return `보안검사에 걸려 엔진에 보내지 않고 보류했습니다: ${findingSummary(findings)}.`;
+	return say(HOLD_MESSAGE, { summary: findingSummary(findings) });
 }
 
 /** Thrown for a held decision answer; `held` (with the values) goes only to the user's screen that sent it. */

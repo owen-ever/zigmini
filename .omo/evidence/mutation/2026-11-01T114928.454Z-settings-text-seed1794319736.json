@@ -1,0 +1,99 @@
+{
+  "target": "settings-panel texts (formal verification, voice install, cleanup, work watcher)",
+  "seed": 1794319736,
+  "count": 8,
+  "candidates": 26,
+  "excluded": {},
+  "ms": 1532,
+  "results": [
+    {
+      "id": "src/voice/install.ts#return-change#0#if (typeof model !== \"string\") return null;",
+      "file": "src/voice/install.ts",
+      "line": 207,
+      "operator": "return-change",
+      "before": "\tif (typeof model !== \"string\") return null;",
+      "after": "\tif (typeof model !== \"string\") return \"context_changed\";",
+      "killedBy": "voice-install-step-labels-progress-and-done-message-follow-the-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/voice/install.ts#statement-deletion#0#if (state === \"start\") return say(MODEL_STARTED, { model });",
+      "file": "src/voice/install.ts",
+      "line": 208,
+      "operator": "statement-deletion",
+      "before": "\tif (state === \"start\") return say(MODEL_STARTED, { model });",
+      "after": "",
+      "killedBy": "voice-install-step-labels-progress-and-done-message-follow-the-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/gc.ts#equality-flip#0#if (units === null) return [];",
+      "file": "src/gc.ts",
+      "line": 182,
+      "operator": "equality-flip",
+      "before": "\tif (units === null) return [];",
+      "after": "\tif (units !== null) return [];",
+      "killedBy": "cleanup-reasons-follow-the-language-and-keep-the-rule-numbers: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 196
+    },
+    {
+      "id": "src/voice/install.ts#statement-deletion#0#if (typeof model !== \"string\") return null;",
+      "file": "src/voice/install.ts",
+      "line": 207,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof model !== \"string\") return null;",
+      "after": "",
+      "killedBy": "model-lines-give-text-only-for-a-named-model-and-a-known-state: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/voice/install.ts#statement-deletion#0#if (code !== 0) throw new VoiceInstallError(\"models_failed\", say(MODELS_FAILED, { code }));",
+      "file": "src/voice/install.ts",
+      "line": 220,
+      "operator": "statement-deletion",
+      "before": "\tif (code !== 0) throw new VoiceInstallError(\"models_failed\", say(MODELS_FAILED, { code }));",
+      "after": "",
+      "killedBy": "voice-install-failures-carry-english-or-korean-messages-and-stable-codes: expected a rejection",
+      "verdict": "killed",
+      "ms": 119
+    },
+    {
+      "id": "src/gc.ts#equality-flip#0#return units.filter((unit) => unit.verdict === \"stop\" && unit.pids.length > 0).map((unit) => ({",
+      "file": "src/gc.ts",
+      "line": 183,
+      "operator": "equality-flip",
+      "before": "\treturn units.filter((unit) => unit.verdict === \"stop\" && unit.pids.length > 0).map((unit) => ({",
+      "after": "\treturn units.filter((unit) => unit.verdict !== \"stop\" && unit.pids.length > 0).map((unit) => ({",
+      "killedBy": "cleanup-reasons-follow-the-language-and-keep-the-rule-numbers: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 192
+    },
+    {
+      "id": "src/voice/install.ts#statement-deletion#0#return null;",
+      "file": "src/voice/install.ts",
+      "line": 210,
+      "operator": "statement-deletion",
+      "before": "\treturn null;",
+      "after": "",
+      "killedBy": "model-lines-give-text-only-for-a-named-model-and-a-known-state: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/voice/agents.ts#equality-flip#0#if (out.code !== 0) errors.push(say(AGENT_STOP_FAILED, { label: spec.label, error: out.stderr.trim() }));",
+      "file": "src/voice/agents.ts",
+      "line": 47,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (out.code !== 0) errors.push(say(AGENT_STOP_FAILED, { label: spec.label, error: out.stderr.trim() }));",
+      "after": "\t\t\t\tif (out.code === 0) errors.push(say(AGENT_STOP_FAILED, { label: spec.label, error: out.stderr.trim() }));",
+      "killedBy": "voice-agent-errors-follow-the-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 179
+    }
+  ],
+  "survivors": []
+}

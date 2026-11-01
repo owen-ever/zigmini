@@ -159,7 +159,7 @@ test("of two concurrent exchanges of one token exactly one enrolls; the credenti
 		expect(await published).toContainEqual(expect.objectContaining({ id: winner.deviceId, status: "approved" }));
 		expect(winner.gatewayId).toBe(payload.searchParams.get("g")!);
 		const info = await appGet("/api/gateway", { authorization: `Bearer ${winner.credential}` });
-		expect([info.status, await info.json()]).toEqual([200, { gatewayId: winner.gatewayId, agentName: "지그", agentIcon: null, version: VERSION }]);
+		expect([info.status, await info.json()]).toEqual([200, { gatewayId: winner.gatewayId, agentName: "Zig", agentIcon: null, version: VERSION }]);
 		const status = await appGet("/api/device/status", { cookie: `zgw_device=${winner.credential}` });
 		expect([status.status, await status.json()]).toEqual([200, { state: "approved" }]);
 		expect((await appGet("/api/gateway", { authorization: `Bearer ${winner.credential}`, origin: "http://evil.example" })).status).toBe(403);

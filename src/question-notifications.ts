@@ -1,4 +1,7 @@
 import type { Envelope } from "./protocol.ts";
+import { say, type Text } from "./server-text.ts";
+
+const DEFAULT_TITLE: Text = { en: "An answer is needed", ko: "답변이 필요합니다" };
 
 export interface QuestionNotification {
 	readonly id: string;
@@ -35,7 +38,7 @@ function questionText(data: Record<string, unknown>, fallback: string): string {
 function notificationOf(data: unknown, envelopeConv = "*"): QuestionNotification | null {
 	if (!isRecord(data) || data.method !== "question" || typeof data.actionId !== "string" || !data.actionId) return null;
 	const conv = typeof data.conv === "string" && data.conv ? data.conv : envelopeConv;
-	const title = typeof data.title === "string" && data.title.trim() ? data.title.trim() : "답변이 필요합니다";
+	const title = typeof data.title === "string" && data.title.trim() ? data.title.trim() : say(DEFAULT_TITLE);
 	return {
 		id: `question:${data.actionId}`,
 		conv,

@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as consent from "../../src/consent/consent.ts";
+import * as text from "../../src/server-text.ts";
 import * as launchd from "../../src/cli/launchd.ts";
 import { runtimePaths } from "../../src/runtime/paths.ts";
 import * as cli from "../../src/update/cli.ts";
@@ -17,7 +18,7 @@ import { GUARDS } from "./update-helper.guards.ts";
 
 setLanguage("ko");
 
-const modules = { request, helper, state, strategy, target, consent };
+const modules = { request, helper, state, strategy, target, consent, text };
 const ROOT = join(import.meta.dir, "../..");
 
 for (const guard of GUARDS) test(`update-helper guard: ${guard.name}`, () => guard.run(modules));
@@ -52,7 +53,7 @@ test("the helper keeps the running package with the real `bun pm pack` on a PATH
 		expect(JSON.parse(target.tarEntry(prev, "package/package.json")!).version).toBe("1.0.0");
 		expect(target.tarEntry(prev, "package/missing.json")).toBeNull();
 		expect(result.ok).toBe(false);
-		expect(result.message).toContain("새 버전 설치 실패: stop here");
+		expect(result.message).toContain("Installing the new version failed: stop here");
 	} finally {
 		rmSync(home, { recursive: true, force: true });
 	}

@@ -1,0 +1,189 @@
+{
+  "target": "improvement 250 switches (src/formal-verification.ts, src/repo-security-setting.ts, src/agent-rules.ts)",
+  "seed": 2088842168,
+  "count": 16,
+  "candidates": 165,
+  "excluded": {
+    "src/formal-verification.ts#statement-deletion#0#if (installed === null) throw new InstallError(\"java_missing\", tool.id);": "installedTool re-checks exactly what installTool has just verified and written"
+  },
+  "ms": 1573,
+  "results": [
+    {
+      "id": "src/formal-verification.ts#equality-flip#0#if (typeof body?.enabled !== \"boolean\") return json({ error: \"enabled_required\" }, 400);",
+      "file": "src/formal-verification.ts",
+      "line": 300,
+      "operator": "equality-flip",
+      "before": "\tif (typeof body?.enabled !== \"boolean\") return json({ error: \"enabled_required\" }, 400);",
+      "after": "\tif (typeof body?.enabled === \"boolean\") return json({ error: \"enabled_required\" }, 400);",
+      "killedBy": "the-api-reads-on-both-ports-and-changes-only-on-the-trusted-port: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/formal-verification.ts#equality-flip#0#if (result === \"busy\") return json({ error: \"busy\", state: formal.state() }, 409);",
+      "file": "src/formal-verification.ts",
+      "line": 302,
+      "operator": "equality-flip",
+      "before": "\tif (result === \"busy\") return json({ error: \"busy\", state: formal.state() }, 409);",
+      "after": "\tif (result !== \"busy\") return json({ error: \"busy\", state: formal.state() }, 409);",
+      "killedBy": "the-api-reads-on-both-ports-and-changes-only-on-the-trusted-port: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/formal-verification.ts#equality-flip#1#if (!existsSync(path) || statSync(path).size !== artifact.size || sha256File(path) !== artifact.sha256) return null;",
+      "file": "src/formal-verification.ts",
+      "line": 105,
+      "operator": "equality-flip",
+      "before": "\t\tif (!existsSync(path) || statSync(path).size !== artifact.size || sha256File(path) !== artifact.sha256) return null;",
+      "after": "\t\tif (!existsSync(path) || statSync(path).size !== artifact.size || sha256File(path) === artifact.sha256) return null;",
+      "killedBy": "turning-on-installs-with-brew-and-verifies-the-pinned-file: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/repo-security-setting.ts#number-shift#0#if (!trusted) return Response.json({ error: \"forbidden\" }, { status: 403 });",
+      "file": "src/repo-security-setting.ts",
+      "line": 27,
+      "operator": "number-shift",
+      "before": "\tif (!trusted) return Response.json({ error: \"forbidden\" }, { status: 403 });",
+      "after": "\tif (!trusted) return Response.json({ error: \"forbidden\" }, { status: 404 });",
+      "killedBy": "the-repo-security-switch-removes-only-the-scan-duty-from-the-package-rules: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/formal-verification.ts#statement-deletion#0#this.save({ ...this.settings, tools: { ...this.settings.tools, [tool.id]: false } });",
+      "file": "src/formal-verification.ts",
+      "line": 269,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\tthis.save({ ...this.settings, tools: { ...this.settings.tools, [tool.id]: false } });",
+      "after": "",
+      "killedBy": "a-hash-or-size-mismatch-fails-and-turns-the-tool-and-overall-switch-off: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/formal-verification.ts#equality-flip#1#const body = typeof raw === \"object\" && raw !== null ? raw as { enabled?: unknown; tools?: unknown } : {};",
+      "file": "src/formal-verification.ts",
+      "line": 76,
+      "operator": "equality-flip",
+      "before": "\tconst body = typeof raw === \"object\" && raw !== null ? raw as { enabled?: unknown; tools?: unknown } : {};",
+      "after": "\tconst body = typeof raw === \"object\" && raw === null ? raw as { enabled?: unknown; tools?: unknown } : {};",
+      "killedBy": "settings-default-to-overall-off-and-tool-default-on: null is not an object (evaluating 'body.tools')",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/formal-verification.ts#statement-deletion#0#this.status.set(tool.id, { status: \"failed\", error: message(error) });",
+      "file": "src/formal-verification.ts",
+      "line": 268,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\tthis.status.set(tool.id, { status: \"failed\", error: message(error) });",
+      "after": "",
+      "killedBy": "a-hash-or-size-mismatch-fails-and-turns-the-tool-and-overall-switch-off: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/formal-verification.ts#number-shift#0#const jar = installed.files[tool.artifacts[0]!.name]!;",
+      "file": "src/formal-verification.ts",
+      "line": 344,
+      "operator": "number-shift",
+      "before": "\t\tconst jar = installed.files[tool.artifacts[0]!.name]!;",
+      "after": "\t\tconst jar = installed.files[tool.artifacts[1]!.name]!;",
+      "killedBy": "formal-check-skips-off-missing-and-modelless-tools-and-fails-a-failing-model: undefined is not an object (evaluating 'tool.artifacts[1].name')",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/repo-security-setting.ts#statement-deletion#0#return Response.json({ enabled: body.enabled });",
+      "file": "src/repo-security-setting.ts",
+      "line": 32,
+      "operator": "statement-deletion",
+      "before": "\treturn Response.json({ enabled: body.enabled });",
+      "after": "",
+      "killedBy": "the-repo-security-switch-removes-only-the-scan-duty-from-the-package-rules: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/formal-verification.ts#statement-deletion#0#return state;",
+      "file": "src/formal-verification.ts",
+      "line": 286,
+      "operator": "statement-deletion",
+      "before": "\t\treturn state;",
+      "after": "",
+      "killedBy": "turning-on-without-homebrew-keeps-the-switch-off-and-shows-why: false == true",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/formal-verification.ts#equality-flip#0#return { enabled: body.enabled === true, tools: out };",
+      "file": "src/formal-verification.ts",
+      "line": 80,
+      "operator": "equality-flip",
+      "before": "\treturn { enabled: body.enabled === true, tools: out };",
+      "after": "\treturn { enabled: body.enabled !== true, tools: out };",
+      "killedBy": "settings-default-to-overall-off-and-tool-default-on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/formal-verification.ts#number-shift#0#if (prefix.code !== 0 || prefix.stdout.trim() === \"\" || !existsSync(java)) throw new InstallError(\"java_missing\", tool.java);",
+      "file": "src/formal-verification.ts",
+      "line": 161,
+      "operator": "number-shift",
+      "before": "\t\tif (prefix.code !== 0 || prefix.stdout.trim() === \"\" || !existsSync(java)) throw new InstallError(\"java_missing\", tool.java);",
+      "after": "\t\tif (prefix.code !== 1 || prefix.stdout.trim() === \"\" || !existsSync(java)) throw new InstallError(\"java_missing\", tool.java);",
+      "killedBy": "turning-on-installs-with-brew-and-verifies-the-pinned-file: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/formal-verification.ts#boolean-flip#0#let failed = false;",
+      "file": "src/formal-verification.ts",
+      "line": 336,
+      "operator": "boolean-flip",
+      "before": "\tlet failed = false;",
+      "after": "\tlet failed = true;",
+      "killedBy": "formal-check-skips-off-missing-and-modelless-tools-and-fails-a-failing-model: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/formal-verification.ts#boolean-flip#0#if (settings.tools[tool.id] !== true) { deps.log(`${tool.label}: 설정에서 꺼져 있어 건너뜁니다.`); continue; }",
+      "file": "src/formal-verification.ts",
+      "line": 338,
+      "operator": "boolean-flip",
+      "before": "\t\tif (settings.tools[tool.id] !== true) { deps.log(`${tool.label}: 설정에서 꺼져 있어 건너뜁니다.`); continue; }",
+      "after": "\t\tif (settings.tools[tool.id] !== false) { deps.log(`${tool.label}: 설정에서 꺼져 있어 건너뜁니다.`); continue; }",
+      "killedBy": "formal-check-skips-off-missing-and-modelless-tools-and-fails-a-failing-model: false == true",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/formal-verification.ts#equality-flip#0#if (existsSync(target) && statSync(target).size === artifact.size && sha256File(target) === artifact.sha256) continue;",
+      "file": "src/formal-verification.ts",
+      "line": 166,
+      "operator": "equality-flip",
+      "before": "\t\tif (existsSync(target) && statSync(target).size === artifact.size && sha256File(target) === artifact.sha256) continue;",
+      "after": "\t\tif (existsSync(target) && statSync(target).size !== artifact.size && sha256File(target) === artifact.sha256) continue;",
+      "killedBy": "install-edge-cases-http-errors-same-size-wrong-file-and-a-failed-prefix: download_failed",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/formal-verification.ts#statement-deletion#0#if (!response.ok) throw new InstallError(\"download_failed\", `HTTP ${response.status}`);",
+      "file": "src/formal-verification.ts",
+      "line": 170,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!response.ok) throw new InstallError(\"download_failed\", `HTTP ${response.status}`);",
+      "after": "",
+      "killedBy": "install-edge-cases-http-errors-same-size-wrong-file-and-a-failed-prefix: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    }
+  ],
+  "survivors": []
+}

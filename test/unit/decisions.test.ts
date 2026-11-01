@@ -528,7 +528,7 @@ test("deleting an answered item hides it from the inbox and keeps its record and
 	expect(h.sent).toEqual([]);
 	expect(h.mainInputs).toEqual([]);
 	expect(resolutions(h.store, "answered-card").at(-1)).toMatchObject({
-		by: "user", receiptConfirmed: false, answer: { kind: "value", value: "A", reason: "확인함에서 삭제했습니다" },
+		by: "user", receiptConfirmed: false, answer: { kind: "value", value: "A", reason: "Deleted from the inbox" },
 	});
 	expect(h.store.eventsAfter("main", 0).some((event) => event.type === "decision.dismissed" &&
 		(event.data as { decisionId: string; mode: string }).decisionId === decision.id && (event.data as { mode: string }).mode === "hide")).toBe(true);
@@ -548,7 +548,7 @@ test("deleting a live waiting question sends the native cancel, leaves the inbox
 	expect(h.service.list()).toMatchObject({ decisions: [], counters: { pending: 0, unresolved: 0, required: 0 } });
 	expect(h.updates.at(-1)?.decision).toMatchObject({ id: decision.id, status: "closed" });
 	expect(resolutions(h.store, "live-card").at(-1)).toMatchObject({
-		by: "user", answer: { kind: "cancel", reason: "확인함에서 삭제해 질문을 취소했습니다" },
+		by: "user", answer: { kind: "cancel", reason: "Deleted from the inbox, so the question was cancelled" },
 	});
 	const late = await h.service.handleHttp(new Request(`http://fixture/api/decisions/${decision.id}/answer`, {
 		method: "POST", body: JSON.stringify(answer(h.store.getDecision(decision.id)!, "answer", { answers: { one: { selected: ["A"] } } })),

@@ -1,0 +1,99 @@
+{
+  "target": "settings-panel texts (formal verification, voice install, cleanup, work watcher)",
+  "seed": 1051128852,
+  "count": 8,
+  "candidates": 26,
+  "excluded": {},
+  "ms": 1660,
+  "results": [
+    {
+      "id": "src/formal-verification.ts#statement-deletion#0#return text === undefined ? code : say(text);",
+      "file": "src/formal-verification.ts",
+      "line": 70,
+      "operator": "statement-deletion",
+      "before": "\treturn text === undefined ? code : say(text);",
+      "after": "",
+      "killedBy": "formal-verification-error-and-tool-description-follow-the-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/voice/install.ts#statement-deletion#0#if (code !== 0) throw new VoiceInstallError(\"models_failed\", say(MODELS_FAILED, { code }));",
+      "file": "src/voice/install.ts",
+      "line": 220,
+      "operator": "statement-deletion",
+      "before": "\tif (code !== 0) throw new VoiceInstallError(\"models_failed\", say(MODELS_FAILED, { code }));",
+      "after": "",
+      "killedBy": "voice-install-failures-carry-english-or-korean-messages-and-stable-codes: expected a rejection",
+      "verdict": "killed",
+      "ms": 154
+    },
+    {
+      "id": "src/voice/install.ts#return-change#0#if (typeof model !== \"string\") return null;",
+      "file": "src/voice/install.ts",
+      "line": 207,
+      "operator": "return-change",
+      "before": "\tif (typeof model !== \"string\") return null;",
+      "after": "\tif (typeof model !== \"string\") return \"context_changed\";",
+      "killedBy": "voice-install-step-labels-progress-and-done-message-follow-the-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/gc.ts#logical-flip#0#return units.filter((unit) => unit.verdict === \"stop\" && unit.pids.length > 0).map((unit) => ({",
+      "file": "src/gc.ts",
+      "line": 183,
+      "operator": "logical-flip",
+      "before": "\treturn units.filter((unit) => unit.verdict === \"stop\" && unit.pids.length > 0).map((unit) => ({",
+      "after": "\treturn units.filter((unit) => unit.verdict === \"stop\" || unit.pids.length > 0).map((unit) => ({",
+      "killedBy": "the-daemon-reason-is-given-only-for-a-stop-verdict-with-a-process: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 313
+    },
+    {
+      "id": "src/voice/install.ts#statement-deletion#0#return null;",
+      "file": "src/voice/install.ts",
+      "line": 210,
+      "operator": "statement-deletion",
+      "before": "\treturn null;",
+      "after": "",
+      "killedBy": "model-lines-give-text-only-for-a-named-model-and-a-known-state: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/voice/install.ts#return-change#0#return null;",
+      "file": "src/voice/install.ts",
+      "line": 210,
+      "operator": "return-change",
+      "before": "\treturn null;",
+      "after": "\treturn \"context_changed\";",
+      "killedBy": "model-lines-give-text-only-for-a-named-model-and-a-known-state: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 169
+    },
+    {
+      "id": "src/gc.ts#equality-flip#0#if (units === null) return [];",
+      "file": "src/gc.ts",
+      "line": 182,
+      "operator": "equality-flip",
+      "before": "\tif (units === null) return [];",
+      "after": "\tif (units !== null) return [];",
+      "killedBy": "cleanup-reasons-follow-the-language-and-keep-the-rule-numbers: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 178
+    },
+    {
+      "id": "src/voice/install.ts#equality-flip#0#if (code !== 0) throw new VoiceInstallError(\"deps_failed\", say(DEPS_FAILED, { name, code }));",
+      "file": "src/voice/install.ts",
+      "line": 194,
+      "operator": "equality-flip",
+      "before": "\t\tif (code !== 0) throw new VoiceInstallError(\"deps_failed\", say(DEPS_FAILED, { name, code }));",
+      "after": "\t\tif (code === 0) throw new VoiceInstallError(\"deps_failed\", say(DEPS_FAILED, { name, code }));",
+      "killedBy": "voice-install-step-labels-progress-and-done-message-follow-the-language: Installing the Python dependencies of the STT server failed (exit code 0)",
+      "verdict": "killed",
+      "ms": 66
+    }
+  ],
+  "survivors": []
+}

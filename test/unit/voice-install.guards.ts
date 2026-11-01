@@ -118,16 +118,16 @@ function running(step: string, index: number, message: string): Progress {
 }
 
 const FULL_PROGRESS: readonly Progress[] = [
-	running("uv", 1, "uv 내려받기와 무결성 확인"),
-	running("servers", 2, "음성 서버 파일 복사"),
-	running("deps", 3, "Python 의존성 설치"),
-	running("models", 4, "음성 모델 내려받기"),
-	running("models", 4, `모델 받는 중: ${STT}`),
-	running("models", 4, `모델 받음: ${STT}`),
-	running("models", 4, `모델 받는 중: ${TTS}`),
-	running("models", 4, `모델 받음: ${TTS}`),
-	running("launchd", 5, "음성 서버 등록"),
-	{ state: "done", step: null, index: 5, total: 5, message: "음성 설치 완료" },
+	running("uv", 1, "Downloading uv and checking its integrity"),
+	running("servers", 2, "Copying the voice server files"),
+	running("deps", 3, "Installing Python dependencies"),
+	running("models", 4, "Downloading the voice models"),
+	running("models", 4, `Downloading model: ${STT}`),
+	running("models", 4, `Downloaded model: ${STT}`),
+	running("models", 4, `Downloading model: ${TTS}`),
+	running("models", 4, `Downloaded model: ${TTS}`),
+	running("launchd", 5, "Registering the voice servers"),
+	{ state: "done", step: null, index: 5, total: 5, message: "Voice install finished" },
 ];
 
 async function failsWith(promise: Promise<unknown>, code: string): Promise<string> {
@@ -192,9 +192,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const h = harness(m, { sha: "0".repeat(64) });
 		try {
 			const message = await failsWith(m.install.installVoice(h.ctx, h.deps), "uv_sha256_mismatch");
-			ok(message.includes("sha256") && message.includes("중단"), message);
+			ok(message.includes("sha256") && message.includes("stopped"), message);
 			strictEqual(existsSync(h.layout.root), false);
-			deepStrictEqual(h.progress, [running("uv", 1, "uv 내려받기와 무결성 확인")]);
+			deepStrictEqual(h.progress, [running("uv", 1, "Downloading uv and checking its integrity")]);
 			deepStrictEqual([h.runs.length, h.agents.length], [0, 0]);
 		} finally {
 			h.cleanup();
@@ -220,7 +220,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const h = harness(m, { codes: { sync: [0, 1] } });
 		try {
 			const message = await failsWith(m.install.installVoice(h.ctx, h.deps), "deps_failed");
-			ok(message.includes("TTS") && message.includes("종료 코드 1"), message);
+			ok(message.includes("TTS") && message.includes("exit code 1"), message);
 			strictEqual(existsSync(h.layout.installed), false);
 			deepStrictEqual(m.install.readDoneSteps(h.layout.state), ["uv", "servers"]);
 			h.progress.length = 0;
@@ -244,7 +244,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const models = harness(m, { codes: { models: [3] } });
 		try {
 			const message = await failsWith(m.install.installVoice(models.ctx, models.deps), "models_failed");
-			ok(message.includes("종료 코드 3"), message);
+			ok(message.includes("exit code 3"), message);
 			deepStrictEqual(m.install.readDoneSteps(models.layout.state), ["uv", "servers", "deps"]);
 			strictEqual(existsSync(models.layout.installed), false);
 		} finally {
@@ -298,8 +298,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(real.url, `https://github.com/astral-sh/uv/releases/download/0.13.1/${ASSET}`);
 	} },
 	{ name: "model-lines-become-progress-messages-and-other-lines-are-ignored", run: (m) => {
-		strictEqual(m.install.modelLine(JSON.stringify({ model: "a/b", state: "start" })), "모델 받는 중: a/b");
-		strictEqual(m.install.modelLine(JSON.stringify({ model: "a/b", state: "done" })), "모델 받음: a/b");
+		strictEqual(m.install.modelLine(JSON.stringify({ model: "a/b", state: "start" })), "Downloading model: a/b");
+		strictEqual(m.install.modelLine(JSON.stringify({ model: "a/b", state: "done" })), "Downloaded model: a/b");
 		for (const line of ["", "plain text", "null", "7", JSON.stringify({ model: 3, state: "done" }), JSON.stringify({ model: "a/b", state: "other" })]) {
 			strictEqual(m.install.modelLine(line), null, line);
 		}
@@ -384,19 +384,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const foreign = legacyPlist("/repo", "com.zigmini.qa-9.stt");
 		const fake = fakeSystem({ files: { [STT_PLIST]: foreign }, loaded: { "com.zigmini.qa-9.stt": 44 } });
 		const errors = await m.agents.applyVoiceAgents(fake.deps, ctx, layout, false);
-		deepStrictEqual(errors, [`com.zigmini.qa-9.stt: 이 패키지의 plist가 아니라 건드리지 않습니다: ${STT_PLIST}`]);
+		deepStrictEqual(errors, [`com.zigmini.qa-9.stt: this is not a plist of this package, so it is left untouched: ${STT_PLIST}`]);
 		deepStrictEqual([fake.files.get(STT_PLIST), fake.loaded.get("com.zigmini.qa-9.stt"), fake.removed], [foreign, 44, []]);
 		strictEqual((await m.agents.applyVoiceAgents(fake.deps, ctx, layout, true)).length, 1);
 		strictEqual(fake.files.get(STT_PLIST), foreign);
 		ok(fake.loaded.has("com.zigmini.qa-9.tts"), "the other agent is still registered");
 		const broken = fakeSystem({ bootstrapFailures: 100 });
 		const failed = await m.agents.applyVoiceAgents(broken.deps, ctx, layout, true);
-		deepStrictEqual(failed, ["com.zigmini.qa-9.stt 등록 실패: Bootstrap failed: 5: Input/output error", "com.zigmini.qa-9.tts 등록 실패: Bootstrap failed: 5: Input/output error"]);
+		deepStrictEqual(failed, ["com.zigmini.qa-9.stt could not be registered: Bootstrap failed: 5: Input/output error", "com.zigmini.qa-9.tts could not be registered: Bootstrap failed: 5: Input/output error"]);
 		const stuck = fakeSystem({ files: { [STT_PLIST]: m.launchd.plistXml(m.agents.voiceAgentSpec(ctx, layout, "stt")) } });
 		stuck.loaded.set("com.zigmini.qa-9.stt", 9);
 		const realLaunchctl = stuck.deps.launchctl;
 		const refusing = { ...stuck.deps, launchctl: (args: readonly string[]) => args[0] === "bootout" ? { code: 37, stdout: "", stderr: "busy " } : realLaunchctl(args) };
-		deepStrictEqual(await m.agents.applyVoiceAgents(refusing, ctx, layout, false), ["com.zigmini.qa-9.stt 중지 실패: busy"]);
+		deepStrictEqual(await m.agents.applyVoiceAgents(refusing, ctx, layout, false), ["com.zigmini.qa-9.stt could not be stopped: busy"]);
 	} },
 	{ name: "voice-agents-are-ours-only-inside-this-homes-voice-folder", run: (m) => {
 		const ctx = context();

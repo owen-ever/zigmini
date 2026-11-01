@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as UsageModule from "../../src/usage.ts";
+import { setServerLanguage } from "../../src/server-text.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 export interface Modules {
@@ -136,6 +137,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "report-modes-read-the-agent-folder", run: async ({ usage }) => {
 		const dir = mkdtempSync(join(tmpdir(), "zgw-usage-guard-"));
 		try {
+			setServerLanguage(() => "ko");
 			const { fetch } = fake();
 			const run = (inContainer: boolean, folder = dir) => usage.createUsageReport({ dir: folder, inContainer, fetch, endpoints: ENDPOINTS, now: () => NOW, timeZone: "UTC" })();
 			ok((await run(false)).includes("auth.json 없음"));
@@ -147,6 +149,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			writeFileSync(join(dir, "credential-pool-state.json"), JSON.stringify({ providers: { xai: { lanes: { l: { slots: { default: { lastSuccessAt: NOW } } } } } } }));
 			deepStrictEqual(await run(false), "계정 사용량\n· default (xai): 7d 남음 70% (초기화 10/19 00:00) · 최근 사용 10/15 09:00");
 		} finally {
+			setServerLanguage(() => "en");
 			rmSync(dir, { recursive: true, force: true });
 		}
 	} },
@@ -163,5 +166,11 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/usage.ts", anchor: "export function createUsageReport(" },
 ];
 
-/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
-export const load = async (src: string, _root: string): Promise<Modules> => ({ usage: await import(join(src, "usage.ts")) }) as Modules;
+/**
+ * Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). The guards expect
+ * Korean, as test/unit/usage-command.test.ts sets it before each test; the mutant tree has its own server-text module.
+ */
+export const load = async (src: string, _root: string): Promise<Modules> => {
+	(await import(join(src, "server-text.ts")) as typeof import("../../src/server-text.ts")).setServerLanguage(() => "ko");
+	return { usage: await import(join(src, "usage.ts")) } as Modules;
+};

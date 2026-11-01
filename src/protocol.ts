@@ -1,7 +1,15 @@
+import type { Text } from "./server-text.ts";
+
 export const PROTOCOL_VERSION = 1;
 
-/** The `error` message a refused `conversation.rotate` gets when a turn or an open wait holds the session (hub `turn_running`). */
-export const ROTATION_HELD_MESSAGE = "진행 중이거나 확인되지 않은 작업이 있어 같은 세션을 유지합니다.";
+/**
+ * The `error` message a refused `conversation.rotate` gets when a turn or an open wait holds the session (hub `turn_running`).
+ * The sender picks the language with say(); a reader compares with isTextOf() so both languages are recognized.
+ */
+export const ROTATION_HELD_MESSAGE: Text = {
+	en: "The same session is kept because some work is in progress or not yet confirmed.",
+	ko: "진행 중이거나 확인되지 않은 작업이 있어 같은 세션을 유지합니다.",
+};
 
 export type Channel = "web" | "app" | "home" | "hud" | "discord";
 export type Trust = "owner" | "owner-voice" | "unknown";

@@ -7,20 +7,27 @@ import { createSnapshot, pruneSnapshots } from "../runtime/generations.ts";
 import { activeRecord, readRegistry, type SlotRecord, type SlotRegistry, slotUrl, writeRegistry } from "../runtime/slots.ts";
 import { probe } from "./cli.ts";
 import { type BridgeGeneration, type HandoffDeps, type OverlapControl, runHandoff } from "./handoff.ts";
-import { installedVersion } from "./helper.ts";
+import { followHomeLanguage, installedVersion } from "./helper.ts";
+import { say, type Text } from "../server-text.ts";
 import { initialOverlap, observe, type OverlapState } from "../runtime/overlap-policy.ts";
 import { sampleResources } from "../runtime/resource-sample.ts";
 import { agentDir } from "../model-accounts.ts";
 import { attemptRefusal, readGuardState, readStoreSchema, storeIncompatibility } from "../engine/schema-guard.ts";
 import { supportedSchema } from "../engine/thread-schema.ts";
 
-const OVERLAP_REASONS: Readonly<Record<string, string>> = {
-	critical_pressure: "메모리 압박 단계가 위험입니다",
-	insufficient_available_memory: "쓸 수 있는 메모리가 2GiB보다 적습니다",
-	sufficient_resources: "자원 충분: 최대 6시간",
-	limited_resources: "자원 부족: 최대 1시간",
-	resource_limits: "메모리 압박·두 세대 메모리 합·스왑 증가 기준을 3번 연속 넘었습니다",
+const OVERLAP_REASONS: Readonly<Record<string, Text>> = {
+	critical_pressure: { en: "The memory pressure level is critical", ko: "메모리 압박 단계가 위험입니다" },
+	insufficient_available_memory: { en: "Less than 2 GiB of memory is available", ko: "쓸 수 있는 메모리가 2GiB보다 적습니다" },
+	sufficient_resources: { en: "Enough resources: up to 6 hours", ko: "자원 충분: 최대 6시간" },
+	limited_resources: { en: "Limited resources: up to 1 hour", ko: "자원 부족: 최대 1시간" },
+	resource_limits: { en: "The limits for memory pressure, combined memory of both generations, and swap growth were exceeded 3 times in a row", ko: "메모리 압박·두 세대 메모리 합·스왑 증가 기준을 3번 연속 넘었습니다" },
 };
+
+const NOT_CONNECTED: Text = { en: "Could not connect to slot {slot}", ko: "슬롯 {slot}에 연결하지 못했습니다" };
+const NO_TEMP_SESSION: Text = { en: "Could not open a temporary session", ko: "임시 세션을 열지 못했습니다" };
+const STORE_AHEAD: Text = { en: "Store schema {store} > engine support {supported}", ko: "저장소 스키마 {store} > 엔진 지원 {supported}" };
+const LAUNCHCTL_CODE: Text = { en: "launchctl exit code {code}", ko: "launchctl 종료 코드 {code}" };
+const NO_GATEWAY_ANSWER: Text = { en: "No gateway response", ko: "게이트웨이 응답 없음" };
 
 /** Plan 5.9 with live macOS samples: the old generation's bridge tree is "active", the new one "new". */
 export function resourceOverlap(pids: () => Promise<{ readonly old: number | null; readonly fresh: number | null }>, log: (line: string) => void): OverlapControl {
@@ -34,15 +41,15 @@ export function resourceOverlap(pids: () => Promise<{ readonly old: number | nul
 	return {
 		async start(now) {
 			const initial = initialOverlap(await sample(), now);
-			if (!initial.allowed) return { refuse: OVERLAP_REASONS[initial.reason]! };
+			if (!initial.allowed) return { refuse: say(OVERLAP_REASONS[initial.reason]!) };
 			state = initial.state;
-			return { deadline: state.deadline, reason: OVERLAP_REASONS[initial.reason]! };
+			return { deadline: state.deadline, reason: say(OVERLAP_REASONS[initial.reason]!) };
 		},
 		async check(now) {
 			if (state === null) throw new Error("overlap_not_started");
 			const next = observe(state, await sample(), now);
 			state = next.state;
-			return { deadline: state.deadline, reason: next.reason === null ? null : OVERLAP_REASONS[next.reason]! };
+			return { deadline: state.deadline, reason: next.reason === null ? null : say(OVERLAP_REASONS[next.reason]!) };
 		},
 	};
 }
@@ -74,9 +81,9 @@ export async function generationHealth(record: SlotRecord, token: string, sessio
 	const timer = setTimeout(() => resolveStatus("disconnected"), timeoutMs);
 	client.start();
 	try {
-		if (await readyOrFailed !== "ready") return `슬롯 ${record.slot}에 연결하지 못했습니다`;
+		if (await readyOrFailed !== "ready") return say(NOT_CONNECTED, { slot: record.slot });
 		const opened = await client.command<{ sessionId?: unknown }>("open_session", { sessionPath, cwd, retain_on_disconnect: false, auto_title: false });
-		if (typeof opened?.sessionId !== "string") return "임시 세션을 열지 못했습니다";
+		if (typeof opened?.sessionId !== "string") return say(NO_TEMP_SESSION);
 		await client.command("close_session", { sessionId: opened.sessionId });
 		return null;
 	} catch (error) {
@@ -129,7 +136,7 @@ export function systemHandoffDeps(launchd: LaunchdDeps, ctx: LaunchdContext, opt
 				return null;
 			}
 			const found = storeIncompatibility(readStoreSchema(agentDir({ ...ctx.env, ...config })), supported);
-			return found === null ? null : `저장소 스키마 ${found.store} > 엔진 지원 ${found.supported}`;
+			return found === null ? null : say(STORE_AHEAD, { store: found.store, supported: found.supported });
 		},
 		startRefusal: (record) => attemptRefusal(readGuardState(paths.run), { slot: record.slot, engine: record.engine, since: record.since }),
 		startBridge: async (record) => {
@@ -145,7 +152,7 @@ export function systemHandoffDeps(launchd: LaunchdDeps, ctx: LaunchdContext, opt
 			if (agentState(launchd, ctx, spec.label).loaded) launchd.launchctl(["bootout", `${domain}/${spec.label}`]);
 			launchd.writeText(path, plistXml(spec));
 			const booted = await bootstrap(launchd, ctx, path);
-			return booted.code === 0 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;
+			return booted.code === 0 ? null : booted.stderr.trim() || say(LAUNCHCTL_CODE, { code: booted.code });
 		},
 		stopBridge: async (slot) => {
 			const label = slotLabel(paths.launchdPrefix, slot);
@@ -156,7 +163,7 @@ export function systemHandoffDeps(launchd: LaunchdDeps, ctx: LaunchdContext, opt
 		healthCheck: (record) => generationHealth(record, token, paths.sessions, ctx.userHome),
 		restartGateway: async () => {
 			const kicked = launchd.launchctl(["kickstart", "-k", `${domain}/${agentLabel(paths.launchdPrefix, "gateway")}`]);
-			return kicked.code === 0 ? null : kicked.stderr.trim() || `launchctl 종료 코드 ${kicked.code}`;
+			return kicked.code === 0 ? null : kicked.stderr.trim() || say(LAUNCHCTL_CODE, { code: kicked.code });
 		},
 		gatewayReady: async () => {
 			const answer = await probe(paths.ports.web);
@@ -164,7 +171,7 @@ export function systemHandoffDeps(launchd: LaunchdDeps, ctx: LaunchdContext, opt
 		},
 		reload: async () => {
 			const answer = await postJson(`${web}/internal/runtime`, token, { action: "reload" });
-			return answer?.status === 200 ? null : String(answer?.body.error ?? (answer === null ? "게이트웨이 응답 없음" : `HTTP ${answer.status}`));
+			return answer?.status === 200 ? null : String(answer?.body.error ?? (answer === null ? say(NO_GATEWAY_ANSWER) : `HTTP ${answer.status}`));
 		},
 		overlap: options.overlap,
 		cleanup: async (keepSnapshots, keepEngines) => {
@@ -185,6 +192,7 @@ export function systemHandoffDeps(launchd: LaunchdDeps, ctx: LaunchdContext, opt
 
 /** `zigmini _update-handoff <request id>`: stdout gets only the PROMOTED / FAILED line; the log goes to stderr (updater.log). */
 export async function handoffCommand(launchd: LaunchdDeps, ctx: LaunchdContext, argv: readonly string[]): Promise<number> {
+	followHomeLanguage(ctx.paths.home);
 	const log = (line: string) => process.stderr.write(`${new Date().toISOString()} handoff ${argv[0] ?? ""} ${line}\n`);
 	const out = (line: string) => process.stdout.write(`${line}\n`);
 	const legacy: SlotRecord = { slot: "a", state: "active", port: ctx.paths.ports.bridge, version: "unknown", snapshot: null, engine: null, since: "" };

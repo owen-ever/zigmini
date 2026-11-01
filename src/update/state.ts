@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PROTOCOL_VERSION, type Envelope } from "../protocol.ts";
+import { say, type Text } from "../server-text.ts";
 
 /**
  * The files the update request (gateway) and the update helper (one-shot launchd job) share under `<home>/update/`
@@ -23,17 +24,26 @@ export const STALE_MS = 20 * 60_000;
 
 export type Phase = "queued" | "pack" | "install" | "consent" | "engine" | "restart" | "health" | "rollback" | "done";
 
-export const PHASE_LABELS: Readonly<Record<Phase, string>> = {
-	queued: "업데이트 도우미를 시작하는 중",
-	pack: "지금 버전을 되돌리기용으로 저장하는 중",
-	install: "새 버전을 설치하는 중",
-	consent: "권한 동의 기록을 바꾸는 중",
-	engine: "새 엔진을 설치하는 중",
-	restart: "게이트웨이와 브리지를 다시 시작하는 중",
-	health: "새 버전의 상태를 확인하는 중",
-	rollback: "실패해 이전 버전으로 되돌리는 중",
-	done: "끝남",
+const PHASE_TEXTS: Readonly<Record<Phase, Text>> = {
+	queued: { en: "Starting the update helper", ko: "업데이트 도우미를 시작하는 중" },
+	pack: { en: "Saving the current version for rollback", ko: "지금 버전을 되돌리기용으로 저장하는 중" },
+	install: { en: "Installing the new version", ko: "새 버전을 설치하는 중" },
+	consent: { en: "Updating the permission consent record", ko: "권한 동의 기록을 바꾸는 중" },
+	engine: { en: "Installing the new engine", ko: "새 엔진을 설치하는 중" },
+	restart: { en: "Restarting the gateway and bridge", ko: "게이트웨이와 브리지를 다시 시작하는 중" },
+	health: { en: "Checking the health of the new version", ko: "새 버전의 상태를 확인하는 중" },
+	rollback: { en: "Update failed; rolling back to the previous version", ko: "실패해 이전 버전으로 되돌리는 중" },
+	done: { en: "Done", ko: "끝남" },
 };
+
+/** The Korean step labels, for the terminal command (src/update/cli.ts, out of the server-text scope). */
+export const PHASE_LABELS: Readonly<Record<Phase, string>> = Object.fromEntries(
+	Object.entries(PHASE_TEXTS).map(([phase, text]) => [phase, text.ko])) as Record<Phase, string>;
+
+/** The update progress label of a step in the saved UI language, made when it is asked for. */
+export function phaseLabel(phase: Phase): string {
+	return say(PHASE_TEXTS[phase]);
+}
 
 export type Origin = "web" | "app" | "cli";
 
@@ -127,7 +137,7 @@ export function updateRunning(state: UpdateState | null, now: number): boolean {
 
 export function progressEnvelope(state: UpdateState, now = new Date()): Envelope<typeof UPDATE_PROGRESS, { id: string; from: string; to: string; phase: Phase; label: string }> {
 	return { v: PROTOCOL_VERSION, id: `up${now.getTime().toString(36)}`, ts: now.toISOString(), conv: "*", type: UPDATE_PROGRESS,
-		data: { id: state.id, from: state.from, to: state.to, phase: state.phase, label: PHASE_LABELS[state.phase] } };
+		data: { id: state.id, from: state.from, to: state.to, phase: state.phase, label: phaseLabel(state.phase) } };
 }
 
 export function resultEnvelope(id: string, result: UpdateResult, now = new Date()): Envelope<typeof UPDATE_RESULT, UpdateResult & { id: string }> {

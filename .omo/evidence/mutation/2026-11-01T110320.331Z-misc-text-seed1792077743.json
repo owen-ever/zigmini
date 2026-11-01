@@ -1,0 +1,103 @@
+{
+  "target": "small server texts (manual, question title, schema guard, security check, store, persona files)",
+  "seed": 1792077743,
+  "count": 8,
+  "candidates": 41,
+  "excluded": {},
+  "ms": 905,
+  "results": [
+    {
+      "id": "src/question-notifications.ts#literal-swap#0#if (!isRecord(data) || data.method !== \"question\" || typeof data.actionId !== \"string\" || !data.actionId) return null;",
+      "file": "src/question-notifications.ts",
+      "line": 39,
+      "operator": "literal-swap",
+      "before": "\tif (!isRecord(data) || data.method !== \"question\" || typeof data.actionId !== \"string\" || !data.actionId) return null;",
+      "after": "\tif (!isRecord(data) || data.method !== \"select\" || typeof data.actionId !== \"string\" || !data.actionId) return null;",
+      "killedBy": "question-notification-default-title-follows-the-server-language: undefined is not an object (evaluating 'sent[0].title')",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/engine/schema-guard.ts#equality-flip#2#if (saved === null || healthOmo(status, saved) !== SCHEMA_TOO_NEW || saved.at === sentAt) return null;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 220,
+      "operator": "equality-flip",
+      "before": "\tif (saved === null || healthOmo(status, saved) !== SCHEMA_TOO_NEW || saved.at === sentAt) return null;",
+      "after": "\tif (saved === null || healthOmo(status, saved) !== SCHEMA_TOO_NEW || saved.at !== sentAt) return null;",
+      "killedBy": "schema-guard-notice-and-message-follow-the-server-language: null is not an object (evaluating 'm.guard.pendingNotice(saved, \"disconnected\", null).title')",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/question-notifications.ts#logical-flip#1#if (!isRecord(data) || data.method !== \"question\" || typeof data.actionId !== \"string\" || !data.actionId) return null;",
+      "file": "src/question-notifications.ts",
+      "line": 39,
+      "operator": "logical-flip",
+      "before": "\tif (!isRecord(data) || data.method !== \"question\" || typeof data.actionId !== \"string\" || !data.actionId) return null;",
+      "after": "\tif (!isRecord(data) || data.method !== \"question\" && typeof data.actionId !== \"string\" || !data.actionId) return null;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 65
+    },
+    {
+      "id": "src/question-notifications.ts#return-change#0#if (!isRecord(data) || data.method !== \"question\" || typeof data.actionId !== \"string\" || !data.actionId) return null;",
+      "file": "src/question-notifications.ts",
+      "line": 39,
+      "operator": "return-change",
+      "before": "\tif (!isRecord(data) || data.method !== \"question\" || typeof data.actionId !== \"string\" || !data.actionId) return null;",
+      "after": "\tif (!isRecord(data) || data.method !== \"question\" || typeof data.actionId !== \"string\" || !data.actionId) return \"context_changed\";",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 62
+    },
+    {
+      "id": "src/repo-security-setting.ts#return-change#0#if (argv.includes(\"--help\") || argv.includes(\"-h\") || readVoiceSetting(file)) return null;",
+      "file": "src/repo-security-setting.ts",
+      "line": 19,
+      "operator": "return-change",
+      "before": "\tif (argv.includes(\"--help\") || argv.includes(\"-h\") || readVoiceSetting(file)) return null;",
+      "after": "\tif (argv.includes(\"--help\") || argv.includes(\"-h\") || readVoiceSetting(file)) return \"context_changed\";",
+      "killedBy": "repository-check-notice-names-the-label-of-its-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/manual.ts#equality-flip#0#if (req.method !== \"GET\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "file": "src/manual.ts",
+      "line": 30,
+      "operator": "equality-flip",
+      "before": "\tif (req.method !== \"GET\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "after": "\tif (req.method === \"GET\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "killedBy": "manual-messages-follow-the-server-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/manual.ts#statement-deletion#0#if (req.method !== \"GET\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "file": "src/manual.ts",
+      "line": 30,
+      "operator": "statement-deletion",
+      "before": "\tif (req.method !== \"GET\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 64
+    },
+    {
+      "id": "src/question-notifications.ts#negation-removal#1#if (!isRecord(data) || data.method !== \"question\" || typeof data.actionId !== \"string\" || !data.actionId) return null;",
+      "file": "src/question-notifications.ts",
+      "line": 39,
+      "operator": "negation-removal",
+      "before": "\tif (!isRecord(data) || data.method !== \"question\" || typeof data.actionId !== \"string\" || !data.actionId) return null;",
+      "after": "\tif (!isRecord(data) || data.method !== \"question\" || typeof data.actionId !== \"string\" || data.actionId) return null;",
+      "killedBy": "question-notification-default-title-follows-the-server-language: undefined is not an object (evaluating 'sent[0].title')",
+      "verdict": "killed",
+      "ms": 48
+    }
+  ],
+  "survivors": [
+    "src/question-notifications.ts#logical-flip#1#if (!isRecord(data) || data.method !== \"question\" || typeof data.actionId !== \"string\" || !data.actionId) return null;",
+    "src/question-notifications.ts#return-change#0#if (!isRecord(data) || data.method !== \"question\" || typeof data.actionId !== \"string\" || !data.actionId) return null;",
+    "src/manual.ts#statement-deletion#0#if (req.method !== \"GET\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });"
+  ]
+}

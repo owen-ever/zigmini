@@ -181,7 +181,7 @@ const desktopEditStaleRotate = (webUrl: string) => `${common(webUrl, 1280, 900)}
 		await hidden("#interrupt", 60000);
 		await fill("#input", "/compact");
 		await click("#send");
-		await until("manual compaction completed", "[...document.querySelectorAll('.system')].some(el => /대화 요약을 완료/.test(el.textContent))", 90000);
+		await until("manual compaction completed", "[...document.querySelectorAll('.system')].some(el => /대화 요약을 완료|Finished summarizing the conversation/.test(el.textContent))", 90000);
 		check("manual compaction completed", !(await page.evaluate("[...document.querySelectorAll('.system.error')].some(el => /요약/.test(el.textContent))")));
 		await shot("18-desktop-compact");
 	}

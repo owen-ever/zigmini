@@ -1,13 +1,15 @@
 // The owner's profile nickname and the agent's (gateway main) name, kept in the gateway settings so every web browser,
 // the phone and the main session see the same names. The web (web/profile.js) applies the same rules for its local cache.
+import { isTextOf, say, type Text } from "./server-text.ts";
 import type { Store } from "./store.ts";
 
 export const NICKNAME_SETTING = "profile.nickname";
-export const DEFAULT_NICKNAME = "나";
+/** Built-in default names. They follow the saved UI language; a stored built-in default of either language reads as the current one. */
+export const NICKNAME_DEFAULT: Text = { en: "Me", ko: "나" };
 export const NICKNAME_MAX = 20;
 
 export const AGENT_NAME_SETTING = "profile.agentName";
-export const DEFAULT_AGENT_NAME = "지그";
+export const AGENT_NAME_DEFAULT: Text = { en: "Zig", ko: "지그" };
 /** Display-width units: Hangul, CJK and full-width characters count 2, ASCII and half-width characters 1. */
 export const AGENT_NAME_WIDTH = 20;
 
@@ -19,10 +21,31 @@ export interface Profile {
 export type ProfileError = "nickname_required" | "agent_name_required" | "agent_name_too_long";
 export type ProfileSave = { readonly profile: Profile } | { readonly error: ProfileError };
 
-/** Whitespace collapsed and trimmed, at most NICKNAME_MAX characters; blank becomes the default. */
-export function normalizeNickname(value: string): string {
+/** The nickname default in the current UI language. */
+export function defaultNickname(): string {
+	return say(NICKNAME_DEFAULT);
+}
+
+/** The agent name default in the current UI language. */
+export function defaultAgentName(): string {
+	return say(AGENT_NAME_DEFAULT);
+}
+
+/** The user's own nickname: whitespace collapsed and trimmed, at most NICKNAME_MAX characters; "" for blank or a built-in default. */
+function ownNickname(value: string): string {
+	const name = [...value.replace(/\s+/g, " ").trim()].slice(0, NICKNAME_MAX).join("");
+	return isTextOf(name, NICKNAME_DEFAULT) ? "" : name;
+}
+
+/** The user's own agent name: whitespace collapsed and trimmed; "" for blank or a built-in default. */
+function ownAgentName(value: string): string {
 	const name = value.replace(/\s+/g, " ").trim();
-	return name ? [...name].slice(0, NICKNAME_MAX).join("") : DEFAULT_NICKNAME;
+	return isTextOf(name, AGENT_NAME_DEFAULT) ? "" : name;
+}
+
+/** The nickname to show: the user's own, else the current language's default. */
+export function normalizeNickname(value: string): string {
+	return ownNickname(value) || defaultNickname();
 }
 
 /** True for a code point shown two columns wide: Hangul, CJK, full-width forms and wide emoji. */
@@ -41,12 +64,12 @@ export function displayWidth(text: string): number {
 }
 
 export function normalizeAgentName(value: string): string {
-	return value.replace(/\s+/g, " ").trim() || DEFAULT_AGENT_NAME;
+	return ownAgentName(value) || defaultAgentName();
 }
 
 function storedAgentName(value: string | null): string {
-	const name = normalizeAgentName(value ?? "");
-	return displayWidth(name) <= AGENT_NAME_WIDTH ? name : DEFAULT_AGENT_NAME;
+	const name = ownAgentName(value ?? "");
+	return name && displayWidth(name) <= AGENT_NAME_WIDTH ? name : defaultAgentName();
 }
 
 export function readProfile(store: Pick<Store, "getSetting">): Profile {
@@ -66,9 +89,9 @@ export function saveProfile(store: Pick<Store, "getSetting" | "setSetting">, bod
 	if (nickname === undefined && agentName === undefined) return { error: "nickname_required" };
 	if (nickname !== undefined && typeof nickname !== "string") return { error: "nickname_required" };
 	if (agentName !== undefined && typeof agentName !== "string") return { error: "agent_name_required" };
-	const name = agentName === undefined ? undefined : normalizeAgentName(agentName);
+	const name = agentName === undefined ? undefined : ownAgentName(agentName);
 	if (name !== undefined && displayWidth(name) > AGENT_NAME_WIDTH) return { error: "agent_name_too_long" };
-	if (nickname !== undefined) store.setSetting(NICKNAME_SETTING, normalizeNickname(nickname));
+	if (nickname !== undefined) store.setSetting(NICKNAME_SETTING, ownNickname(nickname));
 	if (name !== undefined) store.setSetting(AGENT_NAME_SETTING, name);
 	return { profile: readProfile(store) };
 }

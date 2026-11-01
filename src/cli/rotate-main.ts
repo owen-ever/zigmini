@@ -3,6 +3,7 @@ import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from
 import { basename, dirname, join } from "node:path";
 import { agentDir } from "../model-accounts.ts";
 import { ROTATION_HELD_MESSAGE } from "../protocol.ts";
+import { isTextOf } from "../server-text.ts";
 import { type LaunchdContext, type LaunchdDeps, ownProcess, parseConfigEnv, startCommand, stopCommand } from "./launchd.ts";
 
 /**
@@ -297,7 +298,7 @@ export function socketRotate(url: string, timeoutMs: number): Promise<RotateOutc
 				end({ kind: "rotated", before, from: data.from, to: data.to });
 			} else if (message.type === "error") {
 				const text = typeof data.message === "string" ? data.message : JSON.stringify(data);
-				end(text === ROTATION_HELD_MESSAGE ? { kind: "held", message: text } : { kind: "error", message: text });
+				end(isTextOf(text, ROTATION_HELD_MESSAGE) ? { kind: "held", message: text } : { kind: "error", message: text });
 			}
 		};
 		ws.onerror = () => end({ kind: "error", message: "WebSocket 연결 오류" });

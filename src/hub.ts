@@ -22,6 +22,7 @@ import { messageTimestamp, nativeTurnStarted, nativeTurnStats } from "./turn-sta
 import { join } from "node:path";
 import { mergeAgentDefinition, AgentDefinitionError, type MergedAgentDefinition } from "./agent/definition.ts";
 import { AgentFileStore } from "./agent/files.ts";
+import { type Language, say, serverLanguage, type Text, textIn } from "./server-text.ts";
 
 class AgentSessionError extends Error {
 	constructor() {
@@ -85,32 +86,37 @@ const PROMPT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 const MAX_ATTACHMENTS = 4;
 
 const COMPACTION_RECOVERY = {
-	invalid_model: { action: "settings", message: "요약 모델 설정을 확인하거나 compaction.model을 auto로 바꾼 뒤 다시 진행해 주세요." },
-	auth_missing: { action: "login", message: "요약에 사용하는 제공자에 로그인한 뒤 다시 진행해 주세요." },
-	auth_expired: { action: "login", message: "요약에 사용하는 제공자에 다시 로그인한 뒤 다시 진행해 주세요." },
-	quota: { action: "quota", message: "제공자의 사용 한도가 복구된 뒤 다시 진행해 주세요." },
-	org_denied: { action: "account", message: "해당 제공자의 계정과 조직 권한을 확인한 뒤 다시 진행해 주세요." },
-	model_unavailable: { action: "settings", message: "요약 모델의 사용 가능 여부와 설정을 확인한 뒤 다시 진행해 주세요." },
-	refused: { action: "retry", message: "제공자가 요약을 거절했습니다. 원인을 해결한 뒤 다시 진행해 주세요." },
-	timeout: { action: "retry", message: "요약 요청 시간이 초과됐습니다. 원인을 해결한 뒤 다시 진행해 주세요." },
-	incomplete: { action: "retry", message: "요약 응답이 완전하지 않습니다. 원인을 해결한 뒤 다시 진행해 주세요." },
-	empty: { action: "retry", message: "요약 응답이 비어 있습니다. 원인을 해결한 뒤 다시 진행해 주세요." },
-	context_budget: { action: "retry", message: "요약 결과가 대화 모델의 입력 한도에 맞지 않습니다. 원인을 해결한 뒤 다시 진행해 주세요." },
-	stale: { action: "retry", message: "요약 중 대화가 바뀌었습니다. 최신 대화에서 다시 진행해 주세요." },
-	provider: { action: "retry", message: "원인을 해결한 뒤 다시 진행해 주세요." },
-	account_blocked: { action: "account", message: "요약 공급자의 계정 묶음이 요청을 보내지 않았습니다. 원인이 사용 한도인지 인증인지는 확정되지 않았습니다. 계정 상태를 확인하거나 다른 모델을 고른 뒤 다시 진행해 주세요." },
-} as const satisfies Record<CompactionFailureKind, { readonly action: string; readonly message: string }>;
+	invalid_model: { action: "settings", message: { en: "Check the summary model setting or change compaction.model to auto, then try again.", ko: "요약 모델 설정을 확인하거나 compaction.model을 auto로 바꾼 뒤 다시 진행해 주세요." } },
+	auth_missing: { action: "login", message: { en: "Sign in to the provider used for summaries, then try again.", ko: "요약에 사용하는 제공자에 로그인한 뒤 다시 진행해 주세요." } },
+	auth_expired: { action: "login", message: { en: "Sign in again to the provider used for summaries, then try again.", ko: "요약에 사용하는 제공자에 다시 로그인한 뒤 다시 진행해 주세요." } },
+	quota: { action: "quota", message: { en: "Try again after the provider's usage limit resets.", ko: "제공자의 사용 한도가 복구된 뒤 다시 진행해 주세요." } },
+	org_denied: { action: "account", message: { en: "Check the provider account and its organization permissions, then try again.", ko: "해당 제공자의 계정과 조직 권한을 확인한 뒤 다시 진행해 주세요." } },
+	model_unavailable: { action: "settings", message: { en: "Check that the summary model is available and its settings are correct, then try again.", ko: "요약 모델의 사용 가능 여부와 설정을 확인한 뒤 다시 진행해 주세요." } },
+	refused: { action: "retry", message: { en: "The provider refused the summary. Fix the cause, then try again.", ko: "제공자가 요약을 거절했습니다. 원인을 해결한 뒤 다시 진행해 주세요." } },
+	timeout: { action: "retry", message: { en: "The summary request timed out. Fix the cause, then try again.", ko: "요약 요청 시간이 초과됐습니다. 원인을 해결한 뒤 다시 진행해 주세요." } },
+	incomplete: { action: "retry", message: { en: "The summary response was incomplete. Fix the cause, then try again.", ko: "요약 응답이 완전하지 않습니다. 원인을 해결한 뒤 다시 진행해 주세요." } },
+	empty: { action: "retry", message: { en: "The summary response was empty. Fix the cause, then try again.", ko: "요약 응답이 비어 있습니다. 원인을 해결한 뒤 다시 진행해 주세요." } },
+	context_budget: { action: "retry", message: { en: "The summary does not fit the chat model's input limit. Fix the cause, then try again.", ko: "요약 결과가 대화 모델의 입력 한도에 맞지 않습니다. 원인을 해결한 뒤 다시 진행해 주세요." } },
+	stale: { action: "retry", message: { en: "The conversation changed during the summary. Try again from the latest conversation.", ko: "요약 중 대화가 바뀌었습니다. 최신 대화에서 다시 진행해 주세요." } },
+	provider: { action: "retry", message: { en: "Fix the cause, then try again.", ko: "원인을 해결한 뒤 다시 진행해 주세요." } },
+	account_blocked: { action: "account", message: { en: "The summary provider's account pool did not send the request. It is not confirmed whether the cause is the usage limit or authentication. Check the account status or choose another model, then try again.", ko: "요약 공급자의 계정 묶음이 요청을 보내지 않았습니다. 원인이 사용 한도인지 인증인지는 확정되지 않았습니다. 계정 상태를 확인하거나 다른 모델을 고른 뒤 다시 진행해 주세요." } },
+} as const satisfies Record<CompactionFailureKind, { readonly action: string; readonly message: Text }>;
 
 /** Improvement 230: why a `/compact` was refused and what to do; a refused `/compact` is never queued. */
 const COMPACT_REFUSED = {
-	engine: "엔진에 연결되지 않아 대화를 요약하지 않았습니다. 연결이 돌아온 뒤 /compact를 다시 보내 주세요.",
-	session: "세션을 교체하고 있어 대화를 요약하지 않았습니다. 교체가 끝난 뒤 /compact를 다시 보내 주세요.",
-	compacting: "이미 대화를 요약하고 있습니다. 요약이 끝난 뒤 필요하면 /compact를 다시 보내 주세요.",
-	retrying: "모델 요청을 재시도하고 있어 대화를 요약하지 않았습니다. 재시도가 끝난 뒤 /compact를 다시 보내 주세요.",
-	answering: "답변이 진행 중이라 대화를 요약하지 않았습니다. 답변이 끝난 뒤 /compact를 다시 보내 주세요.",
-} as const;
+	engine: { en: "The conversation was not summarized because the engine is not connected. Send /compact again after the connection returns.", ko: "엔진에 연결되지 않아 대화를 요약하지 않았습니다. 연결이 돌아온 뒤 /compact를 다시 보내 주세요." },
+	session: { en: "The conversation was not summarized because the session is being switched. Send /compact again after the switch finishes.", ko: "세션을 교체하고 있어 대화를 요약하지 않았습니다. 교체가 끝난 뒤 /compact를 다시 보내 주세요." },
+	compacting: { en: "The conversation is already being summarized. If needed, send /compact again after the summary finishes.", ko: "이미 대화를 요약하고 있습니다. 요약이 끝난 뒤 필요하면 /compact를 다시 보내 주세요." },
+	retrying: { en: "The conversation was not summarized because a model request is being retried. Send /compact again after the retry finishes.", ko: "모델 요청을 재시도하고 있어 대화를 요약하지 않았습니다. 재시도가 끝난 뒤 /compact를 다시 보내 주세요." },
+	answering: { en: "The conversation was not summarized because an answer is in progress. Send /compact again after the answer finishes.", ko: "답변이 진행 중이라 대화를 요약하지 않았습니다. 답변이 끝난 뒤 /compact를 다시 보내 주세요." },
+} as const satisfies Record<string, Text>;
+/** A compaction failure notice: what failed, then the recovery text of COMPACTION_RECOVERY. */
+const COMPACTION_FAILED: Text = { en: "Could not summarize the conversation. The earlier content was kept. {recovery}",
+	ko: "대화 요약에 실패했습니다. 이전 내용은 유지했습니다. {recovery}" };
 /** Improvement 230: the engine refused `/compact` and no terminal compaction event reported it. */
-const COMPACT_NOT_REPORTED = `대화 요약에 실패했습니다. 이전 내용은 유지했습니다. ${COMPACTION_RECOVERY.provider.message}`;
+function compactNotReported(): string {
+	return say(COMPACTION_FAILED, { recovery: say(COMPACTION_RECOVERY.provider.message) });
+}
 
 /** Bug 223: the longest provider error a compaction failure log line keeps, after its sensitive values are removed. */
 export const COMPACTION_ERROR_MAX_CHARS = 512;
@@ -226,7 +232,65 @@ function describeBlockers(blockers: readonly RotationBlocker[]): string {
 const HANDOFF_MAX_CHARS = 8000;
 const HANDOFF_LINE_CHARS = 600;
 const CONTEXT_OVERFLOW = /prompt is too long|context overflow/i;
-const COMPACTION_REQUIRED_MESSAGE = "대화 요약이 끝나지 않아 엔진이 이 메시지를 받지 않았습니다. 메시지는 기록에 남아 있고 자동으로 다시 보내지 않습니다. 요약 실패 원인을 해결하거나 '새 세션'을 눌러 주세요.";
+const COMPACTION_REQUIRED_MESSAGE: Text = {
+	en: "The engine did not receive this message because the conversation summary did not finish. The message stays in the history and will not be sent again automatically. Fix the cause of the summary failure or press 'New session'.",
+	ko: "대화 요약이 끝나지 않아 엔진이 이 메시지를 받지 않았습니다. 메시지는 기록에 남아 있고 자동으로 다시 보내지 않습니다. 요약 실패 원인을 해결하거나 '새 세션'을 눌러 주세요.",
+};
+
+/** Improvement 253: fixed hub text people read in the chat (notices, errors, cancel reasons, labels), chosen by say() when made. */
+export const HUB_TEXT = {
+	newConversation: { en: "New conversation", ko: "새 대화" },
+	engineDisconnected: { en: "The engine connection was lost.", ko: "엔진 연결이 끊겼습니다." },
+	recoveryFailed: { en: "Could not recover the previous work: {error}", ko: "이전 작업 복구 실패: {error}" },
+	closeChecking: { en: "Checking whether the session closed. The message will be delivered after the check.", ko: "세션 닫기 상태를 확인하고 있습니다. 메시지는 확인 후 전달합니다." },
+	workNotifyFailed: { en: "Could not send the work result notification: {error}", ko: "작업 결과 알림 실패: {error}" },
+	workReceiptUnknown: { en: "Could not confirm that the work result notification was received. The result record is kept.", ko: "작업 결과 알림의 수신을 확인하지 못했습니다. 결과 기록은 보존되어 있습니다." },
+	workReconcileFailed: { en: "Could not check the work result notifications: {error}", ko: "작업 결과 알림 대조 실패: {error}" },
+	inputQueued: { en: "The message is still in the engine queue. It will not be sent again automatically.", ko: "메시지가 엔진 대기열에 남아 있습니다. 자동 재전송하지 않습니다." },
+	inputConsumptionUnknown: { en: "Could not confirm that the message was processed. The record is kept, and the message will not be sent again automatically.", ko: "메시지의 실행 소비를 확인하지 못했습니다. 기록을 보존하며 자동 재전송하지 않습니다." },
+	queuedResumeFailed: { en: "Could not confirm that the queued input resumed: {error}", ko: "대기 입력 재개 확인 실패: {error}" },
+	userInputReconcileFailed: { en: "Could not check the user input: {error}", ko: "사용자 입력 대조 실패: {error}" },
+	sessionTransition: { en: "Switching session", ko: "세션 교체 중" },
+	sessionRotated: { en: "Switched to a new engine session ({reason}). The chat history on the screen stays as it is, and the next message continues in the new session.{extra}",
+		ko: "새 엔진 세션으로 교체했습니다 ({reason}). 화면의 대화 기록은 그대로이고, 다음 메시지부터 새 세션에서 이어집니다.{extra}" },
+	rotatedAfterFailure: { en: " The previous session file was kept, and messages the engine did not receive will not be sent again automatically.", ko: " 이전 세션 파일은 그대로 남겨 두었고, 받지 못한 메시지는 자동으로 다시 보내지 않습니다." },
+	closeResolved: { en: "Checked whether the session closed. Messages continue in the existing conversation.", ko: "세션 닫기 상태를 확인했습니다. 기존 대화에서 메시지 처리를 계속합니다." },
+	closeRecoveryExhausted: { en: "session_close_recovery_exhausted: {error}. The message is kept. Check the engine connection and the session list, then restart the gateway.",
+		ko: "session_close_recovery_exhausted: {error}. 메시지는 보관 중입니다. 엔진 연결과 세션 목록을 확인한 뒤 게이트웨이를 다시 시작하세요." },
+	rotationQuestionClosed: { en: "This question was closed by a session switch. If you answer it in the inbox, the answer goes to the new session.", ko: "세션 교체로 닫힌 질문입니다. 받은편지함에서 답하면 새 세션으로 전달됩니다." },
+	continuityProtected: { en: "{message}. The same engine session is kept. Fix the cause, then send an instruction to continue. The earlier input will not be sent again automatically.",
+		ko: "{message}. 같은 엔진 세션을 유지합니다. 원인을 해결한 뒤 계속할 지시를 보내 주세요. 이전 입력은 자동 재전송하지 않습니다." },
+	userStopped: { en: "The user stopped the task.", ko: "사용자가 작업을 중단했습니다." },
+	stopped: { en: "Stopped the task.", ko: "작업을 중단했습니다." },
+	modelResponseError: { en: "Model response error", ko: "모델 응답 오류" },
+	compactionStarted: { en: "Summarizing the conversation. Please wait until it finishes.", ko: "대화 내용을 요약하고 있습니다. 완료될 때까지 기다려 주세요." },
+	compactionCancelled: { en: "Cancelled the conversation summary. The earlier content and the same session are kept. The earlier input will not be sent again automatically.",
+		ko: "대화 요약을 취소했습니다. 이전 내용과 같은 세션을 유지합니다. 이전 입력은 자동으로 다시 보내지 않습니다." },
+	compactionCompleted: { en: "Finished summarizing the conversation. Continuing in the same session.", ko: "대화 요약을 완료했습니다. 같은 세션에서 계속합니다." },
+	turnEnded: { en: "The task finished.", ko: "작업이 끝났습니다." },
+	permissionTitle: { en: "Permission request: {tool}", ko: "권한 요청: {tool}" },
+	endedWhileOff: { en: "This question ended while the gateway was off.", ko: "게이트웨이가 꺼져 있던 동안 끝난 질문입니다." },
+	reattached: { en: "The gateway reconnected and continues to receive the work in progress.{recovered}", ko: "게이트웨이가 다시 연결돼 진행 중인 작업을 이어서 받습니다.{recovered}" },
+	sendReceiptUnknown: { en: "Could not confirm that the message was received after it was sent. To avoid running it twice, it will not be sent again automatically.",
+		ko: "메시지 전송 이후 수신을 확인하지 못했습니다. 중복 실행을 피하기 위해 자동 재전송하지 않습니다." },
+	recovered: { en: "Fetched the work results that finished while the gateway was off.{recovered}", ko: "게이트웨이가 꺼져 있던 동안 끝난 작업 결과를 가져왔습니다.{recovered}" },
+	interrupted: { en: "The work was interrupted. It was continued automatically {tries} times but did not finish. Check it, then give the instruction again.",
+		ko: "작업이 끊겨 자동으로 {tries}번 이어 보냈지만 끝나지 않았습니다. 확인 후 다시 지시해 주세요." },
+	autoContinue: { en: "Continuing the work a restart interrupted ({attempt}/{limit}).{recovered}", ko: "재시작으로 끊긴 작업을 이어서 진행합니다 ({attempt}/{limit}).{recovered}" },
+	recoveredOne: { en: " Filled in 1 missed answer.", ko: " 놓친 답변 1개를 채웠습니다." },
+	recoveredMany: { en: " Filled in {count} missed answers.", ko: " 놓친 답변 {count}개를 채웠습니다." },
+	multiSelect: { en: " (multiple choices allowed)", ko: " (여러 개 선택 가능)" },
+	questionUnreachable: { en: "The question window did not reach the web. Press Stop, then answer in the chat.", ko: "질문 창이 웹에 도착하지 않았습니다. 중단 버튼을 누른 뒤 채팅으로 답해 주세요." },
+} as const satisfies Record<string, Text>;
+
+/** Why a session was replaced. The user notice uses the UI language; the engine context keeps the Korean text. */
+const ROTATION_REASON = {
+	size: { en: "the session file reached {mb} MB", ko: "세션 파일이 {mb}MB에 닿음" },
+	compactions: { en: "compaction ran {count} more times", ko: "압축이 {count}번 더 이어짐" },
+	compaction_failed: { en: "the conversation summary failed {count} times in a row", ko: "대화 요약이 {count}번 연속 실패함" },
+	manual: { en: "requested directly", ko: "직접 요청" },
+	age: { en: "the session passed {hours} hours and is idle", ko: "세션이 {hours}시간을 넘겨 쉬는 중" },
+} as const satisfies Record<string, Text>;
 
 interface OpenResult {
 	sessionId: string;
@@ -819,7 +883,7 @@ export class Hub {
 	}
 
 	createConversation(title: string, agentId?: string): ConversationInfo {
-		const conv = this.store.createConversation(this.nextId("c"), title.trim() || "새 대화", agentId);
+		const conv = this.store.createConversation(this.nextId("c"), title.trim() || say(HUB_TEXT.newConversation), agentId);
 		this.emit("*", "conversation.created", conv);
 		this.publishActivity(conv.id);
 		return conv;
@@ -882,7 +946,7 @@ export class Hub {
 				rt.wake = null;
 				rt.notified.clear();
 				const scope = this.conversationScope(conv);
-				this.dialogs.cancelScope(scope, "엔진 연결이 끊겼습니다.");
+				this.dialogs.cancelScope(scope, say(HUB_TEXT.engineDisconnected));
 				for (const [id, card] of this.questions) {
 					if (card.scope !== scope) continue;
 					this.questions.delete(id);
@@ -945,7 +1009,7 @@ export class Hub {
 					this.activityRecoveryFailedGeneration = activityRecovery;
 					this.publishAllActivities();
 				}
-				if (!(error instanceof AgentSessionError)) this.emit(conv.id, "error", { message: `이전 작업 복구 실패: ${errorMessage(error)}` });
+				if (!(error instanceof AgentSessionError)) this.emit(conv.id, "error", { message: say(HUB_TEXT.recoveryFailed, { error: errorMessage(error) }) });
 			}
 		}
 	}
@@ -1002,7 +1066,7 @@ export class Hub {
 				}
 				this.scheduleCloseRecovery(convId);
 				this.emit(convId, "notice", { kind: "session-close-recovery", level: "info",
-					message: "세션 닫기 상태를 확인하고 있습니다. 메시지는 확인 후 전달합니다." });
+					message: say(HUB_TEXT.closeChecking) });
 				return;
 			}
 			await this.prompt(convId, prompt.text, prompt.images, input.seq, true, attachmentSnapshot, receipt !== undefined);
@@ -1059,7 +1123,7 @@ export class Hub {
 		const generation = this.generation;
 		const flight = this.injectWorkUpdates(convId, generation).catch((error) => {
 			if (this.omoStatus === "ready" && generation === this.generation) {
-				this.emit(convId, "error", { message: `작업 결과 알림 실패: ${errorMessage(error)}` });
+				this.emit(convId, "error", { message: say(HUB_TEXT.workNotifyFailed, { error: errorMessage(error) }) });
 			}
 		}).finally(() => {
 			if (rt.waking !== flight) return;
@@ -1121,7 +1185,7 @@ export class Hub {
 				if (!acknowledged && generation === this.generation && this.omoStatus === "ready" && rt.wake === wake) {
 					this.emit(convId, "notice", {
 						kind: "work-input-receipt-unknown", level: "warning",
-						input_seq: input.seq, message: "작업 결과 알림의 수신을 확인하지 못했습니다. 결과 기록은 보존되어 있습니다.",
+						input_seq: input.seq, message: say(HUB_TEXT.workReceiptUnknown),
 					});
 				}
 			}
@@ -1166,7 +1230,7 @@ export class Hub {
 			}
 		} catch (error) {
 			if (generation === this.generation && this.omoStatus === "ready") {
-				this.emit(conv, "error", { message: `작업 결과 알림 대조 실패: ${errorMessage(error)}` });
+				this.emit(conv, "error", { message: say(HUB_TEXT.workReconcileFailed, { error: errorMessage(error) }) });
 			}
 		}
 		if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId || rt.run !== run) return;
@@ -1186,7 +1250,7 @@ export class Hub {
 				await this.reconcileWorkInput(pendingWake.input, sessionId, generation, true);
 			} catch (error) {
 				if (generation === this.generation && this.omoStatus === "ready") {
-					this.emit(conv, "error", { message: `작업 결과 알림 대조 실패: ${errorMessage(error)}` });
+					this.emit(conv, "error", { message: say(HUB_TEXT.workReconcileFailed, { error: errorMessage(error) }) });
 				}
 			}
 			if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId || rt.run !== run) return;
@@ -1247,8 +1311,7 @@ export class Hub {
 						&& (event.data as { input_seq?: number }).input_seq === input.seq).at(-1);
 					if ((previous?.data as { kind?: string } | undefined)?.kind !== kind) this.emit(conv, "notice", {
 						kind, input_seq: input.seq, level: "warning",
-						message: queued ? "메시지가 엔진 대기열에 남아 있습니다. 자동 재전송하지 않습니다."
-							: "메시지의 실행 소비를 확인하지 못했습니다. 기록을 보존하며 자동 재전송하지 않습니다.",
+						message: say(queued ? HUB_TEXT.inputQueued : HUB_TEXT.inputConsumptionUnknown),
 					});
 					if (queued && data.native_identity && rt.atomicQueuedResume && state &&
 						state.isStreaming === false && typeof state.queueEpoch === "string") {
@@ -1259,7 +1322,7 @@ export class Hub {
 							sessionId, clientInputId: data.input_id, queueEpoch: state.queueEpoch,
 						}).catch((error) => {
 							if (generation === this.generation && this.omoStatus === "ready" && rt.sessionId === sessionId) {
-								this.emit(conv, "error", { message: `대기 입력 재개 확인 실패: ${errorMessage(error)}` });
+								this.emit(conv, "error", { message: say(HUB_TEXT.queuedResumeFailed, { error: errorMessage(error) }) });
 							}
 						});
 					}
@@ -1283,7 +1346,7 @@ export class Hub {
 			}
 		} catch (error) {
 			if (generation === this.generation && this.omoStatus === "ready" && rt.sessionId === sessionId) {
-				this.emit(conv, "error", { message: `사용자 입력 대조 실패: ${errorMessage(error)}` });
+				this.emit(conv, "error", { message: say(HUB_TEXT.userInputReconcileFailed, { error: errorMessage(error) }) });
 			}
 		} finally {
 			clearTimeout(timer);
@@ -1326,7 +1389,7 @@ export class Hub {
 		rt.rotating = true;
 		rt.rotationDone = latch.promise;
 		rt.finishRotation = latch.resolve;
-		this.emit(convId, "session.transition", { active: true, label: "세션 교체 중" }, false);
+		this.emit(convId, "session.transition", { active: true, label: say(HUB_TEXT.sessionTransition) }, false);
 		try {
 			const { sessionId } = await this.ensureSession(conv, true);
 			const readiness = await this.requireOmo().command<{
@@ -1450,7 +1513,7 @@ export class Hub {
 		const from = conv.threadId;
 		const sessionId = rt.sessionId;
 		// Synchronous from the check above to the new thread, so no prompt or rotation interleaves; no latch is needed.
-		this.emit(convId, "session.transition", { active: true, label: "세션 교체 중" }, false);
+		this.emit(convId, "session.transition", { active: true, label: say(HUB_TEXT.sessionTransition) }, false);
 		try {
 			if (sessionId) this.retireScopedQuestions(convId, sessionId);
 			rt.running = false;
@@ -1545,8 +1608,8 @@ export class Hub {
 		this.emit(convId, "conversation.thread", { threadId: to });
 		this.emit(convId, "session.rotated", { reason: retirement.reason, from: retirement.from, to });
 		this.emit(convId, "notice", { kind: "session-rotated", level: "info",
-			message: `새 엔진 세션으로 교체했습니다 (${this.reasonLabel(retirement.reason)}). 화면의 대화 기록은 그대로이고, 다음 메시지부터 새 세션에서 이어집니다.${
-				retirement.reason === "compaction_failed" ? " 이전 세션 파일은 그대로 남겨 두었고, 받지 못한 메시지는 자동으로 다시 보내지 않습니다." : ""}` });
+			message: say(HUB_TEXT.sessionRotated, { reason: this.reasonLabel(retirement.reason, serverLanguage()),
+				extra: retirement.reason === "compaction_failed" ? say(HUB_TEXT.rotatedAfterFailure) : "" }) });
 	}
 
 	private closeTimer(callback: () => void, ms: number): ReturnType<typeof setTimeout> {
@@ -1616,14 +1679,14 @@ export class Hub {
 					this.emit(convId, "session.close.resolved", { sessionId: data.sessionId, sessionPath: data.sessionPath,
 						outcome: present ? "retained" : "superseded", attempts: recovery.attempts });
 					this.emit(convId, "notice", { kind: "session-close-resolved", level: "info",
-						message: "세션 닫기 상태를 확인했습니다. 기존 대화에서 메시지 처리를 계속합니다." });
+						message: say(HUB_TEXT.closeResolved) });
 				}
 				this.closeRecoveries.delete(convId);
 			} catch (error) {
 				if (generation !== this.generation) return;
 				if (recovery.attempts >= (this.options.closeRecovery?.maxAttempts ?? 3)) {
 					recovery.exhausted = true;
-					this.emit(convId, "error", { message: `session_close_recovery_exhausted: ${errorMessage(error)}. 메시지는 보관 중입니다. 엔진 연결과 세션 목록을 확인한 뒤 게이트웨이를 다시 시작하세요.` });
+					this.emit(convId, "error", { message: say(HUB_TEXT.closeRecoveryExhausted, { error: errorMessage(error) }) });
 				}
 			} finally {
 				if (timeout !== undefined) this.clearCloseTimer(timeout);
@@ -1786,7 +1849,7 @@ export class Hub {
 			this.legacyQuestionHistoryAliases.delete(id);
 			this.emit(conv, "action.resolved", {
 				actionId: historyActionId,
-				answer: { kind: "cancel", reason: "세션 교체로 닫힌 질문입니다. 받은편지함에서 답하면 새 세션으로 전달됩니다." },
+				answer: { kind: "cancel", reason: say(HUB_TEXT.rotationQuestionClosed) },
 				by: "cancelled",
 			});
 		}
@@ -1819,12 +1882,13 @@ export class Hub {
 		);
 	}
 
-	private reasonLabel(reason: RotationReason): string {
+	/** `lang`: the UI language for the user notice, "ko" for the engine context (engine-facing text stays Korean). */
+	private reasonLabel(reason: RotationReason, lang: Language): string {
 		const hours = Math.round((this.options.rotation?.maxAgeMs ?? ROTATE_MAX_AGE_MS) / 3_600_000);
-		if (reason === "size") return `세션 파일이 ${Math.round((this.options.rotation?.forceMaxBytes ?? FORCE_ROTATE_MAX_BYTES) / 1024 / 1024)}MB에 닿음`;
-		if (reason === "compactions") return `압축이 ${this.options.rotation?.forceUpdateCompactions ?? FORCE_ROTATE_UPDATE_COMPACTIONS}번 더 이어짐`;
-		if (reason === "compaction_failed") return `대화 요약이 ${this.freshSessionCompactionFailures()}번 연속 실패함`;
-		return reason === "manual" ? "직접 요청" : `세션이 ${hours}시간을 넘겨 쉬는 중`;
+		if (reason === "size") return textIn(lang, ROTATION_REASON.size, { mb: Math.round((this.options.rotation?.forceMaxBytes ?? FORCE_ROTATE_MAX_BYTES) / 1024 / 1024) });
+		if (reason === "compactions") return textIn(lang, ROTATION_REASON.compactions, { count: this.options.rotation?.forceUpdateCompactions ?? FORCE_ROTATE_UPDATE_COMPACTIONS });
+		if (reason === "compaction_failed") return textIn(lang, ROTATION_REASON.compaction_failed, { count: this.freshSessionCompactionFailures() });
+		return reason === "manual" ? textIn(lang, ROTATION_REASON.manual) : textIn(lang, ROTATION_REASON.age, { hours });
 	}
 
 	/** Recent user/assistant lines from the gateway's own history, newest kept, within HANDOFF_MAX_CHARS. */
@@ -1845,7 +1909,7 @@ export class Hub {
 			lines.unshift(line);
 		}
 		return [
-			`[게이트웨이 알림] 이 대화는 새 엔진 세션으로 교체됐습니다 (${this.reasonLabel(reason)}).`,
+			`[게이트웨이 알림] 이 대화는 새 엔진 세션으로 교체됐습니다 (${this.reasonLabel(reason, "ko")}).`,
 			from ? `이전 세션의 전체 기록은 ${from} 에 남아 있습니다. 파일이 크니 필요할 때 끝부분이나 필요한 부분만 검색해서 보고, 전체를 읽지 마세요.` : "",
 			...this.handoffOpenItems(conv),
 			"아래는 직전 대화의 최근 부분입니다. 맥락으로만 참고하세요.",
@@ -1927,7 +1991,7 @@ export class Hub {
 			if (retired) return;
 			if (error instanceof AgentSessionError) return; // The definition failure was already persisted and broadcast.
 			const message = errorMessage(error);
-			this.emit(convId, "error", refused ? { kind: "compaction-required", message: COMPACTION_REQUIRED_MESSAGE } : this.continuityError(message));
+			this.emit(convId, "error", refused ? { kind: "compaction-required", message: say(COMPACTION_REQUIRED_MESSAGE) } : this.continuityError(message));
 		} finally {
 			releaseAdmission();
 		}
@@ -1937,7 +2001,7 @@ export class Hub {
 		if (!CONTEXT_OVERFLOW.test(message)) return { message };
 		return {
 			kind: "continuity-protected",
-			message: `${message}. 같은 엔진 세션을 유지합니다. 원인을 해결한 뒤 계속할 지시를 보내 주세요. 이전 입력은 자동 재전송하지 않습니다.`,
+			message: say(HUB_TEXT.continuityProtected, { message }),
 		};
 	}
 
@@ -1963,7 +2027,7 @@ export class Hub {
 		const rt = this.rt(convId);
 		if (!rt.sessionId || !rt.running) return;
 		await this.requireOmo().command("abort", { sessionId: rt.sessionId });
-		this.dialogs.cancelScope(this.conversationScope(convId), "사용자가 작업을 중단했습니다.");
+		this.dialogs.cancelScope(this.conversationScope(convId), say(HUB_TEXT.userStopped));
 	}
 
 	/**
@@ -1976,7 +2040,7 @@ export class Hub {
 		const conv = this.store.getConversation(convId);
 		if (!conv) return;
 		const rt = this.rt(convId);
-		const refuse = (message: string) => this.refuseCompact(convId, message, protectedPayload);
+		const refuse = (message: Text) => this.refuseCompact(convId, message, protectedPayload);
 		const held = () => rt.rotating || this.closeUncertain(convId) ? COMPACT_REFUSED.session
 			: this.manualCompactions.has(convId) ? COMPACT_REFUSED.compacting
 			: rt.running || rt.promptAdmissions.size > 0 || rt.waking !== null || this.store.pendingMainUsers(convId).length > 0
@@ -2016,15 +2080,15 @@ export class Hub {
 				if (reported) return;
 				if (!this.providerErrorChecker) this.providerErrorChecker = (await import("./security-check.ts")).defaultChecker();
 				console.error("manual_compaction_failed", JSON.stringify({ error: sanitizeProviderError(errorMessage(error), this.providerErrorChecker) ?? "unknown" }));
-				this.emit(convId, "error", { kind: "compaction-failed", action: "retry", message: COMPACT_NOT_REPORTED });
+				this.emit(convId, "error", { kind: "compaction-failed", action: "retry", message: compactNotReported() });
 			})
 			.catch((error) => console.error(`manual compaction: ${errorMessage(error)}`))
 			.finally(() => this.manualCompactions.delete(convId));
 	}
 
 	/** A security hold that released this `/compact` ends as failed (nothing was sent), not as an unconfirmed send. */
-	private refuseCompact(convId: string, message: string, protectedPayload: boolean): void {
-		this.emit(convId, "notice", { kind: "compact-refused", level: "warning", message });
+	private refuseCompact(convId: string, message: Text, protectedPayload: boolean): void {
+		this.emit(convId, "notice", { kind: "compact-refused", level: "warning", message: say(message) });
 		if (protectedPayload) throw new SecurityRuntimeError("dispatch_failed");
 	}
 
@@ -2175,9 +2239,9 @@ export class Hub {
 						? { engineTurn: { id: rt.statsTurnId, sessionId: rt.durableId, messageTimestamp: message.timestamp, messageIndex: rt.statsMessageIndex } } : {}),
 				});
 				if (message.stopReason === "aborted") {
-					this.emit(conv, "notice", { message: "작업을 중단했습니다.", level: "info" });
+					this.emit(conv, "notice", { message: say(HUB_TEXT.stopped), level: "info" });
 				} else if (message.stopReason === "error" || message.errorMessage) {
-					this.emit(conv, "error", this.continuityError(message.errorMessage ?? "모델 응답 오류"));
+					this.emit(conv, "error", this.continuityError(message.errorMessage ?? say(HUB_TEXT.modelResponseError)));
 				}
 				rt.itemId = null;
 				rt.itemText = "";
@@ -2210,7 +2274,7 @@ export class Hub {
 				const requestId = typeof event.requestId === "string" ? event.requestId : undefined;
 				this.emit(conv, "session.compaction", { status: "running", requestId, ...(event.reason === "manual" ? { reason: "manual" } : {}) });
 				this.emit(conv, "notice", { kind: "compaction-started", level: "info", requestId,
-					message: "대화 내용을 요약하고 있습니다. 완료될 때까지 기다려 주세요." });
+					message: say(HUB_TEXT.compactionStarted) });
 				return;
 			}
 			case "compaction_end": {
@@ -2224,12 +2288,12 @@ export class Hub {
 				switch (outcome.status) {
 					case "cancelled":
 						this.emit(conv, "notice", { kind: "compaction-cancelled", level: "warning", requestId,
-							message: "대화 요약을 취소했습니다. 이전 내용과 같은 세션을 유지합니다. 이전 입력은 자동으로 다시 보내지 않습니다." });
+							message: say(HUB_TEXT.compactionCancelled) });
 						break;
 					case "failed": {
 						const recovery = COMPACTION_RECOVERY[outcome.failureKind];
 						this.emit(conv, "error", { kind: "compaction-failed", requestId, failureKind: outcome.failureKind,
-							action: recovery.action, message: `대화 요약에 실패했습니다. 이전 내용은 유지했습니다. ${recovery.message}` });
+							action: recovery.action, message: say(COMPACTION_FAILED, { recovery: say(recovery.message) }) });
 						void this.logCompactionFailure(outcome.failureKind, event.failure)
 							.catch((error) => console.error(`compaction failure log: ${errorMessage(error)}`));
 						if (this.compactionFailuresInRow(conv) >= this.freshSessionCompactionFailures()) this.openFreshSession(conv);
@@ -2237,7 +2301,7 @@ export class Hub {
 					}
 					case "completed":
 						this.emit(conv, "notice", { kind: "compaction-completed", level: "info", requestId,
-							message: "대화 요약을 완료했습니다. 같은 세션에서 계속합니다." });
+							message: say(HUB_TEXT.compactionCompleted) });
 						break;
 				}
 				return;
@@ -2248,7 +2312,7 @@ export class Hub {
 				rt.statsMessageIndex = 0;
 				this.publishActivity(conv);
 				this.unwatchConversation(conv);
-				this.dialogs.cancelScope(owner.scope, "작업이 끝났습니다.");
+				this.dialogs.cancelScope(owner.scope, say(HUB_TEXT.turnEnded));
 				if (this.decisions) {
 					void this.reconcileDecisionMain(conv)
 						.then(() => this.decisions?.settled(owner.scope))
@@ -2325,7 +2389,7 @@ export class Hub {
 				legacyActionIds: [requestId],
 				method: method as DialogMethod,
 				permission,
-				title: permission ? `권한 요청: ${firstLine?.slice(PERMISSION_PREFIX.length).trim() ?? ""}` : (firstLine ?? ""),
+				title: permission ? say(HUB_TEXT.permissionTitle, { tool: firstLine?.slice(PERMISSION_PREFIX.length).trim() ?? "" }) : (firstLine ?? ""),
 				detail: detailParts.filter(Boolean).join("\n\n"),
 				options: Array.isArray(event.options) ? (event.options as unknown[]).map(String) : [],
 			},
@@ -2437,12 +2501,12 @@ export class Hub {
 			this.questions.delete(id);
 			const historyActionId = this.legacyQuestionHistoryAliases.get(id) ?? id;
 			this.legacyQuestionHistoryAliases.delete(id);
-			this.emit(owner.conv, "action.resolved", { actionId: historyActionId, answer: { kind: "cancel", reason: "게이트웨이가 꺼져 있던 동안 끝난 질문입니다." }, by: "cancelled" });
+			this.emit(owner.conv, "action.resolved", { actionId: historyActionId, answer: { kind: "cancel", reason: say(HUB_TEXT.endedWhileOff) }, by: "cancelled" });
 		}
 		for (const id of this.openQuestionCards(owner.conv, owner.scope)) {
 			if (live.has(id)) continue;
 			if (this.store.getDecisionByAlias(owner.scope, id)?.sourceRequestId.startsWith("legacy:")) continue;
-			this.emit(owner.conv, "action.resolved", { actionId: id, answer: { kind: "cancel", reason: "게이트웨이가 꺼져 있던 동안 끝난 질문입니다." }, by: "cancelled" });
+			this.emit(owner.conv, "action.resolved", { actionId: id, answer: { kind: "cancel", reason: say(HUB_TEXT.endedWhileOff) }, by: "cancelled" });
 		}
 	}
 
@@ -2576,7 +2640,7 @@ export class Hub {
 		const recovered = this.emitMissedAnswers(conv.id, assistantTexts(currentEntries));
 		if (!this.hasUnfinishedTurn(conv.id)) return;
 		if (rt.running) {
-			this.emit(conv.id, "notice", { kind: "reattached", level: "info", message: `게이트웨이가 다시 연결돼 진행 중인 작업을 이어서 받습니다.${recoveredNote(recovered)}` });
+			this.emit(conv.id, "notice", { kind: "reattached", level: "info", message: say(HUB_TEXT.reattached, { recovered: recoveredNote(recovered) }) });
 			return;
 		}
 		if (turn.source.origin === "work_update") {
@@ -2598,12 +2662,12 @@ export class Hub {
 			this.emit(conv.id, "notice", {
 				kind: "user-input-receipt-unknown", level: "warning",
 				message_seq: turn.source.input_ref.message_seq,
-				message: "메시지 전송 이후 수신을 확인하지 못했습니다. 중복 실행을 피하기 위해 자동 재전송하지 않습니다.",
+				message: say(HUB_TEXT.sendReceiptUnknown),
 			});
 			return;
 		}
 		if (turnFinished(currentEntries)) {
-			this.emit(conv.id, "notice", { kind: "recovered", level: "info", message: `게이트웨이가 꺼져 있던 동안 끝난 작업 결과를 가져왔습니다.${recoveredNote(recovered)}` });
+			this.emit(conv.id, "notice", { kind: "recovered", level: "info", message: say(HUB_TEXT.recovered, { recovered: recoveredNote(recovered) }) });
 			this.completeTurn(conv.id, "completed");
 			rt.wake?.release?.();
 			rt.wake = null;
@@ -2613,7 +2677,7 @@ export class Hub {
 			.eventsAfter(conv.id, this.store.lastSeq(conv.id, "message.user"))
 			.filter((e) => e.type === "notice" && (e.data as { kind?: string }).kind === "auto-continue").length;
 		if (tries >= AUTO_CONTINUE_LIMIT) {
-			this.emit(conv.id, "notice", { kind: "interrupted", level: "warning", message: `작업이 끊겨 자동으로 ${tries}번 이어 보냈지만 끝나지 않았습니다. 확인 후 다시 지시해 주세요.` });
+			this.emit(conv.id, "notice", { kind: "interrupted", level: "warning", message: say(HUB_TEXT.interrupted, { tries }) });
 			this.completeTurn(conv.id, "interrupted");
 			rt.wake?.release?.();
 			rt.wake = null;
@@ -2623,7 +2687,7 @@ export class Hub {
 			|| currentEntries.some((e) => e.type === "message" && e.role === "user");
 		const lastUser = this.store.getEvent(turn.source.input_ref.message_seq)?.data as { text?: string; images?: string[] } | undefined;
 		const message = promptReached || !lastUser?.text ? CONTINUE_PROMPT : lastUser.text;
-		this.emit(conv.id, "notice", { kind: "auto-continue", level: "warning", message: `재시작으로 끊긴 작업을 이어서 진행합니다 (${tries + 1}/${AUTO_CONTINUE_LIMIT}).${recoveredNote(recovered)}` });
+		this.emit(conv.id, "notice", { kind: "auto-continue", level: "warning", message: say(HUB_TEXT.autoContinue, { attempt: tries + 1, limit: AUTO_CONTINUE_LIMIT, recovered: recoveredNote(recovered) }) });
 		await this.prompt(conv.id, message, promptReached ? [] : lastUser?.images ?? [], turn.source.input_ref.message_seq);
 	}
 
@@ -3006,9 +3070,9 @@ function unreachableQuestionText(args: unknown): string {
 	const questions = ((args as { questions?: unknown } | undefined)?.questions ?? []) as Partial<QuestionItem>[];
 	const lines = questions.map((q) => {
 		const options = (q.options ?? []).map((o) => o.label).join(" / ");
-		return `- ${q.header ? `[${q.header}] ` : ""}${q.question ?? ""}${q.multiSelect ? " (여러 개 선택 가능)" : ""}${options ? `: ${options}` : ""}`;
+		return `- ${q.header ? `[${q.header}] ` : ""}${q.question ?? ""}${q.multiSelect ? say(HUB_TEXT.multiSelect) : ""}${options ? `: ${options}` : ""}`;
 	});
-	return ["질문 창이 웹에 도착하지 않았습니다. 중단 버튼을 누른 뒤 채팅으로 답해 주세요.", ...lines].join("\n");
+	return [say(HUB_TEXT.questionUnreachable), ...lines].join("\n");
 }
 
 /** 2026-09-26T15:43:01.123Z -> 20260926T154301Z */
@@ -3079,8 +3143,10 @@ function turnFinished(entries: readonly LedgerEntry[]): boolean {
 	return last?.role === "assistant" && last.stopReason === "stop";
 }
 
-function recoveredNote(count: number): string {
-	return count > 0 ? ` 놓친 답변 ${count}개를 채웠습니다.` : "";
+/** The sentence added to a recovery notice for answers the gateway filled in while it was away (exported for tests). */
+export function recoveredNote(count: number): string {
+	if (count <= 0) return "";
+	return count === 1 ? say(HUB_TEXT.recoveredOne) : say(HUB_TEXT.recoveredMany, { count });
 }
 
 function errorMessage(error: unknown): string {

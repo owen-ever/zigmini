@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { say, type Text } from "./server-text.ts";
 
 /**
  * Improvement 250: the formal verification setting. One overall switch plus one switch per tool in FORMAL_TOOLS (only
@@ -17,7 +18,7 @@ export interface FormalArtifact { readonly name: string; readonly url: string; r
 export interface FormalTool {
 	readonly id: string;
 	readonly label: string;
-	readonly description: string;
+	readonly description: Text;
 	/** Homebrew formulas; each must provide `<brew --prefix formula>/bin/java` when `java` names it. */
 	readonly brew: readonly string[];
 	readonly java?: string;
@@ -29,7 +30,10 @@ export interface FormalTool {
 export const FORMAL_TOOLS: readonly FormalTool[] = [{
 	id: "tla-tlc",
 	label: "TLA+ (TLC 1.7.4)",
-	description: "동시 실행 설계(세션 교체 등)의 모든 실행 순서를 검사합니다. Homebrew openjdk@21과 tla2tools.jar 1.7.4를 설치합니다.",
+	description: {
+		en: "Checks every execution order of concurrent designs (such as session replacement). Installs Homebrew openjdk@21 and tla2tools.jar 1.7.4.",
+		ko: "동시 실행 설계(세션 교체 등)의 모든 실행 순서를 검사합니다. Homebrew openjdk@21과 tla2tools.jar 1.7.4를 설치합니다.",
+	},
 	brew: ["openjdk@21"],
 	java: "openjdk@21",
 	artifacts: [{
@@ -50,15 +54,21 @@ export interface ToolState {
 export interface FormalState { readonly enabled: boolean; readonly busy: boolean; readonly error: string | null; readonly tools: readonly ToolState[] }
 export interface Installed { readonly java: string | null; readonly files: Readonly<Record<string, string>> }
 
-export const FORMAL_ERRORS: Readonly<Record<string, string>> = {
-	brew_missing: "Homebrew(brew)를 찾지 못했습니다. https://brew.sh 에서 Homebrew를 설치한 뒤 다시 켜세요.",
-	brew_failed: "brew install이 실패했습니다.",
-	java_missing: "설치한 Java를 찾지 못했습니다.",
-	download_failed: "도구 파일을 내려받지 못했습니다.",
-	size_mismatch: "내려받은 파일의 크기가 고정값과 다릅니다.",
-	hash_mismatch: "내려받은 파일의 SHA-256이 고정값과 다릅니다.",
-	install_failed: "켜진 도구를 하나도 설치하지 못해 형식 검증을 껐습니다.",
+export const FORMAL_ERRORS: Readonly<Record<string, Text>> = {
+	brew_missing: { en: "Homebrew (brew) was not found. Install Homebrew from https://brew.sh, then turn this on again.", ko: "Homebrew(brew)를 찾지 못했습니다. https://brew.sh 에서 Homebrew를 설치한 뒤 다시 켜세요." },
+	brew_failed: { en: "brew install failed.", ko: "brew install이 실패했습니다." },
+	java_missing: { en: "The installed Java was not found.", ko: "설치한 Java를 찾지 못했습니다." },
+	download_failed: { en: "The tool files could not be downloaded.", ko: "도구 파일을 내려받지 못했습니다." },
+	size_mismatch: { en: "The size of the downloaded file differs from the pinned value.", ko: "내려받은 파일의 크기가 고정값과 다릅니다." },
+	hash_mismatch: { en: "The SHA-256 of the downloaded file differs from the pinned value.", ko: "내려받은 파일의 SHA-256이 고정값과 다릅니다." },
+	install_failed: { en: "No enabled tool could be installed, so formal verification was turned off.", ko: "켜진 도구를 하나도 설치하지 못해 형식 검증을 껐습니다." },
 };
+
+/** The error text of a code in the current language; an unknown code stays as the code. */
+function errorText(code: string): string {
+	const text = FORMAL_ERRORS[code];
+	return text === undefined ? code : say(text);
+}
 
 export function readFormalSettings(file: string, tools: readonly FormalTool[] = FORMAL_TOOLS): FormalSettings {
 	let raw: unknown = null;
@@ -176,7 +186,7 @@ export async function installTool(tool: FormalTool, toolsDir: string, deps: Form
 }
 
 function message(error: unknown): string {
-	if (error instanceof InstallError) return `${FORMAL_ERRORS[error.code] ?? error.code}${error.detail ? ` (${error.detail})` : ""}`;
+	if (error instanceof InstallError) return `${errorText(error.code)}${error.detail ? ` (${error.detail})` : ""}`;
 	return error instanceof Error ? error.message : String(error);
 }
 
@@ -203,7 +213,7 @@ export class FormalVerification {
 				const status: ToolStatus = known?.status === "installing" ? "installing"
 					: installedTool(tool, this.toolsDir) !== null ? "installed"
 					: known?.status === "failed" ? "failed" : enabled ? "not_installed" : "off";
-				return { id: tool.id, label: tool.label, description: tool.description, enabled, status, error: status === "failed" ? known?.error ?? null : null };
+				return { id: tool.id, label: tool.label, description: say(tool.description), enabled, status, error: status === "failed" ? known?.error ?? null : null };
 			}),
 		};
 	}
@@ -223,7 +233,7 @@ export class FormalVerification {
 		}
 		if (this.deps.brew() === null) {
 			this.save({ ...this.settings, enabled: false });
-			this.error = FORMAL_ERRORS.brew_missing!;
+			this.error = errorText("brew_missing");
 			return this.emit();
 		}
 		this.save({ ...this.settings, enabled: true });
@@ -262,7 +272,7 @@ export class FormalVerification {
 			}
 			if (overall && failed === tools.length) {
 				this.save({ ...this.settings, enabled: false });
-				this.error = FORMAL_ERRORS.install_failed!;
+				this.error = errorText("install_failed");
 			}
 		})().finally(() => {
 			this.running = null;

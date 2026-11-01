@@ -87,7 +87,7 @@ test("trusted HTTP lifecycle creates, edits, clones, closes, hides and restores 
 		const clone: Agent = await (await t.api(`/${created.id}/clone`, "POST")).json();
 		expect(clone.id).not.toBe(created.id);
 		expect(clone.convId).not.toBe(created.convId);
-		expect(clone.name).toBe("Coach 사본");
+		expect(clone.name).toBe("Coach copy");
 		const files: { path: string; type: string; size: number }[] = await (await t.api(`/${clone.id}/files`)).json();
 		expect(files).toContainEqual({ path: "source/reference.txt", type: "file", size: 8 });
 		const rows: Record<string, unknown>[] = await (await t.api()).json();

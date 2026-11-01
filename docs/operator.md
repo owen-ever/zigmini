@@ -31,7 +31,7 @@ A failed save keeps the last confirmed choice and shows Retry.
 
 ## Screen language
 
-`GET/PUT /api/settings/language` reads and sets the gateway-wide screen language, `{ "language": "en" }` or `{ "language": "ko" }`. It is stored in the gateway home file `language` (`~/.zigmini/language`, the file the setup wizard writes); a missing or invalid file means English. A change publishes `ui-language.updated`.
+`GET/PUT /api/settings/language` reads and sets the gateway-wide screen language, `{ "language": "en" }` or `{ "language": "ko" }`. It is stored in the gateway home file `language` (`~/.zigmini/language`, the file the setup wizard writes); a missing or invalid file means English. A change publishes `ui-language.updated`. The gateway server also writes its fixed messages for people in this language (improvement 253): HTTP `message` fields, chat notices and errors, update progress and results, notification titles, `/version` and `/usage` replies and slash command descriptions. It reads the file each time it makes a message, so no restart is needed. Machine values (`error`/`code` fields, event types), text sent to the engine, log lines and terminal CLI output don't change. The profile defaults follow the language too ("Me"/"나", "Zig"/"지그"); a name the user set is kept.
 Activation reads persisted native history locally instead of opening dormant
 sessions and transferring their complete history over RPC. Existing replies
 remain suppressed; eligible replies written while disconnected are recovered.

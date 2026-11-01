@@ -6,6 +6,7 @@ import type { InstallKind } from "../runtime/install-kind.ts";
 import { type Origin, REQUEST_FILE, type UpdateRequest, readState, updateDir, updateRunning, writeJson, writeState } from "./state.ts";
 import { TargetError, type TargetInfo } from "./target.ts";
 import { engineBuildId } from "../engine/build-id.ts";
+import { say, type Text } from "../server-text.ts";
 
 /**
  * POST /api/update and POST /api/update/consent in the gateway (plan Todo 23). The pre-check refuses with 409 and a
@@ -13,13 +14,28 @@ import { engineBuildId } from "../engine/build-id.ts";
  * connection, writes request.json and starts the one-shot helper job.
  */
 
-export const BUSY_MESSAGE = "진행 중인 턴이 끊깁니다";
-export const CONSENT_ON_MAC_MESSAGE = "맥에서 새 권한 안내에 동의해야 합니다";
-export const ROLLBACK_SCHEMA_WARNING = "되돌리면 옛 엔진이 공유 폴더를 읽지 못할 수 있습니다";
-export const UNKNOWN_SCHEMA_LINE = "새 엔진이 공유 스키마를 몇으로 올리는지 알 수 없습니다.";
-export const CHECKOUT_MESSAGE = "이 설치(checkout)는 저장소에서 배포합니다. 업데이트는 npm 설치에서만 씁니다";
+export const BUSY_MESSAGE: Text = { en: "Running turns will be cut off", ko: "진행 중인 턴이 끊깁니다" };
+export const CONSENT_ON_MAC_MESSAGE: Text = { en: "You must agree to the new permission notice on the Mac", ko: "맥에서 새 권한 안내에 동의해야 합니다" };
+export const ROLLBACK_SCHEMA_WARNING: Text = { en: "If you roll back, the old engine may not be able to read the shared folder", ko: "되돌리면 옛 엔진이 공유 폴더를 읽지 못할 수 있습니다" };
+export const UNKNOWN_SCHEMA_LINE: Text = { en: "Cannot tell which shared schema version the new engine upgrades to.", ko: "새 엔진이 공유 스키마를 몇으로 올리는지 알 수 없습니다." };
+export const CHECKOUT_MESSAGE: Text = { en: "This installation (checkout) is deployed from the repository. Updates only work for npm installations", ko: "이 설치(checkout)는 저장소에서 배포합니다. 업데이트는 npm 설치에서만 씁니다" };
 
-export const DRAINING_MESSAGE = "이전 업데이트가 아직 이전 세대를 정리하고 있습니다. 정리가 끝난 뒤 다시 하세요";
+export const DRAINING_MESSAGE: Text = { en: "The previous update is still cleaning up the old generation. Try again after the cleanup finishes", ko: "이전 업데이트가 아직 이전 세대를 정리하고 있습니다. 정리가 끝난 뒤 다시 하세요" };
+
+const PENDING_QUESTIONS: Text = { en: "{count} question(s) are waiting for an answer. Answer them in the Inbox first. You can update after that.", ko: "답을 기다리는 질문이 {count}개 있습니다. 확인함에서 먼저 답해 주세요. 답한 뒤 업데이트할 수 있습니다." };
+const SCHEMA_UNREADABLE: Text = { en: "Engine {omo} of {version} (supports {supported}) cannot read the shared folder schema {store}, so the update was not applied. A version that supports schema {store} is required", ko: "공유 폴더 스키마 {store}를 {version}의 엔진 {omo}(지원 {supported})이 읽지 못해 업데이트하지 않았습니다. 스키마 {store}를 지원하는 버전이 필요합니다" };
+const STORE_SCHEMA_LINE: Text = { en: "Store schema {store}", ko: "저장소 스키마 {store}" };
+const TARGET_SUPPORT_LINE: Text = { en: "Target engine supports {supported}", ko: "대상 엔진 지원 {supported}" };
+const IN_PROGRESS: Text = { en: "An update is already in progress", ko: "업데이트가 이미 진행 중입니다" };
+const SAME_VERSION: Text = { en: "Already on {version}", ko: "이미 {version}입니다" };
+const CONSENT_REQUIRED: Text = { en: "You must agree to the new permission notice (notice version {version}) before updating", ko: "새 권한 안내(안내문 버전 {version})에 동의해야 업데이트합니다" };
+const BAD_UPDATE_BODY: Text = { en: "The body must be { version?, force?, confirmSchema? }", ko: "본문은 { version?, force?, confirmSchema? } 입니다" };
+const TARGET_CHECK_FAILED: Text = { en: "Could not check the target version: {error}", ko: "대상 버전을 확인하지 못했습니다: {error}" };
+const BACKUP_FAILED: Text = { en: "DB backup failed: {error}", ko: "DB 백업 실패: {error}" };
+const HELPER_START_FAILED: Text = { en: "Could not start the update helper: {error}", ko: "업데이트 도우미를 시작하지 못했습니다: {error}" };
+const BAD_CONSENT_BODY: Text = { en: "The body must be { version, noticeVersion, answer }", ko: "본문은 { version, noticeVersion, answer } 입니다" };
+const DECLINED: Text = { en: "Update cancelled because you did not agree", ko: "동의하지 않아 업데이트하지 않습니다" };
+const NOTICE_CHANGED: Text = { en: "The permission notice changed in the meantime. Check it again", ko: "권한 안내문이 그사이 바뀌었습니다. 다시 확인하세요" };
 
 export type RefusalCode = "not_updatable" | "in_progress" | "same_version" | "busy" | "consent_on_mac" | "consent_required" | "schema_confirm" | "pending_questions" | typeof SCHEMA_INCOMPATIBLE;
 
@@ -41,7 +57,7 @@ export interface Refusal {
  */
 export function questionRefusal(titles: readonly string[]): Refusal | null {
 	if (titles.length === 0) return null;
-	return { ok: false, code: "pending_questions", message: `답을 기다리는 질문이 ${titles.length}개 있습니다. 확인함에서 먼저 답해 주세요. 답한 뒤 업데이트할 수 있습니다.`,
+	return { ok: false, code: "pending_questions", message: say(PENDING_QUESTIONS, { count: titles.length }),
 		count: titles.length, titles };
 }
 
@@ -73,9 +89,9 @@ export function pendingMatches(pending: ConsentRecord | null, notice: Permission
 /** The lines to confirm before an engine change, or null when the shared store needs no warning. */
 export function schemaLines(target: TargetInfo, store: StoreReading, globalEngine: string | null): readonly string[] | null {
 	const next = target.engine?.threadSchema ?? null;
-	if (next === null) return [UNKNOWN_SCHEMA_LINE, ROLLBACK_SCHEMA_WARNING];
+	if (next === null) return [say(UNKNOWN_SCHEMA_LINE), say(ROLLBACK_SCHEMA_WARNING)];
 	const notice = updateSchemaNotice({ store, next, other: globalEngine === null ? null : { version: globalEngine, supported: null } });
-	return notice.confirm ? [...notice.lines, ROLLBACK_SCHEMA_WARNING] : null;
+	return notice.confirm ? [...notice.lines, say(ROLLBACK_SCHEMA_WARNING)] : null;
 }
 
 /**
@@ -85,27 +101,27 @@ export function schemaLines(target: TargetInfo, store: StoreReading, globalEngin
 export function schemaRefusal(target: TargetInfo, store: StoreReading): Refusal | null {
 	const found = storeIncompatibility(store, target.engine?.threadSchema ?? null);
 	if (found === null) return null;
-	return refuse(SCHEMA_INCOMPATIBLE, `공유 폴더 스키마 ${found.store}를 ${target.version}의 엔진 ${target.engine?.omo ?? ""}(지원 ${found.supported})이 읽지 못해 업데이트하지 않았습니다. 스키마 ${found.store}를 지원하는 버전이 필요합니다`,
-		{ lines: [`저장소 스키마 ${found.store}`, `대상 엔진 지원 ${found.supported}`] });
+	return refuse(SCHEMA_INCOMPATIBLE, say(SCHEMA_UNREADABLE, { store: found.store, version: target.version, omo: target.engine?.omo ?? "", supported: found.supported }),
+		{ lines: [say(STORE_SCHEMA_LINE, { store: found.store }), say(TARGET_SUPPORT_LINE, { supported: found.supported })] });
 }
 
 export function precheck(input: PrecheckInput): Precheck {
-	if (input.kind !== "npm") return refuse("not_updatable", CHECKOUT_MESSAGE);
-	if (input.running) return refuse("in_progress", "업데이트가 이미 진행 중입니다");
-	if (input.target.version === input.current.version) return refuse("same_version", `이미 ${input.current.version}입니다`);
+	if (input.kind !== "npm") return refuse("not_updatable", say(CHECKOUT_MESSAGE));
+	if (input.running) return refuse("in_progress", say(IN_PROGRESS));
+	if (input.target.version === input.current.version) return refuse("same_version", say(SAME_VERSION, { version: input.current.version }));
 	const incompatible = schemaRefusal(input.target, input.store);
 	if (incompatible !== null) return incompatible;
-	if (input.busy && !input.force && input.target.handoff !== true) return refuse("busy", BUSY_MESSAGE);
+	if (input.busy && !input.force && input.target.handoff !== true) return refuse("busy", say(BUSY_MESSAGE));
 	const notice = input.target.notice;
 	const noticeChanged = input.consent?.noticeVersion !== notice.version;
-	if (noticeChanged && input.origin === "app") return refuse("consent_on_mac", CONSENT_ON_MAC_MESSAGE);
+	if (noticeChanged && input.origin === "app") return refuse("consent_on_mac", say(CONSENT_ON_MAC_MESSAGE));
 	if (noticeChanged && !pendingMatches(input.pending, notice)) {
-		return refuse("consent_required", `새 권한 안내(안내문 버전 ${notice.version})에 동의해야 업데이트합니다`, { notice });
+		return refuse("consent_required", say(CONSENT_REQUIRED, { version: notice.version }), { notice });
 	}
 	const engineChanged = input.target.engine !== null && (input.current.engineOmo === null ||
 		engineBuildId(input.target.engine.omo, input.target.engine.revision) !== engineBuildId(input.current.engineOmo, input.current.engineRevision));
 	const lines = engineChanged && !input.confirmSchema ? schemaLines(input.target, input.store, input.globalEngine) : null;
-	if (lines !== null) return refuse("schema_confirm", ROLLBACK_SCHEMA_WARNING, { lines });
+	if (lines !== null) return refuse("schema_confirm", say(ROLLBACK_SCHEMA_WARNING), { lines });
 	return { ok: true, noticeChanged, engineChanged };
 }
 
@@ -150,17 +166,17 @@ function stamp(now: Date): string {
 
 export async function requestUpdate(raw: unknown, origin: Origin, deps: UpdateApiDeps): Promise<ApiAnswer> {
 	const body = parseUpdateBody(raw);
-	if (body === null) return { status: 400, body: { ok: false, code: "bad_request", message: "본문은 { version?, force?, confirmSchema? } 입니다" } };
-	if (deps.kind !== "npm") return { status: 409, body: refuse("not_updatable", CHECKOUT_MESSAGE) };
-	if (updateRunning(readState(deps.home), deps.now().getTime())) return { status: 409, body: refuse("in_progress", "업데이트가 이미 진행 중입니다") };
-	if (deps.draining?.() === true) return { status: 409, body: refuse("in_progress", DRAINING_MESSAGE) };
+	if (body === null) return { status: 400, body: { ok: false, code: "bad_request", message: say(BAD_UPDATE_BODY) } };
+	if (deps.kind !== "npm") return { status: 409, body: refuse("not_updatable", say(CHECKOUT_MESSAGE)) };
+	if (updateRunning(readState(deps.home), deps.now().getTime())) return { status: 409, body: refuse("in_progress", say(IN_PROGRESS)) };
+	if (deps.draining?.() === true) return { status: 409, body: refuse("in_progress", say(DRAINING_MESSAGE)) };
 	const waiting = questionRefusal(deps.questions());
 	if (waiting !== null) return { status: 409, body: waiting };
 	let target: TargetInfo;
 	try {
 		target = await deps.resolve(body.version);
 	} catch (error) {
-		const message = error instanceof TargetError ? error.message : `대상 버전을 확인하지 못했습니다: ${error instanceof Error ? error.message : String(error)}`;
+		const message = error instanceof TargetError ? error.message : say(TARGET_CHECK_FAILED, { error: error instanceof Error ? error.message : String(error) });
 		return { status: 502, body: { ok: false, code: "target_unavailable", message } };
 	}
 	const check = precheck({ kind: deps.kind, origin, current: deps.current, target, consent: deps.consent(), pending: deps.pending(), busy: deps.busy(),
@@ -173,7 +189,7 @@ export async function requestUpdate(raw: unknown, origin: Origin, deps: UpdateAp
 	try {
 		deps.snapshot(backup);
 	} catch (error) {
-		return { status: 500, body: { ok: false, code: "backup_failed", message: `DB 백업 실패: ${error instanceof Error ? error.message : String(error)}` } };
+		return { status: 500, body: { ok: false, code: "backup_failed", message: say(BACKUP_FAILED, { error: error instanceof Error ? error.message : String(error) }) } };
 	}
 	const request: UpdateRequest = { id, from: deps.current.version, to: target.version, source: target.source, noticeChanged: check.noticeChanged,
 		engineChanged: check.engineChanged, backup, origin, requestedAt: now.toISOString() };
@@ -182,7 +198,7 @@ export async function requestUpdate(raw: unknown, origin: Origin, deps: UpdateAp
 	const failed = await deps.launch();
 	if (failed !== null) {
 		writeState(deps.home, { id, from: request.from, to: request.to, phase: "done", at: now.toISOString(), result: { ok: false, from: request.from, to: request.to,
-			rolledBack: false, logPath: "", message: `업데이트 도우미를 시작하지 못했습니다: ${failed}`, omo: null, finishedAt: now.toISOString() } });
+			rolledBack: false, logPath: "", message: say(HELPER_START_FAILED, { error: failed }), omo: null, finishedAt: now.toISOString() } });
 		return { status: 500, body: { ok: false, code: "helper_failed", message: failed } };
 	}
 	return { status: 202, body: { ok: true, id, from: request.from, to: request.to } };
@@ -191,18 +207,18 @@ export async function requestUpdate(raw: unknown, origin: Origin, deps: UpdateAp
 /** The web window's (or the terminal's) `동의` for the target's new notice, kept as consent.pending.json until the helper promotes it. */
 export async function acceptUpdateConsent(raw: unknown, deps: Pick<UpdateApiDeps, "kind" | "home" | "resolve" | "now">): Promise<ApiAnswer> {
 	const { version, noticeVersion, answer } = (raw ?? {}) as Record<string, unknown>;
-	if (deps.kind !== "npm") return { status: 409, body: refuse("not_updatable", CHECKOUT_MESSAGE) };
+	if (deps.kind !== "npm") return { status: 409, body: refuse("not_updatable", say(CHECKOUT_MESSAGE)) };
 	if (typeof version !== "string" || typeof noticeVersion !== "number" || typeof answer !== "string") {
-		return { status: 400, body: { ok: false, code: "bad_request", message: "본문은 { version, noticeVersion, answer } 입니다" } };
+		return { status: 400, body: { ok: false, code: "bad_request", message: say(BAD_CONSENT_BODY) } };
 	}
-	if (answer.normalize("NFC") !== CONSENT_WORD) return { status: 400, body: { ok: false, code: "declined", message: "동의하지 않아 업데이트하지 않습니다" } };
+	if (answer.normalize("NFC") !== CONSENT_WORD) return { status: 400, body: { ok: false, code: "declined", message: say(DECLINED) } };
 	let target: TargetInfo;
 	try {
 		target = await deps.resolve(version);
 	} catch (error) {
 		return { status: 502, body: { ok: false, code: "target_unavailable", message: error instanceof Error ? error.message : String(error) } };
 	}
-	if (target.notice.version !== noticeVersion) return { status: 409, body: { ok: false, code: "notice_changed", message: "권한 안내문이 그사이 바뀌었습니다. 다시 확인하세요" } };
+	if (target.notice.version !== noticeVersion) return { status: 409, body: { ok: false, code: "notice_changed", message: say(NOTICE_CHANGED) } };
 	writePending(deps.home, { noticeVersion, noticeSha256: noticeSha256(target.notice.text), acceptedAt: deps.now().toISOString(), zigminiVersion: target.version });
 	return { status: 200, body: { ok: true } };
 }

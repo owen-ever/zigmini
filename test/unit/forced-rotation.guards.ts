@@ -311,7 +311,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(handoff.includes("끝나지 않은 작업은 그대로"), "a forced rotation names the open works");
 		ok(handoff.includes("세션 파일이 2MB에 닿음"), handoff);
 		ok(handoff.includes(`${only.id}: Only one? (pending)`), "a single open decision is handed over");
-		ok(t.events.some((event) => event.type === "notice" && String((event.data as { message?: string }).message).includes("2MB")));
+		ok(t.events.some((event) => event.type === "notice" && String((event.data as { message?: string }).message).includes("reached 2 MB")));
 	}, { forceMaxBytes: 2 * 1024 * 1024 }) },
 ];
 

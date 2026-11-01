@@ -2,6 +2,7 @@ import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, readFileSync,
 import { dirname, join } from "node:path";
 import { SYSTEM_PATH } from "../cli/launchd.ts";
 import { type Envelope, PROTOCOL_VERSION } from "../protocol.ts";
+import { say, type Text } from "../server-text.ts";
 
 /**
  * Voice on demand for an npm install (plan Todo 26). The package carries only the two Python server sources; uv, the
@@ -15,13 +16,23 @@ export type InstallStep = (typeof INSTALL_STEPS)[number];
 /** Shown before the install: whisper 3.0 GB + Qwen3-TTS 2.9 GB (measured on the dev Mac) + the Python environments. */
 export const ESTIMATED_GB = 8;
 export const UV_URL_PREFIX = "https://github.com/astral-sh/uv/releases/download/";
-export const STEP_MESSAGES: Readonly<Record<InstallStep, string>> = {
-	uv: "uv 내려받기와 무결성 확인",
-	servers: "음성 서버 파일 복사",
-	deps: "Python 의존성 설치",
-	models: "음성 모델 내려받기",
-	launchd: "음성 서버 등록",
+export const STEP_MESSAGES: Readonly<Record<InstallStep, Text>> = {
+	uv: { en: "Downloading uv and checking its integrity", ko: "uv 내려받기와 무결성 확인" },
+	servers: { en: "Copying the voice server files", ko: "음성 서버 파일 복사" },
+	deps: { en: "Installing Python dependencies", ko: "Python 의존성 설치" },
+	models: { en: "Downloading the voice models", ko: "음성 모델 내려받기" },
+	launchd: { en: "Registering the voice servers", ko: "음성 서버 등록" },
 };
+const UV_LOCK_INVALID: Text = { en: "host/voice/uv.lock.json has an invalid format", ko: "host/voice/uv.lock.json 형식이 맞지 않습니다" };
+const UV_SHA256_MISMATCH: Text = { en: "The sha256 of the uv {version} download differs from the pinned value. The install was stopped", ko: "uv {version} 내려받기의 sha256이 고정 값과 다릅니다. 설치를 중단했습니다" };
+const UV_ARCHIVE_NO_UV: Text = { en: "The uv executable is missing from the uv archive", ko: "uv 압축 파일 안에 uv 실행 파일이 없습니다" };
+const DEPS_FAILED: Text = { en: "Installing the Python dependencies of the {name} server failed (exit code {code})", ko: "{name} 서버의 Python 의존성 설치가 실패했습니다 (종료 코드 {code})" };
+const MODEL_STARTED: Text = { en: "Downloading model: {model}", ko: "모델 받는 중: {model}" };
+const MODEL_DONE: Text = { en: "Downloaded model: {model}", ko: "모델 받음: {model}" };
+const MODELS_FAILED: Text = { en: "Downloading the voice models failed (exit code {code})", ko: "음성 모델 내려받기가 실패했습니다 (종료 코드 {code})" };
+const INSTALL_DONE: Text = { en: "Voice install finished", ko: "음성 설치 완료" };
+const DOWNLOAD_FAILED: Text = { en: "Download failed: HTTP {status} {url}", ko: "내려받기 실패: HTTP {status} {url}" };
+const UNPACK_FAILED: Text = { en: "Could not unpack the uv archive (exit code {code})", ko: "uv 압축 파일을 풀지 못했습니다 (종료 코드 {code})" };
 
 export interface UvLock {
 	readonly version: string;
@@ -105,10 +116,10 @@ export function parseUvLock(text: string): UvLock {
 	const lock = JSON.parse(text) as Partial<Record<keyof UvLock, unknown>>;
 	const { version, asset, url, sha256 } = lock;
 	if (typeof version !== "string" || typeof asset !== "string" || typeof url !== "string" || typeof sha256 !== "string") {
-		throw new VoiceInstallError("uv_lock_invalid", "host/voice/uv.lock.json 형식이 맞지 않습니다");
+		throw new VoiceInstallError("uv_lock_invalid", say(UV_LOCK_INVALID));
 	}
 	if (!/^[0-9a-f]{64}$/.test(sha256) || url !== `${UV_URL_PREFIX}${version}/${asset}`) {
-		throw new VoiceInstallError("uv_lock_invalid", "host/voice/uv.lock.json 형식이 맞지 않습니다");
+		throw new VoiceInstallError("uv_lock_invalid", say(UV_LOCK_INVALID));
 	}
 	return { version, asset, url, sha256 };
 }
@@ -154,7 +165,7 @@ async function installUv(ctx: InstallContext, deps: InstallDeps): Promise<void> 
 	const bytes = await deps.download(lock.url);
 	// Checked before anything is written: a wrong archive leaves no voice folder behind.
 	if (sha256Hex(bytes) !== lock.sha256) {
-		throw new VoiceInstallError("uv_sha256_mismatch", `uv ${lock.version} 내려받기의 sha256이 고정 값과 다릅니다. 설치를 중단했습니다`);
+		throw new VoiceInstallError("uv_sha256_mismatch", say(UV_SHA256_MISMATCH, { version: lock.version }));
 	}
 	rmSync(layout.download, { recursive: true, force: true });
 	mkdirSync(layout.download, { recursive: true });
@@ -162,7 +173,7 @@ async function installUv(ctx: InstallContext, deps: InstallDeps): Promise<void> 
 	writeFileSync(archive, bytes);
 	await deps.extract(archive, layout.download);
 	const unpacked = join(layout.download, lock.asset.replace(/\.tar\.gz$/, ""), "uv");
-	if (!existsSync(unpacked)) throw new VoiceInstallError("uv_archive_invalid", `uv 압축 파일 안에 uv 실행 파일이 없습니다`);
+	if (!existsSync(unpacked)) throw new VoiceInstallError("uv_archive_invalid", say(UV_ARCHIVE_NO_UV));
 	mkdirSync(layout.bin, { recursive: true });
 	renameSync(unpacked, layout.uv);
 	chmodSync(layout.uv, 0o755);
@@ -180,7 +191,7 @@ async function installDeps(ctx: InstallContext, deps: InstallDeps): Promise<void
 	const { layout } = ctx;
 	for (const [name, server] of [["STT", layout.sttServer], ["TTS", layout.ttsServer]] as const) {
 		const code = await deps.run([layout.uv, "sync", "--script", server], uvEnvironment(layout), () => {});
-		if (code !== 0) throw new VoiceInstallError("deps_failed", `${name} 서버의 Python 의존성 설치가 실패했습니다 (종료 코드 ${code})`);
+		if (code !== 0) throw new VoiceInstallError("deps_failed", say(DEPS_FAILED, { name, code }));
 	}
 }
 
@@ -194,8 +205,8 @@ export function modelLine(line: string): string | null {
 	}
 	const { model, state } = (parsed ?? {}) as { model?: unknown; state?: unknown };
 	if (typeof model !== "string") return null;
-	if (state === "start") return `모델 받는 중: ${model}`;
-	if (state === "done") return `모델 받음: ${model}`;
+	if (state === "start") return say(MODEL_STARTED, { model });
+	if (state === "done") return say(MODEL_DONE, { model });
 	return null;
 }
 
@@ -206,7 +217,7 @@ async function fetchModels(ctx: InstallContext, deps: InstallDeps, index: number
 		if (message !== null) deps.progress({ state: "running", step: "models", index, total: INSTALL_STEPS.length, message });
 	};
 	const code = await deps.run([layout.uv, "run", "--script", layout.fetchModels, layout.models, VOICE_MODELS.stt, VOICE_MODELS.tts], uvEnvironment(layout), report);
-	if (code !== 0) throw new VoiceInstallError("models_failed", `음성 모델 내려받기가 실패했습니다 (종료 코드 ${code})`);
+	if (code !== 0) throw new VoiceInstallError("models_failed", say(MODELS_FAILED, { code }));
 }
 
 async function registerAgents(deps: InstallDeps): Promise<void> {
@@ -225,7 +236,7 @@ export async function installVoice(ctx: InstallContext, deps: InstallDeps): Prom
 	for (let i = 0; i < total; i++) {
 		const step = INSTALL_STEPS[i]!;
 		if (done.includes(step) && (step !== "uv" || existsSync(layout.uv))) continue;
-		deps.progress({ state: "running", step, index: i + 1, total, message: STEP_MESSAGES[step] });
+		deps.progress({ state: "running", step, index: i + 1, total, message: say(STEP_MESSAGES[step]) });
 		if (step === "uv") await installUv(ctx, deps);
 		else if (step === "servers") copyServers(ctx);
 		else if (step === "deps") await installDeps(ctx, deps);
@@ -235,7 +246,7 @@ export async function installVoice(ctx: InstallContext, deps: InstallDeps): Prom
 		writeFileSync(layout.state, `${JSON.stringify({ done })}\n`);
 	}
 	writeFileSync(layout.installed, `${JSON.stringify({ uv: ctx.lock.version, models: VOICE_MODELS, installedAt: deps.now().toISOString() }, null, 2)}\n`);
-	deps.progress({ state: "done", step: null, index: total, total, message: "음성 설치 완료" });
+	deps.progress({ state: "done", step: null, index: total, total, message: say(INSTALL_DONE) });
 }
 
 export type VoiceInstallProgress = Envelope<"voice.install.progress", InstallProgress>;
@@ -270,12 +281,12 @@ export function systemInstallDeps(log: string, rest: Pick<InstallDeps, "progress
 		...rest,
 		download: async (url) => {
 			const response = await fetch(url);
-			if (!response.ok) throw new VoiceInstallError("download_failed", `내려받기 실패: HTTP ${response.status} ${url}`);
+			if (!response.ok) throw new VoiceInstallError("download_failed", say(DOWNLOAD_FAILED, { status: response.status, url }));
 			return new Uint8Array(await response.arrayBuffer());
 		},
 		extract: async (archive, dest) => {
 			const code = await Bun.spawn(["/usr/bin/tar", "-xzf", archive, "-C", dest], { stdout: "ignore", stderr: "ignore" }).exited;
-			if (code !== 0) throw new VoiceInstallError("uv_archive_invalid", `uv 압축 파일을 풀지 못했습니다 (종료 코드 ${code})`);
+			if (code !== 0) throw new VoiceInstallError("uv_archive_invalid", say(UNPACK_FAILED, { code }));
 		},
 		run: async (args, env, onLine) => {
 			mkdirSync(dirname(log), { recursive: true });

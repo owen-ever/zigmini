@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { runtimePaths, type Env } from "../runtime/paths.ts";
+import { say, type Text } from "../server-text.ts";
 import { parseAgentDefinition, AgentDefinitionError, serializeAgentDefinition, type AgentDefinition } from "./definition.ts";
 
 export function agentTrashEntry(id: string, timestamp: string): string {
@@ -20,6 +21,8 @@ export function unreadableAgent(error: unknown): boolean {
 		|| (error instanceof Error && "code" in error
 			&& ["ENOENT", "EACCES", "EPERM", "ENOTDIR", "EISDIR", "ELOOP"].includes(String(error.code)));
 }
+
+const COPY_SUFFIX: Text = { en: " copy", ko: " 사본" };
 
 export class AgentFileError extends Error {
 	constructor(readonly code: "path" | "exists" | "id", message: string) {
@@ -158,7 +161,7 @@ export class AgentFileStore {
 		validate(join(original, "knowledge/source"));
 		validate(join(original, "knowledge/MEMORY.md"));
 		const cloned = this.create(serializeAgentDefinition({
-			...definition, fields: { ...definition.fields, name: `${definition.fields.name} 사본` },
+			...definition, fields: { ...definition.fields, name: `${definition.fields.name}${say(COPY_SUFFIX)}` },
 		}));
 		this.copy(join(original, "knowledge/source"), join(this.folder(cloned), "knowledge/source"));
 		this.copy(join(original, "knowledge/MEMORY.md"), join(this.folder(cloned), "knowledge/MEMORY.md"));

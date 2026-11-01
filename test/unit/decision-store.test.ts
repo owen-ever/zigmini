@@ -66,7 +66,7 @@ test("waiting decision titles: pending and needs_review of main and works, oldes
 	store.submitDecision(sent.id, submission(sent));
 	const closed = store.createDecision({ ...request, sourceRequestId: "c", legacyActionId: null, payload: { title: "닫힌 질문" } });
 	store.transitionDecision(closed.id, closed.revision, { status: "closed", reason: "user_dismissed" });
-	expect(store.waitingDecisionTitles()).toEqual(["배포할까요?", "제목 없는 질문", "권한 요청: bash"]);
+	expect(store.waitingDecisionTitles()).toEqual(["배포할까요?", "Untitled question", "권한 요청: bash"]);
 	store.transitionDecision(pending.id, pending.revision, { status: "closed", reason: "answered" });
 	store.transitionDecision(work.id, work.revision, { status: "closed", reason: "answered" });
 	expect(store.waitingDecisionTitles()).toEqual(["권한 요청: bash"]);

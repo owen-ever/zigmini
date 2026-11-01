@@ -1,6 +1,7 @@
 import { afterAll, afterEach, expect, test } from "bun:test";
 import taskControl, { AGENT_NAME_TIMEOUT_MS } from "../../host/omo-bridge/task-control.ts";
 import * as profile from "../../src/profile.ts";
+import { getLanguage, setLanguage } from "../../web/i18n.js";
 import * as web from "../../web/profile.js";
 import { GUARDS } from "./agent-name.guards.ts";
 
@@ -87,6 +88,16 @@ test("a work session's role text has no agent name and never asks the gateway", 
 });
 
 test("the web applies the gateway's width rule to the agent name", () => {
+	const before = getLanguage();
+	setLanguage("en");
+	try {
+		sameRules();
+	} finally {
+		setLanguage(before);
+	}
+});
+
+function sameRules(): void {
 	const names = ["", "  ", "지그", "Zig", "지그Zig", "가".repeat(10), "가".repeat(11), "z".repeat(20), "z".repeat(21),
 		`${"가".repeat(9)}ab`, `${"가".repeat(9)}abc`, " 지그   봇 ", "ＺＩＧ", "漢字", "\u{1f600}", "ｱ"];
 	for (const name of names) {
@@ -94,17 +105,17 @@ test("the web applies the gateway's width rule to the agent name", () => {
 		expect([web.normalizeAgentName(name), web.agentNameFits(name), web.displayWidth(name)])
 			.toEqual([profile.normalizeAgentName(name), !("error" in server), profile.displayWidth(name)]);
 	}
-	expect([web.DEFAULT_AGENT_NAME, web.AGENT_NAME_WIDTH]).toEqual([profile.DEFAULT_AGENT_NAME, profile.AGENT_NAME_WIDTH]);
-});
+	expect([web.DEFAULT_AGENT_NAME, web.AGENT_NAME_WIDTH]).toEqual([profile.defaultAgentName(), profile.AGENT_NAME_WIDTH]);
+}
 
-test("the agent name survives a reload in the browser's storage and a cached name that does not fit reads as 지그", () => {
+test("the agent name survives a reload in the browser's storage and a cached name that does not fit reads as the default", () => {
 	const items = new Map<string, string>();
 	const storage = { getItem: (key: string) => items.get(key) ?? null, setItem: (key: string, value: string) => { items.set(key, value); } };
-	expect(web.readAgentName(storage)).toBe("지그");
+	expect(web.readAgentName(storage)).toBe(web.DEFAULT_AGENT_NAME);
 	expect(web.writeAgentName(storage, "  자비스  봇 ")).toBe("자비스 봇");
 	expect(web.readAgentName(storage)).toBe("자비스 봇");
 	items.set(web.AGENT_NAME_KEY, "가".repeat(11));
-	expect(web.readAgentName(storage)).toBe("지그");
+	expect(web.readAgentName(storage)).toBe(web.DEFAULT_AGENT_NAME);
 });
 
 const restoreDocument: (() => void)[] = [];

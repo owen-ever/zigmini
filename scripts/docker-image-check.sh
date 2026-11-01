@@ -95,8 +95,8 @@ const report = createVersionReport({
 console.log(await report());
 ')" || fail "컨테이너 안에서 createVersionReport 를 실행하지 못했습니다."
 echo "$report" | sed 's/^/  /'
-echo "$report" | grep -qF "게이트웨이: $PKG_VERSION " || fail "버전 답에 패키지 버전 $PKG_VERSION 이 없습니다."
-echo "$report" | grep -qF "고정 엔진 $OMO_PIN" || fail "버전 답에 엔진 고정 버전 $OMO_PIN 이 없습니다."
+echo "$report" | grep -qF -e "Gateway: $PKG_VERSION " -e "게이트웨이: $PKG_VERSION " || fail "버전 답에 패키지 버전 $PKG_VERSION 이 없습니다."
+echo "$report" | grep -qF -e "pinned engine $OMO_PIN" -e "고정 엔진 $OMO_PIN" || fail "버전 답에 엔진 고정 버전 $OMO_PIN 이 없습니다."
 # endregion checks
 
 echo "[4/4] 정리"

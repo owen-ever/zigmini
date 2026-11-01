@@ -273,6 +273,23 @@
 - **담당 / 예정 버전 / 상태:** 작업 3ca0f87f, 순서 변경 작업 ad0b0974 / 다음 beta / 수정 완료·배포 대기.
 - **근거:** `~/.zigmini/logs/gateway.log`의 `compaction_failed` 2줄(`failureKind: provider`, `inputTokens` 437522·454332)과 두 번째 실패 뒤의 `zgw.recovery_receipt` `open_session`(at 2026-10-31T05:17:24Z) 기록입니다. 버그 234의 원인과 수정은 작업 3ca0f87f worktree의 패치 예정 노트 버그 234 항목에 있습니다.
 
+### 255. 런타임 테스트가 운영 홈에 게이트웨이를 띄워 빈 보안 기준 파일을 남김
+
+- **증상:** `test/runtime/session-continuity-protection.test.ts`를 `ZIGMINI_HOME` 없이 실행하면, 테스트가 띄운 게이트웨이가 운영 홈 `~/.zigmini`를 씁니다. 2026-11-01 20:40 KST에 이 테스트가 사용자 항목이 없는 보안 기준을 `~/.zigmini/secrets/security-baseline.json`에 썼고, 빈 폴더 `~/.zigmini/personas`를 만들었습니다. 그 뒤 test:all의 보안검사 17건이 `private_scan_baseline_empty`로 실패합니다.
+- **원인(확인됨):** 테스트의 `startGateway`는 `process.env`에 `ZGW_DATA_DIR` 등만 더해 `bun src/main.ts`를 띄웁니다(`test/runtime/session-continuity-protection.test.ts:29-35`, `:221-233`). `ZIGMINI_HOME`을 하네스 홈으로 넣지 않아 `runtimeHome()`이 `~/.zigmini`가 됩니다. 게이트웨이는 시작할 때 보안 기준을 내보냅니다(`src/security-baseline.ts:57`, `src/main.ts:101`). DB는 `ZGW_DATA_DIR`로 격리되어 운영 DB는 열지 않았습니다.
+- **영향:** 이 파일이 있으면 test:all 보안검사가 옛 비공개 목록 대신 이 파일을 읽고 `private_scan_baseline_empty`로 실패합니다. 운영 0.9.0-beta.3에는 보안 기준 내보내기 기능이 없어(설치된 패키지에 `src/security-baseline.ts` 없음) 운영 게이트웨이 재시작으로는 고쳐지지 않습니다(같은 날 재시작 뒤에도 파일 크기·시각 그대로).
+- **복구(사용자 허가, 2026-11-01 21:49 KST):** 작업 c9d7a5e6이 그 파일과 빈 `~/.zigmini/personas` 폴더를 휴지통으로 옮겨 20:40 이전 상태로 되돌렸습니다. 테스트 코드 수정은 하지 않았습니다.
+- **담당:** 미배정(발견: 작업 c9d7a5e6). **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** 작업 c9d7a5e6의 단위 테스트 기록(20:40 이후 17건 `private_scan_baseline_empty`), `~/.zigmini/secrets/security-baseline.json`의 수정 시각 20:40:38(내용은 열지 않음).
+
+### 256. GC 화면 라벨 테스트가 파일 실행 순서에 따라 성공·실패함
+
+- **증상:** `bun test test/unit/gc.test.ts`를 혼자 돌리면 "the web GC view labels agent trash candidates"가 실패합니다(기대 "에이전트 보관 폴더", 실제 "Archived agent folder"). 전체 `bun test test/unit`에서는 통과합니다.
+- **원인(확인됨):** 테스트가 웹 화면 언어를 정하지 않고 한국어 라벨을 기대합니다(`test/unit/gc.test.ts:124-125`). `web/gc.js`의 `KIND_LABELS`는 현재 웹 언어(기본 영어)를 따릅니다(`web/gc.js:11-15`). 전체 실행에서는 앞서 도는 다른 테스트가 한국어로 바꾼 상태가 남아 통과합니다.
+- **영향:** 테스트만의 문제입니다. 테스트 순서가 바뀌면 test:all이 실패할 수 있습니다. 제품 동작에는 영향이 없습니다.
+- **담당:** 미배정(발견: 작업 c9d7a5e6). **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** origin/dev 4b2fa910을 따로 꺼낸 임시 worktree에서 `bun test test/unit/gc.test.ts` 결과 24 통과, 1 실패(2026-11-01).
+
 ## 버그: 0.9.0-beta.1 업데이트 실패 조사
 
 핫픽스 작업 b7a3c601은 214-216의 코드 수정과 스키마 10 후보 검사를 진행했습니다.
@@ -1348,8 +1365,11 @@
 
 - **배경:** 개선 252는 화면·툴팁·매뉴얼만 다룹니다. 게이트웨이 서버가 직접 만드는 고정 문구는 아직 한국어 한 벌입니다.
 - **대상(조사 결과):** HTTP 오류 JSON의 `message`(`src/main.ts`, `src/manual.ts`), 업데이트 거부·오류 문구(`src/update/request.ts`), 대화 복구·압축 실패 안내(`src/hub.ts`), 질문 알림의 기본 제목(`src/question-notifications.ts`), 프로필 기본 이름 "나"·"지그"(`src/profile.ts`, 영어 화면에서도 한국어로 보임). 명령줄 문구(`src/cli/messages.ts`)는 이미 두 벌입니다. 답변 알림 본문, 엔진 답변, 사용자 내용은 대상이 아닙니다.
-- **방법(추정):** 코드 값은 그대로 두고, 게이트웨이의 화면 언어(`language` 파일)로 문구를 고르거나 화면이 코드로 문구를 고릅니다.
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수. **근거:** 작업 af188563 조사.
+- **방법(확정):** 코드 값은 그대로 둡니다. 서버는 문구를 만들 때마다 게이트웨이의 화면 언어(`language` 파일)를 읽고 영어·한국어 중 하나를 고릅니다(`src/server-text.ts`). 설계는 `.omo/evidence/server-i18n-253/design.md`입니다.
+- **번역한 범위:** HTTP `message`(업데이트·매뉴얼·권한 동의), 채팅 안내·오류(요약, 세션 교체, 복구, 작업 결과 알림), 질문 취소 사유, 업데이트 진행·결과·알림, `/version`·`/usage` 답과 명령 설명, 질문 알림 기본 제목, 스키마 충돌 알림, 보안검사 보류 문구, 형식 검증·음성 설치 문구, 정리 사유, 작업 감시자 메모, 프로필 기본 이름.
+- **뺀 범위:** 터미널 CLI 출력(`src/cli/**`, `src/update/cli.ts`), 엔진에 보내는 글, 로그, 기계가 읽는 값, 페어링 때 저장하는 기기 이름(`src/devices.ts`), TTS 치환 문구, 설치별 규칙 파일 서식, Notion 속성 이름.
+- **호환성:** `language` 파일이 없는 설치는 서버 문구도 영어로 받습니다. 한국어를 쓰려면 설정에서 한국어를 고릅니다.
+- **담당:** 작업 c9d7a5e6. **예정 버전:** 1.0.0-beta.1. **상태:** 수정 완료·배포 대기. **근거:** 작업 af188563 조사, 브랜치 `feat/server-i18n-c9d7a5e6`.
 
 ### 254. 페르소나 기능 이름을 에이전트로 바꿈(화면·문서·API·DB·폴더·도구·코드)
 

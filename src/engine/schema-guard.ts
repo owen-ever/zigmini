@@ -2,6 +2,7 @@ import { Database } from "bun:sqlite";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
+import { say, type Text } from "../server-text.ts";
 
 /**
  * Bug 73 prevention (plan Todo 12). The gateway's OMO shares the user's agent folder, whose thread gateway store
@@ -17,7 +18,15 @@ export const STORE = join("gateway", "gateway.sqlite");
 export const GUARD_FILE = "schema-guard.json";
 export const GLOBAL_ENGINE_PACKAGE = join("install", "global", "node_modules", "omo-ai", "package.json");
 export const SCHEMA_TOO_NEW = "schema_too_new";
-export const NOTICE_TITLE = "엔진 스키마 충돌: 브리지를 멈췄습니다";
+export const NOTICE_TITLE: Text = { en: "Engine schema conflict: the bridge was stopped", ko: "엔진 스키마 충돌: 브리지를 멈췄습니다" };
+
+const TOO_NEW: Text = {
+	en: "The shared folder schema is {schema}, which this gateway engine cannot read (global OMO installed now: {version}; who raised the schema was not checked). " +
+		"Get a matching version with `zigmini update`, or use an agent folder only for this gateway (`zigmini setup --agent-dir`)",
+	ko: "공유 폴더 스키마가 {schema}이라 이 게이트웨이 엔진이 읽지 못합니다(지금 설치된 전역 OMO: {version}, 스키마를 올린 주체는 확인하지 않음). " +
+		"`zigmini update`로 맞는 버전을 받거나, 이 게이트웨이 전용 에이전트 폴더를 쓰세요(`zigmini setup --agent-dir`)",
+};
+const VERSION_UNKNOWN: Text = { en: "version unknown", ko: "버전 알 수 없음" };
 
 export type StoreReading =
 	| { readonly state: "ok"; readonly version: number }
@@ -128,8 +137,7 @@ export function compareVersions(a: string, b: string): number {
 
 /** Findings 214-217: the installed global version is an observation, not the proven actor of the schema change. */
 export function tooNewMessage(schema: number, globalVersion: string | null): string {
-	return `공유 폴더 스키마가 ${schema}이라 이 게이트웨이 엔진이 읽지 못합니다(지금 설치된 전역 OMO: ${globalVersion ?? "버전 알 수 없음"}, 스키마를 올린 주체는 확인하지 않음). ` +
-		"`zigmini update`로 맞는 버전을 받거나, 이 게이트웨이 전용 에이전트 폴더를 쓰세요(`zigmini setup --agent-dir`)";
+	return say(TOO_NEW, { schema, version: globalVersion ?? say(VERSION_UNKNOWN) });
 }
 
 export const SCHEMA_INCOMPATIBLE = "schema_incompatible";
@@ -210,7 +218,7 @@ export function healthOmo(status: string, saved: SavedGuard | null): string {
 /** The one notice per refusal (keyed by its time) the gateway sends to the web and app; null when already sent. */
 export function pendingNotice(saved: SavedGuard | null, status: string, sentAt: string | null): { readonly key: string; readonly title: string; readonly note: string } | null {
 	if (saved === null || healthOmo(status, saved) !== SCHEMA_TOO_NEW || saved.at === sentAt) return null;
-	return { key: saved.at, title: NOTICE_TITLE, note: saved.message ?? "" };
+	return { key: saved.at, title: say(NOTICE_TITLE), note: saved.message ?? "" };
 }
 
 /** Doctor: a global OMO newer than the gateway's pinned engine can migrate the shared store past it. */

@@ -1,14 +1,16 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import type * as DoctorModule from "../../src/cli/doctor.ts";
+import type * as TextModule from "../../src/server-text.ts";
 import type * as CheckModule from "../../src/update/check.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { koreanGuards } from "./update-text.guards.ts";
 import { join } from "node:path";
 
 // Mutation guard tests for plan Todo 22 (src/update/check.ts and the doctor item for it). They take the modules as
 // parameters so the mutation run can execute them against a mutated copy of src/. node:assert keeps a killed mutant from
 // failing the test. The registry is a fake fetch, the clock and the timers are injected; times and sizes are literals.
 
-export interface Modules { readonly check: typeof CheckModule; readonly doctor: typeof DoctorModule }
+export interface Modules { readonly check: typeof CheckModule; readonly doctor: typeof DoctorModule; readonly text: typeof TextModule }
 type Status = CheckModule.UpdateStatus;
 type Published = CheckModule.VersionAvailable;
 
@@ -104,7 +106,7 @@ const ORDER: readonly [string, string, number][] = [
 	["1.0.0+build.5", "1.0.0", 0],
 ];
 
-export const GUARDS: readonly Guard<Modules>[] = [
+const KO_GUARDS: readonly Guard<Modules>[] = [
 	{ name: "versions-compare-by-semver-precedence-including-prerelease-identifiers", run: (m) => {
 		for (const [a, b, expected] of ORDER) strictEqual(m.check.compareVersions(a, b), expected, `${a} vs ${b}`);
 		for (const [a, b] of [["1.0", "1.0.0"], ["x", "1.0.0"], ["1.0.0", ""], ["1.0.0-", "1.0.0"], ["1.0.0", "1.0.0-beta..1"]]) {
@@ -297,6 +299,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 ];
 
+export const GUARDS = koreanGuards(KO_GUARDS);
+
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/update/check.ts", anchor: "export const CHECK_INTERVAL_MS", lines: 3 },
 	{ file: "src/update/check.ts", anchor: "export function registryUrl(" },
@@ -316,4 +320,5 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 export const load = async (src: string, _root: string): Promise<Modules> => ({
 	check: await import(join(src, "update/check.ts")) as Modules["check"],
 	doctor: await import(join(src, "cli/doctor.ts")) as Modules["doctor"],
+	text: await import(join(src, "server-text.ts")) as Modules["text"],
 });

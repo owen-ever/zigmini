@@ -131,7 +131,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const quotedPath = `"${SAMPLES.home} ${SAMPLES.email}"`;
 		ok(c.runtimeOccurrences([quotedPath]).every((o) => o.canonicalValue === quotedPath.slice(1, -1)));
 		deepStrictEqual(c.occurrences([SAMPLES.ip]), [{
-			kind: "internal-address", label: m.check.KIND_LABELS["internal-address"],
+			kind: "internal-address", label: "Internal IP / host",
 			value: SAMPLES.ip, text: 0, line: 1, column: 1,
 		}]);
 		for (const [text, value] of [

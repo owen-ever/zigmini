@@ -79,7 +79,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			// Then the exact allowed copy set exists, with fresh empty notes.
 			notStrictEqual(clone, id);
 			deepStrictEqual(store.list().map((entry) => entry.id).sort(), [id, clone].sort());
-			strictEqual(store.read(clone).fields.name, "Interviewer 사본");
+			strictEqual(store.read(clone).fields.name, "Interviewer copy");
 			deepStrictEqual(store.read(clone).fields.future, { keep: true });
 			strictEqual(store.read(clone).body, "Role\n");
 			const cloned = join(store.root, clone);

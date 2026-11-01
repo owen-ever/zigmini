@@ -10,7 +10,7 @@ import type { Language } from "./cli/messages.ts";
  */
 export const SCAN_DISABLED_EXIT = 4;
 const DISABLED_TEXT = {
-	en: "Output check is off in the gateway settings; zigmini scan did not run (exit 4). Turn on \"결과물 검사\" to scan.",
+	en: "Output check is off in the gateway settings; zigmini scan did not run (exit 4). Turn on \"Output check\" to scan.",
 	ko: "게이트웨이 설정에서 결과물 검사가 꺼져 있어 zigmini scan을 실행하지 않았습니다(종료 코드 4). 검사하려면 \"결과물 검사\"를 켜세요.",
 } as const;
 
