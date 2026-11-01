@@ -88,7 +88,10 @@ const desktopCreateAndChat = (webUrl: string) => `${common(webUrl, 1280, 900)}
 	check("sidebar group above conversation list", (await page.evaluate("document.getElementById('persona-group').compareDocumentPosition(document.getElementById('conv-list')) & Node.DOCUMENT_POSITION_FOLLOWING")) > 0);
 	check("empty persona list line", (await text("#persona-list")).includes("아직 페르소나가 없습니다"));
 	await shot("01-desktop-sidebar-empty");
-	await click("#new-persona");
+	await click("#persona-manage");
+	await visible("#pe-new");
+	check("sidebar has no add button and header has no edit button", (await count("#new-persona")) === 0 && (await count("#persona-edit")) === 0);
+	await click("#pe-new");
 	await visible("#pe-form");
 	check("new editor shows name, description, toggles and body", (await count("#pe-field-name")) === 1 && (await count("#pe-field-description")) === 1 && (await count("#pe-field-tools-web")) === 1 && (await count("#pe-body")) === 1);
 	check("forbidden tools are not offered", (await count("#pe-field-tools-bash")) === 0 && (await count("#pe-field-tools-eval")) === 0);
@@ -125,7 +128,9 @@ const desktopEditStaleRotate = (webUrl: string) => `${common(webUrl, 1280, 900)}
 	await visible("#persona-head");
 	await until("history", replies("Hello from the fake model") + " >= 1", 30000);
 	check("persona conversation reopens with its history", true);
-	await click("#persona-edit");
+	await click("#persona-manage");
+	await visible("#pe-persona-list [data-act=edit]");
+	await click("#pe-persona-list [data-act=edit]");
 	await visible("#pe-form");
 	check("editor of the existing persona shows the knowledge files and the delete button", (await count("#pe-files")) === 1 && (await count("#pe-delete-open")) === 1);
 	check("knowledge tree lists MEMORY.md and source", (await text("#pe-files")).includes("MEMORY.md") && (await text("#pe-files")).includes("source/"));
@@ -186,7 +191,9 @@ const desktopDeleteAndRestore = (webUrl: string) => `${common(webUrl, 1280, 900)
 	await visible("#persona-list li[data-conv]");
 	await click("#persona-list li[data-conv]");
 	await visible("#persona-head");
-	await click("#persona-edit");
+	await click("#persona-manage");
+	await visible("#pe-persona-list [data-act=edit]");
+	await click("#pe-persona-list [data-act=edit]");
 	await visible("#pe-delete-open");
 	check("delete confirmation stays hidden until 삭제 is pressed", await isHidden("#pe-delete"));
 	await click("#pe-delete-open");

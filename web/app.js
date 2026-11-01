@@ -4321,12 +4321,12 @@ manualEls.el.addEventListener("keydown", (ev) => {
 });
 
 // 페르소나 (persona-sessions todo 10, design D5): web/personas.js decides; this block draws the sidebar group above 대화, the
-// header's name, stale badge and 편집, and the 페르소나 dialog (목록, editor, 공통 기본값, 보관함) over /api/personas.
+// header's name and stale badge, and the 페르소나 dialog (목록, editor, 공통 기본값, 보관함) over /api/personas.
 const PERSONA_DEFINITION_ERROR_LINE = "오류: 페르소나 정의를 읽지 못해 세션을 열지 않았습니다. 편집에서 정의를 확인하세요.";
 const personaState = { list: [], loaded: false };
 const personaEls = {
-	list: $("persona-list"), add: $("new-persona"), manage: $("persona-manage"),
-	head: $("persona-head"), headIcon: $("persona-head-icon"), headName: $("persona-head-name"), stale: $("persona-stale"), edit: $("persona-edit"),
+	list: $("persona-list"), manage: $("persona-manage"),
+	head: $("persona-head"), headIcon: $("persona-head-icon"), headName: $("persona-head-name"), stale: $("persona-stale"),
 	toggle: $("toggle-personas"), el: $("personas"), close: $("personas-close"), title: $("personas-title"), status: $("personas-status"), body: $("personas-body"),
 	nav: { list: $("personas-nav-list"), defaults: $("personas-nav-defaults"), trash: $("personas-nav-trash") },
 };
@@ -4945,13 +4945,8 @@ async function restorePersona(entry) {
 	}
 }
 
-personaEls.add.onclick = () => openPersonas("editor", null);
 personaEls.manage.onclick = () => (personaView.open ? closePersonas() : openPersonas("list"));
 personaEls.toggle.onclick = () => (personaView.open ? closePersonas() : openPersonas("list"));
-personaEls.edit.onclick = () => {
-	const conv = currentConversation();
-	if (conv?.personaId) openPersonas("editor", conv.personaId);
-};
 personaEls.stale.onclick = () => send({ type: "conversation.rotate", conv: state.current });
 personaEls.close.onclick = closePersonas;
 for (const [view, button] of Object.entries(personaEls.nav)) button.onclick = () => openPersonas(view);
