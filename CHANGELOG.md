@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Improvement 251: persona add and edit happen only in the 페르소나 screen. The web sidebar no longer has the "+ 페르소나" button under the persona group, and the persona chat header no longer has the "편집" button beside the name. Open the screen with "⋯" beside the group name or "페르소나" at the top of the chat, then use "+ 페르소나" or a row's "편집". No API or Android change.
 - Improvement 250: the security check group gets a separate output check switch "결과물 검사" (on by default; off makes `zigmini scan` exit 4 without scanning and removes the scan rule from the package agent rules of new sessions; this repository's test:all checks and the check of messages to the engine are not affected) and a formal verification switch (off by default) with one switch per tool (TLA+/TLC 1.7.4 today). Turning formal verification on installs `openjdk@21` with Homebrew (no `brew link`) and the pinned tla2tools.jar (size and SHA-256 checked); a missing Homebrew or a failed install leaves the switch off and shows the cause. New `bun run formal:check` runs the enabled, installed tools and skips the rest. The old "보안검사" button is now "엔진으로 가는 메시지 검사". No migration needed.
 - Docs only: patch notes record improvement 249 (new feature: work status view shows idle, foreground and background apart; background blinks only the lightning particle above the head).
 - Mutation suite repairs (bugs 228, 229, 232, 238-244; tests and test tooling only, no product behavior change):

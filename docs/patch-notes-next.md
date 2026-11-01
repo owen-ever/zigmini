@@ -1325,7 +1325,15 @@
 - **시험:** `test/unit/formal-verification.test.ts`(감시 `formal-verification.guards.ts` 10개 포함), `test/mutation/formal-verification.test.ts`. 가짜 brew로만 시험했고 실제 brew 설치는 하지 않았습니다.
 - **담당:** 작업 a6ada2b3. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
 
-## 운영 메모 (제품 버그 아님)
+### 251. 페르소나 추가·편집 진입점을 페르소나 화면 안으로만 줄임
+
+- **요청(2026-11-01 사용자):** "그리고 페르소나 편집 버튼이 너무 사방팔방 있다. 페르소나 메뉴 안에서만 편집 할 수 있게 이름 옆에 붙는 편집 버튼 제거하고, 페르소나 추가도 페르소나 메뉴 화면 안에서만 할 수 있도록 대화창 목록에 있는 페르소나 추가 버튼 제거해."
+- **없앤 진입점:** 사이드바 페르소나 묶음 아래 "+ 페르소나"(`#new-persona`), 페르소나 대화 머리의 이름 옆 "편집"(`#persona-edit`). `web/index.html`, `web/app.js`, `web/style.css`.
+- **남긴 진입점:** 페르소나 화면을 여는 "⋯"(`#persona-manage`)와 대화창 위쪽 "페르소나"(`#toggle-personas`), 화면 안 목록의 "+ 페르소나"(`#pe-new`)와 줄마다 "편집".
+- **서버·Android:** 바꾸지 않았습니다. Android 앱 소스에는 페르소나 추가·편집 진입점이 없습니다.
+- **시험:** `test/unit/persona-web.test.ts`(두 버튼이 없음을 확인), `test/fixtures/persona-web-qa.ts`(메뉴 안 진입점으로 추가·편집).
+- **담당:** 작업 42d33969. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
+
 
 ### npm 이전 뒤에도 설정이 옛 세션 폴더와 개발 체크아웃을 가리킴
 
