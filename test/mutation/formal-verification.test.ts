@@ -9,7 +9,13 @@ import { MUTATION_REGIONS } from "../unit/formal-verification.guards.ts";
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/formal-verification.guards.ts") };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	// installTool reaches this line only after it checked the Java path (existsSync) and wrote every artifact with the
+	// verified size and SHA-256 that installedTool checks again, so installedTool cannot return null here without another
+	// process changing the folder in between; no input of a guard can observe the deleted throw.
+	'src/formal-verification.ts#statement-deletion#0#if (installed === null) throw new InstallError("java_missing", tool.id);':
+		"installedTool re-checks exactly what installTool has just verified and written",
+};
 
 test("improvement 250 guard tests kill a seeded sample of code mutants of the formal verification and repository security switches", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

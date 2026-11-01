@@ -1,0 +1,187 @@
+{
+  "target": "Todo 25 /usage command (src/usage.ts)",
+  "seed": 682857409,
+  "count": 16,
+  "candidates": 51,
+  "excluded": {},
+  "ms": 1369,
+  "results": [
+    {
+      "id": "src/usage.ts#equality-flip#0#if (account.expires !== null && account.expires <= now) return { ...base, status: \"expired\" };",
+      "file": "src/usage.ts",
+      "line": 275,
+      "operator": "equality-flip",
+      "before": "\tif (account.expires !== null && account.expires <= now) return { ...base, status: \"expired\" };",
+      "after": "\tif (account.expires === null && account.expires <= now) return { ...base, status: \"expired\" };",
+      "killedBy": "pool-slots-pin-and-email-redaction: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#if (deps.inContainer) return `${say(USAGE_TEXT.title)}\\n${say(USAGE_UNAVAILABLE)}`;",
+      "file": "src/usage.ts",
+      "line": 344,
+      "operator": "statement-deletion",
+      "before": "\t\tif (deps.inContainer) return `${say(USAGE_TEXT.title)}\\n${say(USAGE_UNAVAILABLE)}`;",
+      "after": "",
+      "killedBy": "report-modes-read-the-agent-folder: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#if (row.status === \"ok\") {",
+      "file": "src/usage.ts",
+      "line": 313,
+      "operator": "equality-flip",
+      "before": "\t\tif (row.status === \"ok\") {",
+      "after": "\t\tif (row.status !== \"ok\") {",
+      "killedBy": "report-lines: undefined is not an object (evaluating 'text[lang]')",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/usage.ts#equality-flip#1#const resetsAt = at !== null ? at * 1000 : after !== null ? now + after * 1000 : null;",
+      "file": "src/usage.ts",
+      "line": 201,
+      "operator": "equality-flip",
+      "before": "\t\tconst resetsAt = at !== null ? at * 1000 : after !== null ? now + after * 1000 : null;",
+      "after": "\t\tconst resetsAt = at !== null ? at * 1000 : after === null ? now + after * 1000 : null;",
+      "killedBy": "codex-windows-by-length-and-reset: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#if (account.access === null) return { ...base, status: \"failed\", detail: say(USAGE_TEXT.noToken) };",
+      "file": "src/usage.ts",
+      "line": 276,
+      "operator": "equality-flip",
+      "before": "\tif (account.access === null) return { ...base, status: \"failed\", detail: say(USAGE_TEXT.noToken) };",
+      "after": "\tif (account.access !== null) return { ...base, status: \"failed\", detail: say(USAGE_TEXT.noToken) };",
+      "killedBy": "pool-slots-pin-and-email-redaction: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#if (account.expires !== null && account.expires <= now) return { ...base, status: \"expired\" };",
+      "file": "src/usage.ts",
+      "line": 275,
+      "operator": "statement-deletion",
+      "before": "\tif (account.expires !== null && account.expires <= now) return { ...base, status: \"expired\" };",
+      "after": "",
+      "killedBy": "expiry-boundary-missing-token-and-unsupported: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return used;",
+      "file": "src/usage.ts",
+      "line": 159,
+      "operator": "statement-deletion",
+      "before": "\treturn used;",
+      "after": "",
+      "killedBy": "pool-slots-pin-and-email-redaction: undefined is not an object (evaluating 'used.get')",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return at === undefined ? row : { ...row, lastUsedAt: at };",
+      "file": "src/usage.ts",
+      "line": 297,
+      "operator": "statement-deletion",
+      "before": "\t\treturn at === undefined ? row : { ...row, lastUsedAt: at };",
+      "after": "",
+      "killedBy": "pool-slots-pin-and-email-redaction: undefined is not an object (evaluating 'row.slot')",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/usage.ts#negation-removal#0#if (!account) return;",
+      "file": "src/usage.ts",
+      "line": 129,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!account) return;",
+      "after": "\t\t\tif (account) return;",
+      "killedBy": "pool-slots-pin-and-email-redaction: null is not an object (evaluating 'account.name')",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/usage.ts#negation-removal#0#if (!response.ok) return { ...base, status: \"failed\", detail: say(USAGE_TEXT.http, { status: response.status }) };",
+      "file": "src/usage.ts",
+      "line": 283,
+      "operator": "negation-removal",
+      "before": "\t\tif (!response.ok) return { ...base, status: \"failed\", detail: say(USAGE_TEXT.http, { status: response.status }) };",
+      "after": "\t\tif (response.ok) return { ...base, status: \"failed\", detail: say(USAGE_TEXT.http, { status: response.status }) };",
+      "killedBy": "pool-slots-pin-and-email-redaction: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#if (at !== null && at > (used.get(key) ?? 0)) used.set(key, at);",
+      "file": "src/usage.ts",
+      "line": 155,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (at !== null && at > (used.get(key) ?? 0)) used.set(key, at);",
+      "after": "\t\t\t\tif (at === null && at > (used.get(key) ?? 0)) used.set(key, at);",
+      "killedBy": "pool-last-use-is-the-newest-positive-stamp: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/usage.ts#negation-removal#0#if (!entry) continue;",
+      "file": "src/usage.ts",
+      "line": 125,
+      "operator": "negation-removal",
+      "before": "\t\tif (!entry) continue;",
+      "after": "\t\tif (entry) continue;",
+      "killedBy": "pool-slots-pin-and-email-redaction: null is not an object (evaluating 'entry.accounts')",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#const resetsAt = at !== null ? at * 1000 : after !== null ? now + after * 1000 : null;",
+      "file": "src/usage.ts",
+      "line": 201,
+      "operator": "equality-flip",
+      "before": "\t\tconst resetsAt = at !== null ? at * 1000 : after !== null ? now + after * 1000 : null;",
+      "after": "\t\tconst resetsAt = at === null ? at * 1000 : after !== null ? now + after * 1000 : null;",
+      "killedBy": "codex-windows-by-length-and-reset: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/usage.ts#logical-flip#0#if (at !== null && at > (used.get(key) ?? 0)) used.set(key, at);",
+      "file": "src/usage.ts",
+      "line": 155,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (at !== null && at > (used.get(key) ?? 0)) used.set(key, at);",
+      "after": "\t\t\t\tif (at !== null || at > (used.get(key) ?? 0)) used.set(key, at);",
+      "killedBy": "pool-last-use-is-the-newest-positive-stamp: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#if (account.kind === \"codex\" && account.accountId) headers[\"ChatGPT-Account-Id\"] = account.accountId;",
+      "file": "src/usage.ts",
+      "line": 262,
+      "operator": "equality-flip",
+      "before": "\tif (account.kind === \"codex\" && account.accountId) headers[\"ChatGPT-Account-Id\"] = account.accountId;",
+      "after": "\tif (account.kind !== \"codex\" && account.accountId) headers[\"ChatGPT-Account-Id\"] = account.accountId;",
+      "killedBy": "provider-headers: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return accounts;",
+      "file": "src/usage.ts",
+      "line": 144,
+      "operator": "statement-deletion",
+      "before": "\treturn accounts;",
+      "after": "",
+      "killedBy": "pool-slots-pin-and-email-redaction: undefined is not an object (evaluating 'readAccounts(auth).map')",
+      "verdict": "killed",
+      "ms": 37
+    }
+  ],
+  "survivors": []
+}

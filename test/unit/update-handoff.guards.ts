@@ -204,6 +204,8 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(await late.deps.startRefusal({ ...A_ACTIVE, slot: "b" }), null);
 		strictEqual(await m.handoff.runHandoff(late.deps), "untouched_failure");
 		ok(late.now() - 1_000_000 >= m.handoff.BRIDGE_START_WAIT_MS, "without a refusal the start wait runs to its deadline");
+		const lateFailure = JSON.parse(late.signals[0]!.slice(m.strategy.HANDOFF_FAILED.length));
+		ok(/(^|\D)90(초| seconds)/.test(lateFailure.message), lateFailure.message);
 	} },
 	{ name: "a-gateway-that-does-not-come-back-is-a-full-failure-after-the-new-generation-is-removed", run: async (m) => {
 		for (const script of [{ gatewayError: "kickstart 3" }, { gatewayNeverReady: true }] satisfies Script[]) {

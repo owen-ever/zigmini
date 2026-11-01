@@ -118,6 +118,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(state.tools[0]?.enabled, false);
 		strictEqual(state.tools[0]?.status, "failed");
 		ok(state.tools[0]?.error?.startsWith(m.formal.FORMAL_ERRORS.hash_mismatch!.en));
+		formal.setTool("tla-tlc", false);
+		strictEqual(formal.state().tools[0]?.status === "failed", false);
 		ok(!existsSync(join(dir, "tools/tla-tlc/tla2tools.jar")));
 		await inTempDir(async (other) => {
 			const short = make(m, other, deps(m, fakeBrew(other).brew, JAR.slice(1), fakeBrew(other).run));
@@ -170,7 +172,24 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const on = await m.formal.handleFormalVerification(put({ enabled: true }), url(path), true, formal);
 		strictEqual(on?.status, 200);
 		strictEqual(((await on!.json()) as { error: string }).error, m.formal.FORMAL_ERRORS.brew_missing!.en);
+		await formal.idle();
+		strictEqual((await m.formal.handleFormalVerification(put({ enabled: false }), url(`${m.formal.FORMAL_TOOLS_PATH}/tla-tlc`), true, formal))?.status, 200);
 		strictEqual(await m.formal.handleFormalVerification(new Request("http://127.0.0.1/x"), url("/api/other"), true, formal), null);
+		strictEqual(await m.formal.handleFormalVerification(put({ enabled: true }), url("/api/other"), true, formal), null);
+		await inTempDir(async (other) => {
+			const fake = fakeBrew(other);
+			const base = deps(m, fake.brew, JAR, fake.run);
+			let release = () => {};
+			const gate = new Promise<void>((resolve) => { release = resolve; });
+			const slow: FormalModule.FormalDeps = { ...base, fetch: async (...args: Parameters<FormalModule.FormalDeps["fetch"]>) => { await gate; return base.fetch(...args); } };
+			const running = make(m, other, slow).formal;
+			running.setEnabled(true);
+			const busy = await m.formal.handleFormalVerification(put({ enabled: false }), url(`${m.formal.FORMAL_TOOLS_PATH}/tla-tlc`), true, running);
+			strictEqual(busy?.status, 409);
+			strictEqual(((await busy!.json()) as { error: string }).error, "busy");
+			release();
+			await running.idle();
+		});
 	}) },
 	{ name: "formal-check-skips-off-missing-and-modelless-tools-and-fails-a-failing-model", run: (m) => inTempDir(async (dir) => {
 		const settingsFile = join(dir, "formal.json");
@@ -179,7 +198,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const lines: string[] = [];
 		const runs: string[][] = [];
 		let code = 0;
-		const checkDeps = { run: async (cmd: string, args: readonly string[]) => { runs.push([cmd, ...args]); return code; }, log: (l: string) => lines.push(l) };
+		const checkDeps = { run: async (cmd: string, args: readonly string[]) => {
+			runs.push([cmd, ...args]);
+			const meta = args[args.indexOf("-metadir") + 1]!;
+			if (code !== 0) {
+				mkdirSync(join(meta, "sub"), { recursive: true });
+				writeFileSync(join(meta, "sub/state"), "");
+			}
+			return code;
+		}, log: (l: string) => lines.push(l) };
 		const options = { repo, settingsFile, toolsDir, timeoutS: 7 };
 		const t = tool(m);
 		strictEqual(await m.formal.formalCheck(options, checkDeps, [t]), 0);
@@ -196,15 +223,59 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.formal.tlaModels(repo).map((x) => x.cfg.split("/").at(-1)), ["Rot.cfg", "Rot_dropGuard.cfg"]);
 		code = 12;
 		strictEqual(await m.formal.formalCheck(options, checkDeps, [t]), 1);
+		ok(lines.at(-1)?.endsWith("Rot_dropGuard.cfg 실패(종료 코드 12)"), lines.at(-1) ?? "");
 		strictEqual(runs.length, 2);
 		strictEqual(runs[0]?.[3], "7");
+		strictEqual(existsSync(runs[0]![runs[0]!.indexOf("-metadir") + 1]!), false, "the TLC state folder is removed with its contents");
 		ok(runs[0]?.includes("tlc2.TLC") && runs[0]?.includes("-config"));
 		code = 0;
 		strictEqual(await m.formal.formalCheck(options, checkDeps, [t]), 0);
+		ok(lines.at(-1)?.endsWith("Rot_dropGuard.cfg 통과"), lines.at(-1) ?? "");
 		m.formal.writeFormalSettings(settingsFile, { enabled: true, tools: { "tla-tlc": false } });
 		runs.length = 0;
 		strictEqual(await m.formal.formalCheck(options, checkDeps, [t]), 0);
 		strictEqual(runs.length, 0);
+	}) },
+	{ name: "state-changes-are-saved-and-published-and-install-errors-name-their-cause", run: (m) => inTempDir(async (dir) => {
+		let error = "";
+		let detail: string | undefined;
+		const fail = async (run: () => Promise<unknown>) => { error = ""; detail = undefined; try { await run(); } catch (e) { error = (e as Error).message; detail = (e as { detail?: string }).detail; } };
+		await fail(() => m.formal.installTool(tool(m), join(dir, "t1"), deps(m, null)));
+		strictEqual(error, "brew_missing");
+		const noisy: FormalModule.FormalDeps["run"] = async (_cmd, args) => args[0] === "install" ? { code: 1, stdout: "", stderr: "a\nb\nc\nd\ne\n" } : { code: 1, stdout: "", stderr: "" };
+		await fail(() => m.formal.installTool(tool(m), join(dir, "t2"), deps(m, join(dir, "brew"), JAR, noisy)));
+		deepStrictEqual([error, detail], ["brew_failed", "openjdk@21: c d e"]);
+		const noJava: FormalModule.FormalDeps["run"] = async (_cmd, args) => args[0] === "list" ? { code: 0, stdout: "openjdk@21 21\n", stderr: "" } : { code: 0, stdout: `${join(dir, "empty")}\n`, stderr: "" };
+		let fetched = 0;
+		await fail(() => m.formal.installTool(tool(m), join(dir, "t3"), { ...deps(m, join(dir, "brew"), JAR, noJava), fetch: async () => { fetched++; return new Response(JAR); } }));
+		deepStrictEqual([error, fetched, existsSync(join(dir, "t3/tla-tlc/java.json"))], ["java_missing", 0, false]);
+		const fake = fakeBrew(dir);
+		const { formal, events } = make(m, dir, deps(m, fake.brew, JAR, fake.run));
+		formal.setEnabled(true);
+		await formal.idle();
+		const pair = [tool(m), tool(m, { id: "tla-two", artifacts: [{ ...tool(m).artifacts[0]!, name: "two.jar" }] })];
+		const pairEvents: FormalModule.FormalState[] = [];
+		const both = new m.formal.FormalVerification(join(dir, "pair.json"), join(dir, "pair-tools"), deps(m, fake.brew, JAR, fake.run), (s) => pairEvents.push(s), pair);
+		both.setEnabled(true);
+		await both.idle();
+		ok(pairEvents.some((s) => s.tools[0]?.status === "installed" && s.tools[1]?.status === "installing"), "each finished tool is published before the next one ends");
+		strictEqual(events.at(-1)?.busy, false);
+		strictEqual(events.at(-1)?.tools[0]?.status, "installed");
+		const off = formal.setEnabled(false);
+		strictEqual(typeof off === "object" && off.enabled, false);
+		strictEqual(m.formal.readFormalSettings(join(dir, "formal.json"), [tool(m)]).enabled, false);
+		strictEqual(events.at(-1)?.enabled, false);
+		await inTempDir(async (other) => {
+			writeFileSync(join(other, "FAIL"), "");
+			m.formal.writeFormalSettings(join(other, "formal.json"), { enabled: true, tools: { "tla-tlc": false } });
+			const again = make(m, other, deps(m, fakeBrew(other).brew, JAR, fakeBrew(other).run)).formal;
+			again.setTool("tla-tlc", true);
+			await again.idle();
+			strictEqual(again.state().tools[0]?.status, "failed");
+			strictEqual(again.state().enabled, true, "one tool failing does not turn the whole check off");
+			strictEqual(again.state().error, null);
+			strictEqual(m.formal.readFormalSettings(join(other, "formal.json"), [tool(m)]).enabled, true);
+		});
 	}) },
 	{ name: "the-repo-security-switch-removes-only-the-scan-duty-from-the-package-rules", run: (m) => inTempDir(async (dir) => {
 		const env = { ZIGMINI_HOME: dir, ZGW_REPO_SECURITY_CHECK_FILE: join(dir, "repo-security-check") };
@@ -235,11 +306,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const fake = fakeBrew(dir);
 		const failing: FormalModule.FormalDeps = { ...deps(m, fake.brew, JAR, fake.run), fetch: async () => new Response("gone", { status: 500 }) };
 		let error = "";
-		try { await m.formal.installTool(t, join(dir, "tools"), failing); } catch (e) { error = (e as Error).message; }
+		let detail: string | undefined;
+		try { await m.formal.installTool(t, join(dir, "tools"), failing); } catch (e) { error = (e as Error).message; detail = (e as { detail?: string }).detail; }
 		strictEqual(error, "download_failed");
+		strictEqual(detail, "HTTP 500");
 		const installed = await m.formal.installTool(t, join(dir, "tools"), deps(m, fake.brew, JAR, fake.run));
 		deepStrictEqual(installed, { java: join(dir, "prefix/bin/java"), files: { "tla2tools.jar": join(dir, "tools/tla-tlc/tla2tools.jar") } });
 		deepStrictEqual(m.formal.installedTool(t, join(dir, "tools")), installed);
+		let fetches = 0;
+		const counting: FormalModule.FormalDeps = { ...deps(m, fake.brew, JAR, fake.run), fetch: async () => { fetches++; return new Response("gone", { status: 500 }); } };
+		deepStrictEqual(await m.formal.installTool(t, join(dir, "tools"), counting), installed);
+		strictEqual(fetches, 0, "a file that already has the pinned size and SHA-256 is not downloaded again");
 		const javaRecord = join(dir, "tools/tla-tlc/java.json");
 		const saved = readFileSync(javaRecord, "utf8");
 		rmSync(javaRecord);

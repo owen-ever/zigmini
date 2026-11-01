@@ -164,6 +164,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.request.questionRefusal([]), null);
 		const en = m.request.questionRefusal(["a", "b"])!;
 		strictEqual(en.code, "pending_questions");
+		strictEqual(en.ok, false);
 		strictEqual(en.message, "2 question(s) are waiting for an answer. Answer them in the Inbox first. You can update after that.");
 		deepStrictEqual([en.count, en.titles], [2, ["a", "b"]]);
 		await inLanguage(m, "ko", () => strictEqual(m.request.questionRefusal(["a"])!.message, "답을 기다리는 질문이 1개 있습니다. 확인함에서 먼저 답해 주세요. 답한 뒤 업데이트할 수 있습니다."));

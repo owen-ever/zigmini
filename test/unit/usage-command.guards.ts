@@ -166,5 +166,11 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/usage.ts", anchor: "export function createUsageReport(" },
 ];
 
-/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
-export const load = async (src: string, _root: string): Promise<Modules> => ({ usage: await import(join(src, "usage.ts")) }) as Modules;
+/**
+ * Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). The guards expect
+ * Korean, as test/unit/usage-command.test.ts sets it before each test; the mutant tree has its own server-text module.
+ */
+export const load = async (src: string, _root: string): Promise<Modules> => {
+	(await import(join(src, "server-text.ts")) as typeof import("../../src/server-text.ts")).setServerLanguage(() => "ko");
+	return { usage: await import(join(src, "usage.ts")) } as Modules;
+};
