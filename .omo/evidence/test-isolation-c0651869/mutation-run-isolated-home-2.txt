@@ -1,0 +1,8 @@
+$ bun host/heavy-slot.ts run mutation -- env -i "HOME=~" "PATH=~/.zigmini/omo/5.1.48-zgw.3/node_modules/.bin:~/.zigmini/omo/5.1.48-zgw.3/node_modules/.bin:~/.zigmini/omo/5.1.48-zgw.3/node_modules/omo-ai/node_modules/.bin:~/.hermes/node/bin:~/.omo/agent/bin:~/.local/lib/node_modules/omo-ai/node_modules/.bin:~/.antigravity/antigravity/bin:~/.local/bin:~/.nvm/versions/node/v25.5.0/bin:/opt/homebrew/bin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:~/.cargo/bin:/Applications/iTerm.app/Contents/Resources/utilities:~/.lmstudio/bin" "USER=<user>" "LOGNAME=<user>" "SHELL=/bin/zsh" "TMPDIR=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/" "LANG=en_US.UTF-8" "ZGW_OMO_BIN=~/Developer/zigmini-omo-check-ad0b0974/omo/5.1.51-zgw.3/node_modules/.bin/omo" "ZGW_MUTATION_EVIDENCE_DIR=~/Developer/zigmini-gateway-wt/test-isolation-c0651869/.omo/evidence/test-isolation-c0651869/mutation" bun run test:mutation isolated-home
+MUTATION_SEED seed=971655500 sample=16 candidates=18 excluded=0
+MUTATION_RESULT seed=971655500 killed=16/16 ms=1375
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/test-isolation-c0651869/.omo/evidence/test-isolation-c0651869/mutation/2026-11-01T135638.765Z-isolated-home-seed971655500.json
+ 1 pass
+ 0 fail
+Ran 1 test across 1 file. [1385.00ms]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=1
