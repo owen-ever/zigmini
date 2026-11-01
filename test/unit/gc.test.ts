@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as gc from "../../src/gc.ts";
 import { KIND_LABELS } from "../../web/gc.js";
+import { getLanguage, setLanguage } from "../../web/i18n.js";
 import * as doctor from "../../src/cli/doctor.ts";
 import * as launchd from "../../src/cli/launchd.ts";
 import { decisionsJson, etimeMs, type Decision } from "../../host/omo-bridge/rpc-host-gc.ts";
@@ -121,8 +122,29 @@ test("agent trash GC keeps 29d23h entries and cleans 30d+1m entries", async () =
 	expect(existsSync(namedOld)).toBe(false);
 });
 
-test("the web GC view labels agent trash candidates", () => {
-	expect(KIND_LABELS["agent-trash"]).toBe("에이전트 보관 폴더");
+test("the web GC view labels agent trash candidates in the chosen web language", () => {
+	const before = getLanguage();
+	try {
+		setLanguage("en");
+		expect(KIND_LABELS["agent-trash"]).toBe("Archived agent folder");
+		setLanguage("ko");
+		expect(KIND_LABELS["agent-trash"]).toBe("에이전트 보관 폴더");
+	} finally {
+		setLanguage(before);
+	}
+});
+
+test("the server agent trash reason uses the web label in both languages", () => {
+	const reason = gc.REASON_AGENT_TRASH;
+	const before = getLanguage();
+	try {
+		setLanguage("en");
+		expect(reason.en.startsWith(`${KIND_LABELS["agent-trash"]} `)).toBe(true);
+		setLanguage("ko");
+		expect(reason.ko.endsWith(` ${KIND_LABELS["agent-trash"]}`)).toBe(true);
+	} finally {
+		setLanguage(before);
+	}
 });
 
 test("the gateway serves GET /api/gc and POST /api/gc/clean on the web port only", async () => {

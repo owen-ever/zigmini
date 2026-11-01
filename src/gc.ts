@@ -36,7 +36,7 @@ const REASON_OMO: Text = { en: "Not the current ({current}) or previous version,
 const REASON_UPDATE: Text = { en: "Update log or request file older than {days} days", ko: "{days}일 지난 업데이트 로그·요청 파일" };
 const REASON_TEMP: Text = { en: "Older than {days} days and no process uses it", ko: "{days}일 지났고 쓰는 프로세스 없음" };
 const REASON_DAEMON: Text = { en: "RPC host daemon of an earlier version, no parent, no connected client", ko: "이전 버전 RPC 호스트 데몬, 부모 없음, 연결된 클라이언트 없음" };
-const REASON_AGENT_TRASH: Text = { en: "Agent archive folder older than {days} days", ko: "{days}일 지난 에이전트 보관 폴더" };
+export const REASON_AGENT_TRASH: Text = { en: "Archived agent folder older than {days} days", ko: "{days}일 지난 에이전트 보관 폴더" };
 
 const TEMP_NAME = /^(?:zgw-|zigmini-)/;
 const UPDATE_NAME = /^(?:.+\.log|request.*\.json)$/;

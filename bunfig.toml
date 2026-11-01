@@ -1,0 +1,3 @@
+[test]
+# Bug 255: refuse a gateway or bridge child on the installed gateway's home (test/fixtures/isolated-home.ts).
+preload = ["./test/preload.ts"]

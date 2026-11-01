@@ -126,6 +126,8 @@ test("gateway restart keeps the native parent and does not repeat accepted input
 	const control = (operation: string, method: string): Promise<Response> =>
 		fetch(`${harness.fakeModelUrl}/__control/${operation}/${gate}`, { method, signal: AbortSignal.timeout(30_000) });
 	const env = {
+		ZIGMINI_HOME: harness.home,
+		ZGW_HOME: harness.home,
 		ZGW_HOST: "127.0.0.1",
 		ZGW_LAN_PORT: "0",
 		ZGW_DATA_DIR: join(harness.home, "gateway-data"),
@@ -219,6 +221,8 @@ test("gateway retires only a positively idle parent and dispatches the next inpu
 	const harness = await startHarness();
 	const port = freePort();
 	const env = {
+		ZIGMINI_HOME: harness.home,
+		ZGW_HOME: harness.home,
 		ZGW_HOST: "127.0.0.1",
 		ZGW_LAN_PORT: "0",
 		ZGW_DATA_DIR: join(harness.home, "gateway-data"),
