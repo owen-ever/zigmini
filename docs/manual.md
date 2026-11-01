@@ -201,6 +201,10 @@ At phone width the sidebar is hidden. Click the Zig face in the header to switch
 
 Open it with the header's 설정 button. Close it with Esc, the × button, or a click outside the card.
 
+#### Language
+
+The Language selector picks the screen language for the whole gateway: English or 한국어 (Korean). The default is English. The choice changes the web screen text, its tooltips and the app screen text, and the web and the app switch together. The manual opens in the selected language. Agent replies and your own content aren't translated.
+
 #### Profile
 
 The profile sits at the bottom of the sidebar.
@@ -215,9 +219,11 @@ In a name field, Enter saves and Esc cancels. Leaving the field also saves. Name
 
 #### Security check (보안검사)
 
-- "엔진으로 가는 메시지 검사 켜짐/꺼짐" (check of messages to the engine on/off) turns the check of your messages on or off. It is on by default and the gateway keeps the choice.
-- "결과물 검사 켜짐/꺼짐" (output check on/off) turns the check of work output on or off. On (the default), `zigmini scan` looks for secret-like values and your baseline values, and new sessions get the rule to run it before a merge. Off makes `zigmini scan` stop without scanning (exit code 4) and removes that rule. The message check has its own switch.
-- "형식 검증" (formal verification) is off by default and has one switch per tool. Turning it on installs the tool with Homebrew. Without Homebrew or after a failed install the switch stays off and the cause is shown.
+"Message check before the engine", "Output check", the "Formal verification" master switch and each per-tool formal verification item are switches. Each item shows a one or two line summary. For the full description, hover over or focus the info icon (i) on the web, or tap the info icon in the app to open a dialog. The Android settings screen has the same switches.
+
+- "Message check before the engine" turns the check of your messages on or off. It is on by default and the gateway keeps the choice.
+- "Output check" turns the check of work output on or off. On (the default), `zigmini scan` looks for secret-like values and your baseline values, and new sessions get the rule to run it before a merge. Off makes `zigmini scan` stop without scanning (exit code 4) and removes that rule. The message check has its own switch.
+- "Formal verification" is off by default and has one switch per tool. Turning it on installs the tool with Homebrew. Without Homebrew or after a failed install the switch stays off and the cause is shown.
 - When a message or inbox answer contains a detected value that is not allowed, the gateway holds it before sending it to the agent. The same security item appears in the inbox and chat. It shows the complete values to be remembered and their types.
 - Approving sends the original message and remembers the displayed exact values on this gateway. The same values do not prompt again. A different value still needs approval. Existing held messages do not send automatically.
 - Cancel stops only this transmission. It does not stop the existing work. If the held transmission is an inbox answer, the original question remains unanswered and its answer form stays available.
@@ -301,7 +307,7 @@ Voice features work only while voice is on (음성 켜짐).
 
 ### 2.10 Viewing the manual
 
-- Web: click the 매뉴얼 (manual) button at the top of the settings dialog. The Korean version opens first. The "English" button or the link on the first line of the document switches to the English version. Esc, the close button (×) or a click outside the dialog closes it.
+- Web: click the 매뉴얼 (manual) button at the top of the settings dialog. The version in the selected screen language opens first. The "English" button or the link on the first line of the document switches to the English version. Esc, the close button (×) or a click outside the dialog closes it.
 - App: short press the header status tag (for example "작업 상태 확인 중") to open the gateway connection screen, then tap its 매뉴얼 button. The "English" button switches to the English version. 닫기 (close) or Back returns to the connection screen.
 - When the gateway does not serve the manual, the notice "이 게이트웨이 버전에는 매뉴얼이 없습니다" (this gateway version has no manual) shows. Update the gateway to read it.
 

@@ -22,7 +22,7 @@ val SettingsStrings: Map<String, Pair<String, String>> = mapOf(
     "settings.language.en" to ("English" to "English"),
     "settings.language.ko" to ("한국어" to "한국어"),
 
-    "settings.engineCheck.title" to ("Check messages to the engine" to "엔진으로 가는 메시지 검사"),
+    "settings.engineCheck.title" to ("Message check before the engine" to "엔진으로 가는 메시지 검사"),
     "settings.engineCheck.summary" to (
         "Holds a message with a private value until you send or drop it." to
             "개인 값이 든 메시지는 보내거나 버릴 때까지 엔진에 보내지 않습니다."

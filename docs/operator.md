@@ -28,6 +28,10 @@ Each gateway keeps its own value across restarts. There is no separate phone pre
 In the app, short press the header status tag to open this settings screen.
 Both choices appear above Manual, not in work status.
 A failed save keeps the last confirmed choice and shows Retry.
+
+## Screen language
+
+`GET/PUT /api/settings/language` reads and sets the gateway-wide screen language, `{ "language": "en" }` or `{ "language": "ko" }`. It is stored in the gateway home file `language` (`~/.zigmini/language`, the file the setup wizard writes); a missing or invalid file means English. A change publishes `ui-language.updated`.
 Activation reads persisted native history locally instead of opening dormant
 sessions and transferring their complete history over RPC. Existing replies
 remain suppressed; eligible replies written while disconnected are recovered.
@@ -73,7 +77,7 @@ zigmini restart [gateway|bridge]   # restart
 zigmini stop                       # stop the gateway and the bridge. Engine works in progress also end
 ```
 
-The security check of user messages is on by default; turn it off or on in the web settings ("엔진으로 가는 메시지 검사 켜짐/꺼짐"). The output check switch ("결과물 검사") and the formal verification switches are described under "Security check" in the README. Held messages live only in gateway memory, so a restart drops them unsent. See "Security check" in the README. You install the voice servers (STT, TTS) and turn them on and off with "음성 설치" (Install voice) and "음성 켜짐/꺼짐" (Voice on/off) in the web screen. The logs are `gateway.log`, `bridge.log` and `updater.log` in `~/.zigmini/logs`. Then open http://127.0.0.1:8700 in a browser.
+The security check of user messages is on by default; turn it off or on with the "Message check before the engine" switch in the web or app settings. The "Output check" switch and the "Formal verification" switches are described under "Security check" in the README. Held messages live only in gateway memory, so a restart drops them unsent. See "Security check" in the README. You install the voice servers (STT, TTS) and turn them on and off with "음성 설치" (Install voice) and "음성 켜짐/꺼짐" (Voice on/off) in the web screen. The logs are `gateway.log`, `bridge.log` and `updater.log` in `~/.zigmini/logs`. Then open http://127.0.0.1:8700 in a browser.
 
 During development, do not use the production home (`~/.zigmini`) and the production ports. Start with a temporary home (`ZIGMINI_HOME`) and other ports. The contract test harness (`test/contract/harness.ts`) is an example. Remove the production `ZGW_*` and `ZIGMINI_*` variables from the test shell (bug 97).
 
