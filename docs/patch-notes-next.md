@@ -328,6 +328,24 @@
 - **담당:** 미배정(발견: 작업 599504c1). **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** `.omo/evidence/read-label-599504c1/test-all-run4-omo5151.txt`(계약 197 통과, 1 건너뜀, 1 실패), `update-restart-continuity-rerun.txt`(2 통과, 0 실패).
 
+### 261. 개선 254 이전 시험 설치의 페르소나 대화가 일반 대화로 내려가고 에이전트가 사라짐
+
+- **증상(2026-11-02 사용자 보고):** 전날 설치한 시험 꾸러미에서 만든 에이전트(당시 이름 페르소나)의 대화가 업데이트 뒤 main과 같은 일반 대화 목록에 나옵니다. 에이전트 목록에는 그 에이전트가 없습니다. 사용자 원문: "어제 설치했던 테스트 패키지에서 만든 에이전트가 main이랑 같이 대화 목록으로 내려간 현상이 있는데 이건 잘못된거임 무조건 에이전트당 대화는 1개만 있어야하니까."
+- **원인(확인됨, 코드):** 개선 254(`4b2fa910`)가 DB 칸 `conversations.persona_id`를 `agent_id`로 바꿀 때 새 칸만 추가하고 값을 옮기지 않았습니다(`src/store.ts:587`). 폴더 `~/.zigmini/personas`와 `persona.md`도 `~/.zigmini/agents`와 `agent.md`로 옮기지 않았습니다. 그래서 옛 대화는 `agent_id`가 비어 일반 대화로 보이고, 정의 파일은 게이트웨이가 읽지 않습니다. 개선 254 항목은 이 동작을 "옛 페르소나 대화는 일반 대화로 보입니다"로 기록했습니다.
+- **영향 범위:** 개선 254 이전의 dev 시험 꾸러미로 페르소나를 만든 설치입니다. 페르소나 기능은 npm으로 발행한 적이 없어 운영 설치에는 해당이 없습니다(추정: 발행 이력 기준).
+- **수정(작업 cc2bb606):** 저장소를 열 때 `persona_id` 칸이 있으면 `agent_id`가 빈 행에 그 값을 복사합니다(`src/store.ts`). 같은 에이전트의 대화가 이미 있으면 복사하지 않고 건수만 기록합니다. 에이전트 파일 저장소를 만들 때 `personas` 폴더의 에이전트 폴더, `defaults.md`, `.history`, `.trash`를 `agents`로 옮기고 `persona.md`를 `agent.md`로 바꿉니다(`src/agent/legacy-files.ts`). 같은 이름이 있으면 옮기지 않고 남깁니다. 옛 칸과 폴더는 지우지 않습니다. 저장소는 같은 에이전트의 두 번째 대화를 `agent_conversation_exists`로 거부합니다. 재현 시험은 고치기 전에 실패하고 고친 뒤 통과합니다(`.omo/evidence/agent-list-cc2bb606/bug261-repro.md`).
+- **담당 / 예정 버전 / 상태:** 작업 cc2bb606 / 다음 beta / 수정 완료·배포 대기.
+- **근거:** `git show 4b2fa910 -- src/store.ts src/runtime/paths.ts`, 이 노트의 개선 254 "시험 설치 호환".
+
+### 265. main·작업·에이전트 세션이 프로필 닉네임을 모름
+
+- **증상(2026-11-02 사용자 보고, 다른 맥북의 시험 꾸러미 0.9.0-beta.3.dev.194.g013d7d0):** 새로 만든 에이전트가 사용자가 프로필에 설정한 닉네임을 확인하지 못합니다. 같은 새 설치의 main 세션도 닉네임을 모릅니다. 사용자 원문: "다른 맥북에서 에이전트를 새로 생성했을 때 새로 생성한 에이전트는 내가 설정해둔 프로필의 닉네임을 확인할 수 없데 이거 버그임.", "메인 세션도 내가 설정해둔 프로필 닉네임 모른다".
+- **원인(확인됨, 코드):** 공통 규칙 14번(`assets/agent/gateway-rules.md`)은 "사용자는 게이트웨이 프로필의 닉네임으로 부릅니다"라고만 적고 값이나 조회 방법을 주지 않습니다. 세션 지시문에 닉네임 값을 넣는 코드가 없습니다. `host/omo-bridge/task-control.ts`의 `readAgentName`은 `GET /api/profile`에서 main의 이름(`agentName`)만 읽습니다. 에이전트 세션(`host/omo-bridge/agent-control.ts`)의 도구는 지식 폴더 안의 파일 도구, 질문, 기록 검색(웹을 켜면 웹 검색)뿐이라 게이트웨이 API를 부를 수 없습니다. 이 맥의 main이 닉네임을 아는 이유는 운영자가 따로 넣은 설치 규칙에 조회 주소가 있기 때문입니다. 새 설치에는 그 규칙이 없습니다.
+- **영향 범위:** 모든 설치의 main, 작업, 에이전트 세션입니다. 세션이 사용자를 프로필 닉네임으로 부르지 못합니다. 에이전트 세션은 자기 이름도 받지 못합니다(2026-11-02 사용자 기준: "메인 말고 에이전트는 에이전트 생성할 때 이름 지정하면 그게 닉네임인거다").
+- **수정(작업 cc2bb606):** 브리지가 차례마다 `GET /api/profile`을 읽어 main, 작업, 에이전트 세션의 지시문 끝에 닉네임 한 줄을 넣습니다(`src/profile-prompt.ts`). 도구를 부르지 않아도 첫 답부터 닉네임을 쓰도록 조회 도구 대신 주입을 골랐습니다. 에이전트 세션은 정의의 `name`을 차례마다 다시 읽어 "Your name is ..." 줄로 넣습니다. main은 전처럼 차례마다 기본 에이전트 이름을 읽습니다. 작업 세션은 이름 줄 없이 닉네임 줄만 받습니다. 닉네임이 기본값("Me"/"나")이면 "닉네임을 정하지 않았다"고 알립니다. 게이트웨이가 답하지 않으면 마지막 값을 씁니다. 줄바꿈·제어 문자는 지웁니다. 재현 시험(설치 규칙 없는 격리 환경)은 고치기 전에 닉네임 3건·에이전트 이름 2건이 실패하고 고친 뒤 통과합니다(`.omo/evidence/agent-list-cc2bb606/bug265-repro.md`).
+- **담당 / 예정 버전 / 상태:** 작업 cc2bb606 / 다음 beta / 수정 완료·배포 대기.
+- **근거:** `assets/agent/gateway-rules.md` 14번, `host/omo-bridge/task-control.ts:112-125`(`readAgentName`), `host/omo-bridge/agent-control.ts:44`(`BASE_TOOLS`), origin/dev `5d6aed30`.
+
 ## 버그: 0.9.0-beta.1 업데이트 실패 조사
 
 핫픽스 작업 b7a3c601은 214-216의 코드 수정과 스키마 10 후보 검사를 진행했습니다.
@@ -939,6 +957,7 @@
 | 250 | [설정의 스위치 3개: 메시지 검사, 결과물 검사, 형식 검증(도구별 스위치, Homebrew 자동 설치)](#250-설정의-스위치-3개-메시지-검사-결과물-검사-형식-검증도구별-스위치-homebrew-자동-설치) | 수정 완료·배포 대기 | 다음 beta | 작업 a6ada2b3 |
 | 254 | [페르소나 기능 이름을 에이전트로 바꿈(화면·문서·API·DB·폴더·도구·코드)](#254-페르소나-기능-이름을-에이전트로-바꿈화면문서apidb폴더도구코드) | 수정 완료·배포 대기 | 1.0.0-beta.1 | 작업 92195686 |
 | 257 | [터미널 CLI 출력의 영어·한국어 선택(개선 253에서 뺀 범위)](#257-터미널-cli-출력의-영어한국어-선택개선-253에서-뺀-범위) | 미착수(기록만) | 1.0.0-beta.1 배포 뒤 다음 버전 | 미배정 |
+| 262 | [왼쪽 대화 목록을 main 1개와 에이전트 목록으로만 구성(에이전트당 대화 1개)](#262-왼쪽-대화-목록을-main-1개와-에이전트-목록으로만-구성에이전트당-대화-1개) | 수정 완료·배포 대기 | 다음 beta | 작업 cc2bb606 |
 
 
 ### 249. 작업 상태창에서 쉬는 중·포그라운드·백그라운드 구분 (백그라운드는 머리 위 번개 파티클만 깜빡임)
@@ -1417,7 +1436,7 @@
 - **바뀐 이름:** 화면 문구 페르소나 → 에이전트(웹·앱, 영어·한국어 언어 파일), REST `/api/personas` → `/api/agents`, 내부 경로 `/internal/persona*` → `/internal/agent*`, DB 칸 `conversations.persona_id` → `agent_id`, 폴더 `~/.zigmini/personas` → `~/.zigmini/agents`와 `persona.md` → `agent.md`, 브리지 확장 `persona-control` → `agent-control`, 도구 `zgw_persona_list`·`zgw_persona_history_search` → `zgw_agent_list`·`zgw_agent_history_search`, 세션 역할 `persona` → `agent`, 이벤트 `persona.applied`·`persona.updated` → `agent.*`, 정리 종류 `persona-trash` → `agent-trash`, 코드 `src/persona/` → `src/agent/`, `web/personas.js` → `web/agents.js`, 시험 파일 이름, 설계 문서 `docs/agent-sessions-design.md`.
 - **함께 넣은 변경(2026-11-01 사용자 결정):** 영어 화면에서 대화의 질문 카드 답 버튼을 "Send"에서 "Submit"으로 바꿈(웹 `common.send`, 앱 `screens.send`). 입력창 전송 버튼은 "Send" 그대로, 한국어 문구도 그대로입니다.
 - **남긴 것:** 배포된 CHANGELOG 버전 절, 과거 `.omo` 증거와 계획 파일, 엔진 원본 고정 파일, 사용자 원문 인용(개선 251).
-- **시험 설치 호환:** 이전 코드는 만들지 않았습니다. 옛 `persona_id` 칸과 `~/.zigmini/personas` 폴더가 있어도 게이트웨이는 시작하고 둘을 쓰지 않습니다. 옛 페르소나 대화는 일반 대화로 보입니다. 시험: `test/unit/agent-store-columns.guards.ts`, `test/unit/agent-files.guards.ts`.
+- **시험 설치 호환:** 이전 코드는 만들지 않았습니다. 옛 `persona_id` 칸과 `~/.zigmini/personas` 폴더가 있어도 게이트웨이는 시작하고 둘을 쓰지 않습니다. 옛 페르소나 대화는 일반 대화로 보입니다(버그 261에서 이전 처리를 넣었습니다). 시험: `test/unit/agent-store-columns.guards.ts`, `test/unit/agent-files.guards.ts`.
 - **담당:** 작업 92195686. **예정 버전:** 1.0.0-beta.1. **상태:** 수정 완료·배포 대기.
 
 ### 257. 터미널 CLI 출력의 영어·한국어 선택(개선 253에서 뺀 범위)
@@ -1429,6 +1448,16 @@
 - **방법(제안):** 남은 문구를 `src/cli/messages.ts` 문구표로 옮기고, 각 명령은 `resolveLanguage`로 언어를 고릅니다. 기계가 읽는 값(`ok=`, `rolledBack=` 같은 결과 키), 로그, 엔진에 보내는 글은 바꾸지 않습니다. `doctor` 출력을 읽는 스크립트나 테스트가 한국어 표시에 기대는지 먼저 확인합니다.
 - **담당:** 미배정. **예정 버전:** 1.0.0-beta.1 배포 뒤 다음 버전. **상태:** 미착수(기록만).
 - **근거:** 개선 253의 "뺀 범위", `src/cli/messages.ts:1-168`, `src/cli/doctor.ts:26`, `src/cli/rotate-main.ts:42`, `src/cli/migrate.ts:27`, `src/cli/launchd.ts:32`, `src/update/cli.ts:32`. dev `013d7d02` 기준.
+
+### 262. 왼쪽 대화 목록을 main 1개와 에이전트 목록으로만 구성(에이전트당 대화 1개)
+
+- **요청(2026-11-02 사용자):** "무조건 에이전트당 대화는 1개만 있어야하니까. 좌측에 보이는 대화 목록은 main 1개와 에이전트 목록들로 구성되도록 ui 수정해라."
+- **현재(확인됨, 코드):** 웹 왼쪽 목록은 에이전트 묶음과, 에이전트가 없는 모든 대화(main과 "+" 버튼으로 만든 일반 대화)를 보입니다(`web/app.js` `renderConversations`, `web/agents.js` `mainConversations`). "+" 버튼은 `conversation.create`로 일반 대화를 만듭니다(`web/app.js:2296`, `src/main.ts:497`). 저장소는 같은 에이전트에 대화가 둘 이상 생기는 것을 막지 않습니다(`src/store.ts` `createConversation`). Android 앱은 대화 목록이 없고 main 대화만 엽니다(`android/core/src/test/kotlin/dev/zigmini/core/AgentConversationTest.kt`의 GAP-12).
+- **할 일:** 웹 목록을 main 1개와 에이전트 목록으로만 구성합니다. 일반 대화를 새로 만드는 경로를 막습니다. 한 에이전트에 대화가 둘 이상 생기는 경로를 막습니다. 옛 페르소나 대화는 버그 261의 이전으로 그 에이전트의 대화가 됩니다. 기존 일반 대화의 표시 방식은 사용자 결정을 따릅니다. 대화 데이터는 지우지 않습니다.
+- **사용자 결정(2026-11-02 확인함 질문):** 일반 대화는 "완전히 숨김"(화면 어디에도 안 보이고 DB에는 남음). 앱은 "main만 유지". 원문 덧붙임: "앱은 다음 버전에 추가할 예정."
+- **수정(작업 cc2bb606, 웹):** 왼쪽 목록은 main 행 하나와 에이전트 묶음(에이전트마다 첫 대화 하나)만 그립니다(`web/agents.js` `mainConversations`·`sidebarItems`·`shownConversation`). "+" 버튼과 그 문구를 없얗습니다. 숨긴 대화를 링크나 확인함에서 열려고 하면 main이 열립니다. 게이트웨이의 `conversation.create` 메시지는 시험 도구가 쓰므로 남겨 두었고, 웹에는 그 메시지를 보내는 경로가 없습니다. 두 번째 에이전트 대화는 버그 261 수정의 저장소 거부로 막습니다. Android 앱은 바꾸지 않았습니다. 근거 `.omo/evidence/agent-list-cc2bb606/improvement262-web.md`.
+- **담당 / 예정 버전 / 상태:** 작업 cc2bb606 / 다음 beta / 수정 완료·배포 대기.
+- **근거:** 위 파일과 행, origin/dev `5d6aed30`.
 
 ## 운영 메모 (제품 버그 아님)
 

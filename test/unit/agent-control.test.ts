@@ -25,7 +25,7 @@ test("extension is inert for main, work, missing agent id and non-interactive ag
 	}
 });
 
-test("definition and MEMORY are fetched once and remain snapshotted through later turns", async () => withAgent(control, async f => {
+test("definition behavior and MEMORY remain snapshotted while identity refreshes each turn", async () => withAgent(control, async f => {
 	// Given: the first session has captured its definition and memory.
 	const first = promptOf(await f.api.emit("before_agent_start", promptEvent()));
 	writeFileSync(join(f.knowledge, "MEMORY.md"), "CHANGED_MEMORY_FIXTURE");
@@ -36,7 +36,8 @@ test("definition and MEMORY are fetched once and remain snapshotted through late
 	expect(second).toBe(first);
 	expect(first).toContain("MEMORY_FIXTURE");
 	expect(first).toContain("ROLE_FIXTURE");
-	expect(f.requests).toEqual([{ method: "GET", path: "/internal/agent/fixture" }]);
+	expect(f.requests.filter(request => request.path === "/internal/agent/fixture")).toHaveLength(3);
+	expect(f.requests.filter(request => request.path === "/api/profile")).toHaveLength(2);
 }));
 
 test("an over-cap starting MEMORY emits a warning and omits the snapshot", async () => withAgent(control, async f => {

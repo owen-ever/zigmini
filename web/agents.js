@@ -734,9 +734,27 @@ export function applyAgentApplied(agents, convId, data) {
 	return agents.map((p) => (p.convId === convId ? { ...p, stale: p.definitionSha !== sha } : p));
 }
 
-/** The conversations the 대화 list shows: every conversation without an agent. */
+/**
+ * Improvement 262: the sidebar shows the one main conversation and one conversation per agent. Other conversations
+ * without an agent (made by the old "+" button) stay hidden; the gateway keeps them.
+ */
 export function mainConversations(conversations) {
-	return conversations.filter((c) => !c.agentId);
+	return conversations.filter((c) => c.id === "main" && !c.agentId);
+}
+
+/** Each agent's one conversation: the first in conversation order when a store still holds more than one. */
+function agentConversations(conversations) {
+	const seen = new Set();
+	return conversations.filter((c) => {
+		if (!c.agentId || seen.has(c.agentId)) return false;
+		seen.add(c.agentId);
+		return true;
+	});
+}
+
+/** The conversation to open for `id`: itself when the sidebar lists it (main or an agent's conversation), else main. */
+export function shownConversation(conversations, id) {
+	return agentConversations(conversations).some((c) => c.id === id) ? id : "main";
 }
 
 export function agentInitial(name) {
@@ -747,8 +765,7 @@ export function agentInitial(name) {
 /** The sidebar group's rows, in conversation order: icon (or the name's first letter), name, running dot, stale and pending. */
 export function sidebarItems(conversations, agents, view) {
 	const items = [];
-	for (const conv of conversations) {
-		if (!conv.agentId) continue;
+	for (const conv of agentConversations(conversations)) {
 		const agent = agents.find((p) => p.id === conv.agentId) ?? null;
 		const name = agent?.name ?? conv.title;
 		items.push({
