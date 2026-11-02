@@ -1,0 +1,147 @@
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+슬롯 대기: mutation (사용 중: 73369, 80697)
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.5/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Warning: SDK processing. This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.
+> Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:compileKotlin UP-TO-DATE
+> Task :core:compileJava NO-SOURCE
+> Task :core:processResources NO-SOURCE
+> Task :core:classes UP-TO-DATE
+> Task :core:jar UP-TO-DATE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:processDebugNavigationResources UP-TO-DATE
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin UP-TO-DATE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:mergeDebugShaders UP-TO-DATE
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:packageDebugUnitTestForUnitTest UP-TO-DATE
+> Task :app:processDebugUnitTestManifest UP-TO-DATE
+> Task :app:generateDebugUnitTestConfig UP-TO-DATE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+ManualMutationTest > seededCodeMutantsOfTheManualRulesAreKilledByTheGuardTests FAILED
+    java.lang.AssertionError at ManualMutationTest.kt:52
+
+SecuritySettingsMutationTest > sampledSettingsCodeMutantsAreKilledBySevenGuards FAILED
+    java.lang.AssertionError at SecuritySettingsMutationTest.kt:49
+
+28 tests completed, 2 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///work/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights.
+
+BUILD FAILED33 actionable tasks: 1 executed, 32 up-to-date
+ in 41s
+변이 테스트 기록: ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/android-agent-conversation-20261102-151700-seed3263482546627898.txt
+변이 테스트 기록: ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/android-agent-profile-20261102-151700-seed3263483027514898.txt
+변이 테스트 기록: ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/android-app-update-20261102-151700-seed3263483442470565.txt
+변이 테스트 기록: ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/android-auto-copy-20261102-151700-seed3263483597303107.txt
+변이 테스트 기록: ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/android-chat-order-20261102-151700-seed3263490091732568.txt
+변이 테스트 기록: ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/android-copy-notice-20261102-151700-seed3263490213130068.txt
+변이 테스트 기록: ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/android-diagrams-20261102-151700-seed3263490253536110.txt
+변이 테스트 기록: ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/android-enrollment-20261102-151700-seed3263490455017902.txt
+변이 테스트 기록: ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/android-error-notice-20261102-151700-seed3263490766167777.txt
+변이 테스트 기록: ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/android-gateway-update-20261102-151700-seed3263490860076569.txt
+변이 테스트 기록: ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/android-header-layout-20261102-151700-seed3263491063554444.txt
+변이 테스트 기록: ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/android-manual-20261102-151700-seed3263492050438319.txt
+변이 테스트 기록: ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/android-memo-layout-20261102-151700-seed3263492169147653.txt
+변이 테스트 기록: ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/android-notification-settings-20261102-151700-seed3263492318506153.txt
+변이 테스트 기록: ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/android-notify-routing-20261102-151700-seed3263492434901069.txt
+변이 테스트 기록: ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/android-pairing-status-20261102-151700-seed3263492515255528.txt
+변이 테스트 기록: ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/android-particle-white-20261102-151700-seed3263492574068986.txt
+변이 테스트 기록: ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/android-personal-values-20261102-151700-seed3263498030194405.txt
+변이 테스트 기록: ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/android-reference-swipe-20261102-151700-seed3263498648639697.txt
+변이 테스트 기록: ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/android-security-holds-20261102-151700-seed3263498939233656.txt
+변이 테스트 기록: ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/android-security-settings-20261102-151700-seed3263499098665281.txt
+변이 테스트 기록: ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/android-source-context-20261102-151700-seed3263499285358239.txt
+변이 테스트 기록: ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/android-status-gateways-20261102-151700-seed3263499431848989.txt
+변이 테스트 기록: ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/android-stream-frames-20261102-151700-seed3263499509053948.txt
+변이 테스트 기록: ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/android-turn-stats-20261102-151700-seed3263499553243239.txt
+변이 테스트 기록: ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/android-voice-availability-20261102-151700-seed3263499667978156.txt
+변이 테스트 기록: ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/android-voice-install-20261102-151700-seed3263499715184656.txt
+변이 테스트 기록: ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/android-work-status-layout-20261102-151700-seed3263499802589406.txt

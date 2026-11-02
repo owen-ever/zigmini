@@ -345,7 +345,7 @@
 - **원인(추정):** 시험이 이전 브리지 프로세스의 종료를 고정 30초 한도로 기다립니다(`test/contract/harness.ts:95`). 실패한 실행의 기록에 `senpi rpc host stall: event loop blocked 512ms`가 있고, 그때 다른 작업들이 무거운 명령 슬롯을 모두 쓰고 있었습니다. 맥의 부하로 이전 브리지가 늦게 끝났거나 끝나지 않았는지는 확인하지 않았습니다.
 - **영향:** dev 머지 전 test:all이 같은 코드에서 성공·실패할 수 있습니다. 제품 업데이트 때 이전 브리지가 늦게 끝나는지는 확인하지 않았습니다.
 - **담당:** 미배정(발견: 작업 599504c1). **예정 버전:** 미정. **상태:** 미착수.
-- **근거:** `.omo/evidence/read-label-599504c1/test-all-run4-omo5151.txt`(계약 197 통과, 1 건너뜀, 1 실패), `update-restart-continuity-rerun.txt`(2 통과, 0 실패).
+- **근거:** `.omo/evidence/read-label-599504c1/test-all-run4-omo5151.txt`(계약 197 통과, 1 건너뜀, 1 실패), `update-restart-continuity-rerun.txt`(2 통과, 0 실패). 작업 ff65ebf1(2026-11-02 16:10 KST, 최신 dev를 합친 트리)에서도 같은 파일의 두 시험("bug 118: a restarted gateway waits out ..." 포함)이 약 33초에서 함께 실패했고, 파일만 다시 돌리면 2 통과, 0 실패였습니다: `.omo/evidence/formal-install-ff65ebf1/test-all-merged.txt`(단위 3451/0, 계약 196 통과, 1 건너뜀, 2 실패), `update-restart-continuity-rerun.txt`.
 
 ### 261. 개선 254 이전 시험 설치의 페르소나 대화가 일반 대화로 내려가고 에이전트가 사라짐
 

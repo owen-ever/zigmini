@@ -1,0 +1,143 @@
+{
+  "target": "settings switches and UI language wiring (web/app.js)",
+  "seed": 1153602583,
+  "count": 12,
+  "candidates": 53,
+  "excluded": {},
+  "ms": 1020,
+  "results": [
+    {
+      "id": "web/app.js#statement-deletion#0#return text === key ? tool.description : text;",
+      "file": "web/app.js",
+      "line": 2777,
+      "operator": "statement-deletion",
+      "before": "\treturn text === key ? tool.description : text;",
+      "after": "",
+      "killedBy": "formal-tool-rows-read-known-statuses-and-tools-from-the-dictionary-and-fall-back-to-the-gateway-text: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#systemLine(t(\"settings.language.saveFailed\", { error: err instanceof Error ? err.message : err }), true);",
+      "file": "web/app.js",
+      "line": 108,
+      "operator": "boolean-flip",
+      "before": "\t\tsystemLine(t(\"settings.language.saveFailed\", { error: err instanceof Error ? err.message : err }), true);",
+      "after": "\t\tsystemLine(t(\"settings.language.saveFailed\", { error: err instanceof Error ? err.message : err }), false);",
+      "killedBy": "saving-the-language-puts-it-applies-the-answer-and-a-refused-value-is-reported-without-switching: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/app.js#logical-flip#0#if (isUiLanguage(body?.language) && body.language !== getLanguage()) setLanguage(body.language);",
+      "file": "web/app.js",
+      "line": 81,
+      "operator": "logical-flip",
+      "before": "\tif (isUiLanguage(body?.language) && body.language !== getLanguage()) setLanguage(body.language);",
+      "after": "\tif (isUiLanguage(body?.language) || body.language !== getLanguage()) setLanguage(body.language);",
+      "killedBy": "the-language-is-read-before-the-first-render-and-applied-only-when-it-is-a-known-other-language: null is not an object (evaluating 'body.language')",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#if (!body || !Array.isArray(body.tools)) return false;",
+      "file": "web/app.js",
+      "line": 2846,
+      "operator": "boolean-flip",
+      "before": "\tif (!body || !Array.isArray(body.tools)) return false;",
+      "after": "\tif (!body || !Array.isArray(body.tools)) return true;",
+      "killedBy": "an-older-formal-state-never-replaces-a-newer-one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "web/app.js#negation-removal#0#if (!res.ok) throw new Error(body.error ?? String(res.status));",
+      "file": "web/app.js",
+      "line": 104,
+      "operator": "negation-removal",
+      "before": "\t\tif (!res.ok) throw new Error(body.error ?? String(res.status));",
+      "after": "\t\tif (res.ok) throw new Error(body.error ?? String(res.status));",
+      "killedBy": "saving-the-language-puts-it-applies-the-answer-and-a-refused-value-is-reported-without-switching: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "web/app.js#equality-flip#0#els.mic.classList.toggle(\"busy\", state === \"recognizing\");",
+      "file": "web/app.js",
+      "line": 2328,
+      "operator": "equality-flip",
+      "before": "\tels.mic.classList.toggle(\"busy\", state === \"recognizing\");",
+      "after": "\tels.mic.classList.toggle(\"busy\", state !== \"recognizing\");",
+      "killedBy": "the-mic-send-and-connection-texts-follow-their-state-in-the-ui-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (isUiLanguage(body?.language) && body.language !== getLanguage()) setLanguage(body.language);",
+      "file": "web/app.js",
+      "line": 81,
+      "operator": "equality-flip",
+      "before": "\tif (isUiLanguage(body?.language) && body.language !== getLanguage()) setLanguage(body.language);",
+      "after": "\tif (isUiLanguage(body?.language) && body.language === getLanguage()) setLanguage(body.language);",
+      "killedBy": "the-language-is-read-before-the-first-render-and-applied-only-when-it-is-a-known-other-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#systemLine(t(\"settings.formal.installFailed\", { error: err instanceof Error ? err.message : err }), true);",
+      "file": "web/app.js",
+      "line": 2889,
+      "operator": "boolean-flip",
+      "before": "\t\tsystemLine(t(\"settings.formal.installFailed\", { error: err instanceof Error ? err.message : err }), true);",
+      "after": "\t\tsystemLine(t(\"settings.formal.installFailed\", { error: err instanceof Error ? err.message : err }), false);",
+      "killedBy": "pressing-install-posts-to-the-tool-install-path-and-a-refusal-is-reported-with-the-returned-state: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/app.js#statement-deletion#0#return null;",
+      "file": "web/app.js",
+      "line": 2795,
+      "operator": "statement-deletion",
+      "before": "\treturn null;",
+      "after": "",
+      "killedBy": "the-install-control-of-a-tool-row-follows-its-status: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "web/app.js#logical-flip#0#if (typeof body.revision !== \"number\" || typeof current?.revision !== \"number\") return true;",
+      "file": "web/app.js",
+      "line": 2847,
+      "operator": "logical-flip",
+      "before": "\tif (typeof body.revision !== \"number\" || typeof current?.revision !== \"number\") return true;",
+      "after": "\tif (typeof body.revision !== \"number\" && typeof current?.revision !== \"number\") return true;",
+      "killedBy": "an-older-formal-state-never-replaces-a-newer-one: null is not an object (evaluating 'current.revision')",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/app.js#negation-removal#1#if (!body || !Array.isArray(body.tools)) return false;",
+      "file": "web/app.js",
+      "line": 2846,
+      "operator": "negation-removal",
+      "before": "\tif (!body || !Array.isArray(body.tools)) return false;",
+      "after": "\tif (!body || Array.isArray(body.tools)) return false;",
+      "killedBy": "an-older-formal-state-never-replaces-a-newer-one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "web/app.js#equality-flip#0#return text === key ? tool.description : text;",
+      "file": "web/app.js",
+      "line": 2777,
+      "operator": "equality-flip",
+      "before": "\treturn text === key ? tool.description : text;",
+      "after": "\treturn text !== key ? tool.description : text;",
+      "killedBy": "formal-tool-rows-read-known-statuses-and-tools-from-the-dictionary-and-fall-back-to-the-gateway-text: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    }
+  ],
+  "survivors": []
+}
