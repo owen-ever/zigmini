@@ -1,0 +1,32 @@
+seed=3263492050438319 mutants=74 excluded=11 candidates=63 chosen=20
+excluded manualResultOf@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded manualResultOf@ICONST_1#1:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded manualResultOf@ICONST_1#2:1to2: non-zero 1 and 2 take the same IFNE branch
+excluded manualBody@ICONST_0#0:0to1: ignoreCase placeholder of contains$default: the mask marks it defaulted, so the stub replaces any passed value with false
+excluded manualBody@ICONST_0#0:0to-1: ill-typed (mutator rule): a boolean argument of StringsKt.contains$default cannot be -1
+excluded manualBody@ICONST_2#0:2to3: default mask of contains(ignoreCase): the stub reads only the ignoreCase bit, and the passed false equals the default false
+excluded manualBody@ICONST_2#0:2to1: default mask of contains(ignoreCase): the stub reads only the ignoreCase bit, and the passed false equals the default false
+excluded manualBody@ICONST_0#1:0to1: ignoreCase placeholder of contains$default: the mask marks it defaulted, so the stub replaces any passed value with false
+excluded manualBody@ICONST_0#1:0to-1: ill-typed (mutator rule): a boolean argument of StringsKt.contains$default cannot be -1
+excluded manualBody@ICONST_2#1:2to3: default mask of contains(ignoreCase): the stub reads only the ignoreCase bit, and the passed false equals the default false
+excluded manualBody@ICONST_2#1:2to1: default mask of contains(ignoreCase): the stub reads only the ignoreCase bit, and the passed false equals the default false
+manualResultOf@ICONST_0#2:0to1 killed: AssertionError: 200 expected:<Missing> but was:<Loaded(text=)>
+manualResultOf$default@ARETURN#0:returnNull SURVIVED
+manualResultOf@IF_ICMPNE#0:negate killed: AssertionError: 199 expected:<Failed(message=매뉴얼을 불러오지 못했습니다 (HTTP 199))> but was:<Missing>
+manualResultOf@SIPUSH#1:300to299 killed: AssertionError: 299 expected:<Loaded(text=# 설명서)> but was:<Missing>
+manualResultOf@SIPUSH#1:300to301 killed: AssertionError: 300 expected:<Failed(message=매뉴얼을 불러오지 못했습니다 (HTTP 300))> but was:<Loaded(text=# 설명서)>
+manualResultOf@ICONST_0#3:0to1 killed: AssertionError: 300 expected:<Failed(message=매뉴얼을 불러오지 못했습니다 (HTTP 300))> but was:<Missing>
+manualResultOf$default@ICONST_4#0:4to5 SURVIVED
+manualResultOf@ICONST_0#0:0to-1 killed: AssertionError: expected:<Missing> but was:<Loaded(text=not found)>
+manualResultOf@SIPUSH#4:404to403 killed: AssertionError: expected:<Missing> but was:<Failed(message=매뉴얼을 불러오지 못했습니다 (HTTP 404))>
+manualResultOf@ICONST_0#3:0to-1 killed: AssertionError: 300 expected:<Failed(message=매뉴얼을 불러오지 못했습니다 (HTTP 300))> but was:<Missing>
+manualResultOf@SIPUSH#2:200to199 killed: AssertionError: 199 expected:<Failed(message=매뉴얼을 불러오지 못했습니다 (HTTP 199))> but was:<Missing>
+manualResultOf@ICONST_0#5:0to1 killed: ArrayIndexOutOfBoundsException: Index 1 out of bounds for length 1
+manualResultOf@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.core.ManualResult
+manualResultOf@IFEQ#0:negate killed: AssertionError: 200 expected:<Loaded(text=# 설명서)> but was:<Missing>
+manualResultOf@ICONST_1#3:1to2 killed: NullPointerException: Cannot invoke "kotlin.Pair.component1()" because "<local4>" is null
+manualBody@IFNONNULL#0:negate killed: AssertionError: expected:<Loaded(text=# 설명서)> but was:<Loaded(text=English | [한국어](manual.ko.md)
+manualBody@ARETURN#1:returnNull killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.ManualResult$Loaded.<init>, parameter text
+manualBody@BIPUSH#0:10to11 killed: AssertionError: expected:<Loaded(text=# 설명서)> but was:<Loaded(text=)>
+manualResultOf@ICONST_0#4:0to1 killed: AssertionError: 199 expected:<Failed(message=매뉴얼을 불러오지 못했습니다 (HTTP 199))> but was:<Missing>
+manualBody@ICONST_2#2:2to1 killed: ArrayIndexOutOfBoundsException: Index 1 out of bounds for length 1

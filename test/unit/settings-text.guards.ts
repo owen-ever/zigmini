@@ -89,11 +89,12 @@ function note(m: Modules, now: number, options: Parameters<typeof judgeInput>[2]
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "formal-verification-error-and-tool-description-follow-the-language", run: (m) => eachLang(m, (_, say) => inTempDir(async (dir) => {
 		const formal = formalWith(m, dir, { brew: () => null, run: async () => DEAD_END, fetch: NO_FETCH });
-		const state = formal.setEnabled(true);
-		ok(typeof state === "object");
-		strictEqual(state.error, say({
-			en: "Homebrew (brew) was not found. Install Homebrew from https://brew.sh, then turn this on again.",
-			ko: "Homebrew(brew)를 찾지 못했습니다. https://brew.sh 에서 Homebrew를 설치한 뒤 다시 켜세요.",
+		formal.install("tla-tlc");
+		await formal.idle();
+		const state = formal.state();
+		strictEqual(state.tools[0]?.error, say({
+			en: "Homebrew (brew) was not found. Install Homebrew from https://brew.sh, then press Install again.",
+			ko: "Homebrew(brew)를 찾지 못했습니다. https://brew.sh 에서 Homebrew를 설치한 뒤 설치를 다시 누르세요.",
 		}));
 		strictEqual(state.tools[0]?.description, say({
 			en: "Checks every execution order of concurrent designs (such as session replacement). Installs Homebrew openjdk@21 and tla2tools.jar 1.7.4.",
@@ -101,40 +102,36 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}));
 		strictEqual(state.tools[0]?.id, "tla-tlc");
 	})) },
-	{ name: "a-failed-formal-install-names-the-formula-and-turns-the-overall-switch-off-in-the-language-of-the-failure", run: (m) => eachLang(m, (_, say) => inTempDir(async (dir) => {
+	{ name: "a-failed-formal-install-names-the-formula-in-the-language-of-the-failure", run: (m) => eachLang(m, (_, say) => inTempDir(async (dir) => {
 		const formal = formalWith(m, dir, { brew: () => "/fake/brew", run: async (_cmd, args) => args[0] === "list" ? { code: 1, stdout: "", stderr: "" } : DEAD_END, fetch: NO_FETCH });
-		formal.setEnabled(true);
+		formal.install("tla-tlc");
 		await formal.idle();
 		const state = formal.state();
 		strictEqual(state.tools[0]?.status, "failed");
 		strictEqual(state.tools[0]?.error, say({ en: "brew install failed. (openjdk@21: line1 boom)", ko: "brew install이 실패했습니다. (openjdk@21: line1 boom)" }));
-		strictEqual(state.error, say({
-			en: "No enabled tool could be installed, so formal verification was turned off.",
-			ko: "켜진 도구를 하나도 설치하지 못해 형식 검증을 껐습니다.",
-		}));
-		strictEqual(state.enabled, false);
+		strictEqual(state.error, null);
 	})) },
 	{ name: "formal-install-codes-without-detail-and-plain-errors-keep-their-text", run: (m) => eachLang(m, (_, say) => inTempDir(async (dir) => {
 		const missingJava = formalWith(m, dir, { brew: () => "/fake/brew", run: async (_cmd, args) => args[0] === "--prefix" ? { code: 1, stdout: "", stderr: "" } : { code: 0, stdout: "x", stderr: "" }, fetch: NO_FETCH });
-		missingJava.setEnabled(true);
+		missingJava.install("tla-tlc");
 		await missingJava.idle();
 		strictEqual(missingJava.state().tools[0]?.error, say({ en: "The installed Java was not found. (openjdk@21)", ko: "설치한 Java를 찾지 못했습니다. (openjdk@21)" }));
 		await inTempDir(async (other) => {
 			const plain = formalWith(m, other, { brew: () => "/fake/brew", run: async () => { throw new Error("spawn failed"); }, fetch: NO_FETCH });
-			plain.setEnabled(true);
+			plain.install("tla-tlc");
 			await plain.idle();
 			strictEqual(plain.state().tools[0]?.error, "spawn failed");
 		});
 		await inTempDir(async (third) => {
 			const offline = formalWith(m, third, { brew: () => "/fake/brew", run: async () => ({ code: 0, stdout: "/opt/x", stderr: "" }), fetch: async () => new Response("", { status: 503 }) });
-			offline.setEnabled(true);
+			offline.install("tla-tlc");
 			await offline.idle();
 			strictEqual(offline.state().tools[0]?.error, say({ en: "The installed Java was not found. (openjdk@21)", ko: "설치한 Java를 찾지 못했습니다. (openjdk@21)" }));
 		});
 	})) },
 	{ name: "every-formal-error-code-has-english-and-korean-text", run: (m) => {
 		deepStrictEqual(Object.keys(m.formal.FORMAL_ERRORS).sort(),
-			["brew_failed", "brew_missing", "download_failed", "hash_mismatch", "install_failed", "java_missing", "size_mismatch"]);
+			["brew_failed", "brew_missing", "download_failed", "hash_mismatch", "java_missing", "size_mismatch"]);
 		for (const text of Object.values(m.formal.FORMAL_ERRORS)) {
 			ok(text.en !== "" && text.ko !== "" && text.en !== text.ko);
 			ok(!/[가-힣]/.test(text.en), text.en);

@@ -24,9 +24,11 @@ test("the new settings files default under the data dir and the tools under the 
 	expect(paths.formalToolsDir).toBe("/nonexistent-home/formal-tools");
 });
 
-test("the web settings name the message check and the repository check apart", async () => {
+test("the web settings name the message check and the repository check apart, and the formal tools install only through their own Install button", async () => {
 	const html = readFileSync(join(import.meta.dir, "../../web/index.html"), "utf8");
-	for (const id of ["toggle-security", "toggle-repo-security", "toggle-formal", "formal-tools"]) expect(html).toContain(`id="${id}"`);
+	for (const id of ["toggle-security", "toggle-repo-security", "formal-tools"]) expect(html).toContain(`id="${id}"`);
+	// Bug 259: no overall formal verification switch (no toggle-* id names formal); the group is a title over the per-tool rows app.js draws.
+	expect(html.match(/ id="toggle-[^"]*formal[^"]*"/g)).toBeNull();
 	// The labels are the dictionary's (web/i18n/main.js); index.html names them by key.
 	const strings = (await import("../../web/i18n/main.js")).default;
 	expect(html).toContain('data-i18n="settings.security.message.title"');
@@ -37,6 +39,8 @@ test("the web settings name the message check and the repository check apart", a
 	const app = readFileSync(join(import.meta.dir, "../../web/app.js"), "utf8");
 	expect(app).toContain(repo.REPO_SECURITY_CHECK_PATH);
 	expect(app).toContain(formal.FORMAL_VERIFICATION_PATH);
+	expect(app).toContain("/install");
+	expect(app).not.toContain("changeFormal(FORMAL_PATH");
 	expect(app).toContain('case "formal-verification.updated"');
 });
 

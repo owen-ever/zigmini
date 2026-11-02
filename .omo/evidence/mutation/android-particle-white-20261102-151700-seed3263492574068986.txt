@@ -1,0 +1,15 @@
+seed=3263492574068986 mutants=18 excluded=2 chosen=12
+excluded keepsIconPoint@FCMPG#0:toFCMPL: FCMPG and FCMPL differ only when an operand is NaN; lum comes from pixel bytes and pick from Random.nextFloat sums, so neither is ever NaN
+excluded keepsIconPoint@FCMPL#0:toFCMPG: FCMPG and FCMPL differ only when an operand is NaN; lum comes from pixel bytes and pick from Random.nextFloat sums, so neither is ever NaN
+keepsIconPoint@IFLT#0:boundary killed: AssertionError: edge lum 0.75, pick just under 0.15: dropped
+keepsIconPoint@LDC#1:0.15to0.0 killed: AssertionError: white, low pick: dropped
+keepsIconPoint@ICONST_0#0:0to1 killed: AssertionError: white, low pick: dropped
+keepsIconPoint@ICONST_1#0:1to0 killed: AssertionError: white, pick 0.15: kept
+keepsIconPoint@LDC#1:0.15to0.3 killed: AssertionError: white, pick 0.15: kept
+keepsIconPoint@ICONST_0#0:0to-1 killed: AssertionError: white, low pick: dropped
+keepsIconPoint@LDC#0:0.75to0.375 killed: AssertionError: just under the white bucket: kept
+keepsIconPoint@LDC#0:0.75to0.0 killed: AssertionError: just under the white bucket: kept
+keepsIconPoint@LDC#1:0.15to0.075 killed: AssertionError: white, low pick: dropped
+keepsIconPoint@LDC#0:0.75to1.5 killed: AssertionError: white, low pick: dropped
+keepsIconPoint@ICONST_1#0:1to2 killed: AssertionError: white, pick 0.15: kept
+keepsIconPoint@LDC#1:0.15to-0.15 killed: AssertionError: white, low pick: dropped

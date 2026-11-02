@@ -21,10 +21,9 @@ for (const guard of GUARDS) test(`settings i18n guard: ${guard.name}`, () => gua
 const SWITCHES = [
 	{ id: "toggle-security", on: "true", title: "settings.security.message.title", summary: "settings.security.message.summary", detail: "settings.security.message.detail" },
 	{ id: "toggle-repo-security", on: "true", title: "settings.security.repo.title", summary: "settings.security.repo.summary", detail: "settings.security.repo.detail" },
-	{ id: "toggle-formal", on: "false", title: "settings.formal.switch", summary: "settings.formal.summary", detail: "settings.formal.detail" },
 ];
 
-test("the message check, the output check and the formal verification master are role=switch buttons with a label, a 1-2 line summary and an info icon holding the full description", () => {
+test("the message check and the output check are role=switch buttons with a label, a 1-2 line summary and an info icon holding the full description", () => {
 	for (const sw of SWITCHES) {
 		const tag = html.match(new RegExp(`<button[^>]*id="${sw.id}"[^>]*>`))?.[0] ?? "";
 		expect(tag).toContain('class="switch"');
@@ -44,15 +43,52 @@ test("the message check, the output check and the formal verification master are
 			expect(mainStrings[lang][sw.summary]!.length).toBeLessThan(170);
 		}
 	}
-	expect(html).toContain('<span class="switch-status" id="formal-busy" data-i18n="settings.formal.installing" hidden>');
 	expect(appFunction(app, "renderSecurityToggle")).toContain("renderSwitch(securityButton, security.enabled)");
 	expect(appFunction(app, "setupSwitch")).toContain("renderSwitch(button, sw.enabled)");
 	const formal = appFunction(app, "renderFormal");
-	expect(formal).toContain("renderSwitch(formalButton, enabled, s === null || s.busy === true)");
 	expect(formal).toContain('button.setAttribute("role", "switch")');
-	expect(formal).toContain("renderSwitch(button, tool.enabled, s.busy === true)");
+	expect(formal).toContain("renderSwitch(button, tool.enabled, busy)");
 	expect(formal).toContain("infoTipButton(formalToolDetail(tool))");
 	expect(formal).not.toContain("aria-pressed");
+});
+
+// Bug 259: "Formal verification" is only the group title (like "Security check"); under it one row per tool, built by
+// app.js, each with its own Install button (POST .../tools/<id>/install) when the tool is not installed or its install failed.
+test("the formal verification group is only a title over the tools list; the master switch, its info icon, its summary, the busy mark and the status line are gone", () => {
+	const start = html.indexOf('<section class="settings-section formal-verification" id="formal-verification" aria-labelledby="formal-verification-title">');
+	expect(start).toBeGreaterThan(0);
+	const section = html.slice(start, html.indexOf("</section>", start));
+	expect(section).toContain('<div class="section-label"><span id="formal-verification-title" data-i18n="settings.formal.title">Formal verification</span></div>');
+	expect(section).toContain('<ul class="formal-tools" id="formal-tools" data-i18n-attr="aria-label:settings.formal.tools.label"></ul>');
+	for (const gone of ["switch-row", "switch-summary", "info-tip", "switch-status"]) expect(section).not.toContain(gone);
+	// The master row is gone: the section's only ids are its own, the title and the list; no toggle-* id in the page names formal.
+	expect([...section.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]!)).toEqual(["formal-verification", "formal-verification-title", "formal-tools"]);
+	expect([...html.matchAll(/ id="(toggle-[^"]+)"/g)].map((match) => match[1]!).filter((id) => id.includes("formal"))).toEqual([]);
+	for (const gone of ["formal-busy", "formal-status"]) expect(html).not.toContain(gone);
+	for (const key of ["settings.formal.switch", "settings.formal.summary", "settings.formal.installing", "settings.formal.detail"]) {
+		expect(mainStrings.en[key]).toBeUndefined();
+		expect(mainStrings.ko[key]).toBeUndefined();
+		expect(html).not.toContain(key);
+		expect(app).not.toContain(key);
+	}
+	for (const lang of ["en", "ko"] as const) {
+		for (const key of ["settings.formal.install", "settings.formal.installFailed", "settings.formal.toolSummary.tla-tlc", "settings.formal.tool.tla-tlc.detail"]) expect(mainStrings[lang][key]).toBeTruthy();
+		expect(mainStrings[lang]["settings.formal.installFailed"]).toContain("{error}");
+		expect(mainStrings[lang]["settings.formal.toolSummary.tla-tlc"]!.length).toBeLessThan(mainStrings[lang]["settings.formal.tool.tla-tlc.detail"]!.length);
+		expect(mainStrings[lang]["settings.formal.toolSummary.tla-tlc"]!.length).toBeLessThan(170);
+	}
+	const render = appFunction(app, "renderFormal");
+	expect(render).toContain("const action = formalInstallAction(tool.status);");
+	expect(render).toContain('make("button", "text-btn formal-install", t("settings.formal.install"))');
+	expect(render).toContain('install.setAttribute("aria-describedby", label.id);');
+	expect(render).toContain("install.disabled = busy;");
+	expect(render).toContain("install.onclick = () => installFormal(tool.id);");
+	expect(render).toContain('make("p", "update-note switch-summary", formalToolSummary(tool))');
+	expect(app).not.toContain("formalButton");
+	expect(app).not.toContain("changeFormal(FORMAL_PATH");
+	expect(appFunction(app, "installFormal")).toContain('fetch(`${FORMAL_PATH}/tools/${encodeURIComponent(id)}/install`, { method: "POST" })');
+	expect(css).toContain(".formal-install { flex: none;");
+	expect(css).toMatch(/#formal-verification \.text-btn \{ min-height: 44px; \}/);
 });
 
 test("the stylesheet draws a switch from aria-checked with the existing tokens, and the info icon and the last-sent prefix follow", () => {

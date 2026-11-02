@@ -54,6 +54,8 @@ class FakeNode {
 	type = "";
 	textContent = "";
 	value = "";
+	id = "";
+	onclick: (() => unknown) | null = null;
 	constructor(readonly tag = "", public className = "") {}
 	setAttribute(name: string, value: string): void { this.attrs.set(name, value); }
 	getAttribute(name: string): string | null { return this.attrs.get(name) ?? null; }
@@ -119,17 +121,141 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "formal-tool-rows-read-known-statuses-and-tools-from-the-dictionary-and-fall-back-to-the-gateway-text", run: (m) => {
 		english(m);
-		const { formalStatusText, formalToolDetail } = appFunctions<{ formalStatusText: (s: string) => string; formalToolDetail: (tool: { id: string; description: string }) => string }>(
-			m.app, ["formalStatusText", "formalToolDetail"], { t: m.i18n.t, FORMAL_STATUSES: appList(m.app, "FORMAL_STATUSES") });
+		type ToolText = (tool: { id: string; description: string }) => string;
+		const { formalStatusText, formalToolDetail, formalToolSummary } = appFunctions<{ formalStatusText: (s: string) => string; formalToolDetail: ToolText; formalToolSummary: ToolText }>(
+			m.app, ["formalStatusText", "formalToolDetail", "formalToolSummary"], { t: m.i18n.t, FORMAL_STATUSES: appList(m.app, "FORMAL_STATUSES") });
 		deepStrictEqual(["off", "not_installed", "installing", "installed", "failed"].map(formalStatusText), ["Off", "Not installed", "Installing…", "Installed", "Install failed"]);
 		strictEqual(formalStatusText("rebooting"), "rebooting");
 		const known = formalToolDetail({ id: "tla-tlc", description: "gateway text" });
 		strictEqual(known, m.strings.en["settings.formal.tool.tla-tlc.detail"]);
 		ok(known.includes("tla2tools.jar"));
 		strictEqual(formalToolDetail({ id: "some-new-tool", description: "gateway text" }), "gateway text");
+		// The 1-2 line summary under the row reads the same way: the dictionary's for a known tool, the gateway's otherwise.
+		const summary = formalToolSummary({ id: "tla-tlc", description: "gateway text" });
+		strictEqual(summary, m.strings.en["settings.formal.toolSummary.tla-tlc"]);
+		ok(summary.length < known.length);
+		strictEqual(formalToolSummary({ id: "some-new-tool", description: "gateway text" }), "gateway text");
 		m.i18n.setLanguage("ko", null);
 		strictEqual(formalStatusText("installed"), "설치됨");
 		strictEqual(formalToolDetail({ id: "tla-tlc", description: "gateway text" }), m.strings.ko["settings.formal.tool.tla-tlc.detail"]);
+		strictEqual(formalToolSummary({ id: "tla-tlc", description: "gateway text" }), m.strings.ko["settings.formal.toolSummary.tla-tlc"]);
+		m.i18n.setLanguage("en", null);
+	} },
+	{ name: "the-install-control-of-a-tool-row-follows-its-status", run: (m) => {
+		const { formalInstallAction } = appFunctions<{ formalInstallAction: (status: unknown) => "install" | "installing" | null }>(m.app, ["formalInstallAction"], {});
+		// Bug 259: the Install button shows for a tool that is not installed or whose install failed; "installing" hides it
+		// while the install runs; installed, the old "off", a status from a newer gateway and no status show nothing.
+		deepStrictEqual(["not_installed", "failed", "installing", "installed", "off", "rebooting", ""].map(formalInstallAction),
+			["install", "install", "installing", null, null, null, null]);
+		strictEqual(formalInstallAction(undefined), null);
+	} },
+	{ name: "an-older-formal-state-never-replaces-a-newer-one", run: (m) => {
+		const { formalStateNewer } = appFunctions<{ formalStateNewer: (current: unknown, body: unknown) => boolean }>(m.app, ["formalStateNewer"], {});
+		// Bug 259: the Install answer (revision 5, installing) arrives after the failure events (6 and 7) and is dropped.
+		const shown = { revision: 7, tools: [] };
+		deepStrictEqual([5, 6, 7, 8].map((revision) => formalStateNewer(shown, { revision, tools: [] })), [false, false, true, true]);
+		strictEqual(formalStateNewer(null, { revision: 1, tools: [] }), true, "the first state is shown");
+		strictEqual(formalStateNewer(shown, { tools: [] }), true, "an older gateway without a revision always replaces it");
+		strictEqual(formalStateNewer({ tools: [] }, { revision: 1, tools: [] }), true);
+		for (const body of [null, undefined, {}, { revision: 9 }, { revision: 9, tools: "x" }]) strictEqual(formalStateNewer(shown, body), false);
+	} },
+	{ name: "a-tool-row-shows-install-only-for-a-not-installed-or-failed-tool-and-locks-its-controls-while-an-install-runs", run: (m) => {
+		english(m);
+		const list = new FakeNode("ul");
+		const formal: { state: unknown; busy: boolean } = { state: null, busy: false };
+		const pressed: unknown[][] = [];
+		const { renderFormal } = appFunctions<{ renderFormal: () => void }>(m.app,
+			["renderFormal", "formalStatusText", "formalToolDetail", "formalToolSummary", "formalInstallAction", "renderSwitch", "infoTipButton"],
+			{ $: (id: string) => { strictEqual(id, "formal-tools"); return list; }, make, t: m.i18n.t, formal, FORMAL_PATH: "/api/settings/formal-verification",
+				FORMAL_STATUSES: appList(m.app, "FORMAL_STATUSES"), changeFormal: (...args: unknown[]) => pressed.push(["change", ...args]), installFormal: (...args: unknown[]) => pressed.push(["install", ...args]) });
+		const tool = (status: string, error: string | null = null, id = "tla-tlc") => ({ id, label: "TLA+ (TLC 1.7.4)", description: "gateway text", enabled: true, status, error });
+		const items = () => list.children as FakeNode[];
+		const row = (item: FakeNode) => item.children[0] as FakeNode;
+		const controls = (item: FakeNode) => (row(item).children as FakeNode[]).map((node) => node.className);
+		const summary = (item: FakeNode) => item.children[1] as FakeNode;
+		// No state yet: an empty list.
+		renderFormal();
+		deepStrictEqual(items(), []);
+		formal.state = { busy: false, tools: [tool("not_installed"), tool("installing"), tool("installed"), tool("failed", "no brew"), tool("off", null, "later-tool")] };
+		renderFormal();
+		// The row: label, info icon, the Install button only when not installed or failed, the switch; aria-busy while installing.
+		deepStrictEqual(items().map(controls), [
+			["switch-label", "info-tip", "text-btn formal-install", "switch"], ["switch-label", "info-tip", "switch"], ["switch-label", "info-tip", "switch"],
+			["switch-label", "info-tip", "text-btn formal-install", "switch"], ["switch-label", "info-tip", "switch"]]);
+		deepStrictEqual(items().map((item) => item.getAttribute("aria-busy")), [null, "true", null, null, null]);
+		const first = row(items()[0]!).children as FakeNode[];
+		deepStrictEqual([first[0]!.textContent, first[0]!.id], ["TLA+ (TLC 1.7.4) · Not installed", "formal-tool-tla-tlc-label"]);
+		strictEqual(first[1]!.getAttribute("data-tip"), m.strings.en["settings.formal.tool.tla-tlc.detail"]);
+		const install = first[2]!;
+		deepStrictEqual([install.tag, install.type, install.textContent, install.disabled, install.getAttribute("aria-describedby")], ["button", "button", "Install", false, "formal-tool-tla-tlc-label"]);
+		const sw = first[3]!;
+		deepStrictEqual([sw.getAttribute("role"), sw.getAttribute("aria-checked"), sw.getAttribute("aria-labelledby"), sw.getAttribute("aria-describedby"), sw.disabled],
+			["switch", "true", "formal-tool-tla-tlc-label", "formal-tool-tla-tlc-summary", false]);
+		install.onclick!();
+		sw.onclick!();
+		deepStrictEqual(pressed, [["install", "tla-tlc"], ["change", "/api/settings/formal-verification/tools/tla-tlc", false]]);
+		// Under the row: the summary (the gateway's description for a tool the dictionary does not know), then a failure reason.
+		deepStrictEqual([summary(items()[0]!).className, summary(items()[0]!).id, summary(items()[0]!).textContent],
+			["update-note switch-summary", "formal-tool-tla-tlc-summary", m.strings.en["settings.formal.toolSummary.tla-tlc"]]);
+		strictEqual(summary(items()[4]!).textContent, "gateway text");
+		deepStrictEqual(items().map((item) => item.children.length), [2, 2, 2, 3, 2]);
+		const reason = items()[3]!.children[2] as FakeNode;
+		deepStrictEqual([reason.className, reason.textContent], ["update-note error", "Failure reason: no brew"]);
+		// While an install runs, every Install button and every switch is disabled; the info icons are not.
+		formal.state = { busy: true, tools: [tool("not_installed"), tool("installing")] };
+		renderFormal();
+		deepStrictEqual(items().map((item) => (row(item).children as FakeNode[]).filter((node) => node.tag === "button").map((node) => [node.className, node.disabled])),
+			[[["info-tip", false], ["text-btn formal-install", true], ["switch", true]], [["info-tip", false], ["switch", true]]]);
+		// In Korean the label, the Install button, the summary and the failure reason follow.
+		m.i18n.setLanguage("ko", null);
+		formal.state = { busy: false, tools: [tool("failed", "brew 없음")] };
+		renderFormal();
+		const ko = row(items()[0]!).children as FakeNode[];
+		deepStrictEqual([ko[0]!.textContent, ko[2]!.textContent, summary(items()[0]!).textContent, (items()[0]!.children[2] as FakeNode).textContent],
+			["TLA+ (TLC 1.7.4) · 설치 실패", "설치", m.strings.ko["settings.formal.toolSummary.tla-tlc"], "실패 원인: brew 없음"]);
+		m.i18n.setLanguage("en", null);
+	} },
+	{ name: "pressing-install-posts-to-the-tool-install-path-and-a-refusal-is-reported-with-the-returned-state", run: async (m) => {
+		english(m);
+		const formal = { state: null as unknown, busy: false };
+		const applied: unknown[] = [];
+		const lines: [string, boolean][] = [];
+		const answers: Answer[] = [];
+		const calls: { url: string; init: RequestInit | undefined; busyDuring: boolean }[] = [];
+		const fetch = async (url: string, init?: RequestInit) => {
+			calls.push({ url, init, busyDuring: formal.busy });
+			const answer = answers.shift();
+			if (!answer) throw new TypeError("network down");
+			return { ok: answer.ok, status: answer.status, json: async () => answer.body };
+		};
+		const { installFormal } = appFunctions<{ installFormal: (id: string) => Promise<void> }>(m.app, ["installFormal"],
+			{ fetch, formal, FORMAL_PATH: "/api/settings/formal-verification", applyFormal: (body: unknown) => applied.push(body),
+				systemLine: (text: string, error = false) => lines.push([text, error]), t: m.i18n.t });
+		// Success: one POST without a body to the tool's install path (the id URL-encoded), the answer applied, no line.
+		const started = { enabled: true, busy: true, error: null, tools: [{ id: "tla/tlc", status: "installing" }] };
+		answers.push({ ok: true, status: 200, body: started });
+		await installFormal("tla/tlc");
+		deepStrictEqual(calls.map((call) => [call.url, call.init?.method, call.init?.body, call.busyDuring]), [["/api/settings/formal-verification/tools/tla%2Ftlc/install", "POST", undefined, true]]);
+		deepStrictEqual([applied, lines, formal.busy], [[started], [], false]);
+		// A request of this panel still running: nothing is sent.
+		formal.busy = true;
+		await installFormal("tla-tlc");
+		strictEqual(calls.length, 1);
+		formal.busy = false;
+		// 409 busy: the returned state is applied and one error line names the reason.
+		const other = { ...started, busy: true };
+		answers.push({ ok: false, status: 409, body: { error: "busy", state: other } });
+		await installFormal("tla-tlc");
+		deepStrictEqual([calls.length, applied.length, applied[1] === other, lines, formal.busy], [2, 2, true, [["Could not start the install: busy", true]], false]);
+		// An answer without an error code reports the HTTP status; a network failure reports the browser's error.
+		answers.push({ ok: false, status: 500, body: {} });
+		await installFormal("tla-tlc");
+		await installFormal("tla-tlc");
+		deepStrictEqual(lines.slice(1), [["Could not start the install: 500", true], ["Could not start the install: network down", true]]);
+		deepStrictEqual([applied, formal.busy], [[started, other, undefined], false]);
+		m.i18n.setLanguage("ko", null);
+		await installFormal("tla-tlc");
+		strictEqual(lines[3]![0], "설치를 시작하지 못했습니다: network down");
 		m.i18n.setLanguage("en", null);
 	} },
 	{ name: "the-language-is-read-before-the-first-render-and-applied-only-when-it-is-a-known-other-language", run: async (m) => {
@@ -255,6 +381,11 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/app.js", anchor: "function infoTipButton(" },
 	{ file: "web/app.js", anchor: "function formalStatusText(" },
 	{ file: "web/app.js", anchor: "function formalToolDetail(" },
+	{ file: "web/app.js", anchor: "function formalToolSummary(" },
+	{ file: "web/app.js", anchor: "function formalInstallAction(" },
+	{ file: "web/app.js", anchor: "function formalStateNewer(" },
+	{ file: "web/app.js", anchor: "function renderFormal(" },
+	{ file: "web/app.js", anchor: "async function installFormal(" },
 	{ file: "web/app.js", anchor: "function setMicState(" },
 	{ file: "web/app.js", anchor: "function renderSendButton(" },
 	{ file: "web/app.js", anchor: "function renderConn(" },
