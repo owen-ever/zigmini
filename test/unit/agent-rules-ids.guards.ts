@@ -68,6 +68,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(out.log.endsWith(" unknown_ids=dddddd"));
 		deepStrictEqual(rules.ruleMapping(PKG, "1. <!--replaces:dddddd--> old"), [{ number: "1", replaces: "dddddd", state: "unknown_id", target: null }]);
 	}) },
+	{ name: "without-a-package-file-no-id-is-called-unknown", run: ({ rules }) => withHome(({ home, pkg }) => {
+		writeFileSync(join(home, rules.INSTALL_RULES_FILE), "1. <!--replaces:aaaaaa--> mine\n");
+		const out = rules.agentRules({ ZIGMINI_HOME: home }, `${pkg}.missing`);
+		strictEqual(out.text, `${rules.INSTALL_RULES_HEADING}\n\n1.  mine`);
+		ok(out.log.startsWith("agent rules: package=missing install=used(") && !out.log.includes("unknown_ids"));
+	}) },
 	{ name: "mapping-reports-target-number-and-state-per-item", run: ({ rules }) => {
 		deepStrictEqual(rules.ruleMapping(PKG, "4. <!--replaces:cccccc--> x\n5. y"), [
 			{ number: "4", replaces: "cccccc", state: "replaces", target: "3" },
@@ -91,6 +97,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(d.out[0]!.startsWith(" 1  replaces common 2 (bbbbbb)") && d.out[1]!.includes("unknown id eeeeee"));
 		deepStrictEqual(cli.unknownRuleIds(home, pkg), ["eeeeee"]);
 		strictEqual(cli.rulesCommand(["bad"], { home, lang: "en", packageFile: pkg, ...d.deps }), 2);
+		strictEqual(cli.rulesCommand(["check", "x"], { home, lang: "en", packageFile: pkg, ...d.deps }), 2);
+		deepStrictEqual(cli.unknownRuleIds(home, `${pkg}.missing`), []);
+		deepStrictEqual(cli.unknownRuleIds(join(home, "none"), pkg), []);
 	}) },
 ];
 

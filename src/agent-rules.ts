@@ -110,7 +110,6 @@ export function ruleMapping(packageRaw: string, installRaw: string): MappingEntr
 
 /** The package text without the items an install item replaces (by id). */
 export function dropReplaced(packageRaw: string, replaced: ReadonlySet<string>): string {
-	if (replaced.size === 0) return packageRaw;
 	const { head, items } = splitRuleItems(packageRaw);
 	return [head, ...items.filter((item) => item.id === null || !replaced.has(item.id)).map((item) => item.raw)].join("\n");
 }

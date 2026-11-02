@@ -53,13 +53,12 @@ export function rulesCommand(argv: readonly string[], deps: RulesDeps): number {
 		deps.out(`${text.noInstall}\n`);
 		return 0;
 	}
-	let unknown = 0;
-	for (const entry of ruleMapping(pkg, install)) {
-		if (entry.state === "unknown_id") unknown += 1;
+	const mapping = ruleMapping(pkg, install);
+	for (const entry of mapping) {
 		const state = entry.state === "replaces" ? text.replaces(entry.replaces!, entry.target!) : entry.state === "new" ? text.fresh : text.unknown(entry.replaces!);
 		deps.out(`${entry.number.padStart(2)}  ${state}\n`);
 	}
-	return unknown > 0 ? 1 : 0;
+	return mapping.some((entry) => entry.state === "unknown_id") ? 1 : 0;
 }
 
 /** Ids named in rules.md that the package rules no longer have (doctor warns about them). */
