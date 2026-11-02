@@ -107,6 +107,7 @@
 | 245 | [agent-android 변이 시험이 Android 빌드 도구 이미지가 없는 맥에서 대조 실행 전에 실패함](#245-agent-android-변이-시험이-android-빌드-도구-이미지가-없는-맥에서-대조-실행-전에-실패함) | 미착수 | 미정 | 미배정 |
 | 246 | [release-pack 변이 시험에서 보안 기준 출처 관련 변이 2개가 살아남음](#246-release-pack-변이-시험에서-보안-기준-출처-관련-변이-2개가-살아남음) | 미착수 | 미정 | 미배정 |
 | 247 | [release-publish 변이 시험의 변이 사본에 src/security가 없어 대조 실행이 실패함](#247-release-publish-변이-시험의-변이-사본에-srcsecurity가-없어-대조-실행이-실패함) | 미착수 | 미정 | 미배정 |
+| 261 | [다른 무거운 명령과 함께 도는 test:all에서 계약 테스트가 고정 대기 한도(30초·60초)에 걸려 간헐적으로 실패함](#261-다른-무거운-명령과-함께-도는-testall에서-계약-테스트가-고정-대기-한도30초60초에-걸려-간헐적으로-실패함) | 미착수 | 미정 | 미배정 |
 | 248 | [required-question-resume 변이 시험이 증거에 시험 엔진의 홈 절대경로를 그대로 씀](#248-required-question-resume-변이-시험이-증거에-시험-엔진의-홈-절대경로를-그대로-씀) | 미착수 | 미정 | 미배정 |
 | 259 | [형식 검증 전체 스위치가 꺼져 있는데 TLA+ 도구 스위치는 켜짐·"설치 안 됨"으로 보여 설치 방법을 알 수 없음](#259-형식-검증-전체-스위치가-꺼져-있는데-tla-도구-스위치는-켜짐설치-안-됨으로-보여-설치-방법을-알-수-없음) | 수정 중 | 1.0.0-beta.1 | 작업 "형식 검증 도구 설치 버튼 추가" |
 
@@ -292,6 +293,14 @@
 - **수정(작업 c0651869):** 테스트가 웹 언어를 영어와 한국어로 직접 정해 두 라벨을 모두 확인하고, 끝나면 원래 언어로 되돌립니다. 같은 작업에서 서버 정리 사유의 영어 이름을 웹 라벨과 같은 "Archived agent folder older than {days} days"로 바꿨습니다(한국어 "{days}일 지난 에이전트 보관 폴더"는 웹 "에이전트 보관 폴더"와 이미 같음). 새 테스트가 두 언어에서 서버 사유와 웹 라벨이 같은 이름인지 확인합니다.
 - **담당:** 작업 c0651869(발견: 작업 c9d7a5e6). **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
 - **근거:** origin/dev 4b2fa910을 따로 꺼낸 임시 worktree에서 `bun test test/unit/gc.test.ts` 결과 24 통과, 1 실패(2026-11-01).
+
+### 261. 다른 무거운 명령과 함께 도는 test:all에서 계약 테스트가 고정 대기 한도(30초·60초)에 걸려 간헐적으로 실패함
+
+- **증상:** 2026-11-02 작업 a982925d가 문서만 바꾼 같은 트리에서 `bun run test:all`(시험 엔진 `5.1.51-zgw.3`)을 두 번 돌렸습니다. 두 번 모두 단위 테스트는 3391 통과, 0 실패입니다. 계약 테스트는 매번 다른 시험 1건이 실패했습니다(197 통과, 1 건너뜀, 1 실패). 14:48 KST 실행에서는 `reopened-question.contract.test.ts`의 "a session the new engine host reopened without a connection asks one structured question, like a fresh session"이 `successor reopened the parked session did not complete within 60000ms`로 실패했습니다. 같은 시험을 따로 돌리면 8초에 통과합니다. 15:21 KST 실행에서는 `update-restart-continuity.contract.test.ts`의 "bug 118: a restarted gateway waits out the previous OMO host's session claim instead of failing the turn"이 `old bridge exit did not complete within 30000ms`로 실패했습니다.
+- **원인(추정):** 시험이 엔진·브리지의 시작과 종료를 고정 시간 한도로 기다립니다. 같은 시간에 다른 작업의 test:all, 뚮테이션 테스트, Android Docker 빌드가 돌았고, 15:30 KST 맥의 부하 평균은 6.61·7.44·8.12였습니다. 부하 때문에 한도를 넘었다고 봅니다. 한도를 넘긴 단계는 확인하지 않았습니다.
+- **영향 범위:** 시험만의 문제로 봅니다(추정). 문서만 바꾼 변경도 dev 머지 전 검사가 실패해 머지가 막힙니다.
+- **담당:** 미배정(발견: 작업 a982925d). **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** `test/contract/reopened-question.contract.test.ts:27`(60초 한도), `test/contract/update-restart-continuity.contract.test.ts:182,257`(30초 한도), `test/contract/harness.ts:92-95`(`within`). 작업 a982925d의 test:all 실행 기록 2개와 단독 실행 기록 1개입니다. 기록에 홈 절대경로가 있어 저장소에 넣지 않았습니다.
 
 ### 258. runtime 권한 만료 시험이 `work_http_409`로 실패함
 
