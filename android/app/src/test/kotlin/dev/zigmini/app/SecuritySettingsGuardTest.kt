@@ -1,7 +1,9 @@
 package dev.zigmini.app
 
+import dev.zigmini.app.ui.FormalInstallAction
 import dev.zigmini.app.ui.FormalSettings
 import dev.zigmini.app.ui.FormalTool
+import dev.zigmini.app.ui.formalInstallAction
 import dev.zigmini.app.ui.formalSettingsOf
 import dev.zigmini.app.ui.settingEnabledOf
 import dev.zigmini.app.ui.settingRefusalKey
@@ -18,8 +20,9 @@ internal class SettingRules(
     val formal: (JsonElement?) -> FormalSettings?,
     val refusal: (Int) -> String?,
     val usable: (Boolean, Boolean, Boolean) -> Boolean,
+    val install: (String) -> FormalInstallAction?,
 )
-internal val shippedSettings = SettingRules(::settingEnabledOf, ::formalSettingsOf, ::settingRefusalKey, ::switchUsable)
+internal val shippedSettings = SettingRules(::settingEnabledOf, ::formalSettingsOf, ::settingRefusalKey, ::switchUsable, ::formalInstallAction)
 private fun json(text: String) = GatewayJson.parseToJsonElement(text)
 private const val TOOL = """{"id":"tla-tlc","label":"TLA+","description":"desc","enabled":true,"status":"installed","error":null}"""
 private fun state(tools: String = "[$TOOL]", busy: String = "false", error: String = "null") =
@@ -74,12 +77,19 @@ internal fun guardUsable(rule: SettingRules) {
         assertEquals("connected=$connected known=$known saving=$saving", connected && known && !saving, rule.usable(connected, known, saving))
     }
 }
+/** Bug 259: Install for a tool that is not installed or failed, "Installing…" while it installs, nothing otherwise. */
+internal fun guardInstallAction(rule: SettingRules) {
+    assertEquals(FormalInstallAction.INSTALL, rule.install("not_installed"))
+    assertEquals(FormalInstallAction.INSTALL, rule.install("failed"))
+    assertEquals(FormalInstallAction.INSTALLING, rule.install("installing"))
+    for (status in listOf("installed", "off", "", "unknown", "Failed", "not installed")) assertNull(status, rule.install(status))
+}
 internal fun guardSettings(rule: SettingRules) {
     guardEnabledValues(rule); guardEnabledRejects(rule); guardFormalState(rule); guardFormalRejects(rule)
-    guardFormalTools(rule); guardRefusal(rule); guardUsable(rule)
+    guardFormalTools(rule); guardRefusal(rule); guardUsable(rule); guardInstallAction(rule)
 }
 
-internal val SETTINGS_METHODS = setOf("settingEnabledOf", "text", "formalToolOf", "formalSettingsOf", "settingRefusalKey", "switchUsable")
+internal val SETTINGS_METHODS = setOf("settingEnabledOf", "text", "formalToolOf", "formalSettingsOf", "settingRefusalKey", "switchUsable", "formalInstallAction")
 
 internal class SettingsMutator : CodeMutator("dev.zigmini.app.ui.SecuritySettingsKt", { it in SETTINGS_METHODS }, emptyMap()) {
     fun rules(bytes: ByteArray): SettingRules {
@@ -94,6 +104,7 @@ internal class SettingsMutator : CodeMutator("dev.zigmini.app.ui.SecuritySetting
             { data -> call("formalSettingsOf", data) as FormalSettings? },
             { status -> call("settingRefusalKey", status) as String? },
             { connected, known, saving -> call("switchUsable", connected, known, saving) as Boolean },
+            { status -> call("formalInstallAction", status) as FormalInstallAction? },
         )
     }
 }
@@ -106,4 +117,5 @@ class SecuritySettingsGuardTest {
     @Test fun formalToolsDropMalformedEntriesAndFillDefaults() = guardFormalTools(shippedSettings)
     @Test fun onlyForbiddenAndBusyHaveTheirOwnWords() = guardRefusal(shippedSettings)
     @Test fun aSwitchTakesATapOnlyWhenConnectedKnownAndIdle() = guardUsable(shippedSettings)
+    @Test fun onlyNotInstalledAndFailedToolsOfferInstall() = guardInstallAction(shippedSettings)
 }

@@ -2725,7 +2725,7 @@ async function setSecurityEnabled(enabled) {
 	}
 }
 
-// ---- Improvement 250: the repository security check switch and the formal verification switches ----
+// ---- Improvement 250 and bug 259: the repository security check switch and the formal verification tool rows ----
 const repoSecurity = setupSwitch({ path: "/api/settings/repo-security-check", button: $("toggle-repo-security"), nameKey: "settings.security.repo.title" });
 
 /** A role=switch setting with GET/PUT {enabled} at `path`; `nameKey` names it in the failure line. */
@@ -2758,7 +2758,6 @@ function setupSwitch({ path, button, nameKey }) {
 const FORMAL_PATH = "/api/settings/formal-verification";
 const FORMAL_STATUSES = ["off", "not_installed", "installing", "installed", "failed"];
 const formal = { state: null, busy: false };
-const formalButton = $("toggle-formal");
 
 /** A known install status reads in the UI language; an unknown one from a newer gateway shows as it is. */
 function formalStatusText(status) {
@@ -2773,27 +2772,61 @@ function formalToolDetail(tool) {
 	return text === key ? tool.description : text;
 }
 
+/** The 1-2 line summary under a tool row: the dictionary's when it knows the tool, else the gateway's description. */
+function formalToolSummary(tool) {
+	const key = `settings.formal.toolSummary.${tool.id}`;
+	const text = t(key);
+	return text === key ? tool.description : text;
+}
+
+/**
+ * The install control of a tool row by its status (bug 259): "install" shows the Install button (not installed, or the
+ * last install failed), "installing" hides it while the install runs, null shows nothing (installed, off, or a status
+ * from a newer gateway).
+ */
+function formalInstallAction(status) {
+	if (status === "not_installed" || status === "failed") return "install";
+	if (status === "installing") return "installing";
+	return null;
+}
+
+/**
+ * One row per tool, shaped like the security check rows: "<label> · <status>", the info icon with the full description,
+ * the Install button when the status asks for it, and the switch ("use this tool in checks once it is installed"; it
+ * never installs). The summary and, after a failed install, its reason sit under the row. Every switch and Install
+ * button is disabled while an install runs (state.busy).
+ */
 function renderFormal() {
 	const s = formal.state;
-	const enabled = s?.enabled === true;
-	renderSwitch(formalButton, enabled, s === null || s.busy === true);
-	$("formal-busy").hidden = s?.busy !== true;
-	$("formal-status").textContent = s?.error ?? "";
-	$("formal-status").classList.toggle("error", Boolean(s?.error));
+	const busy = s?.busy === true;
 	const list = $("formal-tools");
 	list.replaceChildren(...(s?.tools ?? []).map((tool) => {
 		const item = make("li", "formal-tool");
 		const row = make("div", "switch-row");
 		const label = make("span", "switch-label", `${tool.label} · ${formalStatusText(tool.status)}`);
 		label.id = `formal-tool-${tool.id}-label`;
+		const summary = make("p", "update-note switch-summary", formalToolSummary(tool));
+		summary.id = `formal-tool-${tool.id}-summary`;
+		row.append(label, infoTipButton(formalToolDetail(tool)));
+		const action = formalInstallAction(tool.status);
+		if (action === "install") {
+			const install = make("button", "text-btn formal-install", t("settings.formal.install"));
+			install.type = "button";
+			install.setAttribute("aria-describedby", label.id);
+			install.disabled = busy;
+			install.onclick = () => installFormal(tool.id);
+			row.append(install);
+		}
+		if (action === "installing") item.setAttribute("aria-busy", "true");
 		const button = make("button", "switch");
 		button.type = "button";
 		button.setAttribute("role", "switch");
 		button.setAttribute("aria-labelledby", label.id);
-		renderSwitch(button, tool.enabled, s.busy === true);
+		button.setAttribute("aria-describedby", summary.id);
+		renderSwitch(button, tool.enabled, busy);
 		button.onclick = () => changeFormal(`${FORMAL_PATH}/tools/${encodeURIComponent(tool.id)}`, !tool.enabled);
-		row.append(label, infoTipButton(formalToolDetail(tool)), button);
-		item.append(row);
+		row.append(button);
+		item.append(row, summary);
 		if (tool.error) item.append(make("p", "update-note error", t("settings.formal.tool.error", { error: tool.error })));
 		return item;
 	}));
@@ -2823,7 +2856,26 @@ async function changeFormal(path, enabled) {
 	}
 }
 
-formalButton.onclick = () => changeFormal(FORMAL_PATH, !(formal.state?.enabled === true));
+/**
+ * The Install button of one tool: POST its install path (no body). The answer is the state with that tool "installing";
+ * the progress and the result arrive as formal-verification.updated. A refusal (409 busy, 404 unknown tool) applies the
+ * returned state and is reported in the chat.
+ */
+async function installFormal(id) {
+	if (formal.busy) return;
+	formal.busy = true;
+	try {
+		const res = await fetch(`${FORMAL_PATH}/tools/${encodeURIComponent(id)}/install`, { method: "POST" });
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) { applyFormal(body.state); throw new Error(body.error ?? String(res.status)); }
+		applyFormal(body);
+	} catch (err) {
+		systemLine(t("settings.formal.installFailed", { error: err instanceof Error ? err.message : err }), true);
+	} finally {
+		formal.busy = false;
+	}
+}
+
 renderFormal();
 
 /** A held text comes back into an empty composer of its conversation, so the user can fix it and send again. */

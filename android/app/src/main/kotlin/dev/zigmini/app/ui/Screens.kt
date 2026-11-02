@@ -252,8 +252,10 @@ class AppActions(
     val setUiLanguage: (UiLanguage) -> Unit = {},
     /** Improvement 250: the engine-message check or the output check, by [SettingId]. */
     val setSecuritySetting: (String, Boolean) -> Unit = { _, _ -> },
-    /** The overall formal verification switch (null tool id) or one tool's switch. */
-    val setFormal: (String?, Boolean) -> Unit = { _, _ -> },
+    /** One formal tool's switch: whether checks use the tool once it is installed. */
+    val setFormal: (String, Boolean) -> Unit = { _, _ -> },
+    /** Bug 259: one formal tool's Install button. */
+    val installFormal: (String) -> Unit = {},
     val reloadSecuritySettings: () -> Unit = {},
 )
 

@@ -125,6 +125,7 @@ class MainActivity : ComponentActivity() {
             setUiLanguage = model::setUiLanguage,
             setSecuritySetting = model::setSecuritySetting,
             setFormal = model::setFormal,
+            installFormal = model::installFormal,
             reloadSecuritySettings = model::loadSecuritySettings,
         )
         setContent {

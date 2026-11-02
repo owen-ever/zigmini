@@ -8,6 +8,8 @@ import dev.zigmini.app.ui.FormalSettings
 import dev.zigmini.app.ui.FormalTool
 import dev.zigmini.app.ui.OUTPUT_CHECK_PATH
 import dev.zigmini.app.ui.SettingId
+import dev.zigmini.app.ui.installFormal
+import dev.zigmini.core.GatewayApi
 import dev.zigmini.core.ChatState
 import dev.zigmini.core.DecisionsPage
 import dev.zigmini.core.Envelope
@@ -21,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
+import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
@@ -54,12 +57,14 @@ class SecuritySettingsModelTest {
         read: suspend (String) -> Boolean? = { null },
         write: suspend (String, Boolean) -> Boolean = { _, enabled -> enabled },
         formal: suspend () -> FormalSettings? = { null },
-        saveFormal: suspend (String?, Boolean) -> FormalSettings = { _, _ -> error("saveFormal is not used") },
+        saveFormal: suspend (String, Boolean) -> FormalSettings = { _, _ -> error("saveFormal is not used") },
+        installFormal: suspend (String) -> FormalSettings = { error("installFormal is not used") },
     ): AppModel = AppModel(app, AppModelTestHooks(
         initialState = UiState(serverUrl = a.baseUrl, activeGateway = a.gatewayId, gateways = listOf(a), screen = Screen.Chat,
             connection = GatewaySocket.State.OPEN, chat = ChatState()),
         decisions = { _, _ -> DecisionsPage() }, answerDecision = { _, _ -> null },
         settingEnabled = read, saveSettingEnabled = write, formalSettings = formal, saveFormal = saveFormal,
+        installFormal = installFormal,
     ), store, http, Dispatchers.Unconfined).also { models.put("model", it) }
 
     @After fun close() { models.clear(); http.dispatcher.executorService.shutdownNow(); http.connectionPool.evictAll() }
@@ -97,7 +102,7 @@ class SecuritySettingsModelTest {
 
     @Test fun changesGoToTheirPathAndAToolChangeNamesItsTool() {
         val writes = mutableListOf<Pair<String, Boolean>>()
-        val formalWrites = mutableListOf<Pair<String?, Boolean>>()
+        val formalWrites = mutableListOf<Pair<String, Boolean>>()
         val model = model(
             read = { true },
             write = { path, enabled -> writes += path to enabled; enabled },
@@ -108,10 +113,87 @@ class SecuritySettingsModelTest {
         model.setSecuritySetting(SettingId.OUTPUT, false); drain()
         model.setFormal("tla-tlc", false); drain()
         assertEquals(listOf(OUTPUT_CHECK_PATH to false), writes)
-        assertEquals(listOf<Pair<String?, Boolean>>("tla-tlc" to false), formalWrites)
+        assertEquals(listOf("tla-tlc" to false), formalWrites)
         val settings = model.ui.value.securitySettings
         assertEquals(false, settings.outputCheck)
         assertEquals(false, settings.formal?.tools?.single()?.enabled)
         assertTrue(settings.saving.isEmpty())
+    }
+
+    @Test fun theInstallButtonInstallsOnlyItsToolAndShowsTheGatewayState() {
+        val installs = mutableListOf<String>()
+        val answer = CompletableDeferred<FormalSettings>()
+        val model = model(
+            formal = { FormalSettings(false, false, null, listOf(tool.copy(status = "not_installed"))) },
+            saveFormal = { _, _ -> error("the Install button must not save a switch") },
+            installFormal = { id -> installs += id; answer.await() },
+        )
+        model.onSocketState(GatewaySocket.State.OPEN); drain()
+        model.installFormal("tla-tlc"); drain()
+        assertEquals(setOf(SettingId.install("tla-tlc")), model.ui.value.securitySettings.saving)
+        model.installFormal("tla-tlc"); drain()
+        assertEquals(listOf("tla-tlc"), installs)
+        answer.complete(FormalSettings(false, true, null, listOf(tool.copy(status = "installing")))); drain()
+        val settings = model.ui.value.securitySettings
+        assertEquals("installing", settings.formal?.tools?.single()?.status)
+        assertTrue(settings.saving.isEmpty())
+        model.handleEnvelope(event("formal-verification.updated", """{"enabled":false,"busy":false,"error":null,"tools":[{"id":"tla-tlc","enabled":true,"status":"failed","error":"brew missing"}]}"""))
+        assertEquals("brew missing", model.ui.value.securitySettings.formal?.tools?.single()?.error)
+    }
+
+    @Test fun aRefusedOrFailedInstallSaysWhyAndReadsTheStateAgain() {
+        var reads = 0
+        var failure: Exception = GatewayException(409, "busy")
+        val model = model(
+            formal = { reads++; FormalSettings(false, false, null, listOf(tool.copy(status = "failed"))) },
+            installFormal = { throw failure },
+        )
+        model.onSocketState(GatewaySocket.State.OPEN); drain()
+        val before = reads
+        model.installFormal("tla-tlc"); drain()
+        assertEquals("A tool is still installing. Try again when the install ends.", model.ui.value.securitySettings.error)
+        assertEquals(before + 1, reads)
+        failure = GatewayException(500, "http_500")
+        model.installFormal("tla-tlc"); drain()
+        assertTrue(model.ui.value.securitySettings.error!!.startsWith("Could not start installing TLA+ (TLC 1.7.4)."))
+        assertTrue(model.ui.value.securitySettings.saving.isEmpty())
+    }
+
+    @Test fun installFormalPostsAnEmptyBodyToTheToolInstallPathAndParsesTheState() {
+        val seen = mutableListOf<Request>()
+        var code = 200
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            seen += chain.request()
+            val body = if (code == 200) """{"enabled":false,"busy":true,"error":null,"tools":[{"id":"tla-tlc","enabled":false,"status":"installing"}]}"""
+            else """{"error":"busy","state":{}}"""
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(code).message("fixture")
+                .body(body.toResponseBody("application/json".toMediaType())).build()
+        }.build()
+        val api = GatewayApi("http://192.168.0.7:8700", { null }, "zigmini-test", client)
+        val state = api.installFormal("tla-tlc", mapOf("X-Test" to "1"))
+        assertEquals("installing", state.tools.single().status)
+        assertTrue(state.busy)
+        val sent = seen.single()
+        assertEquals("POST", sent.method)
+        assertEquals("http://192.168.0.7:8700/api/settings/formal-verification/tools/tla-tlc/install", sent.url.toString())
+        assertEquals(0L, sent.body?.contentLength())
+        assertEquals("1", sent.header("X-Test"))
+        code = 409
+        val refused = try { api.installFormal("tla-tlc", emptyMap()); null } catch (e: GatewayException) { e }
+        assertEquals(409, refused?.status)
+        assertEquals("busy", refused?.error)
+        client.dispatcher.executorService.shutdownNow()
+    }
+
+    @Test fun installFormalEncodesTheToolIdAsOnePathSegment() {
+        val seen = mutableListOf<Request>()
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            seen += chain.request()
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("fixture")
+                .body("""{"enabled":false,"tools":[]}""".toResponseBody("application/json".toMediaType())).build()
+        }.build()
+        GatewayApi("http://192.168.0.7:8700", { null }, "zigmini-test", client).installFormal("a b/c", emptyMap())
+        assertEquals("/api/settings/formal-verification/tools/a%20b%2Fc/install", seen.single().url.encodedPath)
+        client.dispatcher.executorService.shutdownNow()
     }
 }

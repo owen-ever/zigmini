@@ -42,7 +42,7 @@ open class SecuritySettingsCaptureTest {
 
     private fun settings(on: Boolean) = SecuritySettingsState(
         engineCheck = on, outputCheck = on,
-        formal = FormalSettings(on, false, null, listOf(FormalTool("tla-tlc", "TLA+ (TLC 1.7.4)", "server text", on, if (on) "installed" else "off", null))),
+        formal = FormalSettings(on, false, null, listOf(FormalTool("tla-tlc", "TLA+ (TLC 1.7.4)", "server text", on, if (on) "installed" else "not_installed", null))),
     )
 
     private fun show(lang: UiLanguage, on: Boolean) {
@@ -53,10 +53,14 @@ open class SecuritySettingsCaptureTest {
         rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
         rule.onNodeWithTag("security-settings").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("language-${lang.wire}").assertIsSelected()
-        for (tag in listOf("setting-engine-check-switch", "setting-output-check-switch", "setting-formal-switch", "setting-formal-tool-tla-tlc-switch")) {
-            val node = rule.onNodeWithTag(tag).assertIsDisplayed()
+        for (tag in listOf("setting-engine-check-switch", "setting-output-check-switch", "setting-formal-tool-tla-tlc-switch")) {
+            val node = rule.onNodeWithTag(tag).performScrollTo().assertIsDisplayed()
             if (on) node.assertIsOn() else node.assertIsOff()
         }
+        rule.onNodeWithTag("setting-formal-group").assertExists()
+        if (on) rule.onNodeWithTag("setting-formal-install-tla-tlc").assertDoesNotExist()
+        else rule.onNodeWithTag("setting-formal-install-tla-tlc").assertIsDisplayed()
+        rule.onNodeWithTag("security-settings").performScrollTo()
     }
 
     private fun screen(): Bitmap {
