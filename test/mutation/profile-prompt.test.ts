@@ -26,7 +26,7 @@ const EQUIVALENT: Readonly<Record<string, string>> = Object.fromEntries([
 	]),
 ]);
 
-test("bug 260 profile prompt guards kill a fresh seeded sample of code mutants", async () => {
+test("bug 265 profile prompt guards kill a fresh seeded sample of code mutants", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 16);
 	const all = enumerateMutants(MUTATION_REGIONS);
@@ -51,7 +51,7 @@ test("bug 260 profile prompt guards kill a fresh seeded sample of code mutants",
 	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
 	mkdirSync(dir, { recursive: true });
 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-profile-prompt-seed${seed}.json`);
-	writeFileSync(file, `${JSON.stringify({ target: "bug 260 session profile prompts", seed, count, candidates: candidates.length,
+	writeFileSync(file, `${JSON.stringify({ target: "bug 265 session profile prompts", seed, count, candidates: candidates.length,
 		excluded: EQUIVALENT, ms, results, survivors: survivors.map(survivor => survivor.id) }, null, 2)}\n`);
 	console.log(`MUTATION_EVIDENCE ${file}`);
 	expect(survivors.map(survivor => survivor.id)).toEqual([]);

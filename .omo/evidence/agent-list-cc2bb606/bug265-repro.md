@@ -1,4 +1,6 @@
-# Bug 260: fresh-install nickname reproduction
+# Bug 265: fresh-install nickname reproduction
+
+Renumbered on 2026-11-02: this bug was recorded as 260; dev took 260 first (work 599504c1), so it is 265. Test names in this file use the new number; raw run logs keep the old one.
 
 CONFIRMED on base commit `5d6aed30`, before implementation, 2026-11-02.
 
@@ -27,9 +29,9 @@ Expected to contain: "\"PROFILE_NICKNAME_FIXTURE\""
 Observed failing scenarios:
 
 ```text
-FAIL bug 260: fresh-install main receives the profile nickname without rules hints
-FAIL bug 260: fresh-install agent receives the profile nickname without rules hints
-FAIL bug 260: fresh-install work receives the profile nickname without rules hints
+FAIL bug 265: fresh-install main receives the profile nickname without rules hints
+FAIL bug 265: fresh-install agent receives the profile nickname without rules hints
+FAIL bug 265: fresh-install work receives the profile nickname without rules hints
 0 pass
 3 fail
 9 expect() calls
@@ -56,11 +58,11 @@ env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" 
 ```
 
 ```text
-FAIL bug 260: fresh-install agent receives its own definition name
+FAIL bug 265: fresh-install agent receives its own definition name
 error: expect(received).toContain(expected)
 Expected to contain: "OWN_AGENT_FIXTURE"
 
-FAIL bug 260: an existing agent receives its renamed definition next turn
+FAIL bug 265: an existing agent receives its renamed definition next turn
 error: expect(received).toContain(expected)
 Expected to contain: "RENAMED_AGENT_FIXTURE"
 

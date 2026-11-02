@@ -1,4 +1,6 @@
-# Bug 260 verification
+# Bug 265 verification
+
+Renumbered on 2026-11-02: this bug was recorded as 260; dev took 260 first (work 599504c1), so it is 265. Test names in this file use the new number; raw run logs keep the old one.
 
 CONFIRMED, 2026-11-02. Worktree:
 `~/Developer/zigmini-gateway-wt/agent-list-cc2bb606-a`.
@@ -28,7 +30,7 @@ Branch: `fix/agent-list-profile-cc2bb606-ta`.
 
 ## Failing-before evidence
 
-See `bug260-repro.md` in this directory: three missing-nickname failures
+See `bug265-repro.md` in this directory: three missing-nickname failures
 (fresh main, agent, work), plus two missing-own-name failures
 (first agent turn and a renamed agent's next turn).
 

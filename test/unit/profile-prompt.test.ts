@@ -8,7 +8,7 @@ import { definition, FakeExtension, promptEvent, promptOf } from "../fixtures/ag
 import * as profilePrompt from "../../src/profile-prompt.ts";
 import { GUARDS } from "./profile-prompt.guards.ts";
 
-for (const guard of GUARDS) test(`bug 260 guard: ${guard.name}`, () => guard.run({ ...profilePrompt, agentControl, taskControl }));
+for (const guard of GUARDS) test(`bug 265 guard: ${guard.name}`, () => guard.run({ ...profilePrompt, agentControl, taskControl }));
 
 type Role = "main" | "work" | "agent";
 
@@ -94,7 +94,7 @@ async function freshInstall(role: Role, run: (fixture: {
 	}
 }
 
-test("bug 260: fresh-install agent receives its own definition name", async () => {
+test("bug 265: fresh-install agent receives its own definition name", async () => {
 	await freshInstall("agent", async ({ start, agent, profile }) => {
 		// Given: the definition name differs from the gateway assistant name.
 		// When: the first turn starts.
@@ -105,7 +105,7 @@ test("bug 260: fresh-install agent receives its own definition name", async () =
 	});
 });
 
-test("bug 260: an existing agent receives its renamed definition next turn", async () => {
+test("bug 265: an existing agent receives its renamed definition next turn", async () => {
 	await freshInstall("agent", async ({ start, agent }) => {
 		// Given: an agent has already taken a turn under its original name.
 		await start();
@@ -118,7 +118,7 @@ test("bug 260: an existing agent receives its renamed definition next turn", asy
 	});
 });
 
-test("bug 260: the agent definition name loses control characters", async () => {
+test("bug 265: the agent definition name loses control characters", async () => {
 	await freshInstall("agent", async ({ start, agent }) => {
 		// Given: an edited definition name contains prompt line controls.
 		agent.name = "OWN\n\r\u0000\u2028\u200bSAFE";
@@ -130,7 +130,7 @@ test("bug 260: the agent definition name loses control characters", async () => 
 });
 
 for (const role of ["main", "agent", "work"] as const) {
-	test(`bug 260: fresh-install ${role} receives the profile nickname without rules hints`, async () => {
+	test(`bug 265: fresh-install ${role} receives the profile nickname without rules hints`, async () => {
 		await freshInstall(role, async ({ start, profile, requests }) => {
 			// When: the first turn starts through the extension's real hook.
 			const prompt = await start();
@@ -139,7 +139,7 @@ for (const role of ["main", "agent", "work"] as const) {
 			expect(requests.filter(path => path === "/api/profile")).toHaveLength(1);
 		});
 	});
-	test(`bug 260: ${role} receives the nickname renamed between turns`, async () => {
+	test(`bug 265: ${role} receives the nickname renamed between turns`, async () => {
 		await freshInstall(role, async ({ start, profile }) => {
 			// Given: the session has already read the previous nickname.
 			await start();
@@ -151,7 +151,7 @@ for (const role of ["main", "agent", "work"] as const) {
 			expect(prompt).not.toContain("PROFILE_NICKNAME_FIXTURE");
 		});
 	});
-	test(`bug 260: ${role} keeps the last profile when the gateway fails`, async () => {
+	test(`bug 265: ${role} keeps the last profile when the gateway fails`, async () => {
 		await freshInstall(role, async ({ start, profile, agent }) => {
 			// Given: a successful turn followed by gateway failures for both endpoints.
 			const previous = await start();
@@ -163,7 +163,7 @@ for (const role of ["main", "agent", "work"] as const) {
 			expect(prompt).toBe(previous);
 		});
 	});
-	for (const nickname of ["Me", "나"]) test(`bug 260: ${role} treats default ${nickname} as not set`, async () => {
+	for (const nickname of ["Me", "나"]) test(`bug 265: ${role} treats default ${nickname} as not set`, async () => {
 		await freshInstall(role, async ({ start, profile }) => {
 			// Given: only a built-in nickname is set.
 			profile.nickname = nickname;
@@ -174,7 +174,7 @@ for (const role of ["main", "agent", "work"] as const) {
 			expect(prompt).not.toContain(JSON.stringify(nickname));
 		});
 	});
-	test(`bug 260: ${role} strips nickname controls before prompt injection`, async () => {
+	test(`bug 265: ${role} strips nickname controls before prompt injection`, async () => {
 		await freshInstall(role, async ({ start, profile }) => {
 			// Given: profile data includes line separators and control characters.
 			profile.nickname = "SAFE\n\r\u0000\u2028\u2029\u200bNAME";
@@ -187,7 +187,7 @@ for (const role of ["main", "agent", "work"] as const) {
 	});
 }
 
-test("bug 260: main refreshes its profile agentName without using the agent definition", async () => {
+test("bug 265: main refreshes its profile agentName without using the agent definition", async () => {
 	await freshInstall("main", async ({ start, profile, requests }) => {
 		// Given: an open main session and an edited gateway assistant name.
 		expect(await start()).toContain(profile.agentName);
@@ -201,7 +201,7 @@ test("bug 260: main refreshes its profile agentName without using the agent defi
 	});
 });
 
-test("bug 260: work gets the user nickname but neither assistant identity", async () => {
+test("bug 265: work gets the user nickname but neither assistant identity", async () => {
 	await freshInstall("work", async ({ start, profile, agent, requests }) => {
 		// Given/When: a work turn starts with distinct assistant names in the endpoints.
 		const prompt = await start();
