@@ -1,0 +1,114 @@
+seed=3263499098665281 limit=12 perMutantTimeoutSeconds=2
+excluded text@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-SecuritySettingsKt$text$1, never read
+excluded text@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-SecuritySettingsKt$text$1, never read
+excluded formalToolOf@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-SecuritySettingsKt$formalToolOf$id$1, never read
+excluded formalToolOf@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-SecuritySettingsKt$formalToolOf$id$1, never read
+excluded formalToolOf@ICONST_1#0:1to2: isNotBlank true reaches IFEQ through GOTO/NOP or an unnamed istore/iload slot; both 1 and 2 are nonzero
+excluded formalToolOf@ICONST_0#2:0to1: dead store to the inline marker $i$a$-takeIf-SecuritySettingsKt$formalToolOf$1, never read
+excluded formalToolOf@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-takeIf-SecuritySettingsKt$formalToolOf$1, never read
+excluded formalToolOf@ICONST_1#1:1to2: isNotBlank true reaches IFEQ through GOTO/NOP or an unnamed istore/iload slot; both 1 and 2 are nonzero
+excluded formalToolOf@ICONST_0#4:0to1: dead store to the inline marker $i$a$-takeIf-SecuritySettingsKt$formalToolOf$2, never read
+excluded formalToolOf@ICONST_0#4:0to-1: dead store to the inline marker $i$a$-takeIf-SecuritySettingsKt$formalToolOf$2, never read
+excluded formalToolOf@ICONST_1#2:1to2: isNotBlank true reaches IFEQ through GOTO/NOP or an unnamed istore/iload slot; both 1 and 2 are nonzero
+excluded formalSettingsOf@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-SecuritySettingsKt$formalSettingsOf$busy$1, never read
+excluded formalSettingsOf@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-SecuritySettingsKt$formalSettingsOf$busy$1, never read
+excluded formalSettingsOf@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded formalSettingsOf@ICONST_0#3:0to1: dead store to the inline marker $i$a$-takeIf-SecuritySettingsKt$formalSettingsOf$1, never read
+excluded formalSettingsOf@ICONST_0#3:0to-1: dead store to the inline marker $i$a$-takeIf-SecuritySettingsKt$formalSettingsOf$1, never read
+excluded formalSettingsOf@ICONST_0#5:0to1: dead store to the inline marker $i$f$mapNotNull, never read
+excluded formalSettingsOf@ICONST_0#5:0to-1: dead store to the inline marker $i$f$mapNotNull, never read
+excluded formalSettingsOf@ICONST_0#6:0to1: dead store to the inline marker $i$f$mapNotNullTo, never read
+excluded formalSettingsOf@ICONST_0#6:0to-1: dead store to the inline marker $i$f$mapNotNullTo, never read
+excluded formalSettingsOf@ICONST_0#7:0to1: dead store to the inline marker $i$f$forEach, never read
+excluded formalSettingsOf@ICONST_0#7:0to-1: dead store to the inline marker $i$f$forEach, never read
+excluded formalSettingsOf@ICONST_0#8:0to1: dead store to the inline marker $i$a$-forEach-CollectionsKt___CollectionsKt$mapNotNullTo$1, never read
+excluded formalSettingsOf@ICONST_0#8:0to-1: dead store to the inline marker $i$a$-forEach-CollectionsKt___CollectionsKt$mapNotNullTo$1, never read
+excluded formalSettingsOf@ICONST_0#9:0to1: dead store to the inline marker $i$a$-mapNotNull-SecuritySettingsKt$formalSettingsOf$2, never read
+excluded formalSettingsOf@ICONST_0#9:0to-1: dead store to the inline marker $i$a$-mapNotNull-SecuritySettingsKt$formalSettingsOf$2, never read
+excluded formalSettingsOf@ICONST_0#10:0to1: dead store to the inline marker $i$a$-let-CollectionsKt___CollectionsKt$mapNotNullTo$1$1, never read
+excluded formalSettingsOf@ICONST_0#10:0to-1: dead store to the inline marker $i$a$-let-CollectionsKt___CollectionsKt$mapNotNullTo$1$1, never read
+candidates=84 chosen=84
+formalInstallAction@IFNE#0:negate killed: AssertionError
+formalInstallAction@IFNE#1:negate killed: AssertionError
+formalInstallAction@IFEQ#0:negate killed: AssertionError
+formalInstallAction@ARETURN#0:returnNull killed: AssertionError
+settingEnabledOf@IFEQ#0:negate killed: AssertionError
+settingEnabledOf@IFNULL#0:negate killed: AssertionError
+settingEnabledOf@IFEQ#1:negate killed: AssertionError
+settingEnabledOf@IFNONNULL#0:negate killed: AssertionError
+settingEnabledOf@ARETURN#0:returnNull SURVIVED
+settingEnabledOf@IFEQ#2:negate killed: AssertionError
+settingEnabledOf@ARETURN#1:returnNull SURVIVED
+settingEnabledOf@ARETURN#2:returnNull killed: AssertionError
+text@IFEQ#0:negate killed: AssertionError
+text@IFNULL#0:negate killed: AssertionError
+text@IFEQ#1:negate killed: AssertionError
+text@IFNULL#1:negate killed: AssertionError
+text@ARETURN#0:returnNull killed: AssertionError
+formalToolOf@IFEQ#0:negate killed: AssertionError
+formalToolOf@IFNONNULL#0:negate killed: AssertionError
+formalToolOf@ARETURN#0:returnNull SURVIVED
+formalToolOf@IFNULL#0:negate killed: AssertionError
+formalToolOf@IFNE#0:negate killed: AssertionError
+formalToolOf@ICONST_1#0:1to0 killed: AssertionError
+formalToolOf@ICONST_0#1:0to1 killed: AssertionError
+formalToolOf@ICONST_0#1:0to-1 killed: AssertionError
+formalToolOf@IFEQ#1:negate killed: AssertionError
+formalToolOf@IFNONNULL#1:negate killed: AssertionError
+formalToolOf@ARETURN#1:returnNull SURVIVED
+formalToolOf@IFNULL#1:negate killed: AssertionError
+formalToolOf@ARETURN#2:returnNull SURVIVED
+formalToolOf@IFNULL#2:negate killed: AssertionError
+formalToolOf@IFNE#1:negate killed: AssertionError
+formalToolOf@ICONST_1#1:1to0 killed: AssertionError
+formalToolOf@ICONST_0#3:0to1 killed: AssertionError
+formalToolOf@ICONST_0#3:0to-1 killed: AssertionError
+formalToolOf@IFEQ#2:negate killed: AssertionError
+formalToolOf@IFNONNULL#2:negate killed: AssertionError
+formalToolOf@IFNONNULL#3:negate killed: AssertionError
+formalToolOf@IFNONNULL#4:negate killed: AssertionError
+formalToolOf@IFNULL#3:negate killed: NullPointerException
+formalToolOf@IFNE#2:negate killed: AssertionError
+formalToolOf@ICONST_1#2:1to0 killed: AssertionError
+formalToolOf@ICONST_0#5:0to1 killed: AssertionError
+formalToolOf@ICONST_0#5:0to-1 killed: AssertionError
+formalToolOf@IFEQ#3:negate killed: AssertionError
+formalToolOf@ARETURN#3:returnNull killed: AssertionError
+formalSettingsOf@IFEQ#0:negate killed: AssertionError
+formalSettingsOf@IFNONNULL#0:negate killed: AssertionError
+formalSettingsOf@ARETURN#0:returnNull SURVIVED
+formalSettingsOf@IFNULL#0:negate killed: AssertionError
+formalSettingsOf@ARETURN#1:returnNull SURVIVED
+formalSettingsOf@IFEQ#1:negate killed: AssertionError
+formalSettingsOf@IFNONNULL#1:negate killed: AssertionError
+formalSettingsOf@ARETURN#2:returnNull SURVIVED
+formalSettingsOf@IFEQ#2:negate killed: AssertionError
+formalSettingsOf@IFNULL#1:negate killed: AssertionError
+formalSettingsOf@IFNE#0:negate killed: AssertionError
+formalSettingsOf@ICONST_1#0:1to0 killed: AssertionError
+formalSettingsOf@ICONST_0#1:0to1 killed: AssertionError
+formalSettingsOf@ICONST_0#1:0to-1 killed: AssertionError
+formalSettingsOf@IFEQ#3:negate killed: AssertionError
+formalSettingsOf@IFNULL#2:negate killed: AssertionError
+formalSettingsOf@ICONST_1#1:1to2 SURVIVED
+formalSettingsOf@ICONST_1#1:1to0 killed: AssertionError
+formalSettingsOf@ICONST_0#2:0to1 killed: AssertionError
+formalSettingsOf@ICONST_0#2:0to-1 killed: AssertionError
+formalSettingsOf@IFNULL#3:negate killed: AssertionError
+formalSettingsOf@IFNE#1:negate killed: AssertionError
+formalSettingsOf@ICONST_1#2:1to2 SURVIVED
+formalSettingsOf@ICONST_1#2:1to0 killed: AssertionError
+formalSettingsOf@ICONST_0#4:0to1 killed: AssertionError
+formalSettingsOf@ICONST_0#4:0to-1 killed: AssertionError
+formalSettingsOf@IFEQ#4:negate killed: AssertionError
+formalSettingsOf@IFEQ#5:negate killed: AssertionError
+formalSettingsOf@IFNULL#4:negate killed: AssertionError
+formalSettingsOf@ARETURN#3:returnNull killed: AssertionError
+settingRefusalKey@ARETURN#0:returnNull killed: AssertionError
+switchUsable@IFEQ#0:negate killed: AssertionError
+switchUsable@IFEQ#1:negate killed: AssertionError
+switchUsable@IFNE#0:negate killed: AssertionError
+switchUsable@ICONST_1#0:1to2 killed: AssertionError
+switchUsable@ICONST_1#0:1to0 killed: AssertionError
+switchUsable@ICONST_0#0:0to1 killed: AssertionError
+switchUsable@ICONST_0#0:0to-1 killed: AssertionError

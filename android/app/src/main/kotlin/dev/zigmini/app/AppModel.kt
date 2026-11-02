@@ -79,6 +79,8 @@ import dev.zigmini.app.ui.SecuritySettingsState
 import dev.zigmini.app.ui.SettingId
 import dev.zigmini.app.ui.formalSettings
 import dev.zigmini.app.ui.formalSettingsOf
+import dev.zigmini.app.ui.newerFormal
+import dev.zigmini.app.ui.installFormal
 import dev.zigmini.app.ui.saveFormal
 import dev.zigmini.app.ui.saveSettingEnabled
 import dev.zigmini.app.ui.settingEnabled
@@ -302,9 +304,10 @@ internal data class AppModelTestHooks(
     /** `GET` of an `{enabled}` setting by path ([ENGINE_CHECK_PATH], [OUTPUT_CHECK_PATH]): null when unknown; and its `PUT`. */
     val settingEnabled: suspend (String) -> Boolean? = { null },
     val saveSettingEnabled: suspend (String, Boolean) -> Boolean = { _, enabled -> enabled },
-    /** `GET /api/settings/formal-verification`, and the `PUT` of the overall switch (null tool id) or one tool's switch. */
+    /** `GET /api/settings/formal-verification`, the `PUT` of one tool's switch, and the `POST` of one tool's Install action. */
     val formalSettings: suspend () -> FormalSettings? = { null },
-    val saveFormal: suspend (String?, Boolean) -> FormalSettings = { _, _ -> error("formal verification is not configured") },
+    val saveFormal: suspend (String, Boolean) -> FormalSettings = { _, _ -> error("formal verification is not configured") },
+    val installFormal: suspend (String) -> FormalSettings = { error("formal verification is not configured") },
     /** `GET /api/update/status` as [GatewayApi.updateStatus] answers it: null when unknown. */
     val updateStatus: suspend () -> JsonElement? = { null },
     /** `POST /api/update` with the version asked for, as [GatewayApi.requestUpdate] answers it. */
@@ -785,7 +788,7 @@ class AppModel internal constructor(
             }
             "security-check.updated" -> settingEnabledOf(e.data)?.let { enabled -> applySettingEvent(SettingId.ENGINE) { it.withEnabled(SettingId.ENGINE, enabled) } }
             "repo-security-check.updated" -> settingEnabledOf(e.data)?.let { enabled -> applySettingEvent(SettingId.OUTPUT) { it.withEnabled(SettingId.OUTPUT, enabled) } }
-            "formal-verification.updated" -> formalSettingsOf(e.data)?.let { formal -> applySettingEvent(SettingId.FORMAL) { it.copy(formal = formal) } }
+            "formal-verification.updated" -> formalSettingsOf(e.data)?.let { formal -> applySettingEvent(SettingId.FORMAL) { it.copy(formal = newerFormal(it.formal, formal)) } }
             "ui-language.updated" -> uiLanguageOf(e.data)?.let { lang ->
                 languageEvents++
                 _ui.update { it.copy(uiLanguage = lang) }
@@ -1732,12 +1735,17 @@ class AppModel internal constructor(
     private fun loadFormalSettings() = scope.launch {
         val auth = languageAuth()
         readSetting<FormalSettings>(SettingId.FORMAL, { if (testHooks != null) testHooks.formalSettings() else remote { formalSettings(auth) } }) { state, formal ->
-            state.copy(formal = formal)
+            state.copy(formal = newerFormal(state.formal, formal))
         }
     }
 
     /** One change per switch at a time; the switch keeps the gateway's value until the gateway answers. */
-    private fun saveSetting(id: String, name: String, save: suspend () -> (SecuritySettingsState) -> SecuritySettingsState) {
+    private fun saveSetting(
+        id: String,
+        name: String,
+        failure: (Exception) -> String = { settingSaveError(it, name) },
+        save: suspend () -> (SecuritySettingsState) -> SecuritySettingsState,
+    ) {
         if (id in _ui.value.securitySettings.saving) return
         val s = session
         updateSettings { it.copy(saving = it.saving + id, error = null) }
@@ -1750,7 +1758,7 @@ class AppModel internal constructor(
                 throw e
             } catch (e: Exception) {
                 if (s !== session) return@launch
-                updateSettings { it.copy(error = settingSaveError(e, name)) }
+                updateSettings { it.copy(error = failure(e)) }
                 // A refused formal change (an install still runs) shows the gateway's current state again.
                 if (id.startsWith(SettingId.FORMAL)) loadFormalSettings()
             } finally {
@@ -1774,15 +1782,30 @@ class AppModel internal constructor(
         }
     }
 
-    /** The overall formal verification switch ([toolId] null) or one tool's switch. */
-    fun setFormal(toolId: String?, enabled: Boolean) {
-        val id = if (toolId == null) SettingId.FORMAL else SettingId.tool(toolId)
-        val name = toolId?.let { tool -> _ui.value.securitySettings.formal?.tools?.firstOrNull { it.id == tool }?.label ?: tool }
-            ?: settingsText("settings.formal.title")
+    private fun formalToolName(toolId: String): String =
+        _ui.value.securitySettings.formal?.tools?.firstOrNull { it.id == toolId }?.label ?: toolId
+
+    /** One formal tool's switch: whether checks use the tool once it is installed. It never installs. */
+    fun setFormal(toolId: String, enabled: Boolean) {
         val auth = languageAuth()
-        saveSetting(id, name) {
+        saveSetting(SettingId.tool(toolId), formalToolName(toolId)) {
             val saved = if (testHooks != null) testHooks.saveFormal(toolId, enabled) else remote { saveFormal(toolId, enabled, auth) }
-            val change: (SecuritySettingsState) -> SecuritySettingsState = { state -> state.copy(formal = saved) }
+            val change: (SecuritySettingsState) -> SecuritySettingsState = { state -> state.copy(formal = newerFormal(state.formal, saved)) }
+            change
+        }
+    }
+
+    /** Bug 259: one formal tool's Install button; progress and the result arrive as `formal-verification.updated`. */
+    fun installFormal(toolId: String) {
+        val name = formalToolName(toolId)
+        val auth = languageAuth()
+        val failure: (Exception) -> String = { e ->
+            (e as? GatewayException)?.let { settingRefusalKey(it.status) }?.let { settingsText(it) }
+                ?: settingsText("settings.formal.installFailed", "name" to name, "detail" to describe(e))
+        }
+        saveSetting(SettingId.install(toolId), name, failure) {
+            val saved = if (testHooks != null) testHooks.installFormal(toolId) else remote { installFormal(toolId, auth) }
+            val change: (SecuritySettingsState) -> SecuritySettingsState = { state -> state.copy(formal = newerFormal(state.formal, saved)) }
             change
         }
     }

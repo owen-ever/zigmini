@@ -221,11 +221,14 @@ The gateway tells main, work and agent sessions your nickname at each turn, so e
 
 #### Security check (보안검사)
 
-"Message check before the engine", "Output check", the "Formal verification" master switch and each per-tool formal verification item are switches. Each item shows a one or two line summary. For the full description, hover over or focus the info icon (i) on the web, or tap the info icon in the app to open a dialog. The Android settings screen has the same switches.
+"Message check before the engine", "Output check" and each tool row under the "Formal verification" group are switches. Each item shows a one or two line summary. For the full description, hover over or focus the info icon (i) on the web, or tap the info icon in the app to open a dialog. The Android settings screen has the same switches.
 
 - "Message check before the engine" turns the check of your messages on or off. It is on by default and the gateway keeps the choice.
 - "Output check" turns the check of work output on or off. On (the default), `zigmini scan` looks for secret-like values and your baseline values, and new sessions get the rule to run it before a merge. Off makes `zigmini scan` stop without scanning (exit code 4) and removes that rule. The message check has its own switch.
-- "Formal verification" is off by default and has one switch per tool. Turning it on installs the tool with Homebrew. Without Homebrew or after a failed install the switch stays off and the cause is shown.
+- "Formal verification" is a group title with one row per tool (TLA+ today). Each row shows the tool name and its status, an info icon and the tool's switch. The switch chooses whether checks (`bun run formal:check`) use the tool once it's installed; it never installs anything.
+- A tool that isn't installed shows "Not installed" and an "Install" button. Pressing Install installs only that tool with Homebrew (`openjdk@21` without `brew link`, and tla2tools.jar 1.7.4 checked by size and SHA-256). While it runs, the row shows "Installing…" and hides the button. Once installed, the button goes away. Nothing is installed until you press Install.
+- A failed install shows "Install failed", "Failure reason: …" under the row and the Install button again. Without Homebrew, the reason tells you to install Homebrew from https://brew.sh and press Install again. A failed install keeps the switch as you set it.
+- If your old overall formal verification setting was off, every tool switch stays off after the update.
 - When a message or inbox answer contains a detected value that is not allowed, the gateway holds it before sending it to the agent. The same security item appears in the inbox and chat. It shows the complete values to be remembered and their types.
 - Approving sends the original message and remembers the displayed exact values on this gateway. The same values do not prompt again. A different value still needs approval. Existing held messages do not send automatically.
 - Cancel stops only this transmission. It does not stop the existing work. If the held transmission is an inbox answer, the original question remains unanswered and its answer form stays available.

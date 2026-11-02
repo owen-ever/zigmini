@@ -54,20 +54,8 @@ val SettingsStrings: Map<String, Pair<String, String>> = mapOf(
         ),
 
     "settings.formal.title" to ("Formal verification" to "형식 검증"),
-    "settings.formal.summary" to (
-        "Checks concurrent designs with the tools turned on below." to
-            "아래에서 켠 도구로 동시 실행 설계를 검사합니다."
-        ),
-    "settings.formal.detail" to (
-        "Formal verification checks a design model in every possible order of events. When you turn it on, the gateway installs " +
-            "each tool that is turned on below: it installs packages with Homebrew and downloads pinned files with a size and SHA-256 " +
-            "check. If Homebrew is not installed, this switch stays off. If a tool cannot be installed, the switch of that tool " +
-            "turns off and the reason shows in its details." to
-            "형식 검증은 설계 모델을 가능한 모든 실행 순서로 검사합니다. 이 스위치를 켜면 게이트웨이가 아래에서 켠 도구를 설치합니다. " +
-            "패키지는 Homebrew로 설치하고, 고정된 파일은 크기와 SHA-256을 확인하며 내려받습니다. Homebrew가 없으면 이 스위치는 꺼진 " +
-            "상태로 남습니다. 도구를 설치하지 못하면 그 도구의 스위치가 꺼지고, 실패 원인은 도구 설명에 나옵니다."
-        ),
-    "settings.formal.installing" to ("Installing tools…" to "도구를 설치하는 중…"),
+    "settings.formal.install" to ("Install" to "설치"),
+    "settings.formal.installFailed" to ("Could not start installing {name}. {detail}" to "{name} 설치를 시작하지 못했습니다. {detail}"),
     "settings.formal.toolFailed" to ("Failure reason: {error}" to "실패 원인: {error}"),
     "settings.formal.toolTitle" to ("{label} · {status}" to "{label} · {status}"),
     "settings.formal.status.off" to ("Off" to "꺼짐"),
@@ -76,8 +64,8 @@ val SettingsStrings: Map<String, Pair<String, String>> = mapOf(
     "settings.formal.status.installed" to ("Installed" to "설치됨"),
     "settings.formal.status.failed" to ("Install failed" to "설치 실패"),
     "settings.formal.tool.tla-tlc" to (
-        "Checks every execution order of concurrent designs, such as a session replacement. Installs Homebrew openjdk@21 and tla2tools.jar 1.7.4." to
-            "동시 실행 설계(세션 교체 등)의 모든 실행 순서를 검사합니다. Homebrew openjdk@21과 tla2tools.jar 1.7.4를 설치합니다."
+        "Checks every execution order of concurrent designs, such as a session replacement. The Install button installs Homebrew openjdk@21 and tla2tools.jar 1.7.4." to
+            "동시 실행 설계(세션 교체 등)의 모든 실행 순서를 검사합니다. 설치 버튼을 누르면 Homebrew openjdk@21과 tla2tools.jar 1.7.4를 설치합니다."
         ),
 
     "settings.formal.toolSummary.tla-tlc" to (

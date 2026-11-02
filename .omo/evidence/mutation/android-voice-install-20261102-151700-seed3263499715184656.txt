@@ -1,0 +1,40 @@
+seed=3263499715184656 mutants=100 excluded=19 candidates=81 skip=0 chosen=20
+excluded number@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-VoiceInstallKt$number$1, never read
+excluded number@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-VoiceInstallKt$number$1, never read
+excluded number@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded text@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-VoiceInstallKt$text$1, never read
+excluded text@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-VoiceInstallKt$text$1, never read
+excluded voiceInstallProgressOf@ARETURN#0:returnNull: this return already returns null
+excluded voiceInstallProgressOf@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-VoiceInstallKt$voiceInstallProgressOf$state$1, never read
+excluded voiceInstallProgressOf@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-VoiceInstallKt$voiceInstallProgressOf$state$1, never read
+excluded voiceInstallProgressOf@ARETURN#1:returnNull: this return already returns null
+excluded voiceInstallProgressOf@ARETURN#2:returnNull: this return already returns null
+excluded voiceInstallProgressOf@ARETURN#3:returnNull: this return already returns null
+excluded voiceInstallProgressOf@ARETURN#4:returnNull: this return already returns null
+excluded voiceInstallStatusOf@ARETURN#0:returnNull: this return already returns null
+excluded voiceInstallStatusOf@ARETURN#2:returnNull: this return already returns null
+excluded voiceInstallStatusOf@ICONST_0#2:0to1: dead store to the inline marker $i$a$-takeIf-VoiceInstallKt$voiceInstallStatusOf$estimate$1, never read
+excluded voiceInstallStatusOf@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-takeIf-VoiceInstallKt$voiceInstallStatusOf$estimate$1, never read
+excluded voiceInstallStatusOf@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded voiceInstallStatusOf@ARETURN#3:returnNull: this return already returns null
+excluded voiceStatusViewOf@ARETURN#0:returnNull: this return already returns null
+voiceInstallStatusOf@IFLT#0:boundary killed: AssertionError: expected:<VoiceInstallStatus(installable=true, installed=false, estimateBytes=0, progress=VoiceInstallProgress(state=running, index=2, total=5, message=Python 의존성 설치, error=null))> but was:<null>
+voiceInstallProgressOf@IFEQ#1:negate killed: AssertionError: expected:<VoiceInstallProgress(state=running, index=3, total=5, message=Python 의존성 설치, error=null)> but was:<null>
+installPercent@IFGT#0:boundary killed: ArithmeticException: / by zero
+installPercent@ICONST_0#0:0to1 killed: AssertionError: 1 of 0 expected:<0> but was:<1>
+voiceInstallStatusOf@IFNULL#5:negate killed: AssertionError: expected:<VoiceInstallStatus(installable=true, installed=true, estimateBytes=8589934592, progress=null)> but was:<null>
+number@ICONST_1#0:1to0 killed: AssertionError: expected:<VoiceInstallProgress(state=running, index=3, total=5, message=Python 의존성 설치, error=null)> but was:<null>
+voiceInstallStatusOf@IFEQ#0:negate killed: AssertionError: expected:<VoiceInstallStatus(installable=true, installed=true, estimateBytes=8589934592, progress=null)> but was:<null>
+installPercent@ICONST_1#0:1to2 killed: AssertionError: 2 of 5 expected:<20> but was:<0>
+text@IFEQ#0:negate killed: AssertionError: expected:<VoiceInstallProgress(state=running, index=3, total=5, message=Python 의존성 설치, error=null)> but was:<null>
+voiceStatusViewOf@ARETURN#1:returnNull killed: AssertionError: expected:<HostManaged(on=true)> but was:<null>
+withVoiceProgress@IFEQ#0:negate killed: AssertionError: expected:<VoiceInstallStatus(installable=true, installed=false, estimateBytes=8589934592, progress=VoiceInstallProgress(state=running, index=2, total=5, message=Python 의존성 설치, error=null))> but was:<VoiceInstallStatus(installable=true, installed=true, estimateBytes=8589934592, progress=VoiceInstallProgress(state=running, index=2, total=5, message=Python 의존성 설치, error=null))>
+voiceStatusViewOf@IFNONNULL#0:negate killed: NullPointerException: Cannot invoke "dev.zigmini.core.VoiceInstallStatus.getInstallable()" because "status" is null
+voiceInstallStatusOf@ICONST_1#1:1to0 killed: AssertionError: expected:<VoiceInstallStatus(installable=true, installed=true, estimateBytes=8589934592, progress=null)> but was:<VoiceInstallStatus(installable=false, installed=true, estimateBytes=8589934592, progress=null)>
+voiceInstallStatusOf@IFNULL#2:negate killed: AssertionError: expected:<VoiceInstallStatus(installable=true, installed=true, estimateBytes=8589934592, progress=null)> but was:<null>
+voiceStatusViewOf@IFEQ#0:negate killed: AssertionError: expected:<NotInstalled(sizeGb=8, failure=null)> but was:<Installed(on=false)>
+voiceInstallStatusOf@ICONST_0#0:0to1 killed: AssertionError: expected:<VoiceInstallStatus(installable=false, installed=false, estimateBytes=0, progress=null)> but was:<VoiceInstallStatus(installable=true, installed=false, estimateBytes=0, progress=null)>
+voiceInstallProgressOf@IFNONNULL#0:negate killed: AssertionError: expected:<VoiceInstallProgress(state=running, index=3, total=5, message=Python 의존성 설치, error=null)> but was:<null>
+number@ICONST_0#1:0to1 killed: AssertionError: {"state":"running","index":"1","total":5,"message":"m"} expected null, but was:<VoiceInstallProgress(state=running, index=1, total=5, message=m, error=null)>
+installPercent@IFGT#0:negate killed: AssertionError: 2 of 5 expected:<20> but was:<0>
+installPercent@IDIV#0:toIMUL killed: AssertionError: 2 of 5 expected:<20> but was:<99>

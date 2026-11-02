@@ -709,6 +709,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .formal-tools { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .formal-tool { display: flex; flex-direction: column; gap: 4px; }
 #formal-verification .text-btn:disabled { opacity: 0.5; cursor: default; }
+/* Bug 259: a tool row's Install button (a compact .text-btn as tall as the switch) sits between the info icon and the
+   switch and never shrinks; the label beside it wraps, so the row fits a 360px wide screen. */
+.formal-install { flex: none; padding: 2px 8px; }
 /* Settings switches (improvement af188563): a role=switch button drawn as a track with a thumb, its label beside it, the
    1-2 line summary under the row, and the info icon whose tooltip (web/tooltip.js) carries the full description. The
    colours are the existing ones: the #4e5058 outline for off, --ok for on, the #a3acff focus ring. */

@@ -1,0 +1,117 @@
+{
+  "a-en-desktop-not-installed": {
+    "title": "Formal verification",
+    "overallSwitch": false,
+    "switchesInSection": 1,
+    "rowText": "TLA+ (TLC 1.7.4) · Not installed i Install Checks every execution order of concurrent designs. Install adds Homebrew openjdk@21 and tla2tools.jar.",
+    "install": {
+      "text": "Install",
+      "disabled": false
+    },
+    "rowFits": true,
+    "sectionScrollOverflow": false
+  },
+  "a-en-phone-not-installed": {
+    "title": "Formal verification",
+    "overallSwitch": false,
+    "switchesInSection": 1,
+    "rowText": "TLA+ (TLC 1.7.4) · Not installed i Install Checks every execution order of concurrent designs. Install adds Homebrew openjdk@21 and tla2tools.jar.",
+    "install": {
+      "text": "Install",
+      "disabled": false
+    },
+    "rowFits": true,
+    "sectionScrollOverflow": false
+  },
+  "a-ko-desktop-not-installed": {
+    "title": "형식 검증",
+    "overallSwitch": false,
+    "switchesInSection": 1,
+    "rowText": "TLA+ (TLC 1.7.4) · 설치 안 됨 i 설치 동시 실행 설계의 모든 실행 순서를 검사합니다. 설치하면 Homebrew openjdk@21과 tla2tools.jar를 추가합니다.",
+    "install": {
+      "text": "설치",
+      "disabled": false
+    },
+    "rowFits": true,
+    "sectionScrollOverflow": false
+  },
+  "a-ko-phone-not-installed": {
+    "title": "형식 검증",
+    "overallSwitch": false,
+    "switchesInSection": 1,
+    "rowText": "TLA+ (TLC 1.7.4) · 설치 안 됨 i 설치 동시 실행 설계의 모든 실행 순서를 검사합니다. 설치하면 Homebrew openjdk@21과 tla2tools.jar를 추가합니다.",
+    "install": {
+      "text": "설치",
+      "disabled": false
+    },
+    "rowFits": true,
+    "sectionScrollOverflow": false
+  },
+  "b_ko_phone_brew_missing": {
+    "title": "형식 검증",
+    "overallSwitch": false,
+    "switchesInSection": 1,
+    "rowText": "TLA+ (TLC 1.7.4) · 설치 실패 i 설치 동시 실행 설계의 모든 실행 순서를 검사합니다. 설치하면 Homebrew openjdk@21과 tla2tools.jar를 추가합니다. 실패 원인: Homebrew(brew)를 찾지 못했습니다. https://brew.sh 에서 Homebrew를 설치한 뒤 설치를 다시 누르세요.",
+    "install": {
+      "text": "설치",
+      "disabled": false
+    },
+    "rowFits": true,
+    "sectionScrollOverflow": false
+  },
+  "c_en_desktop_installing": {
+    "title": "Formal verification",
+    "overallSwitch": false,
+    "switchesInSection": 1,
+    "rowText": "TLA+ (TLC 1.7.4) · Installing… i Checks every execution order of concurrent designs. Install adds Homebrew openjdk@21 and tla2tools.jar.",
+    "install": null,
+    "rowFits": true,
+    "sectionScrollOverflow": false
+  },
+  "c_api_installing": {
+    "enabled": true,
+    "busy": true,
+    "error": null,
+    "revision": 1793602190567,
+    "tools": [
+      {
+        "id": "tla-tlc",
+        "label": "TLA+ (TLC 1.7.4)",
+        "description": "Checks every execution order of concurrent designs (such as session replacement). Installs Homebrew openjdk@21 and tla2tools.jar 1.7.4.",
+        "enabled": true,
+        "status": "installing",
+        "error": null
+      }
+    ]
+  },
+  "c_en_desktop_failed": {
+    "title": "Formal verification",
+    "overallSwitch": false,
+    "switchesInSection": 1,
+    "rowText": "TLA+ (TLC 1.7.4) · Install failed i Install Checks every execution order of concurrent designs. Install adds Homebrew openjdk@21 and tla2tools.jar. Failure reason: brew install failed. (openjdk@21: Error: fake brew for the QA refuses to install)",
+    "install": {
+      "text": "Install",
+      "disabled": false
+    },
+    "rowFits": true,
+    "sectionScrollOverflow": false
+  },
+  "d_api_after": {
+    "enabled": true,
+    "busy": false,
+    "error": null,
+    "revision": 1793602190569,
+    "tools": [
+      {
+        "id": "tla-tlc",
+        "label": "TLA+ (TLC 1.7.4)",
+        "description": "Checks every execution order of concurrent designs (such as session replacement). Installs Homebrew openjdk@21 and tla2tools.jar 1.7.4.",
+        "enabled": true,
+        "status": "failed",
+        "error": "brew install failed. (openjdk@21: Error: fake brew for the QA refuses to install)"
+      }
+    ]
+  },
+  "pass": true,
+  "cleanedUp": true
+}

@@ -4,11 +4,12 @@ import { basename, dirname, join } from "node:path";
 import { say, type Text } from "./server-text.ts";
 
 /**
- * Improvement 250: the formal verification setting. One overall switch plus one switch per tool in FORMAL_TOOLS (only
- * TLA+/TLC today; later tools are new registry entries). Turning a tool on while the overall switch is on installs it
- * with Homebrew (`brew install <package>`, never `brew link`, so the system java stays as it is) and downloads its
- * pinned files with a size and SHA-256 check. A failed install leaves that switch off; a missing Homebrew leaves the
- * overall switch off. The state is one JSON file in the data dir; installed files live in <home>/formal-tools.
+ * Improvement 250 and bug 259: the formal verification setting. One switch per tool in FORMAL_TOOLS (only TLA+/TLC
+ * today; later tools are new registry entries); a switch means "use this tool in checks once it is installed" and never
+ * installs anything. Only the tool's Install action (POST FORMAL_TOOLS_PATH/<id>/install) installs it with Homebrew
+ * (`brew install <package>`, never `brew link`, so the system java stays as it is) and downloads its pinned files with a
+ * size and SHA-256 check. A failed install shows the cause on that tool and keeps its switch. The state is one JSON file
+ * in the data dir; installed files live in <home>/formal-tools.
  */
 
 export const FORMAL_VERIFICATION_PATH = "/api/settings/formal-verification";
@@ -45,23 +46,30 @@ export const FORMAL_TOOLS: readonly FormalTool[] = [{
 	defaultOn: true,
 }];
 
-export interface FormalSettings { readonly enabled: boolean; readonly tools: Readonly<Record<string, boolean>> }
+export interface FormalSettings { readonly tools: Readonly<Record<string, boolean>> }
 export type ToolStatus = "off" | "not_installed" | "installing" | "installed" | "failed";
 export interface ToolState {
 	readonly id: string; readonly label: string; readonly description: string;
 	readonly enabled: boolean; readonly status: ToolStatus; readonly error: string | null;
 }
-export interface FormalState { readonly enabled: boolean; readonly busy: boolean; readonly error: string | null; readonly tools: readonly ToolState[] }
+/**
+ * `enabled` (some tool switch is on) and `error` (always null) stay for apps from before bug 259, which read them and show
+ * an overall switch; the web and newer apps show only the tools. `revision` grows with every published change (it starts
+ * at the process start time in ms, so it also grows across a restart); a client drops a state older than the one it shows,
+ * because the answer to an Install request can arrive after the events of an install that already ended.
+ */
+export interface FormalState {
+	readonly enabled: boolean; readonly busy: boolean; readonly error: string | null; readonly revision: number; readonly tools: readonly ToolState[];
+}
 export interface Installed { readonly java: string | null; readonly files: Readonly<Record<string, string>> }
 
 export const FORMAL_ERRORS: Readonly<Record<string, Text>> = {
-	brew_missing: { en: "Homebrew (brew) was not found. Install Homebrew from https://brew.sh, then turn this on again.", ko: "Homebrew(brew)를 찾지 못했습니다. https://brew.sh 에서 Homebrew를 설치한 뒤 다시 켜세요." },
+	brew_missing: { en: "Homebrew (brew) was not found. Install Homebrew from https://brew.sh, then press Install again.", ko: "Homebrew(brew)를 찾지 못했습니다. https://brew.sh 에서 Homebrew를 설치한 뒤 설치를 다시 누르세요." },
 	brew_failed: { en: "brew install failed.", ko: "brew install이 실패했습니다." },
 	java_missing: { en: "The installed Java was not found.", ko: "설치한 Java를 찾지 못했습니다." },
 	download_failed: { en: "The tool files could not be downloaded.", ko: "도구 파일을 내려받지 못했습니다." },
 	size_mismatch: { en: "The size of the downloaded file differs from the pinned value.", ko: "내려받은 파일의 크기가 고정값과 다릅니다." },
 	hash_mismatch: { en: "The SHA-256 of the downloaded file differs from the pinned value.", ko: "내려받은 파일의 SHA-256이 고정값과 다릅니다." },
-	install_failed: { en: "No enabled tool could be installed, so formal verification was turned off.", ko: "켜진 도구를 하나도 설치하지 못해 형식 검증을 껐습니다." },
 };
 
 /** The error text of a code in the current language; an unknown code stays as the code. */
@@ -75,9 +83,11 @@ export function readFormalSettings(file: string, tools: readonly FormalTool[] = 
 	try { raw = JSON.parse(readFileSync(file, "utf8")); } catch { raw = null; }
 	const body = typeof raw === "object" && raw !== null ? raw as { enabled?: unknown; tools?: unknown } : {};
 	const saved = typeof body.tools === "object" && body.tools !== null ? body.tools as Record<string, unknown> : {};
+	// A file from before bug 259 has the overall switch; when it was not on, no tool ran, so every tool stays off.
+	const legacyOff = "enabled" in body && body.enabled !== true;
 	const out: Record<string, boolean> = {};
-	for (const tool of tools) out[tool.id] = typeof saved[tool.id] === "boolean" ? saved[tool.id] as boolean : tool.defaultOn;
-	return { enabled: body.enabled === true, tools: out };
+	for (const tool of tools) out[tool.id] = legacyOff ? false : typeof saved[tool.id] === "boolean" ? saved[tool.id] as boolean : tool.defaultOn;
+	return { tools: out };
 }
 
 export function writeFormalSettings(file: string, settings: FormalSettings): void {
@@ -193,26 +203,26 @@ function message(error: unknown): string {
 export class FormalVerification {
 	private settings: FormalSettings;
 	private readonly status = new Map<string, { status: ToolStatus; error: string | null }>();
-	private error: string | null = null;
 	private running: Promise<void> | null = null;
+	private revision = Date.now();
 
 	constructor(readonly file: string, readonly toolsDir: string, private readonly deps: FormalDeps,
 		private readonly publish: (state: FormalState) => void = () => {}, readonly tools: readonly FormalTool[] = FORMAL_TOOLS) {
 		this.settings = readFormalSettings(file, tools);
 	}
 
-	/** Resolves when the install started by the last change has ended (tests and shutdown). */
+	/** Resolves when the install started last has ended (tests and shutdown). */
 	idle(): Promise<void> { return this.running ?? Promise.resolve(); }
 
 	state(): FormalState {
 		return {
-			enabled: this.settings.enabled, busy: this.running !== null, error: this.error,
+			enabled: this.tools.some((tool) => this.settings.tools[tool.id] === true), busy: this.running !== null, error: null, revision: this.revision,
 			tools: this.tools.map((tool) => {
 				const enabled = this.settings.tools[tool.id] === true;
 				const known = this.status.get(tool.id);
 				const status: ToolStatus = known?.status === "installing" ? "installing"
 					: installedTool(tool, this.toolsDir) !== null ? "installed"
-					: known?.status === "failed" ? "failed" : enabled ? "not_installed" : "off";
+					: known?.status === "failed" ? "failed" : "not_installed";
 				return { id: tool.id, label: tool.label, description: say(tool.description), enabled, status, error: status === "failed" ? known?.error ?? null : null };
 			}),
 		};
@@ -223,56 +233,50 @@ export class FormalVerification {
 		this.settings = settings;
 	}
 
-	/** Returns "busy" while an install runs, "unknown_tool" for an id not in the registry, else the new state. */
+	/**
+	 * The overall PUT that apps from before bug 259 still send: on installs every switched-on tool that is not installed,
+	 * off turns every tool switch off. Returns "busy" while an install runs, else the new state.
+	 */
 	setEnabled(enabled: boolean): FormalState | "busy" {
 		if (this.running) return "busy";
-		this.error = null;
 		if (!enabled) {
-			this.save({ ...this.settings, enabled: false });
+			this.save({ tools: Object.fromEntries(this.tools.map((tool) => [tool.id, false])) });
 			return this.emit();
 		}
-		if (this.deps.brew() === null) {
-			this.save({ ...this.settings, enabled: false });
-			this.error = errorText("brew_missing");
-			return this.emit();
-		}
-		this.save({ ...this.settings, enabled: true });
-		const wanted = this.tools.filter((tool) => this.settings.tools[tool.id] === true);
-		this.start(wanted, true);
+		this.start(this.tools.filter((tool) => this.settings.tools[tool.id] === true));
 		return this.emit();
 	}
 
+	/** Saves whether checks use the tool; installs nothing. "busy" while an install runs, "unknown_tool" for an id not in the registry. */
 	setTool(id: string, enabled: boolean): FormalState | "busy" | "unknown_tool" {
+		if (!this.tools.some((candidate) => candidate.id === id)) return "unknown_tool";
+		if (this.running) return "busy";
+		this.save({ tools: { ...this.settings.tools, [id]: enabled } });
+		return this.emit();
+	}
+
+	/** The Install action of one tool: installs it when it is not installed, whatever its switch. */
+	install(id: string): FormalState | "busy" | "unknown_tool" {
 		const tool = this.tools.find((candidate) => candidate.id === id);
 		if (tool === undefined) return "unknown_tool";
 		if (this.running) return "busy";
-		this.error = null;
-		this.status.delete(id);
-		this.save({ ...this.settings, tools: { ...this.settings.tools, [id]: enabled } });
-		if (enabled && this.settings.enabled) this.start([tool], false);
+		this.start([tool]);
 		return this.emit();
 	}
 
-	private start(tools: readonly FormalTool[], overall: boolean): void {
+	private start(tools: readonly FormalTool[]): void {
 		const pending = tools.filter((tool) => installedTool(tool, this.toolsDir) === null);
 		if (pending.length === 0) return;
 		for (const tool of pending) this.status.set(tool.id, { status: "installing", error: null });
 		this.running = (async () => {
-			let failed = 0;
 			for (const tool of pending) {
 				try {
 					await installTool(tool, this.toolsDir, this.deps);
 					this.status.set(tool.id, { status: "installed", error: null });
 				} catch (error) {
-					failed++;
 					this.status.set(tool.id, { status: "failed", error: message(error) });
-					this.save({ ...this.settings, tools: { ...this.settings.tools, [tool.id]: false } });
 				}
 				this.emit();
-			}
-			if (overall && failed === tools.length) {
-				this.save({ ...this.settings, enabled: false });
-				this.error = errorText("install_failed");
 			}
 		})().finally(() => {
 			this.running = null;
@@ -281,21 +285,32 @@ export class FormalVerification {
 	}
 
 	private emit(): FormalState {
+		this.revision++;
 		const state = this.state();
 		this.publish(state);
 		return state;
 	}
 }
 
-/** GET (both ports) and PUT (trusted web port) of FORMAL_VERIFICATION_PATH and FORMAL_TOOLS_PATH/<id>. */
+/**
+ * GET (both ports) of FORMAL_VERIFICATION_PATH; PUT (trusted web port) of it and of FORMAL_TOOLS_PATH/<id>; POST
+ * (trusted web port, no body) of FORMAL_TOOLS_PATH/<id>/install.
+ */
 export async function handleFormalVerification(req: Request, url: URL, trusted: boolean, formal: FormalVerification): Promise<Response | null> {
 	const root = url.pathname === FORMAL_VERIFICATION_PATH;
 	const toolId = url.pathname.startsWith(`${FORMAL_TOOLS_PATH}/`) ? decodeURIComponent(url.pathname.slice(FORMAL_TOOLS_PATH.length + 1)) : null;
 	if (!root && toolId === null) return null;
 	const json = (value: unknown, status = 200) => Response.json(value, { status, headers: { "Cache-Control": "no-store" } });
 	if (req.method === "GET" && root) return json(formal.state());
-	if (req.method !== "PUT") return null;
+	const install = req.method === "POST" && toolId !== null && toolId.endsWith("/install");
+	if (req.method !== "PUT" && !install) return null;
 	if (!trusted) return json({ error: "forbidden" }, 403);
+	if (install) {
+		const result = formal.install(toolId.slice(0, -"/install".length));
+		if (result === "busy") return json({ error: "busy", state: formal.state() }, 409);
+		if (result === "unknown_tool") return json({ error: "unknown_tool" }, 404);
+		return json(result);
+	}
 	const body = (await req.json().catch(() => null)) as { enabled?: unknown } | null;
 	if (typeof body?.enabled !== "boolean") return json({ error: "enabled_required" }, 400);
 	const result = root ? formal.setEnabled(body.enabled) : formal.setTool(toolId!, body.enabled);
@@ -329,15 +344,11 @@ export function tlaModels(repo: string): { spec: string; cfg: string }[] {
  */
 export async function formalCheck(options: CheckOptions, deps: CheckDeps, tools: readonly FormalTool[] = FORMAL_TOOLS): Promise<CheckExit> {
 	const settings = readFormalSettings(options.settingsFile, tools);
-	if (!settings.enabled) {
-		deps.log("형식 검증: 설정에서 꺼져 있어 건너뜁니다.");
-		return 0;
-	}
 	let failed = false;
 	for (const tool of tools) {
 		if (settings.tools[tool.id] !== true) { deps.log(`${tool.label}: 설정에서 꺼져 있어 건너뜁니다.`); continue; }
 		const installed = installedTool(tool, options.toolsDir);
-		if (installed === null) { deps.log(`${tool.label}: 설치되지 않아 건너뜁니다. 설정에서 이 도구를 다시 켜면 설치합니다.`); continue; }
+		if (installed === null) { deps.log(`${tool.label}: 설치되지 않아 건너뜁니다. 설정의 형식 검증에서 이 도구의 설치 버튼을 누르면 설치합니다.`); continue; }
 		if (tool.id !== "tla-tlc") continue;
 		const models = tlaModels(options.repo);
 		if (models.length === 0) { deps.log(`${tool.label}: 검사할 모델(specs/tla/*.tla + .cfg)이 없어 건너뜁니다.`); continue; }

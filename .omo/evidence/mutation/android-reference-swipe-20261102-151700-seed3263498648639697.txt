@@ -1,0 +1,18 @@
+seed=3263498648639697 mutants=54 excluded=5 chosen=12
+excluded referenceSwipeAdds@FCMPG#0:toFCMPL: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeStarted@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeCancels@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeOffset@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeOffset@IFLT#0:boundary: dx >= 0 and dx > 0 differ only at dx = 0, where the follow branch maxOf(0, -max) also gives 0 (bug 64 run, seed 2674525915231204)
+referenceSwipeAdds@ICONST_0#0:0to1 killed: AssertionError: density=1.0: 40dp does not add
+referenceSwipeCancels@IFLE#0:negate killed: AssertionError: a clean horizontal move continues
+referenceSwipeOffset@FCONST_0#1:0.0to1.0 killed: AssertionError: density=1.0: rest at no movement expected:<0.0> but was:<1.0>
+referenceSwipeCancels@IFGE#0:boundary killed: AssertionError: reaching the long-press time before the swipe started cancels
+referenceSwipeStarted@IFGE#0:boundary killed: AssertionError: past the slop at the long-press time does not start
+referenceSwipeActions@IFNE#0:negate killed: NoSuchElementException: List is empty.
+referenceSwipeAdds@LDC#0:-40.8to-81.6 killed: AssertionError: density=1.0: exactly 40.8dp adds
+referenceSwipeAdds@FMUL#0:toFDIV killed: AssertionError: density=2.0: 40dp does not add
+referenceSwipeOffset@FMUL#0:toFDIV killed: AssertionError: density=2.625: follows a short left drag expected:<-26.25> but was:<-24.380953>
+referenceSwipeOffset@LDC#0:-64.0to64.0 killed: AssertionError: density=1.0: follows a short left drag expected:<-10.0> but was:<64.0>
+referenceSwipeCancels@ICONST_0#0:0to1 killed: AssertionError: a clean horizontal move continues
+referenceSwipeStarted@IFGE#0:negate killed: AssertionError: left past the slop just before the long-press time starts

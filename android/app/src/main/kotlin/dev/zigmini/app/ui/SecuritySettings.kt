@@ -48,6 +48,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okhttp3.HttpUrl
@@ -58,9 +59,10 @@ import okhttp3.RequestBody.Companion.toRequestBody
 /*
  * Improvement 250: the web's security and verification settings on the phone. The gateway owns every value: the
  * engine-message check (`/api/settings/security-check`, event `security-check.updated`), the output check
- * (`/api/settings/repo-security-check`, `repo-security-check.updated`) and formal verification with one switch per tool
- * (`/api/settings/formal-verification[/tools/<id>]`, `formal-verification.updated`). The app shows what the gateway
- * answers and asks it to change; the gateway may refuse a change from the app port (403).
+ * (`/api/settings/repo-security-check`, `repo-security-check.updated`) and formal verification with one switch and one
+ * Install action per tool (`/api/settings/formal-verification/tools/<id>[/install]`, `formal-verification.updated`).
+ * Bug 259: a tool switch only chooses whether checks use the installed tool; only the Install action installs it. The app
+ * shows what the gateway answers and asks it to change; the gateway may refuse a change from the app port (403).
  */
 
 const val ENGINE_CHECK_PATH = "api/settings/security-check"
@@ -72,10 +74,22 @@ object SettingId {
     const val OUTPUT = "output"
     const val FORMAL = "formal"
     fun tool(id: String) = "formal:$id"
+    fun install(id: String) = "formal-install:$id"
+}
+
+/** What a formal tool row offers next to its switch: the Install button, the "Installing…" line, or nothing. */
+enum class FormalInstallAction { INSTALL, INSTALLING }
+
+/** Bug 259: a tool that is not installed or failed to install offers Install; an install that runs shows "Installing…". */
+internal fun formalInstallAction(status: String): FormalInstallAction? = when (status) {
+    "not_installed", "failed" -> FormalInstallAction.INSTALL
+    "installing" -> FormalInstallAction.INSTALLING
+    else -> null
 }
 
 data class FormalTool(val id: String, val label: String, val description: String, val enabled: Boolean, val status: String, val error: String?)
-data class FormalSettings(val enabled: Boolean, val busy: Boolean, val error: String?, val tools: List<FormalTool>)
+/** [revision] grows with every change the gateway publishes (bug 259); null from a gateway without it. */
+data class FormalSettings(val enabled: Boolean, val busy: Boolean, val error: String?, val tools: List<FormalTool>, val revision: Long? = null)
 
 /** Null values are not known yet; [saving] holds the [SettingId]s whose change the gateway has not answered. */
 data class SecuritySettingsState(
@@ -115,7 +129,18 @@ internal fun formalSettingsOf(json: JsonElement?): FormalSettings? {
     val enabled = settingEnabledOf(obj) ?: return null
     val tools = obj["tools"] as? JsonArray ?: return null
     val busy = (obj["busy"] as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull == true
-    return FormalSettings(enabled, busy, obj.text("error")?.takeIf { it.isNotBlank() }, tools.mapNotNull(::formalToolOf))
+    val revision = (obj["revision"] as? JsonPrimitive)?.longOrNull
+    return FormalSettings(enabled, busy, obj.text("error")?.takeIf { it.isNotBlank() }, tools.mapNotNull(::formalToolOf), revision)
+}
+
+/**
+ * The formal state to show (bug 259): the answer to an Install request can arrive after the events of an install that
+ * already ended, so [incoming] with a lower revision than [current] keeps [current]. A state without a revision replaces it.
+ */
+internal fun newerFormal(current: FormalSettings?, incoming: FormalSettings): FormalSettings {
+    val shown = current?.revision ?: return incoming
+    val next = incoming.revision ?: return incoming
+    return if (next < shown) current else incoming
 }
 
 /** The [SettingsStrings] key for a refused change: the app port may not change it (403), or a tool install runs (409). */
@@ -167,13 +192,23 @@ fun GatewayApi.formalSettings(auth: Map<String, String>): FormalSettings? =
         if (!res.isSuccessful) null else formalSettingsOf(parseJson(res.body?.string()))
     }
 
-/** `PUT {enabled}` of the overall switch ([toolId] null) or one tool's switch: the gateway's new state. */
-fun GatewayApi.saveFormal(toolId: String?, enabled: Boolean, auth: Map<String, String>): FormalSettings =
-    http.newCall(settingsRequest(formalUrl(toolId), auth).put(enabledBody(enabled)).build()).execute().use { res ->
+private fun GatewayApi.formalState(request: Request): FormalSettings =
+    http.newCall(request).execute().use { res ->
         val json = parseJson(res.body?.string())
         if (!res.isSuccessful) throw refusal(res.code, json)
         formalSettingsOf(json) ?: throw GatewayException(res.code, "malformed_formal_verification")
     }
+
+/** `PUT {enabled}` of one tool's switch (whether checks use the installed tool): the gateway's new state. */
+fun GatewayApi.saveFormal(toolId: String, enabled: Boolean, auth: Map<String, String>): FormalSettings =
+    formalState(settingsRequest(formalUrl(toolId), auth).put(enabledBody(enabled)).build())
+
+/** `POST` (no body) of one tool's Install action: the gateway's state with that tool installing; progress arrives as events. */
+fun GatewayApi.installFormal(toolId: String, auth: Map<String, String>): FormalSettings =
+    formalState(
+        settingsRequest(formalUrl(toolId).newBuilder().addPathSegment("install").build(), auth)
+            .post(ByteArray(0).toRequestBody(null)).build(),
+    )
 
 @Composable
 internal fun SecuritySettingsSection(state: UiState, actions: AppActions) {
@@ -221,20 +256,15 @@ internal fun SecuritySettingsSection(state: UiState, actions: AppActions) {
     }
 }
 
+/** Bug 259: "Formal verification" is only a group title; each tool has its switch and, when not installed, an Install button. */
 @Composable
 private fun FormalSwitches(settings: SecuritySettingsState, connected: Boolean, actions: AppActions) {
     val formal = settings.formal
-    SettingSwitch(
-        title = tr(SettingsStrings, "settings.formal.title"),
-        summary = tr(SettingsStrings, "settings.formal.summary"),
-        detail = tr(SettingsStrings, "settings.formal.detail"),
-        checked = formal?.enabled == true,
-        enabled = switchUsable(connected, formal != null && !formal.busy, SettingId.FORMAL in settings.saving),
-        tag = "setting-formal",
-    ) { actions.setFormal(null, it) }
+    Text(
+        tr(SettingsStrings, "settings.formal.title"), color = Zig.text, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.fillMaxWidth().semantics { heading() }.testTag("setting-formal-group"),
+    )
     if (formal == null) return
-    if (formal.busy) Text(tr(SettingsStrings, "settings.formal.installing"), color = Zig.muted, fontSize = 12.sp, modifier = Modifier.testTag("setting-formal-busy"))
-    formal.error?.let { Text(it, color = Zig.errorText, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.testTag("setting-formal-error")) }
     for (tool in formal.tools) {
         val descriptionKey = "settings.formal.tool.${tool.id}"
         val description = if (descriptionKey in SettingsStrings) tr(SettingsStrings, descriptionKey) else tool.description
@@ -253,6 +283,18 @@ private fun FormalSwitches(settings: SecuritySettingsState, connected: Boolean, 
             modifier = Modifier.padding(start = 16.dp),
             summaryColor = if (failure != null) Zig.errorText else Zig.muted,
         ) { actions.setFormal(tool.id, it) }
+        when (formalInstallAction(tool.status)) {
+            FormalInstallAction.INSTALL -> PillButton(
+                tr(SettingsStrings, "settings.formal.install"), Zig.input,
+                enabled = switchUsable(connected, !formal.busy, SettingId.install(tool.id) in settings.saving),
+                modifier = Modifier.padding(start = 16.dp).testTag("setting-formal-install-${tool.id}"),
+            ) { actions.installFormal(tool.id) }
+            FormalInstallAction.INSTALLING -> Text(
+                tr(SettingsStrings, "settings.formal.status.installing"), color = Zig.muted, fontSize = 12.sp,
+                modifier = Modifier.padding(start = 16.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("setting-formal-installing-${tool.id}"),
+            )
+            null -> Unit
+        }
     }
 }
 

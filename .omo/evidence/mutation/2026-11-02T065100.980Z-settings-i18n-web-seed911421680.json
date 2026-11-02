@@ -1,0 +1,143 @@
+{
+  "target": "settings switches and UI language wiring (web/app.js)",
+  "seed": 911421680,
+  "count": 12,
+  "candidates": 53,
+  "excluded": {},
+  "ms": 1072,
+  "results": [
+    {
+      "id": "web/app.js#statement-deletion#0#return text === key ? tool.description : text;",
+      "file": "web/app.js",
+      "line": 2772,
+      "operator": "statement-deletion",
+      "before": "\treturn text === key ? tool.description : text;",
+      "after": "",
+      "killedBy": "formal-tool-rows-read-known-statuses-and-tools-from-the-dictionary-and-fall-back-to-the-gateway-text: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/app.js#equality-flip#1#els.mic.textContent = t(state === \"recording\" ? \"composer.mic.recording\" : state === \"recognizing\" ? \"composer.mic.recognizing\" : \"composer.mic\");",
+      "file": "web/app.js",
+      "line": 2324,
+      "operator": "equality-flip",
+      "before": "\tels.mic.textContent = t(state === \"recording\" ? \"composer.mic.recording\" : state === \"recognizing\" ? \"composer.mic.recognizing\" : \"composer.mic\");",
+      "after": "\tels.mic.textContent = t(state === \"recording\" ? \"composer.mic.recording\" : state !== \"recognizing\" ? \"composer.mic.recognizing\" : \"composer.mic\");",
+      "killedBy": "the-mic-send-and-connection-texts-follow-their-state-in-the-ui-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (status === \"installing\") return \"installing\";",
+      "file": "web/app.js",
+      "line": 2789,
+      "operator": "equality-flip",
+      "before": "\tif (status === \"installing\") return \"installing\";",
+      "after": "\tif (status !== \"installing\") return \"installing\";",
+      "killedBy": "the-install-control-of-a-tool-row-follows-its-status: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/app.js#logical-flip#0#if (status === \"not_installed\" || status === \"failed\") return \"install\";",
+      "file": "web/app.js",
+      "line": 2788,
+      "operator": "logical-flip",
+      "before": "\tif (status === \"not_installed\" || status === \"failed\") return \"install\";",
+      "after": "\tif (status === \"not_installed\" && status === \"failed\") return \"install\";",
+      "killedBy": "the-install-control-of-a-tool-row-follows-its-status: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/app.js#statement-deletion#0#return body.revision >= current.revision;",
+      "file": "web/app.js",
+      "line": 2843,
+      "operator": "statement-deletion",
+      "before": "\treturn body.revision >= current.revision;",
+      "after": "",
+      "killedBy": "an-older-formal-state-never-replaces-a-newer-one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (action === \"install\") {",
+      "file": "web/app.js",
+      "line": 2812,
+      "operator": "equality-flip",
+      "before": "\t\tif (action === \"install\") {",
+      "after": "\t\tif (action !== \"install\") {",
+      "killedBy": "a-tool-row-shows-install-only-for-a-not-installed-or-failed-tool-and-locks-its-controls-while-an-install-runs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#const busy = s?.busy === true;",
+      "file": "web/app.js",
+      "line": 2801,
+      "operator": "boolean-flip",
+      "before": "\tconst busy = s?.busy === true;",
+      "after": "\tconst busy = s?.busy === false;",
+      "killedBy": "a-tool-row-shows-install-only-for-a-not-installed-or-failed-tool-and-locks-its-controls-while-an-install-runs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#if (action === \"installing\") item.setAttribute(\"aria-busy\", \"true\");",
+      "file": "web/app.js",
+      "line": 2820,
+      "operator": "boolean-flip",
+      "before": "\t\tif (action === \"installing\") item.setAttribute(\"aria-busy\", \"true\");",
+      "after": "\t\tif (action === \"installing\") item.setAttribute(\"aria-busy\", \"false\");",
+      "killedBy": "a-tool-row-shows-install-only-for-a-not-installed-or-failed-tool-and-locks-its-controls-while-an-install-runs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/app.js#negation-removal#0#if (!body || !Array.isArray(body.tools)) return false;",
+      "file": "web/app.js",
+      "line": 2841,
+      "operator": "negation-removal",
+      "before": "\tif (!body || !Array.isArray(body.tools)) return false;",
+      "after": "\tif (body || !Array.isArray(body.tools)) return false;",
+      "killedBy": "an-older-formal-state-never-replaces-a-newer-one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (typeof body.revision !== \"number\" || typeof current?.revision !== \"number\") return true;",
+      "file": "web/app.js",
+      "line": 2842,
+      "operator": "equality-flip",
+      "before": "\tif (typeof body.revision !== \"number\" || typeof current?.revision !== \"number\") return true;",
+      "after": "\tif (typeof body.revision === \"number\" || typeof current?.revision !== \"number\") return true;",
+      "killedBy": "an-older-formal-state-never-replaces-a-newer-one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/app.js#statement-deletion#0#if (status === \"installing\") return \"installing\";",
+      "file": "web/app.js",
+      "line": 2789,
+      "operator": "statement-deletion",
+      "before": "\tif (status === \"installing\") return \"installing\";",
+      "after": "",
+      "killedBy": "the-install-control-of-a-tool-row-follows-its-status: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/app.js#equality-flip#0#els.mic.classList.toggle(\"recording\", state === \"recording\");",
+      "file": "web/app.js",
+      "line": 2322,
+      "operator": "equality-flip",
+      "before": "\tels.mic.classList.toggle(\"recording\", state === \"recording\");",
+      "after": "\tels.mic.classList.toggle(\"recording\", state !== \"recording\");",
+      "killedBy": "the-mic-send-and-connection-texts-follow-their-state-in-the-ui-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    }
+  ],
+  "survivors": []
+}

@@ -1,8 +1,11 @@
 package dev.zigmini.app
 
+import dev.zigmini.app.ui.FormalInstallAction
 import dev.zigmini.app.ui.FormalSettings
 import dev.zigmini.app.ui.FormalTool
+import dev.zigmini.app.ui.formalInstallAction
 import dev.zigmini.app.ui.formalSettingsOf
+import dev.zigmini.app.ui.newerFormal
 import dev.zigmini.app.ui.settingEnabledOf
 import dev.zigmini.app.ui.settingRefusalKey
 import dev.zigmini.app.ui.switchUsable
@@ -18,8 +21,10 @@ internal class SettingRules(
     val formal: (JsonElement?) -> FormalSettings?,
     val refusal: (Int) -> String?,
     val usable: (Boolean, Boolean, Boolean) -> Boolean,
+    val install: (String) -> FormalInstallAction?,
+    val newer: (FormalSettings?, FormalSettings) -> FormalSettings,
 )
-internal val shippedSettings = SettingRules(::settingEnabledOf, ::formalSettingsOf, ::settingRefusalKey, ::switchUsable)
+internal val shippedSettings = SettingRules(::settingEnabledOf, ::formalSettingsOf, ::settingRefusalKey, ::switchUsable, ::formalInstallAction, ::newerFormal)
 private fun json(text: String) = GatewayJson.parseToJsonElement(text)
 private const val TOOL = """{"id":"tla-tlc","label":"TLA+","description":"desc","enabled":true,"status":"installed","error":null}"""
 private fun state(tools: String = "[$TOOL]", busy: String = "false", error: String = "null") =
@@ -74,14 +79,50 @@ internal fun guardUsable(rule: SettingRules) {
         assertEquals("connected=$connected known=$known saving=$saving", connected && known && !saving, rule.usable(connected, known, saving))
     }
 }
+/** Bug 259: Install for a tool that is not installed or failed, "Installing…" while it installs, nothing otherwise. */
+internal fun guardInstallAction(rule: SettingRules) {
+    assertEquals(FormalInstallAction.INSTALL, rule.install("not_installed"))
+    assertEquals(FormalInstallAction.INSTALL, rule.install("failed"))
+    assertEquals(FormalInstallAction.INSTALLING, rule.install("installing"))
+    for (status in listOf("installed", "off", "", "unknown", "Failed", "not installed")) assertNull(status, rule.install(status))
+}
+/** Bug 259: the revision is read, and a state older than the shown one never replaces it. */
+internal fun guardFormalRevision(rule: SettingRules) {
+    assertEquals(7L, rule.formal(json("""{"enabled":true,"revision":7,"tools":[]}"""))?.revision)
+    assertNull(rule.formal(json("""{"enabled":true,"tools":[]}"""))?.revision)
+    assertNull(rule.formal(json("""{"enabled":true,"revision":true,"tools":[]}"""))?.revision)
+    fun at(revision: Long?) = FormalSettings(true, false, null, emptyList(), revision)
+    val shown = at(7)
+    assertEquals(listOf(shown, at(7), at(8)), listOf(5L, 7L, 8L).map { rule.newer(shown, at(it)) })
+    assertEquals(at(null), rule.newer(shown, at(null)))
+    val sameRevision = FormalSettings(false, true, null, emptyList(), 7)
+    assertEquals("a state with the same revision is the newer read", sameRevision, rule.newer(shown, sameRevision))
+    assertEquals(at(3), rule.newer(at(null), at(3)))
+    assertEquals(at(3), rule.newer(null, at(3)))
+}
 internal fun guardSettings(rule: SettingRules) {
     guardEnabledValues(rule); guardEnabledRejects(rule); guardFormalState(rule); guardFormalRejects(rule)
-    guardFormalTools(rule); guardRefusal(rule); guardUsable(rule)
+    guardFormalTools(rule); guardRefusal(rule); guardUsable(rule); guardInstallAction(rule); guardFormalRevision(rule)
 }
 
-internal val SETTINGS_METHODS = setOf("settingEnabledOf", "text", "formalToolOf", "formalSettingsOf", "settingRefusalKey", "switchUsable")
+internal val SETTINGS_METHODS = setOf("settingEnabledOf", "text", "formalToolOf", "formalSettingsOf", "settingRefusalKey", "switchUsable", "formalInstallAction", "newerFormal")
 
-internal class SettingsMutator : CodeMutator("dev.zigmini.app.ui.SecuritySettingsKt", { it in SETTINGS_METHODS }, emptyMap()) {
+/**
+ * Equivalent mutants the generic rules miss (seen with ZGW_MUTANTS=all, bug 259 work). The early exits `?: return null`
+ * and `if (value.isString) return null` already push ACONST_NULL before ARETURN, so returnNull changes nothing. Each
+ * `takeIf { it.isNotBlank() }` pushes ICONST_1 for "not blank" that reaches IFEQ through GOTO/NOP or an unnamed spilled
+ * int slot (istore/iload); IFEQ only asks whether it is zero, so 1 and 2 take the same branch. In formalSettingsOf the
+ * `== true` of busy passes ICONST_1 to Boolean.valueOf(Z), which tests it with IFEQ, so 2 still gives TRUE.
+ */
+internal val SETTINGS_EQUIVALENT = mapOf(
+    Regex("settingEnabledOf@ARETURN#[01]:returnNull") to "these two early exits already push ACONST_NULL before ARETURN",
+    Regex("formalToolOf@ARETURN#[0-2]:returnNull") to "these three early exits already push ACONST_NULL before ARETURN",
+    Regex("formalSettingsOf@ARETURN#[0-2]:returnNull") to "these three early exits already push ACONST_NULL before ARETURN",
+    Regex("formalToolOf@ICONST_1#[0-2]:1to2") to "isNotBlank true reaches IFEQ through GOTO/NOP or an unnamed istore/iload slot; both 1 and 2 are nonzero",
+    Regex("formalSettingsOf@ICONST_1#2:1to2") to "isNotBlank true of error reaches IFEQ through an unnamed istore/iload slot; both 1 and 2 are nonzero",
+    Regex("formalSettingsOf@ICONST_1#1:1to2") to "the true of busy == true goes to Boolean.valueOf(Z), which tests it with IFEQ; 2 still gives TRUE",
+)
+internal class SettingsMutator : CodeMutator("dev.zigmini.app.ui.SecuritySettingsKt", { it in SETTINGS_METHODS }, SETTINGS_EQUIVALENT) {
     fun rules(bytes: ByteArray): SettingRules {
         val methods = load(bytes).declaredMethods.filter { it.name in SETTINGS_METHODS }.associateBy { it.name }
         fun call(name: String, vararg args: Any?): Any? = try {
@@ -94,6 +135,8 @@ internal class SettingsMutator : CodeMutator("dev.zigmini.app.ui.SecuritySetting
             { data -> call("formalSettingsOf", data) as FormalSettings? },
             { status -> call("settingRefusalKey", status) as String? },
             { connected, known, saving -> call("switchUsable", connected, known, saving) as Boolean },
+            { status -> call("formalInstallAction", status) as FormalInstallAction? },
+            { current, incoming -> call("newerFormal", current, incoming) as FormalSettings },
         )
     }
 }
@@ -106,4 +149,5 @@ class SecuritySettingsGuardTest {
     @Test fun formalToolsDropMalformedEntriesAndFillDefaults() = guardFormalTools(shippedSettings)
     @Test fun onlyForbiddenAndBusyHaveTheirOwnWords() = guardRefusal(shippedSettings)
     @Test fun aSwitchTakesATapOnlyWhenConnectedKnownAndIdle() = guardUsable(shippedSettings)
+    @Test fun onlyNotInstalledAndFailedToolsOfferInstall() = guardInstallAction(shippedSettings)
 }
