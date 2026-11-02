@@ -85,7 +85,7 @@ console.log("CHECKS " + checks.length);
 
 const desktopCreateAndChat = (webUrl: string) => `${common(webUrl, 1280, 900)}
 	await visible("#agent-group");
-	check("sidebar group above conversation list", (await page.evaluate("document.getElementById('agent-group').compareDocumentPosition(document.getElementById('conv-list')) & Node.DOCUMENT_POSITION_FOLLOWING")) > 0);
+	check("main row above the agent group", (await page.evaluate("document.getElementById('conv-list').compareDocumentPosition(document.getElementById('agent-group')) & Node.DOCUMENT_POSITION_FOLLOWING")) > 0);
 	check("empty agent list line", (await text("#agent-list")).includes("아직 에이전트가 없습니다"));
 	await shot("01-desktop-sidebar-empty");
 	await click("#agent-manage");
