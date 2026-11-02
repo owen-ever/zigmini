@@ -195,6 +195,17 @@ F0:AB:B3:B2:DC:70:1A:45:19:85:69:7D:58:68:F5:FB:4F:AC:33:4F:D8:6A:68:DD:04:5C:53
 
 The user manual ([English](docs/manual.md), [한국어](docs/manual.ko.md)) opens from the "매뉴얼" (Manual) button at the top of the web settings dialog, and in the app from the "매뉴얼" button on the connection screen that a short press on the header status tag opens.
 
+## What's new in 1.0.0-beta.1
+
+Release 1.0.0-beta.1 (2026-11-02 KST, Android `versionCode` 30) is the first candidate for 1.0.0. It selects engine `5.1.51-zgw` revision 3 (OMO 5.1.51, immutable build `5.1.51-zgw.3`, senpi 2026.10.27-1, thread schema 10). Full notes: [docs/releases/1.0.0-beta.1.md](docs/releases/1.0.0-beta.1.md).
+
+- **Agents:** make your own specialist chats on the web, each with its own session, model and knowledge folder.
+- **Security baseline:** one baseline in Settings > Security check, and `zigmini scan` for any repository.
+- **Settings:** switches for checks and formal verification, per-tool Install buttons, and one UI language (English or Korean).
+- **Chat:** `/compact`, and every session knows your profile nickname.
+- **Engine 5.1.51:** large summaries no longer fail on the 1M-context credit refusal.
+- **App:** new APK for switches, Install buttons and the memo layout.
+
 ## What's new in 0.9.0-beta.3
 
 Release 0.9.0-beta.3 (2026-10-29 KST, Android `versionCode` 29) fixes failed compactions that could leave main stuck. It selects engine `5.1.48-zgw` revision 3 (OMO 5.1.48, immutable build `5.1.48-zgw.3`, senpi 2026.10.25-2, thread schema 10). Full notes: [docs/releases/0.9.0-beta.3.md](docs/releases/0.9.0-beta.3.md).

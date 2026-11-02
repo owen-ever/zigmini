@@ -31,6 +31,8 @@ Release 0.9.0-beta.2 (`versionCode` 28) is a gateway hotfix. The app has no beha
 
 Release 0.9.0-beta.3 (`versionCode` 29) is a gateway fix for failed compactions. The app has no behavior change. Release notes: [docs/releases/0.9.0-beta.3.md](../docs/releases/0.9.0-beta.3.md).
 
+Release 1.0.0-beta.1 (`versionCode` 30) adds settings switches with info dialogs, per-tool formal verification Install buttons, the baseline term list in security settings, the UI language setting and the full-height memo with a 닫기 button. Release notes: [docs/releases/1.0.0-beta.1.md](../docs/releases/1.0.0-beta.1.md).
+
 ## Build (only inside Docker)
 
 ```sh
