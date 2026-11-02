@@ -217,6 +217,8 @@ The profile sits at the bottom of the sidebar.
 
 In a name field, Enter saves and Esc cancels. Leaving the field also saves. Names are stored on the gateway. If that fails, only this browser shows the new name.
 
+The gateway tells main, work and agent sessions your nickname at each turn, so every session calls you by it from the next turn. Main also learns the default agent name, and each agent learns the name you gave it in the Agents screen.
+
 #### Security check (보안검사)
 
 "Message check before the engine", "Output check", the "Formal verification" master switch and each per-tool formal verification item are switches. Each item shows a one or two line summary. For the full description, hover over or focus the info icon (i) on the web, or tap the info icon in the app to open a dialog. The Android settings screen has the same switches.
