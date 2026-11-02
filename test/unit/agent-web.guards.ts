@@ -265,6 +265,26 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.mainConversations(CONVS).map((c) => c.id), ["main"]);
 		deepStrictEqual(m.mainConversations([]), []);
 	} },
+	// Improvement 262: the sidebar is main plus one conversation per agent; other conversations stay hidden.
+	{ name: "main-list-hides-conversations-that-are-neither-main-nor-an-agent", run: ({ agents: m }) => {
+		const general = { id: "c2", title: "작업", threadId: null, createdAt: "2026-10-30T00:00:00.000Z", agentId: null };
+		deepStrictEqual(m.mainConversations([general, ...CONVS]).map((c) => c.id), ["main"]);
+		deepStrictEqual(m.mainConversations([{ ...CONVS[0]!, agentId: "abcdef01" }]), []);
+	} },
+	{ name: "sidebar-lists-one-conversation-per-agent", run: ({ agents: m }) => {
+		const second = { id: "c3", title: "면접관", threadId: null, createdAt: "2026-10-31T00:00:00.000Z", agentId: "abcdef01" };
+		const other = { id: "c4", title: "코치", threadId: null, createdAt: "2026-10-31T00:00:00.000Z", agentId: "abcdef02" };
+		deepStrictEqual(m.sidebarItems([...CONVS, second, other], [AGENT], view("main")).map((item) => item.convId), ["c1", "c4"]);
+	} },
+	{ name: "shown-conversation-opens-main-for-a-hidden-conversation", run: ({ agents: m }) => {
+		const convs = [...CONVS, { id: "c2", title: "작업", threadId: null, createdAt: "", agentId: null }, { id: "c3", title: "면접관", threadId: null, createdAt: "", agentId: "abcdef01" }];
+		strictEqual(m.shownConversation(convs, "main"), "main");
+		strictEqual(m.shownConversation([], "main"), "main");
+		strictEqual(m.shownConversation(convs, "c1"), "c1");
+		strictEqual(m.shownConversation(convs, "c2"), "main");
+		strictEqual(m.shownConversation(convs, "c3"), "main");
+		strictEqual(m.shownConversation(convs, "missing"), "main");
+	} },
 	{ name: "emit-scalar-quotes-what-yaml-would-read-as-another-type-or-structure", run: ({ agents: m }) => {
 		strictEqual(m.emitScalar("plain"), "plain");
 		strictEqual(m.emitScalar("한글 이름"), "한글 이름");
@@ -341,6 +361,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/agents.js", anchor: "export function widgetValue" },
 	{ file: "web/agents.js", anchor: "export function splitSource" },
 	{ file: "web/agents.js", anchor: "export function mainConversations" },
+	{ file: "web/agents.js", anchor: "function agentConversations" },
+	{ file: "web/agents.js", anchor: "export function shownConversation" },
 	{ file: "web/agents.js", anchor: "export function emitScalar" },
 	{ file: "web/agents.js", anchor: "export function trashRows" },
 	{ file: "web/agents.js", anchor: "export function errorLine" },

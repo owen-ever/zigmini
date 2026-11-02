@@ -1,0 +1,277 @@
+{
+  "target": "agent-sessions todo 10 web/agents.js + src/hub.ts allowedAgentCommands",
+  "seed": 492580524,
+  "count": 24,
+  "candidates": 236,
+  "excluded": {},
+  "ms": 1994,
+  "results": [
+    {
+      "id": "web/agents.js#negation-removal#0#if (!conv?.agentId) return { agent: false, icon: \"\", name: \"\", stale: false, agentId: null };",
+      "file": "web/agents.js",
+      "line": 784,
+      "operator": "negation-removal",
+      "before": "\tif (!conv?.agentId) return { agent: false, icon: \"\", name: \"\", stale: false, agentId: null };",
+      "after": "\tif (conv?.agentId) return { agent: false, icon: \"\", name: \"\", stale: false, agentId: null };",
+      "killedBy": "header-view-names-the-agent-with-its-icon-and-badge-and-nothing-for-main: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "web/agents.js#equality-flip#0#pending: (view.pending.get(conv.id) ?? 0) > 0, stale: agent?.stale === true,",
+      "file": "web/agents.js",
+      "line": 776,
+      "operator": "equality-flip",
+      "before": "\t\t\tpending: (view.pending.get(conv.id) ?? 0) > 0, stale: agent?.stale === true,",
+      "after": "\t\t\tpending: (view.pending.get(conv.id) ?? 0) > 0, stale: agent?.stale !== true,",
+      "killedBy": "sidebar-items-are-the-agent-conversations-with-active-running-pending-and-stale: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "web/agents.js#statement-deletion#0#if (/^[&*!|>@`%]/.test(t)) throw new Error(\"unsupported scalar\");",
+      "file": "web/agents.js",
+      "line": 272,
+      "operator": "statement-deletion",
+      "before": "\tif (/^[&*!|>@`%]/.test(t)) throw new Error(\"unsupported scalar\");",
+      "after": "",
+      "killedBy": "editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/agents.js#logical-flip#0#clearable: own && !field.required,",
+      "file": "web/agents.js",
+      "line": 550,
+      "operator": "logical-flip",
+      "before": "\t\t\tclearable: own && !field.required,",
+      "after": "\t\t\tclearable: own || !field.required,",
+      "killedBy": "editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/agents.js#equality-flip#2#else if (ch === \"'\" && quote === \"'\" && line[i + 1] === \"'\") i++;",
+      "file": "web/agents.js",
+      "line": 131,
+      "operator": "equality-flip",
+      "before": "\t\t\telse if (ch === \"'\" && quote === \"'\" && line[i + 1] === \"'\") i++;",
+      "after": "\t\t\telse if (ch === \"'\" && quote === \"'\" && line[i + 1] !== \"'\") i++;",
+      "killedBy": "parse-yaml-reads-the-frontmatter-subset-and-refuses-what-it-does-not-know: unterminated quote",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "web/agents.js#boolean-flip#0#if (!conv?.agentId) return { agent: false, icon: \"\", name: \"\", stale: false, agentId: null };",
+      "file": "web/agents.js",
+      "line": 784,
+      "operator": "boolean-flip",
+      "before": "\tif (!conv?.agentId) return { agent: false, icon: \"\", name: \"\", stale: false, agentId: null };",
+      "after": "\tif (!conv?.agentId) return { agent: true, icon: \"\", name: \"\", stale: false, agentId: null };",
+      "killedBy": "header-view-names-the-agent-with-its-icon-and-badge-and-nothing-for-main: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/agents.js#statement-deletion#0#if (id === \"main\") return id;",
+      "file": "web/agents.js",
+      "line": 757,
+      "operator": "statement-deletion",
+      "before": "\tif (id === \"main\") return id;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 72
+    },
+    {
+      "id": "web/agents.js#equality-flip#1#active: conv.id === view.current, running: view.running.has(conv.id) || view.busy(conv.id) === true,",
+      "file": "web/agents.js",
+      "line": 775,
+      "operator": "equality-flip",
+      "before": "\t\t\tactive: conv.id === view.current, running: view.running.has(conv.id) || view.busy(conv.id) === true,",
+      "after": "\t\t\tactive: conv.id === view.current, running: view.running.has(conv.id) || view.busy(conv.id) !== true,",
+      "killedBy": "sidebar-items-are-the-agent-conversations-with-active-running-pending-and-stale: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/agents.js#statement-deletion#0#if (/^true$/i.test(t)) return true;",
+      "file": "web/agents.js",
+      "line": 264,
+      "operator": "statement-deletion",
+      "before": "\tif (/^true$/i.test(t)) return true;",
+      "after": "",
+      "killedBy": "editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/agents.js#statement-deletion#0#if (!c.agentId || seen.has(c.agentId)) return false;",
+      "file": "web/agents.js",
+      "line": 749,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!c.agentId || seen.has(c.agentId)) return false;",
+      "after": "",
+      "killedBy": "sidebar-items-are-the-agent-conversations-with-active-running-pending-and-stale: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/agents.js#equality-flip#0#} else if (entries.length === 0) preamble += `${line}\\n`;",
+      "file": "web/agents.js",
+      "line": 481,
+      "operator": "equality-flip",
+      "before": "\t\t} else if (entries.length === 0) preamble += `${line}\\n`;",
+      "after": "\t\t} else if (entries.length !== 0) preamble += `${line}\\n`;",
+      "killedBy": "editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values: undefined is not an object (evaluating 'entries.at(-1).raw')",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "web/agents.js#equality-flip#1#} else if (typeof data.name === \"string\") convs = conversations.map((c) => (c.id === data.convId && c.title !== data.name ? { ...c, title: data.name } : c));",
+      "file": "web/agents.js",
+      "line": 725,
+      "operator": "equality-flip",
+      "before": "\t\t} else if (typeof data.name === \"string\") convs = conversations.map((c) => (c.id === data.convId && c.title !== data.name ? { ...c, title: data.name } : c));",
+      "after": "\t\t} else if (typeof data.name === \"string\") convs = conversations.map((c) => (c.id !== data.convId && c.title !== data.name ? { ...c, title: data.name } : c));",
+      "killedBy": "agent-updated-summary-upserts-and-brings-a-missing-conversation-back: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/agents.js#statement-deletion#0#if (FLOW_START.test(t)) return parseFlow(t);",
+      "file": "web/agents.js",
+      "line": 271,
+      "operator": "statement-deletion",
+      "before": "\tif (FLOW_START.test(t)) return parseFlow(t);",
+      "after": "",
+      "killedBy": "parse-yaml-reads-the-frontmatter-subset-and-refuses-what-it-does-not-know: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "web/agents.js#statement-deletion#0#return text;",
+      "file": "web/agents.js",
+      "line": 429,
+      "operator": "statement-deletion",
+      "before": "\treturn text;",
+      "after": "",
+      "killedBy": "editor-rows-follow-the-registry-the-gateway-sent-so-a-new-registry-row-renders-without-a-web-change: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "web/agents.js#equality-flip#2#const text = typeof input === \"string\" ? input : input === null || input === undefined ? \"\" : String(input);",
+      "file": "web/agents.js",
+      "line": 561,
+      "operator": "equality-flip",
+      "before": "\tconst text = typeof input === \"string\" ? input : input === null || input === undefined ? \"\" : String(input);",
+      "after": "\tconst text = typeof input === \"string\" ? input : input === null || input !== undefined ? \"\" : String(input);",
+      "killedBy": "widget-values-coerce-numbers-skills-selects-and-clear-an-empty-optional-text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/agents.js#negation-removal#0#unparsed: state.unparsed.has(top) && !state.touched.has(top),",
+      "file": "web/agents.js",
+      "line": 551,
+      "operator": "negation-removal",
+      "before": "\t\t\tunparsed: state.unparsed.has(top) && !state.touched.has(top),",
+      "after": "\t\t\tunparsed: state.unparsed.has(top) && state.touched.has(top),",
+      "killedBy": "editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/agents.js#logical-flip#0#icon: typeof agent?.icon === \"string\" && agent.icon.trim() ? agent.icon.trim() : agentInitial(name),",
+      "file": "web/agents.js",
+      "line": 774,
+      "operator": "logical-flip",
+      "before": "\t\t\ticon: typeof agent?.icon === \"string\" && agent.icon.trim() ? agent.icon.trim() : agentInitial(name),",
+      "after": "\t\t\ticon: typeof agent?.icon === \"string\" || agent.icon.trim() ? agent.icon.trim() : agentInitial(name),",
+      "killedBy": "sidebar-items-are-the-agent-conversations-with-active-running-pending-and-stale: null is not an object (evaluating 'agent.icon.trim')",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/agents.js#logical-flip#0#const deletedAt = match && !Number.isNaN(Date.parse(match[2])) ? new Date(match[2]).toISOString() : null;",
+      "file": "web/agents.js",
+      "line": 799,
+      "operator": "logical-flip",
+      "before": "\t\tconst deletedAt = match && !Number.isNaN(Date.parse(match[2])) ? new Date(match[2]).toISOString() : null;",
+      "after": "\t\tconst deletedAt = match || !Number.isNaN(Date.parse(match[2])) ? new Date(match[2]).toISOString() : null;",
+      "killedBy": "trash-rows-carry-the-agent-id-and-deletion-time-from-the-entry-name: null is not an object (evaluating 'match[2]')",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/agents.js#logical-flip#2#if (maxBytes !== undefined && (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > MEMORY_MAX_BYTES)) errors.push({ name: \"memory.maxBytes\", message: t(\"agents.validation.memory.range\", { max: MEMORY_MAX_BYTES }) });",
+      "file": "web/agents.js",
+      "line": 635,
+      "operator": "logical-flip",
+      "before": "\tif (maxBytes !== undefined && (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > MEMORY_MAX_BYTES)) errors.push({ name: \"memory.maxBytes\", message: t(\"agents.validation.memory.range\", { max: MEMORY_MAX_BYTES }) });",
+      "after": "\tif (maxBytes !== undefined && (!Number.isSafeInteger(maxBytes) || maxBytes < 0 && maxBytes > MEMORY_MAX_BYTES)) errors.push({ name: \"memory.maxBytes\", message: t(\"agents.validation.memory.range\", { max: MEMORY_MAX_BYTES }) });",
+      "killedBy": "validation-reports-required-fields-lengths-ranges-the-model-pair-and-forbidden-tools: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "web/agents.js#statement-deletion#0#return t;",
+      "file": "web/agents.js",
+      "line": 273,
+      "operator": "statement-deletion",
+      "before": "\treturn t;",
+      "after": "",
+      "killedBy": "editor-rows-follow-the-registry-the-gateway-sent-so-a-new-registry-row-renders-without-a-web-change: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "web/agents.js#logical-flip#0#if (typeof provider !== \"string\" || !provider.trim() || typeof modelId !== \"string\" || !modelId.trim()) errors.push({ name: \"model\", message: t(\"agents.validation.model.pair\") });",
+      "file": "web/agents.js",
+      "line": 641,
+      "operator": "logical-flip",
+      "before": "\t\tif (typeof provider !== \"string\" || !provider.trim() || typeof modelId !== \"string\" || !modelId.trim()) errors.push({ name: \"model\", message: t(\"agents.validation.model.pair\") });",
+      "after": "\t\tif (typeof provider !== \"string\" && !provider.trim() || typeof modelId !== \"string\" || !modelId.trim()) errors.push({ name: \"model\", message: t(\"agents.validation.model.pair\") });",
+      "killedBy": "validation-reports-required-fields-lengths-ranges-the-model-pair-and-forbidden-tools: undefined is not an object (evaluating 'provider.trim')",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "web/agents.js#equality-flip#0#if (field.widget === \"skills\") {",
+      "file": "web/agents.js",
+      "line": 569,
+      "operator": "equality-flip",
+      "before": "\tif (field.widget === \"skills\") {",
+      "after": "\tif (field.widget !== \"skills\") {",
+      "killedBy": "widget-values-coerce-numbers-skills-selects-and-clear-an-empty-optional-text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "web/agents.js#equality-flip#1#else if (state.kind === \"agent\") origin = state.origins[field.name] ?? (value === undefined ? \"none\" : \"package\");",
+      "file": "web/agents.js",
+      "line": 545,
+      "operator": "equality-flip",
+      "before": "\t\telse if (state.kind === \"agent\") origin = state.origins[field.name] ?? (value === undefined ? \"none\" : \"package\");",
+      "after": "\t\telse if (state.kind === \"agent\") origin = state.origins[field.name] ?? (value !== undefined ? \"none\" : \"package\");",
+      "killedBy": "editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "web/agents.js#equality-flip#0#return typeof body?.field === \"string\" && body.field ? `${base}: ${body.field}` : base;",
+      "file": "web/agents.js",
+      "line": 703,
+      "operator": "equality-flip",
+      "before": "\treturn typeof body?.field === \"string\" && body.field ? `${base}: ${body.field}` : base;",
+      "after": "\treturn typeof body?.field !== \"string\" && body.field ? `${base}: ${body.field}` : base;",
+      "killedBy": "error-lines-name-the-field-and-fall-back-to-the-code-or-the-status: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 65
+    }
+  ],
+  "survivors": [
+    "web/agents.js#statement-deletion#0#if (id === \"main\") return id;"
+  ]
+}

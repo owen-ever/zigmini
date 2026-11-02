@@ -193,6 +193,7 @@ export function errorLine(body: unknown, status: number): string;
 export function applyAgentUpdate<P extends { id: string; convId?: string }, C extends ConversationRow>(agents: readonly P[], conversations: readonly C[], data: unknown, now?: number): AgentUpdateResult<P | AgentSummary, C | ConversationRow>;
 export function applyAgentApplied<P extends { convId: string; definitionSha: string; stale: boolean }>(agents: readonly P[], convId: string, data: unknown): P[];
 export function mainConversations<C extends ConversationRow>(conversations: readonly C[]): C[];
+export function shownConversation(conversations: readonly ConversationRow[], id: string): string;
 export function agentInitial(name: unknown): string;
 export function sidebarItems(conversations: readonly ConversationRow[], agents: readonly Partial<AgentSummary>[], view: SidebarView): SidebarItem[];
 export function headerView(conv: ConversationRow | null | undefined, agents: readonly Partial<AgentSummary>[]): HeaderView;

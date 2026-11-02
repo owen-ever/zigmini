@@ -36,6 +36,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .conv-list li.active { background: #404249; color: #fff; }
 .conv-list li .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); margin-left: auto; display: none; }
 .conv-list li.pending .dot { display: block; }
+.main-list { margin-bottom: 12px; }
 .sidebar-foot { background: #232428; padding: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; position: relative; }
 .agent-avatar { cursor: pointer; }
 .custom-icon { border-radius: 50%; object-fit: cover; }

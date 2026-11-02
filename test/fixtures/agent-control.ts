@@ -80,7 +80,9 @@ export async function withAgent<T>(m: typeof Control, run: (fixture: {
 	const server = Bun.serve({
 		hostname: "127.0.0.1", port: 0,
 		fetch(req) {
-			requests.push({ method: req.method, path: new URL(req.url).pathname });
+			const path = new URL(req.url).pathname;
+			requests.push({ method: req.method, path });
+			if (path === "/api/profile") return Response.json({ nickname: "PROFILE_FIXTURE", agentName: "MAIN_FIXTURE" });
 			if (req.headers.get("authorization") !== "Bearer agent-fixture-token") return new Response("unauthorized", { status: 401 });
 			return Response.json(settings.definition, { status: settings.status });
 		},

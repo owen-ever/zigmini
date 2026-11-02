@@ -44,10 +44,6 @@ const STRINGS = [
 	["side.agentManage.tip", "Manage agents: list, shared defaults, archive", "에이전트 관리: 목록, 공통 기본값, 보관함"],
 	["side.agentList.label", "Agent conversations", "에이전트 대화"],
 	["side.newAgent", "+ Agent", "+ 에이전트"],
-	["side.conversations", "Conversations", "대화"],
-	["side.newConversation.tip", "New conversation", "새 대화"],
-	["conv.newTitlePrompt", "Name of the new conversation", "새 대화 이름"],
-	["conv.newTitleDefault", "New task", "새 작업"],
 
 	// Work status region
 	["status.title", "Work status", "작업 상태"],
