@@ -216,7 +216,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(baseline.parseBaseline(JSON.stringify({ ...fixture(), schemaVersion })),
 				{ ok: false, error: "unsupported" });
 		}
-		deepStrictEqual(baseline.parseBaseline(JSON.stringify({ ...fixture(), terms: [] })), { ok: false, error: "empty" });
+		// Bug 268: empty only when neither an added term nor an automatic account term (3+ characters) exists.
+		for (const user of ["", "ab"]) {
+			deepStrictEqual(baseline.parseBaseline(JSON.stringify({ ...fixture(), terms: [], user })), { ok: false, error: "empty" });
+		}
+	} },
+	{ name: "bug268-parse-accepts-automatic-items-without-added-terms", run: ({ baseline }) => {
+		for (const user of ["plorbin", "abc"]) {
+			const file = { ...fixture(), terms: [], user };
+			deepStrictEqual(baseline.parseBaseline(JSON.stringify(file)), { ok: true, file });
+		}
 	} },
 	{ name: "parse-allows-only-explicit-transport-and-optional-repo-scopes", run: ({ baseline }) => {
 		for (const scopes of [[], ["repo"], ["other"], ["transport", "other"], ["transport", "transport"], ["repo", "repo"], "transport"]) {
@@ -284,7 +293,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(baseline.readBaseline(source(dir)), { ok: false, error: "unreadable" });
 		for (const [file, error] of [
 			[{}, "invalid"], [{ ...fixture(), schemaVersion: 2 }, "unsupported"],
-			[{ ...fixture(), terms: [] }, "empty"],
+			[{ ...fixture(), terms: [], user: "" }, "empty"],
 		] as const) {
 			put(dir, file);
 			deepStrictEqual(baseline.readBaseline(source(path)), { ok: false, error });

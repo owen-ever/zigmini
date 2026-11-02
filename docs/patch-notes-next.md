@@ -397,7 +397,8 @@
 - **원인(확인됨, 코드):** 기준 파일 해석 함수가 `if (input.terms.length === 0) return { ok: false, error: "empty" };`로 추가 용어가 0개면 자동 항목(`home`, `user`)이 있어도 기준을 거부합니다(`src/security/baseline.ts:88`, origin/dev `c069c32a`, 설치본도 같은 조건). 옛 평문 목록 경로에도 같은 0개 거부가 있습니다(`src/security/repo-scan.ts:345`, `private_scan_baseline_empty`).
 - **이전 설명의 누락:** 취소된 작업 5b033487은 이 결과를 "DB에 검사어가 하나도 없어 빈 기준 파일을 썼다"고 설명했습니다. 자동 항목이 있다는 점을 빠뜨린 설명입니다.
 - **영향 범위:** 추가 용어를 등록하지 않은 설치(새 사용자 포함)는 저장소 보안검사(`zigmini scan`)가 항상 실패합니다. 그래서 그 설치에서는 dev 머지 전 보안검사를 통과시킬 수 없습니다.
-- **담당:** 미배정(발견: main, 기록: 작업 97bcb33b). **예정 버전:** 미정. **상태:** 미착수.
+- **수정:** 기준 파일 해석은 추가 용어가 0개여도 자동 계정 이름 항목(`machineTerms`, 3자 이상)이 있으면 기준을 받습니다. 두 가지가 모두 없을 때만 `empty`로 거부합니다. `zigmini scan`과 저장소 검사(`loadPrivateSet`)는 이 해석 결과를 그대로 씁니다. 홈 폴더 경로는 기준과 관계없이 `user-home-path` 규칙이 찾습니다. 옛 평문 목록(`repo-scan.ts:345`, `cli/scan.ts:186`)은 자동 항목을 담지 않는 형식이라서 바꾸지 않았습니다.
+- **담당:** 작업 97bcb33b. **예정 버전:** 1.0.0-beta.1 다음 버전. **상태:** 수정 완료·배포 대기(운영에 적용하려면 새 버전 배포가 필요합니다).
 - **근거:** `src/security/baseline.ts:88`, `src/security/repo-scan.ts:345`, 2026-11-03 KST `zigmini scan .` 출력("검사 오류: baseline_empty"), 웹 설정 "보안 기준" 화면.
 
 ## 버그: 0.9.0-beta.1 업데이트 실패 조사
