@@ -10,6 +10,7 @@ import { type InstallKind } from "../runtime/install-kind.ts";
 import { readVoiceSetting } from "../voice-setting.ts";
 import { voiceLayout } from "../voice/install.ts";
 import { parseUpdateStatus, UPDATE_STATUS_PATH, type UpdateStatus } from "../update/check.ts";
+import { unknownRuleIds } from "./rules.ts";
 import { accessItem, pingAccess, readAccess } from "./access.ts";
 import { agentState, bootstrap, healthUrl, type LaunchdContext, type LaunchdDeps, ownership, plistPath, serviceLabels, waitReady } from "./launchd.ts";
 
@@ -31,6 +32,8 @@ export interface ConsentView { readonly state: "valid" | "stale" | "missing" | "
 
 export interface DoctorDeps extends LaunchdDeps {
 	readonly portOpen: (port: number) => Promise<boolean>;
+	/** Ids in rules.md that the package rules lack; defaults to reading <home>/rules.md and the package file. */
+	readonly unknownRuleIds?: () => string[];
 	readonly probe: (url: string) => Promise<boolean>;
 	readonly doctorApi: (url: string) => Promise<DoctorCounts | null>;
 	/** Version folder name `omo/current` points at, or null. */
@@ -149,6 +152,10 @@ export async function collect(deps: DoctorDeps, ctx: LaunchdContext): Promise<Do
 	if (gc !== null) items.push({ id: "gc", label: "정리 후보", status: "info", detail: `${gc}개` });
 
 	if (deps.access !== undefined) items.push(await deps.access());
+
+	const unknownIds = (deps.unknownRuleIds ?? (() => unknownRuleIds(ctx.paths.home)))();
+	if (unknownIds.length > 0) items.push({ id: "rules.mapping", label: "규칙 매핑", status: "warn",
+		detail: `rules.md가 공통 규칙에 없는 ID를 가리킵니다(${unknownIds.join(", ")}). 신규 규칙으로 붙습니다. \`zigmini rules check\`로 확인하세요` });
 
 	const consent = deps.consent();
 	items.push({ id: "consent", label: "권한 동의", status: consent.state === "valid" ? "ok" : consent.state === "skipped" ? "off" : "bad",

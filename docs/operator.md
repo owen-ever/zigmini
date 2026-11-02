@@ -172,6 +172,7 @@ The bridge manages two types of packaged rules for main and work sessions. Insta
 
 - `zigmini setup` creates an empty file with only an explanatory comment, and only when `rules.md` does not exist. It does not touch an existing file.
 - When it applies: the extension reads the rule files when a session opens. Sessions that open after a new conversation, a session replacement, a bridge restart or an update use the changed content. Open sessions keep their captured content. There is no per-request file reload. To apply a local edit at once, run `zigmini restart bridge` while nothing is running.
+- Fixed rule ids: an item of `rules.md` with `<!--replaces:<id>-->` replaces the whole common item with that id; other items are appended as new rules. `zigmini rules` lists the ids, `zigmini rules check` checks the mapping, and `zigmini doctor` warns about ids the common rules no longer have. The log line adds `replaced=<ids>` and `unknown_ids=<ids>` when they occur.
 - `<!-- -->` comments are not appended. A file with only comments, a missing file, a file larger than 32 KB and an unreadable file are skipped.
 - The bridge log (`~/.zigmini/logs/bridge.log`) gets one line per session. Example: `agent rules: package=used(<경로>) install=missing` (`<경로>`: path). The rule content is not written to the log.
 
