@@ -374,6 +374,15 @@
 - **담당:** 미배정(발견: 작업 ff65ebf1). **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** 작업 ff65ebf1은 Android의 매뉴얼 코드와 그 감시 테스트를 바꾸지 않았습니다(`git diff origin/dev --stat -- android`에 매뉴얼 파일 없음). `ManualGuardTest.kt`는 문서 파일이 아니라 코드 안의 고정 문자열만 씁니다. 기록: `.omo/evidence/formal-install-ff65ebf1/android-mutation.log`, `.omo/evidence/mutation/android-manual-20261102-151700-seed3263492050438319.txt`.
 
+### 267. 웹에서 언어를 바꿔도 메시지 머리의 "참조" 버튼 글자가 이전 언어로 남음
+
+- **증상(2026-11-02 사용자 보고, 시험 꾸러미 0.9.0-beta.3.dev.233.g14d4713, origin/dev `14d47136`):** 웹에서 언어를 영어로 바꾸면 말풍선 머리의 "참조" 버튼 글자가 "Reference"로 바뀌지 않습니다. 사용자는 예전에는 "Reference"로 바뀌었고 버그 260 수정(dev 머지 `66843cf8`) 뒤에 생겼다고 봅니다.
+- **원인(확인됨, 코드):** `markReferenceable`이 버튼을 만들 때 그때의 언어로 글자와 툴팁을 한 번만 넣습니다(`web/reference.js:161-166`, `t("reference.button")`, `t("reference.buttonTitle")`). 버튼에 `data-i18n`·`data-i18n-attr`이 없어 언어 변경 때 `applyI18n`이 건너뜁니다(`web/i18n.js:28-57`). `rerenderLanguage`도 이미 그린 대화 줄을 다시 그리지 않습니다(`web/app.js` `rerenderLanguage` 주석). 같은 이유로 보낸 메시지의 참조 인용 역할 이름("나", `web/reference.js:225-228`)도 이전 언어로 남습니다(확인됨, 코드).
+- **66843cf8과의 관계(확인됨, 이력):** `66843cf8`은 `web/reference.js`, `web/i18n.js`, `web/i18n/reference.js`를 바꾸지 않았습니다(`git show --stat 66843cf8`). `web/reference.js`의 마지막 변경은 개선 252의 `045d2836`이고, 그때부터 버튼에 `data-i18n`이 없었습니다(`git log -- web/reference.js`). 따라서 이 결함은 `66843cf8`이 만든 것이 아닙니다. 예전에 "Reference"로 보인 것은 페이지를 다시 읽었거나 언어를 바꾼 뒤 새로 그린 메시지였을 가능성이 큽니다(추정). `66843cf8` 뒤에는 같은 머리의 꼬리표와 "읽음"이 바뀌어 남은 "참조"가 더 눈에 띄게 되었습니다(추정).
+- **영향 범위:** 웹 화면만입니다. 언어를 바꾸기 전에 그린 메시지의 참조 버튼 글자와 툴팁입니다. 버튼 동작(참조 추가)은 정상입니다. 페이지를 다시 읽으면 현재 언어로 그립니다. Android 앱 코드에는 하드코딩된 "참조" 글자가 없습니다(`grep -rn '"참조"' android --include=*.kt` 결과 없음).
+- **담당:** 미배정(발견: 작업 af527487). **예정 버전:** 다음 beta. **상태:** 미착수.
+- **근거:** `web/reference.js:161-166`, `web/i18n/reference.js:9-10,21-22`, `web/i18n.js:28-57`, `git show --stat 66843cf8`, `git log --oneline -- web/reference.js`(마지막 `045d2836`).
+
 ## 버그: 0.9.0-beta.1 업데이트 실패 조사
 
 핫픽스 작업 b7a3c601은 214-216의 코드 수정과 스키마 10 후보 검사를 진행했습니다.
