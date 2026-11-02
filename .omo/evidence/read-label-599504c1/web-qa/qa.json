@@ -1,0 +1,86 @@
+{
+  "engine": "owned headless Chrome over CDP (--headless=new, --mute-audio, fake media devices, temp profile)",
+  "pass": true,
+  "checks": {
+    "koBefore": true,
+    "enAfterSwitch": true,
+    "enNewMessage": true,
+    "koAfterSwitchBack": true,
+    "tagsAndThinkingFollow": true,
+    "noOverflow": true
+  },
+  "results": [
+    {
+      "name": "1-ko-before-switch-1280",
+      "lang": "ko",
+      "innerWidth": 1280,
+      "marks": [
+        "읽음"
+      ],
+      "markOn": "첫 번째 시험 메시지\n",
+      "tags": [],
+      "thinking": [],
+      "overflowX": false
+    },
+    {
+      "name": "2-en-after-switch-1280",
+      "lang": "en",
+      "innerWidth": 1280,
+      "marks": [
+        "Read"
+      ],
+      "markOn": "첫 번째 시험 메시지\n",
+      "tags": [],
+      "thinking": [],
+      "overflowX": false
+    },
+    {
+      "name": "2-en-after-switch-390",
+      "lang": "en",
+      "innerWidth": 390,
+      "marks": [
+        "Read"
+      ],
+      "markOn": "첫 번째 시험 메시지\n",
+      "tags": [],
+      "thinking": [],
+      "overflowX": false
+    },
+    {
+      "name": "3-en-new-message-1280",
+      "lang": "en",
+      "innerWidth": 1280,
+      "marks": [
+        "Read"
+      ],
+      "markOn": "second test message\n",
+      "tags": [],
+      "thinking": [],
+      "overflowX": false
+    },
+    {
+      "name": "4-ko-after-switch-back-1280",
+      "lang": "ko",
+      "innerWidth": 1280,
+      "marks": [
+        "읽음"
+      ],
+      "markOn": "second test message\n",
+      "tags": [],
+      "thinking": [],
+      "overflowX": false
+    },
+    {
+      "name": "4-ko-after-switch-back-390",
+      "lang": "ko",
+      "innerWidth": 390,
+      "marks": [
+        "읽음"
+      ],
+      "markOn": "second test message\n",
+      "tags": [],
+      "thinking": [],
+      "overflowX": false
+    }
+  ]
+}

@@ -168,10 +168,9 @@ test("the gateway's command list for an agent conversation drops skills outside 
 	expect(allowedAgentCommands(commands, new Set()).map((c) => c.name)).toEqual(["compact"]);
 });
 
-test("the page has the agent group above the conversation list, the header controls and the 에이전트 dialog", () => {
+test("the page has the main row above the agent group, the header controls and the 에이전트 dialog", () => {
 	const html = read("web/index.html");
 	expect(html.indexOf('id="agent-group"')).toBeGreaterThan(0);
-	expect(html.indexOf('id="agent-group"')).toBeLessThan(html.indexOf('id="conv-list"'));
 	expect(html).toContain('id="agent-list"');
 	expect(html).not.toContain('id="new-agent"');
 	expect(html).not.toContain("+ 에이전트</button>");
@@ -185,12 +184,19 @@ test("the page has the agent group above the conversation list, the header contr
 	expect(html).toContain('<aside class="settings agents" id="agents" role="dialog" aria-labelledby="agents-title" hidden>');
 	for (const id of ["agents-nav-list", "agents-nav-defaults", "agents-nav-trash", "agents-close", "agents-status", "agents-body"]) expect(html).toContain(`id="${id}"`);
 	expect(html).toContain('id="rotate-session"');
+	// Improvement 262: the sidebar is the main row above the agent group; no "+" makes a general conversation.
+	expect(html).not.toContain('id="new-conv"');
+	expect(html.indexOf('id="conv-list"')).toBeGreaterThan(-1);
+	expect(html.indexOf('id="conv-list"')).toBeLessThan(html.indexOf('id="agent-group"'));
 });
 
 test("app.js draws the screens from web/agents.js: sidebar group, header badge rotating the session, dialog, events and the per-conversation slash list", () => {
 	const app = read("web/app.js");
 	expect(app).toContain('from "./agents.js"');
 	expect(app).toContain("for (const c of mainConversations(state.conversations))");
+	expect(app).not.toContain('type: "conversation.create"');
+	expect(app).toContain("const id = shownConversation(state.conversations, requested);");
+	expect(app).toContain("if (shownConversation(state.conversations, e.data.id) === e.data.id) selectConversation(e.data.id);");
 	expect(app).toContain("renderAgentGroup();\n\tfor (const c of mainConversations");
 	expect(app).toContain("renderAgentHeader();\n\trenderConversations();");
 	expect(app).toContain('case "agent.updated":\n\t\t\treceiveAgentUpdate(e.data);');

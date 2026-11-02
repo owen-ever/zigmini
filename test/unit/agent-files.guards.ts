@@ -25,24 +25,25 @@ export function fixture(m: Modules, run: (store: Files.AgentFileStore, home: str
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
-	{ name: "pre-rename-personas-folder-of-a-test-install-is-ignored", run(m) {
+	{ name: "pre-rename-personas-folder-of-a-test-install-is-migrated", run(m) {
 		const home = mkdtempSync(join(tmpdir(), "zgw-agent-files-"));
 		try {
 			// Given a test-install home that still has the pre-rename personas/ folder with a definition.
-			mkdirSync(join(home, "personas", "old1"), { recursive: true });
-			writeFileSync(join(home, "personas", "old1", "persona.md"), BASE);
+			mkdirSync(join(home, "personas", "aaaaaaaa"), { recursive: true });
+			writeFileSync(join(home, "personas", "aaaaaaaa", "persona.md"), BASE);
 			// When the agent store opens that home.
 			const store = new m.AgentFileStore({ ZIGMINI_HOME: home });
-			// Then it uses agents/, lists nothing from personas/ and leaves the old folder untouched.
+			// Then it lists the migrated agent and preserves its definition.
 			strictEqual(store.root.endsWith("/agents"), true);
-			deepStrictEqual(store.list(), []);
+			deepStrictEqual(store.list().map((entry) => entry.id), ["aaaaaaaa"]);
+			strictEqual(store.read("aaaaaaaa").source, BASE);
 			// And a dot folder inside agents/ holding a valid definition is never listed as an agent.
 			mkdirSync(join(store.root, ".hidden"), { recursive: true });
 			writeFileSync(join(store.root, ".hidden", "agent.md"), BASE);
-			deepStrictEqual(store.list(), []);
+			deepStrictEqual(store.list().map((entry) => entry.id), ["aaaaaaaa"]);
 			const id = store.create(BASE);
-			deepStrictEqual(store.list().map((entry) => entry.id), [id]);
-			strictEqual(existsSync(join(home, "personas", "old1", "persona.md")), true);
+			deepStrictEqual(store.list().map((entry) => entry.id).sort(), ["aaaaaaaa", id].sort());
+			strictEqual(existsSync(join(home, "personas")), true);
 		} finally {
 			rmSync(home, { recursive: true, force: true });
 		}

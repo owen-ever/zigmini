@@ -48,7 +48,7 @@ import { setupNotificationSettings } from "./notifications.js";
 import { cleanRequest, cleanResultLine, formatBytes, GC_CLEAN_PATH, GC_PATH, gcView, selectAllState, selectAllTarget } from "./gc.js";
 import {
 	applyAgentApplied, applyAgentUpdate, clearField, cloneRequest, DEFAULTS_PATH, DELETE_HINT, deleteEnabled, deleteRequest, editorRows, editorState,
-	EMPTY_FILES_LINE, EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileRows, filesPath, headerView, mainConversations, AGENTS_PATH,
+	EMPTY_FILES_LINE, EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileRows, filesPath, headerView, mainConversations, shownConversation, AGENTS_PATH,
 	restoreRequest, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, sourceUploadPath, STALE_TITLE, TRASH_PATH, trashRows, validateEditor, widgetValue,
 } from "./agents.js";
 import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
@@ -595,9 +595,11 @@ function messageRow({ who, bot, ts, tag }) {
 	time.textContent = timeLabel(ts);
 	head.append(name, time);
 	if (tag) {
+		// tag is a string key: data-i18n lets applyI18n (web/i18n.js) redraw it on a language change (bug 260).
 		const tagEl = document.createElement("span");
 		tagEl.className = "msg-tag";
-		tagEl.textContent = tag;
+		tagEl.dataset.i18n = tag;
+		tagEl.textContent = t(tag);
 		head.append(tagEl);
 	}
 	body.append(head);
@@ -613,7 +615,11 @@ function markRead(body, seq) {
 	// A cleared transcript (conversation switch, reload) detaches the marker; start over for the new list.
 	if (readReceipt.el && !readReceipt.el.isConnected) readReceipt.seq = -1;
 	if (typeof seq !== "number" || seq <= readReceipt.seq) return;
-	readReceipt.el ??= Object.assign(document.createElement("span"), { className: "msg-read", textContent: t("chat.read") });
+	// data-i18n: a language change redraws the attached marker; textContent: a marker re-attached after a cleared list
+	// may have missed that change (bug 260).
+	readReceipt.el ??= Object.assign(document.createElement("span"), { className: "msg-read" });
+	readReceipt.el.dataset.i18n = "chat.read";
+	readReceipt.el.textContent = t("chat.read");
 	readReceipt.seq = seq;
 	body.querySelector(".msg-head")?.append(readReceipt.el);
 }
@@ -669,6 +675,7 @@ function thinkingBlock(item) {
 		box.className = "thinking";
 		box.open = true;
 		const label = document.createElement("summary");
+		label.dataset.i18n = "chat.thinking";
 		label.textContent = t("chat.thinking");
 		const pre = document.createElement("div");
 		pre.className = "thinking-text";
@@ -893,7 +900,7 @@ function renderApproval(req, resolved, ts) {
 	const explicitId = typeof req.decisionId === "string" ? req.decisionId : null;
 	if (explicitId) card.dataset.decisionId = explicitId;
 	cardRequests.set(card, req);
-	const body = messageRow({ who: agentName, bot: true, ts: req.createdAt ? new Date(req.createdAt).toISOString() : ts, tag: t(req.permission ? "approval.permissionRequest" : "approval.question") });
+	const body = messageRow({ who: agentName, bot: true, ts: req.createdAt ? new Date(req.createdAt).toISOString() : ts, tag: req.permission ? "approval.permissionRequest" : "approval.question" });
 	body.appendChild(card);
 	const decision = decisionForCard(inbox.state, req);
 	if (decision) {
@@ -1029,7 +1036,7 @@ function renderEvent(e, fromHistory = false) {
 	switch (e.type) {
 		case "message.user": {
 			if (decisionCommand(e)) break;
-			const tag = e.data.trust === "owner-voice" ? t("chat.tag.voice") : undefined;
+			const tag = e.data.trust === "owner-voice" ? "chat.tag.voice" : undefined;
 			const body = messageRow({ who: nickname, bot: false, ts: e.ts, tag });
 			const quoted = sentReferences(e.data);
 			if (quoted.length) body.appendChild(sentReferenceBlock(quoted, roleLabels()));
@@ -1044,7 +1051,7 @@ function renderEvent(e, fromHistory = false) {
 		}
 		case "message.precomment": {
 			// Main's one-line notice before longer work: its own lighter, smaller message, never merged into the answer.
-			const body = messageRow({ who: agentName, bot: true, ts: e.ts, tag: t("chat.tag.notice") });
+			const body = messageRow({ who: agentName, bot: true, ts: e.ts, tag: "chat.tag.notice" });
 			body.parentElement.classList.add("precomment");
 			textBlock(body, e.data.text ?? "");
 			break;
@@ -1213,7 +1220,9 @@ function clearMessages(conv) {
 }
 
 /** `resume`: after a reconnect, keep what is on screen and fetch only the events missed meanwhile. */
-function selectConversation(id, resume = false) {
+function selectConversation(requested, resume = false) {
+	// Improvement 262: a hidden conversation (old "+" conversation, a decision or link that names one) opens main.
+	const id = shownConversation(state.conversations, requested);
 	const canResume = resume && id === state.current && hist.conv === id && hist.newest > 0;
 	if (id !== state.current) {
 		clearPendingReportSpeech(state.current);
@@ -1362,7 +1371,7 @@ function onServerEvent(e, generation, statusGeneration) {
 			setOmo(e.data.omo);
 			void syncInbox({ reset: true });
 			void loadAgents();
-			selectConversation(state.conversations.some((c) => c.id === state.current) ? state.current : "main", true);
+			selectConversation(state.current, true);
 			return;
 		case "decision.updated":
 			onDecisionUpdated(e.data);
@@ -1405,7 +1414,7 @@ function onServerEvent(e, generation, statusGeneration) {
 			// An agent's POST answer may have listed its conversation already (receiveAgentUpdate); keep one row.
 			if (state.conversations.some((c) => c.id === e.data.id)) state.conversations = state.conversations.map((c) => (c.id === e.data.id ? e.data : c));
 			else state.conversations.push(e.data);
-			selectConversation(e.data.id);
+			if (shownConversation(state.conversations, e.data.id) === e.data.id) selectConversation(e.data.id);
 			return;
 		case "agent.updated":
 			receiveAgentUpdate(e.data);
@@ -2293,10 +2302,6 @@ els.input.addEventListener("input", (ev) => {
 });
 els.input.addEventListener("blur", closeSlashMenu);
 slash.el.addEventListener("pointerdown", (ev) => ev.preventDefault());
-$("new-conv").onclick = () => {
-	const title = prompt(t("conv.newTitlePrompt"), t("conv.newTitleDefault"));
-	if (title) send({ type: "conversation.create", data: { title } });
-};
 $("interrupt").onclick = () => send({ type: "input.interrupt", conv: state.current, data: {} });
 $("rotate-session").onclick = () => {
 	if (!confirm(t("head.newSession.confirm"))) return;
@@ -5115,7 +5120,8 @@ function rerenderAgentDialog() {
 
 /**
  * A language change: applyI18n (web/i18n.js) has already translated the static page; everything app.js draws from state
- * is drawn again here. Lines already in the transcript stay as they were written.
+ * is drawn again here. Lines already in the transcript stay as they were written; their labels (read marker, tags,
+ * thinking) carry data-i18n, so applyI18n has redrawn them already (bug 260).
  */
 function rerenderLanguage() {
 	renderLanguageSelect();

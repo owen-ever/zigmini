@@ -1,0 +1,80 @@
+$ bun host/heavy-slot.ts run mutation -- bun test test/mutation/agent-web.test.ts
+슬롯 대기: mutation (사용 중: 77098, 94597)
+슬롯 대기: mutation (사용 중: 77098, 94597)
+슬롯 대기: mutation (사용 중: 77098, 94597)
+슬롯 대기: mutation (사용 중: 77098, 94597)
+슬롯 대기: mutation (사용 중: 77098, 94597)
+슬롯 대기: mutation (사용 중: 77098, 94597)
+슬롯 대기: mutation (사용 중: 77098, 94597)
+슬롯 대기: mutation (사용 중: 77098, 94597)
+슬롯 대기: mutation (사용 중: 77098, 94597)
+슬롯 대기: mutation (사용 중: 77098, 94597)
+슬롯 대기: mutation (사용 중: 77098, 94597)
+슬롯 대기: mutation (사용 중: 77098, 94597)
+슬롯 대기: mutation (사용 중: 77098, 94597)
+슬롯 대기: mutation (사용 중: 77098, 94597)
+슬롯 대기: mutation (사용 중: 77098, 94597)
+슬롯 대기: mutation (사용 중: 77098, 94597)
+슬롯 대기: mutation (사용 중: 77098, 94597)
+슬롯 대기: mutation (사용 중: 77098, 94597)
+슬롯 대기: mutation (사용 중: 77098, 94597)
+슬롯 대기: mutation (사용 중: 77098, 94597)
+슬롯 대기: mutation (사용 중: 77098, 94843)
+슬롯 대기: mutation (사용 중: 77098, 94843)
+슬롯 대기: mutation (사용 중: 77098, 94843)
+bun test v1.4.2 (744846f84)
+
+test/mutation/agent-web.test.ts:
+MUTATION_SEED seed=492580524 sample=24 candidates=236 excluded=0
+MUTATION_CONTROL ms=85 limit=10000
+MUTANT {"file":"web/agents.js","line":784,"operator":"negation-removal","before":"if (!conv?.agentId) return { agent: false, icon: \"\", name: \"\", stale: false, agentId: null };","after":"if (conv?.agentId) return { agent: false, icon: \"\", name: \"\", stale: false, agentId: null };","killedBy":"header-view-names-the-agent-with-its-icon-and-badge-and-nothing-for-main: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/agents.js","line":776,"operator":"equality-flip","before":"pending: (view.pending.get(conv.id) ?? 0) > 0, stale: agent?.stale === true,","after":"pending: (view.pending.get(conv.id) ?? 0) > 0, stale: agent?.stale !== true,","killedBy":"sidebar-items-are-the-agent-conversations-with-active-running-pending-and-stale: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/agents.js","line":272,"operator":"statement-deletion","before":"if (/^[&*!|>@`%]/.test(t)) throw new Error(\"unsupported scalar\");","after":"","killedBy":"editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values: Expected values to be strictly equal:"}
+MUTANT {"file":"web/agents.js","line":550,"operator":"logical-flip","before":"clearable: own && !field.required,","after":"clearable: own || !field.required,","killedBy":"editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values: Expected values to be strictly equal:"}
+MUTANT {"file":"web/agents.js","line":131,"operator":"equality-flip","before":"else if (ch === \"'\" && quote === \"'\" && line[i + 1] === \"'\") i++;","after":"else if (ch === \"'\" && quote === \"'\" && line[i + 1] !== \"'\") i++;","killedBy":"parse-yaml-reads-the-frontmatter-subset-and-refuses-what-it-does-not-know: unterminated quote"}
+MUTANT {"file":"web/agents.js","line":784,"operator":"boolean-flip","before":"if (!conv?.agentId) return { agent: false, icon: \"\", name: \"\", stale: false, agentId: null };","after":"if (!conv?.agentId) return { agent: true, icon: \"\", name: \"\", stale: false, agentId: null };","killedBy":"header-view-names-the-agent-with-its-icon-and-badge-and-nothing-for-main: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/agents.js","line":757,"operator":"statement-deletion","before":"if (id === \"main\") return id;","after":"","killedBy":null}
+MUTANT {"file":"web/agents.js","line":775,"operator":"equality-flip","before":"active: conv.id === view.current, running: view.running.has(conv.id) || view.busy(conv.id) === true,","after":"active: conv.id === view.current, running: view.running.has(conv.id) || view.busy(conv.id) !== true,","killedBy":"sidebar-items-are-the-agent-conversations-with-active-running-pending-and-stale: Expected values to be strictly equal:"}
+MUTANT {"file":"web/agents.js","line":264,"operator":"statement-deletion","before":"if (/^true$/i.test(t)) return true;","after":"","killedBy":"editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values: Expected values to be strictly equal:"}
+MUTANT {"file":"web/agents.js","line":749,"operator":"statement-deletion","before":"if (!c.agentId || seen.has(c.agentId)) return false;","after":"","killedBy":"sidebar-items-are-the-agent-conversations-with-active-running-pending-and-stale: Expected values to be strictly equal:"}
+MUTANT {"file":"web/agents.js","line":481,"operator":"equality-flip","before":"} else if (entries.length === 0) preamble += `${line}\\n`;","after":"} else if (entries.length !== 0) preamble += `${line}\\n`;","killedBy":"editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values: undefined is not an object (evaluating 'entries.at(-1).raw')"}
+MUTANT {"file":"web/agents.js","line":725,"operator":"equality-flip","before":"} else if (typeof data.name === \"string\") convs = conversations.map((c) => (c.id === data.convId && c.title !== data.name ? { ...c, title: data.name } : c));","after":"} else if (typeof data.name === \"string\") convs = conversations.map((c) => (c.id !== data.convId && c.title !== data.name ? { ...c, title: data.name } : c));","killedBy":"agent-updated-summary-upserts-and-brings-a-missing-conversation-back: Expected values to be strictly equal:"}
+MUTANT {"file":"web/agents.js","line":271,"operator":"statement-deletion","before":"if (FLOW_START.test(t)) return parseFlow(t);","after":"","killedBy":"parse-yaml-reads-the-frontmatter-subset-and-refuses-what-it-does-not-know: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/agents.js","line":429,"operator":"statement-deletion","before":"return text;","after":"","killedBy":"editor-rows-follow-the-registry-the-gateway-sent-so-a-new-registry-row-renders-without-a-web-change: Expected values to be strictly equal:"}
+MUTANT {"file":"web/agents.js","line":561,"operator":"equality-flip","before":"const text = typeof input === \"string\" ? input : input === null || input === undefined ? \"\" : String(input);","after":"const text = typeof input === \"string\" ? input : input === null || input !== undefined ? \"\" : String(input);","killedBy":"widget-values-coerce-numbers-skills-selects-and-clear-an-empty-optional-text: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/agents.js","line":551,"operator":"negation-removal","before":"unparsed: state.unparsed.has(top) && !state.touched.has(top),","after":"unparsed: state.unparsed.has(top) && state.touched.has(top),","killedBy":"editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values: Expected values to be strictly equal:"}
+MUTANT {"file":"web/agents.js","line":774,"operator":"logical-flip","before":"icon: typeof agent?.icon === \"string\" && agent.icon.trim() ? agent.icon.trim() : agentInitial(name),","after":"icon: typeof agent?.icon === \"string\" || agent.icon.trim() ? agent.icon.trim() : agentInitial(name),","killedBy":"sidebar-items-are-the-agent-conversations-with-active-running-pending-and-stale: null is not an object (evaluating 'agent.icon.trim')"}
+MUTANT {"file":"web/agents.js","line":799,"operator":"logical-flip","before":"const deletedAt = match && !Number.isNaN(Date.parse(match[2])) ? new Date(match[2]).toISOString() : null;","after":"const deletedAt = match || !Number.isNaN(Date.parse(match[2])) ? new Date(match[2]).toISOString() : null;","killedBy":"trash-rows-carry-the-agent-id-and-deletion-time-from-the-entry-name: null is not an object (evaluating 'match[2]')"}
+MUTANT {"file":"web/agents.js","line":635,"operator":"logical-flip","before":"if (maxBytes !== undefined && (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > MEMORY_MAX_BYTES)) errors.push({ name: \"memory.maxBytes\", message: t(\"agents.validation.memory.range\", { max: MEMORY_MAX_BYTES }) });","after":"if (maxBytes !== undefined && (!Number.isSafeInteger(maxBytes) || maxBytes < 0 && maxBytes > MEMORY_MAX_BYTES)) errors.push({ name: \"memory.maxBytes\", message: t(\"agents.validation.memory.range\", { max: MEMORY_MAX_BYTES }) });","killedBy":"validation-reports-required-fields-lengths-ranges-the-model-pair-and-forbidden-tools: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/agents.js","line":273,"operator":"statement-deletion","before":"return t;","after":"","killedBy":"editor-rows-follow-the-registry-the-gateway-sent-so-a-new-registry-row-renders-without-a-web-change: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/agents.js","line":641,"operator":"logical-flip","before":"if (typeof provider !== \"string\" || !provider.trim() || typeof modelId !== \"string\" || !modelId.trim()) errors.push({ name: \"model\", message: t(\"agents.validation.model.pair\") });","after":"if (typeof provider !== \"string\" && !provider.trim() || typeof modelId !== \"string\" || !modelId.trim()) errors.push({ name: \"model\", message: t(\"agents.validation.model.pair\") });","killedBy":"validation-reports-required-fields-lengths-ranges-the-model-pair-and-forbidden-tools: undefined is not an object (evaluating 'provider.trim')"}
+MUTANT {"file":"web/agents.js","line":569,"operator":"equality-flip","before":"if (field.widget === \"skills\") {","after":"if (field.widget !== \"skills\") {","killedBy":"widget-values-coerce-numbers-skills-selects-and-clear-an-empty-optional-text: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/agents.js","line":545,"operator":"equality-flip","before":"else if (state.kind === \"agent\") origin = state.origins[field.name] ?? (value === undefined ? \"none\" : \"package\");","after":"else if (state.kind === \"agent\") origin = state.origins[field.name] ?? (value !== undefined ? \"none\" : \"package\");","killedBy":"editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values: Expected values to be strictly equal:"}
+MUTANT {"file":"web/agents.js","line":703,"operator":"equality-flip","before":"return typeof body?.field === \"string\" && body.field ? `${base}: ${body.field}` : base;","after":"return typeof body?.field !== \"string\" && body.field ? `${base}: ${body.field}` : base;","killedBy":"error-lines-name-the-field-and-fall-back-to-the-code-or-the-status: Expected values to be strictly equal:"}
+MUTATION_RESULT seed=492580524 killed=23/24 ms=1994
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/agent-list-cc2bb606/.omo/evidence/mutation/2026-11-02T053451.351Z-agent-web-seed492580524.json
+56 | 	mkdirSync(dir, { recursive: true });
+57 | 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-agent-web-seed${seed}.json`);
+58 | 	writeFileSync(file, `${JSON.stringify({ target: "agent-sessions todo 10 web/agents.js + src/hub.ts allowedAgentCommands", seed, count, candidates: candidates.length,
+59 | 		excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
+60 | 	console.log(`MUTATION_EVIDENCE ${file}`);
+61 | 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
+                                                       ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "web/agents.js#statement-deletion#0#if (id === "main") return id;",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/agent-list-cc2bb606/test/mutation/agent-web.test.ts:61:51)
+(fail) agent web guard tests kill a seeded sample of code mutants of web/agents.js and the hub's agent command filter [2006.32ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [2.08s]
+error: script "heavy" exited with code 1

@@ -6,6 +6,7 @@ import { applyRequestRules, loadRequestRules, type ProviderRequestEvent } from "
 import { loadEngineSdk } from "../../src/engine/index.ts";
 import { validateAgentFields } from "../../src/agent/definition.ts";
 import { runtimeHome, runtimePaths } from "../../src/runtime/paths.ts";
+import { agentNamePrompt, nicknamePrompt, readAgentPromptName, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
 
 type Context = { readonly cwd: string; readonly sessionManager: { getSessionId(): string }; readonly ui: { notify(message: string, level: "warning"): void } };
 type ToolCall = { readonly toolName: string; readonly toolCallId: string; readonly input: Record<string, unknown> };
@@ -116,7 +117,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			return { content: [{ type: "text", text: JSON.stringify(result) }], details: result };
 		},
 	});
-	let root = "", sessionId = "", prompt = "", ready = false;
+	let root = "", sessionId = "", prompt = "", ready = false, agentName = "";
 	let maxBytes = 0;
 	let tools: string[] = [], skills: string[] = [];
 	const skillSnapshots = new Map<string, string>();
@@ -162,6 +163,8 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		const definition: unknown = await response.json();
 		if (!record(definition) || !record(definition.fields) || typeof definition.body !== "string" || typeof definition.defaultsBody !== "string") throw new Error("agent_definition_invalid");
 		validateAgentFields(definition.fields);
+		if (typeof definition.fields.name !== "string") throw new Error("agent_name_invalid");
+		agentName = definition.fields.name;
 		const { memory, rules, tools: toolSettings, skills: allowedSkills } = definition.fields;
 		if (!record(memory) || typeof memory.maxBytes !== "number" || !record(rules) || !record(toolSettings) ||
 			!Array.isArray(allowedSkills) || !allowedSkills.every((s): s is string => typeof s === "string")) throw new Error("agent_definition_unmerged");
@@ -201,8 +204,10 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	pi.on("session_shutdown", () => { if (root && sessionId) claimLock(root, sessionId, true); ready = false; });
 	const requestRules = loadRequestRules();
 	pi.on("before_provider_request", (event) => applyRequestRules(event, requestRules));
-	pi.on("before_agent_start", (event) => {
+	let profile: PromptProfile = { nickname: undefined, agentName: "" };
+	pi.on("before_agent_start", async (event) => {
 		if (!ready) throw new Error("agent_not_ready");
+		[profile, agentName] = await Promise.all([readPromptProfile(profile), readAgentPromptName(id, agentName)]);
 		pi.setActiveTools(tools);
 		// File tools remain confined to knowledge. Approved skill bodies are loaded here, not through a read exception.
 		for (const skill of event.systemPromptOptions.skills ?? []) {
@@ -211,7 +216,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		const base = event.systemPrompt.replace(/<available_skills>[\s\S]*?<\/available_skills>/g, "")
 			.replace(/<skill_roots>[\s\S]*?<\/skill_roots>/g, "");
 		const selected = [...skillSnapshots].map(([name, text]) => `<agent-skill name="${name}">\n${text}\n</agent-skill>`).join("\n\n");
-		return { systemPrompt: [base, prompt, selected].filter(Boolean).join("\n\n") };
+		return { systemPrompt: [base, prompt, selected, agentNamePrompt(agentName), nicknamePrompt(profile.nickname)].filter(Boolean).join("\n\n") };
 	});
 	pi.on("input", (event) => {
 		if (!ready) { warn("agent_not_ready"); return { action: "handled" }; }

@@ -12,7 +12,7 @@ async function appFunction(name: string): Promise<string> {
 	return source.slice(start, end);
 }
 
-type Node = { parent: Head | null; className?: string; textContent?: string; readonly isConnected: boolean };
+type Node = { parent: Head | null; className?: string; textContent?: string; dataset: Record<string, string>; readonly isConnected: boolean };
 type Head = { children: Node[]; attached: boolean; append(node: Node): void };
 
 function head(): Head {
@@ -30,7 +30,7 @@ test("the newest stored user message shows one read marker; older pages and a cl
 	setLanguage("ko");
 	const markRead = new Function("readReceipt", "document", "t", `${await appFunction("markRead")}; return markRead;`);
 	const document = {
-		createElement: (): Node => ({ parent: null, get isConnected() { return this.parent?.attached === true; } }),
+		createElement: (): Node => ({ parent: null, dataset: {}, get isConnected() { return this.parent?.attached === true; } }),
 	};
 	const readReceipt = { el: null as Node | null, seq: -1 };
 	const mark = markRead(readReceipt, document, t) as (body: unknown, seq: unknown) => void;
