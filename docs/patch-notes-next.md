@@ -8,11 +8,17 @@
 - 원인 표시: **확인됨**은 코드·로그로 확인한 원인입니다. **추정**은 확인하지 않은 원인입니다. **미확인**은 근거를 다시 찾지 못한 사실입니다.
 - 시각은 KST로 적습니다. CI 시각만 UTC(Z)입니다.
 
-## 1.0.0-beta.1 발행 준비 (2026-11-02)
+## 1.0.0-beta.2 발행 준비 (2026-11-03)
 
-- 발행할 버전은 `1.0.0-beta.1`(목표 1.0.0, 2026-11-02 사용자 결정), Android `versionCode`는 30입니다. 엔진은 `5.1.51-zgw.3`입니다.
-- 이번 버전에 들어가는 항목: 버그 228, 229, 232, 234, 237, 238~244, 255, 256, 259, 260, 261, 265와 개선 230, 231, 232, 250~254, 262. 내용은 CHANGELOG의 1.0.0-beta.1 절에 있습니다.
-- 이 항목들은 발행을 마친 뒤 이 문서에서 지웁니다(이전 릴리스와 같은 순서). 발행 전까지 상태 표시는 그대로 둡니다.
+- 발행할 버전은 `1.0.0-beta.2`(핫픽스, 2026-11-03 사용자 허가), Android `versionCode`는 31입니다. 엔진은 `5.1.51-zgw.3`로 바뀌지 않습니다.
+- 이번 버전에 들어가는 항목: 버그 268 수정, 공통 규칙 고정 ID와 `zigmini rules [check]`, 버그 267·269 기록. 내용은 CHANGELOG의 1.0.0-beta.2 절에 있습니다. 버그 268 항목은 이 문서에서 지웠습니다.
+- 이번 한 번은 사용자 허가로 GitHub CI 대신 릴리스 커밋의 로컬 검사를 씁니다. 결과는 릴리스 PR 본문에 있습니다.
+- 알려진 문제로 남는 항목: 버그 263, 264(시험만), 266, 267, 269(시험만), 245~248, 235, 236, 258, 개선 257.
+
+## 1.0.0-beta.1 발행 완료 (2026-11-02)
+
+- 발행한 버전은 `1.0.0-beta.1`(목표 1.0.0, 2026-11-02 사용자 결정), Android `versionCode`는 30입니다. 엔진은 `5.1.51-zgw.3`입니다.
+- 이 버전에 들어간 항목: 버그 228, 229, 232, 234, 237, 238~244, 255, 256, 259, 260, 261, 265와 개선 230, 231, 232, 250~254, 262. 내용은 CHANGELOG의 1.0.0-beta.1 절에 있습니다. 이 항목들은 1.0.0-beta.2 준비 때 이 문서에서 지웠습니다.
 - 이번 한 번은 사용자 허가로 GitHub CI 대신 릴리스 커밋의 로컬 검사를 씁니다. 결과는 릴리스 PR 본문에 있습니다.
 - 알려진 문제로 남는 항목: 버그 263, 264(시험만), 266, 245~248, 235, 236, 258, 개선 257.
 
@@ -98,120 +104,15 @@
 | 205 | 개발 보안검사에서 정리 보류한 과거 PR 전용 이력을 포함함 | 검사 정책 출하·과거 이력 보류 | 정책 0.9.0-beta.1 / 이력 미정 | 작업 78cbbf36 |
 | 212 | OMO 변이 기록 두 실행기의 홈 경로 출력 | 증거 수정 완료, 실행기 수정 미착수 | 미정 | 미배정 |
 | 217 | 연결 ready 상태가 thread 저장소 장애를 가림 | 현재 영향 확인·수정 미착수 | 미정 | 조사 b7a3c601 / 수정 미배정 |
-| 228 | [변이 시험 실행기의 파일별 임시 폴더 때문에 harness-mcp-isolation 변이 시험의 대조 실행이 실패함](#228-변이-시험-실행기의-파일별-임시-폴더-때문에-harness-mcp-isolation-변이-시험의-대조-실행이-실패함) | 수정 완료·배포 대기 | 다음 beta | 작업 d2fdacd8 |
-| 229 | [version 변이 시험의 감시 테스트가 옛 엔진 고정값(5.1.44)을 기대해 대조 실행이 실패함](#229-version-변이-시험의-감시-테스트가-옛-엔진-고정값5144을-기대해-대조-실행이-실패함) | 수정 완료·배포 대기 | 다음 beta | 작업 d2fdacd8 |
-| 232 | [설치 CLI의 언어 저장 조건(`code === 0`) 변이가 감시 테스트에서 살아남음](#232-설치-cli의-언어-저장-조건code--0-변이가-감시-테스트에서-살아남음) | 수정 완료·배포 대기 | 다음 beta | 작업 d2fdacd8 |
-| 234 | [1M 문맥 사용 크레딧 거부가 계정 차단으로 번지고, 모든 계정 차단 오류가 원래 원인을 잃음](#234-1m-문맥-사용-크레딧-거부가-계정-차단으로-번지고-모든-계정-차단-오류가-원래-원인을-잃음) | 수정 완료·배포 대기 | 다음 beta | 작업 3ca0f87f (버그 237과 같은 엔진 후보) |
 | 235 | [모든 계정 차단 오류에 보존한 원래 오류를 사용량 집계와 압축 진단이 읽지 않음](#235-모든-계정-차단-오류에-보존한-원래-오류를-사용량-집계와-압축-진단이-읽지-않음) | 미착수 | 미정 | 미배정 |
 | 236 | [작업이 필수 질문을 기다리는 동안 main의 지시가 큐에만 쌓이고 질문이 닫힐 때까지 전달되지 않음](#236-작업이-필수-질문을-기다리는-동안-main의-지시가-큐에만-쌓이고-질문이-닫힐-때까지-전달되지-않음) | 미착수 | 미정 | 미배정 |
-| 237 | [main 대화 요약 입력이 20만 토큰을 넘으면 1M 문맥 거부로 요약 자체가 실패함 (버그 234 수정 뒤에도 남음)](#237-main-대화-요약-입력이-20만-토큰을-넘으면-1m-문맥-거부로-요약-자체가-실패함-버그-234-수정-뒤에도-남음) | 수정 완료·배포 대기 | 다음 beta | 작업 3ca0f87f, 작업 ad0b0974 (버그 234와 같은 엔진 후보 `5.1.51-zgw.3`) |
-| 238 | [engine-install 변이 시험에서 스키마 사전 검사 조건(`&&`→`||`) 변이가 살아남음](#238-engine-install-변이-시험에서-스키마-사전-검사-조건-변이가-살아남음) | 수정 완료·배포 대기 | 다음 beta | 작업 d2fdacd8 |
-| 239 | [rpc-host-gc 변이 시험의 대조 실행이 약 1초로 한도(10초의 1/10)에 걸려 간헐적으로 실패함](#239-rpc-host-gc-변이-시험의-대조-실행이-약-1초로-한도에-걸려-간헐적으로-실패함) | 수정 완료·배포 대기 | 다음 beta | 작업 d2fdacd8 |
-| 240 | [engine-5151-failover 변이 시험에서 모든 계정 차단 오류의 원래 오류 보존 조건 변이가 살아남음](#240-engine-5151-failover-변이-시험에서-모든-계정-차단-오류의-원래-오류-보존-조건-변이가-살아남음) | 수정 완료·배포 대기 | 다음 beta | 작업 d2fdacd8 |
-| 241 | [fresh-install-check 변이 시험에서 스키마 갱신 값 누락 조건 변이가 살아남음](#241-fresh-install-check-변이-시험에서-스키마-갱신-값-누락-조건-변이가-살아남음) | 수정 완료·배포 대기 | 다음 beta | 작업 d2fdacd8 |
-| 242 | [schema-guard 변이 시험에서 거부 안내 문장의 비교 기호 변이가 살아남음](#242-schema-guard-변이-시험에서-거부-안내-문장의-비교-기호-변이가-살아남음) | 수정 완료·배포 대기 | 다음 beta | 작업 d2fdacd8 |
-| 243 | [agent-history 변이 시험에서 기록 조회 개수 검사 조건 변이가 살아남음](#243-agent-history-변이-시험에서-기록-조회-개수-검사-조건-변이가-살아남음) | 수정 완료·배포 대기 | 다음 beta | 작업 d2fdacd8 |
-| 244 | [private-strings 변이 시험에서 DEX 문자열 검사 인자 변이가 살아남음](#244-private-strings-변이-시험에서-dex-문자열-검사-인자-변이가-살아남음) | 수정 완료·배포 대기 | 다음 beta | 작업 d2fdacd8 |
 | 245 | [agent-android 변이 시험이 Android 빌드 도구 이미지가 없는 맥에서 대조 실행 전에 실패함](#245-agent-android-변이-시험이-android-빌드-도구-이미지가-없는-맥에서-대조-실행-전에-실패함) | 미착수 | 미정 | 미배정 |
 | 246 | [release-pack 변이 시험에서 보안 기준 출처 관련 변이 2개가 살아남음](#246-release-pack-변이-시험에서-보안-기준-출처-관련-변이-2개가-살아남음) | 미착수 | 미정 | 미배정 |
 | 247 | [release-publish 변이 시험의 변이 사본에 src/security가 없어 대조 실행이 실패함](#247-release-publish-변이-시험의-변이-사본에-srcsecurity가-없어-대조-실행이-실패함) | 미착수 | 미정 | 미배정 |
 | 248 | [required-question-resume 변이 시험이 증거에 시험 엔진의 홈 절대경로를 그대로 씀](#248-required-question-resume-변이-시험이-증거에-시험-엔진의-홈-절대경로를-그대로-씀) | 미착수 | 미정 | 미배정 |
-| 259 | [형식 검증 전체 스위치가 꺼져 있는데 TLA+ 도구 스위치는 켜짐·"설치 안 됨"으로 보여 설치 방법을 알 수 없음](#259-형식-검증-전체-스위치가-꺼져-있는데-tla-도구-스위치는-켜짐설치-안-됨으로-보여-설치-방법을-알-수-없음) | 수정 완료·배포 대기 | 1.0.0-beta.1 | 작업 "형식 검증 도구 설치 버튼 추가"(ff65ebf1) |
-| 260 | [웹에서 언어를 바꿔도 내 메시지의 "읽음" 표시와 메시지 꼬리표가 이전 언어로 남음](#260-웹에서-언어를-바꿔도-내-메시지의-읽음-표시와-메시지-꼬리표가-이전-언어로-남음) | 수정 완료·배포 대기 | 다음 beta | 작업 599504c1 |
 | 263 | [보안 기준 guard 시험이 임시 폴더가 `/tmp`이면 setgid 모드 검사에서 실패함](#263-보안-기준-guard-시험이-임시-폴더가-tmp이면-setgid-모드-검사에서-실패함) | 미착수 | 미정 | 미배정 |
 | 264 | [업데이트 재시작 계약 시험이 이전 브리지 종료를 30초 안에 못 보고 간헐적으로 실패함](#264-업데이트-재시작-계약-시험이-이전-브리지-종료를-30초-안에-못-보고-간헐적으로-실패함) | 미착수 | 미정 | 미배정 |
 | 266 | [Android 매뉴얼 변이 시험에서 `manualResultOf$default` 변이 2개가 살아남음](#266-android-매뉴얼-변이-시험에서-manualresultofdefault-변이-2개가-살아남음) | 미착수 | 미정 | 미배정 |
-
-### 228. 변이 시험 실행기의 파일별 임시 폴더 때문에 harness-mcp-isolation 변이 시험의 대조 실행이 실패함
-
-- **증상:** 2026-10-29 21:34 KST 전체 `bun run test:mutation`(시드 195818660)에서 `harness-mcp-isolation.test.ts`가 변이 없는 대조 실행부터 `omo bridge exited before ready`로 실패했습니다. 같은 계약 시험(`test/contract/mcp-isolation.contract.test.ts`)을 직접 돌리면 통과합니다.
-- **원인(확인됨):** `scripts/mutation-run.ts`는 파일마다 `TMPDIR`을 자기 임시 폴더로 바꿉니다(버그 133). 그 아래에 계약 하네스가 게이트웨이 홈을 만들면 브리지 소켓 경로가 126바이트가 되어 103바이트 한도를 넘습니다. 긴 `TMPDIR`로 재현했고, 브리지 오류 원문은 `socket path is 126 bytes, over the 103-byte limit`입니다.
-- **영향 범위:** 로컬 `bun run test:mutation`의 이 파일 하나입니다. 제품 코드와 `test:all`에는 영향이 없습니다. origin/dev(`73d32b9f`)에서도 같은 시드로 같은 실패가 나므로 이번 압축 복구 변경과 관계없습니다.
-- **수정:** 원인 확인됨. `scripts/mutation-run.ts`가 파일별 임시 폴더를 짧은 기본 경로(`ZGW_MUTATION_TMP_BASE`, 기본 `/tmp`) 아래에 만듭니다(커밋 `8992d9f8`, 경로 도우미 이동 `fadb08e1`). macOS `/tmp` 아래 폴더는 그룹 wheel을 물려받아 chmod가 setgid를 지우므로(보안 기준 감시의 2600 확인이 대조 실행에서 실패) 폴더 그룹을 사용자 그룹으로 맞춥니다(커밋 `44e2e80d`). 회귀 감시 `bug228-file-temp-dir-sits-under-the-short-base`(고치기 전 실패, 고친 뒤 통과). 재현은 103바이트 검사가 있는 OMO(`ZGW_OMO_BIN`=5.1.48-zgw.3)에서 시드 195818660으로 실패, 수정 뒤 같은 시드와 새 시드 726296443 통과. 증거 `.omo/evidence/mutation-bugs-d2fdacd8/bug-228.md`.
-- **담당 / 예정 버전 / 상태:** 작업 d2fdacd8 / 다음 beta / 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/compaction-recovery-a2a758aa/mutation-full/run-seed195818660.out`, `rerun-clean-env-seed195818660.out`, `origin-dev-check-seed195818660.out`.
-
-### 232. 설치 CLI의 언어 저장 조건(`code === 0`) 변이가 감시 테스트에서 살아남음
-
-- **증상:** 2026-10-31 04:02 KST 전체 `bun run test:mutation`에서 `cli-setup.test.ts`가 시드 `1552682430`으로 20개 중 19개만 잡았습니다. 살아남은 변이는 `src/cli/setup.ts`의 `if (code === 0) saveLanguage(paths.home, lang);`에서 `===`를 `!==`로 바꾼 것입니다.
-- **원인(추정):** 기존 감시 테스트가 설치 명령이 실패했을 때 언어를 저장하지 않는 경우를 확인하지 않습니다. 성공 경로만 확인하면 이 변이를 구분하지 못합니다.
-- **영향 범위:** 설치 CLI의 테스트 감시입니다. 제품 동작 변경은 확인되지 않았습니다. 이 결과는 에이전트 세션 작업(59305b88)과 관계없는 기존 코드입니다.
-- **수정:** 원인 확인됨(engine-only 감시가 언어 파일을 보지 않음). 감시가 성공 때 언어 파일 저장, 실패 때 미저장을 확인합니다(커밋 `0f698f68`). 시드 1552682430 19/20 → 20/20, 새 시드 156036752 20/20. 증거 `.omo/evidence/mutation-bugs-d2fdacd8/bug-232.md`.
-- **담당 / 예정 버전 / 상태:** 작업 d2fdacd8 / 다음 beta / 수정 완료·배포 대기.
-- **근거:** 작업 59305b88의 전체 변이 실행 로그, 증거 `.omo/evidence/mutation/2026-10-30T190251.280Z-cli-setup-seed1552682430.json`(파일 이름 시각은 UTC).
-
-### 234. 1M 문맥 사용 크레딧 거부가 계정 차단으로 번지고, 모든 계정 차단 오류가 원래 원인을 잃음
-
-- **증상:** 2026-10-31 13:23~13:30 KST에 Claude 구독 계정의 요청이 연달아 "All Claude accounts for anthropic-subscription are currently blocked"로 실패했습니다. 원래 원인인 SDK 문구("API Error: Usage credits required for 1M context · turn on usage credits …")는 오류에 남지 않았습니다.
-- **원인(확인됨):** 세 가지입니다. (1) 엔진 `anthropic-subscription/errors.js`가 이 문구를 긴 문맥 거부(`long_context_unavailable`)로 알아보지 못하고, 뒤에 붙은 `(rate_limit)` 코드 때문에 일반 사용 제한으로 분류했습니다. (2) `compaction/speculative-summary.js`의 요약 요청이 세션 식별자를 넘기지 않아, 계정 전환 코드(`failover.js`)가 그 제한을 세션 없는 요청으로 보고 공유 저장소에 60초 차단으로 기록했습니다. 그래서 다른 세션까지 막혔습니다. (3) `failover.js`가 다음 계정을 고를 때 나오는 `AllAccountsBlockedError`가 방금 실패한 원래 오류를 버렸습니다. OMO 5.1.51도 세 가지를 고치지 않았습니다.
-- **수정:** 엔진 5.1.51 후보(`5.1.51-zgw`)의 여섯 번째 패치 `omo-5.1.51-provider-failover.patch`입니다. 새 문구를 긴 문맥 거부로 인식합니다. 요청별 구분(legacy `[1m]` 요청만 긴 문맥 거부, native 1M 요청은 일반 실패)과 기존 문구·실제 사용 제한 분류는 그대로입니다. 요약 요청은 새 요청 식별자와 호출한 세션의 `affinitySessionId`를 넘깁니다(`core/compaction/compaction.js`의 방식과 같음). 모든 계정 차단 오류는 원래 오류를 `.original`로 보존합니다.
-- **영향 범위:** Claude 구독 계정을 쓰는 main·작업 세션과 압축 요약입니다. 설치된 엔진(`5.1.48-zgw.3`)에는 아직 들어 있지 않습니다.
-- **담당 / 예정 버전 / 상태:** 작업 3ca0f87f / 다음 beta / 수정 완료·배포 대기.
-- **근거:** `~/.omo/agent/logs/session.log`의 2026-10-31T04:23Z `provider_error`(모든 계정 차단) 항목, 5.1.48 설치본 `errors.js:91`, `speculative-summary.js:128-148`, `stream.js:68,160`, `auth-lane.js:200`, `failover.js:140-154,310-320,342-345,366`. 재현 시험 `test/unit/engine-5151-failover.test.ts`는 수정 패치를 뺀 후보에서 5건이 실패하고 수정 후 모두 통과합니다(`.omo/evidence/engine-5151-3ca0f87f/`).
-
-### 238. engine-install 변이 시험에서 스키마 사전 검사 조건 변이가 살아남음
-
-- **증상:** 2026-10-31 14:17 KST 전체 `bun run test:mutation`에서 `engine-install.test.ts`가 시드 `1065332332`로 16개 중 15개만 잡았습니다. 살아남은 변이는 `src/engine/install.ts`의 `if (options.agentDir !== undefined && version === pin.omo) {`에서 `&&`를 `||`로 바꾼 것입니다.
-- **원인(추정):** 감시 테스트가 고정 버전이 아닌 엔진을 설치하면서, 저장소 스키마가 고정값 스키마와는 맞지 않고 후보와는 맞는 경우를 확인하지 않습니다. 그래서 사전 검사가 모든 버전에 돌아도 구분하지 못합니다.
-- **영향 범위:** 엔진 설치기의 테스트 감시입니다. 제품 동작 변경은 확인되지 않았습니다. 같은 시드로 origin/dev(`86dbc841`) 사본에서도 같은 변이가 살아남아 엔진 5.1.51 작업과 관계없습니다.
-- **수정:** 원인 확인됨(감시의 저장소 스키마가 고정값 10이라 엔진 고정값이 스키마 10이 된 뒤 사전 검사를 구분하지 못함). 감시가 `compat.json`의 스키마 + 1을 씁니다(커밋 `34c0cafb`). 시드 1065332332 15/16 → 16/16, 새 시드 45014949 16/16. 증거 `.omo/evidence/mutation-bugs-d2fdacd8/bug-238.md`.
-- **담당 / 예정 버전 / 상태:** 작업 d2fdacd8 / 다음 beta / 수정 완료·배포 대기.
-- **근거:** 작업 3ca0f87f의 전체 변이 실행 기록 `.omo/evidence/engine-5151-3ca0f87f/mutation-full/`의 engine-install 시드 1065332332 결과, origin/dev 사본 재실행 결과(15/16).
-
-### 239. rpc-host-gc 변이 시험의 대조 실행이 약 1초로 한도에 걸려 간헐적으로 실패함
-
-- **증상:** `rpc-host-gc.test.ts`가 `mutation_control_slow: 1005~1034 ms is over a tenth of the 10000 ms mutant limit`로 실패합니다. 같은 파일을 다시 돌리면 통과하기도 합니다(12/12).
-- **원인(추정):** 변이 없는 대조 실행이 평소 약 1초 걸려, 대조 한도(변이 한도 10초의 1/10)와 거의 같습니다. 맥의 부하에 따라 한도를 넘습니다.
-- **영향 범위:** 로컨 `bun run test:mutation`의 이 파일 하나입니다. origin/dev(`86dbc841`) 사본에서도 두 번 중 한 번 같은 실패가 나서 이번 변경과 관계없습니다.
-- **수정:** 원인 확인됨(서로 무관한 프로세스 감시와 가짜 데몬 기동이 차례로 돌아 대조 실행이 약 900~1035ms). 시험 코드만 고쳤습니다: 독립된 가짜 데몬을 함께 띄우고 프로세스 감시를 함께 돌리며 `runGc`를 비동기로 바꿨습니다(커밋 `15359f5b`). 시간 한도와 제품 코드는 바꾸지 않았습니다. 대조 실행 984·1035(실패)·939ms → 552·551·530ms, 시드 1004407372·2020872739·2087464289 모두 12/12. 증거 `.omo/evidence/mutation-bugs-d2fdacd8/bug-239.md`.
-- **담당 / 예정 버전 / 상태:** 작업 d2fdacd8 / 다음 beta / 수정 완료·배포 대기.
-- **근거:** 작업 3ca0f87f의 전체 변이 실행 로그와 단독 재실행 결과(작업 브랜치 1회 실패, origin/dev 사본 1회 통과·1회 실패). 작업 ad0b0974의 전체 변이 실행(2026-10-31 17:2x KST)에서도 대조 실행 1065 ms로 같은 실패가 났습니다.
-
-### 240. engine-5151-failover 변이 시험에서 모든 계정 차단 오류의 원래 오류 보존 조건 변이가 살아남음
-
-- **증상:** 2026-10-31 작업 ad0b0974의 전체 `bun run test:mutation`에서 `engine-5151-failover.test.ts`가 시드 `547871016`로 11개 중 10개만 잡았습니다. 살아남은 변이는 `omo-5.1.51-provider-failover.patch`(`failover.js`)의 `if (selectError !== null && typeof selectError === "object" && selectError.original === undefined)`에서 첫 `&&`를 `||`로 바꾼 것입니다.
-- **원인(추정):** 감시 테스트가 `.original`이 이미 있는 차단 오류를 만들지 않습니다. 그래서 기존 `.original`을 덮어쓰는 변이를 구분하지 못합니다.
-- **영향 범위:** 버그 234 수정(작업 3ca0f87f)의 감시 테스트입니다. 제품 동작 변경은 확인되지 않았습니다. 같은 시드로 origin/dev(`c22797c4`) 사본에서도 같은 변이가 살아남아(8/9) 작업 ad0b0974의 요약 모델 순서 변경과 관계없습니다.
-- **수정:** 원인 확인됨(자기 `.original`을 이미 가진 선택 오류를 만드는 감시가 없음). 그 오류의 `.original`이 남는지 확인하는 감시를 넣었습니다(커밋 `6ecced82`, 작업 ad0b0974의 감시는 그대로). e0340674에서 시드 1261937854 18/19 → 19/19, 버그 시드 547871016 19/19, 새 시드 1526877215 19/19. 증거 `.omo/evidence/mutation-bugs-d2fdacd8/bug-240.md`.
-- **담당 / 예정 버전 / 상태:** 작업 d2fdacd8 / 다음 beta / 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/compaction-sonnet55-ad0b0974/mutation-full/engine-5151-failover-seed547871016.json`, `.omo/evidence/compaction-sonnet55-ad0b0974/mutation-full.md`.
-
-### 241. fresh-install-check 변이 시험에서 스키마 갱신 값 누락 조건 변이가 살아남음
-
-- **증상:** 같은 실행에서 `fresh-install-check.test.ts`가 시드 `1955450512`로 20개 중 19개만 잡았습니다. 살아남은 변이는 `scripts/fresh-install-check.ts:66`의 `if (value === undefined || value === "" || value.startsWith("--"))`에서 두 번째 `||`를 `&&`로 바꾼 것입니다.
-- **원인(추정):** 감시 테스트가 값 자리에 `--`로 시작하는 다음 옵션이 오는 경우를 확인하지 않습니다.
-- **영향 범위:** 개발용 새 설치 점검 스크립트의 테스트 감시입니다. 제품 동작 변경은 확인되지 않았습니다. 같은 시드로 origin/dev(`c22797c4`) 사본에서도 같은 변이가 살아남았습니다(19/20).
-- **수정:** 원인 확인됨. 값 자리에 `--` 옵션이 오는 경우를 감시에 넣었습니다(커밋 `2944fad9`). 시드 1955450512 19/20 → 20/20, 새 시드 497051394 20/20. 증거 `.omo/evidence/mutation-bugs-d2fdacd8/bug-241.md`.
-- **담당 / 예정 버전 / 상태:** 작업 d2fdacd8 / 다음 beta / 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/compaction-sonnet55-ad0b0974/mutation-full/` fresh-install-check 시드 1955450512 결과, `.omo/evidence/compaction-sonnet55-ad0b0974/mutation-full.md`.
-
-### 242. schema-guard 변이 시험에서 거부 안내 문장의 비교 기호 변이가 살아남음
-
-- **증상:** 같은 실행에서 `schema-guard.test.ts`가 시드 `1146744632`로 16개 중 15개만 잡았습니다. 살아남은 변이는 `src/engine/schema-guard.ts:202` 안내 문장의 `저장소 스키마 ${saved.store} > 엔진`에서 `>`를 `>=`로 바꾼 것입니다.
-- **원인(추정):** 변이 대상이 코드 비교가 아니라 표시 문장 안의 기호입니다. 감시 테스트가 이 문장을 확인하지 않거나, 변이 도구가 문자열 안의 기호를 제외하지 않습니다.
-- **영향 범위:** 엔진 스키마 검사의 안내 문장 테스트 감시입니다. 제품 동작 변경은 확인되지 않았습니다. 같은 시드로 origin/dev(`c22797c4`) 사본에서도 같은 변이가 살아남았습니다(15/16).
-- **수정:** 원인 확인됨(감시가 거부 안내 문장을 일부 포함 여부로만 확인). 감시가 안내 문장 전체가 같은지 확인합니다(커밋 `f7a6f91a`, 같은 파일의 log 문장과 같은 방식). 변이 도구가 문자열 안 기호를 빼게 하는 안은 `src/store.ts`의 SQL 문자열 안 비교 등 24곳의 실제 비교까지 빼서 버렸습니다. 시드 1146744632 15/16 → 16/16, 새 시드 305275623 16/16. 증거 `.omo/evidence/mutation-bugs-d2fdacd8/bug-242.md`.
-- **담당 / 예정 버전 / 상태:** 작업 d2fdacd8 / 다음 beta / 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/compaction-sonnet55-ad0b0974/mutation-full/` schema-guard 시드 1146744632 결과, `.omo/evidence/compaction-sonnet55-ad0b0974/mutation-full.md`.
-
-### 243. agent-history 변이 시험에서 기록 조회 개수 검사 조건 변이가 살아남음
-
-- **증상:** 2026-10-31 작업 ad0b0974의 두 번째 전체 `bun run test:mutation`에서 `agent-history.test.ts`가 시드 `781597567`로 15개 중 14개만 잡았습니다. 살아남은 변이는 `host/omo-bridge/agent-control.ts:104`의 `typeof params.limit === "number" && Number.isInteger(params.limit)`에서 `&&`를 `||`로 바꾼 것입니다.
-- **원인(추정):** 감시 테스트가 정수가 아닌 숫자(예: 2.5)나 숫자가 아닌 `limit` 값을 보내지 않습니다.
-- **영향 범위:** 에이전트 대화 기록 조회의 테스트 감시입니다. 제품 동작 변경은 확인되지 않았습니다. 같은 시드로 origin/dev(`d42caa4e`) 사본에서도 같은 변이가 살아남았습니다(14/15).
-- **수정:** 원인 확인됨(정수가 아닌 `limit` 값을 보내는 감시가 없음). `limit` 2.5가 기본값 20으로 전달되는지 확인합니다(커밋 `46e7fac6`). 시드 781597567 14/15 → 15/15, 새 시드 1772717740 15/15. 증거 `.omo/evidence/mutation-bugs-d2fdacd8/bug-243.md`.
-- **담당 / 예정 버전 / 상태:** 작업 d2fdacd8 / 다음 beta / 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/compaction-sonnet55-ad0b0974/mutation-full-rev3.md`.
-
-### 244. private-strings 변이 시험에서 DEX 문자열 검사 인자 변이가 살아남음
-
-- **증상:** 같은 실행에서 `private-strings.test.ts`가 시드 `2032394165`로 20개 중 19개만 잡았습니다. 살아남은 변이는 `scripts/private-strings.ts:165`의 DEX 문자열 검사 `findPrivate(text, set, true, file)`에서 세 번째 인자 `true`를 `false`로 바꾼 것입니다.
-- **원인(추정):** 감시 테스트가 이 인자가 바꾸는 판정을 DEX 경로로 확인하지 않습니다.
-- **영향 범위:** 보안검사의 DEX 문자열 검사 테스트 감시입니다. 제품 동작 변경은 확인되지 않았습니다. 같은 시드로 origin/dev(`d42caa4e`) 사본에서도 같은 변이가 살아남았습니다(19/20). 보안검사 통합 작업 1cedcbe3이 이 파일을 바꿀 수 있습니다(추정).
-- **수정:** 원인 확인됨(DEX 문자열에 텍스트 전용 규칙(MAC 주소, NAS 볼륨 경로)에 걸리는 값을 넣는 감시가 없음). 보안검사 엔진이 `src/security/repo-scan.ts`로 옮겨진 뒤(작업 1cedcbe3) 그 위에서 고쳤습니다. DEX 문자열에서는 결과가 없고 같은 글이 텍스트 파일이면 두 규칙이 걸리는지 확인합니다(커밋 `8b43e7f7`). 옮기기 전 e0340674에서 시드 2032394165 19/20, 옮긴 뒤 시드 317(이 변이를 표본에 넣는 시드) 19/20 → 20/20, 새 시드 1309951933 20/20. 증거 `.omo/evidence/mutation-bugs-d2fdacd8/bug-244.md`.
-- **담당 / 예정 버전 / 상태:** 작업 d2fdacd8 / 다음 beta / 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/compaction-sonnet55-ad0b0974/mutation-full-rev3.md`.
-
 
 ### 245. agent-android 변이 시험이 Android 빌드 도구 이미지가 없는 맥에서 대조 실행 전에 실패함
 
@@ -254,15 +155,6 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 작업 3ca0f87f의 상류 포팅 검토(provider) 결과. 5.1.51 후보의 `errors.js:47-52`, `stream.js:266-274`, `failover.js:369-374`, 원본 `stream-guidance.js:6-10`, `compaction/speculative.js:65-85`.
 
-### 229. version 변이 시험의 감시 테스트가 옛 엔진 고정값(5.1.44)을 기대해 대조 실행이 실패함
-
-- **증상:** 같은 전체 실행에서 `version.test.ts`가 `mutation_control_killed: default-compat-pin-is-reported`로 실패했습니다.
-- **원인(확인됨):** `test/unit/version.guards.ts:21`이 `5.1.44 / senpi 2026.10.21-3`을 기대합니다. `src/engine/compat.json`은 `10e569bf`(2026-10-29)부터 `5.1.48 / senpi 2026.10.25-2`입니다. 감시 테스트는 `test:all`에 들어 있지 않아 고정값 변경 때 함께 고쳐지지 않았습니다.
-- **영향 범위:** 로컬 `bun run test:mutation`의 이 파일 하나입니다. origin/dev(`73d32b9f`)에서도 같은 실패가 나므로 이번 변경과 관계없습니다.
-- **수정:** 원인 확인됨. 감시가 고정값 대신 `src/engine/compat.json`을 읽습니다(커밋 `2a13f1a9`). 시드 195818660 수정 전 대조 실행 실패, 수정 뒤 6/6, 새 시드 126987199 6/6. 증거 `.omo/evidence/mutation-bugs-d2fdacd8/bug-229.md`.
-- **담당 / 예정 버전 / 상태:** 작업 d2fdacd8 / 다음 beta / 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/compaction-recovery-a2a758aa/mutation-full/run-seed195818660.out`, `origin-dev-check-seed195818660.out`.
-
 ### 236. 작업이 필수 질문을 기다리는 동안 main의 지시가 큐에만 쌓이고 질문이 닫힐 때까지 전달되지 않음
 
 - **증상:** 2026-10-31 작업 cf23c52c가 같은 제목("검토 계속")의 필수 질문을 13:08~13:32 KST에 네 번 올렸습니다. 13:30:32 KST 질문에 사용자가 자유 답변을 하자, 작업은 13:32:18 KST에 같은 결정을 묻는 새 질문(결정 5f7b3dd9)을 다시 올렸습니다. 사용자가 채팅으로 준 지시를 main이 13:40:16 KST에 작업 지시 seq 4(`zgw_work_send`)로 보냈습니다. 이 지시는 disposition `queued`로 남았고, 작업 세션은 `waiting_human` 상태로 약 47분 멈췄습니다. 14:19:35 KST에 main이 질문을 닫자(dismiss) 그때 seq 4가 전달됐습니다. main과 사용자는 지시가 질문을 대신한다고 알고 있었습니다. 게이트웨이는 지시가 열린 질문 뒤에 막혀 있다는 것을 알리지 않았습니다(main 관찰).
@@ -272,39 +164,6 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 작업 세션 기록 `~/.zigmini-gateway/omo-agent/sessions/zgw-work-1d34a741….jsonl`의 `ask-user:question`(headers "검토 계속", 2026-10-31T04:08:18Z, 04:19:01Z, 04:30:32Z, 04:32:18Z), `session-lifecycle`(`waiting_human` since 04:32:18Z, `running` 05:19:35Z), `pending_input_transition`(04:40:16Z, 05:19:35Z)과 `rpc_client_message_admission`(`queued` 04:40:16Z, `running` 05:19:35Z) 항목입니다. 결정 5f7b3dd9 기록(`GET /api/decisions/<id>`)은 main이 조회했습니다. 이 기록 작업은 운영 API를 조회하지 않았습니다.
 
-### 237. main 대화 요약 입력이 20만 토큰을 넘으면 1M 문맥 거부로 요약 자체가 실패함 (버그 234 수정 뒤에도 남음)
-
-- **증상:** 2026-10-31 `~/.zigmini/logs/gateway.log`에 main의 `compaction_failed`가 2건 연속 기록됐습니다. 두 건 모두 제공자 `anthropic-subscription`, 모델 `claude-sonnet-4-6`, 오류 "API Error: Usage credits required for 1M context … (rate_limit)"입니다. 요약 입력은 437,522와 454,332 토큰(추정값, `inputTokensSource: estimate`)입니다. 2회 연속 실패로 main 세션이 14:17 KST에 새 세션으로 교체됐습니다. 같은 시기 main 세션에는 요약 시점마다 "모든 Claude 계정 차단" 오류가 약 1분씩 반복됐습니다(main 관찰).
-- **원인(확인됨):** 요약 입력이 20만 토큰을 넘어 1M 문맥 요청이 필요합니다. 계정에 사용량 크레딧이 없어 제공자가 이 요청을 거부합니다. 엔진이 이 거부를 사용량 제한으로 잘못 분류해 공유 계정이 잠시 막힙니다(버그 234).
-- **버그 234와의 관계(추정):** 버그 234(작업 3ca0f87f, 엔진 5.1.51 후보 패치, 2026-10-31 현재 dev 미반영)는 오분류, 계정 차단, 원래 오류 보존을 고칩니다(작업 지시 범위 기준). 요약 입력이 20만 토큰을 넘는 한 요약 자체는 버그 234 수정 뒤에도 계속 실패할 수 있습니다. 이 항목은 그 남은 실패를 기록합니다.
-- **영향 범위:** Claude 구독 계정으로 요약하는 main 세션입니다. 요약이 실패하고, 2회 연속 실패하면 main 세션이 새 세션으로 교체됩니다. 버그 234가 배포되기 전에는 다른 세션의 Claude 요청도 계정 차단으로 잠시 실패합니다.
-- **수정(작업 3ca0f87f, 2026-10-31 사용자 지시 "'1M 문맥을 쓸 수 있는 모델로 요약' 이걸로 방향 바꿔"):** 엔진 5.1.51 후보(`5.1.51-zgw`)의 일곱 번째 패치 `omo-5.1.51-compaction-long-context.patch`입니다. 요약 모델 자동 선택(`compaction.model` 없음 또는 `auto`)에서 Claude 구독의 가벼운 요약 모델(Sonnet 계열)은 입력이 표준 20만 토큰 창(`CLAUDE_CODE_DEFAULT_CONTEXT_WINDOW`)에 들어갈 때만 씁니다. 더 큰 입력은 크레딧 없이 1M을 여는 모델로 보냅니다. 먼저 세션의 main 모델(지금은 `claude-opus-5-5`)을 쓰고, main이 크레딧이 필요한 모델이면 같은 제공자의 다른 1M 모델을 씁니다. 크레딧이 필요한 모델은 `context-window.js`의 `LEGACY_LONG_CONTEXT_MODEL_IDS`(Claude Code 목록에서 `supports_1m_beta`이고 `native_1m`이 아닌 모델, `[1m]`으로 요청함)입니다. `claude-sonnet-4-6`이 여기에 들고 `claude-opus-5-5`는 들지 않습니다. 명시 `compaction.model`과 다른 제공자의 선택은 그대로입니다.
-- **정책 변경(작업 ad0b0974, 2026-10-31 사용자 결정 "sonnet 5.5 > opus 5.5 순서로"):** 매니페스트 개정 2(`5.1.51-zgw.2`)에서 같은 일곱 번째 패치의 순서를 바꿨습니다. Claude 구독의 자동 선택은 (1) 제공자 모델 목록의 가장 새 Sonnet(id의 버전 숫자 내림차순, 지금 `claude-sonnet-5-5`, 크레딧 없이 1M) → (2) 세션의 main 모델(지금 `claude-opus-5-5`) → (3) 남은 Sonnet(새 버전부터) → (4) 같은 제공자의 다른 사용 가능 모델 순서입니다. 입력 크기와 관계없이 작은 요약도 (1)을 먼저 씁니다. 각 모델은 크레딧 없이 여는 창만 셉니다. legacy 모델은 20만까지만 세므로 크레딧이 필요한 `[1m]` 창은 고르지 않습니다. 모델 id는 코드에 넣지 않았습니다. 개정 1은 작은 입력에 Sonnet 4.5를, 20만 초과 입력에 Opus를 썼습니다(개정 1은 배포되지 않음). 명시 `compaction.model`, Anthropic API 제공자, ChatGPT(Luna 순서)는 그대로입니다. 개정 2에서는 선택된 모델에 요약 차단 기록(`summaryUnavailable`)이 있으면 그 요약이 실패했습니다.
-- **차단 기록 처리(작업 ad0b0974 지시 2, 2026-10-31 사용자 지적 "그 질문에서 그렇게 하라고 한건데 안함?"):** 매니페스트 개정 3(`5.1.51-zgw.3`)입니다. 사용자가 고른 "Sonnet 5.5를 못 쓸 때만 Opus 5.5"의 "못 쓸 때"에 요약 차단 기록(한도·계정 차단 뒤 최대 30분)도 들어갑니다. (1) 자동 선택은 차단 기록이 있는 후보를 건너뛰고 같은 순서의 다음 후보를 고릅니다. 들어갈 수 있는 후보가 모두 막혔을 때만 실패하고, 실패 정보에는 첫 후보의 차단 원인을 남깁니다. (2) 요약 요청이 한도·계정 차단(`quota`, `account_blocked`)으로 실패하면 같은 실행에서 다음 후보를 한 번 시도합니다(`compaction/speculative.js` `runExtensionCompaction`). 후보마다 최대 1회이고, 모두 막히면 첫 오류를 냅니다. 개정 2까지는 이 경우 재시도가 없었습니다(확인됨: 실패 뒤 `noteSummaryUnavailable` 기록만 하고 오류를 던짐). 명시 `compaction.model`과 다른 제공자는 넘어가지 않고 전처럼 실패합니다. 확장이 요약을 맡지 않을 때만 쓰는 코어 기본 요약 경로(`_runDefaultCompaction`)는 바꾸지 않았습니다.
-- **버그 234와의 관계(확인됨):** 버그 234 수정은 이 거부를 긴 문맥 거부로 분류하고 계정을 막지 않게 합니다. 이 항목은 요약이 처음부터 크레딧이 필요한 요청을 보내지 않게 합니다. 두 수정은 같은 엔진 후보에 들어 있습니다.
-- **재현 시험:** `test/unit/engine-5151-failover.test.ts`의 5151 요약 모델 감시 6개입니다. 일곱 번째 패치를 뺀 후보에서는 437,522 토큰 입력이 `claude-sonnet-4-6`으로 가서 가짜 제공자의 "Usage credits required for 1M context"로 실패하고, 수정 후에는 `claude-opus-5-5`로 가서 통과합니다. 근거: `.omo/evidence/engine-5151-3ca0f87f/repro.md`. 개정 2의 순서 감시 6개(45만 토큰 → Sonnet 5.5, 작은 입력 → Sonnet 5.5, Sonnet 5.5 사용 불가 → Opus 5.5, 남은 Sonnet 순서, legacy 1M 창 미선택, 명시 설정 우선, Anthropic API 무변화)는 개정 1 패치에서 4개가 실패하고 개정 2에서 통과합니다. 개정 3의 차단 감시 7개(차단 기록 → Opus 5.5, 모두 막힘 → 첫 원인, 명시 설정 미전환, 실행 중 차단 → Opus 5.5 1회, 모두 차단 → 후보마다 1회와 첫 원인, 다른 실패 미재시도, 같은 모델 재요청 금지)는 개정 2 패치에서 실패하고 개정 3에서 통과합니다. 근거: `.omo/evidence/compaction-sonnet55-ad0b0974/`(`rev3-*` 포함).
-- **담당 / 예정 버전 / 상태:** 작업 3ca0f87f, 순서 변경 작업 ad0b0974 / 다음 beta / 수정 완료·배포 대기.
-- **근거:** `~/.zigmini/logs/gateway.log`의 `compaction_failed` 2줄(`failureKind: provider`, `inputTokens` 437522·454332)과 두 번째 실패 뒤의 `zgw.recovery_receipt` `open_session`(at 2026-10-31T05:17:24Z) 기록입니다. 버그 234의 원인과 수정은 작업 3ca0f87f worktree의 패치 예정 노트 버그 234 항목에 있습니다.
-
-### 255. 런타임 테스트가 운영 홈에 게이트웨이를 띄워 빈 보안 기준 파일을 남김
-
-- **증상:** `test/runtime/session-continuity-protection.test.ts`를 `ZIGMINI_HOME` 없이 실행하면, 테스트가 띄운 게이트웨이가 운영 홈 `~/.zigmini`를 씁니다. 2026-11-01 20:40 KST에 이 테스트가 사용자 항목이 없는 보안 기준을 `~/.zigmini/secrets/security-baseline.json`에 썼고, 빈 폴더 `~/.zigmini/personas`를 만들었습니다. 그 뒤 test:all의 보안검사 17건이 `private_scan_baseline_empty`로 실패합니다.
-- **원인(확인됨):** 테스트의 `startGateway`는 `process.env`에 `ZGW_DATA_DIR` 등만 더해 `bun src/main.ts`를 띄웁니다(`test/runtime/session-continuity-protection.test.ts:29-35`, `:221-233`). `ZIGMINI_HOME`을 하네스 홈으로 넣지 않아 `runtimeHome()`이 `~/.zigmini`가 됩니다. 게이트웨이는 시작할 때 보안 기준을 내보냅니다(`src/security-baseline.ts:57`, `src/main.ts:101`). DB는 `ZGW_DATA_DIR`로 격리되어 운영 DB는 열지 않았습니다.
-- **영향:** 이 파일이 있으면 test:all 보안검사가 옛 비공개 목록 대신 이 파일을 읽고 `private_scan_baseline_empty`로 실패합니다. 운영 0.9.0-beta.3에는 보안 기준 내보내기 기능이 없어(설치된 패키지에 `src/security-baseline.ts` 없음) 운영 게이트웨이 재시작으로는 고쳐지지 않습니다(같은 날 재시작 뒤에도 파일 크기·시각 그대로).
-- **복구(사용자 허가, 2026-11-01 21:49 KST):** 작업 c9d7a5e6이 그 파일과 빈 `~/.zigmini/personas` 폴더를 휴지통으로 옮겨 20:40 이전 상태로 되돌렸습니다. 테스트 코드 수정은 하지 않았습니다.
-- **수정(작업 c0651869):** (1) 테스트의 게이트웨이에 하네스 홈(`ZIGMINI_HOME`·`ZGW_HOME`)을 넘깁니다. (2) 모든 `bun test` 실행이 `bunfig.toml`로 `test/preload.ts`를 먼저 읽습니다. 이 파일은 `Bun.spawn`·`Bun.spawnSync`를 감싸서, 게이트웨이(`src/main.ts`, `test/fixtures/maintenance-gateway.ts`)나 브리지(`host/omo-bridge/bridge.ts`)의 홈이 `~/.zigmini`나 옛 홈 `~/.zigmini-gateway` 안이면 자식을 띄우기 전에 `test_production_home` 오류로 멈춥니다(`test/fixtures/isolated-home.ts`). 다른 runtime·contract 테스트와 픽스처는 이미 격리 홈을 넘기고 있었습니다(확인됨: 게이트웨이·브리지를 띄우는 곳 검색). CLI(`src/cli/main.ts`) 실행은 감시 대상이 아닙니다.
-- **담당:** 작업 c0651869(발견: 작업 c9d7a5e6). **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
-- **근거:** 작업 c9d7a5e6의 단위 테스트 기록(20:40 이후 17건 `private_scan_baseline_empty`), `~/.zigmini/secrets/security-baseline.json`의 수정 시각 20:40:38(내용은 열지 않음).
-
-### 256. GC 화면 라벨 테스트가 파일 실행 순서에 따라 성공·실패함
-
-- **증상:** `bun test test/unit/gc.test.ts`를 혼자 돌리면 "the web GC view labels agent trash candidates"가 실패합니다(기대 "에이전트 보관 폴더", 실제 "Archived agent folder"). 전체 `bun test test/unit`에서는 통과합니다.
-- **원인(확인됨):** 테스트가 웹 화면 언어를 정하지 않고 한국어 라벨을 기대합니다(`test/unit/gc.test.ts:124-125`). `web/gc.js`의 `KIND_LABELS`는 현재 웹 언어(기본 영어)를 따릅니다(`web/gc.js:11-15`). 전체 실행에서는 앞서 도는 다른 테스트가 한국어로 바꾼 상태가 남아 통과합니다.
-- **영향:** 테스트만의 문제입니다. 테스트 순서가 바뀌면 test:all이 실패할 수 있습니다. 제품 동작에는 영향이 없습니다.
-- **수정(작업 c0651869):** 테스트가 웹 언어를 영어와 한국어로 직접 정해 두 라벨을 모두 확인하고, 끝나면 원래 언어로 되돌립니다. 같은 작업에서 서버 정리 사유의 영어 이름을 웹 라벨과 같은 "Archived agent folder older than {days} days"로 바꿨습니다(한국어 "{days}일 지난 에이전트 보관 폴더"는 웹 "에이전트 보관 폴더"와 이미 같음). 새 테스트가 두 언어에서 서버 사유와 웹 라벨이 같은 이름인지 확인합니다.
-- **담당:** 작업 c0651869(발견: 작업 c9d7a5e6). **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
-- **근거:** origin/dev 4b2fa910을 따로 꺼낸 임시 worktree에서 `bun test test/unit/gc.test.ts` 결과 24 통과, 1 실패(2026-11-01).
-
 ### 258. runtime 권한 만료 시험이 `work_http_409`로 실패함
 
 - **증상:** `test/runtime/task7-gateway.test.ts`의 "real worker expires an unanswered permission, obtains a new approval, links it explicitly and completes"가 엔진 5.1.51-zgw.3에서 36초 뒤 `inbox_event_timeout`으로 실패합니다. 가짜 모델이 `zgw_work_report` 결과를 JSON으로 읽다가 `JSON Parse error: Unexpected identifier "work_http_409"`를 냅니다(`test/fixtures/fake-model.ts:90`).
@@ -312,32 +171,6 @@
 - **영향:** 이 runtime 시험 하나입니다. 제품 동작 영향은 확인하지 않았습니다. 같은 파일의 다른 시험과 나머지 runtime 파일 5개는 통과합니다.
 - **담당:** 미배정(발견: 작업 c0651869). **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** origin/dev 16d54199를 따로 꺼낸 임시 worktree에서 같은 시험 단독 실행 결과 1 실패(2026-11-01). `.omo/evidence/test-isolation-c0651869/base-dev-task7-permission-expiry.log`, `after-fix-runtime.log`(12 통과, 1 실패).
-
-### 259. 형식 검증 전체 스위치가 꺼져 있는데 TLA+ 도구 스위치는 켜짐·"설치 안 됨"으로 보여 설치 방법을 알 수 없음
-
-- **증상:** 2026-11-02 사용자 보고입니다. 다른 맥북에 시험 꾸러미 0.9.0-beta.3.dev.194.g013d7d0을 설치했습니다. 사용자가 설정을 바꾸지 않았는데, 설정 화면의 TLA+ 도구 스위치가 켜져 있고 "설치 안 됨"이 보입니다. 화면에는 설치하는 방법 안내가 없습니다.
-- **원인(확인됨):** `src/formal-verification.ts`의 `FORMAL_TOOLS`에서 TLA+의 `defaultOn`이 `true`입니다. 전체 스위치 `enabled`의 기본은 `false`입니다(설정 파일이 없을 때). `state()`는 도구 스위치가 켜져 있고 설치 파일이 없으면 전체 스위치와 관계없이 `not_installed`를 돌려줍니다. 설치는 전체 스위치를 켤 때(`setEnabled`) 또는 전체 스위치가 켜진 상태에서 도구 스위치를 켤 때(`setTool`)만 시작합니다. 개선 252에서 도구 버튼이 스위치로 바뀌어 켜진 상태가 더 눈에 띄게 됐습니다. 기본값 자체는 이전 꾸러미 0.9.0-beta.3.dev.168.gc9816c5와 같습니다. 그때는 "켜짐" 버튼과 "설치 안 됨"이 보였습니다.
-- **영향 범위:** 웹 설정과 앱 설정의 형식 검증 묶음입니다. 사용자는 도구 스위치만 보고 설치가 안 된 고장으로 오해합니다. 기능 자체는 동작합니다. 전체 스위치를 켜면 Homebrew로 설치합니다.
-- **요청(2026-11-02 사용자 원문 요지):** 설치 여부를 확인해서, 처음 설치하는 경우 도구 옆에 작은 설치 버튼이 보이게 하라. 같은 날 추가 지시: "형식 검증은 보안검사처럼 메뉴명이 되야지, 거기 스위치가 왜 달려있냐".
-- **수정(작업 ff65ebf1):**
-  1. 웹과 앱 설정에서 "형식 검증 사용" 전체 스위치를 없얗습니다. "형식 검증"은 묶음 제목만 됩니다. 도구마다 한 줄(도구 이름 · 상태, 정보 아이콘, 스위치)과 그 아래 요약을 둡니다.
-  2. 설치되지 않았거나 설치에 실패한 도구 줄에 "설치" 버튼을 둡니다. 버튼은 새 경로 `POST /api/settings/formal-verification/tools/<id>/install`(신뢰된 웹 포트만)로 그 도구만 설치합니다. 설치 중에는 버튼 대신 "설치 중…"이 보입니다.
-  3. 도구 스위치는 "설치된 도구를 검사에 쓴다"만 뜻하고 설치하지 않습니다. 설치 실패는 스위치 값을 바꾸지 않습니다. Homebrew 없음 문구의 끝은 "다시 켜세요"에서 "설치를 다시 누르세요"로 바꿨습니다.
-  4. 이전 처리: 저장된 설정 파일의 예전 전체 값 `enabled`가 켜져 있지 않았으면 모든 도구 스위치를 꺼짐으로 읽습니다. 그래서 업데이트 뒤에도 검사가 갑자기 돌지 않습니다. 새 설치는 도구 기본값이 켜짐이지만 "설치"를 누르기 전에는 아무것도 설치하거나 실행하지 않습니다.
-  5. API: 예전 전체 `PUT /api/settings/formal-verification`는 이미 설치된 예전 앱을 위해 남겼습니다(켜면 켜진 도구를 설치, 끄면 모든 도구 스위치를 끔). 응답의 `enabled`는 "켜진 도구가 하나 이상 있음"입니다. 새 웹과 새 앱은 이 경로를 쓰지 않습니다.
-  6. 상태 번호: 형식 검증 상태에 `revision`(바뀔 때마다 커지는 번호, 시작값은 게이트웨이 시작 시각의 밀리초)을 넣었습니다. Homebrew가 없을 때처럼 설치가 바로 실패하면, 실패 알림이 설치 요청의 답보다 먼저 도착합니다. 웹과 앱이 늦게 온 "설치 중" 답을 덮어써 줄이 "설치 중…"에 멈췄습니다(화면 확인에서 발견, `.omo/evidence/formal-install-ff65ebf1/web-qa-attempt3-result.json`). 이제 웹과 앱은 보이는 상태보다 번호가 작은 상태를 버립니다.
-  7. 시험: Android 설정 변이 시험(`SecuritySettingsMutationTest`)의 일반 규칙이 놓친 동등 변이 13개를 근거와 함께 제외 목록(`SETTINGS_EQUIVALENT`)에 넣었습니다. 이 변이들은 이 작업 전부터 있던 파서 코드에 있고, 표본 12개에 뽑히면 시험이 실패했습니다(시드 `3263499098665281`에서 `formalToolOf@ICONST_1#2:1to2`). 모든 변이 실행(`ZGW_MUTANTS=all`)에서 후보 74개가 모두 잡혔습니다.
-- **담당:** 작업 "형식 검증 도구 설치 버튼 추가"(ff65ebf1). **예정 버전:** 1.0.0-beta.1. **상태:** 수정 완료·배포 대기.
-- **근거:** `src/formal-verification.ts:45`(`defaultOn: true`), `:79-80`(저장값이 없으면 `defaultOn`, 전체 스위치는 `enabled === true`일 때만 켜짐), `:207-219`(`state()`), `:227-243`(`setEnabled`), `:245-254`(`setTool`). `web/app.js:2776-2800`(`renderFormal`, 라벨 `도구 이름 · 상태`). 앱 문구 `android/core/src/main/kotlin/dev/zigmini/core/strings/SettingsStrings.kt:74`(`설치 안 됨`). 개선 252 기록은 `CHANGELOG.md`의 `## Unreleased`에 있습니다.
-
-### 260. 웹에서 언어를 바꿔도 내 메시지의 "읽음" 표시와 메시지 꼬리표가 이전 언어로 남음
-
-- **증상:** 웹 설정에서 언어를 한국어에서 영어로 바꾸면, 지그가 마지막 내 메시지에 붙이는 "읽음" 표시가 "Read"로 바뀌지 않습니다. 그 뒤 새로 보낸 메시지에도 "읽음"이 그대로 붙습니다. 페이지를 다시 읽어야 바뀝니다. 사용자 보고(2026-11-02, 다른 맥북의 시험 꾸러미 0.9.0-beta.3.dev.194.g013d7d0): "영어로 언어 전환했을 때 메시지에 너가 '읽음' 표시하는거 그거는 영어로 변환 안됨".
-- **원인(확인됨):** `markRead`는 표시 요소를 처음 한 번만 만들고 그때의 언어로 글자를 넣은 뒤 계속 다시 씁니다(`web/app.js:611-619`, `readReceipt.el ??= ...`). 이 요소에는 `data-i18n` 속성이 없어 언어 변경 때 `applyI18n`이 건너뜁니다(`web/i18n.js:28-57`). `rerenderLanguage`도 이 요소를 다시 그리지 않습니다(`web/app.js:5120-5162`). 같은 이유로 메시지 머리의 꼬리표("음성", "안내", "질문"·"권한 요청")와 생각 접기 제목("생각")도 이전 언어로 남습니다(`web/app.js:598-602`, `:672`).
-- **영향:** 웹 화면만입니다. 서버는 읽음 상태를 코드 값(`read`)으로만 다루고 화면 글자를 보내지 않습니다(`src/hub.ts:2795`). Android 앱은 `LocalUiLanguage`를 읽는 Compose 화면이라 언어를 바꾸면 "Read"/"읽음"을 다시 그립니다(`android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:273`, `:1119`).
-- **수정(작업 599504c1):** 읽음 표시, 메시지 꼬리표, 생각 제목에 `data-i18n` 키를 넣어 언어 변경 때 `applyI18n`이 다시 그리게 했습니다. `markRead`는 목록이 비워진 뒤 다시 붙는 표시의 글자도 현재 언어로 씁니다. 꼬리표는 호출부가 번역된 글자 대신 키를 넘깁니다. 이미 대화에 쓴 시스템 줄(예: "zigmini가 작업을 시작했습니다.", "알림: …")은 개선 253의 설계대로 쓸 때의 언어를 유지합니다.
-- **담당:** 작업 599504c1. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
-- **근거:** 위 파일:행. 사용자 보고 원문. 시험 `test/unit/chat-labels-web.test.ts`(감시 테스트 3개는 수정 전 코드에서 실패). 변이 시험 시드 1712680638, 20/20 제거. 격리 시험 게이트웨이와 작업이 띄운 headless Chrome의 화면 확인: 한국어 "읽음" → 영어 전환 뒤 "Read" → 영어로 보낸 새 메시지 "Read" → 한국어 전환 뒤 "읽음"(1280·390px). `.omo/evidence/read-label-599504c1/`.
 
 ### 263. 보안 기준 guard 시험이 임시 폴더가 `/tmp`이면 setgid 모드 검사에서 실패함
 
@@ -356,24 +189,6 @@
 - **근거:** `.omo/evidence/read-label-599504c1/test-all-run4-omo5151.txt`(계약 197 통과, 1 건너뜀, 1 실패), `update-restart-continuity-rerun.txt`(2 통과, 0 실패). 작업 ff65ebf1(2026-11-02 16:10 KST, 최신 dev를 합친 트리)에서도 같은 파일의 두 시험("bug 118: a restarted gateway waits out ..." 포함)이 약 33초에서 함께 실패했고, 파일만 다시 돌리면 2 통과, 0 실패였습니다: `.omo/evidence/formal-install-ff65ebf1/test-all-merged.txt`(단위 3451/0, 계약 196 통과, 1 건너뜀, 2 실패), `update-restart-continuity-rerun.txt`.
 - **추가 근거(작업 a982925d, 2026-11-02):** 문서만 바꾼 같은 트리에서 같은 엔진으로 test:all을 세 번 돌렸습니다. 단위 테스트는 세 번 모두 3391 통과, 0 실패입니다. 계약 테스트는 매번 1~2건이 고정 대기 한도에서 실패했습니다. 같은 파일의 "bug 118: a restarted gateway waits out the previous OMO host's session claim instead of failing the turn"과 이 항목의 시험이 `old bridge exit did not complete within 30000ms`로 실패했습니다(`update-restart-continuity.contract.test.ts:182,257`). 같은 형태로 `reopened-question.contract.test.ts`의 "a session the new engine host reopened without a connection asks one structured question, like a fresh session"이 두 번 `successor reopened the parked session did not complete within 60000ms`로 실패했습니다(`:27`). 이 시험은 따로 돌리면 8초에 통과합니다. 다른 작업의 무거운 명령이 끝난 뒤 시작한 실행도 실패했고, 그때 맥의 부하 평균은 6~8이었습니다. 실행 기록에는 홈 절대경로가 있어 저장소에 넣지 않았습니다.
 
-### 261. 개선 254 이전 시험 설치의 페르소나 대화가 일반 대화로 내려가고 에이전트가 사라짐
-
-- **증상(2026-11-02 사용자 보고):** 전날 설치한 시험 꾸러미에서 만든 에이전트(당시 이름 페르소나)의 대화가 업데이트 뒤 main과 같은 일반 대화 목록에 나옵니다. 에이전트 목록에는 그 에이전트가 없습니다. 사용자 원문: "어제 설치했던 테스트 패키지에서 만든 에이전트가 main이랑 같이 대화 목록으로 내려간 현상이 있는데 이건 잘못된거임 무조건 에이전트당 대화는 1개만 있어야하니까."
-- **원인(확인됨, 코드):** 개선 254(`4b2fa910`)가 DB 칸 `conversations.persona_id`를 `agent_id`로 바꿀 때 새 칸만 추가하고 값을 옮기지 않았습니다(`src/store.ts:587`). 폴더 `~/.zigmini/personas`와 `persona.md`도 `~/.zigmini/agents`와 `agent.md`로 옮기지 않았습니다. 그래서 옛 대화는 `agent_id`가 비어 일반 대화로 보이고, 정의 파일은 게이트웨이가 읽지 않습니다. 개선 254 항목은 이 동작을 "옛 페르소나 대화는 일반 대화로 보입니다"로 기록했습니다.
-- **영향 범위:** 개선 254 이전의 dev 시험 꾸러미로 페르소나를 만든 설치입니다. 페르소나 기능은 npm으로 발행한 적이 없어 운영 설치에는 해당이 없습니다(추정: 발행 이력 기준).
-- **수정(작업 cc2bb606):** 저장소를 열 때 `persona_id` 칸이 있으면 `agent_id`가 빈 행에 그 값을 복사합니다(`src/store.ts`). 같은 에이전트의 대화가 이미 있으면 복사하지 않고 건수만 기록합니다. 에이전트 파일 저장소를 만들 때 `personas` 폴더의 에이전트 폴더, `defaults.md`, `.history`, `.trash`를 `agents`로 옮기고 `persona.md`를 `agent.md`로 바꿉니다(`src/agent/legacy-files.ts`). 같은 이름이 있으면 옮기지 않고 남깁니다. 옛 칸과 폴더는 지우지 않습니다. 저장소는 같은 에이전트의 두 번째 대화를 `agent_conversation_exists`로 거부합니다. 재현 시험은 고치기 전에 실패하고 고친 뒤 통과합니다(`.omo/evidence/agent-list-cc2bb606/bug261-repro.md`).
-- **담당 / 예정 버전 / 상태:** 작업 cc2bb606 / 다음 beta / 수정 완료·배포 대기.
-- **근거:** `git show 4b2fa910 -- src/store.ts src/runtime/paths.ts`, 이 노트의 개선 254 "시험 설치 호환".
-
-### 265. main·작업·에이전트 세션이 프로필 닉네임을 모름
-
-- **증상(2026-11-02 사용자 보고, 다른 맥북의 시험 꾸러미 0.9.0-beta.3.dev.194.g013d7d0):** 새로 만든 에이전트가 사용자가 프로필에 설정한 닉네임을 확인하지 못합니다. 같은 새 설치의 main 세션도 닉네임을 모릅니다. 사용자 원문: "다른 맥북에서 에이전트를 새로 생성했을 때 새로 생성한 에이전트는 내가 설정해둔 프로필의 닉네임을 확인할 수 없데 이거 버그임.", "메인 세션도 내가 설정해둔 프로필 닉네임 모른다".
-- **원인(확인됨, 코드):** 공통 규칙 14번(`assets/agent/gateway-rules.md`)은 "사용자는 게이트웨이 프로필의 닉네임으로 부릅니다"라고만 적고 값이나 조회 방법을 주지 않습니다. 세션 지시문에 닉네임 값을 넣는 코드가 없습니다. `host/omo-bridge/task-control.ts`의 `readAgentName`은 `GET /api/profile`에서 main의 이름(`agentName`)만 읽습니다. 에이전트 세션(`host/omo-bridge/agent-control.ts`)의 도구는 지식 폴더 안의 파일 도구, 질문, 기록 검색(웹을 켜면 웹 검색)뿐이라 게이트웨이 API를 부를 수 없습니다. 이 맥의 main이 닉네임을 아는 이유는 운영자가 따로 넣은 설치 규칙에 조회 주소가 있기 때문입니다. 새 설치에는 그 규칙이 없습니다.
-- **영향 범위:** 모든 설치의 main, 작업, 에이전트 세션입니다. 세션이 사용자를 프로필 닉네임으로 부르지 못합니다. 에이전트 세션은 자기 이름도 받지 못합니다(2026-11-02 사용자 기준: "메인 말고 에이전트는 에이전트 생성할 때 이름 지정하면 그게 닉네임인거다").
-- **수정(작업 cc2bb606):** 브리지가 차례마다 `GET /api/profile`을 읽어 main, 작업, 에이전트 세션의 지시문 끝에 닉네임 한 줄을 넣습니다(`src/profile-prompt.ts`). 도구를 부르지 않아도 첫 답부터 닉네임을 쓰도록 조회 도구 대신 주입을 골랐습니다. 에이전트 세션은 정의의 `name`을 차례마다 다시 읽어 "Your name is ..." 줄로 넣습니다. main은 전처럼 차례마다 기본 에이전트 이름을 읽습니다. 작업 세션은 이름 줄 없이 닉네임 줄만 받습니다. 닉네임이 기본값("Me"/"나")이면 "닉네임을 정하지 않았다"고 알립니다. 게이트웨이가 답하지 않으면 마지막 값을 씁니다. 줄바꿈·제어 문자는 지웁니다. 재현 시험(설치 규칙 없는 격리 환경)은 고치기 전에 닉네임 3건·에이전트 이름 2건이 실패하고 고친 뒤 통과합니다(`.omo/evidence/agent-list-cc2bb606/bug265-repro.md`).
-- **담당 / 예정 버전 / 상태:** 작업 cc2bb606 / 다음 beta / 수정 완료·배포 대기.
-- **근거:** `assets/agent/gateway-rules.md` 14번, `host/omo-bridge/task-control.ts:112-125`(`readAgentName`), `host/omo-bridge/agent-control.ts:44`(`BASE_TOOLS`), origin/dev `5d6aed30`.
-
 ### 266. Android 매뉴얼 변이 시험에서 `manualResultOf$default` 변이 2개가 살아남음
 
 - **증상:** `./android/build.sh mutation`(시드 `3263492050438319`, 2026-11-02 15:17 KST)에서 `ManualMutationTest`가 실패합니다. 20개 중 2개가 살아남았습니다: `manualResultOf$default@ARETURN#0:returnNull`, `manualResultOf$default@ICONST_4#0:4to5`.
@@ -390,16 +205,6 @@
 - **영향 범위:** 웹 화면만입니다. 언어를 바꾸기 전에 그린 메시지의 참조 버튼 글자와 툴팁입니다. 버튼 동작(참조 추가)은 정상입니다. 페이지를 다시 읽으면 현재 언어로 그립니다. Android 앱 코드에는 하드코딩된 "참조" 글자가 없습니다(`grep -rn '"참조"' android --include=*.kt` 결과 없음).
 - **담당:** 미배정(발견: 작업 af527487). **예정 버전:** 1.0.0-beta.1 다음 버전. **상태:** 미착수.
 - **근거:** `web/reference.js:161-166`, `web/i18n/reference.js:9-10,21-22`, `web/i18n.js:28-57`, `git show --stat 66843cf8`, `git log --oneline -- web/reference.js`(마지막 `045d2836`).
-
-### 268. 추가 용어가 0개인 보안 기준 파일을 거부해 저장소 보안검사가 항상 실패함
-
-- **증상(2026-11-03 KST 확인, 운영 설치본):** 웹 설정 "보안 기준" 화면에는 자동 항목 2개(홈 폴더 경로, 계정 이름)가 있고 "추가한 용어가 없습니다"로 표시됩니다. 이 상태에서 `zigmini scan .`은 "검사 오류: baseline_empty", 상태 `not_scanned`로 끝납니다. 기준 파일 `~/.zigmini/secrets/security-baseline.json`에는 `home`, `user` 필드가 있고 `terms`는 0개, `allow`는 0개입니다.
-- **원인(확인됨, 코드):** 기준 파일 해석 함수가 `if (input.terms.length === 0) return { ok: false, error: "empty" };`로 추가 용어가 0개면 자동 항목(`home`, `user`)이 있어도 기준을 거부합니다(`src/security/baseline.ts:88`, origin/dev `c069c32a`, 설치본도 같은 조건). 옛 평문 목록 경로에도 같은 0개 거부가 있습니다(`src/security/repo-scan.ts:345`, `private_scan_baseline_empty`).
-- **이전 설명의 누락:** 취소된 작업 5b033487은 이 결과를 "DB에 검사어가 하나도 없어 빈 기준 파일을 썼다"고 설명했습니다. 자동 항목이 있다는 점을 빠뜨린 설명입니다.
-- **영향 범위:** 추가 용어를 등록하지 않은 설치(새 사용자 포함)는 저장소 보안검사(`zigmini scan`)가 항상 실패합니다. 그래서 그 설치에서는 dev 머지 전 보안검사를 통과시킬 수 없습니다.
-- **수정:** 기준 파일 해석은 추가 용어가 0개여도 자동 계정 이름 항목(`machineTerms`, 3자 이상)이 있으면 기준을 받습니다. 두 가지가 모두 없을 때만 `empty`로 거부합니다. `zigmini scan`과 저장소 검사(`loadPrivateSet`)는 이 해석 결과를 그대로 씁니다. 홈 폴더 경로는 기준과 관계없이 `user-home-path` 규칙이 찾습니다. 옛 평문 목록(`repo-scan.ts:345`, `cli/scan.ts:186`)은 자동 항목을 담지 않는 형식이라서 바꾸지 않았습니다.
-- **담당:** 작업 97bcb33b. **예정 버전:** 1.0.0-beta.1 다음 버전. **상태:** 수정 완료·배포 대기(운영에 적용하려면 새 버전 배포가 필요합니다).
-- **근거:** `src/security/baseline.ts:88`, `src/security/repo-scan.ts:345`, 2026-11-03 KST `zigmini scan .` 출력("검사 오류: baseline_empty"), 웹 설정 "보안 기준" 화면.
 
 ### 269. dev의 뮤테이션 시험 4개 파일이 항상 실패함
 
@@ -1017,14 +822,8 @@
 | 170 | 설치 뒤 외부 접속(도메인·Tailscale·LAN) 다시 고르기를 쉽게 찾게 하기 | 미착수 | 미정 | 미배정 |
 | 173 | 앱 작업 상태 화면(설정창)에서 게이트웨이 목록을 눌러 채팅 수동 전환 | 수정 완료·배포 대기 | 다음 beta | 작업 abcf5ade |
 | 183 | 완료 응답의 엔진 실측 TPS·모델 처리 시간·캐시 적중률 표시 | 수정 완료·배포 대기 | 다음 beta | 작업 4e82ccb4 |
-| 230 | 게이트웨이 채팅의 `/compact` 명령으로 대화 요약(압축) 바로 실행 | 수정 완료·dev 머지 대기 | 0.9.0-beta.3 다음 beta(번호 미배정) | 작업 01990eb3 |
-| 231 | 에이전트 세션: 사용자가 웹에서 만드는 특화 기능 대화(별도 대화·엔진 세션·전용 지식 저장소). 설계: [`docs/agent-sessions-design.md`](agent-sessions-design.md) | 수정 완료·배포 대기(브랜치 `feat/agent-sessions`, dev 머지 전) | 미정 | 작업 59305b88 |
-| 232 | [보안 기준 통합: 두 검사가 게이트웨이의 한 기준을 쓰고 게이트웨이가 저장소 검사 명령을 제공](#232-보안-기준-통합-두-검사가-게이트웨이의-한-기준을-쓰고-게이트웨이가-저장소-검사-명령을-제공) | 수정 중 | 미정 | 작업 1cedcbe3 |
 | 249 | [작업 상태창에서 쉬는 중·포그라운드·백그라운드 구분 (백그라운드는 머리 위 번개 파티클만 깜빡임)](#249-작업-상태창에서-쉬는-중포그라운드백그라운드-구분-백그라운드는-머리-위-번개-파티클만-깜빡임) | 미착수 | 미정 | 미배정 |
-| 250 | [설정의 스위치 3개: 메시지 검사, 결과물 검사, 형식 검증(도구별 스위치, Homebrew 자동 설치)](#250-설정의-스위치-3개-메시지-검사-결과물-검사-형식-검증도구별-스위치-homebrew-자동-설치) | 수정 완료·배포 대기 | 다음 beta | 작업 a6ada2b3 |
-| 254 | [페르소나 기능 이름을 에이전트로 바꿈(화면·문서·API·DB·폴더·도구·코드)](#254-페르소나-기능-이름을-에이전트로-바꿈화면문서apidb폴더도구코드) | 수정 완료·배포 대기 | 1.0.0-beta.1 | 작업 92195686 |
 | 257 | [터미널 CLI 출력의 영어·한국어 선택(개선 253에서 뺀 범위)](#257-터미널-cli-출력의-영어한국어-선택개선-253에서-뺀-범위) | 미착수(기록만) | 1.0.0-beta.1 배포 뒤 다음 버전 | 미배정 |
-| 262 | [왼쪽 대화 목록을 main 1개와 에이전트 목록으로만 구성(에이전트당 대화 1개)](#262-왼쪽-대화-목록을-main-1개와-에이전트-목록으로만-구성에이전트당-대화-1개) | 수정 완료·배포 대기 | 다음 beta | 작업 cc2bb606 |
 
 
 ### 249. 작업 상태창에서 쉬는 중·포그라운드·백그라운드 구분 (백그라운드는 머리 위 번개 파티클만 깜빡임)
@@ -1053,17 +852,6 @@
 - **독립 검토:** 최종 구현 `0813823a`에 `APPROVE`, 차단 사항 0건입니다. `.omo/evidence/turn-stats-183/final-review.md`에 검토 원문과 증거 범위를 보존합니다. dev 반영과 운영 배포는 별개입니다.
 - **담당:** 작업 4e82ccb4. **예정:** 다음 beta(compaction 작업과 공통 규칙 181을 함께 포함). **상태:** 수정 완료·배포 대기.
 - **근거:** `.omo/evidence/turn-stats-183/plan.md`; 엔진 `core/extensions/builtin/tps.js`, 게이트웨이 `src/hub.ts`.
-
-### 230. 게이트웨이 채팅의 `/compact` 명령으로 대화 요약(압축) 바로 실행
-
-- **증상:** OMO 터미널의 "/" 메뉴에는 compact가 있습니다. 게이트웨이 웹·앱의 "/" 메뉴에는 `/compact`가 없었습니다. 게이트웨이에서 "/compact"를 보내면 일반 프롬프트로 모델에 갔습니다. 압축은 실행되지 않았습니다.
-- **원인(확인됨):** `/compact`는 엔진 TUI의 내장 명령입니다. 엔진 RPC `get_commands`는 이 명령을 돌려주지 않습니다. 게이트웨이 메뉴는 `get_commands`만 씁니다. origin/dev `55517235`에서 재현했습니다.
-- **변경:** 게이트웨이가 `/compact`를 자체 명령으로 메뉴(`GET /api/commands`)에 한 번 추가합니다. 웹과 Android 앱이 이 목록을 씁니다. "/compact"를 보내면 게이트웨이가 그 채팅 세션에 엔진 RPC `compact`를 바로 호출합니다. 이 글은 모델에 프롬프트로 가지 않습니다. 메시지는 채팅 기록에 남고 입력은 바로 닫힙니다. 다시 연결하거나 재시작해도 다시 보내지 않습니다. "/compact <글>"의 글은 요약 추가 지시(customInstructions)가 됩니다. 예: "/compact 결정 사항 위주로".
-- **거부:** 답변 실행 중, 요약 실행 중, 엔진의 모델 요청 재시도 중, 세션 교체 중, 엔진 연결 끊김에서는 대기열에 넣지 않고 거부합니다. 채팅에 이유와 할 일을 한 줄 경고로 보입니다. 세션 교체 중에는 메시지를 저장하지 않습니다. 보안검사 보류에서 보내기로 한 `/compact`를 거부하면 보류 카드는 "실패(보내지 않음)"로 끝납니다.
-- **알림과 기록:** 기존 수동 요약 규칙대로 시작 알림 1개와 완료·취소·실패 알림 1개를 보입니다. 엔진이 거부했는데 요약 종료 이벤트가 없으면(예: 모델을 고르지 않음) 채팅에 기존 실패 문구 "대화 요약에 실패했습니다. 이전 내용은 유지했습니다. 원인을 해결한 뒤 다시 진행해 주세요." 오류 1개를 보입니다. 게이트웨이 로그에는 민감한 값을 가린 `manual_compaction_failed` 한 줄을 남깁니다. 요약이 시작된 뒤 실패하면 버그 223의 `compaction_failed` 로그를 그대로 남깁니다. 실패한 `/compact`는 버그 224의 연속 실패 횟수에 넣지 않습니다. 완료한 `/compact`는 그 횟수를 초기화합니다.
-- **영향 범위:** 게이트웨이 채팅(main과 웹·앱의 다른 채팅)입니다. 작업 세션에는 `/compact`가 없습니다. 인용 메시지나 이미지가 붙은 "/compact"는 일반 입력입니다. 자동 압축이 꺼져 있어도 동작합니다. 앱 코드는 바꾸지 않았습니다.
-- **담당:** gateway work 01990eb3, 브랜치 `feat/manual-compact-command`. **예정:** 0.9.0-beta.3 다음 beta(번호 미배정). **상태:** 수정 완료·dev 머지 대기.
-- **근거:** `src/compact.ts:5`, `src/compact.ts:12`; `src/hub.ts:1923`(`manualCompact`), `src/hub.ts:1450`(`compactionFailuresInRow`); 테스트 `test/unit/manual-compact.test.ts`, `test/mutation/manual-compact.test.ts`.
 
 ### 14. 작업 감시자 개선: 대기 원인·하위 작업 수 복구·상태 표시 보강 (Herdr·DAG 조사 반영)
 
@@ -1444,68 +1232,6 @@
 - **영향 범위:** 설계 검사용 모델 파일과 개발 절차만 추가됩니다. 제품 코드와 운영 동작은 바뀌지 않습니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 
-### 232. 보안 기준 통합: 두 검사가 게이트웨이의 한 기준을 쓰고 게이트웨이가 저장소 검사 명령을 제공
-
-- **요청(2026-10-30 사용자):** "제안 방향으로 설계 진행해". 지적 원문: 같은 비밀값·개인정보 기준을 두 곳에서 따로 관리하는 것은 잘못된 구조이고, 다른 맥북에 설치해도 같은 검사를 쓰고 싶습니다.
-- **지금 상태(확인됨):** 탐지 규칙은 이미 공유합니다. 보안 확인함(`src/security-check.ts:1-3`)이 저장소 보안검사의 규칙 파일 세 개(`scripts/secret-rules.ts`, `scripts/secret-scan.rules.json`, `scripts/secret-scan.allow.json`)를 그대로 가져옵니다. 갈라진 것은 기준 데이터와 실행 경로입니다. 등록 해시는 `scripts/private-strings.hashes.json`, 평문 목록은 릴리스 맥의 파일(`~/.zigmini-release/private-strings` 또는 `ZIGMINI_PRIVATE_STRINGS`), 설치별 허용 목록은 운영 DB `security_allowed_values`에 있습니다. 지그미니·레이더·블로그는 각각 독립 구현(`scripts/private-scan.ts`, `scripts/verify_private.py`, `scripts/content-checks.ts`)을 씁니다.
-- **범위:** 기준의 단일 출처를 게이트웨이에 둡니다. 게이트웨이가 이 맥의 홈 경로와 계정 이름을 자동으로 기준에 넣습니다. 게이트웨이가 저장소 검사 명령(`zigmini scan <저장소>`, 범위는 작업 브랜치 + dev)을 제공합니다. 모든 프로젝트가 dev 머지 전에 이 명령을 부릅니다. 켜기·끄기와 허용 목록은 기존 설정창에서 함께 관리합니다.
-- **사용자 결정(2026-10-30):** 허용 목록은 값마다 "저장소 검사에도 허용"을 따로 고릅니다(기본은 전송만). 저장소의 해시 목록 파일은 유지합니다(게이트웨이가 없는 CI 검사용). 게이트웨이가 꺼져 있으면 게이트웨이가 내보낸 기준 파일로 검사하고, 파일이 없으면 검사를 실패로 처리합니다. 프로젝트별 기존 검사는 새 명령과 병행한 뒤 제거합니다.
-- **설계 문서:** [`docs/security-scan-unification-design.md`](security-scan-unification-design.md). 데이터 모델, 기준 읽기 순서, 명령 인터페이스와 종료 코드, 릴리스 목록 이전 방법, 공개 저장소 대비, 다른 맥 설치 흐름, 테스트 범위(변이 감시 20% 이상), 5단계 계획과 완료 기준을 담습니다.
-- **영향 범위:** 개발 검사 도구와 게이트웨이 설정창입니다. 탐지 규칙 내용, `HASH_SALT`, 기존 등록 해시, 기존 허용 항목, Git 객체 검사 범위(`SCOPE_REF`)는 바꾸지 않습니다. 보안 확인함의 보류·전송·기억 동작도 그대로입니다.
-- **작업 계획:** [`.omo/plans/security-scan-unification.md`](../.omo/plans/security-scan-unification.md).
-- **담당:** 작업 dea9a3ff(설계), 작업 1cedcbe3(구현). **예정 버전:** 미정. **상태:** 수정 중.
-
-
-### 250. 설정의 스위치 3개: 메시지 검사, 결과물 검사, 형식 검증(도구별 스위치, Homebrew 자동 설치)
-
-- **요청(2026-11-01 사용자):** "그 형식 검증, 보안검사 통합한거 이 2가지는 설정에서 온오프 기능으로 구성해라. 그리고 형식 검증의 경우 앞으로 몇 가지가 더 추가될 예정이니 항목별로 온오프도 가능하게 하면 좋을듯하고 사용자가 형식 검증 기능을 'on'한 경우에 homebrew를 통해서 패키지들이 알아서 설치되야함."
-- **사용자 결정(2026-11-01, 작업 명령 2):** 스위치는 3개입니다. 보안검사 묶음 안에 (a) 엔진으로 가는 메시지 검사와 (b) 결과물 검사를 각각 두고, (c) 형식 검증은 별도 묶음입니다. "dev 머지 전 보안검사 필수"는 운영자의 운영 규칙이고 게이트웨이 기능과 별개입니다.
-- **(a) 엔진으로 가는 메시지 검사:** 기존 개선 165 스위치입니다. 동작은 그대로이고 이름만 "보안검사"에서 "엔진으로 가는 메시지 검사"로 바꿨습니다.
-- **(b) 결과물 검사:** 웹 설정 "결과물 검사 켜짐/꺼짐", API `/api/settings/repo-security-check`, 파일 `~/.zigmini/data/repo-security-check`. 기본은 켜짐입니다. 끄면 `zigmini scan`이 검사하지 않고 종료 코드 4로 끝납니다(`src/repo-security-setting.ts` `scanDisabledNotice`, `src/cli/main.ts`). 새 main·작업·에이전트 세션의 패키지 규칙에서 "`zigmini scan`으로 검사한다" 문장도 빠집니다(`assets/agent/gateway-rules.md`의 표시 구간, `src/agent-rules.ts` `packageRulesDrop`). 이 저장소의 `test:all` 보안검사는 검사 라이브러리를 직접 쓰므로 이 스위치와 관계없이 돕니다. 설치별 규칙(`~/.zigmini/rules.md`)도 바뀌지 않습니다.
-- **(c) 형식 검증:** 웹 설정 "형식 검증", API `/api/settings/formal-verification`(도구별 `/tools/<id>`), 파일 `~/.zigmini/data/formal-verification.json`, 설치 폴더 `~/.zigmini/formal-tools`. 전체 기본은 꺼짐, 도구 기본은 켜짐입니다. 도구 목록(`FORMAL_TOOLS`)은 지금 TLA+(TLC 1.7.4) 하나이고, 항목을 더하면 화면에 스위치가 생깁니다. 켜면 게이트웨이가 `brew install openjdk@21`(`brew link` 없음, 시스템 java 그대로)을 실행하고 tla2tools.jar 1.7.4를 크기·SHA-256 고정값으로 확인해 내려받습니다. Homebrew가 없으면 전체 스위치가 꺼진 채 원인을 보입니다. 도구 설치가 실패하면 그 도구 스위치가 꺼지고, 켜진 도구가 모두 실패하면 전체 스위치도 꺼집니다. 진행과 결과는 이벤트 `formal-verification.updated`로 화면에 보입니다.
-- **실행 진입점:** `bun run formal:check [<저장소>]`(`scripts/formal-check.ts`). 꺼짐·미설치·모델 없음은 안내 뒤 건너뜀(종료 0)이고, 켜진 모델(`specs/tla/<이름>.tla` + `.cfg`)이 실패하면 종료 1입니다. 시간 상한은 `ZGW_FORMAL_TIMEOUT_S`(600초)입니다. MainRotation 모델과 매니페스트 검사는 TLA+ 계획서(`plan/tla-plus`)의 실행 작업 범위로 남았습니다.
-- **Android:** 바꾸지 않았습니다. 두 스위치는 맥에서 쓰는 개발 설정이라 앱에 표시하지 않습니다.
-- **시험:** `test/unit/formal-verification.test.ts`(감시 `formal-verification.guards.ts` 10개 포함), `test/mutation/formal-verification.test.ts`. 가짜 brew로만 시험했고 실제 brew 설치는 하지 않았습니다.
-- **담당:** 작업 a6ada2b3. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
-
-### 251. 에이전트 추가·편집 진입점을 에이전트 화면 안으로만 줄임
-
-- **요청(2026-11-01 사용자):** "그리고 페르소나 편집 버튼이 너무 사방팔방 있다. 페르소나 메뉴 안에서만 편집 할 수 있게 이름 옆에 붙는 편집 버튼 제거하고, 페르소나 추가도 페르소나 메뉴 화면 안에서만 할 수 있도록 대화창 목록에 있는 페르소나 추가 버튼 제거해." (이 인용의 "페르소나"는 개선 254에서 "에이전트"로 이름을 바꾼 기능입니다.)
-- **없앤 진입점:** 사이드바 에이전트 묶음 아래 "+ 에이전트"(`#new-agent`), 에이전트 대화 머리의 이름 옆 "편집"(`#agent-edit`). `web/index.html`, `web/app.js`, `web/style.css`.
-- **남긴 진입점:** 에이전트 화면을 여는 "⋯"(`#agent-manage`)와 대화창 위쪽 "에이전트"(`#toggle-agents`), 화면 안 목록의 "+ 에이전트"(`#pe-new`)와 줄마다 "편집".
-- **서버·Android:** 바꾸지 않았습니다. Android 앱 소스에는 에이전트 추가·편집 진입점이 없습니다.
-- **시험:** `test/unit/agent-web.test.ts`(두 버튼이 없음을 확인), `test/fixtures/agent-web-qa.ts`(메뉴 안 진입점으로 추가·편집).
-- **담당:** 작업 42d33969. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
-
-### 252. 설정 스위치 컴포넌트, 요약 설명과 툴팁, 영어·한국어 화면 언어 선택(웹·앱)
-
-- **요청(2026-11-01 사용자):** "설정화면에서 형식검증, 보안검사 항목들에 대해서 버튼으로 온오프 표시가 되고 있는데 스위치를 사용하라니까 왜 버튼을 넣었냐? 스위치로 컴포넌트 교체해. 그리고 설명 같은 경우에는 간략한 1~2줄만 기본으로 보이고 상세 설명은 툴팁으로 내용을 볼 수 있게 하는게 나을듯 하다. 그리고 이 게이트웨이 시스템의 기본적인 모든 매뉴얼 텍스트나 툴팁, 이런 값들은 모두 영어와 한국어를 같이 보유한 채로 사용자가 설정에서 선택한 언어로 볼 수 있게 기능 추가해줘라. 앱에서도 툴팁 클릭해서 보안검사 내용 같은거 볼 수 있게 동일한 방식으로 구성해라."
-- **스위치:** 웹 설정의 엔진으로 가는 메시지 검사, 결과물 검사, 형식 검증 전체와 도구별 항목을 버튼에서 스위치(`role=switch`, `aria-checked`)로 바꿉니다. 앱 설정에도 같은 항목을 Switch로 새로 둡니다. API와 동작은 그대로입니다.
-- **설명:** 항목마다 1~2줄 요약만 보입니다. 상세 설명은 웹에서는 정보 아이콘의 툴팁(hover·키보드 포커스, 버그 161 허용 범위에 추가), 앱에서는 정보 아이콘을 누르면 열리는 창으로 봅니다.
-- **언어:** 게이트웨이 하나의 화면 언어(`en`/`ko`)를 `GET/PUT /api/settings/language`로 읽고 바꿉니다. 저장 위치는 설치 마법사와 같은 게이트웨이 홈의 `language` 파일입니다. 파일이 없으면 영어입니다. 바꾸면 이벤트 `ui-language.updated`로 웹과 앱이 함께 바뀝니다. 웹 화면 문구·툴팁, 앱 화면 문구, 매뉴얼(선택 언어 판으로 열기)이 범위입니다.
-- **범위 밖:** 서버가 보내는 고정 안내 문구는 개선 253으로 분리했습니다. 엔진(OMO)이 만드는 답변과 사용자 내용은 번역하지 않습니다.
-- **담당:** 작업 af188563. **예정 버전:** 1.0.0-beta.1. **상태:** 수정 중.
-
-### 253. 서버가 보내는 고정 안내 문구의 영어·한국어 선택(개선 252의 남은 범위)
-
-- **배경:** 개선 252는 화면·툴팁·매뉴얼만 다룹니다. 게이트웨이 서버가 직접 만드는 고정 문구는 아직 한국어 한 벌입니다.
-- **대상(조사 결과):** HTTP 오류 JSON의 `message`(`src/main.ts`, `src/manual.ts`), 업데이트 거부·오류 문구(`src/update/request.ts`), 대화 복구·압축 실패 안내(`src/hub.ts`), 질문 알림의 기본 제목(`src/question-notifications.ts`), 프로필 기본 이름 "나"·"지그"(`src/profile.ts`, 영어 화면에서도 한국어로 보임). 명령줄 문구(`src/cli/messages.ts`)는 이미 두 벌입니다. 답변 알림 본문, 엔진 답변, 사용자 내용은 대상이 아닙니다.
-- **방법(확정):** 코드 값은 그대로 둡니다. 서버는 문구를 만들 때마다 게이트웨이의 화면 언어(`language` 파일)를 읽고 영어·한국어 중 하나를 고릅니다(`src/server-text.ts`). 설계는 `.omo/evidence/server-i18n-253/design.md`입니다.
-- **번역한 범위:** HTTP `message`(업데이트·매뉴얼·권한 동의), 채팅 안내·오류(요약, 세션 교체, 복구, 작업 결과 알림), 질문 취소 사유, 업데이트 진행·결과·알림, `/version`·`/usage` 답과 명령 설명, 질문 알림 기본 제목, 스키마 충돌 알림, 보안검사 보류 문구, 형식 검증·음성 설치 문구, 정리 사유, 작업 감시자 메모, 프로필 기본 이름.
-- **뺀 범위:** 터미널 CLI 출력(`src/cli/**`, `src/update/cli.ts`), 엔진에 보내는 글, 로그, 기계가 읽는 값, 페어링 때 저장하는 기기 이름(`src/devices.ts`), TTS 치환 문구, 설치별 규칙 파일 서식, Notion 속성 이름.
-- **호환성:** `language` 파일이 없는 설치는 서버 문구도 영어로 받습니다. 한국어를 쓰려면 설정에서 한국어를 고릅니다.
-- **담당:** 작업 c9d7a5e6. **예정 버전:** 1.0.0-beta.1. **상태:** 수정 완료·배포 대기. **근거:** 작업 af188563 조사, 브랜치 `feat/server-i18n-c9d7a5e6`.
-
-### 254. 페르소나 기능 이름을 에이전트로 바꿈(화면·문서·API·DB·폴더·도구·코드)
-
-- **요청(2026-11-01 사용자):** "모두 에이전트로 바꾸는 것까지 수정 진행해" (앞선 말: "페르소나는 내가 설명을 위해서 붙여둔 명칭이고 이건 페르소나라기 보다는 에이전트의 개념이 되어야한다.", "db는 아직 배포된 것도 아닌데 왜 안바꾸려고하는거임?")
-- **용어:** 기본 에이전트(main, 지그)는 게이트웨이에 처음부터 있는 대화입니다. 에이전트는 사용자가 웹에서 만드는 역할 대화입니다. 작업 세션과 하위 작업은 일을 실행하는 별도 엔진 세션이며 에이전트가 아닙니다. 지그의 이름·아이콘 설정은 "기본 에이전트 프로필"입니다.
-- **바뀐 이름:** 화면 문구 페르소나 → 에이전트(웹·앱, 영어·한국어 언어 파일), REST `/api/personas` → `/api/agents`, 내부 경로 `/internal/persona*` → `/internal/agent*`, DB 칸 `conversations.persona_id` → `agent_id`, 폴더 `~/.zigmini/personas` → `~/.zigmini/agents`와 `persona.md` → `agent.md`, 브리지 확장 `persona-control` → `agent-control`, 도구 `zgw_persona_list`·`zgw_persona_history_search` → `zgw_agent_list`·`zgw_agent_history_search`, 세션 역할 `persona` → `agent`, 이벤트 `persona.applied`·`persona.updated` → `agent.*`, 정리 종류 `persona-trash` → `agent-trash`, 코드 `src/persona/` → `src/agent/`, `web/personas.js` → `web/agents.js`, 시험 파일 이름, 설계 문서 `docs/agent-sessions-design.md`.
-- **함께 넣은 변경(2026-11-01 사용자 결정):** 영어 화면에서 대화의 질문 카드 답 버튼을 "Send"에서 "Submit"으로 바꿈(웹 `common.send`, 앱 `screens.send`). 입력창 전송 버튼은 "Send" 그대로, 한국어 문구도 그대로입니다.
-- **남긴 것:** 배포된 CHANGELOG 버전 절, 과거 `.omo` 증거와 계획 파일, 엔진 원본 고정 파일, 사용자 원문 인용(개선 251).
-- **시험 설치 호환:** 이전 코드는 만들지 않았습니다. 옛 `persona_id` 칸과 `~/.zigmini/personas` 폴더가 있어도 게이트웨이는 시작하고 둘을 쓰지 않습니다. 옛 페르소나 대화는 일반 대화로 보입니다(버그 261에서 이전 처리를 넣었습니다). 시험: `test/unit/agent-store-columns.guards.ts`, `test/unit/agent-files.guards.ts`.
-- **담당:** 작업 92195686. **예정 버전:** 1.0.0-beta.1. **상태:** 수정 완료·배포 대기.
-
 ### 257. 터미널 CLI 출력의 영어·한국어 선택(개선 253에서 뺀 범위)
 
 - **배경:** 개선 253은 서버가 보내는 고정 문구만 번역했고, 터미널 CLI 출력(`src/cli/**`, `src/update/cli.ts`)은 범위에서 뺐습니다. 2026-11-01 확인함 질문이 30분 동안 답을 받지 못해 권장안대로 정했습니다: 지금은 기록만 하고, 1.0.0-beta.1 배포 뒤 다음 버전에서 고칩니다.
@@ -1515,16 +1241,6 @@
 - **방법(제안):** 남은 문구를 `src/cli/messages.ts` 문구표로 옮기고, 각 명령은 `resolveLanguage`로 언어를 고릅니다. 기계가 읽는 값(`ok=`, `rolledBack=` 같은 결과 키), 로그, 엔진에 보내는 글은 바꾸지 않습니다. `doctor` 출력을 읽는 스크립트나 테스트가 한국어 표시에 기대는지 먼저 확인합니다.
 - **담당:** 미배정. **예정 버전:** 1.0.0-beta.1 배포 뒤 다음 버전. **상태:** 미착수(기록만).
 - **근거:** 개선 253의 "뺀 범위", `src/cli/messages.ts:1-168`, `src/cli/doctor.ts:26`, `src/cli/rotate-main.ts:42`, `src/cli/migrate.ts:27`, `src/cli/launchd.ts:32`, `src/update/cli.ts:32`. dev `013d7d02` 기준.
-
-### 262. 왼쪽 대화 목록을 main 1개와 에이전트 목록으로만 구성(에이전트당 대화 1개)
-
-- **요청(2026-11-02 사용자):** "무조건 에이전트당 대화는 1개만 있어야하니까. 좌측에 보이는 대화 목록은 main 1개와 에이전트 목록들로 구성되도록 ui 수정해라."
-- **현재(확인됨, 코드):** 웹 왼쪽 목록은 에이전트 묶음과, 에이전트가 없는 모든 대화(main과 "+" 버튼으로 만든 일반 대화)를 보입니다(`web/app.js` `renderConversations`, `web/agents.js` `mainConversations`). "+" 버튼은 `conversation.create`로 일반 대화를 만듭니다(`web/app.js:2296`, `src/main.ts:497`). 저장소는 같은 에이전트에 대화가 둘 이상 생기는 것을 막지 않습니다(`src/store.ts` `createConversation`). Android 앱은 대화 목록이 없고 main 대화만 엽니다(`android/core/src/test/kotlin/dev/zigmini/core/AgentConversationTest.kt`의 GAP-12).
-- **할 일:** 웹 목록을 main 1개와 에이전트 목록으로만 구성합니다. 일반 대화를 새로 만드는 경로를 막습니다. 한 에이전트에 대화가 둘 이상 생기는 경로를 막습니다. 옛 페르소나 대화는 버그 261의 이전으로 그 에이전트의 대화가 됩니다. 기존 일반 대화의 표시 방식은 사용자 결정을 따릅니다. 대화 데이터는 지우지 않습니다.
-- **사용자 결정(2026-11-02 확인함 질문):** 일반 대화는 "완전히 숨김"(화면 어디에도 안 보이고 DB에는 남음). 앱은 "main만 유지". 원문 덧붙임: "앱은 다음 버전에 추가할 예정."
-- **수정(작업 cc2bb606, 웹):** 왼쪽 목록은 main 행 하나와 에이전트 묶음(에이전트마다 첫 대화 하나)만 그립니다(`web/agents.js` `mainConversations`·`sidebarItems`·`shownConversation`). "+" 버튼과 그 문구를 없얗습니다. 숨긴 대화를 링크나 확인함에서 열려고 하면 main이 열립니다. 게이트웨이의 `conversation.create` 메시지는 시험 도구가 쓰므로 남겨 두었고, 웹에는 그 메시지를 보내는 경로가 없습니다. 두 번째 에이전트 대화는 버그 261 수정의 저장소 거부로 막습니다. Android 앱은 바꾸지 않았습니다. 근거 `.omo/evidence/agent-list-cc2bb606/improvement262-web.md`.
-- **담당 / 예정 버전 / 상태:** 작업 cc2bb606 / 다음 beta / 수정 완료·배포 대기.
-- **근거:** 위 파일과 행, origin/dev `5d6aed30`.
 
 ## 운영 메모 (제품 버그 아님)
 

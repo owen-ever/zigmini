@@ -4,9 +4,21 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+## 1.0.0-beta.2 - 2026-11-03
+
+Release scope: **1.0.0-beta.2** (hotfix candidate of target 1.0.0, operator authorization), Android versionCode **31**.
+Engine unchanged: `5.1.51-zgw` (immutable build `5.1.51-zgw.3`, thread schema 10). Ships the bug 268 fix (`zigmini scan`
+works on installs with no added baseline terms) and fixed ids for the common agent rules with `zigmini rules [check]`.
+Compatibility: no migration; existing `rules.md` files work unchanged; the app has no behavior change (new APK only for
+the version number). GitHub CI is replaced by local checks on the release commit for this hotfix (operator
+authorization); results are in the PR body. Known problems: bugs 263, 264 and 269 (test-only failures), 266, 267,
+245-248, 235, 236, 258 and improvement 257. See the [English release notes](docs/releases/1.0.0-beta.2.md) and
+[Korean release notes](docs/releases/1.0.0-beta.2.ko.md).
+
 - Fix (bug 268): a security baseline file with zero added terms is now accepted when it has the automatic account-name item, so `zigmini scan` and the repository security check work on installs (including new ones) that never added a term. It still fails with `baseline_empty` only when neither an added term nor an automatic account term exists. The old plain-text list is unchanged. No migration needed; installs get the fix with the next gateway release.
 - Agent rules: each item of the common rules (`assets/agent/gateway-rules.md`) now has a fixed id. An item of `~/.zigmini/rules.md` with `<!--replaces:<id>-->` replaces that whole common item, so the same rule is not sent twice. Items without it are appended as before. New CLI `zigmini rules [check]`; `zigmini doctor` warns about ids the common rules no longer have. Common rules 6 (precomment), 9 (browser order), 15 (work watch) and 17 (writing principles) take over details that were kept per installation. Compatible: existing `rules.md` files work unchanged.
 - Docs only: the patch notes record bug 267. On the web, after a language change the "참조"/"Reference" button on messages drawn earlier keeps the old language, because the button has no `data-i18n` key (since improvement 252, not caused by the bug 260 fix). No change to the gateway, app or CLI behavior.
+- Docs only: the patch notes record bug 269. Four mutation test files fail on dev (`agent-name`, `security-check`, `release-publish`, `security-web`): two guards miss a mutant and two copy lists miss a new import. Tests only; no change to the gateway, app or CLI behavior.
 
 ## 1.0.0-beta.1 - 2026-11-02
 
