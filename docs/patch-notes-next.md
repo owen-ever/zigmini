@@ -110,6 +110,7 @@
 | 248 | [required-question-resume 변이 시험이 증거에 시험 엔진의 홈 절대경로를 그대로 씀](#248-required-question-resume-변이-시험이-증거에-시험-엔진의-홈-절대경로를-그대로-씀) | 미착수 | 미정 | 미배정 |
 | 260 | [웹에서 언어를 바꿔도 내 메시지의 "읽음" 표시와 메시지 꼬리표가 이전 언어로 남음](#260-웹에서-언어를-바꿔도-내-메시지의-읽음-표시와-메시지-꼬리표가-이전-언어로-남음) | 수정 완료·배포 대기 | 다음 beta | 작업 599504c1 |
 | 263 | [보안 기준 guard 시험이 임시 폴더가 `/tmp`이면 setgid 모드 검사에서 실패함](#263-보안-기준-guard-시험이-임시-폴더가-tmp이면-setgid-모드-검사에서-실패함) | 미착수 | 미정 | 미배정 |
+| 264 | [업데이트 재시작 계약 시험이 이전 브리지 종료를 30초 안에 못 보고 간헐적으로 실패함](#264-업데이트-재시작-계약-시험이-이전-브리지-종료를-30초-안에-못-보고-간헐적으로-실패함) | 미착수 | 미정 | 미배정 |
 
 ### 228. 변이 시험 실행기의 파일별 임시 폴더 때문에 harness-mcp-isolation 변이 시험의 대조 실행이 실패함
 
@@ -318,6 +319,14 @@
 - **영향:** 시험만의 문제입니다. 제품의 기준 파일 검사는 바뀌지 않습니다. `TMPDIR`을 `/tmp`로 주고 돌린 test:all은 실패합니다. 변이 실행기는 파일별 임시 폴더를 `/tmp` 아래에 만들기 때문에(`scripts/mutation-run.ts:106`, 버그 228) security-baseline 변이 시험의 대조 실행도 실패할 수 있습니다(추정, 실행하지 않음).
 - **담당:** 미배정(발견: 작업 599504c1). **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** `.omo/evidence/read-label-599504c1/test-all-run2-tmpdir-tmp.txt`(단위 3394 통과, 1 실패). 같은 코드를 기본 `TMPDIR`로 돌린 `test-all-run3-default-engine.txt`에서는 단위 3395 통과, 0 실패입니다.
+
+### 264. 업데이트 재시작 계약 시험이 이전 브리지 종료를 30초 안에 못 보고 간헐적으로 실패함
+
+- **증상:** `test/contract/update-restart-continuity.contract.test.ts`의 "an update's bridge and gateway restart keeps the conversation and finishes the interrupted work"가 test:all 안에서 `old bridge exit did not complete within 30000ms`로 실패했습니다(32.9초). 같은 코드·같은 엔진(5.1.51-zgw.3)으로 이 파일만 다시 돌리자 7.8초에 통과했습니다(2026-11-02).
+- **원인(추정):** 시험이 이전 브리지 프로세스의 종료를 고정 30초 한도로 기다립니다(`test/contract/harness.ts:95`). 실패한 실행의 기록에 `senpi rpc host stall: event loop blocked 512ms`가 있고, 그때 다른 작업들이 무거운 명령 슬롯을 모두 쓰고 있었습니다. 맥의 부하로 이전 브리지가 늦게 끝났거나 끝나지 않았는지는 확인하지 않았습니다.
+- **영향:** dev 머지 전 test:all이 같은 코드에서 성공·실패할 수 있습니다. 제품 업데이트 때 이전 브리지가 늦게 끝나는지는 확인하지 않았습니다.
+- **담당:** 미배정(발견: 작업 599504c1). **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** `.omo/evidence/read-label-599504c1/test-all-run4-omo5151.txt`(계약 197 통과, 1 건너뜀, 1 실패), `update-restart-continuity-rerun.txt`(2 통과, 0 실패).
 
 ## 버그: 0.9.0-beta.1 업데이트 실패 조사
 
