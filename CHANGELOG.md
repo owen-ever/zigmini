@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs only: the patch notes record bug 267. On the web, after a language change the "참조"/"Reference" button on messages drawn earlier keeps the old language, because the button has no `data-i18n` key (since improvement 252, not caused by the bug 260 fix). No change to the gateway, app or CLI behavior.
+
 ## 1.0.0-beta.1 - 2026-11-02
 
 Release scope: **1.0.0-beta.1** (first candidate of target 1.0.0, chosen by the operator), Android versionCode **30**.
