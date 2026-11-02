@@ -586,6 +586,20 @@ export class Store {
 		if (!columns.some((c) => c.name === "handoff")) this.db.exec("ALTER TABLE conversations ADD COLUMN handoff TEXT");
 		if (!columns.some((c) => c.name === "agent_id")) this.db.exec("ALTER TABLE conversations ADD COLUMN agent_id TEXT");
 		if (!columns.some((c) => c.name === "hidden")) this.db.exec("ALTER TABLE conversations ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0");
+		if (columns.some((c) => c.name === "persona_id")) {
+			this.db.transaction(() => {
+				const legacy = this.db.query<{ id: string; persona_id: string }, []>(
+					"SELECT id, persona_id FROM conversations WHERE agent_id IS NULL AND persona_id IS NOT NULL ORDER BY id",
+				).all();
+				let collisions = 0;
+				for (const row of legacy) {
+					const existing = this.db.query<{ id: string }, [string]>("SELECT id FROM conversations WHERE agent_id = ?").get(row.persona_id);
+					if (existing) { collisions++; continue; }
+					this.db.query("UPDATE conversations SET agent_id = ? WHERE id = ?").run(row.persona_id, row.id);
+				}
+				if (collisions > 0) console.warn("agent_legacy_conversation_collisions", { count: collisions });
+			}).immediate();
+		}
 		const memoColumns = this.db.query<{ name: string }, []>("PRAGMA table_info(memo)").all();
 		if (!memoColumns.some((c) => c.name === "images")) this.db.exec("ALTER TABLE memo ADD COLUMN images TEXT NOT NULL DEFAULT '[]'");
 		const deviceColumns = this.db.query<{ name: string }, []>("PRAGMA table_info(devices)").all();
@@ -1214,11 +1228,16 @@ export class Store {
 	}
 
 	createConversation(id: string, title: string, agentId?: string): ConversationInfo {
-		const createdAt = new Date().toISOString();
-		this.db.query("INSERT OR IGNORE INTO conversations (id, title, thread_id, created_at, agent_id) VALUES (?, ?, NULL, ?, ?)").run(id, title, createdAt, agentId ?? null);
-		const conv = this.getConversation(id);
-		if (!conv) throw new Error(`conversation_create_failed:${id}`);
-		return conv;
+		return this.db.transaction(() => {
+			if (agentId !== undefined && this.db.query("SELECT id FROM conversations WHERE agent_id = ?").get(agentId)) {
+				throw new Error("agent_conversation_exists");
+			}
+			const createdAt = new Date().toISOString();
+			this.db.query("INSERT OR IGNORE INTO conversations (id, title, thread_id, created_at, agent_id) VALUES (?, ?, NULL, ?, ?)").run(id, title, createdAt, agentId ?? null);
+			const conv = this.getConversation(id);
+			if (!conv) throw new Error(`conversation_create_failed:${id}`);
+			return conv;
+		}).immediate();
 	}
 
 	setConversationHidden(id: string, hidden: boolean): void {
