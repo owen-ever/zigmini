@@ -5,6 +5,23 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - Docs only: the patch notes record bug 267. On the web, after a language change the "참조"/"Reference" button on messages drawn earlier keeps the old language, because the button has no `data-i18n` key (since improvement 252, not caused by the bug 260 fix). No change to the gateway, app or CLI behavior.
+
+## 1.0.0-beta.1 - 2026-11-02
+
+Release scope: **1.0.0-beta.1** (first candidate of target 1.0.0, chosen by the operator), Android versionCode **30**.
+Engine `5.1.51-zgw` (upstream OMO `5.1.51`, patch manifest revision 3, immutable build `5.1.51-zgw.3`,
+senpi `2026.10.27-1`, thread schema 10). Ships user-defined agents (improvements 231, 254, 262, 251), the gateway
+security baseline and `zigmini scan` (improvement 232), settings switches and the UI language (improvements 250, 252,
+253), per-tool formal verification install (bug 259), `/compact` (improvement 230), the profile nickname in every
+session (bug 265), the 1M-context compaction fixes in the engine (bugs 234, 237), the memo layout in the app, bugs 260
+and 261, and test repairs (bugs 228, 229, 232, 238-244, 255, 256). Compatibility: updating installs the new engine;
+the database gets additive columns and a table automatically; old `~/.zigmini/personas` data moves to
+`~/.zigmini/agents` without deletion; `zigmini scan` exits 3 until baseline terms are added or imported; the
+app needs the new APK for the switches, Install buttons and memo layout. GitHub CI is replaced by local checks on
+the release commit for this release only (operator authorization); results are in the PR body. Known problems:
+bugs 263 and 264 (test-only failures), 266, 245-248, 235, 236, 258 and improvement 257. See the
+[English release notes](docs/releases/1.0.0-beta.1.md) and [Korean release notes](docs/releases/1.0.0-beta.1.ko.md).
+
 - Bug 259: formal verification is now a settings group title (web and app) with one row per tool; the overall "Use formal verification" switch is gone. A tool that isn't installed shows an Install button that installs only that tool (`POST /api/settings/formal-verification/tools/<id>/install`, trusted web port); the tool switch only chooses whether checks use the installed tool and never installs. An existing settings file whose overall switch was off keeps every tool off after the update; the old overall PUT stays for older apps. The formal verification state gets a `revision` that grows with every published change; the web and the app drop a state older than the shown one, so an Install answer that arrives after a fast failure no longer leaves the row at "Installing…".
 - Docs only: the patch notes record bug 259. With the formal verification master switch off (the default), the TLA+ tool switch is on by default and shows "Not installed", and the settings screen does not say how to install it; the install starts only when the master switch is turned on. Bug 264 gets more evidence: the same fixed-wait timeouts also hit the bug 118 restart test and the reopened-question contract test. No change to the gateway, app or CLI behavior.
 - Bug 265: every main, work and agent session now gets the user's profile nickname at each turn (`src/profile-prompt.ts`, read from `GET /api/profile`), so a fresh install without an installation rule can address the user by it. Main still gets the default agent name; each agent session now gets its own name from its definition ("Your name is ..."), refreshed each turn; work sessions get no assistant name. While the nickname is the built-in default ("Me"/"나") sessions are told that no nickname is set. A gateway that does not answer keeps the last known values. Compatible; no setting or API change.

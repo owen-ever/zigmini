@@ -33,8 +33,8 @@ android {
         applicationId = "dev.zigmini.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 29
-        versionName = "0.9.0-beta.3"
+        versionCode = 30
+        versionName = "1.0.0-beta.1"
     }
 
     signingConfigs {
