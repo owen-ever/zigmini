@@ -1,0 +1,47 @@
+$ bun host/heavy-slot.ts run test -- bun run test:all
+$ tsc --noEmit && bun test test/unit && bun test test/contract
+test/unit/chat-labels-web.guards.ts(108,29): error TS2345: Argument of type '{ documentElement: { lang: string; }; createElement: (tag: string) => FakeNode; querySelectorAll: () => FakeNode[]; matches: () => boolean; }' is not assignable to parameter of type 'I18nRoot & { documentElement?: { lang: string; } | undefined; }'.
+  Type '{ documentElement: { lang: string; }; createElement: (tag: string) => FakeNode; querySelectorAll: () => FakeNode[]; matches: () => boolean; }' is not assignable to type 'I18nRoot'.
+    The types returned by 'querySelectorAll(...)[Symbol.iterator]().next(...)' are incompatible between these types.
+      Type 'IteratorResult<FakeNode, undefined>' is not assignable to type 'IteratorResult<I18nElement, any>'.
+        Type 'IteratorYieldResult<FakeNode>' is not assignable to type 'IteratorResult<I18nElement, any>'.
+          Type 'IteratorYieldResult<FakeNode>' is not assignable to type 'IteratorYieldResult<I18nElement>'.
+            Property 'setAttribute' is missing in type 'FakeNode' but required in type 'I18nElement'.
+test/unit/chat-labels-web.guards.ts(121,29): error TS2345: Argument of type '{ documentElement: { lang: string; }; createElement: (tag: string) => FakeNode; querySelectorAll: () => FakeNode[]; matches: () => boolean; }' is not assignable to parameter of type 'I18nRoot & { documentElement?: { lang: string; } | undefined; }'.
+  Type '{ documentElement: { lang: string; }; createElement: (tag: string) => FakeNode; querySelectorAll: () => FakeNode[]; matches: () => boolean; }' is not assignable to type 'I18nRoot'.
+    The types returned by 'querySelectorAll(...)[Symbol.iterator]().next(...)' are incompatible between these types.
+      Type 'IteratorResult<FakeNode, undefined>' is not assignable to type 'IteratorResult<I18nElement, any>'.
+        Type 'IteratorYieldResult<FakeNode>' is not assignable to type 'IteratorResult<I18nElement, any>'.
+          Type 'IteratorYieldResult<FakeNode>' is not assignable to type 'IteratorYieldResult<I18nElement>'.
+            Property 'setAttribute' is missing in type 'FakeNode' but required in type 'I18nElement'.
+test/unit/chat-labels-web.guards.ts(126,29): error TS2345: Argument of type '{ documentElement: { lang: string; }; createElement: (tag: string) => FakeNode; querySelectorAll: () => FakeNode[]; matches: () => boolean; }' is not assignable to parameter of type 'I18nRoot & { documentElement?: { lang: string; } | undefined; }'.
+  Type '{ documentElement: { lang: string; }; createElement: (tag: string) => FakeNode; querySelectorAll: () => FakeNode[]; matches: () => boolean; }' is not assignable to type 'I18nRoot'.
+    The types returned by 'querySelectorAll(...)[Symbol.iterator]().next(...)' are incompatible between these types.
+      Type 'IteratorResult<FakeNode, undefined>' is not assignable to type 'IteratorResult<I18nElement, any>'.
+        Type 'IteratorYieldResult<FakeNode>' is not assignable to type 'IteratorResult<I18nElement, any>'.
+          Type 'IteratorYieldResult<FakeNode>' is not assignable to type 'IteratorYieldResult<I18nElement>'.
+            Property 'setAttribute' is missing in type 'FakeNode' but required in type 'I18nElement'.
+test/unit/chat-labels-web.guards.ts(146,29): error TS2345: Argument of type '{ documentElement: { lang: string; }; createElement: (tag: string) => FakeNode; querySelectorAll: () => FakeNode[]; matches: () => boolean; }' is not assignable to parameter of type 'I18nRoot & { documentElement?: { lang: string; } | undefined; }'.
+  Type '{ documentElement: { lang: string; }; createElement: (tag: string) => FakeNode; querySelectorAll: () => FakeNode[]; matches: () => boolean; }' is not assignable to type 'I18nRoot'.
+    The types returned by 'querySelectorAll(...)[Symbol.iterator]().next(...)' are incompatible between these types.
+      Type 'IteratorResult<FakeNode, undefined>' is not assignable to type 'IteratorResult<I18nElement, any>'.
+        Type 'IteratorYieldResult<FakeNode>' is not assignable to type 'IteratorResult<I18nElement, any>'.
+          Type 'IteratorYieldResult<FakeNode>' is not assignable to type 'IteratorYieldResult<I18nElement>'.
+            Property 'setAttribute' is missing in type 'FakeNode' but required in type 'I18nElement'.
+test/unit/chat-labels-web.guards.ts(148,29): error TS2345: Argument of type '{ documentElement: { lang: string; }; createElement: (tag: string) => FakeNode; querySelectorAll: () => FakeNode[]; matches: () => boolean; }' is not assignable to parameter of type 'I18nRoot & { documentElement?: { lang: string; } | undefined; }'.
+  Type '{ documentElement: { lang: string; }; createElement: (tag: string) => FakeNode; querySelectorAll: () => FakeNode[]; matches: () => boolean; }' is not assignable to type 'I18nRoot'.
+    The types returned by 'querySelectorAll(...)[Symbol.iterator]().next(...)' are incompatible between these types.
+      Type 'IteratorResult<FakeNode, undefined>' is not assignable to type 'IteratorResult<I18nElement, any>'.
+        Type 'IteratorYieldResult<FakeNode>' is not assignable to type 'IteratorResult<I18nElement, any>'.
+          Type 'IteratorYieldResult<FakeNode>' is not assignable to type 'IteratorYieldResult<I18nElement>'.
+            Property 'setAttribute' is missing in type 'FakeNode' but required in type 'I18nElement'.
+test/unit/chat-labels-web.guards.ts(171,29): error TS2345: Argument of type '{ documentElement: { lang: string; }; createElement: (tag: string) => FakeNode; querySelectorAll: () => FakeNode[]; matches: () => boolean; }' is not assignable to parameter of type 'I18nRoot & { documentElement?: { lang: string; } | undefined; }'.
+  Type '{ documentElement: { lang: string; }; createElement: (tag: string) => FakeNode; querySelectorAll: () => FakeNode[]; matches: () => boolean; }' is not assignable to type 'I18nRoot'.
+    The types returned by 'querySelectorAll(...)[Symbol.iterator]().next(...)' are incompatible between these types.
+      Type 'IteratorResult<FakeNode, undefined>' is not assignable to type 'IteratorResult<I18nElement, any>'.
+        Type 'IteratorYieldResult<FakeNode>' is not assignable to type 'IteratorResult<I18nElement, any>'.
+          Type 'IteratorYieldResult<FakeNode>' is not assignable to type 'IteratorYieldResult<I18nElement>'.
+            Property 'setAttribute' is missing in type 'FakeNode' but required in type 'I18nElement'.
+error: script "test:all" exited with code 1
+error: script "heavy" exited with code 1
+TESTALL_EXIT 1

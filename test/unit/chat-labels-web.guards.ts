@@ -36,6 +36,9 @@ class FakeNode {
 	getAttribute(name: string): string | null {
 		return name === "data-i18n" ? this.dataset.i18n ?? null : null;
 	}
+	setAttribute(name: string, value: string): void {
+		throw new Error(`unexpected_set_attribute:${name}=${value}`);
+	}
 	append(...nodes: FakeNode[]): void {
 		for (const node of nodes) this.adopt(node, this.children.length);
 	}
