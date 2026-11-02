@@ -1,0 +1,98 @@
+{
+  "engine": "owned headless Chrome over CDP (--headless=new, --mute-audio, fake media devices)",
+  "widths": [
+    1280,
+    390
+  ],
+  "languages": [
+    "en",
+    "ko"
+  ],
+  "seeded": {
+    "agents": [
+      "면접관"
+    ],
+    "generalConversations": [
+      "Old general chat"
+    ]
+  },
+  "pass": true,
+  "results": [
+    {
+      "name": "en-1280",
+      "put": 200,
+      "lang": "en",
+      "innerWidth": 1280,
+      "main": [
+        "#main"
+      ],
+      "agents": [
+        "면접관"
+      ],
+      "mainAboveAgents": true,
+      "newConvButton": false,
+      "generalShown": false,
+      "agentLabel": "Agents",
+      "overflowX": false,
+      "agentOpened": true,
+      "pass": true
+    },
+    {
+      "name": "en-390",
+      "put": 200,
+      "lang": "en",
+      "innerWidth": 390,
+      "main": [
+        "#main"
+      ],
+      "agents": [
+        "면접관"
+      ],
+      "mainAboveAgents": true,
+      "newConvButton": false,
+      "generalShown": false,
+      "agentLabel": "Agents",
+      "overflowX": false,
+      "agentOpened": null,
+      "pass": true
+    },
+    {
+      "name": "ko-1280",
+      "put": 200,
+      "lang": "ko",
+      "innerWidth": 1280,
+      "main": [
+        "#main"
+      ],
+      "agents": [
+        "면접관"
+      ],
+      "mainAboveAgents": true,
+      "newConvButton": false,
+      "generalShown": false,
+      "agentLabel": "에이전트",
+      "overflowX": false,
+      "agentOpened": true,
+      "pass": true
+    },
+    {
+      "name": "ko-390",
+      "put": 200,
+      "lang": "ko",
+      "innerWidth": 390,
+      "main": [
+        "#main"
+      ],
+      "agents": [
+        "면접관"
+      ],
+      "mainAboveAgents": true,
+      "newConvButton": false,
+      "generalShown": false,
+      "agentLabel": "에이전트",
+      "overflowX": false,
+      "agentOpened": null,
+      "pass": true
+    }
+  ]
+}
