@@ -103,3 +103,16 @@ Result: exit 0.
  0 fail
 Ran 199 tests across 64 files. [536.40s]
 ```
+
+## Run 3 (gate): test:all on the tree merged with origin/dev 66843cf8 (merge b09259e6)
+Command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 perl -e 'alarm shift; exec @ARGV' 3300 bun run heavy test -- env ZGW_OMO_BIN=~/Developer/zigmini-omo-check-ad0b0974/omo/5.1.51-zgw.3/node_modules/.bin/omo bun run test:all
+Result: exit 0. tsc ok; unit (includes the repository security checks over all tracked files with the default baseline lookup) and contract:
+```
+ 3443 pass
+ 0 fail
+Ran 3443 tests across 209 files. [269.52s]
+ 198 pass
+ 1 skip
+ 0 fail
+Ran 199 tests across 64 files. [526.63s]
+```
