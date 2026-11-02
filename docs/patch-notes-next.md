@@ -391,6 +391,15 @@
 - **담당:** 미배정(발견: 작업 af527487). **예정 버전:** 1.0.0-beta.1 다음 버전. **상태:** 미착수.
 - **근거:** `web/reference.js:161-166`, `web/i18n/reference.js:9-10,21-22`, `web/i18n.js:28-57`, `git show --stat 66843cf8`, `git log --oneline -- web/reference.js`(마지막 `045d2836`).
 
+### 268. 추가 용어가 0개인 보안 기준 파일을 거부해 저장소 보안검사가 항상 실패함
+
+- **증상(2026-11-03 KST 확인, 운영 설치본):** 웹 설정 "보안 기준" 화면에는 자동 항목 2개(홈 폴더 경로, 계정 이름)가 있고 "추가한 용어가 없습니다"로 표시됩니다. 이 상태에서 `zigmini scan .`은 "검사 오류: baseline_empty", 상태 `not_scanned`로 끝납니다. 기준 파일 `~/.zigmini/secrets/security-baseline.json`에는 `home`, `user` 필드가 있고 `terms`는 0개, `allow`는 0개입니다.
+- **원인(확인됨, 코드):** 기준 파일 해석 함수가 `if (input.terms.length === 0) return { ok: false, error: "empty" };`로 추가 용어가 0개면 자동 항목(`home`, `user`)이 있어도 기준을 거부합니다(`src/security/baseline.ts:88`, origin/dev `c069c32a`, 설치본도 같은 조건). 옛 평문 목록 경로에도 같은 0개 거부가 있습니다(`src/security/repo-scan.ts:345`, `private_scan_baseline_empty`).
+- **이전 설명의 누락:** 취소된 작업 5b033487은 이 결과를 "DB에 검사어가 하나도 없어 빈 기준 파일을 썼다"고 설명했습니다. 자동 항목이 있다는 점을 빠뜨린 설명입니다.
+- **영향 범위:** 추가 용어를 등록하지 않은 설치(새 사용자 포함)는 저장소 보안검사(`zigmini scan`)가 항상 실패합니다. 그래서 그 설치에서는 dev 머지 전 보안검사를 통과시킬 수 없습니다.
+- **담당:** 미배정(발견: main, 기록: 작업 97bcb33b). **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** `src/security/baseline.ts:88`, `src/security/repo-scan.ts:345`, 2026-11-03 KST `zigmini scan .` 출력("검사 오류: baseline_empty"), 웹 설정 "보안 기준" 화면.
+
 ## 버그: 0.9.0-beta.1 업데이트 실패 조사
 
 핫픽스 작업 b7a3c601은 214-216의 코드 수정과 스키마 10 후보 검사를 진행했습니다.
