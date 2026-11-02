@@ -79,12 +79,12 @@ test("a gateway that does not answer delays the main turn by at most the 1 s bou
 	}
 });
 
-test("a work session's role text has no agent name and never asks the gateway", async () => {
+test("a work session's role text has no agent name but reads the user profile", async () => {
 	const start = bridge("worker", { zgw_role: "work", zgw_work: "w1" });
 	const { systemPrompt } = await start({ systemPrompt: "base" });
 	expect(systemPrompt).toStartWith("base\n\nYou own gateway work w1.");
 	expect(systemPrompt).not.toContain("Your name is");
-	expect(gateway.requests).toBe(0);
+	expect(gateway.requests).toBe(1);
 });
 
 test("the web applies the gateway's width rule to the agent name", () => {

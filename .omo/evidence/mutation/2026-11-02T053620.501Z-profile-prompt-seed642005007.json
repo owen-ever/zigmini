@@ -1,0 +1,194 @@
+{
+  "target": "bug 260 session profile prompts",
+  "seed": 642005007,
+  "count": 16,
+  "candidates": 47,
+  "excluded": {},
+  "ms": 1673,
+  "results": [
+    {
+      "id": "src/profile-prompt.ts#equality-flip#0#typeof data.fields.name !== \"string\") throw new Error(\"agent_profile_invalid\");",
+      "file": "src/profile-prompt.ts",
+      "line": 60,
+      "operator": "equality-flip",
+      "before": "\t\t\ttypeof data.fields.name !== \"string\") throw new Error(\"agent_profile_invalid\");",
+      "after": "\t\t\ttypeof data.fields.name === \"string\") throw new Error(\"agent_profile_invalid\");",
+      "killedBy": "own-agent-name-refreshes-with-authentication: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/profile-prompt.ts#logical-flip#2#if (typeof data !== \"object\" || data === null || !(\"nickname\" in data) || !(\"agentName\" in data)) return undefined;",
+      "file": "src/profile-prompt.ts",
+      "line": 29,
+      "operator": "logical-flip",
+      "before": "\tif (typeof data !== \"object\" || data === null || !(\"nickname\" in data) || !(\"agentName\" in data)) return undefined;",
+      "after": "\tif (typeof data !== \"object\" || data === null || !(\"nickname\" in data) && !(\"agentName\" in data)) return undefined;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 61
+    },
+    {
+      "id": "src/profile-prompt.ts#statement-deletion#0#return `Your name is ${quoted}. The user calls you ${quoted}.`;",
+      "file": "src/profile-prompt.ts",
+      "line": 72,
+      "operator": "statement-deletion",
+      "before": "\treturn `Your name is ${quoted}. The user calls you ${quoted}.`;",
+      "after": "",
+      "killedBy": "own-agent-name-is-quoted-twice-and-sanitized: undefined is not an object (evaluating 'prompt.split')",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/profile-prompt.ts#statement-deletion#0#if (typeof data.nickname !== \"string\" || typeof data.agentName !== \"string\") return undefined;",
+      "file": "src/profile-prompt.ts",
+      "line": 30,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof data.nickname !== \"string\" || typeof data.agentName !== \"string\") return undefined;",
+      "after": "",
+      "killedBy": "invalid-profile-responses-retain-the-last-known-values: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/profile-prompt.ts#negation-removal#0#if (!name) throw new Error(\"agent_profile_name_missing\");",
+      "file": "src/profile-prompt.ts",
+      "line": 62,
+      "operator": "negation-removal",
+      "before": "\t\tif (!name) throw new Error(\"agent_profile_name_missing\");",
+      "after": "\t\tif (name) throw new Error(\"agent_profile_name_missing\");",
+      "killedBy": "own-agent-name-refreshes-with-authentication: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/profile-prompt.ts#logical-flip#0#typeof data.fields !== \"object\" || data.fields === null || !(\"name\" in data.fields) ||",
+      "file": "src/profile-prompt.ts",
+      "line": 59,
+      "operator": "logical-flip",
+      "before": "\t\t\ttypeof data.fields !== \"object\" || data.fields === null || !(\"name\" in data.fields) ||",
+      "after": "\t\t\ttypeof data.fields !== \"object\" && data.fields === null || !(\"name\" in data.fields) ||",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 61
+    },
+    {
+      "id": "src/profile-prompt.ts#logical-flip#0#if (typeof data !== \"object\" || data === null || !(\"fields\" in data) ||",
+      "file": "src/profile-prompt.ts",
+      "line": 58,
+      "operator": "logical-flip",
+      "before": "\t\tif (typeof data !== \"object\" || data === null || !(\"fields\" in data) ||",
+      "after": "\t\tif (typeof data !== \"object\" && data === null || !(\"fields\" in data) ||",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 61
+    },
+    {
+      "id": "src/profile-prompt.ts#statement-deletion#0#if (!name || isTextOf(name, NICKNAME_DEFAULT)) return \"The user has not set a gateway profile nickname. Do not use the built-in default as their name.\";",
+      "file": "src/profile-prompt.ts",
+      "line": 40,
+      "operator": "statement-deletion",
+      "before": "\tif (!name || isTextOf(name, NICKNAME_DEFAULT)) return \"The user has not set a gateway profile nickname. Do not use the built-in default as their name.\";",
+      "after": "",
+      "killedBy": "both-built-in-defaults-and-blank-mean-not-set: false == true",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/profile-prompt.ts#statement-deletion#0#return name.replace(/[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]/gu, \"\").trim();",
+      "file": "src/profile-prompt.ts",
+      "line": 45,
+      "operator": "statement-deletion",
+      "before": "\treturn name.replace(/[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]/gu, \"\").trim();",
+      "after": "",
+      "killedBy": "custom-nickname-is-quoted-as-data: false == true",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/profile-prompt.ts#statement-deletion#0#if (nickname === undefined) return \"The user's gateway profile nickname is unavailable.\";",
+      "file": "src/profile-prompt.ts",
+      "line": 38,
+      "operator": "statement-deletion",
+      "before": "\tif (nickname === undefined) return \"The user's gateway profile nickname is unavailable.\";",
+      "after": "",
+      "killedBy": "both-built-in-defaults-and-blank-mean-not-set: undefined is not an object (evaluating 'name.replace')",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/profile-prompt.ts#negation-removal#0#if (typeof data !== \"object\" || data === null || !(\"nickname\" in data) || !(\"agentName\" in data)) return undefined;",
+      "file": "src/profile-prompt.ts",
+      "line": 29,
+      "operator": "negation-removal",
+      "before": "\tif (typeof data !== \"object\" || data === null || !(\"nickname\" in data) || !(\"agentName\" in data)) return undefined;",
+      "after": "\tif (typeof data !== \"object\" || data === null || (\"nickname\" in data) || !(\"agentName\" in data)) return undefined;",
+      "killedBy": "profile-reader-parses-both-names-from-the-gateway: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/profile-prompt.ts#logical-flip#1#typeof data.fields !== \"object\" || data.fields === null || !(\"name\" in data.fields) ||",
+      "file": "src/profile-prompt.ts",
+      "line": 59,
+      "operator": "logical-flip",
+      "before": "\t\t\ttypeof data.fields !== \"object\" || data.fields === null || !(\"name\" in data.fields) ||",
+      "after": "\t\t\ttypeof data.fields !== \"object\" || data.fields === null && !(\"name\" in data.fields) ||",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 60
+    },
+    {
+      "id": "src/profile-prompt.ts#statement-deletion#0#if (typeof data !== \"object\" || data === null || !(\"nickname\" in data) || !(\"agentName\" in data)) return undefined;",
+      "file": "src/profile-prompt.ts",
+      "line": 29,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof data !== \"object\" || data === null || !(\"nickname\" in data) || !(\"agentName\" in data)) return undefined;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 61
+    },
+    {
+      "id": "src/profile-prompt.ts#equality-flip#1#if (typeof data.nickname !== \"string\" || typeof data.agentName !== \"string\") return undefined;",
+      "file": "src/profile-prompt.ts",
+      "line": 30,
+      "operator": "equality-flip",
+      "before": "\tif (typeof data.nickname !== \"string\" || typeof data.agentName !== \"string\") return undefined;",
+      "after": "\tif (typeof data.nickname !== \"string\" || typeof data.agentName === \"string\") return undefined;",
+      "killedBy": "profile-reader-parses-both-names-from-the-gateway: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/profile-prompt.ts#equality-flip#1#if (typeof data !== \"object\" || data === null || !(\"fields\" in data) ||",
+      "file": "src/profile-prompt.ts",
+      "line": 58,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof data !== \"object\" || data === null || !(\"fields\" in data) ||",
+      "after": "\t\tif (typeof data !== \"object\" || data !== null || !(\"fields\" in data) ||",
+      "killedBy": "own-agent-name-refreshes-with-authentication: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/profile-prompt.ts#logical-flip#1#if (typeof data !== \"object\" || data === null || !(\"nickname\" in data) || !(\"agentName\" in data)) return undefined;",
+      "file": "src/profile-prompt.ts",
+      "line": 29,
+      "operator": "logical-flip",
+      "before": "\tif (typeof data !== \"object\" || data === null || !(\"nickname\" in data) || !(\"agentName\" in data)) return undefined;",
+      "after": "\tif (typeof data !== \"object\" || data === null && !(\"nickname\" in data) || !(\"agentName\" in data)) return undefined;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 60
+    }
+  ],
+  "survivors": [
+    "src/profile-prompt.ts#logical-flip#2#if (typeof data !== \"object\" || data === null || !(\"nickname\" in data) || !(\"agentName\" in data)) return undefined;",
+    "src/profile-prompt.ts#logical-flip#0#typeof data.fields !== \"object\" || data.fields === null || !(\"name\" in data.fields) ||",
+    "src/profile-prompt.ts#logical-flip#0#if (typeof data !== \"object\" || data === null || !(\"fields\" in data) ||",
+    "src/profile-prompt.ts#logical-flip#1#typeof data.fields !== \"object\" || data.fields === null || !(\"name\" in data.fields) ||",
+    "src/profile-prompt.ts#statement-deletion#0#if (typeof data !== \"object\" || data === null || !(\"nickname\" in data) || !(\"agentName\" in data)) return undefined;",
+    "src/profile-prompt.ts#logical-flip#1#if (typeof data !== \"object\" || data === null || !(\"nickname\" in data) || !(\"agentName\" in data)) return undefined;"
+  ]
+}
