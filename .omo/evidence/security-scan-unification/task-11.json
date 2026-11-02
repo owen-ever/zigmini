@@ -1,0 +1,145 @@
+{
+  "task": 11,
+  "work": "1cedcbe3",
+  "status": "acceptance_passed",
+  "branch": "feat/security-baseline-store",
+  "upstream": {
+    "handoff": "s2a-t10.md",
+    "firstLine": "DONE",
+    "commit": "453ae444bf3fc143c279d8cda0e99118fe80820c",
+    "waitExitCode": 0
+  },
+  "implementation": {
+    "command": "zigmini security import-baseline [--from <file>] [--dry-run]",
+    "sourceOrder": [
+      "--from",
+      "ZIGMINI_PRIVATE_STRINGS",
+      "~/.zigmini-release/private-strings"
+    ],
+    "gatewayRead": "GET /api/settings/security-check/baseline",
+    "gatewayWrite": "POST /api/settings/security-check/baseline",
+    "revisionPolicy": "Use the read revision, advance after successful POST, and fail closed on 409 without retry.",
+    "output": ["read", "added", "duplicates", "rejected"],
+    "normalization": "Existing parseList plus baseline NFC normalization; duplicates skipped; loopback and too-short values counted as rejected.",
+    "receipt": {
+      "path": "<runtime secrets>/baseline-imported",
+      "mode": "0600",
+      "directoryMode": "0700",
+      "fields": ["importedAt", "count", "source"],
+      "sourceHome": "~",
+      "dryRunWritesReceipt": false
+    },
+    "originalListPreserved": true,
+    "databaseAccess": false,
+    "helpLanguages": ["en", "ko"]
+  },
+  "environment": {
+    "prefix": "env -i HOME=\"$HOME\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" TMPDIR=\"$TMPDIR\" PATH=\"$(dirname \"$(command -v bun)\"):/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"",
+    "runtime": "Bun 1.4.2",
+    "contractEngine": "~/Developer/zigmini-omo-check-ad0b0974/omo/5.1.51-zgw.3/node_modules/.bin/omo",
+    "gatewayPorts": "18640-18660",
+    "baselineInputs": "Synthetic lists assembled at runtime; no production baseline or gateway mutation."
+  },
+  "checks": [
+    {
+      "name": "red before implementation",
+      "command": "bun test test/unit/security-import.test.ts",
+      "exitCode": 1,
+      "passed": 0,
+      "failed": 1,
+      "reason": "Required security-import module did not exist."
+    },
+    {
+      "name": "initial focused verification",
+      "command": "bun run typecheck && bun test test/unit/security-import.test.ts",
+      "exitCode": 1,
+      "typecheckExitCode": 0,
+      "passed": 7,
+      "failed": 1,
+      "reason": "The source-selection test expected an unresolved relative path. Changed its synthetic fixture to an absolute synthetic path, matching the resolved input-file contract."
+    },
+    {
+      "name": "final compiler and injected unit coverage",
+      "command": "bun run typecheck && bun test test/unit/security-import.test.ts",
+      "exitCode": 0,
+      "passed": 8,
+      "failed": 0,
+      "assertions": 52
+    },
+    {
+      "name": "isolated real CLI and baseline API contracts",
+      "command": "ZGW_OMO_BIN=~/Developer/zigmini-omo-check-ad0b0974/omo/5.1.51-zgw.3/node_modules/.bin/omo perl -e 'alarm shift; exec @ARGV' 600 bun run heavy test -- bun test test/contract/security-import.contract.test.ts test/contract/security-baseline.contract.test.ts",
+      "exitCode": 0,
+      "passed": 2,
+      "failed": 0,
+      "assertions": 141,
+      "seconds": 5.41
+    },
+    {
+      "name": "existing CLI dispatch regression suite",
+      "command": "bun test test/unit/cli-launchd.test.ts",
+      "exitCode": 0,
+      "passed": 39,
+      "failed": 0,
+      "assertions": 39,
+      "seconds": 11.15
+    },
+    {
+      "name": "forbidden dependency check",
+      "command": "grep -n \"gateway.sqlite\\|bun:sqlite\\|Store\" src/cli/security-import.ts src/security/*.ts",
+      "grepExitCode": 1,
+      "matches": 0,
+      "result": "pass"
+    },
+    {
+      "name": "repository security check with the real legacy list",
+      "command": "perl -e 'alarm shift; exec @ARGV' 600 bun run heavy test -- bun test test/unit/private-strings.test.ts",
+      "exitCode": 0,
+      "passed": 23,
+      "failed": 0,
+      "assertions": 29,
+      "seconds": 68.88,
+      "findings": 0,
+      "baselineOverride": false,
+      "log": ".omo/evidence/security-scan-unification/task-11-security.log",
+      "note": "The first monitor disappeared without a retrievable exit result. No test process remained. This single repeat preserved its complete output and REPOSITORY_SECURITY_EXIT=0; the log was read before commit."
+    },
+    {
+      "name": "whitespace",
+      "command": "git diff --check",
+      "exitCode": 0
+    }
+  ],
+  "coverage": [
+    "Injected fetch and readFile record exactly one source-list read, GET baseline and POST-only gateway writes.",
+    "Source precedence, comments, blank lines, lowercase/NFC normalization, local and existing duplicates.",
+    "Dry-run counts with no gateway write or receipt.",
+    "Loopback and too-short rejection without printing values.",
+    "Offline gateway and unreadable list return 2 without leaking adapter errors.",
+    "Revision conflict, duplicate and invalid-term responses, malformed replies and receipt failure.",
+    "Registered CLI subprocess imports and repeats idempotently against the isolated gateway.",
+    "Receipt permissions, tilde source path, timestamp and count; original source file is unchanged.",
+    "Offline CLI after gateway exit returns 2 and leaves the previous receipt unchanged."
+  ],
+  "cleanup": {
+    "gatewayExited": true,
+    "gatewayPipesDrained": true,
+    "harnessStopped": true,
+    "ownedProcessesCommand": "python3 test/fixtures/owned-processes.py <isolated-root> --stop",
+    "ownedProcessesExitCode": 0,
+    "isolatedRootRemovedAndAbsenceAsserted": true,
+    "modelRequests": 0
+  },
+  "mutationAccounting": {
+    "newTestBlocks": 9,
+    "newGuardFunctions": 0,
+    "run": false,
+    "reason": "Appendix B defines the 20 percent ratio across work A. Todo 11 has no separate mutation bundle; aggregate guard accounting and fresh-seed execution remain with the planned stage and F6 owners."
+  },
+  "limitations": [
+    "TypeScript LSP cannot initialize because installed TypeScript 7.0.2 provides no tsserver.js; compiler typecheck passed.",
+    "Full test:all, aggregate mutation accounting and final gate runs remain with the orchestrator.",
+    "CHANGELOG.md and patch notes are orchestrator-owned and were not edited."
+  ],
+  "outOfScopeBugs": []
+}

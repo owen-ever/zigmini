@@ -126,6 +126,7 @@ Bun.serve({
 			messages?: ChatMessage[];
 			tools?: { function?: { name?: string } }[];
 			tool_choice?: string;
+			stream?: boolean;
 		};
 		const messages = body.messages ?? [];
 		if (logPath) {
@@ -138,6 +139,8 @@ Bun.serve({
 				}));
 			appendFileSync(logPath, `${JSON.stringify({
 				at: Date.now(),
+				toolChoice: body.tool_choice ?? null,
+				stream: body.stream ?? null,
 				count: messages.length,
 				roles: messages.map((message) => message.role),
 				userMessages: messages.filter((message) => message.role === "user").map(messageText),
@@ -151,6 +154,22 @@ Bun.serve({
 			return new Response(`${chunk({ role: "assistant", content: "<summary>Continue the public contract fixture without repeating accepted input or tools.</summary>" }, null)}${chunk({}, "stop")}${usage}data: [DONE]\n\n`, {
 				headers: { "content-type": "text/event-stream" },
 			});
+		}
+		const research = [...messages].reverse().find(message =>
+			message.role === "user" && messageText(message).startsWith("ZGW_TEST_AGENT_RESEARCH "));
+		if (research) {
+			const source = messageText(research).slice("ZGW_TEST_AGENT_RESEARCH ".length);
+			const fetched = messages.find(message => message.role === "tool" && message.tool_call_id === "research-fetch");
+			const written = messages.some(message => message.role === "tool" && message.tool_call_id === "research-write");
+			const stream = !fetched
+				? toolStream([{ id: "research-fetch", name: "webfetch", args: { url: source, format: "text" } }])
+				: messageText(fetched).includes("agent_tool_not_allowed") || written
+					? chunk({ role: "assistant", content: "RESEARCH_DONE" }, null) + chunk({}, "stop")
+					: toolStream([{ id: "research-write", name: "write", args: {
+						path: "notes/companies/acme.md",
+						content: `${messageText(fetched)} — ${source}\n`,
+					} }]);
+			return new Response(`${stream}${usage}data: [DONE]\n\n`, { headers: { "content-type": "text/event-stream" } });
 		}
 		const prefixes = [
 			"ZGW_TEST_WORK_START ", "ZGW_WORK_COMMAND ", "ZGW_TEST_MAIN_PING ",

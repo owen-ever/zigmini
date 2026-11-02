@@ -1,6 +1,8 @@
 import { lstatSync, readdirSync, readFileSync, readlinkSync, rmSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { InstallKind } from "./runtime/install-kind.ts";
+import { agentTrashTimestamp } from "./agent/files.ts";
+import { say, type Text } from "./server-text.ts";
 
 /**
  * Improvement 66 (plan Todo 24): the gateway's resource cleanup (GC). `findCandidates` only reads and lists; `clean`
@@ -12,20 +14,29 @@ import type { InstallKind } from "./runtime/install-kind.ts";
  *   update-file  `*.log` or `request*.json` file in <home>/update/, older than UPDATE_MIN_AGE_MS.
  *   temp-dir     `zgw-*` or `zigmini-*` folder in $TMPDIR, older than TEMP_MIN_AGE_MS, named by no process, opened by none.
  *   rpc-daemon   old-version RPC host daemon that `rpc-host-gc.ts list --json` judges "stop" (rule of bug 62).
+ *   agent-trash agent folders in agents/.trash, older than AGENT_TRASH_MIN_AGE_MS by name timestamp or mtime.
  * A checkout (this Mac's Docker gateway) cannot see host processes and folders, so it lists DB backups only.
  * A rule input that cannot be read (current link, process list, lsof) makes its kind list nothing. Daemons get SIGTERM only.
  * Work cards, worktrees and Docker are not part of this (the open decisions of improvement 66).
  */
 
-export const GC_KINDS = ["db-backup", "omo-version", "update-file", "temp-dir", "rpc-daemon"] as const;
+export const GC_KINDS = ["db-backup", "omo-version", "update-file", "temp-dir", "rpc-daemon", "agent-trash"] as const;
 export type GcKind = (typeof GC_KINDS)[number];
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const KEEP_BACKUPS = 10;
 export const BACKUP_KEEP_MS = 30 * DAY_MS;
 export const UPDATE_MIN_AGE_MS = 7 * DAY_MS;
 export const TEMP_MIN_AGE_MS = 7 * DAY_MS;
+export const AGENT_TRASH_MIN_AGE_MS = 30 * DAY_MS;
 export const GC_PATH = "/api/gc";
 export const GC_CLEAN_PATH = "/api/gc/clean";
+
+const REASON_BACKUP: Text = { en: "Outside the newest {keep} and older than {days} days", ko: "최근 {keep}개 밖이고 {days}일 지남" };
+const REASON_OMO: Text = { en: "Not the current ({current}) or previous version, and no process is running from it", ko: "현재({current})·직전 버전이 아니고 실행 중인 프로세스 없음" };
+const REASON_UPDATE: Text = { en: "Update log or request file older than {days} days", ko: "{days}일 지난 업데이트 로그·요청 파일" };
+const REASON_TEMP: Text = { en: "Older than {days} days and no process uses it", ko: "{days}일 지났고 쓰는 프로세스 없음" };
+const REASON_DAEMON: Text = { en: "RPC host daemon of an earlier version, no parent, no connected client", ko: "이전 버전 RPC 호스트 데몬, 부모 없음, 연결된 클라이언트 없음" };
+export const REASON_AGENT_TRASH: Text = { en: "Archived agent folder older than {days} days", ko: "{days}일 지난 에이전트 보관 폴더" };
 
 const TEMP_NAME = /^(?:zgw-|zigmini-)/;
 const UPDATE_NAME = /^(?:.+\.log|request.*\.json)$/;
@@ -52,6 +63,7 @@ export interface GcRoots {
 	readonly omo: string;
 	readonly update: string;
 	readonly tmp: string;
+	readonly agents: string;
 }
 
 type MaybeAsync<T> = T | Promise<T>;
@@ -104,7 +116,7 @@ export function backupCandidates(roots: GcRoots, deps: GcDeps): GcCandidate[] {
 		if (index < KEEP_BACKUPS) continue;
 		if (ageMs <= BACKUP_KEEP_MS) continue;
 		const target = join(roots.backups, entry.name);
-		out.push({ id: `db-backup:${target}`, kind: "db-backup", target, reason: `최근 ${KEEP_BACKUPS}개 밖이고 ${BACKUP_KEEP_MS / DAY_MS}일 지남`, ageMs, bytes: null });
+		out.push({ id: `db-backup:${target}`, kind: "db-backup", target, reason: say(REASON_BACKUP, { keep: KEEP_BACKUPS, days: BACKUP_KEEP_MS / DAY_MS }), ageMs, bytes: null });
 	}
 	return out;
 }
@@ -127,7 +139,7 @@ export async function omoCandidates(roots: GcRoots, deps: GcDeps): Promise<GcCan
 		if (entry.name === previous) continue;
 		const target = join(roots.omo, entry.name);
 		if (commands.some((command) => command.includes(`${target}${sep}`))) continue;
-		out.push({ id: `omo-version:${target}`, kind: "omo-version", target, reason: `현재(${current})·직전 버전이 아니고 실행 중인 프로세스 없음`, ageMs: now - entry.mtimeMs, bytes: null });
+		out.push({ id: `omo-version:${target}`, kind: "omo-version", target, reason: say(REASON_OMO, { current }), ageMs: now - entry.mtimeMs, bytes: null });
 	}
 	return out;
 }
@@ -142,7 +154,7 @@ export function updateCandidates(roots: GcRoots, deps: GcDeps): GcCandidate[] {
 		const ageMs = now - entry.mtimeMs;
 		if (ageMs <= UPDATE_MIN_AGE_MS) continue;
 		const target = join(roots.update, entry.name);
-		out.push({ id: `update-file:${target}`, kind: "update-file", target, reason: `${UPDATE_MIN_AGE_MS / DAY_MS}일 지난 업데이트 로그·요청 파일`, ageMs, bytes: null });
+		out.push({ id: `update-file:${target}`, kind: "update-file", target, reason: say(REASON_UPDATE, { days: UPDATE_MIN_AGE_MS / DAY_MS }), ageMs, bytes: null });
 	}
 	return out;
 }
@@ -160,7 +172,7 @@ export async function tempCandidates(roots: GcRoots, deps: GcDeps): Promise<GcCa
 		const target = join(roots.tmp, entry.name);
 		if (commands.some((command) => command.includes(target))) continue;
 		if (await deps.openBy(target) !== false) continue;
-		out.push({ id: `temp-dir:${target}`, kind: "temp-dir", target, reason: `${TEMP_MIN_AGE_MS / DAY_MS}일 지났고 쓰는 프로세스 없음`, ageMs: now - entry.mtimeMs, bytes: null });
+		out.push({ id: `temp-dir:${target}`, kind: "temp-dir", target, reason: say(REASON_TEMP, { days: TEMP_MIN_AGE_MS / DAY_MS }), ageMs: now - entry.mtimeMs, bytes: null });
 	}
 	return out;
 }
@@ -170,8 +182,26 @@ export async function daemonCandidates(deps: GcDeps): Promise<GcCandidate[]> {
 	if (units === null) return [];
 	return units.filter((unit) => unit.verdict === "stop" && unit.pids.length > 0).map((unit) => ({
 		id: `rpc-daemon:${unit.version}:${unit.pids[0]}`, kind: "rpc-daemon" as const, target: `${unit.version} pid ${unit.pids.join(",")}`,
-		reason: "이전 버전 RPC 호스트 데몬, 부모 없음, 연결된 클라이언트 없음", ageMs: unit.ageMs, bytes: unit.rssKb * 1024, pids: unit.pids,
+		reason: say(REASON_DAEMON), ageMs: unit.ageMs, bytes: unit.rssKb * 1024, pids: unit.pids,
 	}));
+}
+
+export function agentTrashCandidates(roots: GcRoots, deps: GcDeps): GcCandidate[] {
+	const trash = join(roots.agents, ".trash");
+	const entries = deps.list(trash);
+	if (entries === null) return [];
+	const now = deps.now();
+	const out: GcCandidate[] = [];
+	for (const entry of entries) {
+		if (entry.type !== "dir") continue;
+		const namedAt = agentTrashTimestamp(entry.name);
+		if (namedAt !== null && !Number.isFinite(namedAt)) continue;
+		const ageMs = now - (namedAt ?? entry.mtimeMs);
+		if (ageMs <= AGENT_TRASH_MIN_AGE_MS) continue;
+		const target = join(trash, entry.name);
+		out.push({ id: `agent-trash:${target}`, kind: "agent-trash", target, reason: say(REASON_AGENT_TRASH, { days: AGENT_TRASH_MIN_AGE_MS / DAY_MS }), ageMs, bytes: null });
+	}
+	return out;
 }
 
 /** Read-only: every candidate, each path kept strictly inside its own root. */
@@ -179,6 +209,7 @@ export async function findCandidates(roots: GcRoots, deps: GcDeps): Promise<GcCa
 	const found: GcCandidate[] = [];
 	found.push(...backupCandidates(roots, deps).filter((c) => guarded(roots.backups, c.target)));
 	if (roots.kind === "npm") {
+		found.push(...agentTrashCandidates(roots, deps).filter((c) => guarded(join(roots.agents, ".trash"), c.target)));
 		found.push(...(await omoCandidates(roots, deps)).filter((c) => guarded(roots.omo, c.target)));
 		found.push(...updateCandidates(roots, deps).filter((c) => guarded(roots.update, c.target)));
 		found.push(...(await tempCandidates(roots, deps)).filter((c) => guarded(roots.tmp, c.target)));

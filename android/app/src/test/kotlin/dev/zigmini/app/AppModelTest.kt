@@ -240,7 +240,7 @@ class AppModelTest {
         assertTrue(model.ui.value.references.isEmpty())
         model.addReference(7)
         model.addReference(7)
-        assertEquals("[이미지 1장]", model.ui.value.references.single().preview)
+        assertEquals("[1 image]", model.ui.value.references.single().preview)
         for (seq in listOf(8L, 1L, 2L, 3L)) model.addReference(seq)
         assertEquals(listOf(7L, 8L, 1L, 2L), model.ui.value.references.map { it.seq })
         assertNotNull(model.ui.value.notice)
@@ -380,7 +380,7 @@ class AppModelTest {
         model.dismissWorkSlot("failed")
         drainMain()
         assertEquals(status, model.ui.value.workStatus)
-        assertEquals("칸을 비우지 못했습니다. 잠시 후 다시 눌러 주세요.", model.ui.value.notice)
+        assertEquals("Could not clear the slot. Tap again in a moment.", model.ui.value.notice)
         model.dismissWorkSlot("failed")
         drainMain()
         assertEquals("failure releases the in-flight guard", 2, calls)
@@ -1597,9 +1597,9 @@ class AppModelTest {
         val model = updateModel { null }
         assertNull(model.ui.value.updateLine)
         model.handleEnvelope(Envelope("update.progress", "*", "2026-10-15T00:00:00.000Z", buildJsonObject { put("from", "0.7.0-beta.14"); put("to", "0.7.0-beta.15"); put("label", "새 버전을 설치하는 중") }))
-        assertEquals("업데이트 중 (0.7.0-beta.14 → 0.7.0-beta.15): 새 버전을 설치하는 중", model.ui.value.updateLine)
+        assertEquals("Updating (0.7.0-beta.14 → 0.7.0-beta.15): 새 버전을 설치하는 중", model.ui.value.updateLine)
         model.handleEnvelope(Envelope("update.result", "*", "2026-10-15T00:00:00.000Z", buildJsonObject { put("from", "0.7.0-beta.14"); put("to", "0.7.0-beta.15"); put("ok", true) }))
-        assertEquals("업데이트를 마쳤습니다: 0.7.0-beta.14 → 0.7.0-beta.15", model.ui.value.updateLine)
+        assertEquals("Update finished: 0.7.0-beta.14 → 0.7.0-beta.15", model.ui.value.updateLine)
     }
 
     @Test

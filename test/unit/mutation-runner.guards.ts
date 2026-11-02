@@ -46,8 +46,9 @@ export const RUN_REGIONS: readonly MutationRegion[] = [
 ];
 
 export const COPY = ["test/fixtures/mutation.ts", "test/fixtures/mutation-child.ts", "test/fixtures/mutation-supervisor.pl",
-	"test/fixtures/mutation-safe.ts", "scripts/mutation-run.ts", "scripts/private-strings.ts",
-	"scripts/dex-strings.ts", "scripts/secret-rules.ts", "scripts/secret-scan.rules.json", "scripts/secret-scan.allow.json"] as const;
+	"test/fixtures/mutation-safe.ts", "scripts/mutation-run.ts", "src/security/repo-scan.ts",
+	"src/security/dex-strings.ts", "src/security/terms.ts", "src/security/baseline.ts", "src/runtime/paths.ts",
+	"src/security-allow.ts", "scripts/secret-rules.ts", "scripts/secret-scan.rules.json", "scripts/secret-scan.allow.json"] as const;
 
 /** Bug 137: the bun the guards start; under the runner's own mutation suite a link in a sandbox, never the real path. */
 const BUN = process.env.ZGW_MUTATION_BUN ?? process.execPath;
@@ -163,7 +164,7 @@ async function within<T>(fn: (t: Tree) => Promise<T>): Promise<T> {
 	}
 }
 
-function suites(root: string, names: readonly ("pass" | "fail" | "spin" | "orphan" | "leave" | "silent" | "tmpspin")[], marker = "none"): string {
+function suites(root: string, names: readonly ("pass" | "fail" | "spin" | "orphan" | "leave" | "silent" | "tmpspin" | "tmpenv")[], marker = "none"): string {
 	const dir = join(root, "suites");
 	mkdirSync(dir, { recursive: true });
 	const body = {
@@ -172,6 +173,8 @@ function suites(root: string, names: readonly ("pass" | "fail" | "spin" | "orpha
 		spin: `test("spin", () => { console.log("MUTATION_SEED seed=33 sample=0"); for (;;) {} }, 600_000);`,
 		leave: `test("leave", () => { Bun.spawn(["/usr/bin/perl", "-e", "sleep 30", ${JSON.stringify(marker)}], { stdout: "ignore", stderr: "ignore" }); console.log("MUTATION_SEED seed=44 sample=0"); });`,
 		silent: `test("silent", () => { expect(1).toBe(2); });`,
+		tmpenv: `import { statSync } from "node:fs";
+test("tmpenv", () => { console.log("MUTATION_SEED seed=55 sample=0"); console.log("SUITE_TMPDIR=" + process.env.TMPDIR); console.log("SUITE_TMP_GID_MINE=" + (statSync(process.env.TMPDIR).gid === process.getgid())); });`,
 		orphan: `test("orphan", () => { Bun.spawn(["/usr/bin/perl", "-e", "if (fork) { sleep 30 } else { setpgrp(0, 0); sleep 30 }", ${JSON.stringify(marker)}], { stdout: "ignore", stderr: "ignore" }); for (;;) {} }, 600_000);`,
 		tmpspin: `import { mkdtempSync } from "node:fs"; import { tmpdir } from "node:os"; import { join } from "node:path";
 test("tmpspin", () => { mkdtempSync(join(tmpdir(), "zgw-suite-left-")); Bun.spawn(["/usr/bin/perl", "-e", "if (fork) { sleep 30 } else { setpgrp(0, 0); sleep 30 }", ${JSON.stringify(marker)}], { stdout: "ignore", stderr: "ignore" }); for (;;) {} }, 600_000);`,
@@ -393,7 +396,7 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 			const dir = suites(t.root, ["spin", "pass", "tmpspin"], t.marker);
 			const temp = join(t.root, "tmp");
 			mkdirSync(temp);
-			const run = await runScript(m, { TMPDIR: temp, ZGW_HEAVY_LOCK: lock, ZGW_MUTATION_DIR: dir, ZGW_MUTATION_FILE_S: "2" });
+			const run = await runScript(m, { TMPDIR: temp, ZGW_MUTATION_TMP_BASE: temp, ZGW_HEAVY_LOCK: lock, ZGW_MUTATION_DIR: dir, ZGW_MUTATION_FILE_S: "2" });
 			deepStrictEqual(readdirSync(temp), [], "bug 133: temp dirs left after the run");
 			strictEqual(run.code, 1, run.out);
 			ok(run.out.includes("MUTATION_FILE_TIMEOUT file=00-spin.test.ts limit=2s seed=33"), run.out);
@@ -410,7 +413,7 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 			const temp = join(t.root, "tmp");
 			mkdirSync(temp);
 			const dir = suites(t.root, ["tmpspin"], t.marker);
-			const child = Bun.spawn([BUN, m.runScript], { env: { ...process.env, TMPDIR: temp,
+			const child = Bun.spawn([BUN, m.runScript], { env: { ...process.env, TMPDIR: temp, ZGW_MUTATION_TMP_BASE: temp,
 				ZGW_HEAVY_LOCK: join(t.root, "heavy.lock"), ZGW_MUTATION_DIR: dir }, stdout: "ignore", stderr: "ignore" });
 			ok(await until(() => alive(t.marker)), "the suite never started its grandchild");
 			child.kill("SIGKILL");
@@ -418,6 +421,31 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 			ok(await until(async () => !(await alive(join(dir, "00-tmpspin.test.ts")))), "the spinning suite outlived its killed run script");
 			ok(await until(async () => !(await alive(t.marker))), "the suite's own-group process outlived its killed run script");
 			ok(await until(() => readdirSync(temp).length === 0), `temp dirs left after the run script died: ${readdirSync(temp).join(",")}`);
+		}),
+	},
+	{
+		// Bug 228: the contract harness builds a gateway home (and a 103-byte-limited socket path) under the file's TMPDIR,
+		// so the file temp dir sits under the short base, never under the caller's (long, macOS per-user) TMPDIR.
+		name: "bug228-file-temp-dir-sits-under-the-short-base",
+		run: (m) => within(async (t) => {
+			const long = join(t.root, "long-caller-tmp");
+			const base = join(t.root, "b");
+			mkdirSync(long);
+			mkdirSync(base);
+			const seen = (out: string) => /SUITE_TMPDIR=(\S+)/.exec(out)?.[1] ?? "";
+			const set = await runScript(m, { TMPDIR: long, ZGW_MUTATION_TMP_BASE: base, ZGW_HEAVY_LOCK: join(t.root, "heavy.lock"),
+				ZGW_MUTATION_DIR: suites(t.root, ["tmpenv"]) });
+			strictEqual(set.code, 0, set.out);
+			ok(seen(set.out).startsWith(join(base, "zgw-mutant-run-")), `file TMPDIR ${seen(set.out)} is not under ${base}`);
+			deepStrictEqual(readdirSync(base), [], "file temp dir left under the base");
+			deepStrictEqual(readdirSync(long), [], "file temp dir made under the caller's TMPDIR");
+			const env: Record<string, string> = { TMPDIR: long, ZGW_HEAVY_LOCK: join(t.root, "heavy2.lock"), ZGW_MUTATION_DIR: join(t.root, "suites") };
+			const defaults = await runScript(m, env);
+			strictEqual(defaults.code, 0, defaults.out);
+			ok(seen(defaults.out).startsWith("/tmp/zgw-mutant-run-"), `default file TMPDIR ${seen(defaults.out)} is not under /tmp`);
+			// The /tmp dir would get the group wheel; it must carry the user's own group like a dir under os.tmpdir().
+			ok(defaults.out.includes("SUITE_TMP_GID_MINE=true"), defaults.out);
+			strictEqual(existsSync(seen(defaults.out)), false, "default file temp dir left behind");
 		}),
 	},
 	{

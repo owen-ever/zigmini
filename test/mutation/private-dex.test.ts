@@ -7,10 +7,10 @@ import { runControl, runMutant, sampleMutants, type GuardSpec, type Mutant, type
 const ROOT = join(import.meta.dir, "../..");
 const SPEC: GuardSpec = {
 	module: join(ROOT, "test/unit/private-dex.guards.ts"),
-	copy: ["scripts"],
+	copy: ["scripts", "src/security", "src/runtime/paths.ts", "src/security-allow.ts"],
 };
-const DEX = "scripts/dex-strings.ts";
-const SCAN = "scripts/private-strings.ts";
+const DEX = "src/security/dex-strings.ts";
+const SCAN = "src/security/repo-scan.ts";
 
 // Local-only semantic mutations of real source statements, sampled with a fresh seed.
 // Guard assertions, not compilation failures, must kill each selected mutation.
@@ -42,12 +42,12 @@ const CHANGES = [
 	[DEX, 'const sourcePackage = packageName !== undefined && file !== undefined && declared.has(`${packageName}\\n${file}\\n${getter}`) ? packageName : null;',
 		'const sourcePackage = packageName !== undefined && [...declared].some((entry) => entry.endsWith(`\\n${getter}`)) ? packageName : null;'],
 	[DEX, 'return { text, sourcePackage };', 'return { text, sourcePackage: null };'],
-	[SCAN, 'if (dex !== null) return dex.flatMap(({ text, sourcePackage }) => findPrivate(text, set, true, file)',
-		'if (dex !== null) return dex.flatMap(({ text, sourcePackage }) => findPrivate("", set, true, file)'],
-	[SCAN, '.filter((hit) => hit.rule !== "internal-host" || hit.value !== sourcePackage).map((hit) => ({ ...hit, file })));',
-		'.filter((hit) => hit.rule !== "internal-host").map((hit) => ({ ...hit, file })));'],
-	[SCAN, '.filter((hit) => hit.rule !== "internal-host" || hit.value !== sourcePackage).map((hit) => ({ ...hit, file })));',
-		'.filter(() => sourcePackage === null).map((hit) => ({ ...hit, file })));'],
+	[SCAN, 'const found = locatedPrivate(text, set, true, file, body, offset)',
+		'const found = locatedPrivate("", set, true, file, body, offset)'],
+	[SCAN, '.filter((hit) => hit.rule !== "internal-host" || hit.value !== sourcePackage).map((hit) => ({ ...hit, file }));',
+		'.filter((hit) => hit.rule !== "internal-host").map((hit) => ({ ...hit, file }));'],
+	[SCAN, '.filter((hit) => hit.rule !== "internal-host" || hit.value !== sourcePackage).map((hit) => ({ ...hit, file }));',
+		'.filter(() => sourcePackage === null).map((hit) => ({ ...hit, file }));'],
 ] as const;
 
 test("private DEX guards kill fresh bounded source mutations", async () => {

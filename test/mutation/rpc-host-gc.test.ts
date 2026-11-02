@@ -10,7 +10,8 @@ import { MUTATION_REGIONS, ROOT, SCRIPT_FILE } from "../unit/rpc-host-gc.guards.
 // directory, changes one line, and runs the guards against the import and the subprocess of that copy. The copy keeps
 // its repo-relative place next to a link to src/, so its import of src/runtime/paths.ts resolves.
 
-const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/rpc-host-gc.guards.ts") };
+// Bug 239: the process guards run together (PROCESS_BATCH), so the unmutated control stays far inside its limit.
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/rpc-host-gc.guards.ts"), guards: ["PURE", "PROCESS_BATCH"] };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {};

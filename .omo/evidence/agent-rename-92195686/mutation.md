@@ -1,0 +1,8 @@
+# Mutation run for improvement 254 (work 92195686)
+
+- Command: `env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG bun run heavy mutation -- bun run test:mutation agent- gc` (fresh random seeds).
+- Run 1 (`mutation-agent-gc-run1.log`): 18 files, 17 passed, 1 failed. agent-files.test.ts seed 456883548 killed 7/8; the survivor was the logical flip of the dot/directory filter in `AgentFileStore.list()`, a region added by this work.
+- Analysis: the flipped filter only adds dot names and non-directories. `read()` rejects a dot name in `folder()` (id must be 8 hex digits) and a plain file with ENOTDIR, and `list()` drops both through `unreadableAgent`. No input can observe the change, so it is listed in EQUIVALENT in `test/mutation/agent-files.test.ts` with that reason. The new guard also checks that a dot folder with a valid definition is never listed.
+- Replay of seed 456883548 after the change: 8 sampled from 14 candidates (1 excluded), passed. Fresh seed 1897110328: passed.
+- Other seeds in run 1 (all survived=0): agent-android 209926468 (12/12), agent-api 807819807 (16/16), agent-compaction 87982850 (12/12), agent-control 1576328392 (13/13), agent-definition 537353109 (17/17), agent-history 1334567656 (15/15), agent-list-tool 446048494, agent-maintenance 605917827 (18/18), agent-name 479128061, agent-request-rules 1343170996, agent-rules 2143614888, agent-session 1974887257 (16/16), agent-store-columns 787683288 (12/12, includes the new pre-rename DB guard region), agent-web 2004481847, gc-web 858628955, gc 1084343652, rpc-host-gc 884985773.
+- New test cases in this work: 2 (both mutation guards in guard files run by the mutation suite, 100 %).

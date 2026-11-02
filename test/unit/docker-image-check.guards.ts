@@ -46,7 +46,7 @@ printf '%s' "\${FAKE_HEALTH_CODE:-200}"
 `;
 
 const GOOD_REPORT = (version: string, omo: string) =>
-	`버전 정보\n· 게이트웨이: ${version} (빌드 커밋 qa-1)\n· 엔진: 확인 실패 (엔진 연결 상태 disconnected) · 저장소 고정 엔진 ${omo} / senpi 1\n· 최신 엔진: 확인 실패 (offline)`;
+	`Version information\n· Gateway: ${version} (Build commit qa-1)\n· Engine: check failed (engine connection status disconnected) · Repository-pinned engine ${omo} / senpi 1\n· Latest engine: check failed (offline)`;
 let runSequence = 0;
 
 export interface Result {

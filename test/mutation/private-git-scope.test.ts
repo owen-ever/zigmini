@@ -1,14 +1,24 @@
 import { expect, test } from "bun:test";
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runControl, runGuardsInChild, sampleMutants, type GuardSpec, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
 import { ROOT, SCRIPT_FILE } from "../unit/private-strings.guards.ts";
 
-// These four regressions each execute a different normal guard on a real changed source copy.
+// Each regression executes a different normal guard on a real changed source copy.
 const CHANGES = [
-	{ guard: "scope-old-only-head-and-merge", operator: "retain-historical",
-		match: "const historical =", replacement: "\t\tconst historical = false;" },
+	{ guard: "scope-skips-other-branches", operator: "retain-every-ref",
+		match: "const inScope =", replacement: "\t\tconst inScope = true;" },
+	{ guard: "scope-skips-other-branches", operator: "unanchored-dev",
+		match: "export const SCOPE_REF =", replacement: "export const SCOPE_REF = /^refs\\/(?:heads\\/dev|remotes\\/origin\\/dev|tags\\/.+)/;" },
+	{ guard: "scope-skips-other-branches", operator: "any-remote-dev",
+		match: "export const SCOPE_REF =", replacement: "export const SCOPE_REF = /^refs\\/(?:heads\\/dev|remotes\\/[^/]+\\/dev|tags\\/.+)$/;" },
+	{ guard: "scope-retains-refs/heads/dev", operator: "omit-local-dev",
+		match: "export const SCOPE_REF =", replacement: "export const SCOPE_REF = /^refs\\/(?:remotes\\/origin\\/dev|tags\\/.+)$/;" },
+	{ guard: "scope-retains-refs/remotes/origin/dev", operator: "omit-origin-dev",
+		match: "export const SCOPE_REF =", replacement: "export const SCOPE_REF = /^refs\\/(?:heads\\/dev|tags\\/.+)$/;" },
+	{ guard: "scope-work-branch-and-dev-only", operator: "omit-work-head",
+		match: "const roots =", replacement: "\tconst roots = [...new Set(included.map(({ oid }) => oid))];" },
 	{ guard: "scope-detached-integrated-head", operator: "omit-head",
 		match: "const roots =", replacement: "\tconst roots = [...new Set(included.map(({ oid }) => oid))];" },
 	{ guard: "scope-annotated-tag-message", operator: "omit-tags",
@@ -18,32 +28,36 @@ const CHANGES = [
 		replacement: '\tfor (const line of git(["rev-list", "--objects", "--stdin"], `${[...scope.roots, ...scope.excluded.map(({ oid }) => `^${oid}`)].join("\\n")}\\n`).toString().split("\\n")) {' },
 ] as const;
 
-test("private Git scope guards kill four fresh-seed source regressions", async () => {
+test("private Git scope guards kill every fresh-seed source regression", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 	const lines = readFileSync(join(ROOT, SCRIPT_FILE), "utf8").split("\n");
 	const candidates: Mutant[] = CHANGES.map((change) => {
 		const index = lines.findIndex((line) => line.includes(change.match));
 		const before = lines[index];
 		if (before === undefined) throw new Error(`scope_mutation_anchor_missing:${change.operator}`);
-		return { id: change.guard, file: SCRIPT_FILE, line: index + 1, operator: change.operator, before, after: change.replacement };
+		return { id: `${change.guard}#${change.operator}`, file: SCRIPT_FILE, line: index + 1, operator: change.operator, before, after: change.replacement };
 	});
 	const sample = sampleMutants(candidates, seed, candidates.length);
-	expect(sample.length).toBe(4);
-	console.log(`SCOPE_MUTATION_SEED seed=${seed} candidates=4 sample=${sample.length} normalGuards=14 selectedGuards=4`);
+	expect(sample.length).toBe(CHANGES.length);
+	console.log(`SCOPE_MUTATION_SEED seed=${seed} candidates=${candidates.length} sample=${sample.length} selectedGuards=${new Set(CHANGES.map(({ guard }) => guard)).size}`);
 	const results: MutantResult[] = [];
 	const started = performance.now();
 	for (const mutant of sample) {
-		if (performance.now() - started > 60_000) throw new Error("scope_mutation_budget_exceeded");
+		if (performance.now() - started > 120_000) throw new Error("scope_mutation_budget_exceeded");
 		// The existing child stops at its first failed guard. Selecting exactly one proves this guard actually runs.
-		const spec: GuardSpec = { module: join(ROOT, "test/unit/private-git-scope.guards.ts"), only: mutant.id, timeoutMs: 5_000 };
+		const guard = mutant.id.split("#")[0]!;
+		const spec: GuardSpec = { module: join(ROOT, "test/unit/private-git-scope.guards.ts"), only: guard, timeoutMs: 5_000 };
 		const run = async (candidate: Mutant): Promise<MutantResult> => {
 			const dir = mkdtempSync(join(tmpdir(), "zgw-private-git-mutant-"));
 			try {
 				const changed = [...lines];
 				changed[candidate.line - 1] = candidate.after;
-				writeFileSync(join(dir, "private-strings.ts"), changed.join("\n"));
-				for (const helper of ["dex-strings.ts", "secret-rules.ts", "secret-scan.rules.json", "secret-scan.allow.json"])
-					copyFileSync(join(ROOT, "scripts", helper), join(dir, helper));
+				for (const helper of ["src/security/repo-scan.ts", "src/security/dex-strings.ts", "src/security/terms.ts", "src/security/baseline.ts",
+					"src/runtime/paths.ts", "src/security-allow.ts", "scripts/secret-rules.ts", "scripts/secret-scan.rules.json", "scripts/secret-scan.allow.json"]) {
+					mkdirSync(join(dir, helper, ".."), { recursive: true });
+					copyFileSync(join(ROOT, helper), join(dir, helper));
+				}
+				writeFileSync(join(dir, candidate.file), changed.join("\n"));
 				return { ...candidate, ...await runGuardsInChild(spec, dir) };
 			} finally {
 				rmSync(dir, { recursive: true, force: true });
@@ -52,10 +66,17 @@ test("private Git scope guards kill four fresh-seed source regressions", async (
 		await runControl(mutant, spec, run);
 		const result = await run(mutant);
 		console.log(`SCOPE_MUTANT ${JSON.stringify(result)}`);
-		expect(result.verdict).toBe("killed");
-		expect(result.killedBy?.startsWith(`${mutant.id}: `)).toBe(true);
 		results.push(result);
 	}
-	expect(new Set(results.map(({ killedBy }) => killedBy)).size).toBe(4);
-	console.log(`SCOPE_MUTATION_RESULT seed=${seed} killed=${results.length}/4 survivors=0 actualNormalGuards=4/14`);
-}, 90_000);
+	// A mutant survives when it is not killed, or killed by a guard other than the one it targets.
+	const survivors = results.filter((result) => result.verdict !== "killed" || !result.killedBy?.startsWith(`${result.id.split("#")[0]}: `));
+	const ms = Math.round(performance.now() - started);
+	console.log(`SCOPE_MUTATION_RESULT seed=${seed} killed=${results.length - survivors.length}/${results.length} survivors=${survivors.length} ms=${ms}`);
+	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
+	mkdirSync(dir, { recursive: true });
+	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-private-git-scope-seed${seed}.json`);
+	writeFileSync(file, `${JSON.stringify({ target: "Git object check scope: HEAD, dev, origin/dev and tags (src/security/repo-scan.ts)", seed,
+		candidates: candidates.length, excluded: {}, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
+	console.log(`MUTATION_EVIDENCE ${file.replace(join(import.meta.dir, "../.."), ".")}`);
+	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
+}, 150_000);

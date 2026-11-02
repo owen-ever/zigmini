@@ -1,0 +1,34 @@
+$ bun host/heavy-slot.ts run mutation -- bun run test:mutation persona-web
+슬롯 대기: mutation (사용 중: 21981, 35171)
+슬롯 대기: mutation (사용 중: 21981, 35171)
+슬롯 대기: mutation (사용 중: 21981, 55124)
+슬롯 대기: mutation (사용 중: 21981, 55124)
+슬롯 대기: mutation (사용 중: 21981, 55124)
+슬롯 대기: mutation (사용 중: 21981, 55124)
+슬롯 대기: mutation (사용 중: 21981, 55124)
+$ bun scripts/mutation-run.ts persona-web
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=61394
+bun test v1.4.2 (744846f84)
+
+test/mutation/persona-web.test.ts:
+94 | 		for (const ch of lines[i]!) {
+95 | 			if (ch === "{") { depth++; opened = true; } else if (ch === "}") depth--;
+96 | 		}
+97 | 		if (opened && depth === 0) return [start, i];
+98 | 	}
+99 | 	throw new Error(`mutation_region_unclosed:${anchor}`);
+                ^
+error: mutation_region_unclosed:function parsePlain(raw)
+      at region (~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t10/test/fixtures/mutation.ts:99:12)
+      at enumerateMutants (~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t10/test/fixtures/mutation.ts:124:24)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t10/test/mutation/persona-web.test.ts:37:21)
+(fail) persona web guard tests kill a seeded sample of code mutants of web/personas.js and the hub's persona command filter [2.71ms]
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [15.00ms]
+MUTATION_FILE_FAILED file=persona-web.test.ts seed=unknown
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=0
+error: script "test:mutation" exited with code 1
+error: script "heavy" exited with code 1
+MUT_EXIT=1

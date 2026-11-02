@@ -21,6 +21,8 @@ async function runWebMutant(mutant: Mutant): Promise<MutantResult> {
 		lines[mutant.line - 1] = mutant.after;
 		const target = join(dir, "profile.js");
 		writeFileSync(target, lines.join("\n"));
+		mkdirSync(join(dir, "i18n"));
+		for (const file of ["i18n.js", "i18n/profile.js"]) writeFileSync(join(dir, file), readFileSync(join(ROOT, "web", file)));
 		return { ...mutant, ...await runGuardsInChild(SPEC, dir) };
 	} finally {
 		rmSync(dir, { recursive: true, force: true });

@@ -123,7 +123,7 @@ class MainActivityTest {
 
             // Then: exactly one new request for the same id is loading, remains inert, and resolves to the canonical form.
             assertEquals(listOf(id, id), detailCalls)
-            rule.onNodeWithTag("card-state").assertTextEquals("확인 중…")
+            rule.onNodeWithTag("card-state").assertTextEquals("Checking…")
             rule.onAllNodesWithTag("card-retry").assertCountEquals(0)
             rule.onAllNodesWithTag("decision-submit").assertCountEquals(0)
             loaded.complete(canonical)

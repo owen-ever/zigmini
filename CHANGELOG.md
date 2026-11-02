@@ -4,6 +4,158 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+## 1.0.0-beta.1 - 2026-11-02
+
+Release scope: **1.0.0-beta.1** (first candidate of target 1.0.0, chosen by the operator), Android versionCode **30**.
+Engine `5.1.51-zgw` (upstream OMO `5.1.51`, patch manifest revision 3, immutable build `5.1.51-zgw.3`,
+senpi `2026.10.27-1`, thread schema 10). Ships user-defined agents (improvements 231, 254, 262, 251), the gateway
+security baseline and `zigmini scan` (improvement 232), settings switches and the UI language (improvements 250, 252,
+253), per-tool formal verification install (bug 259), `/compact` (improvement 230), the profile nickname in every
+session (bug 265), the 1M-context compaction fixes in the engine (bugs 234, 237), the memo layout in the app, bugs 260
+and 261, and test repairs (bugs 228, 229, 232, 238-244, 255, 256). Compatibility: updating installs the new engine;
+the database gets additive columns and a table automatically; old `~/.zigmini/personas` data moves to
+`~/.zigmini/agents` without deletion; `zigmini scan` exits 3 until baseline terms are added or imported; the
+app needs the new APK for the switches, Install buttons and memo layout. GitHub CI is replaced by local checks on
+the release commit for this release only (operator authorization); results are in the PR body. Known problems:
+bugs 263 and 264 (test-only failures), 266, 245-248, 235, 236, 258 and improvement 257. See the
+[English release notes](docs/releases/1.0.0-beta.1.md) and [Korean release notes](docs/releases/1.0.0-beta.1.ko.md).
+
+- Bug 259: formal verification is now a settings group title (web and app) with one row per tool; the overall "Use formal verification" switch is gone. A tool that isn't installed shows an Install button that installs only that tool (`POST /api/settings/formal-verification/tools/<id>/install`, trusted web port); the tool switch only chooses whether checks use the installed tool and never installs. An existing settings file whose overall switch was off keeps every tool off after the update; the old overall PUT stays for older apps. The formal verification state gets a `revision` that grows with every published change; the web and the app drop a state older than the shown one, so an Install answer that arrives after a fast failure no longer leaves the row at "Installing…".
+- Docs only: the patch notes record bug 259. With the formal verification master switch off (the default), the TLA+ tool switch is on by default and shows "Not installed", and the settings screen does not say how to install it; the install starts only when the master switch is turned on. Bug 264 gets more evidence: the same fixed-wait timeouts also hit the bug 118 restart test and the reopened-question contract test. No change to the gateway, app or CLI behavior.
+- Bug 265: every main, work and agent session now gets the user's profile nickname at each turn (`src/profile-prompt.ts`, read from `GET /api/profile`), so a fresh install without an installation rule can address the user by it. Main still gets the default agent name; each agent session now gets its own name from its definition ("Your name is ..."), refreshed each turn; work sessions get no assistant name. While the nickname is the built-in default ("Me"/"나") sessions are told that no nickname is set. A gateway that does not answer keeps the last known values. Compatible; no setting or API change.
+- Bug 261: test installs made before improvement 254 (persona renamed to agent) keep their agents. When the gateway starts it copies the old `conversations.persona_id` value into `agent_id` and moves `~/.zigmini/personas` entries (agent folders, `defaults.md`, `.history`, `.trash`, `persona.md` -> `agent.md`) into `~/.zigmini/agents`. Nothing is deleted: the old column and any entry that would collide stay as they are and are logged by count. The store now refuses a second conversation for the same agent (`agent_conversation_exists`).
+- Improvement 262: the web sidebar shows only the main conversation and one conversation per agent. The "+" new conversation button is gone. Conversations made with it earlier are hidden everywhere in the web (a link or inbox item that names one opens main); the gateway keeps their data. The Android app is unchanged (it opens main only). Docs: manual and README (English and Korean).
+- Bug 260: on the web, a language change now also redraws the labels on chat messages that are already shown: the "Read" marker on your newest message, the message tags (Voice, Notice, Question, Permission request) and the "thinking" summary. Before, they kept the old language until a page reload, and new messages kept the old "Read" text too. Web only; the gateway still sends only the read state, and the Android app already redrew these labels. No API change.
+- Docs only: the patch notes record bug 263: the security baseline guard test that expects a setgid (0o2600) file to be refused fails when the temp folder is `/tmp` on macOS, because the system clears the setgid bit there; and bug 264: the update restart contract test sometimes fails because the old bridge does not exit within its fixed 30 second wait (passed on a rerun of the same code). Tests only; no change to the gateway, app or CLI behavior.
+- Bugs 255 and 256 (tests only, plus one English cleanup text): every `bun test` run now loads `test/preload.ts` (`bunfig.toml`), which refuses to start a gateway (`src/main.ts`, `test/fixtures/maintenance-gateway.ts`) or a bridge (`host/omo-bridge/bridge.ts`) whose home would be the installed gateway's `~/.zigmini` or legacy `~/.zigmini-gateway`; the spawn fails with `test_production_home` before the child starts. `test/runtime/session-continuity-protection.test.ts` now gives its gateway the harness home, so it no longer writes a security baseline into `~/.zigmini/secrets`. The GC label test sets the web language itself and passes alone and in the full run. The cleanup reason of old archived agent folders now says "Archived agent folder older than N days" in English, the same name as the web label (Korean unchanged: "N일 지난 에이전트 보관 폴더"). No API or settings change.
+- Docs only: the patch notes record improvement 257, English and Korean output for the terminal CLI (`zigmini doctor`, `rotate-main`, `migrate`, `update` and parts of `launchd.ts`), the scope improvement 253 left out; the setup wizard already has both languages. No change to the gateway, app or CLI behavior.
+- Improvement 253: the gateway server writes its fixed messages for people in the saved UI language (English or Korean, the `language` file of improvement 252; a missing file means English): HTTP `message` fields (update, manual, consent), chat notices and errors (compaction, session switch, recovery, work result notices), question cancel reasons, update progress labels, update results and notifications, `/version` and `/usage` replies, slash command descriptions, notification titles, the schema guard notice, security check hold text, formal verification and voice install texts, cleanup reasons and work watcher notes. The server reads the file each time it makes a message, so a language change needs no restart; a message already in the chat keeps its language. Machine values (`error`/`code` fields, event types), text sent to the engine, log lines, terminal CLI output and stored device names don't change. Profile default names follow the language ("Me"/"나", "Zig"/"지그"); a stored name equal to a built-in default reads as the current default, and a name the user set is kept. Compatibility: an installation without a `language` file now gets English server messages; choose 한국어 in the settings to keep Korean. `scripts/docker-image-check.sh` accepts the `/version` reply in both languages. Tests only: the formal verification guards (improvement 250) now kill every mutant of their regions (one unreachable throw recorded as equivalent), and the usage, update handoff and update text guards check the seconds, `ok: false` and the language of the mutant tree.
+- Improvement 254: the user-defined "persona" feature (improvement 231, never released) is renamed "agent" everywhere: web and app text in English and Korean, manual, README, operator and design docs (`docs/agent-sessions-design.md`), REST API `/api/agents` (was `/api/personas`), internal routes `/internal/agent*`, the database column `conversations.agent_id`, the folder `~/.zigmini/agents` with `<id>/agent.md`, the bridge extension `agent-control`, the tools `zgw_agent_list` and `zgw_agent_history_search`, session role `agent`, events `agent.applied`/`agent.updated`, the cleanup kind `agent-trash`, and code and test names. Zig is now the "default agent" (main); its name and icon setting is the "default agent profile". The English answer button of a question card in the chat is "Submit" (web and app); the composer send button stays "Send". Compatibility: no data migration, because no release had personas. A test install from a dev package keeps an unused `persona_id` column and `~/.zigmini/personas` folder; the gateway starts normally, ignores both, and shows old persona conversations as plain conversations.
+- Improvement 252: settings items for the check of messages to the engine, the output check and formal verification (master and per tool) use switches (`role=switch`) on the web and new Switch rows in the app; each item shows a one or two line summary with the full description in an info tooltip (web) or info dialog (app). New gateway-wide UI language (English or Korean) at `GET/PUT /api/settings/language`, stored in the gateway home `language` file written by the setup wizard (English when missing); web screens, tooltips, app screens and the manual follow it. Compatible: existing settings APIs are unchanged; installs whose wizard language was Korean keep Korean, others start in English. Server-sent fixed messages stay Korean for now (improvement 253).
+- Improvement 251: agent add and edit happen only in the Agents screen. The web sidebar no longer has the "+ Agent" button under the agent group, and the agent chat header no longer has the "Edit" button beside the name. Open the screen with "⋯" beside the group name or "Agents" at the top of the chat, then use "+ Agent" or a row's "Edit". No API or Android change.
+- Improvement 250: the security check group gets a separate output check switch "결과물 검사" (on by default; off makes `zigmini scan` exit 4 without scanning and removes the scan rule from the package agent rules of new sessions; this repository's test:all checks and the check of messages to the engine are not affected) and a formal verification switch (off by default) with one switch per tool (TLA+/TLC 1.7.4 today). Turning formal verification on installs `openjdk@21` with Homebrew (no `brew link`) and the pinned tla2tools.jar (size and SHA-256 checked); a missing Homebrew or a failed install leaves the switch off and shows the cause. New `bun run formal:check` runs the enabled, installed tools and skips the rest. The old "보안검사" button is now "엔진으로 가는 메시지 검사". No migration needed.
+- Docs only: patch notes record improvement 249 (new feature: work status view shows idle, foreground and background apart; background blinks only the lightning particle above the head).
+- Mutation suite repairs (bugs 228, 229, 232, 238-244; tests and test tooling only, no product behavior change):
+  - Bug 228: `test:mutation` makes each file's temp dir under a short base (`ZGW_MUTATION_TMP_BASE`, default `/tmp`, owned by the user's own group so file modes such as setgid survive) so contract-harness socket paths stay under the 103-byte limit; harness-mcp-isolation passes again.
+  - Bug 229: the version mutation guard reads the engine pin from `src/engine/compat.json` instead of the stale 5.1.44 value.
+  - Bug 232: the setup guard checks that an engine-only setup saves the language only when the engine step finishes.
+  - Bug 238: the engine-install store guard uses the pinned thread schema + 1, so the pinned-version pre-check is observable again.
+  - Bug 239: the rpc-host-gc guards start independent fake daemons together and run the process guards together; the unmutated control drops from about 1 s to about 0.55 s (limits unchanged).
+  - Bug 240: a new failover guard keeps an existing `.original` on a selection error.
+  - Bug 241: the fresh-install-check guard covers an option whose value position holds the next `--` option.
+  - Bug 242: the schema-guard guard compares the whole refusal notice.
+  - Bug 243: the agent-history guard sends a non-integer limit and expects the default 20.
+  - Bug 244: a private-strings guard checks that DEX strings skip the text-only patterns (MAC address, NAS volume path).
+- Security check unification (improvement 232, gateway part). The gateway now owns one security baseline:
+  private terms you add in Settings > Security check ("보안 기준"), this Mac's home folder and account name
+  (computed automatically), and the remembered allow values with a scope per value ("transport" only by default;
+  "repository too" only when you switch it on). Every change exports the baseline to
+  `~/.zigmini/secrets/security-baseline.json` (mode 600, folder 700, atomic replace). New `zigmini scan [<repo>]`
+  runs the repository security check for any project from that file without opening the gateway database or
+  starting the gateway: exit 0 clean, 1 findings, 2 usage/input/output error, 3 baseline missing, empty or stale
+  (a weakened check no longer passes silently). Reports show rule, file and line only, never values. New
+  `zigmini security import-baseline` copies the old release list (`~/.zigmini-release/private-strings`) into the
+  baseline over HTTP (counts only). New API `/api/settings/security-check/baseline` (+ `/revision`), `PATCH` scopes on
+  allowed values, and a `security` field in `/api/health`. The Android settings screen lists and deletes baseline
+  terms. The repository scanner moved to `src/security/`; release scripts read the baseline file first. The
+  security inbox (hold/send/remember) and the detection rules, salt and Git-object scope are unchanged.
+  Compatibility: additive DB table and JSON field; after updating, `zigmini scan` exits 3 until terms are added or
+  imported. Other projects (blog, zigmini, radar) switch to `zigmini scan` in separate works.
+- Engine pin moves to OMO 5.1.51 / senpi 2026.10.27-1 (thread schema 10, unchanged). The package selects
+  patched build `5.1.51-zgw.3` (manifest revision 3, seven patches, 68 files). The five 5.1.48 patches are ported
+  (none absorbed upstream). The sixth fixes bug 234: Claude's "Usage credits required for 1M context" refusal is
+  a long-context refusal again (legacy `[1m]` requests retry at the standard window instead of blocking the
+  account), compaction summaries carry the caller session so a limit no longer becomes a shared 60-second block
+  for every session, and "all accounts blocked" keeps the original provider error. The seventh fixes bug 237:
+  with automatic summary model selection on a Claude subscription, summaries go first to the newest Sonnet
+  (today Sonnet 5.5, which opens 1M without usage credits) for every input size, then to the main model (for
+  example Opus 5.5), then to the older Sonnets newest first, then to another model of the provider. A model with a
+  recorded quota or account block is skipped for the next one, and a summary request that such a block stops is
+  tried once on the next model; only when every candidate is blocked does the summary fail, with the first cause. Each model
+  counts only the window it opens without credits, so Sonnet 4.6's credit-gated 1M window is never used and a
+  summary over 200k no longer fails with "Usage credits required for 1M context". Revisions 1 and 2 (`5.1.51-zgw`,
+  `5.1.51-zgw.2`, never released) used Sonnet 4.5 for small inputs and Opus above 200k (revision 1) or failed the
+  summary while Sonnet 5.5 was blocked (revision 2). An explicit `compaction.model` still
+  wins; other providers are unchanged. Installed releases keep their
+  own engine until `zigmini update`; the update installs the new engine. Session, auth and memory files need no
+  migration. README install steps now name `omo-ai@5.1.51`.
+- Docs only: `docs/patch-notes-next.md` records bug 236 (a work's instruction stays queued behind its open
+  required question until the question closes) and bug 237 (main compaction input over 200k tokens needs 1M
+  context and fails without usage credits; this remains after the bug 234 engine fix). No behavior change.
+- Docs only: `docs/patch-notes-next.md` records bug 232 (a setup CLI mutation watcher gap
+  found by the agent-sessions full mutation run). No behavior change.
+- Plan only: `.omo/plans/security-scan-unification.md` turns the improvement 232 design into an executable plan:
+  28 implementation todos in five phases (engine move to `src/security/`, gateway baseline store and export,
+  `zigmini scan`, settings UI, then 블로그 -> 지그미니 -> 레이더 migration as separate works), six final checks,
+  the API contract, mutation-guard bundles and the parity rules for each migration. Owner decisions recorded: hash list
+  only in the gateway repository, one read-only revision GET allowed for work sessions, per-repository OID exception
+  files. The plan passed the high-accuracy plan review on round 13. No product or operation change.
+
+- Docs only: `docs/security-scan-unification-design.md` designs one security baseline owned by the gateway. The
+  security inbox (runtime) and the repository security check would read the same baseline and the same allow list, the
+  gateway would add this Mac's home path and user name automatically, and a new `zigmini scan <repo>` command would run
+  the repository check for every project (work branch + dev scope). The design also covers migrating the release Mac's
+  plain list, the gateway-off fallback file, public-repo exposure (hashes only), another Mac's setup flow, the test scope
+  and a five-step plan. `docs/patch-notes-next.md` improvement 232 records it as 설계 중. No product or operation change.
+
+- Development check: the pre-dev-merge security check (`test:all`, bug 163) now reads Git objects only from the work branch
+  and dev: the current HEAD, the local `dev`, `origin/dev` (each when it exists) and every tag. Other local branches,
+  other remote-tracking branches and PR refs belong to other work and no longer block a merge. Tracked-file checks,
+  detection patterns and `ZGW_PRIVATE_SCAN_GIT_DIR` are unchanged. No product or operation change; no migration.
+
+- Docs only: `docs/patch-notes-next.md` improvement 231 records a review of formal verification tools (TLA+, Alloy, Z3, Dafny, Lean 4, Coq/Rocq) with project candidates, selection rules, cost and licenses checked against the official repositories. No product or operation change.
+- Agent sessions: compaction, manual `/compact`, context overflow, compaction failure,
+  forced rotation and restart recovery are covered for agent chats by a contract suite. A
+  MEMORY.md over the size cap now shows a warning in the agent conversation.
+- Agent sessions: Android regression tests confirm the app stays on the main conversation
+  and ignores agent conversations. No app change.
+- Agent sessions: web agent screens (sidebar group, editor with field origins, defaults,
+  clone, delete with name retype, 보관함 restore, knowledge files and source upload, stale
+  badge with 새 세션). The "/" menu hides skills an agent may not use.
+- Agent sessions: agents can search only their own conversation history
+  (`zgw_agent_history_search`); with `tools.web` on, research notes go to
+  `knowledge/notes/` with source URLs.
+- Agent sessions: gateway restart and update readiness accepts open agent sessions with
+  the same owner and continuity checks as main. Main and work behavior is unchanged.
+- Agent sessions: main gets a read-only `zgw_agent_list` tool (name, description, link;
+  trashed agents are never listed).
+- Agent sessions: the hub opens an agent conversation with its own knowledge folder, model
+  and thinking from the merged definition; a broken definition shows an error instead of opening.
+  Reply notifications for agent chats follow the `notify` field (off by default).
+- Agent sessions: trusted-device REST API `/api/agents` (list, create, edit, clone,
+  delete with name retype, trash restore, common defaults, knowledge file list and `source/`
+  upload). Deleting is refused while the agent conversation has a running turn or open question.
+- Agent sessions: gateway cleanup (GC) lists and removes agent trash entries older than
+  30 days (`agent-trash` kind). Hidden conversation rows stay in the database.
+- Agent sessions: new bridge extension `agent-control` gives agent sessions their
+  instructions, MEMORY.md snapshot and a tool allowlist (no shell or code execution; file
+  writes only inside the agent `knowledge/` folder).
+- Agent sessions: agent file store under `~/.zigmini/agents` with definition history
+  (newest 20), clone, trash (`.trash/`) and restore.
+- Agent sessions: agent definition model and field registry (`src/agent/`): YAML
+  frontmatter definitions, common defaults merge, unknown keys kept, `bash`/`eval` rejected.
+- Agent sessions (improvement 231): conversations get `agent_id` and `hidden` columns
+  (added automatically on start); hidden conversations leave the conversation list but stay
+  recoverable. No migration step needed.
+- Add the agent sessions design draft (improvement 231,
+  `docs/agent-sessions-design.md`): user-defined specialist chats with their own
+  engine session and knowledge folder, separate from the main assistant.
+  Documentation only; no behavior change.
+- App: the open 쪽지 (memo) now hides the chat input and the "새 앱 버전" row and fills
+  the chat area, so the memo shows many lines with the keyboard up. A new 닫기 button
+  (or Back) closes it and brings the input back; tapping beside the memo no longer
+  closes it because the memo now covers the chat. Needs a new APK. No migration.
+- Add `/compact` to gateway chats (improvement 230). The web and app "/" menu
+  now lists it. Sending `/compact` makes the gateway ask the engine to summarize
+  that chat's session right away instead of passing the text to the model;
+  `/compact <text>` adds summary instructions. It's refused with a one-line notice
+  and not queued while an answer, summary, retry or session replacement runs or
+  the engine is disconnected. A failed
+  `/compact` doesn't count toward bug 224's fresh-session rule. No migration.
+- Record the 0.9.0-beta.3 publication results (main merge, tag, npm and GitHub
+  bytes) and remove its shipped items 222-227 from the patch notes. Documentation
+  and evidence only; the tag and package bytes are unchanged.
+
 ## 0.9.0-beta.3 - 2026-10-29
 
 Release scope: **0.9.0-beta.3**, Android versionCode **29**. Engine `5.1.48-zgw`

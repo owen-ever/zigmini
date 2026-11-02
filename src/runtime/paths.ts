@@ -34,6 +34,7 @@ export interface RuntimePorts {
 
 export interface RuntimePaths {
 	readonly home: string;
+	readonly agents: string;
 	readonly layout: Layout;
 	readonly data: string;
 	readonly transcripts: string;
@@ -42,6 +43,9 @@ export interface RuntimePaths {
 	readonly scheduleFile: string;
 	readonly voiceSettingFile: string;
 	readonly securityCheckFile: string;
+	readonly repoSecurityCheckFile: string;
+	readonly formalVerificationFile: string;
+	readonly formalToolsDir: string;
 	readonly logs: string;
 	readonly secrets: string;
 	readonly omoTokenFile: string;
@@ -102,6 +106,7 @@ export function runtimePaths(env: Env = process.env, exists: (path: string) => b
 	const suffix = slotSuffix(slot);
 	return {
 		home,
+		agents: join(home, "agents"),
 		layout,
 		data,
 		transcripts: value(env, "ZGW_TRANSCRIPT_DIR") ?? join(data, "transcripts"),
@@ -110,6 +115,9 @@ export function runtimePaths(env: Env = process.env, exists: (path: string) => b
 		scheduleFile: value(env, "ZGW_SCHEDULE_FILE") ?? join(data, "schedule.json"),
 		voiceSettingFile: value(env, "ZGW_VOICE_SETTING_FILE") ?? join(data, "voice-setting"),
 		securityCheckFile: value(env, "ZGW_SECURITY_CHECK_FILE") ?? join(data, "security-check"),
+		repoSecurityCheckFile: value(env, "ZGW_REPO_SECURITY_CHECK_FILE") ?? join(data, "repo-security-check"),
+		formalVerificationFile: value(env, "ZGW_FORMAL_VERIFICATION_FILE") ?? join(data, "formal-verification.json"),
+		formalToolsDir: value(env, "ZGW_FORMAL_TOOLS_DIR") ?? join(home, "formal-tools"),
 		logs: join(home, "logs"),
 		secrets,
 		omoTokenFile: value(env, "ZGW_OMO_TOKEN_FILE") ?? join(secrets, "omo-ws-token"),
@@ -133,5 +141,13 @@ export function runtimePaths(env: Env = process.env, exists: (path: string) => b
 			stt: port(env, "ZGW_STT_PORT", DEFAULT_PORTS.stt),
 			tts: port(env, "ZGW_TTS_PORT", DEFAULT_PORTS.tts),
 		},
+	};
+}
+
+/** Baseline consumers share runtime home resolution without changing the gateway's existing path object. */
+export function securityBaselinePaths(env: Env = process.env, paths: Pick<RuntimePaths, "secrets"> = runtimePaths(env)) {
+	return {
+		securityBaselineFile: value(env, "ZGW_SECURITY_BASELINE_FILE") ?? join(paths.secrets, "security-baseline.json"),
+		legacyPrivateStringsFile: value(env, "ZIGMINI_PRIVATE_STRINGS") ?? join(value(env, "HOME") ?? homedir(), ".zigmini-release", "private-strings"),
 	};
 }

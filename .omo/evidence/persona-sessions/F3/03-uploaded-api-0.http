@@ -1,0 +1,9 @@
+INVOCATION curl -i --silent --show-error http://127.0.0.1:59076/api/personas
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=utf-8
+Date: Fri, 30 Oct 2026 19:13:51 GMT
+Content-Length: 267
+
+[{"id":"203ca395","name":"면접관","description":"공고 회사의 면접관 역할로 내 이력서 기반 모의 면접을 진행","icon":null,"convId":"cmvvcor1q4","definitionSha":"7ff1ee41268fbdbc7297191cb73555b572941cd652a16b2367f10cd063769c56","stale":false}]
+
+EXIT 0

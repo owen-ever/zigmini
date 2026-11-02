@@ -15,7 +15,7 @@ import { bunAtLeast, mergeConfigEnv } from "../src/cli/setup.ts";
 import { CONSENT_WORD, EXIT_DECLINED } from "../src/consent/consent.ts";
 import { parseVersion } from "../src/update/check.ts";
 import { findPackViolations } from "./package-shape.ts";
-import { tildeHome } from "./private-strings.ts";
+import { tildeHome } from "../src/security/terms.ts";
 import { gradleVersion } from "./release-pack.ts";
 
 export const TODO = 32;

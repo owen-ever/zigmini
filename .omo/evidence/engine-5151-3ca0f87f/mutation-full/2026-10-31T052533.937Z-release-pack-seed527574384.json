@@ -1,0 +1,191 @@
+{
+  "target": "npm-distribution Todo 28 scripts/release-pack.ts",
+  "seed": 527574384,
+  "count": 20,
+  "candidates": 91,
+  "excluded": {},
+  "ms": 21243,
+  "results": [
+    {
+      "id": "scripts/release-pack.ts#statement-deletion#0#return problems;",
+      "file": "scripts/release-pack.ts",
+      "line": 65,
+      "operator": "statement-deletion",
+      "before": "\treturn problems;",
+      "after": "",
+      "killedBy": "a clean tree tagged v<version> passes; a dirty tree and a missing or different tag are reported: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#statement-deletion#0#return { kind: \"error\", detail: \"npm_view_output_unrecognized\" };",
+      "file": "scripts/release-pack.ts",
+      "line": 81,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { kind: \"error\", detail: \"npm_view_output_unrecognized\" };",
+      "after": "",
+      "killedBy": "npm view decides free, ours, taken, owner unknown and error: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#equality-flip#0#else if (apkShaInTarball !== manifest.sha256) problems.push(\"apk_sha256_mismatch: tarball의 APK가 zigmini.apk.json과 다릅니다\");",
+      "file": "scripts/release-pack.ts",
+      "line": 124,
+      "operator": "equality-flip",
+      "before": "\telse if (apkShaInTarball !== manifest.sha256) problems.push(\"apk_sha256_mismatch: tarball의 APK가 zigmini.apk.json과 다릅니다\");",
+      "after": "\telse if (apkShaInTarball === manifest.sha256) problems.push(\"apk_sha256_mismatch: tarball의 APK가 zigmini.apk.json과 다릅니다\");",
+      "killedBy": "the tarball checks report size over the limit, forbidden files and a missing or different APK: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#equality-flip#0#if (user === null) out(LOGIN_HINT);",
+      "file": "scripts/release-pack.ts",
+      "line": 162,
+      "operator": "equality-flip",
+      "before": "\tif (user === null) out(LOGIN_HINT);",
+      "after": "\tif (user !== null) out(LOGIN_HINT);",
+      "killedBy": "a clean tagged repository gives a tarball whose APK matches zigmini.apk.json, an evidence file and the publish command: Expected values to be strictly equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#equality-flip#0#return user === \"\" ? null : user;",
+      "file": "scripts/release-pack.ts",
+      "line": 71,
+      "operator": "equality-flip",
+      "before": "\treturn user === \"\" ? null : user;",
+      "after": "\treturn user !== \"\" ? null : user;",
+      "killedBy": "npm whoami gives the user only on success with a name: Expected values to be strictly equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#statement-deletion#0#if (!entry || typeof entry.filename !== \"string\" || typeof entry.size !== \"number\" || !Array.isArray(entry.files)) throw new Error(\"npm_pack_output_unrecognized\");",
+      "file": "scripts/release-pack.ts",
+      "line": 110,
+      "operator": "statement-deletion",
+      "before": "\tif (!entry || typeof entry.filename !== \"string\" || typeof entry.size !== \"number\" || !Array.isArray(entry.files)) throw new Error(\"npm_pack_output_unrecognized\");",
+      "after": "",
+      "killedBy": "npm pack --json output is parsed and anything else is refused: []"
+    },
+    {
+      "id": "scripts/release-pack.ts#equality-flip#0#if (deps.privateList === null) problems.push(\"private_list_missing: 개인 문자열 목록(~/.zigmini-release/private-strings 또는 ZIGMINI_PRIVATE_STRINGS)이 없습니다\");",
+      "file": "scripts/release-pack.ts",
+      "line": 177,
+      "operator": "equality-flip",
+      "before": "\tif (deps.privateList === null) problems.push(\"private_list_missing: 개인 문자열 목록(~/.zigmini-release/private-strings 또는 ZIGMINI_PRIVATE_STRINGS)이 없습니다\");",
+      "after": "\tif (deps.privateList !== null) problems.push(\"private_list_missing: 개인 문자열 목록(~/.zigmini-release/private-strings 또는 ZIGMINI_PRIVATE_STRINGS)이 없습니다\");",
+      "killedBy": "a clean tagged repository gives a tarball whose APK matches zigmini.apk.json, an evidence file and the publish command: release-pack: private_list_missing: 개인 문자열 목록(~/.zigmini-release/private-strings 또는 ZIGMINI_PRIVATE_STRINGS)이 없습니다"
+    },
+    {
+      "id": "scripts/release-pack.ts#equality-flip#0#if (!entry || typeof entry.filename !== \"string\" || typeof entry.size !== \"number\" || !Array.isArray(entry.files)) throw new Error(\"npm_pack_output_unrecognized\");",
+      "file": "scripts/release-pack.ts",
+      "line": 110,
+      "operator": "equality-flip",
+      "before": "\tif (!entry || typeof entry.filename !== \"string\" || typeof entry.size !== \"number\" || !Array.isArray(entry.files)) throw new Error(\"npm_pack_output_unrecognized\");",
+      "after": "\tif (!entry || typeof entry.filename === \"string\" || typeof entry.size !== \"number\" || !Array.isArray(entry.files)) throw new Error(\"npm_pack_output_unrecognized\");",
+      "killedBy": "npm pack --json output is parsed and anything else is refused: npm_pack_output_unrecognized"
+    },
+    {
+      "id": "scripts/release-pack.ts#equality-flip#0#if (tags.code !== 0) return fail([`git_failed: ${firstLine(tags.stderr)}`]);",
+      "file": "scripts/release-pack.ts",
+      "line": 173,
+      "operator": "equality-flip",
+      "before": "\tif (tags.code !== 0) return fail([`git_failed: ${firstLine(tags.stderr)}`]);",
+      "after": "\tif (tags.code === 0) return fail([`git_failed: ${firstLine(tags.stderr)}`]);",
+      "killedBy": "a clean tagged repository gives a tarball whose APK matches zigmini.apk.json, an evidence file and the publish command: release-pack: git_failed: "
+    },
+    {
+      "id": "scripts/release-pack.ts#equality-flip#0#if (shipped.version !== notice.version) problems.push(`permission_notice_version: package.json ${String(shipped.version)} != ${NOTICE_REFERENCE} ${notice.version}`);",
+      "file": "scripts/release-pack.ts",
+      "line": 101,
+      "operator": "equality-flip",
+      "before": "\tif (shipped.version !== notice.version) problems.push(`permission_notice_version: package.json ${String(shipped.version)} != ${NOTICE_REFERENCE} ${notice.version}`);",
+      "after": "\tif (shipped.version === notice.version) problems.push(`permission_notice_version: package.json ${String(shipped.version)} != ${NOTICE_REFERENCE} ${notice.version}`);",
+      "killedBy": "the shipped permission notice must equal the reference in version, text and sha256: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#equality-flip#0#if (porcelain.trim() !== \"\") problems.push(\"dirty_tree: 커밋하지 않은 변경이나 추적하지 않는 파일이 있습니다\");",
+      "file": "scripts/release-pack.ts",
+      "line": 63,
+      "operator": "equality-flip",
+      "before": "\tif (porcelain.trim() !== \"\") problems.push(\"dirty_tree: 커밋하지 않은 변경이나 추적하지 않는 파일이 있습니다\");",
+      "after": "\tif (porcelain.trim() === \"\") problems.push(\"dirty_tree: 커밋하지 않은 변경이나 추적하지 않는 파일이 있습니다\");",
+      "killedBy": "a clean tree tagged v<version> passes; a dirty tree and a missing or different tag are reported: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#statement-deletion#0#return fail([`name_taken: npm 이름 ${PACKAGE_NAME}의 maintainers에 ${user}가 없습니다. @${user}/${PACKAGE_NAME}로 바꿀지 사용자에게 묻습니다`]);",
+      "file": "scripts/release-pack.ts",
+      "line": 166,
+      "operator": "statement-deletion",
+      "before": "\t\treturn fail([`name_taken: npm 이름 ${PACKAGE_NAME}의 maintainers에 ${user}가 없습니다. @${user}/${PACKAGE_NAME}로 바꿀지 사용자에게 묻습니다`]);",
+      "after": "",
+      "killedBy": "a secret in a packed file, a taken name or a registry error stops before the APK build: release-pack: dist/release/zigmini-1.2.3-beta.4.tgz 1782 bytes sha256 746c9102e063c8fa2cafef7188058a01b83c6ea82ff917426262e226356c1e87"
+    },
+    {
+      "id": "scripts/release-pack.ts#negation-removal#0#if (!entry || typeof entry.filename !== \"string\" || typeof entry.size !== \"number\" || !Array.isArray(entry.files)) throw new Error(\"npm_pack_output_unrecognized\");",
+      "file": "scripts/release-pack.ts",
+      "line": 110,
+      "operator": "negation-removal",
+      "before": "\tif (!entry || typeof entry.filename !== \"string\" || typeof entry.size !== \"number\" || !Array.isArray(entry.files)) throw new Error(\"npm_pack_output_unrecognized\");",
+      "after": "\tif (entry || typeof entry.filename !== \"string\" || typeof entry.size !== \"number\" || !Array.isArray(entry.files)) throw new Error(\"npm_pack_output_unrecognized\");",
+      "killedBy": "npm pack --json output is parsed and anything else is refused: npm_pack_output_unrecognized"
+    },
+    {
+      "id": "scripts/release-pack.ts#statement-deletion#0#if (dry.code !== 0) return fail([`npm_pack_failed: ${firstLine(dry.stderr)}`]);",
+      "file": "scripts/release-pack.ts",
+      "line": 185,
+      "operator": "statement-deletion",
+      "before": "\t\tif (dry.code !== 0) return fail([`npm_pack_failed: ${firstLine(dry.stderr)}`]);",
+      "after": "",
+      "killedBy": "a failed git, npm pack --dry-run or npm pack stops with the first error line and leaves no tarball: 발행 전에 `npm login`이 필요합니다"
+    },
+    {
+      "id": "scripts/release-pack.ts#equality-flip#0#if (android === null) problems.push(`gradle_version_unreadable: ${GRADLE_FILE}`);",
+      "file": "scripts/release-pack.ts",
+      "line": 178,
+      "operator": "equality-flip",
+      "before": "\tif (android === null) problems.push(`gradle_version_unreadable: ${GRADLE_FILE}`);",
+      "after": "\tif (android !== null) problems.push(`gradle_version_unreadable: ${GRADLE_FILE}`);",
+      "killedBy": "a clean tagged repository gives a tarball whose APK matches zigmini.apk.json, an evidence file and the publish command: release-pack: gradle_version_unreadable: android/app/build.gradle.kts"
+    },
+    {
+      "id": "scripts/release-pack.ts#equality-flip#0#npm: { loggedIn: user !== null, name: name.kind },",
+      "file": "scripts/release-pack.ts",
+      "line": 215,
+      "operator": "equality-flip",
+      "before": "\t\t\tnpm: { loggedIn: user !== null, name: name.kind },",
+      "after": "\t\t\tnpm: { loggedIn: user === null, name: name.kind },",
+      "killedBy": "a clean tagged repository gives a tarball whose APK matches zigmini.apk.json, an evidence file and the publish command: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#negation-removal#1#if (!entry || typeof entry.filename !== \"string\" || typeof entry.size !== \"number\" || !Array.isArray(entry.files)) throw new Error(\"npm_pack_output_unrecognized\");",
+      "file": "scripts/release-pack.ts",
+      "line": 110,
+      "operator": "negation-removal",
+      "before": "\tif (!entry || typeof entry.filename !== \"string\" || typeof entry.size !== \"number\" || !Array.isArray(entry.files)) throw new Error(\"npm_pack_output_unrecognized\");",
+      "after": "\tif (!entry || typeof entry.filename !== \"string\" || typeof entry.size !== \"number\" || Array.isArray(entry.files)) throw new Error(\"npm_pack_output_unrecognized\");",
+      "killedBy": "npm pack --json output is parsed and anything else is refused: npm_pack_output_unrecognized"
+    },
+    {
+      "id": "scripts/release-pack.ts#equality-flip#0#if (shipped.sha256 !== noticeSha256(notice.text)) problems.push(\"permission_notice_sha256: package.json의 sha256이 안내문과 맞지 않습니다\");",
+      "file": "scripts/release-pack.ts",
+      "line": 103,
+      "operator": "equality-flip",
+      "before": "\tif (shipped.sha256 !== noticeSha256(notice.text)) problems.push(\"permission_notice_sha256: package.json의 sha256이 안내문과 맞지 않습니다\");",
+      "after": "\tif (shipped.sha256 === noticeSha256(notice.text)) problems.push(\"permission_notice_sha256: package.json의 sha256이 안내문과 맞지 않습니다\");",
+      "killedBy": "the shipped permission notice must equal the reference in version, text and sha256: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#boolean-flip#0#rmSync(scratch, { recursive: true });",
+      "file": "scripts/release-pack.ts",
+      "line": 233,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(scratch, { recursive: true });",
+      "after": "\t\trmSync(scratch, { recursive: false });",
+      "killedBy": "a clean tagged repository gives a tarball whose APK matches zigmini.apk.json, an evidence file and the publish command: Path is a directory: rm returned EISDIR (is a directory) /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-kiLyv9/zgw-release-pack-4allLJ"
+    },
+    {
+      "id": "scripts/release-pack.ts#equality-flip#0#if (code === null || name === null) return null;",
+      "file": "scripts/release-pack.ts",
+      "line": 92,
+      "operator": "equality-flip",
+      "before": "\tif (code === null || name === null) return null;",
+      "after": "\tif (code !== null || name === null) return null;",
+      "killedBy": "the Gradle versionCode and versionName are read and a missing one gives null: Expected values to be strictly deep-equal:"
+    }
+  ],
+  "survivors": []
+}

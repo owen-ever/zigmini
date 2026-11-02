@@ -1,0 +1,47 @@
+{
+  "seed": 20807051,
+  "candidates": [
+    {
+      "id": "src/omo/client.ts#event-suppression#0#this.handlers.onEvent(record as OmoEvent);",
+      "file": "src/omo/client.ts",
+      "line": 259,
+      "operator": "event-suppression",
+      "before": "\t\tthis.handlers.onEvent(record as OmoEvent);",
+      "after": "\t\tif (false) this.handlers.onEvent(record as OmoEvent);"
+    },
+    {
+      "id": "src/omo/client.ts#statement-deletion#0#this.handlers.onEvent(record as OmoEvent);",
+      "file": "src/omo/client.ts",
+      "line": 259,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.handlers.onEvent(record as OmoEvent);",
+      "after": ""
+    }
+  ],
+  "excluded": {},
+  "control": {
+    "id": "control-src/omo/client.ts",
+    "file": "src/omo/client.ts",
+    "line": 259,
+    "operator": "event-suppression",
+    "before": "\t\tthis.handlers.onEvent(record as OmoEvent);",
+    "after": "\t\tthis.handlers.onEvent(record as OmoEvent);",
+    "killedBy": null,
+    "verdict": "survived",
+    "ms": 42
+  },
+  "results": [
+    {
+      "id": "src/omo/client.ts#event-suppression#0#this.handlers.onEvent(record as OmoEvent);",
+      "file": "src/omo/client.ts",
+      "line": 259,
+      "operator": "event-suppression",
+      "before": "\t\tthis.handlers.onEvent(record as OmoEvent);",
+      "after": "\t\tif (false) this.handlers.onEvent(record as OmoEvent);",
+      "killedBy": "omo-client-delivers-correlated-notify-over-websocket: notify_delivery_timeout",
+      "verdict": "killed",
+      "ms": 1048
+    }
+  ],
+  "survivors": []
+}

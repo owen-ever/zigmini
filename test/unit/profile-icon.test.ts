@@ -1,9 +1,12 @@
-import { expect, test } from "bun:test";
+import { beforeEach, expect, test } from "bun:test";
+import { setLanguage } from "../../web/i18n.js";
 import * as icon from "../../src/profile-icon.ts";
 import {
 	AGENT_ICON_KEY, agentIconUrl, DEFAULT_AGENT_ICON, ICON_MAX_BYTES, ICON_TYPES, iconFileProblem, readAgentIcon, squareCrop, writeAgentIcon,
 } from "../../web/agent-icon.js";
 import { GUARDS } from "./profile-icon.guards.ts";
+
+beforeEach(() => setLanguage("ko"));
 
 for (const guard of GUARDS) test(`improvement 60 guard: ${guard.name}`, () => guard.run(icon));
 

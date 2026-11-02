@@ -1,0 +1,136 @@
+{
+  "task": 9,
+  "source": "bash_10, PERSONA_COMPACTION_MUTATION_JSON",
+  "seed": 989258788,
+  "killed": 12,
+  "survived": 0,
+  "excluded": {},
+  "control_ms": 112,
+  "mutant_timeout_ms": 10000,
+  "entry_budget_ms": 120000,
+  "new_behavior_cases": 13,
+  "watcher_cases": 4,
+  "watcher_fraction": "4/13 (30.8%)",
+  "results": [
+    {
+      "file": "src/hub.ts",
+      "line": 2921,
+      "operator": "boolean-flip",
+      "before": "this.emit(conv.id, \"persona.applied\", { sha: persona.sha, at: new Date(this.now()).toISOString(), notify: persona.fields.notify === true });",
+      "after": "this.emit(conv.id, \"persona.applied\", { sha: persona.sha, at: new Date(this.now()).toISOString(), notify: persona.fields.notify === false });",
+      "killedBy": "new-persona-warning-and-sha-publish-once-not-on-main-or-reattach: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "file": "src/hub.ts",
+      "line": 2919,
+      "operator": "logical-flip",
+      "before": "if (persona && data.attached !== true) {",
+      "after": "if (persona || data.attached !== true) {",
+      "killedBy": "new-persona-warning-and-sha-publish-once-not-on-main-or-reattach: undefined is not an object (evaluating 'persona.sha')",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "file": "src/hub.ts",
+      "line": 2919,
+      "operator": "equality-flip",
+      "before": "if (persona && data.attached !== true) {",
+      "after": "if (persona && data.attached === true) {",
+      "killedBy": "new-persona-warning-and-sha-publish-once-not-on-main-or-reattach: null == true",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "file": "src/hub.ts",
+      "line": 2921,
+      "operator": "equality-flip",
+      "before": "this.emit(conv.id, \"persona.applied\", { sha: persona.sha, at: new Date(this.now()).toISOString(), notify: persona.fields.notify === true });",
+      "after": "this.emit(conv.id, \"persona.applied\", { sha: persona.sha, at: new Date(this.now()).toISOString(), notify: persona.fields.notify !== true });",
+      "killedBy": "new-persona-warning-and-sha-publish-once-not-on-main-or-reattach: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "file": "host/omo-bridge/persona-control.ts",
+      "line": 131,
+      "operator": "negation-removal",
+      "before": "if (!ready) startupWarnings.push({ code, message });",
+      "after": "if (ready) startupWarnings.push({ code, message });",
+      "killedBy": "startup-warning-snapshot-survives-open-but-clears-on-next-start: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "file": "host/omo-bridge/persona-control.ts",
+      "line": 89,
+      "operator": "statement-deletion",
+      "before": "if (held && !ours && live(held.pid)) return false;",
+      "after": "",
+      "killedBy": "lock-handover-denies-overlap-and-old-shutdown-cannot-release-new-owner: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "file": "host/omo-bridge/persona-control.ts",
+      "line": 89,
+      "operator": "logical-flip",
+      "before": "if (held && !ours && live(held.pid)) return false;",
+      "after": "if (held && !ours || live(held.pid)) return false;",
+      "killedBy": "startup-warning-snapshot-survives-open-but-clears-on-next-start: undefined is not an object (evaluating 'held.pid')",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "file": "host/omo-bridge/persona-control.ts",
+      "line": 89,
+      "operator": "logical-flip",
+      "before": "if (held && !ours && live(held.pid)) return false;",
+      "after": "if (held || !ours && live(held.pid)) return false;",
+      "killedBy": "startup-warning-snapshot-survives-open-but-clears-on-next-start: undefined is not an object (evaluating 'held.pid')",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "file": "host/omo-bridge/persona-control.ts",
+      "line": 89,
+      "operator": "boolean-flip",
+      "before": "if (held && !ours && live(held.pid)) return false;",
+      "after": "if (held && !ours && live(held.pid)) return true;",
+      "killedBy": "lock-handover-denies-overlap-and-old-shutdown-cannot-release-new-owner: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "file": "host/omo-bridge/persona-control.ts",
+      "line": 87,
+      "operator": "equality-flip",
+      "before": "const ours = held?.sessionId === sessionId && held.pid === process.pid;",
+      "after": "const ours = held?.sessionId !== sessionId && held.pid === process.pid;",
+      "killedBy": "startup-warning-snapshot-survives-open-but-clears-on-next-start: undefined is not an object (evaluating 'held.pid')",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "file": "host/omo-bridge/persona-control.ts",
+      "line": 87,
+      "operator": "logical-flip",
+      "before": "const ours = held?.sessionId === sessionId && held.pid === process.pid;",
+      "after": "const ours = held?.sessionId === sessionId || held.pid === process.pid;",
+      "killedBy": "startup-warning-snapshot-survives-open-but-clears-on-next-start: undefined is not an object (evaluating 'held.pid')",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "file": "host/omo-bridge/persona-control.ts",
+      "line": 87,
+      "operator": "equality-flip",
+      "before": "const ours = held?.sessionId === sessionId && held.pid === process.pid;",
+      "after": "const ours = held?.sessionId === sessionId && held.pid !== process.pid;",
+      "killedBy": "startup-warning-snapshot-survives-open-but-clears-on-next-start: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    }
+  ]
+}

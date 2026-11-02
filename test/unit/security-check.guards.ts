@@ -44,7 +44,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "each-kind-is-counted-without-values", run: (m) => {
 		const findings = checker(m).scan([`${SAMPLES.github} ${SAMPLES.home} ${SAMPLES.ip} ${SAMPLES.ip}`, `${SAMPLES.email}\n${SAMPLES.privateKey}`]);
 		deepStrictEqual(findings.map((f) => [f.kind, f.count]), [["private-key", 1], ["token", 1], ["home-path", 1], ["internal-address", 2], ["email", 1]]);
-		strictEqual(findings[0]!.label, "비밀키");
+		strictEqual(findings[0]!.label, "Private key");
 		const text = JSON.stringify(findings);
 		for (const value of [SAMPLES.github, SAMPLES.ip, SAMPLES.email, "alice"]) ok(!text.includes(value), "a value leaked");
 	} },
@@ -64,10 +64,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "unknown-rule-and-empty-match-are-safe", run: (m) => {
 		const c = new m.check.SecurityChecker([{ id: "custom", severity: "secret", pattern: "x*", flags: "g" }, { id: "word", severity: "secret", pattern: "zz", flags: "y" }]);
-		deepStrictEqual(c.scan(["axxa zz zz"]), [{ kind: "other", label: "기타 보안 값", count: 3 }]);
+		deepStrictEqual(c.scan(["axxa zz zz"]), [{ kind: "other", label: "Other security value", count: 3 }]);
 		const stars = new m.check.SecurityChecker([{ id: "custom", severity: "secret", pattern: "x*" }]);
 		deepStrictEqual(stars.scan(["ax"]).map((f) => f.count), [1]);
-		strictEqual(m.check.findingSummary([{ kind: "token", label: "토큰·API 키", count: 2 }, { kind: "email", label: "이메일 주소", count: 1 }]), "토큰·API 키 2건, 이메일 주소 1건");
+		strictEqual(m.check.findingSummary([{ kind: "token", label: "토큰·API 키", count: 2 }, { kind: "email", label: "이메일 주소", count: 1 }]), "토큰·API 키: 2, 이메일 주소: 1");
 	} },
 	{ name: "guard-default-on-off-file-and-persisted-set", run: (m) => withDir((dir) => {
 		const file = join(dir, "security-check");
@@ -103,7 +103,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			ok(error instanceof m.check.SecurityCheckError);
 			strictEqual(error.code, "security_check_blocked");
 			held = error.held;
-			ok(error.message.includes("홈 폴더 경로 1건"));
+			ok(error.message.includes("Home folder path: 1"));
 			ok(!error.message.includes("alice"));
 			return true;
 		});

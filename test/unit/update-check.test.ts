@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as doctor from "../../src/cli/doctor.ts";
+import * as text from "../../src/server-text.ts";
 import * as launchd from "../../src/cli/launchd.ts";
 import { installKind } from "../../src/runtime/install-kind.ts";
 import * as check from "../../src/update/check.ts";
@@ -13,7 +14,7 @@ import { GUARDS } from "./update-check.guards.ts";
 // Plan Todo 22: the new version check. The decisions run through the guards; these tests add a real HTTP registry
 // (a local fake, the package is not on npm yet), the install kind decision and the doctor wiring.
 
-for (const guard of GUARDS) test(`update-check guard: ${guard.name}`, () => guard.run({ check, doctor }));
+for (const guard of GUARDS) test(`update-check guard: ${guard.name}`, () => guard.run({ check, doctor, text }));
 
 let answer: { status: number; body: unknown } = { status: 200, body: {} };
 const requests: string[] = [];
@@ -47,7 +48,7 @@ test("a local fake registry at ZIGMINI_REGISTRY_URL answers the checker over HTT
 	answer = { status: 500, body: { error: "down" } };
 	await checker.check();
 	expect(published).toHaveLength(1);
-	expect(checker.status()).toMatchObject({ latest: "0.7.0-beta.15", available: true, error: "레지스트리 HTTP 500" });
+	expect(checker.status()).toMatchObject({ latest: "0.7.0-beta.15", available: true, error: "Registry HTTP 500" });
 });
 
 test("the install kind decides the update button: npm under Bun's global folder, checkout elsewhere", async () => {

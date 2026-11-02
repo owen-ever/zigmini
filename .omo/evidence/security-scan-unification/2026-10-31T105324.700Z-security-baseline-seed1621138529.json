@@ -1,0 +1,245 @@
+{
+  "target": [
+    "src/security/baseline.ts",
+    "src/store.ts"
+  ],
+  "seed": 1621138529,
+  "count": 20,
+  "candidates": 157,
+  "excluded": {},
+  "control": {
+    "id": "control-src/store.ts",
+    "file": "src/store.ts",
+    "line": 688,
+    "operator": "default-scopes-change",
+    "before": "\t\t\t\t\treturn { ...value, scopes: value.scopes ?? [\"transport\"] };",
+    "after": "\t\t\t\t\treturn { ...value, scopes: value.scopes ?? [\"transport\"] };",
+    "killedBy": null,
+    "verdict": "survived",
+    "ms": 87
+  },
+  "ms": 2111,
+  "results": [
+    {
+      "id": "src/store.ts#default-scopes-change#0#return { ...value, scopes: value.scopes ?? [\"transport\"] };",
+      "file": "src/store.ts",
+      "line": 688,
+      "operator": "default-scopes-change",
+      "before": "\t\t\t\t\treturn { ...value, scopes: value.scopes ?? [\"transport\"] };",
+      "after": "\t\t\t\t\treturn { ...value, scopes: value.scopes ?? [\"repo\"] };",
+      "killedBy": "legacy-scopes-default-to-transport-without-rewriting-json: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/store.ts#revision-step-change#0#this.db.query(\"UPDATE security_allow_revision SET revision = revision + 1 WHERE id = 1\").run();",
+      "file": "src/store.ts",
+      "line": 715,
+      "operator": "revision-step-change",
+      "before": "\t\t\tthis.db.query(\"UPDATE security_allow_revision SET revision = revision + 1 WHERE id = 1\").run();",
+      "after": "\t\t\tthis.db.query(\"UPDATE security_allow_revision SET revision = revision + 2 WHERE id = 1\").run();",
+      "killedBy": "terms-create-persist-and-share-one-revision: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/store.ts#revision-step-change#0#return { revision: revision + 1, term };",
+      "file": "src/store.ts",
+      "line": 716,
+      "operator": "revision-step-change",
+      "before": "\t\t\treturn { revision: revision + 1, term };",
+      "after": "\t\t\treturn { revision: revision + 2, term };",
+      "killedBy": "terms-create-persist-and-share-one-revision: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/store.ts#revision-step-change#0#revision++;",
+      "file": "src/store.ts",
+      "line": 727,
+      "operator": "revision-step-change",
+      "before": "\t\t\t\trevision++;",
+      "after": "\t\t\t\trevision += 2;",
+      "killedBy": "term-delete-increments-only-for-existing-row-and-detects-conflict: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/store.ts#revision-step-change#0#return { revision: revision + 1, value };",
+      "file": "src/store.ts",
+      "line": 745,
+      "operator": "revision-step-change",
+      "before": "\t\t\treturn { revision: revision + 1, value };",
+      "after": "\t\t\treturn { revision: revision + 2, value };",
+      "killedBy": "scope-updates-persist-and-share-term-and-delete-revisions: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "src/security/baseline.ts#equality-flip#0#if (input.schemaVersion !== SCHEMA_VERSION) return { ok: false, error: \"unsupported\" };",
+      "file": "src/security/baseline.ts",
+      "line": 68,
+      "operator": "equality-flip",
+      "before": "\tif (input.schemaVersion !== SCHEMA_VERSION) return { ok: false, error: \"unsupported\" };",
+      "after": "\tif (input.schemaVersion === SCHEMA_VERSION) return { ok: false, error: \"unsupported\" };",
+      "killedBy": "parse-roundtrip-preserves-the-file-contract: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/security/baseline.ts#equality-flip#0#if ((entry.mode & 0o7777) !== 0o600 || entry.uid !== process.getuid?.()) return { ok: false, error: \"insecure\" };",
+      "file": "src/security/baseline.ts",
+      "line": 129,
+      "operator": "equality-flip",
+      "before": "\t\tif ((entry.mode & 0o7777) !== 0o600 || entry.uid !== process.getuid?.()) return { ok: false, error: \"insecure\" };",
+      "after": "\t\tif ((entry.mode & 0o7777) === 0o600 || entry.uid !== process.getuid?.()) return { ok: false, error: \"insecure\" };",
+      "killedBy": "read-reports-all-six-errors-without-echoing-input: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/security/baseline.ts#equality-flip#1#if ((entry.mode & 0o7777) !== 0o600 || entry.uid !== process.getuid?.()) return { ok: false, error: \"insecure\" };",
+      "file": "src/security/baseline.ts",
+      "line": 129,
+      "operator": "equality-flip",
+      "before": "\t\tif ((entry.mode & 0o7777) !== 0o600 || entry.uid !== process.getuid?.()) return { ok: false, error: \"insecure\" };",
+      "after": "\t\tif ((entry.mode & 0o7777) !== 0o600 || entry.uid === process.getuid?.()) return { ok: false, error: \"insecure\" };",
+      "killedBy": "read-reports-all-six-errors-without-echoing-input: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/security/baseline.ts#logical-flip#0#|| !Array.isArray(entry.scopes)",
+      "file": "src/security/baseline.ts",
+      "line": 81,
+      "operator": "logical-flip",
+      "before": "\t\t\t|| !Array.isArray(entry.scopes)",
+      "after": "\t\t\t&& !Array.isArray(entry.scopes)",
+      "killedBy": "parse-rejects-invalid-json-and-field-types-without-values: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/security/baseline.ts#logical-flip#1#if (!record(entry) || typeof entry.value !== \"string\" || entry.value.trim().length === 0",
+      "file": "src/security/baseline.ts",
+      "line": 80,
+      "operator": "logical-flip",
+      "before": "\t\tif (!record(entry) || typeof entry.value !== \"string\" || entry.value.trim().length === 0",
+      "after": "\t\tif (!record(entry) || typeof entry.value !== \"string\" && entry.value.trim().length === 0",
+      "killedBy": "parse-rejects-invalid-json-and-field-types-without-values: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/security/baseline.ts#boolean-flip#0#if (!opened.isFile()) return { ok: false, error: \"unreadable\" };",
+      "file": "src/security/baseline.ts",
+      "line": 134,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (!opened.isFile()) return { ok: false, error: \"unreadable\" };",
+      "after": "\t\t\tif (!opened.isFile()) return { ok: true, error: \"unreadable\" };",
+      "killedBy": "read-rejects-a-nonregular-opened-descriptor: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/security/baseline.ts#boolean-flip#0#if (env.ZGW_SECURITY_BASELINE_FILE) return { kind: \"baseline\", path: env.ZGW_SECURITY_BASELINE_FILE, explicit: true };",
+      "file": "src/security/baseline.ts",
+      "line": 116,
+      "operator": "boolean-flip",
+      "before": "\tif (env.ZGW_SECURITY_BASELINE_FILE) return { kind: \"baseline\", path: env.ZGW_SECURITY_BASELINE_FILE, explicit: true };",
+      "after": "\tif (env.ZGW_SECURITY_BASELINE_FILE) return { kind: \"baseline\", path: env.ZGW_SECURITY_BASELINE_FILE, explicit: false };",
+      "killedBy": "resolve-explicit-sources-never-fall-through-to-existing-defaults: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/security/baseline.ts#boolean-flip#0#if (error.code === \"ENOENT\") return { ok: false, error: \"missing\" };",
+      "file": "src/security/baseline.ts",
+      "line": 140,
+      "operator": "boolean-flip",
+      "before": "\t\tif (error.code === \"ENOENT\") return { ok: false, error: \"missing\" };",
+      "after": "\t\tif (error.code === \"ENOENT\") return { ok: true, error: \"missing\" };",
+      "killedBy": "resolve-explicit-sources-never-fall-through-to-existing-defaults: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/security/baseline.ts#statement-deletion#0#if (env.ZIGMINI_PRIVATE_STRINGS) return legacyListSource(env.ZIGMINI_PRIVATE_STRINGS);",
+      "file": "src/security/baseline.ts",
+      "line": 118,
+      "operator": "statement-deletion",
+      "before": "\tif (env.ZIGMINI_PRIVATE_STRINGS) return legacyListSource(env.ZIGMINI_PRIVATE_STRINGS);",
+      "after": "",
+      "killedBy": "resolve-selects-default-before-legacy-without-validating-content: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/security/baseline.ts#logical-flip#0#if (!record(input) || !Number.isSafeInteger(input.schemaVersion)) return { ok: false, error: \"invalid\" };",
+      "file": "src/security/baseline.ts",
+      "line": 67,
+      "operator": "logical-flip",
+      "before": "\tif (!record(input) || !Number.isSafeInteger(input.schemaVersion)) return { ok: false, error: \"invalid\" };",
+      "after": "\tif (!record(input) && !Number.isSafeInteger(input.schemaVersion)) return { ok: false, error: \"invalid\" };",
+      "killedBy": "parse-rejects-invalid-json-and-field-types-without-values: null is not an object (evaluating 'input.schemaVersion')",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/security/baseline.ts#boolean-flip#0#return { ok: false, error: \"invalid\" };",
+      "file": "src/security/baseline.ts",
+      "line": 76,
+      "operator": "boolean-flip",
+      "before": "\t\treturn { ok: false, error: \"invalid\" };",
+      "after": "\t\treturn { ok: true, error: \"invalid\" };",
+      "killedBy": "parse-rejects-invalid-json-and-field-types-without-values: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/security/baseline.ts#statement-deletion#0#if ((opened.mode & 0o7777) !== 0o600 || opened.uid !== process.getuid?.()) return { ok: false, error: \"insecure\" };",
+      "file": "src/security/baseline.ts",
+      "line": 135,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif ((opened.mode & 0o7777) !== 0o600 || opened.uid !== process.getuid?.()) return { ok: false, error: \"insecure\" };",
+      "after": "",
+      "killedBy": "read-requires-exact-0600-mode-and-a-regular-owned-file: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/security/baseline.ts#equality-flip#1#|| !entry.scopes.every((scope): scope is \"transport\" | \"repo\" => scope === \"transport\" || scope === \"repo\")",
+      "file": "src/security/baseline.ts",
+      "line": 82,
+      "operator": "equality-flip",
+      "before": "\t\t\t|| !entry.scopes.every((scope): scope is \"transport\" | \"repo\" => scope === \"transport\" || scope === \"repo\")",
+      "after": "\t\t\t|| !entry.scopes.every((scope): scope is \"transport\" | \"repo\" => scope === \"transport\" || scope !== \"repo\")",
+      "killedBy": "parse-roundtrip-preserves-the-file-contract: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#return { revision: revision + 1, term };",
+      "file": "src/store.ts",
+      "line": 716,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn { revision: revision + 1, term };",
+      "after": "",
+      "killedBy": "terms-create-persist-and-share-one-revision: undefined is not an object (evaluating 'first.revision')",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/security/baseline.ts#statement-deletion#0#if (error instanceof Error) return { ok: false, error: \"write_failed\" };",
+      "file": "src/security/baseline.ts",
+      "line": 166,
+      "operator": "statement-deletion",
+      "before": "\t\tif (error instanceof Error) return { ok: false, error: \"write_failed\" };",
+      "after": "",
+      "killedBy": "interrupted-fsync-preserves-old-file-and-cleans-only-owned-temp: fixture-interrupted-write",
+      "verdict": "killed",
+      "ms": 57
+    }
+  ],
+  "survivors": []
+}

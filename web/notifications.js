@@ -1,3 +1,8 @@
+import dict from "./i18n/notifications.js";
+import { registerStrings, t } from "./i18n.js";
+
+registerStrings(dict);
+
 export const NOTIFICATION_SETTINGS_PATH = "/api/settings/notifications";
 
 /** Parse gateway data without treating a failed or malformed response as a default. */
@@ -12,17 +17,17 @@ export function createNotificationSettings(fetcher, render) {
 	let mode = "inbox-only";
 	let ready = false;
 	let online = false;
-	let error = "";
+	let errorKey = "";
 	let epoch = 0;
 	let generation = 0;
 	let pending = 0;
 	let tail = Promise.resolve();
-	const view = () => ({ mode, ready, online, busy: pending > 0, error });
+	const view = () => ({ mode, ready, online, busy: pending > 0, error: errorKey ? t(errorKey) : "" });
 	const paint = () => render(view());
 	const confirm = (value) => {
 		mode = value;
 		ready = true;
-		error = "";
+		errorKey = "";
 		paint();
 	};
 
@@ -38,7 +43,7 @@ export function createNotificationSettings(fetcher, render) {
 			if (connection === epoch && request === generation) confirm(value);
 		} catch {
 			if (connection === epoch && request === generation) {
-				error = "알림 설정을 불러오지 못했습니다. 다시 연결하면 재시도합니다.";
+				errorKey = "notifications.error.read";
 				paint();
 			}
 		}
@@ -65,7 +70,7 @@ export function createNotificationSettings(fetcher, render) {
 				else await read(); // A newer event/read may describe another client's write.
 			} catch {
 				if (connection === epoch) {
-					error = "알림 설정을 저장하지 못했습니다. 확인된 설정을 유지합니다.";
+					errorKey = "notifications.error.save";
 					paint();
 				}
 			} finally {
@@ -86,7 +91,7 @@ export function createNotificationSettings(fetcher, render) {
 			generation += 1;
 			online = true;
 			ready = false;
-			error = "";
+			errorKey = "";
 			paint();
 			return read();
 		},
@@ -110,7 +115,7 @@ export function setupNotificationSettings({ choice, status }, fetcher = fetch) {
 	const controller = createNotificationSettings(fetcher, (view) => {
 		choice.value = view.mode;
 		choice.disabled = !view.online || !view.ready || view.busy;
-		status.textContent = view.error || (view.busy ? "저장 중…" : !view.online ? "게이트웨이 연결을 기다립니다." : !view.ready ? "알림 설정 확인 중…" : "");
+		status.textContent = view.error || (view.busy ? t("notifications.saving") : !view.online ? t("notifications.waiting") : !view.ready ? t("notifications.checking") : "");
 		status.classList.toggle("error", Boolean(view.error));
 	});
 	choice.onchange = () => controller.set(choice.value);

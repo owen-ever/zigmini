@@ -279,12 +279,12 @@ test("the board shows the watcher's verdicts: unresponsive and broken carry thei
 	setSystemTime(new Date(Date.now() + DEFAULT_WATCH.unresponsiveMs + 1000));
 	const quietSince = new Date(Date.now() - DEFAULT_WATCH.unresponsiveMs - 1000).toISOString();
 	expect(slot(feed.refresh())).toEqual({
-		kind: "work", id, conv: "main", title: "stuck", reported: 0, state: "unresponsive", updatedAt: quietSince, note: "10분 넘게 활동이 없습니다",
+		kind: "work", id, conv: "main", title: "stuck", reported: 0, state: "unresponsive", updatedAt: quietSince, note: "No activity for over 10 min",
 	});
 	expect(() => feed.dismiss(id)).toThrow(new WorkSlotError("not_finished"));
 
 	setSystemTime(new Date(Date.now() + DEFAULT_WATCH.brokenAfterMs));
-	expect(slot(feed.refresh())).toMatchObject({ state: "broken", note: "30분 넘게 활동이 없습니다" });
+	expect(slot(feed.refresh())).toMatchObject({ state: "broken", note: "No activity for over 30 min" });
 	expect(feed.refresh().items.find((item) => item.id === id)?.state).toBe("broken");
 	expect(slot(feed.dismiss(id))).toBeUndefined();
 	expect(store.getWork(id)?.status).toBe("submitted");
@@ -310,7 +310,7 @@ test("a work waiting on running sub-tasks is one quiet 하위 작업 대기 on t
 	event("agent_start");
 	tasks("running");
 	event("agent_settled");
-	const waiting = { state: "waiting" as const, waitingFor: "children" as const, note: "하위 작업 1개 실행 중", updatedAt: parent.work.createdAt };
+	const waiting = { state: "waiting" as const, waitingFor: "children" as const, note: "Running child tasks: 1", updatedAt: parent.work.createdAt };
 	expect(shown()).toEqual(waiting);
 	const frames = published.length;
 

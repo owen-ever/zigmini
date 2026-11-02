@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sampleMutants, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
 import { omoUnderTest } from "../contract/harness.ts";
+import { tildeHome } from "../../src/security/terms.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 // Mutates the bug 63 MCP switch in the contract harness and runs the guard contract test against a scratch tree whose
@@ -75,7 +76,7 @@ test("bug 63 guard kills a seeded sample of mutants of the contract harness MCP 
 	const evidence = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(ROOT, ".omo/evidence/mutation");
 	mkdirSync(evidence, { recursive: true });
 	const file = join(evidence, `${new Date().toISOString().replaceAll(":", "")}-harness-mcp-isolation-seed${seed}.json`);
-	writeFileSync(file, `${JSON.stringify({ target: "bug 63 contract harness MCP switch", omo: omoUnderTest(), seed, count, candidates: candidates.length,
+	writeFileSync(file, `${JSON.stringify({ target: "bug 63 contract harness MCP switch", omo: tildeHome(omoUnderTest()), seed, count, candidates: candidates.length,
 		excluded: {}, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
 	console.log(`MUTATION_EVIDENCE ${file}`);
 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);

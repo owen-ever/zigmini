@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseNotice, type PermissionNotice } from "../consent/consent.ts";
 import type { Env } from "../runtime/paths.ts";
+import { say, type Text } from "../server-text.ts";
 import { parseVersion, registryUrl } from "./check.ts";
 import { HANDOFF_STRATEGY } from "./strategy.ts";
 import { engineRevision } from "../engine/build-id.ts";
@@ -28,6 +29,22 @@ export interface TargetInfo {
 
 export class TargetError extends Error {}
 
+const NO_PACKAGE_JSON: Text = { en: "The target package has no package.json", ko: "대상 패키지에 package.json이 없습니다" };
+const PACKAGE_JSON_UNREADABLE: Text = { en: "Could not read the target package's package.json", ko: "대상 패키지의 package.json을 읽지 못했습니다" };
+const NOT_ZIGMINI: Text = { en: "The target package is not zigmini", ko: "대상 패키지가 zigmini가 아닙니다" };
+const BAD_VERSION: Text = { en: "The target package's version is not valid", ko: "대상 패키지의 버전이 올바르지 않습니다" };
+const NO_NOTICE: Text = { en: "The target package has no permission notice", ko: "대상 패키지에 권한 안내문이 없습니다" };
+const BAD_REVISION: Text = { en: "The target package's engine revision is not valid", ko: "대상 패키지의 엔진 리비전이 올바르지 않습니다" };
+const NOT_A_VERSION: Text = { en: "Not a version format: {requested}", ko: "버전 형식이 아닙니다: {requested}" };
+const SOURCE_MISMATCH: Text = { en: "Version {actual} of ZIGMINI_UPDATE_SOURCE differs from the requested {requested}", ko: "ZIGMINI_UPDATE_SOURCE의 버전 {actual}이 요청 {requested}와 다릅니다" };
+const REGISTRY_UNREACHABLE: Text = { en: "Could not connect to the registry: {error}", ko: "레지스트리에 연결하지 못했습니다: {error}" };
+const REGISTRY_HTTP: Text = { en: "Registry HTTP {status}", ko: "레지스트리 HTTP {status}" };
+const NO_LATEST: Text = { en: "The registry has no latest version", ko: "레지스트리에 latest 버전이 없습니다" };
+const NO_SUCH_VERSION: Text = { en: "The registry has no {version}", ko: "레지스트리에 {version}이 없습니다" };
+const DOWNLOAD_FAILED: Text = { en: "Could not download the {version} package", ko: "{version} 패키지를 받지 못했습니다" };
+const BAD_INTEGRITY: Text = { en: "The integrity value of the {version} package does not match", ko: "{version} 패키지의 무결성 값이 맞지 않습니다" };
+const DOWNLOAD_MISMATCH: Text = { en: "The downloaded package's version {actual} differs from {version}", ko: "받은 패키지의 버전 {actual}이 {version}과 다릅니다" };
+
 export interface TargetDeps {
 	readonly env: Env;
 	readonly fetch: typeof fetch;
@@ -38,27 +55,27 @@ export interface TargetDeps {
 }
 
 export function parseTarget(pkgText: string | null, compatText: string | null, source: string, manifestText?: string | null): TargetInfo {
-	if (pkgText === null) throw new TargetError("대상 패키지에 package.json이 없습니다");
+	if (pkgText === null) throw new TargetError(say(NO_PACKAGE_JSON));
 	let pkg: { name?: unknown; version?: unknown; zigmini?: { permissionNotice?: unknown; updateStrategies?: unknown } };
 	try {
 		pkg = JSON.parse(pkgText);
 	} catch {
-		throw new TargetError("대상 패키지의 package.json을 읽지 못했습니다");
+		throw new TargetError(say(PACKAGE_JSON_UNREADABLE));
 	}
-	if (pkg.name !== "zigmini") throw new TargetError("대상 패키지가 zigmini가 아닙니다");
-	if (typeof pkg.version !== "string" || parseVersion(pkg.version) === null) throw new TargetError("대상 패키지의 버전이 올바르지 않습니다");
+	if (pkg.name !== "zigmini") throw new TargetError(say(NOT_ZIGMINI));
+	if (typeof pkg.version !== "string" || parseVersion(pkg.version) === null) throw new TargetError(say(BAD_VERSION));
 	let notice: PermissionNotice;
 	try {
 		notice = parseNotice(pkg.zigmini?.permissionNotice);
 	} catch {
-		throw new TargetError("대상 패키지에 권한 안내문이 없습니다");
+		throw new TargetError(say(NO_NOTICE));
 	}
 	let engine = parseEnginePin(compatText);
 	if (engine !== null && manifestText != null) {
 		try {
 			engine = { ...engine, revision: engineRevision(JSON.parse(manifestText).revision) };
 		} catch {
-			throw new TargetError("대상 패키지의 엔진 리비전이 올바르지 않습니다");
+			throw new TargetError(say(BAD_REVISION));
 		}
 	}
 	const strategies = pkg.zigmini?.updateStrategies;
@@ -91,32 +108,32 @@ export function integrityMatches(bytes: Uint8Array, integrity: string): boolean 
 }
 
 export async function resolveTarget(requested: string, deps: TargetDeps): Promise<TargetInfo> {
-	if (requested !== "latest" && parseVersion(requested) === null) throw new TargetError(`버전 형식이 아닙니다: ${requested}`);
+	if (requested !== "latest" && parseVersion(requested) === null) throw new TargetError(say(NOT_A_VERSION, { requested }));
 	const local = deps.env.ZIGMINI_UPDATE_SOURCE;
 	if (local) {
 		const target = inspect(local, local, deps);
-		if (requested !== "latest" && requested !== target.version) throw new TargetError(`ZIGMINI_UPDATE_SOURCE의 버전 ${target.version}이 요청 ${requested}와 다릅니다`);
+		if (requested !== "latest" && requested !== target.version) throw new TargetError(say(SOURCE_MISMATCH, { actual: target.version, requested }));
 		return target;
 	}
 	const url = registryUrl(deps.env);
 	const res = await deps.fetch(url, { signal: AbortSignal.timeout(15_000) }).catch((error: unknown) => {
-		throw new TargetError(`레지스트리에 연결하지 못했습니다: ${error instanceof Error ? error.message : String(error)}`);
+		throw new TargetError(say(REGISTRY_UNREACHABLE, { error: error instanceof Error ? error.message : String(error) }));
 	});
-	if (!res.ok) throw new TargetError(`레지스트리 HTTP ${res.status}`);
+	if (!res.ok) throw new TargetError(say(REGISTRY_HTTP, { status: res.status }));
 	const doc = await res.json().catch(() => null) as { "dist-tags"?: { latest?: unknown }; versions?: Record<string, { dist?: { tarball?: unknown; integrity?: unknown } }> } | null;
 	const version = requested === "latest" ? doc?.["dist-tags"]?.latest : requested;
-	if (typeof version !== "string" || parseVersion(version) === null) throw new TargetError("레지스트리에 latest 버전이 없습니다");
+	if (typeof version !== "string" || parseVersion(version) === null) throw new TargetError(say(NO_LATEST));
 	const dist = doc?.versions?.[version]?.dist;
-	if (typeof dist?.tarball !== "string" || typeof dist.integrity !== "string") throw new TargetError(`레지스트리에 ${version}이 없습니다`);
+	if (typeof dist?.tarball !== "string" || typeof dist.integrity !== "string") throw new TargetError(say(NO_SUCH_VERSION, { version }));
 	const download = await deps.fetch(dist.tarball, { signal: AbortSignal.timeout(120_000) }).catch(() => null);
-	if (download === null || !download.ok) throw new TargetError(`${version} 패키지를 받지 못했습니다`);
+	if (download === null || !download.ok) throw new TargetError(say(DOWNLOAD_FAILED, { version }));
 	const bytes = new Uint8Array(await download.arrayBuffer());
-	if (!integrityMatches(bytes, dist.integrity)) throw new TargetError(`${version} 패키지의 무결성 값이 맞지 않습니다`);
+	if (!integrityMatches(bytes, dist.integrity)) throw new TargetError(say(BAD_INTEGRITY, { version }));
 	mkdirSync(deps.dir, { recursive: true });
 	const file = join(deps.dir, `target-${version}.tgz`);
 	writeFileSync(file, bytes);
 	const target = inspect(file, `zigmini@${version}`, deps);
-	if (target.version !== version) throw new TargetError(`받은 패키지의 버전 ${target.version}이 ${version}과 다릅니다`);
+	if (target.version !== version) throw new TargetError(say(DOWNLOAD_MISMATCH, { actual: target.version, version }));
 	return target;
 }
 

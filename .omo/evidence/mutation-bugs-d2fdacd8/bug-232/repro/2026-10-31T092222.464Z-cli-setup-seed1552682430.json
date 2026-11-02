@@ -1,0 +1,236 @@
+{
+  "target": "plan todo 10 zigmini setup (src/cli/setup.ts, src/model-accounts.ts)",
+  "seed": 1552682430,
+  "slice": null,
+  "count": 20,
+  "candidates": 153,
+  "excluded": {
+    "src/model-accounts.ts#statement-deletion#0#return 0;": "providerCount's catch branch: without it auth stays undefined, and the next line returns the same 0 for a non-object"
+  },
+  "ms": 2636,
+  "results": [
+    {
+      "id": "src/cli/setup.ts#number-shift#1#export const MIN_BUN = [1, 4] as const;",
+      "file": "src/cli/setup.ts",
+      "line": 28,
+      "operator": "number-shift",
+      "before": "export const MIN_BUN = [1, 4] as const;",
+      "after": "export const MIN_BUN = [1, 5] as const;",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#if (!trimmed.includes(\"=\") || !(key in updates)) return line;",
+      "file": "src/cli/setup.ts",
+      "line": 136,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!trimmed.includes(\"=\") || !(key in updates)) return line;",
+      "after": "",
+      "killedBy": "config.env merging sets only the given keys and keeps every other line: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#if (!(flag in VALUE_FLAGS)) return message(lang, \"unknownOption\", { flag });",
+      "file": "src/cli/setup.ts",
+      "line": 84,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!(flag in VALUE_FLAGS)) return message(lang, \"unknownOption\", { flag });",
+      "after": "",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: false == true",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return answer?.trim().toLowerCase() === \"y\";",
+      "file": "src/cli/setup.ts",
+      "line": 221,
+      "operator": "statement-deletion",
+      "before": "\t\treturn answer?.trim().toLowerCase() === \"y\";",
+      "after": "",
+      "killedBy": "interactive setup asks for the engine license and the notion token; y accepts, anything else declines: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (folders.includes(dir) || !isDir(dir)) continue;",
+      "file": "src/cli/setup.ts",
+      "line": 123,
+      "operator": "negation-removal",
+      "before": "\t\tif (folders.includes(dir) || !isDir(dir)) continue;",
+      "after": "\t\tif (folders.includes(dir) || isDir(dir)) continue;",
+      "killedBy": "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/cli/setup.ts#boolean-flip#0#mkdirSync(path, { recursive: true });",
+      "file": "src/cli/setup.ts",
+      "line": 207,
+      "operator": "boolean-flip",
+      "before": "\tmkdirSync(path, { recursive: true });",
+      "after": "\tmkdirSync(path, { recursive: false });",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: EEXIST: file already exists, mkdir '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-2H5q6O/zgw-cli-setup-NVbBtP/agent'",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#const bin = env.ZGW_OMO_BIN || join(home, \"omo\", \"current\", \"node_modules\", \".bin\", \"omo\");",
+      "file": "src/cli/setup.ts",
+      "line": 151,
+      "operator": "logical-flip",
+      "before": "\tconst bin = env.ZGW_OMO_BIN || join(home, \"omo\", \"current\", \"node_modules\", \".bin\", \"omo\");",
+      "after": "\tconst bin = env.ZGW_OMO_BIN && join(home, \"omo\", \"current\", \"node_modules\", \".bin\", \"omo\");",
+      "killedBy": "the login hint never throws and uses the pinned launcher path or the ZGW_OMO_BIN of the given environment: false == true",
+      "verdict": "killed",
+      "ms": 141
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#if (!bunAtLeast(platform.bunVersion)) return message(lang, \"bunVersion\", { min: MIN_BUN.join(\".\"), version: platform.bunVersion });",
+      "file": "src/cli/setup.ts",
+      "line": 114,
+      "operator": "statement-deletion",
+      "before": "\tif (!bunAtLeast(platform.bunVersion)) return message(lang, \"bunVersion\", { min: MIN_BUN.join(\".\"), version: platform.bunVersion });",
+      "after": "",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: 1.3.9",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#if (started !== 0) {",
+      "file": "src/cli/setup.ts",
+      "line": 384,
+      "operator": "number-shift",
+      "before": "\tif (started !== 0) {",
+      "after": "\tif (started !== 1) {",
+      "killedBy": "a second setup leaves every file as it was and keeps operator keys and an existing PATH: false == true",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/model-accounts.ts#statement-deletion#0#if (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "file": "src/model-accounts.ts",
+      "line": 20,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "after": "",
+      "killedBy": "provider counting reads only object entries of auth.json and health reports it for npm installs only: Object.values requires that input parameter not be null or undefined",
+      "verdict": "killed",
+      "ms": 140
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (mode !== undefined) chmodSync(path, mode);",
+      "file": "src/cli/setup.ts",
+      "line": 208,
+      "operator": "equality-flip",
+      "before": "\tif (mode !== undefined) chmodSync(path, mode);",
+      "after": "\tif (mode === undefined) chmodSync(path, mode);",
+      "killedBy": "the interactive language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: The \"mode\" property must be of type number, got undefined",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (!(flag in VALUE_FLAGS)) return message(lang, \"unknownOption\", { flag });",
+      "file": "src/cli/setup.ts",
+      "line": 84,
+      "operator": "negation-removal",
+      "before": "\t\tif (!(flag in VALUE_FLAGS)) return message(lang, \"unknownOption\", { flag });",
+      "after": "\t\tif ((flag in VALUE_FLAGS)) return message(lang, \"unknownOption\", { flag });",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/model-accounts.ts#statement-deletion#0#return Object.values(auth).filter((entry) => typeof entry === \"object\" && entry !== null).length;",
+      "file": "src/model-accounts.ts",
+      "line": 21,
+      "operator": "statement-deletion",
+      "before": "\treturn Object.values(auth).filter((entry) => typeof entry === \"object\" && entry !== null).length;",
+      "after": "",
+      "killedBy": "provider counting reads only object entries of auth.json and health reports it for npm installs only: {}",
+      "verdict": "killed",
+      "ms": 145
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (options.access !== undefined && !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return message(lang, \"badAccess\", { choices: ACCESS_CHOICES.join(\", \") });",
+      "file": "src/cli/setup.ts",
+      "line": 92,
+      "operator": "logical-flip",
+      "before": "\tif (options.access !== undefined && !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return message(lang, \"badAccess\", { choices: ACCESS_CHOICES.join(\", \") });",
+      "after": "\tif (options.access !== undefined || !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return message(lang, \"badAccess\", { choices: ACCESS_CHOICES.join(\", \") });",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (!bunAtLeast(platform.bunVersion)) return message(lang, \"bunVersion\", { min: MIN_BUN.join(\".\"), version: platform.bunVersion });",
+      "file": "src/cli/setup.ts",
+      "line": 114,
+      "operator": "negation-removal",
+      "before": "\tif (!bunAtLeast(platform.bunVersion)) return message(lang, \"bunVersion\", { min: MIN_BUN.join(\".\"), version: platform.bunVersion });",
+      "after": "\tif (bunAtLeast(platform.bunVersion)) return message(lang, \"bunVersion\", { min: MIN_BUN.join(\".\"), version: platform.bunVersion });",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (platform.platform !== \"darwin\" || platform.arch !== \"arm64\") {",
+      "file": "src/cli/setup.ts",
+      "line": 111,
+      "operator": "logical-flip",
+      "before": "\tif (platform.platform !== \"darwin\" || platform.arch !== \"arm64\") {",
+      "after": "\tif (platform.platform !== \"darwin\" && platform.arch !== \"arm64\") {",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: undefined == true",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (code === 0) saveLanguage(paths.home, lang);",
+      "file": "src/cli/setup.ts",
+      "line": 334,
+      "operator": "equality-flip",
+      "before": "\t\tif (code === 0) saveLanguage(paths.home, lang);",
+      "after": "\t\tif (code !== 0) saveLanguage(paths.home, lang);",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 151
+    },
+    {
+      "id": "src/cli/setup.ts#relational-flip#0#return major > min[0] || (major === min[0] && minor >= min[1]);",
+      "file": "src/cli/setup.ts",
+      "line": 107,
+      "operator": "relational-flip",
+      "before": "\treturn major > min[0] || (major === min[0] && minor >= min[1]);",
+      "after": "\treturn major >= min[0] || (major === min[0] && minor >= min[1]);",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: 1.3.9",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#export const EXIT_USAGE = 2;",
+      "file": "src/cli/setup.ts",
+      "line": 31,
+      "operator": "number-shift",
+      "before": "export const EXIT_USAGE = 2;",
+      "after": "export const EXIT_USAGE = 3;",
+      "killedBy": "Intel and Linux stop with exit code 2 before anything is written: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#} else if (!options.nonInteractive && !existsSync(file)) {",
+      "file": "src/cli/setup.ts",
+      "line": 251,
+      "operator": "logical-flip",
+      "before": "\t} else if (!options.nonInteractive && !existsSync(file)) {",
+      "after": "\t} else if (!options.nonInteractive || !existsSync(file)) {",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 87
+    }
+  ],
+  "survivors": [
+    "src/cli/setup.ts#equality-flip#0#if (code === 0) saveLanguage(paths.home, lang);"
+  ]
+}

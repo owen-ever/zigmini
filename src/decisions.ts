@@ -3,6 +3,7 @@ import { decisionContext } from "./decision-context.ts";
 import { SecurityCheckError, type MessageGuard } from "./security-check.ts";
 import { securityDecision, SecurityRuntimeError } from "./security-allow.ts";
 import type { OmoEvent } from "./omo/client.ts";
+import { say, type Text } from "./server-text.ts";
 import type { ActionAnswerData, DecisionAnswerRequest, DecisionInfo, DecisionsPageData, DecisionUpdatedData } from "./protocol.ts";
 import { blockedMainQuestion, blockedQuestion, DecisionStoreError, RESUMABLE_CLOSED, Store, type Decision, type DecisionMethod, type DecisionSubmission, type StoredEvent } from "./store.ts";
 
@@ -66,9 +67,9 @@ function detachedQuestion(decision: Decision): boolean {
 }
 
 /** Chat card footer for an item the user deleted from the inbox (web markResolved, Android resolvedLabel). */
-const DISMISSED_REASONS: Record<string, string> = {
-	user_cancelled: "확인함에서 삭제해 질문을 취소했습니다",
-	user_dismissed: "확인함에서 삭제했습니다",
+export const DISMISSED_REASONS: Readonly<Record<string, Text>> = {
+	user_cancelled: { en: "Deleted from the inbox, so the question was cancelled", ko: "확인함에서 삭제해 질문을 취소했습니다" },
+	user_dismissed: { en: "Deleted from the inbox", ko: "확인함에서 삭제했습니다" },
 };
 
 export function parseDecisionDismiss(value: unknown): number {
@@ -576,7 +577,8 @@ export class DecisionService {
 					if (!securityDecision(decision) && previous && previous.status !== decision.status && !unresolved(decision)) {
 						const answer = record(decision.answer) ? decision.answer : {};
 						const kind = decision.method === "question" ? "question" : decision.method === "confirm" ? "confirm" : "value";
-						const dismissed = decision.status === "closed" ? DISMISSED_REASONS[decision.reason ?? ""] : undefined;
+						const dismissedText = decision.status === "closed" && Object.hasOwn(DISMISSED_REASONS, decision.reason ?? "") ? DISMISSED_REASONS[decision.reason ?? ""] : undefined;
+						const dismissed = dismissedText ? say(dismissedText) : undefined;
 						const event = this.store.appendEvent(decision.ownerConv, "action.resolved", {
 							actionId: decision.legacyActionId ?? `${decision.scope}::${decision.sourceRequestId}`,
 							decisionId: decision.id, receiptConfirmed: decision.status === "delivered",

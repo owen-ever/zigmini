@@ -1,5 +1,9 @@
 // What the gateway is working on (state.snapshot `workStatus` + `work.status` frames): DTO validation, socket generation
 // and revision gating, the view and the hub diagram drawn inside the sidebar region above the profile block.
+import strings from "./i18n/workstatus.js";
+import { onLanguageChange, registerStrings, t } from "./i18n.js";
+
+registerStrings(strings);
 
 /** Work cards beside the fixed main card (gateway WORK_SLOTS). */
 export const SLOT_COUNT = 6;
@@ -17,30 +21,30 @@ export function writeFolded(storage, folded) {
 
 /** The fold button's accessible name: what activating it does. */
 export function foldLabel(folded) {
-	return folded ? "작업 상태 펼치기" : "작업 상태 숨기기";
+	return t(folded ? "workstatus.fold.expand" : "workstatus.fold.hide");
 }
 
-export const STATE_LABELS = {
-	running: "진행 중",
-	waiting_input: "입력 대기",
-	waiting: "대기 중",
-	unresponsive: "응답 없음",
-	broken: "고장",
-	unknown: "확인 중",
-	idle: "쉬는 중",
-	completed: "완료",
-	failed: "실패",
-	cancelled: "취소됨",
-};
+const STATES = ["running", "waiting_input", "waiting", "unresponsive", "broken", "unknown", "idle", "completed", "failed", "cancelled"];
+export let STATE_LABELS = stateLabels();
 /** A work waiting between turns on its sub-tasks (gateway `waitingFor: "children"`). */
-export const CHILD_WAIT_LABEL = "하위 작업 대기";
+export let CHILD_WAIT_LABEL = t("workstatus.state.children");
+
+function stateLabels() {
+	return Object.fromEntries(STATES.map((state) => [state, t(`workstatus.state.${state}`)]));
+}
+
+// The exported labels follow the UI language.
+onLanguageChange(() => {
+	STATE_LABELS = stateLabels();
+	CHILD_WAIT_LABEL = t("workstatus.state.children");
+});
 const SESSION_STATES = new Set(["running", "idle", "unknown"]);
 const WORK_STATES = new Set(["running", "waiting", "waiting_input", "unresponsive", "broken", "completed", "failed", "cancelled", "unknown"]);
 /** Finished works and works the gateway's watcher judged broken are the only ones the user can clear from their slot. */
 const FINISHED = new Set(["completed", "failed", "cancelled", "broken"]);
 /** The watcher's reason line is short by contract; anything longer is cut here. */
 const NOTE_MAX = 160;
-const KIND_LABELS = { session: "세션", work: "작업" };
+const KIND_LABELS = { session: "workstatus.kind.session", work: "workstatus.kind.work" };
 
 function record(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -119,10 +123,10 @@ export function relativeTime(iso, now) {
 	const at = Date.parse(iso);
 	if (Number.isNaN(at)) return "";
 	const seconds = Math.max(0, Math.floor((now - at) / 1000));
-	if (seconds < 60) return "방금";
-	if (seconds < 3600) return `${Math.floor(seconds / 60)}분 전`;
-	if (seconds < 86400) return `${Math.floor(seconds / 3600)}시간 전`;
-	return `${Math.floor(seconds / 86400)}일 전`;
+	if (seconds < 60) return t("workstatus.time.now");
+	if (seconds < 3600) return t("workstatus.time.minutes", { count: Math.floor(seconds / 60) });
+	if (seconds < 86400) return t("workstatus.time.hours", { count: Math.floor(seconds / 3600) });
+	return t("workstatus.time.days", { count: Math.floor(seconds / 86400) });
 }
 
 /**
@@ -140,7 +144,7 @@ export function workStatusView(status, conversationTitles, now) {
 		key: `${item.kind}:${item.id}`,
 		id: item.id,
 		kind: item.kind,
-		kindLabel: KIND_LABELS[item.kind],
+		kindLabel: t(KIND_LABELS[item.kind]),
 		title: item.title,
 		state: item.state,
 		stateLabel: item.waitingFor === "children" ? CHILD_WAIT_LABEL : STATE_LABELS[item.state],
@@ -191,8 +195,8 @@ export function incomingReports(previous, view) {
 
 /** The text under the diagram: the state of the region, or the latest change. */
 export function captionText(view) {
-	if (view.mode === "unavailable") return "작업 상태를 확인하는 중입니다.";
-	if (view.mode === "empty" || (view.slots.every((slot) => slot === null) && view.running === 0)) return "지금 하고 있는 작업이 없습니다.";
+	if (view.mode === "unavailable") return t("workstatus.caption.unavailable");
+	if (view.mode === "empty" || (view.slots.every((slot) => slot === null) && view.running === 0)) return t("workstatus.caption.empty");
 	return `${view.caption.title} · ${view.caption.stateLabel} · ${view.caption.when}`;
 }
 
@@ -480,8 +484,8 @@ export function renderWorkStatus(parts, view, previous, motion) {
 	for (let i = 0; i < 9; i++) {
 		pubG.append(svg("circle", { cx: pub.x + 9 + (i % 3) * 5, cy: pub.y + 11 + Math.floor(i / 3) * 6, r: 1.3, class: i % 4 === 0 ? "ws-grid-on" : "ws-grid" }));
 	}
-	pubG.append(svg("text", { x: pub.x + 30, y: pub.y + 16, class: "ws-pub-name" }, fitLabel(parts.userName ?? "나", 7.6)));
-	pubG.append(svg("text", { x: pub.x + 30, y: pub.y + 28, class: "ws-pub-state" }, "사용자"));
+	pubG.append(svg("text", { x: pub.x + 30, y: pub.y + 16, class: "ws-pub-name" }, fitLabel(parts.userName ?? t("workstatus.user.me"), 7.6)));
+	pubG.append(svg("text", { x: pub.x + 30, y: pub.y + 28, class: "ws-pub-state" }, t("workstatus.user")));
 	nodes.append(pubG);
 
 	const { hub } = layout;
@@ -500,7 +504,7 @@ export function renderWorkStatus(parts, view, previous, motion) {
 		if (slot.empty) {
 			const g = svg("g", { class: "ws-slot-empty", "data-slot": slot.index, "aria-hidden": "true" });
 			g.append(svg("rect", { x: slot.x + 0.5, y: slot.y + 0.5, width: slot.w - 1, height: slot.h - 1, rx: 4, class: "ws-empty-box" }));
-			g.append(svg("text", { x: slot.x + slot.w / 2, y: slot.y + slot.h / 2 + 4, class: "ws-empty-label" }, "빈 칸"));
+			g.append(svg("text", { x: slot.x + slot.w / 2, y: slot.y + slot.h / 2 + 4, class: "ws-empty-label" }, t("workstatus.slot.empty")));
 			nodes.append(g);
 			continue;
 		}
@@ -508,7 +512,7 @@ export function renderWorkStatus(parts, view, previous, motion) {
 		links.append(svg("path", { d: node.link, class: `ws-link ws-${node.state}`, style: `--hue:${node.hue}` }));
 		hubG.append(svg("circle", { cx: node.anchor.x.toFixed(1), cy: node.anchor.y.toFixed(1), r: 2.4, class: "ws-port", style: `--hue:${node.hue}` }));
 		const described = `${node.title}, ${node.stateLabel}${node.note ? ` (${node.note})` : ""}, ${node.when}`;
-		const label = node.finished ? `${described}. 누르면 이 칸을 비웁니다.` : described;
+		const label = node.finished ? `${described}. ${t("workstatus.slot.clear")}` : described;
 		const g = svg("g", {
 			class: `ws-node ws-${node.state}${node.finished ? " ws-dismissable" : ""}`, style: `--hue:${node.hue}`, "data-key": node.key, "data-slot": node.index,
 			tabindex: "0", role: node.finished ? "button" : "img", "aria-label": label,
@@ -518,7 +522,7 @@ export function renderWorkStatus(parts, view, previous, motion) {
 		node.lines.forEach((line, i) => g.append(svg("text", { x: node.x + 9, y: node.y + 21 + i * 16, class: "ws-node-label" }, line)));
 		g.append(svg("circle", { cx: node.x + 12, cy: node.y + 57, r: 3, class: "ws-node-dot" }));
 		g.append(svg("text", { x: node.x + 20, y: node.y + 61, class: "ws-node-state" }, node.stateLabel));
-		g.append(svg("text", { x: node.x + 9, y: node.y + 80, class: "ws-node-when" }, node.finished ? `${node.when} · 눌러 비우기` : node.when));
+		g.append(svg("text", { x: node.x + 9, y: node.y + 80, class: "ws-node-when" }, node.finished ? `${node.when} · ${t("workstatus.slot.clear.short")}` : node.when));
 		g.addEventListener("pointerenter", () => showTip(tip, region, g, node.title, node.note));
 		g.addEventListener("pointerleave", () => hideTip(tip));
 		g.addEventListener("focus", () => showTip(tip, region, g, node.title, node.note));
@@ -572,10 +576,10 @@ export function renderWorkStatus(parts, view, previous, motion) {
 	caption.textContent = text;
 	caption.title = text;
 	more.hidden = view.queued === 0;
-	more.textContent = view.queued > 0 ? `+${view.queued} 대기` : "";
-	more.title = view.queued > 0 ? `빈 칸을 기다리는 작업 ${view.queued}개` : "";
+	more.textContent = view.queued > 0 ? t("workstatus.queued.badge", { count: view.queued }) : "";
+	more.title = view.queued > 0 ? t("workstatus.queued.title", { count: view.queued }) : "";
 	const rows = [view.publisher, ...view.slots.filter(Boolean)].filter(Boolean);
 	list.replaceChildren(...rows.map((row) => el("li", "", `${row.kindLabel} ${row.title}: ${row.stateLabel}${row.note ? ` (${row.note})` : ""}, ${row.when}${row.owner ? ` (${row.owner})` : ""}`)));
-	if (view.queued > 0) list.append(el("li", "", `빈 칸을 기다리는 작업 ${view.queued}개`));
+	if (view.queued > 0) list.append(el("li", "", t("workstatus.queued.item", { count: view.queued })));
 	return signatures;
 }

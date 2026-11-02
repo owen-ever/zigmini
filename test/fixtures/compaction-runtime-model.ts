@@ -11,6 +11,7 @@ let mainEntered = Promise.withResolvers<void>();
 let mainReleased = Promise.withResolvers<void>();
 let summaryPadding = 0;
 let mainUsageTokens = 0;
+let overflowOnce = false;
 
 function stream(content: string, finish: string, usageTokens = 0): Response {
 	const chunk = (delta: object, reason: string | null) => `data: ${JSON.stringify({
@@ -35,6 +36,10 @@ Bun.serve({
 			mainEntered = Promise.withResolvers<void>();
 			mainReleased = Promise.withResolvers<void>();
 			return Response.json({ held: true });
+		}
+		if (path === "/__main/overflow") {
+			overflowOnce = true;
+			return Response.json({ armed: true });
 		}
 		if (path === "/__main/entered") { await mainEntered.promise; return Response.json({ entered: true }); }
 		if (path === "/__main/release") { mainHeld = false; mainReleased.resolve(); return Response.json({ released: true }); }
@@ -87,6 +92,10 @@ Bun.serve({
 			}
 		}
 		mainEntered.resolve();
+		if (overflowOnce) {
+			overflowOnce = false;
+			return Response.json({ error: { message: "prompt is too long", type: "invalid_request_error" } }, { status: 400 });
+		}
 		if (mainHeld) await mainReleased.promise;
 		return stream("PUBLIC_COMPACTION_READY", "stop", mainUsageTokens);
 	},

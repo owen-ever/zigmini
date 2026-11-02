@@ -1,0 +1,180 @@
+{
+  "task": 7,
+  "branch": "feat/persona-sessions-59305b88-t7",
+  "base": "1cd72aae",
+  "continuation_verification": {
+    "status": "passed",
+    "note": "This completed continuation supersedes the interrupted run statuses below; historical evidence is preserved.",
+    "unit_tests": { "passed": 38, "failed": 0, "exit_code": 0 },
+    "typecheck": { "command": "bunx tsc --noEmit", "exit_code": 0 },
+    "security_check": {
+      "command": "bun test test/unit/private-strings.test.ts -t 'every file git tracks'",
+      "exit_code": 1,
+      "inherited_authorization_findings": 2,
+      "task_7_findings": 0,
+      "scope": "All tracked files, including the three task 7 evidence files.",
+      "sources": ["test/contract/persona-list-tool.contract.test.ts:42", "test/unit/persona-list-tool.test.ts:59"]
+    },
+    "acceptance": {
+      "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/contract/continuity-ownership.contract.test.ts test/contract/session-continuity.contract.test.ts test/contract/maintenance-native.contract.test.ts test/contract/maintenance-guard.contract.test.ts test/contract/persona-maintenance.contract.test.ts",
+      "exit_code": 0,
+      "passed": 5,
+      "failed": 0,
+      "assertions": 57,
+      "seconds": 18.37
+    },
+    "mutation": {
+      "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun run test:mutation persona-maintenance",
+      "exit_code": 0,
+      "seed": 1902928462,
+      "candidates": 18,
+      "sample": 18,
+      "killed": 18,
+      "survived": 0,
+      "excluded": [],
+      "seconds": 7,
+      "artifact": ".omo/evidence/persona-sessions/task-7-mutation.json"
+    },
+    "qa": [
+      { "scenario": "main-plus-persona", "phase": "held", "readinessRequests": 2, "cancelled": true },
+      { "scenario": "persona-owner-path-mismatch", "reason": "native_owner_unverified" },
+      { "scenario": "unknown-role-matching-owner", "reason": "native_owner_unverified" }
+    ],
+    "cleanup": [
+      "Contract run exited 0 after all fixture finally blocks completed.",
+      "Persona contract confirmed gateway, bridge, native host and fake model stopped and temporary homes removed.",
+      "Mutation supervisor completed its child cleanup and released its lock; files=1 passed=1 failed=0 timedOut=0 notRun=0.",
+      "No production service or paid model was called."
+    ]
+  },
+  "status": "verified",
+  "implementation": [
+    {
+      "status": "CONFIRMED",
+      "source": "src/maintenance.ts:185-197",
+      "change": "Interactive persona sessions use the existing owner-path check and continuity readiness RPC."
+    },
+    {
+      "status": "CONFIRMED",
+      "source": "host/omo-bridge/continuity-control.ts:122-127",
+      "change": "Persona joins main and legacy main in the existing readiness and wake ownership handlers."
+    }
+  ],
+  "baseline": {
+    "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/unit/maintenance.test.ts test/unit/continuity.test.ts test/contract/continuity-ownership.contract.test.ts test/contract/session-continuity.contract.test.ts test/contract/maintenance-native.contract.test.ts test/contract/maintenance-guard.contract.test.ts",
+    "exit_code": 0,
+    "passed": 32,
+    "failed": 0,
+    "seconds": 15.55
+  },
+  "regression_before_fix": {
+    "command": "bun test test/unit/persona-maintenance.test.ts",
+    "exit_code": 1,
+    "passed": 4,
+    "failed": 6,
+    "observations": [
+      "Persona maintenance returned native_owner_unverified.",
+      "Persona normal and forced continuity handlers were absent."
+    ]
+  },
+  "typecheck": {
+    "command": "bunx tsc --noEmit",
+    "exit_code": 0
+  },
+  "unit_tests_after_fix": [
+    { "command": "bun test test/unit/persona-maintenance.test.ts", "exit_code": 0, "passed": 10, "failed": 0 },
+    { "command": "bun test test/unit/maintenance.test.ts", "exit_code": 0, "passed": 14, "failed": 0 },
+    { "command": "bun test test/unit/continuity.test.ts", "exit_code": 0, "passed": 14, "failed": 0 }
+  ],
+  "queue_timeouts": [
+    {
+      "run": "acceptance",
+      "deadline_seconds": 600,
+      "status": "timed_out_before_test_start",
+      "reason": "Both shared heavy slots remained occupied by other work.",
+      "recovery": "Requeued with a bounded 1800-second monitor; slot limits unchanged."
+    },
+    {
+      "run": "mutation",
+      "deadline_seconds": 600,
+      "status": "timed_out_before_test_start",
+      "reason": "Both shared heavy slots remained occupied by other work.",
+      "recovery": "Requeued with a bounded 1800-second monitor; no mutation seed had been generated."
+    },
+    {
+      "run": "combined_acceptance_retry",
+      "status": "cancelled_before_test_start",
+      "reason": "Shared-slot owners were still running bounded one-hour suites for other work.",
+      "recovery": "Ran the three permitted single-file unit commands directly; requeued only the five contract files."
+    },
+    {
+      "run": "contract_and_mutation_queues",
+      "status": "external_SIGTERM_before_test_start",
+      "exit_code": 143,
+      "recovery": "Rescheduled contract then mutation sequentially. Both completed with exit 0."
+    }
+  ],
+  "acceptance": {
+    "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/contract/continuity-ownership.contract.test.ts test/contract/session-continuity.contract.test.ts test/contract/maintenance-native.contract.test.ts test/contract/maintenance-guard.contract.test.ts test/contract/persona-maintenance.contract.test.ts",
+    "status": "passed",
+    "exit_code": 0,
+    "passed": 5,
+    "failed": 0,
+    "seconds": 28.28
+  },
+  "mutation": {
+    "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun run test:mutation persona-maintenance",
+    "status": "passed",
+    "exit_code": 0,
+    "seed": 368621071,
+    "killed": 18,
+    "survived": 0,
+    "excluded": 0,
+    "results_artifact": ".omo/evidence/persona-sessions/task-7-mutation.json",
+    "watcher_cases": 10,
+    "new_behavior_cases": 11,
+    "sample_limit": 24,
+    "run_budget_seconds": 120
+  },
+  "qa": {
+    "source": "test/contract/persona-maintenance.contract.test.ts:8",
+    "status": "passed",
+    "scenarios": [
+      "Real isolated gateway HTTP maintenance acquisition with one main and one persona session.",
+      "Real native registry with a mismatched persona owner path.",
+      "Real native unknown-role session with a matching owner map."
+    ],
+    "observed": [
+      { "scenario": "main-plus-persona", "phase": "held", "readinessRequests": 2, "cancelled": true },
+      { "scenario": "persona-owner-path-mismatch", "reason": "native_owner_unverified" },
+      { "scenario": "unknown-role-matching-owner", "reason": "native_owner_unverified" },
+      { "cleanup": "gateway-bridge-native-fake-model-stopped-and-temporary-homes-removed" }
+    ]
+  },
+  "existing_tests": {
+    "status": "CONFIRMED",
+    "command": "git diff --exit-code -- test/unit/maintenance.test.ts test/unit/continuity.test.ts test/contract/continuity-ownership.contract.test.ts test/contract/session-continuity.contract.test.ts test/contract/maintenance-native.contract.test.ts test/contract/maintenance-guard.contract.test.ts",
+    "exit_code": 0,
+    "result": "All six existing test files are unchanged."
+  },
+  "repository_security_check": {
+    "command": "bun test test/unit/private-strings.test.ts -t 'every file git tracks'",
+    "exit_code": 1,
+    "findings": [
+      { "rule": "authorization", "source": "test/contract/persona-list-tool.contract.test.ts:42" },
+      { "rule": "authorization", "source": "test/unit/persona-list-tool.test.ts:59" }
+    ],
+    "scope": "Both findings are in unchanged task 8 files inherited from the base commit; no task 7 file was reported.",
+    "action": "Reported without editing files outside task 7."
+  },
+  "limitations": [
+    "LSP could not initialize because the installed TypeScript package provides no tsserver.js; the required TypeScript CLI check passed.",
+    "No production service was called or restarted. No paid model was called."
+  ],
+  "cleanup": [
+    "All five contract tests completed their finally teardown with exit 0.",
+    "Persona QA confirmed gateway, bridge, native host and fake model termination and removal of both temporary homes.",
+    "Mutation supervisor completed 18 mutants and removed its temporary trees; the runner exited 0.",
+    "All owned queue and execution monitors have terminated; no test process remains pending."
+  ]
+}

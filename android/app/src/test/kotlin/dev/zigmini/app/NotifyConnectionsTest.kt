@@ -124,7 +124,7 @@ class NotifyConnectionsTest {
         conns.sync(listOf(a, b))
         sockets(a).single().open()
         sockets(b).single().open()
-        assertEquals(listOf("지그 · 연결됨", "바리 · 연결됨"), conns.lines())
+        assertEquals(listOf("지그 · connected", "바리 · connected"), conns.lines())
 
         sockets(b).single().receive(question("question:b1"))
 
@@ -162,7 +162,7 @@ class NotifyConnectionsTest {
         assertFalse("A's socket stays open", sockets(a).single().closed)
         assertEquals("B is not retried on its own", 1, sockets(b).size)
         assertTrue("the service keeps running for A", conns.keepsRunning())
-        assertEquals(listOf("지그 · 연결됨", "바리 · 인증 거부, 다시 등록하세요"), conns.lines())
+        assertEquals(listOf("지그 · connected", "바리 · authentication refused, enroll again"), conns.lines())
         sockets(a).single().receive(reminder("rem-a1"))
         assertNotNull(
             "A still delivers after B's refusal",

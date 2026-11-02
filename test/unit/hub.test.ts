@@ -10,11 +10,16 @@ import { OmoClient, OmoCommandError } from "../../src/omo/client.ts";
 import { saveProfile } from "../../src/profile.ts";
 import type { Envelope } from "../../src/protocol.ts";
 import { Store } from "../../src/store.ts";
+import { setServerLanguage } from "../../src/server-text.ts";
 import { MessageGuard, SecurityChecker } from "../../src/security-check.ts";
 import { ALLOW, RULES, SAMPLES } from "./security-check.guards.ts";
 import { TranscriptLog } from "../../src/transcript.ts";
 import { ReplyNotifications } from "../../src/reply-notifications.ts";
 import { HUB_GUARDS, load as loadCompactionGuards } from "./compaction-notices.guards.ts";
+import { HUB_GUARDS as AGENT_HUB_GUARDS, load as loadAgentGuards } from "./agent-store-columns.guards.ts";
+
+for (const guard of AGENT_HUB_GUARDS) test(`agent snapshot guard: ${guard.name}`, async () =>
+	guard.run(await loadAgentGuards(join(import.meta.dir, "../../src"))));
 
 for (const guard of HUB_GUARDS) test(`compaction notice guard: ${guard.name}`, async () =>
 	guard.run(await loadCompactionGuards(join(import.meta.dir, "../../src"))));
@@ -850,10 +855,10 @@ describe("Hub (native omo RPC)", () => {
 	});
 
 	test("/version is answered by the gateway as a notice and never reaches omo", async () => {
-		const { hub, omo, events, store } = setup(undefined, { versionReport: async () => "버전 정보\n· 게이트웨이: 1.2.3" });
+		const { hub, omo, events, store } = setup(undefined, { versionReport: async () => "Version information\n· Gateway: 1.2.3" });
 		await hub.sendText("main", " /version ", src, "owner");
 		const notice = events.find((event) => event.type === "notice");
-		expect(notice?.data).toEqual({ kind: "version", level: "info", message: "버전 정보\n· 게이트웨이: 1.2.3" });
+		expect(notice?.data).toEqual({ kind: "version", level: "info", message: "Version information\n· Gateway: 1.2.3" });
 		expect(omo.commands.filter((command) => command.type === "prompt")).toHaveLength(0);
 		expect(events.filter((event) => event.type === "message.user")).toHaveLength(0);
 		expect(store.pendingMainUsers("main")).toHaveLength(0);
@@ -863,10 +868,10 @@ describe("Hub (native omo RPC)", () => {
 	});
 
 	test("/usage is answered by the gateway as a notice, never reaches omo, and is listed once in the slash menu", async () => {
-		const { hub, omo, events, store } = setup(undefined, { versionReport: async () => "v", usageReport: async () => "계정 사용량\n· work (xai): 7d 남음 50%" });
+		const { hub, omo, events, store } = setup(undefined, { versionReport: async () => "v", usageReport: async () => "Account usage\n· work (xai): 7d remaining 50%" });
 		await hub.sendText("main", " /usage ", src, "owner");
 		const notice = events.find((event) => event.type === "notice");
-		expect(notice?.data).toEqual({ kind: "usage", level: "info", message: "계정 사용량\n· work (xai): 7d 남음 50%" });
+		expect(notice?.data).toEqual({ kind: "usage", level: "info", message: "Account usage\n· work (xai): 7d remaining 50%" });
 		expect(omo.commands.filter((command) => command.type === "prompt")).toHaveLength(0);
 		expect(events.filter((event) => event.type === "message.user")).toHaveLength(0);
 		expect(store.pendingMainUsers("main")).toHaveLength(0);
@@ -962,7 +967,7 @@ describe("Hub (native omo RPC)", () => {
 			message: { role: "assistant", content: [], stopReason: "aborted", errorMessage: "This operation was aborted" },
 		});
 		expect(events.some((e) => e.type === "error")).toBe(false);
-		expect(events.find((e) => e.type === "notice")?.data).toEqual({ message: "작업을 중단했습니다.", level: "info" });
+		expect(events.find((e) => e.type === "notice")?.data).toEqual({ message: "Stopped the task.", level: "info" });
 	});
 
 	test("assistant streaming maps to delta/final and settle completes the turn", async () => {
@@ -1457,7 +1462,7 @@ describe("Hub ask_user_question whose card never arrives", () => {
 		hub.onEvent(ASK);
 		const data = (await notice).data as { kind: string; message: string };
 		expect(data.kind).toBe("question-unreachable");
-		expect(data.message).toContain("[DB] Which databases? (여러 개 선택 가능): SQLite / Postgres");
+		expect(data.message).toContain("[DB] Which databases? (multiple choices allowed): SQLite / Postgres");
 	});
 
 	test("a card that arrives normally cancels the recovery", async () => {
@@ -1542,7 +1547,7 @@ describe("Hub session rotation", () => {
 		await hub.sendText("main", "또", src, "owner");
 		expect(omo.commands.filter((c) => c.type === "open_session").at(-1)?.params.sessionPath).toBe(after);
 		const [, handedOff, plain] = prompts();
-		expect(handedOff).toContain("나: 안녕\n지그: 반가워요");
+		expect(handedOff).toContain("Me: 안녕\nZig: 반가워요");
 		expect(handedOff).toContain(`이전 세션의 전체 기록은 ${before}`);
 		expect(handedOff).toEndWith("[이번 메시지]\n다음");
 		expect(plain).toBe("또");
@@ -1567,7 +1572,7 @@ describe("Hub session rotation", () => {
 		hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
 		await hub.rotateSession("main", "manual");
 		await hub.sendText("main", "다음", src, "owner");
-		expect(prompts().at(-1)).toContain("나: 안녕\n자비스: 반가워요");
+		expect(prompts().at(-1)).toContain("Me: 안녕\n자비스: 반가워요");
 	});
 
 	test("missing or unknown readiness retains the exact source without closing it", async () => {
@@ -1604,7 +1609,7 @@ describe("Hub session rotation", () => {
 		expect(hub.snapshot().sessionTransitions).toEqual(["main"]);
 		expect(events.filter((event) => event.type === "session.transition").at(-1)?.data).toEqual({
 			active: true,
-			label: "세션 교체 중",
+			label: "Switching session",
 		});
 		const queued = hub.sendText("main", "queued during readiness", src, "owner");
 		expect(prompts()).toEqual(["establish parent"]);
@@ -1831,6 +1836,9 @@ describe("Hub session rotation", () => {
 		if (typeof fixture !== "object" || fixture === null) throw new Error("invalid_public_compaction_fixture");
 		const { hub, events } = rotating();
 		await hub.models();
+		// The shipped Android fixture holds the Korean copy, so the Hub speaks Korean here.
+		setServerLanguage(() => "ko");
+		try {
 		for (const [scenario, expected] of Object.entries(fixture)) {
 			if (!Array.isArray(expected)) throw new Error("invalid_public_compaction_envelopes");
 			const first: unknown = expected[0];
@@ -1851,6 +1859,9 @@ describe("Hub session rotation", () => {
 				return { type: event.type, data: event.data };
 			};
 			expect(events.slice(at).filter((event) => event.type === "notice" || event.type === "error").map(shape)).toEqual(expected.map(shape));
+		}
+		} finally {
+			setServerLanguage(() => "en");
 		}
 	});
 

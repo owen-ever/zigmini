@@ -1,0 +1,176 @@
+{
+  "target": "improvement 117 agent rules files (src/agent-rules.ts)",
+  "seed": 2143614888,
+  "count": 16,
+  "candidates": 15,
+  "excluded": {},
+  "ms": 1107,
+  "results": [
+    {
+      "id": "src/agent-rules.ts#negation-removal#0#if (!existsSync(path)) return { status: \"missing\", text: \"\" };",
+      "file": "src/agent-rules.ts",
+      "line": 37,
+      "operator": "negation-removal",
+      "before": "\tif (!existsSync(path)) return { status: \"missing\", text: \"\" };",
+      "after": "\tif (existsSync(path)) return { status: \"missing\", text: \"\" };",
+      "killedBy": "no-files-add-nothing-and-the-log-says-missing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "src/agent-rules.ts#statement-deletion#0#return text === \"\" ? { status: \"empty\", text } : { status: \"used\", text };",
+      "file": "src/agent-rules.ts",
+      "line": 46,
+      "operator": "statement-deletion",
+      "before": "\treturn text === \"\" ? { status: \"empty\", text } : { status: \"used\", text };",
+      "after": "",
+      "killedBy": "package-rules-alone-are-added-under-their-heading: undefined is not an object (evaluating 'read.status')",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "src/agent-rules.ts#boolean-flip#0#if ((error as NodeJS.ErrnoException).code === \"EEXIST\") return false;",
+      "file": "src/agent-rules.ts",
+      "line": 71,
+      "operator": "boolean-flip",
+      "before": "\t\tif ((error as NodeJS.ErrnoException).code === \"EEXIST\") return false;",
+      "after": "\t\tif ((error as NodeJS.ErrnoException).code === \"EEXIST\") return true;",
+      "killedBy": "setup-creates-the-empty-install-file-once-and-never-overwrites: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/agent-rules.ts#equality-flip#0#notes.push(`${source.name}=${read.status === \"used\" ? `used(${source.path})` : read.status}`);",
+      "file": "src/agent-rules.ts",
+      "line": 60,
+      "operator": "equality-flip",
+      "before": "\t\tnotes.push(`${source.name}=${read.status === \"used\" ? `used(${source.path})` : read.status}`);",
+      "after": "\t\tnotes.push(`${source.name}=${read.status !== \"used\" ? `used(${source.path})` : read.status}`);",
+      "killedBy": "no-files-add-nothing-and-the-log-says-missing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "src/agent-rules.ts#equality-flip#0#if (read.status === \"used\") parts.push(`${source.heading}\\n\\n${read.text}`);",
+      "file": "src/agent-rules.ts",
+      "line": 59,
+      "operator": "equality-flip",
+      "before": "\t\tif (read.status === \"used\") parts.push(`${source.heading}\\n\\n${read.text}`);",
+      "after": "\t\tif (read.status !== \"used\") parts.push(`${source.heading}\\n\\n${read.text}`);",
+      "killedBy": "no-files-add-nothing-and-the-log-says-missing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "src/agent-rules.ts#equality-flip#0#return text === \"\" ? { status: \"empty\", text } : { status: \"used\", text };",
+      "file": "src/agent-rules.ts",
+      "line": 46,
+      "operator": "equality-flip",
+      "before": "\treturn text === \"\" ? { status: \"empty\", text } : { status: \"used\", text };",
+      "after": "\treturn text !== \"\" ? { status: \"empty\", text } : { status: \"used\", text };",
+      "killedBy": "package-rules-alone-are-added-under-their-heading: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "src/agent-rules.ts#statement-deletion#0#if ((error as NodeJS.ErrnoException).code === \"EEXIST\") return false;",
+      "file": "src/agent-rules.ts",
+      "line": 71,
+      "operator": "statement-deletion",
+      "before": "\t\tif ((error as NodeJS.ErrnoException).code === \"EEXIST\") return false;",
+      "after": "",
+      "killedBy": "setup-creates-the-empty-install-file-once-and-never-overwrites: EEXIST: file already exists, open '/tmp/zgw-mutant-run-P9c0x6/zgw-agent-rules-ds0qiz/home/rules.md'",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "src/agent-rules.ts#statement-deletion#0#if (!existsSync(path)) return { status: \"missing\", text: \"\" };",
+      "file": "src/agent-rules.ts",
+      "line": 37,
+      "operator": "statement-deletion",
+      "before": "\tif (!existsSync(path)) return { status: \"missing\", text: \"\" };",
+      "after": "",
+      "killedBy": "no-files-add-nothing-and-the-log-says-missing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "src/agent-rules.ts#boolean-flip#0#return true;",
+      "file": "src/agent-rules.ts",
+      "line": 69,
+      "operator": "boolean-flip",
+      "before": "\t\treturn true;",
+      "after": "\t\treturn false;",
+      "killedBy": "setup-creates-the-empty-install-file-once-and-never-overwrites: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/agent-rules.ts#equality-flip#0#if ((error as NodeJS.ErrnoException).code === \"EEXIST\") return false;",
+      "file": "src/agent-rules.ts",
+      "line": 71,
+      "operator": "equality-flip",
+      "before": "\t\tif ((error as NodeJS.ErrnoException).code === \"EEXIST\") return false;",
+      "after": "\t\tif ((error as NodeJS.ErrnoException).code !== \"EEXIST\") return false;",
+      "killedBy": "setup-creates-the-empty-install-file-once-and-never-overwrites: EEXIST: file already exists, open '/tmp/zgw-mutant-run-P9c0x6/zgw-agent-rules-Fxmviu/home/rules.md'",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "src/agent-rules.ts#statement-deletion#0#return true;",
+      "file": "src/agent-rules.ts",
+      "line": 69,
+      "operator": "statement-deletion",
+      "before": "\t\treturn true;",
+      "after": "",
+      "killedBy": "setup-creates-the-empty-install-file-once-and-never-overwrites: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/agent-rules.ts#statement-deletion#0#return { text: parts.join(\"\\n\\n\"), log: `agent rules: ${notes.join(\" \")}` };",
+      "file": "src/agent-rules.ts",
+      "line": 62,
+      "operator": "statement-deletion",
+      "before": "\treturn { text: parts.join(\"\\n\\n\"), log: `agent rules: ${notes.join(\" \")}` };",
+      "after": "",
+      "killedBy": "no-files-add-nothing-and-the-log-says-missing: undefined is not an object (evaluating 'rules.text')",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "src/agent-rules.ts#statement-deletion#0#return { status: \"unreadable\", text: \"\" };",
+      "file": "src/agent-rules.ts",
+      "line": 43,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { status: \"unreadable\", text: \"\" };",
+      "after": "",
+      "killedBy": "a-folder-in-place-of-the-file-is-unreadable-not-a-crash: undefined is not an object (evaluating '(drop ? raw.replace(drop, \"\") : raw).replace')",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "src/agent-rules.ts#statement-deletion#0#if (statSync(path).size > AGENT_RULES_MAX_BYTES) return { status: \"too_large\", text: \"\" };",
+      "file": "src/agent-rules.ts",
+      "line": 40,
+      "operator": "statement-deletion",
+      "before": "\t\tif (statSync(path).size > AGENT_RULES_MAX_BYTES) return { status: \"too_large\", text: \"\" };",
+      "after": "",
+      "killedBy": "a-file-over-the-cap-is-skipped-and-one-at-the-cap-is-used: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/agent-rules.ts#relational-flip#0#if (statSync(path).size > AGENT_RULES_MAX_BYTES) return { status: \"too_large\", text: \"\" };",
+      "file": "src/agent-rules.ts",
+      "line": 40,
+      "operator": "relational-flip",
+      "before": "\t\tif (statSync(path).size > AGENT_RULES_MAX_BYTES) return { status: \"too_large\", text: \"\" };",
+      "after": "\t\tif (statSync(path).size >= AGENT_RULES_MAX_BYTES) return { status: \"too_large\", text: \"\" };",
+      "killedBy": "a-file-over-the-cap-is-skipped-and-one-at-the-cap-is-used: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    }
+  ],
+  "survivors": []
+}

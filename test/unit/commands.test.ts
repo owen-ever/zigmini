@@ -1,5 +1,10 @@
 import { expect, test } from "bun:test";
 import { parseOptionCommand } from "../../web/commands.js";
+import * as version from "../../src/version.ts";
+import * as usage from "../../src/usage.ts";
+import * as compact from "../../src/compact.ts";
+import * as text from "../../src/server-text.ts";
+import { GUARDS } from "./commands-text.guards.ts";
 
 test("parseOptionCommand turns short on/off phrases into option changes", () => {
 	expect(parseOptionCommand("음성 답변 모드 활성화")).toEqual({ kind: "set", option: "tts", value: true });
@@ -24,3 +29,5 @@ test("parseOptionCommand leaves ordinary messages for the model", () => {
 	expect(parseOptionCommand("호출어가 왜 안 되지?")).toBeNull();
 	expect(parseOptionCommand("오늘 일정 알려줘")).toBeNull();
 });
+
+for (const guard of GUARDS) test(`gateway command text guard: ${guard.name}`, () => guard.run({ version, usage, compact, text }));

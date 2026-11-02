@@ -1,0 +1,149 @@
+{
+  "task": 28,
+  "work": "1cedcbe3",
+  "status": "verified",
+  "date": "2026-10-31",
+  "branch": "feat/security-scan-cli",
+  "upstream": "9052891548bc22a35c16e24b5645ebd49fd85e2e",
+  "scope": "Synthetic todo-level checks, not the later test:all integration gate.",
+  "implementation": [
+    {
+      "status": "CONFIRMED",
+      "source": "src/security/repo-scan.ts:46",
+      "result": "applyRepoAllow collects exact NFC/case-normalized repo-scoped occurrence spans per file, requires complete containment for every occurrence, preserves retained findings, and counts removed findings."
+    },
+    {
+      "status": "CONFIRMED",
+      "source": "src/security/repo-scan.ts:47",
+      "result": "Current-machine accounts never create approved spans. Account findings and home-path findings remain even inside a larger approved value."
+    },
+    {
+      "status": "CONFIRMED",
+      "source": "src/security/repo-scan.ts:157",
+      "result": "Canonical rule values use their enclosing body substring, including multiline records. Original term coordinates retain public-account masking and Unicode mappings."
+    },
+    {
+      "status": "CONFIRMED",
+      "source": "src/security/repo-scan.ts:293",
+      "result": "Included Git ref names receive occurrences too, without adding a file argument to their existing rule-allow lookup."
+    },
+    {
+      "status": "CONFIRMED",
+      "source": "src/cli/scan.ts:207",
+      "result": "scanRepository reads local hashes and the requested tracked/Git scopes, applies the validated in-memory allow snapshot, and returns filtered findings, counts, allowedRepo and hashes before reporting."
+    }
+  ],
+  "decisions": [
+    "Use occurrence tokens and containment rather than registered hit values or line-wide suppression.",
+    "Preserve current-machine user in ResolvedScanBaseline; the exported baseline machine may belong to another installation.",
+    "Reuse loadPrivateSet only in explicit hash-only mode to load repository hashes. Never reopen the validated baseline pathname.",
+    "Keep the requested source-file layout. Existing scanner and CLI files exceed the skill size guideline; extracting production files is outside the explicit allowed write scope.",
+    "The downstream CLI adapter should supply scan: scanRepository. Command registration, report rendering and Store-to-export integration remain owned by todos 16, 18 and 19."
+  ],
+  "environmentPrefix": "env -i HOME=\"$HOME\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" TMPDIR=\"$TMPDIR\" PATH=\"$HOME/.bun/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin\" LANG=en_US.UTF-8",
+  "commands": {
+    "red": "bun test test/unit/security-scan-cli.test.ts -t 'repo-allow-repo-exact$'",
+    "unit": "perl -e 'alarm shift; exec @ARGV' 2400 env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- sh -c 'bun run typecheck && bun test test/unit/security-scan-cli.test.ts test/unit/security-scan-cli-allow.test.ts test/unit/security-scan-cli-baseline.test.ts test/unit/security-scan-cli-probe.test.ts test/unit/repo-scan.test.ts test/unit/private-dex.test.ts test/unit/security-baseline.test.ts && bun test test/unit/private-strings.test.ts -t \"private-strings guard\"'",
+    "survivorGuards": "perl -e 'alarm shift; exec @ARGV' 2400 env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- sh -c 'bun run typecheck && bun test test/unit/security-scan-cli.test.ts test/unit/security-scan-cli-probe.test.ts -t \"prefixed-token-at-file-start|empty-registration-has-no-span|revision-classifier-rejects-arrays\"'",
+    "classifierGuards": "sh -c 'bun run typecheck && bun test test/unit/security-scan-cli-probe.test.ts -t revision-classifier'",
+    "mutationBoth": "ZGW_MUTATION_EVIDENCE_DIR=.omo/evidence/security-scan-unification perl -e 'alarm shift; exec @ARGV' 2400 env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun run test:mutation private-strings security-scan-cli",
+    "mutationPrivate": "ZGW_MUTATION_EVIDENCE_DIR=.omo/evidence/security-scan-unification perl -e 'alarm shift; exec @ARGV' 2400 env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun run test:mutation private-strings",
+    "mutationCli": "ZGW_MUTATION_EVIDENCE_DIR=.omo/evidence/security-scan-unification perl -e 'alarm shift; exec @ARGV' 2400 env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun run test:mutation security-scan-cli"
+  },
+  "tests": {
+    "beforeImplementation": { "exitCode": 1, "passed": 0, "failed": 1, "reason": "applyRepoAllow was not implemented." },
+    "typecheck": { "exitCode": 0 },
+    "finalSourceSuites": { "exitCode": 0, "passed": 197, "failed": 0, "parts": [180, 17] },
+    "additionalSurvivorGuards": { "exitCode": 0, "newTestsPassed": 4, "failed": 0, "runs": [3, 2], "repeatedTests": 1 },
+    "valueBoundary": {
+      "status": "CONFIRMED",
+      "source": "test/unit/security-scan-cli-allow.test.ts",
+      "path": "defaultChecker().runtimeOccurrences -> canonicalValue -> writeBaselineAtomic -> readBaseline -> scanTracked and scanGitObjects -> applyRepoAllow",
+      "inputs": ["synthetic quoted credential with overlapping term/hash detections", "synthetic device serial with overlapping term/hash detections"],
+      "transportOnly": { "keptPerScanner": 3, "allowedRepo": 0 },
+      "repoScope": { "keptPerScanner": 0, "allowedRepo": 3 },
+      "mocks": false
+    },
+    "tableAndAdditionalGuards": {
+      "source": "test/unit/security-scan-repo-allow.guards.ts",
+      "expandedGuards": 28,
+      "coverage": [
+        "transport-only and repository scope",
+        "case and NFC normalization",
+        "standalone, longer, mixed and fully approved terms",
+        "standalone, longer, mixed and fully approved hash-only registrations",
+        "public-account masking coordinates",
+        "overlapping canonical rule, term and hash findings",
+        "standalone occurrence outside an approved span",
+        "account and home exceptions",
+        "generic pattern findings",
+        "file isolation and both containment boundaries",
+        "account nested in a larger approval and account never creating a span",
+        "decomposed original hash coordinates",
+        "repeated canonical values and multiline records",
+        "existing rule exemptions do not exempt term/hash registrations",
+        "unlocated findings remain",
+        "prefix at coordinate zero and empty-registration termination"
+      ]
+    },
+    "cli": {
+      "source": "test/unit/security-scan-cli-allow.guards.ts",
+      "guards": 3,
+      "coverage": ["tracked/git/all", "permission applied before exit and report", "validated snapshot survives pathname replacement", "repository-local hashes", "current-machine account protection", "object exceptions", "legacy snapshot without repo permission"]
+    }
+  },
+  "mutationRuns": [
+    {
+      "bundle": "private-strings",
+      "seed": 1893170961,
+      "exitCode": 1,
+      "status": "control_failed",
+      "reason": "Existing list-and-hash-files guard expected an empty explicit legacy path to fall back, contrary to the upstream todo 14 contract.",
+      "log": "task-28-mutation.log"
+    },
+    { "bundle": "security-scan-cli", "seed": 1565539095, "exitCode": 0, "killed": 24, "sample": 24, "survivors": 0, "controlMs": 668, "receipt": "2026-10-31T111303.253Z-security-scan-cli-seed1565539095.json" },
+    { "bundle": "private-strings", "seed": 1523006805, "exitCode": 0, "killed": 20, "sample": 20, "survivors": 0, "controlMs": 438, "receipt": "2026-10-31T111353.198Z-private-strings-seed1523006805.json" },
+    { "bundle": "private-strings", "seed": 712735832, "exitCode": 1, "killed": 18, "sample": 20, "survivors": 2, "controlMs": 396, "receipt": "2026-10-31T111447.010Z-private-strings-seed712735832.json" },
+    { "bundle": "security-scan-cli", "seed": 983046459, "exitCode": 1, "killed": 23, "sample": 24, "survivors": 1, "controlMs": 673, "receipt": "2026-10-31T111451.025Z-security-scan-cli-seed983046459.json" },
+    { "bundle": "private-strings", "seed": 1037938109, "exitCode": 0, "killed": 20, "sample": 20, "survivors": 0, "controlMs": 427, "final": true, "receipt": "2026-10-31T111609.343Z-private-strings-seed1037938109.json" },
+    { "bundle": "security-scan-cli", "seed": 970051380, "exitCode": 1, "killed": 23, "sample": 24, "survivors": 1, "controlMs": 786, "receipt": "2026-10-31T111613.749Z-security-scan-cli-seed970051380.json" },
+    { "bundle": "security-scan-cli", "seed": 994908328, "exitCode": 0, "killed": 24, "sample": 24, "survivors": 0, "controlMs": 811, "final": true, "receipt": "2026-10-31T111641.987Z-security-scan-cli-seed994908328.json" }
+  ],
+  "requiredMutations": {
+    "mandatoryEveryRun": true,
+    "cases": [
+      "exact token membership changed to substring inclusion",
+      "occurrence token replaced with registered hit value",
+      "original coordinate mapping removed",
+      "all occurrences replaced with any occurrence",
+      "repo scope replaced with transport scope",
+      "account finding protection removed"
+    ],
+    "cliIntegrationMutation": "Replace validated baseline allow entries with an empty list.",
+    "finalSurvivors": 0,
+    "newEquivalentExclusions": 0,
+    "existingEquivalentExclusions": 6,
+    "staleExistingExclusions": 0,
+    "timeoutKills": "Two private-string loop mutants were terminated by the unchanged 10000 ms supervisor limit; the unmutated control passed in 427 ms.",
+    "priorSurvivors": "Retained in receipts and made mandatory: empty-term loop boundary, token prefix at coordinate zero, array record validation and nonstring identity validation."
+  },
+  "guardRatio": {
+    "newStaticGuardCallbacks": 14,
+    "newStaticTestBlocks": 4,
+    "formula": "14 / (4 + 14)",
+    "ratio": 0.7777777778,
+    "expandedGuards": 33,
+    "expandedTests": 36,
+    "expandedRatio": 0.4782608696
+  },
+  "deviationsAndLimitations": [
+    "The host requires asynchronous completion monitors. Every wait and verification command completed before commit and handoff.",
+    "Updated the pre-existing empty-environment guard to assert omitted-path fallback and explicit-empty selection separately. No source behavior or acceptance was weakened.",
+    "Added direct revision-classifier guards for two observable survivors in the required CLI mutation bundle; no probe source was changed.",
+    "LSP cannot initialize because the installed TypeScript 7.0.2 has no tsserver.js. Repository typecheck passed; no dependencies were installed.",
+    "No independent reviewer approval is claimed. Scope and source/test diffs were reviewed directly.",
+    "No production gateway API, database, baseline contents, service, browser, push, merge or release was used. All fixtures were synthetic and test temporary roots were removed by finally blocks and mutation supervisors.",
+    "No CHANGELOG or patch-note edit: the orchestrator owns those files.",
+    "The upstream direct loadPrivateSet empty-baseline exit mapping remains outside this task; the CLI consumes the validated snapshot and does not use that path."
+  ]
+}

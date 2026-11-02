@@ -1,0 +1,108 @@
+$ bun host/heavy-slot.ts run mutation -- bun run test:mutation formal-verification settings-text "settings-i18n-web" tooltip
+$ bun scripts/mutation-run.ts formal-verification settings-text "settings-i18n-web" tooltip
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=81329
+bun test v1.4.2 (744846f84)
+
+test/mutation/formal-verification.test.ts:
+MUTATION_SEED seed=287545219 sample=16 candidates=164 excluded=1
+MUTATION_CONTROL ms=83 limit=10000
+MUTANT {"file":"src/formal-verification.ts","line":176,"operator":"equality-flip","before":"if (existsSync(target) && statSync(target).size === artifact.size && sha256File(target) === artifact.sha256) continue;","after":"if (existsSync(target) && statSync(target).size !== artifact.size && sha256File(target) === artifact.sha256) continue;","killedBy":"install-edge-cases-http-errors-same-size-wrong-file-and-a-failed-prefix: download_failed"}
+MUTANT {"file":"src/formal-verification.ts","line":122,"operator":"equality-flip","before":"if (typeof java !== \"string\" || !existsSync(java)) return null;","after":"if (typeof java === \"string\" || !existsSync(java)) return null;","killedBy":"the-install-action-installs-with-brew-and-verifies-the-pinned-file: Expected values to be strictly equal:"}
+MUTANT {"file":"src/repo-security-setting.ts","line":26,"operator":"return-change","before":"if (req.method !== \"PUT\") return null;","after":"if (req.method !== \"PUT\") return \"context_changed\";","killedBy":"install-edge-cases-http-errors-same-size-wrong-file-and-a-failed-prefix: Expected values to be strictly equal:"}
+MUTANT {"file":"src/formal-verification.ts","line":84,"operator":"logical-flip","before":"const body = typeof raw === \"object\" && raw !== null ? raw as { enabled?: unknown; tools?: unknown } : {};","after":"const body = typeof raw === \"object\" || raw !== null ? raw as { enabled?: unknown; tools?: unknown } : {};","killedBy":"settings-default-to-the-tool-default-and-a-new-file-has-no-overall-switch: null is not an object (evaluating 'body.tools')"}
+MUTANT {"file":"src/formal-verification.ts","line":304,"operator":"statement-deletion","before":"if (req.method === \"GET\" && root) return json(formal.state());","after":"","killedBy":"the-api-reads-on-both-ports-and-changes-only-on-the-trusted-port: Expected values to be strictly equal:"}
+MUTANT {"file":"src/formal-verification.ts","line":188,"operator":"equality-flip","before":"if (hash !== artifact.sha256) throw new InstallError(\"hash_mismatch\", artifact.name);","after":"if (hash === artifact.sha256) throw new InstallError(\"hash_mismatch\", artifact.name);","killedBy":"the-install-action-installs-with-brew-and-verifies-the-pinned-file: Expected values to be strictly equal:"}
+MUTANT {"file":"src/formal-verification.ts","line":307,"operator":"statement-deletion","before":"if (!trusted) return json({ error: \"forbidden\" }, 403);","after":"","killedBy":"the-api-reads-on-both-ports-and-changes-only-on-the-trusted-port: Expected values to be strictly equal:"}
+MUTANT {"file":"src/formal-verification.ts","line":362,"operator":"number-shift","before":"if (code !== 0) failed = true;","after":"if (code !== 1) failed = true;","killedBy":"formal-check-skips-off-missing-and-modelless-tools-and-fails-a-failing-model: Expected values to be strictly equal:"}
+MUTANT {"file":"src/formal-verification.ts","line":115,"operator":"logical-flip","before":"if (!existsSync(path) || statSync(path).size !== artifact.size || sha256File(path) !== artifact.sha256) return null;","after":"if (!existsSync(path) && statSync(path).size !== artifact.size || sha256File(path) !== artifact.sha256) return null;","killedBy":"a-file-from-before-bug-259-with-the-overall-switch-not-on-keeps-every-tool-off: ENOENT: no such file or directory, stat '/tmp/zgw-mutant-run-Pvc8tV/zgw-formal-1q3gL2/tools/tla-tlc/tla2tools.jar'"}
+MUTANT {"file":"src/formal-verification.ts","line":334,"operator":"negation-removal","before":"if (!existsSync(dir)) return [];","after":"if (existsSync(dir)) return [];","killedBy":"formal-check-skips-off-missing-and-modelless-tools-and-fails-a-failing-model: ENOENT: no such file or directory, scandir '/tmp/zgw-mutant-run-Pvc8tV/zgw-formal-nXVINM/repo/specs/tla'"}
+MUTANT {"file":"src/repo-security-setting.ts","line":19,"operator":"logical-flip","before":"if (argv.includes(\"--help\") || argv.includes(\"-h\") || readVoiceSetting(file)) return null;","after":"if (argv.includes(\"--help\") || argv.includes(\"-h\") && readVoiceSetting(file)) return null;","killedBy":"the-repo-security-switch-removes-only-the-scan-duty-from-the-package-rules: Expected values to be strictly equal:"}
+MUTANT {"file":"src/formal-verification.ts","line":304,"operator":"logical-flip","before":"if (req.method === \"GET\" && root) return json(formal.state());","after":"if (req.method === \"GET\" || root) return json(formal.state());","killedBy":"the-api-reads-on-both-ports-and-changes-only-on-the-trusted-port: Expected values to be strictly equal:"}
+MUTANT {"file":"src/formal-verification.ts","line":347,"operator":"boolean-flip","before":"let failed = false;","after":"let failed = true;","killedBy":"formal-check-skips-off-missing-and-modelless-tools-and-fails-a-failing-model: Expected values to be strictly equal:"}
+MUTANT {"file":"src/formal-verification.ts","line":306,"operator":"return-change","before":"if (req.method !== \"PUT\" && !install) return null;","after":"if (req.method !== \"PUT\" && !install) return \"context_changed\";","killedBy":"the-api-reads-on-both-ports-and-changes-only-on-the-trusted-port: Expected values to be strictly equal:"}
+MUTANT {"file":"src/formal-verification.ts","line":186,"operator":"statement-deletion","before":"if (bytes.byteLength !== artifact.size) throw new InstallError(\"size_mismatch\", `${artifact.name}: ${bytes.byteLength}`);","after":"","killedBy":"a-hash-or-size-mismatch-fails-the-tool-and-a-later-install-can-succeed: false == true"}
+MUTANT {"file":"src/formal-verification.ts","line":87,"operator":"equality-flip","before":"const legacyOff = \"enabled\" in body && body.enabled !== true;","after":"const legacyOff = \"enabled\" in body && body.enabled === true;","killedBy":"a-file-from-before-bug-259-with-the-overall-switch-not-on-keeps-every-tool-off: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=287545219 killed=16/16 ms=1688
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/2026-11-02T065059.833Z-formal-verification-seed287545219.json
+(pass) improvement 250 guard tests kill a seeded sample of code mutants of the formal verification and repository security switches [1690.47ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [1.70s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/settings-i18n-web.test.ts:
+MUTATION_SEED seed=911421680 sample=12 candidates=53 excluded=0
+MUTATION_CONTROL ms=42 limit=10000
+MUTANT {"file":"web/app.js","line":2772,"operator":"statement-deletion","before":"return text === key ? tool.description : text;","after":"","killedBy":"formal-tool-rows-read-known-statuses-and-tools-from-the-dictionary-and-fall-back-to-the-gateway-text: Expected values to be strictly equal:"}
+MUTANT {"file":"web/app.js","line":2324,"operator":"equality-flip","before":"els.mic.textContent = t(state === \"recording\" ? \"composer.mic.recording\" : state === \"recognizing\" ? \"composer.mic.recognizing\" : \"composer.mic\");","after":"els.mic.textContent = t(state === \"recording\" ? \"composer.mic.recording\" : state !== \"recognizing\" ? \"composer.mic.recognizing\" : \"composer.mic\");","killedBy":"the-mic-send-and-connection-texts-follow-their-state-in-the-ui-language: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":2789,"operator":"equality-flip","before":"if (status === \"installing\") return \"installing\";","after":"if (status !== \"installing\") return \"installing\";","killedBy":"the-install-control-of-a-tool-row-follows-its-status: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":2788,"operator":"logical-flip","before":"if (status === \"not_installed\" || status === \"failed\") return \"install\";","after":"if (status === \"not_installed\" && status === \"failed\") return \"install\";","killedBy":"the-install-control-of-a-tool-row-follows-its-status: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":2843,"operator":"statement-deletion","before":"return body.revision >= current.revision;","after":"","killedBy":"an-older-formal-state-never-replaces-a-newer-one: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":2812,"operator":"equality-flip","before":"if (action === \"install\") {","after":"if (action !== \"install\") {","killedBy":"a-tool-row-shows-install-only-for-a-not-installed-or-failed-tool-and-locks-its-controls-while-an-install-runs: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":2801,"operator":"boolean-flip","before":"const busy = s?.busy === true;","after":"const busy = s?.busy === false;","killedBy":"a-tool-row-shows-install-only-for-a-not-installed-or-failed-tool-and-locks-its-controls-while-an-install-runs: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":2820,"operator":"boolean-flip","before":"if (action === \"installing\") item.setAttribute(\"aria-busy\", \"true\");","after":"if (action === \"installing\") item.setAttribute(\"aria-busy\", \"false\");","killedBy":"a-tool-row-shows-install-only-for-a-not-installed-or-failed-tool-and-locks-its-controls-while-an-install-runs: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":2841,"operator":"negation-removal","before":"if (!body || !Array.isArray(body.tools)) return false;","after":"if (body || !Array.isArray(body.tools)) return false;","killedBy":"an-older-formal-state-never-replaces-a-newer-one: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":2842,"operator":"equality-flip","before":"if (typeof body.revision !== \"number\" || typeof current?.revision !== \"number\") return true;","after":"if (typeof body.revision === \"number\" || typeof current?.revision !== \"number\") return true;","killedBy":"an-older-formal-state-never-replaces-a-newer-one: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":2789,"operator":"statement-deletion","before":"if (status === \"installing\") return \"installing\";","after":"","killedBy":"the-install-control-of-a-tool-row-follows-its-status: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":2322,"operator":"equality-flip","before":"els.mic.classList.toggle(\"recording\", state === \"recording\");","after":"els.mic.classList.toggle(\"recording\", state !== \"recording\");","killedBy":"the-mic-send-and-connection-texts-follow-their-state-in-the-ui-language: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=911421680 killed=12/12 ms=1072
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/2026-11-02T065100.980Z-settings-i18n-web-seed911421680.json
+(pass) the settings switch and UI-language guard tests kill a seeded sample of code mutants of web/app.js [1078.93ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [1090.00ms]
+bun test v1.4.2 (744846f84)
+
+test/mutation/settings-text.test.ts:
+MUTATION_SEED seed=1816073599 sample=8 candidates=26 excluded=0
+MUTATION_CONTROL ms=199 limit=10000
+MUTANT {"file":"src/voice/install.ts","line":220,"operator":"equality-flip","before":"if (code !== 0) throw new VoiceInstallError(\"models_failed\", say(MODELS_FAILED, { code }));","after":"if (code === 0) throw new VoiceInstallError(\"models_failed\", say(MODELS_FAILED, { code }));","killedBy":"voice-install-step-labels-progress-and-done-message-follow-the-language: Downloading the voice models failed (exit code 0)"}
+MUTANT {"file":"src/voice/install.ts","line":194,"operator":"equality-flip","before":"if (code !== 0) throw new VoiceInstallError(\"deps_failed\", say(DEPS_FAILED, { name, code }));","after":"if (code === 0) throw new VoiceInstallError(\"deps_failed\", say(DEPS_FAILED, { name, code }));","killedBy":"voice-install-step-labels-progress-and-done-message-follow-the-language: Installing the Python dependencies of the STT server failed (exit code 0)"}
+MUTANT {"file":"src/voice/agents.ts","line":62,"operator":"equality-flip","before":"if (booted.code !== 0) errors.push(say(AGENT_REGISTER_FAILED, { label: spec.label, error: booted.stderr.trim() }));","after":"if (booted.code === 0) errors.push(say(AGENT_REGISTER_FAILED, { label: spec.label, error: booted.stderr.trim() }));","killedBy":"voice-agent-errors-follow-the-language: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/voice/install.ts","line":207,"operator":"statement-deletion","before":"if (typeof model !== \"string\") return null;","after":"","killedBy":"model-lines-give-text-only-for-a-named-model-and-a-known-state: Expected values to be strictly equal:"}
+MUTANT {"file":"src/gc.ts","line":182,"operator":"statement-deletion","before":"if (units === null) return [];","after":"","killedBy":"the-daemon-reason-is-given-only-for-a-stop-verdict-with-a-process: null is not an object (evaluating '(await deps.rpcUnits()).filter')"}
+MUTANT {"file":"src/voice/install.ts","line":208,"operator":"statement-deletion","before":"if (state === \"start\") return say(MODEL_STARTED, { model });","after":"","killedBy":"voice-install-step-labels-progress-and-done-message-follow-the-language: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work-watch.ts","line":153,"operator":"statement-deletion","before":"return ms < 60_000 ? say(SECONDS, { count: Math.round(ms / 1000) }) : say(MINUTES, { count: Math.round(ms / 60_000) });","after":"","killedBy":"work-watcher-notes-follow-the-language-and-keep-state-and-reason: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/gc.ts","line":182,"operator":"equality-flip","before":"if (units === null) return [];","after":"if (units !== null) return [];","killedBy":"cleanup-reasons-follow-the-language-and-keep-the-rule-numbers: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=1816073599 killed=8/8 ms=1717
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/2026-11-02T065102.769Z-settings-text-seed1816073599.json
+(pass) the settings text guard tests kill a seeded sample of code mutants of the settings-panel texts [1720.22ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [1.73s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/tooltip-web.test.ts:
+MUTATION_SEED seed=658805081 sample=16 candidates=17 excluded=0
+MUTATION_CONTROL ms=36 limit=10000
+MUTANT {"file":"web/tooltip.js","line":20,"operator":"relational-flip","before":"if (!fitsBelow && above >= TIP_MARGIN) return { left, top: above, side: \"above\" };","after":"if (!fitsBelow && above > TIP_MARGIN) return { left, top: above, side: \"above\" };","killedBy":"a tooltip that does not fit below goes above, and stays below when neither side fits: Expected values to be strictly equal:"}
+MUTANT {"file":"web/tooltip.js","line":9,"operator":"number-shift","before":"export const TIP_GAP = 6;","after":"export const TIP_GAP = 7;","killedBy":"a tooltip sits below its anchor, centered, with the gap: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tooltip.js","line":19,"operator":"relational-flip","before":"const fitsBelow = below + tip.height <= view.height - TIP_MARGIN;","after":"const fitsBelow = below + tip.height < view.height - TIP_MARGIN;","killedBy":"a tooltip that does not fit below goes above, and stays below when neither side fits: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tooltip.js","line":10,"operator":"number-shift","before":"export const TIP_MARGIN = 8;","after":"export const TIP_MARGIN = 9;","killedBy":"a tooltip that does not fit below goes above, and stays below when neither side fits: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tooltip.js","line":20,"operator":"statement-deletion","before":"if (!fitsBelow && above >= TIP_MARGIN) return { left, top: above, side: \"above\" };","after":"","killedBy":"a tooltip that does not fit below goes above, and stays below when neither side fits: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tooltip.js","line":35,"operator":"statement-deletion","before":"return el.hasAttribute(\"data-tip-keep\") ? el.getAttribute(\"data-tip\") || \"\" : \"\";","after":"","killedBy":"any other title leaves no tip at all and stays only as aria-description (bug 161): Expected values to be strictly equal:"}
+MUTANT {"file":"web/tooltip.js","line":26,"operator":"negation-removal","before":"if (!el.hasAttribute(\"title\")) return;","after":"if (el.hasAttribute(\"title\")) return;","killedBy":"a kept element's title moves to data-tip so the browser's own tooltip never doubles: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tooltip.js","line":20,"operator":"negation-removal","before":"if (!fitsBelow && above >= TIP_MARGIN) return { left, top: above, side: \"above\" };","after":"if (fitsBelow && above >= TIP_MARGIN) return { left, top: above, side: \"above\" };","killedBy":"a tooltip sits below its anchor, centered, with the gap: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tooltip.js","line":16,"operator":"number-shift","before":"const left = Math.max(TIP_MARGIN, Math.min((anchor.left + anchor.right) / 2 - tip.width / 2, view.width - tip.width - TIP_MARGIN));","after":"const left = Math.max(TIP_MARGIN, Math.min((anchor.left + anchor.right) / 3 - tip.width / 2, view.width - tip.width - TIP_MARGIN));","killedBy":"a tooltip sits below its anchor, centered, with the gap: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tooltip.js","line":40,"operator":"statement-deletion","before":"return ids.includes(id) ? ids.join(\" \") : [...ids, id].join(\" \");","after":"","killedBy":"aria-describedby gains and loses only the tooltip id: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tooltip.js","line":44,"operator":"statement-deletion","before":"return (list ?? \"\").split(/\\s+/).filter((part) => part && part !== id).join(\" \");","after":"","killedBy":"aria-describedby gains and loses only the tooltip id: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tooltip.js","line":16,"operator":"number-shift","before":"const left = Math.max(TIP_MARGIN, Math.min((anchor.left + anchor.right) / 2 - tip.width / 2, view.width - tip.width - TIP_MARGIN));","after":"const left = Math.max(TIP_MARGIN, Math.min((anchor.left + anchor.right) / 2 - tip.width / 3, view.width - tip.width - TIP_MARGIN));","killedBy":"a tooltip sits below its anchor, centered, with the gap: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tooltip.js","line":35,"operator":"logical-flip","before":"return el.hasAttribute(\"data-tip-keep\") ? el.getAttribute(\"data-tip\") || \"\" : \"\";","after":"return el.hasAttribute(\"data-tip-keep\") ? el.getAttribute(\"data-tip\") && \"\" : \"\";","killedBy":"only a kept element shows its tip text: Expected values to be strictly equal:"}
+MUTANT {"file":"web/tooltip.js","line":20,"operator":"logical-flip","before":"if (!fitsBelow && above >= TIP_MARGIN) return { left, top: above, side: \"above\" };","after":"if (!fitsBelow || above >= TIP_MARGIN) return { left, top: above, side: \"above\" };","killedBy":"a tooltip sits below its anchor, centered, with the gap: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tooltip.js","line":44,"operator":"equality-flip","before":"return (list ?? \"\").split(/\\s+/).filter((part) => part && part !== id).join(\" \");","after":"return (list ?? \"\").split(/\\s+/).filter((part) => part && part === id).join(\" \");","killedBy":"aria-describedby gains and loses only the tooltip id: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tooltip.js","line":44,"operator":"logical-flip","before":"return (list ?? \"\").split(/\\s+/).filter((part) => part && part !== id).join(\" \");","after":"return (list ?? \"\").split(/\\s+/).filter((part) => part || part !== id).join(\" \");","killedBy":"aria-describedby gains and loses only the tooltip id: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=658805081 killed=16/16 ms=853
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/formal-install-button-ff65ebf1/.omo/evidence/mutation/2026-11-02T065103.690Z-tooltip-web-seed658805081.json
+(pass) Bug 90 and 161 guard tests kill a seeded sample of code mutants of web/tooltip.js [854.83ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [865.00ms]
+MUTATION_RUN files=4 passed=4 failed=0 timedOut=0 notRun=0 seconds=6

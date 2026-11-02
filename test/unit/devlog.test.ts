@@ -1,6 +1,9 @@
 import { expect, test } from "bun:test";
+import { setLanguage } from "../../web/i18n.js";
 // @ts-expect-error plain browser module without type declarations
 import { chatTurnEndLine, describeEvent } from "../../web/devlog.js";
+
+setLanguage("ko");
 
 test("a normal main turn end shows only in the event log; an abnormal end stays in the chat", () => {
 	expect(describeEvent("in", { type: "turn.completed", data: { status: "completed" } })).toMatchObject({ cat: "turn", type: "turn.completed" });

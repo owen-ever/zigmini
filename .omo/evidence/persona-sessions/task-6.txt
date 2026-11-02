@@ -1,0 +1,99 @@
+Task 6: Bridge extension persona-control
+Date: 2026-10-30
+Branch: feat/persona-sessions-59305b88-t6
+Baseline: f0b4f1d5
+
+CONFIRMED: baseline before source edits
+Command: bun test test/unit/agent-rules.test.ts test/unit/agent-request-rules.test.ts test/unit/work.test.ts test/unit/bridge-omo-pin.test.ts test/unit/persona-definition.test.ts
+Result: exit 0; 130 pass, 0 fail.
+
+CONFIRMED: final acceptance
+Command: bun test test/unit/persona-control.test.ts
+Result: exit 0; 19 pass, 0 fail.
+Command: bun test test/unit/persona-control.test.ts test/unit/agent-rules.test.ts test/unit/agent-request-rules.test.ts test/unit/work.test.ts test/unit/bridge-omo-pin.test.ts test/unit/persona-definition.test.ts
+Result: exit 0; 149 pass, 0 fail.
+Command: bunx tsc --noEmit
+Result: exit 0.
+
+CONFIRMED: internal HTTP contract
+Command: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/contract/persona-control.contract.test.ts
+Result: exit 0; 1 pass, 0 fail.
+Real src/main.ts in an isolated temporary home with a fake RPC peer.
+Checked merged definition body/defaults/SHA, bearer authentication, browser-origin denial,
+LAN denial, method denial, malformed ID, missing/broken definition and symlink escape.
+Source: test/contract/persona-control.contract.test.ts:7.
+
+CONFIRMED: manual scenario through actual native file tools
+Command: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/contract/persona-control-native.contract.test.ts
+Result: exit 0; 2 pass, 0 fail.
+Happy: the extension admitted write notes/daily/2026-10-30.md. The pinned native write
+tool wrote the file. Reading the file returned the exact fixture content.
+Failure: knowledge/x -> ~; write x/persona-escape.txt was blocked before native I/O.
+The home target was not read or written.
+The pinned native edit tool also checked exact cap boundaries for BOM, CRLF,
+fuzzy matching and disjoint multi-edit results without mutating MEMORY.
+Source: test/contract/persona-control-native.contract.test.ts:8,32.
+Output:
+PERSONA_QA happy=notes/daily/2026-10-30.md:written failure=knowledge/x->~:blocked native-write=executed
+PERSONA_QA cleanup=fixture-server-stopped,temp-home-removed,lock-released
+
+CONFIRMED: mutation verification
+Command: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun run test:mutation persona-control
+Result: exit 0; 1 pass, 0 fail; files=1 passed=1 failed=0 timedOut=0 notRun=0.
+Seed: 792923903. Killed: 13. Survived: 0. Excluded: 0.
+Seven mutation watcher cases among 22 new behavior cases (31.8%).
+JSON: .omo/evidence/persona-sessions/task-6-mutation.json
+Source: test/unit/persona-control.guards.ts:10; test/mutation/persona-control.test.ts:6.
+
+CONFIRMED: cleanup
+Unit fixtures close their HTTP server, release their own session lock, remove their
+temporary home and restore environment variables in finally blocks.
+The endpoint fixture stops its isolated gateway, closes its fake RPC server and
+removes its temporary home in finally.
+The native QA starts no OMO host and calls no model.
+The mutation supervisor removes each mutant tree and process tree; the runner
+releases the heavy lock on completion.
+No browser, production API, production DB, model provider, service restart or
+settings edit was used.
+
+Implementation decisions:
+- Use both tool_call admission and the native filesystem policy. Preserve the
+  path restriction for skill reads; preload only approved skill bodies instead.
+- The default SDK loader resolves the SDK supplied by the running engine.
+  MEMORY edit prediction uses that engine's public createEditTool with in-memory
+  operations, rather than implementing a second fuzzy-edit algorithm.
+- Unit CI does not install OMO. Its narrow SDK fake covers exact replacements;
+  the native contract separately verifies the real editor semantics.
+- MergePersonaDefinition.body already contains defaultsBody. Append it once.
+  Put daily-memory defaults before that merged body so user defaults override it.
+- The internal endpoint reads task-1 definitions directly because task-2 file
+  storage is a parallel todo, not a dependency of task 6.
+- zgw_persona_history_search is allowlisted; its registration belongs to task 12.
+
+Limitations:
+- Tool-level confinement only; not an OS sandbox.
+- PID liveness is conservative. An abrupt process death inside the synchronous
+  .lock.claim critical section can leave that claim directory; writes then fail
+  closed rather than deleting a potentially live claim.
+- LSP diagnostics could not initialize: the existing TypeScript 7.0.2 package
+  provides no tsserver.js. The required tsc command passed instead.
+
+Corrected during verification:
+- The first SDK fixture used CommonJS resolution for an import-only package.
+  Bun.resolveSync fixed the fixture. Native SDK tests then passed.
+- Native SDK checks were moved to contract tests because unit CI installs no OMO.
+
+CONFIRMED: repository-wide security check found an existing issue
+Command: bun test test/unit/private-strings.test.ts -t 'every file git tracks'
+Result: exit 1; two findings (private-term=1, private-list=1) at
+.omo/plans/persona-sessions.md:5. No values are recorded here.
+The plan file has no diff against HEAD; last change b2de2632.
+No scanner rule was weakened and no out-of-scope file was edited.
+
+CONFIRMED: changed-file security check
+Command: bun scripts/secret-scan.ts --pack .omo/evidence/persona-sessions/task-6-files.txt
+Result: exit 0; 13 files, 26 rules, total=0, failing=0.
+The list includes all changed source, tests, QA evidence, mutation JSON and report.
+
+Out-of-scope findings: existing LSP / TypeScript server mismatch and unchanged
+plan document security findings above.

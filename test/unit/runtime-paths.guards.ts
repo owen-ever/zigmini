@@ -15,6 +15,7 @@ const legacyAt = (home: string) => (path: string) => path === `${home}/gateway-d
 
 export const TODAY_LEGACY = {
 	home: "/u/.zigmini-gateway", layout: "legacy",
+	agents: "/u/.zigmini-gateway/agents",
 	data: "/u/.zigmini-gateway/gateway-data",
 	transcripts: "/u/.zigmini-gateway/gateway-data/transcripts",
 	media: "/u/.zigmini-gateway/gateway-data/media",
@@ -22,6 +23,9 @@ export const TODAY_LEGACY = {
 	scheduleFile: "/u/.zigmini-gateway/gateway-data/schedule.json",
 	voiceSettingFile: "/u/.zigmini-gateway/gateway-data/voice-setting",
 	securityCheckFile: "/u/.zigmini-gateway/gateway-data/security-check",
+	repoSecurityCheckFile: "/u/.zigmini-gateway/gateway-data/repo-security-check",
+	formalVerificationFile: "/u/.zigmini-gateway/gateway-data/formal-verification.json",
+	formalToolsDir: "/u/.zigmini-gateway/formal-tools",
 	logs: "/u/.zigmini-gateway/logs",
 	secrets: "/u/.zigmini-gateway/secrets",
 	omoTokenFile: "/u/.zigmini-gateway/secrets/omo-ws-token",
@@ -43,6 +47,7 @@ export const TODAY_LEGACY = {
 
 export const FRESH_INSTALL = {
 	home: "/u/.zigmini", layout: "current",
+	agents: "/u/.zigmini/agents",
 	data: "/u/.zigmini/data",
 	transcripts: "/u/.zigmini/data/transcripts",
 	media: "/u/.zigmini/data/media",
@@ -50,6 +55,9 @@ export const FRESH_INSTALL = {
 	scheduleFile: "/u/.zigmini/data/schedule.json",
 	voiceSettingFile: "/u/.zigmini/data/voice-setting",
 	securityCheckFile: "/u/.zigmini/data/security-check",
+	repoSecurityCheckFile: "/u/.zigmini/data/repo-security-check",
+	formalVerificationFile: "/u/.zigmini/data/formal-verification.json",
+	formalToolsDir: "/u/.zigmini/formal-tools",
 	logs: "/u/.zigmini/logs",
 	secrets: "/u/.zigmini/secrets",
 	omoTokenFile: "/u/.zigmini/secrets/omo-ws-token",

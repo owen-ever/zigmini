@@ -1,0 +1,274 @@
+import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmdirSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { homedir } from "node:os";
+import { INSTALL_RULES_FILE, INSTALL_RULES_HEADING, packageRulesDrop, PACKAGE_RULES_FILE, PACKAGE_RULES_HEADING, readRulesFile } from "../../src/agent-rules.ts";
+import { applyRequestRules, loadRequestRules, type ProviderRequestEvent } from "../../src/agent-request-rules.ts";
+import { loadEngineSdk } from "../../src/engine/index.ts";
+import { validateAgentFields } from "../../src/agent/definition.ts";
+import { runtimeHome, runtimePaths } from "../../src/runtime/paths.ts";
+import { agentNamePrompt, nicknamePrompt, readAgentPromptName, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
+
+type Context = { readonly cwd: string; readonly sessionManager: { getSessionId(): string }; readonly ui: { notify(message: string, level: "warning"): void } };
+type ToolCall = { readonly toolName: string; readonly toolCallId: string; readonly input: Record<string, unknown> };
+type Block = { readonly block: true; readonly reason: string };
+type Skill = { readonly name: string; readonly filePath: string };
+type Start = { readonly systemPrompt: string; readonly systemPromptOptions: { readonly skills?: readonly Skill[] } };
+type Events = {
+	session_start: unknown; session_shutdown: unknown; before_agent_start: Start;
+	before_provider_request: ProviderRequestEvent; tool_call: ToolCall; tool_result: { readonly toolCallId: string };
+	input: { readonly text: string }; agent_end: unknown; session_abort: unknown;
+};
+interface ExtensionApi {
+	readonly sessionKind: string;
+	readonly sessionContext: Readonly<Record<string, string>>;
+	readonly rpc: { emit(name: string, data: unknown): void; handle(name: string, handler: () => unknown): void };
+	on<K extends keyof Events>(event: K, handler: (event: Events[K], ctx: Context) => unknown, options?: { previewSafe: boolean }): void;
+	setActiveTools(names: string[]): void;
+	getCommands(): readonly { readonly name: string; readonly source: string }[];
+	appendEntry(name: string, data: unknown): void;
+	registerTool(tool: HistoryTool): void;
+	registerFilesystemPolicy(policy: { check(request: { operation: string; canonicalPath: string }): { allow: true } | { allow: false; reason: string } }): void;
+}
+type HistoryTool = {
+	name: string; label: string; description: string; parameters: unknown;
+	execute(id: string, params: Record<string, unknown>, signal: AbortSignal | undefined): Promise<unknown>;
+};
+type Edit = { readonly oldText: string; readonly newText: string };
+/** The runtime supplies this public SDK. Tests use the same native editor, not a replacement algorithm. */
+export interface AgentSdk {
+	createEditTool(cwd: string, options: { operations: {
+		readFile(path: string): Promise<Buffer>; writeFile(path: string, content: string): Promise<void>; access(path: string): Promise<void>;
+	} }): { execute(id: string, input: { path: string; edits: Edit[] }): Promise<unknown> };
+}
+const BASE_TOOLS = ["read", "write", "edit", "ask_user_question", "zgw_agent_history_search"];
+export const MEMORY_CAP_MESSAGE = "MEMORY.md를 요약해 줄인 뒤 다시 쓰세요.";
+const DAILY_RULES = "Record each day's facts, results and decisions chronologically in notes/daily/YYYY-MM-DD.md (KST). " +
+	"Keep only long-lived preferences, established facts and ongoing goals summarized in MEMORY.md; do not copy daily logs into it.";
+export const RESEARCH_RULES = "When you research on the web, write the results to knowledge/notes/companies/<company>.md " +
+	"(other topics knowledge/notes/research/<topic>.md) and put each source URL on the line of the fact it supports.";
+const HISTORY_LIMIT = 50;
+const blocked = (reason: string): Block => ({ block: true, reason });
+function record(value: unknown): value is Record<string, unknown> { return typeof value === "object" && value !== null && !Array.isArray(value); }
+function missing(error: unknown): boolean { return error instanceof Error && "code" in error && error.code === "ENOENT"; }
+function inside(root: string, path: string): boolean {
+	const part = relative(root, path);
+	return part === "" || (!isAbsolute(part) && part !== ".." && !part.startsWith(`..${sep}`));
+}
+/** Resolve existing links, including a new target's nearest existing parent. Dangling links fail closed. */
+export function agentPath(path: string): string {
+	try { lstatSync(path); } catch (error) {
+		if (!missing(error)) throw error;
+		return join(agentPath(dirname(path)), basename(path));
+	}
+	return realpathSync(path);
+}
+function owner(path: string): { sessionId: string; pid: number } | undefined {
+	try {
+		const data: unknown = JSON.parse(readFileSync(path, "utf8"));
+		if (record(data) && typeof data.sessionId === "string" && Number.isSafeInteger(data.pid) && typeof data.pid === "number" && data.pid > 0) return { sessionId: data.sessionId, pid: data.pid };
+		throw new Error("agent_lock_invalid");
+	} catch (error) { if (missing(error)) return undefined; throw error; }
+}
+function live(pid: number): boolean {
+	try { process.kill(pid, 0); return true; } catch (error) {
+		if (error instanceof Error && "code" in error && error.code === "ESRCH") return false;
+		throw error;
+	}
+}
+/** All lock changes share one exclusive claim directory; a conflicting claimant never removes a newer lock. */
+function claimLock(root: string, sessionId: string, release = false): boolean {
+	const claim = join(root, ".lock.claim");
+	try { mkdirSync(claim); } catch (error) {
+		if (error instanceof Error && "code" in error && error.code === "EEXIST") return false;
+		throw error;
+	}
+	try {
+		const path = join(root, ".lock");
+		const held = owner(path);
+		const ours = held?.sessionId === sessionId && held.pid === process.pid;
+		if (release) { if (ours) unlinkSync(path); return ours; }
+		if (held && !ours && live(held.pid)) return false;
+		if (!ours) writeFileSync(path, JSON.stringify({ sessionId, pid: process.pid }), { mode: 0o600 });
+		return true;
+	} finally { rmdirSync(claim); }
+}
+
+export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<AgentSdk> = () => loadEngineSdk<AgentSdk>()): void {
+	const id = pi.sessionContext.zgw_agent;
+	if (pi.sessionContext.zgw_role !== "agent" || pi.sessionKind !== "interactive" || !id) return;
+	pi.registerTool({
+		name: "zgw_agent_history_search", label: "Agent history search",
+		description: "Search this agent's own past conversation messages for a text. Returns the newest matches first (at most 50). Other conversations are never searched.",
+		parameters: { type: "object", properties: { query: { type: "string", minLength: 1, maxLength: 200 }, limit: { type: "integer", minimum: 1, maximum: HISTORY_LIMIT } }, required: ["query"], additionalProperties: false },
+		async execute(_toolCallId, params, signal) {
+			if (typeof params.query !== "string" || params.query === "") throw new Error("agent_history_query_required");
+			const limit = typeof params.limit === "number" && Number.isInteger(params.limit) ? Math.min(Math.max(params.limit, 1), HISTORY_LIMIT) : 20;
+			const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();
+			const base = process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`;
+			const url = new URL("/internal/agent-history", base);
+			// The agent id comes from the session context, never from the model's arguments.
+			url.search = new URLSearchParams({ agent: id, query: params.query, limit: String(limit) }).toString();
+			const response = await fetch(url, {
+				headers: { authorization: `Bearer ${token}` }, redirect: "error",
+				signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(10_000)]) : AbortSignal.timeout(10_000),
+			});
+			const result: unknown = await response.json();
+			if (!response.ok) throw new Error(`agent_history_http_${response.status}`);
+			return { content: [{ type: "text", text: JSON.stringify(result) }], details: result };
+		},
+	});
+	let root = "", sessionId = "", prompt = "", ready = false, agentName = "";
+	let maxBytes = 0;
+	let tools: string[] = [], skills: string[] = [];
+	const skillSnapshots = new Map<string, string>();
+	let memoryCall: string | undefined;
+	let ui: Context["ui"] | undefined;
+	let startupWarnings: { code: string; message: string }[] = [];
+	// session_start precedes the gateway's open_session attachment. Read this snapshot after binding the owner.
+	pi.rpc.handle("zgw.agent_warnings", () => ({ warnings: startupWarnings }));
+	const warn = (code: string) => {
+		const data = { agentId: id, code };
+		const message = code === "memory_over_cap" ? `MEMORY.md가 크기 상한을 넘어 이번 세션에서 생략되었습니다. ${MEMORY_CAP_MESSAGE}` : `에이전트 요청이 제한되었습니다: ${code}`;
+		if (!ready) startupWarnings.push({ code, message });
+		pi.appendEntry("zgw.agent_warning", data);
+		pi.rpc.emit("zgw.agent_warning", data);
+		ui?.notify(message, "warning");
+	};
+	const pathDenial = (path: string, write: boolean): string | undefined => {
+		if (!ready) return "agent_not_ready";
+		if (!inside(root, path)) return "agent_path_outside_knowledge";
+		if (!write) return undefined;
+		if (inside(join(root, "source"), path)) return "agent_source_read_only";
+		if (path === root || inside(join(root, ".lock"), path) || inside(join(root, ".lock.claim"), path)) return "agent_lock_protected";
+		if (!claimLock(root, sessionId)) return "agent_knowledge_locked";
+		return undefined;
+	};
+	pi.registerFilesystemPolicy({ check: ({ operation, canonicalPath }) => {
+		try {
+			const reason = pathDenial(canonicalPath, operation === "write");
+			return reason ? { allow: false, reason } : { allow: true };
+		} catch { return { allow: false, reason: "agent_path_unavailable" }; }
+	} });
+	pi.on("session_start", async (_event, ctx) => {
+		ready = false;
+		startupWarnings = [];
+		ui = ctx.ui;
+		pi.setActiveTools([]);
+		const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();
+		const base = process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`;
+		const response = await fetch(new URL(`/internal/agent/${encodeURIComponent(id)}`, base), {
+			headers: { authorization: `Bearer ${token}` }, redirect: "error", signal: AbortSignal.timeout(5_000),
+		});
+		if (!response.ok) throw new Error(`agent_definition_http_${response.status}`);
+		const definition: unknown = await response.json();
+		if (!record(definition) || !record(definition.fields) || typeof definition.body !== "string" || typeof definition.defaultsBody !== "string") throw new Error("agent_definition_invalid");
+		validateAgentFields(definition.fields);
+		if (typeof definition.fields.name !== "string") throw new Error("agent_name_invalid");
+		agentName = definition.fields.name;
+		const { memory, rules, tools: toolSettings, skills: allowedSkills } = definition.fields;
+		if (!record(memory) || typeof memory.maxBytes !== "number" || !record(rules) || !record(toolSettings) ||
+			!Array.isArray(allowedSkills) || !allowedSkills.every((s): s is string => typeof s === "string")) throw new Error("agent_definition_unmerged");
+		const expected = join(realpathSync(join(runtimeHome(), "agents")), id, "knowledge");
+		root = realpathSync(expected);
+		if (root !== expected) throw new Error("agent_knowledge_symlink");
+		if (realpathSync(ctx.cwd) !== root) throw new Error("agent_cwd_mismatch");
+		sessionId = ctx.sessionManager.getSessionId();
+		maxBytes = memory.maxBytes;
+		skills = allowedSkills;
+		tools = [...BASE_TOOLS, ...(toolSettings.web === true ? ["web_search", "webfetch"] : [])];
+		const sections: string[] = [];
+		for (const [enabled, path, heading] of [
+			[rules.gateway, PACKAGE_RULES_FILE, PACKAGE_RULES_HEADING],
+			[rules.install, join(runtimeHome(), INSTALL_RULES_FILE), INSTALL_RULES_HEADING],
+		] as const) {
+			if (enabled) { const source = readRulesFile(path, path === PACKAGE_RULES_FILE ? packageRulesDrop() : undefined); if (source.text) sections.push(`${heading}\n\n${source.text}`); }
+		}
+		// body already includes defaultsBody. Put the package daily rule first so defaults can override it.
+		sections.push(DAILY_RULES, definition.body);
+		if (toolSettings.web === true) sections.push(RESEARCH_RULES);
+		const memoryPath = agentPath(join(root, "MEMORY.md"));
+		if (!inside(root, memoryPath)) throw new Error("agent_memory_outside_knowledge");
+		if (existsSync(memoryPath)) {
+			if (statSync(memoryPath).size > maxBytes) warn("memory_over_cap");
+			else {
+				const snapshot = readFileSync(memoryPath);
+				if (snapshot.byteLength > maxBytes) warn("memory_over_cap");
+				else sections.push(`<agent-memory>\n${snapshot.toString("utf8")}\n</agent-memory>`);
+			}
+		}
+		prompt = sections.join("\n\n");
+		if (!claimLock(root, sessionId)) warn("knowledge_locked");
+		ready = true;
+		pi.setActiveTools(tools);
+	});
+	pi.on("session_shutdown", () => { if (root && sessionId) claimLock(root, sessionId, true); ready = false; });
+	const requestRules = loadRequestRules();
+	pi.on("before_provider_request", (event) => applyRequestRules(event, requestRules));
+	let profile: PromptProfile = { nickname: undefined, agentName: "" };
+	pi.on("before_agent_start", async (event) => {
+		if (!ready) throw new Error("agent_not_ready");
+		[profile, agentName] = await Promise.all([readPromptProfile(profile), readAgentPromptName(id, agentName)]);
+		pi.setActiveTools(tools);
+		// File tools remain confined to knowledge. Approved skill bodies are loaded here, not through a read exception.
+		for (const skill of event.systemPromptOptions.skills ?? []) {
+			if (skills.includes(skill.name) && !skillSnapshots.has(skill.name)) skillSnapshots.set(skill.name, readFileSync(skill.filePath, "utf8"));
+		}
+		const base = event.systemPrompt.replace(/<available_skills>[\s\S]*?<\/available_skills>/g, "")
+			.replace(/<skill_roots>[\s\S]*?<\/skill_roots>/g, "");
+		const selected = [...skillSnapshots].map(([name, text]) => `<agent-skill name="${name}">\n${text}\n</agent-skill>`).join("\n\n");
+		return { systemPrompt: [base, prompt, selected, agentNamePrompt(agentName), nicknamePrompt(profile.nickname)].filter(Boolean).join("\n\n") };
+	});
+	pi.on("input", (event) => {
+		if (!ready) { warn("agent_not_ready"); return { action: "handled" }; }
+		const known = new Set(pi.getCommands().filter((command) => command.source === "skill").map((command) => command.name.replace(/^skill:/, "")));
+		for (const match of event.text.matchAll(/(?:^|\s)(\/skill:|\$(?:skill:)?)([a-zA-Z][a-zA-Z0-9:_-]*)(?=\s|$)/g)) {
+			const name = match[2] ?? "";
+			if (known.has(name) && !skills.includes(name)) { warn("skill_not_allowed"); return { action: "handled" }; }
+		}
+		return { action: "continue" };
+	});
+	pi.on("tool_call", async (event) => {
+		if (!ready || !tools.includes(event.toolName)) return blocked("agent_tool_not_allowed");
+		if (!["read", "write", "edit"].includes(event.toolName)) return;
+		try {
+			if (typeof event.input.path !== "string" || event.input.path === "") return blocked("agent_path_required");
+			const expanded = event.input.path.replace(/^~(?=\/|$)/, homedir());
+			const lexical = resolve(root, expanded);
+			const path = agentPath(lexical);
+			const write = event.toolName !== "read";
+			const reason = pathDenial(lexical, write) ?? pathDenial(path, write);
+			if (reason) return blocked(reason);
+			if (write && existsSync(path) && lstatSync(path).nlink > 1) return blocked("agent_linked_file_read_only");
+			// Canonicalize the actual argument too; do not leave a checked symlink for the native tool to follow.
+			event.input.path = path;
+			if (!write || path !== agentPath(join(root, "MEMORY.md"))) return;
+			if (memoryCall !== undefined) return blocked("agent_memory_busy");
+			memoryCall = event.toolCallId;
+			let bytes: number;
+			if (event.toolName === "write") {
+				if (typeof event.input.content !== "string") throw new Error("agent_write_content_required");
+				bytes = Buffer.byteLength(event.input.content);
+			} else {
+				const edits = event.input.edits;
+				if (!Array.isArray(edits) || !edits.every((e): e is Edit => record(e) && typeof e.oldText === "string" && typeof e.newText === "string")) throw new Error("agent_edit_input_invalid");
+				// Run the pinned native editor against memory-only operations: BOM, CRLF, fuzzy and multi-edit semantics stay exact.
+				const sdk = await loadSdk();
+				let result: string | undefined;
+				await sdk.createEditTool(root, { operations: {
+					readFile: async () => readFileSync(path), access: async () => {},
+					writeFile: async (_path, content) => { result = content; },
+				} }).execute(event.toolCallId, { path, edits });
+				if (result === undefined) throw new Error("agent_edit_result_missing");
+				bytes = Buffer.byteLength(result);
+			}
+			if (bytes > maxBytes) { memoryCall = undefined; return blocked(MEMORY_CAP_MESSAGE); }
+		} catch (error) {
+			if (memoryCall === event.toolCallId) memoryCall = undefined;
+			return blocked(error instanceof Error ? error.message : "agent_path_unavailable");
+		}
+	});
+	pi.on("tool_result", (event) => { if (memoryCall === event.toolCallId) memoryCall = undefined; });
+	// A later hook/permission can refuse a call without a tool_result. Its turn end also releases the reservation.
+	pi.on("agent_end", () => { memoryCall = undefined; });
+	pi.on("session_abort", () => { memoryCall = undefined; });
+}

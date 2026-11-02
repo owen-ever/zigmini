@@ -1,0 +1,73 @@
+seed=3263499553243239 mutants=201 excluded=56 chosen=16
+excluded text@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-TurnStatsKt$text$1, never read
+excluded text@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-TurnStatsKt$text$1, never read
+excluded number@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-TurnStatsKt$number$value$1, never read
+excluded number@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-TurnStatsKt$number$value$1, never read
+excluded number@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded number@ARETURN#0:returnNull: the unparseable-number early exit already returns null
+excluded number@ICONST_1#1:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded messageStats@ARETURN#0:returnNull: these seven early exits already push ACONST_NULL before ARETURN
+excluded messageStats@ARETURN#1:returnNull: these seven early exits already push ACONST_NULL before ARETURN
+excluded messageStats@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-TurnStatsKt$messageStats$itemId$1, never read
+excluded messageStats@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-TurnStatsKt$messageStats$itemId$1, never read
+excluded messageStats@ICONST_1#0:1to2: isNotBlank true crosses GOTO and NOP into IFEQ; both 1 and 2 are nonzero
+excluded messageStats@ARETURN#2:returnNull: these seven early exits already push ACONST_NULL before ARETURN
+excluded messageStats@ICONST_0#2:0to1: dead store to the inline marker $i$a$-takeIf-TurnStatsKt$messageStats$messageSeq$1, never read
+excluded messageStats@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-takeIf-TurnStatsKt$messageStats$messageSeq$1, never read
+excluded messageStats@ICONST_1#1:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded messageStats@ICONST_0#4:0to1: dead store to the inline marker $i$a$-takeIf-TurnStatsKt$messageStats$messageSeq$2, never read
+excluded messageStats@ICONST_0#4:0to-1: dead store to the inline marker $i$a$-takeIf-TurnStatsKt$messageStats$messageSeq$2, never read
+excluded messageStats@ICONST_1#2:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded messageStats@ARETURN#3:returnNull: these seven early exits already push ACONST_NULL before ARETURN
+excluded messageStats@ICONST_0#6:0to1: dead store to the inline marker $i$a$-takeIf-TurnStatsKt$messageStats$turnId$1, never read
+excluded messageStats@ICONST_0#6:0to-1: dead store to the inline marker $i$a$-takeIf-TurnStatsKt$messageStats$turnId$1, never read
+excluded messageStats@ICONST_1#3:1to2: isNotBlank true crosses GOTO and NOP into IFEQ; both 1 and 2 are nonzero
+excluded messageStats@ARETURN#4:returnNull: these seven early exits already push ACONST_NULL before ARETURN
+excluded messageStats@ARETURN#5:returnNull: these seven early exits already push ACONST_NULL before ARETURN
+excluded messageStats@ICONST_0#8:0to1: dead store to the inline marker $i$a$-takeIf-TurnStatsKt$messageStats$tokensPerSecond$1, never read
+excluded messageStats@ICONST_0#8:0to-1: dead store to the inline marker $i$a$-takeIf-TurnStatsKt$messageStats$tokensPerSecond$1, never read
+excluded messageStats@ICONST_1#4:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded messageStats@ICONST_0#10:0to1: dead store to the inline marker $i$a$-takeIf-TurnStatsKt$messageStats$modelDurationMs$1, never read
+excluded messageStats@ICONST_0#10:0to-1: dead store to the inline marker $i$a$-takeIf-TurnStatsKt$messageStats$modelDurationMs$1, never read
+excluded messageStats@ICONST_1#5:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded messageStats@ICONST_0#12:0to1: dead store to the inline marker $i$a$-takeIf-TurnStatsKt$messageStats$cacheHitPercent$1, never read
+excluded messageStats@ICONST_0#12:0to-1: dead store to the inline marker $i$a$-takeIf-TurnStatsKt$messageStats$cacheHitPercent$1, never read
+excluded messageStats@ICONST_1#6:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded messageStats@ARETURN#6:returnNull: these seven early exits already push ACONST_NULL before ARETURN
+excluded statsForFinal@ARETURN#0:returnNull: the missing-input early exit already returns null
+excluded oneDecimal@ICONST_1#0:1to2: String.format with one conversion ignores the extra null argument in the enlarged vararg array
+excluded turnStatsLine@ICONST_3#0:3to4: ArrayList initial capacity changes but all additions and resulting elements are unchanged
+excluded turnStatsLine@ICONST_3#0:3to2: ArrayList initial capacity changes but all additions and resulting elements are unchanged
+excluded turnStatsLine@ICONST_0#0:0to1: dead store to the inline marker $i$a$-let-TurnStatsKt$turnStatsLine$1, never read
+excluded turnStatsLine@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-let-TurnStatsKt$turnStatsLine$1, never read
+excluded turnStatsLine@ICONST_0#1:0to1: dead store to the inline marker $i$a$-let-TurnStatsKt$turnStatsLine$2, never read
+excluded turnStatsLine@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-let-TurnStatsKt$turnStatsLine$2, never read
+excluded turnStatsLine@ICONST_0#3:0to1: dead store to the inline marker $i$a$-let-TurnStatsKt$turnStatsLine$3, never read
+excluded turnStatsLine@ICONST_0#3:0to-1: dead store to the inline marker $i$a$-let-TurnStatsKt$turnStatsLine$3, never read
+excluded turnStatsDescription@ICONST_3#0:3to4: ArrayList initial capacity changes but all additions and resulting elements are unchanged
+excluded turnStatsDescription@ICONST_3#0:3to2: ArrayList initial capacity changes but all additions and resulting elements are unchanged
+excluded turnStatsDescription@ICONST_0#0:0to1: dead store to the inline marker $i$a$-let-TurnStatsKt$turnStatsDescription$1, never read
+excluded turnStatsDescription@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-let-TurnStatsKt$turnStatsDescription$1, never read
+excluded turnStatsDescription@ICONST_0#2:0to1: dead store to the inline marker $i$a$-let-TurnStatsKt$turnStatsDescription$2, never read
+excluded turnStatsDescription@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-let-TurnStatsKt$turnStatsDescription$2, never read
+excluded turnStatsDescription@ICONST_0#3:0to1: joinToString default mask 62 overrides this limit argument with -1
+excluded turnStatsDescription@ICONST_0#3:0to-1: joinToString default mask 62 overrides this limit argument with -1
+excluded turnStatsDescription@ICONST_0#4:0to1: dead store to the inline marker $i$a$-let-TurnStatsKt$turnStatsDescription$3, never read
+excluded turnStatsDescription@ICONST_0#4:0to-1: dead store to the inline marker $i$a$-let-TurnStatsKt$turnStatsDescription$3, never read
+excluded turnStatsDescription@BIPUSH#0:62to63: the default joinToString separator is the same comma-space supplied explicitly here
+messageStats@IFEQ#4:negate killed: AssertionError: expected:<MessageStats(itemId=m1, messageSeq=4, turnId=t1, stats=TurnStats(tokensPerSecond=42.25, modelDurationMs=3210.0, cacheHitPercent=87.5))> but was:<null>
+statsTargetIndex@IFEQ#0:negate killed: ClassCastException: class dev.zigmini.core.ChatItem$System cannot be cast to class dev.zigmini.core.ChatItem$Bot (dev.zigmini.core.ChatItem$System and dev.zigmini.core.ChatItem$Bot are in unnamed module of loader 'app')
+statsTargetIndex@ICONST_1#0:1to2 killed: AssertionError: expected:<0> but was:<-1>
+statsTargetIndex@ICONST_M1#0:-1to-2 killed: AssertionError: expected:<-1> but was:<-2>
+number@ICONST_1#0:1to0 killed: AssertionError: expected:<MessageStats(itemId=m1, messageSeq=4, turnId=t1, stats=TurnStats(tokensPerSecond=42.25, modelDurationMs=3210.0, cacheHitPercent=87.5))> but was:<null>
+text@IFNULL#0:negate killed: AssertionError: expected:<MessageStats(itemId=m1, messageSeq=4, turnId=t1, stats=TurnStats(tokensPerSecond=42.25, modelDurationMs=3210.0, cacheHitPercent=87.5))> but was:<null>
+turnStatsDescription@ICONST_0#6:0to1 killed: ArrayIndexOutOfBoundsException: Index 1 out of bounds for length 1
+turnStatsDescription@ICONST_1#3:1to0 killed: ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0
+text@IFEQ#1:negate killed: AssertionError: expected:<MessageStats(itemId=m1, messageSeq=4, turnId=t1, stats=TurnStats(tokensPerSecond=42.25, modelDurationMs=3210.0, cacheHitPercent=87.5))> but was:<null>
+messageStats@IFEQ#5:negate killed: AssertionError: expected:<MessageStats(itemId=m1, messageSeq=4, turnId=t1, stats=TurnStats(tokensPerSecond=42.25, modelDurationMs=3210.0, cacheHitPercent=87.5))> but was:<null>
+turnStatsDescription@ICONST_0#6:0to-1 killed: ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 1
+messageStats@ICONST_1#6:1to0 killed: AssertionError: expected:<MessageStats(itemId=m1, messageSeq=4, turnId=t1, stats=TurnStats(tokensPerSecond=42.25, modelDurationMs=3210.0, cacheHitPercent=87.5))> but was:<MessageStats(itemId=m1, messageSeq=4, turnId=t1, stats=TurnStats(tokensPerSecond=42.25, modelDurationMs=3210.0, cacheHitPercent=null))>
+turnStatsDescription@ICONST_1#1:1to2 killed: NullPointerException: Cannot invoke "kotlin.Pair.component1()" because "<local4>" is null
+text@IFEQ#0:negate killed: AssertionError: expected:<MessageStats(itemId=m1, messageSeq=4, turnId=t1, stats=TurnStats(tokensPerSecond=42.25, modelDurationMs=3210.0, cacheHitPercent=87.5))> but was:<null>
+messageStats@IFNONNULL#5:negate killed: AssertionError: expected:<TurnStats(tokensPerSecond=null, modelDurationMs=7.0, cacheHitPercent=null)> but was:<null>
+statsForFinal@ARETURN#1:returnNull killed: AssertionError: expected:<TurnStats(tokensPerSecond=1.0, modelDurationMs=null, cacheHitPercent=null)> but was:<null>

@@ -29,8 +29,8 @@ export const AT = "2026-10-15T00:00:00.000Z";
 const now = () => new Date(AT);
 
 export function message(schema: number, global: string): string {
-	return `공유 폴더 스키마가 ${schema}이라 이 게이트웨이 엔진이 읽지 못합니다(지금 설치된 전역 OMO: ${global}, 스키마를 올린 주체는 확인하지 않음). ` +
-		"`zigmini update`로 맞는 버전을 받거나, 이 게이트웨이 전용 에이전트 폴더를 쓰세요(`zigmini setup --agent-dir`)";
+	return `The shared folder schema is ${schema}, which this gateway engine cannot read (global OMO installed now: ${global}; who raised the schema was not checked). ` +
+		"Get a matching version with `zigmini update`, or use an agent folder only for this gateway (`zigmini setup --agent-dir`)";
 }
 
 export function globalOmo(dir: string, version: unknown): string {
@@ -107,7 +107,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		name: "the too-new message names the global OMO and both ways out",
 		run: (m) => {
 			strictEqual(m.guard.tooNewMessage(8, "5.2.0"), message(8, "5.2.0"));
-			strictEqual(m.guard.tooNewMessage(9, null), message(9, "버전 알 수 없음"));
+			strictEqual(m.guard.tooNewMessage(9, null), message(9, "version unknown"));
 		},
 	},
 	{
@@ -247,7 +247,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		run: (m) => {
 			const record = saved("too_new", "enforce");
 			deepStrictEqual(m.guard.pendingNotice(record, "disconnected", null),
-				{ key: AT, title: "엔진 스키마 충돌: 브리지를 멈췄습니다", note: message(8, "5.2.0") });
+				{ key: AT, title: "Engine schema conflict: the bridge was stopped", note: message(8, "5.2.0") });
 			strictEqual(m.guard.pendingNotice(record, "disconnected", AT), null);
 			deepStrictEqual(m.guard.pendingNotice(record, "disconnected", "2026-10-14T00:00:00.000Z")?.key, AT);
 			strictEqual(m.guard.pendingNotice(record, "ready", null), null);
@@ -293,7 +293,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(record, saved("too_new", "enforce", { slot: "b", engine: "5.1.44-zgw" }));
 			const attempt = { slot: "b", engine: "5.1.44-zgw", since: AT };
 			const cause = m.guard.attemptRefusal(record, attempt);
-			ok(cause !== null && cause.includes(message(8, "5.2.0")) && cause.includes("5.1.44-zgw"), String(cause));
+			// Bug 242: the whole notice the web and app show, like the schema guard log line above.
+			strictEqual(cause, `저장소 스키마 8 > 엔진 5.1.44-zgw 지원 7로 브리지가 시작을 거부했습니다. ${message(8, "5.2.0")}`);
 			ok(m.guard.attemptRefusal(record, { ...attempt, since: "2026-10-14T23:59:59.999Z" }) !== null, "a refusal after the start time is current");
 			for (const other of [{ slot: "a" }, { engine: "5.1.35-zgw.8" }, { engine: null }, { since: "2026-10-15T00:00:00.001Z" }, { since: "not a time" }]) {
 				strictEqual(m.guard.attemptRefusal(record, { ...attempt, ...other }), null, JSON.stringify(other));

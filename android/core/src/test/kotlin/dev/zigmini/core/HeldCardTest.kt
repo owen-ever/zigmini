@@ -15,7 +15,7 @@ class HeldCardTest {
 
     @Test
     fun aHeldMessageShowsOneCardWithItsValuesUntilResolved() {
-        val s = ChatState().apply(held).apply(held)
+        val s = ChatState(lang = UiLanguage.KO).apply(held).apply(held)
         val card = s.items.single() as ChatItem.Held
         assertEquals("h1", card.key)
         assertEquals(listOf(HeldValue("내부 IP·호스트", "10.20.30.40", 2, 5)), card.values)
@@ -26,9 +26,10 @@ class HeldCardTest {
 
     @Test
     fun droppedAndLostCardsSayTheMessageWasNotSent() {
-        val s = ChatState().apply(held)
+        val s = ChatState(lang = UiLanguage.KO).apply(held)
+        assertEquals("Not sent. The message was discarded.", (ChatState().apply(held).apply(live("security-check.resolved", """{"id":"h1","outcome":"dropped"}""")).items.single() as ChatItem.Held).resolved)
         assertEquals("보내지 않았습니다. 메시지를 버렸습니다.", (s.apply(live("security-check.resolved", """{"id":"h1","outcome":"dropped"}""")).items.single() as ChatItem.Held).resolved)
-        assertEquals(heldOutcomeLabel("lost"), (s.markHeld("h1", "lost").items.single() as ChatItem.Held).resolved)
+        assertEquals(heldOutcomeLabel("lost", UiLanguage.KO), (s.markHeld("h1", "lost").items.single() as ChatItem.Held).resolved)
         assertEquals(s, s.markHeld("other", "sent"))
     }
 }

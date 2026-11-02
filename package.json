@@ -1,6 +1,6 @@
 {
   "name": "zigmini",
-  "version": "0.9.0-beta.3",
+  "version": "1.0.0-beta.1",
   "type": "module",
   "bin": {
     "zigmini": "bin/zigmini"
@@ -60,7 +60,8 @@
     "test:contract": "bun test test/contract",
     "test:all": "tsc --noEmit && bun test test/unit && bun test test/contract",
     "test:mutation": "bun scripts/mutation-run.ts",
-    "heavy": "bun host/heavy-slot.ts run"
+    "heavy": "bun host/heavy-slot.ts run",
+    "formal:check": "bun scripts/formal-check.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.4.2",

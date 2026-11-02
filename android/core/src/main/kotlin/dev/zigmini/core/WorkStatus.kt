@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.intOrNull
+import dev.zigmini.core.strings.WorkStatusStrings
 import java.time.Instant
 
 /** One row of the gateway's work status (gateway src/work-status.ts WorkStatusItem): a conversation's main session or a delegated work. */
@@ -89,14 +90,14 @@ fun Envelope.snapshotWorkStatus(): WorkStatus? = if (type == "state.snapshot") w
 /** The list a `work.status` frame carries, or null when this is not one or its data is malformed. */
 fun Envelope.workStatusUpdate(): WorkStatus? = if (type == "work.status") workStatusOf(data) else null
 
-/** "방금", "N분 전", "N시간 전", "N일 전" from [iso] to [nowMs]; empty for an unreadable time. */
-fun relativeTime(iso: String, nowMs: Long): String {
+/** "just now", "N min ago", "N h ago", "N d ago" (or the Korean forms) from [iso] to [nowMs]; empty for an unreadable time. */
+fun relativeTime(iso: String, nowMs: Long, lang: UiLanguage = UiLanguage.EN): String {
     val at = runCatching { Instant.parse(iso).toEpochMilli() }.getOrNull() ?: return ""
     val seconds = maxOf(0L, (nowMs - at) / 1000)
     return when {
-        seconds < 60 -> "방금"
-        seconds < 3600 -> "${seconds / 60}분 전"
-        seconds < 86_400 -> "${seconds / 3600}시간 전"
-        else -> "${seconds / 86_400}일 전"
+        seconds < 60 -> I18n.t(WorkStatusStrings, "ago.now", lang)
+        seconds < 3600 -> I18n.t(WorkStatusStrings, "ago.minutes", lang, "count" to (seconds / 60).toString())
+        seconds < 86_400 -> I18n.t(WorkStatusStrings, "ago.hours", lang, "count" to (seconds / 3600).toString())
+        else -> I18n.t(WorkStatusStrings, "ago.days", lang, "count" to (seconds / 86_400).toString())
     }
 }

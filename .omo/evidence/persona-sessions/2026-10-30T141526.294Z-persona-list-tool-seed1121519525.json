@@ -1,0 +1,44 @@
+{
+  "target": "main persona list (src/persona/list.ts)",
+  "seed": 1121519525,
+  "count": 12,
+  "candidates": 3,
+  "excluded": {},
+  "ms": 335,
+  "results": [
+    {
+      "id": "src/persona/list.ts#negation-removal#0#if (!conv) continue;",
+      "file": "src/persona/list.ts",
+      "line": 17,
+      "operator": "negation-removal",
+      "before": "\t\tif (!conv) continue;",
+      "after": "\t\tif (conv) continue;",
+      "killedBy": "two personas are listed with exactly name, description and link: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/persona/list.ts#statement-deletion#0#return entries;",
+      "file": "src/persona/list.ts",
+      "line": 20,
+      "operator": "statement-deletion",
+      "before": "\treturn entries;",
+      "after": "",
+      "killedBy": "two personas are listed with exactly name, description and link: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/persona/list.ts#equality-flip#0#const conv = visible.find((row) => row.personaId === id);",
+      "file": "src/persona/list.ts",
+      "line": 16,
+      "operator": "equality-flip",
+      "before": "\t\tconst conv = visible.find((row) => row.personaId === id);",
+      "after": "\t\tconst conv = visible.find((row) => row.personaId !== id);",
+      "killedBy": "two personas are listed with exactly name, description and link: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    }
+  ],
+  "survivors": []
+}

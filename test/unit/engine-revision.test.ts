@@ -41,5 +41,5 @@ test("target reads revision from its own packaged manifest, including old packag
 		expect(target.engine?.revision).toBe(revision);
 		expect(paths).toContain("package/host/omo-check/patches/omo-5.1.30-gateway-port.manifest.json");
 	}
-	expect(() => parseTarget(pkg, compat, "fixture", '{"revision":0}')).toThrow("엔진 리비전");
+	expect(() => parseTarget(pkg, compat, "fixture", '{"revision":0}')).toThrow("engine revision");
 });

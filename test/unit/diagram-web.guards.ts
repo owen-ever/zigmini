@@ -145,7 +145,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			disconnect() { listeners.delete(this.callback); }
 		}
 		const create: (document: typeof doc, input: Diagram, source: string) => { dispose(): void } = runInNewContext(
-			`${m.source.replace(/^export /gm, "")}\ncreateDiagram`, { ResizeObserver: LayoutObserver },
+			`${m.source.replace(/^import .*$/gm, "").replace(/^export /gm, "")}\ncreateDiagram`, { ResizeObserver: LayoutObserver, dict: {}, registerStrings: () => {}, t: (key: string) => key },
 		);
 		const view = create(doc, value, fence(encode(value)));
 		try {

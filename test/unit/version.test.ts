@@ -68,25 +68,25 @@ describe("version report", () => {
 
 	test("shows all three versions and an update line when npm is newer", () => {
 		expect(formatVersionReport(facts)).toBe([
-			"버전 정보",
-			"· 게이트웨이: 0.7.0-beta.5 (빌드 커밋 9db5e86ca184)",
-			"· 엔진: 5.1.10-zgw (senpi 2026.10.1-3) · 저장소 고정 엔진 5.1.10 / senpi 2026.10.1-3",
-			"· 최신 엔진: 5.1.13 (npm omo-ai)",
-			"업데이트 가능: 5.1.10-zgw → 5.1.13 (자동으로 업데이트하지 않습니다)",
+			"Version information",
+			"· Gateway: 0.7.0-beta.5 (Build commit 9db5e86ca184)",
+			"· Engine: 5.1.10-zgw (senpi 2026.10.1-3) · Repository-pinned engine 5.1.10 / senpi 2026.10.1-3",
+			"· Latest engine: 5.1.13 (npm omo-ai)",
+			"Update available: 5.1.10-zgw → 5.1.13 (will not update automatically)",
 		].join("\n"));
 	});
 
 	test("omits the update line when the running omo is current", () => {
-		expect(formatVersionReport({ ...facts, latest: { version: "5.1.10" } })).not.toContain("업데이트 가능");
+		expect(formatVersionReport({ ...facts, latest: { version: "5.1.10" } })).not.toContain("Update available");
 	});
 
 	test("a registry failure or a disconnected omo keeps the other values", () => {
-		const text = formatVersionReport({ ...facts, gateway: { version: "0.7.0-beta.5", build: null }, omo: null, omoStatus: "disconnected", latest: { error: "시간 초과 (3초)" } });
+		const text = formatVersionReport({ ...facts, gateway: { version: "0.7.0-beta.5", build: null }, omo: null, omoStatus: "disconnected", latest: { error: "Timed out (3 seconds)" } });
 		expect(text.split("\n")).toEqual([
-			"버전 정보",
-			"· 게이트웨이: 0.7.0-beta.5 (빌드 커밋 알 수 없음)",
-			"· 엔진: 확인 실패 (엔진 연결 상태 disconnected) · 저장소 고정 엔진 5.1.10 / senpi 2026.10.1-3",
-			"· 최신 엔진: 확인 실패 (시간 초과 (3초))",
+			"Version information",
+			"· Gateway: 0.7.0-beta.5 (Build commit unknown)",
+			"· Engine: check failed (engine connection status disconnected) · Repository-pinned engine 5.1.10 / senpi 2026.10.1-3",
+			"· Latest engine: check failed (Timed out (3 seconds))",
 		]);
 	});
 
@@ -105,11 +105,11 @@ describe("version report", () => {
 				packageUrl: pathToFileURL(join(dir, "package.json")),
 				compatUrl: pathToFileURL(join(dir, "compat.json")),
 			});
-			expect(await report()).toContain("· 엔진: 5.1.10-zgw (senpi 2026.10.1-3) · 저장소 고정 엔진 5.1.10");
+			expect(await report()).toContain("· Engine: 5.1.10-zgw (senpi 2026.10.1-3) · Repository-pinned engine 5.1.10");
 			status = "connecting";
 			const text = await report();
-			expect(text).toContain("· 게이트웨이: 9.9.9 (빌드 커밋 abc123)");
-			expect(text).toContain("· 엔진: 확인 실패 (엔진 연결 상태 connecting)");
+			expect(text).toContain("· Gateway: 9.9.9 (Build commit abc123)");
+			expect(text).toContain("· Engine: check failed (engine connection status connecting)");
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
 		}
@@ -121,7 +121,7 @@ describe("version report", () => {
 			protocolInfo: () => null,
 			latest: { get: async () => ({ version: compat.omo }) } as LatestOmoLookup,
 		});
-		expect(await report()).toContain(`저장소 고정 엔진 ${compat.omo} / senpi ${compat.senpi}`);
+		expect(await report()).toContain(`Repository-pinned engine ${compat.omo} / senpi ${compat.senpi}`);
 	});
 
 	test("reports an unavailable pin without throwing", async () => {
@@ -131,7 +131,7 @@ describe("version report", () => {
 			latest: { get: async () => ({ error: "offline" }) } as LatestOmoLookup,
 			compatUrl: new URL("file:///missing-engine-compat.json"),
 		});
-		expect(await report()).toContain("저장소 고정 버전 읽기 실패");
+		expect(await report()).toContain("Failed to read repository-pinned version");
 	});
 });
 
@@ -164,9 +164,9 @@ describe("latest omo lookup", () => {
 			Response.json({ version: "5.1.13" }),
 		]);
 		const lookup = new LatestOmoLookup({ fetch: fetcher });
-		expect(await lookup.get()).toEqual({ error: "npm 레지스트리 HTTP 503" });
-		expect(await lookup.get()).toEqual({ error: "npm 레지스트리 응답에 버전이 없음" });
-		expect(await lookup.get()).toEqual({ error: "fetch failed" });
+		expect(await lookup.get()).toEqual({ error: "npm registry HTTP 503" });
+		expect(await lookup.get()).toEqual({ error: "Version missing from npm registry response" });
+		expect(await lookup.get()).toEqual({ error: "Registry request failed" });
 		expect(await lookup.get()).toEqual({ version: "5.1.13" });
 		expect(calls).toHaveLength(4);
 	});
@@ -176,13 +176,13 @@ describe("latest omo lookup", () => {
 			init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
 		})) as unknown as typeof fetch;
 		const lookup = new LatestOmoLookup({ fetch: hanging, timeoutMs: 20 });
-		expect(await lookup.get()).toEqual({ error: "시간 초과 (0.02초)" });
+		expect(await lookup.get()).toEqual({ error: "Timed out (0.02 seconds)" });
 	});
 });
 
 // Bug 111: an npm install shows the packaged build commit; the guards double as mutation guards (test/mutation/version.test.ts).
 for (const guard of GUARDS.filter((g) => ["npm-install-reports-the-packaged-commit", "the env build commit wins over the packaged one", "a packaged value that is not a commit SHA is not shown"].includes(g.name))) {
 	test(`guard (unmutated): ${guard.name}`, async () => {
-		await guard.run({ version: versionModule });
+		await guard.run({ version: versionModule, compat: JSON.parse(await Bun.file(new URL("../../src/engine/compat.json", import.meta.url)).text()) });
 	});
 }

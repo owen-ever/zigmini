@@ -1,3 +1,8 @@
+import strings from "./i18n/autocopy.js";
+import { registerStrings, t } from "./i18n.js";
+
+registerStrings(strings);
+
 const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
 
 function elementOf(node) {
@@ -50,7 +55,7 @@ export function setupAutoCopy(messages) {
 	document.body.append(toast);
 	let hideTimer = 0;
 	const show = (ok) => {
-		toast.textContent = ok ? "복사했습니다" : "복사하지 못했습니다";
+		toast.textContent = t(ok ? "autocopy.copied" : "autocopy.failed");
 		toast.classList.toggle("error", !ok);
 		toast.hidden = false;
 		clearTimeout(hideTimer);

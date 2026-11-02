@@ -1,0 +1,24 @@
+(pass) candidate RPC preserves exact input identity through plain, duplicate, skill and template inputs and reopen [3520.36ms]
+(pass) candidate atomically resumes an identified stranded input without duplicate or stale replay [3166.06ms]
+(pass) real gateway keeps native denial feedback optional while confirming the permission receipt [2256.74ms]
+(pass) real gateway preserves transformed input identity without retiring ambiguous intent [7180.22ms]
+SyntaxError: JSON Parse error: Unexpected identifier "work_http_409"
+SyntaxError: JSON Parse error: Unexpected identifier "work_http_409"
+SyntaxError: JSON Parse error: Unexpected identifier "work_http_409"
+SyntaxError: JSON Parse error: Unexpected identifier "work_http_409"
+SyntaxError: JSON Parse error: Unexpected identifier "work_http_409"
+51 | 				reject: (error: Error) => { finish(); reject(error); },
+error: inbox_event_timeout
+(fail) real worker expires an unanswered permission, obtains a new approval, links it explicitly and completes [36172.98ms]
+(pass) gateway reconnect keeps a running native parent and does not repeat accepted input or tools [3562.12ms]
+(pass) gateway compaction failure and restart retain native goal todo child and explicit recovery [4040.38ms]
+(pass) gateway replaces a positively quiet conversation and retains its unrelated pending main approvals [2878.30ms]
+(pass) gateway restart keeps the native parent and does not repeat accepted input or tool execution [2347.09ms]
+(pass) gateway retires only a positively idle parent and dispatches the next input once [2853.73ms]
+(pass) candidate native permission identity survives the real transport without changing choices or confusing identical dialogs [5764.14ms]
+(pass) real native pending permission retains its private requester ID across frontend replacement [2844.86ms]
+(pass) real native host exit leaves the old permission and work unknown, without replaying the accepted prompt [5605.42ms]
+ 12 pass
+ 1 fail
+Ran 13 tests across 6 files. [82.22s]
+error: script "heavy" exited with code 1

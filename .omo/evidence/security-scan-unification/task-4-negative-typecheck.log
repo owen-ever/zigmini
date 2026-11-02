@@ -1,0 +1,3 @@
+$ tsc --noEmit
+test/unit/private-dex.test.ts(5,21): error TS2307: Cannot find module '../../scripts/private-strings.ts' or its corresponding type declarations.
+error: script "typecheck" exited with code 1

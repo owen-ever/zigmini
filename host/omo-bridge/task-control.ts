@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import { runtimePaths } from "../../src/runtime/paths.ts";
 import { agentRules } from "../../src/agent-rules.ts";
 import { applyRequestRules, loadRequestRules, type ProviderRequestEvent } from "../../src/agent-request-rules.ts";
+import { nicknamePrompt, PROFILE_TIMEOUT_MS, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
 
 // The pinned runtime supplies this SDK surface, just as it does for model-control.ts.
 type Entry = { id: string; type: string; customType?: string; data?: unknown; message?: { role: string; content: unknown; toolName?: string; details?: unknown; toolCallId?: string } };
@@ -107,21 +108,11 @@ function gatewayBase(): string {
 }
 
 export const DEFAULT_AGENT_NAME = "지그";
-export const AGENT_NAME_TIMEOUT_MS = 1_000;
+export const AGENT_NAME_TIMEOUT_MS = PROFILE_TIMEOUT_MS;
 
 /** The agent name the gateway keeps (GET /api/profile, improvement 59); `fallback` when the gateway does not answer. */
 export async function readAgentName(fallback: string): Promise<string> {
-	try {
-		const response = await fetch(new URL("/api/profile", gatewayBase()), { signal: AbortSignal.timeout(AGENT_NAME_TIMEOUT_MS) });
-		if (!response.ok) throw new Error(`profile_http_${response.status}`);
-		const data: unknown = await response.json();
-		const name = record(data) && typeof data.agentName === "string" ? data.agentName.replace(/\s+/g, " ").trim() : "";
-		if (!name) throw new Error("profile_agent_name_missing");
-		return name;
-	} catch (error) {
-		console.warn(`agent name: keeping "${fallback}":`, error instanceof Error ? error.message : String(error));
-		return fallback;
-	}
+	return (await readPromptProfile({ nickname: undefined, agentName: fallback })).agentName;
 }
 
 async function postWork(operation: string, requestKey: string, sourceSessionPath: string, payload: Params, signal: AbortSignal | undefined): Promise<unknown> {
@@ -162,13 +153,14 @@ export default function taskControl(pi: ExtensionApi): void {
 		});
 	}
 
-	// The main reads its name at the start of every turn, so a renamed agent answers to the new name from its next turn.
-	let agentName = DEFAULT_AGENT_NAME;
+	// Read every turn so profile changes also reach already-open main and work sessions.
+	let profile: PromptProfile = { nickname: undefined, agentName: DEFAULT_AGENT_NAME };
 	pi.on("before_agent_start", async (event) => {
-		if (isMain) agentName = await readAgentName(agentName);
+		profile = await readPromptProfile(profile);
+		const agentName = profile.agentName;
 		return { systemPrompt: `${event.systemPrompt}\n\n${isMain
 		? `You are the gateway main assistant. Your name is ${agentName}. The user calls you ${agentName}. ` + "Route project implementation and independent long-running work through zgw_work_start with the intended absolute project cwd; do not implement project changes in the main conversation. Keep short answers and orchestration here. These tools acknowledge durable submission, not execution or completion. Use exact work IDs for follow-up. Never replay unknown delivery automatically. Read reports and publish their results with zgw_work_publish; do not repeat published text. When you cannot answer the user immediately, first call zgw_precomment once with one line saying what you are doing now; skip it when you can answer right away, and never send periodic progress or routine work notices with it. When you need the user's answer or permission to run something, ask with ask_user_question instead of a plain chat question, so it stays open in the inbox until answered or cancelled; state the exact action and scope in the question, and cite the chat message it is about as [참조 #<message seq>] when you know its seq. Only that inbox answer covers the shown question and scope: a chat reply or an attached message reference is never permission by itself. In this main conversation the question never pauses your turn, even with waitForAnswer true: the gateway keeps it open in the inbox and returns at once with a ZGW_QUESTION_OPEN note. The answer arrives later as a ZGW_DECISION_COMMAND user message. Until then, do not take the action that answer decides, and keep handling every other message."
-		: `You own gateway work ${workId}. Read each ZGW_WORK_COMMAND envelope and preserve its command_seq. Execute with the existing permissions and native OMO capabilities. Report progress, questions, and verified outcomes with zgw_work_report. Turn end is not work completion. On cooperative cancel, clean up owned execution and report remaining activity honestly; interrupt alone is not cancellation.`}${rulesText}` };
+		: `You own gateway work ${workId}. Read each ZGW_WORK_COMMAND envelope and preserve its command_seq. Execute with the existing permissions and native OMO capabilities. Report progress, questions, and verified outcomes with zgw_work_report. Turn end is not work completion. On cooperative cancel, clean up owned execution and report remaining activity honestly; interrupt alone is not cancellation.`}${rulesText}\n\n${nicknamePrompt(profile.nickname)}` };
 	}, { previewSafe: true });
 
 	if (isMain) {
@@ -187,6 +179,24 @@ export default function taskControl(pi: ExtensionApi): void {
 					const result = { recorded: false, error: error instanceof Error ? error.message : String(error) };
 					return { content: [{ type: "text", text: JSON.stringify(result) }], details: result };
 				}
+			},
+		});
+	}
+
+	if (isMain) {
+		pi.registerTool({
+			name: "zgw_agent_list", label: "Agent list",
+			description: "List the user's agents read-only: name, one-line description and the web link of each agent's conversation. Use it to answer which agents exist or to give the user the link to open one. Returns no agent knowledge.",
+			parameters: { type: "object", properties: {}, additionalProperties: false },
+			async execute(_toolCallId, _params, signal) {
+				const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();
+				const response = await fetch(new URL("/internal/agent-list", gatewayBase()), {
+					headers: { authorization: `Bearer ${token}` },
+					signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(10_000)]) : AbortSignal.timeout(10_000),
+				});
+				const result: unknown = await response.json();
+				if (!response.ok) throw new Error(`agent_list_http_${response.status}:${JSON.stringify(result)}`);
+				return { content: [{ type: "text", text: JSON.stringify(result) }], details: result };
 			},
 		});
 	}

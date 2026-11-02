@@ -60,7 +60,7 @@ class StatusGatewaysScreenTest {
         rule.onNodeWithTag("status-gateways").assertIsDisplayed()
         rule.onNodeWithTag("status-gateway-${home.gatewayId}").assertIsSelected()
         rule.onNodeWithTag("status-gateway-${office.gatewayId}").assertIsNotSelected()
-        rule.onNodeWithText("사용 중 · 연결됨").assertIsDisplayed()
+        rule.onNodeWithText("In use · connected").assertIsDisplayed()
         rule.onNodeWithText("오피스").assertIsDisplayed()
         capture("status-gateways-390")
     }

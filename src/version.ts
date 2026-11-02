@@ -1,9 +1,32 @@
 import { readFileSync } from "node:fs";
 import { CORE_NAME, ENGINE_PACKAGE, PLUGIN, OMO_REGISTRY_URL, readEnginePin, formatEnginePin, type EnginePin } from "./engine/index.ts";
+import { say, type Text } from "./server-text.ts";
 export { OMO_REGISTRY_URL } from "./engine/index.ts";
 
 /** `/version`: the gateway answers it with a notice and never forwards it to omo. */
-export const VERSION_COMMAND = { name: "version", description: "게이트웨이·엔진 버전 보기 (게이트웨이가 바로 답함)", source: "extension" };
+const VERSION_DESCRIPTION: Text = { en: "View gateway and engine versions (answered by the gateway)", ko: "게이트웨이·엔진 버전 보기 (게이트웨이가 바로 답함)" };
+export const VERSION_COMMAND = { name: "version", get description() { return say(VERSION_DESCRIPTION); }, source: "extension" };
+
+const VERSION_TEXT = {
+	title: { en: "Version information", ko: "버전 정보" },
+	unknown: { en: "Unknown", ko: "알 수 없음" },
+	build: { en: "Build commit {value}", ko: "빌드 커밋 {value}" },
+	buildUnknown: { en: "Build commit unknown", ko: "빌드 커밋 알 수 없음" },
+	gateway: { en: "· Gateway: {version} ({build})", ko: "· 게이트웨이: {version} ({build})" },
+	omoDisconnected: { en: "· Engine: check failed (engine connection status {status}){pin}", ko: "· 엔진: 확인 실패 (엔진 연결 상태 {status}){pin}" },
+	omoReady: { en: "· Engine: {install}{engine}{pin}", ko: "· 엔진: {install}{engine}{pin}" },
+	installUnknown: { en: "Install path unavailable", ko: "설치 경로 확인 실패" },
+	engineVersion: { en: " ({name} {version})", ko: " ({name} {version})" },
+	pinned: { en: " · Repository-pinned engine {version}", ko: " · 저장소 고정 엔진 {version}" },
+	pinUnavailable: { en: " · Failed to read repository-pinned version", ko: " · 저장소 고정 버전 읽기 실패" },
+	latest: { en: "· Latest engine: {version} (npm {package})", ko: "· 최신 엔진: {version} (npm {package})" },
+	update: { en: "Update available: {current} → {latest} (will not update automatically)", ko: "업데이트 가능: {current} → {latest} (자동으로 업데이트하지 않습니다)" },
+	latestFailed: { en: "· Latest engine: check failed ({detail})", ko: "· 최신 엔진: 확인 실패 ({detail})" },
+	registryHttp: { en: "npm registry HTTP {status}", ko: "npm 레지스트리 HTTP {status}" },
+	registryMissing: { en: "Version missing from npm registry response", ko: "npm 레지스트리 응답에 버전이 없음" },
+	timeout: { en: "Timed out ({seconds} seconds)", ko: "시간 초과 ({seconds}초)" },
+	networkFailure: { en: "Registry request failed", ko: "레지스트리 요청 실패" },
+} satisfies Record<string, Text>;
 
 export function isVersionCommand(text: string): boolean {
 	return /^\/version$/i.test(text.trim());
@@ -75,16 +98,16 @@ export class LatestOmoLookup {
 	private async lookup(): Promise<LatestResult> {
 		try {
 			const res = await this.fetcher(this.url, { signal: AbortSignal.timeout(this.timeoutMs), headers: { accept: "application/json" } });
-			if (!res.ok) return { error: `npm 레지스트리 HTTP ${res.status}` };
+			if (!res.ok) return { error: say(VERSION_TEXT.registryHttp, { status: res.status }) };
 			const body = (await res.json()) as { version?: unknown };
-			if (typeof body.version !== "string" || !semver(body.version)) return { error: "npm 레지스트리 응답에 버전이 없음" };
+			if (typeof body.version !== "string" || !semver(body.version)) return { error: say(VERSION_TEXT.registryMissing) };
 			this.cached = { version: body.version, at: this.now() };
 			return { version: body.version };
 		} catch (error) {
 			if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
-				return { error: `시간 초과 (${this.timeoutMs / 1000}초)` };
+				return { error: say(VERSION_TEXT.timeout, { seconds: this.timeoutMs / 1000 }) };
 			}
-			return { error: error instanceof Error ? error.message : String(error) };
+			return { error: say(VERSION_TEXT.networkFailure) };
 		}
 	}
 }
@@ -100,26 +123,26 @@ export interface VersionFacts {
 }
 
 export function formatVersionReport(facts: VersionFacts): string {
-	const lines = ["버전 정보"];
-	const build = facts.gateway.build ? `빌드 커밋 ${facts.gateway.build}` : "빌드 커밋 알 수 없음";
-	lines.push(`· 게이트웨이: ${facts.gateway.version ?? "알 수 없음"} (${build})`);
+	const lines = [say(VERSION_TEXT.title)];
+	const build = facts.gateway.build ? say(VERSION_TEXT.build, { value: facts.gateway.build }) : say(VERSION_TEXT.buildUnknown);
+	lines.push(say(VERSION_TEXT.gateway, { version: facts.gateway.version ?? say(VERSION_TEXT.unknown), build }));
 	const pin = facts.pin?.omo
-		? ` · 저장소 고정 엔진 ${formatEnginePin(facts.pin)}`
-		: " · 저장소 고정 버전 읽기 실패";
+		? say(VERSION_TEXT.pinned, { version: formatEnginePin(facts.pin) })
+		: say(VERSION_TEXT.pinUnavailable);
 	let running: string | null = null;
-	if (!facts.omo) lines.push(`· 엔진: 확인 실패 (엔진 연결 상태 ${facts.omoStatus})${pin}`);
+	if (!facts.omo) lines.push(say(VERSION_TEXT.omoDisconnected, { status: facts.omoStatus, pin }));
 	else {
 		running = facts.omo.install;
-		const engine = facts.omo.engine ? ` (${CORE_NAME} ${facts.omo.engine})` : "";
-		lines.push(`· 엔진: ${facts.omo.install ?? "설치 경로 확인 실패"}${engine}${pin}`);
+		const engine = facts.omo.engine ? say(VERSION_TEXT.engineVersion, { name: CORE_NAME, version: facts.omo.engine }) : "";
+		lines.push(say(VERSION_TEXT.omoReady, { install: facts.omo.install ?? say(VERSION_TEXT.installUnknown), engine, pin }));
 	}
 	if ("version" in facts.latest) {
-		lines.push(`· 최신 엔진: ${facts.latest.version} (npm ${ENGINE_PACKAGE})`);
+		lines.push(say(VERSION_TEXT.latest, { version: facts.latest.version, package: ENGINE_PACKAGE }));
 		const current = running ?? facts.pin?.omo ?? null;
 		if (current && isNewer(facts.latest.version, current)) {
-			lines.push(`업데이트 가능: ${current} → ${facts.latest.version} (자동으로 업데이트하지 않습니다)`);
+			lines.push(say(VERSION_TEXT.update, { current, latest: facts.latest.version }));
 		}
-	} else lines.push(`· 최신 엔진: 확인 실패 (${facts.latest.error})`);
+	} else lines.push(say(VERSION_TEXT.latestFailed, { detail: facts.latest.error }));
 	return lines.join("\n");
 }
 

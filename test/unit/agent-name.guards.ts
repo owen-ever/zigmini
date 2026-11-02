@@ -22,9 +22,9 @@ function saved(m: Modules, body: unknown, initial: Record<string, string> = {}) 
 	return { result: m.saveProfile(store, body), settings: Object.fromEntries(store.settings) };
 }
 
-function accepts(m: Modules, input: string, stored: string): void {
+function accepts(m: Modules, input: string, shown: string, stored = shown): void {
 	const { result, settings } = saved(m, { agentName: input });
-	deepStrictEqual(result, { profile: { nickname: m.DEFAULT_NICKNAME, agentName: stored } }, JSON.stringify(input));
+	deepStrictEqual(result, { profile: { nickname: m.defaultNickname(), agentName: shown } }, JSON.stringify(input));
 	strictEqual(settings[m.AGENT_NAME_SETTING], stored);
 }
 
@@ -56,9 +56,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		accepts(m, `\t${"가".repeat(10)}   \n`, "가".repeat(10));
 	} },
 	{ name: "blank-becomes-the-default", run: (m) => {
-		accepts(m, "", m.DEFAULT_AGENT_NAME);
-		accepts(m, " \t ", m.DEFAULT_AGENT_NAME);
-		deepStrictEqual(m.readProfile(memoryStore()), { nickname: "나", agentName: "지그" });
+		accepts(m, "", m.defaultAgentName(), "");
+		accepts(m, " \t ", m.defaultAgentName(), "");
+		deepStrictEqual(m.readProfile(memoryStore()), { nickname: "Me", agentName: "Zig" });
 	} },
 	{ name: "invalid-bodies-write-nothing", run: (m) => {
 		rejects(m, { agentName: 7 }, "agent_name_required");
@@ -74,7 +74,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(saved(m, { nickname: "a", agentName: "b" }).result, { profile: { nickname: "a", agentName: "b" } });
 	} },
 	{ name: "a-stored-name-that-does-not-fit-reads-as-the-default", run: (m) => {
-		strictEqual(m.readProfile(memoryStore({ [m.AGENT_NAME_SETTING]: "가".repeat(11) })).agentName, "지그");
+		strictEqual(m.readProfile(memoryStore({ [m.AGENT_NAME_SETTING]: "가".repeat(11) })).agentName, "Zig");
 		strictEqual(m.readProfile(memoryStore({ [m.AGENT_NAME_SETTING]: "가".repeat(10) })).agentName, "가".repeat(10));
 		strictEqual(m.readProfile(memoryStore({ [m.AGENT_NAME_SETTING]: " 자비스  봇 " })).agentName, "자비스 봇");
 	} },

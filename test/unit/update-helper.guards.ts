@@ -8,7 +8,9 @@ import type * as HelperModule from "../../src/update/helper.ts";
 import type * as RequestModule from "../../src/update/request.ts";
 import type * as StateModule from "../../src/update/state.ts";
 import type * as StrategyModule from "../../src/update/strategy.ts";
+import type * as TextModule from "../../src/server-text.ts";
 import type * as TargetModule from "../../src/update/target.ts";
+import { koreanGuards } from "./update-text.guards.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Mutation guard tests for plan Todo 23 (update pre-check, helper, rollback, state events, target reading). They take
@@ -22,6 +24,7 @@ export interface Modules {
 	readonly strategy: typeof StrategyModule;
 	readonly target: typeof TargetModule;
 	readonly consent: typeof ConsentModule;
+	readonly text: typeof TextModule;
 }
 
 type TargetInfo = TargetModule.TargetInfo;
@@ -41,7 +44,10 @@ function input(over: Partial<RequestModule.PrecheckInput> = {}): RequestModule.P
 }
 
 function temp(): string {
-	return mkdtempSync(join(tmpdir(), "zgw-update-guard-"));
+	// The helper follows the language saved in its home (followHomeLanguage); these guards assert the Korean texts.
+	const home = mkdtempSync(join(tmpdir(), "zgw-update-guard-"));
+	writeFileSync(join(home, "language"), "ko\n");
+	return home;
 }
 
 interface Box {
@@ -178,7 +184,7 @@ function apiDeps(m: Modules, home: string, over: Partial<RequestModule.UpdateApi
 	return { deps, snapshots, launched };
 }
 
-export const GUARDS: readonly Guard<Modules>[] = [
+const KO_GUARDS: readonly Guard<Modules>[] = [
 	{ name: "precheck-passes-a-plain-update-and-reports-what-changed", run: (m) => {
 		deepStrictEqual(m.request.precheck(input()), { ok: true, noticeChanged: false, engineChanged: false });
 		deepStrictEqual(m.request.precheck(input({ current: { version: "1.0.0", engineOmo: "5.1.19" }, store: { state: "ok", version: 7 } })), { ok: true, noticeChanged: false, engineChanged: true });
@@ -679,11 +685,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const answer = await m.request.requestUpdate({ version: "1.0.1" }, "web", deps);
 			strictEqual(answer.status, 409);
 			strictEqual((answer.body as { code: string }).code, "in_progress");
-			strictEqual((answer.body as { message: string }).message, m.request.DRAINING_MESSAGE);
+			strictEqual((answer.body as { message: string }).message, m.text.say(m.request.DRAINING_MESSAGE));
 			deepStrictEqual([launched.length, snapshots.length], [0, 0]);
 			const free = apiDeps(m, home, { draining: () => false });
 			const body = (await m.request.requestUpdate({ version: "1.0.1" }, "web", free.deps)).body as { message?: string };
-			ok(body.message !== m.request.DRAINING_MESSAGE);
+			ok(body.message !== m.text.say(m.request.DRAINING_MESSAGE));
 		} finally {
 			rmSync(home, { recursive: true, force: true });
 		}
@@ -726,6 +732,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 ];
 
+export const GUARDS = koreanGuards(KO_GUARDS);
+
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/update/request.ts", anchor: "export function pendingMatches(" },
 	{ file: "src/update/request.ts", anchor: "export function schemaLines(" },
@@ -760,4 +768,5 @@ export const load = async (src: string, _root: string): Promise<Modules> => ({
 	strategy: await import(join(src, "update/strategy.ts")) as Modules["strategy"],
 	target: await import(join(src, "update/target.ts")) as Modules["target"],
 	consent: await import(join(src, "consent/consent.ts")) as Modules["consent"],
+	text: await import(join(src, "server-text.ts")) as Modules["text"],
 });

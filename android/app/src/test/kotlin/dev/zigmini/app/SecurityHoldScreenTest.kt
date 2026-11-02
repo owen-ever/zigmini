@@ -49,6 +49,40 @@ class SecurityHoldScreenTest {
         assertEquals(1, opened)
     }
 
+    @Test fun baselineSectionIsAvailableInSecuritySettings() {
+        show(state().copy(gatewaysOpen = true, allowedValues = SecurityAllowedValues(open = true)))
+        rule.onNodeWithTag("security-baseline-panel").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun baselineDisplaysExactTermAndConfirmsDeletionThroughAppActions() {
+        val term = SecurityBaselineTerm("term-id", listOf("synthetic", "term").joinToString("-"), "")
+        val removed = mutableListOf<String>()
+        show(state().copy(gatewaysOpen = true, allowedValues = SecurityAllowedValues(open = true),
+            securityBaseline = SecurityBaseline(revision = 7, terms = listOf(term))),
+            AppActions(removeSecurityBaselineTerm = { removed += it }))
+        rule.onNodeWithTag("security-baseline-value-term-id").performScrollTo().assertTextEquals(term.value)
+        capture("security-baseline-390")
+        rule.onNodeWithTag("security-baseline-remove-term-id").performScrollTo().performClick()
+        assertTrue(removed.isEmpty())
+        rule.onNodeWithTag("security-baseline-confirm").performScrollTo().performClick()
+        assertEquals(listOf(term.id), removed)
+    }
+
+    @Test fun baselineErrorKeepsDisplayedTermsDisablesDeletionAndOffersRefresh() {
+        val term = SecurityBaselineTerm("term-id", "synthetic-term", "")
+        var refreshes = 0
+        show(state().copy(gatewaysOpen = true, allowedValues = SecurityAllowedValues(open = true),
+            securityBaseline = SecurityBaseline(revision = 7, terms = listOf(term), error = "fixture network failure")),
+            AppActions(reloadSecurityBaseline = { refreshes++ }))
+        rule.onNodeWithTag("security-baseline-error").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("security-baseline-value-term-id").performScrollTo().assertTextEquals(term.value)
+        rule.onNodeWithTag("security-baseline-empty").assertDoesNotExist()
+        rule.onNodeWithTag("security-baseline-remove-term-id").assertIsNotEnabled()
+        capture("security-baseline-error-390")
+        rule.onNodeWithTag("security-baseline-refresh").performScrollTo().performClick()
+        assertEquals(1, refreshes)
+    }
+
     @Test fun workStatusNeverContainsAllowedValuesManagement() {
         show(state().copy(statusOpen = true))
         rule.onNodeWithTag("gateways-security-allowed").assertDoesNotExist()

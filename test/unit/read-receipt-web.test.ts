@@ -1,4 +1,8 @@
 import { expect, test } from "bun:test";
+import { registerStrings, setLanguage, t } from "../../web/i18n.js";
+import mainStrings from "../../web/i18n/main.js";
+
+registerStrings(mainStrings);
 
 async function appFunction(name: string): Promise<string> {
 	const source = await Bun.file(new URL("../../web/app.js", import.meta.url)).text();
@@ -8,7 +12,7 @@ async function appFunction(name: string): Promise<string> {
 	return source.slice(start, end);
 }
 
-type Node = { parent: Head | null; className?: string; textContent?: string; readonly isConnected: boolean };
+type Node = { parent: Head | null; className?: string; textContent?: string; dataset: Record<string, string>; readonly isConnected: boolean };
 type Head = { children: Node[]; attached: boolean; append(node: Node): void };
 
 function head(): Head {
@@ -23,12 +27,13 @@ function head(): Head {
 }
 
 test("the newest stored user message shows one read marker; older pages and a cleared list behave", async () => {
-	const markRead = new Function("readReceipt", "document", `${await appFunction("markRead")}; return markRead;`);
+	setLanguage("ko");
+	const markRead = new Function("readReceipt", "document", "t", `${await appFunction("markRead")}; return markRead;`);
 	const document = {
-		createElement: (): Node => ({ parent: null, get isConnected() { return this.parent?.attached === true; } }),
+		createElement: (): Node => ({ parent: null, dataset: {}, get isConnected() { return this.parent?.attached === true; } }),
 	};
 	const readReceipt = { el: null as Node | null, seq: -1 };
-	const mark = markRead(readReceipt, document) as (body: unknown, seq: unknown) => void;
+	const mark = markRead(readReceipt, document, t) as (body: unknown, seq: unknown) => void;
 	const body = (h: Head) => ({ querySelector: (selector: string) => selector === ".msg-head" ? h : null });
 	const [first, second, older, fresh] = [head(), head(), head(), head()];
 

@@ -52,3 +52,11 @@ the unchanged base commit `f507d01a` (`logs/base-mutation-2files.log`:
 
 Both are test-harness defects with no product effect, recorded before this release and
 unchanged by the version commit.
+
+## Publication
+
+- Published on 2026-10-29 KST: npm `latest` and GitHub Pre-release `v0.9.0-beta.3` (prerelease, not draft; published at 23:51:12 KST).
+- Published source: main merge `2c3b0d6a5aa6078593122d32cb19f0cacc4d178d` (PR 24), tree `1b3bdef36ebd01c573a4587288cf7b090208b01e`, equal to the checked release tree; tag `v0.9.0-beta.3` (object `8955a0b0`).
+- npm tarball 15563080 bytes, sha256 `c5f50c21304eae4fd671d405be99603d93f00af29930199939921090e9e6b49d`, 231 files, registry shasum `04e68c76…0786`. Signed APK 9466889 bytes, versionCode 29, sha256 `72d0d7e270137e2afd26c76e6bd725fca0ee7d2acbccab2e08769911554e0113`, certificate sha256 `f0abb3b2…778c` (unchanged release key).
+- The downloaded npm tarball and the downloaded GitHub asset are byte-identical to the checked local files (`cmp` exit 0). npm `dist-tags.latest` is 0.9.0-beta.3, and the registry document has no location field (`_resolved`, `_from`, `_where`, `_location`).
+- This is a post-publication record; the tag and the package bytes are unchanged. No installed gateway or engine was updated or restarted, and no phone app was installed.

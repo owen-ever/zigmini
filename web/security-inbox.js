@@ -1,6 +1,12 @@
+import { registerStrings, t } from "./i18n.js";
+import strings from "./i18n/security-inbox.js";
+
+registerStrings(strings);
+
 // Installation-local, memory-only client state. Never persist held details or drafts.
 export const HELD_PATH = "/api/security-check/held";
 export const ALLOWED_PATH = "/api/settings/security-check/allowed-values";
+export const BASELINE_PATH = "/api/settings/security-check/baseline";
 const TERMINAL = new Set(["sent", "cancelled", "failed", "unconfirmed"]);
 const STATUSES = new Set(["pending", "processing", ...TERMINAL]);
 
@@ -170,7 +176,7 @@ export function createSecurityInbox(fetcher, changed = () => {}) {
 }
 
 export function createAllowedValues(fetcher, changed = () => {}) {
-	const state = { revision: -1, values: [], online: false, busy: false, loading: false, error: "", ready: false };
+	const state = { revision: -1, values: [], online: false, busy: false, loading: false, error: "", notice: "", ready: false };
 	let generation = 0;
 	let read = 0;
 	let wanted = -1;
@@ -180,6 +186,7 @@ export function createAllowedValues(fetcher, changed = () => {}) {
 		const request = ++read;
 		state.loading = true;
 		state.error = "";
+		state.notice = "";
 		changed();
 		try {
 			const response = await fetcher(ALLOWED_PATH, { cache: "no-store", signal: AbortSignal.timeout(30_000) });
@@ -190,9 +197,9 @@ export function createAllowedValues(fetcher, changed = () => {}) {
 				state.revision = body.revision;
 				state.values = body.values;
 				state.ready = true;
-			} else state.error = "목록이 변경됐습니다. 다시 확인하세요.";
+			} else state.error = t("securityInbox.listChanged");
 		} catch {
-			if (epoch === generation && request === read) state.error = "허용 값을 확인하지 못했습니다. 다시 시도하세요.";
+			if (epoch === generation && request === read) state.error = t("securityInbox.allowedReadFailed");
 		} finally {
 			if (epoch === generation && request === read) {
 				state.loading = false;
@@ -228,10 +235,172 @@ export function createAllowedValues(fetcher, changed = () => {}) {
 				wanted = Math.max(wanted, body.revision);
 				await refresh();
 			} catch {
-				if (epoch === generation) state.error = "삭제 결과를 확인하지 못했습니다. 목록을 다시 확인하세요. 삭제를 자동 반복하지 않습니다.";
+				if (epoch === generation) state.error = t("securityInbox.deleteUnconfirmed");
 			} finally {
 				if (epoch === generation) { state.busy = false; changed(); }
 			}
 		},
+		/** One PATCH against the shown revision. Resolves true only when the server applied it; 409 and 404 re-read the newest list. */
+		setScope: async (id, repo) => {
+			// ready implies online: disconnect clears it, and a read applies it only inside its own generation.
+			if (!state.ready || state.busy || state.loading || state.error) return false;
+			state.busy = true;
+			state.notice = "";
+			const epoch = generation;
+			changed();
+			try {
+				const response = await fetcher(`${ALLOWED_PATH}/${encodeURIComponent(id)}`, {
+					method: "PATCH", headers: { "content-type": "application/json" },
+					body: JSON.stringify({ expectedRevision: state.revision, scopes: scopesFor(repo) }), signal: AbortSignal.timeout(30_000),
+				});
+				const body = await response.json();
+				if (epoch !== generation) return false;
+				if (response.status === 400) {
+					state.notice = t("securityInbox.scopeRejected", { error: body?.error ?? "scopes_invalid" });
+					return false;
+				}
+				const stale = response.status === 409 || response.status === 404;
+				if (!response.ok && !stale) throw new Error("scope_unconfirmed");
+				if (Number.isSafeInteger(body?.revision)) wanted = Math.max(wanted, body.revision);
+				await refresh();
+				if (stale && epoch === generation) state.notice = t("securityInbox.listRefreshed");
+				return response.ok;
+			} catch {
+				if (epoch === generation) state.error = t("securityInbox.scopeUnconfirmed");
+				return false;
+			} finally {
+				if (epoch === generation) { state.busy = false; changed(); }
+			}
+		},
+	};
+}
+
+/** Whether a remembered value also passes the repository scan; a row saved without scopes carries the transport default only. */
+export function repoAllowed(value) {
+	return Array.isArray(value.scopes) && value.scopes.includes("repo");
+}
+
+/** The scopes the toggle writes: on adds "repo" beside the transport default, off returns to the default alone. */
+export function scopesFor(repo) {
+	return repo ? ["transport", "repo"] : ["transport"];
+}
+
+/** The repository scan's term normalization (src/security/terms.ts normalizeTerm), so the screen judges like the export. */
+const normalizeTerm = (value) => value.normalize("NFC").toLowerCase();
+
+/**
+ * Why this value's repository toggle stays disabled, or "" when it may switch. The judgment is the export's
+ * (src/security-baseline.ts isAutomaticBaselineValue): the home path and the account name stay protected, and an
+ * unread automatic list fails closed.
+ */
+export function repoScopeBlock(value, auto) {
+	if (!auto) return t("securityInbox.autoUnavailable");
+	const normalized = normalizeTerm(value.trim());
+	if (normalized === normalizeTerm(auto.home) || normalized === normalizeTerm(auto.user)) {
+		return t("securityInbox.autoProtected");
+	}
+	return "";
+}
+
+/** The screen's words for a server rejection; the raw reason stays beside them. */
+const TERM_REJECTIONS = { empty: "securityInbox.rejectEmpty", too_short: "securityInbox.rejectShort", loopback: "securityInbox.rejectLoopback" };
+
+/**
+ * The repository baseline of this installation: its terms, the read-only automatic items and the exported file's state.
+ * Terms share the allowed values' revision, so a stale write gets 409 and re-reads instead of retrying on top of it.
+ */
+export function createSecurityBaseline(fetcher, changed = () => {}) {
+	const state = {
+		revision: -1, terms: [], auto: null, exportedAt: null, exportError: null,
+		online: false, busy: false, loading: false, error: "", notice: "", ready: false,
+	};
+	let generation = 0;
+	let read = 0;
+	let wanted = -1;
+	async function refresh() {
+		if (!state.online) return;
+		const epoch = generation;
+		const request = ++read;
+		state.loading = true;
+		state.error = "";
+		state.notice = "";
+		changed();
+		try {
+			const response = await fetcher(BASELINE_PATH, { cache: "no-store", signal: AbortSignal.timeout(30_000) });
+			const body = await response.json();
+			if (epoch !== generation || request !== read) return;
+			if (!response.ok || !Number.isSafeInteger(body.revision) || !Array.isArray(body.terms)) throw new Error("list_unavailable");
+			if (body.revision >= state.revision && body.revision >= wanted) {
+				state.revision = body.revision;
+				state.terms = body.terms;
+				state.auto = body.auto ?? null;
+				state.exportedAt = body.exportedAt ?? null;
+				state.exportError = body.exportError ?? null;
+				state.ready = true;
+			} else state.error = t("securityInbox.listChanged");
+		} catch {
+			if (epoch === generation && request === read) state.error = t("securityInbox.baselineReadFailed");
+		} finally {
+			if (epoch === generation && request === read) {
+				state.loading = false;
+				changed();
+			}
+		}
+	}
+	/** One write against the shown revision. Resolves true only when the server applied it; 409 and 404 re-read the newest list. */
+	async function write(path, method, payload, unconfirmed) {
+		// ready implies online: disconnect clears it, and a read applies it only inside its own generation.
+		if (!state.ready || state.busy || state.loading || state.error) return false;
+		state.busy = true;
+		state.notice = "";
+		const epoch = generation;
+		changed();
+		try {
+			const response = await fetcher(path, {
+				method, headers: { "content-type": "application/json" },
+				body: JSON.stringify({ ...payload, expectedRevision: state.revision }), signal: AbortSignal.timeout(30_000),
+			});
+			const body = await response.json();
+			if (epoch !== generation) return false;
+			if (response.status === 400) {
+				state.notice = body?.error === "term_duplicate" ? t("securityInbox.termDuplicate")
+					: t("securityInbox.termRejected", { reason: body?.reason ?? body?.error, detail: TERM_REJECTIONS[body?.reason] ? t(TERM_REJECTIONS[body.reason]) : t("securityInbox.rejectDefault") });
+				return false;
+			}
+			const stale = response.status === 409 || response.status === 404;
+			if (!response.ok && !stale) throw new Error("write_unconfirmed");
+			if (Number.isSafeInteger(body?.revision)) wanted = Math.max(wanted, body.revision);
+			await refresh();
+			if (stale && epoch === generation) state.notice = t("securityInbox.listRefreshed");
+			return response.ok;
+		} catch {
+			if (epoch === generation) state.error = unconfirmed;
+			return false;
+		} finally {
+			if (epoch === generation) { state.busy = false; changed(); }
+		}
+	}
+	return {
+		state, refresh,
+		connect: () => { generation++; state.online = true; return refresh(); },
+		disconnect: () => {
+			generation++; state.online = false; state.busy = false; state.loading = false; state.ready = false; changed();
+		},
+		updated: (revision) => {
+			if (revision <= Math.max(wanted, state.revision)) return;
+			wanted = revision;
+			void refresh();
+		},
+		add: async (value) => {
+			const term = typeof value === "string" ? value.trim() : "";
+			if (term === "") {
+				state.notice = t("securityInbox.enterTerm");
+				changed();
+				return false;
+			}
+			return write(BASELINE_PATH, "POST", { value: term }, t("securityInbox.addUnconfirmed"));
+		},
+		remove: (id) => write(`${BASELINE_PATH}/${encodeURIComponent(id)}`, "DELETE", {},
+			t("securityInbox.deleteUnconfirmed")),
 	};
 }

@@ -6,7 +6,7 @@ import { enumerateMutants, NUMBER_SHIFT, RELATIONAL_FLIP, sampleMutants, type Mu
 import { MUTATION_REGIONS } from "../unit/update-web.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
-// runMutant copies src/ only, so this run materializes the single web module itself (web/update.js has no imports).
+// This run materializes the module, its i18n runtime, and its dictionary in a temporary tree.
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/update-web.guards.ts") };
 
@@ -21,6 +21,9 @@ async function runWebMutant(mutant: Mutant): Promise<MutantResult> {
 		lines[mutant.line - 1] = mutant.after;
 		const target = join(dir, "update.js");
 		writeFileSync(target, lines.join("\n"));
+		mkdirSync(join(dir, "i18n"), { recursive: true });
+		writeFileSync(join(dir, "i18n.js"), readFileSync(join(ROOT, "web/i18n.js")));
+		writeFileSync(join(dir, "i18n/update.js"), readFileSync(join(ROOT, "web/i18n/update.js")));
 		return { ...mutant, ...await runGuardsInChild(SPEC, dir) };
 	} finally {
 		rmSync(dir, { recursive: true, force: true });

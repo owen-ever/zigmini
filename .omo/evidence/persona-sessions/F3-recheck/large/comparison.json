@@ -1,0 +1,127 @@
+[
+  {
+    "kind": "main",
+    "result": {
+      "v": 1,
+      "id": "emvvd6vun11",
+      "ts": "2026-10-30T19:27:50.207Z",
+      "conv": "main",
+      "type": "session.compaction",
+      "data": {
+        "status": "completed",
+        "requestId": "20c11d43-9094-413a-8480-f8922d5c8ad7",
+        "accepted": true,
+        "reason": "manual"
+      },
+      "seq": 29
+    },
+    "requests": [
+      {
+        "at": 1793388470203,
+        "toolChoice": "none",
+        "stream": true,
+        "count": 2,
+        "roles": [
+          "developer",
+          "user"
+        ],
+        "customTypes": [
+          null,
+          null
+        ],
+        "workUpdateNotificationIds": [],
+        "tools": [
+          "read",
+          "edit",
+          "write",
+          "todo",
+          "bash_output",
+          "bash_input",
+          "bash_resize",
+          "kill_bash",
+          "web_search",
+          "webfetch",
+          "create_goal",
+          "update_goal",
+          "get_goal",
+          "show_html_page",
+          "eval",
+          "lsp_diagnostics",
+          "lsp_goto_definition",
+          "lsp_find_references",
+          "lsp_symbols",
+          "lsp_prepare_rename",
+          "lsp_rename",
+          "task",
+          "task_send",
+          "task_cancel",
+          "task_output",
+          "workpool",
+          "memory",
+          "zgw_precomment",
+          "zgw_persona_list",
+          "zgw_work_start",
+          "zgw_work_send",
+          "zgw_work_list",
+          "zgw_work_get",
+          "zgw_work_cancel",
+          "zgw_work_publish",
+          "zgw_work_report",
+          "ask_user_question",
+          "tool_search"
+        ],
+        "systemBytes": 39100,
+        "personaRole": false,
+        "summarySystem": true,
+        "userCount": 1,
+        "lastUserTail": "alizing, confirm the summary clearly states the user's original request. If not, restate it verbatim.\nIMPORTANT: Respond with ONLY the <task-intent>...</task-intent> and <summary>...</summary> blocks as your text output."
+      }
+    ]
+  },
+  {
+    "kind": "persona",
+    "result": {
+      "v": 1,
+      "id": "emvvd6w421y",
+      "ts": "2026-10-30T19:27:50.545Z",
+      "conv": "cmvvd6vot4",
+      "type": "session.compaction",
+      "data": {
+        "status": "completed",
+        "requestId": "90494c45-bba8-49b5-a28a-695e209f2f03",
+        "accepted": true,
+        "reason": "manual"
+      },
+      "seq": 61
+    },
+    "requests": [
+      {
+        "at": 1793388470534,
+        "toolChoice": "none",
+        "stream": true,
+        "count": 2,
+        "roles": [
+          "developer",
+          "user"
+        ],
+        "customTypes": [
+          null,
+          null
+        ],
+        "workUpdateNotificationIds": [],
+        "tools": [
+          "read",
+          "write",
+          "edit",
+          "ask_user_question",
+          "zgw_persona_history_search"
+        ],
+        "systemBytes": 22659,
+        "personaRole": true,
+        "summarySystem": true,
+        "userCount": 1,
+        "lastUserTail": "alizing, confirm the summary clearly states the user's original request. If not, restate it verbatim.\nIMPORTANT: Respond with ONLY the <task-intent>...</task-intent> and <summary>...</summary> blocks as your text output."
+      }
+    ]
+  }
+]

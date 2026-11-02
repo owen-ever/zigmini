@@ -1,0 +1,69 @@
+[
+  {
+    "task": 2,
+    "verdict": "confirmed",
+    "failure_class": "none",
+    "evidence": {
+      "commit": "git log -1 in ~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t2: 98cf871f by owen-ever <215776236+owen-ever@users.noreply.github.com>, 'feat(persona): file store with history, clone and trash'; git rev-list --count base..HEAD = 1; parent = f0b4f1d5 (= merge-base).",
+      "scope": "git diff --stat base...t2: 12 files, +848 -0: src/persona/files.ts, src/runtime/paths.ts (+2), test/unit/persona-files.{test,guards}.ts, test/unit/runtime-paths.guards.ts (+2), test/mutation/persona-files.test.ts, evidence files. No compat.json, task-control.ts, android/, settings.json, or CHANGELOG change (grep: no-forbidden-paths). No DB writes. The only unlinkSync is history pruning (files.ts:98); trash/restore use renameSync.",
+      "privacy": "848 added lines scanned for home paths/user name/e-mail/token patterns: 0 hits.",
+      "tests": "bun test test/unit/persona-files.test.ts with a temp HOME and ZIGMINI_HOME/ZGW_HOME unset: 12 pass, 0 fail, 23 expect() calls. bunx tsc --noEmit: exit 0.",
+      "what_to_do_locations": {
+        "personas path in paths.ts": "src/runtime/paths.ts RuntimePaths.personas + personas: join(home, \"personas\") (diff hunks @@ -34 and @@ -102)",
+        "create (short id, knowledge/{source,notes/daily}, empty MEMORY.md)": "src/persona/files.ts:64-74 (diff lines 64-74)",
+        "save + history keep newest 20; defaults .history": "src/persona/files.ts saveFile:86-100 (slice(20) at :98; .history for defaults.md at :88), save:102, saveDefaults:112",
+        "clone '<name> 사본', source + MEMORY only": "src/persona/files.ts:131-148",
+        "trash to .trash/<id>-<UTC>/": "src/persona/files.ts:150-158",
+        "restore refuses existing id": "src/persona/files.ts:160-168 (exists check :165)",
+        "list skips dot dirs": "src/persona/files.ts:80-84",
+        "read with realpath check under root": "src/persona/files.ts checked():33-52, read():76-78"
+      },
+      "mutation": "task-2-mutation.json: seed 1787103754, killed 8, survived 0, excluded {}; every result has a non-null killedBy. Watchers: 5 GUARDS in test/unit/persona-files.guards.ts out of 12 unit cases = 41.7% (>= 20%). test/mutation/persona-files.test.ts takes a fresh random seed unless ZGW_MUTATION_SEED is set, and is picked up by scripts/mutation-run.ts (test/mutation/*.test.ts).",
+      "probes": {
+        "dirty_worktree": "git status --porcelain --untracked-files=all in the t2 worktree: empty (clean).",
+        "stale_state": "Base feat/persona-sessions-59305b88 moved f0b4f1d5 -> db533ecb ('docs(plan): remove personal name...'), which changes only .omo/plans/persona-sessions.md. git merge-tree --write-tree base t2: rc=0, no conflicts.",
+        "misleading_success_output": "The report's numbers (12 pass, tsc exit 0, seed/8 killed/0 survived) match the reruns and the JSON. The report openly discloses the secret-scan exit 1 on 3 inherited, unchanged fixture lines in runtime-paths.guards.ts; the diff adds only 2 lines to that file, and the added-line scan found 0 hits."
+      },
+      "non_blocking_notes": [
+        "GUESS: list() calls read(entry.name), and folder() rejects a non-8-hex id, so one stray non-hex folder under personas/ makes list() throw for all personas (files.ts:80-83, :55). Not required by the acceptance criteria."
+      ]
+    },
+    "repro": "cd ~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t2 && env -u ZIGMINI_HOME -u ZGW_HOME HOME=$(mktemp -d) bun test test/unit/persona-files.test.ts && bunx tsc --noEmit && git status --porcelain",
+    "confidence": "high"
+  },
+  {
+    "task": 6,
+    "verdict": "confirmed",
+    "failure_class": "none",
+    "evidence": {
+      "commit": "git log -1 in ~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t6: b31e6af1 by owen-ever <215776236+owen-ever@users.noreply.github.com>, 'feat(bridge): persona-control extension with tool isolation'; rev-list count = 1; parent = f0b4f1d5 (= merge-base).",
+      "scope": "git diff --stat base...t6: 13 files, +1041 -2: host/omo-bridge/persona-control.ts (new), host/omo-bridge/bridge.ts (1 line, extension list), src/main.ts (+24/-1, /internal/persona/:id beside /internal/work), unit/guards/mutation/contract tests, fixture, evidence. task-control.ts unchanged; no compat.json, engine, settings.json, or android change (grep: no-forbidden-paths). Engine API names used (registerFilesystemPolicy, setActiveTools, getCommands, sessionKind, sessionContext, tool_call) exist in ~/.zigmini/omo/current/.../senpi/dist/core/extensions/types.d.ts:1992-2208.",
+      "privacy": "1041 added lines scanned for home paths/user name/e-mail/token patterns: 0 hits.",
+      "tests": "bun test test/unit/persona-control.test.ts: 19 pass, 0 fail, 50 expect() calls. bunx tsc --noEmit: exit 0. env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/contract/persona-control.contract.test.ts: exit 0, 1 pass, 16 expect(). Same wrapper with persona-control-native.contract.test.ts: exit 0, 2 pass; output 'PERSONA_QA happy=notes/daily/2026-10-30.md:written failure=knowledge/x->~:blocked native-write=executed' and 'cleanup=fixture-server-stopped,temp-home-removed,lock-released'.",
+      "what_to_do_locations": {
+        "loaded by bridge.ts": "host/omo-bridge/bridge.ts:88 extensions list",
+        "activation gate role/kind/persona": "persona-control.ts:107-108",
+        "GET /internal/persona/:id trusted endpoint": "src/main.ts:587-607 (maintenanceAuth bearer + trusted, GET only, realpath under personas root, merged defaults)",
+        "session_start fetch + MEMORY snapshot, skip+warning over cap": "persona-control.ts:136-183 (warn memory_over_cap :172/:175)",
+        "before_agent_start: rules toggles via src/agent-rules.ts, daily rule then body (incl. defaults body), MEMORY snapshot": "persona-control.ts:161-179, 187-198; mergePersonaDefinition body = defaultsBody + persona body (src/persona/definition.ts:173-174)",
+        "setActiveTools(allowlist), web only when tools.web": "persona-control.ts:56, 159, 182, 189",
+        "tool_call: non-allowlisted blocked; realpath with nearest existing parent; inside knowledge; source write blocked; MEMORY cap with D4.3 message": "persona-control.ts:68-74, 121-129, 208-247 (cap :242)",
+        "knowledge/.lock (session id + pid), block when another live owner, release on shutdown": "persona-control.ts:75-104, 180, 184",
+        "skills allowlist": "persona-control.ts:191-196, 199-207",
+        "applyRequestRules like task-control": "persona-control.ts:185-186"
+      },
+      "mutation": "task-6-mutation.json: seed 792923903, killed 13, survived 0, excluded {}; every result has a non-null killedBy. Watchers: 7 GUARDS in test/unit/persona-control.guards.ts (path guard, cap, lock, allowlist) out of 19 unit cases = 36.8%, or 7/22 with the 3 contract cases = 31.8% (report figure); both >= 20%. The mutation entry uses a fresh random seed unless ZGW_MUTATION_SEED is set.",
+      "probes": {
+        "dirty_worktree": "FINDING (harness, non-blocking): git status --porcelain in the t6 worktree shows ' M .omo/evidence/persona-sessions/task-6-report.md'. git diff shows only a 6-line appended 'Commit receipt' section naming SHA b31e6af1. The committed tree is complete without it, and a branch merge will not carry it. The orchestrator must commit or discard it before 'git worktree remove' (which refuses a dirty tree).",
+        "stale_state": "Base moved f0b4f1d5 -> db533ecb, which changes only .omo/plans/persona-sessions.md (and clears the 2 plan security findings the report lists as pre-existing). git merge-tree --write-tree base t6: rc=0, no conflicts.",
+        "misleading_success_output": "The report's counts (19 unit, 1+2 contract, tsc 0, seed/13 killed/0 survived) match the reruns and the JSON. The QA lines come from the real native write/edit tools in the native contract test, not from a printed constant only (the test passed with 8 expect() calls)."
+      },
+      "non_blocking_notes": [
+        "GUESS: the lock owner pid is the OMO process pid (persona-control.ts:101). If a persona session ends without session_shutdown while the same OMO process stays alive, live(pid) stays true and the lock blocks a new session until OMO restarts. The report lists a related risk only for the .lock.claim directory.",
+        "CONFIRMED by design: tool-level confinement only, no OS sandbox claim (report risks)."
+      ]
+    },
+    "repro": "cd ~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t6 && env -u ZIGMINI_HOME -u ZGW_HOME bun test test/unit/persona-control.test.ts && bunx tsc --noEmit && env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/contract/persona-control.contract.test.ts && env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/contract/persona-control-native.contract.test.ts && git status --porcelain",
+    "confidence": "high"
+  }
+]

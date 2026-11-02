@@ -1,0 +1,70 @@
+{
+  "engine": "owned headless Chrome over CDP (--mute-audio, fake media, --window-size)",
+  "widths": [
+    1280,
+    390
+  ],
+  "languages": [
+    "en",
+    "ko"
+  ],
+  "pass": true,
+  "results": [
+    {
+      "name": "en-1280",
+      "put": 200,
+      "pass": true,
+      "lang": "en",
+      "innerWidth": 1280,
+      "personaWords": 0,
+      "sidebarGroup": "Agents",
+      "profileSub": "Default agent",
+      "headerButton": "Agents",
+      "dialogTitle": "Agents",
+      "listed": true,
+      "overflowX": false
+    },
+    {
+      "name": "en-390",
+      "put": 200,
+      "pass": true,
+      "lang": "en",
+      "innerWidth": 390,
+      "personaWords": 0,
+      "sidebarGroup": "Agents",
+      "profileSub": "Default agent",
+      "headerButton": "Agents",
+      "dialogTitle": "Agents",
+      "listed": true,
+      "overflowX": false
+    },
+    {
+      "name": "ko-1280",
+      "put": 200,
+      "pass": true,
+      "lang": "ko",
+      "innerWidth": 1280,
+      "personaWords": 0,
+      "sidebarGroup": "에이전트",
+      "profileSub": "기본 에이전트",
+      "headerButton": "에이전트",
+      "dialogTitle": "에이전트",
+      "listed": true,
+      "overflowX": false
+    },
+    {
+      "name": "ko-390",
+      "put": 200,
+      "pass": true,
+      "lang": "ko",
+      "innerWidth": 390,
+      "personaWords": 0,
+      "sidebarGroup": "에이전트",
+      "profileSub": "기본 에이전트",
+      "headerButton": "에이전트",
+      "dialogTitle": "에이전트",
+      "listed": true,
+      "overflowX": false
+    }
+  ]
+}

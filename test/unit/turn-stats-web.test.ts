@@ -1,9 +1,13 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
+import { setLanguage } from "../../web/i18n.js";
 import * as turnStats from "../../web/turn-stats.js";
 import { referenceSource } from "../../web/reference.js";
 import { Body, final, GUARDS, stats } from "./turn-stats-web.guards.ts";
+
+// The guards compare the Korean statistics line.
+setLanguage("ko");
 
 for (const guard of GUARDS) test(`turn statistics web guard: ${guard.name}`, () => guard.run(turnStats));
 

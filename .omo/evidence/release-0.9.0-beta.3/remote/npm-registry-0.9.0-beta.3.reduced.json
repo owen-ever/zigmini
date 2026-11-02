@@ -1,0 +1,45 @@
+{
+ "name": "zigmini",
+ "version": "0.9.0-beta.3",
+ "license": "SEE LICENSE IN LICENSE.md",
+ "dist": {
+  "shasum": "04e68c765a125528122099573104634269930786",
+  "tarball": "https://registry.npmjs.org/zigmini/-/zigmini-0.9.0-beta.3.tgz",
+  "fileCount": 231,
+  "integrity": "sha512-2d2+WGlIe/3xYQMk5IyGzoQukPaALwg4nhTboPl3cPw6A8RwH5sPCxc7wynO6Vlku/bpYaDYjzmdje2rA/Tkhg==",
+  "signatures": [
+   {
+    "sig": "MEQCIEufYhUBrOvWnXu2itnmKMx8VghVcPD73Uzl7i8yD3FJAiB41s3M2Xn0THHyuZwCa0ENXcbt6qdZyVwTe3Jn/tjfZw==",
+    "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+   },
+   {
+    "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+    "sig": "MEYCIQDzTKpCji+m4680tmum/6ZMvWdU1C0e2oc2eFOQODdvygIhAMLqzcDH6Fv/Pf7wji5WSgT0QRxFou0jy/pJ3GUPu/VX"
+   }
+  ],
+  "unpackedSize": 29580072
+ },
+ "engines": {
+  "bun": ">=1.4.0"
+ },
+ "os": [
+  "darwin"
+ ],
+ "cpu": [
+  "arm64"
+ ],
+ "_id": "zigmini@0.9.0-beta.3",
+ "directories": {},
+ "_hasShrinkwrap": false,
+ "locationFields": {
+  "_resolved": false,
+  "_from": false,
+  "_where": false,
+  "_location": false
+ },
+ "accountFieldsOmitted": [
+  "_npmUser",
+  "maintainers",
+  "users"
+ ]
+}

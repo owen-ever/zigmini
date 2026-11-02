@@ -1,4 +1,5 @@
 import { Database } from "bun:sqlite";
+import { say, type Text } from "./server-text.ts";
 import { OMO_CHECK_BASELINE, omoCheckActionable, omoCheckDaytime } from "./omo-check-policy.ts";
 import { chmodSync, existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -6,6 +7,23 @@ import { isDeepStrictEqual } from "node:util";
 import type { ConversationInfo, DecisionAnswerRequest, NotificationMode, ReplyNotification } from "./protocol.ts";
 import type { NativeTurnStats } from "./turn-stats.ts";
 import { SecurityRuntimeError, securityDecision, type AllowedValue, type HeldState, type SecurityApprover, type SecurityHoldRecord, type SecurityIntent, type SecurityReceipt } from "./security-allow.ts";
+import { findPrivate, normalizeTerm, PUBLIC_ACCOUNT } from "./security/terms.ts";
+
+export interface SecurityBaselineTerm {
+	readonly id: string;
+	readonly value: string;
+	readonly addedAt: string;
+}
+
+const UNTITLED_QUESTION: Text = { en: "Untitled question", ko: "제목 없는 질문" };
+
+export class SecurityBaselineError extends Error {
+	constructor(
+		readonly code: "term_invalid" | "term_duplicate" | "baseline_conflict" | "scopes_invalid" | "allowlist_not_found",
+		readonly reason?: "empty" | "too_short" | "loopback",
+		readonly revision?: number,
+	) { super(code); }
+}
 
 export interface StoredEvent {
 	seq: number;
@@ -566,6 +584,22 @@ export class Store {
 		if (!columns.some((c) => c.name === "omo_cursor")) this.db.exec("ALTER TABLE conversations ADD COLUMN omo_cursor TEXT");
 		if (!columns.some((c) => c.name === "session_started_at")) this.db.exec("ALTER TABLE conversations ADD COLUMN session_started_at TEXT");
 		if (!columns.some((c) => c.name === "handoff")) this.db.exec("ALTER TABLE conversations ADD COLUMN handoff TEXT");
+		if (!columns.some((c) => c.name === "agent_id")) this.db.exec("ALTER TABLE conversations ADD COLUMN agent_id TEXT");
+		if (!columns.some((c) => c.name === "hidden")) this.db.exec("ALTER TABLE conversations ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0");
+		if (columns.some((c) => c.name === "persona_id")) {
+			this.db.transaction(() => {
+				const legacy = this.db.query<{ id: string; persona_id: string }, []>(
+					"SELECT id, persona_id FROM conversations WHERE agent_id IS NULL AND persona_id IS NOT NULL ORDER BY id",
+				).all();
+				let collisions = 0;
+				for (const row of legacy) {
+					const existing = this.db.query<{ id: string }, [string]>("SELECT id FROM conversations WHERE agent_id = ?").get(row.persona_id);
+					if (existing) { collisions++; continue; }
+					this.db.query("UPDATE conversations SET agent_id = ? WHERE id = ?").run(row.persona_id, row.id);
+				}
+				if (collisions > 0) console.warn("agent_legacy_conversation_collisions", { count: collisions });
+			}).immediate();
+		}
 		const memoColumns = this.db.query<{ name: string }, []>("PRAGMA table_info(memo)").all();
 		if (!memoColumns.some((c) => c.name === "images")) this.db.exec("ALTER TABLE memo ADD COLUMN images TEXT NOT NULL DEFAULT '[]'");
 		const deviceColumns = this.db.query<{ name: string }, []>("PRAGMA table_info(devices)").all();
@@ -642,6 +676,9 @@ export class Store {
 			throw error;
 		}
 		this.db.exec(`
+			CREATE TABLE IF NOT EXISTS security_baseline_terms (
+				id TEXT PRIMARY KEY, value TEXT COLLATE BINARY NOT NULL UNIQUE, data TEXT NOT NULL
+			);
 			CREATE TABLE IF NOT EXISTS security_allowed_values (
 				id TEXT PRIMARY KEY, value TEXT COLLATE BINARY NOT NULL UNIQUE, data TEXT NOT NULL
 			);
@@ -663,8 +700,68 @@ export class Store {
 		return this.db.transaction(() => ({
 			revision: this.db.query<{ revision: number }, []>("SELECT revision FROM security_allow_revision WHERE id = 1").get()!.revision,
 			values: this.db.query<{ data: string }, []>("SELECT data FROM security_allowed_values ORDER BY json_extract(data, '$.approvedAt'), id").all()
-				.map((row): AllowedValue => JSON.parse(row.data)),
+				.map((row): AllowedValue => {
+					const value: AllowedValue = JSON.parse(row.data);
+					return { ...value, scopes: value.scopes ?? ["transport"] };
+				}),
 		})).immediate();
+	}
+
+	securityBaselineTerms(): { revision: number; terms: SecurityBaselineTerm[] } {
+		return this.db.transaction(() => ({
+			revision: this.securityAllowedValues().revision,
+			terms: this.db.query<{ data: string }, []>("SELECT data FROM security_baseline_terms ORDER BY rowid").all()
+				.map((row): SecurityBaselineTerm => JSON.parse(row.data)),
+		})).immediate();
+	}
+
+	addSecurityBaselineTerm(value: string, expectedRevision?: number): { revision: number; term: SecurityBaselineTerm } {
+		const normalized = normalizeTerm(value.trim());
+		if (normalized.length === 0) throw new SecurityBaselineError("term_invalid", "empty");
+		if (normalized.length < 3) throw new SecurityBaselineError("term_invalid", "too_short");
+		// The private-list predicate owns LOOPBACK. Public-account masking is not a loopback rejection.
+		if (!normalized.match(PUBLIC_ACCOUNT) &&
+			!findPrivate(normalized, { terms: [normalized], hashes: new Set() }).some((hit) => hit.rule === "private-list")) {
+			throw new SecurityBaselineError("term_invalid", "loopback");
+		}
+		return this.db.transaction(() => {
+			const revision = this.securityAllowedValues().revision;
+			if (expectedRevision !== undefined && revision !== expectedRevision) throw new SecurityBaselineError("baseline_conflict", undefined, revision);
+			if (this.db.query("SELECT id FROM security_baseline_terms WHERE value = ?").get(normalized)) throw new SecurityBaselineError("term_duplicate");
+			const term: SecurityBaselineTerm = { id: crypto.randomUUID(), value: normalized, addedAt: new Date().toISOString() };
+			this.db.query("INSERT INTO security_baseline_terms VALUES (?, ?, ?)").run(term.id, normalized, JSON.stringify(term));
+			this.db.query("UPDATE security_allow_revision SET revision = revision + 1 WHERE id = 1").run();
+			return { revision: revision + 1, term };
+		}).immediate();
+	}
+
+	removeSecurityBaselineTerm(id: string, expectedRevision?: number): { revision: number; removed: number } {
+		return this.db.transaction(() => {
+			let revision = this.securityAllowedValues().revision;
+			if (expectedRevision !== undefined && revision !== expectedRevision) throw new SecurityBaselineError("baseline_conflict", undefined, revision);
+			const removed = this.db.query("DELETE FROM security_baseline_terms WHERE id = ?").run(id).changes;
+			if (removed > 0) {
+				this.db.query("UPDATE security_allow_revision SET revision = revision + 1 WHERE id = 1").run();
+				revision++;
+			}
+			return { revision, removed };
+		}).immediate();
+	}
+
+	setSecurityAllowScopes(id: string, scopes: readonly string[], expectedRevision?: number): { revision: number; value: AllowedValue } {
+		if (scopes[0] !== "transport" || (scopes.length !== 1 && (scopes.length !== 2 || scopes[1] !== "repo"))) {
+			throw new SecurityBaselineError("scopes_invalid");
+		}
+		return this.db.transaction(() => {
+			const { revision, values } = this.securityAllowedValues();
+			if (expectedRevision !== undefined && revision !== expectedRevision) throw new SecurityRuntimeError("allowlist_conflict", undefined, revision);
+			const current = values.find((value) => value.id === id);
+			if (!current) throw new SecurityBaselineError("allowlist_not_found");
+			const value: AllowedValue = { ...current, scopes: scopes.length === 1 ? ["transport"] : ["transport", "repo"] };
+			this.db.query("UPDATE security_allowed_values SET data = ? WHERE id = ?").run(JSON.stringify(value), id);
+			this.db.query("UPDATE security_allow_revision SET revision = revision + 1 WHERE id = 1").run();
+			return { revision: revision + 1, value };
+		}).immediate();
 	}
 
 	securityHolds(): SecurityHoldRecord[] {
@@ -736,7 +833,7 @@ export class Store {
 				for (const occurrence of occurrences) {
 					const value = occurrence.canonicalValue ?? occurrence.value;
 					const entry: AllowedValue = { id: crypto.randomUUID(), value, kind: occurrence.kind, label: occurrence.label,
-						approvedAt: new Date().toISOString(), approvedBy: approver, heldId: id };
+						approvedAt: new Date().toISOString(), approvedBy: approver, heldId: id, scopes: ["transport"] };
 					added += this.db.query("INSERT OR IGNORE INTO security_allowed_values VALUES (?, ?, ?)").run(entry.id, value, JSON.stringify(entry)).changes;
 				}
 				if (added > 0) {
@@ -1116,25 +1213,35 @@ export class Store {
 		return rows.map((r) => ({ ...r, data: JSON.parse(r.data) as unknown }));
 	}
 
-	listConversations(): ConversationInfo[] {
+	/** Internal callers retain access to hidden rows; snapshots request visible rows only. */
+	listConversations(includeHidden = true): ConversationInfo[] {
 		const rows = this.db
-			.query<{ id: string; title: string; thread_id: string | null; created_at: string }, []>(
-				"SELECT id, title, thread_id, created_at FROM conversations ORDER BY created_at",
+			.query<{ id: string; title: string; thread_id: string | null; created_at: string; agent_id: string | null }, [number]>(
+				"SELECT id, title, thread_id, created_at, agent_id FROM conversations WHERE ? OR hidden = 0 ORDER BY created_at",
 			)
-			.all();
-		return rows.map((r) => ({ id: r.id, title: r.title, threadId: r.thread_id, createdAt: r.created_at }));
+			.all(Number(includeHidden));
+		return rows.map((r) => ({ id: r.id, title: r.title, threadId: r.thread_id, createdAt: r.created_at, agentId: r.agent_id }));
 	}
 
 	getConversation(id: string): ConversationInfo | null {
 		return this.listConversations().find((c) => c.id === id) ?? null;
 	}
 
-	createConversation(id: string, title: string): ConversationInfo {
-		const createdAt = new Date().toISOString();
-		this.db.query("INSERT OR IGNORE INTO conversations (id, title, thread_id, created_at) VALUES (?, ?, NULL, ?)").run(id, title, createdAt);
-		const conv = this.getConversation(id);
-		if (!conv) throw new Error(`conversation_create_failed:${id}`);
-		return conv;
+	createConversation(id: string, title: string, agentId?: string): ConversationInfo {
+		return this.db.transaction(() => {
+			if (agentId !== undefined && this.db.query("SELECT id FROM conversations WHERE agent_id = ?").get(agentId)) {
+				throw new Error("agent_conversation_exists");
+			}
+			const createdAt = new Date().toISOString();
+			this.db.query("INSERT OR IGNORE INTO conversations (id, title, thread_id, created_at, agent_id) VALUES (?, ?, NULL, ?, ?)").run(id, title, createdAt, agentId ?? null);
+			const conv = this.getConversation(id);
+			if (!conv) throw new Error(`conversation_create_failed:${id}`);
+			return conv;
+		}).immediate();
+	}
+
+	setConversationHidden(id: string, hidden: boolean): void {
+		this.db.query("UPDATE conversations SET hidden = ? WHERE id = ?").run(Number(hidden), id);
 	}
 
 	setThread(convId: string, threadId: string): void {
@@ -1171,11 +1278,15 @@ export class Store {
 		}).immediate();
 	}
 
-	/** Acceptance, unsent intent and the optional receipt link commit together before session admission. */
-	acceptMainUser(conv: string, data: unknown, receipt?: (ref: SecurityReceipt) => void): StoredEvent {
+	/**
+	 * Acceptance, unsent intent and the optional receipt link commit together before session admission. A `handled`
+	 * message (improvement 230: `/compact`) is closed in the same transaction, so recovery never sends it as a prompt.
+	 */
+	acceptMainUser(conv: string, data: unknown, receipt?: (ref: SecurityReceipt) => void, handled = false): StoredEvent {
 		return this.db.transaction(() => {
 			const message = this.appendEvent(conv, "message.user", data);
 			this.appendEvent(conv, "main.user.pending", { message_seq: message.seq });
+			if (handled) this.appendEvent(conv, "main.user.dispatched", { message_seq: message.seq, reason: "compact" });
 			receipt?.({ kind: "message", conv, messageSeq: message.seq });
 			return message;
 		}).immediate();
@@ -1228,6 +1339,21 @@ export class Store {
 			)
 			.all(conv, limit);
 		return rows.map((r) => ({ ...r, data: JSON.parse(r.data) as unknown }));
+	}
+
+	/**
+	 * Text of the user and assistant messages in the one conversation that belongs to `agentId`.
+	 * The agent join is the only scope: no caller-supplied conversation id exists. `%`, `_` and `\` in the query match literally.
+	 */
+	searchAgentHistory(agentId: string, query: string, limit: number): { seq: number; type: string; ts: string; text: string }[] {
+		if (query === "" || limit < 1) return [];
+		const pattern = `%${query.replace(/[\\%_]/g, "\\$&")}%`;
+		return this.db.query<{ seq: number; type: string; ts: string; text: string }, [string, string, number]>(`
+			SELECT e.seq, e.type, e.ts, json_extract(e.data, '$.text') AS text
+			FROM events AS e JOIN conversations AS c ON c.id = e.conv
+			WHERE c.agent_id = ? AND e.type IN ('message.user', 'message.final')
+				AND json_extract(e.data, '$.text') LIKE ? ESCAPE '\\'
+			ORDER BY e.seq DESC LIMIT ?`).all(agentId, pattern, Math.min(limit, 50));
 	}
 
 	getSetting(key: string): string | null {
@@ -2509,7 +2635,7 @@ export class Store {
 			.map((row) => {
 				const payload: unknown = JSON.parse(row.payload);
 				const title = object(payload) ? payload.title : null;
-				return typeof title === "string" && title.trim() !== "" ? title : "제목 없는 질문";
+				return typeof title === "string" && title.trim() !== "" ? title : say(UNTITLED_QUESTION);
 			});
 	}
 

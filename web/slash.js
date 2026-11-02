@@ -1,19 +1,29 @@
+import { registerStrings, t } from "./i18n.js";
+import strings from "./i18n/slash.js";
+
+registerStrings(strings);
+
 export const WEB_COMMANDS = [
-	{ name: "tts on", description: "음성 답변 켜기", source: "web" },
-	{ name: "tts off", description: "음성 답변 끄기", source: "web" },
-	{ name: "wake on", description: "호출어(헤이 지그) 대기 켜기", source: "web" },
-	{ name: "wake off", description: "호출어(헤이 지그) 대기 끄기", source: "web" },
-	{ name: "clap on", description: "박수 감지 켜기", source: "web" },
-	{ name: "clap off", description: "박수 감지 끄기", source: "web" },
-	{ name: "voice on", description: "음성 기능 켜기(음성 서버 시작)", source: "web" },
-	{ name: "voice off", description: "음성 기능 끄기(음성 서버 정지)", source: "web" },
-	{ name: "옵션", description: "음성 기능·음성 답변·호출어·박수 감지 상태 보기", source: "web" },
-	{ name: "read", description: "마지막 답변 전체를 음성으로 읽기", source: "web" },
-	{ name: "기기", description: "등록된 기기 목록 (맥에서만)", source: "web" },
-	{ name: "기기 삭제", description: "번호로 등록된 기기 삭제, 예: /기기 삭제 2 (맥에서만)", source: "web" },
+	{ name: "tts on", get description() { return t("slash.ttsOn"); }, source: "web" },
+	{ name: "tts off", get description() { return t("slash.ttsOff"); }, source: "web" },
+	{ name: "wake on", get description() { return t("slash.wakeOn"); }, source: "web" },
+	{ name: "wake off", get description() { return t("slash.wakeOff"); }, source: "web" },
+	{ name: "clap on", get description() { return t("slash.clapOn"); }, source: "web" },
+	{ name: "clap off", get description() { return t("slash.clapOff"); }, source: "web" },
+	{ name: "voice on", get description() { return t("slash.voiceOn"); }, source: "web" },
+	{ name: "voice off", get description() { return t("slash.voiceOff"); }, source: "web" },
+	{ name: "옵션", get description() { return t("slash.options"); }, source: "web" },
+	{ name: "read", get description() { return t("slash.read"); }, source: "web" },
+	{ name: "기기", get description() { return t("slash.devices"); }, source: "web" },
+	{ name: "기기 삭제", get description() { return t("slash.deviceDelete"); }, source: "web" },
 ];
 
-export const SOURCE_LABELS = { skill: "스킬", extension: "명령", prompt: "템플릿", web: "웹 지그" };
+export const SOURCE_LABELS = {
+	get skill() { return t("slash.skill"); },
+	get extension() { return t("slash.command"); },
+	get prompt() { return t("slash.template"); },
+	get web() { return t("slash.webZig"); },
+};
 const SOURCE_ORDER = ["skill", "extension", "prompt", "web"];
 
 export function slashQuery(text) {

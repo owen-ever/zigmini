@@ -1,0 +1,35 @@
+{
+  "task": 8,
+  "qa": {
+    "happy": "two personas listed with exactly name, description, link (contract test)",
+    "failure": "trashed persona absent; wrong token 401; POST 405"
+  },
+  "tests": [
+    {
+      "command": "bun test test/unit/persona-list-tool.test.ts",
+      "result": "6 pass, 0 fail"
+    },
+    {
+      "command": "bun test test/unit/persona-list-tool.test.ts test/unit/agent-name.test.ts test/unit/work.test.ts test/unit/persona-api.test.ts",
+      "result": "111 pass, 0 fail"
+    },
+    {
+      "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/contract/persona-list-tool.contract.test.ts",
+      "result": "1 pass, 0 fail (isolated gateway: two personas listed, 401 wrong token, 405 POST, trashed persona absent, no knowledge/body text)"
+    },
+    {
+      "command": "ZGW_MUTATION_EVIDENCE_DIR=.omo/evidence/persona-sessions env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun test test/mutation/persona-list-tool.test.ts",
+      "result": "seed 1121519525, killed 3/3, survived 0"
+    },
+    {
+      "command": "bunx tsc --noEmit",
+      "result": "exit 0"
+    }
+  ],
+  "mutation": {
+    "seed": 1121519525,
+    "killed": 3,
+    "survived": 0,
+    "file": ".omo/evidence/persona-sessions/2026-10-30T141526.294Z-persona-list-tool-seed1121519525.json"
+  }
+}

@@ -83,23 +83,15 @@ import dev.zigmini.core.relativeTime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
+import dev.zigmini.core.I18n
+import dev.zigmini.core.UiLanguage
+import dev.zigmini.core.defaultUserName
+import dev.zigmini.core.strings.WorkStatusUiStrings
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
-internal val STATE_LABELS = mapOf(
-    WorkItemState.Running to "진행 중",
-    WorkItemState.WaitingInput to "입력 대기",
-    WorkItemState.Broken to "고장",
-    WorkItemState.Waiting to "대기 중",
-    WorkItemState.Unresponsive to "응답 없음",
-    WorkItemState.Unknown to "확인 중",
-    WorkItemState.Idle to "쉬는 중",
-    WorkItemState.Completed to "완료",
-    WorkItemState.Failed to "실패",
-    WorkItemState.Cancelled to "취소됨",
-)
 
 internal const val MAX_NODES = WORK_SLOTS
 private const val CLOCK_TICK_MS = 30_000L
@@ -141,8 +133,14 @@ private fun stateColor(state: WorkItemState): Color = when (state) {
 
 private fun finished(state: WorkItemState) = state == WorkItemState.Completed || state == WorkItemState.Cancelled || state == WorkItemState.Failed || state == WorkItemState.Broken
 
-private fun stateLabel(item: WorkStatusItem) =
-    if (item.state == WorkItemState.Waiting && item.waitingFor == "children") "하위 작업 대기" else STATE_LABELS.getValue(item.state)
+private fun stateLabel(item: WorkStatusItem, lang: UiLanguage) = I18n.t(
+    WorkStatusUiStrings,
+    if (item.state == WorkItemState.Waiting && item.waitingFor == "children") "workstate.children" else "workstate.${item.state.name}",
+    lang,
+)
+
+/** The toast text after a work id was copied. */
+fun workIdCopied(lang: UiLanguage = UiLanguage.EN): String = I18n.t(WorkStatusUiStrings, "ws.idCopied", lang)
 
 private fun keyOf(item: WorkStatusItem) = "${item.kind}:${item.id}"
 
@@ -245,7 +243,7 @@ private fun DrawScope.brackets(color: Color, strokeDp: Float = 1.2f, armDp: Floa
     }
 }
 
-/** Wall-clock time refreshed every [CLOCK_TICK_MS] so "3분 전" ages on screen; an infinite-animation frame loop never holds idleness. */
+/** Wall-clock time refreshed every [CLOCK_TICK_MS] so "3 min ago" ages on screen; an infinite-animation frame loop never holds idleness. */
 @Composable
 private fun rememberNow(): Long {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -261,7 +259,7 @@ private fun rememberNow(): Long {
 /**
  * The gateway's sessions and works as the reference hub diagram, shown in place of the chat while the header's Zig is
  * toggled on: HUD counters, the user above the main-session Zig hub, [MAX_NODES] fixed work slots linked to
- * it, a caption of the latest change and "+N 대기". A changed item sends a packet along its link; with animations off
+ * it, a caption of the latest change and "+N waiting". A changed item sends a packet along its link; with animations off
  * (animator duration scale 0) the packet lands at once. [status] is null before this connection's snapshot or offline.
  */
 @Composable
@@ -277,10 +275,11 @@ internal fun WorkStatusPanel(status: WorkStatus?, modifier: Modifier = Modifier,
     var nameKey by remember { mutableStateOf<String?>(null) }
     val running = items.count { it.state == WorkItemState.Running }
     val latest = (nodes.ifEmpty { items }).maxByOrNull { it.updatedAt }
+    val lang = LocalUiLanguage.current
     val caption = when {
-        status == null -> "작업 상태를 확인하는 중입니다."
-        latest == null || (shown.isEmpty() && running == 0) -> "지금 하고 있는 작업이 없습니다."
-        else -> latest?.let { "${it.title} · ${stateLabel(it)} · ${relativeTime(it.updatedAt, now)}" }.orEmpty()
+        status == null -> tr(WorkStatusUiStrings, "ws.checking")
+        latest == null || (shown.isEmpty() && running == 0) -> tr(WorkStatusUiStrings, "ws.none")
+        else -> latest?.let { "${it.title} · ${stateLabel(it, lang)} · ${relativeTime(it.updatedAt, now, lang)}" }.orEmpty()
     }
 
     val packets = remember { mutableStateMapOf<String, Float>() }
@@ -339,7 +338,7 @@ internal fun WorkStatusPanel(status: WorkStatus?, modifier: Modifier = Modifier,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("작업 상태", color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).semantics { heading() })
+            Text(tr(WorkStatusUiStrings, "ws.title"), color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).semantics { heading() })
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val width = min(maxWidth.value, MAX_DRAWING_W)
@@ -391,7 +390,7 @@ internal fun WorkStatusPanel(status: WorkStatus?, modifier: Modifier = Modifier,
                             drawRoundRect(Zig.neutral, style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))), cornerRadius = CornerRadius(4.dp.toPx()))
                         }.testTag("work-status-empty"),
                         contentAlignment = Alignment.Center,
-                    ) { Text("빈 칸", color = Zig.muted, fontSize = 12.sp) }
+                    ) { Text(tr(WorkStatusUiStrings, "ws.empty"), color = Zig.muted, fontSize = 12.sp) }
                 }
                 for (node in geo.nodes) Chip(node, geo.chipW, packets[node.key], now,
                     onClick = { nameKey = null; if (finished(node.item.state)) onDismiss(node.item.id) },
@@ -414,7 +413,7 @@ internal fun WorkStatusPanel(status: WorkStatus?, modifier: Modifier = Modifier,
             )
             if (overflow > 0) {
                 Text(
-                    "+$overflow 대기",
+                    tr(WorkStatusUiStrings, "ws.overflow", "count" to overflow.toString()),
                     color = Zig.muted,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
@@ -560,8 +559,8 @@ private fun Publisher(modifier: Modifier, userName: String?) {
             },
         )
         Column {
-            Text(userName?.takeIf { it.isNotBlank() } ?: "나", color = Zig.warn, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("사용자", color = Zig.muted, fontSize = 11.sp)
+            Text(userName?.takeIf { it.isNotBlank() } ?: defaultUserName(LocalUiLanguage.current), color = Zig.warn, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(tr(WorkStatusUiStrings, "ws.user"), color = Zig.muted, fontSize = 11.sp)
         }
     }
 }
@@ -573,7 +572,7 @@ private fun Chip(node: NodeGeo, chipW: Float, packet: Float?, now: Long, onClick
     val frame = node.hue.copy(alpha = if (finished(state)) 0.45f else 1f)
     Box(
         Modifier.offset(node.x.dp, node.y.dp).size(chipW.dp, CHIP_H.dp).clip(RoundedCornerShape(4.dp)).background(Zig.card)
-            .combinedClickable(onClickLabel = if (finished(state)) "칸 비우기" else null, onLongClickLabel = "이름 보기", onClick = onClick, onLongClick = onLongClick)
+            .combinedClickable(onClickLabel = if (finished(state)) tr(WorkStatusUiStrings, "ws.clearSlot") else null, onLongClickLabel = tr(WorkStatusUiStrings, "ws.showName"), onClick = onClick, onLongClick = onLongClick)
             .semantics { node.item.note?.let { contentDescription = it } }
             .drawBehind { brackets(frame, strokeDp = 1.2f + 1.5f * pulse) }.padding(horizontal = 8.dp, vertical = 4.dp).testTag("work-status-item"),
     ) {
@@ -596,7 +595,7 @@ private fun Chip(node: NodeGeo, chipW: Float, packet: Float?, now: Long, onClick
                 )
             }
             Text(
-                stateLabel(node.item),
+                stateLabel(node.item, LocalUiLanguage.current),
                 color = if (state == WorkItemState.Running || state == WorkItemState.WaitingInput || state == WorkItemState.Failed || state == WorkItemState.Broken || state == WorkItemState.Unresponsive) stateColor(state) else Zig.muted,
                 fontSize = 11.sp,
                 lineHeight = 16.sp,
@@ -605,13 +604,11 @@ private fun Chip(node: NodeGeo, chipW: Float, packet: Float?, now: Long, onClick
                 textAlign = TextAlign.Start,
                 modifier = Modifier.testTag("work-status-chip"),
             )
-            Text(relativeTime(node.item.updatedAt, now), color = Zig.muted, fontSize = 10.sp, lineHeight = 12.sp)
-            if (finished(state)) Text("눌러 비우기", color = Zig.muted, fontSize = 10.sp, lineHeight = 12.sp)
+            Text(relativeTime(node.item.updatedAt, now, LocalUiLanguage.current), color = Zig.muted, fontSize = 10.sp, lineHeight = 12.sp)
+            if (finished(state)) Text(tr(WorkStatusUiStrings, "ws.tapToClear"), color = Zig.muted, fontSize = 10.sp, lineHeight = 12.sp)
         }
     }
 }
-
-const val WORK_ID_COPIED = "ID 복사함"
 
 /** Improvement 76: copies the full gateway work id (the id main's work tools use); the bubble stays open. */
 @Composable
@@ -619,18 +616,19 @@ private fun CopyIdButton(id: String) {
     val clipboard = LocalClipboard.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val lang = LocalUiLanguage.current
     Text(
-        "ID 복사",
+        tr(WorkStatusUiStrings, "ws.copyId"),
         color = Zig.text,
         fontSize = 12.sp,
         fontWeight = FontWeight.SemiBold,
         lineHeight = 16.sp,
         // Kept one title line high: a 48dp target made the bubble cover the card below it on narrow screens.
         modifier = Modifier.clip(RoundedCornerShape(6.dp)).border(1.dp, Zig.neutral, RoundedCornerShape(6.dp))
-            .clickable(role = Role.Button, onClickLabel = "작업 ID 복사") {
+            .clickable(role = Role.Button, onClickLabel = tr(WorkStatusUiStrings, "ws.copyWorkId")) {
                 scope.launch {
-                    clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("작업 ID", id)))
-                    if (showsAppCopyNotice()) Toast.makeText(context, WORK_ID_COPIED, Toast.LENGTH_SHORT).show()
+                    clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(I18n.t(WorkStatusUiStrings, "ws.workId", lang), id)))
+                    if (showsAppCopyNotice()) Toast.makeText(context, workIdCopied(lang), Toast.LENGTH_SHORT).show()
                 }
             }
             .padding(horizontal = 10.dp, vertical = 2.dp).testTag("work-status-copy-id"),

@@ -3,12 +3,15 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, u
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as gc from "../../src/gc.ts";
+import { KIND_LABELS } from "../../web/gc.js";
+import { getLanguage, setLanguage } from "../../web/i18n.js";
 import * as doctor from "../../src/cli/doctor.ts";
 import * as launchd from "../../src/cli/launchd.ts";
 import { decisionsJson, etimeMs, type Decision } from "../../host/omo-bridge/rpc-host-gc.ts";
 import { doctorSystem } from "./cli-doctor.guards.ts";
 import { context } from "./cli-launchd.guards.ts";
 import { GUARDS } from "./gc.guards.ts";
+import { agentTrashEntry } from "../../src/agent/files.ts";
 
 const DAY = 86_400_000;
 const ROOT = join(import.meta.dir, "../..");
@@ -30,8 +33,8 @@ function home(): { home: string; roots: gc.GcRoots } {
 	const parent = mkdtempSync(join(tmpdir(), "zgw-gc-test-"));
 	dirs.push(parent);
 	const homeDir = join(parent, "home");
-	const roots: gc.GcRoots = { kind: "npm", home: homeDir, backups: join(homeDir, "data/backups"), omo: join(homeDir, "omo"), update: join(homeDir, "update"), tmp: join(homeDir, "tmp") };
-	for (const dir of [roots.backups, roots.omo, roots.update, roots.tmp]) mkdirSync(dir, { recursive: true });
+	const roots: gc.GcRoots = { kind: "npm", home: homeDir, backups: join(homeDir, "data/backups"), omo: join(homeDir, "omo"), update: join(homeDir, "update"), tmp: join(homeDir, "tmp"), agents: join(homeDir, "agents") };
+	for (const dir of [roots.backups, roots.omo, roots.update, roots.tmp, join(roots.agents, ".trash")]) mkdirSync(dir, { recursive: true });
 	return { home: homeDir, roots };
 }
 
@@ -58,7 +61,7 @@ test("on real files, processes and the rpc-host-gc child: 15 old backups give 5 
 
 	const deps = gc.systemGcDeps(ROOT, { ...process.env, ZIGMINI_HOME: homeDir, ZGW_HEAVY_SLOTS: "off" });
 	const listed = await gc.report(roots, deps);
-	expect(listed.counts).toEqual({ "db-backup": 5, "omo-version": 1, "update-file": 0, "temp-dir": 1, "rpc-daemon": 0 });
+	expect(listed.counts).toEqual({ "db-backup": 5, "omo-version": 1, "update-file": 0, "temp-dir": 1, "rpc-daemon": 0, "agent-trash": 0 });
 	expect(listed.candidates.filter((c) => c.kind !== "db-backup").map((c) => c.target).sort()).toEqual([join(roots.omo, "5.0.1"), idle]);
 	expect(listed.candidates.every((c) => typeof c.bytes === "number" && c.bytes > 0)).toBe(true);
 	expect(readdirSync(roots.backups)).toHaveLength(15);
@@ -97,6 +100,51 @@ test("zigmini doctor shows the gateway's candidate count, also from an async sou
 	expect(report.items.find((item) => item.id === "gc")?.detail).toBe("7개");
 	expect(doctor.gcTotal({ total: 4, candidates: [] })).toBe(4);
 	for (const body of [null, {}, { total: -1 }, { total: "4" }, { total: 1.5 }]) expect(doctor.gcTotal(body)).toBeNull();
+});
+
+test("agent trash GC keeps 29d23h entries and cleans 30d+1m entries", async () => {
+	const { roots } = home();
+	const trash = join(roots.agents, ".trash");
+	const now = Date.now();
+	const namedRecent = join(trash, agentTrashEntry("aaaaaaaa", new Date(now - (29 * DAY + 23 * 60 * 60 * 1000)).toISOString()));
+	const namedOld = join(trash, agentTrashEntry("bbbbbbbb", new Date(now - (30 * DAY + 60_000)).toISOString()));
+	mkdirSync(namedRecent);
+	mkdirSync(namedOld);
+	age(namedRecent, 90);
+	age(namedOld, 1);
+	const deps = gc.systemGcDeps(ROOT, { ...process.env, ZIGMINI_HOME: roots.home });
+	const listed = await gc.report(roots, deps);
+	expect(listed.counts["agent-trash"]).toBe(1);
+	expect(listed.candidates.find((candidate) => candidate.kind === "agent-trash")?.target).toBe(namedOld);
+	const cleaned = await gc.clean(roots, deps, { ids: [], kinds: ["agent-trash"] });
+	expect(cleaned.cleaned.map((candidate) => candidate.target)).toEqual([namedOld]);
+	expect(existsSync(namedRecent)).toBe(true);
+	expect(existsSync(namedOld)).toBe(false);
+});
+
+test("the web GC view labels agent trash candidates in the chosen web language", () => {
+	const before = getLanguage();
+	try {
+		setLanguage("en");
+		expect(KIND_LABELS["agent-trash"]).toBe("Archived agent folder");
+		setLanguage("ko");
+		expect(KIND_LABELS["agent-trash"]).toBe("에이전트 보관 폴더");
+	} finally {
+		setLanguage(before);
+	}
+});
+
+test("the server agent trash reason uses the web label in both languages", () => {
+	const reason = gc.REASON_AGENT_TRASH;
+	const before = getLanguage();
+	try {
+		setLanguage("en");
+		expect(reason.en.startsWith(`${KIND_LABELS["agent-trash"]} `)).toBe(true);
+		setLanguage("ko");
+		expect(reason.ko.endsWith(` ${KIND_LABELS["agent-trash"]}`)).toBe(true);
+	} finally {
+		setLanguage(before);
+	}
 });
 
 test("the gateway serves GET /api/gc and POST /api/gc/clean on the web port only", async () => {

@@ -53,10 +53,13 @@ class SecurityHoldModelTest {
         answer: suspend (String, DecisionAnswerRequest) -> DecisionAnswerResult? = { _, _ -> null },
         allowed: suspend () -> SecurityAllowedPage = { SecurityAllowedPage(0, emptyList()) },
         remove: suspend (String?, Int) -> Unit = { _, _ -> },
+        baseline: suspend () -> SecurityBaselinePage = { SecurityBaselinePage(0, emptyList()) },
+        removeTerm: suspend (String, Int) -> Unit = { _, _ -> },
     ): AppModel = AppModel(app, AppModelTestHooks(
         initialState = state, decisions = { _, _ -> DecisionsPage() }, answerDecision = answer,
         securityHolds = read, securityHold = detail, securityRememberSupported = { true }, decideSecurityHold = write,
         securityAllowedValues = allowed, removeSecurityAllowedValue = remove,
+        securityBaseline = baseline, removeSecurityBaselineTerm = removeTerm,
     ), store, http, Dispatchers.Unconfined).also { models.put("model", it) }
     @After fun close() { models.clear(); http.dispatcher.executorService.shutdownNow(); http.connectionPool.evictAll() }
 
@@ -187,5 +190,71 @@ class SecurityHoldModelTest {
         model.reloadAllowedValues(); drain()
         assertTrue(model.ui.value.allowedValues.values.isEmpty())
         assertNull(model.ui.value.allowedValues.error)
+    }
+
+    @Test fun baselineLoadsAndDeletionUsesDisplayedRevisionThenRefreshesWithoutRetry() {
+        val term = SecurityBaselineTerm("term-id", "synthetic-term", "")
+        val pending = CompletableDeferred<Unit>()
+        val removals = mutableListOf<Pair<String, Int>>()
+        var reads = 0
+        val model = model(
+            baseline = { reads++; SecurityBaselinePage(if (reads == 1) 7 else 8, if (reads == 1) listOf(term) else emptyList()) },
+            removeTerm = { id, revision -> removals += id to revision; withTimeout(2_000) { pending.await() } },
+        )
+        model.openAllowedValues(); drain()
+        assertEquals(listOf(term), model.ui.value.securityBaseline.terms)
+        model.removeSecurityBaselineTerm(term.id)
+        assertTrue(model.ui.value.securityBaseline.busy)
+        model.removeSecurityBaselineTerm(term.id); drain()
+        assertEquals(listOf(term.id to 7), removals)
+        assertEquals(listOf(term), model.ui.value.securityBaseline.terms)
+        pending.complete(Unit); drain()
+        assertEquals(2, reads)
+        assertEquals(8, model.ui.value.securityBaseline.revision)
+        assertTrue(model.ui.value.securityBaseline.terms.isEmpty())
+        assertFalse(model.ui.value.securityBaseline.busy)
+    }
+
+    @Test fun baselineNetworkFailuresKeepTermsShowSafeErrorAndRequireExplicitRefresh() {
+        val term = SecurityBaselineTerm("term-id", "synthetic-term", "")
+        var failRead = true
+        var writes = 0
+        val model = model(state = initial().copy(securityBaseline = SecurityBaseline(revision = 7, terms = listOf(term))),
+            baseline = { if (failRead) throw IOException("exception-sentinel") else SecurityBaselinePage(8, emptyList()) },
+            removeTerm = { _, _ -> writes++; throw IOException("exception-sentinel") })
+        model.openAllowedValues(); drain()
+        assertEquals(listOf(term), model.ui.value.securityBaseline.terms)
+        assertNotNull(model.ui.value.securityBaseline.error)
+        assertFalse(model.ui.value.securityBaseline.error!!.contains("exception-sentinel"))
+        model.removeSecurityBaselineTerm(term.id)
+        assertEquals(0, writes)
+        failRead = false
+        model.reloadSecurityBaseline(); drain()
+        assertNull(model.ui.value.securityBaseline.error)
+        assertTrue(model.ui.value.securityBaseline.terms.isEmpty())
+    }
+
+    @Test fun baselineDeleteNetworkFailureRetainsListAndDoesNotRetryDestructiveRequest() {
+        val term = SecurityBaselineTerm("term-id", "synthetic-term", "")
+        var writes = 0
+        val model = model(state = initial().copy(securityBaseline = SecurityBaseline(revision = 7, terms = listOf(term))),
+            removeTerm = { _, _ -> writes++; throw IOException("exception-sentinel") })
+        model.removeSecurityBaselineTerm(term.id); drain()
+        assertEquals(listOf(term), model.ui.value.securityBaseline.terms)
+        assertFalse(model.ui.value.securityBaseline.busy)
+        assertNotNull(model.ui.value.securityBaseline.error)
+        assertFalse(model.ui.value.securityBaseline.error!!.contains("exception-sentinel"))
+        model.removeSecurityBaselineTerm(term.id); drain()
+        assertEquals(1, writes)
+    }
+
+    @Test fun lateBaselineReadCannotExposePreviousGatewaysTerms() {
+        val pending = CompletableDeferred<SecurityBaselinePage>()
+        val model = model(baseline = { withContext(NonCancellable) { withTimeout(2_000) { pending.await() } } })
+        model.openAllowedValues(); drain()
+        model.selectGateway(b.gatewayId); drain()
+        pending.complete(SecurityBaselinePage(7, listOf(SecurityBaselineTerm("term-id", "synthetic-term", "")))); drain()
+        assertTrue(model.ui.value.securityBaseline.terms.isEmpty())
+        assertEquals(0, model.ui.value.securityBaseline.revision)
     }
 }

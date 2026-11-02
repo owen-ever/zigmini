@@ -1,10 +1,15 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, normalize } from "node:path";
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import { createSttProvider } from "./adapters/voice/stt.ts";
 import { createTtsProvider, speakableText, splitForTts } from "./adapters/voice/tts.ts";
-import { handleHeld, handleSecurityAllowedValues, handleSecurityCheckSetting, MessageGuard, SECURITY_CHECK_PATH, SECURITY_HELD_PATH, SECURITY_ALLOWED_PATH, SecurityCheckError, defaultChecker } from "./security-check.ts";
+import { handleHeld, handleSecurityAllowedValues, handleSecurityBaseline, handleSecurityCheckSetting, MessageGuard, SECURITY_BASELINE_PATH, SECURITY_CHECK_PATH, SECURITY_HELD_PATH, SECURITY_ALLOWED_PATH, SecurityCheckError, defaultChecker } from "./security-check.ts";
+import { defaultFormalDeps, FormalVerification, handleFormalVerification } from "./formal-verification.ts";
+import { handleRepoSecurityCheckSetting, REPO_SECURITY_CHECK_PATH } from "./repo-security-setting.ts";
+import { handleUiLanguage, readUiLanguage, UI_LANGUAGE_EVENT, UI_LANGUAGE_PATH } from "./ui-language.ts";
+import { say, setServerLanguage } from "./server-text.ts";
+import { SecurityBaseline } from "./security-baseline.ts";
 import { handleVoiceInstall, handleVoiceSetting, routeVoiceApi, VOICE_INSTALL_PATH, VOICE_SETTING_PATH, voiceGate, voiceUpdated } from "./voice-api.ts";
 import { readVoiceSetting, VoiceSetting } from "./voice-setting.ts";
 import { applyVoiceAgents } from "./voice/agents.ts";
@@ -65,13 +70,18 @@ import { engine } from "./engine/index.ts";
 import { manifestOf } from "./engine/install.ts";
 import { launchUpdater, systemContext, systemDeps } from "./cli/launchd.ts";
 import { acceptUpdateConsent, requestUpdate, type UpdateApiDeps } from "./update/request.ts";
-import { PHASE_LABELS, readState, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, UpdateWatcher } from "./update/state.ts";
+import { phaseLabel, readState, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, UpdateWatcher } from "./update/state.ts";
 import { resolveTarget, tarEntry } from "./update/target.ts";
 import { registryUrl, UPDATE_CHECK_PATH, UPDATE_STATUS_PATH, UpdateChecker, versionAvailableEnvelope } from "./update/check.ts";
 import { MANUAL_PATH, serveManual } from "./manual.ts";
 import { clean as gcClean, GC_CLEAN_PATH, GC_PATH, type GcRoots, parseSelection as parseGcSelection, report as gcReport, systemGcDeps } from "./gc.ts";
+import { mergeAgentDefinition, parseAgentDefinition, AgentDefinitionError } from "./agent/definition.ts";
+import { AgentApi } from "./agent/api.ts";
+import { AgentFileStore } from "./agent/files.ts";
+import { agentList } from "./agent/list.ts";
 
 // Exit 0 so launchd (KeepAlive SuccessfulExit=false) does not restart a gateway that has no consent.
+setServerLanguage(() => readUiLanguage(runtimeHome()));
 const consentRefusal = startRefusal(runtimeHome(), installKind(), () => loadNotice());
 if (consentRefusal !== null) {
 	console.error(`${new Date().toISOString()} ${consentRefusal}`);
@@ -83,11 +93,16 @@ const runtime = runtimePaths();
 const schemaRun = runtimePaths().run;
 const gcHome = runtimePaths();
 const gcRoots: GcRoots = { kind: installKind(), home: gcHome.home, backups: join(config.dataDir, "backups"), omo: gcHome.omo,
-	update: join(gcHome.home, "update"), tmp: process.env.TMPDIR || tmpdir() };
+	update: join(gcHome.home, "update"), tmp: process.env.TMPDIR || tmpdir(), agents: gcHome.agents };
 const gcDeps = systemGcDeps(join(import.meta.dir, ".."), { ...process.env, ZIGMINI_HOME: gcHome.home });
 const store = new Store(config.dataDir);
 const GATEWAY_ID = gatewayId(store);
 const GATEWAY_VERSION = (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
+const securityBaseline = new SecurityBaseline(store, { secrets: runtime.secrets, gatewayVersion: GATEWAY_VERSION });
+// Improvement 250: formal verification switches; installs run in the gateway process and report through this event.
+const formalVerification = new FormalVerification(runtime.formalVerificationFile, runtime.formalToolsDir, defaultFormalDeps(), (state) => publish({
+	v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "formal-verification.updated", data: state,
+}));
 const exchangeLimiter = new RateLimiter(EXCHANGE_LIMIT, EXCHANGE_WINDOW_MS);
 const apkSource = new ApkSource(APK_DIR);
 const downloadLinks = new DownloadLinks(Date.now);
@@ -154,12 +169,16 @@ let securityDecisionRefresh = () => {};
 const securityEvent = (type: string, data: unknown) => publish({
 	v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type, data,
 });
+const securityAllowedUpdated = (revision: number) => {
+	securityBaseline.export();
+	securityEvent("security-check.allowed-values.updated", { revision });
+};
 const messageGuard = new MessageGuard(defaultChecker(), runtimePaths().securityCheckFile, (held) => publish({
 	v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: held.conv, type: "security-check.held", data: held,
 }), { store, state: (state) => {
 	securityEvent("security-check.state", state);
 	if (state.status === "sent" || state.status === "cancelled") securityEvent("security-check.resolved", { id: state.id, outcome: state.status === "sent" ? "sent" : "dropped" });
-}, allowedUpdated: (revision) => securityEvent("security-check.allowed-values.updated", { revision }),
+}, allowedUpdated: securityAllowedUpdated,
 	decisionUpdated: () => securityDecisionRefresh() });
 const hub = new Hub(
 	store,
@@ -185,6 +204,8 @@ const hub = new Hub(
 	},
 	(e) => publish(e),
 );
+const agentFiles = new AgentFileStore();
+const agentApi = new AgentApi(agentFiles, store, hub);
 const watcher = new WorkWatcher(store, {
 	requestStatus: (workId, requestKey, instructions) => {
 		work.requestStatus(workId, requestKey, instructions);
@@ -513,7 +534,7 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 			return;
 		case "conversation.rotate":
 			await hub.rotateSession(msg.conv, "manual").catch((e) => {
-				const message = e instanceof Error && e.message === "turn_running" ? ROTATION_HELD_MESSAGE : String(e);
+				const message = e instanceof Error && e.message === "turn_running" ? say(ROTATION_HELD_MESSAGE) : String(e);
 				ws.send(envelope("error", { message }, msg.conv));
 			});
 			return;
@@ -580,9 +601,51 @@ function deviceAdmin(req: Request, url: URL): Response {
 
 async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promise<Response | undefined> {
 	const url = new URL(req.url);
+	if (url.pathname === "/api/agents" || url.pathname.startsWith("/api/agents/")) {
+		return agentApi.handle(req, trusted);
+	}
 	if (url.pathname === "/internal/maintenance") return maintenance.handle(req, trusted);
 	if (url.pathname === "/internal/runtime") return runtimeApi(req, trusted);
 	if (url.pathname === "/internal/work") return hub.admitWorkRequest(() => work.handleHttp(req, trusted, omoToken));
+	if (url.pathname === "/internal/agent-list") {
+		const denied = maintenanceAuth(req, trusted, omoToken);
+		if (denied) return denied;
+		if (req.method !== "GET") return Response.json({ error: "method_not_allowed" }, { status: 405 });
+		return Response.json(agentList(agentFiles.list(), store.listConversations(false)));
+	}
+	if (url.pathname === "/internal/agent-history") {
+		const denied = maintenanceAuth(req, trusted, omoToken);
+		if (denied) return denied;
+		if (req.method !== "GET") return Response.json({ error: "method_not_allowed" }, { status: 405 });
+		const agent = url.searchParams.get("agent") ?? "";
+		const query = url.searchParams.get("query") ?? "";
+		if (!/^[a-zA-Z0-9_-]+$/.test(agent)) return Response.json({ error: "invalid_agent_id" }, { status: 400 });
+		if (query === "" || query.length > 200) return Response.json({ error: "invalid_query" }, { status: 400 });
+		const requested = Number(url.searchParams.get("limit") ?? "20");
+		const limit = Number.isInteger(requested) ? Math.min(Math.max(requested, 1), 50) : 20;
+		return Response.json({ hits: store.searchAgentHistory(agent, query, limit) });
+	}
+	if (url.pathname.startsWith("/internal/agent/")) {
+		const denied = maintenanceAuth(req, trusted, omoToken);
+		if (denied) return denied;
+		if (req.method !== "GET") return Response.json({ error: "method_not_allowed" }, { status: 405 });
+		const id = url.pathname.slice("/internal/agent/".length);
+		if (!/^[a-zA-Z0-9_-]+$/.test(id)) return Response.json({ error: "invalid_agent_id" }, { status: 400 });
+		try {
+			const root = realpathSync(join(runtimeHome(), "agents"));
+			const file = realpathSync(join(root, id, "agent.md"));
+			if (!file.startsWith(`${root}/${id}/`)) return Response.json({ error: "agent_path_outside_root" }, { status: 400 });
+			const agent = parseAgentDefinition(readFileSync(file, "utf8"));
+			const defaultsPath = join(root, "defaults.md");
+			if (existsSync(defaultsPath) && realpathSync(defaultsPath) !== defaultsPath) return Response.json({ error: "agent_defaults_symlink" }, { status: 400 });
+			const defaults = existsSync(defaultsPath) ? parseAgentDefinition(readFileSync(defaultsPath, "utf8"), "defaults") : undefined;
+			return Response.json(mergeAgentDefinition(agent, defaults));
+		} catch (error) {
+			if (error instanceof AgentDefinitionError) return Response.json({ error: "invalid_agent_definition", field: error.field }, { status: 400 });
+			if (error instanceof Error && "code" in error && error.code === "ENOENT") return Response.json({ error: "agent_not_found" }, { status: 404 });
+			throw error;
+		}
+	}
 	if (url.pathname === "/internal/omo-check") return hub.admitWorkRequest(() => omoCheck.handle(req, trusted));
 	let deviceId: string | null = null;
 	if (trusted) {
@@ -666,8 +729,30 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		const response = await handleHeld(req, url, messageGuard, () => {}, { client: trusted ? "web" : "android", deviceId });
 		if (response) return response;
 	}
+	if (url.pathname === SECURITY_BASELINE_PATH || url.pathname.startsWith(`${SECURITY_BASELINE_PATH}/`) ||
+		(req.method === "PATCH" && url.pathname.startsWith(`${SECURITY_ALLOWED_PATH}/`))) {
+		const response = await handleSecurityBaseline(req, url, trusted, store, securityBaseline,
+			(revision) => securityEvent("security-check.allowed-values.updated", { revision }));
+		if (response) return response;
+	}
 	if (url.pathname === SECURITY_ALLOWED_PATH || url.pathname.startsWith(`${SECURITY_ALLOWED_PATH}/`)) {
-		const response = await handleSecurityAllowedValues(req, url, store, (revision) => securityEvent("security-check.allowed-values.updated", { revision }));
+		const response = await handleSecurityAllowedValues(req, url, store, securityAllowedUpdated);
+		if (response) return response;
+	}
+	if (url.pathname === REPO_SECURITY_CHECK_PATH) {
+		const response = await handleRepoSecurityCheckSetting(req, trusted, runtime.repoSecurityCheckFile, (enabled) => publish({
+			v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "repo-security-check.updated", data: { enabled },
+		}));
+		if (response) return response;
+	}
+	{
+		const response = await handleFormalVerification(req, url, trusted, formalVerification);
+		if (response) return response;
+	}
+	if (url.pathname === UI_LANGUAGE_PATH) {
+		const response = await handleUiLanguage(req, runtimeHome(), (language) => publish({
+			v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: UI_LANGUAGE_EVENT, data: { language },
+		}));
 		if (response) return response;
 	}
 	if (url.pathname === SECURITY_CHECK_PATH) {
@@ -688,13 +773,13 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		return Response.json(answer.body, { status: answer.status });
 	}
 	if (url.pathname === UPDATE_CONSENT_PATH && req.method === "POST") {
-		if (!trusted) return Response.json({ ok: false, code: "forbidden", message: "권한 동의는 맥에서만 받습니다" }, { status: 403 });
+		if (!trusted) return Response.json({ ok: false, code: "forbidden", message: say({ en: "Permission consent is only accepted on the Mac", ko: "권한 동의는 맥에서만 받습니다" }) }, { status: 403 });
 		const answer = await acceptUpdateConsent(await req.json().catch(() => null), updateApi);
 		return Response.json(answer.body, { status: answer.status });
 	}
 	if (url.pathname === UPDATE_STATE_PATH && req.method === "GET") {
 		const state = readState(runtime.home);
-		return Response.json(state === null ? null : { ...state, label: PHASE_LABELS[state.phase] });
+		return Response.json(state === null ? null : { ...state, label: phaseLabel(state.phase) });
 	}
 	// Reserve before parsing bodies: decisions, voice and auxiliary workers can
 	// otherwise cross native admission after a maintenance check.
@@ -746,6 +831,7 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 		return Response.json({
 			ok: true,
 			omo: omoHealth,
+			security: securityBaseline.status(),
 			...(omoHealth === SCHEMA_TOO_NEW ? { schemaGuard: schema?.message } : {}),
 			stt: stt.name,
 			tts: tts.name,

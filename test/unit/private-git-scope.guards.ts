@@ -30,22 +30,39 @@ function commit(git: Git, text: string, parents: readonly string[] = []) {
 	return { oid, blob };
 }
 
-const excludedRefs = Array.from({ length: 19 }, (_, i) => i + 1)
-	.flatMap((id) => [`refs/pull/${id}/head`, `refs/pull/${id}/merge`]);
-const retainedRefs = ["refs/heads/retained", "refs/tags/retained", "refs/pull/20/head", "refs/pull/20/merge",
-	"refs/other/retained", "refs/pull/0/head", "refs/pull/01/head", "refs/pull/19/other", "refs/pull/190/head"];
+/** Branches of other work: other local branches, other remote-tracking branches, PR refs and names that only look like dev. */
+const otherRefs = ["refs/heads/feature", "refs/heads/release", "refs/remotes/origin/feature", "refs/remotes/origin/main",
+	"refs/pull/1/head", "refs/pull/20/merge", "refs/other/retained", "refs/heads/dev2", "refs/heads/dev-old", "refs/heads/work/dev",
+	"refs/remotes/upstream/dev", "refs/remotes/origin/dev2", "refs/remotes/origin/work/dev", "refs/heads/tags/x"];
+const retainedRefs = ["refs/heads/dev", "refs/remotes/origin/dev", "refs/tags/retained"];
 
 export const GUARDS: readonly Guard<Modules>[] = [
-	{ name: "scope-old-only-head-and-merge", run: ({ ps }) => fixture((git, dir, marker) => {
+	{ name: "scope-skips-other-branches", run: ({ ps }) => fixture((git, dir, marker) => {
 		const { oid } = commit(git, marker);
-		for (const ref of excludedRefs) git(["update-ref", ref, oid]);
-		deepStrictEqual(ps.scanGitObjects(dir, { hashes: new Set(), terms: [marker, "refs/pull/"] }), []);
+		for (const ref of otherRefs) git(["update-ref", ref, oid]);
+		deepStrictEqual(ps.scanGitObjects(dir, { hashes: new Set(), terms: [marker, "refs/"] }), []);
 		const scope = ps.gitObjectScope(dir);
 		deepStrictEqual(scope.included, []);
-		deepStrictEqual(scope.excluded.map(({ ref }) => ref).sort(), [...excludedRefs].sort());
+		deepStrictEqual(scope.excluded.map(({ ref }) => ref).sort(), [...otherRefs].sort());
 		ok(scope.excluded.every((entry) => entry.oid === oid));
 		strictEqual(scope.sourceSha, null);
 		deepStrictEqual(scope.roots, []);
+	}) },
+	// The normal pre-merge case: HEAD is the work branch, another work's branch holds a finding, dev is clean.
+	{ name: "scope-work-branch-and-dev-only", run: ({ ps }) => fixture((git, dir, marker) => {
+		const base = commit(git, "clean").oid;
+		git(["update-ref", "refs/heads/dev", base]);
+		const work = commit(git, "work", [base]).oid;
+		git(["update-ref", "refs/heads/fix/work", work]);
+		git(["symbolic-ref", "HEAD", "refs/heads/fix/work"]);
+		git(["update-ref", "refs/heads/other", commit(git, marker, [base]).oid]);
+		deepStrictEqual(ps.scanGitObjects(dir, { hashes: new Set(), terms: [marker] }), []);
+		const found = commit(git, marker, [work]);
+		git(["update-ref", "refs/heads/fix/work", found.oid]);
+		const hits = ps.scanGitObjects(dir, { hashes: new Set(), terms: [marker] });
+		ok(hits.some((hit) => hit.file === `commit ${found.oid}`));
+		ok(hits.some((hit) => hit.file === `blob fixture.txt ${found.blob}`));
+		deepStrictEqual(ps.gitObjectScope(dir).roots, [base, found.oid]);
 	}) },
 	...retainedRefs.map((ref): Guard<Modules> => ({ name: `scope-retains-${ref}`, run: ({ ps }) => fixture((git, dir, marker) => {
 		const { oid, blob } = commit(git, marker);
@@ -77,9 +94,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	}) },
 	{ name: "scope-shared-history-and-blob", run: ({ ps }) => fixture((git, dir, marker) => {
 		const shared = commit(git, marker);
-		git(["update-ref", "refs/pull/19/head", shared.oid]);
+		git(["update-ref", "refs/heads/feature", shared.oid]);
 		const retained = commit(git, "clean", [shared.oid]);
-		git(["update-ref", "refs/heads/main", retained.oid]);
+		git(["update-ref", "refs/remotes/origin/dev", retained.oid]);
 		const hits = ps.scanGitObjects(dir, { hashes: new Set(), terms: [marker] });
 		ok(hits.some((hit) => hit.file === `commit ${shared.oid}`));
 		ok(hits.some((hit) => hit.file === `blob fixture.txt ${shared.blob}`));

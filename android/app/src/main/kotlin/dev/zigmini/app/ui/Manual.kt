@@ -1,5 +1,7 @@
 package dev.zigmini.app.ui
 
+import dev.zigmini.core.strings.ManualUiStrings
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,13 +31,13 @@ internal fun ManualPanel(view: ManualView, modifier: Modifier = Modifier, onLang
     val other = otherManualLang(view.lang)
     Column(modifier.fillMaxWidth().background(Zig.bg).padding(horizontal = 12.dp).testTag("manual")) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("매뉴얼", color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).semantics { heading() })
-            TextButton(onClick = { onLang(other) }, modifier = Modifier.testTag("manual-lang")) { Text(if (other == ManualLang.En) "English" else "한국어") }
-            TextButton(onClick = onClose, modifier = Modifier.testTag("manual-close")) { Text("닫기") }
+            Text(tr(ManualUiStrings, "manual.title"), color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).semantics { heading() })
+            TextButton(onClick = { onLang(other) }, modifier = Modifier.testTag("manual-lang")) { Text(if (other == ManualLang.En) tr(ManualUiStrings, "manual.lang.en") else tr(ManualUiStrings, "manual.lang.ko")) }
+            TextButton(onClick = onClose, modifier = Modifier.testTag("manual-close")) { Text(tr(ManualUiStrings, "manual.close")) }
         }
         val text = view.text
         if (text == null) {
-            Text(view.message ?: "매뉴얼을 불러오는 중입니다.", color = if (view.message == null) Zig.muted else Zig.text, fontSize = 14.sp,
+            Text(view.message ?: tr(ManualUiStrings, "manual.loading"), color = if (view.message == null) Zig.muted else Zig.text, fontSize = 14.sp,
                 modifier = Modifier.padding(vertical = 8.dp).testTag("manual-message"))
             return@Column
         }

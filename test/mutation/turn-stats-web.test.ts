@@ -16,6 +16,9 @@ async function runWebMutant(mutant: Mutant): Promise<MutantResult> {
 		lines[mutant.line - 1] = mutant.after;
 		mkdirSync(join(dir, "web"));
 		writeFileSync(join(dir, "web/turn-stats.js"), lines.join("\n"));
+		mkdirSync(join(dir, "web/i18n"));
+		writeFileSync(join(dir, "web/i18n.js"), readFileSync(join(ROOT, "web/i18n.js")));
+		writeFileSync(join(dir, "web/i18n/turn-stats.js"), readFileSync(join(ROOT, "web/i18n/turn-stats.js")));
 		return { ...mutant, ...await runGuardsInChild(SPEC, dir) };
 	} finally {
 		rmSync(dir, { recursive: true, force: true });

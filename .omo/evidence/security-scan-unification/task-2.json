@@ -1,0 +1,88 @@
+{
+  "todo": 2,
+  "status": "verified",
+  "source": "src/security/repo-scan.ts",
+  "api": {
+    "loadPrivateSet": "loadPrivateSet(source: BaselineSource, hashesFile = HASHES_FILE, machine = localMachine) -> LoadedPrivateSet",
+    "hashesFileDefault": "scripts/private-strings.hashes.json in the process working repository; callers can pass the target repository path explicitly",
+    "hashCount": "number | absent; distinct from the hashes ReadonlySet",
+    "listTerms": "source term count before automatic local account terms",
+    "exceptions": "parseObjectExceptions(text) -> ReadonlySet<string>; scanGitObjects(gitDir, set, exceptions)",
+    "errors": "RepoScanError carries a value-free code and exitCode 2 or 3",
+    "occurrences": "PrivateFinding.occurrences contains original capture ranges and raw expanded/canonical tokens"
+  },
+  "checks": {
+    "focused": {
+      "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun test test/unit/repo-scan.test.ts test/unit/private-dex.test.ts",
+      "exitCode": 0,
+      "engineGuards": 14,
+      "dexTests": 63,
+      "passed": 77,
+      "failed": 0,
+      "log": "task-2-dex-offset-after.log"
+    },
+    "legacyGuards": {
+      "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun test test/unit/private-strings.test.ts -t \"private-strings guard:\"",
+      "exitCode": 0,
+      "passed": 17,
+      "failed": 0,
+      "log": "task-2-legacy-guards-final.log"
+    },
+    "typecheck": {
+      "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run typecheck",
+      "exitCode": 0
+    },
+    "redGreen": {
+      "regression": "Separate decoded DEX strings previously reused string-local ranges.",
+      "before": { "passed": 0, "failed": 1, "exitCode": 1, "log": "task-2-dex-offset-before.log" },
+      "after": { "passed": 77, "failed": 0, "exitCode": 0, "log": "task-2-dex-offset-after.log" }
+    }
+  },
+  "mutation": {
+    "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun .omo/evidence/security-scan-unification/task-2-mutation.ts",
+    "seed": 1802620396,
+    "count": 16,
+    "killed": 16,
+    "survivors": 0,
+    "equivalentExclusions": 0,
+    "exitCode": 0,
+    "log": "task-2-mutation-source-final.log",
+    "perMutantLimitMs": 10000,
+    "controlMs": 440,
+    "wholeCommandLimitSeconds": 3000,
+    "reproduce": "Replace the script's fresh seed expression with 1802620396; the same sixteen mutations and order are then selected.",
+    "priorSuccessfulSeeds": [
+      { "seed": 2093130650, "killed": 13, "total": 13, "survivors": 0 },
+      { "seed": 1743203979, "killed": 14, "total": 14, "survivors": 0 },
+      { "seed": 1736387306, "killed": 15, "total": 15, "survivors": 0 }
+    ],
+    "queueTimeout": "An intermediate 300-second watch expired without a mutation result. The ended run was replaced by a 3000-second bounded command."
+  },
+  "guardRatio": {
+    "newGuardFunctions": 14,
+    "newLiteralTestBlocks": 1,
+    "planFormula": "14 / (1 + 14)",
+    "ratio": 0.9333333333,
+    "expandedRunnableAlternative": "14 / (14 + 14) = 0.5"
+  },
+  "locationViews": {
+    "text": "Original decoded UTF-16 file-body coordinates, including offsets after public-account masking and NFC candidate normalization.",
+    "archives": "Each entry retains its own file-body view.",
+    "binary": "Printable decoded runs joined by newline, as in the existing binary detector.",
+    "dex": "Decoded string-pool order joined by newline; separate strings have disjoint ranges."
+  },
+  "preserved": [
+    "SCOPE_REF and Git inclusion/exclusion policy",
+    "Tracked symbolic-link exclusion",
+    "Detection values, ordering, and counts, including repeated legacy-list registrations",
+    "Hash salt, registered hashes, rule JSON, and allow JSON",
+    "DEX parser bytes and metadata exception policy"
+  ],
+  "evidenceRedaction": {
+    "archivedHomePrefixLines": 69,
+    "valueBearingFailureLines": 8,
+    "method": "Home prefixes are written as ~. The shared repository detector identified eight synthetic value-bearing assertion lines; those lines retain redaction markers and rule names. Test summary counts and exit results are unchanged.",
+    "failedGate": "task-4-before-evidence-cleanup.log records 3047 unit passes and 2 failures before the stale added DEX range expectation and incomplete log redaction were fixed."
+  },
+  "todo5Handoff": "ENGINE_GUARDS is exported from test/unit/private-strings.guards.ts. Add it to the todo 5 mutation spec while moving anchors, equivalent keys, and mutant destinations. This node changed helper copy lists only in test/mutation."
+}

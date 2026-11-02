@@ -1,0 +1,186 @@
+{
+  "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun run test:mutation persona-api",
+  "exit_code": 0,
+  "seed": 2090079132,
+  "killed": 16,
+  "survived": 0,
+  "excluded": {},
+  "results": [
+    {
+      "id": "src/persona/api.ts#statement-deletion#0#if (!trusted) return Response.json({ error: \"forbidden\" }, { status: 403 });",
+      "file": "src/persona/api.ts",
+      "line": 91,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!trusted) return Response.json({ error: \"forbidden\" }, { status: 403 });",
+      "after": "",
+      "killedBy": "trusted-only-without-files-or-conversations: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/persona/api.ts#statement-deletion#0#if (file.size > MEDIA_MAX_BYTES) throw new PersonaApiError(413, \"too_large\");",
+      "file": "src/persona/api.ts",
+      "line": 171,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (file.size > MEDIA_MAX_BYTES) throw new PersonaApiError(413, \"too_large\");",
+      "after": "",
+      "killedBy": "upload-rejects-traversal-empty-hidden-and-oversized-files: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "src/persona/api.ts#negation-removal#0#if (!trusted) return Response.json({ error: \"forbidden\" }, { status: 403 });",
+      "file": "src/persona/api.ts",
+      "line": 91,
+      "operator": "negation-removal",
+      "before": "\t\tif (!trusted) return Response.json({ error: \"forbidden\" }, { status: 403 });",
+      "after": "\t\tif (trusted) return Response.json({ error: \"forbidden\" }, { status: 403 });",
+      "killedBy": "trusted-only-without-files-or-conversations: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/persona/api.ts#negation-removal#0#if (!file.name || file.name.startsWith(\".\") || /[/\\\\\\0]/.test(file.name)) throw new PersonaApiError(400, \"invalid_filename\");",
+      "file": "src/persona/api.ts",
+      "line": 173,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!file.name || file.name.startsWith(\".\") || /[/\\\\\\0]/.test(file.name)) throw new PersonaApiError(400, \"invalid_filename\");",
+      "after": "\t\t\t\tif (file.name || file.name.startsWith(\".\") || /[/\\\\\\0]/.test(file.name)) throw new PersonaApiError(400, \"invalid_filename\");",
+      "killedBy": "upload-rejects-traversal-empty-hidden-and-oversized-files: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 115
+    },
+    {
+      "id": "src/persona/api.ts#logical-flip#0#if (!file.name || file.name.startsWith(\".\") || /[/\\\\\\0]/.test(file.name)) throw new PersonaApiError(400, \"invalid_filename\");",
+      "file": "src/persona/api.ts",
+      "line": 173,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (!file.name || file.name.startsWith(\".\") || /[/\\\\\\0]/.test(file.name)) throw new PersonaApiError(400, \"invalid_filename\");",
+      "after": "\t\t\t\tif (!file.name && file.name.startsWith(\".\") || /[/\\\\\\0]/.test(file.name)) throw new PersonaApiError(400, \"invalid_filename\");",
+      "killedBy": "upload-rejects-traversal-empty-hidden-and-oversized-files: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/persona/api.ts#logical-flip#1#if (!file.name || file.name.startsWith(\".\") || /[/\\\\\\0]/.test(file.name)) throw new PersonaApiError(400, \"invalid_filename\");",
+      "file": "src/persona/api.ts",
+      "line": 173,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (!file.name || file.name.startsWith(\".\") || /[/\\\\\\0]/.test(file.name)) throw new PersonaApiError(400, \"invalid_filename\");",
+      "after": "\t\t\t\tif (!file.name || file.name.startsWith(\".\") && /[/\\\\\\0]/.test(file.name)) throw new PersonaApiError(400, \"invalid_filename\");",
+      "killedBy": "upload-rejects-traversal-empty-hidden-and-oversized-files: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/persona/api.ts#negation-removal#0#if (!object(value) || typeof value.source !== \"string\") throw new PersonaApiError(400, \"source_required\");",
+      "file": "src/persona/api.ts",
+      "line": 21,
+      "operator": "negation-removal",
+      "before": "\tif (!object(value) || typeof value.source !== \"string\") throw new PersonaApiError(400, \"source_required\");",
+      "after": "\tif (object(value) || typeof value.source !== \"string\") throw new PersonaApiError(400, \"source_required\");",
+      "killedBy": "source-boundary-rejects-null-missing-and-nonstring: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/persona/api.ts#statement-deletion#0#if (lstatSync(path).isSymbolicLink()) throw new PersonaApiError(400, \"symlink_not_allowed\");",
+      "file": "src/persona/api.ts",
+      "line": 62,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (lstatSync(path).isSymbolicLink()) throw new PersonaApiError(400, \"symlink_not_allowed\");",
+      "after": "",
+      "killedBy": "source-and-tree-refuse-symlink-targets: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 114
+    },
+    {
+      "id": "src/persona/api.ts#equality-flip#0#if (!object(value) || typeof value.source !== \"string\") throw new PersonaApiError(400, \"source_required\");",
+      "file": "src/persona/api.ts",
+      "line": 21,
+      "operator": "equality-flip",
+      "before": "\tif (!object(value) || typeof value.source !== \"string\") throw new PersonaApiError(400, \"source_required\");",
+      "after": "\tif (!object(value) || typeof value.source === \"string\") throw new PersonaApiError(400, \"source_required\");",
+      "killedBy": "source-boundary-rejects-null-missing-and-nonstring: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/persona/api.ts#statement-deletion#0#if (!object(body) || body.name !== this.files.read(id).fields.name) throw new PersonaApiError(400, \"name_mismatch\");",
+      "file": "src/persona/api.ts",
+      "line": 153,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (!object(body) || body.name !== this.files.read(id).fields.name) throw new PersonaApiError(400, \"name_mismatch\");",
+      "after": "",
+      "killedBy": "delete-requires-exact-current-name: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/persona/api.ts#equality-flip#0#if (!object(body) || body.name !== this.files.read(id).fields.name) throw new PersonaApiError(400, \"name_mismatch\");",
+      "file": "src/persona/api.ts",
+      "line": 153,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (!object(body) || body.name !== this.files.read(id).fields.name) throw new PersonaApiError(400, \"name_mismatch\");",
+      "after": "\t\t\t\tif (!object(body) || body.name === this.files.read(id).fields.name) throw new PersonaApiError(400, \"name_mismatch\");",
+      "killedBy": "delete-requires-exact-current-name: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/persona/api.ts#statement-deletion#0#if (!object(value) || typeof value.source !== \"string\") throw new PersonaApiError(400, \"source_required\");",
+      "file": "src/persona/api.ts",
+      "line": 21,
+      "operator": "statement-deletion",
+      "before": "\tif (!object(value) || typeof value.source !== \"string\") throw new PersonaApiError(400, \"source_required\");",
+      "after": "",
+      "killedBy": "source-boundary-rejects-null-missing-and-nonstring: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/persona/api.ts#negation-removal#0#if (!object(body) || body.name !== this.files.read(id).fields.name) throw new PersonaApiError(400, \"name_mismatch\");",
+      "file": "src/persona/api.ts",
+      "line": 153,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!object(body) || body.name !== this.files.read(id).fields.name) throw new PersonaApiError(400, \"name_mismatch\");",
+      "after": "\t\t\t\tif (object(body) || body.name !== this.files.read(id).fields.name) throw new PersonaApiError(400, \"name_mismatch\");",
+      "killedBy": "delete-requires-exact-current-name: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/persona/api.ts#statement-deletion#0#if (!file.name || file.name.startsWith(\".\") || /[/\\\\\\0]/.test(file.name)) throw new PersonaApiError(400, \"invalid_filename\");",
+      "file": "src/persona/api.ts",
+      "line": 173,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (!file.name || file.name.startsWith(\".\") || /[/\\\\\\0]/.test(file.name)) throw new PersonaApiError(400, \"invalid_filename\");",
+      "after": "",
+      "killedBy": "upload-rejects-traversal-empty-hidden-and-oversized-files: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "src/persona/api.ts#logical-flip#0#if (!object(body) || body.name !== this.files.read(id).fields.name) throw new PersonaApiError(400, \"name_mismatch\");",
+      "file": "src/persona/api.ts",
+      "line": 153,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (!object(body) || body.name !== this.files.read(id).fields.name) throw new PersonaApiError(400, \"name_mismatch\");",
+      "after": "\t\t\t\tif (!object(body) && body.name !== this.files.read(id).fields.name) throw new PersonaApiError(400, \"name_mismatch\");",
+      "killedBy": "delete-requires-exact-current-name: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 93
+    },
+    {
+      "id": "src/persona/api.ts#logical-flip#0#if (!object(value) || typeof value.source !== \"string\") throw new PersonaApiError(400, \"source_required\");",
+      "file": "src/persona/api.ts",
+      "line": 21,
+      "operator": "logical-flip",
+      "before": "\tif (!object(value) || typeof value.source !== \"string\") throw new PersonaApiError(400, \"source_required\");",
+      "after": "\tif (!object(value) && typeof value.source !== \"string\") throw new PersonaApiError(400, \"source_required\");",
+      "killedBy": "source-boundary-rejects-null-missing-and-nonstring: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 89
+    }
+  ]
+}

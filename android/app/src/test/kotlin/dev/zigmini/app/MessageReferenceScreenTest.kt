@@ -107,7 +107,7 @@ class MessageReferenceScreenTest {
         val input = rule.onNodeWithTag("input").getBoundsInRoot()
         assertTrue("full input height is retained: $input", input.bottom - input.top >= 56.dp && input.bottom <= root.bottom)
         rule.onNodeWithTag("ptt").assertIsDisplayed()
-        rule.onNodeWithText("전송").assertIsDisplayed()
+        rule.onNodeWithText("Send").assertIsDisplayed()
         rule.onNodeWithTag("composer-reference-1").performScrollTo()
         shoot(name)
     }
@@ -123,7 +123,7 @@ class MessageReferenceScreenTest {
         val model = model(state(refs.take(2)).copy(connection = GatewaySocket.State.CLOSED), send = { false })
         showModel(model)
         rule.onNodeWithTag("input").performTextReplacement("연결이 돌아오면 보낼 초안")
-        rule.onNodeWithText("전송").performClick()
+        rule.onNodeWithText("Send").performClick()
         rule.onNodeWithTag("input").assertTextContains("연결이 돌아오면 보낼 초안")
         refs.take(2).forEach { rule.onNodeWithTag("composer-reference-${it.seq}").assertIsDisplayed() }
         assertEquals(2, model.ui.value.references.size)
@@ -376,7 +376,7 @@ class MessageReferenceScreenTest {
         val frames = mutableListOf<String>()
         val model = model(state(refs.take(1), items = emptyList()), send = { frames.add(it); true })
         showModel(model)
-        rule.onNodeWithText("전송").performClick()
+        rule.onNodeWithText("Send").performClick()
         rule.runOnIdle { assertEquals(1, frames.size); assertTrue(model.ui.value.references.isEmpty()) }
         // Add another stored source through the actual model, then send the slash body unchanged.
         rule.runOnIdle {
@@ -385,7 +385,7 @@ class MessageReferenceScreenTest {
         }
         rule.onNodeWithTag("input").performTextReplacement("/new")
         rule.onNodeWithTag("slash-menu").assertDoesNotExist()
-        rule.onNodeWithText("전송").performClick()
+        rule.onNodeWithText("Send").performClick()
         rule.onNodeWithTag("input").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
         rule.runOnIdle {
             assertEquals(2, frames.size)
@@ -417,8 +417,8 @@ class MessageReferenceScreenTest {
         show(state(items = listOf(image, completed, empty, delta)))
         rule.onNodeWithTag("reference-message-image").assertIsDisplayed()
         rule.onNodeWithTag("reference-message-final").assertIsDisplayed()
-        assertEquals(listOf("참조"), talkBackActions(3))
-        assertEquals(listOf("참조"), talkBackActions(4))
+        assertEquals(listOf("Reference"), talkBackActions(3))
+        assertEquals(listOf("Reference"), talkBackActions(4))
         rule.onNodeWithTag("reference-message-empty").assertDoesNotExist()
         rule.onNodeWithTag("reference-action-5").assertDoesNotExist()
         rule.onNodeWithTag("reference-message-delta").assertDoesNotExist()
@@ -430,8 +430,8 @@ class MessageReferenceScreenTest {
         val model = model(state())
         showModel(model)
         refs.forEach { rule.onNodeWithTag("reference-add-${it.seq}").assertDoesNotExist() }
-        rule.onAllNodesWithText("참조").assertCountEquals(0)
-        rule.onNodeWithTag("reference-action-2").assertTextContains("지그", substring = true)
+        rule.onAllNodesWithText("Reference").assertCountEquals(0)
+        rule.onNodeWithTag("reference-action-2").assertTextContains("Zig", substring = true)
         val action = rule.onNodeWithTag("reference-action-2").fetchSemanticsNode().config[SemanticsActions.CustomActions].single()
         rule.runOnIdle { assertTrue(action.action()) }
         rule.runOnIdle { assertEquals(listOf(2L), model.ui.value.references.map { it.seq }) }

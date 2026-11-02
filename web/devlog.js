@@ -1,11 +1,16 @@
+import { registerStrings, t } from "./i18n.js";
+import strings from "./i18n/devlog.js";
+
+registerStrings(strings);
+
 /**
- * The chat line for a main turn end (turn.completed), or null. The 작업 상태 drawing already shows whether Zig is working,
+ * The chat line for a main turn end (turn.completed), or null. The work status drawing already shows whether Zig is working,
  * so a normal end appears only in this event log. An abnormal end ("interrupted") stays in the chat: a work report turn
  * interrupted on reattach has no other notice.
  */
 export function chatTurnEndLine(data) {
 	if (data.status === "completed") return null;
-	return `응답 완료: ${data.status}${data.error ? ` (${JSON.stringify(data.error)})` : ""}`;
+	return t("devlog.turnEnd", { status: data.status, error: data.error ? ` (${JSON.stringify(data.error)})` : "" });
 }
 
 const CATEGORY = {
@@ -60,50 +65,50 @@ function summary(type, d = {}) {
 			return clip(d.title || d.method);
 		case "action.resolved": {
 			const a = d.answer ?? {};
-			const v = a.kind === "value" ? a.value : a.kind === "confirm" ? (a.confirmed ? "예" : "아니오") : "취소";
+			const v = a.kind === "value" ? a.value : a.kind === "confirm" ? (a.confirmed ? t("devlog.yes") : t("devlog.no")) : t("devlog.cancel");
 			return clip(`${v} (${d.by})${a.reason ? ` · ${a.reason}` : ""}`);
 		}
 		case "turn.started":
-			return "작업 시작";
+			return t("devlog.turnStarted");
 		case "turn.completed":
-			return clip(`응답 완료 · ${d.status}`);
+			return clip(t("devlog.turnCompleted", { status: d.status }));
 		case "error":
 		case "notice":
 			return clip(d.message);
 		case "omo.status":
-			return clip(`엔진 ${d.status}${d.detail ? ` · ${d.detail}` : ""}`);
+			return clip(t("devlog.engineStatus", { status: d.status, detail: d.detail ? ` · ${d.detail}` : "" }));
 		case "state.snapshot":
-			return `대화 ${d.conversations?.length ?? 0} · 승인 대기 ${d.approvals?.length ?? 0} · 엔진 ${d.omo}`;
+			return t("devlog.snapshot", { conversations: d.conversations?.length ?? 0, approvals: d.approvals?.length ?? 0, engine: d.omo });
 		case "history":
-			return `${d.conv} 기록 ${d.events?.length ?? 0}건`;
+			return t("devlog.history", { conversation: d.conv, count: d.events?.length ?? 0 });
 		case "conversation.created":
-			return clip(`새 대화 ${d.title}`);
+			return clip(t("devlog.newConversation", { title: d.title }));
 		case "conversation.thread":
 			return clip(d.threadId);
 		case "profile.updated":
-			return clip(`닉네임 ${d.nickname ?? ""}${d.agentName ? ` · 에이전트 ${d.agentName}` : ""}`);
+			return clip(t("devlog.profile", { nickname: d.nickname ?? "", agent: d.agentName ? ` · ${t("devlog.agent")} ${d.agentName}` : "" }));
 		case "voice.updated":
-			return d.enabled === false ? "음성 꺼짐" : "음성 켜짐";
+			return d.enabled === false ? t("devlog.voiceOff") : t("devlog.voiceOn");
 		case "voice.install.progress":
-			return clip(`음성 설치 ${d.state} ${d.index}/${d.total} ${d.message ?? ""}`);
+			return clip(t("devlog.voiceInstall", { state: d.state, index: d.index, total: d.total, message: d.message ?? "" }));
 		case "version.available":
-			return clip(`새 버전 ${d.latest ?? "?"} (지금 ${d.current ?? "?"})`);
+			return clip(t("devlog.versionAvailable", { latest: d.latest ?? "?", current: d.current ?? "?" }));
 		case "update.progress":
-			return clip(`업데이트 ${d.from ?? "?"} → ${d.to ?? "?"}: ${d.label ?? d.phase ?? ""}`);
+			return clip(t("devlog.updateProgress", { from: d.from ?? "?", to: d.to ?? "?", label: d.label ?? d.phase ?? "" }));
 		case "update.result":
-			return clip(`업데이트 ${d.ok ? "성공" : d.rolledBack ? "실패, 되돌림" : "실패"} ${d.from ?? "?"} → ${d.to ?? "?"}`);
+			return clip(t("devlog.updateResult", { result: d.ok ? t("devlog.success") : d.rolledBack ? t("devlog.rollback") : t("devlog.failure"), from: d.from ?? "?", to: d.to ?? "?" }));
 		case "memo.updated":
-			return `쪽지 ${d.text?.length ?? 0}자${d.width ? ` · ${d.width}×${d.height}` : ""}`;
+			return t("devlog.memo", { count: d.text?.length ?? 0, size: d.width ? ` · ${d.width}×${d.height}` : "" });
 		case "wake.heard":
-			return clip(`"${d.text ?? ""}"${d.armed ? " · 말씀하세요 상태" : ""}${d.duringSpeech ? " · 음성 답변 중" : ""}`);
+			return clip(t("devlog.wakeHeard", { text: d.text ?? "", armed: d.armed ? ` · ${t("devlog.armed")}` : "", speaking: d.duringSpeech ? ` · ${t("devlog.speaking")}` : "" }));
 		case "clap.double":
-			return d.wakeWasOn ? "박수 두 번 → 호출어 끔" : "박수 두 번 → 호출어 켬";
+			return d.wakeWasOn ? t("devlog.clapWakeOff") : t("devlog.clapWakeOn");
 		case "tts.summary":
 			return clip(d.summary);
 		case "input.text":
 			return clip(d.text);
 		case "input.action":
-			return clip(`${d.actionId} → ${d.value ?? (d.confirmed !== undefined ? d.confirmed : "취소")}`);
+			return clip(`${d.actionId} → ${d.value ?? (d.confirmed !== undefined ? d.confirmed : t("devlog.cancel"))}`);
 		case "hello":
 			return clip(`${d.client} ${d.version}`);
 		default:
@@ -124,3 +129,4 @@ export function describeEvent(dir, obj) {
 		mergeKey: streaming ? `${type}:${data.itemId}` : null,
 	};
 }
+

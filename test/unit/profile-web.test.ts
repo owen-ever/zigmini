@@ -1,8 +1,11 @@
 import { expect, test } from "bun:test";
+import { setLanguage } from "../../web/i18n.js";
 import * as profile from "../../web/profile.js";
 import { DEFAULT_NICKNAME, NICKNAME_KEY, NICKNAME_MAX, nicknameInitial, normalizeNickname, readNickname, writeNickname } from "../../web/profile.js";
 import { DEFAULT_AGENT_ICON } from "../../web/agent-icon.js";
 import { ROLE_LABELS, sentReferenceBlock } from "../../web/reference.js";
+
+setLanguage("ko");
 import { agentRow, FakeEl, GUARDS, systemRow } from "./profile-web.guards.ts";
 
 test("the profile nickname survives a reload in the browser's storage and falls back to the default when blank", () => {

@@ -43,6 +43,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (let index = 0; index < pairs.length; index++) {
 			strictEqual(typeof check.parseArgs(["--schema-update", ...pairs.filter((_, i) => i !== index).flat()]), "string");
 		}
+		strictEqual(check.parseArgs(["--schema-update", "--out", "--candidate-engine"]), "schema_update_missing_value");
 		for (const args of [[], ["--out"], ["--out", ""], ["--out", "--candidate-engine"]]) {
 			strictEqual(typeof check.parseArgs(["--schema-update", ...args]), "string");
 		}
@@ -164,7 +165,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}
 	} },
 	{ name: "usage-message-only-from-usage-notices", run: ({ check }) => {
-		strictEqual(check.usageMessage(JSON.stringify({ type: "notice", conv: "main", data: { kind: "usage", level: "info", message: "계정 사용량\n- fake" } })), "계정 사용량\n- fake");
+		strictEqual(check.usageMessage(JSON.stringify({ type: "notice", conv: "main", data: { kind: "usage", level: "info", message: "Account usage\n- fake" } })), "Account usage\n- fake");
 		for (const frame of [JSON.stringify({ type: "notice", data: { kind: "version", message: "x" } }), JSON.stringify({ type: "message", data: { kind: "usage", message: "x" } }),
 			JSON.stringify({ type: "notice", data: { kind: "usage", message: "  " } }), JSON.stringify({ type: "notice", data: { kind: "usage", message: 3 } }),
 			JSON.stringify({ type: "notice" }), "{not json"]) {

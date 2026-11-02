@@ -1,5 +1,6 @@
 package dev.zigmini.core
 
+import dev.zigmini.core.strings.NotifyRoutingStrings
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /*
@@ -52,16 +53,21 @@ fun gatewayLabel(agentName: String?, entryName: String?, baseUrl: String): Strin
         ?: baseUrl
 
 /** One line of the foreground notification: a gateway's label and its connection state. */
-fun connectionLine(label: String, state: GatewaySocket.State): String = label + " · " + when (state) {
-    GatewaySocket.State.OPEN -> "연결됨"
-    GatewaySocket.State.CONNECTING -> "연결 중"
-    GatewaySocket.State.CLOSED -> "끊김, 다시 연결합니다"
-    GatewaySocket.State.UNAUTHORIZED -> "인증 거부, 다시 등록하세요"
-}
+fun connectionLine(label: String, state: GatewaySocket.State, lang: UiLanguage = UiLanguage.EN): String = label + " · " + I18n.t(
+    NotifyRoutingStrings,
+    when (state) {
+        GatewaySocket.State.OPEN -> "connection.open"
+        GatewaySocket.State.CONNECTING -> "connection.connecting"
+        GatewaySocket.State.CLOSED -> "connection.closed"
+        GatewaySocket.State.UNAUTHORIZED -> "connection.unauthorized"
+    },
+    lang,
+)
 
 /** The foreground notification's summary: how many of the gateways are connected. */
-fun connectionSummary(states: Collection<GatewaySocket.State>): String =
-    "게이트웨이 ${states.size}곳 중 ${states.count { it == GatewaySocket.State.OPEN }}곳 연결됨"
+fun connectionSummary(states: Collection<GatewaySocket.State>, lang: UiLanguage = UiLanguage.EN): String =
+    I18n.t(NotifyRoutingStrings, "connection.summary", lang,
+        "open" to states.count { it == GatewaySocket.State.OPEN }.toString(), "total" to states.size.toString())
 
 /**
  * The notify connections to stop and to start so that the running ones ([running]: gateway id to connection key) match

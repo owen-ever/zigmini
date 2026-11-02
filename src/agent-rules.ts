@@ -1,7 +1,8 @@
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { type Env, runtimeHome } from "./runtime/paths.ts";
+import { type Env, runtimeHome, runtimePaths } from "./runtime/paths.ts";
+import { readVoiceSetting } from "./voice-setting.ts";
 
 /**
  * Improvement 117: the agent rules the bridge appends to the main and work session instructions. The package file
@@ -24,7 +25,15 @@ export const INSTALL_RULES_TEMPLATE = `<!--
 
 export type RulesStatus = "used" | "missing" | "empty" | "too_large" | "unreadable";
 
-export function readRulesFile(path: string): { status: RulesStatus; text: string } {
+/** Improvement 250: the package rule text between these markers is the repository security check duty. */
+export const REPO_SECURITY_SECTION = /<!--repo-security-check-->[\s\S]*?<!--\/repo-security-check-->/g;
+
+/** What to drop from the package rules: the repository security check duty while that switch is off. */
+export function packageRulesDrop(env: Env = process.env): RegExp | undefined {
+	return readVoiceSetting(runtimePaths(env).repoSecurityCheckFile) ? undefined : REPO_SECURITY_SECTION;
+}
+
+export function readRulesFile(path: string, drop?: RegExp): { status: RulesStatus; text: string } {
 	if (!existsSync(path)) return { status: "missing", text: "" };
 	let raw: string;
 	try {
@@ -33,20 +42,20 @@ export function readRulesFile(path: string): { status: RulesStatus; text: string
 	} catch {
 		return { status: "unreadable", text: "" };
 	}
-	const text = raw.replace(/<!--[\s\S]*?-->/g, "").trim();
+	const text = (drop ? raw.replace(drop, "") : raw).replace(/<!--[\s\S]*?-->/g, "").trim();
 	return text === "" ? { status: "empty", text } : { status: "used", text };
 }
 
 /** The text to append after the role instructions, and one log line that names the files but never their content. */
 export function agentRules(env: Env = process.env, packageFile: string = PACKAGE_RULES_FILE): { text: string; log: string } {
 	const sources = [
-		{ name: "package", path: packageFile, heading: PACKAGE_RULES_HEADING },
+		{ name: "package", path: packageFile, heading: PACKAGE_RULES_HEADING, drop: packageRulesDrop(env) },
 		{ name: "install", path: join(runtimeHome(env), INSTALL_RULES_FILE), heading: INSTALL_RULES_HEADING },
 	];
 	const parts: string[] = [];
 	const notes: string[] = [];
 	for (const source of sources) {
-		const read = readRulesFile(source.path);
+		const read = readRulesFile(source.path, "drop" in source ? source.drop : undefined);
 		if (read.status === "used") parts.push(`${source.heading}\n\n${read.text}`);
 		notes.push(`${source.name}=${read.status === "used" ? `used(${source.path})` : read.status}`);
 	}

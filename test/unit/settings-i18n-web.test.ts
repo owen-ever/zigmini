@@ -1,0 +1,149 @@
+import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import * as i18n from "../../web/i18n.js";
+import mainStrings from "../../web/i18n/main.js";
+import manualStrings from "../../web/i18n/manual.js";
+import { appFunction, GUARDS } from "./settings-i18n-web.guards.ts";
+
+// Improvement af188563: the settings switches (role=switch, summary, info-icon tooltip), the Language select and the
+// English/Korean texts of web/index.html and web/app.js.
+
+const ROOT = join(import.meta.dir, "../..");
+const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
+const app = read("web/app.js");
+const html = read("web/index.html");
+const css = read("web/style.css");
+const HANGUL = /[\uAC00-\uD7A3]/;
+
+for (const guard of GUARDS) test(`settings i18n guard: ${guard.name}`, () => guard.run({ app, i18n, strings: mainStrings }));
+
+const SWITCHES = [
+	{ id: "toggle-security", on: "true", title: "settings.security.message.title", summary: "settings.security.message.summary", detail: "settings.security.message.detail" },
+	{ id: "toggle-repo-security", on: "true", title: "settings.security.repo.title", summary: "settings.security.repo.summary", detail: "settings.security.repo.detail" },
+];
+
+test("the message check and the output check are role=switch buttons with a label, a 1-2 line summary and an info icon holding the full description", () => {
+	for (const sw of SWITCHES) {
+		const tag = html.match(new RegExp(`<button[^>]*id="${sw.id}"[^>]*>`))?.[0] ?? "";
+		expect(tag).toContain('class="switch"');
+		expect(tag).toContain('role="switch"');
+		expect(tag).toContain(`aria-checked="${sw.on}"`);
+		expect(tag).toContain(`aria-labelledby="${sw.id}-label"`);
+		expect(tag).toContain(`aria-describedby="${sw.id}-summary"`);
+		expect(tag).not.toContain("aria-pressed");
+		expect(html).toContain(`id="${sw.id}-label" data-i18n="${sw.title}"`);
+		expect(html).toContain(`class="update-note switch-summary" id="${sw.id}-summary" data-i18n="${sw.summary}"`);
+		const at = html.indexOf(`id="${sw.id}"`);
+		const row = html.slice(html.lastIndexOf('<div class="switch-row">', at), at);
+		expect(row).toContain(`<button type="button" class="info-tip" data-tip-keep data-i18n-tip="${sw.detail}" data-i18n-attr="aria-label:common.details">i</button>`);
+		for (const lang of ["en", "ko"] as const) {
+			for (const key of [sw.title, sw.summary, sw.detail]) expect(mainStrings[lang][key]).toBeTruthy();
+			expect(mainStrings[lang][sw.summary]!.length).toBeLessThan(mainStrings[lang][sw.detail]!.length);
+			expect(mainStrings[lang][sw.summary]!.length).toBeLessThan(170);
+		}
+	}
+	expect(appFunction(app, "renderSecurityToggle")).toContain("renderSwitch(securityButton, security.enabled)");
+	expect(appFunction(app, "setupSwitch")).toContain("renderSwitch(button, sw.enabled)");
+	const formal = appFunction(app, "renderFormal");
+	expect(formal).toContain('button.setAttribute("role", "switch")');
+	expect(formal).toContain("renderSwitch(button, tool.enabled, busy)");
+	expect(formal).toContain("infoTipButton(formalToolDetail(tool))");
+	expect(formal).not.toContain("aria-pressed");
+});
+
+// Bug 259: "Formal verification" is only the group title (like "Security check"); under it one row per tool, built by
+// app.js, each with its own Install button (POST .../tools/<id>/install) when the tool is not installed or its install failed.
+test("the formal verification group is only a title over the tools list; the master switch, its info icon, its summary, the busy mark and the status line are gone", () => {
+	const start = html.indexOf('<section class="settings-section formal-verification" id="formal-verification" aria-labelledby="formal-verification-title">');
+	expect(start).toBeGreaterThan(0);
+	const section = html.slice(start, html.indexOf("</section>", start));
+	expect(section).toContain('<div class="section-label"><span id="formal-verification-title" data-i18n="settings.formal.title">Formal verification</span></div>');
+	expect(section).toContain('<ul class="formal-tools" id="formal-tools" data-i18n-attr="aria-label:settings.formal.tools.label"></ul>');
+	for (const gone of ["switch-row", "switch-summary", "info-tip", "switch-status"]) expect(section).not.toContain(gone);
+	// The master row is gone: the section's only ids are its own, the title and the list; no toggle-* id in the page names formal.
+	expect([...section.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]!)).toEqual(["formal-verification", "formal-verification-title", "formal-tools"]);
+	expect([...html.matchAll(/ id="(toggle-[^"]+)"/g)].map((match) => match[1]!).filter((id) => id.includes("formal"))).toEqual([]);
+	for (const gone of ["formal-busy", "formal-status"]) expect(html).not.toContain(gone);
+	for (const key of ["settings.formal.switch", "settings.formal.summary", "settings.formal.installing", "settings.formal.detail"]) {
+		expect(mainStrings.en[key]).toBeUndefined();
+		expect(mainStrings.ko[key]).toBeUndefined();
+		expect(html).not.toContain(key);
+		expect(app).not.toContain(key);
+	}
+	for (const lang of ["en", "ko"] as const) {
+		for (const key of ["settings.formal.install", "settings.formal.installFailed", "settings.formal.toolSummary.tla-tlc", "settings.formal.tool.tla-tlc.detail"]) expect(mainStrings[lang][key]).toBeTruthy();
+		expect(mainStrings[lang]["settings.formal.installFailed"]).toContain("{error}");
+		expect(mainStrings[lang]["settings.formal.toolSummary.tla-tlc"]!.length).toBeLessThan(mainStrings[lang]["settings.formal.tool.tla-tlc.detail"]!.length);
+		expect(mainStrings[lang]["settings.formal.toolSummary.tla-tlc"]!.length).toBeLessThan(170);
+	}
+	const render = appFunction(app, "renderFormal");
+	expect(render).toContain("const action = formalInstallAction(tool.status);");
+	expect(render).toContain('make("button", "text-btn formal-install", t("settings.formal.install"))');
+	expect(render).toContain('install.setAttribute("aria-describedby", label.id);');
+	expect(render).toContain("install.disabled = busy;");
+	expect(render).toContain("install.onclick = () => installFormal(tool.id);");
+	expect(render).toContain('make("p", "update-note switch-summary", formalToolSummary(tool))');
+	expect(app).not.toContain("formalButton");
+	expect(app).not.toContain("changeFormal(FORMAL_PATH");
+	expect(appFunction(app, "installFormal")).toContain('fetch(`${FORMAL_PATH}/tools/${encodeURIComponent(id)}/install`, { method: "POST" })');
+	expect(css).toContain(".formal-install { flex: none;");
+	expect(css).toMatch(/#formal-verification \.text-btn \{ min-height: 44px; \}/);
+});
+
+test("the stylesheet draws a switch from aria-checked with the existing tokens, and the info icon and the last-sent prefix follow", () => {
+	expect(css).toContain('.switch[aria-checked="true"] { background: var(--ok); }');
+	expect(css).toContain('.switch[aria-checked="true"]::before { transform: translateX(16px); }');
+	expect(css).toContain(".switch:disabled { opacity: 0.5; cursor: default; }");
+	expect(css).toContain(".switch:focus-visible, .info-tip:focus-visible { outline: 2px solid #a3acff; outline-offset: 2px; }");
+	expect(css).toMatch(/\.switch, \.switch::before \{ transition: none; \}/);
+	expect(css).toContain(".last-sent::before { content: attr(data-label); }");
+	expect(appFunction(app, "setLastSent")).toContain('lastSent.el.dataset.label = t("chat.lastSent.prefix");');
+});
+
+test("the settings have a Language select that app.js fills from UI_LANGUAGES, saves with PUT /api/settings/language, reads before the first render and follows ui-language.updated", () => {
+	expect(html).toContain('<section class="settings-section" id="language-settings" aria-labelledby="language-title">');
+	expect(html).toContain('<label id="language-title" for="ui-language" data-i18n="settings.language.title">');
+	expect(html).toContain('<select class="access-input" id="ui-language" aria-describedby="language-description"></select>');
+	expect(app).toContain('const UI_LANGUAGE_PATH = "/api/settings/language";');
+	expect(appFunction(app, "renderLanguageSelect")).toContain("UI_LANGUAGES.map((lang) => new Option(t(`language.name.${lang}`), lang))");
+	expect(appFunction(app, "saveUiLanguage")).toContain('fetch(UI_LANGUAGE_PATH, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ language }) })');
+	expect(app).toContain("languageSelect.onchange = () => void saveUiLanguage(languageSelect.value);");
+	expect(app).toMatch(/case "ui-language\.updated":\n\t\t\tapplyUiLanguage\(e\.data\);\n\t\t\treturn;/);
+	const firstRead = app.indexOf("await readUiLanguage(true);");
+	expect(firstRead).toBeGreaterThan(app.indexOf("registerStrings(mainStrings);"));
+	for (const later of ["const els = {", "renderTtsToggle();", "renderClapToggle();", "connect();"]) expect(firstRead).toBeLessThan(app.indexOf(later));
+	expect(appFunction(app, "connect")).toContain("void readUiLanguage();");
+	expect(app).toContain("onLanguageChange(rerenderLanguage);");
+});
+
+test("a language change redraws every text app.js owns, and an open manual reloads in the new language", () => {
+	const rerender = appFunction(app, "rerenderLanguage");
+	for (const call of ["renderLanguageSelect()", "renderConn()", "renderOmo()", "if (modelInfo) renderModels(modelInfo)", "renderTtsToggle()", "renderClapToggle()",
+		"setWakeStatus(wake.status)", "setMicState(micState)", "renderSendButton()", 'els.input.placeholder = t("composer.placeholder")', "updateScrollNav()",
+		"renderStatusToggle()", "renderTray()", "renderDeviceRequests()", "renderInboxBadge()", "renderInboxOnline()", "renderInboxList()", "renderSecuritySurfaces()",
+		"renderSecurityToggle()", "repoSecurity.render()", "renderFormal()", "renderAllowedValues()", "renderSecurityBaseline()", "renderUpdate(updateStatus)", "if (accessEls.body) renderAccess(accessEls.body)", "enrollment.paint()", "appDownload.paint()", 'if ("body" in gcEls) renderGc(gcEls.body)',
+		"renderAgentGroup()", "renderAgentHeader()", "rerenderAgentDialog()", "if (manualView.open) void loadManual(getLanguage())"]) expect(rerender).toContain(call);
+	expect(appFunction(app, "openManual")).toContain("void loadManual(getLanguage());");
+	expect(app).toMatch(/const manualView = \{ open: false, lang: getLanguage\(\), load: 0 \};/);
+});
+
+test("index.html and app.js carry no hard-coded Korean outside comments, every key they name exists in both languages, and dates use the UI locale", () => {
+	expect(html.split("\n").filter((line) => HANGUL.test(line))).toEqual([]);
+	expect(app.split("\n").filter((line) => HANGUL.test(line) && !/^\s*(\/\/|\*|\/\*)/.test(line))).toEqual([]);
+	expect(html).toMatch(/^<html lang="en">$/m);
+	const keys = new Set([...Object.keys(mainStrings.en), ...Object.keys(manualStrings.en)]);
+	const named = new Set<string>();
+	for (const match of html.matchAll(/data-i18n(?:-tip)?="([^"]+)"/g)) named.add(match[1]!);
+	for (const match of html.matchAll(/data-i18n-attr="([^"]+)"/g)) for (const pair of match[1]!.split(";")) named.add(pair.split(":")[1]!.trim());
+	for (const match of app.matchAll(/\bt\("([^"]+)"/g)) named.add(match[1]!);
+	for (const match of app.matchAll(/\bt\([^"()]*\?\s*"([^"]+)"\s*:\s*"([^"]+)"\)/g)) named.add(match[1]!).add(match[2]!);
+	expect(named.size).toBeGreaterThan(300);
+	expect([...named].filter((key) => !keys.has(key))).toEqual([]);
+	for (const prefix of [...app.matchAll(/\bt\(`([a-z.]+)\$\{/g)].map((match) => match[1]!)) {
+		expect([...keys].some((key) => key.startsWith(prefix)), prefix).toBe(true);
+	}
+	for (const lang of ["en", "ko"] as const) for (const key of named) expect(mainStrings[lang][key] ?? manualStrings[lang][key], `${lang}:${key}`).toBeTruthy();
+	expect(app.match(/"ko-KR"/g)).toHaveLength(1);
+	expect(app.match(/toLocale(?:Time|Date)?String\(/g)?.length).toBe(app.match(/toLocale(?:Time|Date)?String\((?:uiLocale\(\)|"en-GB")/g)?.length);
+});

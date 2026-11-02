@@ -1,5 +1,6 @@
 package dev.zigmini.app
 
+import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.ManualLang
 import dev.zigmini.core.ManualResult
 import dev.zigmini.core.manualBody
@@ -16,7 +17,7 @@ internal class ManualRule(
     val other: (ManualLang) -> ManualLang,
 )
 
-internal val shippedManual = ManualRule(::manualResultOf, ::manualBody, ::otherManualLang)
+internal val shippedManual = ManualRule({ status, text -> manualResultOf(status, text, UiLanguage.KO) }, ::manualBody, ::otherManualLang)
 
 /** Mutation guard 1: only a 2xx answer with text is the manual; a 404 (an older gateway or no file) is missing; the rest fail. */
 internal fun guardManualResult(rule: ManualRule) {
@@ -83,7 +84,7 @@ internal fun manualRuleOf(bytes: ByteArray): ManualRule {
     val methods = ManualMutator.load(bytes).declaredMethods.associateBy { it.name }
     fun m(name: String) = methods.getValue(name).also { it.isAccessible = true }
     return ManualRule(
-        { status, text -> callStatic(m("manualResultOf"), status, text) as ManualResult },
+        { status, text -> callStatic(m("manualResultOf"), status, text, UiLanguage.KO) as ManualResult },
         { callStatic(m("manualBody"), it) as String },
         { callStatic(m("otherManualLang"), it) as ManualLang },
     )

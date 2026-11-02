@@ -1,3 +1,8 @@
+import dict from "./i18n/diagram.js";
+import { registerStrings, t } from "./i18n.js";
+
+registerStrings(dict);
+
 // Diagram input is data only. Markdown recognition stays at the actual lexer boundary.
 const BODY_LIMIT = 16_384;
 const ID = /^[A-Za-z][A-Za-z0-9_-]{0,31}$/;
@@ -128,12 +133,12 @@ function element(doc, tag, className, text) {
 
 export function createDiagram(doc, diagram, source) {
 	const figure = element(doc, "figure", "chat-diagram");
-	const title = diagram.title ?? "다이어그램";
+	const title = diagram.title ?? t("diagram.title.default");
 	figure.append(element(doc, "figcaption", "diagram-title", title));
 	const viewport = element(doc, "div", "diagram-viewport");
 	viewport.tabIndex = 0;
 	viewport.setAttribute("role", "region");
-	viewport.setAttribute("aria-label", `${title}. 다이어그램 영역, 방향키로 스크롤할 수 있습니다.`);
+	viewport.setAttribute("aria-label", t("diagram.region", { title }));
 	const stage = element(doc, "div", "diagram-stage");
 	const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
 	svg.setAttribute("class", "diagram-edges");
@@ -160,7 +165,7 @@ export function createDiagram(doc, diagram, source) {
 		relationships.append(element(doc, "li", "", `${labels.get(edge.from)} → ${labels.get(edge.to)}`));
 	}
 	const details = element(doc, "details", "diagram-source");
-	details.append(element(doc, "summary", "", "다이어그램 원문"));
+	details.append(element(doc, "summary", "", t("diagram.source")));
 	const pre = element(doc, "pre");
 	pre.append(element(doc, "code", "", source));
 	details.append(pre);

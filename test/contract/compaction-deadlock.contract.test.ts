@@ -158,7 +158,8 @@ test("bug 224: two real blocking failures rotate without close confirmation and 
 		const old = await extra.command<{ sessionId: string }>("open_session", {
 			sessionPath: t.oldPath, cwd: t.h.workDir, kind: "interactive",
 		});
-		// When: the real engine rejects two distinct blocking summary requests.
+		// When: the real engine rejects two distinct automatic blocking summary requests (one per user message).
+		// Improvement 230: a failed manual summary (RPC compact) does not count, so the failures come from prompt admission.
 		const requestIds: unknown[] = [];
 		const rotated = t.wait("session.rotated");
 		void rotated.catch(() => {});
@@ -169,10 +170,9 @@ test("bug 224: two real blocking failures rotate without close confirmation and 
 			const end = t.h.waitForEvent(`blocking failure ${index}`, (event) =>
 				t.h.events.indexOf(event) >= mark && event.sessionId === t.sessionId &&
 				event.type === "compaction_end", 60_000);
-			await t.command("compact", { sessionId: t.sessionId }).then(
-				() => undefined, (error: unknown) => { expect(error).toBeInstanceOf(OmoCommandError); },
-			);
+			await t.send(`PUBLIC_BLOCKED_INPUT_${index}`);
 			const event = await end;
+			expect(event.reason).toBe("pre_prompt");
 			expect(event.accepted).toBe(false);
 			expect(event.blocking).not.toBe(false);
 			// The HTTP fake's invalid_request_error is classified as provider, not a structured refusal.
@@ -196,10 +196,12 @@ test("bug 224: two real blocking failures rotate without close confirmation and 
 		expect((await t.requests()).filter((request) => request.summary)).toHaveLength(2);
 		const final = t.wait("message.final");
 		const done = t.wait("turn.completed");
+		const promptsBeforeNext = t.calls.filter((call) => call.type === "prompt").length;
 		await t.send("PUBLIC_AFTER_FAILURES");
 		expect((await final)[0].data).toMatchObject({ text: "PUBLIC_DEADLOCK_ANSWER" });
 		await done;
-		expect(t.calls.filter((call) => call.type === "prompt").map((call) => call.params.sessionId)).not.toContain(t.sessionId);
+		// The two refused triggering prompts went to the old session; nothing after the rotation does.
+		expect(t.calls.filter((call) => call.type === "prompt").slice(promptsBeforeNext).map((call) => call.params.sessionId)).not.toContain(t.sessionId);
 		const mainRequests = (await t.requests()).filter((request) => !request.summary);
 		expect(mainRequests).toHaveLength(1);
 		const wire = JSON.stringify(mainRequests[0]?.messages);

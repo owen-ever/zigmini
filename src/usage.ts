@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { say, type Text } from "./server-text.ts";
 
 /**
  * `/usage` (improvement 30): the gateway answers it with a notice and never forwards it to omo. It reads the agent
@@ -7,9 +8,33 @@ import { join } from "node:path";
  * and asks each account's provider usage API in parallel. Tokens, emails and account ids never leave this module:
  * the report names an account by its slot name only.
  */
-export const USAGE_COMMAND = { name: "usage", description: "로그인한 모델 계정 사용량 보기 (게이트웨이가 바로 답함)", source: "extension" };
+const USAGE_DESCRIPTION: Text = { en: "View usage for signed-in model accounts (answered by the gateway)", ko: "로그인한 모델 계정 사용량 보기 (게이트웨이가 바로 답함)" };
+export const USAGE_COMMAND = { name: "usage", get description() { return say(USAGE_DESCRIPTION); }, source: "extension" };
 
-export const USAGE_UNAVAILABLE = "이 실행 방식에서는 쓸 수 없습니다(이전 뒤 사용)";
+const USAGE_UNAVAILABLE_TEXT: Text = { en: "Unavailable in this run mode (use after migration)", ko: "이 실행 방식에서는 쓸 수 없습니다(이전 뒤 사용)" };
+export const USAGE_UNAVAILABLE: Text = USAGE_UNAVAILABLE_TEXT;
+
+const USAGE_TEXT = {
+	title: { en: "Account usage", ko: "계정 사용량" },
+	noAccounts: { en: "No signed-in model accounts.", ko: "로그인한 모델 계정이 없습니다." },
+	emptyAuth: { en: "No signed-in model accounts (auth.json is missing from the agent folder).", ko: "로그인한 모델 계정이 없습니다 (에이전트 폴더에 auth.json 없음)." },
+	brokenAuth: { en: "Could not read auth.json (invalid JSON).", ko: "auth.json을 읽지 못했습니다 (JSON 형식 오류)." },
+	account: { en: "· {slot} ({provider}){pinned}", ko: "· {slot} ({provider}){pinned}" },
+	pinned: { en: " [pinned]", ko: " [고정]" },
+	remaining: { en: "{label} remaining {percent}%", ko: "{label} 남음 {percent}%" },
+	period: { en: "Period", ko: "기간" },
+	reset: { en: " (resets {time})", ko: " (초기화 {time})" },
+	lastUsed: { en: " · Last used {time}", ko: " · 최근 사용 {time}" },
+	failed: { en: "Lookup failed ({detail})", ko: "조회 실패 ({detail})" },
+	unknown: { en: "Unknown", ko: "알 수 없음" },
+	expired: { en: "Token expired (the engine will refresh it on next use)", ko: "토큰 만료 (엔진이 다음 사용 때 갱신)" },
+	unsupported: { en: "Usage API unavailable", ko: "사용량 API 없음" },
+	noToken: { en: "No token", ko: "토큰 없음" },
+	http: { en: "HTTP {status}", ko: "HTTP {status}" },
+	noUsage: { en: "No usage in response", ko: "응답에 사용량 없음" },
+	timeout: { en: "Timed out", ko: "시간 초과" },
+	connection: { en: "Connection failed", ko: "연결 실패" },
+} satisfies Record<string, Text>;
 
 export function isUsageCommand(text: string): boolean {
 	return /^\/usage$/i.test(text.trim());
@@ -107,7 +132,7 @@ function readAccounts(auth: unknown): Account[] {
 			accounts.push({
 				provider,
 				name,
-				slot: name.includes("@") ? `계정 ${index + 1}` : name,
+				slot: name.includes("@") ? say({ en: "Account {number}", ko: "계정 {number}" }, { number: index + 1 }) : name,
 				pinned: text(entry.pinned) === name,
 				kind: Object.hasOwn(USAGE_PROVIDERS, provider) ? USAGE_PROVIDERS[provider]! : null,
 				access,
@@ -248,19 +273,19 @@ async function lookup(account: Account, now: number, deps: UsageDeps): Promise<U
 	const base = { provider: account.provider, slot: account.slot, pinned: account.pinned, windows: [] };
 	if (account.kind === null) return { ...base, status: "unsupported" };
 	if (account.expires !== null && account.expires <= now) return { ...base, status: "expired" };
-	if (account.access === null) return { ...base, status: "failed", detail: "토큰 없음" };
+	if (account.access === null) return { ...base, status: "failed", detail: say(USAGE_TEXT.noToken) };
 	try {
 		const response = await (deps.fetch ?? fetch)((deps.endpoints ?? USAGE_ENDPOINTS)[account.kind], {
 			headers: headersFor(account),
 			redirect: "error",
 			signal: AbortSignal.timeout(deps.timeoutMs ?? 10_000),
 		});
-		if (!response.ok) return { ...base, status: "failed", detail: `HTTP ${response.status}` };
+		if (!response.ok) return { ...base, status: "failed", detail: say(USAGE_TEXT.http, { status: response.status }) };
 		const windows = windowsOf(account.kind, await response.json().catch(() => undefined), now);
-		return windows.length > 0 ? { ...base, status: "ok", windows } : { ...base, status: "failed", detail: "응답에 사용량 없음" };
+		return windows.length > 0 ? { ...base, status: "ok", windows } : { ...base, status: "failed", detail: say(USAGE_TEXT.noUsage) };
 	} catch (error) {
 		const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
-		return { ...base, status: "failed", detail: timedOut ? "시간 초과" : "연결 실패" };
+		return { ...base, status: "failed", detail: say(timedOut ? USAGE_TEXT.timeout : USAGE_TEXT.connection) };
 	}
 }
 
@@ -279,19 +304,17 @@ function stamp(ms: number, timeZone: string | undefined): string {
 	return `${part("month")}/${part("day")} ${part("hour")}:${part("minute")}`;
 }
 
-const STATUS_TEXT = { expired: "토큰 만료 (엔진이 다음 사용 때 갱신)", unsupported: "사용량 API 없음" } as const;
-
 export function formatUsageReport(rows: readonly UsageRow[], timeZone?: string): string {
-	if (rows.length === 0) return "계정 사용량\n로그인한 모델 계정이 없습니다.";
-	const lines = ["계정 사용량"];
+	if (rows.length === 0) return `${say(USAGE_TEXT.title)}\n${say(USAGE_TEXT.noAccounts)}`;
+	const lines = [say(USAGE_TEXT.title)];
 	for (const row of rows) {
-		const name = `· ${row.slot} (${row.provider})${row.pinned ? " [고정]" : ""}`;
+		const name = say(USAGE_TEXT.account, { slot: row.slot, provider: row.provider, pinned: row.pinned ? say(USAGE_TEXT.pinned) : "" });
 		let body: string;
 		if (row.status === "ok") {
-			body = row.windows.map((window) => `${window.label} 남음 ${window.remaining}%${window.resetsAt === null ? "" : ` (초기화 ${stamp(window.resetsAt, timeZone)})`}`).join(" · ");
-		} else if (row.status === "failed") body = `조회 실패 (${row.detail ?? "알 수 없음"})`;
-		else body = STATUS_TEXT[row.status];
-		const recent = row.lastUsedAt === undefined ? "" : ` · 최근 사용 ${stamp(row.lastUsedAt, timeZone)}`;
+			body = row.windows.map((window) => `${say(USAGE_TEXT.remaining, { label: window.label === "기간" ? say(USAGE_TEXT.period) : window.label, percent: window.remaining })}${window.resetsAt === null ? "" : say(USAGE_TEXT.reset, { time: stamp(window.resetsAt, timeZone) })}`).join(" · ");
+		} else if (row.status === "failed") body = say(USAGE_TEXT.failed, { detail: row.detail ?? say(USAGE_TEXT.unknown) });
+		else body = say(USAGE_TEXT[row.status]);
+		const recent = row.lastUsedAt === undefined ? "" : say(USAGE_TEXT.lastUsed, { time: stamp(row.lastUsedAt, timeZone) });
 		lines.push(`${name}: ${body}${recent}`);
 	}
 	return lines.join("\n");
@@ -318,10 +341,10 @@ export function createUsageReport(deps: UsageDeps & {
 	timeZone?: string;
 }): () => Promise<string> {
 	return async () => {
-		if (deps.inContainer) return `계정 사용량\n${USAGE_UNAVAILABLE}`;
+		if (deps.inContainer) return `${say(USAGE_TEXT.title)}\n${say(USAGE_UNAVAILABLE)}`;
 		const auth = readJson(join(deps.dir, "auth.json"));
-		if ("missing" in auth) return "계정 사용량\n로그인한 모델 계정이 없습니다 (에이전트 폴더에 auth.json 없음).";
-		if ("broken" in auth) return "계정 사용량\nauth.json을 읽지 못했습니다 (JSON 형식 오류).";
+		if ("missing" in auth) return `${say(USAGE_TEXT.title)}\n${say(USAGE_TEXT.emptyAuth)}`;
+		if ("broken" in auth) return `${say(USAGE_TEXT.title)}\n${say(USAGE_TEXT.brokenAuth)}`;
 		const pool = readJson(join(deps.dir, "credential-pool-state.json"));
 		const rows = await collectUsage(auth.value, "value" in pool ? pool.value : null, (deps.now ?? Date.now)(), deps);
 		return formatUsageReport(rows, deps.timeZone);

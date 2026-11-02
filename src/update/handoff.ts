@@ -1,5 +1,6 @@
 import type { RuntimeSlot } from "../runtime/paths.ts";
 import { activeRecord, otherSlot, type SlotRecord, type SlotRegistry } from "../runtime/slots.ts";
+import { say, type Text } from "../server-text.ts";
 import { HANDOFF_FAILED, HANDOFF_PROMOTED } from "./strategy.ts";
 
 /**
@@ -63,7 +64,17 @@ export const POLL_MS = 1000;
 
 export type HandoffResult = "promoted" | "untouched_failure" | "failure";
 
-const NOT_UP = `${BRIDGE_START_WAIT_MS / 1000}초 안에 엔진이 뜨지 않았습니다`;
+const NOT_UP: Text = { en: "The engine did not start within {seconds} seconds", ko: "{seconds}초 안에 엔진이 뜨지 않았습니다" };
+const STALE_GENERATION: Text = { en: "The previous update has not finished cleaning up its old generation yet", ko: "이전 업데이트의 이전 세대 정리가 아직 끝나지 않았습니다" };
+const NO_RESOURCES: Text = { en: "Not enough resources, so the new generation was not started: {reason}", ko: "자원이 부족해 새 세대를 띄우지 않았습니다: {reason}" };
+const PREFLIGHT_BLOCKED: Text = { en: "Did not start the new generation (slot {slot}, engine {engine}): {reason}", ko: "새 세대(슬롯 {slot}, 엔진 {engine})를 시작하지 않았습니다: {reason}" };
+const START_FAILED: Text = { en: "Could not start the new generation (slot {slot}): {reason}", ko: "새 세대(슬롯 {slot})를 시작하지 못했습니다: {reason}" };
+const CHECK_FAILED: Text = { en: "Check of the new generation (slot {slot}) failed: {reason}", ko: "새 세대(슬롯 {slot}) 확인 실패: {reason}" };
+const GATEWAY_NOT_READY: Text = { en: "The gateway was not ready on the new version{detail}", ko: "게이트웨이가 새 버전으로 준비되지 않았습니다{detail}" };
+const SWITCH_FAILED: Text = { en: "The gateway could not switch to the new generation: {reason}", ko: "게이트웨이가 새 세대로 바꾸지 못했습니다: {reason}" };
+const DEADLINE_MOVED: Text = { en: "The update wrap-up deadline was moved up to {deadline}: {reason}", ko: "업데이트 마무리 마감이 {deadline}로 당겨졌습니다: {reason}" };
+const WRAP_UP_FORCED: Text = { en: "Update {version} wrapped up: the old generation ended the sessions that were not finished by the deadline and exited.", ko: "업데이트 {version} 마무리: 이전 세대가 마감까지 끝나지 않은 세션을 정리하고 종료했습니다." };
+const WRAP_UP_CLEAN: Text = { en: "Update {version} wrapped up: all sessions moved to the new generation and the old generation exited.", ko: "업데이트 {version} 마무리: 모든 세션이 새 세대로 옮겨졌고 이전 세대를 종료했습니다." };
 
 function legacyRegistry(port: number, version: string, now: number): SlotRegistry {
 	return { schema: 1, slots: [{ slot: "a", state: "active", port, version, snapshot: null, engine: null, since: new Date(now).toISOString() }] };
@@ -97,14 +108,14 @@ export async function runHandoff(deps: HandoffDeps): Promise<HandoffResult> {
 	const old = activeRecord(listed);
 	// A slot left draining or starting by an interrupted handoff (a reboot ends the helper) is removed once its OMO is gone.
 	for (const stale of listed.slots.filter((record) => record.state !== "active")) {
-		if ((await deps.generation(stale, "status"))?.omo === "running") return fail(true, "이전 업데이트의 이전 세대 정리가 아직 끝나지 않았습니다");
+		if ((await deps.generation(stale, "status"))?.omo === "running") return fail(true, say(STALE_GENERATION));
 		deps.log(`끝나지 않은 이전 전환의 슬롯 ${stale.slot}(${stale.state})을 정리합니다`);
 		await deps.stopBridge(stale.slot);
 		stored = { schema: 1, slots: [old] };
 		deps.writeRegistry(stored);
 	}
 	const start = await deps.overlap.start(deps.now());
-	if ("refuse" in start) return fail(true, `자원이 부족해 새 세대를 띄우지 않았습니다: ${start.refuse}`);
+	if ("refuse" in start) return fail(true, say(NO_RESOURCES, { reason: start.refuse }));
 	deps.log(`최대 겹침 마감 ${new Date(start.deadline).toISOString()} (${start.reason})`);
 
 	const slot = otherSlot(old.slot);
@@ -116,27 +127,27 @@ export async function runHandoff(deps: HandoffDeps): Promise<HandoffResult> {
 		deps.writeRegistry(stored);
 	};
 	const blocked = deps.preflight(fresh);
-	if (blocked !== null) return fail(true, `새 세대(슬롯 ${slot}, 엔진 ${fresh.engine ?? "current"})를 시작하지 않았습니다: ${blocked}`);
+	if (blocked !== null) return fail(true, say(PREFLIGHT_BLOCKED, { slot, engine: fresh.engine ?? "current", reason: blocked }));
 	deps.writeRegistry({ schema: 1, slots: [old, fresh] });
 	const started = await deps.startBridge(fresh);
 	if (started !== null) {
 		await undo();
-		return fail(true, `새 세대(슬롯 ${slot})를 시작하지 못했습니다: ${started}`);
+		return fail(true, say(START_FAILED, { slot, reason: started }));
 	}
 	let refused: string | null = null;
 	const up = await until(deps, BRIDGE_START_WAIT_MS, async () => (refused = deps.startRefusal(fresh)) !== null ||
 		(await deps.generation(fresh, "status"))?.omo === "running");
-	const unhealthy = refused ?? (up ? await deps.healthCheck(fresh) : NOT_UP);
+	const unhealthy = refused ?? (up ? await deps.healthCheck(fresh) : say(NOT_UP, { seconds: BRIDGE_START_WAIT_MS / 1000 }));
 	if (unhealthy !== null) {
 		await undo();
-		return fail(true, `새 세대(슬롯 ${slot}) 확인 실패: ${unhealthy}`);
+		return fail(true, say(CHECK_FAILED, { slot, reason: unhealthy }));
 	}
 	deps.log(`새 세대 슬롯 ${slot} 준비됨 (${snap.name}, 엔진 ${fresh.engine ?? "current"})`);
 
 	const restarted = await deps.restartGateway();
 	if (restarted !== null || !await until(deps, GATEWAY_WAIT_MS, deps.gatewayReady)) {
 		await undo();
-		return fail(false, `게이트웨이가 새 버전으로 준비되지 않았습니다${restarted === null ? "" : `: ${restarted}`}`);
+		return fail(false, say(GATEWAY_NOT_READY, { detail: restarted === null ? "" : `: ${restarted}` }));
 	}
 	const draining: SlotRecord = { ...old, state: "draining" };
 	const active: SlotRecord = { ...fresh, state: "active" };
@@ -147,7 +158,7 @@ export async function runHandoff(deps: HandoffDeps): Promise<HandoffResult> {
 		deps.writeRegistry({ schema: 1, slots: [old, fresh] });
 		await deps.reload();
 		await undo();
-		return fail(false, `게이트웨이가 새 세대로 바꾸지 못했습니다: ${reloadError}`);
+		return fail(false, say(SWITCH_FAILED, { reason: reloadError }));
 	}
 	deps.log(`승격: 슬롯 ${slot}이 활성, 슬롯 ${old.slot}은 배수`);
 	deps.signal(HANDOFF_PROMOTED);
@@ -159,7 +170,7 @@ export async function runHandoff(deps: HandoffDeps): Promise<HandoffResult> {
 		if ((await deps.generation(draining, "status"))?.omo === "exited") break;
 		const now = deps.now();
 		const overlap = await deps.overlap.check(now);
-		if (overlap.reason !== null) await deps.notify(`업데이트 마무리 마감이 ${new Date(overlap.deadline).toISOString()}로 당겨졌습니다: ${overlap.reason}`);
+		if (overlap.reason !== null) await deps.notify(say(DEADLINE_MOVED, { deadline: new Date(overlap.deadline).toISOString(), reason: overlap.reason }));
 		if (now >= overlap.deadline) {
 			terminated = true;
 			deps.log(`최대 겹침 마감이 지나 슬롯 ${old.slot}을 끝냅니다`);
@@ -175,8 +186,8 @@ export async function runHandoff(deps: HandoffDeps): Promise<HandoffResult> {
 	const keep = new Set([snap.name, snapshotName(old.snapshot)].filter((name): name is string => name !== null));
 	await deps.cleanup(keep, new Set([fresh.engine].filter((name): name is string => name !== null)));
 	await deps.notify(terminated
-		? `업데이트 ${deps.version} 마무리: 이전 세대가 마감까지 끝나지 않은 세션을 정리하고 종료했습니다.`
-		: `업데이트 ${deps.version} 마무리: 모든 세션이 새 세대로 옮겨졌고 이전 세대를 종료했습니다.`);
+		? say(WRAP_UP_FORCED, { version: deps.version })
+		: say(WRAP_UP_CLEAN, { version: deps.version }));
 	deps.log("끝");
 	return "promoted";
 }

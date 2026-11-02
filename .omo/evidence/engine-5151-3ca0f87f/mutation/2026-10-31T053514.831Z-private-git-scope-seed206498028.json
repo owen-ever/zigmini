@@ -1,0 +1,109 @@
+{
+  "target": "Git object check scope: HEAD, dev, origin/dev and tags (scripts/private-strings.ts)",
+  "seed": 206498028,
+  "candidates": 9,
+  "excluded": {},
+  "ms": 4244,
+  "results": [
+    {
+      "id": "scope-skips-other-branches#unanchored-dev",
+      "file": "scripts/private-strings.ts",
+      "line": 194,
+      "operator": "unanchored-dev",
+      "before": "export const SCOPE_REF = /^refs\\/(?:heads\\/dev|remotes\\/origin\\/dev|tags\\/.+)$/;",
+      "after": "export const SCOPE_REF = /^refs\\/(?:heads\\/dev|remotes\\/origin\\/dev|tags\\/.+)/;",
+      "killedBy": "scope-skips-other-branches: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 280
+    },
+    {
+      "id": "scope-work-branch-and-dev-only#omit-work-head",
+      "file": "scripts/private-strings.ts",
+      "line": 209,
+      "operator": "omit-work-head",
+      "before": "\tconst roots = [...new Set([...included.map(({ oid }) => oid), ...(sourceSha ? [sourceSha] : [])])];",
+      "after": "\tconst roots = [...new Set(included.map(({ oid }) => oid))];",
+      "killedBy": "scope-work-branch-and-dev-only: false == true",
+      "verdict": "killed",
+      "ms": 297
+    },
+    {
+      "id": "scope-annotated-tag-message#omit-tags",
+      "file": "scripts/private-strings.ts",
+      "line": 209,
+      "operator": "omit-tags",
+      "before": "\tconst roots = [...new Set([...included.map(({ oid }) => oid), ...(sourceSha ? [sourceSha] : [])])];",
+      "after": "\tconst roots = [...new Set([...included.filter(({ ref }) => !ref.startsWith(\"refs/tags/\")).map(({ oid }) => oid), ...(sourceSha ? [sourceSha] : [])])];",
+      "killedBy": "scope-annotated-tag-message: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 151
+    },
+    {
+      "id": "scope-skips-other-branches#any-remote-dev",
+      "file": "scripts/private-strings.ts",
+      "line": 194,
+      "operator": "any-remote-dev",
+      "before": "export const SCOPE_REF = /^refs\\/(?:heads\\/dev|remotes\\/origin\\/dev|tags\\/.+)$/;",
+      "after": "export const SCOPE_REF = /^refs\\/(?:heads\\/dev|remotes\\/[^/]+\\/dev|tags\\/.+)$/;",
+      "killedBy": "scope-skips-other-branches: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 268
+    },
+    {
+      "id": "scope-detached-integrated-head#omit-head",
+      "file": "scripts/private-strings.ts",
+      "line": 209,
+      "operator": "omit-head",
+      "before": "\tconst roots = [...new Set([...included.map(({ oid }) => oid), ...(sourceSha ? [sourceSha] : [])])];",
+      "after": "\tconst roots = [...new Set(included.map(({ oid }) => oid))];",
+      "killedBy": "scope-detached-integrated-head: false == true",
+      "verdict": "killed",
+      "ms": 181
+    },
+    {
+      "id": "scope-skips-other-branches#retain-every-ref",
+      "file": "scripts/private-strings.ts",
+      "line": 205,
+      "operator": "retain-every-ref",
+      "before": "\t\tconst inScope = SCOPE_REF.test(ref);",
+      "after": "\t\tconst inScope = true;",
+      "killedBy": "scope-skips-other-branches: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 278
+    },
+    {
+      "id": "scope-retains-refs/heads/dev#omit-local-dev",
+      "file": "scripts/private-strings.ts",
+      "line": 194,
+      "operator": "omit-local-dev",
+      "before": "export const SCOPE_REF = /^refs\\/(?:heads\\/dev|remotes\\/origin\\/dev|tags\\/.+)$/;",
+      "after": "export const SCOPE_REF = /^refs\\/(?:remotes\\/origin\\/dev|tags\\/.+)$/;",
+      "killedBy": "scope-retains-refs/heads/dev: false == true",
+      "verdict": "killed",
+      "ms": 137
+    },
+    {
+      "id": "scope-retains-refs/remotes/origin/dev#omit-origin-dev",
+      "file": "scripts/private-strings.ts",
+      "line": 194,
+      "operator": "omit-origin-dev",
+      "before": "export const SCOPE_REF = /^refs\\/(?:heads\\/dev|remotes\\/origin\\/dev|tags\\/.+)$/;",
+      "after": "export const SCOPE_REF = /^refs\\/(?:heads\\/dev|tags\\/.+)$/;",
+      "killedBy": "scope-retains-refs/remotes/origin/dev: false == true",
+      "verdict": "killed",
+      "ms": 142
+    },
+    {
+      "id": "scope-shared-history-and-blob#subtract-shared-history",
+      "file": "scripts/private-strings.ts",
+      "line": 219,
+      "operator": "subtract-shared-history",
+      "before": "\tfor (const line of git([\"rev-list\", \"--objects\", \"--stdin\"], `${scope.roots.join(\"\\n\")}\\n`).toString().split(\"\\n\")) {",
+      "after": "\tfor (const line of git([\"rev-list\", \"--objects\", \"--stdin\"], `${[...scope.roots, ...scope.excluded.map(({ oid }) => `^${oid}`)].join(\"\\n\")}\\n`).toString().split(\"\\n\")) {",
+      "killedBy": "scope-shared-history-and-blob: false == true",
+      "verdict": "killed",
+      "ms": 183
+    }
+  ],
+  "survivors": []
+}

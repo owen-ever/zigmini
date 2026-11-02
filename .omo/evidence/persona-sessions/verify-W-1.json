@@ -1,0 +1,43 @@
+[
+  {
+    "task": "1. Persona definition model and field registry",
+    "verdict": "confirmed",
+    "failure_class": "none",
+    "evidence": {
+      "worktree": "~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t1",
+      "commits": "git log -1: 3d82e58d owen-ever <215776236+owen-ever@users.noreply.github.com> 'fix(persona): keep edited definition saves byte-stable'. Branch has 2 commits over merge-base b2de2632, both owen-ever: 66cb284a (feat, planned commit) + 3d82e58d (independent-review fix). Plan asks for one focused commit; the second is a review-fix commit, not a scope violation.",
+      "diff_scope": "git diff feat/persona-sessions-59305b88...feat/persona-sessions-59305b88-t1 --stat: 9 files, 1046 insertions, 0 deletions: src/persona/definition.ts, src/persona/fields.ts, test/unit/persona-definition.test.ts, test/unit/persona-definition.guards.ts, test/mutation/persona-definition.test.ts, 4 evidence files. No change to src/engine/compat.json, host/, android/, CHANGELOG.md, package.json, bun.lock, src/store.ts, src/hub.ts (git diff --name-only on those paths empty). No new dependency (uses YAML from bun).",
+      "privacy_in_diff": "grep of diff for home paths, user name, sk-/ghp_/xox tokens: 0 hits. Repo privacy test test/unit/private-strings.test.ts 'every file git tracks...' fails with 2 findings (private-term, private-list) only at .omo/plans/persona-sessions.md:5, a file NOT in the todo 1 diff (inherited from base commit b2de2632 'docs(plan)'). Zero findings in todo 1 files.",
+      "unit_test": "bun test test/unit/persona-definition.test.ts -> exit 0, 22 pass, 0 fail, 52 expect() calls (matches report claim of 22 pass).",
+      "typecheck": "bunx tsc --noEmit -> exit 0, no output.",
+      "contract_tests": "Todo 1 acceptance has no contract test; none run.",
+      "what_to_do_mapping": {
+        "fields.ts registry row shape (name,type,default,required,merge,applies,widget,forbidden)": "src/persona/fields.ts:1-10",
+        "fields schema,name,description,icon,model,thinking,skills,tools{web},notify,rules{gateway,install},memory{maxBytes}": "src/persona/fields.ts:14-32",
+        "tools.bash / tools.eval forbidden": "src/persona/fields.ts:25-26; enforced src/persona/definition.ts:75",
+        "frontmatter + body parse with existing YAML": "src/persona/definition.ts:1, :94-107",
+        "name/description required, description <=120 chars": "src/persona/definition.ts:70-82",
+        "file <=32KB": "src/persona/definition.ts:5, :95, :133",
+        "memory.maxBytes <=32768 default 8192": "src/persona/definition.ts:84; src/persona/fields.ts:32",
+        "unknown keys preserved verbatim on save": "src/persona/definition.ts:110-130",
+        "name/description forbidden in defaults": "src/persona/definition.ts:76",
+        "merge package -> defaults -> persona, objects by key, lists replaced, origin map": "src/persona/definition.ts:152-176",
+        "schema migration hook read-time only": "src/persona/definition.ts:89-90, :107",
+        "SHA-256 of merged definition": "src/persona/definition.ts:2, :175",
+        "pure functions, no IO/DB": "grep 'fs|readFile|writeFile|Bun.file|Database|sqlite' on src/persona/*.ts -> no match (exit 1)"
+      },
+      "independent_probe": "bun -e probe in worktree: unknown-key round-trip byte-equal true; unknown entry kept after name edit true; tools.bash:true and tools.bash:false -> 'tools.bash: forbidden' (field named); tools.eval -> forbidden; 32768 bytes ok, 32769 -> 'file: maximum 32768 bytes'; description 120 Hangul chars ok, 121 rejected; missing description -> required; memory.maxBytes 32769 rejected; name in defaults rejected; merge: skills [c] (list replaced), rules {gateway:false (persona), install:false (defaults)} (object merged), memory.maxBytes 8192 (package); SHA equal across key order true.",
+      "mutation": "task-1-mutation.json: seed 155671546, killed 16, survived 0, excluded [], exitCode 0. task-1-mutation-fix.json: seed 1453757522, killed 17, survived 0, excluded []. Mutation entry test/mutation/persona-definition.test.ts uses a random seed unless ZGW_MUTATION_SEED is set (line 7) and fails on survivors (line 32). Not rerun by this verifier (evidence check only).",
+      "watcher_ratio": "9 guard cases in test/unit/persona-definition.guards.ts (all run as 'persona definition guard:' tests) of 22 total new cases = 41% >= 20%. For the fix commit: 1 of 2 added cases is a watcher (50%).",
+      "stale_state": "Base branch feat/persona-sessions-59305b88 moved to b49f86a8 (merge of todo 3: c2e50df2 store columns) after t1 branched at b2de2632. Todo 3 touches src/store.ts, test/unit/hub.test.ts, store tests; todo 1 touches only src/persona/* and its own tests, so no overlap. Merge into base still needs the orchestrator's normal combined-tree test.",
+      "dirty_worktree": "git status --porcelain=v1 --untracked-files=all -> 0 lines, before and after this verifier's test runs.",
+      "misleading_success_output": "Report claims (22 pass, tsc exit 0, 0 survivors, 17 killed seed 1453757522) match observed outputs and evidence JSON. Report does not claim the repo privacy test passed; it did not run it."
+    },
+    "observations_non_blocking": [
+      "mergePersonaDefinition joins bodies with '\\n\\n'; a defaults body ending in a newline yields three newlines ('Common\\n\\n\\nOwn\\n'). Cosmetic; not an acceptance item.",
+      "Pre-existing: .omo/plans/persona-sessions.md:5 (base commit b2de2632, not todo 1) trips the repo privacy test (private-term + private-list). This will block test:all / the dev merge gate until the plan text is fixed; owner = plan/orchestrator, not todo 1."
+    ],
+    "repro": "cd ~/Developer/zigmini-gateway-wt/persona-sessions-59305b88-t1 && git log -3 --format='%h %an <%ae> %s' && git diff --stat feat/persona-sessions-59305b88...HEAD && bun test test/unit/persona-definition.test.ts && bunx tsc --noEmit && git status --porcelain && bun test test/unit/private-strings.test.ts -t 'every file git tracks'",
+    "confidence": "high"
+  }
+]

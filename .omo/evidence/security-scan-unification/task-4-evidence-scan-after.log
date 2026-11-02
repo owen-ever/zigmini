@@ -1,0 +1,10 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/private-strings.test.ts:
+(pass) every file git tracks has no private string, home folder path or user name of this Mac [13782.00ms]
+
+ 1 pass
+ 22 filtered out
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [13.81s]

@@ -1,0 +1,65 @@
+Task 3 QA evidence - 2026-10-30
+Branch: feat/persona-sessions-59305b88-t3
+Runtime: Bun 1.4.2; TypeScript 7.0.2.
+
+CONFIRMED: Baseline
+Command: bun test test/unit/store*.test.ts test/unit/hub.test.ts
+Result: exit 0; 130 pass, 0 fail, 506 expect calls; 612 ms.
+
+CONFIRMED: Acceptance and real Store/Hub QA
+Command: bun test test/unit/store*.test.ts test/unit/hub.test.ts
+Result: exit 0; 134 pass, 0 fail, 506 expect calls; 759 ms.
+The four new watcher cases use node:assert, so Bun's expect count is unchanged.
+All four new regression cases are mutation watchers (100%, exceeding 20%).
+
+Happy path: the old-schema-copy-migrates-without-changing-existing-data guard
+creates a four-column temp database, closes it, copies it, and opens the copy
+through Store twice. Legacy id, title, thread and timestamp remain unchanged.
+persona_id defaults to NULL. hidden is INTEGER NOT NULL DEFAULT 0.
+The original database retains exactly four columns.
+Evidence source: test/unit/persona-store-columns.guards.ts STORE_GUARDS[0].
+
+Failure path: the hidden-row-remains-recoverable-with-history-and-can-be-restored
+guard hides a persona conversation, verifies its absence from visible listing,
+and recovers the same metadata and event by id. Hidden state survives reopen.
+Unhiding restores visibility without changing the thread or deleting history.
+Evidence source: test/unit/persona-store-columns.guards.ts STORE_GUARDS[2].
+
+Snapshot path: the real Hub snapshot omits both the hidden conversation and its
+activity entry. Store.getConversation still returns the same persona binding.
+Restoring the row restores the snapshot entry.
+Evidence source: test/unit/persona-store-columns.guards.ts HUB_GUARDS[0].
+No engine process, gateway server, browser or paid model was started.
+
+CONFIRMED: Compiler
+Command: bunx tsc --noEmit
+Result: exit 0 after installing locked worktree development dependencies with
+bun install --frozen-lockfile --ignore-scripts (exit 0, 10 packages).
+First attempt lacked Bun type definitions; no source error was suppressed.
+Language-server diagnostics could not initialize because the pinned TypeScript
+7.0.2 package has no tsserver.js. The requested compiler check passed instead.
+
+CONFIRMED: Mutation
+Command: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bun run test:mutation persona-store-columns
+Result: exit 0; seed 2002445098; control passed; 12 killed, 0 survived.
+All 12 non-equivalent candidates ran within the 24-mutant / 120-second budget.
+Full JSON: .omo/evidence/persona-sessions/task-3-mutation.json.
+First run: seed 1207797670; 12 killed, 1 equivalent survivor; exit 1.
+The unreachable post-insert error-check deletion is now excluded with a reason.
+No behavioral assertions were changed.
+First-run receipt: .omo/evidence/persona-sessions/task-3-mutation-initial.json.
+
+CONFIRMED: Cleanup
+Every new guard closes its database handles and removes its own temp root in
+finally blocks. The mutation supervisor removes isolated source/child temp roots.
+The bounded mutation command exited 0. A subsequent test ! -d /tmp/zgw-heavy.lock
+printed MUTATION_LOCK_CLEAN. No services, production data or user tabs were used.
+Installed ignored node_modules is retained as the worktree's development tooling.
+git diff --check passed.
+
+Scope decision
+listConversations() still includes all rows for existing internal callers.
+Snapshots call listConversations(false). This preserves getConversation and
+recovery/maintenance iteration semantics rather than silently excluding rows.
+The protocol adds nullable personaId only; hidden remains a storage concern.
+Out-of-scope bugs found: none.

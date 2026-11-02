@@ -1,0 +1,129 @@
+{
+  "seed": 254509767,
+  "killed": 11,
+  "survived": 0,
+  "excluded": {},
+  "results": [
+    {
+      "id": "src/persona/files.ts#statement-deletion#0#if (!/^[a-f0-9]{8}$/.test(id)) throw new PersonaFileError(\"id\", \"Invalid persona id\");",
+      "file": "src/persona/files.ts",
+      "line": 49,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!/^[a-f0-9]{8}$/.test(id)) throw new PersonaFileError(\"id\", \"Invalid persona id\");",
+      "after": "",
+      "killedBy": "symlink-escape-and-traversal-are-rejected: The input did not match the regular expression /id/. Input:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/persona/files.ts#statement-deletion#0#if (existsSync(target)) throw new PersonaFileError(\"exists\", \"Persona id already exists\");",
+      "file": "src/persona/files.ts",
+      "line": 159,
+      "operator": "statement-deletion",
+      "before": "\t\tif (existsSync(target)) throw new PersonaFileError(\"exists\", \"Persona id already exists\");",
+      "after": "",
+      "killedBy": "trash-restores-original-folder-and-refuses-conflicts: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/persona/files.ts#statement-deletion#0#if (!inside(realpathSync(existing))) throw new PersonaFileError(\"path\", \"Symlink escapes persona root\");",
+      "file": "src/persona/files.ts",
+      "line": 44,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!inside(realpathSync(existing))) throw new PersonaFileError(\"path\", \"Symlink escapes persona root\");",
+      "after": "",
+      "killedBy": "symlink-escape-and-traversal-are-rejected: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 161
+    },
+    {
+      "id": "src/persona/files.ts#negation-removal#0#if (!id) throw new PersonaFileError(\"id\", \"Invalid trash entry\");",
+      "file": "src/persona/files.ts",
+      "line": 157,
+      "operator": "negation-removal",
+      "before": "\t\tif (!id) throw new PersonaFileError(\"id\", \"Invalid trash entry\");",
+      "after": "\t\tif (id) throw new PersonaFileError(\"id\", \"Invalid trash entry\");",
+      "killedBy": "trash-restores-original-folder-and-refuses-conflicts: The input did not match the regular expression /already exists/. Input:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/persona/files.ts#statement-deletion#0#return id;",
+      "file": "src/persona/files.ts",
+      "line": 161,
+      "operator": "statement-deletion",
+      "before": "\t\treturn id;",
+      "after": "",
+      "killedBy": "trash-restores-original-folder-and-refuses-conflicts: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "src/persona/files.ts#boolean-flip#0#mkdirSync(history, { recursive: true });",
+      "file": "src/persona/files.ts",
+      "line": 84,
+      "operator": "boolean-flip",
+      "before": "\t\t\tmkdirSync(history, { recursive: true });",
+      "after": "\t\t\tmkdirSync(history, { recursive: false });",
+      "killedBy": "history-retains-exactly-newest-twenty: EEXIST: file already exists, mkdir '<temp-fixture>'",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/persona/files.ts#retention-shift#0#for (const name of entries.slice(20)) unlinkSync(this.checked(join(history, name)));",
+      "file": "src/persona/files.ts",
+      "line": 92,
+      "operator": "retention-shift",
+      "before": "\t\t\tfor (const name of entries.slice(20)) unlinkSync(this.checked(join(history, name)));",
+      "after": "\t\t\tfor (const name of entries.slice(21)) unlinkSync(this.checked(join(history, name)));",
+      "killedBy": "history-retains-exactly-newest-twenty: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/persona/files.ts#statement-deletion#0#if (!id) throw new PersonaFileError(\"id\", \"Invalid trash entry\");",
+      "file": "src/persona/files.ts",
+      "line": 157,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!id) throw new PersonaFileError(\"id\", \"Invalid trash entry\");",
+      "after": "",
+      "killedBy": "symlink-escape-and-traversal-are-rejected: The input did not match the regular expression /entry/. Input:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/persona/files.ts#negation-removal#0#if (!inside(realpathSync(existing))) throw new PersonaFileError(\"path\", \"Symlink escapes persona root\");",
+      "file": "src/persona/files.ts",
+      "line": 44,
+      "operator": "negation-removal",
+      "before": "\t\tif (!inside(realpathSync(existing))) throw new PersonaFileError(\"path\", \"Symlink escapes persona root\");",
+      "after": "\t\tif (inside(realpathSync(existing))) throw new PersonaFileError(\"path\", \"Symlink escapes persona root\");",
+      "killedBy": "history-retains-exactly-newest-twenty: Symlink escapes persona root",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/persona/files.ts#statement-deletion#0#return this.checked(id);",
+      "file": "src/persona/files.ts",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.checked(id);",
+      "after": "",
+      "killedBy": "history-retains-exactly-newest-twenty: path must be a string or TypedArray",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/persona/files.ts#equality-flip#0#const history = this.checked(join(dirname(file), file === join(this.root, \"defaults.md\") ? \".history\" : \"history\"));",
+      "file": "src/persona/files.ts",
+      "line": 82,
+      "operator": "equality-flip",
+      "before": "\t\tconst history = this.checked(join(dirname(file), file === join(this.root, \"defaults.md\") ? \".history\" : \"history\"));",
+      "after": "\t\tconst history = this.checked(join(dirname(file), file !== join(this.root, \"defaults.md\") ? \".history\" : \"history\"));",
+      "killedBy": "history-retains-exactly-newest-twenty: ENOENT: no such file or directory, scandir '<temp-fixture>'",
+      "verdict": "killed",
+      "ms": 56
+    }
+  ]
+}

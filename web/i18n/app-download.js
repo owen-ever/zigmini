@@ -1,0 +1,26 @@
+export default {
+	en: {
+		"appDownload.installHint": "Allow installation from unknown sources. Scan the QR code with your phone camera, download the APK, then install it.",
+		"appDownload.loading": "Creating download QR code…",
+		"appDownload.expired": "The download QR code expired. Create a new one and scan it.",
+		"appDownload.apkUnavailable": "No app (APK) is available to download from this installation.",
+		"appDownload.accessUrlUnknown": "The access address is unknown. Connect the Mac to Wi-Fi, then create a new link.",
+		"appDownload.qrUnavailable": "Could not load the QR library. Reload the page.",
+		"appDownload.network": "Could not connect to the gateway. Try again shortly.",
+		"appDownload.error": "Could not create the download QR code ({error}). Select Create new to try again.",
+		"appDownload.version": "Zigmini {version}",
+		"appDownload.countdown": "Time remaining: {time}",
+	},
+	ko: {
+		"appDownload.installHint": "출처를 알 수 없는 앱 설치를 허용해야 합니다. 휴대전화 카메라로 QR 코드를 찍어 APK를 내려받은 뒤 설치하세요.",
+		"appDownload.loading": "내려받기 QR 코드를 만드는 중…",
+		"appDownload.expired": "내려받기 QR 코드가 만료되었습니다. 새로 만든 뒤 다시 찍으세요.",
+		"appDownload.apkUnavailable": "이 설치에서는 내려받을 앱(APK)이 없습니다.",
+		"appDownload.accessUrlUnknown": "접속 주소를 알 수 없습니다. 맥을 Wi-Fi에 연결한 뒤 새로 만드세요.",
+		"appDownload.qrUnavailable": "QR 라이브러리를 불러오지 못했습니다. 페이지를 새로 고치세요.",
+		"appDownload.network": "게이트웨이에 연결하지 못했습니다. 잠시 후 다시 시도하세요.",
+		"appDownload.error": "내려받기 QR 코드를 만들지 못했습니다 ({error}). 새로 만들기를 눌러 다시 시도하세요.",
+		"appDownload.version": "지그미니 {version}",
+		"appDownload.countdown": "남은 시간: {time}",
+	},
+};

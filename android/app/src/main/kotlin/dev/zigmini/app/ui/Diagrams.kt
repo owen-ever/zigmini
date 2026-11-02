@@ -1,5 +1,7 @@
 package dev.zigmini.app.ui
 
+import dev.zigmini.core.strings.DiagramsStrings
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
@@ -68,6 +70,9 @@ fun MarkdownDiagram(block: MarkdownBlock.Diagram) = key(block.source) {
     val scope = rememberCoroutineScope()
     var sourceOpen by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(4.dp)
+    val description = tr(DiagramsStrings, "diagram.desc", "edges" to diagram.edges.joinToString("; ") { edge ->
+        "${diagram.nodes.first { it.id == edge.from }.label} → ${diagram.nodes.first { it.id == edge.to }.label}"
+    })
     // Keep the diagram and its controls outside the existing floating chat navigation.
     Column(Modifier.fillMaxWidth().padding(end = 48.dp).padding(vertical = 6.dp)) {
         diagram.title?.let { Text(it, color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold) }
@@ -77,9 +82,7 @@ fun MarkdownDiagram(block: MarkdownBlock.Diagram) = key(block.source) {
             Modifier.testTag("md-diagram").fillMaxWidth().heightIn(max = 360.dp)
                 .clip(shape).background(Zig.deep).border(1.dp, Zig.neutral, shape)
                 .semantics {
-                    contentDescription = "다이어그램. " + diagram.edges.joinToString("; ") { edge ->
-                        "${diagram.nodes.first { it.id == edge.from }.label} → ${diagram.nodes.first { it.id == edge.to }.label}"
-                    }
+                    contentDescription = description
                 }
                 .onKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) false
@@ -94,15 +97,15 @@ fun MarkdownDiagram(block: MarkdownBlock.Diagram) = key(block.source) {
         ) { DiagramGrid(diagram, labelWidth) }
         }
         if (horizontal.maxValue > 0) {
-            Text("가로 이동 ${horizontal.value} / ${horizontal.maxValue}", color = Zig.muted, fontSize = 12.sp)
-            PillButton("이전", Zig.input, enabled = horizontal.value > 0, modifier = Modifier.testTag("md-diagram-left")) {
+            Text(tr(DiagramsStrings, "diagram.scroll", "value" to horizontal.value.toString(), "max" to horizontal.maxValue.toString()), color = Zig.muted, fontSize = 12.sp)
+            PillButton(tr(DiagramsStrings, "diagram.prev"), Zig.input, enabled = horizontal.value > 0, modifier = Modifier.testTag("md-diagram-left")) {
                 scope.launch { horizontal.scrollTo((horizontal.value - 220).coerceAtLeast(0)) }
             }
-            PillButton("다음", Zig.input, enabled = horizontal.value < horizontal.maxValue, modifier = Modifier.testTag("md-diagram-right")) {
+            PillButton(tr(DiagramsStrings, "diagram.next"), Zig.input, enabled = horizontal.value < horizontal.maxValue, modifier = Modifier.testTag("md-diagram-right")) {
                 scope.launch { horizontal.scrollTo(horizontal.value + 220) }
             }
         }
-        PillButton(if (sourceOpen) "소스 접기" else "소스 보기", Zig.input, modifier = Modifier.testTag("md-diagram-source-toggle")) { sourceOpen = !sourceOpen }
+        PillButton(tr(DiagramsStrings, if (sourceOpen) "diagram.source.hide" else "diagram.source.show"), Zig.input, modifier = Modifier.testTag("md-diagram-source-toggle")) { sourceOpen = !sourceOpen }
         if (sourceOpen) {
             Box(Modifier.fillMaxWidth().heightIn(max = 240.dp).verticalScroll(rememberScrollState())) {
                 Text(block.source, color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp,

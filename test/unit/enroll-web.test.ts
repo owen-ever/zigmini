@@ -2,8 +2,12 @@ import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { setLanguage } from "../../web/i18n.js";
 import * as enroll from "../../web/enroll.js";
 import { GUARDS, PAYLOAD } from "./enroll-web.guards.ts";
+
+// The guards compare the Korean texts.
+setLanguage("ko");
 
 // Plan Todo 15: the 기기 등록 area of the web 설정 panel. The decisions live in web/enroll.js and run through the guards;
 // the page wiring (index.html, app.js) is checked on its source, the way voice-web.test.ts does.
@@ -27,8 +31,9 @@ test("the page has the 설정 dialog with the 기기 등록 area: QR box, countd
 	expect(html).toContain('id="toggle-settings"');
 	expect(html).toMatch(/<aside class="settings" id="settings" role="dialog" aria-labelledby="settings-title" hidden>/);
 	for (const id of ["settings-title", "settings-close", "enroll-qr", "enroll-left", "enroll-message", "enroll-renew", "device-list"]) expect(html).toContain(`id="${id}"`);
-	expect(html).toMatch(/<button type="button" class="text-btn" id="enroll-renew" hidden>새로 만들기<\/button>/);
-	expect(html).toMatch(/<div class="enroll-qr" id="enroll-qr" role="img" aria-label="폰 등록 QR" hidden><\/div>/);
+	// The texts are the UI-language dictionary's (web/i18n/main.js), named by key on the elements.
+	expect(html).toMatch(/<button type="button" class="text-btn" id="enroll-renew" data-i18n="settings\.enroll\.renew" hidden>[^<]+<\/button>/);
+	expect(html).toMatch(/<div class="enroll-qr" id="enroll-qr" role="img" data-i18n-attr="aria-label:settings\.enroll\.qrLabel" hidden><\/div>/);
 });
 
 test("app.js drives the panel through web/enroll.js: start on open, stop on close, device.list pushes, renew button, revoke per row", () => {

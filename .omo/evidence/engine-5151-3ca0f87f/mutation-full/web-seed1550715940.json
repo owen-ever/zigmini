@@ -1,0 +1,139 @@
+{
+  "seed": 1550715940,
+  "candidates": 37,
+  "results": [
+    {
+      "id": "web/turn-stats.js#negation-removal#0#if (typeof data.itemId !== \"string\" || !data.itemId) return;",
+      "file": "web/turn-stats.js",
+      "line": 41,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (typeof data.itemId !== \"string\" || !data.itemId) return;",
+      "after": "\t\t\tif (typeof data.itemId !== \"string\" || data.itemId) return;",
+      "killedBy": "one separate metadata node survives duplicate stats and replay: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/turn-stats.js#logical-flip#0#if (!Number.isInteger(seq) || seq <= 0) return;",
+      "file": "web/turn-stats.js",
+      "line": 43,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!Number.isInteger(seq) || seq <= 0) return;",
+      "after": "\t\t\tif (!Number.isInteger(seq) && seq <= 0) return;",
+      "killedBy": "matching invalid source sequences cannot bypass either event boundary: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/turn-stats.js#logical-flip#0#if (Number.isFinite(stats.modelDurationMs) && stats.modelDurationMs > 0) parts.push(`모델 처리 ${(stats.modelDurationMs / 1000).toFixed(1)}초`);",
+      "file": "web/turn-stats.js",
+      "line": 6,
+      "operator": "logical-flip",
+      "before": "\tif (Number.isFinite(stats.modelDurationMs) && stats.modelDurationMs > 0) parts.push(`모델 처리 ${(stats.modelDurationMs / 1000).toFixed(1)}초`);",
+      "after": "\tif (Number.isFinite(stats.modelDurationMs) || stats.modelDurationMs > 0) parts.push(`모델 처리 ${(stats.modelDurationMs / 1000).toFixed(1)}초`);",
+      "killedBy": "missing invalid and partial statistics preserve unknown values: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/turn-stats.js#equality-flip#0#if (!event || event.conv !== conv || !event.data) return;",
+      "file": "web/turn-stats.js",
+      "line": 39,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (!event || event.conv !== conv || !event.data) return;",
+      "after": "\t\t\tif (!event || event.conv === conv || !event.data) return;",
+      "killedBy": "one separate metadata node survives duplicate stats and replay: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/turn-stats.js#logical-flip#0#if (Number.isFinite(stats.tokensPerSecond) && stats.tokensPerSecond > 0) parts.push(`TPS ${stats.tokensPerSecond.toFixed(1)} tok/s`);",
+      "file": "web/turn-stats.js",
+      "line": 5,
+      "operator": "logical-flip",
+      "before": "\tif (Number.isFinite(stats.tokensPerSecond) && stats.tokensPerSecond > 0) parts.push(`TPS ${stats.tokensPerSecond.toFixed(1)} tok/s`);",
+      "after": "\tif (Number.isFinite(stats.tokensPerSecond) || stats.tokensPerSecond > 0) parts.push(`TPS ${stats.tokensPerSecond.toFixed(1)} tok/s`);",
+      "killedBy": "missing invalid and partial statistics preserve unknown values: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/turn-stats.js#negation-removal#0#if (!label) return;",
+      "file": "web/turn-stats.js",
+      "line": 52,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!label) return;",
+      "after": "\t\t\t\tif (label) return;",
+      "killedBy": "one separate metadata node survives duplicate stats and replay: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/turn-stats.js#logical-flip#1#if (Number.isFinite(stats.cacheHitPercent) && stats.cacheHitPercent >= 0 && stats.cacheHitPercent <= 100) parts.push(`캐시 적중 ${stats.cacheHitPercent.toFixed(1)}%`);",
+      "file": "web/turn-stats.js",
+      "line": 7,
+      "operator": "logical-flip",
+      "before": "\tif (Number.isFinite(stats.cacheHitPercent) && stats.cacheHitPercent >= 0 && stats.cacheHitPercent <= 100) parts.push(`캐시 적중 ${stats.cacheHitPercent.toFixed(1)}%`);",
+      "after": "\tif (Number.isFinite(stats.cacheHitPercent) && stats.cacheHitPercent >= 0 || stats.cacheHitPercent <= 100) parts.push(`캐시 적중 ${stats.cacheHitPercent.toFixed(1)}%`);",
+      "killedBy": "missing invalid and partial statistics preserve unknown values: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/turn-stats.js#logical-flip#0#if (typeof data.itemId !== \"string\" || !data.itemId) return;",
+      "file": "web/turn-stats.js",
+      "line": 41,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (typeof data.itemId !== \"string\" || !data.itemId) return;",
+      "after": "\t\t\tif (typeof data.itemId !== \"string\" && !data.itemId) return;",
+      "killedBy": "matching malformed identities on both events never become targets: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/turn-stats.js#negation-removal#0#if (!body || !label || body.querySelector(\".turn-stats\")) return;",
+      "file": "web/turn-stats.js",
+      "line": 22,
+      "operator": "negation-removal",
+      "before": "\t\tif (!body || !label || body.querySelector(\".turn-stats\")) return;",
+      "after": "\t\tif (body || !label || body.querySelector(\".turn-stats\")) return;",
+      "killedBy": "one separate metadata node survives duplicate stats and replay: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/turn-stats.js#relational-flip#0#if (Number.isFinite(stats.modelDurationMs) && stats.modelDurationMs > 0) parts.push(`모델 처리 ${(stats.modelDurationMs / 1000).toFixed(1)}초`);",
+      "file": "web/turn-stats.js",
+      "line": 6,
+      "operator": "relational-flip",
+      "before": "\tif (Number.isFinite(stats.modelDurationMs) && stats.modelDurationMs > 0) parts.push(`모델 처리 ${(stats.modelDurationMs / 1000).toFixed(1)}초`);",
+      "after": "\tif (Number.isFinite(stats.modelDurationMs) && stats.modelDurationMs >= 0) parts.push(`모델 처리 ${(stats.modelDurationMs / 1000).toFixed(1)}초`);",
+      "killedBy": "missing invalid and partial statistics preserve unknown values: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/turn-stats.js#equality-flip#0#if (typeof data.itemId !== \"string\" || !data.itemId) return;",
+      "file": "web/turn-stats.js",
+      "line": 41,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (typeof data.itemId !== \"string\" || !data.itemId) return;",
+      "after": "\t\t\tif (typeof data.itemId === \"string\" || !data.itemId) return;",
+      "killedBy": "one separate metadata node survives duplicate stats and replay: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/turn-stats.js#relational-flip#0#if (Number.isFinite(stats.tokensPerSecond) && stats.tokensPerSecond > 0) parts.push(`TPS ${stats.tokensPerSecond.toFixed(1)} tok/s`);",
+      "file": "web/turn-stats.js",
+      "line": 5,
+      "operator": "relational-flip",
+      "before": "\tif (Number.isFinite(stats.tokensPerSecond) && stats.tokensPerSecond > 0) parts.push(`TPS ${stats.tokensPerSecond.toFixed(1)} tok/s`);",
+      "after": "\tif (Number.isFinite(stats.tokensPerSecond) && stats.tokensPerSecond >= 0) parts.push(`TPS ${stats.tokensPerSecond.toFixed(1)} tok/s`);",
+      "killedBy": "missing invalid and partial statistics preserve unknown values: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    }
+  ],
+  "survivors": []
+}

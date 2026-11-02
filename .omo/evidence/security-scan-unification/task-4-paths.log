@@ -1,0 +1,5 @@
+Old-path references (todo 7 documentation exception allowed):
+docs/security-check.md:18:`scripts/private-strings.ts`의 `gitObjectScope`가 시작점을 정하고 `scanGitObjects`가 같은 결과를 씁니다.
+OLD_PATH_GREP_EXIT=0
+Null baseline-source callers (must be empty):
+NULL_SOURCE_GREP_EXIT=1

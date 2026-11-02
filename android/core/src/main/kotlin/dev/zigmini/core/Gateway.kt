@@ -271,6 +271,15 @@ class GatewayApi(
     fun securityAllowedValues(): SecurityAllowedPage =
         GatewayJson.decodeFromJsonElement(SecurityAllowedPage.serializer(), ok(request("api/settings/security-check/allowed-values").get()))
 
+    fun securityBaseline(): SecurityBaselinePage =
+        GatewayJson.decodeFromJsonElement(SecurityBaselinePage.serializer(), ok(request("api/settings/security-check/baseline").get()))
+
+    fun removeSecurityBaselineTerm(id: String, expectedRevision: Int) {
+        val url = base.newBuilder().addPathSegments("api/settings/security-check/baseline").addPathSegment(id).build()
+        val body = buildJsonObject { put("expectedRevision", expectedRevision) }.toString().toRequestBody(JSON_TYPE)
+        ok(withAuth(Request.Builder().url(url)).delete(body))
+    }
+
     fun removeSecurityAllowedValue(id: String?, expectedRevision: Int) {
         val url = base.newBuilder().addPathSegments("api/settings/security-check/allowed-values")
             .apply { if (id != null) addPathSegment(id) }.build()

@@ -1,3 +1,8 @@
+import { registerStrings, t } from "./i18n.js";
+import strings from "./i18n/memo.js";
+
+registerStrings(strings);
+
 const STORAGE_KEY = "zgw.memo";
 const MAX_IMAGES = 2;
 const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
@@ -35,13 +40,13 @@ export function setupMemo({ uploadImage, reportError }) {
 			link.rel = "noopener";
 			const image = document.createElement("img");
 			image.src = link.href;
-			image.alt = `보관한 이미지 ${index + 1}`;
+			image.alt = t("memo.savedImage", { index: index + 1 });
 			link.append(image);
 			const remove = document.createElement("button");
 			remove.type = "button";
 			remove.className = "text-btn";
-			remove.textContent = "삭제";
-			remove.setAttribute("aria-label", `보관한 이미지 ${index + 1} 삭제`);
+			remove.textContent = t("memo.delete");
+			remove.setAttribute("aria-label", t("memo.deleteImage", { index: index + 1 }));
 			remove.disabled = imageBusy;
 			remove.onclick = () => saveImages(images.filter((_, at) => at !== index));
 			item.append(link, remove);
@@ -83,20 +88,20 @@ export function setupMemo({ uploadImage, reportError }) {
 		pendingText = null;
 		void put({ text: value }, keepalive).catch((error) => {
 			pendingText ??= value;
-			fail("쪽지 저장 실패", error);
+			fail(t("memo.saveFailed"), error);
 		});
 	}
 	async function saveImages(next) {
 		if (imageBusy) return;
 		imageBusy = true;
-		status.textContent = "이미지 저장 중";
+		status.textContent = t("memo.savingImage");
 		renderImages();
 		try {
 			const saved = await put({ images: next });
 			images = saved.images;
 			status.textContent = "";
 		} catch (error) {
-			fail("이미지 저장 실패", error);
+			fail(t("memo.imageSaveFailed"), error);
 		} finally {
 			imageBusy = false;
 			renderImages();
@@ -106,15 +111,15 @@ export function setupMemo({ uploadImage, reportError }) {
 		const files = [...selected];
 		if (imageBusy || files.length === 0) return;
 		if (images.length + files.length > MAX_IMAGES) {
-			status.textContent = "이미지는 두 개까지 보관할 수 있습니다.";
+			status.textContent = t("memo.imageLimit");
 			return;
 		}
 		if (files.some((file) => !IMAGE_TYPES.has(file.type))) {
-			status.textContent = "PNG, JPEG, GIF, WebP 이미지를 선택해 주세요.";
+			status.textContent = t("memo.imageTypes");
 			return;
 		}
 		imageBusy = true;
-		status.textContent = "이미지 업로드 중";
+		status.textContent = t("memo.uploadingImage");
 		renderImages();
 		try {
 			const next = [...images];
@@ -123,7 +128,7 @@ export function setupMemo({ uploadImage, reportError }) {
 			images = saved.images;
 			status.textContent = "";
 		} catch (error) {
-			fail("이미지 보관 실패", error);
+			fail(t("memo.imageStoreFailed"), error);
 		} finally {
 			imageBusy = false;
 			renderImages();
@@ -139,7 +144,7 @@ export function setupMemo({ uploadImage, reportError }) {
 		rememberOpen(value);
 		if (value) {
 			text.focus();
-			void pull().catch((error) => fail("쪽지 불러오기 실패", error));
+			void pull().catch((error) => fail(t("memo.loadFailed"), error));
 		} else flush();
 	}
 
@@ -161,7 +166,7 @@ export function setupMemo({ uploadImage, reportError }) {
 		if (!value.width && legacy.width) Object.assign(patch, { width: legacy.width, height: legacy.height });
 		if (Object.keys(patch).length) { apply(patch); await put(patch); }
 		rememberOpen(Boolean(saved.open));
-	}).catch((error) => fail("쪽지 불러오기 실패", error));
+	}).catch((error) => fail(t("memo.loadFailed"), error));
 	toggle.onclick = () => open(box.hidden);
 	add.onclick = () => picker.click();
 	picker.onchange = () => { void addImages(picker.files); picker.value = ""; };
@@ -201,7 +206,7 @@ export function setupMemo({ uploadImage, reportError }) {
 			handle.removeEventListener("pointermove", move);
 			handle.removeEventListener("pointerup", end);
 			handle.removeEventListener("pointercancel", end);
-			void put({ width: box.offsetWidth, height: box.offsetHeight }).catch((error) => fail("쪽지 크기 저장 실패", error));
+			void put({ width: box.offsetWidth, height: box.offsetHeight }).catch((error) => fail(t("memo.resizeFailed"), error));
 		};
 		handle.addEventListener("pointermove", move);
 		handle.addEventListener("pointerup", end);

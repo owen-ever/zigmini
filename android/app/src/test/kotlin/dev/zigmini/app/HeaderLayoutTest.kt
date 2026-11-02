@@ -118,7 +118,7 @@ class HeaderLayoutTest {
     @Test fun reconnectingStatusCannotDisplaceTheOtherControls() {
         show(1.5f, offline = true)
         assertHeader()
-        rule.onNodeWithTag("connection-status").assertTextEquals("게이트웨이 재연결 중")
+        rule.onNodeWithTag("connection-status").assertTextEquals("Reconnecting to the gateway")
     }
 
     @Test fun largeFontControlsKeepTheirActionsAndAccessibleNames() {
@@ -131,9 +131,9 @@ class HeaderLayoutTest {
             setTts = { voice = it }, setInboxOpen = { inbox = it }, setGatewaysOpen = { gateways = it },
             setStatusOpen = { status = it }, setModel = { selected = it },
         ))
-        rule.onNodeWithTag("tts").assertContentDescriptionEquals("음성 답변 꺼짐").performClick()
-        rule.onNodeWithTag("inbox-open").assertContentDescriptionEquals("확인함, 확인 필요 123건").performClick()
-        rule.onNodeWithTag("connection-status").assertTextEquals("작업 상태 확인 중").performClick()
+        rule.onNodeWithTag("tts").assertContentDescriptionEquals("Voice answers off").performClick()
+        rule.onNodeWithTag("inbox-open").assertContentDescriptionEquals("Inbox, 123 need a check").performClick()
+        rule.onNodeWithTag("connection-status").assertTextEquals("Checking the work state").performClick()
         rule.onNodeWithTag("status-toggle").performClick()
         rule.onNodeWithTag("model-picker").performClick()
         rule.onNodeWithText(other.name).performClick()
