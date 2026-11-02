@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs only: the patch notes record bug 270. `scripts/release-publish.ts` stops with `attachment_mismatch` when its npm runs on a different node than the npm that `scripts/release-pack.ts` used, because the gzip bytes differ (the packed files are the same). Release procedure only; no change to the gateway, app or CLI behavior.
+
 ## 1.0.0-beta.2 - 2026-11-03
 
 Release scope: **1.0.0-beta.2** (hotfix candidate of target 1.0.0, operator authorization), Android versionCode **31**.

@@ -218,6 +218,14 @@
 - **담당:** 미배정(발견: 작업 97bcb33b). **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** origin/dev `c069c32a`에서 위 시드로 다시 실행한 결과. `test/fixtures/mutation.ts:299`(`mutation_control_killed`).
 
+### 270. 발행 점검이 꾸러미를 만든 것과 다른 node의 npm을 쓰면 `attachment_mismatch`로 실패함
+
+- **증상(2026-11-03 KST 확인, 1.0.0-beta.2 발행):** `bun scripts/release-pack.ts`가 만든 꾸러미로 `bun scripts/release-publish.ts`를 돌리자 `attachment_mismatch $._attachments`로 멈췄습니다. 같은 꾸러미를 같은 npm으로 다시 점검하자 통과했습니다.
+- **원인(확인됨, 실행 비교):** release-pack은 PATH 앞쪽의 Homebrew npm(node 26.8.2)으로 `npm pack`을 했고, release-publish는 다른 npm(node 26.9.0)으로 압축을 푼 폴더를 다시 묶었습니다. 압축을 푼 tar는 두 쪽이 같습니다(같은 sha256). gzip 압축 바이트만 node 버전에 따라 다릅니다. 두 스크립트는 쓰는 npm·node를 고정하거나 기록하지 않습니다(`scripts/release-pack.ts:208`, `scripts/release-publish.ts:142`).
+- **영향 범위:** 발행 절차만입니다. 점검이 발행 전에 멈추므로 잘못된 꾸러미가 나가지는 않습니다. 셸마다 PATH가 다르면 발행이 막힙니다.
+- **담당:** 미배정(발견: 작업 cc6237e9). **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** 1.0.0-beta.2 발행 기록 `.omo/evidence/release/1.0.0-beta.2/pack.json`(tarball sha256 `50f4cd99…`), 다른 node로 다시 묶은 꾸러미 sha256 `bf12eb8d…`, 두 꾸러미의 압축 해제 tar sha256 `6a48226f…` 동일.
+
 ## 버그: 0.9.0-beta.1 업데이트 실패 조사
 
 핫픽스 작업 b7a3c601은 214-216의 코드 수정과 스키마 10 후보 검사를 진행했습니다.
