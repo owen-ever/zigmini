@@ -1,0 +1,52 @@
+seed=3264530297871212 limit=12 perMutantTimeoutSeconds=2
+excluded settingEnabledOf@ARETURN#0:returnNull: these two early exits already push ACONST_NULL before ARETURN
+excluded settingEnabledOf@ARETURN#1:returnNull: these two early exits already push ACONST_NULL before ARETURN
+excluded text@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-SecuritySettingsKt$text$1, never read
+excluded text@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-SecuritySettingsKt$text$1, never read
+excluded formalToolOf@ARETURN#0:returnNull: these three early exits already push ACONST_NULL before ARETURN
+excluded formalToolOf@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-SecuritySettingsKt$formalToolOf$id$1, never read
+excluded formalToolOf@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-SecuritySettingsKt$formalToolOf$id$1, never read
+excluded formalToolOf@ICONST_1#0:1to2: isNotBlank true reaches IFEQ through GOTO/NOP or an unnamed istore/iload slot; both 1 and 2 are nonzero
+excluded formalToolOf@ARETURN#1:returnNull: these three early exits already push ACONST_NULL before ARETURN
+excluded formalToolOf@ARETURN#2:returnNull: these three early exits already push ACONST_NULL before ARETURN
+excluded formalToolOf@ICONST_0#2:0to1: dead store to the inline marker $i$a$-takeIf-SecuritySettingsKt$formalToolOf$1, never read
+excluded formalToolOf@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-takeIf-SecuritySettingsKt$formalToolOf$1, never read
+excluded formalToolOf@ICONST_1#1:1to2: isNotBlank true reaches IFEQ through GOTO/NOP or an unnamed istore/iload slot; both 1 and 2 are nonzero
+excluded formalToolOf@ICONST_0#4:0to1: dead store to the inline marker $i$a$-takeIf-SecuritySettingsKt$formalToolOf$2, never read
+excluded formalToolOf@ICONST_0#4:0to-1: dead store to the inline marker $i$a$-takeIf-SecuritySettingsKt$formalToolOf$2, never read
+excluded formalToolOf@ICONST_1#2:1to2: isNotBlank true reaches IFEQ through GOTO/NOP or an unnamed istore/iload slot; both 1 and 2 are nonzero
+excluded formalSettingsOf@ARETURN#0:returnNull: these three early exits already push ACONST_NULL before ARETURN
+excluded formalSettingsOf@ARETURN#1:returnNull: these three early exits already push ACONST_NULL before ARETURN
+excluded formalSettingsOf@ARETURN#2:returnNull: these three early exits already push ACONST_NULL before ARETURN
+excluded formalSettingsOf@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-SecuritySettingsKt$formalSettingsOf$busy$1, never read
+excluded formalSettingsOf@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-SecuritySettingsKt$formalSettingsOf$busy$1, never read
+excluded formalSettingsOf@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded formalSettingsOf@ICONST_1#1:1to2: the true of busy == true goes to Boolean.valueOf(Z), which tests it with IFEQ; 2 still gives TRUE
+excluded formalSettingsOf@ICONST_0#3:0to1: dead store to the inline marker $i$a$-takeIf-SecuritySettingsKt$formalSettingsOf$1, never read
+excluded formalSettingsOf@ICONST_0#3:0to-1: dead store to the inline marker $i$a$-takeIf-SecuritySettingsKt$formalSettingsOf$1, never read
+excluded formalSettingsOf@ICONST_1#2:1to2: isNotBlank true of error reaches IFEQ through an unnamed istore/iload slot; both 1 and 2 are nonzero
+excluded formalSettingsOf@ICONST_0#5:0to1: dead store to the inline marker $i$f$mapNotNull, never read
+excluded formalSettingsOf@ICONST_0#5:0to-1: dead store to the inline marker $i$f$mapNotNull, never read
+excluded formalSettingsOf@ICONST_0#6:0to1: dead store to the inline marker $i$f$mapNotNullTo, never read
+excluded formalSettingsOf@ICONST_0#6:0to-1: dead store to the inline marker $i$f$mapNotNullTo, never read
+excluded formalSettingsOf@ICONST_0#7:0to1: dead store to the inline marker $i$f$forEach, never read
+excluded formalSettingsOf@ICONST_0#7:0to-1: dead store to the inline marker $i$f$forEach, never read
+excluded formalSettingsOf@ICONST_0#8:0to1: dead store to the inline marker $i$a$-forEach-CollectionsKt___CollectionsKt$mapNotNullTo$1, never read
+excluded formalSettingsOf@ICONST_0#8:0to-1: dead store to the inline marker $i$a$-forEach-CollectionsKt___CollectionsKt$mapNotNullTo$1, never read
+excluded formalSettingsOf@ICONST_0#9:0to1: dead store to the inline marker $i$a$-mapNotNull-SecuritySettingsKt$formalSettingsOf$2, never read
+excluded formalSettingsOf@ICONST_0#9:0to-1: dead store to the inline marker $i$a$-mapNotNull-SecuritySettingsKt$formalSettingsOf$2, never read
+excluded formalSettingsOf@ICONST_0#10:0to1: dead store to the inline marker $i$a$-let-CollectionsKt___CollectionsKt$mapNotNullTo$1$1, never read
+excluded formalSettingsOf@ICONST_0#10:0to-1: dead store to the inline marker $i$a$-let-CollectionsKt___CollectionsKt$mapNotNullTo$1$1, never read
+candidates=74 chosen=12
+settingEnabledOf@IFEQ#1:negate killed: AssertionError
+formalSettingsOf@ICONST_0#4:0to-1 killed: AssertionError
+formalSettingsOf@ICONST_1#1:1to0 killed: AssertionError
+formalToolOf@IFNONNULL#4:negate killed: AssertionError
+formalToolOf@ICONST_1#2:1to0 killed: AssertionError
+formalToolOf@ARETURN#3:returnNull killed: AssertionError
+formalToolOf@IFNULL#3:negate killed: NullPointerException
+formalSettingsOf@ICONST_1#0:1to0 killed: AssertionError
+settingEnabledOf@IFNONNULL#0:negate killed: AssertionError
+formalSettingsOf@IFEQ#4:negate killed: AssertionError
+formalSettingsOf@IFEQ#5:negate killed: AssertionError
+formalSettingsOf@IFEQ#1:negate killed: AssertionError

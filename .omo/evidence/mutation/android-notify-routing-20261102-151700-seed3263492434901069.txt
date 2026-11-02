@@ -1,0 +1,61 @@
+seed=3263492434901069 mutants=141 excluded=40 candidates=101 skip=0 chosen=20
+excluded gatewayNotificationId@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFNE branch
+excluded gatewayNotificationId@ICONST_0#2:0to1: dead store to the inline marker $i$a$-require-NotifyRoutingKt$gatewayNotificationId$1, never read
+excluded gatewayNotificationId@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-require-NotifyRoutingKt$gatewayNotificationId$1, never read
+excluded notifyTarget@ARETURN#0:returnNull: this return already returns null
+excluded notifyTarget@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-NotifyRoutingKt$notifyTarget$item$1, never read
+excluded notifyTarget@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-NotifyRoutingKt$notifyTarget$item$1, never read
+excluded notifyTarget@ICONST_1#0:1to2: the inlined isNotEmpty/isNotBlank result stays non-zero; takeIf only tests it against zero (1to0 of the same site is killed)
+excluded notifyTarget@ICONST_0#2:0to1: dead store to the inline marker $i$a$-let-NotifyRoutingKt$notifyTarget$1, never read
+excluded notifyTarget@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-let-NotifyRoutingKt$notifyTarget$1, never read
+excluded gatewayLabel@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-NotifyRoutingKt$gatewayLabel$1, never read
+excluded gatewayLabel@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-NotifyRoutingKt$gatewayLabel$1, never read
+excluded gatewayLabel@ICONST_1#0:1to2: the inlined isNotEmpty/isNotBlank result stays non-zero; takeIf only tests it against zero (1to0 of the same site is killed)
+excluded gatewayLabel@ICONST_0#2:0to1: dead store to the inline marker $i$a$-takeIf-NotifyRoutingKt$gatewayLabel$2, never read
+excluded gatewayLabel@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-takeIf-NotifyRoutingKt$gatewayLabel$2, never read
+excluded gatewayLabel@ICONST_1#1:1to2: the inlined isNotEmpty/isNotBlank result stays non-zero; takeIf only tests it against zero (1to0 of the same site is killed)
+excluded connectionSummary@ICONST_0#1:0to1: dead store to the inline marker $i$f$count, never read
+excluded connectionSummary@ICONST_0#1:0to-1: dead store to the inline marker $i$f$count, never read
+excluded connectionSummary@ICONST_0#4:0to1: dead store to the inline marker $i$a$-count-NotifyRoutingKt$connectionSummary$1, never read
+excluded connectionSummary@ICONST_0#4:0to-1: dead store to the inline marker $i$a$-count-NotifyRoutingKt$connectionSummary$1, never read
+excluded connectionSummary@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded connectionSummary@IFGE#0:boundary: the overflow check of the inlined count {}: the count was just incremented from >= 0, so it is never 0 and `< 0` equals `<= 0`
+excluded connectionPlan@ICONST_0#0:0to1: dead store to the inline marker $i$f$filter, never read
+excluded connectionPlan@ICONST_0#0:0to-1: dead store to the inline marker $i$f$filter, never read
+excluded connectionPlan@ICONST_0#1:0to1: dead store to the inline marker $i$f$filterTo, never read
+excluded connectionPlan@ICONST_0#1:0to-1: dead store to the inline marker $i$f$filterTo, never read
+excluded connectionPlan@ICONST_0#2:0to1: dead store to the inline marker $i$a$-filter-NotifyRoutingKt$connectionPlan$1, never read
+excluded connectionPlan@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-filter-NotifyRoutingKt$connectionPlan$1, never read
+excluded connectionPlan@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded connectionPlan@ICONST_0#4:0to1: dead store to the inline marker $i$f$filter, never read
+excluded connectionPlan@ICONST_0#4:0to-1: dead store to the inline marker $i$f$filter, never read
+excluded connectionPlan@ICONST_0#5:0to1: dead store to the inline marker $i$f$filterTo, never read
+excluded connectionPlan@ICONST_0#5:0to-1: dead store to the inline marker $i$f$filterTo, never read
+excluded connectionPlan@ICONST_0#6:0to1: dead store to the inline marker $i$a$-filter-NotifyRoutingKt$connectionPlan$2, never read
+excluded connectionPlan@ICONST_0#6:0to-1: dead store to the inline marker $i$a$-filter-NotifyRoutingKt$connectionPlan$2, never read
+excluded connectionPlan@ICONST_1#1:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded keepsRunning@ICONST_0#0:0to1: dead store to the inline marker $i$f$any, never read
+excluded keepsRunning@ICONST_0#0:0to-1: dead store to the inline marker $i$f$any, never read
+excluded keepsRunning@ICONST_0#2:0to1: dead store to the inline marker $i$a$-any-NotifyRoutingKt$keepsRunning$1, never read
+excluded keepsRunning@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-any-NotifyRoutingKt$keepsRunning$1, never read
+excluded keepsRunning@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+connectionSummary@ICONST_0#2:0to1 killed: ComparisonFailure: expected:<게이트웨이 0곳 중 [0]곳 연결됨> but was:<게이트웨이 0곳 중 [1]곳 연결됨>
+connectionPlan@IFNE#0:negate killed: AssertionError: expected:<[b, c]> but was:<[a]>
+gatewayNotificationId@IF_ICMPGE#0:boundary killed: AssertionError: kind 8: expected java.lang.IllegalArgumentException to be thrown, but nothing was thrown
+gatewayNotificationId@LDC#1:268435455to268435456 killed: AssertionError: expected:<778> but was:<2>
+keepsRunning@ICONST_0#1:0to-1 killed: AssertionError: null
+gatewayNotificationId@BIPUSH#0:8to7 killed: IllegalArgumentException: notification kind 7 is outside 2..7
+gatewayLabel@ICONST_0#3:0to1 killed: ComparisonFailure: expected:<[gw.example]> but was:<[]>
+notifyTarget@IFNE#0:negate killed: AssertionError: expected:<NotifyTarget(gatewayId=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, itemType=question, itemId=question:a1)> but was:<null>
+gatewayLabel@ICONST_0#3:0to-1 killed: ComparisonFailure: expected:<[gw.example]> but was:<[]>
+notifyTarget@IFNULL#0:negate killed: AssertionError: expected:<NotifyTarget(gatewayId=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, itemType=question, itemId=question:a1)> but was:<null>
+notifyTarget@IFNULL#1:negate killed: AssertionError: expected:<NotifyTarget(gatewayId=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, itemType=question, itemId=question:a1)> but was:<null>
+connectionPlan@IFEQ#2:negate killed: AssertionError: expected:<[b, d]> but was:<[]>
+notifyTarget@ICONST_0#1:0to1 killed: AssertionError: expected:<NotifyTarget(gatewayId=a, itemType=chat, itemId=null)> but was:<NotifyTarget(gatewayId=a, itemType=chat, itemId= )>
+gatewayNotificationId@IF_ICMPGT#0:negate killed: IllegalArgumentException: notification kind 2 is outside 2..7
+gatewayNotificationId@ICONST_2#0:2to1 killed: AssertionError: kind 1: expected java.lang.IllegalArgumentException to be thrown, but nothing was thrown
+keepsRunning@ICONST_0#1:0to1 killed: AssertionError: null
+connectionPlan@IFNE#1:negate killed: AssertionError: expected:<[b, d]> but was:<[a]>
+gatewayLabel@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.String
+connectionPlan@ICONST_1#0:1to0 killed: AssertionError: expected:<[b, c]> but was:<[]>
+keepsRunning@IFEQ#2:negate killed: AssertionError: null

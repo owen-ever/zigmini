@@ -141,6 +141,23 @@ class SecuritySettingsModelTest {
         assertEquals("brew missing", model.ui.value.securitySettings.formal?.tools?.single()?.error)
     }
 
+    /** Bug 259: a fast failure publishes its events before the Install answer arrives; the older answer must not hide them. */
+    @Test fun anInstallAnswerOlderThanTheFailureEventKeepsTheFailure() {
+        val answer = CompletableDeferred<FormalSettings>()
+        val model = model(
+            formal = { FormalSettings(true, false, null, listOf(tool.copy(status = "not_installed")), revision = 10) },
+            installFormal = { answer.await() },
+        )
+        model.onSocketState(GatewaySocket.State.OPEN); drain()
+        model.installFormal("tla-tlc"); drain()
+        model.handleEnvelope(event("formal-verification.updated", """{"enabled":true,"busy":false,"error":null,"revision":13,"tools":[{"id":"tla-tlc","enabled":true,"status":"failed","error":"brew missing"}]}"""))
+        answer.complete(FormalSettings(true, true, null, listOf(tool.copy(status = "installing")), revision = 11)); drain()
+        val formal = model.ui.value.securitySettings.formal
+        assertEquals("failed", formal?.tools?.single()?.status)
+        assertEquals(13L, formal?.revision)
+        assertTrue(model.ui.value.securitySettings.saving.isEmpty())
+    }
+
     @Test fun aRefusedOrFailedInstallSaysWhyAndReadsTheStateAgain() {
         var reads = 0
         var failure: Exception = GatewayException(409, "busy")

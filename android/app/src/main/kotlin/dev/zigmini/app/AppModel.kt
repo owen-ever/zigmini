@@ -79,6 +79,7 @@ import dev.zigmini.app.ui.SecuritySettingsState
 import dev.zigmini.app.ui.SettingId
 import dev.zigmini.app.ui.formalSettings
 import dev.zigmini.app.ui.formalSettingsOf
+import dev.zigmini.app.ui.newerFormal
 import dev.zigmini.app.ui.installFormal
 import dev.zigmini.app.ui.saveFormal
 import dev.zigmini.app.ui.saveSettingEnabled
@@ -787,7 +788,7 @@ class AppModel internal constructor(
             }
             "security-check.updated" -> settingEnabledOf(e.data)?.let { enabled -> applySettingEvent(SettingId.ENGINE) { it.withEnabled(SettingId.ENGINE, enabled) } }
             "repo-security-check.updated" -> settingEnabledOf(e.data)?.let { enabled -> applySettingEvent(SettingId.OUTPUT) { it.withEnabled(SettingId.OUTPUT, enabled) } }
-            "formal-verification.updated" -> formalSettingsOf(e.data)?.let { formal -> applySettingEvent(SettingId.FORMAL) { it.copy(formal = formal) } }
+            "formal-verification.updated" -> formalSettingsOf(e.data)?.let { formal -> applySettingEvent(SettingId.FORMAL) { it.copy(formal = newerFormal(it.formal, formal)) } }
             "ui-language.updated" -> uiLanguageOf(e.data)?.let { lang ->
                 languageEvents++
                 _ui.update { it.copy(uiLanguage = lang) }
@@ -1734,7 +1735,7 @@ class AppModel internal constructor(
     private fun loadFormalSettings() = scope.launch {
         val auth = languageAuth()
         readSetting<FormalSettings>(SettingId.FORMAL, { if (testHooks != null) testHooks.formalSettings() else remote { formalSettings(auth) } }) { state, formal ->
-            state.copy(formal = formal)
+            state.copy(formal = newerFormal(state.formal, formal))
         }
     }
 
@@ -1789,7 +1790,7 @@ class AppModel internal constructor(
         val auth = languageAuth()
         saveSetting(SettingId.tool(toolId), formalToolName(toolId)) {
             val saved = if (testHooks != null) testHooks.saveFormal(toolId, enabled) else remote { saveFormal(toolId, enabled, auth) }
-            val change: (SecuritySettingsState) -> SecuritySettingsState = { state -> state.copy(formal = saved) }
+            val change: (SecuritySettingsState) -> SecuritySettingsState = { state -> state.copy(formal = newerFormal(state.formal, saved)) }
             change
         }
     }
@@ -1804,7 +1805,7 @@ class AppModel internal constructor(
         }
         saveSetting(SettingId.install(toolId), name, failure) {
             val saved = if (testHooks != null) testHooks.installFormal(toolId) else remote { installFormal(toolId, auth) }
-            val change: (SecuritySettingsState) -> SecuritySettingsState = { state -> state.copy(formal = saved) }
+            val change: (SecuritySettingsState) -> SecuritySettingsState = { state -> state.copy(formal = newerFormal(state.formal, saved)) }
             change
         }
     }

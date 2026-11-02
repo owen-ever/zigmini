@@ -48,6 +48,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okhttp3.HttpUrl
@@ -87,7 +88,8 @@ internal fun formalInstallAction(status: String): FormalInstallAction? = when (s
 }
 
 data class FormalTool(val id: String, val label: String, val description: String, val enabled: Boolean, val status: String, val error: String?)
-data class FormalSettings(val enabled: Boolean, val busy: Boolean, val error: String?, val tools: List<FormalTool>)
+/** [revision] grows with every change the gateway publishes (bug 259); null from a gateway without it. */
+data class FormalSettings(val enabled: Boolean, val busy: Boolean, val error: String?, val tools: List<FormalTool>, val revision: Long? = null)
 
 /** Null values are not known yet; [saving] holds the [SettingId]s whose change the gateway has not answered. */
 data class SecuritySettingsState(
@@ -127,7 +129,18 @@ internal fun formalSettingsOf(json: JsonElement?): FormalSettings? {
     val enabled = settingEnabledOf(obj) ?: return null
     val tools = obj["tools"] as? JsonArray ?: return null
     val busy = (obj["busy"] as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull == true
-    return FormalSettings(enabled, busy, obj.text("error")?.takeIf { it.isNotBlank() }, tools.mapNotNull(::formalToolOf))
+    val revision = (obj["revision"] as? JsonPrimitive)?.longOrNull
+    return FormalSettings(enabled, busy, obj.text("error")?.takeIf { it.isNotBlank() }, tools.mapNotNull(::formalToolOf), revision)
+}
+
+/**
+ * The formal state to show (bug 259): the answer to an Install request can arrive after the events of an install that
+ * already ended, so [incoming] with a lower revision than [current] keeps [current]. A state without a revision replaces it.
+ */
+internal fun newerFormal(current: FormalSettings?, incoming: FormalSettings): FormalSettings {
+    val shown = current?.revision ?: return incoming
+    val next = incoming.revision ?: return incoming
+    return if (next < shown) current else incoming
 }
 
 /** The [SettingsStrings] key for a refused change: the app port may not change it (403), or a tool install runs (409). */

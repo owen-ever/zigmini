@@ -54,9 +54,13 @@ export interface ToolState {
 }
 /**
  * `enabled` (some tool switch is on) and `error` (always null) stay for apps from before bug 259, which read them and show
- * an overall switch; the web and newer apps show only the tools.
+ * an overall switch; the web and newer apps show only the tools. `revision` grows with every published change (it starts
+ * at the process start time in ms, so it also grows across a restart); a client drops a state older than the one it shows,
+ * because the answer to an Install request can arrive after the events of an install that already ended.
  */
-export interface FormalState { readonly enabled: boolean; readonly busy: boolean; readonly error: string | null; readonly tools: readonly ToolState[] }
+export interface FormalState {
+	readonly enabled: boolean; readonly busy: boolean; readonly error: string | null; readonly revision: number; readonly tools: readonly ToolState[];
+}
 export interface Installed { readonly java: string | null; readonly files: Readonly<Record<string, string>> }
 
 export const FORMAL_ERRORS: Readonly<Record<string, Text>> = {
@@ -200,6 +204,7 @@ export class FormalVerification {
 	private settings: FormalSettings;
 	private readonly status = new Map<string, { status: ToolStatus; error: string | null }>();
 	private running: Promise<void> | null = null;
+	private revision = Date.now();
 
 	constructor(readonly file: string, readonly toolsDir: string, private readonly deps: FormalDeps,
 		private readonly publish: (state: FormalState) => void = () => {}, readonly tools: readonly FormalTool[] = FORMAL_TOOLS) {
@@ -211,7 +216,7 @@ export class FormalVerification {
 
 	state(): FormalState {
 		return {
-			enabled: this.tools.some((tool) => this.settings.tools[tool.id] === true), busy: this.running !== null, error: null,
+			enabled: this.tools.some((tool) => this.settings.tools[tool.id] === true), busy: this.running !== null, error: null, revision: this.revision,
 			tools: this.tools.map((tool) => {
 				const enabled = this.settings.tools[tool.id] === true;
 				const known = this.status.get(tool.id);
@@ -280,6 +285,7 @@ export class FormalVerification {
 	}
 
 	private emit(): FormalState {
+		this.revision++;
 		const state = this.state();
 		this.publish(state);
 		return state;

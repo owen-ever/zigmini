@@ -109,6 +109,7 @@
 | 247 | [release-publish 변이 시험의 변이 사본에 src/security가 없어 대조 실행이 실패함](#247-release-publish-변이-시험의-변이-사본에-srcsecurity가-없어-대조-실행이-실패함) | 미착수 | 미정 | 미배정 |
 | 248 | [required-question-resume 변이 시험이 증거에 시험 엔진의 홈 절대경로를 그대로 씀](#248-required-question-resume-변이-시험이-증거에-시험-엔진의-홈-절대경로를-그대로-씀) | 미착수 | 미정 | 미배정 |
 | 259 | [형식 검증 전체 스위치가 꺼져 있는데 TLA+ 도구 스위치는 켜짐·"설치 안 됨"으로 보여 설치 방법을 알 수 없음](#259-형식-검증-전체-스위치가-꺼져-있는데-tla-도구-스위치는-켜짐설치-안-됨으로-보여-설치-방법을-알-수-없음) | 수정 완료·배포 대기 | 1.0.0-beta.1 | 작업 "형식 검증 도구 설치 버튼 추가"(ff65ebf1) |
+| 260 | [Android 매뉴얼 변이 시험에서 `manualResultOf$default` 변이 2개가 살아남음](#260-android-매뉴얼-변이-시험에서-manualresultofdefault-변이-2개가-살아남음) | 미착수 | 미정 | 미배정 |
 
 ### 228. 변이 시험 실행기의 파일별 임시 폴더 때문에 harness-mcp-isolation 변이 시험의 대조 실행이 실패함
 
@@ -313,8 +314,18 @@
   3. 도구 스위치는 "설치된 도구를 검사에 쓴다"만 뜻하고 설치하지 않습니다. 설치 실패는 스위치 값을 바꾸지 않습니다. Homebrew 없음 문구의 끝은 "다시 켜세요"에서 "설치를 다시 누르세요"로 바꿨습니다.
   4. 이전 처리: 저장된 설정 파일의 예전 전체 값 `enabled`가 켜져 있지 않았으면 모든 도구 스위치를 꺼짐으로 읽습니다. 그래서 업데이트 뒤에도 검사가 갑자기 돌지 않습니다. 새 설치는 도구 기본값이 켜짐이지만 "설치"를 누르기 전에는 아무것도 설치하거나 실행하지 않습니다.
   5. API: 예전 전체 `PUT /api/settings/formal-verification`는 이미 설치된 예전 앱을 위해 남겼습니다(켜면 켜진 도구를 설치, 끄면 모든 도구 스위치를 끔). 응답의 `enabled`는 "켜진 도구가 하나 이상 있음"입니다. 새 웹과 새 앱은 이 경로를 쓰지 않습니다.
+  6. 상태 번호: 형식 검증 상태에 `revision`(바뀔 때마다 커지는 번호, 시작값은 게이트웨이 시작 시각의 밀리초)을 넣었습니다. Homebrew가 없을 때처럼 설치가 바로 실패하면, 실패 알림이 설치 요청의 답보다 먼저 도착합니다. 웹과 앱이 늦게 온 "설치 중" 답을 덮어써 줄이 "설치 중…"에 멈췄습니다(화면 확인에서 발견, `.omo/evidence/formal-install-ff65ebf1/web-qa-attempt3-result.json`). 이제 웹과 앱은 보이는 상태보다 번호가 작은 상태를 버립니다.
+  7. 시험: Android 설정 변이 시험(`SecuritySettingsMutationTest`)의 일반 규칙이 놓친 동등 변이 13개를 근거와 함께 제외 목록(`SETTINGS_EQUIVALENT`)에 넣었습니다. 이 변이들은 이 작업 전부터 있던 파서 코드에 있고, 표본 12개에 뽑히면 시험이 실패했습니다(시드 `3263499098665281`에서 `formalToolOf@ICONST_1#2:1to2`). 모든 변이 실행(`ZGW_MUTANTS=all`)에서 후보 74개가 모두 잡혔습니다.
 - **담당:** 작업 "형식 검증 도구 설치 버튼 추가"(ff65ebf1). **예정 버전:** 1.0.0-beta.1. **상태:** 수정 완료·배포 대기.
 - **근거:** `src/formal-verification.ts:45`(`defaultOn: true`), `:79-80`(저장값이 없으면 `defaultOn`, 전체 스위치는 `enabled === true`일 때만 켜짐), `:207-219`(`state()`), `:227-243`(`setEnabled`), `:245-254`(`setTool`). `web/app.js:2776-2800`(`renderFormal`, 라벨 `도구 이름 · 상태`). 앱 문구 `android/core/src/main/kotlin/dev/zigmini/core/strings/SettingsStrings.kt:74`(`설치 안 됨`). 개선 252 기록은 `CHANGELOG.md`의 `## Unreleased`에 있습니다.
+
+### 260. Android 매뉴얼 변이 시험에서 `manualResultOf$default` 변이 2개가 살아남음
+
+- **증상:** `./android/build.sh mutation`(시드 `3263492050438319`, 2026-11-02 15:17 KST)에서 `ManualMutationTest`가 실패합니다. 20개 중 2개가 살아남았습니다: `manualResultOf$default@ARETURN#0:returnNull`, `manualResultOf$default@ICONST_4#0:4to5`.
+- **원인(추정):** 두 변이는 Kotlin이 기본 인자용으로 만든 다리 메서드 `manualResultOf$default`에 있습니다. 감시 테스트가 이 다리 메서드를 거치는 호출을 확인하지 않거나, 기본값 표시(마스크) 변이가 결과를 바꾸지 않는 동등 변이일 수 있습니다. 어느 쪽인지 확인하지 않았습니다.
+- **영향:** Android 뮤테이션 전체 실행(`./android/build.sh mutation`)이 이 시드에서 실패합니다. 제품 동작에는 영향이 없습니다. 일반 테스트(`./android/build.sh test`)는 통과합니다.
+- **담당:** 미배정(발견: 작업 ff65ebf1). **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** 작업 ff65ebf1은 Android의 매뉴얼 코드와 그 감시 테스트를 바꾸지 않았습니다(`git diff origin/dev --stat -- android`에 매뉴얼 파일 없음). `ManualGuardTest.kt`는 문서 파일이 아니라 코드 안의 고정 문자열만 씁니다. 기록: `.omo/evidence/formal-install-ff65ebf1/android-mutation.log`, `.omo/evidence/mutation/android-manual-20261102-151700-seed3263492050438319.txt`.
 
 ## 버그: 0.9.0-beta.1 업데이트 실패 조사
 

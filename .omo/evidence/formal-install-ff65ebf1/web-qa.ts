@@ -23,6 +23,7 @@ const chrome = Bun.spawn([CHROME, "--headless=new", `--user-data-dir=${profile}`
 	"--no-default-browser-check", "--mute-audio", "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream",
 	"--window-size=1280,900", "about:blank"], { stdout: "ignore", stderr: "ignore" });
 let ws: WebSocket | null = null;
+let evaluateAtError: (expression: string) => Promise<unknown> = async () => null;
 let cleaned = false;
 const cleanup = async () => {
 	if (cleaned) return;
@@ -65,11 +66,16 @@ try {
 		if (res.exceptionDetails) throw new Error(`page: ${res.exceptionDetails.exception?.description ?? res.exceptionDetails.text}`);
 		return res.result.value;
 	};
+	evaluateAtError = evaluate;
 	const until = async (label: string, cond: string, limit = 400) => {
 		const ok = await evaluate(`(async () => { for (let i = 0; i < ${limit}; i++) { if (${cond}) return true; await new Promise(r => setTimeout(r, 50)); } return false; })()`);
 		if (!ok) throw new Error(`page timeout: ${label}`);
 	};
-	const shot = async (name: string) => Bun.write(join(OUT, name), Buffer.from((await send("Page.captureScreenshot", { format: "png" })).data, "base64"));
+	const shot = async (name: string) => {
+		const rect = await evaluate(`(() => { const b = document.getElementById('formal-verification').getBoundingClientRect(); return { x: b.left, y: b.top, width: b.width, height: b.height }; })()`);
+		const clip = { ...rect, scale: 1 };
+		await Bun.write(join(OUT, name), Buffer.from((await send("Page.captureScreenshot", { format: "png", clip })).data, "base64"));
+	};
 	const row = `document.querySelector('#formal-tools li')`;
 	const installButton = `[...document.querySelectorAll('#formal-tools li button')].find(b => !b.classList.contains('switch') && !b.classList.contains('info-tip') && !b.hidden && b.offsetParent !== null)`;
 	const facts = () => evaluate(`(() => {
@@ -88,6 +94,7 @@ try {
 		};
 	})()`);
 	const openSettings = async () => {
+		await until("settings toggle wired", `typeof document.getElementById('toggle-settings').onclick === 'function'`);
 		await evaluate(`document.getElementById('settings').hidden || document.getElementById('settings-close').click()`);
 		await evaluate(`document.getElementById('toggle-settings').click()`);
 		await until("settings open", `!document.getElementById('settings').hidden`);
@@ -148,6 +155,13 @@ try {
 } catch (error) {
 	r.error = error instanceof Error ? error.message : String(error);
 	r.pass = false;
+	try {
+		const targets = await (await fetch(`http://127.0.0.1:${readFileSync(join(profile, "DevToolsActivePort"), "utf8").split("\n")[0]}/json/list`)).json() as { type: string; url: string; title: string }[];
+		r.pageAtError = targets.filter((t) => t.type === "page").map((t) => ({ url: t.url.replace(server.webUrl, "<web>"), title: t.title }));
+		r.apiAtError = await (await api("/api/settings/formal-verification")).json();
+		r.chatAtError = await evaluateAtError(`[...document.querySelectorAll('.system, .msg.system, .error')].slice(-3).map(e => e.textContent.trim().slice(0, 200))`);
+		r.rowAtError = await evaluateAtError(`document.querySelector('#formal-tools li')?.innerText`);
+	} catch (debugError) { r.debugError = String(debugError); }
 } finally {
 	await cleanup();
 	r.cleanedUp = !existsSync(profile) && !existsSync(brewDir);

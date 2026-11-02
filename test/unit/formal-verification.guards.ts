@@ -110,6 +110,25 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(events.at(-1)?.tools[0]?.status, "failed");
 		strictEqual(events.at(-1)?.busy, false);
 	}) },
+	{ name: "every-published-state-has-a-newer-revision-than-the-answer-it-follows", run: (m) => inTempDir(async (dir) => {
+		const before = Date.now();
+		const { formal, events } = make(m, dir, deps(m, null));
+		const start = formal.state().revision;
+		ok(start >= before && start <= Date.now(), "the revision starts at the process time, so it grows across a restart");
+		strictEqual(formal.state().revision, start, "reading the state changes nothing");
+		const answer = formal.install("tla-tlc");
+		ok(typeof answer === "object");
+		strictEqual(answer.revision, start + 1);
+		await formal.idle();
+		deepStrictEqual(events.map((s) => s.revision), [start + 1, start + 2, start + 3]);
+		deepStrictEqual(events.map((s) => [s.busy, s.tools[0]?.status]), [[true, "installing"], [true, "failed"], [false, "failed"]]);
+		strictEqual(formal.state().revision, start + 3);
+		const toggled = formal.setTool("tla-tlc", false);
+		ok(typeof toggled === "object");
+		strictEqual(toggled.revision, start + 4);
+		const again = make(m, dir, deps(m, null)).formal;
+		ok(again.state().revision >= start, "a new process does not start below the old one's start");
+	}) },
 	{ name: "the-install-action-installs-with-brew-and-verifies-the-pinned-file", run: (m) => inTempDir(async (dir) => {
 		const fake = fakeBrew(dir);
 		const { formal, events } = make(m, dir, deps(m, fake.brew, JAR, fake.run));

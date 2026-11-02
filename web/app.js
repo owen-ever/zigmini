@@ -2832,8 +2832,19 @@ function renderFormal() {
 	}));
 }
 
+/**
+ * Whether a state from the gateway replaces the shown one (bug 259): the answer to an Install request can arrive after the
+ * events of an install that already ended, so a state with a lower revision than the shown one is dropped. A state without
+ * a revision (an older gateway) always replaces it.
+ */
+function formalStateNewer(current, body) {
+	if (!body || !Array.isArray(body.tools)) return false;
+	if (typeof body.revision !== "number" || typeof current?.revision !== "number") return true;
+	return body.revision >= current.revision;
+}
+
 function applyFormal(body) {
-	if (body && Array.isArray(body.tools)) formal.state = body;
+	if (formalStateNewer(formal.state, body)) formal.state = body;
 	renderFormal();
 }
 

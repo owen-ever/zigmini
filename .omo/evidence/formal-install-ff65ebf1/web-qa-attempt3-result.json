@@ -1,0 +1,78 @@
+{
+  "a-en-desktop-not-installed": {
+    "title": "Formal verification",
+    "overallSwitch": false,
+    "switchesInSection": 1,
+    "rowText": "TLA+ (TLC 1.7.4) · Not installed i Install Checks every execution order of concurrent designs. Install adds Homebrew openjdk@21 and tla2tools.jar.",
+    "install": {
+      "text": "Install",
+      "disabled": false
+    },
+    "rowFits": true,
+    "sectionScrollOverflow": false
+  },
+  "a-en-phone-not-installed": {
+    "title": "Formal verification",
+    "overallSwitch": false,
+    "switchesInSection": 1,
+    "rowText": "TLA+ (TLC 1.7.4) · Not installed i Install Checks every execution order of concurrent designs. Install adds Homebrew openjdk@21 and tla2tools.jar.",
+    "install": {
+      "text": "Install",
+      "disabled": false
+    },
+    "rowFits": true,
+    "sectionScrollOverflow": false
+  },
+  "a-ko-desktop-not-installed": {
+    "title": "형식 검증",
+    "overallSwitch": false,
+    "switchesInSection": 1,
+    "rowText": "TLA+ (TLC 1.7.4) · 설치 안 됨 i 설치 동시 실행 설계의 모든 실행 순서를 검사합니다. 설치하면 Homebrew openjdk@21과 tla2tools.jar를 추가합니다.",
+    "install": {
+      "text": "설치",
+      "disabled": false
+    },
+    "rowFits": true,
+    "sectionScrollOverflow": false
+  },
+  "a-ko-phone-not-installed": {
+    "title": "형식 검증",
+    "overallSwitch": false,
+    "switchesInSection": 1,
+    "rowText": "TLA+ (TLC 1.7.4) · 설치 안 됨 i 설치 동시 실행 설계의 모든 실행 순서를 검사합니다. 설치하면 Homebrew openjdk@21과 tla2tools.jar를 추가합니다.",
+    "install": {
+      "text": "설치",
+      "disabled": false
+    },
+    "rowFits": true,
+    "sectionScrollOverflow": false
+  },
+  "error": "page timeout: brew missing failure",
+  "pass": false,
+  "pageAtError": [
+    {
+      "url": "<web>/",
+      "title": "zigmini gateway"
+    }
+  ],
+  "apiAtError": {
+    "enabled": true,
+    "busy": false,
+    "error": null,
+    "tools": [
+      {
+        "id": "tla-tlc",
+        "label": "TLA+ (TLC 1.7.4)",
+        "description": "동시 실행 설계(세션 교체 등)의 모든 실행 순서를 검사합니다. Homebrew openjdk@21과 tla2tools.jar 1.7.4를 설치합니다.",
+        "enabled": true,
+        "status": "failed",
+        "error": "Homebrew(brew)를 찾지 못했습니다. https://brew.sh 에서 Homebrew를 설치한 뒤 설치를 다시 누르세요."
+      }
+    ]
+  },
+  "chatAtError": [
+    "이 설치에서는 내려받을 앱(APK)이 없습니다."
+  ],
+  "rowAtError": "TLA+ (TLC 1.7.4) · 설치 중…\ni\n\n동시 실행 설계의 모든 실행 순서를 검사합니다. 설치하면 Homebrew openjdk@21과 tla2tools.jar를 추가합니다.",
+  "cleanedUp": true
+}

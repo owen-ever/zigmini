@@ -149,6 +149,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			["install", "install", "installing", null, null, null, null]);
 		strictEqual(formalInstallAction(undefined), null);
 	} },
+	{ name: "an-older-formal-state-never-replaces-a-newer-one", run: (m) => {
+		const { formalStateNewer } = appFunctions<{ formalStateNewer: (current: unknown, body: unknown) => boolean }>(m.app, ["formalStateNewer"], {});
+		// Bug 259: the Install answer (revision 5, installing) arrives after the failure events (6 and 7) and is dropped.
+		const shown = { revision: 7, tools: [] };
+		deepStrictEqual([5, 6, 7, 8].map((revision) => formalStateNewer(shown, { revision, tools: [] })), [false, false, true, true]);
+		strictEqual(formalStateNewer(null, { revision: 1, tools: [] }), true, "the first state is shown");
+		strictEqual(formalStateNewer(shown, { tools: [] }), true, "an older gateway without a revision always replaces it");
+		strictEqual(formalStateNewer({ tools: [] }, { revision: 1, tools: [] }), true);
+		for (const body of [null, undefined, {}, { revision: 9 }, { revision: 9, tools: "x" }]) strictEqual(formalStateNewer(shown, body), false);
+	} },
 	{ name: "a-tool-row-shows-install-only-for-a-not-installed-or-failed-tool-and-locks-its-controls-while-an-install-runs", run: (m) => {
 		english(m);
 		const list = new FakeNode("ul");
@@ -373,6 +383,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/app.js", anchor: "function formalToolDetail(" },
 	{ file: "web/app.js", anchor: "function formalToolSummary(" },
 	{ file: "web/app.js", anchor: "function formalInstallAction(" },
+	{ file: "web/app.js", anchor: "function formalStateNewer(" },
 	{ file: "web/app.js", anchor: "function renderFormal(" },
 	{ file: "web/app.js", anchor: "async function installFormal(" },
 	{ file: "web/app.js", anchor: "function setMicState(" },
