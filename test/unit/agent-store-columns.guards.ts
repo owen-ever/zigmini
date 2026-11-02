@@ -1,4 +1,4 @@
-import { deepStrictEqual, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, strictEqual, throws } from "node:assert/strict";
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -48,13 +48,13 @@ export const STORE_GUARDS: readonly Guard<Modules>[] = [
 				// When: Store opens it.
 				const store = new m.store.Store(dir);
 				try {
-					// Then: the old row reads as a plain conversation (no migration of persona_id) and new rows use agent_id.
+					// Then: legacy bindings migrate and new rows use agent_id.
 					deepStrictEqual(store.getConversation("old"), {
-						id: "old", title: "Old", threadId: null, createdAt: "2026-10-30T00:00:00.000Z", agentId: null,
+						id: "old", title: "Old", threadId: null, createdAt: "2026-10-30T00:00:00.000Z", agentId: "p1",
 					});
 					strictEqual(store.createConversation("new", "New", "a1").agentId, "a1");
 					deepStrictEqual(store.listConversations(false).map((conv) => [conv.id, conv.agentId]).filter(([id]) => id !== "main"),
-						[["old", null], ["new", "a1"]]);
+						[["old", "p1"], ["new", "a1"]]);
 				} finally {
 					store.close();
 				}
@@ -127,6 +127,7 @@ export const STORE_GUARDS: readonly Guard<Modules>[] = [
 				try {
 					strictEqual(store.createConversation("ordinary", "Ordinary").agentId, null);
 					strictEqual(store.createConversation("agent", "Agent", "agent-one").agentId, "agent-one");
+					throws(() => store.createConversation("second", "Second", "agent-one"), /agent_conversation_exists/);
 					// When: an existing id is created again with a different title and binding.
 					const duplicate = store.createConversation("agent", "Replacement", "agent-two");
 					// Then: INSERT OR IGNORE semantics preserve the original binding and title.

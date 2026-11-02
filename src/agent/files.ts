@@ -4,6 +4,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { runtimePaths, type Env } from "../runtime/paths.ts";
 import { say, type Text } from "../server-text.ts";
 import { parseAgentDefinition, AgentDefinitionError, serializeAgentDefinition, type AgentDefinition } from "./definition.ts";
+import { migrateLegacyAgentFiles } from "./legacy-files.ts";
 
 export function agentTrashEntry(id: string, timestamp: string): string {
 	return `${id}-${timestamp}`;
@@ -41,6 +42,7 @@ export class AgentFileStore {
 		mkdirSync(root, { recursive: true });
 		if (lstatSync(root).isSymbolicLink()) throw new AgentFileError("path", "Agent root cannot be a symlink");
 		this.root = realpathSync(root);
+		migrateLegacyAgentFiles(this.root);
 	}
 
 	/** Check existing ancestors too, so a missing child cannot bypass a symlink check. */
