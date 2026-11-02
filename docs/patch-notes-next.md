@@ -346,6 +346,7 @@
 - **영향:** dev 머지 전 test:all이 같은 코드에서 성공·실패할 수 있습니다. 제품 업데이트 때 이전 브리지가 늦게 끝나는지는 확인하지 않았습니다.
 - **담당:** 미배정(발견: 작업 599504c1). **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** `.omo/evidence/read-label-599504c1/test-all-run4-omo5151.txt`(계약 197 통과, 1 건너뜀, 1 실패), `update-restart-continuity-rerun.txt`(2 통과, 0 실패). 작업 ff65ebf1(2026-11-02 16:10 KST, 최신 dev를 합친 트리)에서도 같은 파일의 두 시험("bug 118: a restarted gateway waits out ..." 포함)이 약 33초에서 함께 실패했고, 파일만 다시 돌리면 2 통과, 0 실패였습니다: `.omo/evidence/formal-install-ff65ebf1/test-all-merged.txt`(단위 3451/0, 계약 196 통과, 1 건너뜀, 2 실패), `update-restart-continuity-rerun.txt`.
+- **추가 근거(작업 a982925d, 2026-11-02):** 문서만 바꾼 같은 트리에서 같은 엔진으로 test:all을 세 번 돌렸습니다. 단위 테스트는 세 번 모두 3391 통과, 0 실패입니다. 계약 테스트는 매번 1~2건이 고정 대기 한도에서 실패했습니다. 같은 파일의 "bug 118: a restarted gateway waits out the previous OMO host's session claim instead of failing the turn"과 이 항목의 시험이 `old bridge exit did not complete within 30000ms`로 실패했습니다(`update-restart-continuity.contract.test.ts:182,257`). 같은 형태로 `reopened-question.contract.test.ts`의 "a session the new engine host reopened without a connection asks one structured question, like a fresh session"이 두 번 `successor reopened the parked session did not complete within 60000ms`로 실패했습니다(`:27`). 이 시험은 따로 돌리면 8초에 통과합니다. 다른 작업의 무거운 명령이 끝난 뒤 시작한 실행도 실패했고, 그때 맥의 부하 평균은 6~8이었습니다. 실행 기록에는 홈 절대경로가 있어 저장소에 넣지 않았습니다.
 
 ### 261. 개선 254 이전 시험 설치의 페르소나 대화가 일반 대화로 내려가고 에이전트가 사라짐
 
