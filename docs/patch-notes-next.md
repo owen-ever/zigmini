@@ -401,6 +401,18 @@
 - **담당:** 작업 97bcb33b. **예정 버전:** 1.0.0-beta.1 다음 버전. **상태:** 수정 완료·배포 대기(운영에 적용하려면 새 버전 배포가 필요합니다).
 - **근거:** `src/security/baseline.ts:88`, `src/security/repo-scan.ts:345`, 2026-11-03 KST `zigmini scan .` 출력("검사 오류: baseline_empty"), 웹 설정 "보안 기준" 화면.
 
+### 269. dev의 뮤테이션 시험 4개 파일이 항상 실패함
+
+- **증상(2026-11-03 KST 확인):** `bun run test:mutation`이 147개 파일 중 4개 실패로 끝납니다. 바꾸지 않은 origin/dev `c069c32a`에서 같은 시드로 다시 돌려도 같은 4개가 같은 이유로 실패합니다.
+  - `test/mutation/agent-name.test.ts`(시드 1748339081): 변이 `src/profile.ts` `return ownAgentName(value) || defaultAgentName();` 삭제가 살아남습니다.
+  - `test/mutation/security-check.test.ts`(시드 1166786056): 변이 `src/security-allow.ts` `start >= match.index` 비교 뒤집기가 살아남습니다.
+  - `test/mutation/release-publish.test.ts`(시드 42281638): 대조 실행이 `mutation_control_killed`로 끝납니다. 복사본에 `src/security/repo-scan.ts`가 없습니다.
+  - `test/mutation/security-web.test.ts`(시드 256994118): 대조 실행이 `mutation_control_killed`로 끝납니다. 복사본에 `web/i18n.js`가 없습니다.
+- **원인:** 뒤의 두 파일은 뮤테이션 시험의 복사 목록(`copy`)에 새로 생긴 import 대상이 빠졌습니다(확인됨, 오류 문구). 앞의 두 파일은 guard가 해당 변이를 잡지 못합니다(확인됨). 언제 생겼는지는 확인하지 않았습니다.
+- **영향 범위:** 모든 작업의 dev 머지 전 뮤테이션 검사가 이 4개 때문에 실패합니다. 제품 동작은 바뀌지 않습니다.
+- **담당:** 미배정(발견: 작업 97bcb33b). **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** origin/dev `c069c32a`에서 위 시드로 다시 실행한 결과. `test/fixtures/mutation.ts:299`(`mutation_control_killed`).
+
 ## 버그: 0.9.0-beta.1 업데이트 실패 조사
 
 핫픽스 작업 b7a3c601은 214-216의 코드 수정과 스키마 10 후보 검사를 진행했습니다.
