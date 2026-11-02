@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { type LaunchdContext, type LaunchdDeps, restartCommand, startCommand, statusCommand, stopCommand, systemContext, systemDeps, UPDATER_COMMAND } from "./launchd.ts";
 import { cliGate, consentCommand, consentSummary, EXIT_DECLINED, loadNotice } from "../consent/consent.ts";
 import { installKind } from "../runtime/install-kind.ts";
+import { rulesCommand } from "./rules.ts";
 import { doctorCommand, systemDoctorDeps } from "./doctor.ts";
 import { setupCommand, stdinPrompt, systemSetupDeps } from "./setup.ts";
 import { pairCommand } from "./pair.ts";
@@ -107,6 +108,10 @@ if (import.meta.main) {
 	const notice = () => loadNotice();
 	const hint = setupHint(argv[0], ctx.paths.home, kind);
 	if (hint !== null) deps.err(`${hint}\n\n`);
+	if (argv[0] === "rules") {
+		const lang = resolveLanguage(ctx.paths.home, ctx.env);
+		process.exit(rulesCommand(argv.slice(1), { home: ctx.paths.home, lang: lang === "en" ? "en" : "ko", out: deps.out, err: deps.err }));
+	}
 	if (argv[0] === "consent") {
 		if (argv.length !== 1) {
 			deps.err(`잘못된 인자: ${argv.join(" ")}\n\n${HELP}`);

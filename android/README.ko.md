@@ -33,6 +33,8 @@
 
 1.0.0-beta.1(`versionCode` 30)은 설명 창이 있는 설정 스위치, 형식 검증 도구별 설치 버튼, 보안 설정의 기준 항목 목록, 화면 언어 설정, 닫기 버튼이 있는 전체 높이 쪽지를 더합니다. 릴리스 노트: [docs/releases/1.0.0-beta.1.ko.md](../docs/releases/1.0.0-beta.1.ko.md).
 
+1.0.0-beta.2(`versionCode` 31)는 게이트웨이 핫픽스입니다. 앱 동작은 바뀌지 않습니다. 릴리스 노트: [docs/releases/1.0.0-beta.2.ko.md](../docs/releases/1.0.0-beta.2.ko.md).
+
 ## 빌드 (도커 안에서만)
 
 ```sh

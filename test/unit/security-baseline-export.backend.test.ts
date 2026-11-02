@@ -8,7 +8,8 @@ import { defaultChecker, handleHeld, handleSecurityAllowedValues, MessageGuard }
 import { Store } from "../../src/store.ts";
 
 function emptyExport(path: string): BaselineFile {
-	expect(readBaseline({ kind: "baseline", path, explicit: true })).toEqual({ ok: false, error: "empty" });
+	// Bug 268: no added terms, but the automatic account term makes the export usable.
+	expect(readBaseline({ kind: "baseline", path, explicit: true }).ok).toBe(true);
 	return JSON.parse(fs.readFileSync(path, "utf8"));
 }
 

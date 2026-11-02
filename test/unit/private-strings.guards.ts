@@ -488,10 +488,14 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 			writeFileSync(path, text);
 			throws(() => ps.loadPrivateSet(legacyListSource(path), hashes, { home: HOME, user: "PlorBin" }), empty);
 		}
-		// JSON's existing empty result must use the same typed exit code.
-		writeBaselineAtomic(path, { schemaVersion: 1, baselineId: "fixture", revision: 0, terms: [], home: HOME, user: "fixture",
-			allow: [], exportedAt: "2000-01-01T00:00:00Z", gatewayVersion: "0.0.0" });
+		// JSON's empty result (no added term and no automatic account term) must use the same typed exit code.
+		const json = { schemaVersion: 1 as const, baselineId: "fixture", revision: 0, terms: [], home: HOME, user: "",
+			allow: [], exportedAt: "2000-01-01T00:00:00Z", gatewayVersion: "0.0.0" };
+		writeBaselineAtomic(path, json);
 		throws(() => ps.loadPrivateSet({ kind: "baseline", path, explicit: true }, hashes), empty);
+		// Bug 268: the automatic account item alone is a usable baseline, and the machine term is scanned.
+		writeBaselineAtomic(path, { ...json, user: "fixture" });
+		deepStrictEqual(ps.loadPrivateSet({ kind: "baseline", path, explicit: true }, hashes, { home: HOME, user: "PlorBin" }).terms, ["plorbin"]);
 		deepStrictEqual(ps.loadPrivateSet(hashOnlySource(), hashes, { home: HOME, user: "PlorBin" }).terms, ["plorbin"]);
 	}) },
 	{ name: "f2-unsupported-zip-method-errors-never-contain-entry-values", run: ({ ps }) => {
