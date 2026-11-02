@@ -391,6 +391,28 @@
 - **담당:** 미배정(발견: 작업 af527487). **예정 버전:** 1.0.0-beta.1 다음 버전. **상태:** 미착수.
 - **근거:** `web/reference.js:161-166`, `web/i18n/reference.js:9-10,21-22`, `web/i18n.js:28-57`, `git show --stat 66843cf8`, `git log --oneline -- web/reference.js`(마지막 `045d2836`).
 
+### 268. 추가 용어가 0개인 보안 기준 파일을 거부해 저장소 보안검사가 항상 실패함
+
+- **증상(2026-11-03 KST 확인, 운영 설치본):** 웹 설정 "보안 기준" 화면에는 자동 항목 2개(홈 폴더 경로, 계정 이름)가 있고 "추가한 용어가 없습니다"로 표시됩니다. 이 상태에서 `zigmini scan .`은 "검사 오류: baseline_empty", 상태 `not_scanned`로 끝납니다. 기준 파일 `~/.zigmini/secrets/security-baseline.json`에는 `home`, `user` 필드가 있고 `terms`는 0개, `allow`는 0개입니다.
+- **원인(확인됨, 코드):** 기준 파일 해석 함수가 `if (input.terms.length === 0) return { ok: false, error: "empty" };`로 추가 용어가 0개면 자동 항목(`home`, `user`)이 있어도 기준을 거부합니다(`src/security/baseline.ts:88`, origin/dev `c069c32a`, 설치본도 같은 조건). 옛 평문 목록 경로에도 같은 0개 거부가 있습니다(`src/security/repo-scan.ts:345`, `private_scan_baseline_empty`).
+- **이전 설명의 누락:** 취소된 작업 5b033487은 이 결과를 "DB에 검사어가 하나도 없어 빈 기준 파일을 썼다"고 설명했습니다. 자동 항목이 있다는 점을 빠뜨린 설명입니다.
+- **영향 범위:** 추가 용어를 등록하지 않은 설치(새 사용자 포함)는 저장소 보안검사(`zigmini scan`)가 항상 실패합니다. 그래서 그 설치에서는 dev 머지 전 보안검사를 통과시킬 수 없습니다.
+- **수정:** 기준 파일 해석은 추가 용어가 0개여도 자동 계정 이름 항목(`machineTerms`, 3자 이상)이 있으면 기준을 받습니다. 두 가지가 모두 없을 때만 `empty`로 거부합니다. `zigmini scan`과 저장소 검사(`loadPrivateSet`)는 이 해석 결과를 그대로 씁니다. 홈 폴더 경로는 기준과 관계없이 `user-home-path` 규칙이 찾습니다. 옛 평문 목록(`repo-scan.ts:345`, `cli/scan.ts:186`)은 자동 항목을 담지 않는 형식이라서 바꾸지 않았습니다.
+- **담당:** 작업 97bcb33b. **예정 버전:** 1.0.0-beta.1 다음 버전. **상태:** 수정 완료·배포 대기(운영에 적용하려면 새 버전 배포가 필요합니다).
+- **근거:** `src/security/baseline.ts:88`, `src/security/repo-scan.ts:345`, 2026-11-03 KST `zigmini scan .` 출력("검사 오류: baseline_empty"), 웹 설정 "보안 기준" 화면.
+
+### 269. dev의 뮤테이션 시험 4개 파일이 항상 실패함
+
+- **증상(2026-11-03 KST 확인):** `bun run test:mutation`이 147개 파일 중 4개 실패로 끝납니다. 바꾸지 않은 origin/dev `c069c32a`에서 같은 시드로 다시 돌려도 같은 4개가 같은 이유로 실패합니다.
+  - `test/mutation/agent-name.test.ts`(시드 1748339081): 변이 `src/profile.ts` `return ownAgentName(value) || defaultAgentName();` 삭제가 살아남습니다.
+  - `test/mutation/security-check.test.ts`(시드 1166786056): 변이 `src/security-allow.ts` `start >= match.index` 비교 뒤집기가 살아남습니다.
+  - `test/mutation/release-publish.test.ts`(시드 42281638): 대조 실행이 `mutation_control_killed`로 끝납니다. 복사본에 `src/security/repo-scan.ts`가 없습니다.
+  - `test/mutation/security-web.test.ts`(시드 256994118): 대조 실행이 `mutation_control_killed`로 끝납니다. 복사본에 `web/i18n.js`가 없습니다.
+- **원인:** 뒤의 두 파일은 뮤테이션 시험의 복사 목록(`copy`)에 새로 생긴 import 대상이 빠졌습니다(확인됨, 오류 문구). 앞의 두 파일은 guard가 해당 변이를 잡지 못합니다(확인됨). 언제 생겼는지는 확인하지 않았습니다.
+- **영향 범위:** 모든 작업의 dev 머지 전 뮤테이션 검사가 이 4개 때문에 실패합니다. 제품 동작은 바뀌지 않습니다.
+- **담당:** 미배정(발견: 작업 97bcb33b). **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** origin/dev `c069c32a`에서 위 시드로 다시 실행한 결과. `test/fixtures/mutation.ts:299`(`mutation_control_killed`).
+
 ## 버그: 0.9.0-beta.1 업데이트 실패 조사
 
 핫픽스 작업 b7a3c601은 214-216의 코드 수정과 스키마 10 후보 검사를 진행했습니다.

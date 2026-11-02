@@ -127,7 +127,7 @@ export const BASELINE_GUARDS: readonly Guard<Modules>[] = [
 				const path = join(dir, `${selection}-${empty}.json`);
 				if (empty) {
 					if (selection === "legacy") fs.writeFileSync(path, "# no terms\n\n");
-					else put(path, { ...fixture(), terms: [] });
+					else put(path, { ...fixture(), terms: [], user: "" });
 				}
 				const env: Env = { ...base, ZIGMINI_PRIVATE_STRINGS: selection === "legacy" ? path : legacy,
 					...(selection === "environment" ? { ZGW_SECURITY_BASELINE_FILE: path } : {}) };
@@ -136,7 +136,7 @@ export const BASELINE_GUARDS: readonly Guard<Modules>[] = [
 				}
 				if (selection === "runtime") {
 					fs.rmSync(runtime, { force: true });
-					if (empty) put(runtime, { ...fixture(), terms: [] });
+					if (empty) put(runtime, { ...fixture(), terms: [], user: "" });
 					else fs.unlinkSync(legacy);
 				}
 				const h = run(scan, env, selection === "flag" ? ["--baseline", path] : []);

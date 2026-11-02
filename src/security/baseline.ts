@@ -4,6 +4,7 @@ import {
 	mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync,
 } from "node:fs";
 import { securityBaselinePaths, type Env, type RuntimePaths } from "../runtime/paths.ts";
+import { machineTerms } from "./terms.ts";
 
 export const SCHEMA_VERSION = 1;
 
@@ -85,7 +86,8 @@ export function parseBaseline(text: string): BaselineResult {
 		}
 		allow.push({ value: entry.value, scopes: entry.scopes });
 	}
-	if (input.terms.length === 0) return { ok: false, error: "empty" };
+	// Bug 268: the automatic account term alone is a usable baseline; reject only when no term of either kind exists.
+	if (input.terms.length === 0 && machineTerms({ home: input.home, user: input.user }).terms.length === 0) return { ok: false, error: "empty" };
 	return { ok: true, file: {
 		schemaVersion: input.schemaVersion, baselineId: input.baselineId, revision: input.revision,
 		terms: input.terms, home: input.home, user: input.user, allow,

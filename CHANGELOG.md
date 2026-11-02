@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix (bug 268): a security baseline file with zero added terms is now accepted when it has the automatic account-name item, so `zigmini scan` and the repository security check work on installs (including new ones) that never added a term. It still fails with `baseline_empty` only when neither an added term nor an automatic account term exists. The old plain-text list is unchanged. No migration needed; installs get the fix with the next gateway release.
 - Agent rules: each item of the common rules (`assets/agent/gateway-rules.md`) now has a fixed id. An item of `~/.zigmini/rules.md` with `<!--replaces:<id>-->` replaces that whole common item, so the same rule is not sent twice. Items without it are appended as before. New CLI `zigmini rules [check]`; `zigmini doctor` warns about ids the common rules no longer have. Common rules 6 (precomment), 9 (browser order), 15 (work watch) and 17 (writing principles) take over details that were kept per installation. Compatible: existing `rules.md` files work unchanged.
 - Docs only: the patch notes record bug 267. On the web, after a language change the "참조"/"Reference" button on messages drawn earlier keeps the old language, because the button has no `data-i18n` key (since improvement 252, not caused by the bug 260 fix). No change to the gateway, app or CLI behavior.
 

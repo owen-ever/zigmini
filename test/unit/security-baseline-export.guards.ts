@@ -28,8 +28,8 @@ function withStore(m: Modules, run: (store: Store, secrets: string) => void): vo
 function read(m: Modules, secrets: string): BaselineFile {
 	const file: BaselineFile = JSON.parse(fs.readFileSync(join(secrets, "security-baseline.json"), "utf8"));
 	const result = m.baseline.readBaseline({ kind: "baseline", path: join(secrets, "security-baseline.json"), explicit: true });
-	if (file.terms.length === 0) deepStrictEqual(result, { ok: false, error: "empty" });
-	else { ok(result.ok); deepStrictEqual(result.file, file); }
+	// Bug 268: the automatic account term keeps an export without added terms usable.
+	ok(result.ok); deepStrictEqual(result.file, file);
 	return file;
 }
 
@@ -51,7 +51,7 @@ function remember(store: Store, value: string): string {
 const deps = { home: HOME, user: USER, now: () => new Date(AT) };
 
 export const EXPORT_GUARDS: readonly Guard<Modules>[] = [
-	{ name: "f4-empty-export-roundtrip-fails-closed-until-explicit-term", run: async (m) => {
+	{ name: "bug268-export-without-added-terms-scans-automatic-items", run: async (m) => {
 		const dir = fs.mkdtempSync(join(tmpdir(), "zgw-baseline-roundtrip-"));
 		const store = new m.storage.Store(join(dir, "data"));
 		try {
@@ -70,19 +70,21 @@ export const EXPORT_GUARDS: readonly Guard<Modules>[] = [
 					scan: async (_input, _target, baseline) => {
 						const hits = ps.scanBytes("fixture.txt", new TextEncoder().encode(USER), { terms: baseline.terms, hashes: new Set() });
 						deepStrictEqual(hits.map(({ rule }) => rule), ["private-list"]);
+						const home = ps.scanBytes("home.txt", new TextEncoder().encode(`${HOME}/notes`), { terms: baseline.terms, hashes: new Set() });
+						ok(home.some(({ rule }) => rule === "user-home-path"));
 						return { counts: { total: hits.length } };
 					},
 				});
 			};
 			// An existing selected export must not fall back to the populated legacy list.
-			deepStrictEqual(m.baseline.readBaseline({ kind: "baseline", path, explicit: false }), { ok: false, error: "empty" });
-			strictEqual(await run(), 3);
+			strictEqual(m.baseline.readBaseline({ kind: "baseline", path, explicit: false }).ok, true);
+			strictEqual(await run(), 1); // Bug 268: no added terms, yet the automatic account term and home path are found.
 			const added = service.addTerm("zorblax", 0);
 			strictEqual(m.baseline.readBaseline({ kind: "baseline", path, explicit: false }).ok, true);
 			strictEqual(await run(), 1); // Scanning proceeds and the automatic machine term remains protected.
 			service.removeTerm(added.term.id, 1);
-			deepStrictEqual(m.baseline.readBaseline({ kind: "baseline", path, explicit: false }), { ok: false, error: "empty" });
-			strictEqual(await run(), 3);
+			strictEqual(m.baseline.readBaseline({ kind: "baseline", path, explicit: false }).ok, true);
+			strictEqual(await run(), 1);
 		} finally { store.close(); fs.rmSync(dir, { recursive: true, force: true }); }
 	} },
 	{ name: "startup-exports-only-into-selected-home-with-private-modes", run: (m) => withStore(m, (store, secrets) => {
