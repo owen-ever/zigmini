@@ -138,3 +138,12 @@ Branch: Terra commit `7d6351ff`, latest-dev merge `ba6b4392` (origin/dev `d074c9
 - Terra mutation sentinel in this run: passed (no failure reported for `engine-5151-terra.test.ts`).
 - `zigmini scan <worktree>`: exit 0, 0 findings, baseline revision 4, freshness verified.
 - Decision: per the exception rule, any failure outside the allowed list stops the merge. No dev merge, no push.
+
+## Exception extended (user decision "두 버그를 작업 예정에 추가하고 이번은 예외로 설정", 2026-11-03)
+
+- Bugs 276 and 277 are recorded in `docs/patch-notes-next.md` (status 미착수, owner 미배정) as scheduled work.
+- They are added to this one-time exception list: contract 264; mutation 246, 247, 269, 271, 274, 275, 276, 277.
+  - `mutation-runner.test.ts` seed 1440735894 (failing sweep script-run seed 1658671972) - bug 276.
+  - `ui-language.test.ts` seed 2069510751 - bug 277.
+- Gates were not rerun (user instruction). origin/dev was still `d074c9f2`, the tested base, at merge time.
+- Decision: merge feat/gpt61-terra into dev and push origin dev and the branch.
