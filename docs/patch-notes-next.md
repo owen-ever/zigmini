@@ -147,6 +147,14 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/mutation-bugs-d2fdacd8/mutation-full/`의 required-question-resume 시드 269062446 결과(커밋본은 `~`로 고침), 보안검사 실패 기록 `.omo/evidence/mutation-bugs-d2fdacd8/mutation-full.md`.
 
+### 270. 맥에 부하가 높을 때 test:all의 시간 한도 시험이 실행마다 다른 항목으로 실패함
+
+- **증상:** 2026-11-03 작업 88b2c56f가 같은 트리에서 `test:all`을 세 번 돌렸습니다(load average 약 5~9). 실패 항목이 매번 달랐습니다. 1) `test/unit/decision-reconcile.test.ts:43` 평균 150.6ms(한도 100ms). 2) `test/contract/reopened-rotation.contract.test.ts` 2건이 60초 대기 초과(`open_failed: session_held`). 같은 파일만 다시 돌리면 2 통과 0 실패입니다. 3) 계약 시험 "bug 118: a restarted gateway waits out the previous OMO host's session claim"이 실패했습니다(세 번째 실행, 3462 단위 통과, 계약 197 통과 1 실패).
+- **원인(추정):** 다른 작업의 무거운 명령과 동시에 돌 때 고정 시간 한도나 엔진 세션 점유 해제 대기가 맞지 않습니다. 변경 파일(`src/usage.ts`)과 관련이 없습니다.
+- **영향 범위:** dev 머지 전 `test:all`을 한 번에 통과시키기 어렵습니다. 제품 동작 변경은 확인되지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 88b2c56f의 test:all 로그 3개(2026-11-03 KST 오전, 커밋하지 않은 임시 로그), 단독 재실행 로그.
+
 ### 235. 모든 계정 차단 오류에 보존한 원래 오류를 사용량 집계와 압축 진단이 읽지 않음
 
 - **증상:** 버그 234 수정으로 `AllAccountsBlockedError.original`에 원래 오류(`ClassifiedSdkError`, 그 안에 SDK 실패)가 남습니다. 그러나 (1) 실패한 요청의 청구 사용량을 읽는 `sdkResultFailureUsage`는 한 단계 `.original`만 봅니다. 두 단계인 이 경우 사용량을 집계하지 않습니다. (2) 압축 실패 기록은 여전히 일반 "모든 계정 차단" 안내만 남기고 원래 제공자 문구는 남기지 않습니다.

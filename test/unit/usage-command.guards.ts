@@ -79,6 +79,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([failed?.status, failed?.detail, failed?.windows], ["failed", "HTTP 500", []]);
 		deepStrictEqual([blank?.status, blank?.detail], ["failed", "응답에 사용량 없음"]);
 	} },
+	{ name: "rate-limited-keeps-last-windows", run: async ({ usage }) => {
+		let status = 200;
+		const { fetch } = fake(() => Response.json(XAI_BODY, { status }));
+		const last = new Map();
+		const auth = { xai: { accounts: [{ name: "a", access: "t" }, { name: "b", access: "t" }] } };
+		await usage.collectUsage({ xai: { accounts: [{ name: "a", access: "t" }] } }, null, NOW, { fetch, endpoints: ENDPOINTS }, last);
+		status = 429;
+		const rows = await usage.collectUsage(auth, null, NOW, { fetch, endpoints: ENDPOINTS }, last);
+		deepStrictEqual(rows.map((row) => [row.slot, row.status, row.detail, row.windows]), [["a", "limited", "HTTP 429", [XAI_WINDOW]], ["b", "failed", "HTTP 429", []]]);
+		deepStrictEqual(usage.formatUsageReport(rows, "UTC").split("\n").slice(1), ["· a (xai): 7d 남음 70% (초기화 10/19 00:00) · 한도 도달 (HTTP 429)", "· b (xai): 조회 실패 (HTTP 429)"]);
+		const [again] = await usage.collectUsage(auth, null, NOW, { fetch, endpoints: ENDPOINTS }, last);
+		deepStrictEqual(again?.windows, [XAI_WINDOW]);
+	} },
 	{ name: "timeout-abort-and-connection-errors", run: async ({ usage }) => {
 		const details: (string | undefined)[] = [];
 		for (const error of [new DOMException("t", "TimeoutError"), new DOMException("a", "AbortError"), new TypeError("refused"), "plain string"]) {
