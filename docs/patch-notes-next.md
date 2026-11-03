@@ -124,6 +124,8 @@
 | 273 | [Android 에이전트 변이 시험의 JVM 감시가 실패함](#273-android-에이전트-변이-시험의-jvm-감시가-실패함) | 미착수 | 미정 | 미배정 |
 | 274 | [에이전트 규칙 변이 시험에서 매핑·로그 변이 7개가 살아남음](#274-에이전트-규칙-변이-시험에서-매핑로그-변이-7개가-살아남음) | 미착수 | 미정 | 미배정 |
 | 275 | [형식 검증 변이 시험에서 상태 발행 변이 1개가 살아남음](#275-형식-검증-변이-시험에서-상태-발행-변이-1개가-살아남음) | 미착수 | 미정 | 미배정 |
+| 276 | [mutation-runner 변이 시험이 TypeScript 비-null 단언 `!` 제거를 살아남은 변이로 셈](#276-mutation-runner-변이-시험이-typescript-비-null-단언--제거를-살아남은-변이로-셈) | 미착수 | 미정 | 미배정 |
+| 277 | [ui-language 변이 시험에서 i18n 루트 판별 변이 1개가 살아남음](#277-ui-language-변이-시험에서-i18n-루트-판별-변이-1개가-살아남음) | 미착수 | 미정 | 미배정 |
 
 ### 273. Android 에이전트 변이 시험의 JVM 감시가 실패함
 
@@ -148,6 +150,24 @@
 - **영향 범위:** 전체 변이 검사의 통과 및 dev 머지 조건입니다. Terra 작업은 형식 검증 코드와 해당 변이 guard를 바꾸지 않았습니다. 제품 동작 변경은 확인되지 않았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/terra-a1a2d1eb/mutation-final/2026-11-03T015627.031Z-formal-verification-seed1779452542.json`, `test/mutation/formal-verification.test.ts`.
+
+### 276. mutation-runner 변이 시험이 TypeScript 비-null 단언 `!` 제거를 살아남은 변이로 셈
+
+- **증상:** 2026-11-03 작업 terra-a1a2d1eb의 dev 예외 머지 검사에서 `mutation-runner.test.ts`의 `script-run` 묶음이 시드 `1658671972`로 2개 중 1개만 잡았습니다(파일 실패 보고 시드는 첫 묶음 시드 `1440735894`). 살아남은 변이는 `scripts/mutation-run.ts:109`의 `process.getuid!()`를 `process.getuid()`로 바꾼 `negation-removal`입니다.
+- **원인(확인됨):** 이 `!`는 TypeScript 비-null 단언이라 실행 코드가 같습니다(동등 변이). 변이 연산자가 논리 부정이 아닌 `!`도 고르고, 이 파일의 동등 변이 제외 목록에 없습니다.
+- **재현(확인됨):** Terra를 포함하지 않은 깨끗한 origin/dev `d074c9f2` 사본에서 같은 시드로 같은 변이가 살아남아 같은 파일이 실패했습니다.
+- **영향 범위:** 시드에 따라 전체 변이 검사가 실패합니다. 제품 동작 영향은 없습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/terra-a1a2d1eb/mutation-exception/2026-11-03T031509.449Z-mutation-runner-script-run-seed1658671972.json`, `test/mutation/mutation-runner.test.ts:49`.
+
+### 277. ui-language 변이 시험에서 i18n 루트 판별 변이 1개가 살아남음
+
+- **증상:** 같은 검사에서 `ui-language.test.ts`가 시드 `2069510751`로 12개 중 11개만 잡았습니다. `web/i18n.js:47`의 `typeof root.matches === "function" && root.matches(SELECTOR)`에서 `&&`를 `||`로 바꾼 변이가 살아남았습니다.
+- **원인(확인됨):** 현재 guard가 `matches` 함수가 있으나 선택자에 맞지 않는 루트를 번역하지 않는지 관찰하지 않습니다.
+- **재현(확인됨):** 깨끗한 origin/dev `d074c9f2` 사본에서 같은 시드로 11/12, 같은 파일 실패.
+- **영향 범위:** 전체 변이 검사의 통과 조건. 제품 동작 변경은 확인되지 않았습니다. Terra 작업은 이 파일들을 바꾸지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/terra-a1a2d1eb/mutation-exception/2026-11-03T031733.799Z-ui-language-seed2069510751.json`, `test/mutation/ui-language.test.ts`.
 
 ### 245. agent-android 변이 시험이 Android 빌드 도구 이미지가 없는 맥에서 대조 실행 전에 실패함
 

@@ -119,3 +119,22 @@ in-memory test credentials. They do not make subscription or paid model calls.
   `MUTATION_FILE_FAILED file=agent-rules.test.ts seed=426242316`.
   These were from the earlier preliminary run. The final fresh run above is the
   required gate result. No failure was waived.
+
+## Exception attempt (user decision "dev 머지: 예외 허가 머지", 2026-11-03)
+
+Allowed failures: contract bug 264; mutation bugs 246, 247, 269, 271, 274, 275.
+Branch: Terra commit `7d6351ff`, latest-dev merge `ba6b4392` (origin/dev `d074c9f2`).
+
+- Isolated `5.1.51-zgw.4` rebuild on the merged tree: passed (71 hash pairs, registries, both bundles, RPC smoke, 0 model calls).
+- `test:all` (clean env, heavy slot, once): exit 1. Typecheck passed; unit 3468 run, 0 failed; contract 197 pass, 1 skip, 1 fail:
+  "bug 118: a restarted gateway waits out the previous OMO host's session claim instead of failing the turn" (bug 264 class). Allowed.
+- `test:mutation` (clean env, heavy slot, once): exit 1; 149 files, 144 passed, 5 failed, 0 timed out:
+  - `agent-rules.test.ts` seed 1302068666 - bug 274, allowed.
+  - `release-publish.test.ts` seed 905059851 - bugs 247/269, allowed.
+  - `security-web.test.ts` seed 883820203 - bug 269, allowed.
+  - `mutation-runner.test.ts` seed 1440735894 (failing sweep script-run seed 1658671972) - NOT allowed; recorded as bug 276.
+  - `ui-language.test.ts` seed 2069510751 - NOT allowed; recorded as bug 277.
+- Both non-allowed failures reproduce with the same seeds on a clean origin/dev `d074c9f2` copy (no Terra). Terra did not change those files.
+- Terra mutation sentinel in this run: passed (no failure reported for `engine-5151-terra.test.ts`).
+- `zigmini scan <worktree>`: exit 0, 0 findings, baseline revision 4, freshness verified.
+- Decision: per the exception rule, any failure outside the allowed list stops the merge. No dev merge, no push.

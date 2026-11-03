@@ -1,0 +1,187 @@
+{
+  "target": "profile default names (src/profile.ts, web/profile.js)",
+  "seed": 1626991308,
+  "count": 16,
+  "candidates": 51,
+  "excluded": {},
+  "ms": 1366,
+  "results": [
+    {
+      "id": "src/profile.ts#logical-flip#0#return ownNickname(value) || defaultNickname();",
+      "file": "src/profile.ts",
+      "line": 51,
+      "operator": "logical-flip",
+      "before": "\treturn ownNickname(value) || defaultNickname();",
+      "after": "\treturn ownNickname(value) && defaultNickname();",
+      "killedBy": "server-defaults-follow-the-saved-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/profile.js#statement-deletion#0#return name && agentNameFits(name) ? name : DEFAULT_AGENT_NAME;",
+      "file": "web/profile.js",
+      "line": 70,
+      "operator": "statement-deletion",
+      "before": "\treturn name && agentNameFits(name) ? name : DEFAULT_AGENT_NAME;",
+      "after": "",
+      "killedBy": "web-a-cached-nickname-default-reads-as-the-current-default-and-a-cached-agent-name-stays: null",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/profile.ts#logical-flip#0#if (nickname !== undefined && typeof nickname !== \"string\") return { error: \"nickname_required\" };",
+      "file": "src/profile.ts",
+      "line": 98,
+      "operator": "logical-flip",
+      "before": "\tif (nickname !== undefined && typeof nickname !== \"string\") return { error: \"nickname_required\" };",
+      "after": "\tif (nickname !== undefined || typeof nickname !== \"string\") return { error: \"nickname_required\" };",
+      "killedBy": "server-a-saved-agent-name-is-fixed-and-only-the-nickname-default-follows-the-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/profile.ts#equality-flip#0#if (nickname === undefined && agentName === undefined) return { error: \"nickname_required\" };",
+      "file": "src/profile.ts",
+      "line": 97,
+      "operator": "equality-flip",
+      "before": "\tif (nickname === undefined && agentName === undefined) return { error: \"nickname_required\" };",
+      "after": "\tif (nickname !== undefined && agentName === undefined) return { error: \"nickname_required\" };",
+      "killedBy": "server-saving-an-own-name-stores-it-as-written-and-a-partial-save-keeps-the-other: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/profile.ts#equality-flip#0#if (nickname !== undefined && typeof nickname !== \"string\") return { error: \"nickname_required\" };",
+      "file": "src/profile.ts",
+      "line": 98,
+      "operator": "equality-flip",
+      "before": "\tif (nickname !== undefined && typeof nickname !== \"string\") return { error: \"nickname_required\" };",
+      "after": "\tif (nickname === undefined && typeof nickname !== \"string\") return { error: \"nickname_required\" };",
+      "killedBy": "server-saving-an-own-name-stores-it-as-written-and-a-partial-save-keeps-the-other: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/profile.ts#statement-deletion#0#if (nickname !== undefined && typeof nickname !== \"string\") return { error: \"nickname_required\" };",
+      "file": "src/profile.ts",
+      "line": 98,
+      "operator": "statement-deletion",
+      "before": "\tif (nickname !== undefined && typeof nickname !== \"string\") return { error: \"nickname_required\" };",
+      "after": "",
+      "killedBy": "server-bodies-without-a-usable-name-are-refused-and-write-nothing: value.replace is not a function. (In 'value.replace(/\\s+/g, \" \")', 'value.replace' is undefined)",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/profile.js#statement-deletion#0#return ownAgentName(value) || DEFAULT_AGENT_NAME;",
+      "file": "web/profile.js",
+      "line": 61,
+      "operator": "statement-deletion",
+      "before": "\treturn ownAgentName(value) || DEFAULT_AGENT_NAME;",
+      "after": "",
+      "killedBy": "web-defaults-follow-the-ui-language-as-live-bindings: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/profile.ts#equality-flip#0#if (agentName !== undefined && typeof agentName !== \"string\") return { error: \"agent_name_required\" };",
+      "file": "src/profile.ts",
+      "line": 99,
+      "operator": "equality-flip",
+      "before": "\tif (agentName !== undefined && typeof agentName !== \"string\") return { error: \"agent_name_required\" };",
+      "after": "\tif (agentName === undefined && typeof agentName !== \"string\") return { error: \"agent_name_required\" };",
+      "killedBy": "server-saving-an-own-name-stores-it-as-written-and-a-partial-save-keeps-the-other: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/profile.ts#statement-deletion#0#if (agentName !== undefined && typeof agentName !== \"string\") return { error: \"agent_name_required\" };",
+      "file": "src/profile.ts",
+      "line": 99,
+      "operator": "statement-deletion",
+      "before": "\tif (agentName !== undefined && typeof agentName !== \"string\") return { error: \"agent_name_required\" };",
+      "after": "",
+      "killedBy": "server-bodies-without-a-usable-name-are-refused-and-write-nothing: value.replace is not a function. (In 'value.replace(/\\s+/g, \" \")', 'value.replace' is undefined)",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/profile.ts#statement-deletion#0#if (typeof body !== \"object\" || body === null) return { error: \"nickname_required\" };",
+      "file": "src/profile.ts",
+      "line": 95,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof body !== \"object\" || body === null) return { error: \"nickname_required\" };",
+      "after": "",
+      "killedBy": "server-bodies-without-a-usable-name-are-refused-and-write-nothing: Cannot destructure property 'nickname' from null or undefined value",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/profile.ts#equality-flip#0#if (typeof body !== \"object\" || body === null) return { error: \"nickname_required\" };",
+      "file": "src/profile.ts",
+      "line": 95,
+      "operator": "equality-flip",
+      "before": "\tif (typeof body !== \"object\" || body === null) return { error: \"nickname_required\" };",
+      "after": "\tif (typeof body === \"object\" || body === null) return { error: \"nickname_required\" };",
+      "killedBy": "server-a-saved-agent-name-is-fixed-and-only-the-nickname-default-follows-the-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/profile.ts#statement-deletion#0#return say(AGENT_NAME_DEFAULT);",
+      "file": "src/profile.ts",
+      "line": 35,
+      "operator": "statement-deletion",
+      "before": "\treturn say(AGENT_NAME_DEFAULT);",
+      "after": "",
+      "killedBy": "server-defaults-follow-the-saved-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/profile.js#equality-flip#1#return name === dict.en[key] || name === dict.ko[key];",
+      "file": "web/profile.js",
+      "line": 24,
+      "operator": "equality-flip",
+      "before": "\treturn name === dict.en[key] || name === dict.ko[key];",
+      "after": "\treturn name === dict.en[key] || name !== dict.ko[key];",
+      "killedBy": "web-a-cached-nickname-default-reads-as-the-current-default-and-a-cached-agent-name-stays: 나",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/profile.ts#equality-flip#0#if (name !== undefined && displayWidth(name) > AGENT_NAME_WIDTH) return { error: \"agent_name_too_long\" };",
+      "file": "src/profile.ts",
+      "line": 101,
+      "operator": "equality-flip",
+      "before": "\tif (name !== undefined && displayWidth(name) > AGENT_NAME_WIDTH) return { error: \"agent_name_too_long\" };",
+      "after": "\tif (name === undefined && displayWidth(name) > AGENT_NAME_WIDTH) return { error: \"agent_name_too_long\" };",
+      "killedBy": "server-saving-an-own-name-stores-it-as-written-and-a-partial-save-keeps-the-other: undefined is not an object (evaluating 'ch of text')",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/profile.ts#logical-flip#0#if (name !== undefined && displayWidth(name) > AGENT_NAME_WIDTH) return { error: \"agent_name_too_long\" };",
+      "file": "src/profile.ts",
+      "line": 101,
+      "operator": "logical-flip",
+      "before": "\tif (name !== undefined && displayWidth(name) > AGENT_NAME_WIDTH) return { error: \"agent_name_too_long\" };",
+      "after": "\tif (name !== undefined || displayWidth(name) > AGENT_NAME_WIDTH) return { error: \"agent_name_too_long\" };",
+      "killedBy": "server-a-saved-agent-name-is-fixed-and-only-the-nickname-default-follows-the-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/profile.ts#logical-flip#0#if (typeof body !== \"object\" || body === null) return { error: \"nickname_required\" };",
+      "file": "src/profile.ts",
+      "line": 95,
+      "operator": "logical-flip",
+      "before": "\tif (typeof body !== \"object\" || body === null) return { error: \"nickname_required\" };",
+      "after": "\tif (typeof body !== \"object\" && body === null) return { error: \"nickname_required\" };",
+      "killedBy": "server-bodies-without-a-usable-name-are-refused-and-write-nothing: Cannot destructure property 'nickname' from null or undefined value",
+      "verdict": "killed",
+      "ms": 41
+    }
+  ],
+  "survivors": []
+}

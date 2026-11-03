@@ -1,0 +1,44 @@
+{
+  "target": "main agent list (src/agent/list.ts)",
+  "seed": 1983351423,
+  "count": 12,
+  "candidates": 3,
+  "excluded": {},
+  "ms": 264,
+  "results": [
+    {
+      "id": "src/agent/list.ts#statement-deletion#0#return entries;",
+      "file": "src/agent/list.ts",
+      "line": 20,
+      "operator": "statement-deletion",
+      "before": "\treturn entries;",
+      "after": "",
+      "killedBy": "two agents are listed with exactly name, description and link: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "src/agent/list.ts#equality-flip#0#const conv = visible.find((row) => row.agentId === id);",
+      "file": "src/agent/list.ts",
+      "line": 16,
+      "operator": "equality-flip",
+      "before": "\t\tconst conv = visible.find((row) => row.agentId === id);",
+      "after": "\t\tconst conv = visible.find((row) => row.agentId !== id);",
+      "killedBy": "two agents are listed with exactly name, description and link: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "src/agent/list.ts#negation-removal#0#if (!conv) continue;",
+      "file": "src/agent/list.ts",
+      "line": 17,
+      "operator": "negation-removal",
+      "before": "\t\tif (!conv) continue;",
+      "after": "\t\tif (conv) continue;",
+      "killedBy": "two agents are listed with exactly name, description and link: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    }
+  ],
+  "survivors": []
+}
