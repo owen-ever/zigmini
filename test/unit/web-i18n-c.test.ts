@@ -58,7 +58,8 @@ test("blank names and built-in defaults become the default of the UI language", 
 		expect(DEFAULT_AGENT_NAME).toBe(agent);
 		expect(normalizeAgentName(" ")).toBe(agent);
 		expect(readAgentName({ getItem: () => null })).toBe(agent);
-		expect(readAgentName({ getItem: () => "지그" })).toBe(agent);
+		expect(readAgentName({ getItem: () => "지그" })).toBe("지그");
+		expect(readAgentName({ getItem: () => "Zig" })).toBe("Zig");
 		expect(normalizeNickname("Me")).toBe(lang === "en" ? "Me" : "나");
 	}
 });

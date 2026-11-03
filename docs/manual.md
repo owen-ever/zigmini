@@ -4,7 +4,7 @@ English | [한국어](manual.ko.md)
 
 ## 1. Introduction
 
-zigmini is a personal AI agent gateway that runs on your Mac. You talk with the agent, give it work, and get notifications. The default agent is called "Zig". You can change that name in the profile.
+zigmini is a personal AI agent gateway that runs on your Mac. You talk with the agent, give it work, and get notifications. The default agent is called "Zig". You can change that name in the profile. The name stays the same when you change the screen language.
 
 zigmini has two surfaces.
 

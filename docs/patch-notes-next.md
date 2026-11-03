@@ -182,6 +182,14 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/mutation-bugs-d2fdacd8/mutation-full/`의 required-question-resume 시드 269062446 결과(커밋본은 `~`로 고침), 보안검사 실패 기록 `.omo/evidence/mutation-bugs-d2fdacd8/mutation-full.md`.
 
+### 270. 맥에 부하가 높을 때 test:all의 시간 한도 시험이 실행마다 다른 항목으로 실패함
+
+- **증상:** 2026-11-03 작업 88b2c56f가 같은 트리에서 `test:all`을 세 번 돌렸습니다(load average 약 5~9). 실패 항목이 매번 달랐습니다. 1) `test/unit/decision-reconcile.test.ts:43` 평균 150.6ms(한도 100ms). 2) `test/contract/reopened-rotation.contract.test.ts` 2건이 60초 대기 초과(`open_failed: session_held`). 같은 파일만 다시 돌리면 2 통과 0 실패입니다. 3) 계약 시험 "bug 118: a restarted gateway waits out the previous OMO host's session claim"이 실패했습니다(세 번째 실행, 3462 단위 통과, 계약 197 통과 1 실패).
+- **원인(추정):** 다른 작업의 무거운 명령과 동시에 돌 때 고정 시간 한도나 엔진 세션 점유 해제 대기가 맞지 않습니다. 변경 파일(`src/usage.ts`)과 관련이 없습니다.
+- **영향 범위:** dev 머지 전 `test:all`을 한 번에 통과시키기 어렵습니다. 제품 동작 변경은 확인되지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 88b2c56f의 test:all 로그 3개(2026-11-03 KST 오전, 커밋하지 않은 임시 로그), 단독 재실행 로그.
+
 ### 235. 모든 계정 차단 오류에 보존한 원래 오류를 사용량 집계와 압축 진단이 읽지 않음
 
 - **증상:** 버그 234 수정으로 `AllAccountsBlockedError.original`에 원래 오류(`ClassifiedSdkError`, 그 안에 SDK 실패)가 남습니다. 그러나 (1) 실패한 요청의 청구 사용량을 읽는 `sdkResultFailureUsage`는 한 단계 `.original`만 봅니다. 두 단계인 이 경우 사용량을 집계하지 않습니다. (2) 압축 실패 기록은 여전히 일반 "모든 계정 차단" 안내만 남기고 원래 제공자 문구는 남기지 않습니다.
@@ -252,6 +260,16 @@
 - **영향 범위:** 모든 작업의 dev 머지 전 뮤테이션 검사가 이 4개 때문에 실패합니다. 제품 동작은 바뀌지 않습니다.
 - **담당:** 미배정(발견: 작업 97bcb33b). **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** origin/dev `c069c32a`에서 위 시드로 다시 실행한 결과. `test/fixtures/mutation.ts:299`(`mutation_control_killed`).
+
+### 271. 기본 에이전트 이름이 화면 언어에 따라 "Zig"/"지그"로 바뀜
+
+- **증상(2026-11-03 사용자 보고):** 사용자는 이름을 바꾼 적이 없는데 기본 에이전트 이름이 "Zig"로 보였습니다. 게이트웨이 `GET /api/profile`의 `agentName`은 "지그"였습니다. 사용자 요구: 에이전트 이름은 언어 전환과 관계없이 고정되어야 합니다.
+- **원인(확인됨, 코드):** 개선 253이 기본 이름을 번역 대상으로 만들었습니다. 게이트웨이는 저장할 때 "Zig"와 "지그"를 빈 값으로 바꾸고, 읽을 때 빈 값을 지금 게이트웨이 언어의 기본 이름으로 돌려줍니다(`src/profile.ts` `ownAgentName`·`storedAgentName`). 웹도 같은 규칙으로 브라우저 저장소에 빈 값을 두고, 그 브라우저의 화면 언어 기본 이름을 보여 줍니다(`web/profile.js` `ownAgentName`·`readAgentName`). 그래서 게이트웨이 언어가 한국어이고 웹 화면 언어가 영어이면 API는 "지그", 웹은 "Zig"를 보입니다.
+- **경로:** 게이트웨이 `readProfile`을 쓰는 모든 곳(프로필 API, `profile.updated`, 폰 등록 QR, 게이트웨이 정보, 대화 기록 줄, 브리지가 매 차례 main에 넣는 이름)은 게이트웨이 언어를 따랐습니다(확인됨, `src/main.ts`, `src/hub.ts`, `src/enroll.ts`). 웹 화면은 브라우저 언어를 따랐습니다(확인됨). Android 앱과 알림에는 기본 이름 문자열이 없고 게이트웨이에서 받은 이름을 씁니다(추정, `grep`으로 기본 이름 문자열 없음 확인). 다른 에이전트의 이름은 만들 때 정한 값을 그대로 씁니다(추정).
+- **수정:** 에이전트 이름은 번역하지 않습니다. 저장한 이름("Zig", "지그" 포함)은 적힌 그대로 읽습니다. 게이트웨이는 시작할 때 이름이 비어 있으면 그때 언어의 기본 이름을 한 번 저장합니다(`fixAgentName`). 빈 이름을 저장하면 그때 언어의 기본 이름을 저장합니다. 닉네임 기본값("Me"/"나")은 예전처럼 언어를 따릅니다.
+- **이전:** 이전 도구는 없습니다. 업데이트 뒤 첫 시작에서 빈 값으로 저장된 이름은 그때 게이트웨이 언어의 기본 이름으로 고정됩니다(한국어면 "지그").
+- **담당:** 작업 88e3bf6c. **예정 버전:** 1.0.0-beta.2 다음 버전. **상태:** 수정 완료·배포 대기.
+- **근거:** `src/profile.ts` `ownAgentName`·`storedAgentName`·`fixAgentName`, `web/profile.js` `ownAgentName`·`writeAgentName`, `src/main.ts` `fixAgentName(store)`. 고치기 전 실패·고친 뒤 통과: `.omo/evidence/bug271-agent-name/`.
 
 ## 버그: 0.9.0-beta.1 업데이트 실패 조사
 

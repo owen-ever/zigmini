@@ -5,6 +5,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - Engine: add `chatgpt-subscription/gpt-6.1-terra` as **GPT-6.1 Terra** in immutable build `5.1.51-zgw.4`, including both bundled runtime catalogs. Terra Fast is excluded because ChatGPT accounts reject it. Defaults and profiles are unchanged; no data migration is needed. The next gateway update installs this engine.
+- `/usage`: an HTTP 429 from a provider's usage API no longer shows "Lookup failed". The line keeps the last per-window percent and reset time the gateway saw for that account (kept in memory, like omo-usage) and adds "Limit reached (HTTP 429)"; without an earlier value it still says the lookup failed. No compatibility change.
+- Fix (bug 271): the default agent name no longer changes with the screen language. A saved name, "Zig" and "지그" included, now shows as written in the gateway, the web and the app in every language. A gateway without a saved name stores the default of its current language once at startup. The nickname default ("Me"/"나") still follows the language. No migration: on the first start after the update, an install whose name was stored blank keeps the default of its current language (Korean: "지그").
 
 ## 1.0.0-beta.2 - 2026-11-03
 
