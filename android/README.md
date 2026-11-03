@@ -35,6 +35,8 @@ Release 1.0.0-beta.1 (`versionCode` 30) adds settings switches with info dialogs
 
 Release 1.0.0-beta.2 (`versionCode` 31) is a gateway hotfix. The app has no behavior change. Release notes: [docs/releases/1.0.0-beta.2.md](../docs/releases/1.0.0-beta.2.md).
 
+Release 1.0.0-beta.3 (`versionCode` 32) is a gateway release. The app has no behavior change. Release notes: [docs/releases/1.0.0-beta.3.md](../docs/releases/1.0.0-beta.3.md).
+
 ## Build (only inside Docker)
 
 ```sh

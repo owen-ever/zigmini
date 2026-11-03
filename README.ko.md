@@ -195,6 +195,14 @@ F0:AB:B3:B2:DC:70:1A:45:19:85:69:7D:58:68:F5:FB:4F:AC:33:4F:D8:6A:68:DD:04:5C:53
 
 사용자 매뉴얼([한국어](docs/manual.ko.md), [English](docs/manual.md))은 웹 설정 창 위쪽의 "매뉴얼" 버튼과, 앱 헤더의 상태 태그를 짧게 눌러 여는 연결 화면의 "매뉴얼" 버튼으로 봅니다.
 
+## 1.0.0-beta.3의 새 기능
+
+1.0.0-beta.3(2026-11-04 KST, Android `versionCode` 32)은 엔진 빌드 `5.1.51-zgw.4`를 선택합니다. 전체 노트: [docs/releases/1.0.0-beta.3.ko.md](docs/releases/1.0.0-beta.3.ko.md).
+
+- **모델:** ChatGPT 구독 모델 목록에 GPT-6.1 Terra가 있습니다.
+- **사용량:** 제공자의 사용량 API가 HTTP 429로 답하면 `/usage`가 마지막으로 본 사용률과 초기화 시각을 보여 주고 "한도 도달(HTTP 429)"을 붙입니다.
+- **에이전트 이름:** 기본 에이전트 이름이 화면 언어에 따라 바뀌지 않습니다(버그 271).
+
 ## 1.0.0-beta.2의 새 기능
 
 1.0.0-beta.2(2026-11-03 KST, Android `versionCode` 31)는 핫픽스입니다. 엔진은 바뀌지 않습니다(`5.1.51-zgw.3`). 전체 노트: [docs/releases/1.0.0-beta.2.ko.md](docs/releases/1.0.0-beta.2.ko.md).

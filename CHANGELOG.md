@@ -4,6 +4,16 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+## 1.0.0-beta.3 - 2026-11-04
+
+Release scope: **1.0.0-beta.3** (candidate of target 1.0.0, operator instruction), Android versionCode **32**.
+Engine `5.1.51-zgw` moves to immutable build `5.1.51-zgw.4` (adds GPT-6.1 Terra; OMO 5.1.51, senpi 2026.10.27-1, thread schema 10).
+Ships GPT-6.1 Terra in the engine model list (bug 272), the last known usage on HTTP 429 in `/usage`, and a fixed default
+agent name (bug 271). Compatibility: updating installs the new engine build; no data migration; an agent name stored
+blank is fixed once to the default of the current gateway language; the app has no behavior change (new APK only for
+the version number). Known problems: bugs 263, 264, 269, 270 and 273-277 (test-only failures), 266, 267, 245-248, 235, 236, 258 and improvement 257. See the [English release notes](docs/releases/1.0.0-beta.3.md) and
+[Korean release notes](docs/releases/1.0.0-beta.3.ko.md).
+
 - Engine: add `chatgpt-subscription/gpt-6.1-terra` as **GPT-6.1 Terra** in immutable build `5.1.51-zgw.4`, including both bundled runtime catalogs. Terra Fast is excluded because ChatGPT accounts reject it. Defaults and profiles are unchanged; no data migration is needed. The next gateway update installs this engine.
 - `/usage`: an HTTP 429 from a provider's usage API no longer shows "Lookup failed". The line keeps the last per-window percent and reset time the gateway saw for that account (kept in memory, like omo-usage) and adds "Limit reached (HTTP 429)"; without an earlier value it still says the lookup failed. No compatibility change.
 - Fix (bug 271): the default agent name no longer changes with the screen language. A saved name, "Zig" and "지그" included, now shows as written in the gateway, the web and the app in every language. A gateway without a saved name stores the default of its current language once at startup. The nickname default ("Me"/"나") still follows the language. No migration: on the first start after the update, an install whose name was stored blank keeps the default of its current language (Korean: "지그").
