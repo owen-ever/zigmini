@@ -1,0 +1,139 @@
+{
+  "seed": 1155955840,
+  "candidates": 37,
+  "results": [
+    {
+      "id": "web/turn-stats.js#negation-removal#0#if (typeof data.itemId !== \"string\" || !data.itemId) return;",
+      "file": "web/turn-stats.js",
+      "line": 45,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (typeof data.itemId !== \"string\" || !data.itemId) return;",
+      "after": "\t\t\tif (typeof data.itemId !== \"string\" || data.itemId) return;",
+      "killedBy": "one separate metadata node survives duplicate stats and replay: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/turn-stats.js#logical-flip#0#if (typeof data.itemId !== \"string\" || !data.itemId) return;",
+      "file": "web/turn-stats.js",
+      "line": 45,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (typeof data.itemId !== \"string\" || !data.itemId) return;",
+      "after": "\t\t\tif (typeof data.itemId !== \"string\" && !data.itemId) return;",
+      "killedBy": "matching malformed identities on both events never become targets: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/turn-stats.js#equality-flip#0#const seq = event.type === \"message.final\" ? event.seq : data.messageSeq;",
+      "file": "web/turn-stats.js",
+      "line": 46,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst seq = event.type === \"message.final\" ? event.seq : data.messageSeq;",
+      "after": "\t\t\tconst seq = event.type !== \"message.final\" ? event.seq : data.messageSeq;",
+      "killedBy": "one separate metadata node survives duplicate stats and replay: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/turn-stats.js#equality-flip#0#if (typeof data.turnId !== \"string\" || !data.turnId) return;",
+      "file": "web/turn-stats.js",
+      "line": 54,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (typeof data.turnId !== \"string\" || !data.turnId) return;",
+      "after": "\t\t\t\tif (typeof data.turnId === \"string\" || !data.turnId) return;",
+      "killedBy": "one separate metadata node survives duplicate stats and replay: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/turn-stats.js#logical-flip#0#if (typeof data.turnId !== \"string\" || !data.turnId) return;",
+      "file": "web/turn-stats.js",
+      "line": 54,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (typeof data.turnId !== \"string\" || !data.turnId) return;",
+      "after": "\t\t\t\tif (typeof data.turnId !== \"string\" && !data.turnId) return;",
+      "killedBy": "invalid stats identity or empty metrics cannot create a blank row: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/turn-stats.js#relational-flip#0#if (!Number.isInteger(seq) || seq <= 0) return;",
+      "file": "web/turn-stats.js",
+      "line": 47,
+      "operator": "relational-flip",
+      "before": "\t\t\tif (!Number.isInteger(seq) || seq <= 0) return;",
+      "after": "\t\t\tif (!Number.isInteger(seq) || seq < 0) return;",
+      "killedBy": "matching invalid source sequences cannot bypass either event boundary: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/turn-stats.js#negation-removal#0#if (!body || !label || body.querySelector(\".turn-stats\")) return;",
+      "file": "web/turn-stats.js",
+      "line": 26,
+      "operator": "negation-removal",
+      "before": "\t\tif (!body || !label || body.querySelector(\".turn-stats\")) return;",
+      "after": "\t\tif (body || !label || body.querySelector(\".turn-stats\")) return;",
+      "killedBy": "one separate metadata node survives duplicate stats and replay: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/turn-stats.js#logical-flip#0#if (!stats || typeof stats !== \"object\") return \"\";",
+      "file": "web/turn-stats.js",
+      "line": 7,
+      "operator": "logical-flip",
+      "before": "\tif (!stats || typeof stats !== \"object\") return \"\";",
+      "after": "\tif (!stats && typeof stats !== \"object\") return \"\";",
+      "killedBy": "missing invalid and partial statistics preserve unknown values: null is not an object (evaluating 'stats.tokensPerSecond')",
+      "verdict": "killed",
+      "ms": 28
+    },
+    {
+      "id": "web/turn-stats.js#relational-flip#0#if (Number.isFinite(stats.tokensPerSecond) && stats.tokensPerSecond > 0) parts.push(`TPS ${stats.tokensPerSecond.toFixed(1)} tok/s`);",
+      "file": "web/turn-stats.js",
+      "line": 9,
+      "operator": "relational-flip",
+      "before": "\tif (Number.isFinite(stats.tokensPerSecond) && stats.tokensPerSecond > 0) parts.push(`TPS ${stats.tokensPerSecond.toFixed(1)} tok/s`);",
+      "after": "\tif (Number.isFinite(stats.tokensPerSecond) && stats.tokensPerSecond >= 0) parts.push(`TPS ${stats.tokensPerSecond.toFixed(1)} tok/s`);",
+      "killedBy": "missing invalid and partial statistics preserve unknown values: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/turn-stats.js#relational-flip#0#if (Number.isFinite(stats.modelDurationMs) && stats.modelDurationMs > 0) parts.push(t(\"turnStats.model\", { seconds: (stats.modelDurationMs / 1000).toFixed(1) }));",
+      "file": "web/turn-stats.js",
+      "line": 10,
+      "operator": "relational-flip",
+      "before": "\tif (Number.isFinite(stats.modelDurationMs) && stats.modelDurationMs > 0) parts.push(t(\"turnStats.model\", { seconds: (stats.modelDurationMs / 1000).toFixed(1) }));",
+      "after": "\tif (Number.isFinite(stats.modelDurationMs) && stats.modelDurationMs >= 0) parts.push(t(\"turnStats.model\", { seconds: (stats.modelDurationMs / 1000).toFixed(1) }));",
+      "killedBy": "missing invalid and partial statistics preserve unknown values: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/turn-stats.js#negation-removal#0#if (typeof data.turnId !== \"string\" || !data.turnId) return;",
+      "file": "web/turn-stats.js",
+      "line": 54,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (typeof data.turnId !== \"string\" || !data.turnId) return;",
+      "after": "\t\t\t\tif (typeof data.turnId !== \"string\" || data.turnId) return;",
+      "killedBy": "one separate metadata node survives duplicate stats and replay: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/turn-stats.js#relational-flip#0#if (Number.isFinite(stats.cacheHitPercent) && stats.cacheHitPercent >= 0 && stats.cacheHitPercent <= 100) parts.push(t(\"turnStats.cache\", { percent: stats.cacheHitPercent.toFixed(1) }));",
+      "file": "web/turn-stats.js",
+      "line": 11,
+      "operator": "relational-flip",
+      "before": "\tif (Number.isFinite(stats.cacheHitPercent) && stats.cacheHitPercent >= 0 && stats.cacheHitPercent <= 100) parts.push(t(\"turnStats.cache\", { percent: stats.cacheHitPercent.toFixed(1) }));",
+      "after": "\tif (Number.isFinite(stats.cacheHitPercent) && stats.cacheHitPercent > 0 && stats.cacheHitPercent <= 100) parts.push(t(\"turnStats.cache\", { percent: stats.cacheHitPercent.toFixed(1) }));",
+      "killedBy": "missing invalid and partial statistics preserve unknown values: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 31
+    }
+  ],
+  "survivors": []
+}

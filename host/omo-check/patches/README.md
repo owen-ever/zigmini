@@ -1,5 +1,56 @@
 # Gateway OMO patches
 
+## OMO 5.1.51 revision 4: GPT-6.1 Terra for ChatGPT subscriptions
+
+Manifest revision 4 builds `5.1.51-zgw.4` from the same OMO `5.1.51`, senpi
+`2026.10.27-1` and thread schema 10 pins. Eight patches bind 71 files.
+Manifest SHA-256:
+`317ce1e220ea1d89a95c9bfd948c858d29491658e04667a2676e839edfd4f8f9`.
+Earlier installed builds keep their bytes. The manifest revision selects the
+new build; `compat.json` keeps the upstream version and records the verification date.
+
+`omo-5.1.51-chatgpt-terra.patch` adds only
+`chatgpt-subscription/gpt-6.1-terra` (display name `GPT-6.1 Terra`).
+It patches the provider JSON and both embedded catalogs in
+`dist/bundle/chunks/chunk-ZAS4NBVK.js` and `session-worker.js`.
+`models.generated.js` imports `providers/chatgpt-subscription.models.js`, which
+flattens the provider JSON; neither file holds an additional catalog.
+The `github-copilot.js` chunk has a different provider catalog and stays unchanged.
+Defaults, model profiles and category assignments stay unchanged.
+
+CONFIRMED: the subscription route, provider, base URL, thinking map (including
+`off: null`), compatibility flags and image resize limits come from the pristine
+Sol subscription entry. Terra's name, cost card (input 1, output 5, cache read
+0.05, cache write 1.25), context window 922000 and output cap 128000 come from
+its pristine OpenAI catalog entry. The full cost card is replaced, so Sol's
+large-context pricing tier is not copied.
+
+CONFIRMED (prior live probe, 2026-11-03): Terra passed plain output, streaming
+(39 deltas), a tool call and low/high reasoning over `openai-codex-responses`.
+Sol passed the same controls. Terra Fast failed every case as unsupported for a
+ChatGPT account, so it is not added. No live model call is made by this change's
+tests. Evidence and the original probe source are in
+`.omo/evidence/terra-a1a2d1eb/`; `live-status.jsonl` records the supplied results,
+not a new execution or a recovered raw transcript.
+
+GUESS: Terra inherits Sol's compatibility flags, image resize limits and
+untested reasoning levels (off, minimal, medium, xhigh and max). The probe did
+not test image input, grammar/additional/search tools, mid-conversation system
+messages or configuration updates. The catalog's 922000-token window,
+128000-token output cap and cost card were not measured through a subscription.
+They are metadata from the OpenAI catalog, not a claim about subscription billing.
+
+Guards: `test/unit/engine-5151-terra.guards.ts`; fixture:
+`test/fixtures/engine-5151-terra-pristine.json`. The small fixture independently
+pins each pristine changed line and whole-file hash. Guards replay the patch
+and compare every existing subscription entry plus the single new Terra entry.
+The isolated installer verifies all whole-file original and patched hashes.
+One of the five new tests (20%) is a seeded mutation sentinel in
+`test/mutation/engine-5151-terra.test.ts`, using the existing mutation runner.
+Each run changes model metadata in all three copies and records its seed,
+mutants and survivors. Build and runtime checks use an isolated engine directory;
+they never select a production engine.
+
 ## OMO 5.1.51 revision 3: a blocked summary model hands over to the next candidate
 
 Manifest revision 3 builds `5.1.51-zgw.3` from the same pins and seven patches over 68 files. Manifest SHA-256:

@@ -8,9 +8,16 @@
 - 원인 표시: **확인됨**은 코드·로그로 확인한 원인입니다. **추정**은 확인하지 않은 원인입니다. **미확인**은 근거를 다시 찾지 못한 사실입니다.
 - 시각은 KST로 적습니다. CI 시각만 UTC(Z)입니다.
 
-## 1.0.0-beta.2 발행 준비 (2026-11-03)
+## 1.0.0-beta.3 발행 준비 (2026-11-04)
 
-- 발행할 버전은 `1.0.0-beta.2`(핫픽스, 2026-11-03 사용자 허가), Android `versionCode`는 31입니다. 엔진은 `5.1.51-zgw.3`로 바뀌지 않습니다.
+- 발행할 버전은 `1.0.0-beta.3`(2026-11-04 사용자 지시), Android `versionCode`는 32입니다. 엔진은 `5.1.51-zgw.4`입니다.
+- 이번 버전에 들어가는 항목: 버그 271, 272 수정과 `/usage`의 HTTP 429 표시. 내용은 CHANGELOG의 1.0.0-beta.3 절에 있습니다. 버그 271, 272 항목은 이 문서에서 지웠습니다.
+- GitHub CI job unit이 실패합니다(버그 278~280). 사용자 허가로 이번 한 번 CI 대신 로컬 검사를 씁니다.
+- 알려진 문제로 남는 항목: 버그 278~281, 263, 264, 269, 270, 273~277(시험만), 266, 267, 245~248, 235, 236, 258, 개선 257.
+
+## 1.0.0-beta.2 발행 완료 (2026-11-03)
+
+- 발행한 버전은 `1.0.0-beta.2`(핫픽스, 2026-11-03 사용자 허가), Android `versionCode`는 31입니다. 엔진은 `5.1.51-zgw.3`로 바뀌지 않습니다.
 - 이번 버전에 들어가는 항목: 버그 268 수정, 공통 규칙 고정 ID와 `zigmini rules [check]`, 버그 267·269 기록. 내용은 CHANGELOG의 1.0.0-beta.2 절에 있습니다. 버그 268 항목은 이 문서에서 지웠습니다.
 - 이번 한 번은 사용자 허가로 GitHub CI 대신 릴리스 커밋의 로컬 검사를 씁니다. 결과는 릴리스 PR 본문에 있습니다.
 - 알려진 문제로 남는 항목: 버그 263, 264(시험만), 266, 267, 269(시험만), 245~248, 235, 236, 258, 개선 257.
@@ -113,6 +120,99 @@
 | 263 | [보안 기준 guard 시험이 임시 폴더가 `/tmp`이면 setgid 모드 검사에서 실패함](#263-보안-기준-guard-시험이-임시-폴더가-tmp이면-setgid-모드-검사에서-실패함) | 미착수 | 미정 | 미배정 |
 | 264 | [업데이트 재시작 계약 시험이 이전 브리지 종료를 30초 안에 못 보고 간헐적으로 실패함](#264-업데이트-재시작-계약-시험이-이전-브리지-종료를-30초-안에-못-보고-간헐적으로-실패함) | 미착수 | 미정 | 미배정 |
 | 266 | [Android 매뉴얼 변이 시험에서 `manualResultOf$default` 변이 2개가 살아남음](#266-android-매뉴얼-변이-시험에서-manualresultofdefault-변이-2개가-살아남음) | 미착수 | 미정 | 미배정 |
+| 273 | [Android 에이전트 변이 시험의 JVM 감시가 실패함](#273-android-에이전트-변이-시험의-jvm-감시가-실패함) | 미착수 | 미정 | 미배정 |
+| 274 | [에이전트 규칙 변이 시험에서 매핑·로그 변이 7개가 살아남음](#274-에이전트-규칙-변이-시험에서-매핑로그-변이-7개가-살아남음) | 미착수 | 미정 | 미배정 |
+| 275 | [형식 검증 변이 시험에서 상태 발행 변이 1개가 살아남음](#275-형식-검증-변이-시험에서-상태-발행-변이-1개가-살아남음) | 미착수 | 미정 | 미배정 |
+| 276 | [mutation-runner 변이 시험이 TypeScript 비-null 단언 `!` 제거를 살아남은 변이로 셈](#276-mutation-runner-변이-시험이-typescript-비-null-단언--제거를-살아남은-변이로-셈) | 미착수 | 미정 | 미배정 |
+| 277 | [ui-language 변이 시험에서 i18n 루트 판별 변이 1개가 살아남음](#277-ui-language-변이-시험에서-i18n-루트-판별-변이-1개가-살아남음) | 미착수 | 미정 | 미배정 |
+| 278 | [CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함](#278-ci의-hash-only-보안-기준-설정을-보안검사-코드가-읽지-않아-시험-15건이-실패함) | 미착수 | 미정 | 미배정 |
+| 279 | [CI 기계의 계정 이름 "runner"를 개인정보 검사어로 잡아 저장소 전체 검사가 실패함](#279-ci-기계의-계정-이름-runner를-개인정보-검사어로-잡아-저장소-전체-검사가-실패함) | 미착수 | 미정 | 미배정 |
+| 280 | [CI에서 voice-host 동시 apply 시험이 시간 초과로 실패함](#280-ci에서-voice-host-동시-apply-시험이-시간-초과로-실패함) | 미착수 | 미정 | 미배정 |
+| 281 | [작업 세션의 환경 변수가 새어 들어가면 bridge-omo-pin 시험이 로컬에서 실패함](#281-작업-세션의-환경-변수가-새어-들어가면-bridge-omo-pin-시험이-로컬에서-실패함) | 미착수 | 미정 | 미배정 |
+
+### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
+
+- **증상:** 2026-11-04 KST PR 27(1.0.0-beta.3)의 CI job unit에서 secret-scan 시험 8건, release-pack guard 시험 6건, npm 패키지 파일 검사 1건의 일부가 실패했습니다. 검사 스크립트가 `private_scan_baseline_missing`(보안 기준 없음)으로 바로 끝나고, 시험은 종료 코드 0이나 1을 기대합니다.
+- **원인(확인됨):** CI 설정(`.github/workflows/ci.yml:26`)은 job unit에 `ZGW_SECURITY_BASELINE: hash-only`를 주고, 운영 문서도 이 선언이 있으면 기준 파일 없이 돈다고 씁니다. 그러나 기준 출처를 고르는 `resolveBaselineSource`(`src/security/baseline.ts:114-122`)는 이 환경 변수를 읽지 않고, `hashOnlySource()`를 부르는 곳도 없습니다. CI 기계에는 보안 기준 파일도 옛 목록도 없으므로 출처가 "missing"이 됩니다. 2026-10-31 보안검사 통합(95aca918 이후)부터입니다. 이 맥에는 기준 파일이 있어 로컬 test:all은 통과합니다.
+- **영향 범위:** dev→main PR의 필수 CI(job unit)가 항상 실패합니다. 제품 동작 영향은 없습니다.
+- **고치는 방향(제안):** `resolveBaselineSource`가 `ZGW_SECURITY_BASELINE=hash-only`를 읽어 hash-only 출처를 고르게 합니다. 고치기 전 실패·고친 뒤 통과 시험을 넣습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** GitHub Actions 실행 41669212112(PR 27, 커밋 6607edb7, job unit)의 실패 로그(`secret-scan.test.ts:96,115,128,146,166,194`, `release-pack.guards.ts:120`, `repo-scan.ts:348`).
+
+### 279. CI 기계의 계정 이름 "runner"를 개인정보 검사어로 잡아 저장소 전체 검사가 실패함
+
+- **증상:** 같은 CI 실행에서 "every file git tracks has no private string ...", "every commit, tag and file reachable from the refs ...", "the files npm would pack and the APK sources ..." 시험이 `private-list` 규칙으로 .omo/evidence의 변이 기록과 host/omo-check/patches의 패치에서 90건 넘게 발견했습니다. 로그에서 파일 이름 "mutation-runner-..."의 "runner" 부분이 `<redacted>`로 가려져 있습니다.
+- **원인(추정):** 검사는 실행 기계의 계정 이름을 자동 검사어로 넣습니다(`src/security/repo-scan.ts:328`, `userInfo().username`). GitHub CI 기계의 계정 이름은 "runner"이므로 평범한 단어 "runner"를 개인정보로 잡는 것으로 봅니다. CI에서 직접 확인하지 않았습니다.
+- **영향 범위:** CI job unit 2~3건. 제품 동작 영향은 없습니다.
+- **고치는 방향(제안):** CI 로그로 원인을 먼저 확인한 뒤, hash-only 모드에서 계정 이름 자동 항목을 어떻게 다룰지 정합니다(예: hash-only에서는 계정 이름 항목을 빼기).
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** GitHub Actions 실행 41669212112(PR 27, 커밋 6607edb7, job unit)의 실패 로그.
+
+### 280. CI에서 voice-host 동시 apply 시험이 시간 초과로 실패함
+
+- **증상:** 같은 CI 실행에서 `test/unit/voice-host.test.ts:192` "two concurrent applies start one fake per port"가 실패했습니다. `voice.sh apply` 두 개가 모두 종료 코드 1로 끝났습니다(32.6초).
+- **원인(추정):** CI 기계에서 두 실행의 잠금 대기나 가짜 서버 시작이 시간 한도를 넘었습니다. 확인하지 않았습니다.
+- **영향 범위:** CI job unit 1건. 제품 동작 영향은 확인하지 않았습니다.
+- **고치는 방향(제안):** 고정 시간 대기 대신 정확한 신호(가짜 서버 준비, 잠금 해제)를 기다리게 고칩니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** GitHub Actions 실행 41669212112(PR 27, 커밋 6607edb7, job unit)의 실패 로그.
+
+### 281. 작업 세션의 환경 변수가 새어 들어가면 bridge-omo-pin 시험이 로컬에서 실패함
+
+- **증상:** 2026-11-04 KST 작업 10099181이 릴리스 커밋 6607edb7에서 작업 세션 환경 그대로 `bun run heavy test -- bun run test:all`을 돌리자 `test/unit/bridge-omo-pin.test.ts:25` "bridge without a pinned omo ..." 하나가 실패했습니다(단위 3467 통과, 1 실패). 브리지가 `omo/current` 대신 고정 엔진 `omo/5.1.51-zgw.3` 경로를 찾았습니다.
+- **원인(추정):** 작업 세션에 `ZGW_*`·`ZIGMINI_*` 변수 26개가 있었고, 이 값이 시험의 브리지에 넘어갔습니다(버그 97과 같은 종류). 같은 시험을 `env -i` 깨끗한 환경에서 다시 돌리자 1 통과, 0 실패였습니다(확인됨).
+- **영향 범위:** 작업 세션에서 깨끗한 환경 없이 돌린 test:all만입니다. 제품 동작 영향은 없습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 10099181의 임시 로그(커밋하지 않음), 깨끗한 환경 단독 실행 결과.
+
+### CI 수정 논의 (2026-11-04)
+
+- GitHub CI는 2026-10-20부터 main·PR 실행이 모두 실패했습니다(`gh run list`). 1.0.0-beta.1, beta.2, beta.3은 사용자 허가로 CI 대신 로컬 검사를 썼습니다. 10월 20~30일 실패의 원인은 따로 보지 않았습니다.
+- 1.0.0-beta.3 배포 중 사용자 결정: "권장대로 진행하는데, ci 수정에 대한 논의를 작업 예정항목에 기록해둬". 이번 배포는 로컬 검사로 대신하고, CI 수정(278~280)은 별도 작업으로 나눕니다.
+- 고치는 방향: 278은 hash-only 설정 읽기를 연결합니다. 279는 CI 로그를 확인한 뒤 hash-only에서 계정 이름 항목을 처리합니다. 280은 고정 시간 대기 대신 정확한 신호를 기다립니다.
+- CI를 고친 뒤 다음 배포부터는 CI 통과를 머지 조건으로 다시 씁니다.
+
+### 273. Android 에이전트 변이 시험의 JVM 감시가 실패함
+
+- **증상:** 2026-11-03 작업 terra-a1a2d1eb의 전체 `bun run test:mutation`에서 `agent-android.test.ts`가 시드 `1811338114`로 실패했습니다. Docker 빌드는 실행되었으나 `AgentConversationMutationTest > seededCodeMutantsOfTheAgentFilterAreKilledByTheGuardTests`가 실패했고 `:app:testDebugUnitTest`가 종료 코드 1을 반환했습니다.
+- **원인(추정):** 선택한 ChatState 변이를 JVM 감시가 잡지 못했거나 감시 실행이 실패했습니다. 세부 원인은 확인하지 않았습니다. 빌드 도구 이미지가 없어 실행 전 실패한 245번과는 관측한 실패 단계가 다릅니다.
+- **영향 범위:** 전체 변이 검사의 통과 및 dev 머지 조건. Terra 작업은 Android 코드와 이 감시 테스트를 바꾸지 않았습니다. 제품 동작 영향은 확인하지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `test/unit/agent-android.guards.ts:22`, `test/mutation/agent-android.test.ts:9`, `.omo/evidence/terra-a1a2d1eb/verification.md`.
+
+### 274. 에이전트 규칙 변이 시험에서 매핑·로그 변이 7개가 살아남음
+
+- **증상:** 2026-11-03 작업 terra-a1a2d1eb의 전체 `bun run test:mutation`에서 `agent-rules.test.ts`가 시드 `976300883`로 16개 중 9개만 잡았습니다. `src/agent-rules.ts:122-136`의 규칙 매핑 조건, `replaces`·`unknown_id` 분류 및 로그 개수 경계 변이 7개가 살아남았습니다.
+- **원인(확인됨):** 현재 변이 guard가 두 규칙 파일이 모두 사용되는 조건과 `replaced`·`unknown_ids` 로그의 정확한 분류·개수를 관찰하지 않습니다.
+- **영향 범위:** 전체 변이 검사의 통과 및 dev 머지 조건입니다. Terra 작업은 `src/agent-rules.ts`와 해당 변이 guard를 바꾸지 않았습니다. 제품 동작 변경은 확인되지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/terra-a1a2d1eb/mutation-final/2026-11-03T015056.775Z-agent-rules-seed976300883.json`, `test/mutation/agent-rules.test.ts`.
+
+### 275. 형식 검증 변이 시험에서 상태 발행 변이 1개가 살아남음
+
+- **증상:** 2026-11-03 작업 terra-a1a2d1eb의 전체 `bun run test:mutation`에서 `formal-verification.test.ts`가 시드 `1779452542`로 16개 중 15개만 잡았습니다. `src/formal-verification.ts:244`의 `return this.emit();` 삭제 변이가 살아남았습니다.
+- **원인(확인됨):** 현재 변이 guard가 해당 분기에서 상태 발행이 실제로 호출되는지를 관찰하지 않습니다.
+- **영향 범위:** 전체 변이 검사의 통과 및 dev 머지 조건입니다. Terra 작업은 형식 검증 코드와 해당 변이 guard를 바꾸지 않았습니다. 제품 동작 변경은 확인되지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/terra-a1a2d1eb/mutation-final/2026-11-03T015627.031Z-formal-verification-seed1779452542.json`, `test/mutation/formal-verification.test.ts`.
+
+### 276. mutation-runner 변이 시험이 TypeScript 비-null 단언 `!` 제거를 살아남은 변이로 셈
+
+- **증상:** 2026-11-03 작업 terra-a1a2d1eb의 dev 예외 머지 검사에서 `mutation-runner.test.ts`의 `script-run` 묶음이 시드 `1658671972`로 2개 중 1개만 잡았습니다(파일 실패 보고 시드는 첫 묶음 시드 `1440735894`). 살아남은 변이는 `scripts/mutation-run.ts:109`의 `process.getuid!()`를 `process.getuid()`로 바꾼 `negation-removal`입니다.
+- **원인(확인됨):** 이 `!`는 TypeScript 비-null 단언이라 실행 코드가 같습니다(동등 변이). 변이 연산자가 논리 부정이 아닌 `!`도 고르고, 이 파일의 동등 변이 제외 목록에 없습니다.
+- **재현(확인됨):** Terra를 포함하지 않은 깨끗한 origin/dev `d074c9f2` 사본에서 같은 시드로 같은 변이가 살아남아 같은 파일이 실패했습니다.
+- **영향 범위:** 시드에 따라 전체 변이 검사가 실패합니다. 제품 동작 영향은 없습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/terra-a1a2d1eb/mutation-exception/2026-11-03T031509.449Z-mutation-runner-script-run-seed1658671972.json`, `test/mutation/mutation-runner.test.ts:49`.
+
+### 277. ui-language 변이 시험에서 i18n 루트 판별 변이 1개가 살아남음
+
+- **증상:** 같은 검사에서 `ui-language.test.ts`가 시드 `2069510751`로 12개 중 11개만 잡았습니다. `web/i18n.js:47`의 `typeof root.matches === "function" && root.matches(SELECTOR)`에서 `&&`를 `||`로 바꾼 변이가 살아남았습니다.
+- **원인(확인됨):** 현재 guard가 `matches` 함수가 있으나 선택자에 맞지 않는 루트를 번역하지 않는지 관찰하지 않습니다.
+- **재현(확인됨):** 깨끗한 origin/dev `d074c9f2` 사본에서 같은 시드로 11/12, 같은 파일 실패.
+- **영향 범위:** 전체 변이 검사의 통과 조건. 제품 동작 변경은 확인되지 않았습니다. Terra 작업은 이 파일들을 바꾸지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/terra-a1a2d1eb/mutation-exception/2026-11-03T031733.799Z-ui-language-seed2069510751.json`, `test/mutation/ui-language.test.ts`.
 
 ### 245. agent-android 변이 시험이 Android 빌드 도구 이미지가 없는 맥에서 대조 실행 전에 실패함
 
@@ -146,6 +246,14 @@
 - **영향 범위:** 전체 변이 실행 증거를 커밋하는 모든 작업입니다. 커밋 전에 손으로 고쳐야 합니다. 이번 작업은 그 파일의 홈 경로를 `~`로 바꿔 커밋했습니다. 제품 동작 변경은 없습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/mutation-bugs-d2fdacd8/mutation-full/`의 required-question-resume 시드 269062446 결과(커밋본은 `~`로 고침), 보안검사 실패 기록 `.omo/evidence/mutation-bugs-d2fdacd8/mutation-full.md`.
+
+### 270. 맥에 부하가 높을 때 test:all의 시간 한도 시험이 실행마다 다른 항목으로 실패함
+
+- **증상:** 2026-11-03 작업 88b2c56f가 같은 트리에서 `test:all`을 세 번 돌렸습니다(load average 약 5~9). 실패 항목이 매번 달랐습니다. 1) `test/unit/decision-reconcile.test.ts:43` 평균 150.6ms(한도 100ms). 2) `test/contract/reopened-rotation.contract.test.ts` 2건이 60초 대기 초과(`open_failed: session_held`). 같은 파일만 다시 돌리면 2 통과 0 실패입니다. 3) 계약 시험 "bug 118: a restarted gateway waits out the previous OMO host's session claim"이 실패했습니다(세 번째 실행, 3462 단위 통과, 계약 197 통과 1 실패).
+- **원인(추정):** 다른 작업의 무거운 명령과 동시에 돌 때 고정 시간 한도나 엔진 세션 점유 해제 대기가 맞지 않습니다. 변경 파일(`src/usage.ts`)과 관련이 없습니다.
+- **영향 범위:** dev 머지 전 `test:all`을 한 번에 통과시키기 어렵습니다. 제품 동작 변경은 확인되지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 88b2c56f의 test:all 로그 3개(2026-11-03 KST 오전, 커밋하지 않은 임시 로그), 단독 재실행 로그.
 
 ### 235. 모든 계정 차단 오류에 보존한 원래 오류를 사용량 집계와 압축 진단이 읽지 않음
 

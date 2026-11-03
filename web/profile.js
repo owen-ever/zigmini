@@ -30,9 +30,9 @@ function ownNickname(value) {
 	return isBuiltIn(name, "profile.nickname.default") ? "" : name;
 }
 
+/** The agent name as saved: whitespace collapsed and trimmed; "" for blank. Not translated (bug 271), "Zig" and "지그" included. */
 function ownAgentName(value) {
-	const name = typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
-	return isBuiltIn(name, "profile.agent.default") ? "" : name;
+	return typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
 }
 
 /** The nickname to show: the user's own, else the current language's default. */
@@ -71,8 +71,9 @@ export function readAgentName(storage) {
 }
 
 export function writeAgentName(storage, value) {
-	storage.setItem(AGENT_NAME_KEY, ownAgentName(value));
-	return normalizeAgentName(value);
+	const name = normalizeAgentName(value);
+	storage.setItem(AGENT_NAME_KEY, name);
+	return name;
 }
 
 /**

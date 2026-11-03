@@ -1,0 +1,198 @@
+{
+  "target": "bug 265 session profile prompts",
+  "seed": 1480592566,
+  "count": 16,
+  "candidates": 37,
+  "excluded": {
+    "src/profile-prompt.ts#logical-flip#0#if (typeof data !== \"object\" || data === null || !(\"nickname\" in data) || !(\"agentName\" in data)) return undefined;": "Valid JSON profiles still pass; missing/non-object fields fail the following string checks or throw into the identical fallback boundary.",
+    "src/profile-prompt.ts#logical-flip#1#if (typeof data !== \"object\" || data === null || !(\"nickname\" in data) || !(\"agentName\" in data)) return undefined;": "Valid JSON profiles still pass; missing/non-object fields fail the following string checks or throw into the identical fallback boundary.",
+    "src/profile-prompt.ts#logical-flip#2#if (typeof data !== \"object\" || data === null || !(\"nickname\" in data) || !(\"agentName\" in data)) return undefined;": "Valid JSON profiles still pass; missing/non-object fields fail the following string checks or throw into the identical fallback boundary.",
+    "src/profile-prompt.ts#statement-deletion#0#if (typeof data !== \"object\" || data === null || !(\"nickname\" in data) || !(\"agentName\" in data)) return undefined;": "Valid JSON profiles still pass; missing/non-object fields fail the following string checks or throw into the identical fallback boundary.",
+    "src/profile-prompt.ts#logical-flip#0#if (typeof data !== \"object\" || data === null || !(\"fields\" in data) ||": "Valid definitions still pass; missing/non-object fields fail subsequent name checks or throw into the identical fallback boundary.",
+    "src/profile-prompt.ts#logical-flip#1#if (typeof data !== \"object\" || data === null || !(\"fields\" in data) ||": "Valid definitions still pass; missing/non-object fields fail subsequent name checks or throw into the identical fallback boundary.",
+    "src/profile-prompt.ts#logical-flip#2#if (typeof data !== \"object\" || data === null || !(\"fields\" in data) ||": "Valid definitions still pass; missing/non-object fields fail subsequent name checks or throw into the identical fallback boundary.",
+    "src/profile-prompt.ts#logical-flip#0#typeof data.fields !== \"object\" || data.fields === null || !(\"name\" in data.fields) ||": "Valid string names still pass; invalid JSON name values fail the remaining check or promptName.replace and return the identical fallback.",
+    "src/profile-prompt.ts#logical-flip#1#typeof data.fields !== \"object\" || data.fields === null || !(\"name\" in data.fields) ||": "Valid string names still pass; invalid JSON name values fail the remaining check or promptName.replace and return the identical fallback.",
+    "src/profile-prompt.ts#logical-flip#2#typeof data.fields !== \"object\" || data.fields === null || !(\"name\" in data.fields) ||": "Valid string names still pass; invalid JSON name values fail the remaining check or promptName.replace and return the identical fallback."
+  },
+  "ms": 1377,
+  "results": [
+    {
+      "id": "src/profile-prompt.ts#equality-flip#0#if (typeof data !== \"object\" || data === null || !(\"nickname\" in data) || !(\"agentName\" in data)) return undefined;",
+      "file": "src/profile-prompt.ts",
+      "line": 29,
+      "operator": "equality-flip",
+      "before": "\tif (typeof data !== \"object\" || data === null || !(\"nickname\" in data) || !(\"agentName\" in data)) return undefined;",
+      "after": "\tif (typeof data === \"object\" || data === null || !(\"nickname\" in data) || !(\"agentName\" in data)) return undefined;",
+      "killedBy": "profile-reader-parses-both-names-from-the-gateway: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/profile-prompt.ts#negation-removal#0#if (typeof data !== \"object\" || data === null || !(\"nickname\" in data) || !(\"agentName\" in data)) return undefined;",
+      "file": "src/profile-prompt.ts",
+      "line": 29,
+      "operator": "negation-removal",
+      "before": "\tif (typeof data !== \"object\" || data === null || !(\"nickname\" in data) || !(\"agentName\" in data)) return undefined;",
+      "after": "\tif (typeof data !== \"object\" || data === null || (\"nickname\" in data) || !(\"agentName\" in data)) return undefined;",
+      "killedBy": "profile-reader-parses-both-names-from-the-gateway: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/profile-prompt.ts#equality-flip#1#typeof data.fields !== \"object\" || data.fields === null || !(\"name\" in data.fields) ||",
+      "file": "src/profile-prompt.ts",
+      "line": 59,
+      "operator": "equality-flip",
+      "before": "\t\t\ttypeof data.fields !== \"object\" || data.fields === null || !(\"name\" in data.fields) ||",
+      "after": "\t\t\ttypeof data.fields !== \"object\" || data.fields !== null || !(\"name\" in data.fields) ||",
+      "killedBy": "own-agent-name-refreshes-with-authentication: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/profile-prompt.ts#negation-removal#0#if (!name || isTextOf(name, NICKNAME_DEFAULT)) return \"The user has not set a gateway profile nickname. Do not use the built-in default as their name.\";",
+      "file": "src/profile-prompt.ts",
+      "line": 40,
+      "operator": "negation-removal",
+      "before": "\tif (!name || isTextOf(name, NICKNAME_DEFAULT)) return \"The user has not set a gateway profile nickname. Do not use the built-in default as their name.\";",
+      "after": "\tif (name || isTextOf(name, NICKNAME_DEFAULT)) return \"The user has not set a gateway profile nickname. Do not use the built-in default as their name.\";",
+      "killedBy": "custom-nickname-is-quoted-as-data: false == true",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/profile-prompt.ts#equality-flip#0#if (typeof data !== \"object\" || data === null || !(\"fields\" in data) ||",
+      "file": "src/profile-prompt.ts",
+      "line": 58,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof data !== \"object\" || data === null || !(\"fields\" in data) ||",
+      "after": "\t\tif (typeof data === \"object\" || data === null || !(\"fields\" in data) ||",
+      "killedBy": "own-agent-name-refreshes-with-authentication: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/profile-prompt.ts#statement-deletion#0#return name.replace(/[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]/gu, \"\").trim();",
+      "file": "src/profile-prompt.ts",
+      "line": 45,
+      "operator": "statement-deletion",
+      "before": "\treturn name.replace(/[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]/gu, \"\").trim();",
+      "after": "",
+      "killedBy": "custom-nickname-is-quoted-as-data: false == true",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/profile-prompt.ts#statement-deletion#0#return name;",
+      "file": "src/profile-prompt.ts",
+      "line": 63,
+      "operator": "statement-deletion",
+      "before": "\t\treturn name;",
+      "after": "",
+      "killedBy": "own-agent-name-refreshes-with-authentication: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/profile-prompt.ts#negation-removal#0#if (!profile) throw new Error(\"profile_invalid\");",
+      "file": "src/profile-prompt.ts",
+      "line": 20,
+      "operator": "negation-removal",
+      "before": "\t\tif (!profile) throw new Error(\"profile_invalid\");",
+      "after": "\t\tif (profile) throw new Error(\"profile_invalid\");",
+      "killedBy": "profile-reader-parses-both-names-from-the-gateway: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/profile-prompt.ts#equality-flip#0#typeof data.fields.name !== \"string\") throw new Error(\"agent_profile_invalid\");",
+      "file": "src/profile-prompt.ts",
+      "line": 60,
+      "operator": "equality-flip",
+      "before": "\t\t\ttypeof data.fields.name !== \"string\") throw new Error(\"agent_profile_invalid\");",
+      "after": "\t\t\ttypeof data.fields.name === \"string\") throw new Error(\"agent_profile_invalid\");",
+      "killedBy": "own-agent-name-refreshes-with-authentication: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/profile-prompt.ts#equality-flip#1#if (typeof data.nickname !== \"string\" || typeof data.agentName !== \"string\") return undefined;",
+      "file": "src/profile-prompt.ts",
+      "line": 30,
+      "operator": "equality-flip",
+      "before": "\tif (typeof data.nickname !== \"string\" || typeof data.agentName !== \"string\") return undefined;",
+      "after": "\tif (typeof data.nickname !== \"string\" || typeof data.agentName === \"string\") return undefined;",
+      "killedBy": "profile-reader-parses-both-names-from-the-gateway: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/profile-prompt.ts#logical-flip#0#if (!name || isTextOf(name, NICKNAME_DEFAULT)) return \"The user has not set a gateway profile nickname. Do not use the built-in default as their name.\";",
+      "file": "src/profile-prompt.ts",
+      "line": 40,
+      "operator": "logical-flip",
+      "before": "\tif (!name || isTextOf(name, NICKNAME_DEFAULT)) return \"The user has not set a gateway profile nickname. Do not use the built-in default as their name.\";",
+      "after": "\tif (!name && isTextOf(name, NICKNAME_DEFAULT)) return \"The user has not set a gateway profile nickname. Do not use the built-in default as their name.\";",
+      "killedBy": "both-built-in-defaults-and-blank-mean-not-set: false == true",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/profile-prompt.ts#equality-flip#0#typeof data.fields !== \"object\" || data.fields === null || !(\"name\" in data.fields) ||",
+      "file": "src/profile-prompt.ts",
+      "line": 59,
+      "operator": "equality-flip",
+      "before": "\t\t\ttypeof data.fields !== \"object\" || data.fields === null || !(\"name\" in data.fields) ||",
+      "after": "\t\t\ttypeof data.fields === \"object\" || data.fields === null || !(\"name\" in data.fields) ||",
+      "killedBy": "own-agent-name-refreshes-with-authentication: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/profile-prompt.ts#statement-deletion#0#if (!agentName) return undefined;",
+      "file": "src/profile-prompt.ts",
+      "line": 32,
+      "operator": "statement-deletion",
+      "before": "\tif (!agentName) return undefined;",
+      "after": "",
+      "killedBy": "invalid-profile-responses-retain-the-last-known-values: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/profile-prompt.ts#negation-removal#0#if (!agentName) return undefined;",
+      "file": "src/profile-prompt.ts",
+      "line": 32,
+      "operator": "negation-removal",
+      "before": "\tif (!agentName) return undefined;",
+      "after": "\tif (agentName) return undefined;",
+      "killedBy": "profile-reader-parses-both-names-from-the-gateway: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/profile-prompt.ts#negation-removal#0#if (typeof data !== \"object\" || data === null || !(\"fields\" in data) ||",
+      "file": "src/profile-prompt.ts",
+      "line": 58,
+      "operator": "negation-removal",
+      "before": "\t\tif (typeof data !== \"object\" || data === null || !(\"fields\" in data) ||",
+      "after": "\t\tif (typeof data !== \"object\" || data === null || (\"fields\" in data) ||",
+      "killedBy": "own-agent-name-refreshes-with-authentication: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/profile-prompt.ts#logical-flip#0#if (typeof data.nickname !== \"string\" || typeof data.agentName !== \"string\") return undefined;",
+      "file": "src/profile-prompt.ts",
+      "line": 30,
+      "operator": "logical-flip",
+      "before": "\tif (typeof data.nickname !== \"string\" || typeof data.agentName !== \"string\") return undefined;",
+      "after": "\tif (typeof data.nickname !== \"string\" && typeof data.agentName !== \"string\") return undefined;",
+      "killedBy": "invalid-profile-responses-retain-the-last-known-values: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 46
+    }
+  ],
+  "survivors": []
+}

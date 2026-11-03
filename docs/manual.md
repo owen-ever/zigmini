@@ -4,7 +4,7 @@ English | [한국어](manual.ko.md)
 
 ## 1. Introduction
 
-zigmini is a personal AI agent gateway that runs on your Mac. You talk with the agent, give it work, and get notifications. The default agent is called "Zig". You can change that name in the profile.
+zigmini is a personal AI agent gateway that runs on your Mac. You talk with the agent, give it work, and get notifications. The default agent is called "Zig". You can change that name in the profile. The name stays the same when you change the screen language.
 
 zigmini has two surfaces.
 
@@ -24,6 +24,11 @@ The web screen has three parts.
 - Right panels: the inbox, settings and the event panel open here.
 
 The header has these items. Labels are shown in Korean on screen.
+
+Engine `5.1.51-zgw.4` adds **GPT-6.1 Terra** (`chatgpt-subscription/gpt-6.1-terra`)
+to the model picker for a logged-in ChatGPT subscription. Terra Fast is not
+available through that subscription. This addition does not change your selected
+model or saved model profiles; an installed gateway needs an update to receive it.
 
 | Item | What it does |
 | --- | --- |

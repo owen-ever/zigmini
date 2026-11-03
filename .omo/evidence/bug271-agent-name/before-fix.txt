@@ -1,0 +1,17 @@
+error: expect(received).toBe(expected)
+(fail) blank names and built-in defaults become the default of the UI language [1.02ms]
+(fail) improvement 253 guard: server-blank-stored-names-read-as-the-current-default-and-a-stored-agent-default-stays [4.25ms]
+(fail) improvement 253 guard: server-startup-stores-the-agent-default-once-and-keeps-any-saved-name [0.68ms]
+(fail) improvement 253 guard: server-a-saved-agent-name-is-fixed-and-only-the-nickname-default-follows-the-language [0.29ms]
+(fail) improvement 253 guard: web-a-cached-nickname-default-reads-as-the-current-default-and-a-cached-agent-name-stays [0.29ms]
+(fail) improvement 253 guard: web-writing-a-blank-or-a-default-caches-nothing-and-an-own-name-is-cached [0.27ms]
+(fail) improvement 59 guard: blank-becomes-the-default [0.16ms]
+(fail) blank names and built-in defaults become the default of the UI language [1.02ms]
+(fail) improvement 253 guard: server-blank-stored-names-read-as-the-current-default-and-a-stored-agent-default-stays [4.25ms]
+(fail) improvement 253 guard: server-startup-stores-the-agent-default-once-and-keeps-any-saved-name [0.68ms]
+(fail) improvement 253 guard: server-a-saved-agent-name-is-fixed-and-only-the-nickname-default-follows-the-language [0.29ms]
+(fail) improvement 253 guard: web-a-cached-nickname-default-reads-as-the-current-default-and-a-cached-agent-name-stays [0.29ms]
+(fail) improvement 253 guard: web-writing-a-blank-or-a-default-caches-nothing-and-an-own-name-is-cached [0.27ms]
+(fail) improvement 59 guard: blank-becomes-the-default [0.16ms]
+ 36 pass
+ 8 fail

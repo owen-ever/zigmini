@@ -1,0 +1,187 @@
+{
+  "target": "plan Todo 20 web/app-download.js",
+  "seed": 350584515,
+  "count": 16,
+  "candidates": 69,
+  "excluded": {},
+  "ms": 784,
+  "results": [
+    {
+      "id": "web/app-download.js#equality-flip#1#if (body === null || typeof body !== \"object\") return null;",
+      "file": "web/app-download.js",
+      "line": 32,
+      "operator": "equality-flip",
+      "before": "\tif (body === null || typeof body !== \"object\") return null;",
+      "after": "\tif (body === null || typeof body === \"object\") return null;",
+      "killedBy": "a link is read only from an http(s) APK link with a token, a version name and a parseable expiry: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/app-download.js#statement-deletion#0#return t(({ apk_unavailable: \"appDownload.apkUnavailable\", access_url_unknown: \"appDownload.accessUrlUnknown\", qr_unavailable: \"appDownload.qrUnavailable\", network: \"appDownload.network\" })[error] ?? \"appDownload.error\", { error });",
+      "file": "web/app-download.js",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "\treturn t(({ apk_unavailable: \"appDownload.apkUnavailable\", access_url_unknown: \"appDownload.accessUrlUnknown\", qr_unavailable: \"appDownload.qrUnavailable\", network: \"appDownload.network\" })[error] ?? \"appDownload.error\", { error });",
+      "after": "",
+      "killedBy": "each state has its view: loading, failures (no button when no APK), the hint before a link, a live QR, an expired QR: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/app-download.js#number-shift#0#return qr.createSvgTag({ cellSize: 1, margin: QR_MARGIN, scalable: true });",
+      "file": "web/app-download.js",
+      "line": 71,
+      "operator": "number-shift",
+      "before": "\treturn qr.createSvgTag({ cellSize: 1, margin: QR_MARGIN, scalable: true });",
+      "after": "\treturn qr.createSvgTag({ cellSize: 2, margin: QR_MARGIN, scalable: true });",
+      "killedBy": "the QR is the library's scalable SVG of the link with a 4-module margin: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/app-download.js#equality-flip#0#const link = status === 200 ? parseDownloadLink(body) : null;",
+      "file": "web/app-download.js",
+      "line": 107,
+      "operator": "equality-flip",
+      "before": "\t\tconst link = status === 200 ? parseDownloadLink(body) : null;",
+      "after": "\t\tconst link = status !== 200 ? parseDownloadLink(body) : null;",
+      "killedBy": "opening mints once and starts a 1-second repaint; reopening repaints without a new link; stopping clears the timer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/app-download.js#boolean-flip#0#if (!state.link) return { ...none, renew: true, message: t(\"appDownload.installHint\") };",
+      "file": "web/app-download.js",
+      "line": 61,
+      "operator": "boolean-flip",
+      "before": "\tif (!state.link) return { ...none, renew: true, message: t(\"appDownload.installHint\") };",
+      "after": "\tif (!state.link) return { ...none, renew: false, message: t(\"appDownload.installHint\") };",
+      "killedBy": "each state has its view: loading, failures (no button when no APK), the hint before a link, a live QR, an expired QR: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "web/app-download.js#statement-deletion#0#if (!state.link) return { ...none, renew: true, message: t(\"appDownload.installHint\") };",
+      "file": "web/app-download.js",
+      "line": 61,
+      "operator": "statement-deletion",
+      "before": "\tif (!state.link) return { ...none, renew: true, message: t(\"appDownload.installHint\") };",
+      "after": "",
+      "killedBy": "each state has its view: loading, failures (no button when no APK), the hint before a link, a live QR, an expired QR: null is not an object (evaluating 'state.link.expiresAt')",
+      "verdict": "killed",
+      "ms": 29
+    },
+    {
+      "id": "web/app-download.js#boolean-flip#2#const none = { qr: false, version: null, countdown: null, renew: false, expired: false, error: false };",
+      "file": "web/app-download.js",
+      "line": 58,
+      "operator": "boolean-flip",
+      "before": "\tconst none = { qr: false, version: null, countdown: null, renew: false, expired: false, error: false };",
+      "after": "\tconst none = { qr: false, version: null, countdown: null, renew: false, expired: true, error: false };",
+      "killedBy": "each state has its view: loading, failures (no button when no APK), the hint before a link, a live QR, an expired QR: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/app-download.js#return-change#0#if (!Number.isFinite(at)) return null;",
+      "file": "web/app-download.js",
+      "line": 37,
+      "operator": "return-change",
+      "before": "\tif (!Number.isFinite(at)) return null;",
+      "after": "\tif (!Number.isFinite(at)) return \"context_changed\";",
+      "killedBy": "a link is read only from an http(s) APK link with a token, a version name and a parseable expiry: {\"url\":\"http://192.0.2.10:18401/app/zigmini.apk?t=Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig\",\"path\":\"/app/zigmini.apk?t=Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig\",\"expiresAt\":\"later\",\"versionCode\":7,\"versionName\":\"0.7.0-beta.15\"}",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "web/app-download.js#number-shift#1#return Math.max(0, Math.ceil((expiresAt - now) / 1000));",
+      "file": "web/app-download.js",
+      "line": 42,
+      "operator": "number-shift",
+      "before": "\treturn Math.max(0, Math.ceil((expiresAt - now) / 1000));",
+      "after": "\treturn Math.max(0, Math.ceil((expiresAt - now) / 1001));",
+      "killedBy": "the countdown rounds seconds up, never goes below zero and shows minutes:seconds: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/app-download.js#number-shift#0#const qr = qrcode(0, \"M\");",
+      "file": "web/app-download.js",
+      "line": 68,
+      "operator": "number-shift",
+      "before": "\tconst qr = qrcode(0, \"M\");",
+      "after": "\tconst qr = qrcode(1, \"M\");",
+      "killedBy": "the QR is the library's scalable SVG of the link with a 4-module margin: code length overflow. (692>128)",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "web/app-download.js#equality-flip#0#if (body === null || typeof body !== \"object\") return null;",
+      "file": "web/app-download.js",
+      "line": 32,
+      "operator": "equality-flip",
+      "before": "\tif (body === null || typeof body !== \"object\") return null;",
+      "after": "\tif (body !== null || typeof body !== \"object\") return null;",
+      "killedBy": "a link is read only from an http(s) APK link with a token, a version name and a parseable expiry: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/app-download.js#logical-flip#0#if (typeof versionName !== \"string\" || versionName === \"\") return null;",
+      "file": "web/app-download.js",
+      "line": 35,
+      "operator": "logical-flip",
+      "before": "\tif (typeof versionName !== \"string\" || versionName === \"\") return null;",
+      "after": "\tif (typeof versionName !== \"string\" && versionName === \"\") return null;",
+      "killedBy": "a link is read only from an http(s) APK link with a token, a version name and a parseable expiry: {\"url\":\"http://192.0.2.10:18401/app/zigmini.apk?t=Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig\",\"path\":\"/app/zigmini.apk?t=Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig\",\"expiresAt\":\"2026-10-15T12:10:00.000Z\",\"versionCode\":7,\"versionName\":\"\"}",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "web/app-download.js#negation-removal#0#if (!state.link) return { ...none, renew: true, message: t(\"appDownload.installHint\") };",
+      "file": "web/app-download.js",
+      "line": 61,
+      "operator": "negation-removal",
+      "before": "\tif (!state.link) return { ...none, renew: true, message: t(\"appDownload.installHint\") };",
+      "after": "\tif (state.link) return { ...none, renew: true, message: t(\"appDownload.installHint\") };",
+      "killedBy": "each state has its view: loading, failures (no button when no APK), the hint before a link, a live QR, an expired QR: null is not an object (evaluating 'state.link.expiresAt')",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/app-download.js#boolean-flip#0#const none = { qr: false, version: null, countdown: null, renew: false, expired: false, error: false };",
+      "file": "web/app-download.js",
+      "line": 58,
+      "operator": "boolean-flip",
+      "before": "\tconst none = { qr: false, version: null, countdown: null, renew: false, expired: false, error: false };",
+      "after": "\tconst none = { qr: true, version: null, countdown: null, renew: false, expired: false, error: false };",
+      "killedBy": "each state has its view: loading, failures (no button when no APK), the hint before a link, a live QR, an expired QR: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/app-download.js#equality-flip#0#if (typeof deps.qrcode !== \"function\") {",
+      "file": "web/app-download.js",
+      "line": 114,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof deps.qrcode !== \"function\") {",
+      "after": "\t\tif (typeof deps.qrcode === \"function\") {",
+      "killedBy": "opening mints once and starts a 1-second repaint; reopening repaints without a new link; stopping clears the timer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/app-download.js#negation-removal#0#if (!Number.isFinite(at)) return null;",
+      "file": "web/app-download.js",
+      "line": 37,
+      "operator": "negation-removal",
+      "before": "\tif (!Number.isFinite(at)) return null;",
+      "after": "\tif (Number.isFinite(at)) return null;",
+      "killedBy": "a link is read only from an http(s) APK link with a token, a version name and a parseable expiry: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 34
+    }
+  ],
+  "survivors": []
+}

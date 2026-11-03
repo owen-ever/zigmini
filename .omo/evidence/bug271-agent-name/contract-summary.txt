@@ -1,0 +1,27 @@
+bun test test/contract with ZGW_OMO_BIN=~/.zigmini/omo/5.1.51-zgw.3 omo
+error: Error: old bridge exit did not complete within 30000ms
+(fail) bug 118: a restarted gateway waits out the previous OMO host's session claim instead of failing the turn [36321.80ms]
+(fail) a session the new engine host reopened without a connection asks one structured question, like a fresh session [64124.74ms]
+(fail) bug 118: a restarted gateway waits out the previous OMO host's session claim instead of failing the turn [36321.80ms]
+(fail) a session the new engine host reopened without a connection asks one structured question, like a fresh session [64124.74ms]
+ 196 pass
+ 1 skip
+ 2 fail
+Ran 199 tests across 64 files. [717.23s]
+
+--- rerun of the 2 failed files on this branch ---
+error: Error: old bridge exit did not complete within 30000ms
+(fail) bug 118: a restarted gateway waits out the previous OMO host's session claim instead of failing the turn [33567.00ms]
+ 2 pass
+ 1 fail
+Ran 3 tests across 2 files. [52.11s]
+
+--- update-restart-continuity on unchanged origin/dev 1efeddab ---
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [16.47s]
+
+--- update-restart-continuity on this branch, second run ---
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [18.30s]

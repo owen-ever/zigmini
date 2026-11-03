@@ -6,7 +6,8 @@ import type * as ServerTextModule from "../../src/server-text.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Mutation guard tests for the profile default names (improvement 253): the server (src/profile.ts) and the web cache
-// (web/profile.js) follow the saved UI language for "Me"/"나" and "Zig"/"지그" and keep any other name as written.
+// (web/profile.js) follow the saved UI language for the nickname "Me"/"나". The agent name is not translated (bug 271):
+// a saved name, "Zig" and "지그" included, stays as written in every language; only a missing name falls back to the default.
 // node:assert is used so a killed mutant does not fail the test.
 
 export interface Modules {
@@ -58,15 +59,35 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(m.profile.normalizeAgentName(""), DEFAULTS[lang].agent);
 		});
 	} },
-	{ name: "server-blank-or-built-in-stored-names-read-as-the-current-default", run: (m) => {
+	{ name: "server-blank-stored-names-read-as-the-current-default-and-a-stored-agent-default-stays", run: (m) => {
 		for (const lang of LANGS) inLanguage(m, lang, () => {
 			for (const stored of ["", "   ", "Me", "나"]) {
 				strictEqual(m.profile.readProfile(memoryStore({ [m.profile.NICKNAME_SETTING]: stored })).nickname, DEFAULTS[lang].nickname, stored);
 			}
-			for (const stored of ["", "   ", "Zig", "지그", " 지그 "]) {
+			for (const stored of ["", "   "]) {
 				strictEqual(m.profile.readProfile(memoryStore({ [m.profile.AGENT_NAME_SETTING]: stored })).agentName, DEFAULTS[lang].agent, stored);
 			}
+			for (const [stored, shown] of [["Zig", "Zig"], ["지그", "지그"], [" 지그 ", "지그"]] as const) {
+				strictEqual(m.profile.readProfile(memoryStore({ [m.profile.AGENT_NAME_SETTING]: stored })).agentName, shown, stored);
+			}
 		});
+	} },
+	{ name: "server-startup-stores-the-agent-default-once-and-keeps-any-saved-name", run: (m) => {
+		const store = memoryStore();
+		inLanguage(m, "ko", () => m.profile.fixAgentName(store));
+		strictEqual(store.settings.get(m.profile.AGENT_NAME_SETTING), "지그");
+		inLanguage(m, "en", () => {
+			m.profile.fixAgentName(store);
+			strictEqual(m.profile.readProfile(store).agentName, "지그");
+		});
+		for (const blank of ["", "  "]) {
+			const empty = memoryStore({ [m.profile.AGENT_NAME_SETTING]: blank });
+			inLanguage(m, "en", () => m.profile.fixAgentName(empty));
+			strictEqual(empty.settings.get(m.profile.AGENT_NAME_SETTING), "Zig", JSON.stringify(blank));
+		}
+		const own = memoryStore({ [m.profile.AGENT_NAME_SETTING]: "자비스" });
+		inLanguage(m, "en", () => m.profile.fixAgentName(own));
+		strictEqual(own.settings.get(m.profile.AGENT_NAME_SETTING), "자비스");
 	} },
 	{ name: "server-the-users-own-names-stay-in-every-language", run: (m) => {
 		for (const lang of LANGS) inLanguage(m, lang, () => {
@@ -76,15 +97,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(m.profile.readProfile(other), { nickname: "나나", agentName: "Zigzag" });
 		});
 	} },
-	{ name: "server-saving-blank-or-a-default-stores-nothing-so-the-name-follows-the-language", run: (m) => {
-		for (const [nickname, agentName] of [["   ", ""], ["Me", "Zig"], ["나", "지그"]] as const) {
+	{ name: "server-a-saved-agent-name-is-fixed-and-only-the-nickname-default-follows-the-language", run: (m) => {
+		for (const [nickname, agentName, fixed] of [["   ", "", "Zig"], ["Me", "Zig", "Zig"], ["나", "지그", "지그"]] as const) {
 			const store = memoryStore({ [m.profile.NICKNAME_SETTING]: "Mia", [m.profile.AGENT_NAME_SETTING]: "봇" });
 			inLanguage(m, "en", () => {
-				deepStrictEqual(m.profile.saveProfile(store, { nickname, agentName }), { profile: { nickname: "Me", agentName: "Zig" } });
+				deepStrictEqual(m.profile.saveProfile(store, { nickname, agentName }), { profile: { nickname: "Me", agentName: fixed } });
 			});
 			strictEqual(store.settings.get(m.profile.NICKNAME_SETTING), "");
-			strictEqual(store.settings.get(m.profile.AGENT_NAME_SETTING), "");
-			inLanguage(m, "ko", () => deepStrictEqual(m.profile.readProfile(store), { nickname: "나", agentName: "지그" }));
+			strictEqual(store.settings.get(m.profile.AGENT_NAME_SETTING), fixed);
+			inLanguage(m, "ko", () => deepStrictEqual(m.profile.readProfile(store), { nickname: "나", agentName: fixed }));
 		}
 	} },
 	{ name: "server-saving-an-own-name-stores-it-as-written-and-a-partial-save-keeps-the-other", run: (m) => {
@@ -127,16 +148,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(m.web.nicknameInitial(""), DEFAULTS[lang].nickname.toUpperCase().slice(0, 1));
 		});
 	} },
-	{ name: "web-a-cached-built-in-default-of-either-language-reads-as-the-current-default", run: (m) => {
+	{ name: "web-a-cached-nickname-default-reads-as-the-current-default-and-a-cached-agent-name-stays", run: (m) => {
 		for (const lang of LANGS) inLanguage(m, lang, () => {
 			for (const cached of [null, "", "  ", "Me", "나"]) {
 				const storage = memoryStorage(cached === null ? {} : { [m.web.NICKNAME_KEY]: cached });
 				strictEqual(m.web.readNickname(storage), DEFAULTS[lang].nickname, String(cached));
 			}
-			for (const cached of [null, "", "  ", "Zig", "지그"]) {
+			for (const cached of [null, "", "  "]) {
 				const storage = memoryStorage(cached === null ? {} : { [m.web.AGENT_NAME_KEY]: cached });
 				strictEqual(m.web.readAgentName(storage), DEFAULTS[lang].agent, String(cached));
 			}
+			for (const cached of ["Zig", "지그"]) strictEqual(m.web.readAgentName(memoryStorage({ [m.web.AGENT_NAME_KEY]: cached })), cached);
 		});
 	} },
 	{ name: "web-the-users-own-cached-names-stay-and-an-overlong-agent-name-reads-as-the-default", run: (m) => {
@@ -151,10 +173,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "web-writing-a-blank-or-a-default-caches-nothing-and-an-own-name-is-cached", run: (m) => {
 		for (const lang of LANGS) inLanguage(m, lang, () => {
-			for (const value of ["", "  ", "Zig", "지그"]) {
+			for (const value of ["", "  "]) {
 				const storage = memoryStorage({ [m.web.AGENT_NAME_KEY]: "봇" });
 				strictEqual(m.web.writeAgentName(storage, value), DEFAULTS[lang].agent, value);
-				strictEqual(storage.items.get(m.web.AGENT_NAME_KEY), "");
+				strictEqual(storage.items.get(m.web.AGENT_NAME_KEY), DEFAULTS[lang].agent);
+			}
+			for (const value of ["Zig", " 지그 "]) {
+				const storage = memoryStorage();
+				strictEqual(m.web.writeAgentName(storage, value), value.trim(), value);
+				strictEqual(storage.items.get(m.web.AGENT_NAME_KEY), value.trim());
 			}
 			for (const value of ["", "  ", "Me", "나"]) {
 				const storage = memoryStorage({ [m.web.NICKNAME_KEY]: "Mia" });
@@ -182,6 +209,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/profile.ts", anchor: "export function normalizeAgentName" },
 	{ file: "src/profile.ts", anchor: "function storedAgentName" },
 	{ file: "src/profile.ts", anchor: "export function readProfile" },
+	{ file: "src/profile.ts", anchor: "export function fixAgentName" },
 	{ file: "src/profile.ts", anchor: "export function saveProfile" },
 	{ file: "web/profile.js", anchor: "onLanguageChange(() => {" },
 	{ file: "web/profile.js", anchor: "function isBuiltIn" },

@@ -1,0 +1,143 @@
+{
+  "target": "bug 43 decision code",
+  "seed": 1203887337,
+  "count": 12,
+  "candidates": 72,
+  "excluded": {},
+  "ms": 1262,
+  "results": [
+    {
+      "id": "src/store.ts#equality-flip#0#if (decision.method === \"question\" && !decision.permission) return null;",
+      "file": "src/store.ts",
+      "line": 1895,
+      "operator": "equality-flip",
+      "before": "\t\tif (decision.method === \"question\" && !decision.permission) return null;",
+      "after": "\t\tif (decision.method !== \"question\" && !decision.permission) return null;",
+      "killedBy": "a blocked main question stays answerable while chat queues and its answer reaches the pending request: status",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/store.ts#logical-flip#2#liveBinding.sourceRequestId !== decision.sourceRequestId || (decision.bindingState !== \"live\" && decision.bindingState !== \"unknown\") ||",
+      "file": "src/store.ts",
+      "line": 2032,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tliveBinding.sourceRequestId !== decision.sourceRequestId || (decision.bindingState !== \"live\" && decision.bindingState !== \"unknown\") ||",
+      "after": "\t\t\t\tliveBinding.sourceRequestId !== decision.sourceRequestId || (decision.bindingState !== \"live\" && decision.bindingState !== \"unknown\") &&",
+      "killedBy": "the store settles a local recheck only for a pending, unresolved blocked question with its own live binding: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#if (request.mode !== \"recheck\" || liveBinding.sourceSessionPath !== decision.sourceSessionPath ||",
+      "file": "src/store.ts",
+      "line": 2031,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (request.mode !== \"recheck\" || liveBinding.sourceSessionPath !== decision.sourceSessionPath ||",
+      "after": "\t\t\tif (request.mode === \"recheck\" || liveBinding.sourceSessionPath !== decision.sourceSessionPath ||",
+      "killedBy": "a recheck of a pending blocked question rebinds it in the gateway without main input: invalid_decision_answer",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#0#decision.answerRoute === \"live_response\") {",
+      "file": "src/decisions.ts",
+      "line": 238,
+      "operator": "equality-flip",
+      "before": "\t\t\tdecision.answerRoute === \"live_response\") {",
+      "after": "\t\t\tdecision.answerRoute !== \"live_response\") {",
+      "killedBy": "a blocked main question stays answerable while chat queues and its answer reaches the pending request: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/decisions.ts#literal-swap#0#if ((request.mode === \"answer\" || request.mode === \"resume\" || (local && decision.status === \"submitted\")) &&",
+      "file": "src/decisions.ts",
+      "line": 237,
+      "operator": "literal-swap",
+      "before": "\t\tif ((request.mode === \"answer\" || request.mode === \"resume\" || (local && decision.status === \"submitted\")) &&",
+      "after": "\t\tif ((request.mode === \"recheck\" || request.mode === \"resume\" || (local && decision.status === \"submitted\")) &&",
+      "killedBy": "a blocked main question stays answerable while chat queues and its answer reaches the pending request: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#1#const local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState === \"unknown\") &&",
+      "file": "src/decisions.ts",
+      "line": 226,
+      "operator": "equality-flip",
+      "before": "\t\tconst local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState === \"unknown\") &&",
+      "after": "\t\tconst local = request.mode === \"recheck\" && binding === undefined && (before.bindingState === \"live\" || before.bindingState === \"unknown\") &&",
+      "killedBy": "a recheck of a pending blocked question rebinds it in the gateway without main input: status",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/store.ts#literal-swap#0#if (decision.revision !== request.expectedRevision || decision.status === \"closed\" ||",
+      "file": "src/store.ts",
+      "line": 2029,
+      "operator": "literal-swap",
+      "before": "\t\t\tif (decision.revision !== request.expectedRevision || decision.status === \"closed\" ||",
+      "after": "\t\t\tif (decision.revision !== request.expectedRevision || decision.status === \"pending\" ||",
+      "killedBy": "the store settles a local recheck only for a pending, unresolved blocked question with its own live binding: The input did not match the regular expression /invalid_decision_answer/. Input:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#if (decision.method === \"question\" && !decision.permission) return null;",
+      "file": "src/store.ts",
+      "line": 1895,
+      "operator": "logical-flip",
+      "before": "\t\tif (decision.method === \"question\" && !decision.permission) return null;",
+      "after": "\t\tif (decision.method === \"question\" || !decision.permission) return null;",
+      "killedBy": "bug 93: chat still changes the context of a main decision that is not a question, or of a permission: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 93
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#3#if ((request.mode === \"answer\" || request.mode === \"resume\" || (local && decision.status === \"submitted\")) &&",
+      "file": "src/decisions.ts",
+      "line": 237,
+      "operator": "logical-flip",
+      "before": "\t\tif ((request.mode === \"answer\" || request.mode === \"resume\" || (local && decision.status === \"submitted\")) &&",
+      "after": "\t\tif ((request.mode === \"answer\" || request.mode === \"resume\" || (local && decision.status === \"submitted\")) ||",
+      "killedBy": "a recheck resends a committed answer once, dedupes its submission and refuses while the answer is in flight: reason",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#decision.status === \"delivered\" || decision.status === \"submitted\") throw new DecisionStoreError(\"decision_conflict\", decision);",
+      "file": "src/store.ts",
+      "line": 2030,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tdecision.status === \"delivered\" || decision.status === \"submitted\") throw new DecisionStoreError(\"decision_conflict\", decision);",
+      "after": "\t\t\t\tdecision.status !== \"delivered\" || decision.status === \"submitted\") throw new DecisionStoreError(\"decision_conflict\", decision);",
+      "killedBy": "a recheck of a pending blocked question rebinds it in the gateway without main input: decision_conflict",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/store.ts#literal-swap#0#!blockedQuestion({ ...decision, bindingState: \"live\" })) {",
+      "file": "src/store.ts",
+      "line": 2033,
+      "operator": "literal-swap",
+      "before": "\t\t\t\t!blockedQuestion({ ...decision, bindingState: \"live\" })) {",
+      "after": "\t\t\t\t!blockedQuestion({ ...decision, bindingState: \"unknown\" })) {",
+      "killedBy": "a recheck of a pending blocked question rebinds it in the gateway without main input: invalid_decision_answer",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#if (decision.revision !== request.expectedRevision || decision.status === \"closed\" ||",
+      "file": "src/store.ts",
+      "line": 2029,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (decision.revision !== request.expectedRevision || decision.status === \"closed\" ||",
+      "after": "\t\t\tif (decision.revision === request.expectedRevision || decision.status === \"closed\" ||",
+      "killedBy": "a recheck of a pending blocked question rebinds it in the gateway without main input: decision_conflict",
+      "verdict": "killed",
+      "ms": 56
+    }
+  ],
+  "survivors": []
+}
