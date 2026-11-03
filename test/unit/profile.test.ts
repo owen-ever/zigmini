@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { defaultAgentName, defaultNickname, NICKNAME_MAX, readProfile, saveProfile } from "../../src/profile.ts";
+import { defaultAgentName, defaultNickname, fixAgentName, NICKNAME_MAX, readProfile, saveProfile } from "../../src/profile.ts";
 import { setServerLanguage } from "../../src/server-text.ts";
 import { Store } from "../../src/store.ts";
 
@@ -42,20 +42,36 @@ test("the agent name is kept in the gateway store across a restart next to the n
 	reopened.close();
 });
 
-test("the default names follow the saved language and a stored built-in default or a user's own name behaves as the design says", () => {
+test("the default nickname follows the saved language, but a saved agent name stays the same in every language", () => {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-profile-"));
 	dirs.push(dir);
 	const store = new Store(dir);
-	expect(readProfile(store)).toEqual({ nickname: "Me", agentName: "Zig" });
+	expect(readProfile(store).nickname).toBe("Me");
 	setServerLanguage(() => "ko");
-	expect(readProfile(store)).toEqual({ nickname: "나", agentName: "지그" });
-	expect(saveProfile(store, { nickname: "Mia", agentName: "자비스" })).toEqual({ profile: { nickname: "Mia", agentName: "자비스" } });
-	setServerLanguage(() => "en");
-	expect(readProfile(store)).toEqual({ nickname: "Mia", agentName: "자비스" });
-	expect(saveProfile(store, { nickname: "나", agentName: "Zig" })).toEqual({ profile: { nickname: "Me", agentName: "Zig" } });
+	expect(readProfile(store).nickname).toBe("나");
+	expect(saveProfile(store, { nickname: "나", agentName: "지그" })).toEqual({ profile: { nickname: "나", agentName: "지그" } });
 	expect(store.getSetting("profile.nickname")).toBe("");
-	expect(store.getSetting("profile.agentName")).toBe("");
+	expect(store.getSetting("profile.agentName")).toBe("지그");
+	setServerLanguage(() => "en");
+	expect(readProfile(store)).toEqual({ nickname: "Me", agentName: "지그" });
+	expect(saveProfile(store, { agentName: "Zig" })).toEqual({ profile: { nickname: "Me", agentName: "Zig" } });
 	setServerLanguage(() => "ko");
-	expect(readProfile(store)).toEqual({ nickname: "나", agentName: "지그" });
+	expect(readProfile(store).agentName).toBe("Zig");
+	store.close();
+});
+
+test("a new install stores the agent name default once at startup, so a later language change keeps it", () => {
+	const dir = mkdtempSync(join(tmpdir(), "zgw-profile-"));
+	dirs.push(dir);
+	const store = new Store(dir);
+	setServerLanguage(() => "ko");
+	fixAgentName(store);
+	expect(store.getSetting("profile.agentName")).toBe("지그");
+	setServerLanguage(() => "en");
+	fixAgentName(store);
+	expect(readProfile(store).agentName).toBe("지그");
+	store.setSetting("profile.agentName", "");
+	fixAgentName(store);
+	expect(store.getSetting("profile.agentName")).toBe("Zig");
 	store.close();
 });
