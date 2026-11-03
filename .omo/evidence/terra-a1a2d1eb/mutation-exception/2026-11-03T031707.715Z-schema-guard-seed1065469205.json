@@ -1,0 +1,193 @@
+{
+  "target": "plan Todo 12 shared schema guard (src/engine/schema-guard.ts, src/cli/launchd.ts start path)",
+  "seed": 1065469205,
+  "count": 16,
+  "candidates": 124,
+  "excluded": {
+    "src/engine/schema-guard.ts#boolean-flip#1#rmSync(dir, { recursive: true, force: true });": "dir was just created by mkdtempSync and nothing else removes it, so force never changes the result",
+    "src/engine/schema-guard.ts#number-shift#0#const [coreA = \"\", preA] = a.split(\"-\", 2);": "split with limit 3 only adds a third element that the two-element destructuring never reads",
+    "src/engine/schema-guard.ts#number-shift#0#const [coreB = \"\", preB] = b.split(\"-\", 2);": "split with limit 3 only adds a third element that the two-element destructuring never reads",
+    "src/engine/schema-guard.ts#statement-deletion#0#if (preA === undefined) return 1;": "without it a release still returns 1: preB is then a string and undefined < string is false",
+    "src/engine/schema-guard.ts#relational-flip#0#return preA < preB ? -1 : 1;": "equal prereleases already returned 0 above, so < and <= agree on every value that reaches this line"
+  },
+  "ms": 1756,
+  "results": [
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#return { check, refuse, log: null };",
+      "file": "src/engine/schema-guard.ts",
+      "line": 191,
+      "operator": "statement-deletion",
+      "before": "\treturn { check, refuse, log: null };",
+      "after": "",
+      "killedBy": "a supported or missing store starts quietly and clears a stale record: undefined is not an object (evaluating 'result.refuse')",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/engine/schema-guard.ts#equality-flip#0#if (store.state !== \"ok\" || supported === null || store.version <= supported) return null;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 150,
+      "operator": "equality-flip",
+      "before": "\tif (store.state !== \"ok\" || supported === null || store.version <= supported) return null;",
+      "after": "\tif (store.state === \"ok\" || supported === null || store.version <= supported) return null;",
+      "killedBy": "only a readable store newer than the engine support is a known incompatibility: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/engine/schema-guard.ts#number-shift#0#if (preB === undefined) return -1;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 134,
+      "operator": "number-shift",
+      "before": "\tif (preB === undefined) return -1;",
+      "after": "\tif (preB === undefined) return -2;",
+      "killedBy": "versions compare by major, minor and patch, and a release beats its prerelease: 5.1.30-beta.1 vs 5.1.30",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/engine/schema-guard.ts#equality-flip#0#if (diff !== 0) return Math.sign(diff);",
+      "file": "src/engine/schema-guard.ts",
+      "line": 130,
+      "operator": "equality-flip",
+      "before": "\t\tif (diff !== 0) return Math.sign(diff);",
+      "after": "\t\tif (diff === 0) return Math.sign(diff);",
+      "killedBy": "versions compare by major, minor and patch, and a release beats its prerelease: 5.1.31 vs 5.1.30",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/engine/schema-guard.ts#logical-flip#1#if (saved === null || saved.mode !== \"enforce\" || saved.slot !== attempt.slot || saved.engine !== attempt.engine) return null;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 208,
+      "operator": "logical-flip",
+      "before": "\tif (saved === null || saved.mode !== \"enforce\" || saved.slot !== attempt.slot || saved.engine !== attempt.engine) return null;",
+      "after": "\tif (saved === null || saved.mode !== \"enforce\" && saved.slot !== attempt.slot || saved.engine !== attempt.engine) return null;",
+      "killedBy": "a refusal records its slot and engine and only the current attempt's refusal is reported: {\"slot\":\"a\"}",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#if (globalVersion === null || compareVersions(globalVersion, pinned) <= 0) return null;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 226,
+      "operator": "statement-deletion",
+      "before": "\tif (globalVersion === null || compareVersions(globalVersion, pinned) <= 0) return null;",
+      "after": "",
+      "killedBy": "doctor warns only for a global OMO newer than the pinned engine: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/engine/schema-guard.ts#number-shift#0#for (let i = 0; i < 3; i++) {",
+      "file": "src/engine/schema-guard.ts",
+      "line": 128,
+      "operator": "number-shift",
+      "before": "\tfor (let i = 0; i < 3; i++) {",
+      "after": "\tfor (let i = 1; i < 3; i++) {",
+      "killedBy": "versions compare by major, minor and patch, and a release beats its prerelease: 6.0.0 vs 5.9.9",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/engine/schema-guard.ts#return-change#0#if (saved === null || saved.mode !== \"enforce\" || saved.slot !== attempt.slot || saved.engine !== attempt.engine) return null;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 208,
+      "operator": "return-change",
+      "before": "\tif (saved === null || saved.mode !== \"enforce\" || saved.slot !== attempt.slot || saved.engine !== attempt.engine) return null;",
+      "after": "\tif (saved === null || saved.mode !== \"enforce\" || saved.slot !== attempt.slot || saved.engine !== attempt.engine) return \"context_changed\";",
+      "killedBy": "a refusal records its slot and engine and only the current attempt's refusal is reported: {\"slot\":\"a\"}",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/engine/schema-guard.ts#equality-flip#0#return typeof pkg?.version === \"string\" ? pkg.version : null;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 116,
+      "operator": "equality-flip",
+      "before": "\t\treturn typeof pkg?.version === \"string\" ? pkg.version : null;",
+      "after": "\t\treturn typeof pkg?.version !== \"string\" ? pkg.version : null;",
+      "killedBy": "the global OMO version comes from the Bun global package.json and is null otherwise: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/engine/schema-guard.ts#equality-flip#0#if (globalVersion === null || compareVersions(globalVersion, pinned) <= 0) return null;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 226,
+      "operator": "equality-flip",
+      "before": "\tif (globalVersion === null || compareVersions(globalVersion, pinned) <= 0) return null;",
+      "after": "\tif (globalVersion !== null || compareVersions(globalVersion, pinned) <= 0) return null;",
+      "killedBy": "doctor warns only for a global OMO newer than the pinned engine: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/engine/schema-guard.ts#return-change#0#if (!(Date.parse(saved.at) >= Date.parse(attempt.since))) return null;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 209,
+      "operator": "return-change",
+      "before": "\tif (!(Date.parse(saved.at) >= Date.parse(attempt.since))) return null;",
+      "after": "\tif (!(Date.parse(saved.at) >= Date.parse(attempt.since))) return \"context_changed\";",
+      "killedBy": "a refusal records its slot and engine and only the current attempt's refusal is reported: {\"since\":\"2026-10-15T00:00:00.001Z\"}",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/engine/schema-guard.ts#number-shift#0#if (preA === undefined) return 1;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 133,
+      "operator": "number-shift",
+      "before": "\tif (preA === undefined) return 1;",
+      "after": "\tif (preA === undefined) return 2;",
+      "killedBy": "versions compare by major, minor and patch, and a release beats its prerelease: 5.1.30 vs 5.1.30-beta.1",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#return { key: saved.at, title: say(NOTICE_TITLE), note: saved.message ?? \"\" };",
+      "file": "src/engine/schema-guard.ts",
+      "line": 221,
+      "operator": "statement-deletion",
+      "before": "\treturn { key: saved.at, title: say(NOTICE_TITLE), note: saved.message ?? \"\" };",
+      "after": "",
+      "killedBy": "one notice is sent per refusal and none while the bridge is ready: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/engine/schema-guard.ts#logical-flip#0#if (saved === null || healthOmo(status, saved) !== SCHEMA_TOO_NEW || saved.at === sentAt) return null;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 220,
+      "operator": "logical-flip",
+      "before": "\tif (saved === null || healthOmo(status, saved) !== SCHEMA_TOO_NEW || saved.at === sentAt) return null;",
+      "after": "\tif (saved === null && healthOmo(status, saved) !== SCHEMA_TOO_NEW || saved.at === sentAt) return null;",
+      "killedBy": "one notice is sent per refusal and none while the bridge is ready: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/engine/schema-guard.ts#logical-flip#0#if (saved === null || saved.mode !== \"enforce\" || saved.slot !== attempt.slot || saved.engine !== attempt.engine) return null;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 208,
+      "operator": "logical-flip",
+      "before": "\tif (saved === null || saved.mode !== \"enforce\" || saved.slot !== attempt.slot || saved.engine !== attempt.engine) return null;",
+      "after": "\tif (saved === null && saved.mode !== \"enforce\" || saved.slot !== attempt.slot || saved.engine !== attempt.engine) return null;",
+      "killedBy": "a refusal records its slot and engine and only the current attempt's refusal is reported: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#if (version > supported) return { state: \"too_new\", store: version, supported, globalVersion, message: tooNewMessage(version, globalVersion) };",
+      "file": "src/engine/schema-guard.ts",
+      "line": 158,
+      "operator": "statement-deletion",
+      "before": "\tif (version > supported) return { state: \"too_new\", store: version, supported, globalVersion, message: tooNewMessage(version, globalVersion) };",
+      "after": "",
+      "killedBy": "check compares store and engine with the store-equals-engine boundary allowed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    }
+  ],
+  "survivors": []
+}

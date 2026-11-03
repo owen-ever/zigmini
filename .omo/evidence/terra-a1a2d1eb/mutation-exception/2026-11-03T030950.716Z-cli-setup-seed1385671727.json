@@ -1,0 +1,234 @@
+{
+  "target": "plan todo 10 zigmini setup (src/cli/setup.ts, src/model-accounts.ts)",
+  "seed": 1385671727,
+  "slice": null,
+  "count": 20,
+  "candidates": 153,
+  "excluded": {
+    "src/model-accounts.ts#statement-deletion#0#return 0;": "providerCount's catch branch: without it auth stays undefined, and the next line returns the same 0 for a non-object"
+  },
+  "ms": 1988,
+  "results": [
+    {
+      "id": "src/cli/setup.ts#boolean-flip#0#if (!match) return false;",
+      "file": "src/cli/setup.ts",
+      "line": 104,
+      "operator": "boolean-flip",
+      "before": "\tif (!match) return false;",
+      "after": "\tif (!match) return true;",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: 1.",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#if (/[\\0\\n\\r]/.test(value)) return message(lang, \"badValue\", { flag });",
+      "file": "src/cli/setup.ts",
+      "line": 87,
+      "operator": "number-shift",
+      "before": "\t\tif (/[\\0\\n\\r]/.test(value)) return message(lang, \"badValue\", { flag });",
+      "after": "\t\tif (/[\\1\\n\\r]/.test(value)) return message(lang, \"badValue\", { flag });",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: --agent-dir /a\u0000b",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#return major > min[0] || (major === min[0] && minor >= min[1]);",
+      "file": "src/cli/setup.ts",
+      "line": 107,
+      "operator": "equality-flip",
+      "before": "\treturn major > min[0] || (major === min[0] && minor >= min[1]);",
+      "after": "\treturn major > min[0] || (major !== min[0] && minor >= min[1]);",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return options as unknown as SetupOptions;",
+      "file": "src/cli/setup.ts",
+      "line": 99,
+      "operator": "statement-deletion",
+      "before": "\treturn options as unknown as SetupOptions;",
+      "after": "",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return 0;",
+      "file": "src/cli/setup.ts",
+      "line": 230,
+      "operator": "statement-deletion",
+      "before": "\t\treturn 0;",
+      "after": "",
+      "killedBy": "the interactive language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/cli/setup.ts#boolean-flip#2#const options: Record<string, string | boolean> = { nonInteractive: false, acceptLicense: false, engineOnly: false };",
+      "file": "src/cli/setup.ts",
+      "line": 77,
+      "operator": "boolean-flip",
+      "before": "\tconst options: Record<string, string | boolean> = { nonInteractive: false, acceptLicense: false, engineOnly: false };",
+      "after": "\tconst options: Record<string, string | boolean> = { nonInteractive: false, acceptLicense: false, engineOnly: true };",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#if (engineCode !== 0) return engineCode;",
+      "file": "src/cli/setup.ts",
+      "line": 347,
+      "operator": "number-shift",
+      "before": "\tif (engineCode !== 0) return engineCode;",
+      "after": "\tif (engineCode !== 1) return engineCode;",
+      "killedBy": "the interactive language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose: ENOENT: no such file or directory, open '/tmp/zgw-mutant-run-A8wm6L/zgw-cli-setup-FaFxMb/home/language'",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#if (!trimmed.includes(\"=\") || !(key in updates)) return line;",
+      "file": "src/cli/setup.ts",
+      "line": 136,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!trimmed.includes(\"=\") || !(key in updates)) return line;",
+      "after": "",
+      "killedBy": "config.env merging sets only the given keys and keeps every other line: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#1#} else if (!options.nonInteractive && !existsSync(file)) {",
+      "file": "src/cli/setup.ts",
+      "line": 251,
+      "operator": "negation-removal",
+      "before": "\t} else if (!options.nonInteractive && !existsSync(file)) {",
+      "after": "\t} else if (!options.nonInteractive && existsSync(file)) {",
+      "killedBy": "interactive setup asks for the engine license and the notion token; y accepts, anything else declines: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 93
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (platform.platform !== \"darwin\" || platform.arch !== \"arm64\") {",
+      "file": "src/cli/setup.ts",
+      "line": 111,
+      "operator": "logical-flip",
+      "before": "\tif (platform.platform !== \"darwin\" || platform.arch !== \"arm64\") {",
+      "after": "\tif (platform.platform !== \"darwin\" && platform.arch !== \"arm64\") {",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: undefined == true",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/model-accounts.ts#logical-flip#0#return env.ZGW_OMO_AGENT_DIR || join(env.HOME || homedir(), \".omo\", \"agent\");",
+      "file": "src/model-accounts.ts",
+      "line": 9,
+      "operator": "logical-flip",
+      "before": "\treturn env.ZGW_OMO_AGENT_DIR || join(env.HOME || homedir(), \".omo\", \"agent\");",
+      "after": "\treturn env.ZGW_OMO_AGENT_DIR && join(env.HOME || homedir(), \".omo\", \"agent\");",
+      "killedBy": "with no provider setup prints the global login command for the agent folder and no account count: false == true",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "src/model-accounts.ts#number-shift#0#if (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "file": "src/model-accounts.ts",
+      "line": 20,
+      "operator": "number-shift",
+      "before": "\tif (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "after": "\tif (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 1;",
+      "killedBy": "provider counting reads only object entries of auth.json and health reports it for npm installs only: [1,2]",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#export const EXIT_USAGE = 2;",
+      "file": "src/cli/setup.ts",
+      "line": 31,
+      "operator": "number-shift",
+      "before": "export const EXIT_USAGE = 2;",
+      "after": "export const EXIT_USAGE = 3;",
+      "killedBy": "Intel and Linux stop with exit code 2 before anything is written: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (!(flag in VALUE_FLAGS)) return message(lang, \"unknownOption\", { flag });",
+      "file": "src/cli/setup.ts",
+      "line": 84,
+      "operator": "negation-removal",
+      "before": "\t\tif (!(flag in VALUE_FLAGS)) return message(lang, \"unknownOption\", { flag });",
+      "after": "\t\tif ((flag in VALUE_FLAGS)) return message(lang, \"unknownOption\", { flag });",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/model-accounts.ts#logical-flip#0#if (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "file": "src/model-accounts.ts",
+      "line": 20,
+      "operator": "logical-flip",
+      "before": "\tif (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "after": "\tif (typeof auth !== \"object\" && auth === null || Array.isArray(auth)) return 0;",
+      "killedBy": "provider counting reads only object entries of auth.json and health reports it for npm installs only: Object.values requires that input parameter not be null or undefined",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (access === null) deps.out(`${message(lang, \"setupAccessGuidance\")}\\n`);",
+      "file": "src/cli/setup.ts",
+      "line": 399,
+      "operator": "equality-flip",
+      "before": "\tif (access === null) deps.out(`${message(lang, \"setupAccessGuidance\")}\\n`);",
+      "after": "\tif (access !== null) deps.out(`${message(lang, \"setupAccessGuidance\")}\\n`);",
+      "killedBy": "a second setup leaves every file as it was and keeps operator keys and an existing PATH: false == true",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#} else if (!options.nonInteractive && !existsSync(file)) {",
+      "file": "src/cli/setup.ts",
+      "line": 251,
+      "operator": "negation-removal",
+      "before": "\t} else if (!options.nonInteractive && !existsSync(file)) {",
+      "after": "\t} else if (options.nonInteractive && !existsSync(file)) {",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (code === 0) saveLanguage(paths.home, lang);",
+      "file": "src/cli/setup.ts",
+      "line": 334,
+      "operator": "equality-flip",
+      "before": "\t\tif (code === 0) saveLanguage(paths.home, lang);",
+      "after": "\t\tif (code !== 0) saveLanguage(paths.home, lang);",
+      "killedBy": "--engine-only runs only the engine step and does not write the home or start services: ENOENT: no such file or directory, open '/tmp/zgw-mutant-run-A8wm6L/zgw-cli-setup-03rdfO/home/language'",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (platform.platform !== \"darwin\" || platform.arch !== \"arm64\") {",
+      "file": "src/cli/setup.ts",
+      "line": 111,
+      "operator": "equality-flip",
+      "before": "\tif (platform.platform !== \"darwin\" || platform.arch !== \"arm64\") {",
+      "after": "\tif (platform.platform === \"darwin\" || platform.arch !== \"arm64\") {",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#deps.err(detail === \"engine_license_declined\"",
+      "file": "src/cli/setup.ts",
+      "line": 233,
+      "operator": "equality-flip",
+      "before": "\t\tdeps.err(detail === \"engine_license_declined\"",
+      "after": "\t\tdeps.err(detail !== \"engine_license_declined\"",
+      "killedBy": "a declined or failed engine install, a bad notion file, a bad config.env and a failed start all stop with a non-zero code: false == true",
+      "verdict": "killed",
+      "ms": 87
+    }
+  ],
+  "survivors": []
+}

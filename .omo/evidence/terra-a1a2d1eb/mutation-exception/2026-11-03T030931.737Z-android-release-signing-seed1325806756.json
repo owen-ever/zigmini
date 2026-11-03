@@ -1,0 +1,101 @@
+{
+  "target": "Todo 21 android release signing",
+  "seed": 1325806756,
+  "count": 10,
+  "candidates": 79,
+  "excluded": {},
+  "ms": 6635,
+  "results": [
+    {
+      "id": "variable-rename#0#android/build.sh:for name in ZIGMINI_ANDROID_KEYSTORE ZIGMINI_ANDROID_KEY_ALIAS ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do",
+      "file": "android/build.sh",
+      "line": 126,
+      "operator": "variable-rename",
+      "before": "\tfor name in ZIGMINI_ANDROID_KEYSTORE ZIGMINI_ANDROID_KEY_ALIAS ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do",
+      "after": "\tfor name in ZIGMINI_ANDROID_KEYSTORE ZIGMINI_ANDROID_KEY_ALIAS_X ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do",
+      "killedBy": "release with exactly one variable missing exits 1 naming it, for each of the four variables: ZIGMINI_ANDROID_STORE_PASSWORD_FILE: message does not name it"
+    },
+    {
+      "id": "statement-deletion#0#android/build.sh:container_keystore=/signing/release.keystore",
+      "file": "android/build.sh",
+      "line": 142,
+      "operator": "statement-deletion",
+      "before": "\t\tcontainer_keystore=/signing/release.keystore",
+      "after": "\t\t:",
+      "killedBy": "release mounts the keystore and both password files read-only and hands the container only container paths: exit 1: /tmp/zgw-mutant-run-uS76Df/zgw-release-sign-GSe4ua/android/build.sh: line 147: container_keystore: unbound variable"
+    },
+    {
+      "id": "path-change#1#android/build.sh:cp \"$HERE/app/build/outputs/apk/release/app-release.apk\" \"$HERE/dist/zigmini.apk\"",
+      "file": "android/build.sh",
+      "line": 151,
+      "operator": "path-change",
+      "before": "\tcp \"$HERE/app/build/outputs/apk/release/app-release.apk\" \"$HERE/dist/zigmini.apk\"",
+      "after": "\tcp \"$HERE/app/build/outputs/apk/release/app-release.apk\" \"$HERE/dist/zigmini.apkx\"",
+      "killedBy": "release mounts the keystore and both password files read-only and hands the container only container paths: exit 1: shasum: /tmp/zgw-mutant-run-uS76Df/zgw-release-sign-XBcluQ/android/dist/zigmini.apk: No such file or directory"
+    },
+    {
+      "id": "not-empty-flip#0#android/app/build.gradle.kts:if (releaseTask && signingMissing.isNotEmpty()) {",
+      "file": "android/app/build.gradle.kts",
+      "line": 22,
+      "operator": "not-empty-flip",
+      "before": "    if (releaseTask && signingMissing.isNotEmpty()) {",
+      "after": "    if (releaseTask && signingMissing.isEmpty()) {",
+      "killedBy": "build.gradle.kts fails a release task when a variable is missing, naming the variables: check is not conditional on a release task and a missing variable"
+    },
+    {
+      "id": "statement-deletion#0#android/build.sh:DOCKER_EXTRA=(-v \"${volume%%/*}\":/signing/keystore-volume:ro)",
+      "file": "android/build.sh",
+      "line": 136,
+      "operator": "statement-deletion",
+      "before": "\t\tDOCKER_EXTRA=(-v \"${volume%%/*}\":/signing/keystore-volume:ro)",
+      "after": "\t\t:",
+      "killedBy": "release accepts keystore volume:<volume>/<file> and mounts that volume read-only: volume not mounted read-only"
+    },
+    {
+      "id": "statement-deletion#0#android/app/build.gradle.kts:storeFile = file(signingEnv.getValue(\"ZIGMINI_ANDROID_KEYSTORE\"))",
+      "file": "android/app/build.gradle.kts",
+      "line": 43,
+      "operator": "statement-deletion",
+      "before": "                storeFile = file(signingEnv.getValue(\"ZIGMINI_ANDROID_KEYSTORE\"))",
+      "after": "                ",
+      "killedBy": "build.gradle.kts reads exactly the four signing variables and treats an empty value as missing: ZIGMINI_ANDROID_KEYSTORE not used"
+    },
+    {
+      "id": "readonly-removal#0#android/build.sh:DOCKER_EXTRA=(-v \"${volume%%/*}\":/signing/keystore-volume:ro)",
+      "file": "android/build.sh",
+      "line": 136,
+      "operator": "readonly-removal",
+      "before": "\t\tDOCKER_EXTRA=(-v \"${volume%%/*}\":/signing/keystore-volume:ro)",
+      "after": "\t\tDOCKER_EXTRA=(-v \"${volume%%/*}\":/signing/keystore-volume)",
+      "killedBy": "release accepts keystore volume:<volume>/<file> and mounts that volume read-only: volume not mounted read-only"
+    },
+    {
+      "id": "statement-deletion#0#android/build.sh:mkdir -p \"$HERE/dist\"",
+      "file": "android/build.sh",
+      "line": 150,
+      "operator": "statement-deletion",
+      "before": "\tmkdir -p \"$HERE/dist\"",
+      "after": "\t:",
+      "killedBy": "release mounts the keystore and both password files read-only and hands the container only container paths: exit 1: cp: /tmp/zgw-mutant-run-uS76Df/zgw-release-sign-2VKlCP/android/dist/zigmini.apk: No such file or directory"
+    },
+    {
+      "id": "variable-rename#1#android/build.sh:-e ZIGMINI_ANDROID_KEYSTORE=\"$container_keystore\" -e ZIGMINI_ANDROID_KEY_ALIAS=\"$ZIGMINI_ANDROID_KEY_ALIAS\"",
+      "file": "android/build.sh",
+      "line": 146,
+      "operator": "variable-rename",
+      "before": "\t\t-e ZIGMINI_ANDROID_KEYSTORE=\"$container_keystore\" -e ZIGMINI_ANDROID_KEY_ALIAS=\"$ZIGMINI_ANDROID_KEY_ALIAS\"",
+      "after": "\t\t-e ZIGMINI_ANDROID_KEYSTORE=\"$container_keystore\" -e ZIGMINI_ANDROID_KEY_ALIAS=\"$ZIGMINI_ANDROID_KEY_ALIAS_X\"",
+      "killedBy": "release mounts the keystore and both password files read-only and hands the container only container paths: exit 1: /tmp/zgw-mutant-run-uS76Df/zgw-release-sign-RaV5qW/android/build.sh: line 147: ZIGMINI_ANDROID_KEY_ALIAS_X: unbound variable"
+    },
+    {
+      "id": "statement-deletion#0#android/build.sh:DOCKER_EXTRA=() # release 서명 마운트 등 추가 docker 인자",
+      "file": "android/build.sh",
+      "line": 88,
+      "operator": "statement-deletion",
+      "before": "DOCKER_EXTRA=() # release 서명 마운트 등 추가 docker 인자",
+      "after": ":",
+      "killedBy": "an exported DOCKER_EXTRA never reaches a docker call of the release build: inherited DOCKER_EXTRA reached a docker call"
+    }
+  ],
+  "survivors": []
+}

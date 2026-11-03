@@ -1,0 +1,99 @@
+{
+  "target": "gateway command text",
+  "seed": 749590217,
+  "count": 8,
+  "candidates": 11,
+  "excluded": {},
+  "ms": 657,
+  "results": [
+    {
+      "id": "src/usage.ts#equality-flip#0#} else if (row.status === \"failed\") body = say(USAGE_TEXT.failed, { detail: row.detail ?? say(USAGE_TEXT.unknown) });",
+      "file": "src/usage.ts",
+      "line": 315,
+      "operator": "equality-flip",
+      "before": "\t\t} else if (row.status === \"failed\") body = say(USAGE_TEXT.failed, { detail: row.detail ?? say(USAGE_TEXT.unknown) });",
+      "after": "\t\t} else if (row.status !== \"failed\") body = say(USAGE_TEXT.failed, { detail: row.detail ?? say(USAGE_TEXT.unknown) });",
+      "killedBy": "usage-reply-unavailable-text-and-command-description-follow-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#const recent = row.lastUsedAt === undefined ? \"\" : say(USAGE_TEXT.lastUsed, { time: stamp(row.lastUsedAt, timeZone) });",
+      "file": "src/usage.ts",
+      "line": 317,
+      "operator": "equality-flip",
+      "before": "\t\tconst recent = row.lastUsedAt === undefined ? \"\" : say(USAGE_TEXT.lastUsed, { time: stamp(row.lastUsedAt, timeZone) });",
+      "after": "\t\tconst recent = row.lastUsedAt !== undefined ? \"\" : say(USAGE_TEXT.lastUsed, { time: stamp(row.lastUsedAt, timeZone) });",
+      "killedBy": "usage-reply-unavailable-text-and-command-description-follow-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/usage.ts#equality-flip#1#body = row.windows.map((window) => `${say(USAGE_TEXT.remaining, { label: window.label === \"기간\" ? say(USAGE_TEXT.period) : window.label, percent: window.remaining })}${window.resetsAt === null ? \"\" : say(USAGE_TEXT.reset, { time: stamp(window.resetsAt, timeZone) })}`).join(\" · \");",
+      "file": "src/usage.ts",
+      "line": 314,
+      "operator": "equality-flip",
+      "before": "\t\t\tbody = row.windows.map((window) => `${say(USAGE_TEXT.remaining, { label: window.label === \"기간\" ? say(USAGE_TEXT.period) : window.label, percent: window.remaining })}${window.resetsAt === null ? \"\" : say(USAGE_TEXT.reset, { time: stamp(window.resetsAt, timeZone) })}`).join(\" · \");",
+      "after": "\t\t\tbody = row.windows.map((window) => `${say(USAGE_TEXT.remaining, { label: window.label === \"기간\" ? say(USAGE_TEXT.period) : window.label, percent: window.remaining })}${window.resetsAt !== null ? \"\" : say(USAGE_TEXT.reset, { time: stamp(window.resetsAt, timeZone) })}`).join(\" · \");",
+      "killedBy": "usage-reply-unavailable-text-and-command-description-follow-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/version.ts#statement-deletion#0#return lines.join(\"\\n\");",
+      "file": "src/version.ts",
+      "line": 146,
+      "operator": "statement-deletion",
+      "before": "\treturn lines.join(\"\\n\");",
+      "after": "",
+      "killedBy": "version-reply-and-command-description-follow-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return lines.join(\"\\n\");",
+      "file": "src/usage.ts",
+      "line": 320,
+      "operator": "statement-deletion",
+      "before": "\treturn lines.join(\"\\n\");",
+      "after": "",
+      "killedBy": "usage-reply-unavailable-text-and-command-description-follow-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#if (rows.length === 0) return `${say(USAGE_TEXT.title)}\\n${say(USAGE_TEXT.noAccounts)}`;",
+      "file": "src/usage.ts",
+      "line": 308,
+      "operator": "equality-flip",
+      "before": "\tif (rows.length === 0) return `${say(USAGE_TEXT.title)}\\n${say(USAGE_TEXT.noAccounts)}`;",
+      "after": "\tif (rows.length !== 0) return `${say(USAGE_TEXT.title)}\\n${say(USAGE_TEXT.noAccounts)}`;",
+      "killedBy": "usage-reply-unavailable-text-and-command-description-follow-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/version.ts#logical-flip#0#if (current && isNewer(facts.latest.version, current)) {",
+      "file": "src/version.ts",
+      "line": 142,
+      "operator": "logical-flip",
+      "before": "\t\tif (current && isNewer(facts.latest.version, current)) {",
+      "after": "\t\tif (current || isNewer(facts.latest.version, current)) {",
+      "killedBy": "version-reply-and-command-description-follow-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#if (rows.length === 0) return `${say(USAGE_TEXT.title)}\\n${say(USAGE_TEXT.noAccounts)}`;",
+      "file": "src/usage.ts",
+      "line": 308,
+      "operator": "statement-deletion",
+      "before": "\tif (rows.length === 0) return `${say(USAGE_TEXT.title)}\\n${say(USAGE_TEXT.noAccounts)}`;",
+      "after": "",
+      "killedBy": "usage-reply-unavailable-text-and-command-description-follow-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    }
+  ],
+  "survivors": []
+}
