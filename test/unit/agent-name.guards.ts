@@ -56,8 +56,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		accepts(m, `\t${"가".repeat(10)}   \n`, "가".repeat(10));
 	} },
 	{ name: "blank-becomes-the-default", run: (m) => {
-		accepts(m, "", m.defaultAgentName(), "");
-		accepts(m, " \t ", m.defaultAgentName(), "");
+		accepts(m, "", m.defaultAgentName());
+		accepts(m, " \t ", m.defaultAgentName());
 		deepStrictEqual(m.readProfile(memoryStore()), { nickname: "Me", agentName: "Zig" });
 	} },
 	{ name: "invalid-bodies-write-nothing", run: (m) => {
