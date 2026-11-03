@@ -4,7 +4,11 @@ import { isTextOf, say, type Text } from "./server-text.ts";
 import type { Store } from "./store.ts";
 
 export const NICKNAME_SETTING = "profile.nickname";
-/** Built-in default names. They follow the saved UI language; a stored built-in default of either language reads as the current one. */
+/**
+ * Built-in default names. The nickname default follows the saved UI language; a stored built-in nickname of either
+ * language reads as the current one. The agent name is not translated (bug 271): fixAgentName stores the default once
+ * at startup and every saved agent name, "Zig" and "지그" included, stays as written in every language.
+ */
 export const NICKNAME_DEFAULT: Text = { en: "Me", ko: "나" };
 export const NICKNAME_MAX = 20;
 
@@ -37,10 +41,9 @@ function ownNickname(value: string): string {
 	return isTextOf(name, NICKNAME_DEFAULT) ? "" : name;
 }
 
-/** The user's own agent name: whitespace collapsed and trimmed; "" for blank or a built-in default. */
+/** The agent name as saved: whitespace collapsed and trimmed; "" for blank. */
 function ownAgentName(value: string): string {
-	const name = value.replace(/\s+/g, " ").trim();
-	return isTextOf(name, AGENT_NAME_DEFAULT) ? "" : name;
+	return value.replace(/\s+/g, " ").trim();
 }
 
 /** The nickname to show: the user's own, else the current language's default. */
@@ -83,13 +86,18 @@ export function readProfile(store: Pick<Store, "getSetting">): Profile {
  * Saves the `nickname` and/or `agentName` of a PUT body and returns the whole profile. Nothing is written unless every
  * given field is valid. A body with neither field is `nickname_required`, the error older clients already know.
  */
+/** Gateway startup: an install without a saved agent name stores the default of the current language once. */
+export function fixAgentName(store: Pick<Store, "getSetting" | "setSetting">): void {
+	if (!ownAgentName(store.getSetting(AGENT_NAME_SETTING) ?? "")) store.setSetting(AGENT_NAME_SETTING, defaultAgentName());
+}
+
 export function saveProfile(store: Pick<Store, "getSetting" | "setSetting">, body: unknown): ProfileSave {
 	if (typeof body !== "object" || body === null) return { error: "nickname_required" };
 	const { nickname, agentName } = body as { nickname?: unknown; agentName?: unknown };
 	if (nickname === undefined && agentName === undefined) return { error: "nickname_required" };
 	if (nickname !== undefined && typeof nickname !== "string") return { error: "nickname_required" };
 	if (agentName !== undefined && typeof agentName !== "string") return { error: "agent_name_required" };
-	const name = agentName === undefined ? undefined : ownAgentName(agentName);
+	const name = agentName === undefined ? undefined : normalizeAgentName(agentName);
 	if (name !== undefined && displayWidth(name) > AGENT_NAME_WIDTH) return { error: "agent_name_too_long" };
 	if (nickname !== undefined) store.setSetting(NICKNAME_SETTING, ownNickname(nickname));
 	if (name !== undefined) store.setSetting(AGENT_NAME_SETTING, name);
