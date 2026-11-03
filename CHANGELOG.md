@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Engine: add `chatgpt-subscription/gpt-6.1-terra` as **GPT-6.1 Terra** in immutable build `5.1.51-zgw.4`, including both bundled runtime catalogs. Terra Fast is excluded because ChatGPT accounts reject it. Defaults and profiles are unchanged; no data migration is needed. The next gateway update installs this engine.
+
 ## 1.0.0-beta.2 - 2026-11-03
 
 Release scope: **1.0.0-beta.2** (hotfix candidate of target 1.0.0, operator authorization), Android versionCode **31**.

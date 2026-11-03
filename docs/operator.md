@@ -107,6 +107,11 @@ Both the main and the work `open_session` requests set the existing `promptSurfa
 
 ### Summary model and recovery
 
+Development engine `5.1.51-zgw.4` adds `chatgpt-subscription/gpt-6.1-terra`
+(**GPT-6.1 Terra**) to the engine catalog and both bundled runtime catalogs.
+It keeps the summary behavior below and does not change defaults, profiles or
+category assignments. It is installed by a future gateway update, not by a `dev` push.
+
 1.0.0-beta.1 selects OMO `5.1.51`, senpi `2026.10.27-1` and patched
 engine `5.1.51-zgw` revision 3 (immutable build `5.1.51-zgw.3`; 0.9.0-beta.3
 shipped `5.1.48-zgw.3`), which supports thread schema 10. The candidate preserves

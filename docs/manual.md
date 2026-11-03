@@ -25,6 +25,11 @@ The web screen has three parts.
 
 The header has these items. Labels are shown in Korean on screen.
 
+Engine `5.1.51-zgw.4` adds **GPT-6.1 Terra** (`chatgpt-subscription/gpt-6.1-terra`)
+to the model picker for a logged-in ChatGPT subscription. Terra Fast is not
+available through that subscription. This addition does not change your selected
+model or saved model profiles; an installed gateway needs an update to receive it.
+
 | Item | What it does |
 | --- | --- |
 | Zig face button | Shows work status. At phone width it switches to the work status view. |

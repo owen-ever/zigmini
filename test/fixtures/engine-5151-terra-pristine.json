@@ -1,0 +1,131 @@
+{
+  "upstream": {
+    "omo": "5.1.51",
+    "senpi": "2026.10.27-1"
+  },
+  "sol": {
+    "id": "gpt-6.1-sol",
+    "name": "GPT-6.1 Sol",
+    "api": "openai-codex-responses",
+    "provider": "chatgpt-subscription",
+    "baseUrl": "https://chatgpt.com/backend-api",
+    "reasoning": true,
+    "input": [
+      "text",
+      "image"
+    ],
+    "cost": {
+      "input": 2,
+      "output": 10,
+      "cacheRead": 0.1,
+      "cacheWrite": 2.5,
+      "tiers": [
+        {
+          "inputTokensAbove": 272000,
+          "input": 4,
+          "output": 15,
+          "cacheRead": 0.2,
+          "cacheWrite": 5
+        }
+      ]
+    },
+    "contextWindow": 500000,
+    "maxTokens": 128000,
+    "thinkingLevelMap": {
+      "off": null,
+      "minimal": null,
+      "low": "low",
+      "medium": "medium",
+      "high": "high",
+      "xhigh": "xhigh",
+      "max": "max"
+    },
+    "compat": {
+      "supportsOpenAIGrammarTools": true,
+      "supportsAdditionalTools": true,
+      "supportsToolSearch": true,
+      "supportsMidConvoSystemMessages": true,
+      "supportsConfigurationUpdate": true
+    },
+    "inputLimits": {
+      "images": {
+        "resize": {
+          "maxWidth": 2000,
+          "maxHeight": 2000,
+          "maxBytes": 4718592,
+          "jpegQuality": 80
+        }
+      }
+    },
+    "type": "chat"
+  },
+  "terra": {
+    "id": "gpt-6.1-terra",
+    "name": "GPT-6.1 Terra",
+    "api": "openai-responses",
+    "provider": "openai",
+    "baseUrl": "https://api.openai.com/v1",
+    "reasoning": true,
+    "input": [
+      "text",
+      "image"
+    ],
+    "cost": {
+      "input": 1,
+      "output": 5,
+      "cacheRead": 0.05,
+      "cacheWrite": 1.25
+    },
+    "contextWindow": 922000,
+    "maxTokens": 128000,
+    "thinkingLevelMap": {
+      "off": "none",
+      "minimal": null,
+      "low": "low",
+      "medium": "medium",
+      "high": "high",
+      "xhigh": "xhigh",
+      "max": "max"
+    },
+    "compat": {
+      "supportsStrictMode": true,
+      "supportsOpenAIGrammarTools": true,
+      "supportsExplicitPromptCacheMode": true,
+      "supportsAllowedTools": true,
+      "supportsConfigurationUpdate": true
+    },
+    "inputLimits": {
+      "maxRequestBytes": 536870912,
+      "images": {
+        "maxPerRequest": 1500,
+        "resize": {
+          "maxWidth": 2000,
+          "maxHeight": 2000,
+          "maxBytes": 4718592,
+          "jpegQuality": 80
+        }
+      }
+    },
+    "type": "chat"
+  },
+  "targets": [
+    {
+      "path": "@earendil-works/pi-ai/dist/providers/data/chatgpt-subscription.json",
+      "line": 1,
+      "lineSha256": "42b88c93d717b2a7469b71da7da5adf87347d0d9cc0f264b39117f0f940b51c0",
+      "originalSha256": "42b88c93d717b2a7469b71da7da5adf87347d0d9cc0f264b39117f0f940b51c0"
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/bundle/chunks/chunk-ZAS4NBVK.js",
+      "line": 171,
+      "lineSha256": "d299b1eee32613b48874c39252db3e15581f94e46ebc2a1cf39ce12fd8f6d5de",
+      "originalSha256": "ecb242933351a6c2535cb4283ed6fb7da2174b9326915fc82a2a5b6a0c162794"
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/bundle/chunks/session-worker.js",
+      "line": 1003,
+      "lineSha256": "36b79962315dd77fc2cf9c5fe759097c762b6649a9d83f194a1128d3843ad6c8",
+      "originalSha256": "8cd4a903ea9243667f63b131b9c3cb87ca3d9e1b46f8e8d54cfa2a11add853b2"
+    }
+  ]
+}

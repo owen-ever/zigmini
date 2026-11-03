@@ -1,0 +1,15 @@
+{"date":"2026-11-03","source":"supplied prior live probe results; not rerun","model":"gpt-6.1-terra","case":"plain","status":"passed"}
+{"date":"2026-11-03","source":"supplied prior live probe results; not rerun","model":"gpt-6.1-terra","case":"stream","status":"passed","textDeltas":39}
+{"date":"2026-11-03","source":"supplied prior live probe results; not rerun","model":"gpt-6.1-terra","case":"tool","status":"passed","stop":"toolUse"}
+{"date":"2026-11-03","source":"supplied prior live probe results; not rerun","model":"gpt-6.1-terra","case":"reasoning-low","status":"passed"}
+{"date":"2026-11-03","source":"supplied prior live probe results; not rerun","model":"gpt-6.1-terra","case":"reasoning-high","status":"passed"}
+{"date":"2026-11-03","source":"supplied prior live probe results; not rerun","model":"gpt-6.1-terra-fast","case":"plain","status":"failed_unsupported"}
+{"date":"2026-11-03","source":"supplied prior live probe results; not rerun","model":"gpt-6.1-terra-fast","case":"stream","status":"failed_unsupported"}
+{"date":"2026-11-03","source":"supplied prior live probe results; not rerun","model":"gpt-6.1-terra-fast","case":"tool","status":"failed_unsupported"}
+{"date":"2026-11-03","source":"supplied prior live probe results; not rerun","model":"gpt-6.1-terra-fast","case":"reasoning-low","status":"failed_unsupported"}
+{"date":"2026-11-03","source":"supplied prior live probe results; not rerun","model":"gpt-6.1-terra-fast","case":"reasoning-high","status":"failed_unsupported"}
+{"date":"2026-11-03","source":"supplied prior live probe results; not rerun","model":"gpt-6.1-sol","case":"plain","status":"passed"}
+{"date":"2026-11-03","source":"supplied prior live probe results; not rerun","model":"gpt-6.1-sol","case":"stream","status":"passed"}
+{"date":"2026-11-03","source":"supplied prior live probe results; not rerun","model":"gpt-6.1-sol","case":"tool","status":"passed"}
+{"date":"2026-11-03","source":"supplied prior live probe results; not rerun","model":"gpt-6.1-sol","case":"reasoning-low","status":"passed"}
+{"date":"2026-11-03","source":"supplied prior live probe results; not rerun","model":"gpt-6.1-sol","case":"reasoning-high","status":"passed"}

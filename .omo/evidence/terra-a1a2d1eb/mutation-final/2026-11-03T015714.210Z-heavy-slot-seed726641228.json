@@ -1,0 +1,192 @@
+{
+  "target": "improvement 40 host/heavy-slot.ts",
+  "seed": 726641228,
+  "count": 16,
+  "candidates": 94,
+  "excluded": {
+    "host/heavy-slot.ts#boolean-flip#1#rmSync(path, { recursive: true, force: true });": "force only matters when another process removes the path between the check just before and this rmSync; the path was just listed, read or claimed by this process, so no deterministic single-process guard can tell the two apart",
+    "host/heavy-slot.ts#boolean-flip#1#rmSync(join(dir, guard), { recursive: true, force: true });": "force only matters when another process removes the path between the check just before and this rmSync; the path was just listed, read or claimed by this process, so no deterministic single-process guard can tell the two apart",
+    "host/heavy-slot.ts#boolean-flip#1#for (const slot of names) if (ownerOf(join(dir, slot)) === pid) rmSync(join(dir, slot), { recursive: true, force: true });": "force only matters when another process removes the path between the check just before and this rmSync; the path was just listed, read or claimed by this process, so no deterministic single-process guard can tell the two apart",
+    "host/heavy-slot.ts#boolean-flip#1#rmSync(join(dir, total), { recursive: true, force: true });": "force only matters when another process removes the path between the check just before and this rmSync; the path was just listed, read or claimed by this process, so no deterministic single-process guard can tell the two apart"
+  },
+  "ms": 1206,
+  "results": [
+    {
+      "id": "host/heavy-slot.ts#equality-flip#0#if (args[0] !== \"run\") return { error: USAGE };",
+      "file": "host/heavy-slot.ts",
+      "line": 202,
+      "operator": "equality-flip",
+      "before": "\tif (args[0] !== \"run\") return { error: USAGE };",
+      "after": "\tif (args[0] === \"run\") return { error: USAGE };",
+      "killedBy": "parses-run-kind-and-command: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "host/heavy-slot.ts#number-shift#1#const command = args[2] === \"--\" ? args.slice(3) : args.slice(2);",
+      "file": "host/heavy-slot.ts",
+      "line": 205,
+      "operator": "number-shift",
+      "before": "\tconst command = args[2] === \"--\" ? args.slice(3) : args.slice(2);",
+      "after": "\tconst command = args[2] === \"--\" ? args.slice(4) : args.slice(2);",
+      "killedBy": "parses-run-kind-and-command: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "host/heavy-slot.ts#equality-flip#0#if (guardOwner !== null && !alive(guardOwner)) rmSync(join(dir, guard), { recursive: true, force: true });",
+      "file": "host/heavy-slot.ts",
+      "line": 112,
+      "operator": "equality-flip",
+      "before": "\t\tif (guardOwner !== null && !alive(guardOwner)) rmSync(join(dir, guard), { recursive: true, force: true });",
+      "after": "\t\tif (guardOwner === null && !alive(guardOwner)) rmSync(join(dir, guard), { recursive: true, force: true });",
+      "killedBy": "a-live-reap-guard-blocks-reclaim-and-a-dead-one-does-not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "host/heavy-slot.ts#statement-deletion#0#return !isBypassed(env) && env.ZGW_HEAVY_SLOT !== kind;",
+      "file": "host/heavy-slot.ts",
+      "line": 41,
+      "operator": "statement-deletion",
+      "before": "\treturn !isBypassed(env) && env.ZGW_HEAVY_SLOT !== kind;",
+      "after": "",
+      "killedBy": "needs-a-slot-unless-bypassed-or-already-inside-one-of-the-kind: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "host/heavy-slot.ts#boolean-flip#0#return true;",
+      "file": "host/heavy-slot.ts",
+      "line": 51,
+      "operator": "boolean-flip",
+      "before": "\t\treturn true;",
+      "after": "\t\treturn false;",
+      "killedBy": "liveness-check-sends-no-signal: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "host/heavy-slot.ts#statement-deletion#0#return Object.hasOwn(KIND_CAPS, value);",
+      "file": "host/heavy-slot.ts",
+      "line": 33,
+      "operator": "statement-deletion",
+      "before": "\treturn Object.hasOwn(KIND_CAPS, value);",
+      "after": "",
+      "killedBy": "parses-run-kind-and-command: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "host/heavy-slot.ts#equality-flip#0#if (code !== null) return code;",
+      "file": "host/heavy-slot.ts",
+      "line": 211,
+      "operator": "equality-flip",
+      "before": "\tif (code !== null) return code;",
+      "after": "\tif (code === null) return code;",
+      "killedBy": "exit-status-keeps-codes-and-signals: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "host/heavy-slot.ts#equality-flip#0#const pids = names.filter((name) => !name.startsWith(\".\")).map((name) => ownerOf(join(dir, name))).filter((pid): pid is number => pid !== null);",
+      "file": "host/heavy-slot.ts",
+      "line": 133,
+      "operator": "equality-flip",
+      "before": "\tconst pids = names.filter((name) => !name.startsWith(\".\")).map((name) => ownerOf(join(dir, name))).filter((pid): pid is number => pid !== null);",
+      "after": "\tconst pids = names.filter((name) => !name.startsWith(\".\")).map((name) => ownerOf(join(dir, name))).filter((pid): pid is number => pid === null);",
+      "killedBy": "total-cap-makes-the-third-request-wait: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "host/heavy-slot.ts#statement-deletion#0#return { kind, command };",
+      "file": "host/heavy-slot.ts",
+      "line": 207,
+      "operator": "statement-deletion",
+      "before": "\treturn { kind, command };",
+      "after": "",
+      "killedBy": "parses-run-kind-and-command: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "host/heavy-slot.ts#logical-flip#0#return Number.isInteger(pid) && pid > 0 ? pid : null;",
+      "file": "host/heavy-slot.ts",
+      "line": 60,
+      "operator": "logical-flip",
+      "before": "\t\treturn Number.isInteger(pid) && pid > 0 ? pid : null;",
+      "after": "\t\treturn Number.isInteger(pid) || pid > 0 ? pid : null;",
+      "killedBy": "holders-ignore-temp-and-bad-pid-files: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "host/heavy-slot.ts#number-shift#0#export const KIND_CAPS = { android: 1, test: 2, mutation: 1, \"omo-check\": 1 } as const;",
+      "file": "host/heavy-slot.ts",
+      "line": 23,
+      "operator": "number-shift",
+      "before": "export const KIND_CAPS = { android: 1, test: 2, mutation: 1, \"omo-check\": 1 } as const;",
+      "after": "export const KIND_CAPS = { android: 2, test: 2, mutation: 1, \"omo-check\": 1 } as const;",
+      "killedBy": "each-kind-keeps-its-own-cap: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "host/heavy-slot.ts#boolean-flip#1#rmSync(temp, { recursive: true, force: true });",
+      "file": "host/heavy-slot.ts",
+      "line": 76,
+      "operator": "boolean-flip",
+      "before": "\trmSync(temp, { recursive: true, force: true });",
+      "after": "\trmSync(temp, { recursive: true, force: false });",
+      "killedBy": "total-cap-makes-the-third-request-wait: ENOENT: no such file or directory, lstat '/tmp/zgw-mutant-run-jtD4iF/zgw-heavy-slot-cqfFPs/.claim-total-1-101'",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "host/heavy-slot.ts#statement-deletion#0#return null;",
+      "file": "host/heavy-slot.ts",
+      "line": 62,
+      "operator": "statement-deletion",
+      "before": "\t\treturn null;",
+      "after": "",
+      "killedBy": "holders-ignore-temp-and-bad-pid-files: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "host/heavy-slot.ts#equality-flip#1#return env.ZGW_HEAVY_SLOTS === \"off\" || env.CI === \"true\";",
+      "file": "host/heavy-slot.ts",
+      "line": 37,
+      "operator": "equality-flip",
+      "before": "\treturn env.ZGW_HEAVY_SLOTS === \"off\" || env.CI === \"true\";",
+      "after": "\treturn env.ZGW_HEAVY_SLOTS === \"off\" || env.CI !== \"true\";",
+      "killedBy": "bypass-only-for-slots-off-or-ci-true: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "host/heavy-slot.ts#number-shift#0#const onTerm = onSignal(143);",
+      "file": "host/heavy-slot.ts",
+      "line": 233,
+      "operator": "number-shift",
+      "before": "\tconst onTerm = onSignal(143);",
+      "after": "\tconst onTerm = onSignal(144);",
+      "killedBy": "sigterm-and-sigint-release-the-slot: SIGTERM",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "host/heavy-slot.ts#equality-flip#0#return !isBypassed(env) && env.ZGW_HEAVY_SLOT !== kind;",
+      "file": "host/heavy-slot.ts",
+      "line": 41,
+      "operator": "equality-flip",
+      "before": "\treturn !isBypassed(env) && env.ZGW_HEAVY_SLOT !== kind;",
+      "after": "\treturn !isBypassed(env) && env.ZGW_HEAVY_SLOT === kind;",
+      "killedBy": "needs-a-slot-unless-bypassed-or-already-inside-one-of-the-kind: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 63
+    }
+  ],
+  "survivors": []
+}
