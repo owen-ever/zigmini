@@ -26,6 +26,7 @@ const USAGE_TEXT = {
 	reset: { en: " (resets {time})", ko: " (초기화 {time})" },
 	lastUsed: { en: " · Last used {time}", ko: " · 최근 사용 {time}" },
 	failed: { en: "Lookup failed ({detail})", ko: "조회 실패 ({detail})" },
+	limited: { en: " · Limit reached ({detail})", ko: " · 한도 도달 ({detail})" },
 	unknown: { en: "Unknown", ko: "알 수 없음" },
 	expired: { en: "Token expired (the engine will refresh it on next use)", ko: "토큰 만료 (엔진이 다음 사용 때 갱신)" },
 	unsupported: { en: "Usage API unavailable", ko: "사용량 API 없음" },
@@ -69,7 +70,8 @@ export interface UsageRow {
 	readonly provider: string;
 	readonly slot: string;
 	readonly pinned: boolean;
-	readonly status: "ok" | "failed" | "expired" | "unsupported";
+	/** limited: HTTP 429; the windows are the last ones seen for this slot, as omo-usage keeps them. */
+	readonly status: "ok" | "limited" | "failed" | "expired" | "unsupported";
 	/** Why a lookup failed: an HTTP status or a fixed phrase, never a server message. */
 	readonly detail?: string;
 	readonly windows: readonly UsageWindow[];
@@ -280,7 +282,7 @@ async function lookup(account: Account, now: number, deps: UsageDeps): Promise<U
 			redirect: "error",
 			signal: AbortSignal.timeout(deps.timeoutMs ?? 10_000),
 		});
-		if (!response.ok) return { ...base, status: "failed", detail: say(USAGE_TEXT.http, { status: response.status }) };
+		if (!response.ok) return { ...base, status: response.status === 429 ? "limited" : "failed", detail: say(USAGE_TEXT.http, { status: response.status }) };
 		const windows = windowsOf(account.kind, await response.json().catch(() => undefined), now);
 		return windows.length > 0 ? { ...base, status: "ok", windows } : { ...base, status: "failed", detail: say(USAGE_TEXT.noUsage) };
 	} catch (error) {
@@ -289,11 +291,18 @@ async function lookup(account: Account, now: number, deps: UsageDeps): Promise<U
 	}
 }
 
-export async function collectUsage(auth: unknown, poolState: unknown, now: number, deps: UsageDeps = {}): Promise<UsageRow[]> {
+/** `last` holds each slot's newest windows (key provider/name); a 429 shows them, and without them the slot failed. */
+export async function collectUsage(auth: unknown, poolState: unknown, now: number, deps: UsageDeps = {}, last = new Map<string, readonly UsageWindow[]>()): Promise<UsageRow[]> {
 	const used = lastUsed(poolState);
 	return Promise.all(readAccounts(auth).map(async (account) => {
-		const row = await lookup(account, now, deps);
-		const at = used.get(`${account.provider}/${account.name}`);
+		const key = `${account.provider}/${account.name}`;
+		let row = await lookup(account, now, deps);
+		if (row.status === "ok") last.set(key, row.windows);
+		if (row.status === "limited") {
+			const windows = last.get(key);
+			row = windows ? { ...row, windows } : { ...row, status: "failed" };
+		}
+		const at = used.get(key);
 		return at === undefined ? row : { ...row, lastUsedAt: at };
 	}));
 }
@@ -310,8 +319,9 @@ export function formatUsageReport(rows: readonly UsageRow[], timeZone?: string):
 	for (const row of rows) {
 		const name = say(USAGE_TEXT.account, { slot: row.slot, provider: row.provider, pinned: row.pinned ? say(USAGE_TEXT.pinned) : "" });
 		let body: string;
-		if (row.status === "ok") {
+		if (row.status === "ok" || row.status === "limited") {
 			body = row.windows.map((window) => `${say(USAGE_TEXT.remaining, { label: window.label === "기간" ? say(USAGE_TEXT.period) : window.label, percent: window.remaining })}${window.resetsAt === null ? "" : say(USAGE_TEXT.reset, { time: stamp(window.resetsAt, timeZone) })}`).join(" · ");
+			if (row.status === "limited") body += say(USAGE_TEXT.limited, { detail: row.detail ?? say(USAGE_TEXT.unknown) });
 		} else if (row.status === "failed") body = say(USAGE_TEXT.failed, { detail: row.detail ?? say(USAGE_TEXT.unknown) });
 		else body = say(USAGE_TEXT[row.status]);
 		const recent = row.lastUsedAt === undefined ? "" : say(USAGE_TEXT.lastUsed, { time: stamp(row.lastUsedAt, timeZone) });
@@ -340,13 +350,14 @@ export function createUsageReport(deps: UsageDeps & {
 	now?: () => number;
 	timeZone?: string;
 }): () => Promise<string> {
+	const last = new Map<string, readonly UsageWindow[]>();
 	return async () => {
 		if (deps.inContainer) return `${say(USAGE_TEXT.title)}\n${say(USAGE_UNAVAILABLE)}`;
 		const auth = readJson(join(deps.dir, "auth.json"));
 		if ("missing" in auth) return `${say(USAGE_TEXT.title)}\n${say(USAGE_TEXT.emptyAuth)}`;
 		if ("broken" in auth) return `${say(USAGE_TEXT.title)}\n${say(USAGE_TEXT.brokenAuth)}`;
 		const pool = readJson(join(deps.dir, "credential-pool-state.json"));
-		const rows = await collectUsage(auth.value, "value" in pool ? pool.value : null, (deps.now ?? Date.now)(), deps);
+		const rows = await collectUsage(auth.value, "value" in pool ? pool.value : null, (deps.now ?? Date.now)(), deps, last);
 		return formatUsageReport(rows, deps.timeZone);
 	};
 }

@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- `/usage`: an HTTP 429 from a provider's usage API no longer shows "Lookup failed". The line keeps the last per-window percent and reset time the gateway saw for that account (kept in memory, like omo-usage) and adds "Limit reached (HTTP 429)"; without an earlier value it still says the lookup failed. No compatibility change.
+
 ## 1.0.0-beta.2 - 2026-11-03
 
 Release scope: **1.0.0-beta.2** (hotfix candidate of target 1.0.0, operator authorization), Android versionCode **31**.
