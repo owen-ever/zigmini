@@ -255,7 +255,8 @@
         <div class="section-label"><span id="gc-title" data-i18n="settings.gc.title">Cleanup</span><span class="gc-head"><span class="gc-summary" id="gc-summary" role="status" aria-live="polite"></span><label class="gc-all" id="gc-all-label" hidden><input type="checkbox" id="gc-all"><span data-i18n="settings.gc.selectAll">Select all</span></label></span></div>
         <ul class="gc-list" id="gc-list" data-i18n-attr="aria-label:settings.gc.list.label"></ul>
         <p class="gc-message" id="gc-message" role="status" aria-live="polite"></p>
-        <div class="gc-actions"><button type="button" class="text-btn" id="gc-clean" disabled data-i18n="settings.gc.clean">Clean the selected items</button></div>
+        <div class="gc-actions"><button type="button" class="text-btn" id="gc-audit" aria-expanded="false" aria-controls="gc-audit-list" data-i18n="settings.gc.audit">View log</button><button type="button" class="text-btn" id="gc-clean" disabled data-i18n="settings.gc.clean">Clean the selected items</button></div>
+        <ul class="gc-audit" id="gc-audit-list" data-i18n-attr="aria-label:settings.gc.audit.label" hidden></ul>
       </section>
       </div>
     </div>

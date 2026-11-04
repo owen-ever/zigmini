@@ -5,6 +5,11 @@ import { OmoCommandError, type OmoClient, type OmoEvent, type OmoStatus } from "
 import { DecisionStoreError, Store, WorkStoreError, type LedgerState, type MainInput, type StoredEvent, type WorkCommand, type WorkItem, type WorkReport, type WorkUpdateKind } from "./store.ts";
 import { nativeReplyEntry, type NativeReplyEntry, type NativeReplyObserver } from "./reply-notifications.ts";
 import { notificationHistory } from "./notification-history.ts";
+import type { AuditLine, AuditSink } from "./housekeeping/audit.ts";
+import { reconcileWorkId, type ReconcileItem } from "./housekeeping/collectors/reconcile-work.ts";
+import { say } from "./server-text.ts";
+import { RECONCILE_CONFIRM_SUMMARIES } from "./work-watch.ts";
+import { classify, retryableRefusal, type ReconcileEvidence, type ReconcileVerdict } from "./housekeeping/reconcile/work.ts";
 
 const ACK_TIMEOUT_MS = 30_000;
 const PREFIX = "ZGW_WORK_COMMAND ";
@@ -15,7 +20,7 @@ type Session = { sessionId: string; sessionPath?: string; status: string };
 type State = {
 	isStreaming?: boolean; steering?: string[]; followUp?: string[];
 	ordered?: { text: string; mode?: string; clientInputId?: string }[];
-	pendingQuestions?: OmoEvent[]; atomicQueuedResume?: boolean; queueEpoch?: string;
+	pendingQuestions?: OmoEvent[]; atomicQueuedResume?: boolean; queueEpoch?: string; sessionId?: string;
 };
 type Entry = NativeReplyEntry & { id: string; type: string; customType?: string; data?: unknown };
 export interface WorkSessionOwner {
@@ -25,6 +30,8 @@ export interface WorkSessionOwner {
 	readonly sessionPath: string;
 }
 type Binding = { sessionId: string; generation: number; questions: Set<string>; owner: WorkSessionOwner };
+/** The last get_state of a bound work session: native isStreaming, when it was read, and which commands it showed. */
+type StateRead = { isStreaming: boolean; stateReadAt: string; matched: ReadonlySet<string> };
 export interface WorkRequest {
 	operation: "start" | "send" | "list" | "get" | "cancel" | "report" | "publish" | "precomment";
 	requestKey: string;
@@ -54,6 +61,14 @@ export interface WorkRouterOptions {
 	mainLedger?(conv: string, sessionId: string): Promise<LedgerState | null>;
 	/** Production uses the locked 30s bound. Tests may exercise the timeout at a shorter bound. */
 	ackTimeoutMs?: number;
+	/** Active child tasks of a work, from the watcher's live signals; null or absent = unknown, which never allows a closure. */
+	children?(workId: string): number | null;
+	/** OMO's child-task list of a work session (`omo.task.list`, the `omo.task.updated` tasks), asked at every bind. */
+	onChildTasks?(workId: string, tasks: readonly unknown[]): void;
+	/** Housekeeping audit log: one line per reconcile closure (or refused closure) and per new confirm alert. */
+	audit?: AuditSink;
+	/** The reconcile items changed; housekeeping rescans its reconcile-work collector. */
+	onReconciled?(): void;
 }
 class RoutingError extends Error {
 	constructor(readonly code: string, readonly status = 409) { super(code); }
@@ -114,6 +129,12 @@ export class WorkRouter {
 	private readonly reconciliations = new Map<string, Promise<void>>();
 	private readonly scheduled = new Set<string>();
 	private readonly pendingUi = new Map<string, OmoEvent[]>();
+	// Reconcile evidence of the current OMO generation (bug 282); cleared whenever the generation changes.
+	private readonly refused = new Map<string, { error: string; retryable: boolean }>();
+	private readonly admissionFailed = new Map<string, Set<string>>();
+	private readonly lifecycle = new Map<string, { kind: "closed"; reason: string; at: string }>();
+	private readonly lastState = new Map<string, StateRead>();
+	private readonly reconciled = new Map<string, ReconcileItem>();
 	private wholeReads: Promise<unknown> = Promise.resolve();
 	private generation = 0;
 	private stopped = false;
@@ -151,6 +172,8 @@ export class WorkRouter {
 		const binding = this.bindings.get(workId);
 		if (!binding) return;
 		this.bindings.delete(workId);
+		// A parked or closed session's last state is not evidence about the work any more.
+		this.lastState.delete(workId);
 		this.pendingUi.delete(binding.sessionId);
 		this.options.onUnbound?.(binding.owner, reason);
 	}
@@ -402,7 +425,11 @@ export class WorkRouter {
 		if (!this.ready) return;
 		const previous = this.flights.get(workId);
 		if (previous) return previous;
-		const flight = this.transmit(workId).finally(() => { if (this.flights.get(workId) === flight) this.flights.delete(workId); });
+		const generation = this.generation;
+		// T1: reconcile runs once the flight is gone, so it sees this generation's settled dispatch.
+		const flight: Promise<void> = this.transmit(workId)
+			.finally(() => { if (this.flights.get(workId) === flight) this.flights.delete(workId); })
+			.finally(() => this.reconcileAfterDispatch(workId, generation));
 		this.flights.set(workId, flight);
 		return flight;
 	}
@@ -420,6 +447,11 @@ export class WorkRouter {
 			try { binding = await this.ensure(this.work(workId)); }
 			catch (error) {
 				if (!this.stopped) {
+					if (generation === this.generation) {
+						this.refuse(workId, error);
+						const failed = this.admissionFailed.get(workId) ?? new Set<string>();
+						this.admissionFailed.set(workId, failed.add(command.id));
+					}
 					this.store.setWorkCommandDelivery(command.id, "pending", { error: errorText(error) });
 					this.notify(workId);
 				}
@@ -492,10 +524,14 @@ export class WorkRouter {
 			};
 			const binding: Binding = { sessionId: opened.sessionId, generation, questions: new Set(), owner };
 			this.bindings.set(work.id, binding);
+			this.refused.delete(work.id);
+			this.admissionFailed.delete(work.id);
+			this.lifecycle.delete(work.id);
 			this.options.onBound?.(owner, opened.state?.pendingQuestions ?? []);
 			const replay = this.pendingUi.get(opened.sessionId) ?? [];
 			this.pendingUi.delete(opened.sessionId);
 			for (const event of replay) this.onEvent(event);
+			this.learnChildren(work.id, binding, opened.state?.sessionId);
 			return binding;
 		}).finally(() => {
 			if (this.opening.get(work.id) === promise) this.opening.delete(work.id);
@@ -503,6 +539,25 @@ export class WorkRouter {
 		});
 		this.opening.set(work.id, promise);
 		return promise;
+	}
+
+	/**
+	 * Bug 282 (F3 F-1): a bind starts with the child-task count unknown, and an idle work without sub-tasks sends no later
+	 * `omo.task.updated` (its snapshot at session start arrives before the open ACK, while the session is unbound). So every
+	 * bind asks OMO once, by the durable session id. An answer without a task list (an OMO without `omo.task.list`,
+	 * not_found) or no answer leaves the count unknown, which keeps closures off. Known children re-run the T1 evaluation.
+	 */
+	private learnChildren(workId: string, binding: Binding, durableSessionId: string | undefined): void {
+		if (typeof durableSessionId !== "string") return;
+		void this.omo.command<unknown>("extension_request", { sessionId: binding.sessionId, name: "omo.task.list", data: { parent_session_id: durableSessionId } })
+			.then((answer) => {
+				if (!this.current(workId, binding) || !record(answer) || !Array.isArray(answer.tasks)) return;
+				this.options.onChildTasks?.(workId, answer.tasks);
+				this.schedule(workId);
+			}, (error: unknown) => {
+				// A refusal (no such request on this OMO) is OMO's answer that it cannot tell: the count stays unknown.
+				if (!(error instanceof OmoCommandError)) this.fail(error);
+			});
 	}
 
 	/** The one unbounded response this router asks for: one whole-session read in flight at a time, across works. */
@@ -605,6 +660,7 @@ export class WorkRouter {
 			}),
 			this.omo.command<State>("get_state", { sessionId: binding.sessionId }),
 		]);
+		const stateReadAt = new Date().toISOString();
 		if (!entries || !this.current(workId, binding)) return;
 		if (replyRevision !== undefined) this.options.replies?.observe({ sessionPath: work.sessionPath, conv: work.ownerConv, workId, title: work.title }, entries, replyRevision);
 		if (typeof state.isStreaming === "boolean") this.options.onRuntime?.(workId, state.isStreaming);
@@ -615,6 +671,10 @@ export class WorkRouter {
 			}
 		}
 		const evidence = [...queue(state), ...entries.filter((e) => e.type === "message" && e.message?.role === "user").map((e) => messageText(e.message?.content))];
+		if (typeof state.isStreaming === "boolean") {
+			const matched = new Set(this.store.listWorkCommands(workId).filter((command) => evidence.some((value) => this.matches(value, command))).map((command) => command.id));
+			this.lastState.set(workId, { isStreaming: state.isStreaming, stateReadAt, matched });
+		}
 		for (const command of this.store.listWorkCommands(workId)) {
 			if (["pending", "sending", "unknown"].includes(command.delivery) && evidence.some((value) => this.matches(value, command))) this.store.setWorkCommandDelivery(command.id, "accepted", { disposition: "command_envelope" });
 		}
@@ -700,12 +760,19 @@ export class WorkRouter {
 				this.store.observeWork(workId, "unknown", "session_closed");
 				this.notify(workId);
 			}
+			// Parked (handoff_parked) is not failure, and a generation slot removal is not this session's loss.
+			if (event.type === "session_closed" && typeof event.reason === "string" && event.reason !== "handoff_parked" &&
+				event.reason !== "generation_ended" && event.synthetic !== true) {
+				this.lifecycle.set(workId, { kind: "closed", reason: event.reason, at: new Date().toISOString() });
+			}
+			this.schedule(workId); // T4
 		}
 		// senpi publishes agent_settled (reason session_closed) before it seals a session closed or
 		// parked mid-turn; that session can no longer be read, and its lifecycle event follows.
 		else if (event.type === "agent_settled" && event.reason !== "session_closed") {
 			void this.reconcile(workId).then(() => {
 				if (this.current(workId, binding)) this.options.onSettled?.(binding.owner);
+				this.schedule(workId); // T3
 			}).catch((error) => this.fail(error));
 		}
 		return true;
@@ -720,6 +787,7 @@ export class WorkRouter {
 			const attached = new Set(this.bindings.keys());
 			this.generation++;
 			for (const workId of [...this.bindings.keys()]) this.unbind(workId, "disconnected");
+			this.clearEvidence();
 			this.opening.clear();
 			this.pendingUi.clear();
 			const affected: string[] = [];
@@ -768,7 +836,14 @@ export class WorkRouter {
 					}
 					continue;
 				}
-				await this.reconcile(work.id);
+				try {
+					await this.reconcile(work.id);
+				} catch (error) {
+					// T2: the refusal is reconcile evidence; dispatch still runs so T1 evaluates it.
+					if (generation === this.generation) this.refuse(work.id, error);
+					this.schedule(work.id);
+					throw error;
+				}
 				this.schedule(work.id);
 			} catch (error) { this.fail(error); }
 		}
@@ -780,6 +855,115 @@ export class WorkRouter {
 		this.stopped = true;
 		this.generation++;
 		for (const workId of [...this.bindings.keys()]) this.unbind(workId, "stopped");
+		this.clearEvidence();
 		this.pendingUi.clear();
+	}
+
+	/** The router's current reconcile closures and pending confirms, for the housekeeping reconcile-work collector. */
+	reconcileItems(): ReconcileItem[] {
+		return [...this.reconciled.values()].filter((item) => this.stillClosed(item) ||
+			(item.kind === "confirm" && !["completed", "failed", "cancelled"].includes(this.store.getWork(item.workId)?.status ?? "completed")));
+	}
+
+	/** A closure stays listed until the work is reopened (a new instruct) or otherwise leaves that closed state. */
+	private stillClosed(item: ReconcileItem): boolean {
+		return item.kind === "close" && this.store.getWork(item.workId)?.statusReason === item.reason;
+	}
+
+	private clearEvidence(): void {
+		this.refused.clear();
+		this.admissionFailed.clear();
+		this.lifecycle.clear();
+		this.lastState.clear();
+	}
+
+	private refuse(workId: string, error: unknown): void {
+		const typed = error instanceof OmoCommandError;
+		const data = typed && record(error.errorData) ? error.errorData : null;
+		const retryAfterMs = typeof data?.retry_after_ms === "number" ? data.retry_after_ms : null;
+		this.refused.set(workId, { error: errorText(error), retryable: retryableRefusal(typed ? error.code : null, retryAfterMs) });
+	}
+
+	/** Evidence for the classifier, exactly as the field comments of ReconcileEvidence define it. */
+	private collect(workId: string, generation: number): ReconcileEvidence | null {
+		const work = this.store.getWork(workId);
+		if (!work) return null;
+		const commands = this.store.listWorkCommands(workId);
+		const latest = commands.at(-1);
+		const state = this.lastState.get(workId);
+		const inSession = (id: string) => state ? state.matched.has(id) : null;
+		const reported = new Set(this.store.listWorkUpdates(workId)
+			.filter((u) => reportKinds.has(u.kind) && !(record(u.details) && u.details.source === "watcher")).map((u) => u.commandSeq));
+		const blocked = latest?.delivery === "pending" ? commands.filter((c) => c.seq < latest.seq && c.delivery === "unknown").at(-1) : undefined;
+		const refused = this.refused.get(workId);
+		return {
+			status: work.status,
+			latest: latest ? {
+				id: latest.id, seq: latest.seq, kind: latest.kind, delivery: latest.delivery, error: latest.error, createdAt: latest.createdAt, acceptedAt: latest.acceptedAt,
+				admissionFailed: this.admissionFailed.get(workId)?.has(latest.id) ?? false, inSession: inSession(latest.id), reported: reported.has(latest.seq),
+			} : null,
+			blockedBy: blocked ? { id: blocked.id, seq: blocked.seq, delivery: blocked.delivery, inSession: inSession(blocked.id) } : null,
+			omoReady: this.ready,
+			evaluatedAfterDispatch: generation === this.generation,
+			session: refused ? { kind: "refused", retryable: refused.retryable, error: refused.error }
+				: state ? { kind: "readable", isStreaming: state.isStreaming, stateReadAt: state.stateReadAt } : { kind: "unread" },
+			lifecycle: this.lifecycle.get(workId) ?? null,
+			children: this.options.children?.(workId) ?? null,
+			openDecisions: this.store.unresolvedWorkDecisions(workId),
+			inFlight: this.flights.has(workId),
+		};
+	}
+
+	/** T1. Never sends a command; a cancel that is not accepted gets one fresh read first. */
+	private async reconcileAfterDispatch(workId: string, generation: number): Promise<void> {
+		try {
+			if (!this.ready || generation !== this.generation) return;
+			const latest = this.store.listWorkCommands(workId).at(-1);
+			const open = !["completed", "failed", "cancelled"].includes(this.store.getWork(workId)?.status ?? "completed");
+			if (open && latest?.kind === "cancel" && latest.delivery !== "accepted") {
+				try { await this.reconcile(workId); } catch (error) { if (generation === this.generation) this.refuse(workId, error); }
+			}
+			const evidence = this.collect(workId, generation);
+			if (evidence) this.applyVerdict(workId, evidence, classify(evidence));
+		} catch (error) { this.fail(error); }
+	}
+
+	private applyVerdict(workId: string, evidence: ReconcileEvidence, verdict: ReconcileVerdict): void {
+		const latest = evidence.latest;
+		if (verdict.kind === "keep" || !latest) {
+			const held = this.reconciled.get(workId);
+			if (held && !this.stillClosed(held)) {
+				this.reconciled.delete(workId);
+				this.options.onReconciled?.();
+			}
+			return;
+		}
+		const id = reconcileWorkId({ reason: verdict.reason, commandId: latest.id });
+		const item = (status: ReconcileItem["status"]): ReconcileItem => ({ workId, title: this.work(workId).title, kind: verdict.kind, reason: verdict.reason,
+			status, commandId: latest.id, commandSeq: latest.seq, evidence: verdict.evidence, at: new Date().toISOString() });
+		if (verdict.kind === "close") {
+			const closed = this.store.closeByReconcile(workId, latest.seq, verdict.status, verdict.reason, verdict.evidence);
+			this.audit({ id, target: workId, verdict: "act", evidence: verdict.evidence, method: "state", ok: closed !== null, ...(closed ? {} : { error: "close_refused" }) });
+			if (!closed) return;
+			this.reconciled.set(workId, item(closed.status));
+			this.notify(workId);
+			this.options.onReconciled?.();
+			return;
+		}
+		const alert = this.store.recordWatchAlert(workId, { sourceKey: id, commandSeq: latest.seq,
+			summary: RECONCILE_CONFIRM_SUMMARIES[verdict.reason] ? say(RECONCILE_CONFIRM_SUMMARIES[verdict.reason]!) : verdict.reason,
+			details: { ...verdict.evidence, source: "watcher", reconcile: true, requiresUserAction: true } });
+		this.reconciled.set(workId, item(evidence.status));
+		if (alert) {
+			this.audit({ id, target: workId, verdict: "confirm", evidence: verdict.evidence, method: null, ok: true });
+			this.options.onUpdate?.(this.work(workId));
+		}
+		this.options.onReconciled?.();
+	}
+
+	private audit(line: Pick<AuditLine, "id" | "target" | "verdict" | "evidence" | "method" | "ok" | "error">): void {
+		try {
+			this.options.audit?.append({ at: new Date().toISOString(), trigger: "work_event", actor: "reconcile", collector: "reconcile-work", ...line });
+		} catch (error) { this.fail(error); }
 	}
 }

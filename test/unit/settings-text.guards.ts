@@ -344,7 +344,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/voice/agents.ts", anchor: "=== \"foreign\") {", lines: 4 },
 	{ file: "src/voice/agents.ts", anchor: "if (out.code !== 0) errors.push", lines: 1 },
 	{ file: "src/voice/agents.ts", anchor: "if (booted.code !== 0) errors.push", lines: 1 },
-	{ file: "src/gc.ts", anchor: "export async function daemonCandidates" },
+	{ file: "src/housekeeping/collectors/rpc-daemon.ts", anchor: "export async function daemonCandidates" },
 	{ file: "src/work-watch.ts", anchor: "function duration(" },
 ];
 

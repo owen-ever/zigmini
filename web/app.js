@@ -45,7 +45,7 @@ import { createEnrollment, NO_DEVICES_LINE, REVOKE_ARMED_LABEL, REVOKE_LABEL } f
 import { canUpdate, checkFailedLine, noticeLine, parseNotice, progressLine, questionGate, resultLine, UPDATE_CHECK_PATH, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
 import { createAppDownload } from "./app-download.js";
 import { setupNotificationSettings } from "./notifications.js";
-import { cleanRequest, cleanResultLine, formatBytes, GC_CLEAN_PATH, GC_PATH, gcView, selectAllState, selectAllTarget } from "./gc.js";
+import { AUDIT_LINES, auditView, cleanRequest, cleanResultLine, formatBytes, gcView, HOUSEKEEPING_AUDIT_PATH, HOUSEKEEPING_CLEAN_PATH, HOUSEKEEPING_PATH, selectAllState, selectAllTarget } from "./gc.js";
 import {
 	applyAgentApplied, applyAgentUpdate, clearField, cloneRequest, DEFAULTS_PATH, DELETE_HINT, deleteEnabled, deleteRequest, editorRows, editorState,
 	EMPTY_FILES_LINE, EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileRows, filesPath, headerView, mainConversations, shownConversation, AGENTS_PATH,
@@ -4290,11 +4290,16 @@ const appDownload = createAppDownload({
 });
 apkEls.renew.onclick = () => void appDownload.renew();
 
-// 정리 (improvement 66): nothing is cleaned until the user ticks rows and presses the button.
-const gcEls = { summary: $("gc-summary"), list: $("gc-list"), message: $("gc-message"), clean: $("gc-clean"), all: $("gc-all"), allLabel: $("gc-all-label") };
+// 정리 (improvement 66, housekeeping todo 13): two roles in one list. Nothing is cleaned until the user ticks 회수 rows and
+// presses the button; 상태 정리 rows wait for main and kept items are information only.
+const gcEls = {
+	summary: $("gc-summary"), list: $("gc-list"), message: $("gc-message"), clean: $("gc-clean"), all: $("gc-all"), allLabel: $("gc-all-label"),
+	audit: $("gc-audit"), auditList: $("gc-audit-list"),
+};
 
+// Only an enabled box belongs to a row that can be ticked: a kept item has a disabled box and a 상태 정리 row has none.
 function gcBoxes() {
-	return [...gcEls.list.querySelectorAll("input[type=checkbox]")];
+	return [...gcEls.list.querySelectorAll("input[type=checkbox]:enabled")];
 }
 
 // Improvement 142: the 전체 선택 box and the clean button follow the ticked rows.
@@ -4315,47 +4320,92 @@ gcEls.all.onchange = () => {
 };
 
 function gcTicked() {
-	return [...gcEls.list.querySelectorAll("input[type=checkbox]:checked")].map((box) => box.value);
+	return [...gcEls.list.querySelectorAll("input[type=checkbox]:enabled:checked")].map((box) => box.value);
 }
 
 function gcRow(row) {
 	const li = document.createElement("li");
-	const label = document.createElement("label");
-	label.className = "gc-row";
+	const line = document.createElement(row.role === "reconcile" ? "div" : "label");
+	const kept = row.role === "gc" && !row.selectable;
+	line.className = kept ? "gc-row readonly" : "gc-row";
+	if (row.role === "reconcile") {
+		const mark = document.createElement("span");
+		mark.className = "gc-mark";
+		line.append(mark);
+	} else {
+		const box = document.createElement("input");
+		box.type = "checkbox";
+		box.value = row.id;
+		box.disabled = !row.selectable;
+		box.onchange = gcSync;
+		line.append(box);
+	}
 	const main = document.createElement("span");
 	main.className = "gc-main";
-	const box = document.createElement("input");
-	box.type = "checkbox";
-	box.value = row.id;
-	box.onchange = gcSync;
+	const head = document.createElement("span");
+	head.className = "gc-line";
 	const name = document.createElement("span");
 	name.className = "gc-name";
 	name.textContent = row.label;
 	name.title = row.title;
+	head.append(name);
+	if (row.badge !== null) {
+		const badge = document.createElement("span");
+		badge.className = "gc-badge";
+		badge.textContent = row.badge;
+		head.append(badge);
+	}
 	const sub = document.createElement("span");
 	sub.className = "gc-sub";
 	sub.textContent = row.sub;
-	main.append(name, sub);
-	label.append(box, main);
-	li.append(label);
+	main.append(head, sub);
+	if (row.note !== null) {
+		const note = document.createElement("span");
+		note.className = "gc-note";
+		note.textContent = row.note;
+		main.append(note);
+	}
+	line.append(main);
+	li.append(line);
 	return li;
 }
 
-/** The last GET /api/gc answer (null when the gateway did not answer), drawn again in a new language. */
+function gcGroup(group) {
+	const li = document.createElement("li");
+	li.className = "gc-group";
+	li.hidden = group.hidden;
+	const head = document.createElement("div");
+	head.className = "gc-group-head";
+	const title = document.createElement("span");
+	title.textContent = group.title;
+	const count = document.createElement("span");
+	count.className = "gc-count";
+	count.textContent = String(group.count);
+	head.append(title, count);
+	const rows = document.createElement("ul");
+	rows.className = "gc-rows";
+	rows.setAttribute("aria-label", group.title);
+	rows.append(...group.rows.map(gcRow));
+	li.append(head, rows);
+	return li;
+}
+
+/** The last GET /api/housekeeping answer (null when the gateway did not answer), drawn again in a new language. */
 function renderGc(body) {
 	gcEls.body = body;
 	const view = gcView(body);
 	gcEls.summary.textContent = view.summary;
 	gcEls.summary.classList.toggle("error", view.error);
-	gcEls.list.replaceChildren(...view.rows.map(gcRow));
+	gcEls.list.replaceChildren(...view.groups.map(gcGroup));
 	gcSync();
+	renderGcAudit();
 }
 
 async function loadGc() {
 	gcEls.clean.disabled = true;
 	let body = null;
 	try {
-		const res = await fetch(GC_PATH, { cache: "no-store" });
+		const res = await fetch(HOUSEKEEPING_PATH, { cache: "no-store" });
 		if (res.ok) body = await res.json();
 	} catch {
 		body = null;
@@ -4363,12 +4413,53 @@ async function loadGc() {
 	renderGc(body);
 }
 
+// 기록 보기: the last 20 audit lines, newest first. The button text follows the open state in the current language.
+function renderGcAudit() {
+	const open = !gcEls.auditList.hidden;
+	gcEls.audit.textContent = t(open ? "settings.gc.auditHide" : "settings.gc.audit");
+	gcEls.audit.setAttribute("aria-expanded", String(open));
+	if (!open) return;
+	const view = auditView(gcEls.auditBody);
+	const items = view.rows.map((row) => {
+		const li = document.createElement("li");
+		li.textContent = `${dateTimeLabel(row.at)} · ${row.text}`;
+		li.title = row.title;
+		li.classList.toggle("error", row.error);
+		return li;
+	});
+	if (view.line !== "") {
+		const li = document.createElement("li");
+		li.className = view.error ? "gc-audit-line error" : "gc-audit-line";
+		li.textContent = view.line;
+		items.push(li);
+	}
+	gcEls.auditList.replaceChildren(...items);
+}
+
+async function loadGcAudit() {
+	let body = null;
+	try {
+		const res = await fetch(`${HOUSEKEEPING_AUDIT_PATH}?limit=${AUDIT_LINES}`, { cache: "no-store" });
+		if (res.ok) body = await res.json();
+	} catch {
+		body = null;
+	}
+	gcEls.auditBody = body;
+	renderGcAudit();
+}
+
+gcEls.audit.onclick = async () => {
+	gcEls.auditList.hidden = !gcEls.auditList.hidden;
+	if (gcEls.auditList.hidden) renderGcAudit();
+	else await loadGcAudit();
+};
+
 gcEls.clean.onclick = async () => {
 	const ids = gcTicked();
 	if (ids.length === 0) return;
 	gcEls.clean.disabled = true;
 	try {
-		const res = await fetch(GC_CLEAN_PATH, cleanRequest(ids));
+		const res = await fetch(HOUSEKEEPING_CLEAN_PATH, cleanRequest(ids));
 		gcEls.message.textContent = res.ok ? cleanResultLine(await res.json()) : t("settings.gc.failedHttp", { status: res.status });
 		gcEls.message.classList.toggle("error", !res.ok);
 	} catch (err) {
@@ -4376,6 +4467,7 @@ gcEls.clean.onclick = async () => {
 		gcEls.message.classList.add("error");
 	}
 	await loadGc();
+	if (!gcEls.auditList.hidden) await loadGcAudit();
 };
 
 function openSettings() {
@@ -4389,6 +4481,7 @@ function openSettings() {
 	void loadAccess();
 	void appDownload.start();
 	gcEls.message.textContent = "";
+	gcEls.auditList.hidden = true;
 	void loadGc();
 	settings.title.focus();
 }

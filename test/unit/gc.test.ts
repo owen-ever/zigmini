@@ -10,7 +10,7 @@ import * as launchd from "../../src/cli/launchd.ts";
 import { decisionsJson, etimeMs, type Decision } from "../../host/omo-bridge/rpc-host-gc.ts";
 import { doctorSystem } from "./cli-doctor.guards.ts";
 import { context } from "./cli-launchd.guards.ts";
-import { GUARDS } from "./gc.guards.ts";
+import { fakeTrash, GUARDS } from "./gc.guards.ts";
 import { agentTrashEntry } from "../../src/agent/files.ts";
 
 const DAY = 86_400_000;
@@ -59,7 +59,7 @@ test("on real files, processes and the rpc-host-gc child: 15 old backups give 5 
 	await holder.stdout.getReader().read();
 	for (const path of [busy, idle]) age(path, 8);
 
-	const deps = gc.systemGcDeps(ROOT, { ...process.env, ZIGMINI_HOME: homeDir, ZGW_HEAVY_SLOTS: "off" });
+	const deps = gc.systemGcDeps(ROOT, { ...process.env, ZIGMINI_HOME: homeDir, ZGW_HEAVY_SLOTS: "off" }, fakeTrash(join(homeDir, "../Trash")));
 	const listed = await gc.report(roots, deps);
 	expect(listed.counts).toEqual({ "db-backup": 5, "omo-version": 1, "update-file": 0, "temp-dir": 1, "rpc-daemon": 0, "agent-trash": 0 });
 	expect(listed.candidates.filter((c) => c.kind !== "db-backup").map((c) => c.target).sort()).toEqual([join(roots.omo, "5.0.1"), idle]);
@@ -68,6 +68,7 @@ test("on real files, processes and the rpc-host-gc child: 15 old backups give 5 
 
 	const result = await gc.clean(roots, deps, { ids: [], kinds: ["db-backup"] });
 	expect(result.cleaned).toHaveLength(5);
+	expect(readdirSync(join(homeDir, "../Trash"))).toHaveLength(5);
 	expect(readdirSync(roots.backups).sort()).toEqual(Array.from({ length: 10 }, (_, i) => `predeploy-${i}.sqlite`).sort());
 	expect([existsSync(join(roots.omo, "5.0.1")), existsSync(idle), existsSync(busy)]).toEqual([true, true, true]);
 });
@@ -112,7 +113,7 @@ test("agent trash GC keeps 29d23h entries and cleans 30d+1m entries", async () =
 	mkdirSync(namedOld);
 	age(namedRecent, 90);
 	age(namedOld, 1);
-	const deps = gc.systemGcDeps(ROOT, { ...process.env, ZIGMINI_HOME: roots.home });
+	const deps = gc.systemGcDeps(ROOT, { ...process.env, ZIGMINI_HOME: roots.home }, fakeTrash(join(roots.home, "../Trash")));
 	const listed = await gc.report(roots, deps);
 	expect(listed.counts["agent-trash"]).toBe(1);
 	expect(listed.candidates.find((candidate) => candidate.kind === "agent-trash")?.target).toBe(namedOld);
@@ -147,10 +148,10 @@ test("the server agent trash reason uses the web label in both languages", () =>
 	}
 });
 
-test("the gateway serves GET /api/gc and POST /api/gc/clean on the web port only", async () => {
+test("the gateway serves /api/housekeeping and the /api/gc adapters on the web port only", async () => {
 	const main = await Bun.file(join(ROOT, "src/main.ts")).text();
 	const trusted = main.slice(main.indexOf("\tif (trusted) {"), main.indexOf("\t} else {", main.indexOf("\tif (trusted) {")));
-	expect(trusted).toContain("url.pathname === GC_PATH && req.method === \"GET\"");
-	expect(trusted).toContain("url.pathname === GC_CLEAN_PATH && req.method === \"POST\"");
-	expect(main.split("GC_CLEAN_PATH").length - 1).toBe(2);
+	expect(trusted).toContain("await handleHousekeeping(req, housekeepingApi)");
+	expect(main.split("handleHousekeeping(").length - 1).toBe(1);
+	expect(main).not.toContain("GC_PATH");
 });

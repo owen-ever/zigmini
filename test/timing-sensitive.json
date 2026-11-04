@@ -1,5 +1,5 @@
 [
-	{ "file": "test/unit/android-build-lock.test.ts", "bugs": [286], "reason": "temp folder removal within 15 s after SIGKILL" },
+	{ "file": "test/unit/android-build-lock.test.ts", "bugs": [289], "reason": "temp folder removal within 15 s after SIGKILL" },
 	{ "file": "test/unit/decision-reconcile.test.ts", "bugs": [270], "reason": "average reconcile time limit of 100 ms" },
 	{ "file": "test/unit/private-strings.test.ts", "bugs": [270], "reason": "npm pack and APK source scan within the default 5000 ms test limit" },
 	{ "file": "test/unit/voice-host.test.ts", "bugs": [280], "reason": "two concurrent voice.sh apply runs within a fixed wait" },

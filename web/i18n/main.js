@@ -445,6 +445,9 @@ const STRINGS = [
 	["settings.gc.selectAll", "Select all", "전체 선택"],
 	["settings.gc.list.label", "Cleanup candidates", "정리 후보"],
 	["settings.gc.clean", "Clean the selected items", "선택한 항목 정리"],
+	["settings.gc.audit", "View log", "기록 보기"],
+	["settings.gc.auditHide", "Hide log", "기록 닫기"],
+	["settings.gc.audit.label", "Cleanup log", "정리 기록"],
 	["settings.gc.failedHttp", "Cleanup failed: HTTP {status}", "정리 실패: HTTP {status}"],
 	["settings.gc.failed", "Cleanup failed: {error}", "정리 실패: {error}"],
 
