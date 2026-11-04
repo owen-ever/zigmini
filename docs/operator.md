@@ -380,6 +380,66 @@ copies and reply notifications. Existing answers without measurements remain
 unchanged. Use the updated gateway, engine and Android app together; no manual
 data migration or additional settings are required.
 
+## Housekeeping
+
+Housekeeping finds leftover work state and unused resources and shows them in one place: the "Cleanup" section of the web settings. It has two roles.
+
+- **Reconcile** closes unfinished works that can no longer finish, but only on recorded evidence. There's no time limit. A work closes as `failed` with the reason `reconcile_session_closed` (its session closed and no report came) or `reconcile_cancel_unreachable` (a cancel can't reach a work that no longer runs). When the evidence is ambiguous, nothing closes. Main gets an alert (`reconcile_confirm_undelivered`, `reconcile_confirm_no_report` or `reconcile_confirm_unreachable`) and asks the operator to cancel the work or send it a new instruction. The status board and the app show the reason as a note. A closed work reopens when main sends it a new instruction.
+- **GC** lists files, folders, processes and Docker images that nothing uses any more.
+
+### When it runs
+
+Housekeeping runs on events, never on a timer:
+
+1. The gateway starts.
+2. An update ends (the new or restored gateway announces the update result).
+3. Someone opens "Cleanup" in the web settings.
+4. `zigmini doctor` runs.
+5. A work event happens (reconcile only).
+
+Each run finds candidates without changing anything and then judges each one. GC never sends a chat notification; it only writes the audit file and the counts.
+
+### What it looks at
+
+| Collector | Role | What it lists | Who confirms | Undo |
+| --- | --- | --- | --- | --- |
+| `db-backup` | GC | DB backups beyond the newest 10 that are older than 30 days | Operator | Trash (checkout install: deleted, see below) |
+| `omo-version` | GC | Engine folders other than the current and the previous one | Operator | Trash |
+| `update-file` | GC | Update logs and request files older than 7 days | Operator | Trash |
+| `temp-dir` | GC | `zgw-*` and `zigmini-*` temp folders older than 7 days that no process uses | Operator | Trash |
+| `agent-trash` | GC | Archived agent folders older than 30 days | Operator | Trash |
+| `rpc-daemon` | GC | Old-version RPC host daemons (not `omo/current`, parent PID 1, no clients) | Automatic | SIGTERM only, nothing to restore |
+| `orphan-test-process` | GC | Test processes with parent PID 1 whose `zgw-`/`zigmini-` temp path is gone | Automatic | SIGTERM only, nothing to restore |
+| `worktree` | GC | Worktrees merged into `dev`, with no changes, no process or unfinished work inside, no files under `.omo/evidence` or `secrets`, older than 7 days | Operator | Trash, then `git worktree prune`; the branch stays |
+| `docker-image` | GC | `zigmini-gateway` images whose tag isn't `dev` or `previous` and that no container uses | Operator | Cannot be undone |
+| `docker-build-cache` | GC | The size of the shared Docker build cache | Nobody: shown only | Never touched |
+| `reconcile-work` | Reconcile | Works closed by reconcile and works that need a decision | Operator, through main | A new instruction reopens the work |
+
+A checkout install (the Docker gateway) lists DB backups only. The engine folder, update file, temp folder, archived agent folder, process, worktree and Docker collectors run on npm installs.
+
+Only two collectors act on their own, and only with SIGTERM: old RPC daemons and orphaned test processes. Everything else waits for the operator to tick it in "Cleanup". Right before acting, the gateway checks each picked item again. If a rule now keeps a picked item, `POST /api/housekeeping/clean` returns it in a separate `kept` list (`{id, why}`), and the web screen counts it as "kept by a rule". Only the old alias `POST /api/gc/clean` reports such an item as failed with `kept:<why>`.
+
+Housekeeping never touches running or streaming works, open decisions, child tasks, processes that use a path, the current or previous engine, unmerged branches, uncommitted changes, `.omo/evidence`, `secrets` or the production DB. It never sends SIGKILL and never signals the current gateway, bridge or OMO process.
+
+### Where removed files go
+
+Files and folders go to the macOS Trash (`/usr/bin/trash`, or Finder when that command is missing). You can put them back from the Trash. Three cases are permanent:
+
+- In a checkout container there's no Trash, so DB backups are deleted directly. The audit line says `method: "deleted"` and `why: "no_macos_trash"`.
+- Docker images are removed with `docker image rm` (no `-f`). The screen marks them "Cannot be undone" before you pick them.
+- After a worktree folder goes to the Trash, `git worktree prune` removes its entry under `.git/worktrees/`. Its local branch stays.
+
+### Audit log
+
+Every action and every failure adds one JSON line to `<home>/logs/housekeeping.jsonl`, next to `gateway.log` (`~/.zigmini/logs/` on a default install). A line has `at`, `trigger`, `actor` (`auto`, `operator` or `reconcile`), `collector`, `id`, `target`, `verdict`, `evidence`, `method`, `ok` and, on failure, `error`. `GET /api/housekeeping/audit?limit=N` returns the last N lines (default 100, at most 1000). The file isn't rotated yet.
+
+### Web screen, API and doctor
+
+- **Web settings "Cleanup":** two groups with their counts, "Work state" and "Reclaim". Work state rows are read only. A row that needs a decision shows the note "Main will ask you to confirm", and a row the gateway closed shows "Closed from evidence". GC rows have checkboxes. "Select all" ticks only the rows you can pick. Information rows, such as the build cache size, are disabled. Docker image rows carry a "Cannot be undone" badge. "View log" shows the last 20 audit lines. "Clean the selected items" runs the cleanup.
+- **API (web port only):** `GET /api/housekeeping` returns both roles and runs a scan; `?trigger=doctor` runs the doctor scan, and any other value gets 400 `bad_trigger`. `POST /api/housekeeping/clean` takes `{ids?, collectors?}`; an empty selection gets 400 `selection_required` and an unknown name gets 400 `unknown_collector`. A reconcile id comes back failed with `confirm_through_main`.
+- **Old API:** `GET /api/gc` and `POST /api/gc/clean` (`{ids, kinds}`) still work with their old shapes for one more released version. They cover the six old kinds only, and a call to `GET /api/gc` counts as opening "Cleanup". Move scripts to `/api/housekeeping` before then.
+- **`zigmini doctor`:** shows one cleanup-candidate count line per role (GC and reconcile). Both lines are information only.
+
 ## Configuration (environment variables)
 
 | Variable | Default | Meaning |

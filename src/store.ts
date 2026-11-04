@@ -1549,6 +1549,35 @@ export class Store {
 		}).immediate();
 	}
 
+	/**
+	 * Bug 282: housekeeping reconcile closes an unfinished work from recorded evidence (`reconcile_*` reason). Nothing changes
+	 * unless `expectedSeq` is still the latest command and the work is unfinished, not waiting_input and has no unresolved
+	 * decision. In the same transaction every pending/sending/unknown command becomes rejected with the reason as its error,
+	 * so it is never re-sent and a later instruct is not refused. The change is an observation, not a terminal report:
+	 * it does not wake main, and a report on a newer command still sets the final state.
+	 */
+	closeByReconcile(workId: string, expectedSeq: number, status: "failed" | "cancelled", reason: string, evidence: Record<string, unknown>): WorkItem | null {
+		return this.db.transaction(() => {
+			const work = this.getWork(workId);
+			if (!work || terminalWork(work.status) || work.status === "waiting_input") return null;
+			const commands = this.listWorkCommands(workId);
+			const latest = commands.at(-1);
+			if (latest?.seq !== expectedSeq || this.unresolvedWorkDecisions(workId) > 0) return null;
+			const settled = commands.filter((c) => c.delivery === "pending" || c.delivery === "sending" || c.delivery === "unknown").map((c) => c.id);
+			for (const id of settled) this.setWorkCommandDelivery(id, "rejected", { error: reason });
+			const observation = this.recordWorkUpdate(workId, {
+				sourceKey: `reconcile:${reason}:${latest.id}`,
+				kind: "observation",
+				commandSeq: expectedSeq,
+				summary: reason,
+				details: { status, previousStatus: work.status, previousReason: work.statusReason, evidence, settledCommandIds: settled },
+			});
+			this.db.query("UPDATE work_items SET status = ?, status_reason = ?, updated_at = ? WHERE id = ?")
+				.run(status, reason, observation.receivedAt, workId);
+			return this.getWork(workId);
+		}).immediate();
+	}
+
 	/** Unresolved decisions (questions, permissions) of one work. */
 	unresolvedWorkDecisions(workId: string): number {
 		return this.db.query<{ n: number }, [string]>(`SELECT COUNT(*) AS n FROM decisions WHERE work_id = ? AND ${unresolvedDecisions}`).get(workId)?.n ?? 0;

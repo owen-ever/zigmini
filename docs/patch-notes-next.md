@@ -176,8 +176,10 @@
 - **원인(추정):** 이 작업의 OMO 세션은 이미 실행하지 않으므로, 판정은 시간이 지나면 다시 broken("보고 없이 멈춤" 등)이 되고 사용자가 다시 비울 수 있습니다. 재시작 때 `WorkRouter.onStatus`가 끝나지 않은 작업을 다시 맞추는 경로(`src/work.ts:715-778`)와 `readEvidence`의 runtime_not_running 처리(`src/work.ts:639-646`)는 저장 상태를 submitted나 unknown으로만 둡니다. 끝나지 않은 작업을 닫는 길은 작업의 completed 보고나 main의 cancel 명령뿐입니다. 미처리 명령 seq 17 자체가 원인이라는 근거는 찾지 못했습니다.
 - **영향 범위:** 저장 상태가 submitted·running·unknown으로 남은 모든 버려진 작업. 업데이트·재시작마다 카드가 상태창 칸을 다시 차지하고, 사용자가 다시 비워야 합니다. 작업 상태와 엔진 세션에는 영향이 없습니다.
 - **고치는 방향(제안):** 1) 사용자가 비운 작업 id와 그때의 마지막 명령 seq를 설정에 기록하고, 새 명령이나 새 보고가 없으면 `assignSlots`가 다시 넣지 않게 합니다. 2) 또는 버려진 작업은 main이 cancel 명령으로 닫는 절차를 문서와 카드 메뉴에 둡니다. 고치기 전 실패·고친 뒤 통과 시험(재시작 뒤 비운 칸 유지)을 넣습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** 정리(housekeeping) 작업(계획 `.omo/plans/housekeeping.md`, 상태 정리 역할) / 다음 beta / 수정 완료·배포 대기. 사용자 결정(2026-11-04): 시간 제한 없음, 끝 상태는 기존 `failed`·`cancelled`와 이유(스키마 변경 없음), 판정할 수 있으면 근거를 남기고 닫음, 모호하면 main을 거쳐 사용자 확인, 기존 남은 작업도 같은 코드로 처리.
+- **수정 커밋(feat/housekeeping):** 08daf483(감시자: 받아들이지 못한 명령을 실행 중으로 보이지 않음), a12e18cf(`Store.closeByReconcile`), 6544f215(근거 판정기), 6d8bc125(작업 사건에서 상태 정리 실행), d0ca68a1(이유 문구), 75ae0c23(API와 트리거).
 - **근거:** 코드 위치는 위와 같습니다(origin/dev ae73e468). 운영 업데이트 기록 `~/.zigmini/logs/updater.log` 2026-11-04T01:42:43Z(10:42 KST) 슬롯 b 승격. 운영 `gateway.log`에는 이 작업 id 기록이 없습니다(카드 배치는 로그를 남기지 않음). 작업 상태는 main의 작업 목록 조회값입니다.
+- **추가 수정(2026-11-04, F3 F-1):** 게이트웨이를 재시작하면 작업의 하위 작업 수를 모르게 되어, 하위 작업이 없는 쉬는 작업은 확인 요청(A2)과 닫기(D2)가 일어나지 않았습니다(확인됨, 격리 게이트웨이 F3). 이제 세션을 다시 묶을 때 OMO에 `omo.task.list`로 묻습니다. 상태: 수정 완료·배포 대기. 근거: 커밋 c1433846(feat/housekeeping), 계약 시험 `test/contract/housekeeping.contract.test.ts` 시나리오 E, 증거 `.omo/evidence/housekeeping/fix-children.md`.
 
 ### 283. 에이전트 정의 변경 표시가 누를 수 있는 버튼으로 보이지 않아 새 세션 적용을 놓침
 
@@ -240,6 +242,30 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 코드 위치는 위와 같습니다(origin/dev ef18d9e8). `stale`·정의 해시 값은 main의 `/api/agents` 조회값입니다.
 
+### 286. 정리(GC)가 고른 파일과 폴더를 휴지통이 아니라 영구 삭제함
+
+- **증상:** 웹 설정 "정리"에서 고른 DB 백업, 엔진 버전 폴더, 업데이트 파일, 임시 폴더, 에이전트 휴지통 항목이 macOS 휴지통으로 가지 않고 바로 지워집니다. 잘못 고르면 되살릴 수 없습니다. 설치 규칙 "삭제는 휴지통"과 맞지 않습니다.
+- **원인(확인됨, 코드):** `systemGcDeps.remove`가 `rmSync(path, { recursive: true })`입니다(`src/gc.ts:342`, 기준 트리 origin/dev f879c958).
+- **영향 범위:** 0.7.0-beta.15부터 "정리"(`POST /api/gc/clean`)로 지운 모든 항목. 고른 항목만 지우므로 고르지 않은 파일에는 영향이 없습니다.
+- **담당 / 예정 버전 / 상태:** 정리(housekeeping) 작업 / 다음 beta / 수정 완료·배포 대기. 이제 `/usr/bin/trash`(없으면 Finder)로 휴지통에 옮깁니다. 휴지통이 없는 체크아웃 컨테이너만 DB 백업을 바로 지우고 감사 기록에 `method: "deleted"`, `why: "no_macos_trash"`를 남깁니다.
+- **근거:** `.omo/plans/housekeeping.md` E-2, 수정 커밋 1aafe54d(feat/housekeeping), 시험 `test/unit/housekeeping-trash.test.ts`, 증거 `.omo/evidence/housekeeping/task-2.md`.
+
+### 287. private-strings 변이 시험에서 보안 기준 파일 salt 판별 변이 1개가 살아남음
+
+- **증상:** 2026-11-04 작업 housekeeping의 전체 `bun run test:mutation`에서 `private-strings.test.ts`가 시드 `1390419283`로 20개 중 19개만 잡았습니다. 살아남은 변이는 `src/security/repo-scan.ts`의 `if (typeof parsed !== "object" || parsed === null || !("salt" in parsed) || parsed.salt !== HASH_SALT` 조건 뒤집기(`logical-flip#1`)입니다.
+- **원인(확인됨, 시험):** `salt` 키는 있지만 다른 값이 틀린 기준 파일을 넣는 guard가 없습니다. origin/dev f879c958에서 같은 시드로 같은 변이가 살아남으므로 정리 작업 전부터 있던 문제입니다.
+- **영향 범위:** dev 머지 전 뮤테이션 검사가 이 시드에서 실패합니다. 제품 동작은 바뀌지 않습니다.
+- **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 housekeeping) / 미정 / 미착수.
+- **근거:** `.omo/evidence/housekeeping/mutation-final-triage.md`, `test/mutation/private-strings.test.ts`.
+
+### 288. 영어 모바일 폭에서 설정 "정리"의 백업 행 나이·크기가 잘림
+
+- **증상:** 화면 폭 390px, 영어 화면의 설정 "Cleanup"에서 DB 백업 행이 "50 d…"에서 잘려 나이와 크기가 보이지 않습니다. 한국어 화면과 데스크톱 폭에서는 다 보입니다.
+- **원인(추정):** 행의 설명 글자가 한 줄 말줄임으로 그려지고, 영어 문구가 한국어보다 길어 폭을 넘습니다. 코드로 확인하지 않았습니다.
+- **영향 범위:** 영어 모바일 화면의 정리 목록 표시. 고르기와 정리 동작에는 영향이 없습니다.
+- **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 housekeeping F3) / 미정 / 미착수.
+- **근거:** `.omo/evidence/housekeeping/F3-manual-qa.md`(F-2).
+
 ### CI 수정 논의 (2026-11-04)
 
 - GitHub CI는 2026-10-20부터 main·PR 실행이 모두 실패했습니다(`gh run list`). 1.0.0-beta.1, beta.2, beta.3은 사용자 허가로 CI 대신 로컬 검사를 썼습니다. 10월 20~30일 실패의 원인은 따로 보지 않았습니다.
@@ -254,6 +280,7 @@
 - **영향 범위:** 전체 변이 검사의 통과 및 dev 머지 조건. Terra 작업은 Android 코드와 이 감시 테스트를 바꾸지 않았습니다. 제품 동작 영향은 확인하지 않았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `test/unit/agent-android.guards.ts:22`, `test/mutation/agent-android.test.ts:9`, `.omo/evidence/terra-a1a2d1eb/verification.md`.
+- **추가 근거(2026-11-04, 작업 housekeeping):** 원인 하나를 더 확인했습니다. 뮤테이션 명령을 `env -i`로 감싸면 `host/heavy-slot.ts`가 넣은 `ZGW_HEAVY_SLOT=mutation`이 지워집니다. 그러면 `android/build.sh mutation`이 자기 부모가 이미 잡은 mutation 슬롯(상한 1)을 다시 기다리다가 240초 제한에 걸립니다. 이 값을 넘기면 warm 빌드에서 12/12로 통과(231초)하지만, cold 빌드(origin/dev f879c958)는 4분 3초가 걸려 240초 제한도 빠듯합니다. 시드 467216921, `.omo/evidence/housekeeping/mutation-final-triage.md`.
 
 ### 274. 에이전트 규칙 변이 시험에서 매핑·로그 변이 7개가 살아남음
 
@@ -262,6 +289,7 @@
 - **영향 범위:** 전체 변이 검사의 통과 및 dev 머지 조건입니다. Terra 작업은 `src/agent-rules.ts`와 해당 변이 guard를 바꾸지 않았습니다. 제품 동작 변경은 확인되지 않았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/terra-a1a2d1eb/mutation-final/2026-11-03T015056.775Z-agent-rules-seed976300883.json`, `test/mutation/agent-rules.test.ts`.
+- **추가 근거(2026-11-04, 작업 housekeeping):** 시드 408876757로 feat/housekeeping과 origin/dev f879c958 모두 16개 중 9개만 잡습니다(같은 변이 7개 생존). `.omo/evidence/housekeeping/mutation-final-triage.md`.
 
 ### 275. 형식 검증 변이 시험에서 상태 발행 변이 1개가 살아남음
 
@@ -288,6 +316,7 @@
 - **영향 범위:** 전체 변이 검사의 통과 조건. 제품 동작 변경은 확인되지 않았습니다. Terra 작업은 이 파일들을 바꾸지 않았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/terra-a1a2d1eb/mutation-exception/2026-11-03T031733.799Z-ui-language-seed2069510751.json`, `test/mutation/ui-language.test.ts`.
+- **추가 근거(2026-11-04, 작업 housekeeping):** 시드 371346975로 feat/housekeeping과 origin/dev f879c958 모두 12개 중 11개만 잡습니다(같은 변이 생존). `.omo/evidence/housekeeping/mutation-final-triage.md`.
 
 ### 245. agent-android 변이 시험이 Android 빌드 도구 이미지가 없는 맥에서 대조 실행 전에 실패함
 
@@ -408,6 +437,7 @@
 214-216은 0.9.0-beta.2에 출하했고 CHANGELOG의 해당 절로 옮겼습니다.
 217의 실제 등록·완료·제어 장애는 호환 후보의 기존 상태 검사로 확인합니다.
 연결 상태와 저장소 기능 상태를 나누는 health 구조 변경은 아직 하지 않았습니다.
+- **추가 근거(2026-11-04, 작업 housekeeping):** `release-publish.test.ts`(시드 256976388)와 `security-web.test.ts`(시드 1360314722)가 feat/housekeeping과 origin/dev f879c958에서 같은 대조 실행 오류로 실패합니다. `.omo/evidence/housekeeping/mutation-final-triage.md`.
 
 ### 217. 연결 ready 상태가 thread 저장소 장애를 가림
 
@@ -1226,7 +1256,14 @@
      - (나) 후보로만 보이고 사용자가 확인한 뒤 닫음: 작업 기록은 안전합니다. 확인 전까지 교체 차단이 남습니다.
      - (다) 닫지 않고 교체 판단에서만 빼기: 작업 기록은 `unknown`으로 남고 교체는 됩니다. 상태와 판단이 다른 문제는 남습니다.
 - **관련 항목:** [버그 72](../CHANGELOG.md#080-beta4---2026-10-20)(끝나지 않은 작업이 main 세션 교체를 막음), [버그 62](#62-고아가-된-이전-버전-omo-rpc-호스트-데몬이-브리지-재시작과-omo-교체-뒤에도-남아-메모리를-차지함)(이전 버전 OMO 데몬, 정리 규칙의 출처), [버그 65](#65-buildsh-잠금-감시-테스트가-실패하면-가짜-docker-프로세스가-테스트-뒤에도-남음)(테스트 잔여 프로세스), 버그 16(대기 중으로 남는 카드, `0.7.0-beta.8`에서 수정, [CHANGELOG](../CHANGELOG.md#070-beta8---2026-10-05)), [개선 14](#14-작업-감시자-개선-대기-원인하위-작업-수-복구상태-표시-보강-herdrdag-조사-반영)(작업 감시자 개선), [8번](#8-작업-감시자의-알려진-한계와-이전-앱-호환)(작업 감시자 한계).
-- **담당:** 출하 부분은 npm 배포 계획 Todo 24, 나머지는 미배정. **예정 버전:** 나머지는 미정. **상태:** 0.7.0-beta.15에 일부를 출하했습니다([CHANGELOG](../CHANGELOG.md#070-beta15---2026-10-17)). 후보는 DB 백업(최근 10개와 30일 안은 보존), npm 설치의 현재·직전이 아닌 OMO 버전 폴더, 7일 지난 업데이트 로그·요청 파일, 쓰는 프로세스 없는 7일 지난 `zgw-*`·`zigmini-*` 임시 폴더, 이전 버전 RPC 호스트 데몬입니다. 동작 모드는 보고와 사용자 확인 뒤 정리(`GET /api/gc`, `POST /api/gc/clean`, 웹 설정 '정리', `zigmini doctor`)입니다. 이 맥의 Docker 실행은 DB 백업 후보만 봅니다. 작업 카드(확인 중 카드, 확인되지 않은 취소 작업), worktree, Docker 이미지·캐시, 테스트 잔여 프로세스는 위 사용자 결정 1~7이 정해지지 않아 미착수입니다.
+- **사용자 결정(2026-11-04, 모두 권장안, 정리 계획 `.omo/plans/housekeeping.md` Decisions):**
+  - N-1 이름: 기능 전체는 "정리"(Housekeeping, 코드 `housekeeping`, API `/api/housekeeping`), 역할 A는 "상태 정리"(reconcile), 역할 B는 "회수"(gc). `/api/gc`·`/api/gc/clean`은 출시 버전 하나 동안 별칭으로 둡니다.
+  - N-2 동작 방식: 후보는 사건(게이트웨이 시작, 업데이트 끝, 웹 "정리" 열기, `zigmini doctor`)에서 찾습니다. 회수는 사용자가 웹 목록에서 고른 것만 처리합니다. 예외로 이전 RPC 데몬과 부모 없는 시험 프로세스는 근거 규칙이 맞으면 자동으로 SIGTERM만 보냅니다. 주기 타이머와 밤 알림은 없습니다.
+  - N-3 보존 기준: 지금 값(DB 백업 최근 10개·30일, 업데이트·임시 7일, 에이전트 휴지통 30일, OMO 현재·직전)을 유지하고, worktree는 7일입니다.
+  - N-4 범위: worktree(dev에 병합, 변경 없음, 쓰는 곳 없음, 7일; 폴더는 휴지통으로 옮기고 `git worktree prune`, 로컬 브랜치는 남김)와 게이트웨이 Docker 이미지(`zigmini-gateway`, 태그가 `dev`·`previous`가 아니고 쓰는 컨테이너가 없음)를 넣습니다. 같이 쓰는 Docker 빌드 캐시는 크기만 보입니다.
+  - 위 결정 1~7의 답: 1(방식)과 5(일정)는 N-2, 2(유휴 기준)는 N-3, 4(worktree)와 6(Docker 빌드 캐시)은 N-4, 3(확인 중 카드)과 7(확인되지 않은 취소)은 버그 282 결정(시간 제한 없이 근거로만 닫고, 모호하면 main을 거쳐 사용자 확인)을 따릅니다. 기본값(계획 작성자, 되돌릴 수 있음): 휴지통이 없는 체크아웃 설치는 DB 백업을 바로 지우고 감사 기록에 남깁니다(버그 286).
+- **이번 수정 상태:** 정리(housekeeping) 작업 / 다음 beta / 수정 완료·배포 대기. 커밋(feat/housekeeping): 23ccc2f1, 1aafe54d, efe004ce, c73da90a, 53bcd277, d2106371, 6d8bc125, 75ae0c23. 운영 안내: [`docs/operator.ko.md`의 "정리"](operator.ko.md#정리).
+- **담당:** 처음 출하 부분은 npm 배포 계획 Todo 24, 나머지는 정리(housekeeping) 작업. **예정 버전:** 다음 beta. **상태:** 모두 수정 완료·배포 대기입니다. 이전 기록: 0.7.0-beta.15에 일부를 출하했습니다([CHANGELOG](../CHANGELOG.md#070-beta15---2026-10-17)). 후보는 DB 백업(최근 10개와 30일 안은 보존), npm 설치의 현재·직전이 아닌 OMO 버전 폴더, 7일 지난 업데이트 로그·요청 파일, 쓰는 프로세스 없는 7일 지난 `zgw-*`·`zigmini-*` 임시 폴더, 이전 버전 RPC 호스트 데몬입니다. 동작 모드는 보고와 사용자 확인 뒤 정리(`GET /api/gc`, `POST /api/gc/clean`, 웹 설정 '정리', `zigmini doctor`)입니다. 이 맥의 Docker 실행은 DB 백업 후보만 봅니다. 나머지인 작업 카드(확인 중 카드, 확인되지 않은 취소 작업, 버그 282의 상태 정리), worktree, Docker 이미지·캐시, 테스트 잔여 프로세스는 위 사용자 결정(2026-11-04)에 따라 정리 작업에서 만들었고, 다음 beta 배포를 기다립니다(위 "이번 수정 상태").
 - **근거:** 2026-10-13 사용자 요청(작업 8cf2c0ef command 1). 2026-10-13 10:2x KST 읽기 전용 조회: `GET /api/work-status`, `ps -axo pid,ppid,etime,rss,command`, `git worktree list --porcelain`과 `git merge-base --is-ancestor`, `du -sh`, `docker system df -v`, `docker images`. `deploy.sh:80-90`. 작업 카드 6개와 a23a41e3의 경과 시간은 main 관찰입니다.
 
 ### 77. 게이트웨이 무중단 버전 업그레이드 (실행 세대 2개와 세션 이관)

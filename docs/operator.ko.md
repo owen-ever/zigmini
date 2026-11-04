@@ -404,6 +404,66 @@ TPS는 집계한 스트리밍 출력 토큰 합계를 측정한 생성 구간 �
 측정값이 없는 기존 답변은 그대로입니다. 새 게이트웨이·엔진·Android 앱을
 함께 사용합니다. 수동 데이터 이전이나 추가 설정은 필요하지 않습니다.
 
+## 정리
+
+정리(Housekeeping)는 남은 작업 상태와 쓰지 않는 자원을 찾아 웹 설정의 "정리" 한 곳에 보여 줍니다. 역할은 두 가지입니다.
+
+- **상태 정리(reconcile):** 더 끝날 수 없는 미완료 작업을 기록된 근거가 있을 때만 닫습니다. 시간 제한은 없습니다. 작업은 `failed`로 닫히고 이유는 `reconcile_session_closed`(세션이 닫혔고 보고가 오지 않음) 또는 `reconcile_cancel_unreachable`(더 실행하지 않는 작업에 취소가 닿지 않음)입니다. 근거가 분명하지 않으면 닫지 않습니다. 대신 main에 알림(`reconcile_confirm_undelivered`, `reconcile_confirm_no_report`, `reconcile_confirm_unreachable`)을 보내고, main이 운영자에게 취소할지 새 지시를 보낼지 묻습니다. 상태창과 앱은 그 이유를 안내 문구로 보여 줍니다. 닫힌 작업에 main이 새 지시를 보내면 작업이 다시 열립니다.
+- **회수(gc):** 아무것도 쓰지 않는 파일, 폴더, 프로세스, Docker 이미지를 찾습니다.
+
+### 언제 도는지
+
+정리는 타이머가 아니라 사건이 있을 때만 돕니다.
+
+1. 게이트웨이가 시작할 때
+2. 업데이트가 끝날 때(새 게이트웨이나 되돌린 게이트웨이가 업데이트 결과를 알릴 때)
+3. 웹 설정의 "정리"를 열 때
+4. `zigmini doctor`를 실행할 때
+5. 작업 사건이 생길 때(상태 정리만)
+
+한 번 돌 때마다 먼저 아무것도 바꾸지 않고 후보를 찾은 뒤, 후보마다 판정합니다. 회수는 채팅 알림을 보내지 않고 감사 기록과 후보 수만 남깁니다.
+
+### 대상
+
+| 수집기 | 역할 | 찾는 것 | 확인 | 되돌리기 |
+| --- | --- | --- | --- | --- |
+| `db-backup` | 회수 | 최근 10개를 넘고 30일이 지난 DB 백업 | 운영자 | 휴지통(체크아웃 설치는 바로 지움, 아래 참고) |
+| `omo-version` | 회수 | 현재·직전이 아닌 엔진 폴더 | 운영자 | 휴지통 |
+| `update-file` | 회수 | 7일 지난 업데이트 로그·요청 파일 | 운영자 | 휴지통 |
+| `temp-dir` | 회수 | 쓰는 프로세스가 없고 7일 지난 `zgw-*`·`zigmini-*` 임시 폴더 | 운영자 | 휴지통 |
+| `agent-trash` | 회수 | 30일 지난 에이전트 보관 폴더 | 운영자 | 휴지통 |
+| `rpc-daemon` | 회수 | 이전 버전 RPC 호스트 데몬(`omo/current`가 아님, 부모 PID 1, 클라이언트 없음) | 자동 | SIGTERM만 보냄, 되돌릴 것 없음 |
+| `orphan-test-process` | 회수 | 부모가 PID 1이고 `zgw-`·`zigmini-` 임시 경로가 이미 없는 시험 프로세스 | 자동 | SIGTERM만 보냄, 되돌릴 것 없음 |
+| `worktree` | 회수 | `dev`에 병합됐고, 변경이 없고, 안에서 도는 프로세스나 미완료 작업이 없고, `.omo/evidence`·`secrets`에 파일이 없고, 7일 지난 worktree | 운영자 | 휴지통으로 옮긴 뒤 `git worktree prune`, 브랜치는 남김 |
+| `docker-image` | 회수 | 태그가 `dev`·`previous`가 아니고 쓰는 컨테이너가 없는 `zigmini-gateway` 이미지 | 운영자 | 되돌릴 수 없음 |
+| `docker-build-cache` | 회수 | 다른 프로젝트와 같이 쓰는 Docker 빌드 캐시 크기 | 없음(보기만) | 건드리지 않음 |
+| `reconcile-work` | 상태 정리 | 상태 정리로 닫힌 작업과 결정이 필요한 작업 | main을 거쳐 운영자 | 새 지시로 작업을 다시 엶 |
+
+체크아웃 설치(Docker 게이트웨이)는 DB 백업만 봅니다. 엔진 폴더, 업데이트 파일, 임시 폴더, 에이전트 보관 폴더, 프로세스, worktree, Docker 수집기는 npm 설치에서 돕니다.
+
+스스로 실행하는 수집기는 이전 RPC 데몬과 부모 없는 시험 프로세스 두 개뿐이고, SIGTERM만 보냅니다. 나머지는 운영자가 "정리"에서 고른 것만 처리합니다. 처리하기 직전에 고른 항목을 다시 판정합니다. 규칙상 이제 남겨야 하는 항목은 `POST /api/housekeeping/clean`이 별도의 `kept` 목록(`{id, why}`)으로 돌려주고, 웹 화면은 "규칙이 남긴 항목"으로 셉니다. 옛 별칭 `POST /api/gc/clean`만 이런 항목을 `kept:<이유>`와 함께 실패로 돌려줍니다.
+
+정리는 실행 중이거나 응답 중인 작업, 열린 결정, 하위 작업, 경로를 쓰는 프로세스, 현재·직전 엔진, 병합되지 않은 브랜치, 커밋하지 않은 변경, `.omo/evidence`, `secrets`, 운영 DB를 건드리지 않습니다. SIGKILL은 쓰지 않고, 현재 게이트웨이·브리지·OMO 프로세스에는 신호를 보내지 않습니다.
+
+### 지운 파일이 가는 곳
+
+파일과 폴더는 macOS 휴지통으로 갑니다(`/usr/bin/trash`, 이 명령이 없으면 Finder). 휴지통에서 되살릴 수 있습니다. 되살릴 수 없는 경우는 세 가지입니다.
+
+- 체크아웃 컨테이너에는 휴지통이 없어서 DB 백업을 바로 지웁니다. 감사 기록에는 `method: "deleted"`, `why: "no_macos_trash"`가 남습니다.
+- Docker 이미지는 `docker image rm`(`-f` 없음)으로 지웁니다. 고르기 전에 화면에 "되돌릴 수 없음" 표시가 보입니다.
+- worktree 폴더를 휴지통으로 옮긴 뒤 `git worktree prune`이 `.git/worktrees/` 아래 등록 항목을 지웁니다. 로컬 브랜치는 남습니다.
+
+### 감사 기록
+
+모든 실행과 실패는 `<home>/logs/housekeeping.jsonl`에 JSON 한 줄씩 남습니다. `gateway.log`와 같은 폴더이고, 기본 설치에서는 `~/.zigmini/logs/`입니다. 한 줄에는 `at`, `trigger`, `actor`(`auto`, `operator`, `reconcile`), `collector`, `id`, `target`, `verdict`, `evidence`, `method`, `ok`가 있고, 실패하면 `error`도 있습니다. `GET /api/housekeeping/audit?limit=N`은 마지막 N줄을 돌려줍니다(기본 100, 최대 1000). 이 파일은 아직 돌려 쓰지(rotation) 않습니다.
+
+### 웹 화면, API, doctor
+
+- **웹 설정 "정리":** "상태 정리"와 "회수" 두 묶음을 후보 수와 함께 보여 줍니다. 상태 정리 줄은 읽기 전용입니다. 결정이 필요한 줄에는 "main이 확인을 요청합니다", 게이트웨이가 닫은 줄에는 "근거를 확인하고 정리했습니다"가 붙습니다. 회수 줄에는 확인란이 있습니다. "전체 선택"은 고를 수 있는 줄만 고릅니다. 빌드 캐시 크기 같은 안내 줄은 고를 수 없습니다. Docker 이미지 줄에는 "되돌릴 수 없음" 표시가 붙습니다. "기록 보기"는 감사 기록 마지막 20줄을 보여 줍니다. "선택한 항목 정리"를 누르면 정리합니다.
+- **API(웹 포트만):** `GET /api/housekeeping`은 두 역할을 돌려주고 검사를 한 번 돌립니다. `?trigger=doctor`는 doctor 검사를 돌리고, 다른 값은 400 `bad_trigger`입니다. `POST /api/housekeeping/clean`은 `{ids?, collectors?}`를 받습니다. 빈 선택은 400 `selection_required`, 모르는 이름은 400 `unknown_collector`입니다. 상태 정리 id는 `confirm_through_main`으로 실패해 돌아옵니다.
+- **이전 API:** `GET /api/gc`와 `POST /api/gc/clean`(`{ids, kinds}`)은 출시 버전 하나 동안 이전 형식 그대로 씁니다. 이전 여섯 종류만 다루고, `GET /api/gc` 호출은 "정리"를 연 것으로 셉니다. 그 전에 스크립트를 `/api/housekeeping`으로 옮기세요.
+- **`zigmini doctor`:** "정리 후보 (회수)"와 "정리 후보 (상태 정리)" 두 줄에 후보 수를 보여 줍니다. 둘 다 안내 항목입니다.
+
 ## 설정 (환경변수)
 
 | 변수 | 기본값 | 뜻 |

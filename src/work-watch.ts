@@ -116,6 +116,31 @@ const NOTE_QUIET_IN_TOOL: Text = { en: "No activity for over {duration} while a 
 const NOTE_CANCEL_STOPPED: Text = { en: "The run stopped after the cancel command", ko: "취소 명령 뒤 실행이 멈췄습니다" };
 const NOTE_UNDELIVERED: Text = { en: "The command was not confirmed as received", ko: "명령 수신을 확인하지 못했습니다" };
 const NOTE_DELIVERY_CHECKING: Text = { en: "Confirming that the command was received", ko: "명령 수신을 확인하는 중입니다" };
+const NOTE_ADMISSION_FAILED: Text = { en: "The command could not be delivered to the work session", ko: "명령을 작업 세션에 전달하지 못했습니다" };
+/** Closures by housekeeping reconcile (bug 282): the stored reason says why, the note says it on the card. */
+const RECONCILE_NOTES: Readonly<Record<string, Text>> = {
+	reconcile_session_closed: { en: "Closed because the work session ended without a report", ko: "작업 세션이 보고 없이 닫혀 실패로 정리했습니다" },
+	reconcile_cancel_unreachable: { en: "Cancelled because the cancel command could not reach a work that was not running", ko: "실행 중이 아닌 작업에 취소 명령이 닿지 못해 취소로 정리했습니다" },
+};
+/** Confirm alerts from housekeeping reconcile (bug 282): main reads the summary and asks the operator; the stored reason stays the key. */
+const CONFIRM_TAIL: Text = {
+	en: "Ask the operator whether to cancel this work or send a new instruction. If the new instruction returns prior_command_unknown, send the cancel first.",
+	ko: "운영자에게 이 작업을 취소할지, 새 지시를 보낼지 물어봐 주세요. 새 지시가 prior_command_unknown으로 거부되면 취소를 먼저 보내 주세요.",
+};
+export const RECONCILE_CONFIRM_SUMMARIES: Readonly<Record<string, Text>> = {
+	reconcile_confirm_undelivered: {
+		en: `The last command was not confirmed as received by the work session. ${CONFIRM_TAIL.en}`,
+		ko: `마지막 명령을 작업 세션이 받았는지 확인하지 못했습니다. ${CONFIRM_TAIL.ko}`,
+	},
+	reconcile_confirm_no_report: {
+		en: `The work session stopped after receiving the command, but it sent no report. ${CONFIRM_TAIL.en}`,
+		ko: `작업 세션이 명령을 받은 뒤 보고 없이 멈췄습니다. ${CONFIRM_TAIL.ko}`,
+	},
+	reconcile_confirm_unreachable: {
+		en: `The last command could not reach the work session. ${CONFIRM_TAIL.en}`,
+		ko: `마지막 명령이 작업 세션에 닿지 못했습니다. ${CONFIRM_TAIL.ko}`,
+	},
+};
 const NOTE_REPORT: Text = { en: "Report: {summary}", ko: "보고: {summary}" };
 const NOTE_REQUEST_UNANSWERED: Text = { en: "The status report request got no response", ko: "상태 보고 요청에 응답이 없습니다" };
 const NOTE_REQUESTED: Text = { en: "Stopped without a report, so a status report was requested", ko: "보고 없이 멈춰 상태 보고를 요청했습니다" };
@@ -164,7 +189,10 @@ function storeState(work: WorkItem): WatchState {
 export function judge(input: JudgeInput, config: WatchConfig = DEFAULT_WATCH): Verdict {
 	const { work, commands, updates, live, now } = input;
 	const base = Date.parse(work.updatedAt);
-	if (TERMINAL.has(work.status)) return { state: work.status as WatchState, reason: "reported", since: base, next: Infinity };
+	if (TERMINAL.has(work.status)) {
+		const reconciled = work.statusReason?.startsWith("reconcile_") ? RECONCILE_NOTES[work.statusReason] : undefined;
+		return { state: work.status as WatchState, reason: "reported", ...(reconciled ? { note: say(reconciled) } : {}), since: base, next: Infinity };
+	}
 	// While OMO is away nothing new can be observed: show the record, judge nothing.
 	if (!input.ready) return { state: storeState(work), reason: "omo_not_ready", since: base, next: Infinity };
 	if (input.openDecisions > 0 || work.status === "waiting_input") {
@@ -183,6 +211,11 @@ export function judge(input: JudgeInput, config: WatchConfig = DEFAULT_WATCH): V
 		state: "waiting", waitingFor: "children", reason: "children_running",
 		note: say(NOTE_CHILDREN, { count: children }), since: waitSince, next,
 	});
+	// Bug 282: an admission failure leaves the command pending with its error and nothing retries it, so it is not
+	// being sent; this holds with or without runtime evidence (right after a restart there is none).
+	if (command.delivery === "pending" && command.error !== null) {
+		return { state: "unknown", reason: "command_admission_failed", note: say(NOTE_ADMISSION_FAILED), since: base, next: Infinity };
+	}
 	// Without confirmed runtime evidence (no event, no reconciliation yet) the watcher shows the record and never acts.
 	if (live.streaming === null) return { state: storeState(work), reason: "runtime_unknown", since: base, next: Infinity };
 
@@ -307,6 +340,11 @@ export class WorkWatcher {
 		return live;
 	}
 
+	/** Active child tasks of a work from its live signals; null when none were seen since OMO came back (unknown). */
+	children(workId: string): number | null {
+		return this.lives.get(workId)?.children?.active ?? null;
+	}
+
 	/** OMO is away: forget every live signal; judge and act on nothing. */
 	pause(): void {
 		if (this.stopped) return;
@@ -412,16 +450,26 @@ export class WorkWatcher {
 				if (event.success !== false || event.finalError === "Retry cancelled") return false;
 				live.lastError = { kind: "retry_exhausted", message: typeof event.finalError === "string" ? event.finalError : say(ERROR_LABELS.retry_exhausted), at: now };
 				return true;
-			case "extension_event": {
+			case "extension_event":
 				if (event.name !== "omo.task.updated" || !record(event.data) || !Array.isArray(event.data.tasks)) return false;
-				const active = event.data.tasks.filter((task) => record(task) && (task.status === "pending" || task.status === "running")).length;
-				const before = live.children?.active;
-				live.children = { active, at: now };
-				return before !== active;
-			}
+				return this.setChildren(live, event.data.tasks, now);
 			default:
 				return false;
 		}
+	}
+
+	/** Counts the running sub-tasks of a task list; true when the count changed. */
+	private setChildren(live: Live, tasks: readonly unknown[], now: number): boolean {
+		const active = tasks.filter((task) => record(task) && (task.status === "pending" || task.status === "running")).length;
+		const before = live.children?.active;
+		live.children = { active, at: now };
+		return before !== active;
+	}
+
+	/** OMO's child-task list answered at a bind (bug 282, F3 F-1): sets the count like `omo.task.updated`, not activity. */
+	childTasks(workId: string, tasks: readonly unknown[]): void {
+		if (!this.observing) return;
+		if (this.setChildren(this.live(workId), tasks, this.clock())) this.schedule();
 	}
 
 	/** A reconciliation read the native isStreaming. */
