@@ -152,6 +152,9 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
         "The gateway connection is lost. The list is the last one received, and answers can be sent after the app reconnects." to
             "게이트웨이 연결이 끊겼습니다. 목록은 마지막으로 받은 내용이고, 답변은 다시 연결된 뒤에 보낼 수 있습니다."
         ),
+    "screens.inbox.connecting" to (
+        "Connecting to the gateway. The list loads once the app is connected." to "게이트웨이에 연결하는 중입니다. 연결되면 목록을 불러옵니다."
+    ),
     "screens.inbox.error" to ("Could not load the list. {error}" to "목록을 불러오지 못했습니다. {error}"),
     "screens.inbox.empty" to ("Nothing waits for an answer." to "답을 기다리는 항목이 없습니다."),
     "screens.inbox.emptyHint" to ("Past answers are in the original chat history." to "지난 답변은 원래 대화 기록에서 볼 수 있습니다."),

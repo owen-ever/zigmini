@@ -107,7 +107,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
+import dev.zigmini.app.InboxNotice
 import dev.zigmini.app.MAX_ATTACHMENTS
+import dev.zigmini.app.inboxFocusDone
+import dev.zigmini.app.inboxNoticeOf
 import dev.zigmini.app.Screen
 import dev.zigmini.app.UiState
 import dev.zigmini.core.ActionAnswer
@@ -1463,12 +1466,12 @@ private fun InboxPanel(state: UiState, actions: AppActions) {
         }
         val list = rememberLazyListState()
         val focus = state.inboxFocus
-        LaunchedEffect(focus, inbox.sorted, inbox.loaded) {
+        LaunchedEffect(focus, inbox.sorted, inbox.loaded, online, state.inboxLoading, state.inboxError) {
             if (focus == null) return@LaunchedEffect
             val index = inbox.sorted.indexOfFirst { it.originalActionId == focus || it.id == focus }
             if (index >= 0) list.scrollToItem(index)
-            // A question already answered elsewhere is no longer listed: the inbox just stays at its top.
-            if (index >= 0 || inbox.loaded) actions.inboxFocusHandled()
+            // A question already answered elsewhere is not in the current list: the inbox just stays at its top (bug 166).
+            if (inboxFocusDone(index >= 0, online, inbox.loaded, state.inboxLoading, state.inboxError != null)) actions.inboxFocusHandled()
         }
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth().testTag("inbox-list"),
@@ -1503,11 +1506,13 @@ private fun InboxPanel(state: UiState, actions: AppActions) {
 @Composable
 private fun InboxStatus(state: UiState, online: Boolean, actions: AppActions) {
     val error = state.inboxError
-    val (text, tag) = when {
-        !online -> sx("screens.inbox.offline") to "inbox-offline"
-        error != null -> sx("screens.inbox.error", "error" to error) to "inbox-error"
-        state.inboxLoading && !state.inbox.loaded -> sx("screens.loadingList") to "inbox-loading"
-        else -> return
+    val connecting = state.connection == GatewaySocket.State.CONNECTING
+    val (text, tag) = when (inboxNoticeOf(online, connecting, state.inbox.loaded, state.inboxLoading, error != null)) {
+        InboxNotice.Connecting -> sx("screens.inbox.connecting") to "inbox-connecting"
+        InboxNotice.Offline -> sx("screens.inbox.offline") to "inbox-offline"
+        InboxNotice.Error -> sx("screens.inbox.error", "error" to error.orEmpty()) to "inbox-error"
+        InboxNotice.Loading -> sx("screens.loadingList") to "inbox-loading"
+        InboxNotice.None -> return
     }
     Row(
         Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Zig.deep).padding(10.dp).testTag(tag),
@@ -1516,7 +1521,7 @@ private fun InboxStatus(state: UiState, online: Boolean, actions: AppActions) {
     ) {
         Text(
             text,
-            color = if (tag == "inbox-loading") Zig.muted else Zig.errorText,
+            color = if (tag == "inbox-loading" || tag == "inbox-connecting") Zig.muted else Zig.errorText,
             fontSize = 13.sp,
             lineHeight = 19.sp,
             modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },

@@ -1,0 +1,13 @@
+seed=3474649346440524 mutants=18 excluded=0 chosen=12
+inboxFocusDone@ICONST_1#0:1to2 killed: AssertionError: expected:<true> but was:<false>
+inboxFocusDone@ICONST_0#0:0to-1 killed: AssertionError: an old list while offline expected:<false> but was:<true>
+inboxNoticeOf@IFNE#0:negate killed: AssertionError: expected:<Loading> but was:<None>
+inboxFocusDone@IFNE#0:negate killed: AssertionError: expected:<true> but was:<false>
+inboxNoticeOf@IFEQ#0:negate killed: AssertionError: expected:<Error> but was:<None>
+inboxFocusDone@IFNE#1:negate killed: AssertionError: answered elsewhere: the current list lacks it expected:<true> but was:<false>
+inboxFocusDone@IFEQ#0:negate killed: AssertionError: answered elsewhere: the current list lacks it expected:<true> but was:<false>
+inboxNoticeOf@IFNE#1:negate killed: AssertionError: reconnecting over an old list expected:<Connecting> but was:<Offline>
+inboxNoticeOf@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.app.InboxNotice
+inboxNoticeOf@IFEQ#4:negate killed: AssertionError: expected:<None> but was:<Offline>
+inboxNoticeOf@IFNE#2:negate killed: AssertionError: a fresh start expected:<Connecting> but was:<Offline>
+inboxFocusDone@IFEQ#1:negate killed: AssertionError: answered elsewhere: the current list lacks it expected:<true> but was:<false>
