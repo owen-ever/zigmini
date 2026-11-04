@@ -358,6 +358,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(doctor.engineFolder("/h/omo", "."), null);
 		strictEqual(doctor.engineFolder("/h/omo", "/h/omo"), null);
 	} },
+	{ name: "a-single-unknown-rule-id-already-warns-and-none-adds-no-item", run: async (modules) => {
+		const one = await collectWith(modules, { deps: { unknownRuleIds: () => ["eeeeee"] } });
+		strictEqual(status(one.report, "rules.mapping"), "warn");
+		ok(detail(one.report, "rules.mapping").includes("(eeeeee)"));
+		const none = await collectWith(modules, { deps: { unknownRuleIds: () => [] } });
+		strictEqual(status(none.report, "rules.mapping"), undefined);
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

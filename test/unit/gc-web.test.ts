@@ -5,7 +5,8 @@ import {
 	HOUSEKEEPING_CLEAN_PATH, HOUSEKEEPING_PATH, KIND_LABELS, reasonLabel,
 } from "../../web/gc.js";
 import * as web from "../../web/gc.js";
-import { GUARDS, REPORT, VIEW } from "./gc-web.guards.ts";
+import strings from "../../web/i18n/gc.js";
+import { emittedReasonCodes, GUARDS, REPORT, VIEW } from "./gc-web.guards.ts";
 import { HOUSEKEEPING_AUDIT_PATH as SERVER_AUDIT_PATH, HOUSEKEEPING_CLEAN_PATH as SERVER_CLEAN_PATH, HOUSEKEEPING_PATH as SERVER_PATH } from "../../src/housekeeping/api.ts";
 import { registry, type RegistryDeps } from "../../src/housekeeping/registry.ts";
 
@@ -63,6 +64,21 @@ test("every registered collector has a label, reason codes read as natural text 
 	expect(reasonLabel("최근 10개 밖이고 30일 지남")).toBe("최근 10개 밖이고 30일 지남");
 	expect(reasonLabel("some_unknown_code")).toBe("some_unknown_code");
 	expect(KIND_LABELS["reconcile-work"]).toBe("작업 상태");
+});
+
+test("every reason code the housekeeping collectors, engine and API emit has a Korean and an English label", () => {
+	const codes = emittedReasonCodes();
+	for (const code of ["has_parent", "temp_path_exists", "stat_failed", "process_check_failed", "docker_ps_failed", "old_tag", "reconcile_session_closed", "confirm_through_main"]) {
+		expect(codes).toContain(code);
+	}
+	for (const lang of ["ko", "en"] as const) {
+		setLanguage(lang);
+		for (const code of codes) {
+			expect((strings[lang] as Record<string, string>)[`gc.reason.${code}`], `${lang} ${code}`).toMatch(/\S/);
+			expect(reasonLabel(code), `${lang} ${code}`).not.toBe(code);
+		}
+	}
+	setLanguage("ko");
 });
 
 test("cleaning posts only the ticked ids and reports what happened, including items a rule kept", () => {

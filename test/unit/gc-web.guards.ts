@@ -1,4 +1,5 @@
-import { deepStrictEqual, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, doesNotMatch, notStrictEqual, strictEqual } from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type * as WebModule from "../../web/gc.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -37,6 +38,24 @@ export const REPORT = {
 		], 2 * GIB + 4096),
 	},
 };
+
+const HOUSEKEEPING_SRC = new URL("../../src/housekeeping/", import.meta.url);
+
+/**
+ * Every code the gateway can put in a row or audit line the web view labels: candidate `reason`s, verdict `why`s
+ * (keep, act, confirm) and act `error`s, read from the string literals in the collectors, the engine and the API, plus
+ * the work-state reasons the reconcile classifier hands the reconcile-work collector. Sentences (`say(...)`) are not codes.
+ */
+export function emittedReasonCodes(): string[] {
+	const codes = new Set<string>();
+	const add = (file: string, pattern: RegExp) => {
+		for (const match of readFileSync(new URL(file, HOUSEKEEPING_SRC), "utf8").matchAll(pattern)) codes.add(match[1]!);
+	};
+	const files = [...readdirSync(new URL("collectors/", HOUSEKEEPING_SRC)).filter((f) => f.endsWith(".ts")).map((f) => `collectors/${f}`), "engine.ts", "api.ts"];
+	for (const file of files) add(file, /(?:keep\(|why: |reason: |error(?::| =) )"([a-z0-9_]+)"/g);
+	add("reconcile/work.ts", /reason: "([a-z0-9_]+)"/g);
+	return [...codes].sort();
+}
 
 export const EMPTY_REPORT = { kind: "npm", roles: { reconcile: role([]), gc: role([]) } };
 
@@ -90,6 +109,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.rowFlags("gc", true, "irreversible"), { selectable: false, irreversible: false });
 		deepStrictEqual(m.rowFlags("reconcile", false, "irreversible"), { selectable: false, irreversible: false });
 		deepStrictEqual(m.rowFlags("gc", false, "process_none"), { selectable: true, irreversible: false });
+	} },
+	{ name: "every reason code the gateway emits reads as a Korean sentence, never as the code", run: (m) => {
+		for (const code of emittedReasonCodes()) {
+			notStrictEqual(m.reasonLabel(code), code, code);
+			doesNotMatch(m.reasonLabel(code), /_/, code);
+		}
 	} },
 	{ name: "the view lists 상태 정리 before 회수 with open-candidate counts, kept items as read-only rows after the candidates", run: (m) => {
 		deepStrictEqual(m.gcView(REPORT), VIEW);
