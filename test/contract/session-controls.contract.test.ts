@@ -28,7 +28,12 @@ test("ordinary gateway restart preserves retained work and conversation controls
 					payload: { instructions: "never dispatched fixture" },
 				});
 				workId = started.work.id;
-				store.setWorkCommandDelivery(started.command.id, "rejected");
+				// Bug 290: a quiet retained work. The command was received and its progress report was published, so no
+				// housekeeping reconcile row applies. A rejected command would be an A3 leftover whose confirm alert wakes main.
+				store.setWorkCommandDelivery(started.command.id, "accepted");
+				const progress = store.recordWorkUpdate(workId, { sourceKey: "fixture-progress", kind: "progress",
+					commandSeq: started.command.seq, summary: "fixture progress", details: {} });
+				store.publishWorkUpdates("main", [progress.id], "fixture progress");
 			} finally { store.close(); }
 		},
 	});

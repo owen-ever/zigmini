@@ -355,6 +355,32 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await t.drain();
 		deepStrictEqual(t.alerts().map((u) => u.sourceKey), [`reconcile:reconcile_confirm_no_report:${t.command.id}`]);
 	}) },
+	// Bug 290: once a bind learns the child tasks, a rejected leftover is an A3 confirm (one alert, none on a re-run), while a
+	// received command with a report stays quiet. The session-controls restart contract relies on the quiet shape.
+	{ name: "bug290-known-children-alert-a-rejected-leftover-once-and-keep-a-reported-work-quiet", run: async (m) => {
+		await withChildTasks(m, async (t) => {
+			t.world.taskList = { tasks: [] };
+			await t.bind();
+			t.store.recordWorkUpdate(t.work.id, { sourceKey: "progress-1", kind: "progress", commandSeq: t.command.seq, summary: "progress", details: {} });
+			t.backdate(["created_at", "accepted_at"]);
+			await t.router.reconcile(t.work.id);
+			await t.drain();
+			deepStrictEqual([t.alerts(), t.audit, t.errors], [[], [], []], "a reported, received command is no reconcile row");
+		});
+		for (const [answer, expected] of [[{ tasks: [] }, 1], [{ kind: "not_found" }, 0]] as const) {
+			await withChildTasks(m, async (t) => {
+				t.world.taskList = answer;
+				t.store.setWorkCommandDelivery(t.command.id, "rejected");
+				await t.router.onStatus("ready");
+				await t.drain();
+				await t.router.reconcile(t.work.id);
+				await t.drain();
+				const keys = Array.from({ length: expected }, () => `reconcile:reconcile_confirm_unreachable:${t.command.id}`);
+				deepStrictEqual(t.alerts().map((u) => u.sourceKey), keys, JSON.stringify(answer));
+				strictEqual(t.store.getWork(t.work.id)?.status, "submitted", "a confirm does not close the work");
+			});
+		}
+	} },
 ];
 
 export const load = async (src: string, _root: string): Promise<Modules> => ({
