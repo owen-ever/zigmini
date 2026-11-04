@@ -1,10 +1,11 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { basename, join, relative } from "node:path";
 import type * as GcModule from "../../src/gc.ts";
 import type { GcDeps, GcEntry, GcRoots, RpcUnit } from "../../src/gc.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import type { Trash } from "../../src/housekeeping/trash.ts";
 import { AgentFileStore, agentTrashEntry } from "../../src/agent/files.ts";
 import { BASE } from "./agent-files.guards.ts";
 
@@ -54,6 +55,16 @@ export function fakeDeps(world: {
 	};
 }
 
+/** Stands in for the macOS Trash: moves into `bin` inside the test's temp root, so no test touches ~/.Trash. */
+export function fakeTrash(bin: string): Trash {
+	let moved = 0;
+	return async (path) => {
+		mkdirSync(bin, { recursive: true });
+		renameSync(path, join(bin, `${moved++}-${basename(path)}`));
+		return { ok: true, method: "trash" };
+	};
+}
+
 const file = (name: string, ageMs: number): GcEntry => ({ name, type: "file", mtimeMs: NOW - ageMs });
 const dir = (name: string, ageMs: number): GcEntry => ({ name, type: "dir", mtimeMs: NOW - ageMs });
 const targets = (list: readonly { target: string }[]) => list.map((c) => c.target).sort();
@@ -86,7 +97,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				const entry = store.trash(id);
 				const deletedAt = Date.parse(entry.slice(id.length + 1));
 				ok(Number.isFinite(deletedAt));
-				const real = m.systemGcDeps(join(import.meta.dir, "../.."), {});
+				const real = m.systemGcDeps(join(import.meta.dir, "../.."), {}, fakeTrash(join(home, "Trash")));
 				// When GC observes the real writer's name at each retention boundary.
 				const found = m.agentTrashCandidates({ ...ROOTS, agents: store.root }, {
 					...real, now: () => deletedAt + elapsed,
@@ -287,7 +298,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			symlinkSync(parent, join(roots.tmp, "zgw-link"));
 			writeFileSync(join(roots.update, "prev-engine"), "5.1.19-zgw\n");
 			for (const path of [join(roots.omo, "5.0.1"), join(roots.omo, "5.1.19-zgw"), join(roots.tmp, "zgw-old"), join(parent, "zgw-outside")]) old(path, 30);
-			const real = m.systemGcDeps(join(import.meta.dir, "../.."), {});
+			const real = m.systemGcDeps(join(import.meta.dir, "../.."), {}, fakeTrash(join(parent, "Trash")));
 			const touched: string[] = [];
 			const watch = <A extends unknown[], R>(fn: (path: string, ...rest: A) => R) => (path: string, ...rest: A): R => { touched.push(path); return fn(path, ...rest); };
 			const deps: GcDeps = { ...real, list: watch(real.list), size: watch(real.size), readlink: watch(real.readlink), readText: watch(real.readText),
