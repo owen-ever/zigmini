@@ -1,0 +1,187 @@
+{
+  "target": "improvement 142 web/gc.js 전체 선택",
+  "seed": 97365169,
+  "count": 16,
+  "candidates": 40,
+  "excluded": {},
+  "ms": 2066,
+  "results": [
+    {
+      "id": "web/gc.js#statement-deletion#0#return { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "file": "web/gc.js",
+      "line": 136,
+      "operator": "statement-deletion",
+      "before": "\treturn { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "after": "",
+      "killedBy": "with no rows the 전체 선택 box is hidden and neither checked nor indeterminate: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 127
+    },
+    {
+      "id": "web/gc.js#negation-removal#0#if (roles === null || typeof roles !== \"object\" || !ROLES.every((role) => Array.isArray(roles[role]?.candidates))) return { summary: t(\"gc.failed\"), groups: [], error: true };",
+      "file": "web/gc.js",
+      "line": 122,
+      "operator": "negation-removal",
+      "before": "\tif (roles === null || typeof roles !== \"object\" || !ROLES.every((role) => Array.isArray(roles[role]?.candidates))) return { summary: t(\"gc.failed\"), groups: [], error: true };",
+      "after": "\tif (roles === null || typeof roles !== \"object\" || ROLES.every((role) => Array.isArray(roles[role]?.candidates))) return { summary: t(\"gc.failed\"), groups: [], error: true };",
+      "killedBy": "the view lists 상태 정리 before 회수 with open-candidate counts, kept items as read-only rows after the candidates: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "web/gc.js#negation-removal#0#if (!reconcile) parts.push(...(typeof c.ageMs === \"number\" ? [formatAge(c.ageMs)] : []), formatBytes(c.bytes));",
+      "file": "web/gc.js",
+      "line": 92,
+      "operator": "negation-removal",
+      "before": "\tif (!reconcile) parts.push(...(typeof c.ageMs === \"number\" ? [formatAge(c.ageMs)] : []), formatBytes(c.bytes));",
+      "after": "\tif (reconcile) parts.push(...(typeof c.ageMs === \"number\" ? [formatAge(c.ageMs)] : []), formatBytes(c.bytes));",
+      "killedBy": "the view lists 상태 정리 before 회수 with open-candidate counts, kept items as read-only rows after the candidates: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 162
+    },
+    {
+      "id": "web/gc.js#equality-flip#0#const summary = count === 0 ? t(\"gc.empty\") : t(\"gc.summary\", { count, bytes: formatBytes(roles.gc.bytes) });",
+      "file": "web/gc.js",
+      "line": 129,
+      "operator": "equality-flip",
+      "before": "\tconst summary = count === 0 ? t(\"gc.empty\") : t(\"gc.summary\", { count, bytes: formatBytes(roles.gc.bytes) });",
+      "after": "\tconst summary = count !== 0 ? t(\"gc.empty\") : t(\"gc.summary\", { count, bytes: formatBytes(roles.gc.bytes) });",
+      "killedBy": "the view lists 상태 정리 before 회수 with open-candidate counts, kept items as read-only rows after the candidates: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 210
+    },
+    {
+      "id": "web/gc.js#equality-flip#0#note: reconcile ? t(c.details?.kind === \"close\" ? \"gc.reconcileClosed\" : \"gc.reconcileNote\") : null,",
+      "file": "web/gc.js",
+      "line": 101,
+      "operator": "equality-flip",
+      "before": "\t\tnote: reconcile ? t(c.details?.kind === \"close\" ? \"gc.reconcileClosed\" : \"gc.reconcileNote\") : null,",
+      "after": "\t\tnote: reconcile ? t(c.details?.kind !== \"close\" ? \"gc.reconcileClosed\" : \"gc.reconcileNote\") : null,",
+      "killedBy": "the view lists 상태 정리 before 회수 with open-candidate counts, kept items as read-only rows after the candidates: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 151
+    },
+    {
+      "id": "web/gc.js#number-shift#2#return { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "file": "web/gc.js",
+      "line": 136,
+      "operator": "number-shift",
+      "before": "\treturn { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "after": "\treturn { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 1 && ticked < total };",
+      "killedBy": "the 전체 선택 box is clear with none ticked, indeterminate with some and checked with all: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/gc.js#logical-flip#0#return { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "file": "web/gc.js",
+      "line": 136,
+      "operator": "logical-flip",
+      "before": "\treturn { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "after": "\treturn { hidden: total === 0, checked: total > 0 || ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "killedBy": "with no rows the 전체 선택 box is hidden and neither checked nor indeterminate: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/gc.js#equality-flip#0#return { selectable, irreversible: selectable && reversibility === \"irreversible\" };",
+      "file": "web/gc.js",
+      "line": 85,
+      "operator": "equality-flip",
+      "before": "\treturn { selectable, irreversible: selectable && reversibility === \"irreversible\" };",
+      "after": "\treturn { selectable, irreversible: selectable && reversibility !== \"irreversible\" };",
+      "killedBy": "only an open 회수 candidate can be ticked: 상태 정리 rows and kept items never: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/gc.js#equality-flip#1#return { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "file": "web/gc.js",
+      "line": 136,
+      "operator": "equality-flip",
+      "before": "\treturn { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "after": "\treturn { hidden: total === 0, checked: total > 0 && ticked !== total, indeterminate: ticked > 0 && ticked < total };",
+      "killedBy": "the 전체 선택 box is clear with none ticked, indeterminate with some and checked with all: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/gc.js#boolean-flip#0#if (roles === null || typeof roles !== \"object\" || !ROLES.every((role) => Array.isArray(roles[role]?.candidates))) return { summary: t(\"gc.failed\"), groups: [], error: true };",
+      "file": "web/gc.js",
+      "line": 122,
+      "operator": "boolean-flip",
+      "before": "\tif (roles === null || typeof roles !== \"object\" || !ROLES.every((role) => Array.isArray(roles[role]?.candidates))) return { summary: t(\"gc.failed\"), groups: [], error: true };",
+      "after": "\tif (roles === null || typeof roles !== \"object\" || !ROLES.every((role) => Array.isArray(roles[role]?.candidates))) return { summary: t(\"gc.failed\"), groups: [], error: false };",
+      "killedBy": "nothing to clean hides empty groups but keeps an information row, and a bad body fails: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/gc.js#boolean-flip#0#const flags = rowFlags(role, false, c.reversibility);",
+      "file": "web/gc.js",
+      "line": 89,
+      "operator": "boolean-flip",
+      "before": "\tconst flags = rowFlags(role, false, c.reversibility);",
+      "after": "\tconst flags = rowFlags(role, true, c.reversibility);",
+      "killedBy": "the view lists 상태 정리 before 회수 with open-candidate counts, kept items as read-only rows after the candidates: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "web/gc.js#boolean-flip#0#selectable: false,",
+      "file": "web/gc.js",
+      "line": 109,
+      "operator": "boolean-flip",
+      "before": "\t\tselectable: false,",
+      "after": "\t\tselectable: true,",
+      "killedBy": "the view lists 상태 정리 before 회수 with open-candidate counts, kept items as read-only rows after the candidates: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/gc.js#number-shift#0#return { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "file": "web/gc.js",
+      "line": 136,
+      "operator": "number-shift",
+      "before": "\treturn { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "after": "\treturn { hidden: total === 1, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "killedBy": "with no rows the 전체 선택 box is hidden and neither checked nor indeterminate: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 210
+    },
+    {
+      "id": "web/gc.js#relational-flip#1#return { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "file": "web/gc.js",
+      "line": 136,
+      "operator": "relational-flip",
+      "before": "\treturn { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "after": "\treturn { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked >= 0 && ticked < total };",
+      "killedBy": "the 전체 선택 box is clear with none ticked, indeterminate with some and checked with all: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "web/gc.js#relational-flip#0#return { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "file": "web/gc.js",
+      "line": 136,
+      "operator": "relational-flip",
+      "before": "\treturn { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "after": "\treturn { hidden: total === 0, checked: total >= 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "killedBy": "with no rows the 전체 선택 box is hidden and neither checked nor indeterminate: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "web/gc.js#negation-removal#0#const selectable = role === \"gc\" && !kept;",
+      "file": "web/gc.js",
+      "line": 84,
+      "operator": "negation-removal",
+      "before": "\tconst selectable = role === \"gc\" && !kept;",
+      "after": "\tconst selectable = role === \"gc\" && kept;",
+      "killedBy": "only an open 회수 candidate can be ticked: 상태 정리 rows and kept items never: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    }
+  ],
+  "survivors": []
+}

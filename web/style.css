@@ -436,15 +436,33 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .gc-all input { width: 16px; height: 16px; margin: 0; }
 .gc-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .gc-list:empty { display: none; }
+/* Housekeeping todo 13: one group per role (상태 정리, 회수) with a count pill; a read-only row keeps the row frame but mutes its text. */
+.gc-group { display: flex; flex-direction: column; gap: 6px; }
+.gc-group[hidden] { display: none; }
+.gc-group-head { display: flex; align-items: center; gap: 8px; padding: 4px 2px 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+.gc-count { font-size: 11px; font-weight: 600; min-width: 20px; padding: 1px 7px; border-radius: 10px; background: var(--bg-input); color: var(--text); text-align: center; font-variant-numeric: tabular-nums; }
+.gc-rows { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .gc-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--bg-card); border: 1px solid #4e5058; border-radius: 6px; font-size: 13px; }
+.gc-row.readonly { color: var(--muted); }
 .gc-row input { flex: none; width: 18px; height: 18px; margin: 0; }
+.gc-row input:disabled { opacity: 0.4; cursor: default; }
+.gc-mark { flex: none; width: 18px; height: 18px; display: grid; place-items: center; }
+.gc-mark::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
 .gc-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.gc-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
 .gc-name, .gc-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gc-line .gc-name { flex: 0 1 auto; min-width: 0; }
+.gc-badge { flex: none; font-size: 11px; font-weight: 600; line-height: 1.4; padding: 0 6px; border: 1px solid var(--warn); border-radius: 4px; color: var(--warn); white-space: nowrap; }
 .gc-sub { font-size: 12px; color: var(--muted); }
+.gc-note { font-size: 12px; color: var(--warn); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gc-message { margin: 0; font-size: 13px; color: var(--muted); }
 .gc-message:empty { display: none; }
 .gc-message.error { color: #f38b8d; }
-.gc-actions { display: flex; justify-content: flex-end; }
+.gc-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.gc-audit { margin: 0; padding: 8px 10px; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); background: var(--bg-card); border: 1px solid #4e5058; border-radius: 6px; }
+.gc-audit[hidden] { display: none; }
+.gc-audit li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gc-audit li.error { color: #f38b8d; }
 .settings.manual { z-index: 31; }
 .manual-card { width: min(100%, 760px); height: 100%; }
 .manual-status { margin: 0; padding: 12px 16px 0; font-size: 13px; color: var(--muted); }
