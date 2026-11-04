@@ -4,6 +4,10 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Housekeeping (improvement 66): the web settings "Cleanup" section now has two roles. Reconcile closes stuck unfinished works only on recorded evidence (no time limit) and asks main to confirm when the evidence is ambiguous. GC adds merged clean worktrees older than 7 days, old gateway Docker images (cannot be undone) and orphaned test processes, and shows the shared Docker build cache size without touching it. Candidates are found at gateway start, update end, opening "Cleanup" and `zigmini doctor`, never on a timer. Only old RPC daemons and orphaned test processes are stopped automatically (SIGTERM only); everything else waits for the operator's pick. Every action is recorded in `<home>/logs/housekeeping.jsonl` (`GET /api/housekeeping/audit`), and `zigmini doctor` shows one count line per role. New API: `/api/housekeeping`, `/api/housekeeping/clean`. Compatibility: `/api/gc` and `/api/gc/clean` keep their old shapes for one more released version; no data migration; no app change.
+- Fix (bug 282): an unfinished work whose session closed without a report, or whose cancel can't reach it, now closes as `failed` with a `reconcile_*` reason, so its card no longer comes back to the status board after every update or restart. An admission-failed command no longer shows as running. Ambiguous cases stay open and reach main as a confirm alert. A new instruction reopens a closed work. No schema change.
+- Fix (bug 286): cleanup removed files and folders permanently (`rmSync`). They now go to the macOS Trash. Only the checkout (Docker) gateway, which has no Trash, still deletes DB backups directly and records that in the audit log.
+
 - Docs: recorded bug 282 in docs/patch-notes-next.md (a cleared unfinished work card returns to the status board after every gateway update/restart). No code change; no compatibility impact.
 
 ## 1.0.0-beta.3 - 2026-11-04

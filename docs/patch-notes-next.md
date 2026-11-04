@@ -173,8 +173,17 @@
 - **원인(추정):** 이 작업의 OMO 세션은 이미 실행하지 않으므로, 판정은 시간이 지나면 다시 broken("보고 없이 멈춤" 등)이 되고 사용자가 다시 비울 수 있습니다. 재시작 때 `WorkRouter.onStatus`가 끝나지 않은 작업을 다시 맞추는 경로(`src/work.ts:715-778`)와 `readEvidence`의 runtime_not_running 처리(`src/work.ts:639-646`)는 저장 상태를 submitted나 unknown으로만 둡니다. 끝나지 않은 작업을 닫는 길은 작업의 completed 보고나 main의 cancel 명령뿐입니다. 미처리 명령 seq 17 자체가 원인이라는 근거는 찾지 못했습니다.
 - **영향 범위:** 저장 상태가 submitted·running·unknown으로 남은 모든 버려진 작업. 업데이트·재시작마다 카드가 상태창 칸을 다시 차지하고, 사용자가 다시 비워야 합니다. 작업 상태와 엔진 세션에는 영향이 없습니다.
 - **고치는 방향(제안):** 1) 사용자가 비운 작업 id와 그때의 마지막 명령 seq를 설정에 기록하고, 새 명령이나 새 보고가 없으면 `assignSlots`가 다시 넣지 않게 합니다. 2) 또는 버려진 작업은 main이 cancel 명령으로 닫는 절차를 문서와 카드 메뉴에 둡니다. 고치기 전 실패·고친 뒤 통과 시험(재시작 뒤 비운 칸 유지)을 넣습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** 정리(housekeeping) 작업(계획 `.omo/plans/housekeeping.md`, 상태 정리 역할) / 다음 beta / 수정 완료·배포 대기. 사용자 결정(2026-11-04): 시간 제한 없음, 끝 상태는 기존 `failed`·`cancelled`와 이유(스키마 변경 없음), 판정할 수 있으면 근거를 남기고 닫음, 모호하면 main을 거쳐 사용자 확인, 기존 남은 작업도 같은 코드로 처리.
+- **수정 커밋(feat/housekeeping):** 6f401beb(감시자: 받아들이지 못한 명령을 실행 중으로 보이지 않음), 35849701(`Store.closeByReconcile`), 47abb952(근거 판정기), 947a9eaf(작업 사건에서 상태 정리 실행), 2cec6fff(이유 문구), f6160f0b(API와 트리거).
 - **근거:** 코드 위치는 위와 같습니다(origin/dev ae73e468). 운영 업데이트 기록 `~/.zigmini/logs/updater.log` 2026-11-04T01:42:43Z(10:42 KST) 슬롯 b 승격. 운영 `gateway.log`에는 이 작업 id 기록이 없습니다(카드 배치는 로그를 남기지 않음). 작업 상태는 main의 작업 목록 조회값입니다.
+
+### 286. 정리(GC)가 고른 파일과 폴더를 휴지통이 아니라 영구 삭제함
+
+- **증상:** 웹 설정 "정리"에서 고른 DB 백업, 엔진 버전 폴더, 업데이트 파일, 임시 폴더, 에이전트 휴지통 항목이 macOS 휴지통으로 가지 않고 바로 지워집니다. 잘못 고르면 되살릴 수 없습니다. 설치 규칙 "삭제는 휴지통"과 맞지 않습니다.
+- **원인(확인됨, 코드):** `systemGcDeps.remove`가 `rmSync(path, { recursive: true })`입니다(`src/gc.ts:342`, 기준 트리 origin/dev f879c958).
+- **영향 범위:** 0.7.0-beta.15부터 "정리"(`POST /api/gc/clean`)로 지운 모든 항목. 고른 항목만 지우므로 고르지 않은 파일에는 영향이 없습니다.
+- **담당 / 예정 버전 / 상태:** 정리(housekeeping) 작업 / 다음 beta / 수정 완료·배포 대기. 이제 `/usr/bin/trash`(없으면 Finder)로 휴지통에 옮깁니다. 휴지통이 없는 체크아웃 컨테이너만 DB 백업을 바로 지우고 감사 기록에 `method: "deleted"`, `why: "no_macos_trash"`를 남깁니다.
+- **근거:** `.omo/plans/housekeeping.md` E-2, 수정 커밋 2a6d62f9(feat/housekeeping), 시험 `test/unit/housekeeping-trash.test.ts`, 증거 `.omo/evidence/housekeeping/task-2.md`.
 
 ### CI 수정 논의 (2026-11-04)
 
@@ -1162,6 +1171,13 @@
      - (나) 후보로만 보이고 사용자가 확인한 뒤 닫음: 작업 기록은 안전합니다. 확인 전까지 교체 차단이 남습니다.
      - (다) 닫지 않고 교체 판단에서만 빼기: 작업 기록은 `unknown`으로 남고 교체는 됩니다. 상태와 판단이 다른 문제는 남습니다.
 - **관련 항목:** [버그 72](../CHANGELOG.md#080-beta4---2026-10-20)(끝나지 않은 작업이 main 세션 교체를 막음), [버그 62](#62-고아가-된-이전-버전-omo-rpc-호스트-데몬이-브리지-재시작과-omo-교체-뒤에도-남아-메모리를-차지함)(이전 버전 OMO 데몬, 정리 규칙의 출처), [버그 65](#65-buildsh-잠금-감시-테스트가-실패하면-가짜-docker-프로세스가-테스트-뒤에도-남음)(테스트 잔여 프로세스), 버그 16(대기 중으로 남는 카드, `0.7.0-beta.8`에서 수정, [CHANGELOG](../CHANGELOG.md#070-beta8---2026-10-05)), [개선 14](#14-작업-감시자-개선-대기-원인하위-작업-수-복구상태-표시-보강-herdrdag-조사-반영)(작업 감시자 개선), [8번](#8-작업-감시자의-알려진-한계와-이전-앱-호환)(작업 감시자 한계).
+- **사용자 결정(2026-11-04, 모두 권장안, 정리 계획 `.omo/plans/housekeeping.md` Decisions):**
+  - N-1 이름: 기능 전체는 "정리"(Housekeeping, 코드 `housekeeping`, API `/api/housekeeping`), 역할 A는 "상태 정리"(reconcile), 역할 B는 "회수"(gc). `/api/gc`·`/api/gc/clean`은 출시 버전 하나 동안 별칭으로 둡니다.
+  - N-2 동작 방식: 후보는 사건(게이트웨이 시작, 업데이트 끝, 웹 "정리" 열기, `zigmini doctor`)에서 찾습니다. 회수는 사용자가 웹 목록에서 고른 것만 처리합니다. 예외로 이전 RPC 데몬과 부모 없는 시험 프로세스는 근거 규칙이 맞으면 자동으로 SIGTERM만 보냅니다. 주기 타이머와 밤 알림은 없습니다.
+  - N-3 보존 기준: 지금 값(DB 백업 최근 10개·30일, 업데이트·임시 7일, 에이전트 휴지통 30일, OMO 현재·직전)을 유지하고, worktree는 7일입니다.
+  - N-4 범위: worktree(dev에 병합, 변경 없음, 쓰는 곳 없음, 7일; 폴더는 휴지통으로 옮기고 `git worktree prune`, 로컬 브랜치는 남김)와 게이트웨이 Docker 이미지(`zigmini-gateway`, 태그가 `dev`·`previous`가 아니고 쓰는 컨테이너가 없음)를 넣습니다. 같이 쓰는 Docker 빌드 캐시는 크기만 보입니다.
+  - 위 결정 1~7의 답: 1(방식)과 5(일정)는 N-2, 2(유휴 기준)는 N-3, 4(worktree)와 6(Docker 빌드 캐시)은 N-4, 3(확인 중 카드)과 7(확인되지 않은 취소)은 버그 282 결정(시간 제한 없이 근거로만 닫고, 모호하면 main을 거쳐 사용자 확인)을 따릅니다. 기본값(계획 작성자, 되돌릴 수 있음): 휴지통이 없는 체크아웃 설치는 DB 백업을 바로 지우고 감사 기록에 남깁니다(버그 286).
+- **이번 수정 상태:** 정리(housekeeping) 작업 / 다음 beta / 수정 완료·배포 대기. 커밋(feat/housekeeping): d3018be7, 2a6d62f9, 8c428555, 829f8f74, 96edb021, 605bed1e, 947a9eaf, f6160f0b. 운영 안내: [`docs/operator.ko.md`의 "정리"](operator.ko.md#정리).
 - **담당:** 출하 부분은 npm 배포 계획 Todo 24, 나머지는 미배정. **예정 버전:** 나머지는 미정. **상태:** 0.7.0-beta.15에 일부를 출하했습니다([CHANGELOG](../CHANGELOG.md#070-beta15---2026-10-17)). 후보는 DB 백업(최근 10개와 30일 안은 보존), npm 설치의 현재·직전이 아닌 OMO 버전 폴더, 7일 지난 업데이트 로그·요청 파일, 쓰는 프로세스 없는 7일 지난 `zgw-*`·`zigmini-*` 임시 폴더, 이전 버전 RPC 호스트 데몬입니다. 동작 모드는 보고와 사용자 확인 뒤 정리(`GET /api/gc`, `POST /api/gc/clean`, 웹 설정 '정리', `zigmini doctor`)입니다. 이 맥의 Docker 실행은 DB 백업 후보만 봅니다. 작업 카드(확인 중 카드, 확인되지 않은 취소 작업), worktree, Docker 이미지·캐시, 테스트 잔여 프로세스는 위 사용자 결정 1~7이 정해지지 않아 미착수입니다.
 - **근거:** 2026-10-13 사용자 요청(작업 8cf2c0ef command 1). 2026-10-13 10:2x KST 읽기 전용 조회: `GET /api/work-status`, `ps -axo pid,ppid,etime,rss,command`, `git worktree list --porcelain`과 `git merge-base --is-ancestor`, `du -sh`, `docker system df -v`, `docker images`. `deploy.sh:80-90`. 작업 카드 6개와 a23a41e3의 경과 시간은 main 관찰입니다.
 
