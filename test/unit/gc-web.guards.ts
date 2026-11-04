@@ -43,17 +43,16 @@ const HOUSEKEEPING_SRC = new URL("../../src/housekeeping/", import.meta.url);
 
 /**
  * Every code the gateway can put in a row or audit line the web view labels: candidate `reason`s, verdict `why`s
- * (keep, act, confirm) and act `error`s, read from the string literals in the collectors, the engine and the API, plus
- * the work-state reasons the reconcile classifier hands the reconcile-work collector. Sentences (`say(...)`) are not codes.
+ * (keep, act, confirm), act `error`s and `?? "code"` fallbacks, read from the string literals in every file under
+ * src/housekeeping (collectors, reconcile classifier, engine, API, trash). Sentences (`say(...)`) are not codes.
  */
 export function emittedReasonCodes(): string[] {
 	const codes = new Set<string>();
-	const add = (file: string, pattern: RegExp) => {
-		for (const match of readFileSync(new URL(file, HOUSEKEEPING_SRC), "utf8").matchAll(pattern)) codes.add(match[1]!);
-	};
-	const files = [...readdirSync(new URL("collectors/", HOUSEKEEPING_SRC)).filter((f) => f.endsWith(".ts")).map((f) => `collectors/${f}`), "engine.ts", "api.ts"];
-	for (const file of files) add(file, /(?:keep\(|why: |reason: |error(?::| =) )"([a-z0-9_]+)"/g);
-	add("reconcile/work.ts", /reason: "([a-z0-9_]+)"/g);
+	const files = readdirSync(HOUSEKEEPING_SRC, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".ts"));
+	for (const file of files) {
+		const text = readFileSync(new URL(file, HOUSEKEEPING_SRC), "utf8");
+		for (const match of text.matchAll(/(?:keep\(|why: |reason: |error(?::| =) |\?\? )"([a-z0-9_]+)"/g)) codes.add(match[1]!);
+	}
 	return [...codes].sort();
 }
 
@@ -116,6 +115,23 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			doesNotMatch(m.reasonLabel(code), /_/, code);
 		}
 	} },
+	{ name: "기록 보기 shows no raw code for any failure code or a kept:<why> line, and passes unknown text through", run: (m) => {
+		const line = (error: string, verdict = "act") => ({ at: "2026-11-04T07:00:00.000Z", trigger: null, actor: "operator", collector: "worktree", id: "worktree:/h/wt/a",
+			target: "/h/wt/a", verdict, evidence: {}, method: "trash", ok: false, error });
+		const errors = [...emittedReasonCodes(), "kept:not_merged_into_dev", "kept:uncommitted_changes"];
+		const rows = m.auditView({ lines: [...errors.map((e) => line(e)), ...errors.map((e) => line(e, "error"))] }).rows;
+		strictEqual(rows.length, errors.length * 2);
+		for (const row of rows) {
+			doesNotMatch(row.text, /[a-z0-9]_[a-z0-9]/, row.text);
+			doesNotMatch(row.text, /kept:/, row.text);
+		}
+		strictEqual(m.auditView({ lines: [line("kept:not_merged_into_dev")] }).rows[0]!.text, "운영자 · Git worktree · a · 실패: 규칙에 따라 남겼습니다: dev에 머지되지 않았습니다");
+		strictEqual(m.auditView({ lines: [line("path_rejected")] }).rows[0]!.text, "운영자 · Git worktree · a · 실패: 허용되지 않는 경로라 옮기지 않았습니다");
+		strictEqual(m.reasonLabel("kept:some_unknown_code"), "규칙에 따라 남겼습니다: some_unknown_code");
+		strictEqual(m.reasonLabel("some_unknown_code"), "some_unknown_code");
+		strictEqual(m.reasonLabel("최근 10개 밖이고 30일 지남"), "최근 10개 밖이고 30일 지남");
+		strictEqual(m.reasonLabel(""), "");
+	} },
 	{ name: "the view lists 상태 정리 before 회수 with open-candidate counts, kept items as read-only rows after the candidates", run: (m) => {
 		deepStrictEqual(m.gcView(REPORT), VIEW);
 	} },
@@ -132,6 +148,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "web/gc.js", anchor: "export function reasonLabel(" },
 	{ file: "web/gc.js", anchor: "export function selectAllState(" },
 	{ file: "web/gc.js", anchor: "export function selectAllTarget(" },
 	{ file: "web/gc.js", anchor: "export function rowFlags(" },
