@@ -32,7 +32,7 @@ jobs:
       # npm pack --dry-run 파일 목록 검사(Todo 4 테스트): 필수 파일, 금지 경로, 크기 상한
       - name: Check the npm package file list
         run: bun test test/unit/package-shape.test.ts
-      - run: bun test test/unit
+      - run: bun scripts/test-split.ts unit
 
   contract:
     runs-on: ubuntu-latest

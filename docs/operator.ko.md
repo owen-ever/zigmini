@@ -246,6 +246,7 @@ zigmini rotate-main [--restart] [--wait <초>] [--foreground]
 1. 단위 브랜치 → `dev`: CI를 기다리지 않습니다. 단위 브랜치의 PR은 만들지 않아도 됩니다.
    1. 단위 브랜치에 최신 `dev`를 머지합니다.
    2. 그 결과 트리에서 `bun run test:all`을 실행합니다. Android를 바꾼 경우 `./android/build.sh test`도 실행합니다. 이 명령은 CI `android` job과 같은 Gradle 작업(`:core:test :app:testDebugUnitTest :app:assembleDebug`)을 실행합니다. 실패가 0건이어야 합니다.
+      `test:all`은 `test/timing-sensitive.json`에 적은 파일을 나머지와 분리해 실행합니다(버그 270, `scripts/test-split.ts`). 이 시험들은 고정 시간 한도가 있어 다른 작업이 맥에 부하를 줄 때 실패합니다. 먼저 나머지 파일 전부를 `bun test` 한 번으로 실행하고, 그 다음 목록의 파일을 한 파일씩 차례로 따로 실행합니다. 모든 파일은 한 번만 실행합니다. 재시도는 없으므로, 목록의 파일이 따로 실행해도 실패하면 `test:all`이 실패합니다. 부하 때문에 시간 한도로 실패하는 시험을 새로 찾으면 그 파일을 버그 번호와 이유와 함께 목록에 넣습니다. 통과시키려고 시간 한도를 늘리거나 시험을 빼지 않습니다.
       `test:all`에는 개인정보 검사가 들어 있습니다(버그 163, `test/unit/private-strings.test.ts`). git이 추적하는 모든 파일(`.omo/evidence` 포함)과, 검사 시작점(HEAD, `dev`, `origin/dev`, 태그)에서 닿는 커밋·태그·파일·ref 이름에 홈 절대경로(`/Users/<이름>/…`, `/home/<이름>/…`), 이 맥의 사용자 이름, 개인 문자열 목록의 값이 하나라도 있으면 실패합니다. 커밋하는 파일, 증거, 로그에는 홈 폴더를 `~`로 씁니다(예: `~/.zigmini`). 다른 git 폴더(예: push 전 mirror)는 `ZGW_PRIVATE_SCAN_GIT_DIR=<폴더> bun test test/unit/private-strings.test.ts`로 검사합니다.
       Git 객체 검사는 작업 브랜치와 `dev`만 봅니다. 시작점은 현재 HEAD, 로컬 `dev`, `origin/dev`(각각 있을 때)와 모든 태그입니다. 다른 로컬 브랜치, 다른 원격 추적 브랜치, PR ref와 그 밖의 ref는 다른 작업의 것이므로 검사하지 않습니다. 그곳의 발견은 이 머지를 막지 않습니다. 그런 ref와 공유하는 객체도 검사 시작점에서 닿으면 검사합니다. 검출기, 해시, 비공개 목록과 허용 항목은 바꾸지 않습니다. 기존 과거 실패 기록(14922건)은 증거로 보존합니다. ref 삭제·이력 재작성은 하지 않고, GitHub 지원 요청은 보류(ON HOLD)합니다. 최소 환경(`env -i`)에서도 실제 `USER`·`LOGNAME`과 실제 비공개 목록 경로를 유지합니다. 목록 경로가 빠지면 설치별 검사 입력이 누락되고, 계정 환경이 빠지면 대체 이름을 검사어로 잘못 쓸 수 있습니다. dev 머지 전에는 증거를 포함한 제안 파일 전부를 검사합니다. 자세한 내용은 [보안검사](security-check.md#git-객체-검사-범위)입니다. 이 검사는 런타임 정확값 허용 목록(개선 204)과 별개이며 그 목록을 읽지 않습니다.
       이 검사는 보안 기준 하나를 읽습니다(개선 232). 게이트웨이가 기준을 소유하고 `~/.zigmini/secrets/security-baseline.json`(권한 600)으로 내보냅니다. 읽기 순서는 `ZGW_SECURITY_BASELINE_FILE`, 내보낸 파일, `ZIGMINI_PRIVATE_STRINGS`, `~/.zigmini-release/private-strings`입니다. 원천이 없고 CI 선언(`ZGW_SECURITY_BASELINE=hash-only`)도 없으면 검사가 실패합니다. 게이트 실행은 합성 파일이 아니라 이 기본 순서의 실제 원천을 씁니다. 같은 검사를 어느 저장소에나 `zigmini scan <저장소>`로 돌릴 수 있습니다(종료 코드 0 깨끗함, 1 발견 있음, 2 입력·실행 오류, 3 기준 사용 불가). 자세한 내용은 [보안검사](security-check.md#보안-기준과-zigmini-scan)입니다.
@@ -433,8 +434,8 @@ bun test test/unit
 
 senpi/omo 계약 테스트 (인증 없이 가짜 모델로 실제 브리지와 엔진을 임시 폴더에 띄움, 약 40초):
 ```sh
-bun run test:contract      # test/contract/*.contract.test.ts
-bun run test:all           # 타입 검사 + 단위 + 계약
+bun run test:contract      # test/contract/*.contract.test.ts, 목록의 시간 한도 파일은 따로 실행
+bun run test:all           # 타입 검사 + 단위 + 계약(둘 다 시간 한도 분리)
 ```
 
 여러 작업자가 같은 맥에서 돌 때는 무거운 명령을 호스트 슬롯(개선 40, `host/heavy-slot.ts`)으로 실행합니다. 슬롯은 종류별 상한(`android` 1, `test` 2, `mutation` 1, `omo-check` 1)과 전체 상한 2를 지킵니다. 슬롯이 차 있으면 "슬롯 대기: <종류> (사용 중: <PID 목록>)"을 10초마다 출력하며 기다립니다.

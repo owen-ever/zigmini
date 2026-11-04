@@ -1,0 +1,8 @@
+[
+	{ "file": "test/unit/decision-reconcile.test.ts", "bugs": [270], "reason": "average reconcile time limit of 100 ms" },
+	{ "file": "test/unit/private-strings.test.ts", "bugs": [270], "reason": "npm pack and APK source scan within the default 5000 ms test limit" },
+	{ "file": "test/unit/voice-host.test.ts", "bugs": [280], "reason": "two concurrent voice.sh apply runs within a fixed wait" },
+	{ "file": "test/contract/reopened-rotation.contract.test.ts", "bugs": [270], "reason": "60 s wait for the engine to release a held session" },
+	{ "file": "test/contract/update-restart-continuity.contract.test.ts", "bugs": [264, 270], "reason": "old bridge exit within 30 s after a restart" },
+	{ "file": "test/contract/work-routing.contract.test.ts", "bugs": [270], "reason": "owned process tree drain within 30 s" }
+]

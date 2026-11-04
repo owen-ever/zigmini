@@ -57,8 +57,8 @@
     "typecheck": "tsc --noEmit",
     "test": "bun test test/unit",
     "test:e2e": "bun test test/e2e",
-    "test:contract": "bun test test/contract",
-    "test:all": "tsc --noEmit && bun test test/unit && bun test test/contract",
+    "test:contract": "bun scripts/test-split.ts contract",
+    "test:all": "tsc --noEmit && bun scripts/test-split.ts unit && bun scripts/test-split.ts contract",
     "test:mutation": "bun scripts/mutation-run.ts",
     "heavy": "bun host/heavy-slot.ts run",
     "formal:check": "bun scripts/formal-check.ts"

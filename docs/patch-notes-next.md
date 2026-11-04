@@ -327,7 +327,8 @@
 - **증상:** 2026-11-03 작업 88b2c56f가 같은 트리에서 `test:all`을 세 번 돌렸습니다(load average 약 5~9). 실패 항목이 매번 달랐습니다. 1) `test/unit/decision-reconcile.test.ts:43` 평균 150.6ms(한도 100ms). 2) `test/contract/reopened-rotation.contract.test.ts` 2건이 60초 대기 초과(`open_failed: session_held`). 같은 파일만 다시 돌리면 2 통과 0 실패입니다. 3) 계약 시험 "bug 118: a restarted gateway waits out the previous OMO host's session claim"이 실패했습니다(세 번째 실행, 3462 단위 통과, 계약 197 통과 1 실패). 4) 2026-11-04 작업 62835a89(문서·규칙 파일만 변경)의 첫 test:all에서 `test/unit/private-strings.test.ts:113`(npm 패키지 파일과 APK 소스 검사)이 기본 시간 한도 5000ms를 넘었습니다(5558ms, 발견 항목 없음, 단위 3467 통과 1 실패). 같은 시험만 다시 돌리면 3.23초에 통과합니다. 같은 시각에 다른 작업의 heavy test 명령(housekeeping 계약 시험)이 돌고 있었습니다. 같은 작업의 두 번째 test:all(load average 약 9)에서는 같은 시험(7022ms)과 `test/unit/decision-reconcile.test.ts:43`(평균 220.4ms, 한도 100ms)이 실패했습니다(단위 3466 통과 2 실패).
 - **원인(추정):** 다른 작업의 무거운 명령과 동시에 돌 때 고정 시간 한도나 엔진 세션 점유 해제 대기가 맞지 않습니다. 변경 파일(`src/usage.ts`)과 관련이 없습니다.
 - **영향 범위:** dev 머지 전 `test:all`을 한 번에 통과시키기 어렵습니다. 제품 동작 변경은 확인되지 않았습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **대응(2026-11-04, 운영자 결정 "목록으로 분리"):** `test:all`과 `test:contract`가 `test/timing-sensitive.json`의 파일(위 1~4의 파일, 버그 264·280의 파일)을 나머지와 분리해 한 파일씩 따로 실행합니다(`scripts/test-split.ts`). 재시도는 없고 시간 한도는 그대로입니다. 다른 작업의 무거운 명령이 만드는 맥 부하는 없애지 못하므로, 따로 실행한 파일도 그때 실패할 수 있습니다(추정).
+- **담당 / 예정 버전 / 상태:** 작업 62835a89 / 미정 / 분리 실행 적용(시험 자체의 고정 시간 한도는 미착수).
 - **근거:** 작업 88b2c56f의 test:all 로그 3개(2026-11-03 KST 오전, 커밋하지 않은 임시 로그), 단독 재실행 로그. 작업 62835a89의 test:all 로그(2026-11-04 KST 오후, 커밋하지 않은 임시 로그, "this test timed out after 5000ms")와 단독 재실행 결과(1 통과 0 실패).
 
 ### 235. 모든 계정 차단 오류에 보존한 원래 오류를 사용량 집계와 압축 진단이 읽지 않음
