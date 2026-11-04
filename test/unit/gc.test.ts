@@ -148,10 +148,10 @@ test("the server agent trash reason uses the web label in both languages", () =>
 	}
 });
 
-test("the gateway serves GET /api/gc and POST /api/gc/clean on the web port only", async () => {
+test("the gateway serves /api/housekeeping and the /api/gc adapters on the web port only", async () => {
 	const main = await Bun.file(join(ROOT, "src/main.ts")).text();
 	const trusted = main.slice(main.indexOf("\tif (trusted) {"), main.indexOf("\t} else {", main.indexOf("\tif (trusted) {")));
-	expect(trusted).toContain("url.pathname === GC_PATH && req.method === \"GET\"");
-	expect(trusted).toContain("url.pathname === GC_CLEAN_PATH && req.method === \"POST\"");
-	expect(main.split("GC_CLEAN_PATH").length - 1).toBe(2);
+	expect(trusted).toContain("await handleHousekeeping(req, housekeepingApi)");
+	expect(main.split("handleHousekeeping(").length - 1).toBe(1);
+	expect(main).not.toContain("GC_PATH");
 });

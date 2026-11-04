@@ -4,7 +4,7 @@ import { relative, resolve, sep } from "node:path";
 import { consentState, loadNotice, readConsent } from "../consent/consent.ts";
 import { OMO_REGISTRY_URL, engine } from "../engine/index.ts";
 import { bunInstallDir, checkSchema, globalEngineVersion, globalEngineWarning, readStoreSchema, SCHEMA_TOO_NEW, type SchemaCheck } from "../engine/schema-guard.ts";
-import { GC_PATH } from "../gc.ts";
+import { HOUSEKEEPING_PATH } from "../housekeeping/api.ts";
 import { agentDir } from "../model-accounts.ts";
 import { type InstallKind } from "../runtime/install-kind.ts";
 import { readVoiceSetting } from "../voice-setting.ts";
@@ -45,7 +45,10 @@ export interface DoctorDeps extends LaunchdDeps {
 	readonly schema: () => SchemaCheck;
 	readonly diskFree: (path: string) => number | null;
 	readonly consent: () => ConsentView;
+	/** Open candidates of the housekeeping gc role (회수); null when the gateway did not answer. */
 	readonly gcCandidates?: () => number | null | Promise<number | null>;
+	/** Open candidates of the housekeeping reconcile role (상태 정리); null when the gateway did not answer. */
+	readonly reconcileCandidates?: () => number | null | Promise<number | null>;
 	/** npm install only (Todo 26): the raw voice setting and whether <home>/voice/installed.json exists; null elsewhere. */
 	readonly voiceInstall?: () => { readonly on: boolean; readonly installed: boolean } | null;
 	/** GET /api/update/status of the running gateway; null when it did not answer. */
@@ -63,6 +66,7 @@ export interface DoctorReport {
 	readonly counts: DoctorCounts | null;
 	readonly rpcDaemons: readonly string[];
 	readonly gcCandidates: number | null;
+	readonly reconcileCandidates: number | null;
 	readonly fix?: { readonly targets: readonly Service[]; readonly failed: readonly Service[] };
 }
 
@@ -149,7 +153,9 @@ export async function collect(deps: DoctorDeps, ctx: LaunchdContext): Promise<Do
 		detail: free === null ? "확인 실패" : `${(free / 1024 ** 3).toFixed(1)}GB` });
 
 	const gc = deps.gcCandidates === undefined ? null : await deps.gcCandidates();
-	if (gc !== null) items.push({ id: "gc", label: "정리 후보", status: "info", detail: `${gc}개` });
+	if (gc !== null) items.push({ id: "gc", label: "정리 후보 (회수)", status: "info", detail: `${gc}개` });
+	const reconcile = deps.reconcileCandidates === undefined ? null : await deps.reconcileCandidates();
+	if (reconcile !== null) items.push({ id: "reconcile", label: "정리 후보 (상태 정리)", status: "info", detail: `${reconcile}개` });
 
 	if (deps.access !== undefined) items.push(await deps.access());
 
@@ -163,7 +169,7 @@ export async function collect(deps: DoctorDeps, ctx: LaunchdContext): Promise<Do
 			? `만료(동의한 버전 ${consent.version}, 지금 ${consent.noticeVersion}). \`zigmini consent\`를 실행하세요` : "없음. `zigmini consent`를 실행하세요" });
 
 	return { ok: !items.some((item) => item.status === "bad"), items, consent, omo: { status: health?.omo ?? null, pinned, global, latest },
-		counts, rpcDaemons: rpc ?? [], gcCandidates: gc };
+		counts, rpcDaemons: rpc ?? [], gcCandidates: gc, reconcileCandidates: reconcile };
 }
 
 /** Only the broken launchd agents; consent and a too-new schema are not fixed by a restart. */
@@ -254,12 +260,31 @@ export function gcTotal(body: unknown): number | null {
 	return typeof body === "object" && body !== null ? count((body as { total?: unknown }).total) : null;
 }
 
+/** Per-role open candidate counts of GET /api/housekeeping; null unless both are counts. */
+export function housekeepingCounts(body: unknown): { reconcile: number; gc: number } | null {
+	if (typeof body !== "object" || body === null) return null;
+	const roles = (body as { roles?: { reconcile?: { total?: unknown }; gc?: { total?: unknown } } }).roles;
+	const reconcile = count(roles?.reconcile?.total);
+	const gc = count(roles?.gc?.total);
+	return reconcile === null || gc === null ? null : { reconcile, gc };
+}
+
 export function engineFolder(omoRoot: string, target: string): string | null {
 	const version = relative(omoRoot, resolve(omoRoot, target));
 	return version === "" || version.startsWith("..") || version.includes(sep) ? null : version;
 }
 
 export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: InstallKind): DoctorDeps {
+	// One doctor scan per run serves both role counts.
+	let scanned: Promise<{ reconcile: number; gc: number } | null> | null = null;
+	const housekeeping = () => scanned ??= (async () => {
+		try {
+			const url = `http://127.0.0.1:${ctx.paths.ports.web}${HOUSEKEEPING_PATH}?trigger=doctor`;
+			return housekeepingCounts(await (await fetch(url, { signal: AbortSignal.timeout(60_000) })).json());
+		} catch {
+			return null;
+		}
+	})();
 	return {
 		...base,
 		portOpen: canConnect,
@@ -284,13 +309,8 @@ export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: I
 				return null;
 			}
 		},
-		gcCandidates: async () => {
-			try {
-				return gcTotal(await (await fetch(`http://127.0.0.1:${ctx.paths.ports.web}${GC_PATH}`, { signal: AbortSignal.timeout(30_000) })).json());
-			} catch {
-				return null;
-			}
-		},
+		gcCandidates: async () => (await housekeeping())?.gc ?? null,
+		reconcileCandidates: async () => (await housekeeping())?.reconcile ?? null,
 		pinnedEngine: () => {
 			try {
 				return engineFolder(ctx.paths.omo, readlinkSync(ctx.paths.omoCurrent));

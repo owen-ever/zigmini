@@ -70,11 +70,18 @@ import { engine } from "./engine/index.ts";
 import { manifestOf } from "./engine/install.ts";
 import { launchUpdater, systemContext, systemDeps } from "./cli/launchd.ts";
 import { acceptUpdateConsent, requestUpdate, type UpdateApiDeps } from "./update/request.ts";
-import { phaseLabel, readState, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, UpdateWatcher } from "./update/state.ts";
+import { phaseLabel, readState, UPDATE_CONSENT_PATH, UPDATE_RESULT, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, UpdateWatcher } from "./update/state.ts";
 import { resolveTarget, tarEntry } from "./update/target.ts";
 import { registryUrl, UPDATE_CHECK_PATH, UPDATE_STATUS_PATH, UpdateChecker, versionAvailableEnvelope } from "./update/check.ts";
 import { MANUAL_PATH, serveManual } from "./manual.ts";
-import { clean as gcClean, GC_CLEAN_PATH, GC_PATH, type GcRoots, parseSelection as parseGcSelection, report as gcReport, systemGcDeps } from "./gc.ts";
+import { type GcRoots, systemGcDeps } from "./gc.ts";
+import { auditPath, createAudit } from "./housekeeping/audit.ts";
+import { createHousekeeping } from "./housekeeping/engine.ts";
+import { handleHousekeeping, serialize } from "./housekeeping/api.ts";
+import { registry as housekeepingRegistry } from "./housekeeping/registry.ts";
+import { systemOrphanDeps } from "./housekeeping/collectors/orphan-test-process.ts";
+import { systemWorktreeDeps } from "./housekeeping/collectors/worktree.ts";
+import { systemDockerRun } from "./housekeeping/collectors/docker-image.ts";
 import { mergeAgentDefinition, parseAgentDefinition, AgentDefinitionError } from "./agent/definition.ts";
 import { AgentApi } from "./agent/api.ts";
 import { AgentFileStore } from "./agent/files.ts";
@@ -96,6 +103,32 @@ const gcRoots: GcRoots = { kind: installKind(), home: gcHome.home, backups: join
 	update: join(gcHome.home, "update"), tmp: process.env.TMPDIR || tmpdir(), agents: gcHome.agents };
 const gcDeps = systemGcDeps(join(import.meta.dir, ".."), { ...process.env, ZIGMINI_HOME: gcHome.home });
 const store = new Store(config.dataDir);
+// Housekeeping (improvement 66, bug 282): one engine for every trigger, run one scan or clean at a time. Work cwds and
+// reconcile items are read in this process (never the database from another process).
+function workCwds(unfinishedOnly: boolean): string[] {
+	const cwds = new Set<string>();
+	for (const conv of store.listConversations()) {
+		for (const item of store.listWorks(conv.id)) {
+			if (unfinishedOnly && (item.status === "completed" || item.status === "failed" || item.status === "cancelled")) continue;
+			cwds.add(item.cwd);
+		}
+	}
+	return [...cwds];
+}
+const housekeepingAudit = createAudit(auditPath(gcHome.home));
+const housekeepingCollectors = housekeepingRegistry({
+	gc: { roots: gcRoots, deps: gcDeps },
+	orphan: systemOrphanDeps({ home: gcHome.home, kind: gcRoots.kind }),
+	// Worktrees are an npm-install collector: a checkout (Docker) gateway sees no host worktrees.
+	worktree: systemWorktreeDeps({ workRepos: () => gcRoots.kind === "npm" ? workCwds(false) : [], unfinishedWorkCwds: () => workCwds(true) }),
+	docker: { installKind: gcRoots.kind, run: systemDockerRun, now: Date.now },
+	reconcile: { items: () => work.reconcileItems() },
+});
+const housekeeping = serialize(createHousekeeping({ collectors: housekeepingCollectors, audit: housekeepingAudit, now: Date.now }));
+const housekeepingApi = { housekeeping, kind: gcRoots.kind, audit: housekeepingAudit, collectors: housekeepingCollectors.map((c) => c.name) };
+function housekeepingScan(trigger: "start" | "update_end" | "work_event"): void {
+	void housekeeping.scan(trigger).catch((error) => console.error(`housekeeping ${trigger}:`, error));
+}
 const GATEWAY_ID = gatewayId(store);
 fixAgentName(store);
 const GATEWAY_VERSION = (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
@@ -313,6 +346,9 @@ const work = new WorkRouter(store, omo, {
 	},
 	onWorkEvent: (workId, event) => watcher.observe(workId, event),
 	onRuntime: (workId, streaming) => watcher.runtime(workId, streaming),
+	children: (workId) => watcher.children(workId),
+	audit: housekeepingAudit,
+	onReconciled: () => housekeepingScan("work_event"),
 	onBound(owner, pendingQuestions) {
 		if (hub.bindScopedUiOwner(owner)) {
 			hub.syncScopedQuestions(owner, pendingQuestions as unknown as readonly ScopedQuestionFrame[]);
@@ -664,13 +700,9 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 				ping: (target) => pingAccess((u, init) => fetch(u, init), target),
 			});
 		}
-		// Improvement 66: listing and cleaning are web-port only; cleaning acts only on what the user picked.
-		if (url.pathname === GC_PATH && req.method === "GET") return Response.json(await gcReport(gcRoots, gcDeps));
-		if (url.pathname === GC_CLEAN_PATH && req.method === "POST") {
-			const selection = parseGcSelection(await req.json().catch(() => null));
-			if (selection === null) return Response.json({ error: "selection_required" }, { status: 400 });
-			return Response.json(await gcClean(gcRoots, gcDeps, selection));
-		}
+		// Housekeeping (and the /api/gc adapters): web-port only; cleaning acts only on what the user picked.
+		const housekeepingResponse = await handleHousekeeping(req, housekeepingApi);
+		if (housekeepingResponse !== null) return housekeepingResponse;
 		if (url.pathname === APP_DOWNLOAD_LINK_PATH) {
 			return createDownloadLink(req, { source: apkSource, links: downloadLinks, baseUrl: () => accessUrl(runtimeHome(), config.lanPort), requireUrl: true });
 		}
@@ -996,7 +1028,11 @@ voiceSetting.start((enabled) => {
 });
 void syncVoiceAgents(voiceSetting.enabled());
 updateChecker.start();
-const updateWatcher = new UpdateWatcher({ read: () => readState(runtime.home), publish: (e) => publish(e), now: Date.now, startedAt: Date.now() });
+const updateWatcher = new UpdateWatcher({ read: () => readState(runtime.home), publish: (e) => {
+	publish(e);
+	// The update result is announced by the gateway the update left running: housekeeping's update_end trigger.
+	if (e.type === UPDATE_RESULT) housekeepingScan("update_end");
+}, now: Date.now, startedAt: Date.now() });
 const updateTick = setInterval(() => updateWatcher.tick(), 1000);
 const sessionSweep = setInterval(() => void hub.sweepSessions(), config.sessionSweepMs);
 // Bug 73: one web/app notice per bridge refusal the schema guard recorded.
@@ -1019,6 +1055,7 @@ tickReminders();
 console.log(
 	`zigmini-gateway listening on http://${config.host}:${config.port}${lanServer ? ` and device-login LAN http://${config.lanHost}:${config.lanPort}` : ""} (omo ${config.omoUrl})`,
 );
+housekeepingScan("start");
 
 function shutdown(): void {
 	clearInterval(sessionSweep);

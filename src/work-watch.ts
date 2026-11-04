@@ -321,6 +321,11 @@ export class WorkWatcher {
 		return live;
 	}
 
+	/** Active child tasks of a work from its live signals; null when none were seen since OMO came back (unknown). */
+	children(workId: string): number | null {
+		return this.lives.get(workId)?.children?.active ?? null;
+	}
+
 	/** OMO is away: forget every live signal; judge and act on nothing. */
 	pause(): void {
 		if (this.stopped) return;
