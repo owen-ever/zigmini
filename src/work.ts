@@ -20,7 +20,7 @@ type Session = { sessionId: string; sessionPath?: string; status: string };
 type State = {
 	isStreaming?: boolean; steering?: string[]; followUp?: string[];
 	ordered?: { text: string; mode?: string; clientInputId?: string }[];
-	pendingQuestions?: OmoEvent[]; atomicQueuedResume?: boolean; queueEpoch?: string;
+	pendingQuestions?: OmoEvent[]; atomicQueuedResume?: boolean; queueEpoch?: string; sessionId?: string;
 };
 type Entry = NativeReplyEntry & { id: string; type: string; customType?: string; data?: unknown };
 export interface WorkSessionOwner {
@@ -63,6 +63,8 @@ export interface WorkRouterOptions {
 	ackTimeoutMs?: number;
 	/** Active child tasks of a work, from the watcher's live signals; null or absent = unknown, which never allows a closure. */
 	children?(workId: string): number | null;
+	/** OMO's child-task list of a work session (`omo.task.list`, the `omo.task.updated` tasks), asked at every bind. */
+	onChildTasks?(workId: string, tasks: readonly unknown[]): void;
 	/** Housekeeping audit log: one line per reconcile closure (or refused closure) and per new confirm alert. */
 	audit?: AuditSink;
 	/** The reconcile items changed; housekeeping rescans its reconcile-work collector. */
@@ -529,6 +531,7 @@ export class WorkRouter {
 			const replay = this.pendingUi.get(opened.sessionId) ?? [];
 			this.pendingUi.delete(opened.sessionId);
 			for (const event of replay) this.onEvent(event);
+			this.learnChildren(work.id, binding, opened.state?.sessionId);
 			return binding;
 		}).finally(() => {
 			if (this.opening.get(work.id) === promise) this.opening.delete(work.id);
@@ -536,6 +539,25 @@ export class WorkRouter {
 		});
 		this.opening.set(work.id, promise);
 		return promise;
+	}
+
+	/**
+	 * Bug 282 (F3 F-1): a bind starts with the child-task count unknown, and an idle work without sub-tasks sends no later
+	 * `omo.task.updated` (its snapshot at session start arrives before the open ACK, while the session is unbound). So every
+	 * bind asks OMO once, by the durable session id. An answer without a task list (an OMO without `omo.task.list`,
+	 * not_found) or no answer leaves the count unknown, which keeps closures off. Known children re-run the T1 evaluation.
+	 */
+	private learnChildren(workId: string, binding: Binding, durableSessionId: string | undefined): void {
+		if (typeof durableSessionId !== "string") return;
+		void this.omo.command<unknown>("extension_request", { sessionId: binding.sessionId, name: "omo.task.list", data: { parent_session_id: durableSessionId } })
+			.then((answer) => {
+				if (!this.current(workId, binding) || !record(answer) || !Array.isArray(answer.tasks)) return;
+				this.options.onChildTasks?.(workId, answer.tasks);
+				this.schedule(workId);
+			}, (error: unknown) => {
+				// A refusal (no such request on this OMO) is OMO's answer that it cannot tell: the count stays unknown.
+				if (!(error instanceof OmoCommandError)) this.fail(error);
+			});
 	}
 
 	/** The one unbounded response this router asks for: one whole-session read in flight at a time, across works. */

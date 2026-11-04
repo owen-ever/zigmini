@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type { AuditLine } from "../../src/housekeeping/audit.ts";
 import type { ReconcileEvidence } from "../../src/housekeeping/reconcile/work.ts";
 import type { OmoStatus } from "../../src/omo/client.ts";
+import type { WorkRouterOptions } from "../../src/work.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Mutation guard tests for bug 282 (housekeeping todos 8 and 11): the evidence-only classifier and the WorkRouter
@@ -27,6 +28,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work.ts", anchor: "void this.reconcile(workId).then(() => {", lines: 4 },
 	{ file: "src/work.ts", anchor: 'if (event.type === "session_closed" && typeof event.reason === "string"', lines: 5 },
 	{ file: "src/work.ts", anchor: "summary: RECONCILE_CONFIRM_SUMMARIES[verdict.reason] ? say(", lines: 1 },
+	// F3 F-1: the child-task read at every bind.
+	{ file: "src/work.ts", anchor: "this.learnChildren(work.id, binding, opened.state?.sessionId);", lines: 1 },
+	{ file: "src/work.ts", anchor: "private learnChildren(" },
 ];
 
 const CREATED = "2026-11-04T01:00:00.000Z";
@@ -63,13 +67,14 @@ const keep = (why: string) => ({ kind: "keep", why });
 
 type Clock = { now: number };
 
-function rig(m: Modules, clock: Clock) {
+function rig(m: Modules, clock: Clock, wire: Partial<WorkRouterOptions> = {}) {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-reconcile-guard-"));
 	const store = new m.store.Store(dir);
 	store.createConversation("main", "main");
 	const main = join(dir, "main.jsonl");
 	store.setThread("main", main);
-	const world = { streaming: false, openError: null as Error | null };
+	// taskList: the `omo.task.list` answer (a value, a thrown Error, or a promise); durable: open_session names the durable id.
+	const world = { streaming: false, openError: null as Error | null, taskList: {} as unknown, durable: true, asked: [] as Record<string, unknown>[] };
 	const audit: AuditLine[] = [];
 	const errors: unknown[] = [];
 	const omo = {
@@ -80,7 +85,11 @@ function rig(m: Modules, clock: Clock) {
 			if (type === "list_sessions") result = { sessions: [] };
 			else if (type === "open_session") {
 				if (world.openError) throw world.openError;
-				result = { sessionId: String(params.sessionPath), state: { pendingQuestions: [] } };
+				result = { sessionId: String(params.sessionPath), state: { pendingQuestions: [], ...(world.durable ? { sessionId: `durable:${String(params.sessionPath)}` } : {}) } };
+			} else if (type === "extension_request" && params.name === "omo.task.list") {
+				world.asked.push(params);
+				if (world.taskList instanceof Error) throw world.taskList;
+				result = await world.taskList;
 			} else if (type === "get_entries") result = { entries: [] };
 			else if (type === "get_state") result = { isStreaming: world.streaming };
 			else if (type === "prompt") result = { disposition: "started" };
@@ -88,7 +97,7 @@ function rig(m: Modules, clock: Clock) {
 		},
 	};
 	const router = new m.work.WorkRouter(store, omo, { sessionDir: dir, permissionPreset: "read-only", onPublished() {},
-		onError: (error) => errors.push(error), children: () => 0, audit: { append: (line) => audit.push(line) } });
+		onError: (error) => errors.push(error), children: () => 0, audit: { append: (line) => audit.push(line) }, ...wire });
 	const created = store.createWork({ ownerConv: "main", title: "work", goal: "goal", cwd: dir, sessionPath: join(dir, "work.jsonl"),
 		requestKey: "start", sourceSessionPath: main, payload: { instructions: "work" } });
 	const db = Reflect.get(store, "db") as { query(sql: string): { run(...args: unknown[]): unknown } };
@@ -121,6 +130,20 @@ function rig(m: Modules, clock: Clock) {
 async function withRig(m: Modules, run: (t: ReturnType<typeof rig>) => Promise<void>) {
 	const t = rig(m, { now: Date.now() });
 	try { await run(t); } finally { t.cleanup(); }
+}
+
+/** A rig whose children come only from the router's child-task read: `seen` records every list it passed on. */
+async function withChildTasks(m: Modules, run: (t: ReturnType<typeof rig>, seen: unknown[]) => Promise<void>) {
+	const seen: unknown[] = [];
+	const counts = new Map<string, number>();
+	const t = rig(m, { now: Date.now() }, {
+		children: (workId) => counts.get(workId) ?? null,
+		onChildTasks: (workId, tasks) => {
+			seen.push(tasks);
+			counts.set(workId, Array.isArray(tasks) ? tasks.filter((task) => (task as { status?: string }).status === "running").length : -1);
+		},
+	});
+	try { await run(t, seen); } finally { t.cleanup(); }
 }
 
 async function closedBy(m: Modules, fields: Record<string, unknown>) {
@@ -272,6 +295,65 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await t.drain();
 		deepStrictEqual(t.alerts().map((u) => u.sourceKey), [`reconcile:reconcile_confirm_unreachable:${t.command.id}`]);
 		notStrictEqual(t.store.getWork(t.work.id)?.status, "failed");
+	}) },
+	{ name: "f1-bind-asks-omo-for-child-tasks-by-durable-id-so-a-loss-close-closes", run: (m) => withChildTasks(m, async (t, seen) => {
+		const path = t.work.sessionPath;
+		t.world.taskList = { parent_session_id: `durable:${path}`, tasks: [{ status: "completed" }] };
+		await t.bind();
+		deepStrictEqual(t.world.asked, [{ sessionId: path, name: "omo.task.list", data: { parent_session_id: `durable:${path}` } }]);
+		deepStrictEqual(seen, [[{ status: "completed" }]]);
+		t.backdate(["created_at"]);
+		t.event({ type: "session_closed", reason: "error" });
+		await t.drain();
+		const work = t.store.getWork(t.work.id);
+		deepStrictEqual([work?.status, work?.statusReason, t.errors], ["failed", "reconcile_session_closed", []]);
+	}) },
+	{ name: "f1-no-list-a-refusal-a-stale-bind-or-no-durable-id-leave-children-unknown", run: async (m) => {
+		for (const answer of [{ kind: "not_found", reason: "No such parent session on this connection." }, { tasks: "none" },
+			new m.client.OmoCommandError("extension_request", "Unknown extension RPC request: omo.task.list")]) {
+			await withChildTasks(m, async (t, seen) => {
+				t.world.taskList = answer;
+				await t.bind();
+				strictEqual(t.world.asked.length, 1);
+				deepStrictEqual([seen, t.errors], [[], []], JSON.stringify(answer));
+				t.backdate(["created_at"]);
+				t.event({ type: "session_closed", reason: "error" });
+				await t.drain();
+				notStrictEqual(t.store.getWork(t.work.id)?.status, "failed", JSON.stringify(answer));
+			});
+		}
+		await withChildTasks(m, async (t, seen) => {
+			const lost = new Error("socket_lost");
+			t.world.taskList = lost;
+			await t.bind();
+			deepStrictEqual([seen, t.errors], [[], [lost]], "a transport failure is reported, not hidden");
+		});
+		await withChildTasks(m, async (t, seen) => {
+			const gate = Promise.withResolvers<unknown>();
+			t.world.taskList = gate.promise;
+			await t.bind();
+			t.event({ type: "session_parked", reason: "idle" });
+			gate.resolve({ tasks: [] });
+			await t.drain();
+			deepStrictEqual(seen, [], "an answer for a binding that is gone is dropped");
+		});
+		await withChildTasks(m, async (t) => {
+			t.world.durable = false;
+			await t.bind();
+			deepStrictEqual(t.world.asked, [], "no durable id, no read");
+		});
+	} },
+	{ name: "f1-children-learned-after-the-restart-evaluation-re-run-it", run: (m) => withChildTasks(m, async (t) => {
+		const gate = Promise.withResolvers<unknown>();
+		t.world.taskList = gate.promise;
+		await t.bind();
+		t.backdate(["created_at", "accepted_at"]);
+		await t.router.reconcile(t.work.id);
+		await t.drain();
+		deepStrictEqual(t.alerts(), [], "unknown children keep the A2 confirm");
+		gate.resolve({ tasks: [] });
+		await t.drain();
+		deepStrictEqual(t.alerts().map((u) => u.sourceKey), [`reconcile:reconcile_confirm_no_report:${t.command.id}`]);
 	}) },
 ];
 

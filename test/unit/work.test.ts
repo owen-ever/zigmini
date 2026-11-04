@@ -14,6 +14,7 @@ import { WorkRouter, type WorkRequest, type WorkRouterOptions, type WorkSessionO
 import taskControl from "../../host/omo-bridge/task-control.ts";
 import { OmoCheckScheduler } from "../../src/omo-check.ts";
 import { ReplyNotifications, type NativeReplyObserver } from "../../src/reply-notifications.ts";
+import { WorkWatcher } from "../../src/work-watch.ts";
 
 const main = "/sessions/main.jsonl";
 const token = "unit-owned-secret";
@@ -48,6 +49,8 @@ class FakeOmo {
 	stateHook: (() => void) | null = null;
 	stateOverride: Record<string, unknown> | null = null;
 	modelError: Error | null = null;
+	/** The answer to `omo.task.list`: a value, a refusal, or "never" (no answer). Null: an OMO without that request. */
+	taskList: Record<string, unknown> | Error | "never" | null = null;
 	pendingQuestions: OmoEvent[] = [];
 	streaming = false;
 	persisted = false;
@@ -67,6 +70,12 @@ class FakeOmo {
 		else if (type === "extension_request" && params.name === "zgw.work_identity") {
 			if (this.identityGate) await this.identityGate;
 			value = this.sessions.get(String(params.sessionId));
+		}
+		else if (type === "extension_request" && params.name === "omo.task.list") {
+			if (this.taskList === null) throw new OmoCommandError(type, "Unknown extension RPC request: omo.task.list");
+			if (this.taskList instanceof Error) throw this.taskList;
+			if (this.taskList === "never") await new Promise<never>(() => {});
+			value = this.taskList;
 		}
 		else if (type === "extension_request" && params.name === "zgw.set_model") {
 			if (this.modelError) throw this.modelError;
@@ -2654,3 +2663,100 @@ test("reconcile (T2): a restart whose reconcile is refused still dispatches and 
 	expect(t.alerts(work.id).map((u) => u.sourceKey)).toEqual([`reconcile:reconcile_confirm_unreachable:${command.id}`]);
 	expect(t.store.getWork(work.id)?.status).not.toBe("failed");
 });
+
+// F3 F-1 (bug 282): after a gateway-only restart the child-task count comes from OMO's `omo.task.list` answer at bind.
+// The children source is the real WorkWatcher, wired as src/main.ts wires it.
+function watchedRig() {
+	const audit: AuditLine[] = [];
+	const holder: { watcher: WorkWatcher | null } = { watcher: null };
+	const extra: Partial<WorkRouterOptions> = {
+		audit: { append: (line) => audit.push(line) },
+		onWorkEvent: (workId, event) => holder.watcher!.observe(workId, event),
+		onChildTasks: (workId, tasks) => holder.watcher!.childTasks(workId, tasks),
+		children: (workId) => holder.watcher!.children(workId),
+	};
+	const t = setup(30_000, false, false, undefined, extra);
+	const watcher = new WorkWatcher(t.store, { requestStatus() {}, alerted() {}, changed() {} });
+	holder.watcher = watcher;
+	cleanups.push(() => { watcher.stop(); setSystemTime(); });
+	/** A new gateway process on the same store and native host; the watcher forgets its live signals as main.ts does. */
+	const restart = async (previous: WorkRouter) => {
+		previous.stop();
+		watcher.pause();
+		const router = new WorkRouter(t.store, t.omo, { sessionDir: "/sessions", permissionPreset: "read-only", onPublished() {},
+			onError: (error) => t.errors.push(error), ...extra });
+		cleanups.push(() => router.stop());
+		watcher.beginObserving();
+		await router.onStatus("ready");
+		watcher.resume();
+		return router;
+	};
+	const asked = () => t.omo.calls.filter((c) => c.type === "extension_request" && c.params.name === "omo.task.list");
+	return { ...t, audit, watcher, restart, asked };
+}
+
+test("F-1: after a gateway-only restart an idle work with no sub-tasks learns 0 children at bind, so its session loss closes it", async () => {
+	const t = watchedRig();
+	t.omo.taskList = { parent_session_id: "durable-worker-1", tasks: [] };
+	const { work, command } = await t.start();
+	await settled(t.router, work.id);
+	const sessionId = t.bound.at(-1)!.owner.sessionId;
+	later();
+	const router = await t.restart(t.router);
+	await settled(router, work.id);
+	expect(t.watcher.children(work.id)).toBe(0);
+	expect(t.asked().at(-1)?.params).toEqual({ sessionId, name: "omo.task.list", data: { parent_session_id: `durable-${sessionId}` } });
+	// Known children also let the idle no-report confirm (A2) through after the restart.
+	expect(t.audit.map((line) => [line.verdict, line.id])).toEqual([["confirm", `reconcile:reconcile_confirm_no_report:${command.id}`]]);
+	later();
+	router.onEvent({ type: "session_closed", sessionId, reason: "released" });
+	await settled(router, work.id);
+	expect(t.store.getWork(work.id)).toMatchObject({ status: "failed", statusReason: "reconcile_session_closed" });
+	expect(t.audit.map((line) => [line.verdict, line.id])).toEqual([
+		["confirm", `reconcile:reconcile_confirm_no_report:${command.id}`],
+		["act", `reconcile:reconcile_session_closed:${command.id}`],
+	]);
+	expect(t.errors).toEqual([]);
+});
+
+test("F-1: a running sub-task in OMO's answer keeps the work open after its session loss", async () => {
+	const t = watchedRig();
+	t.omo.taskList = { parent_session_id: "durable-worker-1", tasks: [{ task_id: "a", status: "completed" }, { task_id: "b", status: "running" }] };
+	const { work } = await t.start();
+	await settled(t.router, work.id);
+	const sessionId = t.bound.at(-1)!.owner.sessionId;
+	later();
+	const router = await t.restart(t.router);
+	await settled(router, work.id);
+	expect(t.watcher.children(work.id)).toBe(1);
+	later();
+	router.onEvent({ type: "session_closed", sessionId, reason: "released" });
+	await settled(router, work.id);
+	expect(t.store.getWork(work.id)?.status).toBe("unknown");
+	expect(t.audit).toEqual([]);
+});
+
+for (const [label, answer] of [
+	["an OMO without omo.task.list (refused)", null],
+	["a parent session OMO does not know", { kind: "not_found", reason: "No such parent session on this connection." }],
+	["no answer at all", "never"],
+] as const) {
+	test(`F-1: ${label} keeps the child count unknown, so the session loss keeps the work`, async () => {
+		const t = watchedRig();
+		t.omo.taskList = answer;
+		const { work } = await t.start();
+		await settled(t.router, work.id);
+		const sessionId = t.bound.at(-1)!.owner.sessionId;
+		later();
+		const router = await t.restart(t.router);
+		await settled(router, work.id);
+		expect(t.asked().length).toBeGreaterThan(0);
+		expect(t.watcher.children(work.id)).toBeNull();
+		later();
+		router.onEvent({ type: "session_closed", sessionId, reason: "released" });
+		await settled(router, work.id);
+		expect(t.store.getWork(work.id)?.status).toBe("unknown");
+		expect(t.audit).toEqual([]);
+		expect(t.errors).toEqual([]);
+	});
+}

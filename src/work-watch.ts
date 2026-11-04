@@ -450,16 +450,26 @@ export class WorkWatcher {
 				if (event.success !== false || event.finalError === "Retry cancelled") return false;
 				live.lastError = { kind: "retry_exhausted", message: typeof event.finalError === "string" ? event.finalError : say(ERROR_LABELS.retry_exhausted), at: now };
 				return true;
-			case "extension_event": {
+			case "extension_event":
 				if (event.name !== "omo.task.updated" || !record(event.data) || !Array.isArray(event.data.tasks)) return false;
-				const active = event.data.tasks.filter((task) => record(task) && (task.status === "pending" || task.status === "running")).length;
-				const before = live.children?.active;
-				live.children = { active, at: now };
-				return before !== active;
-			}
+				return this.setChildren(live, event.data.tasks, now);
 			default:
 				return false;
 		}
+	}
+
+	/** Counts the running sub-tasks of a task list; true when the count changed. */
+	private setChildren(live: Live, tasks: readonly unknown[], now: number): boolean {
+		const active = tasks.filter((task) => record(task) && (task.status === "pending" || task.status === "running")).length;
+		const before = live.children?.active;
+		live.children = { active, at: now };
+		return before !== active;
+	}
+
+	/** OMO's child-task list answered at a bind (bug 282, F3 F-1): sets the count like `omo.task.updated`, not activity. */
+	childTasks(workId: string, tasks: readonly unknown[]): void {
+		if (!this.observing) return;
+		if (this.setChildren(this.live(workId), tasks, this.clock())) this.schedule();
 	}
 
 	/** A reconciliation read the native isStreaming. */

@@ -347,6 +347,7 @@ const work = new WorkRouter(store, omo, {
 	onWorkEvent: (workId, event) => watcher.observe(workId, event),
 	onRuntime: (workId, streaming) => watcher.runtime(workId, streaming),
 	children: (workId) => watcher.children(workId),
+	onChildTasks: (workId, tasks) => watcher.childTasks(workId, tasks),
 	audit: housekeepingAudit,
 	onReconciled: () => housekeepingScan("work_event"),
 	onBound(owner, pendingQuestions) {
