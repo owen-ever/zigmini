@@ -195,7 +195,7 @@ zigmini rotate-main [--restart] [--wait <초>] [--foreground]
 | 파일 | 내용 | 바뀌는 때 |
 | --- | --- | --- |
 | 패키지의 `assets/agent/gateway-rules.md` | 기본 공통 규칙. 상세 글쓰기 원칙을 포함합니다. 확장 초기화 때 읽어 역할 지시문 뒤에 붙입니다. 첫 요청만이 아니라 이후 요청에도 시스템 지시문의 바탕으로 유지합니다. | zigmini 업데이트 후 새 확장 인스턴스 |
-| 패키지의 `assets/agent/gateway-request-rules.md` | 매 요청 공통 규칙. 기본 규칙과 독립 관리합니다. 모든 답변과 설명에 적용하는 ASD-STE100 지시문과, 흐름, 구조, 원인과 결과를 설명할 때 지원 도식(`zigmini-diagram`)을 함께 넣으라는 지시 하나입니다. 확장 초기화 때 읽고 main·작업의 응답용 모델 요청마다 최종 공급자 요청 경계에서 한 번 붙입니다. | zigmini 업데이트 후 새 확장 인스턴스 |
+| 패키지의 `assets/agent/gateway-request-rules.md` | 매 요청 공통 규칙. 기본 규칙과 독립 관리합니다. 모든 답변과 설명에 적용하는 ASD-STE100 지시문과, 흐름, 구조, 원인과 결과를 설명할 때 지원 도식(`zigmini-diagram`)을 함께 넣고, 여러 항목을 같은 기준으로 비교하거나 정리할 때는 표를 쓰라는 지시입니다. 확장 초기화 때 읽고 main·작업의 응답용 모델 요청마다 최종 공급자 요청 경계에서 한 번 붙입니다. | zigmini 업데이트 후 새 확장 인스턴스 |
 | `~/.zigmini/rules.md` (`ZIGMINI_HOME` 기준) | 이 설치에만 쓰는 규칙(호칭, 언어, 계정, 경로 등). 패키지와 저장소에 넣지 않습니다. 두 파일이 부딪치면 이 파일이 이깁니다. | 사용자가 직접 고침 |
 
 - 고정 규칙 ID: `rules.md` 항목에 `<!--replaces:<ID>-->`가 있으면 그 ID의 공통 항목을 통째로 대체합니다. 나머지 항목은 새 규칙으로 붙습니다. `zigmini rules`가 ID를 보여 주고, `zigmini rules check`가 매핑을 점검하며, `zigmini doctor`는 공통 규칙에 없는 ID를 경고합니다. 로그 줄에는 해당할 때 `replaced=<ID>`, `unknown_ids=<ID>`가 붙습니다.

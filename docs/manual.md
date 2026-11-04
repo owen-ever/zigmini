@@ -137,7 +137,9 @@ scripts, load URLs or read files. An older client displays the code block instea
 The per-request instruction says that people understand faster when they can see it.
 When a reply explains a flow (order, steps, state changes), a structure (components
 and their relations) or a cause and its result, the agent adds a diagram in this
-`zigmini-diagram` format. Other replies do not require a diagram.
+`zigmini-diagram` format. Other replies do not require a diagram. When a reply
+compares or summarizes several items by the same criteria (for example current
+state, problem, fix direction), the agent uses a table.
 
 #### Images
 
