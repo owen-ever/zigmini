@@ -288,11 +288,13 @@ Bun.serve({
 				payload: { instructions?: string; decision_operation?: string; decision_id?: string; submission_id?: string; watcher?: string };
 			};
 			// The seq of an earlier command of this session that asked to answer a later status request on the original command.
-			const originalSeq = command.payload.watcher === "status_request" ? messages.slice(0, markerIndex)
+			const earlier = command.payload.watcher === "status_request" ? messages.slice(0, markerIndex)
 				.flatMap((message) => message.role === "user" ? messageText(message).split("\n") : [])
 				.filter((line) => line.startsWith("ZGW_WORK_COMMAND "))
-				.map((line) => JSON.parse(line.slice("ZGW_WORK_COMMAND ".length)) as { command_seq: number; payload: { instructions?: string } })
-				.find((earlier) => earlier.payload.instructions === "fixture:silent-original")?.command_seq : undefined;
+				.map((line) => JSON.parse(line.slice("ZGW_WORK_COMMAND ".length)) as { command_seq: number; payload: { instructions?: string } }) : [];
+			const originalSeq = earlier.find((e) => e.payload.instructions === "fixture:silent-original")?.command_seq;
+			// fixture:mute: the work ends this turn and every later status request of the watcher without a report.
+			const muted = command.payload.instructions === "fixture:mute" || earlier.some((e) => e.payload.instructions === "fixture:mute");
 			const expiry = /^fixture:permission-expire:([A-Za-z0-9_-]+)$/.exec(command.payload.instructions ?? "")?.[1];
 			const askLater = /^fixture:ask-later:([A-Za-z0-9_-]+)$/.exec(command.payload.instructions ?? "")?.[1];
 			const results = messages.slice(markerIndex + 1).filter((message) => message.role === "tool");
@@ -355,7 +357,7 @@ Bun.serve({
 				} else {
 					routedStream = chunk({ role: "assistant", content: `ZGW_WORK_ORIGINAL_REPORTED ${command.command_id}` }, null) + chunk({}, "stop");
 				}
-			} else if ((command.payload.instructions === "fixture:silent" || command.payload.instructions === "fixture:silent-original") && !hasCurrentToolResult) {
+			} else if ((muted || command.payload.instructions === "fixture:silent" || command.payload.instructions === "fixture:silent-original") && !hasCurrentToolResult) {
 				// Ends the turn with no zgw_work_report, as a work that forgets to report does.
 				routedStream = chunk({ role: "assistant", content: `ZGW_WORK_SILENT ${command.command_id}` }, null) + chunk({}, "stop");
 			} else if (!hasCurrentToolResult) {

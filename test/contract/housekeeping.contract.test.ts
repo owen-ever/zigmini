@@ -6,7 +6,7 @@ import type { Subprocess } from "bun";
 import { loadNotice, newRecord, writeConsent } from "../../src/consent/consent.ts";
 import type { Envelope } from "../../src/protocol.ts";
 import { Store, type WorkUpdate } from "../../src/store.ts";
-import { freePort, isolatedBridgeEnvironment, startHarness, waitForLine, within } from "./harness.ts";
+import { freePort, installedVersions, isolatedBridgeEnvironment, startHarness, waitForLine, within } from "./harness.ts";
 import { connectSocket, type SocketClient } from "./question-notifications.harness.ts";
 
 // Housekeeping todo 14 (.omo/plans/housekeeping.md) = bug 282 todo 6 (.omo/plans/submitted-work-gc.md) plus scenario D.
@@ -17,6 +17,11 @@ import { connectSocket, type SocketClient } from "./question-notifications.harne
 //     gone and nothing is re-sent across two more restarts.
 //   B: same seed with a `pending` instruct -> the restart delivers it, the work completes, no alert.
 //   C: a work streaming across the restart is untouched (no alert, no closure) and completes by its own report.
+// E (F3 F-1): a gateway-only restart. An idle work whose last instruct ended without a report learns its child tasks from
+//   OMO (`omo.task.list`) when gateway-2 binds it, so the no-report confirm goes out. Its latest command is the watcher's
+//   one status request (asked at once with ZGW_WATCH_REPORT_REQUEST_MS=1, also unanswered), so no gateway sends it more.
+//   When OMO then ends its session for a loss reason (`release_session` -> session_closed released), the work is closed
+//   as failed/reconcile_session_closed.
 // D (macOS): an npm-kind gateway (run from <home>/generations/<id>/) stops an old-version RPC host daemon and an orphaned
 // test process with SIGTERM at start and audits both; the old DB backup stays until the operator picks it, then goes to
 // the fake Trash (ZGW_TRASH_BIN) with an audit line.
@@ -25,7 +30,7 @@ import { connectSocket, type SocketClient } from "./question-notifications.harne
 const ROOT = new URL("../..", import.meta.url).pathname;
 
 type Proc = Subprocess<"ignore", "pipe", "pipe">;
-type AuditRow = { trigger: string | null; actor: string; collector: string; id: string | null; target: string | null; verdict: string; method: string | null; ok: boolean; error?: string };
+type AuditRow = { trigger: string | null; actor: string; collector: string; id: string | null; target: string | null; verdict: string; method: string | null; ok: boolean; error?: string; evidence?: Record<string, unknown> };
 
 function inherited(): Record<string, string | undefined> {
 	return Object.fromEntries(Object.entries(isolatedBridgeEnvironment(process.env)).filter(([key]) => !/^(?:ZGW|ZIGMINI)_/.test(key)));
@@ -351,6 +356,124 @@ test("restart housekeeping of works: an undelivered command asks main once (A), 
 	} finally {
 		await control("release", idle, "POST").catch(() => {});
 		await control("release", stream, "POST").catch(() => {});
+		for (const client of clients.reverse()) await client.close().catch(() => {});
+		for (const { proc, drained } of owned.reverse()) await stopProc(proc, drained).catch(() => {});
+		await h.stop();
+	}
+}, 900_000);
+
+/** `omo.task.list` arrived in OMO 5.1.38; an older OMO cannot tell a work's child tasks, so scenario E cannot pass. */
+function hasTaskList(version: string): boolean {
+	const [major = 0, minor = 0, patch = 0] = version.split(/[.-]/).map(Number);
+	return major > 5 || (major === 5 && (minor > 1 || (minor === 1 && patch >= 38)));
+}
+
+test("gateway-only restart: an idle work learns its child tasks at bind, then its session loss closes it failed (E)", async () => {
+	const omoVersion = installedVersions().omo;
+	expect(hasTaskList(omoVersion), `OMO ${omoVersion} has no omo.task.list; run with ZGW_OMO_BIN at OMO 5.1.38 or later (src/engine/compat.json)`).toBe(true);
+	const port = freePort();
+	const lanPort = freePort();
+	const base = `http://127.0.0.1:${port}`;
+	const h = await startHarness({ workUrl: base });
+	const root = dirname(h.home);
+	const dataDir = join(root, "gateway-home", "data");
+	const auditFile = join(root, "gateway-home", "logs", "housekeeping.jsonl");
+	const gate = `e_${crypto.randomUUID().replaceAll("-", "")}`;
+	const control = (operation: string, method: string) =>
+		fetch(`${h.fakeModelUrl}/__control/${operation}/${gate}`, { method, signal: AbortSignal.timeout(120_000) });
+	const logs: string[] = [];
+	const owned: { proc: Proc; drained: Promise<void> }[] = [];
+	const launch = async (label: string) => {
+		const env = { ...gatewayEnv(root, h, port, lanPort), ZGW_WATCH_REPORT_REQUEST_MS: "1" };
+		const proc = Bun.spawn(["bun", "src/main.ts"], { cwd: ROOT, env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+		const watched = waitForLine(proc, /zigmini-gateway listening on/, label, 120_000, (text) => logs.push(`[${label}] ${text}`));
+		owned.push({ proc, drained: watched.drained });
+		await watched.ready;
+		return proc;
+	};
+	const clients: SocketClient[] = [];
+	let step = "harness";
+	const mainPath = join(h.sessionDir, "zgw-main.jsonl");
+	try {
+		step = "gateway-1 start";
+		const gateway = await launch("gateway-1");
+		const first = await connectWeb(port);
+		clients.push(first);
+		await mainTurn(first, "ZGW_TEST_MAIN_PING before-scenario-e");
+
+		step = "work starts and completes";
+		expect((await control("hold", "POST")).status).toBe(200);
+		const entered = control("entered", "GET");
+		entered.catch(() => {});
+		await mainTurn(first, `ZGW_TEST_WORK_START ${JSON.stringify({ count: 1, cwd: h.workDir, gate })}`);
+		await within(entered, "work model call held", 120_000);
+		const [workId] = (await workStatus(base)).map((w) => w.id) as [string];
+		expect((await control("release", "POST")).status).toBe(200);
+		await boardState(first, base, [workId], "completed", "work completed its start command");
+
+		// Its next instruct (and every later status request) ends the turn without zgw_work_report.
+		step = "muted instruct";
+		const sent = await fetch(`${base}/internal/work`, {
+			method: "POST", headers: { authorization: `Bearer ${h.token}`, "content-type": "application/json" },
+			body: JSON.stringify({ operation: "send", requestKey: JSON.stringify([mainPath, crypto.randomUUID()]), sourceSessionPath: mainPath,
+				payload: { work_id: workId, instructions: "fixture:mute" } }),
+			signal: AbortSignal.timeout(60_000),
+		});
+		const sentBody = await sent.json() as { command?: { id: string } };
+		const commandId = sentBody.command?.id;
+		expect({ status: sent.status, commandId: typeof commandId }).toEqual({ status: 200, commandId: "string" });
+		if (commandId === undefined) throw new Error("muted command missing");
+		await followFile(h.fakeModelLog, "muted instruct reached the work's model", (line) => line.includes(commandId) || undefined, 120_000, () => "fake model log");
+		// The watcher asks once (seq 3); the muted work ends that turn without a report as well. The board shows `unknown`
+		// only when that request is accepted and the work stopped (while it is sent or runs, it shows `running`).
+		await followFile(h.fakeModelLog, "the watcher's status request reached the work's model",
+			(line) => (line.includes("\\\"watcher\\\":\\\"status_request\\\"") && line.includes("\\\"command_seq\\\":3")) || undefined, 120_000, () => "fake model log");
+		await boardState(first, base, [workId], "unknown", "the status request accepted and the work stopped without a report");
+		await first.close();
+		await stopProc(gateway, owned.find((o) => o.proc === gateway)?.drained ?? null);
+
+		// Gateway-only restart: OMO keeps the retained work session. Gateway-2 binds it and asks for its child tasks; with
+		// 0 known children the idle no-report confirm (A2) goes out. Before F-1 the count stayed unknown after the restart:
+		// no confirm line at all.
+		step = "gateway-2 start";
+		const second = await launch("gateway-2");
+		clients.push(await connectWeb(port));
+		step = "E confirm after restart";
+		const confirm = await auditLine(auditFile, "scenario E no-report confirm after the restart",
+			(row) => row.actor === "reconcile" && row.verdict === "confirm" && row.target === workId);
+		const requestId = String(confirm.evidence?.commandId);
+		expect(confirm).toMatchObject({ id: `reconcile:reconcile_confirm_no_report:${requestId}`, evidence: { row: "A2", commandSeq: 3 } });
+
+		// OMO ends the session for a loss reason: another client takes it over (release_session, force past the gateway's
+		// attachment), and the gateway receives session_closed { reason: "released" }.
+		step = "E session loss";
+		const listed = await h.omo.command<{ sessions: { sessionId: string; sessionPath?: string; status: string }[] }>("list_sessions", { include_workers: true });
+		const session = listed.sessions.find((s) => s.status === "open" && basename(s.sessionPath ?? "").startsWith("zgw-work-"));
+		if (!session?.sessionPath) throw new Error(`work session not open: ${JSON.stringify(listed.sessions)}`);
+		const attached = await h.omo.command<{ sessionId: string }>("open_session", { sessionPath: session.sessionPath, cwd: h.workDir });
+		const released = await h.omo.command<{ released?: boolean }>("release_session", { sessionId: attached.sessionId, reason: "takeover", force: true });
+		expect(released.released).toBe(true);
+		const close = await auditLine(auditFile, "scenario E closure after the session loss",
+			(row) => row.actor === "reconcile" && row.verdict === "act" && row.target === workId);
+		expect(close).toMatchObject({ id: `reconcile:reconcile_session_closed:${requestId}`, collector: "reconcile-work", method: "state", ok: true, evidence: { row: "D2" } });
+		await stopProc(second, owned.find((o) => o.proc === second)?.drained ?? null);
+
+		step = "E final checks";
+		withStore(dataDir, (store) => {
+			expect(store.getWork(workId)).toMatchObject({ status: "failed", statusReason: "reconcile_session_closed" });
+			const commands = store.listWorkCommands(workId);
+			expect(commands.map((c) => [c.seq, c.delivery])).toEqual([[1, "accepted"], [2, "accepted"], [3, "accepted"]]);
+			expect([commands[1]!.id, commands[2]!.id, (commands[2]!.payload as { watcher?: string }).watcher]).toEqual([commandId, requestId, "status_request"]);
+		});
+		const reconcileLines = auditRows(auditFile).filter((row) => row.actor === "reconcile");
+		expect(reconcileLines.map((row) => [row.verdict, row.id])).toEqual([
+			["confirm", `reconcile:reconcile_confirm_no_report:${requestId}`],
+			["act", `reconcile:reconcile_session_closed:${requestId}`],
+		]);
+	} catch (error) {
+		throw new Error(`step ${step}: ${error instanceof Error ? `${error.message}\n${error.stack ?? ""}` : String(error)}\n--- logs ---\n${logs.join("").slice(-6000)}\n${h.processLog().slice(-4000)}`);
+	} finally {
+		await control("release", "POST").catch(() => {});
 		for (const client of clients.reverse()) await client.close().catch(() => {});
 		for (const { proc, drained } of owned.reverse()) await stopProc(proc, drained).catch(() => {});
 		await h.stop();
