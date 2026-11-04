@@ -180,7 +180,7 @@ Trash executor `src/housekeeping/trash.ts`: test-only env `ZGW_TRASH_BIN` (never
 ## Todos
 > Implementation + Test = ONE todo. Never separate.
 <!-- APPEND TASK BATCHES BELOW THIS LINE WITH edit/apply_patch - never rewrite the headers above. -->
-- [ ] 1. Collector contract, engine and audit log
+- [x] 1. Collector contract, engine and audit log
   Recommended task executor category: deep-low
   What to do / Must NOT do: Create src/housekeeping/types.ts (exact contract above), src/housekeeping/engine.ts (`createHousekeeping({collectors, audit, now})` with `scan(trigger)`, `clean(selection, actor)`, `report()`), src/housekeeping/audit.ts (append JSON line; `tail(limit)`), src/housekeeping/registry.ts (ordered list; empty in this todo except test doubles). Must NOT import WorkRouter or Store; no timers.
   Closes: GAP-1, GAP-4
@@ -190,7 +190,7 @@ Trash executor `src/housekeeping/trash.ts`: test-only env `ZGW_TRASH_BIN` (never
   QA scenarios: happy - fake auto collector acted once and audited; failure - judge flips to keep between scan and clean -> no act, audit shows none. Evidence .omo/evidence/housekeeping/task-1.md
   Commit: Y | feat(housekeeping): add collector contract, engine and audit log (improvement 66)
 
-- [ ] 2. Trash executor replaces permanent deletion
+- [x] 2. Trash executor replaces permanent deletion
   Recommended task executor category: deep-low
   What to do / Must NOT do: Create src/housekeeping/trash.ts per "Trash executor". Change `systemGcDeps.remove` (src/gc.ts:342) to call an injectable `trash` dependency (default `moveToTrash`); checkout fallback only for db-backup. Every existing and new unit/guard test that calls `systemGcDeps` (e.g. guard `real-files-outside-the-home-are-never-listed-or-removed`) injects a fake trash that moves into the test temp root, so no test except the single real case touches ~/.Trash. The real-Trash case is skipped (`test.skipIf`) when `/usr/bin/trash` is absent (CI ubuntu-latest has neither trash nor osascript). Must NOT pass paths through a shell.
   Closes: GAP-3
@@ -250,7 +250,7 @@ Trash executor `src/housekeeping/trash.ts`: test-only env `ZGW_TRASH_BIN` (never
   QA scenarios: happy - stale tag removed; failure - image used by stopped container kept. Evidence .omo/evidence/housekeeping/task-7.md
   Commit: Y | feat(housekeeping): offer old gateway Docker images, show shared build cache
 
-- [ ] 8. Reconcile classifier (bug 282 todo 1, renamed)
+- [x] 8. Reconcile classifier (bug 282 todo 1, renamed)
   Recommended task executor category: deep-low
   What to do / Must NOT do: Execute .omo/plans/submitted-work-gc.md todo 1 exactly, with file src/housekeeping/reconcile/work.ts and the names in "Names". Row order D1, D2, A3, A1, A4, A2, K. No clock input.
   Closes: GAP-2
@@ -260,7 +260,7 @@ Trash executor `src/housekeeping/trash.ts`: test-only env `ZGW_TRASH_BIN` (never
   QA scenarios: as bug 282 todo 1. Evidence .omo/evidence/housekeeping/task-8.md
   Commit: Y | feat(work): add evidence-only reconcile classifier (bug 282)
 
-- [ ] 9. Store.closeByReconcile (bug 282 todo 2, renamed)
+- [x] 9. Store.closeByReconcile (bug 282 todo 2, renamed)
   Recommended task executor category: deep-low
   What to do / Must NOT do: Execute .omo/plans/submitted-work-gc.md todo 2 exactly as `closeByReconcile` with `reconcile_*` names.
   Closes: GAP-2
@@ -270,7 +270,7 @@ Trash executor `src/housekeeping/trash.ts`: test-only env `ZGW_TRASH_BIN` (never
   QA scenarios: as bug 282 todo 2. Evidence .omo/evidence/housekeeping/task-9.md
   Commit: Y | feat(store): add closeByReconcile for evidence-based work closure (bug 282)
 
-- [ ] 10. Watcher alignment (bug 282 todo 3)
+- [x] 10. Watcher alignment (bug 282 todo 3)
   Recommended task executor category: deep-low
   What to do / Must NOT do: Execute .omo/plans/submitted-work-gc.md todo 3 exactly; note label for `reconcile_*` reasons; alert detail flag `reconcile: true`.
   Closes: GAP-2
