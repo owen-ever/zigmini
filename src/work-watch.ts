@@ -116,6 +116,12 @@ const NOTE_QUIET_IN_TOOL: Text = { en: "No activity for over {duration} while a 
 const NOTE_CANCEL_STOPPED: Text = { en: "The run stopped after the cancel command", ko: "취소 명령 뒤 실행이 멈췄습니다" };
 const NOTE_UNDELIVERED: Text = { en: "The command was not confirmed as received", ko: "명령 수신을 확인하지 못했습니다" };
 const NOTE_DELIVERY_CHECKING: Text = { en: "Confirming that the command was received", ko: "명령 수신을 확인하는 중입니다" };
+const NOTE_ADMISSION_FAILED: Text = { en: "The command could not be delivered to the work session", ko: "명령을 작업 세션에 전달하지 못했습니다" };
+/** Closures by housekeeping reconcile (bug 282): the stored reason says why, the note says it on the card. */
+const RECONCILE_NOTES: Readonly<Record<string, Text>> = {
+	reconcile_session_closed: { en: "Closed because the work session ended without a report", ko: "작업 세션이 보고 없이 닫혀 실패로 정리했습니다" },
+	reconcile_cancel_unreachable: { en: "Cancelled because the cancel command could not reach a work that was not running", ko: "실행 중이 아닌 작업에 취소 명령이 닿지 못해 취소로 정리했습니다" },
+};
 const NOTE_REPORT: Text = { en: "Report: {summary}", ko: "보고: {summary}" };
 const NOTE_REQUEST_UNANSWERED: Text = { en: "The status report request got no response", ko: "상태 보고 요청에 응답이 없습니다" };
 const NOTE_REQUESTED: Text = { en: "Stopped without a report, so a status report was requested", ko: "보고 없이 멈춰 상태 보고를 요청했습니다" };
@@ -164,7 +170,10 @@ function storeState(work: WorkItem): WatchState {
 export function judge(input: JudgeInput, config: WatchConfig = DEFAULT_WATCH): Verdict {
 	const { work, commands, updates, live, now } = input;
 	const base = Date.parse(work.updatedAt);
-	if (TERMINAL.has(work.status)) return { state: work.status as WatchState, reason: "reported", since: base, next: Infinity };
+	if (TERMINAL.has(work.status)) {
+		const reconciled = work.statusReason?.startsWith("reconcile_") ? RECONCILE_NOTES[work.statusReason] : undefined;
+		return { state: work.status as WatchState, reason: "reported", ...(reconciled ? { note: say(reconciled) } : {}), since: base, next: Infinity };
+	}
 	// While OMO is away nothing new can be observed: show the record, judge nothing.
 	if (!input.ready) return { state: storeState(work), reason: "omo_not_ready", since: base, next: Infinity };
 	if (input.openDecisions > 0 || work.status === "waiting_input") {
@@ -183,6 +192,11 @@ export function judge(input: JudgeInput, config: WatchConfig = DEFAULT_WATCH): V
 		state: "waiting", waitingFor: "children", reason: "children_running",
 		note: say(NOTE_CHILDREN, { count: children }), since: waitSince, next,
 	});
+	// Bug 282: an admission failure leaves the command pending with its error and nothing retries it, so it is not
+	// being sent; this holds with or without runtime evidence (right after a restart there is none).
+	if (command.delivery === "pending" && command.error !== null) {
+		return { state: "unknown", reason: "command_admission_failed", note: say(NOTE_ADMISSION_FAILED), since: base, next: Infinity };
+	}
 	// Without confirmed runtime evidence (no event, no reconciliation yet) the watcher shows the record and never acts.
 	if (live.streaming === null) return { state: storeState(work), reason: "runtime_unknown", since: base, next: Infinity };
 
