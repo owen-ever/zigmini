@@ -407,7 +407,7 @@ Each run finds candidates without changing anything and then judges each one. GC
 | `omo-version` | GC | Engine folders other than the current and the previous one | Operator | Trash |
 | `update-file` | GC | Update logs and request files older than 7 days | Operator | Trash |
 | `temp-dir` | GC | `zgw-*` and `zigmini-*` temp folders older than 7 days that no process uses | Operator | Trash |
-| `agent-trash` | GC | Agent trash entries older than 30 days | Operator | Trash |
+| `agent-trash` | GC | Archived agent folders older than 30 days | Operator | Trash |
 | `rpc-daemon` | GC | Old-version RPC host daemons (not `omo/current`, parent PID 1, no clients) | Automatic | SIGTERM only, nothing to restore |
 | `orphan-test-process` | GC | Test processes with parent PID 1 whose `zgw-`/`zigmini-` temp path is gone | Automatic | SIGTERM only, nothing to restore |
 | `worktree` | GC | Worktrees merged into `dev`, with no changes, no process or unfinished work inside, no files under `.omo/evidence` or `secrets`, older than 7 days | Operator | Trash, then `git worktree prune`; the branch stays |
@@ -415,9 +415,9 @@ Each run finds candidates without changing anything and then judges each one. GC
 | `docker-build-cache` | GC | The size of the shared Docker build cache | Nobody: shown only | Never touched |
 | `reconcile-work` | Reconcile | Works closed by reconcile and works that need a decision | Operator, through main | A new instruction reopens the work |
 
-A checkout install (the Docker gateway) lists DB backups only. The engine folder, update file, temp folder, agent trash, process, worktree and Docker collectors run on npm installs.
+A checkout install (the Docker gateway) lists DB backups only. The engine folder, update file, temp folder, archived agent folder, process, worktree and Docker collectors run on npm installs.
 
-Only two collectors act on their own, and only with SIGTERM: old RPC daemons and orphaned test processes. Everything else waits for the operator to tick it in "Cleanup". Right before acting, the gateway checks each picked item again. An item that a rule now keeps comes back as failed with `kept:<why>`.
+Only two collectors act on their own, and only with SIGTERM: old RPC daemons and orphaned test processes. Everything else waits for the operator to tick it in "Cleanup". Right before acting, the gateway checks each picked item again. If a rule now keeps a picked item, `POST /api/housekeeping/clean` returns it in a separate `kept` list (`{id, why}`), and the web screen counts it as "kept by a rule". Only the old alias `POST /api/gc/clean` reports such an item as failed with `kept:<why>`.
 
 Housekeeping never touches running or streaming works, open decisions, child tasks, processes that use a path, the current or previous engine, unmerged branches, uncommitted changes, `.omo/evidence`, `secrets` or the production DB. It never sends SIGKILL and never signals the current gateway, bridge or OMO process.
 
@@ -435,7 +435,7 @@ Every action and every failure adds one JSON line to `<home>/logs/housekeeping.j
 
 ### Web screen, API and doctor
 
-- **Web settings "Cleanup":** two groups with their counts, "Work state" and "Reclaim". Work state rows are read only and show the note "Main will ask you to confirm". GC rows have checkboxes. "Select all" ticks only the rows you can pick. Information rows, such as the build cache size, are disabled. Docker image rows carry a "Cannot be undone" badge. "View log" shows the last 20 audit lines. "Clean the selected items" runs the cleanup.
+- **Web settings "Cleanup":** two groups with their counts, "Work state" and "Reclaim". Work state rows are read only. A row that needs a decision shows the note "Main will ask you to confirm", and a row the gateway closed shows "Closed from evidence". GC rows have checkboxes. "Select all" ticks only the rows you can pick. Information rows, such as the build cache size, are disabled. Docker image rows carry a "Cannot be undone" badge. "View log" shows the last 20 audit lines. "Clean the selected items" runs the cleanup.
 - **API (web port only):** `GET /api/housekeeping` returns both roles and runs a scan; `?trigger=doctor` runs the doctor scan, and any other value gets 400 `bad_trigger`. `POST /api/housekeeping/clean` takes `{ids?, collectors?}`; an empty selection gets 400 `selection_required` and an unknown name gets 400 `unknown_collector`. A reconcile id comes back failed with `confirm_through_main`.
 - **Old API:** `GET /api/gc` and `POST /api/gc/clean` (`{ids, kinds}`) still work with their old shapes for one more released version. They cover the six old kinds only, and a call to `GET /api/gc` counts as opening "Cleanup". Move scripts to `/api/housekeeping` before then.
 - **`zigmini doctor`:** shows one cleanup-candidate count line per role (GC and reconcile). Both lines are information only.
