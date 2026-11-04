@@ -16,12 +16,9 @@ export let KIND_LABELS;
 export let GC_EMPTY_LINE = t("gc.empty");
 export let GC_FAILED_LINE = t("gc.failed");
 let REASON_LABELS;
-const REASON_CODES = [
-	"old_tag", "shared_build_cache", "shared_with_other_projects", "in_use", "protected_tag", "image_changed", "docker_unavailable",
-	"younger_than_7_days", "not_merged_into_dev", "uncommitted_changes", "evidence_or_secrets_present", "in_use_by_process", "unfinished_work_inside", "locked", "git_failed",
-	"no_longer_a_candidate", "no_longer_current", "confirm_through_main", "info_only",
-	"reconcile_session_closed", "reconcile_cancel_unreachable", "reconcile_confirm_undelivered", "reconcile_confirm_no_report", "reconcile_confirm_unreachable",
-];
+// Every code with a `gc.reason.<code>` entry in the dictionary; test/unit/gc-web.test.ts checks that every code the
+// collectors, the engine and the API emit has one.
+const REASON_CODES = Object.keys(strings.en).filter((key) => key.startsWith("gc.reason.")).map((key) => key.slice("gc.reason.".length));
 function refreshStrings() {
 	KIND_LABELS = Object.freeze({
 		"db-backup": t("gc.dbBackup"),
