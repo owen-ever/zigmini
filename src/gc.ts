@@ -1,8 +1,9 @@
-import { lstatSync, readdirSync, readFileSync, readlinkSync, rmSync } from "node:fs";
+import { lstatSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { InstallKind } from "./runtime/install-kind.ts";
 import { agentTrashTimestamp } from "./agent/files.ts";
 import { say, type Text } from "./server-text.ts";
+import { moveToTrash, type Trash } from "./housekeeping/trash.ts";
 
 /**
  * Improvement 66 (plan Todo 24): the gateway's resource cleanup (GC). `findCandidates` only reads and lists; `clean`
@@ -17,6 +18,7 @@ import { say, type Text } from "./server-text.ts";
  *   agent-trash agent folders in agents/.trash, older than AGENT_TRASH_MIN_AGE_MS by name timestamp or mtime.
  * A checkout (this Mac's Docker gateway) cannot see host processes and folders, so it lists DB backups only.
  * A rule input that cannot be read (current link, process list, lsof) makes its kind list nothing. Daemons get SIGTERM only.
+ * Files and folders go to the macOS Trash (src/housekeeping/trash.ts), never deleted for good outside its checkout db-backup case.
  * Work cards, worktrees and Docker are not part of this (the open decisions of improvement 66).
  */
 
@@ -79,7 +81,7 @@ export interface GcDeps {
 	/** Whether a process holds a file under `path`; null when lsof failed. */
 	readonly openBy: (path: string) => MaybeAsync<boolean | null>;
 	readonly rpcUnits: () => MaybeAsync<readonly RpcUnit[] | null>;
-	readonly remove: (path: string) => void;
+	readonly remove: (path: string, kind: GcKind) => MaybeAsync<void>;
 	readonly terminate: (pid: number) => void;
 }
 
@@ -247,7 +249,7 @@ export async function clean(roots: GcRoots, deps: GcDeps, selection: GcSelection
 	for (const candidate of picked) {
 		try {
 			if (candidate.kind === "rpc-daemon") for (const pid of candidate.pids ?? []) deps.terminate(pid);
-			else deps.remove(candidate.target);
+			else await deps.remove(candidate.target, candidate.kind);
 			cleaned.push(candidate);
 		} catch (error) {
 			failed.push({ id: candidate.id, error: error instanceof Error ? error.message : String(error) });
@@ -293,9 +295,10 @@ async function output(command: string[], env?: Record<string, string>): Promise<
 
 /**
  * Real file system and process access. `rpcEnv` is the environment of the `rpc-host-gc.ts` child, so it reads the same
- * home as the caller; `packageRoot` is where host/omo-bridge/rpc-host-gc.ts is.
+ * home as the caller; `packageRoot` is where host/omo-bridge/rpc-host-gc.ts is; `trash` moves a removed path away (tests
+ * inject one that stays inside their temp root).
  */
-export function systemGcDeps(packageRoot: string, rpcEnv: Record<string, string | undefined>): GcDeps {
+export function systemGcDeps(packageRoot: string, rpcEnv: Record<string, string | undefined>, trash: Trash = moveToTrash): GcDeps {
 	return {
 		now: Date.now,
 		list: (dir) => {
@@ -339,7 +342,10 @@ export function systemGcDeps(packageRoot: string, rpcEnv: Record<string, string 
 			const run = await output([process.execPath, join(packageRoot, "host/omo-bridge/rpc-host-gc.ts"), "list", "--json"], env);
 			return run.code === 0 ? parseRpcUnits(run.out) : null;
 		},
-		remove: (path) => rmSync(path, { recursive: true }),
+		remove: async (path, kind) => {
+			const moved = await trash(path, kind);
+			if (!moved.ok) throw new Error(moved.error ?? "trash_failed");
+		},
 		terminate: (pid) => process.kill(pid, "SIGTERM"),
 	};
 }
