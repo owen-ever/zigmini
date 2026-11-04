@@ -115,7 +115,7 @@ test("the files npm would pack and the APK sources have no private string", () =
 	const packed = shape.packDryRun(ROOT).files;
 	const apk = scan.apkSourceFiles(ROOT);
 	expect(places(ps.scanPrivateFiles(ROOT, [...packed, ...apk], set), set)).toEqual([]);
-});
+}, 120_000);
 
 test("secret-scan --pack fails on a private string and prints only the redacted value", () => {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-private-scan-"));

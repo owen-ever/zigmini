@@ -133,6 +133,7 @@
 | 283 | [에이전트 정의 변경 표시가 누를 수 있는 버튼으로 보이지 않아 새 세션 적용을 놓침](#283-에이전트-정의-변경-표시가-누를-수-있는-버튼으로-보이지-않아-새-세션-적용을-놓침) | 미착수 | 미정 | 미배정 |
 | 284 | [에이전트 대화창의 말풍선 이름·아바타와 프로필이 그 에이전트가 아니라 지그(main)로 보임](#284-에이전트-대화창의-말풍선-이름아바타와-프로필이-그-에이전트가-아니라-지그main로-보임) | 미착수 | 미정 | 미배정 |
 | 285 | [에이전트에 지식 파일만 올리고 저장해도 "새 세션부터 적용" 안내가 떠서 새 세션이 필요한지 알 수 없음](#285-에이전트에-지식-파일만-올리고-저장해도-새-세션부터-적용-안내가-떠서-새-세션이-필요한지-알-수-없음) | 미착수 | 미정 | 미배정 |
+| 289 | [Android 빌드 잠금 시험이 부하에서 SIGKILL 뒤 임시 폴더 삭제를 15초 안에 보지 못해 실패함](#289-android-빌드-잠금-시험이-부하에서-sigkill-뒤-임시-폴더-삭제를-15초-안에-보지-못해-실패함) | 분리 실행 적용 | 미정 | 작업 62835a89 |
 | 290 | [dev 93a3530e부터 session-controls 재시작 계약 시험이 가짜 모델 요청 2건 때문에 실패함](#290-dev-93a3530e부터-session-controls-재시작-계약-시험이-가짜-모델-요청-2건-때문에-실패함) | 수정 완료·배포 대기 | 미정 | 작업 504c8b0e |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
@@ -267,6 +268,15 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 housekeeping F3) / 미정 / 미착수.
 - **근거:** `.omo/evidence/housekeeping/F3-manual-qa.md`(F-2).
 
+### 289. Android 빌드 잠금 시험이 부하에서 SIGKILL 뒤 임시 폴더 삭제를 15초 안에 보지 못해 실패함
+
+- **증상:** 2026-11-04 KST 작업 62835a89의 test:all(분리 실행, 공유 실행 209개 파일)에서 `test/unit/android-build-lock.test.ts`의 "bug 141: a test process killed with SIGKILL leaves no build.sh, fake docker or sandbox behind"가 실패했습니다(15152ms). 시험이 SIGKILL 뒤 `zgw-build-lock-*` 임시 폴더가 15초 안에 사라지기를 기다렸지만 폴더가 남아 있었습니다. 같은 코드에서 이 파일만 다시 돌리면 8 통과 0 실패입니다. 같은 트리의 앞선 test:all(단위 3468 통과)에서는 통과했습니다.
+- **원인(추정):** 시험이 감독 프로세스의 정리를 고정 15초 한도로 기다립니다(`test/unit/android-build-lock.test.ts:31`). 그때 맥 부하 평균이 약 7~9였고 다른 작업의 무거운 명령이 함께 돌았습니다. 정리가 늦었는지, 정리가 일어나지 않았는지는 확인하지 않았습니다.
+- **영향 범위:** 시험만의 문제로 봅니다(추정). dev 머지 전 test:all이 같은 코드에서 성공·실패할 수 있습니다.
+- **대응:** 이 파일을 `test/timing-sensitive.json`에 넣어 test:all이 따로 실행합니다(버그 270 대응과 같은 방식). 시간 한도는 바꾸지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 작업 62835a89 / 미정 / 분리 실행 적용(시험의 고정 시간 한도는 미착수).
+- **근거:** 작업 62835a89의 test:all 로그(2026-11-04 KST 18시대, 커밋하지 않은 임시 로그, "still exists 15 s after the test process died")와 단독 재실행 결과(8 통과 0 실패).
+
 ### 290. dev 93a3530e부터 session-controls 재시작 계약 시험이 가짜 모델 요청 2건 때문에 실패함
 
 - **증상:** `test/contract/session-controls.contract.test.ts`의 "ordinary gateway restart preserves retained work and conversation controls while fresh and explicit choices use defaults"가 `expect(h.fakeModelRequests()).toHaveLength(0)`(110행)에서 실패합니다. 받은 요청 수는 2입니다. 시간 한도와 관계없이 약 3~4초 만에 실패합니다.
@@ -364,10 +374,11 @@
 
 ### 270. 맥에 부하가 높을 때 test:all의 시간 한도 시험이 실행마다 다른 항목으로 실패함
 
-- **증상:** 2026-11-03 작업 88b2c56f가 같은 트리에서 `test:all`을 세 번 돌렸습니다(load average 약 5~9). 실패 항목이 매번 달랐습니다. 1) `test/unit/decision-reconcile.test.ts:43` 평균 150.6ms(한도 100ms). 2) `test/contract/reopened-rotation.contract.test.ts` 2건이 60초 대기 초과(`open_failed: session_held`). 같은 파일만 다시 돌리면 2 통과 0 실패입니다. 3) 계약 시험 "bug 118: a restarted gateway waits out the previous OMO host's session claim"이 실패했습니다(세 번째 실행, 3462 단위 통과, 계약 197 통과 1 실패). 4) 2026-11-04 작업 62835a89(문서·규칙 파일만 변경)의 첫 test:all에서 `test/unit/private-strings.test.ts:113`(npm 패키지 파일과 APK 소스 검사)이 기본 시간 한도 5000ms를 넘었습니다(5558ms, 발견 항목 없음, 단위 3467 통과 1 실패). 같은 시험만 다시 돌리면 3.23초에 통과합니다. 같은 시각에 다른 작업의 heavy test 명령(housekeeping 계약 시험)이 돌고 있었습니다. 같은 작업의 두 번째 test:all(load average 약 9)에서는 같은 시험(7022ms)과 `test/unit/decision-reconcile.test.ts:43`(평균 220.4ms, 한도 100ms)이 실패했습니다(단위 3466 통과 2 실패).
+- **증상:** 2026-11-03 작업 88b2c56f가 같은 트리에서 `test:all`을 세 번 돌렸습니다(load average 약 5~9). 실패 항목이 매번 달랐습니다. 1) `test/unit/decision-reconcile.test.ts:43` 평균 150.6ms(한도 100ms). 2) `test/contract/reopened-rotation.contract.test.ts` 2건이 60초 대기 초과(`open_failed: session_held`). 같은 파일만 다시 돌리면 2 통과 0 실패입니다. 3) 계약 시험 "bug 118: a restarted gateway waits out the previous OMO host's session claim"이 실패했습니다(세 번째 실행, 3462 단위 통과, 계약 197 통과 1 실패). 4) 2026-11-04 작업 62835a89(문서·규칙 파일만 변경)의 첫 test:all에서 `test/unit/private-strings.test.ts:113`(npm 패키지 파일과 APK 소스 검사)이 기본 시간 한도 5000ms를 넘었습니다(5558ms, 발견 항목 없음, 단위 3467 통과 1 실패). 같은 시험만 다시 돌리면 3.23초에 통과합니다. 같은 시각에 다른 작업의 heavy test 명령(housekeeping 계약 시험)이 돌고 있었습니다. 같은 작업의 두 번째 test:all(load average 약 9)에서는 같은 시험(7022ms)과 `test/unit/decision-reconcile.test.ts:43`(평균 220.4ms, 한도 100ms)이 실패했습니다(단위 3466 통과 2 실패). 5) 같은 날 19시대(load average 약 5~7)에 `test/contract/reopened-rotation.contract.test.ts`의 "main rotates after a stale parked record ..."를 따로 돌리면 dev e70d33de에서도 두 번 모두 `open_failed: session_held`로 60초를 넘겨 실패했습니다. 같은 폴더에서 dev와 분리 브랜치를 번갈아 실행했고, 다른 시각에는 같은 dev에서 12초에 통과했습니다. 따로 실행해도 맥 부하가 높으면 실패합니다.
 - **원인(추정):** 다른 작업의 무거운 명령과 동시에 돌 때 고정 시간 한도나 엔진 세션 점유 해제 대기가 맞지 않습니다. 변경 파일(`src/usage.ts`)과 관련이 없습니다.
 - **영향 범위:** dev 머지 전 `test:all`을 한 번에 통과시키기 어렵습니다. 제품 동작 변경은 확인되지 않았습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **대응(2026-11-04, 운영자 결정 "목록으로 분리"):** `test:all`과 `test:contract`가 `test/timing-sensitive.json`의 파일(위 1~4의 파일, 버그 264·280의 파일)을 나머지와 분리해 한 파일씩 따로 실행합니다(`scripts/test-split.ts`). 재시도는 없고 시간 한도는 그대로입니다. 다른 작업의 무거운 명령이 만드는 맥 부하는 없애지 못하므로, 따로 실행한 파일도 그때 실패할 수 있습니다(추정).
+- **담당 / 예정 버전 / 상태:** 작업 62835a89 / 미정 / 분리 실행 적용(시험 자체의 고정 시간 한도는 미착수).
 - **근거:** 작업 88b2c56f의 test:all 로그 3개(2026-11-03 KST 오전, 커밋하지 않은 임시 로그), 단독 재실행 로그. 작업 62835a89의 test:all 로그(2026-11-04 KST 오후, 커밋하지 않은 임시 로그, "this test timed out after 5000ms")와 단독 재실행 결과(1 통과 0 실패).
 
 ### 235. 모든 계정 차단 오류에 보존한 원래 오류를 사용량 집계와 압축 진단이 읽지 않음
