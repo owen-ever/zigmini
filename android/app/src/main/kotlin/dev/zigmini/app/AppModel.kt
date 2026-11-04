@@ -391,6 +391,12 @@ class AppModel internal constructor(
     private var poll: Job? = null
     private var memoSave: Job? = null
     private var inboxLoad: Job? = null
+    /**
+     * Bug 166: the connection generation whose failed first list is asked for again on its next socket frame (null: none),
+     * and the last generation that used its one automatic retry.
+     */
+    private var inboxRetry: Long? = null
+    private var inboxRetried = -1L
     private var connectionGeneration = 0L
     private var notificationGeneration = 0L
     private var securityLoad: Job? = null
@@ -741,6 +747,10 @@ class AppModel internal constructor(
      * [DELTA_BATCH_MS] and applied as one frame per answer; any other frame first applies the held deltas, so order stays.
      */
     internal fun receive(e: Envelope) {
+        if (inboxRetry == connectionGeneration) {
+            inboxRetry = null
+            loadInbox(reset = true)
+        }
         when (streamFrameOf(e)) {
             StreamFrame.Drop -> Unit
             StreamFrame.Coalesce -> if (deltas.add(e)) deltaFlush = scope.launch {
@@ -1057,9 +1067,23 @@ class AppModel internal constructor(
             } catch (e: Exception) {
                 if (securityResponseCurrent(generation, connectionGeneration, server, _ui.value.serverUrl)) {
                     _ui.update { it.copy(inboxLoading = false, inboxError = describe(e)) }
+                    if (reset) retryInboxOnNextFrame(generation)
                 }
             }
         }
+    }
+
+    /**
+     * Bug 166: a first list that failed on an open connection is asked for once more, without reopening the inbox, when the
+     * gateway next answers on the socket. The history request sent here makes sure such an answer comes.
+     */
+    private fun retryInboxOnNextFrame(generation: Long) {
+        if (inboxRetried == generation || _ui.value.connection != GatewaySocket.State.OPEN) return
+        inboxRetried = generation
+        inboxRetry = generation
+        val conv = _ui.value.chat.conv
+        val probe = if (newest > 0) ClientMessages.historyGet(conv, after = newest) else ClientMessages.historyGet(conv, limit = HISTORY_PAGE)
+        testHooks?.sendFrame?.invoke(probe) ?: socket?.send(probe)
     }
 
     /**

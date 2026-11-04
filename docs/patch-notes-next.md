@@ -931,7 +931,9 @@
 - **원인(확인됨, 코드):** 알림 탭은 `MainActivity.openTapped` → `AppModel.openNotification` → `setInboxOpen(true)`로 확인함을 엽니다. `setInboxOpen`은 소켓이 `OPEN`일 때만 목록을 불러옵니다. 앱을 새로 띄우거나, 백그라운드에서 연결이 끊겼거나, 알림의 게이트웨이가 활성 게이트웨이가 아니어서 `activate`로 새 연결을 시작하면 탭 순간에는 연결이 `OPEN`이 아닙니다. 이때 `InboxStatus`가 "게이트웨이 연결이 끊겼습니다. 목록은 마지막으로 받은 내용이고, 답변은 다시 연결된 뒤에 보낼 수 있습니다."를 보여 주고, 목록은 비어 있습니다(`activate`가 `InboxState()`로 비움).
 - **원인(추정):** (1) 연결이 열리면 `onSocketState(OPEN)`가 `loadInbox(reset = true)`를 부르므로 정상이면 곧 목록이 차야 합니다. 연결 직후 첫 조회가 인증·HTTP 준비 전에 실패하면 "목록을 불러오지 못했습니다. …"가 남고, 화면을 다시 열 때(`setInboxOpen` 재호출)만 다시 불러옵니다. 사용자의 "다시 들어가야 보인다"는 이 경우와 맞습니다. (2) 알림의 결정 id가 교체·재발행된 옛 id이면 포커스가 안 맞을 수 있으나, 이 경우 오류 문구는 나오지 않습니다(포커스만 해제). 폰 로그로 어느 문구인지 확인해야 합니다.
 - **영향 범위:** Android 앱의 알림 탭 → 확인함 진입. 질문 답변 자체와 게이트웨이, 웹은 영향이 없습니다.
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **원인(확인됨, 시험, 작업 2f69182f):** `InboxNotificationTest` 4건이 고치기 전 코드에서 모두 실패했습니다. 앱 새로 띄움·재연결 중·다른 게이트웨이 탭에서는 '연결 중' 대신 '연결 끊김' 문구가 보였고, 첫 조회 실패 뒤에는 다시 조회하지 않았습니다. 코드에서 하나 더 확인했습니다. 화면은 예전 목록(`loaded = true`)에 질문이 없으면 새 목록을 기다리지 않고 포커스를 버렸습니다(`Screens.kt` InboxPanel의 LaunchedEffect).
+- **수정:** 첫 목록 전에는 '게이트웨이에 연결하는 중입니다' 상태를 보입니다(`InboxRules.kt` `inboxNoticeOf`). 연결된 현재 목록이 오기 전에는 포커스를 유지합니다(`inboxFocusDone`). 열린 연결에서 첫 조회가 실패하면 소켓으로 `history.get`을 보내고, 게이트웨이의 다음 프레임에서 한 번 다시 조회합니다(`AppModel.retryInboxOnNextFrame`). 게이트웨이와 웹은 바꾸지 않았습니다.
+- **담당:** 작업 2f69182f(`fix/bug-166-inbox-notification`). **예정 버전:** 다음 APK. **상태:** 수정 완료·배포 대기.
 - **근거:** `android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt:451-458`(openNotification), `:905-908`(setInboxOpen의 OPEN 조건), `:915-937`(loadInbox 오류 → inboxError), `:591`(activate가 확인함 비움), `:618-625`(OPEN 시 재조회); `android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:1425-1432`(InboxStatus 문구); `MainActivity.kt:120-130`(알림 인텐트 처리). 조사 작업 3f3f18a4. 운영 로그·폰 확인은 하지 않았습니다.
 
 ### 167. 보안검사의 내부 호스트 규칙이 APK 안의 공개 라이브러리 이름을 내부 호스트로 잡음 (오탐)
