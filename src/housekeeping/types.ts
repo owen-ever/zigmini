@@ -1,0 +1,31 @@
+export type Role = "reconcile" | "gc";
+export type Trigger = "start" | "update_end" | "web_open" | "doctor" | "work_event";
+export type Confirmation = "auto" | "operator" | "operator_via_main";
+export type Reversibility = "trash" | "state_reopen" | "process_none" | "irreversible";
+export interface Candidate { id: string; collector: string; target: string; reason: string; ageMs: number | null; bytes: number | null; details?: Record<string, unknown> }
+export type Verdict = { kind: "keep"; why: string } | { kind: "act"; why: string; evidence: Record<string, unknown> } | { kind: "confirm"; why: string; evidence: Record<string, unknown> };
+export interface ActResult { ok: boolean; method: "trash" | "deleted" | "sigterm" | "state" | "docker_rmi" | "git_prune"; error?: string; why?: string }
+export interface Collector<D> {
+	readonly name: string;
+	readonly role: Role;
+	readonly triggers: readonly Trigger[];
+	readonly confirmation: Confirmation;
+	readonly reversibility: Reversibility;
+	/** Read only. */
+	find(deps: D): Promise<Candidate[]>;
+	/** Safety rules; any unreadable input -> keep. */
+	judge(c: Candidate, deps: D): Promise<Verdict>;
+	act(c: Candidate, deps: D): Promise<ActResult>;
+}
+
+/** A collector with its dependencies applied, as the engine runs it. */
+export interface BoundCollector {
+	readonly name: string;
+	readonly role: Role;
+	readonly triggers: readonly Trigger[];
+	readonly confirmation: Confirmation;
+	readonly reversibility: Reversibility;
+	find(): Promise<Candidate[]>;
+	judge(c: Candidate): Promise<Verdict>;
+	act(c: Candidate): Promise<ActResult>;
+}
