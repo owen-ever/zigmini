@@ -1,0 +1,285 @@
+import { deepStrictEqual, notStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { AuditLine } from "../../src/housekeeping/audit.ts";
+import type { ReconcileEvidence } from "../../src/housekeeping/reconcile/work.ts";
+import type { OmoStatus } from "../../src/omo/client.ts";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+
+// Mutation guard tests for bug 282 (housekeeping todos 8 and 11): the evidence-only classifier and the WorkRouter
+// triggers T2, T3 and T4. Router guards only send the event and await the router's own reconcile and dispatch promises
+// (never `dispatch` directly), so a removed schedule call leaves no flight and the guard fails.
+
+export interface Modules {
+	readonly classifier: typeof import("../../src/housekeeping/reconcile/work.ts");
+	readonly work: typeof import("../../src/work.ts");
+	readonly store: typeof import("../../src/store.ts");
+	readonly client: typeof import("../../src/omo/client.ts");
+	readonly text: typeof import("../../src/server-text.ts");
+	readonly watch: typeof import("../../src/work-watch.ts");
+}
+
+const CLASSIFIER = "src/housekeeping/reconcile/work.ts";
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	...["export function retryableRefusal", "export function classify", "function pick(", "function closeEvent("].map((anchor) => ({ file: CLASSIFIER, anchor })),
+	{ file: "src/work.ts", anchor: "// T2: the refusal is reconcile evidence", lines: 3 },
+	{ file: "src/work.ts", anchor: "void this.reconcile(workId).then(() => {", lines: 4 },
+	{ file: "src/work.ts", anchor: 'if (event.type === "session_closed" && typeof event.reason === "string"', lines: 5 },
+	{ file: "src/work.ts", anchor: "summary: RECONCILE_CONFIRM_SUMMARIES[verdict.reason] ? say(", lines: 1 },
+];
+
+const CREATED = "2026-11-04T01:00:00.000Z";
+const ACCEPTED = "2026-11-04T01:00:05.000Z";
+const BEFORE = "2026-11-04T00:59:00.000Z";
+const AFTER = "2026-11-04T01:10:00.000Z";
+const LATER = "2026-11-04T01:20:00.000Z";
+
+type Latest = NonNullable<ReconcileEvidence["latest"]>;
+type Patch = Omit<Partial<ReconcileEvidence>, "latest"> & { latest?: Partial<Latest> | null };
+
+/** A1 by default: latest instruct `unknown`, absent from an idle session read after it, every guard holding. */
+function evidence(patch: Patch = {}): ReconcileEvidence {
+	const { latest, ...rest } = patch;
+	return {
+		status: "unknown", omoReady: true, evaluatedAfterDispatch: true, session: { kind: "readable", isStreaming: false, stateReadAt: AFTER },
+		lifecycle: null, children: 0, openDecisions: 0, inFlight: false, blockedBy: null, ...rest,
+		latest: latest === null ? null : { id: "cmd-17", seq: 17, kind: "instruct", delivery: "unknown", error: null, createdAt: CREATED, acceptedAt: null,
+			admissionFailed: false, inSession: false, reported: false, ...latest },
+	};
+}
+const closed = (at = AFTER, reason = "process_exit") => ({ kind: "closed" as const, reason, at });
+const d1 = (patch: Patch = {}) => evidence({ status: "submitted", ...patch, latest: { kind: "cancel", delivery: "unknown", ...patch.latest } });
+const d2 = (patch: Patch = {}) => evidence({ status: "running", lifecycle: closed(), ...patch, latest: { delivery: "accepted", acceptedAt: ACCEPTED, inSession: true, ...patch.latest } });
+const a2 = (patch: Patch = {}) => evidence({ status: "running", ...patch, latest: { delivery: "accepted", acceptedAt: ACCEPTED, inSession: true, ...patch.latest } });
+const blocked = (inSession: boolean | null = false, delivery: "unknown" | "accepted" = "unknown") => ({ id: "cmd-16", seq: 16, delivery, inSession });
+const refusedHard = { kind: "refused" as const, retryable: false, error: "session_file_corrupt" };
+
+function full(e: ReconcileEvidence, row: string, extra: Record<string, unknown> = {}) {
+	const l = e.latest!;
+	return { row, commandId: l.id, commandSeq: l.seq, kind: l.kind, delivery: l.delivery, error: l.error, session: e.session, lifecycle: e.lifecycle, ...extra };
+}
+const keep = (why: string) => ({ kind: "keep", why });
+
+type Clock = { now: number };
+
+function rig(m: Modules, clock: Clock) {
+	const dir = mkdtempSync(join(tmpdir(), "zgw-reconcile-guard-"));
+	const store = new m.store.Store(dir);
+	store.createConversation("main", "main");
+	const main = join(dir, "main.jsonl");
+	store.setThread("main", main);
+	const world = { streaming: false, openError: null as Error | null };
+	const audit: AuditLine[] = [];
+	const errors: unknown[] = [];
+	const omo = {
+		currentStatus: "ready" as OmoStatus,
+		send() {},
+		async command<T = unknown>(type: string, params: Record<string, unknown> = {}): Promise<T> {
+			let result: unknown = {};
+			if (type === "list_sessions") result = { sessions: [] };
+			else if (type === "open_session") {
+				if (world.openError) throw world.openError;
+				result = { sessionId: String(params.sessionPath), state: { pendingQuestions: [] } };
+			} else if (type === "get_entries") result = { entries: [] };
+			else if (type === "get_state") result = { isStreaming: world.streaming };
+			else if (type === "prompt") result = { disposition: "started" };
+			return result as T;
+		},
+	};
+	const router = new m.work.WorkRouter(store, omo, { sessionDir: dir, permissionPreset: "read-only", onPublished() {},
+		onError: (error) => errors.push(error), children: () => 0, audit: { append: (line) => audit.push(line) } });
+	const created = store.createWork({ ownerConv: "main", title: "work", goal: "goal", cwd: dir, sessionPath: join(dir, "work.jsonl"),
+		requestKey: "start", sourceSessionPath: main, payload: { instructions: "work" } });
+	const db = Reflect.get(store, "db") as { query(sql: string): { run(...args: unknown[]): unknown } };
+	/** Moves the command's own timestamps a minute back, so later router reads are strictly newer without a clock. */
+	const backdate = (columns: readonly ("created_at" | "accepted_at")[]) => {
+		const past = new Date(clock.now - 60_000).toISOString();
+		for (const column of columns) db.query(`UPDATE work_commands SET ${column} = ? WHERE id = ?`).run(past, created.command.id);
+	};
+	const alerts = () => store.listWorkUpdates(created.work.id).filter((u) => (u.details as Record<string, unknown> | null)?.reconcile === true);
+	/** Awaits the router's own reconcile and dispatch promises for the work, as many rounds as the event chain has. */
+	const drain = async () => {
+		const own = router as unknown as { reconciliations: Map<string, Promise<void>>; flights: Map<string, Promise<void>> };
+		for (let round = 0; round < 4; round++) {
+			await own.reconciliations.get(created.work.id)?.catch(() => undefined);
+			await new Promise((resolve) => setImmediate(resolve));
+			await own.flights.get(created.work.id)?.catch(() => undefined);
+		}
+	};
+	const bind = async () => {
+		await router.onStatus("ready");
+		await drain();
+		strictEqual(store.getWorkCommand(created.command.id)?.delivery, "accepted");
+		deepStrictEqual(audit, []);
+	};
+	const event = (fields: Record<string, unknown>) => router.onEvent({ sessionId: join(dir, "work.jsonl"), ...fields } as Parameters<typeof router.onEvent>[0]);
+	const cleanup = () => { router.stop(); store.close(); rmSync(dir, { recursive: true, force: true }); };
+	return { store, router, world, audit, errors, work: created.work, command: created.command, backdate, alerts, drain, bind, event, cleanup };
+}
+
+async function withRig(m: Modules, run: (t: ReturnType<typeof rig>) => Promise<void>) {
+	const t = rig(m, { now: Date.now() });
+	try { await run(t); } finally { t.cleanup(); }
+}
+
+async function closedBy(m: Modules, fields: Record<string, unknown>) {
+	let result: { status: string | undefined; reason: string | null | undefined; audit: AuditLine[] } | null = null;
+	await withRig(m, async (t) => {
+		await t.bind();
+		t.backdate(["created_at"]);
+		t.event(fields);
+		await t.drain();
+		const work = t.store.getWork(t.work.id);
+		result = { status: work?.status, reason: work?.statusReason, audit: [...t.audit] };
+	});
+	return result!;
+}
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "classifier-rows-with-full-evidence", run: ({ classifier: { classify } }) => {
+		const a1 = evidence();
+		deepStrictEqual(classify(a1), { kind: "confirm", reason: "reconcile_confirm_undelivered", evidence: full(a1, "A1") });
+		const atCreated = evidence({ session: { kind: "readable", isStreaming: false, stateReadAt: CREATED } });
+		deepStrictEqual(classify(atCreated), { kind: "confirm", reason: "reconcile_confirm_undelivered", evidence: full(atCreated, "A1") });
+		const admission = evidence({ status: "submitted", latest: { delivery: "pending", error: "open failed", admissionFailed: true } });
+		deepStrictEqual(classify(admission), { kind: "confirm", reason: "reconcile_confirm_undelivered", evidence: full(admission, "A1") });
+		const cancel = d1();
+		deepStrictEqual(classify(cancel), { kind: "close", status: "cancelled", reason: "reconcile_cancel_unreachable", evidence: full(cancel, "D1") });
+		const cancelRefused = d1({ session: refusedHard });
+		deepStrictEqual(classify(cancelRefused), { kind: "close", status: "cancelled", reason: "reconcile_cancel_unreachable", evidence: full(cancelRefused, "D1") });
+		const cancelClosed = d1({ session: { kind: "unread" }, lifecycle: closed() });
+		deepStrictEqual(classify(cancelClosed), { kind: "close", status: "cancelled", reason: "reconcile_cancel_unreachable", evidence: full(cancelClosed, "D1") });
+		const lost = d2();
+		deepStrictEqual(classify(lost), { kind: "close", status: "failed", reason: "reconcile_session_closed", evidence: full(lost, "D2") });
+		const lostCancel = d2({ latest: { kind: "cancel" } });
+		deepStrictEqual(classify(lostCancel), { kind: "close", status: "cancelled", reason: "reconcile_cancel_unreachable", evidence: full(lostCancel, "D2") });
+		const refused = evidence({ session: refusedHard, latest: { delivery: "pending", inSession: null } });
+		deepStrictEqual(classify(refused), { kind: "confirm", reason: "reconcile_confirm_unreachable", evidence: full(refused, "A3") });
+		const rejected = evidence({ latest: { delivery: "rejected", inSession: true } });
+		deepStrictEqual(classify(rejected), { kind: "confirm", reason: "reconcile_confirm_unreachable", evidence: full(rejected, "A3") });
+		const a4 = evidence({ status: "submitted", latest: { delivery: "pending" }, blockedBy: blocked() });
+		deepStrictEqual(classify(a4), { kind: "confirm", reason: "reconcile_confirm_undelivered", evidence: full(a4, "A4", { blockedBy: a4.blockedBy }) });
+		const noReport = a2();
+		deepStrictEqual(classify(noReport), { kind: "confirm", reason: "reconcile_confirm_no_report", evidence: full(noReport, "A2") });
+	} },
+	{ name: "classifier-row-order", run: ({ classifier: { classify } }) => {
+		const row = (e: ReconcileEvidence) => { const v = classify(e); return v.kind === "keep" ? null : v.evidence.row; };
+		strictEqual(row(d1({ lifecycle: closed() })), "D1");
+		strictEqual(row(d2({ latest: { delivery: "rejected" } })), "D2");
+		strictEqual(row(evidence({ session: refusedHard })), "A3");
+		strictEqual(row(evidence({ blockedBy: blocked() })), "A1");
+	} },
+	{ name: "classifier-each-guard-alone-keeps", run: ({ classifier: { classify } }) => {
+		const cases: [Patch, string][] = [
+			[{ omoReady: false }, "omo_not_ready"], [{ evaluatedAfterDispatch: false }, "dispatch_not_settled"],
+			[{ session: { kind: "readable", isStreaming: true, stateReadAt: AFTER } }, "streaming"], [{ children: 1 }, "children_active"],
+			[{ openDecisions: 1 }, "open_decisions"], [{ inFlight: true }, "dispatch_in_flight"],
+		];
+		for (const [patch, why] of cases) {
+			deepStrictEqual(classify(d1(patch)), keep(why), `D1 ${why}`);
+			deepStrictEqual(classify(evidence(patch)), keep(why), `A1 ${why}`);
+		}
+		for (const status of ["completed", "failed", "cancelled", "waiting_input"] as const) {
+			deepStrictEqual(classify(d2({ status })), keep("status_settled"), status);
+			deepStrictEqual(classify(evidence({ status })), keep("status_settled"), status);
+		}
+		const retry = { kind: "refused" as const, retryable: true, error: "host_memory_pressure" };
+		deepStrictEqual(classify(d1({ lifecycle: closed(), session: retry })), keep("retryable_refusal"));
+		deepStrictEqual(classify(evidence({ latest: null })), keep("no_command"));
+	} },
+	{ name: "classifier-unknown-children-keep-closes-but-allow-a1-and-a4", run: ({ classifier: { classify } }) => {
+		deepStrictEqual(classify(d1({ children: null })), keep("children_unknown"));
+		deepStrictEqual(classify(d2({ children: null })), keep("children_unknown"));
+		deepStrictEqual(classify(evidence({ children: null, latest: { delivery: "rejected" } })), keep("children_unknown"));
+		deepStrictEqual(classify(a2({ children: null })), keep("children_unknown"));
+		strictEqual(classify(evidence({ children: null })).kind, "confirm");
+		strictEqual(classify(evidence({ children: null, latest: { delivery: "pending" }, blockedBy: blocked() })).kind, "confirm");
+	} },
+	{ name: "classifier-fresh-reads-and-close-event-timing", run: ({ classifier: { classify } }) => {
+		const stale = { kind: "readable" as const, isStreaming: true, stateReadAt: CREATED };
+		strictEqual(classify(d2({ session: stale })).kind, "close", "a streaming read before the close is ignored");
+		deepStrictEqual(classify(d2({ session: { ...stale, stateReadAt: AFTER } })), keep("streaming"), "a read at the close counts");
+		deepStrictEqual(classify(d2({ session: { ...stale, stateReadAt: LATER } })), keep("streaming"));
+		const quiet = { kind: "readable" as const, isStreaming: false, stateReadAt: CREATED };
+		strictEqual(classify(d2({ session: quiet })).kind, "close");
+		deepStrictEqual(classify(d2({ session: quiet, lifecycle: closed(CREATED) })), keep("no_row"), "a close at the command's creation is not after it");
+		deepStrictEqual(classify(d2({ session: quiet, lifecycle: closed(BEFORE) })), keep("no_row"));
+		for (const reason of ["handoff_parked", "generation_ended"]) deepStrictEqual(classify(d2({ session: quiet, lifecycle: closed(AFTER, reason) })), keep("no_row"), reason);
+		deepStrictEqual(classify(d1({ session: { kind: "readable", isStreaming: false, stateReadAt: BEFORE } })), keep("no_row"), "D1 needs a read after creation");
+		deepStrictEqual(classify(d1({ session: { kind: "unread" } })), keep("no_row"));
+	} },
+	{ name: "classifier-a1-a4-a2-boundaries-keep", run: ({ classifier: { classify } }) => {
+		deepStrictEqual(classify(evidence({ latest: { inSession: true } })), keep("no_row"), "found in the session");
+		deepStrictEqual(classify(evidence({ latest: { inSession: null }, session: { kind: "unread" } })), keep("no_row"), "session not read");
+		deepStrictEqual(classify(evidence({ session: { kind: "readable", isStreaming: false, stateReadAt: BEFORE } })), keep("no_row"), "read before creation");
+		deepStrictEqual(classify(evidence({ status: "submitted", latest: { delivery: "pending", error: "x" } })), keep("no_row"), "error without admission failure");
+		deepStrictEqual(classify(evidence({ status: "submitted", latest: { delivery: "pending" } })), keep("no_row"), "K: nothing blocking");
+		deepStrictEqual(classify(evidence({ status: "submitted", latest: { delivery: "pending" }, blockedBy: blocked(true) })), keep("no_row"));
+		deepStrictEqual(classify(evidence({ status: "submitted", latest: { delivery: "pending" }, blockedBy: blocked(false, "accepted") })), keep("no_row"));
+		deepStrictEqual(classify(evidence({ status: "submitted", latest: { delivery: "pending", error: "x" }, blockedBy: blocked() })), keep("no_row"));
+		deepStrictEqual(classify(a2({ latest: { acceptedAt: LATER }, blockedBy: blocked() })), keep("no_row"), "accepted latest with a blocked-shaped earlier command");
+		deepStrictEqual(classify(a2({ latest: { acceptedAt: AFTER } })), keep("no_row"), "a read at acceptance is not after it");
+		deepStrictEqual(classify(a2({ latest: { acceptedAt: LATER } })), keep("no_row"));
+		deepStrictEqual(classify(a2({ latest: { kind: "cancel" } })), keep("no_row"), "accepted cancel");
+		deepStrictEqual(classify(a2({ latest: { reported: true } })), keep("no_row"), "reported");
+		deepStrictEqual(classify(d2({ latest: { reported: true } })), keep("no_row"), "reported before close");
+	} },
+	{ name: "retryable-refusals", run: ({ classifier: { retryableRefusal } }) => {
+		deepStrictEqual([retryableRefusal("host_memory_pressure", null), retryableRefusal("session_closing", null), retryableRefusal("x", 500), retryableRefusal(null, 0)],
+			[true, true, true, true]);
+		deepStrictEqual([retryableRefusal("session_missing", null), retryableRefusal(null, null)], [false, false]);
+	} },
+	{ name: "t4-session-closed-event-alone-closes-through-the-routers-own-schedule", run: async (m) => {
+		const result = await closedBy(m, { type: "session_closed", reason: "error" });
+		deepStrictEqual([result.status, result.reason], ["failed", "reconcile_session_closed"]);
+		strictEqual(result.audit.length, 1);
+		const line = result.audit[0]!;
+		deepStrictEqual([line.verdict, line.method, line.ok, line.trigger, line.actor], ["act", "state", true, "work_event", "reconcile"]);
+		deepStrictEqual({ ...(line.evidence?.lifecycle as Record<string, unknown>), at: "" }, { kind: "closed", reason: "error", at: "" });
+	} },
+	{ name: "t4-parked-synthetic-and-generation-ended-closes-are-not-loss", run: async (m) => {
+		for (const fields of [{ type: "session_parked", reason: "error" }, { type: "session_closed", reason: "error", synthetic: true },
+			{ type: "session_closed", reason: "handoff_parked" }, { type: "session_closed", reason: "generation_ended" }]) {
+			const result = await closedBy(m, fields);
+			notStrictEqual(result.reason, "reconcile_session_closed", JSON.stringify(fields));
+			deepStrictEqual(result.audit, [], JSON.stringify(fields));
+		}
+	} },
+	{ name: "t3-agent-settled-event-alone-asks-main-with-the-localized-summary", run: (m) => withRig(m, async (t) => {
+		const previous = m.text.serverLanguage();
+		m.text.setServerLanguage(() => "ko");
+		try {
+			await t.bind();
+			t.backdate(["created_at", "accepted_at"]);
+			t.event({ type: "agent_settled", reason: "stop" });
+			await t.drain();
+			const alerts = t.alerts();
+			deepStrictEqual(alerts.map((u) => u.sourceKey), [`reconcile:reconcile_confirm_no_report:${t.command.id}`]);
+			const text = m.watch.RECONCILE_CONFIRM_SUMMARIES.reconcile_confirm_no_report!;
+			ok(text.ko !== text.en && text.ko.length > 0);
+			strictEqual(alerts[0]!.summary, text.ko);
+			deepStrictEqual(t.audit.map((line) => [line.verdict, line.id]), [["confirm", `reconcile:reconcile_confirm_no_report:${t.command.id}`]]);
+		} finally {
+			m.text.setServerLanguage(() => previous);
+		}
+	}) },
+	{ name: "t2-refused-restart-read-still-schedules-and-asks-main", run: (m) => withRig(m, async (t) => {
+		t.store.setWorkCommandDelivery(t.command.id, "sending");
+		t.store.setWorkCommandDelivery(t.command.id, "unknown", { error: "socket_lost" });
+		t.world.openError = new m.client.OmoCommandError("open_session", "session_file_corrupt");
+		await t.router.onStatus("ready");
+		await t.drain();
+		deepStrictEqual(t.alerts().map((u) => u.sourceKey), [`reconcile:reconcile_confirm_unreachable:${t.command.id}`]);
+		notStrictEqual(t.store.getWork(t.work.id)?.status, "failed");
+	}) },
+];
+
+export const load = async (src: string, _root: string): Promise<Modules> => ({
+	classifier: await import(join(src, "housekeeping/reconcile/work.ts")),
+	work: await import(join(src, "work.ts")),
+	store: await import(join(src, "store.ts")),
+	client: await import(join(src, "omo/client.ts")),
+	text: await import(join(src, "server-text.ts")),
+	watch: await import(join(src, "work-watch.ts")),
+});
