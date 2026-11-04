@@ -179,6 +179,7 @@
 - **담당 / 예정 버전 / 상태:** 정리(housekeeping) 작업(계획 `.omo/plans/housekeeping.md`, 상태 정리 역할) / 다음 beta / 수정 완료·배포 대기. 사용자 결정(2026-11-04): 시간 제한 없음, 끝 상태는 기존 `failed`·`cancelled`와 이유(스키마 변경 없음), 판정할 수 있으면 근거를 남기고 닫음, 모호하면 main을 거쳐 사용자 확인, 기존 남은 작업도 같은 코드로 처리.
 - **수정 커밋(feat/housekeeping):** 08daf483(감시자: 받아들이지 못한 명령을 실행 중으로 보이지 않음), a12e18cf(`Store.closeByReconcile`), 6544f215(근거 판정기), 6d8bc125(작업 사건에서 상태 정리 실행), d0ca68a1(이유 문구), 75ae0c23(API와 트리거).
 - **근거:** 코드 위치는 위와 같습니다(origin/dev ae73e468). 운영 업데이트 기록 `~/.zigmini/logs/updater.log` 2026-11-04T01:42:43Z(10:42 KST) 슬롯 b 승격. 운영 `gateway.log`에는 이 작업 id 기록이 없습니다(카드 배치는 로그를 남기지 않음). 작업 상태는 main의 작업 목록 조회값입니다.
+- **추가 수정(2026-11-04, F3 F-1):** 게이트웨이를 재시작하면 작업의 하위 작업 수를 모르게 되어, 하위 작업이 없는 쉬는 작업은 확인 요청(A2)과 닫기(D2)가 일어나지 않았습니다(확인됨, 격리 게이트웨이 F3). 이제 세션을 다시 묶을 때 OMO에 `omo.task.list`로 묻습니다. 상태: 수정 완료·배포 대기. 근거: 커밋 c1433846(feat/housekeeping), 계약 시험 `test/contract/housekeeping.contract.test.ts` 시나리오 E, 증거 `.omo/evidence/housekeeping/fix-children.md`.
 
 ### 283. 에이전트 정의 변경 표시가 누를 수 있는 버튼으로 보이지 않아 새 세션 적용을 놓침
 
