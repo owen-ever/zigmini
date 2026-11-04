@@ -249,6 +249,22 @@
 - **담당 / 예정 버전 / 상태:** 정리(housekeeping) 작업 / 다음 beta / 수정 완료·배포 대기. 이제 `/usr/bin/trash`(없으면 Finder)로 휴지통에 옮깁니다. 휴지통이 없는 체크아웃 컨테이너만 DB 백업을 바로 지우고 감사 기록에 `method: "deleted"`, `why: "no_macos_trash"`를 남깁니다.
 - **근거:** `.omo/plans/housekeeping.md` E-2, 수정 커밋 1aafe54d(feat/housekeeping), 시험 `test/unit/housekeeping-trash.test.ts`, 증거 `.omo/evidence/housekeeping/task-2.md`.
 
+### 287. private-strings 변이 시험에서 보안 기준 파일 salt 판별 변이 1개가 살아남음
+
+- **증상:** 2026-11-04 작업 housekeeping의 전체 `bun run test:mutation`에서 `private-strings.test.ts`가 시드 `1390419283`로 20개 중 19개만 잡았습니다. 살아남은 변이는 `src/security/repo-scan.ts`의 `if (typeof parsed !== "object" || parsed === null || !("salt" in parsed) || parsed.salt !== HASH_SALT` 조건 뒤집기(`logical-flip#1`)입니다.
+- **원인(확인됨, 시험):** `salt` 키는 있지만 다른 값이 틀린 기준 파일을 넣는 guard가 없습니다. origin/dev f879c958에서 같은 시드로 같은 변이가 살아남으므로 정리 작업 전부터 있던 문제입니다.
+- **영향 범위:** dev 머지 전 뮤테이션 검사가 이 시드에서 실패합니다. 제품 동작은 바뀌지 않습니다.
+- **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 housekeeping) / 미정 / 미착수.
+- **근거:** `.omo/evidence/housekeeping/mutation-final-triage.md`, `test/mutation/private-strings.test.ts`.
+
+### 288. 영어 모바일 폭에서 설정 "정리"의 백업 행 나이·크기가 잘림
+
+- **증상:** 화면 폭 390px, 영어 화면의 설정 "Cleanup"에서 DB 백업 행이 "50 d…"에서 잘려 나이와 크기가 보이지 않습니다. 한국어 화면과 데스크톱 폭에서는 다 보입니다.
+- **원인(추정):** 행의 설명 글자가 한 줄 말줄임으로 그려지고, 영어 문구가 한국어보다 길어 폭을 넘습니다. 코드로 확인하지 않았습니다.
+- **영향 범위:** 영어 모바일 화면의 정리 목록 표시. 고르기와 정리 동작에는 영향이 없습니다.
+- **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 housekeeping F3) / 미정 / 미착수.
+- **근거:** `.omo/evidence/housekeeping/F3-manual-qa.md`(F-2).
+
 ### CI 수정 논의 (2026-11-04)
 
 - GitHub CI는 2026-10-20부터 main·PR 실행이 모두 실패했습니다(`gh run list`). 1.0.0-beta.1, beta.2, beta.3은 사용자 허가로 CI 대신 로컬 검사를 썼습니다. 10월 20~30일 실패의 원인은 따로 보지 않았습니다.
@@ -263,6 +279,7 @@
 - **영향 범위:** 전체 변이 검사의 통과 및 dev 머지 조건. Terra 작업은 Android 코드와 이 감시 테스트를 바꾸지 않았습니다. 제품 동작 영향은 확인하지 않았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `test/unit/agent-android.guards.ts:22`, `test/mutation/agent-android.test.ts:9`, `.omo/evidence/terra-a1a2d1eb/verification.md`.
+- **추가 근거(2026-11-04, 작업 housekeeping):** 원인 하나를 더 확인했습니다. 뮤테이션 명령을 `env -i`로 감싸면 `host/heavy-slot.ts`가 넣은 `ZGW_HEAVY_SLOT=mutation`이 지워집니다. 그러면 `android/build.sh mutation`이 자기 부모가 이미 잡은 mutation 슬롯(상한 1)을 다시 기다리다가 240초 제한에 걸립니다. 이 값을 넘기면 warm 빌드에서 12/12로 통과(231초)하지만, cold 빌드(origin/dev f879c958)는 4분 3초가 걸려 240초 제한도 빠듯합니다. 시드 467216921, `.omo/evidence/housekeeping/mutation-final-triage.md`.
 
 ### 274. 에이전트 규칙 변이 시험에서 매핑·로그 변이 7개가 살아남음
 
@@ -271,6 +288,7 @@
 - **영향 범위:** 전체 변이 검사의 통과 및 dev 머지 조건입니다. Terra 작업은 `src/agent-rules.ts`와 해당 변이 guard를 바꾸지 않았습니다. 제품 동작 변경은 확인되지 않았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/terra-a1a2d1eb/mutation-final/2026-11-03T015056.775Z-agent-rules-seed976300883.json`, `test/mutation/agent-rules.test.ts`.
+- **추가 근거(2026-11-04, 작업 housekeeping):** 시드 408876757로 feat/housekeeping과 origin/dev f879c958 모두 16개 중 9개만 잡습니다(같은 변이 7개 생존). `.omo/evidence/housekeeping/mutation-final-triage.md`.
 
 ### 275. 형식 검증 변이 시험에서 상태 발행 변이 1개가 살아남음
 
@@ -297,6 +315,7 @@
 - **영향 범위:** 전체 변이 검사의 통과 조건. 제품 동작 변경은 확인되지 않았습니다. Terra 작업은 이 파일들을 바꾸지 않았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/terra-a1a2d1eb/mutation-exception/2026-11-03T031733.799Z-ui-language-seed2069510751.json`, `test/mutation/ui-language.test.ts`.
+- **추가 근거(2026-11-04, 작업 housekeeping):** 시드 371346975로 feat/housekeeping과 origin/dev f879c958 모두 12개 중 11개만 잡습니다(같은 변이 생존). `.omo/evidence/housekeeping/mutation-final-triage.md`.
 
 ### 245. agent-android 변이 시험이 Android 빌드 도구 이미지가 없는 맥에서 대조 실행 전에 실패함
 
@@ -417,6 +436,7 @@
 214-216은 0.9.0-beta.2에 출하했고 CHANGELOG의 해당 절로 옮겼습니다.
 217의 실제 등록·완료·제어 장애는 호환 후보의 기존 상태 검사로 확인합니다.
 연결 상태와 저장소 기능 상태를 나누는 health 구조 변경은 아직 하지 않았습니다.
+- **추가 근거(2026-11-04, 작업 housekeeping):** `release-publish.test.ts`(시드 256976388)와 `security-web.test.ts`(시드 1360314722)가 feat/housekeeping과 origin/dev f879c958에서 같은 대조 실행 오류로 실패합니다. `.omo/evidence/housekeeping/mutation-final-triage.md`.
 
 ### 217. 연결 ready 상태가 thread 저장소 장애를 가림
 
