@@ -5,6 +5,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - Docs: recorded bug 282 in docs/patch-notes-next.md (a cleared unfinished work card returns to the status board after every gateway update/restart). No code change; no compatibility impact.
+- Docs: recorded bug 283 in docs/patch-notes-next.md (the web chat header's "definition changed" control starts a new session when selected, but looks like a status badge and explains itself only on mouse hover, so an edited agent definition can stay unapplied). No code change; no compatibility impact.
 
 ## 1.0.0-beta.3 - 2026-11-04
 
