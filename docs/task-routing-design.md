@@ -235,7 +235,7 @@ RPC `abort`는 해당 세션의 턴 중단이지 모든 자식·외부 프로세
 
 게이트웨이만 재시작되면 OMO 작업은 계속될 수 있다. ready 시 메인을 먼저 연결하고 `list_sessions(include_workers: true)`를 한 번 조회한다. 먼저 살아 있는 작업에 attach하고, 그 목록에 없는 작업은 별도로 cold reopen하여 기록만 회수한다. cold reopen이 실행을 되살렸다고 간주하거나 prompt를 보내지 않는다. `get_state`, `get_entries`와 커서를 대조하고 작업별 오류를 분리하여 다른 작업·메인 연결을 막지 않는다.
 
-`session_parked`는 핸들을 무효화할 뿐 작업 실패가 아니다. 근거가 있는 waiting/terminal 상태는 유지하고 다음 명령·조회 시 같은 경로로 다시 연다. 예기치 않은 `session_closed`에서 미완료 실행은 unknown, 이미 저장된 결과는 유지한다. 게이트웨이의 메인 교체·완료 처리가 worker에 `close_session`을 보내지 않는다.
+`session_parked`는 핸들을 무효화할 뿐 작업 실패가 아니다. 근거가 있는 waiting/terminal 상태는 유지하고 다음 명령·조회 시 같은 경로로 다시 연다. 예기치 않은 `session_closed`에서 미완료 실행은 상태 정리(reconcile)가 근거로 판정한다. 명령이 세션에 들어갔고 보고 없이 세션이 닫힌 근거가 있으면 `failed`(이유 `reconcile_session_closed`)로 닫고, 근거가 모호하면 닫지 않고 main에 확인 알림(`reconcile_confirm_*`)을 보낸다. 시간 제한은 없고, 이미 저장된 결과는 유지한다. `session_parked`, `handoff_parked`·`generation_ended` 닫힘은 이 판정에 쓰지 않는다(이전과 같음). 게이트웨이의 메인 교체·완료 처리가 worker에 `close_session`을 보내지 않는다.
 
 OMO 호스트까지 재시작된 경우 파일이 있다는 이유로 실행이 살아 있다고 보지 않는다. 기록된 보고는 회수하되 실행 지속의 근거가 없으면 `unknown`으로 둔다. 이어하기는 지그가 상황을 확인하여 보내는 새 명령이며 자동 재실행 루프가 아니다.
 
