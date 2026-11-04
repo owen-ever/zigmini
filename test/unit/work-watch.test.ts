@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { OmoEvent } from "../../src/omo/client.ts";
 import { Store } from "../../src/store.ts";
 import { setServerLanguage } from "../../src/server-text.ts";
-import { DEFAULT_WATCH, isWatchAlert, judge, newLive, type WatchConfig, watchConfigFromEnv, WorkWatcher } from "../../src/work-watch.ts";
+import { DEFAULT_WATCH, isWatchAlert, judge, newLive, RECONCILE_CONFIRM_SUMMARIES, type WatchConfig, watchConfigFromEnv, WorkWatcher } from "../../src/work-watch.ts";
 import { WATCH_GUARDS, load as loadCompactionGuards } from "./compaction-notices.guards.ts";
 
 for (const guard of WATCH_GUARDS) test(`compaction watcher guard: ${guard.name}`, async () =>
@@ -560,6 +560,22 @@ test("a work closed by reconcile shows a note for its reason; other terminal rea
 	expect(cancelled.note).toBeString();
 	expect(closed.note).not.toBe(cancelled.note);
 	expect(judge(input("failed", "reported")).note).toBeUndefined();
+});
+
+test("every reconcile confirm reason has a ko and en alert summary, and the first line of both languages differs (bug 282)", () => {
+	expect(Object.keys(RECONCILE_CONFIRM_SUMMARIES).sort()).toEqual(["reconcile_confirm_no_report", "reconcile_confirm_undelivered", "reconcile_confirm_unreachable"]);
+	const seen = new Set<string>();
+	for (const [reason, text] of Object.entries(RECONCILE_CONFIRM_SUMMARIES)) {
+		expect(text.en.length).toBeGreaterThan(0);
+		expect(text.ko).toMatch(/[\uAC00-\uD7A3]/);
+		expect(text.en).not.toMatch(/[\uAC00-\uD7A3]/);
+		expect(text.en).not.toBe(reason);
+		// Main must be told the cancel-first rule in both languages.
+		expect(text.en).toContain("prior_command_unknown");
+		expect(text.ko).toContain("prior_command_unknown");
+		seen.add(text.en);
+	}
+	expect(seen.size).toBe(3);
 });
 
 test("a reconcile confirm alert is not the work's own report: the stopped work still draws a status request (bug 282)", () => {

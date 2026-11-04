@@ -7,6 +7,8 @@ import { nativeReplyEntry, type NativeReplyEntry, type NativeReplyObserver } fro
 import { notificationHistory } from "./notification-history.ts";
 import type { AuditLine, AuditSink } from "./housekeeping/audit.ts";
 import { reconcileWorkId, type ReconcileItem } from "./housekeeping/collectors/reconcile-work.ts";
+import { say } from "./server-text.ts";
+import { RECONCILE_CONFIRM_SUMMARIES } from "./work-watch.ts";
 import { classify, retryableRefusal, type ReconcileEvidence, type ReconcileVerdict } from "./housekeeping/reconcile/work.ts";
 
 const ACK_TIMEOUT_MS = 30_000;
@@ -926,7 +928,8 @@ export class WorkRouter {
 			this.options.onReconciled?.();
 			return;
 		}
-		const alert = this.store.recordWatchAlert(workId, { sourceKey: id, commandSeq: latest.seq, summary: verdict.reason,
+		const alert = this.store.recordWatchAlert(workId, { sourceKey: id, commandSeq: latest.seq,
+			summary: RECONCILE_CONFIRM_SUMMARIES[verdict.reason] ? say(RECONCILE_CONFIRM_SUMMARIES[verdict.reason]!) : verdict.reason,
 			details: { ...verdict.evidence, source: "watcher", reconcile: true, requiresUserAction: true } });
 		this.reconciled.set(workId, item(evidence.status));
 		if (alert) {
