@@ -200,7 +200,7 @@ Trash executor `src/housekeeping/trash.ts`: test-only env `ZGW_TRASH_BIN` (never
   QA scenarios: happy - temp file moved to Trash; failure - path with `..` returns error, file untouched. Evidence .omo/evidence/housekeeping/task-2.md
   Commit: Y | fix(gc): move cleaned files to the macOS Trash instead of deleting them
 
-- [ ] 3. Port the six existing kinds to collectors
+- [x] 3. Port the six existing kinds to collectors
   Recommended task executor category: deep-low
   What to do / Must NOT do: Create src/housekeeping/collectors/{db-backup,omo-version,update-file,temp-dir,agent-trash,rpc-daemon}.ts reusing the rule functions from src/gc.ts (move them, src/gc.ts re-exports). `judge` re-runs the kind rule for the single candidate. rpc-daemon confirmation auto. Register in registry.ts. Keep `guarded()` root checks and PROTECTED_SEGMENTS. Update test/unit/gc.guards.ts `MUTATION_REGIONS` anchors and the `EQUIVALENT` id `src/gc.ts#statement-deletion#0#return null;` in test/mutation/gc.test.ts:12-14 to the new collector file paths (same reasons); guard test cases themselves unchanged. The old `report()`/`clean()` exports must never SIGTERM anything (guard `checkout-lists-backups-only-and-report-adds-up`); automatic SIGTERM lives only in `engine.scan`.
   Closes: GAP-1, GAP-6
@@ -210,7 +210,7 @@ Trash executor `src/housekeeping/trash.ts`: test-only env `ZGW_TRASH_BIN` (never
   QA scenarios: happy - same candidates as base for a fixture home; failure - unreadable current link -> omo-version lists nothing. Evidence .omo/evidence/housekeeping/task-3.md
   Commit: Y | refactor(housekeeping): run existing cleanup kinds as collectors
 
-- [ ] 4. Orphan test process collector
+- [x] 4. Orphan test process collector
   Recommended task executor category: deep-low
   What to do / Must NOT do: src/housekeeping/collectors/orphan-test-process.ts per collector table. Deps: `processes(): {pid, ppid, user, args}[] | null`, `exists(path)`, `protectedPids()`. SIGTERM only.
   Closes: GAP-5
@@ -230,7 +230,7 @@ Trash executor `src/housekeeping/trash.ts`: test-only env `ZGW_TRASH_BIN` (never
   QA scenarios: happy - GET /api/housekeeping on isolated gateway lists fixture backup; failure - POST clean with empty body -> 400. Evidence .omo/evidence/housekeeping/task-5.md
   Commit: Y | feat(housekeeping): expose /api/housekeeping with event triggers
 
-- [ ] 6. Worktree collector
+- [x] 6. Worktree collector
   Recommended task executor category: deep-low
   What to do / Must NOT do: src/housekeeping/collectors/worktree.ts per collector table. Repos come from a dep `workRepos(): string[]` wired in main.ts from the store in-process (distinct work cwd values). Act = moveToTrash + `git worktree prune`. Never remove branches.
   Closes: GAP-5
@@ -240,7 +240,7 @@ Trash executor `src/housekeeping/trash.ts`: test-only env `ZGW_TRASH_BIN` (never
   QA scenarios: happy - merged clean worktree trashed and pruned; failure - dirty worktree untouched. Evidence .omo/evidence/housekeeping/task-6.md
   Commit: Y | feat(housekeeping): offer merged clean worktrees for cleanup
 
-- [ ] 7. Docker image and build cache collectors
+- [x] 7. Docker image and build cache collectors
   Recommended task executor category: deep-low
   What to do / Must NOT do: src/housekeeping/collectors/docker-image.ts and docker-build-cache.ts per table. `docker` via argument arrays; unavailable docker -> no candidates. Build cache judge always keep.
   Closes: GAP-5
