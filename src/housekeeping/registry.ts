@@ -1,10 +1,15 @@
 import { agentTrash } from "./collectors/agent-trash.ts";
 import { dbBackup } from "./collectors/db-backup.ts";
+import { dockerBuildCache } from "./collectors/docker-build-cache.ts";
+import { type DockerDeps, dockerImage } from "./collectors/docker-image.ts";
 import { omoVersion } from "./collectors/omo-version.ts";
+import { type OrphanDeps, orphanTestProcess } from "./collectors/orphan-test-process.ts";
+import { reconcileWork, type ReconcileWorkDeps } from "./collectors/reconcile-work.ts";
 import { rpcDaemon } from "./collectors/rpc-daemon.ts";
 import type { GcCollector, GcContext } from "./collectors/shared.ts";
 import { tempDir } from "./collectors/temp-dir.ts";
 import { updateFile } from "./collectors/update-file.ts";
+import { worktree, type WorktreeDeps } from "./collectors/worktree.ts";
 import type { BoundCollector, Collector } from "./types.ts";
 
 export function bind<D>(collector: Collector<D>, deps: D): BoundCollector {
@@ -23,9 +28,25 @@ export function bind<D>(collector: Collector<D>, deps: D): BoundCollector {
 /** The six kinds of improvement 66, in the order the old /api/gc report lists them (src/gc.ts runs these too). */
 export const GC_COLLECTORS: readonly GcCollector[] = [dbBackup, agentTrash, omoVersion, updateFile, tempDir, rpcDaemon];
 
-export interface RegistryDeps { readonly gc: GcContext }
+export interface RegistryDeps {
+	readonly gc: GcContext;
+	readonly orphan: OrphanDeps;
+	readonly worktree: WorktreeDeps;
+	readonly docker: DockerDeps;
+	readonly reconcile: ReconcileWorkDeps;
+}
 
-/** Every registered collector, in report order. Adding a target = one collector file + one line here. */
+/**
+ * Every registered collector, in report order: the six ported kinds first (the old /api/gc order), then the later ones
+ * appended. Adding a target = one collector file + one line here.
+ */
 export function registry(deps: RegistryDeps): BoundCollector[] {
-	return [...GC_COLLECTORS.map((c) => bind(c, deps.gc))];
+	return [
+		...GC_COLLECTORS.map((c) => bind(c, deps.gc)),
+		bind(orphanTestProcess, deps.orphan),
+		bind(worktree, deps.worktree),
+		bind(dockerImage, deps.docker),
+		bind(dockerBuildCache, deps.docker),
+		bind(reconcileWork, deps.reconcile),
+	];
 }

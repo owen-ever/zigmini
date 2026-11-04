@@ -180,6 +180,21 @@ test("a reply to the status request settles the wait: no further request and no 
 	expect(t.calls.alerts).toBe(0);
 });
 
+test("children reports the live active child count of a work, null when no signal was seen", () => {
+	const t = setup();
+	const id = t.start();
+	expect(t.watcher.children(id)).toBeNull();
+	const tasks = (...statuses: string[]) => t.event(id, "extension_event", {
+		name: "omo.task.updated", data: { parent_session_id: "p", tasks: statuses.map((status, i) => ({ task_id: `st_${i}`, status })) },
+	});
+	tasks("running", "pending", "completed");
+	expect(t.watcher.children(id)).toBe(2);
+	tasks("completed");
+	expect(t.watcher.children(id)).toBe(0);
+	t.watcher.pause();
+	expect(t.watcher.children(id)).toBeNull();
+});
+
 test("running sub-tasks hold the work as 하위 작업 대기 with no request, and short wakes stay inside the wait", () => {
 	const t = setup();
 	const id = t.start();

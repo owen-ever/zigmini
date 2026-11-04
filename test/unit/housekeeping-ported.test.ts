@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import type { AuditLine } from "../../src/housekeeping/audit.ts";
 import { createHousekeeping } from "../../src/housekeeping/engine.ts";
-import { registry } from "../../src/housekeeping/registry.ts";
+import { bind, GC_COLLECTORS } from "../../src/housekeeping/registry.ts";
+import type { GcContext } from "../../src/housekeeping/collectors/shared.ts";
 import * as gc from "../../src/gc.ts";
 import type { GcEntry } from "../../src/gc.ts";
 import { fakeDeps, ROOTS } from "./gc.guards.ts";
@@ -9,6 +10,7 @@ import { fakeDeps, ROOTS } from "./gc.guards.ts";
 // Todo 3 of the housekeeping plan: the six existing cleanup kinds run as collectors of the engine.
 
 const DAY = 86_400_000;
+const gcRegistry = (deps: { gc: GcContext }) => GC_COLLECTORS.map((c) => bind(c, deps.gc));
 const NOW = 1_800_000_000_000;
 const file = (name: string, ageMs: number): GcEntry => ({ name, type: "file", mtimeMs: NOW - ageMs });
 const dir = (name: string, ageMs: number): GcEntry => ({ name, type: "dir", mtimeMs: NOW - ageMs });
@@ -30,7 +32,7 @@ function world(units: Parameters<typeof fakeDeps>[0]["units"] = [{ version: "5.1
 
 function engine(deps = fakeDeps(world())) {
 	const lines: AuditLine[] = [];
-	const hk = createHousekeeping({ collectors: registry({ gc: { roots: ROOTS, deps } }), audit: { append: (line) => void lines.push(line) }, now: () => NOW });
+	const hk = createHousekeeping({ collectors: gcRegistry({ gc: { roots: ROOTS, deps } }), audit: { append: (line) => void lines.push(line) }, now: () => NOW });
 	return { hk, deps, lines };
 }
 
@@ -44,7 +46,7 @@ test("the registry holds the six ported kinds in report order with the plan's st
 		["temp-dir", "gc", "operator", "trash"],
 		["rpc-daemon", "gc", "auto", "process_none"],
 	]);
-	const bound = registry({ gc: { roots: ROOTS, deps: fakeDeps({}) } });
+	const bound = gcRegistry({ gc: { roots: ROOTS, deps: fakeDeps({}) } });
 	for (const c of bound) expect([...c.triggers].sort()).toEqual(["doctor", "start", "update_end", "web_open"]);
 });
 
@@ -84,14 +86,14 @@ test("an operator clean re-judges: a backup that is no longer old enough is kept
 	expect(result.cleaned.map((c) => c.id)).toEqual([`db-backup:${ROOTS.backups}/predeploy-11.sqlite`]);
 	expect(lines.filter((l) => l.actor === "operator").map((l) => [l.collector, l.method, l.ok])).toEqual([["db-backup", "trash", true]]);
 	const candidate = { id: `db-backup:${ROOTS.backups}/gone.sqlite`, collector: "db-backup", target: `${ROOTS.backups}/gone.sqlite`, reason: "", ageMs: null, bytes: null };
-	const backup = registry({ gc: { roots: ROOTS, deps } }).find((c) => c.name === "db-backup")!;
+	const backup = gcRegistry({ gc: { roots: ROOTS, deps } }).find((c) => c.name === "db-backup")!;
 	expect((await backup.judge(candidate)).kind).toBe("keep");
 });
 
 test("a checkout lists DB backups only, and the trash method reported by remove reaches the audit", async () => {
 	const deps = { ...fakeDeps(world()), remove: () => ({ ok: true, method: "deleted" as const, why: "no_macos_trash" }) };
 	const lines: AuditLine[] = [];
-	const hk = createHousekeeping({ collectors: registry({ gc: { roots: { ...ROOTS, kind: "checkout" }, deps } }), audit: { append: (line) => void lines.push(line) }, now: () => NOW });
+	const hk = createHousekeeping({ collectors: gcRegistry({ gc: { roots: { ...ROOTS, kind: "checkout" }, deps } }), audit: { append: (line) => void lines.push(line) }, now: () => NOW });
 	const scanned = await hk.scan("start");
 	expect(scanned.filter((c) => c.items.length > 0).map((c) => c.name)).toEqual(["db-backup"]);
 	expect(deps.terminated).toEqual([]);
@@ -107,9 +109,9 @@ test("an unreadable current link makes omo-version list nothing", async () => {
 
 test("an rpc daemon whose verdict changed before the act is kept and not signalled", async () => {
 	const deps = fakeDeps(world());
-	const daemon = registry({ gc: { roots: ROOTS, deps } }).find((c) => c.name === "rpc-daemon")!;
+	const daemon = gcRegistry({ gc: { roots: ROOTS, deps } }).find((c) => c.name === "rpc-daemon")!;
 	const [found] = await daemon.find();
-	const changed = registry({ gc: { roots: ROOTS, deps: fakeDeps(world([{ version: "5.1.10-zgw", verdict: "live-client", pids: [700], ageMs: DAY, rssKb: 2 }])) } }).find((c) => c.name === "rpc-daemon")!;
+	const changed = gcRegistry({ gc: { roots: ROOTS, deps: fakeDeps(world([{ version: "5.1.10-zgw", verdict: "live-client", pids: [700], ageMs: DAY, rssKb: 2 }])) } }).find((c) => c.name === "rpc-daemon")!;
 	expect((await changed.judge(found!)).kind).toBe("keep");
 	expect(deps.terminated).toEqual([]);
 });
