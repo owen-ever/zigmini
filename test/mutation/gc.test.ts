@@ -10,7 +10,7 @@ const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/gc.guards.ts") 
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {
-	"src/gc.ts#statement-deletion#0#return null;": "parseRpcUnits: without the catch's return, body stays undefined and the next line returns null for any non-array",
+	"src/housekeeping/collectors/rpc-daemon.ts#statement-deletion#0#return null;": "parseRpcUnits: without the catch's return, body stays undefined and the next line returns null for any non-array",
 };
 
 test("improvement 66 guard tests kill a seeded sample of code mutants of the resource cleanup rules", async () => {

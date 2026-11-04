@@ -15,14 +15,19 @@ import { BASE } from "./agent-files.guards.ts";
 export type Modules = typeof GcModule;
 
 const FILE = "src/gc.ts";
+const COLLECTORS = "src/housekeeping/collectors";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: FILE, anchor: "export const DAY_MS", lines: 5 },
+	{ file: `${COLLECTORS}/shared.ts`, anchor: "export const DAY_MS", lines: 5 },
 	{ file: "src/agent/files.ts", anchor: "export function agentTrashTimestamp" },
-	...["export function inside", "function guarded", "export function linkTarget", "export function backupCandidates",
-		"export async function omoCandidates", "export function updateCandidates", "export function agentTrashCandidates", "export async function tempCandidates",
-		"export async function daemonCandidates", "export async function findCandidates", "export async function report",
-		"export function parseSelection", "export async function clean", "export function parseRpcUnits",
-	].map((anchor) => ({ file: FILE, anchor })),
+	...["export function inside", "function guarded", "export function linkTarget"].map((anchor) => ({ file: `${COLLECTORS}/shared.ts`, anchor })),
+	{ file: `${COLLECTORS}/db-backup.ts`, anchor: "export function backupCandidates" },
+	{ file: `${COLLECTORS}/omo-version.ts`, anchor: "export async function omoCandidates" },
+	{ file: `${COLLECTORS}/update-file.ts`, anchor: "export function updateCandidates" },
+	{ file: `${COLLECTORS}/agent-trash.ts`, anchor: "export function agentTrashCandidates" },
+	{ file: `${COLLECTORS}/temp-dir.ts`, anchor: "export async function tempCandidates" },
+	{ file: `${COLLECTORS}/rpc-daemon.ts`, anchor: "export async function daemonCandidates" },
+	...["export async function findCandidates", "export async function report", "export function parseSelection", "export async function clean"].map((anchor) => ({ file: FILE, anchor })),
+	{ file: `${COLLECTORS}/rpc-daemon.ts`, anchor: "export function parseRpcUnits" },
 ];
 
 const DAY = 86_400_000;
