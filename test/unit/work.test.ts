@@ -1,4 +1,5 @@
-import { afterEach, expect, spyOn, test } from "bun:test";
+import { afterEach, expect, setSystemTime, spyOn, test } from "bun:test";
+import type { AuditLine } from "../../src/housekeeping/audit.ts";
 import { EventEmitter } from "node:events";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -9,7 +10,7 @@ import { DecisionService } from "../../src/decisions.ts";
 import { Hub, type ScopedQuestionFrame } from "../../src/hub.ts";
 import type { Envelope } from "../../src/protocol.ts";
 import { Store, type WorkCommand, type WorkItem, type StoredEvent, type WorkUpdate } from "../../src/store.ts";
-import { WorkRouter, type WorkRequest, type WorkSessionOwner } from "../../src/work.ts";
+import { WorkRouter, type WorkRequest, type WorkRouterOptions, type WorkSessionOwner } from "../../src/work.ts";
 import taskControl from "../../host/omo-bridge/task-control.ts";
 import { OmoCheckScheduler } from "../../src/omo-check.ts";
 import { ReplyNotifications, type NativeReplyObserver } from "../../src/reply-notifications.ts";
@@ -132,7 +133,7 @@ function signal(events: EventEmitter, name: string, predicate: () => boolean): P
 }
 const cleanups: (() => void)[] = [];
 afterEach(() => { for (const cleanup of cleanups.splice(0)) cleanup(); });
-function setup(ackTimeoutMs = 30_000, integrateHub = false, integrateDecisions = false, replies?: NativeReplyObserver) {
+function setup(ackTimeoutMs = 30_000, integrateHub = false, integrateDecisions = false, replies?: NativeReplyObserver, extra: Partial<WorkRouterOptions> = {}) {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-work-unit-"));
 	const store = new Store(dir);
 	store.createConversation("main", "main"); store.setThread("main", main);
@@ -182,6 +183,7 @@ function setup(ackTimeoutMs = 30_000, integrateHub = false, integrateDecisions =
 			if (event.type === "question_resolved") hub?.handleScopedQuestionResolution(owner, event);
 			else hub?.handleScopedUiRequest(owner, event);
 		},
+		...extra,
 	});
 	if (hub && integrateDecisions) {
 		decisions = new DecisionService(store, {
@@ -2396,4 +2398,259 @@ test("bug 127: a recheck question report without object details is refused over 
 	await h.router.reconcile(work.id);
 	expect(h.store.workEntryCursor(work.id)).toBe("progress-1");
 	expect(h.store.getDecision(decision.id)?.status).toBe("submitted");
+});
+
+// Housekeeping todo 11 = bug 282 todo 4: evidence reconcile at work events (T1-T4), never a timer.
+function reconcileRig() {
+	const audit: AuditLine[] = [];
+	const children: { value: number | null } = { value: 0 };
+	const extra: Partial<WorkRouterOptions> = { children: () => children.value, audit: { append: (line) => audit.push(line) } };
+	const t = setup(30_000, false, false, undefined, extra);
+	cleanups.push(() => setSystemTime());
+	const alerts = (workId: string) => t.store.listWorkUpdates(workId).filter((u) =>
+		typeof u.details === "object" && u.details !== null && (u.details as Record<string, unknown>).reconcile === true);
+	const updates: WorkItem[] = [];
+	/** A new gateway process on the same store and native host. */
+	const restart = (previous: WorkRouter) => {
+		previous.stop();
+		const router = new WorkRouter(t.store, t.omo, { sessionDir: "/sessions", permissionPreset: "read-only", onPublished() {},
+			onUpdate: (work) => updates.push(work), onError: (error) => t.errors.push(error), ...extra });
+		cleanups.push(() => router.stop());
+		return router;
+	};
+	return { ...t, audit, children, alerts, restart, updates };
+}
+/** Moves the wall clock forward so later evidence is strictly newer; the classifier never reads the clock. */
+function later(ms = 1000) { setSystemTime(new Date(Date.now() + ms)); }
+/** Lets an already scheduled dispatch start, then awaits that flight, which includes its reconcile (T1). */
+async function settled(router: WorkRouter, workId: string) {
+	await new Promise((resolve) => setImmediate(resolve));
+	await router.dispatch(workId);
+}
+const unsettled = (store: Store, workId: string) => store.listWorkCommands(workId).filter((c) => ["pending", "sending", "unknown"].includes(c.delivery));
+
+test("reconcile (b): restart with an unknown command absent from an idle session asks main once", async () => {
+	const t = reconcileRig();
+	t.omo.promptError = new Error("socket_lost");
+	const { work, command } = await t.start();
+	await settled(t.router, work.id);
+	expect(t.store.getWorkCommand(command.id)?.delivery).toBe("unknown");
+	expect(t.alerts(work.id)).toEqual([]);
+	t.omo.promptError = null;
+	later();
+	let router = t.restart(t.router);
+	await router.onStatus("ready");
+	await settled(router, work.id);
+	const [alert, ...rest] = t.alerts(work.id);
+	expect(rest).toEqual([]);
+	expect(alert).toMatchObject({ sourceKey: `reconcile:reconcile_confirm_undelivered:${command.id}`, commandSeq: command.seq, reportedEventSeq: null,
+		details: { source: "watcher", reconcile: true, requiresUserAction: true, row: "A1", commandId: command.id } });
+	expect(["completed", "failed", "cancelled"]).not.toContain(t.store.getWork(work.id)?.status);
+	expect(t.audit).toEqual([expect.objectContaining({ trigger: "work_event", actor: "reconcile", collector: "reconcile-work",
+		id: `reconcile:reconcile_confirm_undelivered:${command.id}`, target: work.id, verdict: "confirm", method: null, ok: true })]);
+	expect(router.reconcileItems()).toEqual([expect.objectContaining({ workId: work.id, kind: "confirm", reason: "reconcile_confirm_undelivered", commandId: command.id })]);
+	// A second restart re-evaluates the same evidence: no new alert, no new audit line, nothing re-sent.
+	later();
+	router = t.restart(router);
+	await router.onStatus("ready");
+	await settled(router, work.id);
+	expect(t.alerts(work.id)).toHaveLength(1);
+	expect(t.audit).toHaveLength(1);
+	expect(t.omo.count("prompt")).toBe(1);
+	expect(t.errors).toEqual([]);
+});
+
+test("reconcile (c): restart that delivers a pending command raises no alert", async () => {
+	const t = reconcileRig();
+	const { work, command } = t.store.createWork({ ownerConv: "main", title: "work", goal: "verify", cwd: "/work",
+		sessionPath: "/sessions/zgw-work-c.jsonl", requestKey: JSON.stringify([main, "c"]), sourceSessionPath: main, payload: { instructions: "do work" } });
+	later();
+	const router = t.restart(t.router);
+	await router.onStatus("ready");
+	await settled(router, work.id);
+	expect(t.store.getWorkCommand(command.id)?.delivery).toBe("accepted");
+	expect(t.alerts(work.id)).toEqual([]);
+	expect(t.audit).toEqual([]);
+	expect(router.reconcileItems()).toEqual([]);
+});
+
+test("reconcile (d): main's cancel closes an undelivered work even if the session never admits it, and a new instruct reopens it", async () => {
+	const t = reconcileRig();
+	t.omo.promptError = new Error("socket_lost");
+	const { work } = await t.start();
+	await settled(t.router, work.id);
+	t.omo.promptError = null;
+	later();
+	const router = t.restart(t.router);
+	await router.onStatus("ready");
+	await settled(router, work.id);
+	expect(t.alerts(work.id)).toHaveLength(1);
+	// The cancel's receipt is lost too; the fresh get_state is read after the cancel was created.
+	t.omo.promptError = new Error("socket_lost");
+	t.omo.stateHook = () => later();
+	const { command: cancel } = await router.request(t.request("cancel", { work_id: work.id, reason: "operator confirmed" })) as { command: WorkCommand };
+	await settled(router, work.id);
+	expect(t.store.getWork(work.id)).toMatchObject({ status: "cancelled", statusReason: "reconcile_cancel_unreachable" });
+	expect(unsettled(t.store, work.id)).toEqual([]);
+	expect(t.store.getWorkCommand(cancel.id)).toMatchObject({ delivery: "rejected", error: "reconcile_cancel_unreachable" });
+	expect(t.updates.filter((w) => w.status === "cancelled")).toHaveLength(1);
+	const close = t.audit.filter((line) => line.verdict === "act");
+	expect(close).toEqual([expect.objectContaining({ trigger: "work_event", actor: "reconcile", collector: "reconcile-work",
+		id: `reconcile:reconcile_cancel_unreachable:${cancel.id}`, target: work.id, method: "state", ok: true })]);
+	expect(close[0]?.evidence).toMatchObject({ row: "D1", commandId: cancel.id });
+	expect(router.reconcileItems()).toEqual([expect.objectContaining({ workId: work.id, kind: "close", reason: "reconcile_cancel_unreachable" })]);
+	// IS-7: closure is recoverable; prior_command_unknown does not refuse the new instruct.
+	t.omo.promptError = null;
+	t.omo.stateHook = null;
+	const { command: next } = await router.request(t.request("send", { work_id: work.id, instructions: "again" })) as { command: WorkCommand };
+	await settled(router, work.id);
+	expect(t.store.getWorkCommand(next.id)?.delivery).toBe("accepted");
+	expect(t.store.getWork(work.id)?.status).toBe("submitted");
+	expect(router.reconcileItems()).toEqual([]);
+	expect(t.errors).toEqual([]);
+});
+
+test("reconcile (d): a cancel refused by a non-retryable native error closes the same way", async () => {
+	const t = reconcileRig();
+	const { work } = await t.start();
+	await settled(t.router, work.id);
+	t.omo.promptError = new OmoCommandError("prompt", "session_not_accepting");
+	t.omo.stateHook = () => later();
+	const { command: cancel } = await t.router.request(t.request("cancel", { work_id: work.id, reason: "stop" })) as { command: WorkCommand };
+	await settled(t.router, work.id);
+	expect(t.store.getWorkCommand(cancel.id)?.delivery).toBe("rejected");
+	expect(t.store.getWork(work.id)).toMatchObject({ status: "cancelled", statusReason: "reconcile_cancel_unreachable" });
+	expect(t.audit.filter((line) => line.verdict === "act")).toHaveLength(1);
+});
+
+test("reconcile (e): an unexpected session_closed without a report fails the work and a restart sends nothing", async () => {
+	const t = reconcileRig();
+	const { work, command } = await t.start();
+	await settled(t.router, work.id);
+	const sessionId = t.bound.at(-1)!.owner.sessionId;
+	later();
+	t.router.onEvent({ type: "session_closed", sessionId, reason: "error" });
+	await settled(t.router, work.id);
+	expect(t.store.getWork(work.id)).toMatchObject({ status: "failed", statusReason: "reconcile_session_closed" });
+	expect(unsettled(t.store, work.id)).toEqual([]);
+	expect(t.audit).toEqual([expect.objectContaining({ id: `reconcile:reconcile_session_closed:${command.id}`, verdict: "act", method: "state", ok: true })]);
+	const prompts = t.omo.count("prompt");
+	const router = t.restart(t.router);
+	await router.onStatus("ready");
+	await settled(router, work.id);
+	expect(t.omo.count("prompt")).toBe(prompts);
+	expect(t.store.getWork(work.id)?.status).toBe("failed");
+	expect(t.errors).toEqual([]);
+});
+
+test("reconcile (i): after a session_closed closure a new instruct reopens the session and is not closed again", async () => {
+	const t = reconcileRig();
+	const { work } = await t.start();
+	await settled(t.router, work.id);
+	const sessionId = t.bound.at(-1)!.owner.sessionId;
+	later();
+	t.router.onEvent({ type: "session_closed", sessionId, reason: "error" });
+	await settled(t.router, work.id);
+	expect(t.store.getWork(work.id)?.status).toBe("failed");
+	const opens = t.omo.count("open_session");
+	later();
+	const { command } = await t.router.request(t.request("send", { work_id: work.id, instructions: "again" })) as { command: WorkCommand };
+	await settled(t.router, work.id);
+	expect(t.omo.count("open_session")).toBe(opens + 1);
+	expect(t.store.getWorkCommand(command.id)?.delivery).toBe("accepted");
+	expect(t.store.getWork(work.id)?.status).toBe("submitted");
+	expect(t.audit).toHaveLength(1);
+});
+
+test("reconcile (f): a state read before the latest acceptance never counts as idle", async () => {
+	const t = reconcileRig();
+	const { work } = await t.start();
+	await settled(t.router, work.id);
+	await t.router.reconcile(work.id);
+	later();
+	await t.router.request(t.request("send", { work_id: work.id, instructions: "more" }));
+	await settled(t.router, work.id);
+	expect(t.alerts(work.id)).toEqual([]);
+	expect(t.audit).toEqual([]);
+});
+
+for (const event of [
+	{ type: "session_closed", reason: "handoff_parked" },
+	{ type: "session_parked", reason: "handoff_parked" },
+	{ type: "session_closed", reason: "generation_ended", synthetic: true },
+] as const) {
+	test(`reconcile (g): ${event.type}/${event.reason} on an idle unfinished work raises no alert and closes nothing`, async () => {
+		const t = reconcileRig();
+		const { work } = await t.start();
+		await settled(t.router, work.id);
+		later();
+		// An idle state read after acceptance: without the park this is the A2 (no report) evidence.
+		await t.router.reconcile(work.id);
+		const sessionId = t.bound.at(-1)!.owner.sessionId;
+		t.router.onEvent({ ...event, sessionId });
+		await settled(t.router, work.id);
+		expect(t.alerts(work.id)).toEqual([]);
+		expect(["completed", "failed", "cancelled"]).not.toContain(t.store.getWork(work.id)?.status);
+		expect(t.audit).toEqual([]);
+	});
+}
+
+test("reconcile (h): an agent_settled read after acceptance with no report asks main exactly once", async () => {
+	const t = reconcileRig();
+	const { work, command } = await t.start();
+	await settled(t.router, work.id);
+	const sessionId = t.bound.at(-1)!.owner.sessionId;
+	for (let i = 0; i < 2; i++) {
+		later();
+		t.router.onEvent({ type: "agent_settled", sessionId, reason: "stop" });
+		await t.router.reconcile(work.id);
+		await settled(t.router, work.id);
+	}
+	expect(t.alerts(work.id).map((u) => u.sourceKey)).toEqual([`reconcile:reconcile_confirm_no_report:${command.id}`]);
+	expect(t.audit).toEqual([expect.objectContaining({ verdict: "confirm", id: `reconcile:reconcile_confirm_no_report:${command.id}` })]);
+	expect(t.store.getWork(work.id)?.status).not.toBe("failed");
+});
+
+test("reconcile: active children keep an idle work and emit nothing", async () => {
+	const t = reconcileRig();
+	t.children.value = 2;
+	const { work } = await t.start();
+	await settled(t.router, work.id);
+	const sessionId = t.bound.at(-1)!.owner.sessionId;
+	later();
+	t.router.onEvent({ type: "agent_settled", sessionId, reason: "stop" });
+	await t.router.reconcile(work.id);
+	await settled(t.router, work.id);
+	later();
+	t.router.onEvent({ type: "session_closed", sessionId, reason: "error" });
+	await settled(t.router, work.id);
+	expect(t.alerts(work.id)).toEqual([]);
+	expect(t.store.getWork(work.id)?.status).not.toBe("failed");
+	expect(t.audit).toEqual([]);
+});
+
+test("reconcile: without a children source close rows stay unknown and keep", async () => {
+	const t = reconcileRig();
+	t.children.value = null;
+	const { work } = await t.start();
+	await settled(t.router, work.id);
+	later();
+	t.router.onEvent({ type: "session_closed", sessionId: t.bound.at(-1)!.owner.sessionId, reason: "error" });
+	await settled(t.router, work.id);
+	expect(t.store.getWork(work.id)?.status).toBe("unknown");
+	expect(t.audit).toEqual([]);
+});
+
+test("reconcile (T2): a restart whose reconcile is refused still dispatches and asks main about an unreachable session", async () => {
+	const t = reconcileRig();
+	t.omo.promptError = new Error("socket_lost");
+	const { work, command } = await t.start();
+	await settled(t.router, work.id);
+	t.omo.promptError = null;
+	t.omo.openError = new OmoCommandError("open_session", "session_file_corrupt");
+	const router = t.restart(t.router);
+	await router.onStatus("ready");
+	await settled(router, work.id);
+	expect(t.alerts(work.id).map((u) => u.sourceKey)).toEqual([`reconcile:reconcile_confirm_unreachable:${command.id}`]);
+	expect(t.store.getWork(work.id)?.status).not.toBe("failed");
 });
