@@ -300,7 +300,7 @@ Trash executor `src/housekeeping/trash.ts`: test-only env `ZGW_TRASH_BIN` (never
   QA scenarios: as bug 282 todo 5. Evidence .omo/evidence/housekeeping/task-12.md
   Commit: Y | feat(i18n): label reconcile work reasons (bug 282)
 
-- [ ] 13. Web "정리" screen for both roles
+- [x] 13. Web "정리" screen for both roles
   Recommended task executor category: visual-engineering
   What to do / Must NOT do: Update web/gc.js (+ gc.d.ts), web/app.js:4294-4380, web/index.html:256 area, web/i18n ko/en: call /api/housekeeping; two groups 상태 정리 / 회수 with counts; reconcile rows read-only with note "main이 확인을 요청합니다"; gc rows selectable; info-only rows disabled; irreversible badge for docker-image; select-all/tooltip behaviour of improvements 142/143 kept; "기록 보기" shows last 20 audit lines. Natural polite Korean / natural English. Browser QA order: Aside CLI (`aside exec`/`aside repl`, never `aside help`) -> BrowserSkill -> owned headless Chrome with --mute-audio; own background tabs only, closed after.
   Closes: GAP-6
@@ -310,7 +310,7 @@ Trash executor `src/housekeeping/trash.ts`: test-only env `ZGW_TRASH_BIN` (never
   QA scenarios: happy - select-all + clean moves fixture backups to Trash, list refreshes; failure - build cache row cannot be selected. Evidence .omo/evidence/housekeeping/task-13.md (+ png)
   Commit: Y | feat(web): show housekeeping roles in settings cleanup
 
-- [ ] 14. Restart contract test (bug 282 todo 6 + housekeeping)
+- [x] 14. Restart contract test (bug 282 todo 6 + housekeeping)
   Recommended task executor category: deep-low
   What to do / Must NOT do: Execute .omo/plans/submitted-work-gc.md todo 6 (scenarios A-C) in test/contract/housekeeping.contract.test.ts, plus scenario D: isolated npm-kind gateway (run the code from `<home>/generations/<id>/` so `installKind` in src/runtime/install-kind.ts returns npm) with an old fixture backup, an old rpc daemon made for the real rpc-host-gc.ts (detached ppid 1 script at `<home>/omo/<old>/.../host-lifecycle.js` while `omo/current` points to another folder) and a fixture orphan test process -> restart -> daemon and orphan received SIGTERM automatically, backup still present (operator collector), audit has the auto lines; then POST clean picks the backup -> it is in `<temp>/Trash` (gateway started with `ZGW_TRASH_BIN` pointing at a fake script that moves the path into `<temp>/Trash`), audit line ok with method `trash`. Scenario D runs only on macOS: `test.if(process.platform === "darwin")` (as test/contract/schema-update-handoff.contract.test.ts:115), because the ppid-1 orphan and ps-based rpc-daemon checks are macOS-specific; scenarios A-C run on every platform.
   Closes: GAP-2, GAP-6
@@ -320,7 +320,7 @@ Trash executor `src/housekeeping/trash.ts`: test-only env `ZGW_TRASH_BIN` (never
   QA scenarios: happy A, D; failure C (must not close). Evidence .omo/evidence/housekeeping/task-14.md
   Commit: Y | test(contract): restart housekeeping of works and resources
 
-- [ ] 15. Mutation guards
+- [x] 15. Mutation guards
   Recommended task executor category: deep-low
   What to do / Must NOT do: Add guard files test/unit/housekeeping-engine.guards.ts, housekeeping-collectors.guards.ts, reconcile-work.guards.ts, reconcile-store.guards.ts AND one suite per guard file test/mutation/{housekeeping-engine,housekeeping-collectors,reconcile-work,reconcile-store}.test.ts using test/mutation/gc.test.ts as the template (scripts/mutation-run.ts only runs test/mutation/*.test.ts) targeting src/housekeeping/** and `Store.closeByReconcile`. At least 20% of all new test cases from todos 1-14 are guard cases. Equivalent mutants only with a concrete reason. Must NOT raise per-mutant limits.
   Closes: GAP-1, GAP-2 (proof)
@@ -330,7 +330,7 @@ Trash executor `src/housekeeping/trash.ts`: test-only env `ZGW_TRASH_BIN` (never
   QA scenarios: happy - all killed; failure - deliberately weakened guard lets a mutant survive and the run fails (then restored). Evidence .omo/evidence/housekeeping/mutation.md
   Commit: Y | test(mutation): guard housekeeping and reconcile
 
-- [ ] 16. Docs, CHANGELOG, patch notes
+- [x] 16. Docs, CHANGELOG, patch notes
   Recommended task executor category: writing
   What to do / Must NOT do: docs/operator.md + docs/operator.ko.md same commit: section "Housekeeping / 정리" (roles, collectors table, confirmation, Trash, audit file, no timers, Docker irreversible); docs/task-routing-design.md:238 per bug 282 todo 8; README.md/README.ko.md if they mention /api/gc; CHANGELOG.md Unreleased entries; docs/patch-notes-next.md: improvement 66 decisions 1-7 recorded with the answers above and status, bug 282 status, and a new bug entry for E-2 (permanent rmSync deletion) with the next unused number checked against latest dev. Orchestrator owns CHANGELOG/patch-notes edits.
   Closes: GAP-7
@@ -342,10 +342,10 @@ Trash executor `src/housekeeping/trash.ts`: test-only env `ZGW_TRASH_BIN` (never
 
 ## Final verification wave
 > Runs in parallel after ALL todos. ALL must APPROVE. Surface results and wait for the user's explicit okay before declaring complete.
-- [ ] F1. Plan compliance audit
-- [ ] F2. Code quality review
-- [ ] F3. Real manual QA (isolated gateway: contract scenarios A-D through the real API and web "정리"; Aside CLI first, then BrowserSkill, then owned headless Chrome with --mute-audio)
-- [ ] F4. Ideal-state fidelity
+- [x] F1. Plan compliance audit
+- [x] F2. Code quality review
+- [x] F3. Real manual QA (isolated gateway: contract scenarios A-D through the real API and web "정리"; Aside CLI first, then BrowserSkill, then owned headless Chrome with --mute-audio)
+- [x] F4. Ideal-state fidelity
 
 ## Commit strategy
 One commit per todo on `feat/housekeeping` from latest dev, author owen-ever <215776236+owen-ever@users.noreply.github.com>, no Co-authored-by. This plan supersedes .omo/plans/submitted-work-gc.md (keep the file as the normative role-A reference; do not execute it separately). Before dev merge: merge latest dev, `test:all` and `test:mutation` (fresh seed) in clean env, security check zero findings. dev merge only when the operator decides; no PR/npm/production update without separate permission.
