@@ -220,7 +220,7 @@ Trash executor `src/housekeeping/trash.ts`: test-only env `ZGW_TRASH_BIN` (never
   QA scenarios: happy - fake orphan gets SIGTERM; failure - process whose temp path still exists untouched. Evidence .omo/evidence/housekeeping/task-4.md
   Commit: Y | feat(housekeeping): stop orphaned test processes (bug 65 type)
 
-- [ ] 5. API, event triggers and doctor
+- [x] 5. API, event triggers and doctor
   Recommended task executor category: deep-low
   What to do / Must NOT do: In src/main.ts build one engine with the registry; routes /api/housekeeping, /api/housekeeping/clean, /api/housekeeping/audit; keep /api/gc and /api/gc/clean as adapters (old shapes; `counts` limited to the six old kinds). `scan("update_end")`: hook at the update completion record next to src/update/handoff-system.ts:211-213; if no in-process point exists, the post-update gateway start covers it (same collectors) - record which in evidence. Triggers: `scan("start")` once after the gateway is ready; `scan("update_end")` where update completion is recorded (grep the update finish point in src/update/); `scan("web_open")` on GET /api/housekeeping (`?trigger=doctor` runs `scan("doctor")`; any other value -> 400 `bad_trigger`); doctor calls GET /api/housekeeping?trigger=doctor and prints counts per role. Must NOT add timers; must NOT notify chat at night (no notify for gc role at all; only audit + web count).
   Closes: GAP-6, IS-10
@@ -290,7 +290,7 @@ Trash executor `src/housekeeping/trash.ts`: test-only env `ZGW_TRASH_BIN` (never
   QA scenarios: as bug 282 todo 4. Evidence .omo/evidence/housekeeping/task-11.md
   Commit: Y | feat(work): run evidence reconcile on work events (bug 282)
 
-- [ ] 12. Reconcile labels (bug 282 todo 5)
+- [x] 12. Reconcile labels (bug 282 todo 5)
   Recommended task executor category: quick
   What to do / Must NOT do: Execute .omo/plans/submitted-work-gc.md todo 5 with `reconcile_*` keys.
   Closes: GAP-2
