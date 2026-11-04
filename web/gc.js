@@ -56,7 +56,9 @@ export function formatAge(ms) {
 
 // A reason is either a sentence the gateway already wrote in the UI language (the six old kinds) or a code of a newer
 // collector (`old_tag`, `reconcile_confirm_no_report`); a code the dictionary does not know is shown as written.
+// `kept:<why>` (a picked item a rule now keeps, in a failed clean or the log) reads as the kept line with the label of <why>.
 export function reasonLabel(reason) {
+	if (reason.startsWith("kept:")) return t("gc.keptReason", { why: reasonLabel(reason.slice("kept:".length)) });
 	return REASON_LABELS[reason] ?? reason;
 }
 
