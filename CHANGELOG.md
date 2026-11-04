@@ -7,6 +7,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 - Docs: recorded bug 282 in docs/patch-notes-next.md (a cleared unfinished work card returns to the status board after every gateway update/restart). No code change; no compatibility impact.
 - Docs: recorded bug 283 in docs/patch-notes-next.md (the web chat header's "definition changed" control starts a new session when selected, but looks like a status badge and explains itself only on mouse hover, so an edited agent definition can stay unapplied). No code change; no compatibility impact.
 - Docs: recorded bug 284 in docs/patch-notes-next.md (in a web agent conversation, the reply bubbles' name and avatar and the sidebar profile show Zig, the main agent, instead of the agent's own name and icon; first fix the bubble name, then the profile and avatar; main keeps the Zig profile). No code change; no compatibility impact.
+- Docs: recorded bug 285 in docs/patch-notes-next.md (uploading only knowledge files and saving an agent still shows "applies from the next session", although knowledge files are read right away and never mark the definition as changed; linked with bug 283). No code change; no compatibility impact.
 
 ## 1.0.0-beta.3 - 2026-11-04
 
