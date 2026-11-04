@@ -134,8 +134,12 @@ at the same depth follow their input order.
 Unfinished, invalid or unsupported blocks remain visible as source. When a streamed
 block becomes complete and valid, chat can render it. Diagram text cannot run
 scripts, load URLs or read files. An older client displays the code block instead.
-The concise per-request instruction asks for a diagram only when it helps explain
-a flow or structure; it does not require diagrams in every reply.
+The per-request instruction says that people understand faster when they can see it.
+When a reply explains a flow (order, steps, state changes), a structure (components
+and their relations) or a cause and its result, the agent adds a diagram in this
+`zigmini-diagram` format. Other replies do not require a diagram. When a reply
+compares or summarizes several items by the same criteria (for example current
+state, problem, fix direction), the agent uses a table.
 
 #### Images
 
