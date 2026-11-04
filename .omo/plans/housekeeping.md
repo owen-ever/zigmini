@@ -280,7 +280,7 @@ Trash executor `src/housekeeping/trash.ts`: test-only env `ZGW_TRASH_BIN` (never
   QA scenarios: as bug 282 todo 3. Evidence .omo/evidence/housekeeping/task-10.md
   Commit: Y | fix(watch): stop showing admission-failed commands as running (bug 282)
 
-- [ ] 11. Reconcile wiring and collector registration (bug 282 todo 4)
+- [x] 11. Reconcile wiring and collector registration (bug 282 todo 4)
   Recommended task executor category: deep-low
   What to do / Must NOT do: Execute .omo/plans/submitted-work-gc.md todo 4 exactly (WorkRouter `collect`/`reconcileWork`, triggers T1-T4, children option, all acceptance cases (a)-(i)). Additionally register collector `reconcile-work` (src/housekeeping/collectors/reconcile-work.ts) whose `find` lists unfinished works with a pending confirm alert or a closure in the last scan (read through WorkRouter), `act` is never called by the engine for operator selection (confirmation operator_via_main; POST clean with a reconcile id returns it in `failed` with error `confirm_through_main`); every reconcile closure and confirm alert also appends an audit line (actor `reconcile`).
   Closes: GAP-2, GAP-4
