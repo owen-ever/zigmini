@@ -26,7 +26,6 @@ export let STALE_TITLE = t("agents.stale.title");
 export let DELETE_HINT = t("agents.delete.hint");
 export let EMPTY_AGENTS_LINE = t("agents.empty.list");
 export let EMPTY_TRASH_LINE = t("agents.empty.trash");
-export let EMPTY_FILES_LINE = t("agents.empty.files");
 
 function originLabels() {
 	return Object.freeze({ package: t("agents.origin.package"), defaults: t("agents.origin.defaults"), agent: t("agents.origin.agent"), none: t("agents.origin.none") });
@@ -39,7 +38,6 @@ onLanguageChange(() => {
 	DELETE_HINT = t("agents.delete.hint");
 	EMPTY_AGENTS_LINE = t("agents.empty.list");
 	EMPTY_TRASH_LINE = t("agents.empty.trash");
-	EMPTY_FILES_LINE = t("agents.empty.files");
 });
 
 /**
@@ -612,12 +610,12 @@ export function previewRequest(state) {
 /**
  * The box's state after the gateway answered: a valid answer brings the merged fields a save of that text would apply;
  * text the gateway refuses gives `unavailable` (the box shows a line, never a guess); a failed request or an unreadable
- * answer keeps the last valid fields, if any.
+ * answer gives `failed` - the current text was not evaluated, so no older answer is shown as if it were (todo 12 fix 4).
  */
-export function previewState(last, answer) {
+export function previewState(answer) {
 	if (isObject(answer) && answer.valid === true && isObject(answer.fields)) return { status: "ready", fields: answer.fields };
 	if (isObject(answer) && answer.valid === false) return { status: "unavailable", fields: null };
-	return last.status === "ready" ? { status: "ready", fields: last.fields } : { status: "unavailable", fields: null };
+	return { status: "failed", fields: null };
 }
 
 /** What a definition inherits before its own values: the registry's package defaults with defaults.md over them (what the rows show). */
@@ -824,19 +822,25 @@ function cryptoRandom() {
  * `save` is called once with that state. A save that returns a promise holds the wire until it settles: a state whose
  * quiet period ends meanwhile waits and goes out after the answer (never two requests at once, so an older answer cannot
  * land after a newer one), and a change meanwhile supersedes it and restarts the quiet period. `flush()` saves a pending
- * state at once (or queues it behind the wire); `stop()` drops what waits and resolves once the wire is clear; `idle`
- * resolves the same way without dropping anything. The scheduler is injected so tests count calls exactly.
+ * state at once, or behind the wire: a flushed state goes out whatever is touched afterwards (the screen that owned it is
+ * closing, and a later screen's states are its own - todo 18 fix). `stop()` drops what waits and resolves once the wire is
+ * clear; `idle` resolves the same way without dropping anything. The scheduler is injected so tests count calls exactly.
  */
 export function createDraftAutosave(save, { delayMs = DRAFT_DELAY_MS, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (handle) => clearTimeout(handle) } = {}) {
 	let handle = null;
 	let latest = null;
 	let queued = false;
 	let inflight = null;
+	const flushed = [];
 	const send = (state) => {
 		const result = save(state);
 		if (typeof result?.then !== "function") return;
 		inflight = Promise.resolve(result).then(() => undefined, () => undefined).then(() => {
 			inflight = null;
+			if (flushed.length > 0) {
+				send(flushed.shift());
+				return;
+			}
 			if (!queued) return;
 			queued = false;
 			const next = latest;
@@ -865,7 +869,12 @@ export function createDraftAutosave(save, { delayMs = DRAFT_DELAY_MS, setTimer =
 		flush() {
 			if (handle === null) return false;
 			clearTimer(handle);
-			fire();
+			handle = null;
+			const state = latest;
+			latest = null;
+			queued = false;
+			if (inflight !== null) flushed.push(state);
+			else send(state);
 			return true;
 		},
 		stop() {
@@ -875,7 +884,7 @@ export function createDraftAutosave(save, { delayMs = DRAFT_DELAY_MS, setTimer =
 			queued = false;
 			return inflight ?? Promise.resolve();
 		},
-		get pending() { return handle !== null || queued; },
+		get pending() { return handle !== null || queued || flushed.length > 0; },
 		get idle() { return inflight ?? Promise.resolve(); },
 	};
 }
@@ -926,6 +935,92 @@ export function restoreOutcome(status, body) {
 	if (status >= 200 && status < 300) return isObject(body) ? { kind: "restored", detail: body } : { kind: "error", message: errorLine(null, status) };
 	if (status === 409 && isObject(body) && body.error === "exists") return { kind: "conflict", id: typeof body.id === "string" ? body.id : "" };
 	return { kind: "error", message: errorLine(body, status) };
+}
+
+/** The gateway's upload limit (src/media.ts MEDIA_MAX_BYTES); the web refuses a larger file before any request (agent-ux todo 14). */
+export const UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
+
+let uploadKeys = 0;
+
+/**
+ * The upload queue of the files the user picked or dropped (agent-ux todo 14): one row per file with its progress and
+ * state. A file the gateway would refuse (over the limit, empty, or without a name) fails here at once and is never sent.
+ */
+export function uploadRows(files) {
+	if (!files || typeof files.length !== "number") return [];
+	return Array.from(files, (file) => {
+		const name = typeof file?.name === "string" ? file.name : "";
+		const size = typeof file?.size === "number" && Number.isFinite(file.size) ? file.size : 0;
+		const error = size > UPLOAD_MAX_BYTES ? "too_large" : size <= 0 ? "missing_file" : !name || name.startsWith(".") || /[/\\\0]/.test(name) ? "invalid_filename" : null;
+		uploadKeys += 1;
+		return { key: `u${uploadKeys}`, file, name, size, status: error ? "failed" : "waiting", progress: 0, error, errorLine: error ? uploadErrorLine(error) : null, savedName: null };
+	});
+}
+
+/** The sentence for a refused upload: the gateway's code, or the web's own size check with the limit. */
+export function uploadErrorLine(code) {
+	if (code === "too_large") return t("agents.upload.tooLarge", { max: formatBytes(UPLOAD_MAX_BYTES) });
+	const key = `agents.error.${code}`;
+	const line = t(key);
+	return line === key ? t("agents.error.rejected") : line;
+}
+
+/**
+ * The create screen's queue (agent-ux todo 18): the same rows, but `queued` instead of `waiting`, so nextUpload never sends
+ * them - the definition does not exist yet. uploadsAfterCreate turns them into waiting rows once the gateway answered with an id.
+ */
+export function queuedUploadRows(files) {
+	return uploadRows(files).map((row) => (row.status === "waiting" ? { ...row, status: "queued" } : row));
+}
+
+/** What the draft keeps of the queue: names and sizes of the files that would be uploaded, never the files (todo 11, 18). */
+export function draftFileList(rows) {
+	return rows.filter((row) => row.status === "queued").map((row) => ({ name: row.name, size: row.size }));
+}
+
+/** After the create request: the new agent's id and the queue as waiting rows, or null when the answer carries no id or nothing is queued. */
+export function uploadsAfterCreate(body, rows) {
+	const id = isObject(body) && typeof body.id === "string" && body.id ? body.id : null;
+	if (id === null || !Array.isArray(rows) || !rows.some((row) => row.status === "queued")) return null;
+	return { id, rows: rows.map((row) => (row.status === "queued" ? { ...row, status: "waiting" } : row)) };
+}
+
+/** The first row still waiting (uploads go one by one, in order); null when nothing waits. */
+export function nextUpload(rows) {
+	return rows.find((row) => row.status === "waiting") ?? null;
+}
+
+/** The rows with one row changed: a new state, its progress (0..1) and, when done, the name the gateway saved it under. */
+export function advanceUpload(rows, key, patch) {
+	return rows.map((row) => {
+		if (row.key !== key) return row;
+		const status = patch.status ?? row.status;
+		const progress = status === "done" ? 1 : status === "failed" || status === "waiting" ? 0 : typeof patch.progress === "number" ? Math.min(1, Math.max(0, patch.progress)) : row.progress;
+		const error = status === "failed" ? patch.error ?? row.error ?? "rejected" : null;
+		return { ...row, status, progress, error, errorLine: status === "failed" ? patch.errorLine ?? uploadErrorLine(error) : null, savedName: status === "done" ? patch.savedName ?? row.name : row.savedName };
+	});
+}
+
+/** A failed upload back in the queue; a file the web itself refused (too large, empty, bad name) stays failed, since sending it would fail the same way. */
+export function retryUpload(rows, key) {
+	return rows.map((row) => (row.key === key && row.status === "failed" && !(row.error === "too_large" && row.size > UPLOAD_MAX_BYTES) && row.error !== "missing_file" && row.error !== "invalid_filename"
+		? { ...row, status: "waiting", progress: 0, error: null, errorLine: null } : row));
+}
+
+export function uploadSummary(rows) {
+	const count = (status) => rows.filter((row) => row.status === status).length;
+	const uploading = count("uploading");
+	const waiting = count("waiting");
+	return { total: rows.length, done: count("done"), failed: count("failed"), waiting, uploading, active: uploading > 0 || waiting > 0 };
+}
+
+/** The state text of one row: 대기, 만들기 뒤 올립니다, 올리는 중 N%, 완료, or 실패 with its reason. */
+export function uploadStateLine(row) {
+	if (row.status === "queued") return t("agents.upload.state.queued");
+	if (row.status === "uploading") return t("agents.upload.state.uploading", { percent: Math.round(row.progress * 100) });
+	if (row.status === "done") return t("agents.upload.state.done");
+	if (row.status === "failed") return t("agents.upload.state.failed", { reason: row.errorLine ?? uploadErrorLine(row.error) });
+	return t("agents.upload.state.waiting");
 }
 
 export function filesPath(id) {
@@ -986,6 +1081,9 @@ const ERROR_LINES = Object.freeze({
 	file_exists: "agents.error.file_exists",
 	exists: "agents.error.exists",
 	invalid_trash_entry: "agents.error.invalid_trash_entry",
+	file_not_deletable: "agents.error.file_not_deletable",
+	file_not_found: "agents.error.file_not_found",
+	invalid_path: "agents.error.invalid_path",
 	forbidden: "agents.error.forbidden",
 	method_not_allowed: "agents.error.method_not_allowed",
 });
@@ -1128,14 +1226,97 @@ export function trashRows(entries) {
 	});
 }
 
-/** Knowledge file rows, folders first within each folder, with a size label; `source/` files are the ones the web uploads. */
+const KNOWLEDGE_AREAS = Object.freeze(["source", "outputs", "notes", "memory", "other"]);
+
+/** The area of a knowledge path: the gateway's `area` field, or read from the path for an older gateway's answer. */
+function knowledgeArea(path, area) {
+	if (KNOWLEDGE_AREAS.includes(area)) return area;
+	if (path === "MEMORY.md") return "memory";
+	const top = path.split("/")[0];
+	return top === "source" || top === "outputs" || top === "notes" ? top : "other";
+}
+
+/** Knowledge file rows, folders first within each folder, with a size label and their area; `source/` files are the ones the web uploads. */
 export function fileRows(entries) {
 	if (!Array.isArray(entries)) return [];
 	const rows = entries.filter((e) => typeof e?.path === "string").map((e) => ({
 		path: e.path, type: e.type === "directory" ? "directory" : "file", size: typeof e.size === "number" ? e.size : 0,
 		depth: e.path.split("/").length - 1, name: e.path.slice(e.path.lastIndexOf("/") + 1),
 		label: e.type === "directory" ? t("agents.file.folder") : formatBytes(typeof e.size === "number" ? e.size : null),
-		source: e.path === "source" || e.path.startsWith("source/"),
+		source: e.path === "source" || e.path.startsWith("source/"), area: knowledgeArea(e.path, e.area),
+		modifiedAt: typeof e.modifiedAt === "string" ? e.modifiedAt : null,
 	}));
 	return rows.sort((a, b) => a.path.localeCompare(b.path, "ko"));
+}
+
+/** A source/ or outputs/ file can be downloaded (agent-ux todo 17); the gateway serves the todo 2 download route for them. */
+export function downloadable(row) {
+	return row.type === "file" && (row.area === "source" || row.area === "outputs");
+}
+
+export function downloadPath(id, path) {
+	return `${filesPath(id)}/download?path=${encodeURIComponent(path)}`;
+}
+
+/** A file's modified time in the UI locale, or nothing when the gateway sent none. */
+export function modifiedLabel(modifiedAt, locale) {
+	const ms = typeof modifiedAt === "string" ? Date.parse(modifiedAt) : Number.NaN;
+	return Number.isNaN(ms) ? "" : new Date(ms).toLocaleString(locale, { dateStyle: "short", timeStyle: "short" });
+}
+
+/** Whether an ended turn belongs to the agent whose editor is open, so its files (the outputs the answer wrote) are read again. */
+export function turnEndRefreshes(editor, conv) {
+	return editor?.kind === "agent" && typeof editor.convId === "string" && editor.convId === conv;
+}
+
+/**
+ * The rows by screen block (agent-ux todo 15): 올린 자료 (source/), 결과물 (outputs/) and 기록 (MEMORY.md, then notes/). The top
+ * folders are the headings, so they are not rows, and depth counts under them; paths outside the three areas are left out.
+ */
+export function fileAreas(rows) {
+	const under = (area) => rows.filter((row) => row.area === area && row.path !== area).map((row) => ({ ...row, depth: row.depth - 1 }));
+	return { source: under("source"), outputs: under("outputs"), notes: [...rows.filter((row) => row.area === "memory"), ...under("notes")] };
+}
+
+/** The status line after uploads (bug 285): one file or a count, that the agent uses them at once, and every name the gateway changed. */
+export function uploadedLine(saved) {
+	if (saved.length === 0) return "";
+	const line = saved.length === 1 ? t("agents.uploaded.one", { name: saved[0].name }) : t("agents.uploaded.many", { count: saved.length });
+	const renamed = saved.filter((file) => file.savedName !== file.name).map((file) => t("agents.uploaded.renamed", { saved: file.savedName }));
+	return [line, ...renamed].join(" ");
+}
+
+/** Only a regular file under source/ or outputs/ can be deleted (what the gateway accepts, agent-ux todo 16); MEMORY.md, notes/, folders and lock files never. */
+export function deletableFile(row) {
+	return row.type === "file" && (row.area === "source" || row.area === "outputs") && row.path !== row.area && !row.name.endsWith(".lock");
+}
+
+export function fileDeleteRequest(id, path) {
+	return { method: "POST", path: `${filesPath(id)}/delete`, headers: { "content-type": "application/json" }, body: JSON.stringify({ path }) };
+}
+
+export function fileTrashPath(id) {
+	return `${filesPath(id)}/trash`;
+}
+
+export function fileRestoreRequest(id, entry) {
+	return { method: "POST", path: `${fileTrashPath(id)}/${encodeURIComponent(entry)}/restore` };
+}
+
+/** The deleted files of an agent as the gateway lists them (newest first): the archive entry, the original path, its size and when it was deleted. */
+export function fileTrashRows(entries) {
+	if (!Array.isArray(entries)) return [];
+	return entries.filter((e) => isObject(e) && typeof e.entry === "string" && typeof e.path === "string").map((e) => ({
+		entry: e.entry, path: e.path, name: e.path.slice(e.path.lastIndexOf("/") + 1), area: knowledgeArea(e.path, undefined),
+		size: typeof e.size === "number" ? e.size : 0, label: formatBytes(typeof e.size === "number" ? e.size : null), deletedAt: typeof e.deletedAt === "string" ? e.deletedAt : null,
+	}));
+}
+
+export function fileTrashLabel(count) {
+	return t("agents.files.trash", { count });
+}
+
+/** The 기록 block's last daily note line: the date of the newest notes/daily file the gateway found, or that there is none yet. */
+export function lastDailyLine(lastDaily) {
+	return typeof lastDaily === "string" && lastDaily ? t("agents.lastDaily", { date: lastDaily }) : t("agents.lastDaily.none");
 }

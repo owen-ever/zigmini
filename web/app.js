@@ -47,11 +47,11 @@ import { createAppDownload } from "./app-download.js";
 import { setupNotificationSettings } from "./notifications.js";
 import { AUDIT_LINES, auditView, cleanRequest, cleanResultLine, formatBytes, gcView, HOUSEKEEPING_AUDIT_PATH, HOUSEKEEPING_CLEAN_PATH, HOUSEKEEPING_PATH, selectAllState, selectAllTarget } from "./gc.js";
 import {
-	applyAgentApplied, applyAgentUpdate, capabilities, clearField, cloneRequest, createDraftAutosave, DEFAULTS_PATH, DELETE_HINT, deleteEnabled, deleteRequest, discardDraftRequest, draftLoadRequest,
-	draftRequest, draftRows, DRAFTS_PATH, editorRows, editorState,
-	EMPTY_FILES_LINE, EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileRows, filesPath, headerView, mainConversations, newDraftId, PREVIEW_DELAY_MS, previewRequest, previewState, shownConversation, AGENTS_PATH,
+	advanceUpload, applyAgentApplied, applyAgentUpdate, capabilities, clearField, cloneRequest, createDraftAutosave, DEFAULTS_PATH, DELETE_HINT, deletableFile, deleteEnabled, deleteRequest, discardDraftRequest, downloadable, downloadPath, draftLoadRequest,
+	draftFileList, draftRequest, draftRows, DRAFTS_PATH, editorRows, editorState, fileDeleteRequest, fileRestoreRequest, fileTrashLabel, fileTrashPath, fileTrashRows, modifiedLabel, nextUpload, queuedUploadRows, retryUpload, turnEndRefreshes, UPLOAD_MAX_BYTES, uploadRows, uploadsAfterCreate, uploadStateLine,
+	EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileAreas, fileRows, filesPath, headerView, lastDailyLine, mainConversations, newDraftId, PREVIEW_DELAY_MS, previewRequest, previewState, shownConversation, AGENTS_PATH,
 	restoreOutcome, restoreRequest, roleGuideItems, saveErrorLine, saveOutcome, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, staleNotice, TRASH_PATH, trashRows,
-	unchangedSource, validateEditor, widgetValue,
+	unchangedSource, uploadedLine, validateEditor, widgetValue,
 } from "./agents.js";
 import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
 import { canRestoreHeld, completeDetail, createAllowedValues, createSecurityBaseline, createSecurityInbox, repoAllowed, repoScopeBlock } from "./security-inbox.js";
@@ -1572,6 +1572,8 @@ function onServerEvent(e, generation, statusGeneration) {
 			state.running.delete(e.conv);
 			renderInterrupt();
 			renderAgentGroup();
+			// An open editor of this conversation's agent reads its files again: the outputs the answer wrote (agent-ux todo 17).
+			if (turnEndRefreshes(agentView.editor, e.conv)) void refreshKnowledgeAfterTurn(agentView.editor.id);
 			// A report-only turn names its published message (report_event_seq); user turns keep the last answer.
 			const speech = e.conv === state.current ? speechTextForTurn(e.data, tts.lastText.get(e.conv), (seq) => tts.finals.get(`${e.conv}/${seq}`)) : null;
 			if (tts.enabled && speech) speakSummary(speech);
@@ -4676,18 +4678,29 @@ const agentEls = {
 	toggle: $("toggle-agents"), el: $("agents"), close: $("agents-close"), title: $("agents-title"), status: $("agents-status"), body: $("agents-body"),
 	nav: { list: $("agents-nav-list"), defaults: $("agents-nav-defaults"), trash: $("agents-nav-trash") },
 };
-const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], preview: { status: "loading", fields: null, seq: 0, pending: false } };
+// `preview` is the can/cannot box's state (todo 12: the gateway's evaluation of the editor's text, its request sequence and
+// whether an answer is pending); `uploads` holds every agent's upload queue by id (the files picked for its source/ folder,
+// agent-ux todo 14) and `uploading` the ids whose runner is active: a queue keeps going out when another editor opens and a
+// second editor's queue starts at once (review fix B1); `lastDaily` is the open agent's newest daily note date from its detail
+// (todo 15); `fileTrash` its deleted files, `fileConfirm` the path whose in-row delete confirmation is open and `fileTrashOpen`
+// the disclosure state (todo 16). The files picked on a create screen live on that screen's editor state (`pendingUploads`,
+// todo 18 fix): the create request and the draft autosave take them from the state they were given, never from another screen.
+const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], preview: { status: "loading", fields: null, seq: 0, pending: false }, uploads: new Map(), uploading: new Set(), lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false };
 // The create screen's autosave (todo 11): one PUT per quiet period with the latest editor state, one request on the wire at a time.
 const draftAutosave = createDraftAutosave(saveDraft);
 // The capability preview (todo 12): the gateway evaluates the editor's current text; the same controller keeps one request on the wire and sends the latest state after it.
 const capabilityPreview = createDraftAutosave(requestPreview, { delayMs: PREVIEW_DELAY_MS });
 
-/** Every editor change lands here: the state is replaced, a new agent's draft autosave is touched (todo 11), and the box asks the gateway again (todo 12). */
+/**
+ * Every editor change lands here: the state is replaced, a new agent's draft autosave is touched (todo 11), and the box asks
+ * the gateway again (todo 12). The edit moves the preview sequence on (todo 12 fix 4): an answer still on the wire belongs to
+ * older text and is dropped when it lands, and the box stays busy until the answer for this text arrives.
+ */
 function commitEditor(next) {
 	agentView.editor = next;
 	if (next.kind === "new" && next.draftId) draftAutosave.touch(next);
 	if (next.kind === "defaults") return;
-	agentView.preview = { ...agentView.preview, pending: true };
+	agentView.preview = { ...agentView.preview, seq: agentView.preview.seq + 1, pending: true };
 	document.getElementById("pe-capabilities")?.setAttribute("aria-busy", "true");
 	capabilityPreview.touch(next);
 }
@@ -4695,8 +4708,9 @@ function commitEditor(next) {
 /**
  * The can/cannot box at the top of an agent's editor (agent-ux todo 12): two columns from the gateway's own evaluation of
  * the editor's current text (POST /api/agents/preview; web/agents.js capabilities), each line with its detail as the
- * tooltip. Until the first answer it says it is checking; text the gateway refuses shows a line instead of a guess; while
- * a newer answer is pending the last valid one stays, marked busy.
+ * tooltip. Until the first answer it says it is checking; text the gateway refuses shows a line instead of a guess, and so
+ * does a request that brought no answer (the gateway could not be reached); while a newer answer is pending the last valid
+ * one stays, marked busy.
  */
 function renderCapabilities() {
 	const preview = agentView.preview;
@@ -4711,7 +4725,7 @@ function renderCapabilities() {
 		const line = document.createElement("p");
 		line.className = "pe-cap-line";
 		line.id = "pe-cap-line";
-		line.textContent = t(preview.status === "loading" ? "agents.cap.loading" : "agents.cap.unavailable");
+		line.textContent = t(preview.status === "loading" ? "agents.cap.loading" : preview.status === "failed" ? "agents.cap.failed" : "agents.cap.unavailable");
 		box.append(line);
 		return box;
 	}
@@ -4746,8 +4760,9 @@ function refreshCapabilities() {
 /**
  * POST the editor's text for the box. While the request is on the wire the box keeps its last valid answer, marked busy
  * (marked here too, since the controller sends a queued state right after an answer cleared the mark). The answer is
- * applied only while it is the newest request of the open editor: a later request, a view change or a save answer moves
- * the sequence on and the older answer is dropped.
+ * applied only while it is the newest request of the open editor for its current text: a later request, an edit, a view
+ * change or a save answer moves the sequence on and the older answer is dropped, the box staying busy for the request that
+ * follows. A request that brought no answer leaves the box `failed` (todo 12 fix 4), never an older answer marked ready.
  */
 async function requestPreview(state) {
 	const load = agentView.load;
@@ -4761,7 +4776,7 @@ async function requestPreview(state) {
 		answer = null;
 	}
 	if (load !== agentView.load || seq !== agentView.preview.seq) return;
-	agentView.preview = { ...previewState(agentView.preview, answer), seq, pending: false };
+	agentView.preview = { ...previewState(answer), seq, pending: false };
 	refreshCapabilities();
 }
 
@@ -4781,7 +4796,10 @@ async function saveDraft(state) {
 	const current = () => agentView.editor?.draftId === state.draftId;
 	if (current()) setDraftStatus(t("agents.draft.saving"), "");
 	try {
-		await agentApi(draftRequest(state, state.draftFiles ?? []));
+		// The draft lists the queued files of the state being saved by name and size (todo 18): a deferred state still carries its own
+		// files once another screen is open; a reopened draft keeps the names it had until new files are picked.
+		const files = state.pendingUploads?.length ? draftFileList(state.pendingUploads) : state.draftFiles ?? [];
+		await agentApi(draftRequest(state, files));
 		if (current()) setDraftStatus(t("agents.draft.saved", { time: new Date().toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit" }) }), "ok");
 	} catch (error) {
 		if (!current()) return;
@@ -5039,19 +5057,28 @@ async function showAgentView(view, target = null, draft = null) {
 			if (load !== agentView.load) return;
 			// A reopened draft brings its text and id (todo 11); a fresh create screen makes a new id. defaults.md rides along as the
 			// gateway parsed it (`fields`), the shared layer under the agent's own values that the can/cannot box and the rows read (todo 12 fix 2).
-			agentView.editor = { ...editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId(), defaultsFields: defaults.fields }, "new"), draftFiles: Array.isArray(draft?.files) ? draft.files : [] };
+			agentView.editor = { ...editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId(), defaultsFields: defaults.fields }, "new"), draftFiles: Array.isArray(draft?.files) ? draft.files : [], pendingUploads: [] };
 			agentView.files = [];
+			agentView.lastDaily = null;
+			agentView.fileTrash = [];
+			agentView.fileConfirm = null;
 			// The box asks the gateway at once for the fresh or reopened text (todo 12).
 			resetPreview();
 			capabilityPreview.touch(agentView.editor);
 			capabilityPreview.flush();
 		} else {
 			const detail = await agentApi({ method: "GET", path: `${AGENTS_PATH}/${encodeURIComponent(target)}` });
-			const files = await agentApi({ method: "GET", path: filesPath(target) }).catch(() => []);
+			const [files, trash] = await Promise.all([agentApi({ method: "GET", path: filesPath(target) }).catch(() => []), agentApi({ method: "GET", path: fileTrashPath(target) }).catch(() => [])]);
 			if (load !== agentView.load) return;
 			// The detail carries the parsed shared layer (`defaultsFields`) beside the merged fields, which are the gateway's evaluation of this untouched text (todo 12).
 			agentView.editor = editorState(detail, "agent");
 			agentView.files = fileRows(files);
+			// The agent's own queue stays (a run started in an earlier visit goes on, failed rows keep their 다시 시도); only the rows
+			// done by now are dropped - their files are in the list.
+			agentView.uploads.set(target, uploadQueue(target).filter((row) => row.status !== "done"));
+			agentView.lastDaily = typeof detail.lastDaily === "string" ? detail.lastDaily : null;
+			agentView.fileTrash = fileTrashRows(trash);
+			agentView.fileConfirm = null;
 			resetPreview(detail.fields);
 		}
 	} catch (error) {
@@ -5462,34 +5489,400 @@ function renderRoleGuide(open) {
 	return guide;
 }
 
+/**
+ * The knowledge file section (agent-ux todo 15): three blocks, each headed by its name and its knowledge/ path - 올린 자료
+ * (the upload zone and the source/ files), 결과물 (outputs/) and 기록 (MEMORY.md and notes/, read-only, with the newest daily
+ * note date). Uploads apply at once; the note says so.
+ */
 function renderAgentFiles(id) {
 	const section = peSection(t("agents.files"), t("agents.files.note"));
+	const areas = fileAreas(agentView.files);
+	const blocks = document.createElement("div");
+	blocks.className = "pe-areas";
+	blocks.id = "pe-files";
+	const source = renderFileArea("source", "knowledge/source/", areas.source, id);
+	source.insertBefore(renderUploadZone({ id: "pe-source-upload", label: t("agents.sourceFile.label"), rows: uploadQueue(id), onFiles: (files) => void uploadAgentSources(id, files), onRetry: (key) => retryAgentUpload(id, key) }), source.lastElementChild);
+	const notes = renderFileArea("notes", "notes/, MEMORY.md", areas.notes, id);
+	const daily = document.createElement("p");
+	daily.className = "pe-last-daily";
+	daily.id = "pe-last-daily";
+	daily.append(peSpan("", lastDailyLine(agentView.lastDaily)), infoTipButton(t("agents.lastDaily.tip")));
+	notes.append(daily);
+	blocks.append(source, renderFileArea("outputs", "knowledge/outputs/", areas.outputs, id), notes);
+	section.append(blocks, renderFileTrash(id, agentView.fileTrash));
+	return section;
+}
+
+/**
+ * The create screen's 올린 자료 block (agent-ux todo 18): the same zone, but the picked files wait in the browser as queued
+ * rows (만들기 뒤 올립니다) until the create request answered; only their names and sizes go to the draft.
+ */
+function renderNewAgentFiles() {
+	const section = peSection(t("agents.area.source"), t("agents.newFiles.note"));
+	section.append(renderUploadZone({ id: "pe-new-upload", label: t("agents.sourceFile.label"), rows: agentView.editor?.pendingUploads ?? [], onFiles: queueNewAgentFiles }));
+	return section;
+}
+
+/** The picked files join the create screen's own queue, on its editor state, and the draft autosave gets that state (todo 18 fix). */
+function queueNewAgentFiles(files) {
+	const editor = agentView.editor;
+	if (editor?.kind !== "new") return;
+	agentView.editor = { ...editor, pendingUploads: [...(editor.pendingUploads ?? []), ...queuedUploadRows(files)] };
+	redrawUploadRows("pe-new-upload", agentView.editor.pendingUploads, null);
+	if (agentView.editor.draftId) draftAutosave.touch(agentView.editor);
+}
+
+/** The file section drawn again in place after a file action (the rest of the form, and what is typed in it, stays). */
+function redrawAgentFiles(id) {
+	document.getElementById("pe-files")?.closest(".pe-section")?.replaceWith(renderAgentFiles(id));
+}
+
+/** The file list and the deleted files read again after an action (todo 16); a failure keeps the lists as they were. */
+async function refreshKnowledge(id) {
+	const [files, trash] = await Promise.all([agentApi({ method: "GET", path: filesPath(id) }), agentApi({ method: "GET", path: fileTrashPath(id) })]);
+	if (agentView.editor?.id !== id) return;
+	agentView.files = fileRows(files);
+	agentView.fileTrash = fileTrashRows(trash);
+}
+
+/** After that agent's turn ended (todo 17): the lists and the last daily note date are read again and the section redrawn; a failure leaves it as it was. */
+async function refreshKnowledgeAfterTurn(id) {
+	try {
+		const detail = await agentApi({ method: "GET", path: `${AGENTS_PATH}/${encodeURIComponent(id)}` });
+		await refreshKnowledge(id);
+		if (agentView.editor?.id !== id) return;
+		agentView.lastDaily = typeof detail.lastDaily === "string" ? detail.lastDaily : null;
+		redrawAgentFiles(id);
+	} catch (error) {
+		console.warn("agent files refresh:", error);
+	}
+}
+
+/**
+ * 내려받기 (todo 17): the file is fetched first so a refusal (a file deleted meanwhile, 404) becomes a sentence and a fresh
+ * list instead of a saved error body; a good answer is saved through a blob link with the file's own name.
+ */
+async function downloadKnowledgeFile(id, file) {
+	let res;
+	try {
+		res = await fetch(downloadPath(id, file.path));
+	} catch (error) {
+		showAgentStatus(t("agents.file.download.failed", { name: file.name, reason: error instanceof Error ? error.message : String(error) }), "error");
+		return;
+	}
+	if (!res.ok) {
+		const body = await res.json().catch(() => null);
+		showAgentStatus(t("agents.file.download.failed", { name: file.name, reason: errorLine(body, res.status) }), "error");
+		await refreshKnowledge(id).catch(() => {});
+		if (agentView.editor?.id === id) redrawAgentFiles(id);
+		return;
+	}
+	const url = URL.createObjectURL(await res.blob());
+	const link = document.createElement("a");
+	link.href = url;
+	link.download = file.name;
+	document.body.append(link);
+	link.click();
+	link.remove();
+	URL.revokeObjectURL(url);
+}
+
+function trashIcon() {
+	const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+	svg.setAttribute("viewBox", "0 0 16 16");
+	svg.setAttribute("width", "13");
+	svg.setAttribute("height", "13");
+	svg.setAttribute("aria-hidden", "true");
+	const glyph = document.createElementNS("http://www.w3.org/2000/svg", "path");
+	glyph.setAttribute("fill", "currentColor");
+	glyph.setAttribute("d", "M6 1h4l1 1.5h3V5H2V2.5h3L6 1zM3 6h10l-1 9H4L3 6z");
+	svg.append(glyph);
+	return svg;
+}
+
+/**
+ * One block of the file section: the area's name, its path as a code tag, the info tooltip with the detail, and its rows. A
+ * source/ or outputs/ file carries a 삭제 button (todo 16); pressing it opens the confirmation under that row.
+ */
+function renderFileArea(area, path, rows, id) {
+	const block = document.createElement("div");
+	block.className = `pe-area pe-area-${area}`;
+	block.id = `pe-area-${area}`;
+	const head = document.createElement("div");
+	head.className = "pe-area-head";
+	const code = document.createElement("code");
+	code.className = "pe-area-path";
+	code.textContent = path;
+	head.append(peSpan("pe-area-title", t(`agents.area.${area}`)), code, infoTipButton(t(`agents.area.${area}.tip`)));
 	const list = document.createElement("ul");
 	list.className = "pe-files";
-	list.id = "pe-files";
-	if (agentView.files.length === 0) {
+	list.id = `pe-files-${area}`;
+	if (rows.length === 0) {
 		const empty = document.createElement("li");
 		empty.className = "pe-empty";
-		empty.textContent = EMPTY_FILES_LINE;
+		// An empty 결과물 block says how results get there (todo 17).
+		empty.textContent = area === "outputs" ? t("agents.outputs.empty") : t("agents.files.none");
 		list.append(empty);
 	}
-	for (const file of agentView.files) {
+	for (const file of rows) {
 		const li = document.createElement("li");
 		li.className = "pe-file";
+		li.dataset.path = file.path;
 		const name = peSpan(`pe-file-name ${file.type}`, `${"\u00a0\u00a0".repeat(file.depth)}${file.type === "directory" ? `${file.name}/` : file.name}`);
 		name.title = file.path;
-		li.append(name, peSpan("pe-file-size", file.label));
+		li.append(name);
+		const modified = modifiedLabel(file.modifiedAt, uiLocale());
+		if (modified) li.append(peSpan("pe-file-time", modified));
+		li.append(peSpan("pe-file-size", file.label));
+		if (downloadable(file)) {
+			const link = document.createElement("a");
+			link.className = "text-btn pe-file-download";
+			link.href = downloadPath(id, file.path);
+			link.download = file.name;
+			link.textContent = t("agents.file.download");
+			link.dataset.act = "download-file";
+			link.setAttribute("aria-label", t("agents.file.download.label", { name: file.name }));
+			link.addEventListener("click", (ev) => {
+				ev.preventDefault();
+				void downloadKnowledgeFile(id, file);
+			});
+			li.append(link);
+		}
+		if (deletableFile(file)) {
+			const remove = peButton(t("agents.file.delete"), () => {
+				agentView.fileConfirm = agentView.fileConfirm === file.path ? null : file.path;
+				redrawAgentFiles(id);
+				document.querySelector(`.pe-file-confirm [data-act="${agentView.fileConfirm === null ? "delete-file" : "keep-file"}"]`)?.focus();
+			}, null, "text-btn danger pe-file-delete", "delete-file-open");
+			remove.prepend(trashIcon());
+			remove.setAttribute("aria-label", t("agents.file.delete.label", { name: file.name }));
+			remove.setAttribute("aria-expanded", String(agentView.fileConfirm === file.path));
+			li.append(remove);
+		}
+		list.append(li);
+		if (agentView.fileConfirm === file.path) list.append(renderFileConfirm(id, file));
+	}
+	block.append(head, list);
+	return block;
+}
+
+/** The in-row confirmation under a file (the inbox-dismiss box the agent delete uses): what the archive means, then 삭제 or 취소. */
+function renderFileConfirm(id, file) {
+	const li = document.createElement("li");
+	li.className = "pe-file-confirm-row";
+	const box = document.createElement("div");
+	box.className = "inbox-dismiss mode-cancel pe-file-confirm";
+	box.dataset.path = file.path;
+	const text = document.createElement("p");
+	text.className = "inbox-dismiss-text";
+	text.textContent = t("agents.file.delete.confirm");
+	const buttons = document.createElement("div");
+	buttons.className = "pe-actions";
+	const confirm = peButton(t("agents.file.delete"), () => void deleteKnowledgeFile(id, file.path), null, "text-btn danger", "delete-file");
+	confirm.setAttribute("aria-label", t("agents.file.delete.label", { name: file.name }));
+	const keep = peButton(t("common.cancel"), () => {
+		agentView.fileConfirm = null;
+		redrawAgentFiles(id);
+		document.querySelector(`.pe-file[data-path="${CSS.escape(file.path)}"] .pe-file-delete`)?.focus();
+	}, null, "text-btn", "keep-file");
+	buttons.append(confirm, keep);
+	box.append(text, buttons);
+	li.append(box);
+	return li;
+}
+
+/** The 삭제한 파일 disclosure under the blocks: the archived files of this agent with 되살리기, and what happens after 30 days. */
+function renderFileTrash(id, rows) {
+	const details = document.createElement("details");
+	details.className = "pe-guide pe-file-trash";
+	details.id = "pe-file-trash";
+	details.open = agentView.fileTrashOpen;
+	details.addEventListener("toggle", () => { agentView.fileTrashOpen = details.open; });
+	const summary = document.createElement("summary");
+	summary.textContent = fileTrashLabel(rows.length);
+	const note = document.createElement("p");
+	note.className = "pe-note";
+	note.textContent = t("agents.files.trash.note");
+	const list = document.createElement("ul");
+	list.className = "pe-files pe-file-trash-list";
+	list.id = "pe-file-trash-list";
+	if (rows.length === 0) {
+		const empty = document.createElement("li");
+		empty.className = "pe-empty";
+		empty.textContent = t("agents.files.trash.empty");
+		list.append(empty);
+	}
+	for (const row of rows) {
+		const li = document.createElement("li");
+		li.className = "pe-file pe-file-trash-row";
+		li.dataset.entry = row.entry;
+		const name = peSpan("pe-file-name", row.path);
+		name.title = row.path;
+		const when = peSpan("pe-file-size", row.deletedAt ? `${row.label}${t("agents.deletedAt", { time: new Date(row.deletedAt).toLocaleString(uiLocale()) })}` : row.label);
+		const restore = peButton(t("agents.file.restore"), () => void restoreKnowledgeFile(id, row.entry), null, "text-btn", "restore-file");
+		restore.setAttribute("aria-label", t("agents.file.restore.label", { name: row.name }));
+		li.append(name, when, restore);
 		list.append(li);
 	}
-	const upload = document.createElement("div");
-	upload.className = "pe-upload";
+	details.append(summary, note, list);
+	return details;
+}
+
+/** POST files/delete (todo 2): the file moves to this agent's archive; both lists are read again and the line says how to get it back. */
+async function deleteKnowledgeFile(id, path) {
+	const name = path.slice(path.lastIndexOf("/") + 1);
+	for (const button of document.querySelectorAll(".pe-file-confirm .text-btn")) button.disabled = true;
+	try {
+		await agentApi(fileDeleteRequest(id, path));
+		agentView.fileConfirm = null;
+		await refreshKnowledge(id);
+		showAgentStatus(t("agents.file.deleted", { name }), "ok");
+	} catch (error) {
+		showAgentStatus(error.message, "error");
+	}
+	if (agentView.editor?.id === id) redrawAgentFiles(id);
+}
+
+/** POST files/trash/<entry>/restore (todo 2): the file returns to its folder (under a new name when the old one is taken again). */
+async function restoreKnowledgeFile(id, entry) {
+	for (const button of document.querySelectorAll(".pe-file-trash-row .text-btn")) button.disabled = true;
+	try {
+		const result = await agentApi(fileRestoreRequest(id, entry));
+		await refreshKnowledge(id);
+		showAgentStatus(t("agents.file.restored", { path: typeof result?.path === "string" ? result.path : entry }), "ok");
+	} catch (error) {
+		showAgentStatus(error.message, "error");
+	}
+	if (agentView.editor?.id === id) redrawAgentFiles(id);
+}
+
+/**
+ * The upload component (agent-ux todo 14): a dashed drop zone with the styled 파일 고르기 button over a hidden `multiple`
+ * file input (the browser's own control is never shown), a drag highlight, and one progress row per queued file (name,
+ * size, bar, state word with its icon, 다시 시도 on a refused upload). The caller keeps the queue (web/agents.js uploadRows)
+ * and gets the picked FileList in onFiles and a failed row's key in onRetry.
+ */
+function renderUploadZone({ id, label, onFiles, onRetry = null, rows = [], multiple = true }) {
+	const zone = document.createElement("div");
+	zone.className = "pe-upload-zone";
+	zone.id = id;
 	const input = document.createElement("input");
 	input.type = "file";
-	input.id = "pe-source-file";
-	input.setAttribute("aria-label", t("agents.sourceFile.label"));
-	upload.append(input, peButton(t("agents.sourceUpload"), () => void uploadAgentSource(id, input), "pe-source-upload"));
-	section.append(list, upload);
-	return section;
+	input.multiple = multiple;
+	input.hidden = true;
+	input.id = `${id}-input`;
+	input.setAttribute("aria-label", label);
+	input.addEventListener("change", () => {
+		if (input.files?.length) onFiles(input.files);
+		input.value = "";
+	});
+	const prompt = document.createElement("div");
+	prompt.className = "pe-upload-prompt";
+	const pick = peButton(t("agents.upload.pick"), () => input.click(), `${id}-pick`, "text-btn pe-upload-pick");
+	pick.setAttribute("data-tip-keep", "");
+	pick.setAttribute("data-tip", t("agents.upload.pick.tip", { max: formatBytes(UPLOAD_MAX_BYTES) }));
+	prompt.append(peSpan("pe-upload-hint", t("agents.upload.drop")), pick);
+	zone.append(input, prompt);
+	// Files dragged over the zone: the chat and the memo accept a drop the same way (dragover preventDefault, then drop);
+	// the zone also shows it. The depth counter keeps the highlight while the pointer crosses the zone's children.
+	const draggingFiles = (ev) => [...(ev.dataTransfer?.types ?? [])].includes("Files");
+	let depth = 0;
+	zone.addEventListener("dragenter", (ev) => {
+		if (!draggingFiles(ev)) return;
+		ev.preventDefault();
+		depth += 1;
+		zone.classList.toggle("dragging", true);
+	});
+	zone.addEventListener("dragover", (ev) => {
+		if (!draggingFiles(ev)) return;
+		ev.preventDefault();
+		zone.classList.toggle("dragging", true);
+	});
+	zone.addEventListener("dragleave", () => {
+		depth = Math.max(0, depth - 1);
+		if (depth === 0) zone.classList.toggle("dragging", false);
+	});
+	zone.addEventListener("drop", (ev) => {
+		if (!ev.dataTransfer?.files?.length) return;
+		ev.preventDefault();
+		depth = 0;
+		zone.classList.toggle("dragging", false);
+		onFiles(ev.dataTransfer.files);
+	});
+	zone.append(renderUploadRows(id, rows, onRetry));
+	return zone;
+}
+
+/** The queue rows of one zone: drawn by renderUploadZone and replaced in place while an upload runs (the form is not rebuilt). */
+function renderUploadRows(zoneId, rows, onRetry) {
+	const list = document.createElement("ul");
+	list.className = "pe-upload-rows";
+	list.id = `${zoneId}-rows`;
+	list.setAttribute("aria-label", t("agents.upload.rows.label"));
+	list.hidden = rows.length === 0;
+	for (const row of rows) {
+		const li = document.createElement("li");
+		li.className = `pe-upload-row ${row.status}`;
+		li.dataset.key = row.key;
+		const head = document.createElement("div");
+		head.className = "pe-upload-head";
+		const name = peSpan("pe-file-name", row.name);
+		name.title = row.name;
+		const state = peSpan(`pe-upload-state ${row.status}`, uploadStateLine(row));
+		state.setAttribute("role", "status");
+		head.append(name, peSpan("pe-file-size", formatBytes(row.size)), state);
+		// 다시 시도 only where a new request could succeed: a file the web itself refused stays failed (retryUpload says so).
+		if (onRetry && row.status === "failed" && retryUpload([row], row.key)[0].status === "waiting") {
+			const retry = peButton(t("agents.upload.retry"), () => onRetry(row.key), null, "text-btn pe-upload-retry", "retry");
+			retry.setAttribute("aria-label", t("agents.upload.retry.label", { name: row.name }));
+			head.append(retry);
+		}
+		const bar = document.createElement("div");
+		bar.className = "pe-upload-bar";
+		bar.setAttribute("role", "progressbar");
+		bar.setAttribute("aria-label", t("agents.upload.progress.label", { name: row.name }));
+		bar.setAttribute("aria-valuemin", "0");
+		bar.setAttribute("aria-valuemax", "100");
+		bar.setAttribute("aria-valuenow", String(Math.round(row.progress * 100)));
+		const fill = document.createElement("div");
+		fill.className = "pe-upload-fill";
+		fill.style.width = `${Math.round(row.progress * 100)}%`;
+		bar.append(fill);
+		li.append(head, bar);
+		list.append(li);
+	}
+	return list;
+}
+
+/** One zone's rows redrawn from the queue; nothing happens when the zone is not on the page any more. */
+function redrawUploadRows(zoneId, rows, onRetry) {
+	document.getElementById(`${zoneId}-rows`)?.replaceWith(renderUploadRows(zoneId, rows, onRetry));
+}
+
+/**
+ * POST one file as multipart through XMLHttpRequest (fetch cannot report upload progress). Resolves the gateway's JSON
+ * answer; a refusal rejects like agentApi (the UI line as the message, `code` and `status` on the error), a request that
+ * never got an answer with `network: true`.
+ */
+function uploadWithProgress(path, file, onProgress) {
+	return new Promise((resolve, reject) => {
+		const xhr = new XMLHttpRequest();
+		xhr.open("POST", path);
+		xhr.responseType = "json";
+		xhr.upload.onprogress = (ev) => {
+			if (ev.lengthComputable && ev.total > 0) onProgress(ev.loaded / ev.total);
+		};
+		xhr.onload = () => {
+			const body = xhr.response;
+			if (xhr.status >= 200 && xhr.status < 300) resolve(body);
+			else reject(Object.assign(new Error(errorLine(body, xhr.status)), { code: typeof body?.error === "string" ? body.error : null, field: null, status: xhr.status, network: false }));
+		};
+		xhr.onerror = () => reject(Object.assign(new Error(t("agents.upload.network")), { code: null, field: null, status: 0, network: true }));
+		xhr.onabort = xhr.onerror;
+		const form = new FormData();
+		form.append("file", file, file.name);
+		xhr.send(form);
+	});
 }
 
 function renderAgentEditor() {
@@ -5571,6 +5964,7 @@ function renderAgentEditor() {
 	form.append(fields, bodySection, rawSection);
 	const existing = editor.kind === "agent" && editor.id;
 	if (existing) form.append(renderAgentFiles(editor.id));
+	if (editor.kind === "new") form.append(renderNewAgentFiles());
 	let deleteBox = null;
 	let deleteInput = null;
 	const error = document.createElement("p");
@@ -5651,22 +6045,70 @@ async function deleteAgent(id, typed) {
 	}
 }
 
-async function uploadAgentSource(id, input) {
-	const file = input.files?.[0];
-	if (!file) {
-		showAgentStatus(t("agents.pickFile"), "error");
-		return;
-	}
-	const form = new FormData();
-	form.append("file", file, file.name);
+/**
+ * The files picked or dropped for an agent's source/ folder (agent-ux todo 14): they join that agent's queue under the zone
+ * (a file over the gateway limit fails there at once and is never sent) and go out one by one, each row showing its
+ * progress. The file list is read again after the run and the status line says what was uploaded.
+ */
+async function uploadAgentSources(id, files) {
+	setUploadQueue(id, [...uploadQueue(id), ...uploadRows(files)]);
+	await runAgentUploads(id);
+}
+
+/** One agent's upload queue; empty when nothing was picked for it. */
+function uploadQueue(id) {
+	return agentView.uploads.get(id) ?? [];
+}
+
+/** Replaces one agent's queue and redraws its zone when that agent's editor is the open one; another editor's zone is left alone. */
+function setUploadQueue(id, rows) {
+	agentView.uploads.set(id, rows);
+	if (agentView.editor?.id === id) redrawUploadRows("pe-source-upload", rows, (key) => retryAgentUpload(id, key));
+}
+
+function retryAgentUpload(id, key) {
+	setUploadQueue(id, retryUpload(uploadQueue(id), key));
+	void runAgentUploads(id);
+}
+
+function setAgentUpload(id, key, patch) {
+	setUploadQueue(id, advanceUpload(uploadQueue(id), key, patch));
+}
+
+/**
+ * Sends one agent's waiting rows in order, one request at a time: one runner per agent (a second call while it runs only
+ * leaves its rows in the queue) and the run goes on when another editor opens (review fix B1). The list and the status
+ * line are refreshed only while that agent's editor is the open one - after the run, and again after the list answered.
+ */
+async function runAgentUploads(id) {
+	if (agentView.uploading.has(id)) return;
+	agentView.uploading.add(id);
+	const saved = [];
 	try {
-		const result = await agentApi({ method: "POST", path: sourceUploadPath(id), body: form });
-		agentView.files = fileRows(await agentApi({ method: "GET", path: filesPath(id) }));
-		showAgentStatus(t("agents.uploaded", { name: result.name, size: formatBytes(result.size) }), "ok");
-		renderAgentEditor();
+		for (let row = nextUpload(uploadQueue(id)); row; row = nextUpload(uploadQueue(id))) {
+			setAgentUpload(id, row.key, { status: "uploading", progress: 0 });
+			try {
+				const result = await uploadWithProgress(sourceUploadPath(id), row.file, (progress) => setAgentUpload(id, row.key, { status: "uploading", progress }));
+				setAgentUpload(id, row.key, { status: "done", savedName: result.name });
+				saved.push({ name: row.name, savedName: result.name, size: result.size });
+			} catch (error) {
+				setAgentUpload(id, row.key, { status: "failed", error: error.code ?? (error.network ? "network" : "rejected"), errorLine: error.message });
+			}
+		}
+	} finally {
+		agentView.uploading.delete(id);
+	}
+	if (agentView.editor?.id !== id) return;
+	try {
+		const files = await agentApi({ method: "GET", path: filesPath(id) });
+		if (agentView.editor?.id !== id) return;
+		agentView.files = fileRows(files);
 	} catch (error) {
+		if (agentView.editor?.id !== id) return;
 		showAgentStatus(error.message, "error");
 	}
+	if (saved.length) showAgentStatus(uploadedLine(saved), "ok");
+	renderAgentEditor();
 }
 
 async function renderAgentTrash(load) {
@@ -5867,8 +6309,21 @@ async function saveAgentEditor() {
 		receiveAgentUpdate(body);
 		if (editor.kind === "new") {
 			agentView.drafts = agentView.drafts.filter((draft) => draft.id !== editor.draftId);
-			closeAgents();
+			// The files picked on the create screen that sent this request (captured with its editor state, todo 18) go out only now,
+			// after the definition exists, into the created agent's own queue - never another screen's files (T18-B1). While that screen
+			// is still the open one, the dialog moves to the new agent's editor, whose zone shows the progress, or closes when nothing
+			// was picked; a screen that was closed or replaced meanwhile is left alone and the uploads run behind it (review fix B1).
+			const queued = uploadsAfterCreate(body, editor.pendingUploads);
+			const stillOpen = agentView.open && agentView.editor?.kind === "new" && agentView.editor.draftId === editor.draftId;
 			systemLine(t("agents.created.line", { name: body.name }));
+			if (!queued) {
+				if (stillOpen) closeAgents();
+				return;
+			}
+			if (stillOpen) await showAgentView("editor", queued.id);
+			setUploadQueue(queued.id, queued.rows);
+			if (stillOpen) showAgentStatus(t("agents.created.uploading", { name: body.name, count: queued.rows.filter((row) => row.status === "waiting").length }), "ok");
+			void runAgentUploads(queued.id);
 			return;
 		}
 		const outcome = saveOutcome(editor, body);

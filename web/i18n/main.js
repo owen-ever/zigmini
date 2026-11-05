@@ -496,10 +496,9 @@ const STRINGS = [
 	["agents.clearOverride", "Clear the override", "덮어쓰기 지우기"],
 	["agents.clearOverride.tip", "Clears this definition's value and uses the inherited one", "이 정의의 값을 지우고 상속값을 씁니다"],
 	["agents.files", "Knowledge files", "지식 파일"],
-	["agents.files.note", "The knowledge/ folder. Files are uploaded only here, into source/. The agent writes to notes/ and MEMORY.md.",
-		"knowledge/ 폴더입니다. source/에는 여기서만 파일을 올립니다. 에이전트는 notes/와 MEMORY.md에 씁니다."],
-	["agents.sourceFile.label", "File to upload into source/", "source/에 올릴 파일"],
-	["agents.sourceUpload", "Upload into source/", "source/에 올리기"],
+	// agent-ux todo 15 (bug 285): uploads are saved at once and need no new session; the three blocks are named in web/i18n/agents.js.
+	["agents.files.note", "Uploads are saved at once and the agent uses them right away. No new session is needed.", "올리면 바로 저장되고 에이전트가 바로 씁니다. 새 세션은 필요 없습니다."],
+	["agents.sourceFile.label", "Files to upload into source/", "source/에 올릴 파일"],
 	["agents.defaultsSection", "Shared settings (defaults.md)", "공통 설정 (defaults.md)"],
 	["agents.new", "New agent", "새 에이전트"],
 	["agents.settingsFor", "Settings · {name}", "설정 · {name}"],
@@ -520,6 +519,7 @@ const STRINGS = [
 	["agents.cap.cannot", "Cannot", "할 수 없는 일"],
 	["agents.cap.loading", "Checking what this agent can do…", "할 수 있는 일을 확인하는 중입니다…"],
 	["agents.cap.unavailable", "The settings cannot be read, so there is no preview.", "설정을 읽을 수 없어 미리 볼 수 없습니다."],
+	["agents.cap.failed", "Could not reach the gateway, so the current settings have no preview. They are checked again on the next change.", "게이트웨이에 연결하지 못해 지금 설정을 미리 볼 수 없습니다. 다음 변경 때 다시 확인합니다."],
 	// agent-ux todo 11: the create screen's draft autosave and the list screen's drafts.
 	["agents.draft.note", "Saved on the gateway as a draft while you type. Reopen it from the list, also from another device.", "쓰는 동안 게이트웨이에 임시 저장됩니다. 목록에서 다시 불러올 수 있고, 다른 기기에서도 됩니다."],
 	["agents.draft.saving", "Saving the draft…", "임시 저장 중…"],
@@ -569,8 +569,6 @@ const STRINGS = [
 	["agents.restored.newId", "Restored under a new ID: {name}", "새 ID로 되살렸습니다: {name}"],
 	["agents.restore.newId.failed", "Could not restore under a new ID: {reason}", "새 ID로 되살리지 못했습니다: {reason}"],
 	["agents.deletedAt", " · deleted {time}", " · 삭제 {time}"],
-	["agents.pickFile", "Choose a file to upload", "올릴 파일을 고르세요"],
-	["agents.uploaded", "source/{name} uploaded ({size})", "source/{name} 올림 ({size})"],
 
 	// Event panel
 	["dev.title", "Events", "이벤트"],

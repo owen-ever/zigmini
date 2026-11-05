@@ -90,14 +90,23 @@ test("trusted HTTP lifecycle creates, edits, clones, closes, hides and restores 
 		expect(await (await t.api()).json()).toHaveLength(1);
 		const form = new FormData();
 		form.append("file", new File(["document"], "reference.txt"));
+		const beforeUpload = Date.now();
 		const uploaded = await fetch(`${t.base}/api/agents/${created.id}/source`, { method: "POST", body: form, signal: AbortSignal.timeout(5000) });
 		expect(uploaded.status).toBe(201);
 		const clone: Agent = await (await t.api(`/${created.id}/clone`, "POST")).json();
 		expect(clone.id).not.toBe(created.id);
 		expect(clone.convId).not.toBe(created.convId);
 		expect(clone.name).toBe("Coach copy");
-		const files: { path: string; type: string; size: number; area: string }[] = await (await t.api(`/${clone.id}/files`)).json();
-		expect(files).toContainEqual({ path: "source/reference.txt", type: "file", size: 8, area: "source" });
+		const files: { path: string; type: string; size: number; area: string; modifiedAt: string | null }[] = await (await t.api(`/${clone.id}/files`)).json();
+		// The copied source/ row keeps its shape and carries the file's modification time (todo 17): an ISO instant between the upload and now.
+		const reference = files.find((row) => row.path === "source/reference.txt");
+		expect(reference).toMatchObject({ path: "source/reference.txt", type: "file", size: 8, area: "source" });
+		expect(Object.keys(reference ?? {}).sort()).toEqual(["area", "modifiedAt", "path", "size", "type"]);
+		expect(typeof reference?.modifiedAt).toBe("string");
+		expect(new Date(reference!.modifiedAt!).toISOString()).toBe(reference!.modifiedAt!);
+		expect(Date.parse(reference!.modifiedAt!)).toBeGreaterThanOrEqual(beforeUpload - 1000);
+		expect(Date.parse(reference!.modifiedAt!)).toBeLessThanOrEqual(Date.now() + 1000);
+		expect(files.find((row) => row.type === "directory")?.modifiedAt).toBeNull();
 		const rows: Record<string, unknown>[] = await (await t.api()).json();
 		expect(rows).toHaveLength(2);
 		expect(Object.keys(rows[0] ?? {}).sort()).toEqual(["appliedSha", "convId", "definitionSha", "description", "icon", "id", "name", "stale"]);

@@ -1,0 +1,36 @@
+# agent-ux-ae654616 todo 16 - failing tests before the change (web/agents.js and web/app.js as committed in todo 15)
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/agent-web.test.ts
+
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-web.test.ts:
+795 | 	for (const selector of [".pe-area {", ".pe-area-head {", ".pe-area-path {", ".pe-last-daily {"]) expect(css).toContain(selector);
+796 | });
+797 | 
+798 | test("agent-ux todo 16: only source/ and outputs/ files can be deleted (into the 30-day archive), the requests target the todo 2 routes, archived rows carry their path and time, and app.js draws the in-row confirmation and the 삭제한 파일 list", () => {
+799 | 	const row = (path: string, type: "file" | "directory" = "file", area?: string) => agents.fileRows([{ path, type, size: 1, area }])[0]!;
+800 | 	expect(agents.deletableFile(row("source/a.txt"))).toBe(true);
+                     ^
+TypeError: agents.deletableFile is not a function. (In 'agents.deletableFile(row("source/a.txt"))', 'agents.deletableFile' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-web.test.ts:800:16)
+(fail) agent-ux todo 16: only source/ and outputs/ files can be deleted (into the 30-day archive), the requests target the todo 2 routes, archived rows carry their path and time, and app.js draws the in-row confirmation and the 삭제한 파일 list [0.35ms]
+491 | 		strictEqual(m.lastDailyLine("2026-01-02"), "마지막 일일 기록: 2026-01-02");
+492 | 	} },
+493 | 	{ name: "memory-and-notes-rows-get-no-delete-button-while-source-and-outputs-files-do", run: ({ agents: m }) => {
+494 | 		// agent-ux todo 16: delete is offered only for regular files under source/ and outputs/ (what the gateway accepts); MEMORY.md, notes/, folders and .lock files never.
+495 | 		const row = (path: string, type: "file" | "directory" = "file", area?: string) => m.fileRows([{ path, type, size: 1, area }])[0]!;
+496 | 		strictEqual(m.deletableFile(row("MEMORY.md")), false);
+                      ^
+TypeError: m.deletableFile is not a function. (In 'm.deletableFile(row("MEMORY.md"))', 'm.deletableFile' is undefined)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-web.guards.ts:496:17)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-web.test.ts:1209:92)
+(fail) agent web guard: memory-and-notes-rows-get-no-delete-button-while-source-and-outputs-files-do [0.20ms]
+
+2 tests failed:
+(fail) agent-ux todo 16: only source/ and outputs/ files can be deleted (into the 30-day archive), the requests target the todo 2 routes, archived rows carry their path and time, and app.js draws the in-row confirmation and the 삭제한 파일 list [0.35ms]
+(fail) agent web guard: memory-and-notes-rows-get-no-delete-button-while-source-and-outputs-files-do [0.20ms]
+
+ 57 pass
+ 2 fail
+ 687 expect() calls
+Ran 59 tests across 1 file. [62.00ms]

@@ -9,6 +9,7 @@ import * as agents from "../../web/agents.js";
 import { AGENT_FIELDS as GATEWAY_FIELDS, registryMetadata, type AgentField } from "../../src/agent/fields.ts";
 import { mergeAgentDefinition, parseAgentDefinition, AgentDefinitionError } from "../../src/agent/definition.ts";
 import { allowedAgentCommands } from "../../src/hub.ts";
+import { MEDIA_MAX_BYTES } from "../../src/media.ts";
 import * as profile from "../../web/profile.js";
 import { GUARDS } from "./agent-web.guards.ts";
 import { fixture as apiFixture, load as loadApi } from "./agent-api.guards.ts";
@@ -278,7 +279,9 @@ test("agent-ux todo 11: the create screen autosaves a draft through a trailing d
 	expect(appFunction(app, "renderAgentEditor")).toContain('bodyArea.addEventListener("input", () => commitEditor(setBody(agentView.editor, bodyArea.value)));');
 	expect(appFunction(app, "renderAgentEditor")).toContain('rawArea.addEventListener("input", () => commitEditor(setUnknownRaw(agentView.editor, rawArea.value)));');
 	expect(app).toContain("const draftAutosave = createDraftAutosave(saveDraft);");
-	expect(appFunction(app, "saveDraft")).toContain("agentApi(draftRequest(state, state.draftFiles ?? []))");
+	// agent-ux todo 18: the queue's names and sizes go to the draft when files were picked; otherwise the reopened draft's own list.
+	expect(appFunction(app, "saveDraft")).toContain("const files = state.pendingUploads?.length ? draftFileList(state.pendingUploads) : state.draftFiles ?? [];");
+	expect(appFunction(app, "saveDraft")).toContain("agentApi(draftRequest(state, files))");
 	expect(appFunction(app, "renderAgentList")).toContain('t("agents.draft.open", { count: drafts.length })');
 	expect(appFunction(app, "showAgentView")).toContain('editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId(), defaultsFields: defaults.fields }, "new")');
 	expect(appFunction(app, "saveAgentEditor")).toContain("draftAutosave.stop();");
@@ -363,9 +366,10 @@ test("agent-ux todo 11 fix (gate review B1, B2): one autosave request on the wir
 	const statusEl = { textContent: "", className: "" };
 	const paths: string[] = [];
 	let answer: () => Promise<unknown> = async () => ({});
-	const view: { editor: (ReturnType<typeof agents.editorState> & { draftFiles?: unknown }) | null } = { editor: null };
+	// No file is picked on this screen (todo 18), so the request carries the draft's own file names; the dialog is open throughout.
+	const view: { open: boolean; editor: (ReturnType<typeof agents.editorState> & { draftFiles?: unknown }) | null } = { open: true, editor: null };
 	const { saveDraft } = appFunctions<{ saveDraft: (state: unknown) => Promise<void> }>(app, ["saveDraft", "setDraftStatus"], {
-		t, agentApi: async (request: { path: string }) => { paths.push(request.path); return answer(); }, draftRequest: agents.draftRequest, uiLocale: () => "ko", agentView: view,
+		t, agentApi: async (request: { path: string }) => { paths.push(request.path); return answer(); }, draftRequest: agents.draftRequest, draftFileList: agents.draftFileList, uiLocale: () => "ko", agentView: view,
 		document: { getElementById: (id: string) => (id === "pe-draft-status" ? statusEl : null) },
 	});
 	const draftX = agents.setBody(agents.editorState({ registry: REGISTRY, draftId: "xxxxxxxxxxxx" }, "new"), "KEPT INPUT\n");
@@ -400,7 +404,8 @@ test("agent-ux todo 11 fix (gate review B1, B2): one autosave request on the wir
 	let release: () => void = () => {};
 	const clear = new Promise<void>((resolve) => { release = resolve; });
 	const named = agents.setField(agents.setField(draftX, "name", "면접관"), "description", "d");
-	const createView = { editor: named, drafts: [{ id: "xxxxxxxxxxxx", name: "면접관", updatedAt: "" }, { id: "zzzzzzzzzzzz", name: null, updatedAt: "" }] };
+	// The dialog stays open on this screen, so the answer without picked files closes it (todo 18 fix: a replaced screen would be left alone).
+	const createView = { open: true, editor: named, drafts: [{ id: "xxxxxxxxxxxx", name: "면접관", updatedAt: "" }, { id: "zzzzzzzzzzzz", name: null, updatedAt: "" }] };
 	const { saveAgentEditor } = appFunctions<{ saveAgentEditor: () => Promise<void> }>(app, ["saveAgentEditor"], {
 		agentView: createView, validateEditor: agents.validateEditor, unchangedSource: agents.unchangedSource, showAgentStatus: () => {}, t, saveRequest: agents.saveRequest,
 		editorState: agents.editorState, receiveAgentUpdate: () => {}, systemLine: () => {}, saveOutcome: agents.saveOutcome, renderAgentEditor: () => {}, saveErrorLine: agents.saveErrorLine,
@@ -408,6 +413,7 @@ test("agent-ux todo 11 fix (gate review B1, B2): one autosave request on the wir
 		agentApi: async (request: { method: string; body?: string }) => { order.push(`${request.method} draftId=${JSON.parse(request.body ?? "{}").draftId}`); return { id: "abcdef01", name: "면접관", convId: "c1" }; },
 		draftAutosave: { stop: () => { order.push("stop"); return clear; } },
 		closeAgents: () => { order.push("close"); },
+		uploadsAfterCreate: agents.uploadsAfterCreate,
 	});
 	const creating = saveAgentEditor();
 	await Promise.resolve();
@@ -446,15 +452,12 @@ test("agent-ux todo 12: the can/cannot box follows the merged values (web on/off
 	expect(JSON.parse(req.body!)).toEqual({ source: agents.composeSource(state) });
 	expect(agents.composeSource(state)).toContain("skills: [a]\n");
 	const ready = { status: "ready" as const, fields: { tools: { web: true } } };
-	expect(agents.previewState({ status: "loading", fields: null }, { valid: true, fields: { tools: { web: true } }, origins: {} })).toEqual(ready);
-	expect(agents.previewState(ready, { valid: false, error: "invalid_agent_definition", field: "frontmatter" })).toEqual({ status: "unavailable", fields: null });
-	for (const answer of [null, undefined, "x", { valid: "true", fields: {} }, { valid: true }, { valid: true, fields: "x" }]) {
-		expect(agents.previewState(ready, answer)).toEqual(ready);
-		expect(agents.previewState({ status: "loading", fields: null }, answer)).toEqual({ status: "unavailable", fields: null });
-		expect(agents.previewState({ status: "unavailable", fields: null }, answer)).toEqual({ status: "unavailable", fields: null });
-	}
+	expect(agents.previewState({ valid: true, fields: { tools: { web: true } }, origins: {} })).toEqual(ready);
+	expect(agents.previewState({ valid: false, error: "invalid_agent_definition", field: "frontmatter" })).toEqual({ status: "unavailable", fields: null });
+	// A failed request or an unreadable answer (todo 12 fix 4, T12-D2): the current text was not evaluated, so the state says so and carries no older fields.
+	for (const answer of [null, undefined, "x", { valid: "true", fields: {} }, { valid: true }, { valid: true, fields: "x" }]) expect(agents.previewState(answer)).toEqual({ status: "failed", fields: null });
 	expect([agents.PREVIEW_PATH, agents.PREVIEW_DELAY_MS]).toEqual(["/api/agents/preview", 300]);
-	for (const language of ["ko", "en"] as const) for (const key of ["agents.cap.title", "agents.cap.can", "agents.cap.cannot", "agents.cap.loading", "agents.cap.unavailable"]) expect(typeof mainStrings[language][key]).toBe("string");
+	for (const language of ["ko", "en"] as const) for (const key of ["agents.cap.title", "agents.cap.can", "agents.cap.cannot", "agents.cap.loading", "agents.cap.unavailable", "agents.cap.failed"]) expect(typeof mainStrings[language][key]).toBe("string");
 	expect(mainStrings.ko["agents.cap.unavailable"]).toBe("설정을 읽을 수 없어 미리 볼 수 없습니다.");
 	// app.js: the box is drawn from the preview state; every change touches the preview controller (the draft autosave's scheduler); no permission is computed in the browser.
 	const app = read("web/app.js");
@@ -464,7 +467,7 @@ test("agent-ux todo 12: the can/cannot box follows the merged values (web on/off
 	expect(box).toContain("capabilities(preview.fields)");
 	expect(box).toContain('box.id = "pe-capabilities";');
 	expect(box).toContain('li.setAttribute("data-tip-keep", "");\n\t\t\tli.setAttribute("data-tip", item.tip);');
-	expect(box).toContain('t(preview.status === "loading" ? "agents.cap.loading" : "agents.cap.unavailable")');
+	expect(box).toContain('t(preview.status === "loading" ? "agents.cap.loading" : preview.status === "failed" ? "agents.cap.failed" : "agents.cap.unavailable")');
 	expect(appFunction(app, "renderAgentEditor")).toContain("if (!isDefaults) fields.append(renderCapabilities());");
 	for (const text of ["effectiveFields", "mergedFields"]) { expect(app).not.toContain(text); expect(read("web/agents.js")).not.toContain(text); }
 	expect(read("web/style.css")).toContain(".pe-capabilities {");
@@ -553,7 +556,7 @@ test("agent-ux todo 12 fix 3 (gate review T12-C1, C2, C3): the box shows the gat
 		const json = { "content-type": "application/json" };
 		const send = async (req: { method: string; path: string; headers?: Record<string, string>; body?: string }) => { const res = await api.handle(new Request(`http://fixture.invalid${req.path}`, { method: req.method, headers: req.headers, body: req.body }), true); return { status: res.status, body: await res.json() }; };
 		const detailOf = async (id: string) => (await send({ method: "GET", path: `/api/agents/${id}` })).body;
-		const shown = async (state: State) => agents.previewState({ status: "loading", fields: null }, (await send(agents.previewRequest(state))).body);
+		const shown = async (state: State) => agents.previewState((await send(agents.previewRequest(state))).body);
 		// C1: raw YAML typed into the other-settings box of an existing agent reaches the preview, which equals what saving that text answers.
 		const probe = files.create("---\nschema: 1\nname: Probe\ndescription: Valid\n---\nRole\n");
 		hub.createConversation("Probe", probe);
@@ -641,13 +644,14 @@ test("agent-ux todo 12 fix 3: app.js applies a preview answer only while it is t
 	expect([agentView.preview.status, agentView.preview.fields, agentView.preview.pending, boxes.length]).toEqual(["ready", { notify: true }, false, 1]);
 	expect(caps(boxes[0]!)).toMatchObject({ busy: "false", state: "ready", line: [], can: ["read", "write", "history", "ask", "notify"] });
 	// While a newer request is on the wire the last valid answer stays, marked busy: the request marks it itself, since the controller sends a queued
-	// state right after an answer cleared the mark. A failed request keeps the last valid answer too.
+	// state right after an answer cleared the mark. A failed request shows the failed line (todo 12 fix 4, T12-D2): the text was not evaluated.
 	const third = fns.requestPreview(state("C\n"));
 	expect([agentView.preview.pending, agentView.preview.fields, busy.at(-1)]).toEqual([true, { notify: true }, "aria-busy=true"]);
 	expect(caps(fns.renderCapabilities())).toMatchObject({ busy: "true", state: "ready", can: ["read", "write", "history", "ask", "notify"] });
 	answers.get(source("C\n"))!.reject(Object.assign(new Error("network down"), { network: true }));
 	await third;
-	expect([agentView.preview.status, agentView.preview.fields, agentView.preview.pending, boxes.length]).toEqual(["ready", { notify: true }, false, 2]);
+	expect([agentView.preview.status, agentView.preview.fields, agentView.preview.pending, boxes.length]).toEqual(["failed", null, false, 2]);
+	expect(caps(boxes[1]!)).toEqual({ busy: "false", state: "failed", line: ["게이트웨이에 연결하지 못해 지금 설정을 미리 볼 수 없습니다. 다음 변경 때 다시 확인합니다."], can: [] });
 	// Text the gateway refuses shows the line instead of the old columns.
 	const fourth = fns.requestPreview(state("D\n"));
 	answers.get(source("D\n"))!.resolve({ valid: false, error: "invalid_agent_definition", field: "frontmatter" });
@@ -659,6 +663,96 @@ test("agent-ux todo 12 fix 3: app.js applies a preview answer only while it is t
 	answers.get(source("E\n"))!.resolve({ valid: true, fields: { tools: { web: true } }, origins: {} });
 	await fifth;
 	expect([agentView.preview.status, boxes.length]).toEqual(["unavailable", 3]);
+});
+
+test("agent-ux todo 12 fix 4 (gate review T12-D1, T12-D2): an edit invalidates the answer still on the wire and the box stays busy until the current text is evaluated, and a failed request shows the failed line instead of an older answer marked ready", async () => {
+	registerStrings(mainStrings);
+	class Node {
+		readonly children: Node[] = [];
+		readonly attrs = new Map<string, string>();
+		readonly dataset: Record<string, string> = {};
+		className = ""; id = ""; textContent = ""; tabIndex = -1;
+		constructor(readonly tag: string) {}
+		setAttribute(name: string, value: string): void { this.attrs.set(name, String(value)); }
+		getAttribute(name: string): string | null { return this.attrs.get(name) ?? null; }
+		append(...nodes: Node[]): void { this.children.push(...nodes); }
+		find(className: string): Node[] { return this.children.flatMap((child) => [...(child.className === className ? [child] : []), ...child.find(className)]); }
+	}
+	const app = read("web/app.js");
+	// Every request is held until the test answers it; `sent` is the signal that the next request went out.
+	const answers = new Map<string, { resolve: (value: unknown) => void; reject: (error: unknown) => void }>();
+	let sent = Promise.withResolvers<string>();
+	const agentApi = (req: { body: string }) => new Promise((resolve, reject) => {
+		const source = JSON.parse(req.body).source as string;
+		answers.set(source, { resolve, reject });
+		sent.resolve(source);
+		sent = Promise.withResolvers<string>();
+	});
+	// The real controller over an injected scheduler: a quiet period ends only when the test fires its timer.
+	const timers = new Map<number, () => void>();
+	let handles = 0;
+	const fire = () => { for (const [handle, fn] of [...timers]) { timers.delete(handle); fn(); } };
+	let controller: ReturnType<typeof agents.createDraftAutosave> | null = null;
+	const capabilityPreview = { touch: (state: unknown) => controller!.touch(state), flush: () => controller!.flush(), stop: () => controller!.stop(), get pending() { return controller!.pending; }, get idle() { return controller!.idle; } };
+	const boxes: Node[] = [];
+	const busy: string[] = [];
+	const agentView = { load: 1, open: true, view: "editor", editor: null as unknown, preview: { status: "loading", fields: null as Record<string, unknown> | null, seq: 0, pending: true } };
+	const document = { createElement: (tag: string) => new Node(tag), getElementById: (id: string) => (id === "pe-capabilities" ? { replaceWith: (box: Node) => boxes.push(box), setAttribute: (name: string, value: string) => busy.push(`${name}=${value}`) } : null) };
+	const fns = appFunctions<{ commitEditor: (state: unknown) => void; requestPreview: (state: unknown) => Promise<void>; renderCapabilities: () => Node; resetPreview: (fields?: unknown) => void }>(
+		app, ["commitEditor", "requestPreview", "renderCapabilities", "refreshCapabilities", "resetPreview"],
+		{ agentView, agentApi, document, t, capabilities: agents.capabilities, previewRequest: agents.previewRequest, previewState: agents.previewState, capabilityPreview, draftAutosave: { touch: () => {} } });
+	controller = agents.createDraftAutosave(fns.requestPreview, { delayMs: agents.PREVIEW_DELAY_MS, setTimer: (fn) => { handles += 1; timers.set(handles, fn); return handles; }, clearTimer: (handle) => { timers.delete(handle as number); } });
+	const caps = (box: Node) => ({ busy: box.getAttribute("aria-busy"), state: box.dataset.state, line: box.find("pe-cap-line").map((node) => node.textContent), can: box.find("pe-cap can").flatMap((column) => column.children[1]!.children.map((li) => li.dataset.cap)) });
+	const detail = { id: "abcdef01", name: "Race", source: "---\nname: Race\ndescription: Valid\ntools:\n  web: true\n---\nRole\n", registry: REGISTRY, fields: { name: "Race", description: "Valid", tools: { web: true } }, origins: { "tools.web": "agent" } as const };
+	const initial = agents.editorState(detail, "agent");
+	agentView.editor = initial;
+	fns.resetPreview(detail.fields);
+	expect(caps(fns.renderCapabilities())).toMatchObject({ busy: "false", state: "ready", can: ["read", "write", "history", "ask", "web"] });
+	const off = agents.setField(initial, "tools.web", false);
+	const on = agents.setField(off, "tools.web", true);
+	const src = (state: unknown) => agents.composeSource(state as ReturnType<typeof agents.editorState>);
+	// D1: web off goes out at once (flush); while its answer is held, web is turned back on and that edit's quiet period has not ended.
+	let next = sent.promise;
+	fns.commitEditor(off);
+	expect([agentView.preview.pending, busy.at(-1)]).toEqual([true, "aria-busy=true"]);
+	expect(capabilityPreview.flush()).toBe(true);
+	expect(await next).toBe(src(off));
+	fns.commitEditor(on);
+	expect([timers.size, capabilityPreview.pending]).toEqual([1, true]);
+	const drawn = boxes.length;
+	answers.get(src(off))!.resolve({ valid: true, fields: { ...detail.fields, tools: { web: false } }, origins: {} });
+	await capabilityPreview.idle;
+	// The off answer belongs to older text: it is dropped, the box keeps the last valid columns marked busy, and the latest edit still waits in the controller.
+	expect([agentView.preview.status, agentView.preview.pending, boxes.length, capabilityPreview.pending]).toEqual(["ready", true, drawn, true]);
+	expect(caps(fns.renderCapabilities())).toMatchObject({ busy: "true", state: "ready", can: ["read", "write", "history", "ask", "web"] });
+	// The latest edit's quiet period ends: its request goes out and its answer is the one the box shows.
+	next = sent.promise;
+	fire();
+	expect(await next).toBe(src(on));
+	answers.get(src(on))!.resolve({ valid: true, fields: { ...detail.fields, tools: { web: true } }, origins: {} });
+	await capabilityPreview.idle;
+	expect([agentView.preview.status, agentView.preview.pending, capabilityPreview.pending, boxes.length]).toEqual(["ready", false, false, drawn + 1]);
+	expect(caps(boxes.at(-1)!)).toMatchObject({ busy: "false", state: "ready", can: ["read", "write", "history", "ask", "web"] });
+	// D2: web off again and the request fails on the wire: the box says the gateway could not be reached - never the old columns as if they were current.
+	next = sent.promise;
+	fns.commitEditor(off);
+	capabilityPreview.flush();
+	expect(await next).toBe(src(off));
+	answers.get(src(off))!.reject(Object.assign(new TypeError("network down"), { network: true }));
+	await capabilityPreview.idle;
+	expect([agentView.preview.status, agentView.preview.fields, agentView.preview.pending, capabilityPreview.pending]).toEqual(["failed", null, false, false]);
+	expect(caps(boxes.at(-1)!)).toEqual({ busy: "false", state: "failed", line: ["게이트웨이에 연결하지 못해 지금 설정을 미리 볼 수 없습니다. 다음 변경 때 다시 확인합니다."], can: [] });
+	expect(typeof mainStrings.en["agents.cap.failed"]).toBe("string");
+	// The next change asks again and the box recovers from the gateway's answer.
+	next = sent.promise;
+	fns.commitEditor(on);
+	capabilityPreview.flush();
+	expect(await next).toBe(src(on));
+	answers.get(src(on))!.resolve({ valid: true, fields: { ...detail.fields, tools: { web: true } }, origins: {} });
+	await capabilityPreview.idle;
+	expect(caps(boxes.at(-1)!)).toMatchObject({ busy: "false", state: "ready", can: ["read", "write", "history", "ask", "web"] });
+	// app.js: every edit moves the preview sequence on, so no answer for older text can pass the check that applies an answer.
+	expect(appFunction(app, "commitEditor")).toContain("seq: agentView.preview.seq + 1");
 });
 
 test("agent-ux todo 13 (bug 285): an unchanged source is not sent, an unchanged merged sha says so, a changed sha says the open session keeps the old definition, and save errors become sentences while the editor keeps its state", () => {
@@ -814,9 +908,498 @@ test("requests carry the agent id, the trash entry and the typed name the gatewa
 test("knowledge file rows sort by path, label folders and sizes, and mark the source/ tree", () => {
 	const rows = agents.fileRows([{ path: "source/resume.md", type: "file", size: 1200 }, { path: "source", type: "directory", size: 0 }, { path: "MEMORY.md", type: "file", size: 0 }, { path: "notes/daily", type: "directory", size: 0 }]);
 	expect(rows.map((r) => r.path)).toEqual(["MEMORY.md", "notes/daily", "source", "source/resume.md"]);
-	expect(rows[3]).toEqual({ path: "source/resume.md", type: "file", size: 1200, depth: 1, name: "resume.md", label: "1.2KB", source: true });
-	expect(rows[1]).toMatchObject({ type: "directory", label: "폴더", depth: 1, source: false });
+	// agent-ux todo 15: every row carries its area (the gateway's field, or the path when an older gateway omits it).
+	expect(rows[3]).toEqual({ path: "source/resume.md", type: "file", size: 1200, depth: 1, name: "resume.md", label: "1.2KB", source: true, area: "source", modifiedAt: null });
+	expect(rows[1]).toMatchObject({ type: "directory", label: "폴더", depth: 1, source: false, area: "notes" });
+	expect(rows[0]!.area).toBe("memory");
 	expect(agents.fileRows(undefined)).toEqual([]);
+});
+
+test("agent-ux todo 14: the upload queue flags files over the gateway limit before any request, sends the rest one by one, and moves each row from waiting through uploading to done or failed with a retry", () => {
+	// The web checks MEDIA_MAX_BYTES itself (src/media.ts); the two constants must stay equal.
+	expect(agents.UPLOAD_MAX_BYTES).toBe(MEDIA_MAX_BYTES);
+	const files = [{ name: "a.pdf", size: 1200 }, { name: "big.zip", size: MEDIA_MAX_BYTES + 1 }, { name: "b.md", size: MEDIA_MAX_BYTES }, { name: "", size: 3 }];
+	const rows = agents.uploadRows(files);
+	expect(rows.map((row) => [row.name, row.size, row.status, row.progress])).toEqual([["a.pdf", 1200, "waiting", 0], ["big.zip", MEDIA_MAX_BYTES + 1, "failed", 0], ["b.md", MEDIA_MAX_BYTES, "waiting", 0], ["", 3, "failed", 0]]);
+	expect(rows[1]!.error).toBe("too_large");
+	expect(rows[1]!.errorLine).toBe("파일이 너무 큽니다 (최대 10MB)");
+	expect(rows[3]!.error).toBe("invalid_filename");
+	expect(new Set(rows.map((row) => row.key)).size).toBe(4);
+	expect(rows.every((row) => row.file === files[rows.indexOf(row)])).toBe(true);
+	// Only waiting rows are sent, in order; a failed row is never the next one.
+	expect(agents.nextUpload(rows)?.name).toBe("a.pdf");
+	const uploading = agents.advanceUpload(rows, rows[0]!.key, { status: "uploading", progress: 0.4 });
+	expect(uploading[0]).toMatchObject({ status: "uploading", progress: 0.4, name: "a.pdf" });
+	expect(rows[0]!.status).toBe("waiting");
+	expect(agents.nextUpload(uploading)?.name).toBe("b.md");
+	const done = agents.advanceUpload(uploading, rows[0]!.key, { status: "done", progress: 1, savedName: "a (2).pdf" });
+	expect(done[0]).toMatchObject({ status: "done", progress: 1, savedName: "a (2).pdf", error: null });
+	const failed = agents.advanceUpload(done, rows[2]!.key, { status: "failed", error: "network", errorLine: "x" });
+	expect(failed[2]).toMatchObject({ status: "failed", progress: 0, error: "network", errorLine: "x" });
+	expect(agents.nextUpload(failed)).toBeNull();
+	// Retry puts a failed row (a refused upload, not an oversized file) back in the queue with a fresh progress.
+	const retried = agents.retryUpload(failed, rows[2]!.key);
+	expect(retried[2]).toMatchObject({ status: "waiting", progress: 0, error: null, errorLine: null });
+	expect(agents.retryUpload(failed, rows[1]!.key)[1]!.status).toBe("failed");
+	expect(agents.nextUpload(retried)?.name).toBe("b.md");
+	expect(agents.advanceUpload(failed, "missing", { status: "done" })).toEqual(failed);
+	expect(agents.uploadSummary(failed)).toEqual({ total: 4, done: 1, failed: 3, waiting: 0, uploading: 0, active: false });
+	expect(agents.uploadSummary(uploading).active).toBe(true);
+	expect(agents.uploadRows(null)).toEqual([]);
+	expect(agents.uploadStateLine(rows[0]!)).toBe("대기");
+	expect(agents.uploadStateLine(uploading[0]!)).toBe("올리는 중 40%");
+	expect(agents.uploadStateLine(done[0]!)).toBe("완료");
+	expect(agents.uploadStateLine(rows[1]!)).toBe("실패: 파일이 너무 큽니다 (최대 10MB)");
+	// app.js: the zone is the styled button plus a hidden multiple file input, drag states, one XMLHttpRequest per file with upload progress, and the files section uses it.
+	const app = read("web/app.js");
+	const zone = appFunction(app, "renderUploadZone");
+	expect(zone).toContain('input.type = "file";');
+	expect(zone).toContain("input.multiple = ");
+	expect(zone).toContain("input.hidden = true;");
+	expect(zone).toContain('"dragenter"');
+	expect(zone).toContain('"dragleave"');
+	expect(zone).toContain('"drop"');
+	expect(zone).toContain('classList.toggle("dragging"');
+	expect(appFunction(app, "uploadWithProgress")).toContain("new XMLHttpRequest()");
+	expect(appFunction(app, "uploadWithProgress")).toContain("xhr.upload.onprogress");
+	expect(appFunction(app, "uploadAgentSources")).toContain("uploadRows(files)");
+	const runner = appFunction(app, "runAgentUploads");
+	// Review fix B1: one runner per agent over that agent's own queue; the loop no longer stops when another editor opens.
+	expect(runner).toContain("for (let row = nextUpload(uploadQueue(id)); row; row = nextUpload(uploadQueue(id)))");
+	expect(runner).toContain("await uploadWithProgress(sourceUploadPath(id), row.file,");
+	expect(runner).toContain("if (agentView.uploading.has(id)) return;");
+	expect(runner).not.toContain("agentView.editor?.id === id");
+	expect(appFunction(app, "renderAgentFiles")).toContain("renderUploadZone({");
+	expect(appFunction(app, "renderAgentFiles")).not.toContain('input.type = "file"');
+	const css = read("web/style.css");
+	const block = css.slice(css.indexOf("/* agent-ux todo 14"), css.indexOf("/* Bug 90: the page-drawn tooltip"));
+	for (const selector of [".pe-upload-zone {", ".pe-upload-zone.dragging", ".pe-upload-rows {", ".pe-upload-bar {", ".pe-upload-fill {", ".pe-upload-state.failed", ".pe-upload-state.done"]) expect(block).toContain(selector);
+	expect(block).toContain("@media (max-width: 640px) {\n\t.pe-upload-hint { display: none; }");
+	expect(css.indexOf("/* agent-ux todo 14")).toBeLessThan(css.indexOf("/* Bug 90: the page-drawn tooltip"));
+});
+
+test("agent-ux todo 15 (bug 285): the file section is split by area with its knowledge/ path, uploads are said to apply at once, a renamed upload is explained, and the last daily note date shows under 기록", () => {
+	const rows = agents.fileRows([
+		{ path: "MEMORY.md", type: "file", size: 10, area: "memory" }, { path: "notes", type: "directory", size: 0, area: "notes" }, { path: "notes/daily", type: "directory", size: 0, area: "notes" },
+		{ path: "notes/daily/2026-11-05.md", type: "file", size: 30, area: "notes" }, { path: "outputs", type: "directory", size: 0, area: "outputs" }, { path: "outputs/summary.md", type: "file", size: 400, area: "outputs" },
+		{ path: "source", type: "directory", size: 0, area: "source" }, { path: "source/resume.pdf", type: "file", size: 3000, area: "source" }, { path: "source/sub", type: "directory", size: 0, area: "source" },
+		{ path: "source/sub/deep.txt", type: "file", size: 5, area: "source" }, { path: "other", type: "directory", size: 0, area: "other" }, { path: "other/x.txt", type: "file", size: 1, area: "other" },
+		{ path: "source/old-gateway.txt", type: "file", size: 2 }, { path: "notes/plain.md", type: "file", size: 3 }, { path: "weird", type: "file", size: 1 },
+	]);
+	const areas = agents.fileAreas(rows);
+	// The top folders themselves are the headings, not rows; depth is counted under the folder; other/ paths are left out.
+	expect(areas.source.map((row) => [row.path, row.depth])).toEqual([["source/old-gateway.txt", 0], ["source/resume.pdf", 0], ["source/sub", 0], ["source/sub/deep.txt", 1]]);
+	expect(areas.outputs.map((row) => row.path)).toEqual(["outputs/summary.md"]);
+	expect(areas.notes.map((row) => [row.path, row.depth])).toEqual([["MEMORY.md", 0], ["notes/daily", 0], ["notes/daily/2026-11-05.md", 1], ["notes/plain.md", 0]]);
+	expect(agents.fileAreas([]).source).toEqual([]);
+	expect(agents.fileAreas(agents.fileRows([{ path: "MEMORY.md", type: "file", size: 0 }])).notes.map((row) => row.area)).toEqual(["memory"]);
+	// The upload sentences (bug 285): one file, several files, and a file the gateway saved under a new name.
+	expect(agents.uploadedLine([{ name: "a.pdf", savedName: "a.pdf", size: 1 }])).toBe("올렸습니다: a.pdf. 에이전트가 바로 씁니다(새 세션 필요 없음).");
+	expect(agents.uploadedLine([{ name: "a.pdf", savedName: "a.pdf", size: 1 }, { name: "b.md", savedName: "b.md", size: 1 }])).toBe("2개 파일을 올렸습니다. 에이전트가 바로 씁니다(새 세션 필요 없음).");
+	expect(agents.uploadedLine([{ name: "a.pdf", savedName: "a (2).pdf", size: 1 }])).toBe("올렸습니다: a.pdf. 에이전트가 바로 씁니다(새 세션 필요 없음). 같은 이름이 있어 a (2).pdf로 저장했습니다.");
+	expect(agents.uploadedLine([{ name: "a.pdf", savedName: "a (2).pdf", size: 1 }, { name: "b.md", savedName: "b.md", size: 1 }])).toBe("2개 파일을 올렸습니다. 에이전트가 바로 씁니다(새 세션 필요 없음). 같은 이름이 있어 a (2).pdf로 저장했습니다.");
+	expect(agents.uploadedLine([])).toBe("");
+	expect(agents.lastDailyLine("2026-11-05")).toBe("마지막 일일 기록: 2026-11-05");
+	expect(agents.lastDailyLine(null)).toBe("마지막 일일 기록: 아직 없음");
+	const main = mainStrings as Record<"en" | "ko", Record<string, string>>;
+	for (const key of ["agents.area.source", "agents.area.outputs", "agents.area.notes", "agents.area.source.tip", "agents.area.outputs.tip", "agents.area.notes.tip", "agents.uploaded.one", "agents.uploaded.many", "agents.uploaded.renamed", "agents.lastDaily", "agents.lastDaily.none", "agents.lastDaily.tip", "agents.files.none"]) {
+		for (const language of ["ko", "en"] as const) expect(typeof agentStrings[language][key], `${language}:${key}`).toBe("string");
+	}
+	expect(main.ko["agents.files.note"]).toBe("올리면 바로 저장되고 에이전트가 바로 씁니다. 새 세션은 필요 없습니다.");
+	expect(main.en["agents.files.note"]).toBe("Uploads are saved at once and the agent uses them right away. No new session is needed.");
+	expect(agentStrings.en["agents.uploaded.one"]).toBe("Uploaded: {name}. The agent uses it right away (no new session needed).");
+	expect(agentStrings.en["agents.uploaded.many"]).toBe("{count} files uploaded. The agent uses them right away (no new session needed).");
+	expect(agentStrings.en["agents.uploaded.renamed"]).toBe("A file with that name existed, so it was saved as {saved}.");
+	expect([agentStrings.ko["agents.area.source"], agentStrings.ko["agents.area.outputs"], agentStrings.ko["agents.area.notes"], agentStrings.en["agents.area.outputs"]]).toEqual(["올린 자료", "결과물", "기록", "Outputs"]);
+	// app.js: one block per area with the path in code font and an info tooltip, the zone under 올린 자료, 기록 read-only with the last daily date, and the status line uses the sentences.
+	const app = read("web/app.js");
+	const section = appFunction(app, "renderAgentFiles");
+	expect(section).toContain("fileAreas(agentView.files)");
+	for (const area of ["source", "outputs", "notes"]) expect(section).toContain(`renderFileArea("${area}"`);
+	const areaBlock = appFunction(app, "renderFileArea");
+	expect(areaBlock).toContain('code.className = "pe-area-path";');
+	expect(areaBlock).toContain("infoTipButton(t(`agents.area.${area}.tip`))");
+	expect(section).toContain('"knowledge/source/"');
+	expect(section).toContain('"knowledge/outputs/"');
+	expect(section).toContain('"notes/, MEMORY.md"');
+	expect(section).toContain("lastDailyLine(agentView.lastDaily)");
+	expect(section).not.toContain("EMPTY_FILES_LINE");
+	expect(appFunction(app, "showAgentView")).toContain('agentView.lastDaily = typeof detail.lastDaily === "string" ? detail.lastDaily : null;');
+	expect(appFunction(app, "runAgentUploads")).toContain('showAgentStatus(uploadedLine(saved), "ok")');
+	const css = read("web/style.css");
+	for (const selector of [".pe-area {", ".pe-area-head {", ".pe-area-path {", ".pe-last-daily {"]) expect(css).toContain(selector);
+});
+
+test("agent-ux todo 16: only source/ and outputs/ files can be deleted (into the 30-day archive), the requests target the todo 2 routes, archived rows carry their path and time, and app.js draws the in-row confirmation and the 삭제한 파일 list", () => {
+	const row = (path: string, type: "file" | "directory" = "file", area?: string) => agents.fileRows([{ path, type, size: 1, area }])[0]!;
+	expect(agents.deletableFile(row("source/a.txt"))).toBe(true);
+	expect(agents.deletableFile(row("outputs/r.md"))).toBe(true);
+	expect(agents.deletableFile(row("source/sub/deep.txt"))).toBe(true);
+	expect(agents.deletableFile(row("MEMORY.md"))).toBe(false);
+	expect(agents.deletableFile(row("notes/daily/2026-11-05.md"))).toBe(false);
+	expect(agents.deletableFile(row("source/sub", "directory"))).toBe(false);
+	expect(agents.deletableFile(row("source/x.lock"))).toBe(false);
+	expect(agents.deletableFile(row("other/x.txt"))).toBe(false);
+	expect(agents.fileDeleteRequest("abcdef01", "source/a b.txt")).toEqual({ method: "POST", path: "/api/agents/abcdef01/files/delete", headers: { "content-type": "application/json" }, body: JSON.stringify({ path: "source/a b.txt" }) });
+	expect(agents.fileTrashPath("abcdef01")).toBe("/api/agents/abcdef01/files/trash");
+	expect(agents.fileRestoreRequest("abcdef01", "2026-11-05T01:02:03.000Z-c291cmNlL2EgYi50eHQ")).toEqual({ method: "POST", path: "/api/agents/abcdef01/files/trash/2026-11-05T01%3A02%3A03.000Z-c291cmNlL2EgYi50eHQ/restore" });
+	const trash = agents.fileTrashRows([{ entry: "e2", path: "outputs/r.md", size: 2048, deletedAt: "2026-11-05T01:02:03.000Z" }, { entry: "e1", path: "source/a.txt", size: 7, deletedAt: "2026-11-04T00:00:00.000Z" }, { entry: 5 }, null]);
+	expect(trash).toEqual([
+		{ entry: "e2", path: "outputs/r.md", name: "r.md", area: "outputs", size: 2048, label: "2.0KB", deletedAt: "2026-11-05T01:02:03.000Z" },
+		{ entry: "e1", path: "source/a.txt", name: "a.txt", area: "source", size: 7, label: "7B", deletedAt: "2026-11-04T00:00:00.000Z" },
+	]);
+	expect(agents.fileTrashRows(undefined)).toEqual([]);
+	expect(agents.fileTrashLabel(0)).toBe("삭제한 파일 (0)");
+	expect(agents.fileTrashLabel(2)).toBe("삭제한 파일 (2)");
+	expect(agents.errorLine({ error: "file_not_deletable" }, 400)).toBe("이 파일은 삭제할 수 없습니다");
+	expect(agents.errorLine({ error: "file_not_found" }, 404)).toBe("파일을 찾지 못했습니다");
+	for (const key of ["agents.file.delete", "agents.file.delete.label", "agents.file.delete.confirm", "agents.file.deleted", "agents.file.restore", "agents.file.restore.label", "agents.file.restored", "agents.files.trash", "agents.files.trash.note", "agents.files.trash.empty", "agents.error.file_not_deletable", "agents.error.file_not_found", "agents.error.invalid_path"]) {
+		for (const language of ["ko", "en"] as const) expect(typeof agentStrings[language][key], `${language}:${key}`).toBe("string");
+	}
+	expect(agentStrings.ko["agents.file.delete.confirm"]).toBe("삭제한 파일은 30일 동안 '삭제한 파일'에서 되살릴 수 있습니다. 그 뒤에는 설정의 '정리'에서 휴지통으로 옮길 수 있습니다.");
+	expect(agentStrings.en["agents.file.delete.confirm"]).toBe("A deleted file can be restored from Deleted files for 30 days. After that, Settings › Cleanup can move it to the Trash.");
+	expect(agentStrings.ko["agents.files.trash"]).toBe("삭제한 파일 ({count})");
+	// app.js: a 삭제 text-btn danger on deletable rows only, the in-row confirmation (the inbox-dismiss box), the archive disclosure with 되살리기, both lists read again after each action, and no replace control anywhere.
+	const app = read("web/app.js");
+	const area = appFunction(app, "renderFileArea");
+	expect(area).toContain("if (deletableFile(file))");
+	expect(area).toContain('"text-btn danger pe-file-delete"');
+	expect(area).toContain("agentView.fileConfirm === file.path");
+	expect(appFunction(app, "renderFileConfirm")).toContain('box.className = "inbox-dismiss mode-cancel pe-file-confirm";');
+	expect(appFunction(app, "renderFileConfirm")).toContain('t("agents.file.delete.confirm")');
+	expect(appFunction(app, "deleteKnowledgeFile")).toContain("await agentApi(fileDeleteRequest(id, path));");
+	expect(appFunction(app, "deleteKnowledgeFile")).toContain("await refreshKnowledge(id);");
+	expect(appFunction(app, "restoreKnowledgeFile")).toContain("await agentApi(fileRestoreRequest(id, entry));");
+	expect(appFunction(app, "renderFileTrash")).toContain('details.className = "pe-guide pe-file-trash";');
+	expect(appFunction(app, "renderFileTrash")).toContain("fileTrashLabel(rows.length)");
+	expect(appFunction(app, "renderFileTrash")).toContain('"restore-file"');
+	expect(appFunction(app, "showAgentView")).toContain("agentApi({ method: \"GET\", path: fileTrashPath(target) }).catch(() => [])");
+	expect(appFunction(app, "renderAgentFiles")).toContain("renderFileTrash(id, agentView.fileTrash)");
+	expect(app).not.toMatch(/agents\.file\.replace|pe-file-replace/);
+	const css = read("web/style.css");
+	for (const selector of [".pe-file-delete {", ".pe-file-confirm {", ".pe-file-trash {", ".pe-file-trash-row {"]) expect(css).toContain(selector);
+});
+
+test("agent-ux todo 17: outputs/ and source/ files carry a download link to the todo 2 route with their modified time, an empty outputs/ block tells how to get results, and the open editor reads its files again when that agent's turn ends", () => {
+	const rows = agents.fileRows([{ path: "outputs/r.md", type: "file", size: 5, area: "outputs", modifiedAt: "2026-11-05T01:02:03.000Z" }, { path: "outputs", type: "directory", size: 0, area: "outputs", modifiedAt: null }, { path: "source/a b.txt", type: "file", size: 1, area: "source" }, { path: "MEMORY.md", type: "file", size: 0, area: "memory", modifiedAt: "2026-11-05T01:02:03.000Z" }]);
+	expect(rows.map((row) => [row.path, row.modifiedAt])).toEqual([["MEMORY.md", "2026-11-05T01:02:03.000Z"], ["outputs", null], ["outputs/r.md", "2026-11-05T01:02:03.000Z"], ["source/a b.txt", null]]);
+	expect(rows.map((row) => agents.downloadable(row))).toEqual([false, false, true, true]);
+	expect(agents.downloadPath("abcdef01", "source/a b.txt")).toBe("/api/agents/abcdef01/files/download?path=source%2Fa%20b.txt");
+	expect(agents.modifiedLabel("2026-11-05T01:02:03.000Z", "en-US")).toMatch(/2026|11\/5|Nov/);
+	expect(agents.modifiedLabel(null, "ko-KR")).toBe("");
+	expect(agents.modifiedLabel("not a date", "ko-KR")).toBe("");
+	const editor = { kind: "agent", id: "abcdef01", convId: "c1" };
+	expect(agents.turnEndRefreshes(editor, "c1")).toBe(true);
+	expect(agents.turnEndRefreshes(editor, "c2")).toBe(false);
+	expect(agents.turnEndRefreshes({ kind: "new", id: null, convId: null }, "c1")).toBe(false);
+	expect(agents.turnEndRefreshes(null, "c1")).toBe(false);
+	expect(agents.turnEndRefreshes({ kind: "agent", id: "abcdef01", convId: null }, null)).toBe(false);
+	for (const key of ["agents.file.download", "agents.file.download.label", "agents.file.download.failed", "agents.outputs.empty"]) {
+		for (const language of ["ko", "en"] as const) expect(typeof agentStrings[language][key], `${language}:${key}`).toBe("string");
+	}
+	expect(agentStrings.ko["agents.outputs.empty"]).toBe("에이전트가 만든 결과물이 여기에 보입니다. 에이전트에게 '결과를 outputs에 저장해 줘'라고 말하세요.");
+	expect(agentStrings.ko["agents.file.download"]).toBe("내려받기");
+	// app.js: the link (download attribute, fetch-backed so a refusal becomes a sentence), the time span, the outputs sentence, and the refresh hook on the live turn.completed of that conversation.
+	const app = read("web/app.js");
+	const area = appFunction(app, "renderFileArea");
+	expect(area).toContain("if (downloadable(file))");
+	expect(area).toContain("link.href = downloadPath(id, file.path);");
+	expect(area).toContain("link.download = file.name;");
+	expect(area).toContain('"text-btn pe-file-download"');
+	expect(area).toContain("modifiedLabel(file.modifiedAt, uiLocale())");
+	expect(area).toContain('area === "outputs" ? t("agents.outputs.empty") : t("agents.files.none")');
+	const download = appFunction(app, "downloadKnowledgeFile");
+	expect(download).toContain("URL.createObjectURL(");
+	expect(download).toContain('t("agents.file.download.failed"');
+	expect(appFunction(app, "onServerEvent")).toContain("if (turnEndRefreshes(agentView.editor, e.conv)) void refreshKnowledgeAfterTurn(agentView.editor.id);");
+	expect(appFunction(app, "refreshKnowledgeAfterTurn")).toContain("await refreshKnowledge(id);");
+	expect(appFunction(app, "refreshKnowledgeAfterTurn")).toContain("agentView.lastDaily = ");
+	const css = read("web/style.css");
+	for (const selector of [".pe-file-download {", ".pe-file-time {"]) expect(css).toContain(selector);
+});
+
+test("agent-ux todo 18: files picked on the create screen wait in the browser as queued rows, go to the draft as names and sizes only, and upload only after the create request answered with the new agent's id, in its editor", async () => {
+	const files = [{ name: "a.pdf", size: 10 }, { name: "big.bin", size: MEDIA_MAX_BYTES + 1 }, { name: "b.md", size: 20 }];
+	const queued = agents.queuedUploadRows(files);
+	expect(queued.map((row) => row.status)).toEqual(["queued", "failed", "queued"]);
+	expect(agents.uploadStateLine(queued[0]!)).toBe("만들기 뒤 올립니다");
+	expect(agents.nextUpload(queued)).toBeNull();
+	expect(agents.uploadSummary(queued)).toEqual({ total: 3, done: 0, failed: 1, waiting: 0, uploading: 0, active: false });
+	expect(agents.draftFileList(queued)).toEqual([{ name: "a.pdf", size: 10 }, { name: "b.md", size: 20 }]);
+	expect(agents.draftFileList([])).toEqual([]);
+	// Nothing uploads before a created id exists: a refusal, a missing body or a bad id yield null and the rows stay queued.
+	for (const body of [null, undefined, {}, { error: "invalid_agent_definition" }, { id: 7 }, { id: "" }]) expect(agents.uploadsAfterCreate(body, queued)).toBeNull();
+	expect(agents.uploadsAfterCreate({ id: "abcdef01", name: "x" }, [])).toBeNull();
+	expect(agents.uploadsAfterCreate({ id: "abcdef01", name: "x" }, undefined)).toBeNull();
+	const started = agents.uploadsAfterCreate({ id: "abcdef01", name: "x" }, queued);
+	expect(started?.id).toBe("abcdef01");
+	expect(started?.rows.map((row) => row.status)).toEqual(["waiting", "failed", "waiting"]);
+	expect(agents.nextUpload(started!.rows)?.name).toBe("a.pdf");
+	expect(queued.map((row) => row.status)).toEqual(["queued", "failed", "queued"]);
+	for (const key of ["agents.upload.state.queued", "agents.newFiles.note", "agents.created.uploading"]) {
+		for (const language of ["ko", "en"] as const) expect(typeof agentStrings[language][key], `${language}:${key}`).toBe("string");
+	}
+	// app.js: the create screen draws its own zone, the draft carries the queue's names and sizes, and saveAgentEditor moves to the new editor and starts the queue only after the POST answered.
+	const app = read("web/app.js");
+	expect(appFunction(app, "renderAgentEditor")).toContain('if (editor.kind === "new") form.append(renderNewAgentFiles());');
+	expect(appFunction(app, "renderNewAgentFiles")).toContain('renderUploadZone({ id: "pe-new-upload"');
+	expect(appFunction(app, "queueNewAgentFiles")).toContain("queuedUploadRows(files)");
+	expect(appFunction(app, "saveDraft")).toContain("draftFileList(state.pendingUploads)");
+	const save = appFunction(app, "saveAgentEditor");
+	// The queue the answer consumes is the one the create screen that sent the request captured in its state (todo 18 fix, T18-B1).
+	expect(save).toContain("const queued = uploadsAfterCreate(body, editor.pendingUploads);");
+	expect(save).toContain('await showAgentView("editor", queued.id);');
+	expect(save).toContain("void runAgentUploads(queued.id);");
+	expect(save.indexOf("const body = await agentApi(saveRequest(editor));")).toBeLessThan(save.indexOf("uploadsAfterCreate(body"));
+	// Run the real saveAgentEditor with an injected context: with queued files the dialog is not closed, the editor of the new agent opens and the runner starts; a refused create keeps the queue and starts nothing.
+	const run = async (answer: () => Promise<unknown>) => {
+		const order: string[] = [];
+		const pending = agents.queuedUploadRows([{ name: "a.pdf", size: 10 }]);
+		const view = { open: true, editor: { ...agents.setField(agents.setField(agents.editorState({ registry: REGISTRY, draftId: "xxxxxxxxxxxx" }, "new"), "name", "면접관"), "description", "d"), pendingUploads: pending }, drafts: [], uploads: new Map<string, { status: string }[]>() };
+		const { saveAgentEditor } = appFunctions<{ saveAgentEditor: () => Promise<void> }>(app, ["saveAgentEditor", "setUploadQueue"], {
+			agentView: view, validateEditor: agents.validateEditor, unchangedSource: agents.unchangedSource, showAgentStatus: (text: string, kind: string) => { order.push(`status:${kind}`); }, t, saveRequest: agents.saveRequest,
+			editorState: agents.editorState, receiveAgentUpdate: () => {}, systemLine: () => { order.push("line"); }, saveOutcome: agents.saveOutcome, renderAgentEditor: () => {}, saveErrorLine: agents.saveErrorLine,
+			document: { getElementById: () => null }, agentApi: async () => { order.push("POST"); return answer(); }, draftAutosave: { stop: async () => { order.push("stop"); } }, closeAgents: () => { order.push("close"); },
+			uploadsAfterCreate: agents.uploadsAfterCreate, showAgentView: async (viewName: string, id: string) => { order.push(`view:${viewName}:${id}`); view.editor = { ...view.editor, kind: "agent", id }; }, runAgentUploads: (id: string) => { order.push(`run:${id}`); },
+			redrawUploadRows: () => { order.push("rows"); }, retryAgentUpload: () => {},
+		});
+		await saveAgentEditor();
+		return { order, view };
+	};
+	const created = await run(async () => ({ id: "abcdef01", name: "면접관", convId: "c1" }));
+	expect(created.order).toEqual(["stop", "POST", "line", "view:editor:abcdef01", "rows", "status:ok", "run:abcdef01"]);
+	expect(created.view.editor.kind).toBe("agent");
+	expect(created.view.uploads.get("abcdef01")?.map((row) => row.status)).toEqual(["waiting"]);
+	const refused = await run(async () => { throw Object.assign(new Error("정의가 올바르지 않습니다"), { code: "invalid_agent_definition", field: "name", status: 400, network: false }); });
+	expect(refused.order).toEqual(["stop", "POST", "status:error"]);
+	expect(refused.view.editor.pendingUploads.map((row) => row.status)).toEqual(["queued"]);
+	expect(refused.view.uploads.size).toBe(0);
+	const css = read("web/style.css");
+	expect(css).toContain(".pe-upload-state.queued::before");
+});
+
+test("agent-ux todo 18 fix (gate review T18-B1): a create answer uploads only the files its own create screen captured - a screen closed and reopened with another file while the request was out keeps its queue, stays the open screen, and never has its file sent to the created agent", async () => {
+	const app = read("web/app.js");
+	const calls: string[] = [];
+	const sent: { path: string; name: string }[] = [];
+	let creating: { resolve: (body: unknown) => void } | null = null;
+	const posted = Promise.withResolvers<void>();
+	const uploaded = Promise.withResolvers<void>();
+	const agentApi = async (request: { method: string; path: string }) => {
+		calls.push(`${request.method} ${request.path}`);
+		if (request.method === "GET" && request.path === agents.DEFAULTS_PATH) return { registry: REGISTRY, fields: {}, source: "" };
+		if (request.method === "POST" && request.path === agents.AGENTS_PATH) return new Promise((resolve) => { creating = { resolve }; posted.resolve(); });
+		if (request.method === "GET" && request.path === `${agents.AGENTS_PATH}/created-a`) return { id: "created-a", name: "A", registry: REGISTRY, source: "---\nname: A\ndescription: a\n---\n", fields: { name: "A", description: "a" }, origins: {} };
+		if (request.method === "GET" && (request.path === agents.filesPath("created-a") || request.path === agents.fileTrashPath("created-a"))) return [];
+		throw new Error(`unexpected ${request.method} ${request.path}`);
+	};
+	type Screen = { kind: string; id?: string; draftId: string | null; pendingUploads: { name: string; status: string }[] };
+	const view = { open: false, view: "list", editor: null as unknown, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], preview: { status: "loading", fields: null, seq: 0, pending: false }, uploads: new Map<string, { name: string; status: string }[]>(), uploading: new Set<string>(), lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false };
+	const screen = () => view.editor as Screen;
+	const els = { el: { hidden: true }, body: { replaceChildren: () => {} }, toggle: { setAttribute: () => {}, focus: () => {} }, manage: { setAttribute: () => {} }, nav: {}, title: { focus: () => {} } };
+	const fns = appFunctions<{ saveAgentEditor: () => Promise<void>; closeAgents: () => void; showAgentView: (view: string, target: string | null) => Promise<void>; queueNewAgentFiles: (files: File[]) => void; uploadQueue: (id: string) => { name: string; status: string }[] }>(
+		app, ["saveAgentEditor", "closeAgents", "showAgentView", "queueNewAgentFiles", "uploadQueue", "setUploadQueue", "runAgentUploads", "setAgentUpload", "retryAgentUpload", "resetPreview"], {
+			agentView: view, agentApi, agentEls: els, t, HTMLElement: class {}, document: { body: {}, contains: () => false, getElementById: () => null },
+			validateEditor: agents.validateEditor, unchangedSource: agents.unchangedSource, saveRequest: agents.saveRequest, editorState: agents.editorState, saveOutcome: agents.saveOutcome, saveErrorLine: agents.saveErrorLine, uploadsAfterCreate: agents.uploadsAfterCreate, queuedUploadRows: agents.queuedUploadRows, newDraftId: agents.newDraftId,
+			nextUpload: agents.nextUpload, retryUpload: agents.retryUpload, sourceUploadPath: agents.sourceUploadPath, filesPath: agents.filesPath, fileTrashPath: agents.fileTrashPath, fileRows: agents.fileRows, fileTrashRows: agents.fileTrashRows, uploadedLine: agents.uploadedLine, AGENTS_PATH: agents.AGENTS_PATH, DEFAULTS_PATH: agents.DEFAULTS_PATH,
+			// The upload transport records what it is handed; the row reaching `done` is the signal that the runner finished with it.
+			uploadWithProgress: async (path: string, file: File) => { sent.push({ path, name: file.name }); return { name: file.name, size: file.size }; },
+			advanceUpload: (rows: Parameters<typeof agents.advanceUpload>[0], key: string, patch: Parameters<typeof agents.advanceUpload>[2]) => { const next = agents.advanceUpload(rows, key, patch); if (patch.status === "done") uploaded.resolve(); return next; },
+			receiveAgentUpdate: () => {}, systemLine: (text: string) => { calls.push(`line ${text}`); }, showAgentStatus: (_text: string, kind: string) => { calls.push(`status:${kind}`); }, renderAgentEditor: () => { calls.push(`render ${screen()?.kind}:${screen()?.id ?? "-"}`); }, redrawUploadRows: () => {},
+			draftAutosave: { touch: () => {}, flush: () => {}, stop: async () => {} }, capabilityPreview: { stop: () => {}, touch: () => {}, flush: () => {} },
+		});
+	// Create screen A with its file; 만들기 sends the create request, which is held.
+	view.open = true;
+	await fns.showAgentView("editor", null);
+	const idA = screen().draftId;
+	view.editor = agents.setField(agents.setField(view.editor as ReturnType<typeof agents.editorState>, "name", "A"), "description", "a");
+	fns.queueNewAgentFiles([new File(["aaaaa"], "A-only.txt")]);
+	expect(screen().pendingUploads.map((row) => `${row.name}=${row.status}`)).toEqual(["A-only.txt=queued"]);
+	const creation = fns.saveAgentEditor();
+	await posted.promise;
+	expect(sent).toEqual([]);
+	// The dialog closes and a new create screen opens with its own file while A's answer is still out (openAgents itself is not under test: the dialog is marked open again).
+	fns.closeAgents();
+	expect(view.open).toBe(false);
+	view.open = true;
+	await fns.showAgentView("editor", null);
+	const idB = screen().draftId;
+	expect(idB).not.toBe(idA);
+	fns.queueNewAgentFiles([new File(["bbbbbb"], "B-only.txt")]);
+	const beforeAnswer = calls.length;
+	creating!.resolve({ id: "created-a", name: "A", convId: "c-a" });
+	await creation;
+	await uploaded.promise;
+	// A's answer: only A-only.txt goes to agent A, behind the dialog; B's screen keeps its queue and stays the open screen, no editor is fetched or drawn.
+	expect(sent).toEqual([{ path: "/api/agents/created-a/source", name: "A-only.txt" }]);
+	expect(fns.uploadQueue("created-a").map((row) => `${row.name}=${row.status}`)).toEqual(["A-only.txt=done"]);
+	expect([screen().kind, screen().draftId, view.open]).toEqual(["new", idB, true]);
+	expect(screen().pendingUploads.map((row) => `${row.name}=${row.status}`)).toEqual(["B-only.txt=queued"]);
+	expect(calls.slice(beforeAnswer).filter((call) => call.startsWith("GET ") || call.startsWith("render") || call.startsWith("status"))).toEqual([]);
+	expect(calls.slice(beforeAnswer).filter((call) => call.startsWith("line "))).toHaveLength(1);
+});
+
+test("agent-ux todo 18 fix (gate review T18-B2): a draft's autosave carries that draft's own file names and sizes - the state flushed by closing goes out after the request on the wire with both of its files although a new create screen was opened and touched meanwhile, and that screen saves only under its own draft id", async () => {
+	const app = read("web/app.js");
+	const puts: { id: string; files: unknown; resolve: () => void }[] = [];
+	let put = Promise.withResolvers<void>();
+	const agentApi = (request: { method: string; path: string; body?: string }) => {
+		if (request.method === "GET" && request.path === agents.DEFAULTS_PATH) return Promise.resolve({ registry: REGISTRY, fields: {}, source: "" });
+		if (request.method === "PUT" && request.path.startsWith(`${agents.DRAFTS_PATH}/`)) {
+			return new Promise<void>((resolve) => { puts.push({ id: request.path.slice(agents.DRAFTS_PATH.length + 1), files: JSON.parse(request.body ?? "{}").files, resolve }); put.resolve(); put = Promise.withResolvers<void>(); });
+		}
+		throw new Error(`unexpected ${request.method} ${request.path}`);
+	};
+	// The real autosave controller over an injected scheduler: a quiet period ends only when the test fires its timer.
+	const timers = new Map<number, () => void>();
+	let handles = 0;
+	const fire = () => { for (const [handle, fn] of [...timers]) { timers.delete(handle); fn(); } };
+	let controller: ReturnType<typeof agents.createDraftAutosave> | null = null;
+	const draftAutosave = { touch: (state: unknown) => controller!.touch(state), flush: () => controller!.flush(), stop: () => controller!.stop(), get pending() { return controller!.pending; }, get idle() { return controller!.idle; } };
+	type Screen = { draftId: string | null; pendingUploads: unknown[] };
+	const view = { open: true, view: "editor", editor: null as unknown, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], preview: { status: "loading", fields: null, seq: 0, pending: false }, uploads: new Map(), uploading: new Set(), lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false };
+	const screen = () => view.editor as Screen;
+	const els = { el: { hidden: false }, body: { replaceChildren: () => {} }, toggle: { setAttribute: () => {}, focus: () => {} }, manage: { setAttribute: () => {} }, nav: {}, title: { focus: () => {} } };
+	const fns = appFunctions<{ saveDraft: (state: unknown) => Promise<void>; closeAgents: () => void; showAgentView: (view: string, target: string | null) => Promise<void>; queueNewAgentFiles: (files: File[]) => void }>(
+		app, ["saveDraft", "setDraftStatus", "closeAgents", "showAgentView", "queueNewAgentFiles", "resetPreview"], {
+			agentView: view, agentApi, agentEls: els, t, HTMLElement: class {}, document: { body: {}, contains: () => false, getElementById: () => null }, uiLocale: () => "ko",
+			draftRequest: agents.draftRequest, draftFileList: agents.draftFileList, queuedUploadRows: agents.queuedUploadRows, editorState: agents.editorState, newDraftId: agents.newDraftId, DEFAULTS_PATH: agents.DEFAULTS_PATH,
+			renderAgentEditor: () => {}, redrawUploadRows: () => {}, draftAutosave, capabilityPreview: { stop: () => {}, touch: () => {}, flush: () => {} },
+		});
+	controller = agents.createDraftAutosave(fns.saveDraft, { delayMs: 1500, setTimer: (fn) => { handles += 1; timers.set(handles, fn); return handles; }, clearTimer: (handle) => { timers.delete(handle as number); } });
+	const sentPuts = () => puts.map((request) => [request.id, request.files]);
+	// Draft A: first.txt is picked and saved at once (the PUT is held); second.txt is picked; closing flushes that latest state behind the wire.
+	await fns.showAgentView("editor", null);
+	const idA = screen().draftId as string;
+	view.editor = agents.setField(view.editor as ReturnType<typeof agents.editorState>, "name", "Draft A");
+	let next = put.promise;
+	fns.queueNewAgentFiles([new File(["aaaaa"], "first.txt")]);
+	expect(draftAutosave.flush()).toBe(true);
+	await next;
+	expect(sentPuts()).toEqual([[idA, [{ name: "first.txt", size: 5 }]]]);
+	fns.queueNewAgentFiles([new File(["bbbbbb"], "second.txt")]);
+	fns.closeAgents();
+	expect(draftAutosave.pending).toBe(true);
+	// A new create screen opens and gets its own file while A's PUT is still out.
+	view.open = true;
+	await fns.showAgentView("editor", null);
+	const idB = screen().draftId as string;
+	expect(idB).not.toBe(idA);
+	expect(screen().pendingUploads).toEqual([]);
+	fns.queueNewAgentFiles([new File(["c"], "b.txt")]);
+	// A's first answer: the flushed state goes out next, for draft A, with both of A's files; B's state waits for its own quiet period.
+	puts[0]!.resolve();
+	await draftAutosave.idle;
+	expect(sentPuts()).toEqual([[idA, [{ name: "first.txt", size: 5 }]], [idA, [{ name: "first.txt", size: 5 }, { name: "second.txt", size: 6 }]]]);
+	puts[1]!.resolve();
+	await draftAutosave.idle;
+	next = put.promise;
+	fire();
+	await next;
+	expect(sentPuts()).toEqual([[idA, [{ name: "first.txt", size: 5 }]], [idA, [{ name: "first.txt", size: 5 }, { name: "second.txt", size: 6 }]], [idB, [{ name: "b.txt", size: 1 }]]]);
+	puts[2]!.resolve();
+	await draftAutosave.idle;
+	expect(draftAutosave.pending).toBe(false);
+	// app.js: the files come from the state the autosave was given, never from the open screen's queue.
+	expect(appFunction(app, "saveDraft")).not.toContain("agentView.pendingUploads");
+	expect(appFunction(app, "queueNewAgentFiles")).toContain("draftAutosave.touch(agentView.editor)");
+});
+
+test("agent-ux todos 14-17 fix (gate review B1): upload queues are per agent - a file picked in a second editor goes out while the first agent's upload is still in flight, the first queue runs to its end behind the open editor without touching its zone, and a file list that answers after the editor changed never lands in another editor", async () => {
+	const app = read("web/app.js");
+	const detail = (id: string, name: string) => ({ id, name, registry: REGISTRY, source: `---\nname: ${name}\n---\n`, fields: { name }, origins: {}, convId: `c-${id}` });
+	const listed: Record<string, { path: string; type: string; size: number }[]> = { a: [], b: [] };
+	// The transport holds every upload until the test answers it; `arrived` is the signal that the next request was sent.
+	const requests: { path: string; name: string; answer: (result: { name: string; size: number }) => void }[] = [];
+	let arrived = Promise.withResolvers<string>();
+	const uploadWithProgress = (path: string, file: File) => new Promise<{ name: string; size: number }>((resolve) => {
+		requests.push({ path, name: file.name, answer: resolve });
+		arrived.resolve(`${path} ${file.name}`);
+		arrived = Promise.withResolvers<string>();
+	});
+	const holds = new Map<string, ReturnType<typeof Promise.withResolvers<unknown>>>();
+	const calls: string[] = [];
+	const view = { open: true, view: "editor", editor: null as unknown, files: [] as { path: string }[], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], preview: { status: "loading", fields: null, seq: 0, pending: false }, uploads: new Map<string, { name: string; status: string }[]>(), uploading: new Set<string>(), lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false, pendingUploads: [] };
+	const editorId = () => (view.editor as { id?: string } | null)?.id ?? "-";
+	const agentApi = async (request: { method: string; path: string }) => {
+		calls.push(`${editorId()} ${request.method} ${request.path}`);
+		if (holds.has(request.path)) return holds.get(request.path)!.promise;
+		if (request.path === agents.DEFAULTS_PATH) return { registry: REGISTRY, source: "" };
+		for (const id of ["a", "b"]) {
+			if (request.path === `${agents.AGENTS_PATH}/${id}`) return detail(id, id.toUpperCase());
+			if (request.path === agents.filesPath(id)) return listed[id];
+			if (request.path === agents.fileTrashPath(id)) return [];
+		}
+		throw new Error(`unexpected ${request.method} ${request.path}`);
+	};
+	const { uploadAgentSources, showAgentView, uploadQueue } = appFunctions<{ uploadAgentSources: (id: string, files: File[]) => Promise<void>; showAgentView: (view: string, target: string) => Promise<void>; uploadQueue: (id: string) => { name: string; status: string }[] }>(
+		app, ["uploadAgentSources", "retryAgentUpload", "setAgentUpload", "runAgentUploads", "uploadQueue", "setUploadQueue", "showAgentView", "resetPreview"], {
+			// The capability preview (todo 12) is not under test here: its controller is a stub and its reset runs over the view.
+			capabilityPreview: { stop: () => {}, touch: () => {}, flush: () => {} },
+			agentView: view, agentApi, uploadWithProgress, t, uploadRows: agents.uploadRows, nextUpload: agents.nextUpload, advanceUpload: agents.advanceUpload, retryUpload: agents.retryUpload, uploadedLine: agents.uploadedLine,
+			sourceUploadPath: agents.sourceUploadPath, filesPath: agents.filesPath, fileTrashPath: agents.fileTrashPath, fileRows: agents.fileRows, fileTrashRows: agents.fileTrashRows, editorState: agents.editorState, AGENTS_PATH: agents.AGENTS_PATH, DEFAULTS_PATH: agents.DEFAULTS_PATH,
+			redrawUploadRows: (_zone: string, rows: { name: string; status: string }[]) => { calls.push(`${editorId()} rows ${rows.map((row) => `${row.name}=${row.status}`).join(",")}`); },
+			showAgentStatus: (text: string, kind: string) => { calls.push(`${editorId()} status:${kind} ${text}`); }, renderAgentEditor: () => { calls.push(`${editorId()} render ${view.files.map((row) => row.path).join(",")}`); },
+			draftAutosave: { flush: () => {} }, agentEls: { nav: {}, body: { replaceChildren: () => {} } },
+		});
+	const rows = (id: string) => uploadQueue(id).map((row) => `${row.name}=${row.status}`).join(",");
+	// A's editor: two files picked, the first request goes out and is held.
+	await showAgentView("editor", "a");
+	let next = arrived.promise;
+	const runA = uploadAgentSources("a", [new File(["aa"], "a.txt"), new File(["aaa"], "a2.txt")]);
+	expect(await next).toBe("/api/agents/a/source a.txt");
+	expect(rows("a")).toBe("a.txt=uploading,a2.txt=waiting");
+	// B's editor opens the way the real transition does; A's queue is untouched and B's is empty.
+	await showAgentView("editor", "b");
+	expect(editorId()).toBe("b");
+	expect(rows("a")).toBe("a.txt=uploading,a2.txt=waiting");
+	expect(rows("b")).toBe("");
+	// A file picked for B goes out at once, while A's request is still open: its own runner, not A's.
+	next = arrived.promise;
+	const runB = uploadAgentSources("b", [new File(["bb"], "b.txt")]);
+	expect(await next).toBe("/api/agents/b/source b.txt");
+	expect(rows("b")).toBe("b.txt=uploading");
+	// A's first answer: A's runner goes on with its second file although B's editor is open, and B's zone is never redrawn with A's rows.
+	next = arrived.promise;
+	requests[0]!.answer({ name: "a.txt", size: 2 });
+	expect(await next).toBe("/api/agents/a/source a2.txt");
+	expect(rows("a")).toBe("a.txt=done,a2.txt=uploading");
+	expect(calls.filter((call) => call.startsWith("b rows "))).toEqual(["b rows b.txt=waiting", "b rows b.txt=uploading"]);
+	// B's answer: B's run ends in the open editor - its list is read again, the status says what was uploaded, the editor is drawn.
+	listed.b = [{ path: "source/b.txt", type: "file", size: 2 }];
+	requests[1]!.answer({ name: "b.txt", size: 2 });
+	await runB;
+	expect(rows("b")).toBe("b.txt=done");
+	expect(view.files.map((row) => row.path)).toEqual(["source/b.txt"]);
+	expect(calls.slice(-2)).toEqual([`b status:ok ${agents.uploadedLine([{ name: "b.txt", savedName: "b.txt", size: 2 }])}`, "b render source/b.txt"]);
+	// A's last answer: A's run ends behind B's editor - no list request, no status, no drawing for A; B's list stays.
+	const before = calls.length;
+	listed.a = [{ path: "source/a.txt", type: "file", size: 2 }, { path: "source/a2.txt", type: "file", size: 3 }];
+	requests[2]!.answer({ name: "a2.txt", size: 3 });
+	await runA;
+	expect(rows("a")).toBe("a.txt=done,a2.txt=done");
+	expect(calls.slice(before)).toEqual([]);
+	expect(view.files.map((row) => row.path)).toEqual(["source/b.txt"]);
+	expect(requests.map((request) => `${request.path} ${request.name}`)).toEqual(["/api/agents/a/source a.txt", "/api/agents/b/source b.txt", "/api/agents/a/source a2.txt"]);
+	// Back in A's editor the done rows are gone (its files are in the list); a new upload whose list answer arrives after the editor changed again does not land in B.
+	await showAgentView("editor", "a");
+	expect(rows("a")).toBe("");
+	expect(view.files.map((row) => row.path)).toEqual(["source/a.txt", "source/a2.txt"]);
+	const late = Promise.withResolvers<unknown>();
+	holds.set(agents.filesPath("a"), late);
+	next = arrived.promise;
+	const runA2 = uploadAgentSources("a", [new File(["x"], "a3.txt")]);
+	expect(await next).toBe("/api/agents/a/source a3.txt");
+	requests[3]!.answer({ name: "a3.txt", size: 1 });
+	await Promise.resolve();
+	await showAgentView("editor", "b");
+	const drawn = calls.length;
+	late.resolve([...listed.a, { path: "source/a3.txt", type: "file", size: 1 }]);
+	await runA2;
+	expect(editorId()).toBe("b");
+	expect(view.files.map((row) => row.path)).toEqual(["source/b.txt"]);
+	expect(calls.slice(drawn)).toEqual([]);
+	expect(rows("a")).toBe("a3.txt=done");
 });
 
 test("the gateway's command list for an agent conversation drops skills outside the allowlist and keeps the rest", () => {
@@ -869,7 +1452,8 @@ test("app.js draws the screens from web/agents.js: sidebar group, header status 
 	expect(app).toContain("if (conv !== state.current) return;\n\t\t\tslash.omo = list;");
 	expect(app).toContain("if (result.removedConv && result.removedConv === state.current) selectConversation(\"main\");");
 	expect(app).toContain("else if (result.restoredConv) selectConversation(result.restoredConv);");
-	expect(app).toContain('agentApi({ method: "POST", path: sourceUploadPath(id), body: form })');
+	// agent-ux todo 14: uploads go through XMLHttpRequest (progress), one file at a time, through the same source/ path.
+	expect(app).toContain("uploadWithProgress(sourceUploadPath(id), row.file,");
 	expect(app).toContain("void loadAgents();\n\t\t\tselectConversation(");
 	expect(app).toContain('editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId(), defaultsFields: defaults.fields }, "new")');
 	expect(app).toContain("const result = widgetValue(row, raw);");

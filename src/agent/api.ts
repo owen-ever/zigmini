@@ -331,12 +331,13 @@ export class AgentApi {
 	}
 
 	private tree(id: string) {
-		const entries: { path: string; type: "file" | "directory"; size: number; area: KnowledgeArea }[] = [];
+		const entries: { path: string; type: "file" | "directory"; size: number; area: KnowledgeArea; modifiedAt: string | null }[] = [];
 		const walk = (parts: readonly string[]) => {
 			for (const name of readdirSync(this.path([id, "knowledge", ...parts]))) {
 				const stat = lstatSync(this.path([id, "knowledge", ...parts, name]));
 				if (!stat.isFile() && !stat.isDirectory()) throw new AgentApiError(400, "unsupported_file");
-				entries.push({ path: [...parts, name].join("/"), type: stat.isDirectory() ? "directory" : "file", size: stat.isFile() ? stat.size : 0, area: knowledgeArea([...parts, name]) });
+				// The modified time rides along for the editor's outputs list (agent-ux todo 17); a folder has none.
+				entries.push({ path: [...parts, name].join("/"), type: stat.isDirectory() ? "directory" : "file", size: stat.isFile() ? stat.size : 0, area: knowledgeArea([...parts, name]), modifiedAt: stat.isFile() ? stat.mtime.toISOString() : null });
 				if (stat.isDirectory()) walk([...parts, name]);
 			}
 		};

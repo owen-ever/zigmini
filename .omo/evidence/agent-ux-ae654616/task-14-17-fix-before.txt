@@ -1,0 +1,98 @@
+# agent-ux-ae654616 todos 14-17 review fix (gate review B1, B2) - failing tests before the change (web/app.js as committed in todo 18, 2b3c89bd; the B2 tests as committed in todos 14-17)
+# B1: the new regression in test/unit/agent-web.test.ts runs the real uploadAgentSources/runAgentUploads/showAgentView over per-agent queues (uploadQueue/setUploadQueue), which app.js does not have yet; the review's own reproduction at the old code (one global busy flag) left agent B's row waiting with no runner.
+# B2: test/unit/settings-i18n-web.test.ts (the dictionary registry lacks web/i18n/agents.js) and test/unit/tooltip-web.test.ts (four data-tip-keep uses expected, five present) as the review found them.
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/agent-web.test.ts test/unit/settings-i18n-web.test.ts test/unit/tooltip-web.test.ts
+# exit code: 1
+
+
+137 | 	for (const match of html.matchAll(/data-i18n(?:-tip)?="([^"]+)"/g)) named.add(match[1]!);
+138 | 	for (const match of html.matchAll(/data-i18n-attr="([^"]+)"/g)) for (const pair of match[1]!.split(";")) named.add(pair.split(":")[1]!.trim());
+139 | 	for (const match of app.matchAll(/\bt\("([^"]+)"/g)) named.add(match[1]!);
+140 | 	for (const match of app.matchAll(/\bt\([^"()]*\?\s*"([^"]+)"\s*:\s*"([^"]+)"\)/g)) named.add(match[1]!).add(match[2]!);
+141 | 	expect(named.size).toBeGreaterThan(300);
+142 | 	expect([...named].filter((key) => !keys.has(key))).toEqual([]);
+                                                          ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "agents.lastDaily.tip",
++   "agents.area.source",
++   "agents.newFiles.note",
++   "agents.file.download.failed",
++   "agents.outputs.empty",
++   "agents.files.none",
++   "agents.file.download",
++   "agents.file.download.label",
++   "agents.file.delete",
++   "agents.file.delete.label",
++   "agents.file.delete.confirm",
++   "agents.files.trash.note",
++   "agents.files.trash.empty",
++   "agents.file.restore",
++   "agents.file.restore.label",
++   "agents.file.deleted",
++   "agents.file.restored",
++   "agents.upload.pick",
++   "agents.upload.pick.tip",
++   "agents.upload.drop",
++   "agents.upload.rows.label",
++   "agents.upload.retry",
++   "agents.upload.retry.label",
++   "agents.upload.progress.label",
++   "agents.upload.network",
++   "agents.created.uploading",
++ ]
+
+- Expected  - 1
++ Received  + 28
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/settings-i18n-web.test.ts:142:53)
+(fail) index.html and app.js carry no hard-coded Korean outside comments, every key they name exists in both languages, and dates use the UI locale [1.51ms]
+
+19 |
+20 | /** The complete bytes of one top-level function of app.js. */
+21 | export function appFunction(app: string, name: string): string {
+22 | 	const start = app.search(new RegExp(`^(?:async )?function ${name}\\(`, "m"));
+23 | 	const end = app.indexOf("\n}", start) + 2;
+24 | 	if (start < 0 || end <= start) throw new Error(`app_function_missing:${name}`);
+                                               ^
+error: app_function_missing:uploadQueue
+      at appFunction (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/settings-i18n-web.guards.ts:24:43)
+      at map (1:11)
+      at appFunctions (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/settings-i18n-web.guards.ts:30:23)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-web.test.ts:976:61)
+(fail) agent-ux todos 14-17 fix (gate review B1): upload queues are per agent - a file picked in a second editor goes out while the first agent's upload is still in flight, the first queue runs to its end behind the open editor without touching its zone, and a file list that answers after the editor changed never lands in another editor [2.81ms]
+
+46 | 	expect(app).not.toContain("tipOverflow");
+47 | 	expect(row).not.toContain("dataset.tip");
+48 | 	expect(row).toContain("name.title = row.title");
+49 | 	// app.js keeps a visible tip only at these spots: the info icons of the per-tool formal rows (infoTipButton) and, in the
+50 | 	// agent editor (agent-ux todos 10 and 12), the can/cannot lines, the skill rows' descriptions and the not-installed tag.
+51 | 	expect(app.match(/data-tip-keep/g)).toHaveLength(4);
+                                          ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 4
+Received length: 5
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/tooltip-web.test.ts:51:38)
+(fail) the 정리 list has no tooltip: no overflow mark, the full path stays as a title for aria-description [0.34ms]
+
+(fail) index.html and app.js carry no hard-coded Korean outside comments, every key they name exists in both languages, and dates use the UI locale [1.51ms]
+(fail) agent-ux todos 14-17 fix (gate review B1): upload queues are per agent - a file picked in a second editor goes out while the first agent's upload is still in flight, the first queue runs to its end behind the open editor without touching its zone, and a file list that answers after the editor changed never lands in another editor [2.81ms]
+(fail) the 정리 list has no tooltip: no overflow mark, the full path stays as a title for aria-description [0.34ms]
+
+
+
+# summary
+(fail) index.html and app.js carry no hard-coded Korean outside comments, every key they name exists in both languages, and dates use the UI locale [1.51ms]
+(fail) agent-ux todos 14-17 fix (gate review B1): upload queues are per agent - a file picked in a second editor goes out while the first agent's upload is still in flight, the first queue runs to its end behind the open editor without touching its zone, and a file list that answers after the editor changed never lands in another editor [2.81ms]
+(fail) the 정리 list has no tooltip: no overflow mark, the full path stays as a title for aria-description [0.34ms]
+3 tests failed:
+(fail) index.html and app.js carry no hard-coded Korean outside comments, every key they name exists in both languages, and dates use the UI locale [1.51ms]
+(fail) agent-ux todos 14-17 fix (gate review B1): upload queues are per agent - a file picked in a second editor goes out while the first agent's upload is still in flight, the first queue runs to its end behind the open editor without touching its zone, and a file list that answers after the editor changed never lands in another editor [2.81ms]
+(fail) the 정리 list has no tooltip: no overflow mark, the full path stays as a title for aria-description [0.34ms]
+ 87 pass
+ 3 fail
+Ran 90 tests across 3 files. [114.00ms]

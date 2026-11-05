@@ -739,7 +739,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pe-file-name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
 .pe-file-name.directory { color: var(--muted); }
 .pe-file-size { flex: none; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.pe-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 @media (max-width: 640px) {
 	.agent-head-name { max-width: 120px; }
 	.pe-row { grid-template-columns: 1fr; }
@@ -756,6 +755,71 @@ button { font: inherit; color: inherit; cursor: pointer; }
 	.pe-capabilities { grid-template-columns: 1fr; }
 	.pe-list-row { flex-wrap: wrap; }
 	.pe-list-actions { width: 100%; justify-content: flex-start; }
+}
+
+/* agent-ux todo 14: the upload zone of the knowledge files. A dashed box (the 1px dashed #4e5058 outline of .msg-ref) with the
+   styled 파일 고르기 .text-btn over a hidden file input (the browser's own control is never shown); files dragged over it turn
+   the outline --accent on --bg-hover, as the chat composer and the memo box take a drop. Each queued file is one row on
+   --bg-input: the monospace name and size of .pe-file, a 4px progress bar (#4e5058 track, --accent fill, --ok done,
+   --danger failed) and the state word with its icon, never colour alone. The phone keeps only the big 파일 고르기 button. */
+.pe-upload-zone { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px dashed #4e5058; border-radius: 6px; background: var(--bg-card); transition: border-color 150ms ease, background 150ms ease; }
+.pe-upload-zone.dragging { border-color: var(--accent); background: var(--bg-hover); }
+.pe-upload-prompt { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px; font-size: 13px; color: var(--muted); }
+.pe-upload-pick { font-weight: 600; }
+.pe-upload-rows { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.pe-upload-rows[hidden] { display: none; }
+.pe-upload-row { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border-radius: 4px; background: var(--bg-input); }
+.pe-upload-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.pe-upload-state { flex: none; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.pe-upload-state::before { font-weight: 700; margin-right: 4px; }
+.pe-upload-state.waiting::before, .pe-upload-state.queued::before { content: "\25CB"; }
+.pe-upload-state.uploading { color: #a3acff; }
+.pe-upload-state.uploading::before { content: "\2191"; }
+.pe-upload-state.done { color: var(--ok); }
+.pe-upload-state.done::before { content: "\2713"; }
+.pe-upload-state.failed { color: #f38b8d; white-space: normal; }
+.pe-upload-state.failed::before { content: "\2715"; }
+.pe-upload-retry { flex: none; padding: 2px 8px; font-size: 12px; }
+.pe-upload-bar { height: 4px; border-radius: 2px; background: #4e5058; overflow: hidden; }
+.pe-upload-fill { height: 100%; width: 0; border-radius: 2px; background: var(--accent); transition: width 150ms ease; }
+.pe-upload-row.done .pe-upload-fill { background: var(--ok); }
+.pe-upload-row.failed .pe-upload-bar { background: rgba(218, 55, 60, 0.35); }
+.pe-upload-row.failed .pe-upload-fill { background: var(--danger); }
+@media (prefers-reduced-motion: reduce) {
+	.pe-upload-zone, .pe-upload-fill { transition: none; }
+}
+/* agent-ux todo 15: the file section's three blocks (올린 자료, 결과물, 기록), each headed by its 13px name, its knowledge/ path as a
+   monospace tag (the #4e5058 outline of .pe-origin) and the info icon whose tooltip carries the detail; the 12px muted last
+   daily note line closes 기록. */
+.pe-areas { display: flex; flex-direction: column; gap: 12px; }
+.pe-area { display: flex; flex-direction: column; gap: 6px; }
+.pe-area + .pe-area { border-top: 1px solid var(--border); padding-top: 10px; }
+.pe-area-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13px; font-weight: 600; }
+.pe-area-path { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 400; color: var(--muted); border: 1px solid #4e5058; border-radius: 4px; padding: 0 5px; }
+.pe-last-daily { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+/* agent-ux todo 16: the compact 삭제 .text-btn.danger (trash glyph + word) at the right of a source/ or outputs/ row, the in-row
+   confirmation (the inbox-dismiss box of the agent delete) under that row, and the 삭제한 파일 disclosure (the .pe-guide
+   box) whose rows add 되살리기. */
+.pe-file-delete { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; font-size: 12px; }
+.pe-file-confirm-row { list-style: none; padding: 2px 0 4px 8px; }
+.pe-file-confirm { display: flex; flex-direction: column; gap: 8px; }
+.pe-file-confirm .pe-actions .text-btn { padding: 4px 12px; }
+.pe-file-trash { margin-top: 4px; }
+.pe-file-trash summary { font-size: 13px; }
+.pe-file-trash .pe-note { margin: 2px 0 6px; }
+.pe-file-trash-list { margin-bottom: 6px; }
+.pe-file-trash-row { gap: 8px; }
+.pe-file-trash-row .text-btn { flex: none; padding: 2px 8px; font-size: 12px; }
+/* agent-ux todo 17: the modified time of a file (12px muted, tabular) and the 내려받기 link drawn as the compact .text-btn. */
+.pe-file-time { flex: none; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pe-file-download { flex: none; display: inline-flex; align-items: center; padding: 2px 8px; font-size: 12px; text-decoration: none; }
+.pe-file-download:hover { text-decoration: none; }
+@media (max-width: 640px) {
+	.pe-upload-hint { display: none; }
+	.pe-upload-pick { flex: 1 1 100%; min-height: 44px; }
+	.pe-upload-retry { min-height: 44px; }
+	.pe-file { flex-wrap: wrap; }
+	.pe-file-delete, .pe-file-download, .pe-file-trash-row .text-btn { min-height: 44px; }
 }
 
 /* Bug 90: the page-drawn tooltip (web/tooltip.js). */

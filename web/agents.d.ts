@@ -185,7 +185,28 @@ export interface StaleNotice {
 /** The speaker of a conversation's bot rows and sidebar profile: a text `icon` for an agent, an `iconUrl` picture for main. */
 export interface SpeakerView { readonly agent: boolean; readonly agentId: string | null; readonly name: string; readonly icon: string | null; readonly iconUrl: string | null }
 export interface TrashRow { readonly entry: string; readonly id: string | null; readonly name: string; readonly description: string; readonly icon: string; readonly deletedAt: string | null }
-export interface FileRow { readonly path: string; readonly type: "file" | "directory"; readonly size: number; readonly depth: number; readonly name: string; readonly label: string; readonly source: boolean }
+export type KnowledgeArea = "source" | "outputs" | "notes" | "memory" | "other";
+export interface FileRow { readonly path: string; readonly type: "file" | "directory"; readonly size: number; readonly depth: number; readonly name: string; readonly label: string; readonly source: boolean; readonly area: KnowledgeArea; readonly modifiedAt: string | null }
+export interface FileAreas { readonly source: FileRow[]; readonly outputs: FileRow[]; readonly notes: FileRow[] }
+/** A deleted knowledge file as the gateway archives it (agent-ux todo 16). */
+export interface FileTrashRow { readonly entry: string; readonly path: string; readonly name: string; readonly area: KnowledgeArea; readonly size: number; readonly label: string; readonly deletedAt: string | null }
+/** One accepted upload as the status line reports it: the picked name, the name the gateway saved, and its size. */
+export interface SavedUpload { readonly name: string; readonly savedName: string; readonly size: number }
+/** One queued upload (agent-ux todo 14): the picked file, its state, progress 0..1, the refusal code and sentence, and the name the gateway saved it under. */
+export type UploadStatus = "queued" | "waiting" | "uploading" | "done" | "failed";
+export interface UploadRow {
+	readonly key: string;
+	readonly file: unknown;
+	readonly name: string;
+	readonly size: number;
+	readonly status: UploadStatus;
+	readonly progress: number;
+	readonly error: string | null;
+	readonly errorLine: string | null;
+	readonly savedName: string | null;
+}
+export interface UploadPatch { readonly status?: UploadStatus; readonly progress?: number; readonly error?: string | null; readonly errorLine?: string | null; readonly savedName?: string | null }
+export interface UploadSummary { readonly total: number; readonly done: number; readonly failed: number; readonly waiting: number; readonly uploading: number; readonly active: boolean }
 export interface AgentUpdateResult<P, C> { readonly agents: readonly P[]; readonly conversations: readonly C[]; readonly removedConv: string | null; readonly restoredConv: string | null }
 
 export const AGENTS_PATH: string;
@@ -203,7 +224,6 @@ export const STALE_TITLE: string;
 export const DELETE_HINT: string;
 export const EMPTY_AGENTS_LINE: string;
 export const EMPTY_TRASH_LINE: string;
-export const EMPTY_FILES_LINE: string;
 export const FIELD_PRESENTATION: Readonly<Record<string, FieldPresentation>>;
 
 /** The role-instruction guide's four headings in the UI language (agent-ux todo 9). */
@@ -223,12 +243,12 @@ export function editorRows(state: EditorState): EditorRow[];
 export function widgetValue(field: WidgetSpec, input: unknown): { value?: unknown; error?: string };
 export const PREVIEW_PATH: string;
 export const PREVIEW_DELAY_MS: number;
-/** The can/cannot box's state (agent-ux todo 12): the merged fields the gateway answered for the editor's current text, or why there are none. */
-export interface PreviewState { readonly status: "loading" | "ready" | "unavailable"; readonly fields: Readonly<Record<string, unknown>> | null }
+/** The can/cannot box's state (agent-ux todo 12): the merged fields the gateway answered for the editor's current text, or why there are none (`failed`: the request did not bring an answer for that text). */
+export interface PreviewState { readonly status: "loading" | "ready" | "unavailable" | "failed"; readonly fields: Readonly<Record<string, unknown>> | null }
 /** POST /api/agents/preview with the editor's composed text; the gateway evaluates it as a save would and writes nothing. */
 export function previewRequest(state: EditorState): ApiRequest;
-/** The box's state after an answer: ready with the gateway's fields, unavailable for refused text, else the last valid fields if any. */
-export function previewState(last: PreviewState, answer: unknown): PreviewState;
+/** The box's state after an answer: ready with the gateway's fields, unavailable for refused text, failed for a request that brought no readable answer. */
+export function previewState(answer: unknown): PreviewState;
 /** One line of the can/cannot box (agent-ux todo 12); `tip` is the tooltip detail. */
 export interface CapabilityItem { readonly key: string; readonly text: string; readonly tip: string }
 export function capabilities(merged: Record<string, unknown>): { readonly can: CapabilityItem[]; readonly cannot: CapabilityItem[] };
@@ -274,6 +294,17 @@ export type RestoreOutcome =
 	| { readonly kind: "conflict"; readonly id: string }
 	| { readonly kind: "error"; readonly message: string };
 export function restoreOutcome(status: number, body: unknown): RestoreOutcome;
+export const UPLOAD_MAX_BYTES: number;
+export function uploadRows(files: ArrayLike<{ readonly name?: unknown; readonly size?: unknown }> | null | undefined): UploadRow[];
+export function uploadErrorLine(code: string | null | undefined): string;
+export function queuedUploadRows(files: ArrayLike<{ readonly name?: unknown; readonly size?: unknown }> | null | undefined): UploadRow[];
+export function draftFileList(rows: readonly UploadRow[]): { readonly name: string; readonly size: number }[];
+export function uploadsAfterCreate(body: unknown, rows: readonly UploadRow[] | null | undefined): { readonly id: string; readonly rows: UploadRow[] } | null;
+export function nextUpload(rows: readonly UploadRow[]): UploadRow | null;
+export function advanceUpload(rows: readonly UploadRow[], key: string, patch: UploadPatch): UploadRow[];
+export function retryUpload(rows: readonly UploadRow[], key: string): UploadRow[];
+export function uploadSummary(rows: readonly UploadRow[]): UploadSummary;
+export function uploadStateLine(row: UploadRow): string;
 export function filesPath(id: string): string;
 export function sourceUploadPath(id: string): string;
 export function errorLine(body: unknown, status: number): string;
@@ -293,3 +324,16 @@ export function staleNotice(view: Pick<HeaderView, "stale" | "staleReason">): St
 export function speakerView(conv: ConversationRow | null | undefined, agents: readonly Partial<AgentSummary>[], main: { readonly name: string; readonly iconUrl?: string | null }): SpeakerView;
 export function trashRows(entries: unknown): TrashRow[];
 export function fileRows(entries: unknown): FileRow[];
+export function fileAreas(rows: readonly FileRow[]): FileAreas;
+export function deletableFile(row: FileRow): boolean;
+export function downloadable(row: FileRow): boolean;
+export function downloadPath(id: string, path: string): string;
+export function modifiedLabel(modifiedAt: string | null | undefined, locale: string): string;
+export function turnEndRefreshes(editor: { readonly kind: string; readonly id?: string | null; readonly convId?: string | null } | null | undefined, conv: string | null | undefined): boolean;
+export function fileDeleteRequest(id: string, path: string): ApiRequest;
+export function fileTrashPath(id: string): string;
+export function fileRestoreRequest(id: string, entry: string): ApiRequest;
+export function fileTrashRows(entries: unknown): FileTrashRow[];
+export function fileTrashLabel(count: number): string;
+export function uploadedLine(saved: readonly SavedUpload[]): string;
+export function lastDailyLine(lastDaily: string | null | undefined): string;

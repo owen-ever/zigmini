@@ -1,0 +1,22 @@
+# agent-ux-ae654616 todo 12 fix 4 (gate review T12-D1, T12-D2) - tests after the change
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/*-web.test.ts test/unit/web-i18n-c.test.ts test/unit/agent-api.test.ts
+# exit code: 0
+
+(pass) the defaults answer carries the shared layer as the gateway parsed it, and every agent detail carries it as defaultsFields (todo 12 fix 2) [15.53ms]
+(pass) POST /api/agents/preview evaluates the editor's text exactly as a save reads it back, with the current defaults.md, and writes nothing (todo 12 fix 3) [24.08ms]
+(pass) agent-ux todo 12: the can/cannot box follows the merged values (web on/off x notify on/off), counts the allowed skills, and app.js draws it under the note and refreshes it on every change [1.61ms]
+(pass) agent-ux todo 12 fix (gate review B3): the rows read the gateway's layers, defaults.md as the gateway parsed it under this definition's own values, so a cleared override's row falls back to the shared or package value [1.65ms]
+(pass) agent-ux todo 12 fix 2 (gate review T12-B1): the shared layer is the gateway's own parse of defaults.md and an untouched row of an existing agent shows what the gateway merged, so flow-style and anchored YAML the browser's reader cannot read still show in the rows [1.33ms]
+(pass) agent-ux todo 12 fix 3 (gate review T12-C1, C2, C3): the box shows the gateway's own evaluation of the editor's current text, so raw YAML edits, a merge key after web off and clear, and a reopened anchored draft agree with what saving the same text answers [32.05ms]
+(pass) agent-ux todo 12 fix 3: app.js applies a preview answer only while it is the newest request of the open editor, keeps the last valid answer while a newer one is pending or a request failed, and draws loading, ready and unavailable [2.63ms]
+(pass) agent-ux todo 12 fix 4 (gate review T12-D1, T12-D2): an edit invalidates the answer still on the wire and the box stays busy until the current text is evaluated, and a failed request shows the failed line instead of an older answer marked ready [2.76ms]
+(pass) agent web guard: web-research-moves-between-can-and-cannot-with-the-switch-and-no-skills-is-said-so [0.68ms]
+ 557 pass
+ 0 fail
+ 4096 expect() calls
+Ran 557 tests across 32 files. [985.00ms]
+
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bunx tsc --noEmit -p .
+# no output (clean), exit 0
+
+# Change: web/app.js commitEditor moves the preview sequence on with every edit, so an answer still on the wire for older text is dropped when it lands and the box stays busy (aria-busy) until the answer for the current text arrives (T12-D1); web/agents.js previewState(answer) gives `failed` for a request that brought no readable answer and the box draws the agents.cap.failed line (web/i18n/main.js, ko/en) instead of an older answer marked ready (T12-D2). The new test drives the real commitEditor/requestPreview/renderCapabilities over the real createDraftAutosave controller with an injected scheduler and held answers; no timers.

@@ -1,0 +1,51 @@
+# agent-ux-ae654616 todo 18 - screen QA (feat(web): pick knowledge files while creating an agent)
+
+Surface: isolated gateway from test/fixtures/inbox-server.ts (temp home under $TMPDIR, free ports, fake model), web UI opened at http://127.0.0.1:<free port> in the Aside browser through `aside repl` (browser order 1), one tab per step, closed after each step. No tab on 127.0.0.1:8700 was attached to, navigated or closed.
+Driver: scratch script /tmp/zgw-agent-ux-w3b-qa/qa.ts (not committed; same step/CHECK/SHOT pattern as test/fixtures/agent-web-qa.ts), run as `env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 840 bun /tmp/zgw-agent-ux-w3b-qa/qa.ts 18 .omo/evidence/agent-ux-ae654616` from the worktree.
+Theme: dark - the web app has one theme (web/style.css :root only, no prefers-color-scheme). Viewports: desktop 1440x900 and mobile 390x844. Languages: Korean steps plus one English step (PUT /api/settings/language on the isolated gateway).
+Network spy (Korean desktop step): the tab wraps fetch and XMLHttpRequest.open and logs every request in order. It answers the first POST /api/agents with 400 {"error":"invalid_agent_definition","field":"name"} (the refusal case) and rewrites the first upload's URL to /api/agents/00000000/source so that one row fails (404 from the gateway) and shows 다시 시도.
+Happy path (desktop, Korean): 에이전트 → + 에이전트 → name and description → drop resume.pdf (3000 B), notes.md (120 B) and data.csv (2048 B) on the create screen's own 올린 자료 zone (note: 여기서 고른 파일은 에이전트를 만든 뒤 바로 올립니다. 임시 저장에는 파일 이름만 남습니다.) → three queued rows reading 만들기 뒤 올립니다 and zero upload requests; the draft autosave PUT carries names and sizes only (GET /api/agents/drafts/<id> answers files [{name,size}] x3, no content); 만들기 with the refused POST → 이름 값이 올바르지 않습니다., the three rows stay queued, zero uploads, the create screen stays; 만들기 again → POST /api/agents succeeds, the dialog moves to the new agent's editor and the three rows go out one by one to /api/agents/<id>/source, every upload request after the successful create request in the log (zero before it): two done, one failed with 다시 시도; 다시 시도 → done and the file list shows source/resume.pdf, source/notes.md and source/data.csv; the draft is gone from /api/agents/drafts; the chat got the created line and the dialog stayed open.
+English (desktop): Uploaded material / Files picked here are uploaded right after the agent is created. The draft keeps only their names. / Uploads after creation; after Create the status reads Uploaded: brief.txt. The agent uses it right away (no new session needed).
+Mobile (390x844, Korean): the create zone shows the full-width 파일 고르기 button (44px) without the drop hint and no horizontal overflow; after 만들기 the new editor shows the row done.
+Driver fixes made in this continuation (no product change): the spy's URL regex lost its escapes through the template literal (SyntaxError inside the tab, the first run's failure), and the file-list check counted the upload rows' .pe-file-name elements inside the same block; it now reads the list rows' data-path.
+Adversarial classes: malformed input - a create refused with 400 keeps the queue and uploads nothing (covered); stale state - a reopened draft carries names and sizes only and tells the user to pick again (todo 11 line; the unit test covers draftFileList, the QA shows the draft body); cancel/resume - n/a (the queue has no cancel control; closing the dialog drops the browser queue and the draft keeps the names); prompt injection - n/a (file names are rendered as text; the todos 14-17 review probed hostile names); dirty worktree / hung commands / flaky tests / misleading success output / repeated interruptions - n/a (bounded by perl alarm, the gateway is stopped by the fixture, the run passed in one go after the driver fixes).
+~/.zigmini: no new file outside heavy-slots/, data/ and logs/ before vs after the run (find -newer marker: only the heavy-slots directory entry itself, whose mtime the slot claim changes).
+Result: PASS - 3 steps, 21 checks, 7 captures (2026-11-05T10:31:25.952Z).
+
+## Captures (PNG files stay on disk, git-ignored)
+- task-18-desktop-1440-queued.png: desktop 1440x900, Korean: the create screen's 올린 자료 section with the note, three queued rows (resume.pdf 2.9KB, notes.md 120B, data.csv 2.0KB) reading ○ 만들기 뒤 올립니다 and the 만들기 button
+- task-18-desktop-1440-create-refused.png: desktop, Korean: after the refused create (400) the status reads 이름 값이 올바르지 않습니다. and the three rows are still queued on the create screen
+- task-18-desktop-1440-created-uploading.png: desktop, Korean: the new agent's editor after the create - resume.pdf ✕ 실패: 에이전트를 찾지 못했습니다 with 다시 시도, notes.md and data.csv ✓ 완료, the file list below with the two uploaded files
+- task-18-desktop-1440-created-done.png: desktop, Korean: after 다시 시도 all three rows ✓ 완료, the file list shows data.csv, notes.md and resume.pdf under knowledge/source/, the status line 올렸습니다: resume.pdf. 에이전트가 바로 씁니다(새 세션 필요 없음).
+- task-18-desktop-1440-en-queued.png: desktop, English: Uploaded material section with the English note and brief.txt reading Uploads after creation
+- task-18-mobile-390-queued.png: mobile 390x844, Korean: the create screen's zone with the full-width 파일 고르기 button and phone.txt queued (만들기 뒤 올립니다), 만들기 below
+- task-18-mobile-390-created.png: mobile, Korean: the new agent's editor with phone.txt ✓ 완료
+
+## CHECK results
+
+### t18-desktop-1440-ko (ok=true, 6817 ms)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to Korean
+- [PASS] network spy installed in this tab
+- [PASS] the create screen has its own 올린 자료 zone with the after-creation note and no native file control - {"title":"올린 자료","note":"여기서 고른 파일은 에이전트를 만든 뒤 바로 올립니다. 임시 저장에는 파일 이름만 남습니다.","pick":"파일 고르기","nativeVisible":false}
+- [PASS] three dropped files wait as queued rows reading 만들기 뒤 올립니다 and nothing was sent - [{"name":"resume.pdf","status":"queued","state":"만들기 뒤 올립니다","retry":false},{"name":"notes.md","status":"queued","state":"만들기 뒤 올립니다","retry":false},{"name":"data.csv","status":"queued","state":"만들기 뒤 올립니다","retry":false}]
+- [PASS] the draft keeps only the files' names and sizes - {"id":"joax3u9vfljx","name":"면접관","source":"---\nname: 면접관\ndescription: 모의 면접 진행\n---\n","kind":"new","files":[{"name":"resume.pdf","size":3000},{"name":"notes.md","size":120},{"name":"data.csv","size":2048}],"updatedAt":"2026-11-05T10:31:20.525Z"}
+- [PASS] a 400 create keeps the three queued rows, sends no upload and stays on the create screen - {"status":{"text":"이름 값이 올바르지 않습니다.","cls":"agents-status error"},"rows":[{"name":"resume.pdf","status":"queued","state":"만들기 뒤 올립니다","retry":false},{"name":"notes.md","status":"queued","state":"만들기 뒤 올립니다","retry":false},{"name":"data.csv","status":"queued","state":"만들기 뒤 올립니다","retry":false}]}
+- [PASS] after the POST the dialog shows the new agent's editor with the three rows: two done, the broken one failed with 다시 시도 - [{"name":"resume.pdf","size":"2.9KB","status":"failed","state":"실패: 에이전트를 찾지 못했습니다","bar":"0","retry":true},{"name":"notes.md","size":"120B","status":"done","state":"완료","bar":"100","retry":false},{"name":"data.csv","size":"2.0KB","status":"done","state":"완료","bar":"100","retry":false}]
+- [PASS] every upload request came after the successful create request (zero before it), to the new agent's source/ - {"createAt":3,"uploads":[{"kind":"xhr","method":"POST","url":"/api/agents/00000000/source","i":8},{"kind":"xhr","method":"POST","url":"/api/agents/c692ada3/source","i":9},{"kind":"xhr","method":"POST","url":"/api/agents/c692ada3/source","i":10}]}
+- [PASS] the dialog stayed open and the chat got the created line
+- [PASS] 다시 시도 completes the failed one and the file list shows all three under source/ - ["source/data.csv","source/notes.md","source/resume.pdf","MEMORY.md","notes/daily"]
+- [PASS] the draft was closed by the create - []
+
+### t18-desktop-1440-en (ok=true, 2052 ms)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to English
+- [PASS] English note and queued state - {"note":{"title":"Uploaded material","note":"Files picked here are uploaded right after the agent is created. The draft keeps only their names."},"queued":[{"name":"brief.txt","status":"queued","state":"Uploads after creation","retry":false}]}
+- [PASS] English created line then the upload line - {"text":"Uploaded: brief.txt. The agent uses it right away (no new session needed).","cls":"agents-status ok"}
+- [PASS] ui language switched back to Korean
+
+### t18-mobile-390-ko (ok=true, 1933 ms)
+- [PASS] viewport - {"requested":[390,844],"viewport":"set","size":[390,844]}
+- [PASS] ui language set to Korean
+- [PASS] phone: the create zone shows the big 파일 고르기 button without the hint and no overflow - {"height":44,"hintShown":false,"overflow":false}
+- [PASS] phone: after 만들기 the editor shows the uploaded row done - [{"name":"phone.txt","size":"12B","status":"done","state":"완료","bar":"100","retry":false}]

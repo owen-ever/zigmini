@@ -225,6 +225,9 @@ test("the file list names the area of every entry", async () => {
 			["other.txt", "file", "other"], ["outputs", "directory", "outputs"], ["outputs/r.md", "file", "outputs"],
 			["source", "directory", "source"], ["source/a.txt", "file", "source"],
 		]);
+		// agent-ux todo 17: a file row carries its modified time (ISO) for the editor's outputs list; a folder has none.
+		const timed: { type: string; modifiedAt: string | null }[] = await (await api.handle(request(`/${id}/files`), true)).json();
+		expect(timed.every((row) => (row.type === "file" ? typeof row.modifiedAt === "string" && !Number.isNaN(Date.parse(row.modifiedAt)) : row.modifiedAt === null))).toBe(true);
 	});
 });
 

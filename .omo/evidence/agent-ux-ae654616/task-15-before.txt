@@ -1,0 +1,62 @@
+# agent-ux-ae654616 todo 15 - failing tests before the change (web/agents.js and web/app.js as committed in todo 14)
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/agent-web.test.ts
+
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-web.test.ts:
+674 | 
+675 | test("knowledge file rows sort by path, label folders and sizes, and mark the source/ tree", () => {
+676 | 	const rows = agents.fileRows([{ path: "source/resume.md", type: "file", size: 1200 }, { path: "source", type: "directory", size: 0 }, { path: "MEMORY.md", type: "file", size: 0 }, { path: "notes/daily", type: "directory", size: 0 }]);
+677 | 	expect(rows.map((r) => r.path)).toEqual(["MEMORY.md", "notes/daily", "source", "source/resume.md"]);
+678 | 	// agent-ux todo 15: every row carries its area (the gateway's field, or the path when an older gateway omits it).
+679 | 	expect(rows[3]).toEqual({ path: "source/resume.md", type: "file", size: 1200, depth: 1, name: "resume.md", label: "1.2KB", source: true, area: "source" });
+                       ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "area": "source",
+    "depth": 1,
+    "label": "1.2KB",
+    "name": "resume.md",
+    "path": "source/resume.md",
+    "size": 1200,
+    "source": true,
+    "type": "file",
+  }
+
+- Expected  - 1
++ Received  + 0
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-web.test.ts:679:18)
+(fail) knowledge file rows sort by path, label folders and sizes, and mark the source/ tree [0.67ms]
+749 | 		{ path: "notes/daily/2026-11-05.md", type: "file", size: 30, area: "notes" }, { path: "outputs", type: "directory", size: 0, area: "outputs" }, { path: "outputs/summary.md", type: "file", size: 400, area: "outputs" },
+750 | 		{ path: "source", type: "directory", size: 0, area: "source" }, { path: "source/resume.pdf", type: "file", size: 3000, area: "source" }, { path: "source/sub", type: "directory", size: 0, area: "source" },
+751 | 		{ path: "source/sub/deep.txt", type: "file", size: 5, area: "source" }, { path: "other", type: "directory", size: 0, area: "other" }, { path: "other/x.txt", type: "file", size: 1, area: "other" },
+752 | 		{ path: "source/old-gateway.txt", type: "file", size: 2 }, { path: "notes/plain.md", type: "file", size: 3 }, { path: "weird", type: "file", size: 1 },
+753 | 	]);
+754 | 	const areas = agents.fileAreas(rows);
+                            ^
+TypeError: agents.fileAreas is not a function. (In 'agents.fileAreas(rows)', 'agents.fileAreas' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-web.test.ts:754:23)
+(fail) agent-ux todo 15 (bug 285): the file section is split by area with its knowledge/ path, uploads are said to apply at once, a renamed upload is explained, and the last daily note date shows under 기록 [0.26ms]
+476 | 			{ path: "MEMORY.md", type: "file", size: 1, area: "memory" }, { path: "notes", type: "directory", size: 0, area: "notes" }, { path: "notes/daily", type: "directory", size: 0, area: "notes" },
+477 | 			{ path: "notes/daily/d.md", type: "file", size: 1, area: "notes" }, { path: "outputs", type: "directory", size: 0, area: "outputs" }, { path: "outputs/r.md", type: "file", size: 1, area: "outputs" },
+478 | 			{ path: "source", type: "directory", size: 0, area: "source" }, { path: "source/a.txt", type: "file", size: 1, area: "source" }, { path: "source/sub/b.txt", type: "file", size: 1, area: "source" },
+479 | 			{ path: "other/x", type: "file", size: 1, area: "other" }, { path: "sourcex/y", type: "file", size: 1 }, { path: "source/c.txt", type: "file", size: 1 },
+480 | 		]);
+481 | 		const areas = m.fileAreas(rows);
+                        ^
+TypeError: m.fileAreas is not a function. (In 'm.fileAreas(rows)', 'm.fileAreas' is undefined)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-web.guards.ts:481:19)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-web.test.ts:1159:92)
+(fail) agent web guard: file-rows-are-split-by-area-with-the-top-folders-as-headings-and-other-paths-left-out [0.23ms]
+
+3 tests failed:
+(fail) knowledge file rows sort by path, label folders and sizes, and mark the source/ tree [0.67ms]
+(fail) agent-ux todo 15 (bug 285): the file section is split by area with its knowledge/ path, uploads are said to apply at once, a renamed upload is explained, and the last daily note date shows under 기록 [0.26ms]
+(fail) agent web guard: file-rows-are-split-by-area-with-the-top-folders-as-headings-and-other-paths-left-out [0.23ms]
+
+ 54 pass
+ 3 fail
+ 623 expect() calls
+Ran 57 tests across 1 file. [64.00ms]

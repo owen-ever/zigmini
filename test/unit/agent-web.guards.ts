@@ -390,6 +390,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(states(), ["A", "B", "C", "D", "F", "G", "H"]);
 		wire[6]!.resolve();
 		await autosave.idle;
+		// A state flushed while a request is on the wire goes out after it even when another state is touched meanwhile (todo 18 fix, T18-B2):
+		// the screen that flushed it is gone, and the next screen's state is its own and waits for its own quiet period.
+		autosave.touch("I");
+		fire();
+		autosave.touch("J");
+		strictEqual(autosave.flush(), true);
+		autosave.touch("K");
+		strictEqual(autosave.pending, true);
+		wire[7]!.resolve();
+		await autosave.idle;
+		deepStrictEqual(states(), ["A", "B", "C", "D", "F", "G", "H", "I", "J"]);
+		wire[8]!.resolve();
+		await autosave.idle;
+		deepStrictEqual(states(), ["A", "B", "C", "D", "F", "G", "H", "I", "J"]);
+		fire();
+		deepStrictEqual(states(), ["A", "B", "C", "D", "F", "G", "H", "I", "J", "K"]);
+		wire[9]!.resolve();
+		await autosave.idle;
+		strictEqual(autosave.pending, false);
+		wire[6]!.resolve();
+		await autosave.idle;
 		strictEqual(autosave.pending, false);
 	} },
 	{ name: "web-research-moves-between-can-and-cannot-with-the-switch-and-no-skills-is-said-so", run: ({ agents: m }) => {
@@ -410,15 +431,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(m.composeSource(typed).includes("skills: [a]\n"));
 		deepStrictEqual(JSON.parse(m.previewRequest(m.setField(state, "tools.web", false)).body ?? "{}"), { source: m.composeSource(m.setField(state, "tools.web", false)) });
 		const ready = { status: "ready" as const, fields: { tools: { web: true } } };
-		deepStrictEqual(m.previewState({ status: "loading", fields: null }, { valid: true, fields: { tools: { web: true } }, origins: {} }), ready);
-		deepStrictEqual(m.previewState(ready, { valid: true, fields: { notify: true } }), { status: "ready", fields: { notify: true } });
-		deepStrictEqual(m.previewState(ready, { valid: false, error: "invalid_agent_definition", field: "frontmatter" }), { status: "unavailable", fields: null });
-		deepStrictEqual(m.previewState({ status: "loading", fields: null }, { valid: false }), { status: "unavailable", fields: null });
-		for (const answer of [null, undefined, "x", 7, { valid: "true", fields: {} }, { valid: true }, { valid: true, fields: [] }, { valid: true, fields: "x" }, {}]) {
-			deepStrictEqual(m.previewState(ready, answer), ready);
-			deepStrictEqual(m.previewState({ status: "loading", fields: null }, answer), { status: "unavailable", fields: null });
-			deepStrictEqual(m.previewState({ status: "unavailable", fields: null }, answer), { status: "unavailable", fields: null });
-		}
+		deepStrictEqual(m.previewState({ valid: true, fields: { tools: { web: true } }, origins: {} }), ready);
+		deepStrictEqual(m.previewState({ valid: true, fields: { notify: true } }), { status: "ready", fields: { notify: true } });
+		deepStrictEqual(m.previewState({ valid: false, error: "invalid_agent_definition", field: "frontmatter" }), { status: "unavailable", fields: null });
+		deepStrictEqual(m.previewState({ valid: false }), { status: "unavailable", fields: null });
+		// A failed request or an unreadable answer is `failed` with no fields (todo 12 fix 4, T12-D2): the current text was not evaluated, so no older answer is kept as if it were.
+		for (const answer of [null, undefined, "x", 7, { valid: "true", fields: {} }, { valid: true }, { valid: true, fields: [] }, { valid: true, fields: "x" }, {}]) deepStrictEqual(m.previewState(answer), { status: "failed", fields: null }, JSON.stringify(answer));
 		deepStrictEqual([m.PREVIEW_PATH, m.PREVIEW_DELAY_MS], ["/api/agents/preview", 300]);
 		// The rows read the gateway's layers (gate review B3, T12-B1): defaults.md as the gateway parsed it under the own values; a cleared override's row falls back;
 		// an untouched field of an existing agent keeps what the gateway merged and named.
@@ -481,6 +499,92 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.saveErrorLine({ code: "too_large", status: 413, message: "m" }, fields), "정의가 너무 커서 저장하지 못했습니다.");
 		strictEqual(m.saveErrorLine({ code: "zzz", status: 400, message: "fallback" }, fields), "fallback");
 		strictEqual(m.saveErrorLine(new Error("boom"), fields), "boom");
+	} },
+	{ name: "files-over-the-upload-limit-are-failed-before-any-request-and-never-become-the-next-upload", run: ({ agents: m }) => {
+		// agent-ux todo 14: the web checks the gateway's MEDIA_MAX_BYTES first; such a row fails at once and nextUpload skips it.
+		const limit = m.UPLOAD_MAX_BYTES;
+		strictEqual(limit, 10 * 1024 * 1024);
+		const rows = m.uploadRows([{ name: "big.zip", size: limit + 1 }, { name: "edge.md", size: limit }, { name: "small.md", size: 1 }, { name: "zero.md", size: 0 }]);
+		deepStrictEqual(rows.map((row) => [row.status, row.error]), [["failed", "too_large"], ["waiting", null], ["waiting", null], ["failed", "missing_file"]]);
+		strictEqual(m.nextUpload(rows)?.name, "edge.md");
+		const sent = m.advanceUpload(m.advanceUpload(rows, rows[1]!.key, { status: "done", progress: 1 }), rows[2]!.key, { status: "done", progress: 1 });
+		strictEqual(m.nextUpload(sent), null);
+		strictEqual(m.retryUpload(sent, rows[0]!.key)[0]!.status, "failed");
+		strictEqual(m.retryUpload(sent, rows[3]!.key)[3]!.status, "failed");
+		const refused = m.advanceUpload(rows, rows[1]!.key, { status: "failed", error: "too_large", errorLine: "x" });
+		strictEqual(m.retryUpload(refused, rows[1]!.key)[1]!.status, "waiting");
+		deepStrictEqual(m.uploadSummary(rows), { total: 4, done: 0, failed: 2, waiting: 2, uploading: 0, active: true });
+		deepStrictEqual(m.uploadSummary(sent), { total: 4, done: 2, failed: 2, waiting: 0, uploading: 0, active: false });
+		const uploading = m.advanceUpload(rows, rows[1]!.key, { status: "uploading", progress: 0.5 });
+		strictEqual(m.uploadSummary(uploading).active, true);
+		strictEqual(m.nextUpload(uploading)?.name, "small.md");
+		strictEqual(m.uploadStateLine(uploading[1]!), "올리는 중 50%");
+		strictEqual(m.uploadStateLine(rows[0]!), "실패: 파일이 너무 큽니다 (최대 10MB)");
+		// No pick at all (a cancelled dialog hands null, an input without files has none) is an empty queue, never a throw (mutation seed 1656805509).
+		for (const none of [null, undefined, {}, { length: "3" }]) deepStrictEqual(m.uploadRows(none as never), [], JSON.stringify(none));
+		// A size that is not a finite number counts as no size: the row fails as missing, never as too large or as waiting (mutation seed 930567574).
+		deepStrictEqual(m.uploadRows([{ name: "inf.bin", size: Number.POSITIVE_INFINITY }, { name: "nan.bin", size: Number.NaN }, { name: "text.bin", size: "12" }]).map((row) => [row.size, row.error]), [[0, "missing_file"], [0, "missing_file"], [0, "missing_file"]]);
+	} },
+	{ name: "file-rows-are-split-by-area-with-the-top-folders-as-headings-and-other-paths-left-out", run: ({ agents: m }) => {
+		// agent-ux todo 15: source/ and outputs/ files under their headings, MEMORY.md and notes/ under 기록, depth counted under the folder.
+		const rows = m.fileRows([
+			{ path: "MEMORY.md", type: "file", size: 1, area: "memory" }, { path: "notes", type: "directory", size: 0, area: "notes" }, { path: "notes/daily", type: "directory", size: 0, area: "notes" },
+			{ path: "notes/daily/d.md", type: "file", size: 1, area: "notes" }, { path: "outputs", type: "directory", size: 0, area: "outputs" }, { path: "outputs/r.md", type: "file", size: 1, area: "outputs" },
+			{ path: "source", type: "directory", size: 0, area: "source" }, { path: "source/a.txt", type: "file", size: 1, area: "source" }, { path: "source/sub/b.txt", type: "file", size: 1, area: "source" },
+			{ path: "other/x", type: "file", size: 1, area: "other" }, { path: "sourcex/y", type: "file", size: 1 }, { path: "source/c.txt", type: "file", size: 1 },
+		]);
+		const areas = m.fileAreas(rows);
+		deepStrictEqual(areas.source.map((row) => `${row.path}@${row.depth}`), ["source/a.txt@0", "source/c.txt@0", "source/sub/b.txt@1"]);
+		deepStrictEqual(areas.outputs.map((row) => row.path), ["outputs/r.md"]);
+		deepStrictEqual(areas.notes.map((row) => `${row.path}@${row.depth}`), ["MEMORY.md@0", "notes/daily@0", "notes/daily/d.md@1"]);
+		deepStrictEqual(rows.map((row) => row.area), ["memory", "notes", "notes", "notes", "other", "outputs", "outputs", "source", "source", "source", "source", "other"]);
+		// A folder row is labelled as a folder and a file row with its size (mutation seed 436458976).
+		deepStrictEqual(rows.filter((row) => row.path === "source" || row.path === "source/a.txt").map((row) => [row.type, row.label]), [["directory", "폴더"], ["file", "1B"]]);
+		deepStrictEqual(m.fileAreas([]), { source: [], outputs: [], notes: [] });
+		strictEqual(m.uploadedLine([{ name: "a", savedName: "a", size: 1 }]), "올렸습니다: a. 에이전트가 바로 씁니다(새 세션 필요 없음).");
+		strictEqual(m.uploadedLine([{ name: "a", savedName: "a (2)", size: 1 }, { name: "b", savedName: "b", size: 1 }]), "2개 파일을 올렸습니다. 에이전트가 바로 씁니다(새 세션 필요 없음). 같은 이름이 있어 a (2)로 저장했습니다.");
+		strictEqual(m.uploadedLine([]), "");
+		strictEqual(m.lastDailyLine(""), "마지막 일일 기록: 아직 없음");
+		strictEqual(m.lastDailyLine("2026-01-02"), "마지막 일일 기록: 2026-01-02");
+	} },
+	{ name: "memory-and-notes-rows-get-no-delete-button-while-source-and-outputs-files-do", run: ({ agents: m }) => {
+		// agent-ux todo 16: delete is offered only for regular files under source/ and outputs/ (what the gateway accepts); MEMORY.md, notes/, folders and .lock files never.
+		const row = (path: string, type: "file" | "directory" = "file", area?: string) => m.fileRows([{ path, type, size: 1, area }])[0]!;
+		strictEqual(m.deletableFile(row("MEMORY.md")), false);
+		strictEqual(m.deletableFile(row("MEMORY.md", "file", "memory")), false);
+		strictEqual(m.deletableFile(row("notes/daily/2026-11-05.md")), false);
+		strictEqual(m.deletableFile(row("notes/x.md", "file", "notes")), false);
+		strictEqual(m.deletableFile(row("source/a.txt")), true);
+		strictEqual(m.deletableFile(row("outputs/r.md")), true);
+		strictEqual(m.deletableFile(row("outputs/r.md", "directory")), false);
+		strictEqual(m.deletableFile(row("source/.lock")), false);
+		strictEqual(m.deletableFile(row("source/a.lock")), false);
+		strictEqual(m.deletableFile(row("source", "directory")), false);
+		strictEqual(m.deletableFile(row("other/a.txt")), false);
+		strictEqual(m.deletableFile(row("sourcex/a.txt")), false);
+		deepStrictEqual(m.fileDeleteRequest("abcdef01", "source/a.txt"), { method: "POST", path: "/api/agents/abcdef01/files/delete", headers: { "content-type": "application/json" }, body: '{"path":"source/a.txt"}' });
+		deepStrictEqual(m.fileRestoreRequest("abcdef01", "a/b"), { method: "POST", path: "/api/agents/abcdef01/files/trash/a%2Fb/restore" });
+		deepStrictEqual(m.fileTrashRows([{ entry: "e", path: "source/a.txt", size: 1, deletedAt: "2026-11-05T00:00:00.000Z" }, { path: "x" }]).map((row) => [row.entry, row.name, row.area]), [["e", "a.txt", "source"]]);
+		// The archived row's size is the entry's number (0 when the entry carries none or a non-number) and its deletion time the entry's string, else null (mutation seeds 930567574, 436458976).
+		deepStrictEqual(m.fileTrashRows([{ entry: "e", path: "source/a.txt", size: 5, deletedAt: "2026-11-05T00:00:00.000Z" }, { entry: "f", path: "outputs/b.md", size: "5", deletedAt: 7 }, { entry: "g", path: "outputs/c.md" }]).map((row) => [row.size, row.label, row.deletedAt]), [[5, "5B", "2026-11-05T00:00:00.000Z"], [0, "크기 알 수 없음", null], [0, "크기 알 수 없음", null]]);
+		strictEqual(m.fileTrashLabel(3), "삭제한 파일 (3)");
+	} },
+	{ name: "queued-create-screen-files-are-never-the-next-upload-until-the-create-answer-carries-an-id", run: ({ agents: m }) => {
+		// agent-ux todo 18: zero upload requests before the definition exists - queued rows are not sent, and only a created id turns them into waiting rows.
+		const queued = m.queuedUploadRows([{ name: "a.pdf", size: 10 }, { name: "big.bin", size: m.UPLOAD_MAX_BYTES + 1 }, { name: "b.md", size: 1 }]);
+		deepStrictEqual(queued.map((row) => row.status), ["queued", "failed", "queued"]);
+		strictEqual(m.nextUpload(queued), null);
+		strictEqual(m.uploadSummary(queued).active, false);
+		deepStrictEqual(m.draftFileList(queued), [{ name: "a.pdf", size: 10 }, { name: "b.md", size: 1 }]);
+		for (const body of [null, undefined, {}, { error: "exists" }, { id: 7 }, { id: "" }, { name: "x" }]) strictEqual(m.uploadsAfterCreate(body, queued), null, JSON.stringify(body));
+		strictEqual(m.uploadsAfterCreate({ id: "abcdef01" }, []), null);
+		strictEqual(m.uploadsAfterCreate({ id: "abcdef01" }, queued.filter((row) => row.status === "failed")), null);
+		const started = m.uploadsAfterCreate({ id: "abcdef01" }, queued);
+		strictEqual(started?.id, "abcdef01");
+		deepStrictEqual(started?.rows.map((row) => row.status), ["waiting", "failed", "waiting"]);
+		strictEqual(m.nextUpload(started!.rows)?.name, "a.pdf");
+		deepStrictEqual(queued.map((row) => row.status), ["queued", "failed", "queued"]);
+		strictEqual(m.uploadStateLine(queued[0]!), "만들기 뒤 올립니다");
 	} },
 	{ name: "composed-source-keeps-untouched-entries-verbatim-and-re-emits-touched-or-dropped-ones", run: ({ agents: m }) => {
 		const state = m.editorState(DETAIL, "agent");
@@ -674,6 +778,19 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/agents.js", anchor: "export function shownConversation" },
 	{ file: "web/agents.js", anchor: "export function emitScalar" },
 	{ file: "web/agents.js", anchor: "export function trashRows" },
+	{ file: "web/agents.js", anchor: "export function fileRows" },
+	{ file: "web/agents.js", anchor: "export function fileAreas" },
+	{ file: "web/agents.js", anchor: "export function uploadedLine" },
+	{ file: "web/agents.js", anchor: "export function deletableFile" },
+	{ file: "web/agents.js", anchor: "export function fileTrashRows" },
+	{ file: "web/agents.js", anchor: "export function queuedUploadRows" },
+	{ file: "web/agents.js", anchor: "export function draftFileList" },
+	{ file: "web/agents.js", anchor: "export function uploadsAfterCreate" },
+	{ file: "web/agents.js", anchor: "export function uploadRows" },
+	{ file: "web/agents.js", anchor: "export function nextUpload" },
+	{ file: "web/agents.js", anchor: "export function advanceUpload" },
+	{ file: "web/agents.js", anchor: "export function retryUpload" },
+	{ file: "web/agents.js", anchor: "export function uploadSummary" },
 	{ file: "web/agents.js", anchor: "export function errorLine" },
 	{ file: "web/agents.js", anchor: "function parsePlain(raw)" },
 	{ file: "web/agents.js", anchor: "function stripComment(line)" },
