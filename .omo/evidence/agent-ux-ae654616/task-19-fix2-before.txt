@@ -1,0 +1,60 @@
+# agent-ux todo 19 fix 2 (bug 284, review regression) - decisions-web on the tree before the fix (commit 0935f345)
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/decisions-web.test.ts (run in the worktree)
+# exit code: 1
+# diagnosis: web/app.js defines botRow as a module-level function declaration (hoisted, line 193) and renderApproval (line 944) calls it at runtime, like the live-answer rows exercised in the browser QA; the failure is the test harness renderApprovalHarness, which evaluates renderApproval with new Function over a context that fakes messageRow but not botRow.
+
+bun test v1.4.2 (744846f84)
+
+test/unit/decisions-web.test.ts:
+ReferenceError: botRow is not defined
+      at renderApproval (file://~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-web/test/unit/decisions-web.test.ts:32:21)
+      at renderApprovalHarness (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-web/test/unit/decisions-web.test.ts:130:125)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-web/test/unit/decisions-web.test.ts:152:24)
+(fail) an explicit unloaded canonical card shows Loading despite historical resolution [1.04ms]
+(pass) terminal card truth outranks offline guidance while unresolved cards stay offline [0.68ms]
+(pass) a review-locked canonical alias acquires no slot and sends nothing [1.18ms]
+(pass) an allowed canonical alias routes through the shared HTTP submission caller [0.71ms]
+(pass) only a genuinely unbound id-less card retains legacy input.action [0.39ms]
+(pass) explicit unloaded and ambiguous aliases never fall back to legacy send [0.77ms]
+(pass) alias and inbox callers contend for the actual shared HTTP slot [0.36ms]
+(pass) offline and still-loading decisions send nothing from either surface [1.49ms]
+(pass) a 409 keeps the lost answer for reference, locks both surfaces, and the explicit review requires a fresh request [1.09ms]
+(pass) an expired permission offers no answer form and its renewed request carries no old approval [0.84ms]
+(pass) a replacement decision starts with an empty shared draft while the replaced one takes no answer [0.74ms]
+(pass) a required grouped question posts nothing from the shared form until every required answer is given [1.50ms]
+(pass) the ordinary composer sends conversation text, never a decision answer [0.37ms]
+(pass) an item leaving the inbox page keeps the shared draft its mounted chat card still answers [0.53ms]
+(pass) same-revision events refresh global counters while decision bodies still require a higher revision [0.05ms]
+(pass) a newer terminal event outside page one keeps its counters when an older reset response arrives [0.03ms]
+(pass) a stale reset page cannot resurrect a decision resolved while that page was loading [0.03ms]
+(pass) a reset page preserves a pending decision touched after the request started [0.08ms]
+(pass) a reset page replaces the loaded set but keeps a locally newer revision; later pages merge [0.07ms]
+(pass) the badge counts pending plus needs_review from server counters, not from loaded items [0.02ms]
+(pass) presentation follows allowedActions: live answers, expired ordinary resumes, expired permission only requests anew [0.03ms]
+(pass) responses are typed per method and grouped questions need every required answer [0.07ms]
+(pass) an item that takes no answer still carries its saved questions, options and descriptions for the inbox to show [0.13ms]
+(pass) a chat card binds only to a decision revision that displays the same question [0.02ms]
+(pass) an uncertain retry preserves its exact original request after presentation changes [0.06ms]
+(pass) detail loads are generation-scoped, identity-exact, and do not change page counters or membership [0.07ms]
+(pass) a newer detail generation supersedes the old request and explicit modern IDs never use legacy aliases [0.04ms]
+(pass) detail-only decisions survive page resets while referenced or in flight and prune after release [0.05ms]
+(pass) equal revisions rehydrate pruned bodies without replacing an existing canonical body [0.04ms]
+(pass) one submission per decision is shared by the chat card and the inbox; only socket submissions drop on reconnect [0.05ms]
+(pass) an HTTP submission stays shared with its chat card after a page-one reset drops the decision [0.03ms]
+(pass) a socket error releases the original action slot when its decision loads later [0.03ms]
+(pass) a pending decision update does not release a socket answer before its receipt state arrives [0.02ms]
+(pass) answer responses map to accepted, conflict with latest data, rejected, gone and unavailable [0.02ms]
+(pass) security decisions never build native answers or expose native dismissal [0.02ms]
+(pass) one security identity stays shared across page and live state without changing the original question [0.03ms]
+(pass) a 409 keeps the lost draft for reference and requires a fresh answer against the latest revision [0.05ms]
+(pass) report-only turns speak the published message by seq; ordinary turns keep the last final text [0.03ms]
+(pass) deleting cancels a question still waiting for its asker and only hides an answered or ended item [0.04ms]
+(pass) a main question kept open without pausing main takes an answer through resume, like a reported replacement [0.03ms]
+
+1 tests failed:
+(fail) an explicit unloaded canonical card shows Loading despite historical resolution [1.04ms]
+
+ 39 pass
+ 1 fail
+ 257 expect() calls
+Ran 40 tests across 1 file. [33.00ms]
