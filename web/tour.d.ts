@@ -46,6 +46,10 @@ export function tourTransition(state: TourState, action: "advance" | "skip", cou
 export function stepLabel(at: number, count?: number): string;
 export function advanceMode(step: Pick<TourStep, "advance">, hasHit: boolean): TourAdvance;
 export function hintKey(mode: TourAdvance): string;
+export type TourKeyPlace = "shielded" | "input" | "row" | "other";
+export type TourKeyAction = "skip" | "tab" | "block" | "activate";
+export function keyAction(mode: TourAdvance, key: string, place: TourKeyPlace, shift?: boolean): TourKeyAction | null;
+export function cycleIndex(length: number, at: number, shift: boolean): number;
 export function subjectName(name: string, lang?: string): string;
 export function holeBox(rects: readonly Box[], view: Size, pad?: number): Box | null;
 export function shadeRects(hole: Box, view: Size): { top: Box; right: Box; bottom: Box; left: Box };

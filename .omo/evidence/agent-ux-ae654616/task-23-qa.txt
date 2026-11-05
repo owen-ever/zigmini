@@ -77,3 +77,34 @@
 - [pass] the done flag from the earlier runs keeps the tour off at open
 - [pass] a step whose target is missing (the inbox button hidden) is skipped: 3/7 goes straight to 5/7
 - [pass] the tour can be skipped and replayed repeatedly; each replay starts at 1/7
+
+## fix pass (gate review T23-B1, T23-B2): keyboard-only walk, desktop 1440x900, page.keyboard only (no click)
+# engine: Aside CLI repl (browser order 1); isolated gateway http://127.0.0.1:52867 (temp home, fake model); language ko
+# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- bun test/fixtures/tour-web-qa.ts .omo/evidence/agent-ux-ae654616 keyboard
+# result: pass=true at 2026-11-05T07:12:25.374Z
+### desktop-keyboard-only: ok=true ms=2553
+- capture task-23-fix-1-input-focus.png
+- capture task-23-fix-2-row-focus.png
+- capture task-23-fix-3-shield-focus.png
+- capture task-23-fix-5-agents-focus.png
+- capture task-23-fix-6-agent-create-focus.png
+- capture task-23-fix-7-done.png
+- capture task-23-fix-8-after-escape.png
+- [pass] viewport {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [pass] keyboard: the tour starts with the focus in the composer {"active":"input"}
+- [pass] keyboard: step 1 cycle is the composer and 건너뛰기 only {"ring":["text-btn tour-skip","input"]}
+- [pass] keyboard: Enter in the composer sends nothing and stays on step 1
+- [pass] keyboard: step 2 focuses the first sidebar row and every row has a tab stop {"active":"active","rows":["0"]}
+- [pass] keyboard: step 2 cycle holds the rows before 건너뛰기 and comes back to the row {"ring":["text-btn tour-skip","active"]}
+- [pass] keyboard: Enter on the row does the row's click and goes on; the tab stops are gone {"rows":[null]}
+- [pass] keyboard: step 3 focuses 다음 and makes the real 새 세션 button inert {"active":"text-btn tour-next","inert":true}
+- [pass] keyboard: Shift+Tab from 다음 lands on 건너뛰기, never on the real button (T23-B1) {"afterShiftTab":"text-btn tour-skip","afterShiftTab2":"text-btn tour-next"}
+- [pass] keyboard: a script focus on the real button does not take the focus from 다음 {"active":"text-btn tour-next"}
+- [pass] keyboard: Enter on 다음 goes on without a session switch; the inert mark is gone {"active":"toggle-inbox"}
+- [pass] keyboard: Enter on the inbox button opens the inbox and goes on; the agents button has the focus {"active":"toggle-agents"}
+- [pass] keyboard: Enter on the agents button opens the window; + 에이전트 has the focus and the cycle is it and 건너뛰기 {"active":"pe-new"}
+- [pass] keyboard: Enter on + 에이전트 goes on; the settings button has the focus {"active":"toggle-settings"}
+- [pass] keyboard: the last Enter opens the settings, ends the tour, writes the flag and leaves no tour attribute behind {"flag":"1"}
+- [pass] keyboard: Tab inside the settings reaches 안내 투어 다시 보기
+- [pass] keyboard: Enter on the replay button starts the tour again at 1/7 with the composer focused {"active":"input"}
+- [pass] keyboard: Escape skips; the page is clean and the real 새 세션 button is a normal tab stop again {"rotated":true}

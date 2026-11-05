@@ -19,3 +19,10 @@ MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t23/.omo
 
 ## equivalent mutants (listed in the pair's EQUIVALENT table)
 web/tour.js#relational-flip#0#const hangul = last >= 0xac00 && last <= 0xd7a3;  -> U+AC00 (가) is the only code point the flip moves out of the range and it has no final consonant, so it takes 가 either way.
+
+## fix (gate review T23-B1, T23-B2): regions extended to keyAction, cycleIndex, prepareHits, releaseHits, focusCycle, placeOf, show and the keydown/keyup/focusin listeners; guards run installTour on test/fixtures/tour-dom.ts
+# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy mutation -- bun run test:mutation tour-web
+2026-11-05T070819.897Z-tour-web-seed402717166.json: seed=402717166 candidates=147 sampled=147 killed=136/147 survivors=11  (first fix run, ZGW_MUTATION_COUNT=400: 11 survivors in the new listeners/placeOf/focusCycle, closed by guards that pin preventScroll, the keyup guard terms, the Spacebar check, a hidden row outside the cycle and the skip path, and by rewriting placeOf as one expression)
+2026-11-05T071032.601Z-tour-web-seed1004968936.json: seed=1004968936 candidates=143 sampled=143 killed=143/143 survivors=0  (final tree, every candidate, ZGW_MUTATION_COUNT=400)
+2026-11-05T071045.783Z-tour-web-seed943167798.json: seed=943167798 candidates=143 sampled=16 killed=16/16 survivors=0  (final tree, fresh random seed, default sample of 16)
+equivalent list unchanged (1 entry).

@@ -83,6 +83,29 @@ export function hintKey(mode) {
 	return mode === "input" ? "tour.hint.input" : mode === "next" ? "tour.hint.next" : "tour.hint.click";
 }
 
+/**
+ * What a key does while the tour runs. `place` is where the key landed: "shielded" (on the 다음 step's real element),
+ * "input" (in the composer step's textarea), "row" (on an element the tour made focusable for its click) or "other".
+ * "skip" (Esc), "tab" (move inside the focus cycle), "block" (an activation the step must not let through), "activate"
+ * (Enter or Space does the row's click), null (left to the page).
+ */
+export function keyAction(mode, key, place, shift = false) {
+	if (key === "Escape") return "skip";
+	if (key === "Tab") return "tab";
+	const activation = key === "Enter" || key === " " || key === "Spacebar";
+	if (!activation) return null;
+	if (mode === "next" && place === "shielded") return "block";
+	if (mode === "input" && key === "Enter" && !shift && place === "input") return "block";
+	if (mode === "click" && place === "row") return "activate";
+	return null;
+}
+
+/** The next position in the focus cycle: Tab moves forward, Shift+Tab backward, a focus outside the cycle enters at an end. */
+export function cycleIndex(length, at, shift) {
+	if (at < 0) return shift ? length - 1 : 0;
+	return (at + (shift ? length - 1 : 1)) % length;
+}
+
 /** The Korean subject form of the agent's name: 이 after a final consonant, 가 otherwise (and for any other script). */
 export function subjectName(name, lang = getLanguage()) {
 	if (lang !== "ko") return name;
@@ -223,21 +246,58 @@ export function installTour(doc, win, storage) {
 		return !covered(first);
 	};
 
-	const restore = () => {
-		app()?.classList.remove("tour-drawer");
+	const hits = () => (step ? [...doc.querySelectorAll(step.hit ?? step.target)] : []);
+	const shown = (el) => {
+		const box = el.getBoundingClientRect();
+		return box.width > 0 && box.height > 0;
 	};
 
-	const focusTarget = () => {
-		const target = step ? doc.querySelector(firstSelector(step)) : null;
-		return target && typeof target.focus === "function" && target.matches(FOCUSABLE) ? target : null;
+	/** A click step's rows get a tab stop for the tour's keyboard path; a 다음 step's real element is made inert. */
+	const prepareHits = () => {
+		if (mode === "click") {
+			for (const el of hits()) {
+				if (el.disabled || el.matches(FOCUSABLE)) continue;
+				el.setAttribute("tabindex", "0");
+				el.setAttribute("data-tour-focus", "");
+			}
+		}
+		if (mode === "next") {
+			for (const el of doc.querySelectorAll(step.target)) {
+				if (el.hasAttribute("data-tour-inert")) continue;
+				el.setAttribute("inert", "");
+				el.setAttribute("data-tour-inert", "");
+			}
+		}
 	};
+	const releaseHits = () => {
+		for (const el of doc.querySelectorAll("[data-tour-focus]")) {
+			el.removeAttribute("tabindex");
+			el.removeAttribute("data-tour-focus");
+		}
+		for (const el of doc.querySelectorAll("[data-tour-inert]")) {
+			el.removeAttribute("inert");
+			el.removeAttribute("data-tour-inert");
+		}
+	};
+
+	const restore = () => {
+		app()?.classList.remove("tour-drawer");
+		releaseHits();
+	};
+
+	/** The step's real elements the keyboard can act on, then 다음 (when shown), then 건너뛰기; a shielded element is never in it. */
 	const focusCycle = () => {
-		const list = [];
-		const target = focusTarget();
-		if (target) list.push(target);
+		const list = mode === "next" ? [] : hits().filter((el) => !el.disabled && el.matches(FOCUSABLE) && shown(el));
 		if (!next.hidden) list.push(next);
 		list.push(skip);
 		return list;
+	};
+	const placeOf = (el) => {
+		if (!el) return "other";
+		return mode === "next" && el.closest(step.target) ? "shielded"
+			: mode === "input" && el.matches(step.target) ? "input"
+			: mode === "click" && el.closest("[data-tour-focus]") ? "row"
+			: "other";
 	};
 
 	const hitMode = () => advanceMode(step, [...doc.querySelectorAll(step.hit ?? step.target)].some((el) => !el.disabled));
@@ -252,6 +312,7 @@ export function installTour(doc, win, storage) {
 			return;
 		}
 		if (text.textContent !== sentence()) text.textContent = sentence();
+		prepareHits();
 		const hole = holeBox(visibleBoxes(doc, step.target), view());
 		if (!hole) return;
 		const panels = shadeRects(hole, view());
@@ -305,7 +366,7 @@ export function installTour(doc, win, storage) {
 		mode = hitMode();
 		root.hidden = false;
 		render();
-		(mode === "next" ? next : focusTarget() ?? bubble).focus({ preventScroll: true });
+		focusCycle()[0].focus({ preventScroll: true });
 	};
 
 	const advance = () => {
@@ -346,24 +407,28 @@ export function installTour(doc, win, storage) {
 	}, true);
 	doc.addEventListener("keydown", (event) => {
 		if (!state) return;
-		if (event.key === "Escape") {
-			event.preventDefault();
-			event.stopPropagation();
-			skipTour();
-			return;
-		}
-		if (mode === "input" && event.key === "Enter" && !event.shiftKey && event.target instanceof win.Element && event.target.matches(step.target)) {
-			event.preventDefault();
-			event.stopPropagation();
-			return;
-		}
-		if (event.key !== "Tab") return;
-		const cycle = focusCycle();
-		const at = cycle.indexOf(doc.activeElement);
-		const to = at < 0 ? (event.shiftKey ? cycle.length - 1 : 0) : (at + (event.shiftKey ? cycle.length - 1 : 1)) % cycle.length;
+		const el = event.target instanceof win.Element ? event.target : null;
+		const action = keyAction(mode, event.key, placeOf(el), event.shiftKey);
+		if (action === null) return;
 		event.preventDefault();
 		event.stopPropagation();
-		cycle[to].focus({ preventScroll: true });
+		if (action === "skip") skipTour();
+		else if (action === "activate") el.closest("[data-tour-focus]").click();
+		else if (action === "tab") {
+			const cycle = focusCycle();
+			cycle[cycleIndex(cycle.length, cycle.indexOf(doc.activeElement), event.shiftKey)].focus({ preventScroll: true });
+		}
+	}, true);
+	doc.addEventListener("keyup", (event) => {
+		if (!state || mode !== "next" || !(event.target instanceof win.Element) || !event.target.closest(step.target)) return;
+		if (event.key === "Enter" || event.key === " " || event.key === "Spacebar") {
+			event.preventDefault();
+			event.stopPropagation();
+		}
+	}, true);
+	doc.addEventListener("focusin", (event) => {
+		if (!state || mode !== "next" || !(event.target instanceof win.Element) || !event.target.closest(step.target)) return;
+		next.focus({ preventScroll: true });
 	}, true);
 	win.addEventListener("resize", schedulePaint);
 	win.addEventListener("scroll", schedulePaint, true);

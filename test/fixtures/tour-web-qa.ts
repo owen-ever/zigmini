@@ -9,9 +9,11 @@ import { startInboxServer } from "./inbox-server.ts";
  * through the Aside CLI REPL (first in the browser order): each step is one `aside repl` call that opens its own tab,
  * acts, prints `CHECK <json>` and `SHOT <name> <base64 png>` lines and closes the tab. Run it inside the heavy test slot:
  *   env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 \
- *     bun run heavy test -- bun test/fixtures/tour-web-qa.ts [evidence-dir]
+ *     bun run heavy test -- bun test/fixtures/tour-web-qa.ts [evidence-dir] [keyboard]
+ * `keyboard` runs only the keyboard-only desktop walk (gate review T23-B1/T23-B2) and appends its section to task-23-qa.txt.
  */
 const evidenceDir = resolve(process.argv[2] ?? ".omo/evidence/agent-ux-ae654616");
+const keyboardOnly = process.argv[3] === "keyboard";
 mkdirSync(evidenceDir, { recursive: true });
 
 interface StepResult { readonly name: string; readonly ok: boolean; readonly checks: Record<string, unknown>[]; readonly shots: string[]; readonly error: string | null; readonly ms: number }
@@ -228,6 +230,70 @@ const missingTarget = (webUrl: string) => `${common(webUrl, 1440, 900, false)}
 	await hidden("#zgw-tour");
 ${finish}`;
 
+/** The whole tour with page.keyboard only: no click anywhere, the real elements reached by Tab and done with Enter. */
+const keyboard = (webUrl: string) => `${common(webUrl, 1440, 900, true)}
+	const active = () => page.evaluate("(() => { const el = document.activeElement; return el ? (el.id || el.className || el.tagName.toLowerCase() + ':' + (el.textContent || '').trim()) : 'none'; })()");
+	const pressKey = async (name) => { await page.keyboard.press(name); };
+	const tabRing = async () => { const start = await active(); const seen = []; for (let i = 0; i < 12; i++) { await pressKey("Tab"); const now = await active(); seen.push(now); if (now === start) break; } return seen; };
+	const rowsTabbable = () => page.evaluate("[...document.querySelectorAll('#conv-list li, #agent-list li[data-conv]')].map((li) => li.getAttribute('tabindex'))");
+	const noTourMarks = () => page.evaluate("document.querySelectorAll('[data-tour-focus], [data-tour-inert], [inert]').length === 0");
+	const threadBefore = await text("#conv-thread");
+	check("keyboard: the tour starts with the focus in the composer", (await text("#zgw-tour .tour-count")) === "1/7" && (await active()) === "input", { active: await active() });
+	const ring1 = await tabRing();
+	check("keyboard: step 1 cycle is the composer and 건너뛰기 only", JSON.stringify(ring1) === JSON.stringify(["text-btn tour-skip", "input"]), { ring: ring1 });
+	await shot("task-23-fix-1-input-focus");
+	await pressKey("Enter");
+	check("keyboard: Enter in the composer sends nothing and stays on step 1", (await text("#zgw-tour .tour-count")) === "1/7" && (await count(".msg")) === 0);
+	await page.keyboard.type("안");
+	await step(2);
+	const rowsAt2 = await rowsTabbable();
+	check("keyboard: step 2 focuses the first sidebar row and every row has a tab stop", (await active()).includes("active") && rowsAt2.length >= 1 && rowsAt2.every((v) => v === "0"), { active: await active(), rows: rowsAt2 });
+	const ring2 = await tabRing();
+	check("keyboard: step 2 cycle holds the rows before 건너뛰기 and comes back to the row", ring2.includes("text-btn tour-skip") && ring2[ring2.length - 1].includes("active") && ring2.length >= 2, { ring: ring2 });
+	await shot("task-23-fix-2-row-focus");
+	await pressKey("Enter");
+	await step(3);
+	check("keyboard: Enter on the row does the row's click and goes on; the tab stops are gone", (await rowsTabbable()).every((v) => v === null), { rows: await rowsTabbable() });
+	const inert = await page.evaluate("document.getElementById('rotate-session').hasAttribute('inert')");
+	check("keyboard: step 3 focuses 다음 and makes the real 새 세션 button inert", (await active()) === "text-btn tour-next" && inert, { active: await active(), inert });
+	await pressKey("Shift+Tab");
+	const afterShiftTab = await active();
+	await pressKey("Shift+Tab");
+	const afterShiftTab2 = await active();
+	check("keyboard: Shift+Tab from 다음 lands on 건너뛰기, never on the real button (T23-B1)", afterShiftTab === "text-btn tour-skip" && afterShiftTab2 === "text-btn tour-next", { afterShiftTab, afterShiftTab2 });
+	await page.evaluate("(() => { document.getElementById('rotate-session').focus(); return true; })()");
+	check("keyboard: a script focus on the real button does not take the focus from 다음", (await active()) === "text-btn tour-next", { active: await active() });
+	await shot("task-23-fix-3-shield-focus");
+	await pressKey("Enter");
+	await step(4);
+	check("keyboard: Enter on 다음 goes on without a session switch; the inert mark is gone", (await text("#conv-thread")) === threadBefore && !(await isShown("#session-transition")) && !(await page.evaluate("document.getElementById('rotate-session').hasAttribute('inert')")) && (await active()) === "toggle-inbox", { active: await active() });
+	await pressKey("Enter");
+	await step(5);
+	check("keyboard: Enter on the inbox button opens the inbox and goes on; the agents button has the focus", (await page.evaluate("document.getElementById('toggle-inbox').getAttribute('aria-expanded')")) === "true" && (await active()) === "toggle-agents", { active: await active() });
+	await shot("task-23-fix-5-agents-focus");
+	await pressKey("Enter");
+	await step(6);
+	check("keyboard: Enter on the agents button opens the window; + 에이전트 has the focus and the cycle is it and 건너뛰기", (await active()) === "pe-new" && JSON.stringify(await tabRing()) === JSON.stringify(["text-btn tour-skip", "pe-new"]), { active: await active() });
+	await shot("task-23-fix-6-agent-create-focus");
+	await pressKey("Enter");
+	await step(7);
+	check("keyboard: Enter on + 에이전트 goes on; the settings button has the focus", !(await isShown("#agents")) && (await active()) === "toggle-settings", { active: await active() });
+	await pressKey("Enter");
+	await hidden("#zgw-tour");
+	check("keyboard: the last Enter opens the settings, ends the tour, writes the flag and leaves no tour attribute behind", await isShown("#settings") && (await flag()) === "1" && await noTourMarks(), { flag: await flag() });
+	await shot("task-23-fix-7-done");
+	let reached = false;
+	for (let i = 0; i < 60 && !reached; i++) { await pressKey("Tab"); reached = (await active()) === "tour-replay"; }
+	check("keyboard: Tab inside the settings reaches 안내 투어 다시 보기", reached);
+	await pressKey("Enter");
+	await visible("#zgw-tour");
+	check("keyboard: Enter on the replay button starts the tour again at 1/7 with the composer focused", (await text("#zgw-tour .tour-count")) === "1/7" && (await active()) === "input", { active: await active() });
+	await pressKey("Escape");
+	await hidden("#zgw-tour");
+	check("keyboard: Escape skips; the page is clean and the real 새 세션 button is a normal tab stop again", await noTourMarks() && (await page.evaluate("(() => { const b = document.getElementById('rotate-session'); b.focus(); return document.activeElement === b; })()")), { rotated: await text("#conv-thread") === threadBefore });
+	await shot("task-23-fix-8-after-escape");
+${finish}`;
+
 const server = await startInboxServer({});
 console.log(`TOUR_QA_READY ${JSON.stringify({ webUrl: server.webUrl })}`);
 /** The gateway-wide UI language: Korean for the operator's walks, English for the light-scheme capture. */
@@ -237,6 +303,31 @@ async function setLanguage(language: "en" | "ko"): Promise<void> {
 	console.log(`TOUR_QA_LANGUAGE ${language}`);
 }
 const results: StepResult[] = [];
+if (keyboardOnly) {
+	try {
+		await setLanguage("ko");
+		results.push(await runStep("desktop-keyboard-only", keyboard(server.webUrl)));
+		const pass = results.every((step) => step.ok);
+		writeFileSync(join(evidenceDir, "task-23-qa-keyboard.json"), `${JSON.stringify({ task: "agent-ux todo 23 fix (T23-B1, T23-B2) keyboard-only browser QA", engine: "Aside CLI repl (browser order 1)", webUrl: server.webUrl, width: [1440, 900], pass, steps: results, at: new Date().toISOString() }, null, 2)}\n`);
+		const lines = [
+			"",
+			"## fix pass (gate review T23-B1, T23-B2): keyboard-only walk, desktop 1440x900, page.keyboard only (no click)",
+			`# engine: Aside CLI repl (browser order 1); isolated gateway ${server.webUrl} (temp home, fake model); language ko`,
+			"# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- bun test/fixtures/tour-web-qa.ts .omo/evidence/agent-ux-ae654616 keyboard",
+			`# result: pass=${pass} at ${new Date().toISOString()}`,
+			...results.flatMap((step) => [`### ${step.name}: ok=${step.ok} ms=${step.ms}${step.error ? ` error=${step.error}` : ""}`,
+				...step.shots.map((shot) => `- capture ${shot}`),
+				...step.checks.map((check) => `- [${check.pass === false ? "FAIL" : "pass"}] ${check.name}${check.detail === undefined ? "" : ` ${tilde(JSON.stringify(check.detail))}`}`)]),
+			"",
+		];
+		writeFileSync(join(evidenceDir, "task-23-qa.txt"), lines.join("\n"), { flag: "a" });
+		console.log(`TOUR_QA_RESULT pass=${pass} steps=${results.map((step) => `${step.name}:${step.ok}`).join(",")}`);
+	} finally {
+		await server.stop();
+		console.log("TOUR_QA_STOPPED");
+	}
+	process.exit(results.length === 1 && results[0]!.ok ? 0 : 1);
+}
 try {
 	await setLanguage("ko");
 	results.push(await runStep("desktop-1440", desktop(server.webUrl)));

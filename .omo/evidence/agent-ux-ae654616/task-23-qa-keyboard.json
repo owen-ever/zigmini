@@ -1,0 +1,171 @@
+{
+  "task": "agent-ux todo 23 fix (T23-B1, T23-B2) keyboard-only browser QA",
+  "engine": "Aside CLI repl (browser order 1)",
+  "webUrl": "http://127.0.0.1:52867",
+  "width": [
+    1440,
+    900
+  ],
+  "pass": true,
+  "steps": [
+    {
+      "name": "desktop-keyboard-only",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "keyboard: the tour starts with the focus in the composer",
+          "pass": true,
+          "detail": {
+            "active": "input"
+          }
+        },
+        {
+          "name": "keyboard: step 1 cycle is the composer and 건너뛰기 only",
+          "pass": true,
+          "detail": {
+            "ring": [
+              "text-btn tour-skip",
+              "input"
+            ]
+          }
+        },
+        {
+          "name": "keyboard: Enter in the composer sends nothing and stays on step 1",
+          "pass": true
+        },
+        {
+          "name": "keyboard: step 2 focuses the first sidebar row and every row has a tab stop",
+          "pass": true,
+          "detail": {
+            "active": "active",
+            "rows": [
+              "0"
+            ]
+          }
+        },
+        {
+          "name": "keyboard: step 2 cycle holds the rows before 건너뛰기 and comes back to the row",
+          "pass": true,
+          "detail": {
+            "ring": [
+              "text-btn tour-skip",
+              "active"
+            ]
+          }
+        },
+        {
+          "name": "keyboard: Enter on the row does the row's click and goes on; the tab stops are gone",
+          "pass": true,
+          "detail": {
+            "rows": [
+              null
+            ]
+          }
+        },
+        {
+          "name": "keyboard: step 3 focuses 다음 and makes the real 새 세션 button inert",
+          "pass": true,
+          "detail": {
+            "active": "text-btn tour-next",
+            "inert": true
+          }
+        },
+        {
+          "name": "keyboard: Shift+Tab from 다음 lands on 건너뛰기, never on the real button (T23-B1)",
+          "pass": true,
+          "detail": {
+            "afterShiftTab": "text-btn tour-skip",
+            "afterShiftTab2": "text-btn tour-next"
+          }
+        },
+        {
+          "name": "keyboard: a script focus on the real button does not take the focus from 다음",
+          "pass": true,
+          "detail": {
+            "active": "text-btn tour-next"
+          }
+        },
+        {
+          "name": "keyboard: Enter on 다음 goes on without a session switch; the inert mark is gone",
+          "pass": true,
+          "detail": {
+            "active": "toggle-inbox"
+          }
+        },
+        {
+          "name": "keyboard: Enter on the inbox button opens the inbox and goes on; the agents button has the focus",
+          "pass": true,
+          "detail": {
+            "active": "toggle-agents"
+          }
+        },
+        {
+          "name": "keyboard: Enter on the agents button opens the window; + 에이전트 has the focus and the cycle is it and 건너뛰기",
+          "pass": true,
+          "detail": {
+            "active": "pe-new"
+          }
+        },
+        {
+          "name": "keyboard: Enter on + 에이전트 goes on; the settings button has the focus",
+          "pass": true,
+          "detail": {
+            "active": "toggle-settings"
+          }
+        },
+        {
+          "name": "keyboard: the last Enter opens the settings, ends the tour, writes the flag and leaves no tour attribute behind",
+          "pass": true,
+          "detail": {
+            "flag": "1"
+          }
+        },
+        {
+          "name": "keyboard: Tab inside the settings reaches 안내 투어 다시 보기",
+          "pass": true
+        },
+        {
+          "name": "keyboard: Enter on the replay button starts the tour again at 1/7 with the composer focused",
+          "pass": true,
+          "detail": {
+            "active": "input"
+          }
+        },
+        {
+          "name": "keyboard: Escape skips; the page is clean and the real 새 세션 button is a normal tab stop again",
+          "pass": true,
+          "detail": {
+            "rotated": true
+          }
+        }
+      ],
+      "shots": [
+        "task-23-fix-1-input-focus.png",
+        "task-23-fix-2-row-focus.png",
+        "task-23-fix-3-shield-focus.png",
+        "task-23-fix-5-agents-focus.png",
+        "task-23-fix-6-agent-create-focus.png",
+        "task-23-fix-7-done.png",
+        "task-23-fix-8-after-escape.png"
+      ],
+      "error": null,
+      "ms": 2553
+    }
+  ],
+  "at": "2026-11-05T07:12:25.373Z"
+}
