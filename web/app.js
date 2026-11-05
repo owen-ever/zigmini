@@ -49,7 +49,7 @@ import { AUDIT_LINES, auditView, cleanRequest, cleanResultLine, formatBytes, gcV
 import {
 	applyAgentApplied, applyAgentUpdate, clearField, cloneRequest, DEFAULTS_PATH, DELETE_HINT, deleteEnabled, deleteRequest, editorRows, editorState,
 	EMPTY_FILES_LINE, EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileRows, filesPath, headerView, mainConversations, shownConversation, AGENTS_PATH,
-	restoreRequest, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, sourceUploadPath, speakerView, STALE_TITLE, TRASH_PATH, trashRows, validateEditor, widgetValue,
+	restoreOutcome, restoreRequest, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, sourceUploadPath, speakerView, STALE_TITLE, TRASH_PATH, trashRows, validateEditor, widgetValue,
 } from "./agents.js";
 import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
 import { canRestoreHeld, completeDetail, createAllowedValues, createSecurityBaseline, createSecurityInbox, repoAllowed, repoScopeBlock } from "./security-inbox.js";
@@ -5351,15 +5351,69 @@ async function renderAgentTrash(load) {
 	agentEls.body.replaceChildren(section);
 }
 
-async function restoreAgent(entry) {
+/**
+ * A restore from the archive (plan todo 22). The gateway's 409 `exists` means the entry's id is live again (the agent
+ * was deleted twice and one copy restored): a notice under the row explains it and offers the same restore with
+ * `{ newId: true }`, which keeps both. There is no overwrite choice.
+ */
+async function restoreAgent(entry, newId = false) {
+	const request = restoreRequest(entry, { newId });
+	let outcome;
 	try {
-		const body = await agentApi(restoreRequest(entry));
-		receiveAgentUpdate(body);
-		showAgentStatus(t("agents.restored", { name: body.name }), "ok");
-		await showAgentView("list");
+		const res = await fetch(request.path, { method: request.method, headers: request.headers, body: request.body });
+		outcome = restoreOutcome(res.status, await res.json().catch(() => null));
 	} catch (error) {
-		showAgentStatus(error.message, "error");
+		outcome = { kind: "error", message: error.message };
 	}
+	if (outcome.kind === "restored") {
+		receiveAgentUpdate(outcome.detail);
+		showAgentStatus(t(newId ? "agents.restored.newId" : "agents.restored", { name: outcome.detail.name }), "ok");
+		await showAgentView("list");
+	} else if (outcome.kind === "conflict") showRestoreConflict(entry, outcome.id);
+	else if (newId) showRestoreConflictError(entry, outcome.message);
+	else showAgentStatus(outcome.message, "error");
+}
+
+/** The notice under an archive row after a 409 `exists`: the cause, [새 ID로 되살리기] and [취소]. A second 409 replaces it. */
+function showRestoreConflict(entry, id) {
+	const row = [...document.querySelectorAll("#pe-trash-list li[data-entry]")].find((li) => li.dataset.entry === entry);
+	if (!row) {
+		showAgentStatus(t("agents.restore.conflict", { id }), "error");
+		return;
+	}
+	restoreConflictBox(entry)?.remove();
+	const box = document.createElement("li");
+	box.className = "inbox-dismiss pe-restore-conflict";
+	box.dataset.conflict = entry;
+	box.tabIndex = -1;
+	const text = document.createElement("p");
+	text.className = "inbox-dismiss-text";
+	text.textContent = t("agents.restore.conflict", { id });
+	const error = document.createElement("p");
+	error.className = "pe-error";
+	const buttons = document.createElement("div");
+	buttons.className = "pe-actions";
+	// Locked while its request runs: a second click would restore twice or report a 404 over the success line.
+	const retry = peButton(t("agents.restore.newId"), () => {
+		retry.disabled = true;
+		return restoreAgent(entry, true).finally(() => { retry.disabled = false; });
+	}, undefined, "text-btn primary", "restore-new-id");
+	buttons.append(retry, peButton(t("common.cancel"), () => box.remove(), undefined, "text-btn", "restore-cancel"));
+	box.append(text, error, buttons);
+	row.after(box);
+	box.focus();
+}
+
+/** A failed retry under a new id: the reason stays in the notice, next to the button; without the notice it is the status line. */
+function showRestoreConflictError(entry, message) {
+	const line = t("agents.restore.newId.failed", { reason: message });
+	const error = restoreConflictBox(entry)?.querySelector(".pe-error");
+	if (error) error.textContent = line;
+	else showAgentStatus(line, "error");
+}
+
+function restoreConflictBox(entry) {
+	return [...document.querySelectorAll("#pe-trash-list li[data-conflict]")].find((li) => li.dataset.conflict === entry) ?? null;
 }
 
 agentEls.manage.onclick = () => (agentView.open ? closeAgents() : openAgents("list"));

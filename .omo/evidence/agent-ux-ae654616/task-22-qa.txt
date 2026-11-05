@@ -1,0 +1,69 @@
+# agent-ux-ae654616 todo 22 - screen QA (feat(web): explain restore conflicts and restore under a new id)
+
+Surface: isolated gateway from test/fixtures/inbox-server.ts (temp home under $TMPDIR, free ports, fake model), web UI in the Aside browser through `aside repl` (browser order 1), one tab per step, opened on the isolated web URL only and closed in the step's finally. No tab on 127.0.0.1:8700 was listed, attached, navigated or closed.
+Driver: scratch script /tmp/zgw-agent-ux-qa-t22/qa.ts (not committed; same step/CHECK/SHOT pattern as test/fixtures/agent-web-qa.ts) plus a sync server on 127.0.0.1 that writes or removes a second archive entry of the same id under <isolated home>/agents/.trash/, the way test/unit/agent-api.guards.ts secondArchive() does (the API alone never archives one id twice). Run from the worktree as `env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 ZGW_WT=<worktree> bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 1200 bun /tmp/zgw-agent-ux-qa-t22/qa.ts .omo/evidence/agent-ux-ae654616`.
+Note: a first run under the inherited session env (`env -u ZIGMINI_HOME -u ZGW_HOME`) did not start: the isolated OMO host exited with internal_key_unavailable because the agent session's SENPI_RPC_INTERNAL_KEY_STDIN=1 was inherited (the bug 97 class of inherited-env breakage). The clean env above fixed it; that failed start left no gateway, bridge or OMO process (pgrep on the worktree path: none).
+Theme: dark - the web app has one theme (web/style.css :root only). Language: Korean (PUT /api/settings/language on the isolated gateway); English for one capture of the same notice.
+Result: PASS - 2 steps, 28 checks, 8 captures (2026-11-05T04:57:05.423Z).
+
+## Captures (PNG files stay on disk, git-ignored)
+- task-22-desktop-1440-archive-two-entries.png: desktop 1440x900, Korean: 보관함 with two entries of the same id (the real deletion and the older on-disk copy), no notice yet
+- task-22-desktop-1440-conflict-notice.png: desktop: after the first entry was restored, 되살리기 on the second answers 409 exists; the notice box right under the row carries the plan's sentence with the live id and the buttons [새 ID로 되살리기] [취소]; the status line stays empty (no generic 409 line)
+- task-22-desktop-1440-conflict-notice-en.png: desktop, English UI: the same notice in English (Restore under a new ID / Cancel)
+- task-22-desktop-1440-conflict-cancelled.png: desktop: 취소 removed the notice; the archive row stays
+- task-22-desktop-1440-restored-new-id.png: desktop: 새 ID로 되살리기 succeeded; status "새 ID로 되살렸습니다: 면접관"; the dialog list and the sidebar show both agents (two different ids); the archive is empty
+- task-22-desktop-1440-new-id-failed.png: desktop, failure path: a third same-id entry whose folder was removed on disk while its notice was open; the retry answers 404 and the notice keeps the red line "새 ID로 되살리지 못했습니다: 에이전트를 찾지 못했습니다" under the sentence; the button is unlocked again; the status line stays empty
+- task-22-mobile-390-conflict-notice.png: mobile 390x844, Korean: the notice under the wrapped row, inside the viewport width, no horizontal overflow
+- task-22-mobile-390-restored-new-id.png: mobile: after 새 ID로 되살리기 - status "새 ID로 되살렸습니다: 분석가"; the list shows the agent twice
+
+## CHECK results
+
+### t22-desktop-1440-ko-en (ok=true, 6496 ms, 6 captures)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to Korean
+- [PASS] agent 면접관 created through the API - 201
+- [PASS] agent 면접관 archived through the API - 200
+- [PASS] second archive entry of the same id written on disk - "c52229ea-2026-01-02T03:04:05.006Z"
+- [PASS] archive lists both entries of the same id and no notice yet
+- [PASS] the first entry restores as before (unchanged line, list view) - "\"면접관\"을(를) 되살렸습니다"
+- [PASS] 409: the notice sits right under the row with the plan's sentence and the live id - {"text":"같은 ID(c52229ea)의 에이전트가 이미 있어 그대로 되살릴 수 없습니다. 같은 에이전트를 두 번 지운 뒤 하나를 되살린 경우에 생깁니다. 새 ID로 되살리면 둘 다 남습니다.","error":"","errorShown":false,"buttons":[["새 ID로 되살리기","restore-new-id",false,"text-btn primary"],["취소","restore-cancel",false,"text-btn"]],"underRow":true,"focused":true,"status":"","statusClass":"agents-status","inView":true,"classes":"inbox-dismiss pe-restore-conflict","rect":[606,87]}
+- [PASS] the notice offers exactly 새 ID로 되살리기 and 취소, nothing that overwrites - [["새 ID로 되살리기","restore-new-id",false,"text-btn primary"],["취소","restore-cancel",false,"text-btn"]]
+- [PASS] the notice takes focus, shows no error line, and the status line stays empty (no generic 409 line) - {"text":"같은 ID(c52229ea)의 에이전트가 이미 있어 그대로 되살릴 수 없습니다. 같은 에이전트를 두 번 지운 뒤 하나를 되살린 경우에 생깁니다. 새 ID로 되살리면 둘 다 남습니다.","error":"","errorShown":false,"buttons":[["새 ID로 되살리기","restore-new-id",false,"text-btn primary"],["취소","restore-cancel",false,"text-btn"]],"underRow":true,"focused":true,"status":"","statusClass":"agents-status","inView":true,"classes":"inbox-dismiss pe-restore-conflict","rect":[606,87]}
+- [PASS] ui language set to English
+- [PASS] English notice: the cause, Restore under a new ID and Cancel - {"text":"An agent with the same ID (c52229ea) already exists, so this entry cannot be restored as it is. This happens when the same agent was deleted twice and one copy was restored. Restoring under a new ID keeps both.","error":"","errorShown":false,"buttons":[["Restore under a new ID","restore-new-id",false,"text-btn primary"],["Cancel","restore-cancel",false,"text-btn"]],"underRow":true,"focused":true,"status":"","statusClass":"agents-status","inView":true,"classes":"inbox-dismiss pe-restore-conflict","rect":[606,104]}
+- [PASS] ui language back to Korean
+- [PASS] 취소 removes the notice and keeps the archive row
+- [PASS] a repeated 409 replaces the notice rather than stacking a second one
+- [PASS] the success line names the agent restored under a new id - "새 ID로 되살렸습니다: 면접관"
+- [PASS] both agents are live under different ids and the archive is empty - {"agents":[["991fce14","면접관"],["c52229ea","면접관"]],"trash":[]}
+- [PASS] the dialog list and the sidebar show both agents
+- [PASS] the third entry's folder was removed on disk behind the open notice
+- [PASS] the failed retry keeps the notice, explains it next to the button, unlocks the button, and leaves the status line empty - {"text":"같은 ID(c52229ea)의 에이전트가 이미 있어 그대로 되살릴 수 없습니다. 같은 에이전트를 두 번 지운 뒤 하나를 되살린 경우에 생깁니다. 새 ID로 되살리면 둘 다 남습니다.","error":"새 ID로 되살리지 못했습니다: 에이전트를 찾지 못했습니다","errorShown":true,"buttons":[["새 ID로 되살리기","restore-new-id",false,"text-btn primary"],["취소","restore-cancel",false,"text-btn"]],"underRow":true,"focused":false,"status":"","statusClass":"agents-status","inView":true,"classes":"inbox-dismiss pe-restore-conflict","rect":[606,110]}
+
+### t22-mobile-390-ko (ok=true, 2762 ms, 2 captures)
+- [PASS] viewport - {"requested":[390,844],"viewport":"set","size":[390,844]}
+- [PASS] ui language set to Korean
+- [PASS] sidebar hidden on the phone width
+- [PASS] agent 분석가 created through the API - 201
+- [PASS] agent 분석가 archived through the API - 200
+- [PASS] second archive entry of the same id written on disk - "5ba2c9af-2026-01-02T03:04:05.006Z"
+- [PASS] phone: the notice sits under the row, inside the viewport width, with the sentence and both buttons; no horizontal overflow - {"state":{"text":"같은 ID(5ba2c9af)의 에이전트가 이미 있어 그대로 되살릴 수 없습니다. 같은 에이전트를 두 번 지운 뒤 하나를 되살린 경우에 생깁니다. 새 ID로 되살리면 둘 다 남습니다.","error":"","errorShown":false,"buttons":[["새 ID로 되살리기","restore-new-id",false,"text-btn primary"],["취소","restore-cancel",false,"text-btn"]],"underRow":true,"focused":true,"status":"","statusClass":"agents-status","inView":true,"classes":"inbox-dismiss pe-restore-conflict","rect":[358,125]},"overflow":false}
+- [PASS] phone: the success line names the agent restored under a new id and the list shows it twice - "새 ID로 되살렸습니다: 분석가"
+
+## Adversarial classes (ultraqa)
+- malformed input: n/a for the web change - the retry body is the fixed `{"newId":true}`; the gateway's 400 for a non-boolean newId is covered by todo 7's unit and guard tests.
+- prompt injection: n/a - no model text is drawn by this change; the notice is a dictionary sentence with the id inserted as textContent.
+- cancel/resume: covered - 취소 removes the notice and keeps the row; pressing 되살리기 again reopens it (desktop step).
+- stale state: covered - the archive entry removed on disk behind an open notice makes the retry fail with the reason inside the notice and the button unlocked (new-id-failed capture); a repeated 409 replaces the notice instead of stacking a second one (desktop step).
+- dirty worktree: n/a - no git state is involved in the behavior.
+- hung commands: n/a - no long command in the web path; the QA run itself was bounded (perl alarm 1200).
+- flaky tests: the unit test drives a queued fake fetch and awaits the promise the button returns; no timers. The QA waits use a MutationObserver with bounded timeouts; no fixed sleeps.
+- misleading success output: covered - the success line appears only for a 2xx with an object body (restoreOutcome); a double click cannot report a 404 over it because the button is locked while its request runs (the unit test asserts disabled during flight).
+- repeated interruptions: a language change while the notice is open redraws the archive and drops the notice (transient, like the status line); pressing 되살리기 again brings it back (the English capture step does exactly this).
+
+## Cleanup
+- The driver stopped the isolated gateway (AGENT_UX_QA_STOPPED) and its sync server; the fixture removed its temp home (no zgw-inbox-server-* folder newer than the driver remains under $TMPDIR).
+- No gateway, bridge, OMO or driver process of the worktree is left (pgrep on the worktree path and the fixture names: none).
+- Aside tabs: one per step, opened on the isolated URL http://127.0.0.1:60639 only and closed in the step's finally; a read-only listBrowserTabs() afterwards found 0 tabs on that URL (ISOLATED_TABS_LEFT 0 of 21 open tabs).
+- ~/.zigmini top-level entries before and after the runs: unchanged (diff empty).
+- The scratch folder /tmp/zgw-agent-ux-qa-t22 (driver and run logs) is kept because this file cites it.

@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { YAML } from "bun";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { setLanguage } from "../../web/i18n.js";
+import { registerStrings, setLanguage, t } from "../../web/i18n.js";
 import mainStrings from "../../web/i18n/main.js";
 import agentStrings from "../../web/i18n/agents.js";
 import * as agents from "../../web/agents.js";
@@ -373,6 +373,117 @@ test("agent-ux todo 19 fix (bug 284): agent metadata that arrives after the tran
 	// The refresh goes through the same repaint path the realtime rename uses.
 	expect(appFunction(app, "loadAgents")).toContain("repaintSpeaker();");
 	expect(appFunction(app, "receiveAgentUpdate")).toContain("repaintSpeaker(data?.id);");
+});
+
+test("the archive explains a restore conflict and offers a restore under a new id (agent-ux todo 22)", async () => {
+	const app = read("web/app.js");
+	// app.js registers the main dictionary at boot; the archive texts below live there.
+	registerStrings(mainStrings);
+	const entry = "abcdef01-2026-01-02T03:04:05.006Z";
+	const path = "/api/agents/trash/abcdef01-2026-01-02T03%3A04%3A05.006Z/restore";
+	// The retry asks the gateway for a fresh id; the plain restore sends no body, as before.
+	expect(agents.restoreRequest(entry, { newId: true })).toEqual({ method: "POST", path, headers: { "content-type": "application/json" }, body: '{"newId":true}' });
+	expect(agents.restoreRequest(entry, { newId: false })).toEqual({ method: "POST", path });
+	// The row's state from the gateway's answer: 409 `exists` is the conflict notice; every other refusal stays a status line.
+	expect(agents.restoreOutcome(409, { error: "exists", id: "abcdef01" })).toEqual({ kind: "conflict", id: "abcdef01" });
+	expect(agents.restoreOutcome(409, { error: "exists" })).toEqual({ kind: "conflict", id: "" });
+	const sample = { id: "abcdef02", name: "Second" };
+	const restored = agents.restoreOutcome(200, sample);
+	expect<unknown>(restored.kind === "restored" ? restored.detail : restored).toBe(sample);
+	expect(agents.restoreOutcome(409, { error: "agent_busy" })).toEqual({ kind: "error", message: "진행 중인 턴이나 열린 질문이 있어 지금은 할 수 없습니다. 끝난 뒤 다시 시도하세요" });
+	expect(agents.restoreOutcome(404, { error: "agent_not_found" })).toEqual({ kind: "error", message: "에이전트를 찾지 못했습니다" });
+	expect(agents.restoreOutcome(200, null)).toEqual({ kind: "error", message: "요청이 거절됐습니다 (HTTP 200)" });
+	expect(agents.restoreOutcome(503, null)).toEqual({ kind: "error", message: "요청이 거절됐습니다 (HTTP 503)" });
+	// Both languages carry the notice, its two buttons and the result lines; the Korean notice is the plan's sentence.
+	for (const key of ["agents.restore.conflict", "agents.restore.newId", "agents.restored.newId", "agents.restore.newId.failed"]) expect([typeof mainStrings.en[key], typeof mainStrings.ko[key]]).toEqual(["string", "string"]);
+	expect(t("agents.restore.conflict", { id: "abcdef01" })).toBe("같은 ID(abcdef01)의 에이전트가 이미 있어 그대로 되살릴 수 없습니다. 같은 에이전트를 두 번 지운 뒤 하나를 되살린 경우에 생깁니다. 새 ID로 되살리면 둘 다 남습니다.");
+	expect([mainStrings.ko["agents.restore.newId"], mainStrings.en["agents.restore.newId"]]).toEqual(["새 ID로 되살리기", "Restore under a new ID"]);
+
+	// The archive section of app.js over a fake archive list: the row, the notice it gets, its buttons and the status line.
+	class ArchiveNode {
+		children: ArchiveNode[] = [];
+		dataset: Record<string, string> = {};
+		className = "";
+		id = "";
+		type = "";
+		textContent = "";
+		tabIndex = 0;
+		focused = 0;
+		disabled = false;
+		onclick: (() => unknown) | null = null;
+		constructor(readonly tag: string) {}
+		append(...nodes: ArchiveNode[]): void { this.children.push(...nodes); }
+		after(node: ArchiveNode): void { list.children.splice(list.children.indexOf(this) + 1, 0, node); }
+		remove(): void { list.children.splice(list.children.indexOf(this), 1); }
+		focus(): void { this.focused += 1; }
+		querySelector(selector: string): ArchiveNode | null { return this.children.find((child) => `.${child.className}` === selector) ?? null; }
+	}
+	const list = new ArchiveNode("ul");
+	const row = new ArchiveNode("li");
+	row.dataset.entry = entry;
+	list.append(row);
+	const document = {
+		createElement: (tag: string) => new ArchiveNode(tag),
+		querySelectorAll: (selector: string) => list.children.filter((li) => (selector === "#pe-trash-list li[data-entry]" ? "entry" in li.dataset : selector === "#pe-trash-list li[data-conflict]" && "conflict" in li.dataset)),
+	};
+	const answers: { status: number; body: unknown }[] = [];
+	const calls: { path: string; init: RequestInit | undefined }[] = [];
+	const fetch = async (path: string, init?: RequestInit) => {
+		calls.push({ path, init });
+		const answer = answers.shift();
+		if (!answer) throw new TypeError("network down");
+		return { status: answer.status, json: async () => answer.body };
+	};
+	const received: unknown[] = [];
+	const views: string[] = [];
+	let status = { text: "", kind: "" };
+	const fns = appFunctions<{ restoreAgent: (entry: string, newId?: boolean) => Promise<void> }>(app, ["restoreAgent", "showRestoreConflict", "showRestoreConflictError", "restoreConflictBox", "peButton"], {
+		fetch, document, t, restoreRequest: agents.restoreRequest, restoreOutcome: agents.restoreOutcome,
+		receiveAgentUpdate: (detail: unknown) => received.push(detail), showAgentStatus: (text: string, kind = "") => { status = { text, kind }; }, showAgentView: async (view: string) => { views.push(view); },
+	});
+	const notice = () => list.children.find((li) => "conflict" in li.dataset) ?? null;
+	const buttons = () => notice()?.querySelector(".pe-actions")?.children ?? [];
+	// A refusal other than the conflict is the status line, as before; no notice.
+	answers.push({ status: 409, body: { error: "agent_busy" } });
+	await fns.restoreAgent(entry);
+	expect([status, notice(), calls[0]!.init?.body]).toEqual([{ text: "진행 중인 턴이나 열린 질문이 있어 지금은 할 수 없습니다. 끝난 뒤 다시 시도하세요", kind: "error" }, null, undefined]);
+	// 409 `exists`: the notice sits right under the row with the cause and exactly two choices; it takes focus; nothing else changed.
+	status = { text: "", kind: "" };
+	answers.push({ status: 409, body: { error: "exists", id: "abcdef01" } });
+	await fns.restoreAgent(entry);
+	expect(list.children.map((li) => li.dataset.entry ?? li.dataset.conflict)).toEqual([entry, entry]);
+	expect([notice()!.className, notice()!.tabIndex, notice()!.focused]).toEqual(["inbox-dismiss pe-restore-conflict", -1, 1]);
+	expect(notice()!.querySelector(".inbox-dismiss-text")!.textContent).toBe(t("agents.restore.conflict", { id: "abcdef01" }));
+	expect(buttons().map((b) => [b.tag, b.textContent, b.dataset.act, b.className])).toEqual([["button", "새 ID로 되살리기", "restore-new-id", "text-btn primary"], ["button", "취소", "restore-cancel", "text-btn"]]);
+	expect([status, received, views]).toEqual([{ text: "", kind: "" }, [], []]);
+	// 취소 removes the notice; a second 409 replaces rather than stacks it.
+	buttons()[1]!.onclick!();
+	expect(list.children).toEqual([row]);
+	answers.push({ status: 409, body: { error: "exists", id: "abcdef01" } }, { status: 409, body: { error: "exists", id: "abcdef01" } });
+	await fns.restoreAgent(entry);
+	await fns.restoreAgent(entry);
+	expect(list.children.length).toBe(2);
+	expect(appFunction(app, "showRestoreConflict")).toContain("restoreAgent(entry, true)");
+	// The button's retry sends `{ newId: true }` and is locked while it runs; its refusal stays inside the notice, next to the button.
+	answers.push({ status: 404, body: { error: "agent_not_found" } });
+	const retry = buttons()[0]!;
+	const pending = retry.onclick!();
+	expect(retry.disabled).toBe(true);
+	await pending;
+	expect(retry.disabled).toBe(false);
+	expect(calls.at(-1)).toEqual({ path, init: { method: "POST", headers: { "content-type": "application/json" }, body: '{"newId":true}' } });
+	expect(notice()!.querySelector(".pe-error")!.textContent).toBe("새 ID로 되살리지 못했습니다: 에이전트를 찾지 못했습니다");
+	expect([status, views]).toEqual([{ text: "", kind: "" }, []]);
+	// A successful retry reports the new id's name and returns to the list, like a plain restore does.
+	answers.push({ status: 200, body: { id: "abcdef02", name: "Second", convId: "c2" } });
+	await retry.onclick!();
+	expect([status, received, views]).toEqual([{ text: "새 ID로 되살렸습니다: Second", kind: "ok" }, [{ id: "abcdef02", name: "Second", convId: "c2" }], ["list"]]);
+	answers.push({ status: 200, body: { id: "abcdef01", name: "면접관", convId: "c1" } });
+	await fns.restoreAgent(entry);
+	expect(status).toEqual({ text: "\"면접관\"을(를) 되살렸습니다", kind: "ok" });
+	// A network failure is the status line.
+	await fns.restoreAgent(entry);
+	expect(status).toEqual({ text: "network down", kind: "error" });
 });
 
 for (const guard of GUARDS) test(`agent web guard: ${guard.name}`, async () => await guard.run(modules));

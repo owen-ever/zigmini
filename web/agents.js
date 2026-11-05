@@ -678,8 +678,20 @@ export function cloneRequest(id) {
 	return { method: "POST", path: `${AGENTS_PATH}/${encodeURIComponent(id)}/clone` };
 }
 
-export function restoreRequest(entry) {
-	return { method: "POST", path: `${TRASH_PATH}/${encodeURIComponent(entry)}/restore` };
+/** The restore call of an archive entry; `newId: true` asks the gateway for a fresh id when the entry's own id is live again (plan todo 22). */
+export function restoreRequest(entry, { newId = false } = {}) {
+	const path = `${TRASH_PATH}/${encodeURIComponent(entry)}/restore`;
+	return newId ? { method: "POST", path, headers: { "content-type": "application/json" }, body: JSON.stringify({ newId: true }) } : { method: "POST", path };
+}
+
+/**
+ * What the archive row shows for a restore answer: the restored agent's detail, the same-id conflict (409 `exists`, the
+ * row offers a restore under a new id) or the refusal line.
+ */
+export function restoreOutcome(status, body) {
+	if (status >= 200 && status < 300) return isObject(body) ? { kind: "restored", detail: body } : { kind: "error", message: errorLine(null, status) };
+	if (status === 409 && isObject(body) && body.error === "exists") return { kind: "conflict", id: typeof body.id === "string" ? body.id : "" };
+	return { kind: "error", message: errorLine(body, status) };
 }
 
 export function filesPath(id) {
