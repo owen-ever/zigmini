@@ -341,6 +341,7 @@ export function rotateRequest(convId: string, view: Pick<HeaderView, "agent" | "
 export const APPLY_WAIT_MS: number;
 export function applyWatch(target: ApplyTarget): (event: { readonly type?: string; readonly conv?: string; readonly data?: unknown } | null | undefined) => Exclude<ApplyResult, "unconfirmed"> | null;
 export function applyLine(result: string): string;
+export function reconcileAgents(event: { readonly type?: string; readonly conv?: string; readonly data?: unknown } | null | undefined, agents: readonly { readonly convId?: string }[]): boolean;
 /** The error app.js agentApi throws: the gateway's code and field, the HTTP status, or `network` when nothing answered. */
 export interface RequestFailure { readonly code?: string | null; readonly field?: string | null; readonly status?: number; readonly network?: boolean; readonly message?: string }
 export function saveErrorLine(error: RequestFailure | Error | unknown, fields?: readonly { readonly name: string; readonly label: string }[]): string;

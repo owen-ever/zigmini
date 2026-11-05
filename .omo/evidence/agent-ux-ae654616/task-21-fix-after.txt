@@ -1,0 +1,32 @@
+# agent-ux-ae654616 todo 21 fix (gate review T21W-B1) - after the change
+# Clean env (env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8), from the worktree.
+
+## 1. Web unit + agent-api + rotate-main + hub-text (34 files)
+(pass) agent-ux todo 21: 지금 적용 is offered only after a save that changed the definition of a stale agent, succeeds only on the saved sha after the rotation, names each failure, and the header button opens at once only for a stale agent conversation [1.93ms]
+(pass) agent-ux todo 21 fix (gate review T21W-B1): after an apply or a header rotation settles the page reloads the gateway's agent list, so after agent_open_failed the header is plain, the next click sends a plain rotate and the failure line stays [1.65ms]
+(pass) agent-ux todo 19 fix (bug 284): agent metadata that arrives after the transcript, or changed on a reconnect refresh, repaints the open conversation's rows and reference labels [1.02ms]
+(pass) agent web guard: unchanged 저장엔 지금 적용 없음 [0.08ms]
+(pass) agent web guard: 지금 적용 성공은 회전 뒤 applied sha가 저장 sha와 같을 때만 [0.11ms]
+ 603 pass
+ 0 fail
+Ran 603 tests across 34 files. [1013.00ms]
+
+## 2. bun run typecheck -> exit 0
+
+## 3. agent-web mutation pair (heavy mutation slot, fresh random seed): bun run heavy mutation -- bun run test:mutation agent-web
+MUTATION_SEED seed=1062417859 sample=24 candidates=525 excluded=0
+MUTANT {"file":"web/agents.js","line":838,"operator":"equality-flip","before":"if (lane.latest === null && lane.handle === null && lane.inflight === null && lane.due.length === 0) lanes.delete(lane.id);","after":"if (lane.latest === null && lane.handle !== null && lane.inflight === null && lane.due. …
+MUTANT {"file":"web/agents.js","line":1063,"operator":"equality-flip","before":"return { ...row, status, progress, error, errorLine: status === \"failed\" ? patch.errorLine ?? uploadErrorLine(error) : null, savedName: status === \"done\" ? patch.savedName ?? row.name : row.savedName };","after":"ret …
+MUTATION_RESULT seed=1062417859 killed=22/24 ms=1526
+MUTATION_EVIDENCE .omo/evidence/agent-ux-ae654616/2026-11-05T121844.382Z-agent-web-seed1062417859.json
+60 | 	console.log(`MUTATION_EVIDENCE ${file}`);
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=2
+# RESULT: FAIL 22/24. Both survivors are outside todo 21 and existed before this fix (createDraftSaver lane cleanup line 838,
+# advanceUpload savedName line 1063); they are among the 16 survivors the exhaustive run on 0af28a10 already listed
+# (task-21-web-after.txt section 5). Not rerolled with another seed.
+
+## 4. Exhaustive agent-web (diagnostic, ZGW_MUTATION_COUNT=1000, evidence JSON kept out of the repo)
+# MUTATION_SEED seed=1432053871 sample=525 candidates=525 excluded=0 | MUTATION_RESULT seed=1432053871 killed=509/525 ms=41441
+# reconcileAgents region: 10 mutants, 0 survivors.
+# All todo 21 regions (applyNowTarget .. reconcileAgents): 54 mutants, 0 survivors.
+# The 16 survivors are the same pre-existing ones outside todo 21.

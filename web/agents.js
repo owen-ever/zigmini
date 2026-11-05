@@ -1146,6 +1146,16 @@ export function applyWatch(target) {
 	};
 }
 
+/**
+ * T21W-B1: the events after which the page reads the gateway's agent list again - an agent conversation's rotation, any
+ * agent.applied and a failed open - so the header and its open:true decision follow the gateway, not a retired session.
+ */
+export function reconcileAgents(event, agents) {
+	if (event?.type === "agent.applied") return true;
+	if (event?.type === "session.rotated") return agents.some((p) => p.convId === event.conv);
+	return event?.type === "error" && event.data?.message === "agent_open_failed";
+}
+
 const APPLY_LINES = Object.freeze({
 	applied: "agents.apply.done",
 	mismatch: "agents.apply.mismatch",

@@ -559,6 +559,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			"새 세션에 적용했습니다", "새 세션을 열었지만 저장한 정의와 다릅니다. 다시 저장한 뒤 적용하세요.", "새 세션을 열지 못했습니다. 다음 메시지를 보낼 때 바뀐 정의로 열립니다.",
 			"답하는 중이라 지금 적용하지 못했습니다. 답이 끝난 뒤 다시 누르세요.", "적용을 확인하지 못했습니다", "적용을 확인하지 못했습니다",
 		]);
+		// T21W-B1: the page asks the gateway again after an agent conversation's rotation, any agent.applied and a failed open only.
+		const agentsNow = [{ ...AGENT, stale: true }];
+		strictEqual(m.reconcileAgents({ type: "session.rotated", conv: "c1", data: {} }, agentsNow), true);
+		strictEqual(m.reconcileAgents({ type: "agent.applied", conv: "c9", data: {} }, agentsNow), true);
+		strictEqual(m.reconcileAgents({ type: "error", conv: "c1", data: { message: "agent_open_failed" } }, agentsNow), true);
+		strictEqual(m.reconcileAgents({ type: "session.rotated", conv: "main", data: {} }, agentsNow), false);
+		strictEqual(m.reconcileAgents({ type: "error", conv: "c1", data: { message: "x", code: "turn_running" } }, agentsNow), false);
+		strictEqual(m.reconcileAgents({ type: "notice", conv: "c1", data: { message: "agent_open_failed" } }, agentsNow), false);
+		strictEqual(m.reconcileAgents(undefined, agentsNow), false);
 		// The header new-session button opens at once only in an agent conversation whose definition changed.
 		deepStrictEqual(m.rotateRequest("c1", m.headerView(CONVS[1], [{ ...AGENT, stale: true }])), { type: "conversation.rotate", conv: "c1", open: true });
 		deepStrictEqual(m.rotateRequest("c1", m.headerView(CONVS[1], [AGENT])), { type: "conversation.rotate", conv: "c1" });
@@ -871,6 +880,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/agents.js", anchor: "export function rotateRequest" },
 	{ file: "web/agents.js", anchor: "export function applyWatch" },
 	{ file: "web/agents.js", anchor: "export function applyLine" },
+	{ file: "web/agents.js", anchor: "export function reconcileAgents" },
 	{ file: "web/agents.js", anchor: "export function splitSource" },
 	{ file: "web/agents.js", anchor: "export function mainConversations" },
 	{ file: "web/agents.js", anchor: "function agentConversations" },

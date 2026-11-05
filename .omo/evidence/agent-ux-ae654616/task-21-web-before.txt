@@ -69,4 +69,3 @@ Received: undefined
  2 expect() calls
 Ran 1 test across 1 file. [136.00ms]
 error: script "heavy" exited with code 1
-
