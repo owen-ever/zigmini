@@ -309,6 +309,62 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(timers[3]!.cleared, true);
 		deepStrictEqual(saved, ["b", "c"]);
 	} },
+	{ name: "autosave-keeps-one-request-on-the-wire-and-sends-the-latest-state-after-it", run: async ({ agents: m }) => {
+		// agent-ux todo 11 fix (gate review B1/B2): deferred answers give the ordering; stop() resolves only once the wire is clear.
+		const timers: { fn: () => void; cleared: boolean }[] = [];
+		const fire = () => { for (const timer of timers.filter((timer) => !timer.cleared)) { timer.cleared = true; timer.fn(); } };
+		const wire: { state: string; resolve: () => void; reject: (error: Error) => void }[] = [];
+		const states = () => wire.map((request) => request.state);
+		const autosave = m.createDraftAutosave<string>((state) => new Promise<void>((resolve, reject) => { wire.push({ state, resolve, reject }); }), {
+			delayMs: 1500, setTimer: (fn) => { timers.push({ fn, cleared: false }); return timers.length - 1; }, clearTimer: (handle) => { timers[handle as number]!.cleared = true; },
+		});
+		autosave.touch("A");
+		fire();
+		autosave.touch("B");
+		fire();
+		deepStrictEqual(states(), ["A"]);
+		strictEqual(autosave.pending, true);
+		wire[0]!.resolve();
+		await autosave.idle;
+		deepStrictEqual(states(), ["A", "B"]);
+		strictEqual(autosave.pending, false);
+		wire[1]!.reject(new Error("refused"));
+		await autosave.idle;
+		autosave.touch("C");
+		fire();
+		autosave.touch("D");
+		wire[2]!.resolve();
+		await autosave.idle;
+		deepStrictEqual(states(), ["A", "B", "C"]);
+		fire();
+		deepStrictEqual(states(), ["A", "B", "C", "D"]);
+		autosave.touch("E");
+		fire();
+		let stopped = false;
+		const stopping = autosave.stop().then(() => { stopped = true; });
+		strictEqual(autosave.pending, false);
+		await Promise.resolve();
+		strictEqual(stopped, false);
+		wire[3]!.resolve();
+		await stopping;
+		deepStrictEqual(states(), ["A", "B", "C", "D"]);
+		autosave.touch("F");
+		fire();
+		deepStrictEqual(states(), ["A", "B", "C", "D", "F"]);
+		wire[4]!.resolve();
+		await autosave.idle;
+		autosave.touch("G");
+		fire();
+		autosave.touch("H");
+		strictEqual(autosave.flush(), true);
+		deepStrictEqual(states(), ["A", "B", "C", "D", "F", "G"]);
+		wire[5]!.resolve();
+		await autosave.idle;
+		deepStrictEqual(states(), ["A", "B", "C", "D", "F", "G", "H"]);
+		wire[6]!.resolve();
+		await autosave.idle;
+		strictEqual(autosave.pending, false);
+	} },
 	{ name: "web-research-moves-between-can-and-cannot-with-the-switch-and-no-skills-is-said-so", run: ({ agents: m }) => {
 		// agent-ux todo 12: the box is computed from the merged values; web off lists web research under cannot.
 		const keys = (merged: Record<string, unknown>) => { const result = m.capabilities(merged); return [result.can.map((item) => item.key), result.cannot.map((item) => item.key)]; };

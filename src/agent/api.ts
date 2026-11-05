@@ -259,6 +259,12 @@ export class AgentApi {
 		return true;
 	}
 
+	/** An id whose draft was archived (created into an agent or discarded) is closed: a late save must not bring it back. */
+	private draftClosed(id: string): boolean {
+		const trash = this.path([".drafts-trash"]);
+		return existsSync(trash) && readdirSync(trash).some((name) => name.endsWith(`-${id}.json`));
+	}
+
 	private drafts() {
 		const folder = this.path([".drafts"]);
 		if (!existsSync(folder)) return [];
@@ -288,6 +294,8 @@ export class AgentApi {
 		if (req.method !== "PUT") throw new AgentApiError(405, "method_not_allowed");
 		if (Number(req.headers.get("content-length")) > DRAFT_MAX_BYTES * 4 + 65536) throw new AgentApiError(413, "too_large");
 		const body = draftBody(await req.json());
+		// Checked right before the write (no await between): a create or discard that archived the draft meanwhile wins.
+		if (!existsSync(file) && this.draftClosed(id)) throw new AgentApiError(409, "draft_closed");
 		const draft = { id, name: draftName(body.source), ...body, updatedAt: this.timestamp() };
 		mkdirSync(this.path([".drafts"]), { recursive: true });
 		writeFileSync(file, JSON.stringify(draft));

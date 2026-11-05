@@ -220,14 +220,18 @@ export function setUnknownRaw(state: EditorState, unknownRaw: string): EditorSta
 export function composeSource(state: EditorState): string;
 export function validateEditor(state: EditorState): EditorError[];
 export function saveRequest(state: EditorState): ApiRequest;
-/** The create screen's draft autosave (agent-ux todo 11): a trailing debounce on an injectable scheduler. */
+/** The create screen's draft autosave (agent-ux todo 11): a trailing debounce on an injectable scheduler that keeps one request on the wire. */
 export interface DraftAutosave<S = EditorState> {
 	touch(state: S): void;
 	flush(): boolean;
-	stop(): void;
+	/** Drops the pending state and its timer; resolves once the save on the wire (if any) has answered. */
+	stop(): Promise<void>;
+	/** A state waits for its timer or for the wire. */
 	readonly pending: boolean;
+	/** Resolves once the save on the wire (if any) has answered; nothing is dropped. */
+	readonly idle: Promise<void>;
 }
-export function createDraftAutosave<S = EditorState>(save: (state: S) => void, options?: { readonly delayMs?: number; readonly setTimer?: (fn: () => void, ms: number) => unknown; readonly clearTimer?: (handle: unknown) => void }): DraftAutosave<S>;
+export function createDraftAutosave<S = EditorState>(save: (state: S) => void | Promise<unknown>, options?: { readonly delayMs?: number; readonly setTimer?: (fn: () => void, ms: number) => unknown; readonly clearTimer?: (handle: unknown) => void }): DraftAutosave<S>;
 export function newDraftId(random?: () => number): string;
 export function draftRequest(state: EditorState, files?: readonly { readonly name: string; readonly size: number }[]): ApiRequest;
 export interface DraftRow { readonly id: string; readonly name: string | null; readonly updatedAt: string }

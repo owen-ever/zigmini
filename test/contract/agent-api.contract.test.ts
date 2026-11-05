@@ -249,3 +249,19 @@ test("upload rejects raw multipart path traversal and the app port denies even a
 		}
 	});
 }, 30_000);
+
+test("a draft archived by its create request stays closed to a late autosave over HTTP", async () => {
+	await fixture(async (t) => {
+		// Given a draft saved from the create screen.
+		expect((await t.api("/drafts/contract0001", "PUT", { source: BASE, kind: "new", files: [] })).status).toBe(200);
+		// When the create request carries the draft id, then the agent exists and the draft is archived.
+		expect((await t.api("", "POST", { source: BASE, draftId: "contract0001" })).status).toBe(201);
+		expect(await (await t.api("/drafts")).json()).toEqual([]);
+		// When a late autosave of the same id arrives (the first editor's request on the wire, or a second tab), then it is refused and nothing comes back.
+		const late = await t.api("/drafts/contract0001", "PUT", { source: `${BASE}late\n`, kind: "new", files: [] });
+		expect([late.status, await late.json()]).toEqual([409, { error: "draft_closed" }]);
+		expect(await (await t.api("/drafts")).json()).toEqual([]);
+		expect((await t.api("/drafts/contract0001")).status).toBe(404);
+		expect(existsSync(join(t.home, "agents/.drafts/contract0001.json"))).toBe(false);
+	});
+}, 30_000);

@@ -1,0 +1,37 @@
+# agent-ux-ae654616 todo 11 fix (gate review B1, B2) - screen QA of the visible change (the draft_closed line)
+
+Surface: isolated gateway from test/fixtures/inbox-server.ts (temp home under $TMPDIR, free ports, fake model), web UI opened at http://127.0.0.1:<free port> in the Aside browser through `aside repl` (browser order 1), one own tab, closed after the step. The production web UI (port 8700) was not touched.
+Driver: scratch script /tmp/zgw-agent-ux-w3-qa/qa.ts (not committed; same step/CHECK/SHOT pattern as test/fixtures/agent-web-qa.ts), run from the worktree as:
+  env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 600 bun /tmp/zgw-agent-ux-w3-qa/qa.ts .omo/evidence/agent-ux-ae654616
+Theme: dark (the web app's only theme). Language: Korean. Viewport: desktop 1440x900 (the fix changes no layout; one capture as the orchestrator asked).
+Scenario (second-editor case, gate review R3): type in the create screen until the autosave lands; create the agent from that draft through POST /api/agents {draftId} (what another tab does); type again in this editor; its next autosave is refused with 409 draft_closed.
+Result: PASS - 1 step, 9 checks, 1 capture. New files under ~/.zigmini during the run (excluding heavy-slots, data, logs): 0.
+
+## Captures (PNG files stay on disk, git-ignored)
+- task-11-fix-desktop-1440-draft-closed.png: desktop 1440x900, Korean: under the draft note the amber line "이 임시 저장은 이미 만들었거나 버려서 더 저장하지 않습니다. 쓴 내용은 그대로 있습니다."; the typed name and purpose stay in the form; the sidebar shows the agent created from the same draft.
+
+## CHECK results
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to Korean
+- [PASS] no draft on the gateway yet
+- [PASS] the gateway holds the draft after the quiet period - [{"id":"9n6halvgx9nm","name":"면접관","updatedAt":"2026-11-05T06:03:52.033Z"}]
+- [PASS] another editor (the API here) created the agent from the same draft, so the gateway archived it - 201
+- [PASS] the status line says the draft is closed and the text stays, as a warning - {"text":"이 임시 저장은 이미 만들었거나 버려서 더 저장하지 않습니다. 쓴 내용은 그대로 있습니다.","cls":"pe-draft-status warn","shown":true}
+- [PASS] the editor keeps the typed text - "담당 범위: 모의 면접\n할 일: 질문 하나씩\n"
+- [PASS] after the closed line, more typing sends no draft request (2.5 s window, longer than the 1.5 s quiet period) - 0
+- [PASS] the draft list stays empty: nothing was revived
+
+## Driver output
+AGENT_UX_QA_READY {"webUrl":"http://127.0.0.1:50503"}
+QA_STEP t11fix-desktop-1440-draft-closed ok=true shots=1 checks=9
+QA_CHECK t11fix-desktop-1440-draft-closed {"name":"viewport","pass":true,"detail":{"requested":[1440,900],"viewport":"set","size":[1440,900]}}
+QA_CHECK t11fix-desktop-1440-draft-closed {"name":"ui language set to Korean","pass":true}
+QA_CHECK t11fix-desktop-1440-draft-closed {"name":"no draft on the gateway yet","pass":true}
+QA_CHECK t11fix-desktop-1440-draft-closed {"name":"the gateway holds the draft after the quiet period","pass":true,"detail":[{"id":"9n6halvgx9nm","name":"면접관","updatedAt":"2026-11-05T06:03:52.033Z"}]}
+QA_CHECK t11fix-desktop-1440-draft-closed {"name":"another editor (the API here) created the agent from the same draft, so the gateway archived it","pass":true,"detail":201}
+QA_CHECK t11fix-desktop-1440-draft-closed {"name":"the status line says the draft is closed and the text stays, as a warning","pass":true,"detail":{"text":"이 임시 저장은 이미 만들었거나 버려서 더 저장하지 않습니다. 쓴 내용은 그대로 있습니다.","cls":"pe-draft-status warn","shown":true}}
+QA_CHECK t11fix-desktop-1440-draft-closed {"name":"the editor keeps the typed text","pass":true,"detail":"담당 범위: 모의 면접\n할 일: 질문 하나씩\n"}
+QA_CHECK t11fix-desktop-1440-draft-closed {"name":"after the closed line, more typing sends no draft request (2.5 s window, longer than the 1.5 s quiet period)","pass":true,"detail":0}
+QA_CHECK t11fix-desktop-1440-draft-closed {"name":"the draft list stays empty: nothing was revived","pass":true}
+AGENT_UX_QA_RESULT pass=true steps=t11fix-desktop-1440-draft-closed:true
+AGENT_UX_QA_STOPPED

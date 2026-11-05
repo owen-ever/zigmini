@@ -1,0 +1,89 @@
+{
+  "task": "agent-ux-ae654616 todo 11 fix screen QA (the draft_closed line)",
+  "engine": "Aside CLI repl (browser order 1)",
+  "theme": "dark (the web app's only theme)",
+  "widths": {
+    "desktop": [
+      1440,
+      900
+    ]
+  },
+  "pass": true,
+  "steps": [
+    {
+      "name": "t11fix-desktop-1440-draft-closed",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "no draft on the gateway yet",
+          "pass": true
+        },
+        {
+          "name": "the gateway holds the draft after the quiet period",
+          "pass": true,
+          "detail": [
+            {
+              "id": "9n6halvgx9nm",
+              "name": "면접관",
+              "updatedAt": "2026-11-05T06:03:52.033Z"
+            }
+          ]
+        },
+        {
+          "name": "another editor (the API here) created the agent from the same draft, so the gateway archived it",
+          "pass": true,
+          "detail": 201
+        },
+        {
+          "name": "the status line says the draft is closed and the text stays, as a warning",
+          "pass": true,
+          "detail": {
+            "text": "이 임시 저장은 이미 만들었거나 버려서 더 저장하지 않습니다. 쓴 내용은 그대로 있습니다.",
+            "cls": "pe-draft-status warn",
+            "shown": true
+          }
+        },
+        {
+          "name": "the editor keeps the typed text",
+          "pass": true,
+          "detail": "담당 범위: 모의 면접\n할 일: 질문 하나씩\n"
+        },
+        {
+          "name": "after the closed line, more typing sends no draft request (2.5 s window, longer than the 1.5 s quiet period)",
+          "pass": true,
+          "detail": 0
+        },
+        {
+          "name": "the draft list stays empty: nothing was revived",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "task-11-fix-desktop-1440-draft-closed.png"
+      ],
+      "error": null,
+      "ms": 8086,
+      "tab": "http://127.0.0.1:50503"
+    }
+  ],
+  "at": "2026-11-05T06:03:56.342Z"
+}

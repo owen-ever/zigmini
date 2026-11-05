@@ -764,22 +764,46 @@ function cryptoRandom() {
 }
 
 /**
- * The create screen's autosave (agent-ux todo 11): a trailing debounce. `touch(state)` keeps the latest state and
- * (re)starts the timer through the injected scheduler; when the timer fires, `save` is called once with that state.
- * `flush()` saves a pending state at once; `stop()` drops it. The scheduler is injected so tests count calls exactly.
+ * The create screen's autosave (agent-ux todo 11): a trailing debounce that also owns the request on the wire.
+ * `touch(state)` keeps the latest state and (re)starts the timer through the injected scheduler; when the timer fires,
+ * `save` is called once with that state. A save that returns a promise holds the wire until it settles: a state whose
+ * quiet period ends meanwhile waits and goes out after the answer (never two requests at once, so an older answer cannot
+ * land after a newer one), and a change meanwhile supersedes it and restarts the quiet period. `flush()` saves a pending
+ * state at once (or queues it behind the wire); `stop()` drops what waits and resolves once the wire is clear; `idle`
+ * resolves the same way without dropping anything. The scheduler is injected so tests count calls exactly.
  */
 export function createDraftAutosave(save, { delayMs = DRAFT_DELAY_MS, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (handle) => clearTimeout(handle) } = {}) {
 	let handle = null;
 	let latest = null;
+	let queued = false;
+	let inflight = null;
+	const send = (state) => {
+		const result = save(state);
+		if (typeof result?.then !== "function") return;
+		inflight = Promise.resolve(result).then(() => undefined, () => undefined).then(() => {
+			inflight = null;
+			if (!queued) return;
+			queued = false;
+			const next = latest;
+			latest = null;
+			send(next);
+		});
+	};
 	const fire = () => {
 		handle = null;
+		if (latest === null) return;
+		if (inflight !== null) {
+			queued = true;
+			return;
+		}
 		const state = latest;
 		latest = null;
-		if (state !== null) save(state);
+		send(state);
 	};
 	return {
 		touch(state) {
 			latest = state;
+			queued = false;
 			if (handle !== null) clearTimer(handle);
 			handle = setTimer(fire, delayMs);
 		},
@@ -793,8 +817,11 @@ export function createDraftAutosave(save, { delayMs = DRAFT_DELAY_MS, setTimer =
 			if (handle !== null) clearTimer(handle);
 			handle = null;
 			latest = null;
+			queued = false;
+			return inflight ?? Promise.resolve();
 		},
-		get pending() { return handle !== null; },
+		get pending() { return handle !== null || queued; },
+		get idle() { return inflight ?? Promise.resolve(); },
 	};
 }
 
@@ -893,6 +920,7 @@ export function saveErrorLine(error, fields = []) {
 
 const ERROR_LINES = Object.freeze({
 	name_mismatch: "agents.error.name_mismatch",
+	draft_closed: "agents.error.draft_closed",
 	agent_busy: "agents.error.agent_busy",
 	agent_not_found: "agents.error.agent_not_found",
 	invalid_agent_definition: "agents.error.invalid_agent_definition",

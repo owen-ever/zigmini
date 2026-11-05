@@ -276,13 +276,145 @@ test("agent-ux todo 11: the create screen autosaves a draft through a trailing d
 	expect(appFunction(app, "peClearButton")).toContain("commitEditor(clearField(agentView.editor, name));");
 	expect(appFunction(app, "renderAgentEditor")).toContain('bodyArea.addEventListener("input", () => commitEditor(setBody(agentView.editor, bodyArea.value)));');
 	expect(appFunction(app, "renderAgentEditor")).toContain('rawArea.addEventListener("input", () => commitEditor(setUnknownRaw(agentView.editor, rawArea.value)));');
-	expect(app).toContain("const draftAutosave = createDraftAutosave((state) => void saveDraft(state));");
+	expect(app).toContain("const draftAutosave = createDraftAutosave(saveDraft);");
 	expect(appFunction(app, "saveDraft")).toContain("agentApi(draftRequest(state, state.draftFiles ?? []))");
 	expect(appFunction(app, "renderAgentList")).toContain('t("agents.draft.open", { count: drafts.length })');
 	expect(appFunction(app, "showAgentView")).toContain('editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId() }, "new")');
 	expect(appFunction(app, "saveAgentEditor")).toContain("draftAutosave.stop();");
 	expect(appFunction(app, "closeAgents")).toContain("draftAutosave.flush();");
 	expect(read("web/style.css")).toContain(".pe-draft-status {");
+});
+
+test("agent-ux todo 11 fix (gate review B1, B2): one autosave request on the wire and the latest state after it, a stale answer leaves the status line alone, creation waits for the wire before its request, and a closed draft is said so without losing the text", async () => {
+	// A fake scheduler and deferred answers give explicit reply ordering: no sleeps, no fake timers.
+	const timers: { fn: () => void; cleared: boolean }[] = [];
+	const fire = () => { for (const timer of timers.filter((timer) => !timer.cleared)) { timer.cleared = true; timer.fn(); } };
+	const wire: { state: string; resolve: () => void; reject: (error: Error) => void }[] = [];
+	const states = () => wire.map((request) => request.state);
+	const autosave = agents.createDraftAutosave<string>((state) => new Promise<void>((resolve, reject) => { wire.push({ state, resolve, reject }); }), {
+		delayMs: 1500, setTimer: (fn) => { timers.push({ fn, cleared: false }); return timers.length - 1; }, clearTimer: (handle) => { timers[handle as number]!.cleared = true; },
+	});
+	// B1: A goes out; B's quiet period ends while A is still on the wire, so B waits and goes out after A answered (the server ends with B).
+	autosave.touch("A");
+	fire();
+	expect(states()).toEqual(["A"]);
+	autosave.touch("B");
+	fire();
+	expect(states()).toEqual(["A"]);
+	expect(autosave.pending).toBe(true);
+	wire[0]!.resolve();
+	await autosave.idle;
+	expect(states()).toEqual(["A", "B"]);
+	expect(autosave.pending).toBe(false);
+	// A refused answer frees the wire the same way.
+	autosave.touch("C");
+	fire();
+	expect(states()).toEqual(["A", "B"]);
+	wire[1]!.reject(new Error("413"));
+	await autosave.idle;
+	expect(states()).toEqual(["A", "B", "C"]);
+	// A change while a state waits behind the wire supersedes it and restarts the quiet period: only the newest goes out, after its own timer.
+	autosave.touch("D");
+	fire();
+	autosave.touch("E");
+	wire[2]!.resolve();
+	await autosave.idle;
+	expect(states()).toEqual(["A", "B", "C"]);
+	fire();
+	expect(states()).toEqual(["A", "B", "C", "E"]);
+	// flush while a request is on the wire queues the state behind it.
+	autosave.touch("F");
+	expect(autosave.flush()).toBe(true);
+	expect(states()).toEqual(["A", "B", "C", "E"]);
+	wire[3]!.resolve();
+	await autosave.idle;
+	expect(states()).toEqual(["A", "B", "C", "E", "F"]);
+	// B2: stop() drops what waits and resolves only once the wire is clear; nothing goes out after it, and the controller works again afterwards.
+	autosave.touch("G");
+	fire();
+	let stopped = false;
+	const stopping = autosave.stop().then(() => { stopped = true; });
+	expect(autosave.pending).toBe(false);
+	await Promise.resolve();
+	expect(stopped).toBe(false);
+	wire[4]!.resolve();
+	await stopping;
+	expect(states()).toEqual(["A", "B", "C", "E", "F"]);
+	await autosave.stop();
+	autosave.touch("H");
+	fire();
+	expect(states()).toEqual(["A", "B", "C", "E", "F", "H"]);
+	wire[5]!.resolve();
+	await autosave.idle;
+	// A save that answers at once (no promise) never holds the wire: the next state goes out as soon as its own timer fires.
+	const plain: string[] = [];
+	const plainTimers: (() => void)[] = [];
+	const sync = agents.createDraftAutosave<string>((state) => { plain.push(state); }, { delayMs: 1500, setTimer: (fn) => plainTimers.push(fn) - 1, clearTimer: () => {} });
+	sync.touch("x");
+	plainTimers[0]!();
+	sync.touch("y");
+	plainTimers[1]!();
+	expect(plain).toEqual(["x", "y"]);
+	expect(sync.pending).toBe(false);
+	// app.js saveDraft: the status line belongs to the open editor's draft; a 409 draft_closed shows its line, keeps the text and ends the autosave of that id.
+	registerStrings(mainStrings);
+	const app = read("web/app.js");
+	const statusEl = { textContent: "", className: "" };
+	const paths: string[] = [];
+	let answer: () => Promise<unknown> = async () => ({});
+	const view: { editor: (ReturnType<typeof agents.editorState> & { draftFiles?: unknown }) | null } = { editor: null };
+	const { saveDraft } = appFunctions<{ saveDraft: (state: unknown) => Promise<void> }>(app, ["saveDraft", "setDraftStatus"], {
+		t, agentApi: async (request: { path: string }) => { paths.push(request.path); return answer(); }, draftRequest: agents.draftRequest, uiLocale: () => "ko", agentView: view,
+		document: { getElementById: (id: string) => (id === "pe-draft-status" ? statusEl : null) },
+	});
+	const draftX = agents.setBody(agents.editorState({ registry: REGISTRY, draftId: "xxxxxxxxxxxx" }, "new"), "KEPT INPUT\n");
+	const draftY = agents.editorState({ registry: REGISTRY, draftId: "yyyyyyyyyyyy" }, "new");
+	view.editor = draftX;
+	await saveDraft(draftX);
+	expect(paths).toEqual(["/api/agents/drafts/xxxxxxxxxxxx"]);
+	expect(statusEl.textContent.startsWith("임시 저장됨 · ")).toBe(true);
+	// Another draft is open when X's late answer arrives: Y's line is left alone.
+	view.editor = draftY;
+	statusEl.textContent = "Y";
+	await saveDraft(draftX);
+	expect(statusEl.textContent).toBe("Y");
+	// The draft was archived meanwhile (created or discarded, maybe from another tab): the short line, the text stays, no more autosave for that id.
+	view.editor = draftX;
+	answer = async () => { throw Object.assign(new Error(agents.errorLine({ error: "draft_closed" }, 409)), { code: "draft_closed", field: null, status: 409, network: false }); };
+	await saveDraft(draftX);
+	expect([statusEl.textContent, statusEl.className]).toEqual([t("agents.error.draft_closed"), "pe-draft-status warn"]);
+	expect(agents.errorLine({ error: "draft_closed" }, 409)).toBe(t("agents.error.draft_closed"));
+	expect(view.editor?.body).toBe("KEPT INPUT\n");
+	expect(view.editor?.draftId).toBe(null);
+	// Any other refusal keeps the id and says why.
+	view.editor = draftY;
+	answer = async () => { throw Object.assign(new Error("파일이 너무 큽니다"), { code: "too_large", field: null, status: 413, network: false }); };
+	await saveDraft(draftY);
+	expect(statusEl.textContent).toBe("임시 저장하지 못했습니다: 파일이 너무 큽니다. 쓴 내용은 그대로 있습니다.");
+	expect(view.editor?.draftId).toBe("yyyyyyyyyyyy");
+	for (const language of ["ko", "en"] as const) expect(typeof agentStrings[language]["agents.error.draft_closed"]).toBe("string");
+	expect(agentStrings.ko["agents.error.draft_closed"]).toBe("이 임시 저장은 이미 만들었거나 버려서 더 저장하지 않습니다. 쓴 내용은 그대로 있습니다.");
+	// app.js saveAgentEditor (B2): the create request goes out only after the autosave stopped and the wire is clear, and it carries the draft id.
+	const order: string[] = [];
+	let release: () => void = () => {};
+	const clear = new Promise<void>((resolve) => { release = resolve; });
+	const named = agents.setField(agents.setField(draftX, "name", "면접관"), "description", "d");
+	const createView = { editor: named, drafts: [{ id: "xxxxxxxxxxxx", name: "면접관", updatedAt: "" }, { id: "zzzzzzzzzzzz", name: null, updatedAt: "" }] };
+	const { saveAgentEditor } = appFunctions<{ saveAgentEditor: () => Promise<void> }>(app, ["saveAgentEditor"], {
+		agentView: createView, validateEditor: agents.validateEditor, unchangedSource: agents.unchangedSource, showAgentStatus: () => {}, t, saveRequest: agents.saveRequest,
+		editorState: agents.editorState, receiveAgentUpdate: () => {}, systemLine: () => {}, saveOutcome: agents.saveOutcome, renderAgentEditor: () => {}, saveErrorLine: agents.saveErrorLine,
+		document: { getElementById: () => null },
+		agentApi: async (request: { method: string; body?: string }) => { order.push(`${request.method} draftId=${JSON.parse(request.body ?? "{}").draftId}`); return { id: "abcdef01", name: "면접관", convId: "c1" }; },
+		draftAutosave: { stop: () => { order.push("stop"); return clear; } },
+		closeAgents: () => { order.push("close"); },
+	});
+	const creating = saveAgentEditor();
+	await Promise.resolve();
+	expect(order).toEqual(["stop"]);
+	release();
+	await creating;
+	expect(order).toEqual(["stop", "POST draftId=xxxxxxxxxxxx", "close"]);
+	expect(createView.drafts.map((draft) => draft.id)).toEqual(["zzzzzzzzzzzz"]);
 });
 
 test("agent-ux todo 12: the can/cannot box follows the merged values (web on/off x notify on/off), counts the allowed skills, and app.js draws it under the note and refreshes it on every change", () => {

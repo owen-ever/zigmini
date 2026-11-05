@@ -32,6 +32,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/agent/api.ts", anchor: 'if (!file.name || file.name.startsWith', lines: 1 },
 	{ file: "src/agent/api.ts", anchor: 'if (lstatSync(path).isSymbolicLink())', lines: 1 },
 	{ file: "src/agent/api.ts", anchor: "function draftId(" },
+	{ file: "src/agent/api.ts", anchor: "private draftClosed(" },
+	{ file: "src/agent/api.ts", anchor: "if (!existsSync(file) && this.draftClosed(id))", lines: 1 },
 	{ file: "src/agent/api.ts", anchor: "private restoreAs(" },
 	{ file: "src/agent/files.ts", anchor: "restoreAs(entry: string)" },
 	{ file: "src/agent/api.ts", anchor: "function knowledgeArea(" },
@@ -186,6 +188,28 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			// Then a valid id is stored as exactly one file named after it.
 			strictEqual((await api.handle(request("/drafts/abc123def456", "PUT", DRAFT), true)).status, 200);
 			deepStrictEqual(readdirSync(join(files.root, ".drafts")), ["abc123def456.json"]);
+		});
+	} },
+	{ name: "an-archived-draft-id-refuses-later-saves-while-a-fresh-id-is-created", async run(m) {
+		await fixture(m, async ({ api, files }) => {
+			// Given a fresh id while no archive folder exists yet: its first PUT creates the draft.
+			strictEqual((await api.handle(request("/drafts/abc123def456", "PUT", DRAFT), true)).status, 200);
+			strictEqual(existsSync(join(files.root, ".drafts-trash")), false);
+			// When a create request archives that draft and a discard archives a second one.
+			strictEqual((await api.handle(request("", "POST", { source: BASE, draftId: "abc123def456" }), true)).status, 201);
+			strictEqual((await api.handle(request("/drafts/bbbbbbbbbbb2", "PUT", DRAFT), true)).status, 200);
+			strictEqual((await api.handle(request("/drafts/bbbbbbbbbbb2", "DELETE"), true)).status, 200);
+			// Then a later PUT of either id is refused with 409 draft_closed and writes nothing.
+			for (const id of ["abc123def456", "bbbbbbbbbbb2"]) {
+				const late = await api.handle(request(`/drafts/${id}`, "PUT", { ...DRAFT, source: "---\nname: Late\n" }), true);
+				deepStrictEqual([late.status, await late.json()], [409, { error: "draft_closed" }], id);
+			}
+			deepStrictEqual(readdirSync(join(files.root, ".drafts")), []);
+			deepStrictEqual(await (await api.handle(request("/drafts"), true)).json(), []);
+			// And a new id beside the archive is created and keeps accepting saves while it is live.
+			strictEqual((await api.handle(request("/drafts/cccccccccccc", "PUT", DRAFT), true)).status, 200);
+			strictEqual((await api.handle(request("/drafts/cccccccccccc", "PUT", { ...DRAFT, source: "---\nname: Again\n" }), true)).status, 200);
+			deepStrictEqual(readdirSync(join(files.root, ".drafts")), ["cccccccccccc.json"]);
 		});
 	} },
 	{ name: "file-delete-allows-only-regular-files-in-source-and-outputs", async run(m) {

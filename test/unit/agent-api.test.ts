@@ -78,6 +78,28 @@ test("creating the agent archives its draft, and DELETE archives a draft too", a
 	});
 });
 
+test("an archived draft id is closed: a late PUT is refused with 409 draft_closed and recreates nothing", async () => {
+	await fixture(await modules(), async ({ api, files }) => {
+		// Given a draft that became an agent (its create request carried the id) and one the user discarded.
+		for (const id of ["aaaaaaaaaaa1", "bbbbbbbbbbb2"]) expect((await api.handle(request(`/drafts/${id}`, "PUT", DRAFT), true)).status).toBe(200);
+		expect((await api.handle(request("", "POST", { source: BASE, draftId: "aaaaaaaaaaa1" }), true)).status).toBe(201);
+		expect((await api.handle(request("/drafts/bbbbbbbbbbb2", "DELETE"), true)).status).toBe(200);
+		// When a late autosave of either id arrives (the first editor's request on the wire, or a second tab), then it is refused.
+		for (const id of ["aaaaaaaaaaa1", "bbbbbbbbbbb2"]) {
+			const late = await api.handle(request(`/drafts/${id}`, "PUT", { ...DRAFT, source: "---\nname: Late\n" }), true);
+			expect([late.status, await late.json()]).toEqual([409, { error: "draft_closed" }]);
+		}
+		// Then nothing came back: the list stays empty, .drafts holds no file, the archive keeps both entries, and a read stays 404.
+		expect(await (await api.handle(request("/drafts"), true)).json()).toEqual([]);
+		expect(readdirSync(join(files.root, ".drafts"))).toEqual([]);
+		expect(readdirSync(join(files.root, ".drafts-trash")).map((name) => name.replace(/^.*Z-/, "")).sort()).toEqual(["aaaaaaaaaaa1.json", "bbbbbbbbbbb2.json"]);
+		expect((await api.handle(request("/drafts/aaaaaaaaaaa1"), true)).status).toBe(404);
+		// And an id that was never archived is still created by its first PUT.
+		expect((await api.handle(request("/drafts/cccccccccccc", "PUT", DRAFT), true)).status).toBe(200);
+		expect(readdirSync(join(files.root, ".drafts"))).toEqual(["cccccccccccc.json"]);
+	});
+});
+
 test("restoring under a new id reuses the agent's hidden conversation when no other agent owns it", async () => {
 	await fixture(await modules(), async ({ api, files, hub, store }) => {
 		// Given a deleted agent whose id folder is taken again on disk, while its conversation stays hidden.

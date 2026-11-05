@@ -4675,8 +4675,8 @@ const agentEls = {
 	nav: { list: $("agents-nav-list"), defaults: $("agents-nav-defaults"), trash: $("agents-nav-trash") },
 };
 const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [] };
-// The create screen's autosave (todo 11): one PUT per quiet period with the latest editor state.
-const draftAutosave = createDraftAutosave((state) => void saveDraft(state));
+// The create screen's autosave (todo 11): one PUT per quiet period with the latest editor state, one request on the wire at a time.
+const draftAutosave = createDraftAutosave(saveDraft);
 
 /** Every editor change lands here: the state is replaced and, for a new agent, the draft autosave is touched (todo 11). */
 function commitEditor(next) {
@@ -4724,13 +4724,25 @@ function refreshCapabilities(state) {
 	document.getElementById("pe-capabilities")?.replaceWith(renderCapabilities(state));
 }
 
-/** PUT the draft; the status line under the create form says when it was saved, or why not (editing goes on). */
+/**
+ * PUT the draft (one request on the wire at a time, see createDraftAutosave). The status line under the create form says
+ * when it was saved, or why not (editing goes on); it is written only while that draft is the open editor's, so an answer
+ * for an earlier draft never shows as the newest save. A 409 draft_closed means the gateway archived the draft meanwhile
+ * (it was created or discarded, maybe from another tab): the line says so, the text stays, and that id is not saved again.
+ */
 async function saveDraft(state) {
-	setDraftStatus(t("agents.draft.saving"), "");
+	const current = () => agentView.editor?.draftId === state.draftId;
+	if (current()) setDraftStatus(t("agents.draft.saving"), "");
 	try {
 		await agentApi(draftRequest(state, state.draftFiles ?? []));
-		setDraftStatus(t("agents.draft.saved", { time: new Date().toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit" }) }), "ok");
+		if (current()) setDraftStatus(t("agents.draft.saved", { time: new Date().toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit" }) }), "ok");
 	} catch (error) {
+		if (!current()) return;
+		if (error.code === "draft_closed") {
+			agentView.editor = { ...agentView.editor, draftId: null };
+			setDraftStatus(error.message, "warn");
+			return;
+		}
 		setDraftStatus(t("agents.draft.failed", { reason: error.message }), "warn");
 	}
 }
@@ -5781,6 +5793,9 @@ async function saveAgentEditor() {
 	const save = document.getElementById("pe-save");
 	if (save) save.disabled = true;
 	try {
+		// A new agent: the autosave is stopped and its request on the wire (if any) awaited first, so no draft request can
+		// follow the create request that archives the draft; the gateway refuses a late one from another tab (draft_closed).
+		if (editor.kind === "new") await draftAutosave.stop();
 		const body = await agentApi(saveRequest(editor));
 		if (editor.kind === "defaults") {
 			agentView.editor = editorState(body, "defaults");
@@ -5790,8 +5805,6 @@ async function saveAgentEditor() {
 		}
 		receiveAgentUpdate(body);
 		if (editor.kind === "new") {
-			// The gateway archived the draft with the create request; a pending autosave must not bring it back.
-			draftAutosave.stop();
 			agentView.drafts = agentView.drafts.filter((draft) => draft.id !== editor.draftId);
 			closeAgents();
 			systemLine(t("agents.created.line", { name: body.name }));
