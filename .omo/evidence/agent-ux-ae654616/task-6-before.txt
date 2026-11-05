@@ -1,0 +1,135 @@
+# todo 6 before (unchanged src, new tests only)
+## bun test test/unit/agent-api.test.ts -t draft -> exit 1
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-api.test.ts:
+83 | 			// Given ids that are not exactly twelve lowercase letters or digits.
+84 | 			for (const id of ["ABCDEFGHIJKL", "abcdefghijk", "abcdefghijklm", "..%2Fx", "abcdef-12345", "abcdef.12345", "abcdef%2012345"]) {
+85 | 				// When a draft is read, saved or removed under such an id, then the gateway refuses before any file IO.
+86 | 				for (const [method, body] of [["GET", undefined], ["PUT", DRAFT], ["DELETE", undefined]] as const) {
+87 | 					const response = await api.handle(request(`/drafts/${id}`, method, body), true);
+88 | 					deepStrictEqual([response.status, await response.json()], [400, { error: "invalid_draft_id" }], `${method} ${id}`);
+          ^
+AssertionError: GET ABCDEFGHIJKL
++ actual - expected
+
+  [
++   404,
+-   400,
+    {
++     error: 'not_found'
+-     error: 'invalid_draft_id'
+    }
+  ]
+
+ generatedMessage: false,
+     actual: [ 404, [Object ...] ],
+   expected: [ 400, [Object ...] ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:88:6
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:51:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:82:9)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.test.ts:7:14
+(fail) agent API guard: draft-id-must-be-twelve-lowercase-letters-or-digits [29.43ms]
+11 | 
+12 | test("a draft round-trips unvalidated, and the list shows the newest change first", async () => {
+13 | 	await fixture(await modules(), async ({ api }) => {
+14 | 		// Given two drafts; the first is saved again last, with a half-typed definition.
+15 | 		const put = async (id: string, body: unknown) => api.handle(request(`/drafts/${id}`, "PUT", body), true);
+16 | 		expect((await put("aaaaaaaaaaa1", DRAFT)).status).toBe(200);
+                                                         ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 404
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.test.ts:16:53)
+      at async fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:51:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.test.ts:13:8)
+(fail) a draft round-trips unvalidated, and the list shows the newest change first [6.57ms]
+30 | 
+31 | test("a draft source over 64 KB is refused with 413, and a malformed draft body with 400", async () => {
+32 | 	await fixture(await modules(), async ({ api, files }) => {
+33 | 		const put = async (body: unknown) => (await api.handle(request("/drafts/aaaaaaaaaaa1", "PUT", body), true)).status;
+34 | 		// Given a source of exactly 64 KB, then one byte more.
+35 | 		expect(await put({ ...DRAFT, source: "x".repeat(65536) })).toBe(200);
+                                                                  ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 404
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.test.ts:35:62)
+      at async fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:51:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.test.ts:32:8)
+(fail) a draft source over 64 KB is refused with 413, and a malformed draft body with 400 [4.78ms]
+45 | });
+46 | 
+47 | test("creating the agent archives its draft, and DELETE archives a draft too", async () => {
+48 | 	await fixture(await modules(), async ({ api, files }) => {
+49 | 		// Given two drafts.
+50 | 		for (const id of ["aaaaaaaaaaa1", "bbbbbbbbbbb2"]) expect((await api.handle(request(`/drafts/${id}`, "PUT", DRAFT), true)).status).toBe(200);
+                                                                                                                                          ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 404
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.test.ts:50:134)
+      at async fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:51:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.test.ts:48:8)
+(fail) creating the agent archives its draft, and DELETE archives a draft too [4.60ms]
+
+ 0 pass
+ 17 filtered out
+ 4 fail
+ 3 expect() calls
+Ran 4 tests across 1 file. [66.00ms]
+
+## bun test test/unit/housekeeping-guards.test.ts -t agent-drafts -> exit 1
+bun test v1.4.2 (744846f84)
+
+test/unit/housekeeping-guards.test.ts:
+error: Cannot find module '~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/src/housekeeping/collectors/agent-drafts.ts' from '~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/housekeeping-collectors.guards.ts'
+(fail) guard (unmutated) collectors: agent-drafts-age-by-updated-at-first-then-mtime [4.96ms]
+
+ 0 pass
+ 54 filtered out
+ 1 fail
+Ran 1 test across 1 file. [16.00ms]
+
+## bun test test/unit/gc.test.ts -t "agent draft" -> exit 1
+bun test v1.4.2 (744846f84)
+
+test/unit/gc.test.ts:
+69 | 	writeFileSync(join(archived, "2026-01-01T00:00:00.000Z-cccccccccccc.json"), draft(40));
+70 | 	age(join(drafts, "bbbbbbbbbbb2.json"), 90);
+71 | 	const deps = gc.systemGcDeps(ROOT, { ...process.env, ZIGMINI_HOME: homeDir, ZGW_HEAVY_SLOTS: "off" }, fakeTrash(join(homeDir, "../Trash")));
+72 | 	// When the report lists candidates, then the two old drafts are agent-drafts candidates only.
+73 | 	const listed = await gc.report(roots, deps);
+74 | 	expect([listed.counts["agent-drafts"], listed.counts["agent-trash"], listed.counts["agent-file-trash"]]).toEqual([2, 0, 0]);
+                                                                                                               ^
+error: expect(received).toEqual(expected)
+
+  [
+-   2,
++   undefined,
+    0,
+    0,
+  ]
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/gc.test.ts:74:107)
+(fail) on real files: an agent draft is a candidate 30 days after its updatedAt even with a fresh mtime, and never an archived agent [40.12ms]
+
+ 0 pass
+ 27 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [55.00ms]
+

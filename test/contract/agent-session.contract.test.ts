@@ -12,7 +12,84 @@ interface Agent {
 	readonly convId: string;
 	readonly definitionSha: string;
 	readonly stale: boolean;
+	readonly appliedSha: string | null;
+	readonly staleReason?: string;
 }
+
+async function curlDetail(base: string, id: string): Promise<Agent> {
+	const child = Bun.spawn(["curl", "-sS", "-i", "--max-time", "10", `${base}/api/agents/${id}`], { stdout: "pipe", stderr: "pipe" });
+	const [code, raw, error] = await Promise.all([child.exited, new Response(child.stdout).text(), new Response(child.stderr).text()]);
+	expect([code, error]).toEqual([0, ""]);
+	const [headers, body] = raw.split("\r\n\r\n");
+	expect(headers).toContain("200 OK");
+	const agent: Agent = JSON.parse(body ?? "");
+	console.log("STALE_HTTP", JSON.stringify({ status: headers?.split("\r\n")[0], definitionSha: agent.definitionSha,
+		appliedSha: agent.appliedSha, stale: agent.stale, staleReason: agent.staleReason }));
+	return agent;
+}
+
+for (const change of ["model", "thinking"] as const) test(`stale QA 3/${change}: save inside open_session records a mixed snapshot`, async () => {
+	await fixture(async t => {
+		const web = await t.web();
+		const agent = await t.create("model: { provider: fake, modelId: fake-1 }\nthinking: low");
+		t.rpc.duringOpen(async () => {
+			const saved = await t.api(`/api/agents/${agent.id}`, "PUT", { source:
+				definition(`model: { provider: fake, modelId: ${change === "model" ? "fake-2" : "fake-1"} }\nthinking: ${change === "thinking" ? "high" : "low"}`) });
+			expect(saved.status).toBe(200);
+			return ((await saved.json()) as Agent).definitionSha;
+		});
+		const applied = web.wait("mixed applied", event => event.conv === agent.convId && event.type === "agent.applied");
+		expect((await t.api(`/api/commands?conv=${agent.convId}`)).status).toBe(200);
+		const event = await applied;
+		expect(event.data).toMatchObject({ sha: null, mixed: true });
+		expect(await curlDetail(t.base, agent.id)).toMatchObject({ stale: true, staleReason: "unknown", appliedSha: null });
+		const open = t.rpc.calls.find(call => call.type === "open_session");
+		expect(open).toMatchObject({ modelId: "fake-1", thinkingLevel: "low" });
+		console.log("STALE_RACE", JSON.stringify({ change, openModel: open?.modelId, openThinking: open?.thinkingLevel, applied: event.data }));
+	});
+}, 30_000);
+
+for (const mode of ["known", "unknown", "fresh"] as const) test(`stale QA RPC failure: ${mode} session`, async () => {
+	await fixture(async t => {
+		let web = await t.web();
+		const agent = await t.create("thinking: low");
+		if (mode === "known") {
+			expect((await t.api(`/api/commands?conv=${agent.convId}`)).status).toBe(200);
+			expect((await t.api(`/api/agents/${agent.id}`, "PUT", { source: definition("thinking: high") })).status).toBe(200);
+		}
+		if (mode !== "fresh") {
+			await t.restart(() => { t.rpc.attach(true); t.rpc.rejectWarnings(); });
+			web = await t.web();
+		} else t.rpc.rejectWarnings();
+		// When command discovery opens/attaches, the real gateway tolerates a failed extension RPC.
+		expect((await t.api(`/api/commands?conv=${agent.convId}`)).status).toBe(200);
+		const state = await curlDetail(t.base, agent.id);
+		expect(state.stale).toBe(mode !== "fresh");
+		expect(state.appliedSha).toBe(mode === "unknown" ? null : agent.definitionSha);
+		if (mode === "unknown") expect(state.staleReason).toBe("unknown");
+		const history = web.wait("applied history", event => event.type === "history", web.events.length);
+		web.socket.send(JSON.stringify({ type: "history.get", conv: agent.convId }));
+		const data = (await history).data as { events: { type: string; data: unknown }[] };
+		const records = data.events.filter(event => event.type === "agent.applied");
+		expect(records).toHaveLength(mode === "unknown" ? 0 : 1);
+		console.log("STALE_RPC_FAILURE", JSON.stringify({ mode, appliedRecords: records.length, stale: state.stale, appliedSha: state.appliedSha }));
+	});
+}, 30_000);
+
+test("stale QA 2: gateway restart reattaches A then a save of B remains stale", async () => {
+	await fixture(async t => {
+		await t.web();
+		const agent = await t.create("thinking: low");
+		t.rpc.duringOpen(() => agent.definitionSha);
+		expect((await t.api(`/api/commands?conv=${agent.convId}`)).status).toBe(200);
+		await t.restart(() => t.rpc.attach(true));
+		await t.web();
+		expect((await t.api(`/api/commands?conv=${agent.convId}`)).status).toBe(200);
+		expect((await t.api(`/api/agents/${agent.id}`, "PUT", { source: definition("thinking: high") })).status).toBe(200);
+		expect(await curlDetail(t.base, agent.id)).toMatchObject({ stale: true, appliedSha: agent.definitionSha });
+		console.log("STALE_REATTACH gatewayRestart=true attached=true saved=B applied=A");
+	});
+}, 30_000);
 
 async function fixture(run: (t: {
 	readonly home: string; readonly base: string; readonly app: string; readonly appPort: number;

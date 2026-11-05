@@ -1,0 +1,54 @@
+# Mutation runs of the pairs this lane changed (agent-api, agent-files, housekeeping-collectors), local, fresh seeds
+# command: env -i ... bun run heavy mutation -- bun run test:mutation <pairs>
+
+## run 1 (after todo 7 code, before guard additions) exit 1
+MUTATION_SEED seed=1607495552 sample=16 candidates=61 excluded=0
+MUTATION_SEED seed=1836601309 sample=8 candidates=21 excluded=1
+MUTATION_SEED seed=386131653 sample=20 candidates=314 excluded=1
+MUTATION_RESULT seed=386131653 killed=18/20 ms=1739
+(fail) agent API guards kill a fresh seeded sample of boundary mutants [2534.59ms]
+(pass) agent file guards kill a fresh seeded sample of storage mutants [705.88ms]
+(fail) housekeeping collector guard tests kill a seeded sample of collector mutants [1743.48ms]
+AGENT_API_MUTATION_JSON seed=1607495552 killed=13 survived=3
+  survivor src/agent/api.ts#statement-deletion#0#if (!object(value) || typeof value.source !== "string" || value.kind !== "new" || !Array.isArray(value.files)) throw new AgentApiError(400, "invalid_draft");
+  survivor src/agent/files.ts#statement-deletion#0#if (!lstatSync(source).isDirectory()) throw new AgentFileError("path", "Trash entry is not a folder");
+  survivor src/agent/api.ts#statement-deletion#0#this.store.setConversationAgent(hidden.id, id);
+AGENT_FILES_MUTATION_JSON seed=1836601309 killed=8 survived=0
+  survivor src/agent/files.ts:24 statement-deletion: return `${timestamp}-${path.replaceAll("%", "%25").replaceAll("/", "%2F")}`; -> 
+  survivor src/housekeeping/collectors/agent-drafts.ts:20 return-change: if (typeof value !== "object" || value === null || !("updatedAt" in value) || typeof value.updatedAt !== "string") return null; -> if (typeof value !== "object" || value === null || !("updatedAt" in value) || typeof value.updatedAt !== "string") return "context_changed";
+
+## guard additions for the run 1 survivors (test files only)
+- draft body shape: guard draft-id-must-be-twelve-lowercase-letters-or-digits sends malformed bodies.
+- restoreAs folder check: guard restore-conflict-never-overwrites-the-live-agent restores a plain-file entry.
+- hidden conversation rebinding: same guard rebinds a hidden conversation.
+- agentFileTrashName: collector guard agent-file-trash-ages-by-the-name-timestamp-only checks the written name and the round trip.
+- drafts updatedAt fallback: collector guard agent-drafts-age-by-updated-at-first-then-mtime adds a valid draft without updatedAt.
+
+## run 2 exit 1
+MUTATION_SEED seed=1353296642 sample=16 candidates=61 excluded=0
+MUTATION_SEED seed=1789015190 sample=8 candidates=21 excluded=1
+MUTATION_SEED seed=1582152005 sample=20 candidates=314 excluded=1
+MUTATION_RESULT seed=1582152005 killed=20/20 ms=1667
+(fail) agent API guards kill a fresh seeded sample of boundary mutants [2336.01ms]
+(pass) agent file guards kill a fresh seeded sample of storage mutants [721.99ms]
+(pass) housekeeping collector guard tests kill a seeded sample of collector mutants [1670.42ms]
+AGENT_API_MUTATION_JSON seed=1353296642 killed=14 survived=2
+  survivor src/agent/files.ts#statement-deletion#0#if (!/^[a-f0-9]{8}-\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(entry)) throw new AgentFileError("id", "Invalid trash entry");
+  survivor src/agent/api.ts#relational-flip#0#return dot > 0 ? `${name.slice(0, dot)} (${n})${name.slice(dot)}` : `${name} (${n})`;
+AGENT_FILES_MUTATION_JSON seed=1789015190 killed=8 survived=0
+
+## guard additions for the run 2 survivors
+- restoreAs time format: the restore guard restores a folder without an archive time.
+- numbered() dot position: the same-name guard restores outputs/.env into a taken name -> ".env (2)".
+
+## run 3 (agent-api) exit 0
+MUTATION_SEED seed=1285933429 sample=16 candidates=61 excluded=0
+(pass) agent API guards kill a fresh seeded sample of boundary mutants [2335.98ms]
+AGENT_API_MUTATION_JSON seed=1285933429 killed=16 survived=0
+
+## replays of the seeds that had survivors (ZGW_MUTATION_SEED)
+agent-api seed=1607495552 exit=0 killed=16 survived=0
+agent-api seed=1353296642 exit=0 killed=16 survived=0
+housekeeping-collectors seed=386131653 exit=0 MUTATION_RESULT seed=386131653 killed=20/20 ms=1766
+
+# equivalent mutants added: none. Limits changed: none.

@@ -1,0 +1,6 @@
+Task 3 validation start marker.
+Baseline: 04c35fea, feat/agent-ux-ae654616-w1.
+Scope: session definition snapshots, reattach and cold resume.
+Checks: focused unit guards, fake-RPC gateway contracts, real 5.1.51-zgw.4
+engine contract with local fake model, typecheck and seeded mutation pairs.
+Production writes excluded from the before/after check: data, logs, heavy-slots.

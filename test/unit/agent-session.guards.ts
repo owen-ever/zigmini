@@ -1,5 +1,5 @@
 import { deepStrictEqual, strictEqual, ok, rejects } from "node:assert/strict";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Envelope, ReplyNotification } from "../../src/protocol.ts";
@@ -71,11 +71,18 @@ export async function fixture(m: Modules, run: (t: {
 	strictEqual(existsSync(home), false);
 }
 
-const detail = async (api: InstanceType<Modules["api"]["AgentApi"]>, id: string): Promise<{ definitionSha: string; stale: boolean }> =>
+const detail = async (api: InstanceType<Modules["api"]["AgentApi"]>, id: string): Promise<{ definitionSha: string; appliedSha: string | null; stale: boolean; staleReason?: string }> =>
 	(await api.handle(new Request(`http://fixture.invalid/api/agents/${id}`), true)).json();
 
+async function reconnect(t: { hub: InstanceType<Modules["hub"]["Hub"]> }, conv: string): Promise<void> {
+	await t.hub.onOmoStatus("disconnected");
+	await t.hub.onOmoStatus("ready");
+	await t.hub.commands(conv);
+}
+
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: "src/hub.ts", anchor: 'if (agent && data.attached !== true)', lines: 3 },
+	// The entire agent block includes the post-RPC generation, session and rotation checks.
+	{ file: "src/hub.ts", anchor: "if (agent) {" },
 	{ file: "src/hub.ts", anchor: 'if (error instanceof AgentSessionError) return;', lines: 1 },
 	{ file: "src/reply-notifications.ts", anchor: 'applied.seq > this.store.lastSeq(source.conv, "session.rotated")', lines: 2 },
 	{ file: "src/reply-notifications.ts", anchor: 'const notification = this.settings().mode === "all-replies"', lines: 1 },
@@ -83,6 +90,323 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 ];
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	...([false, true] as const).map(failure => ({
+		name: `late-definition-report-from-old-generation-cannot-clear-replacement-stale-${failure ? "failure" : "success"}`,
+		async run(m: Modules) {
+			await fixture(m, async t => {
+				// Given A's warning RPC is outstanding when the transport generation changes.
+				const a = definition("model: { provider: fake, modelId: fake-1 }\nthinking: low");
+				const id = t.files.create(a), conv = t.hub.createConversation("Coach", id);
+				const sha = (await detail(t.api, id)).definitionSha;
+				t.rpc.duringOpen(() => sha);
+				t.rpc.rejectWarnings(failure);
+				const pause = t.rpc.pauseNextWarnings();
+				const old = t.hub.commands(conv.id).then(() => null, error => error);
+				try {
+					await within(pause.entered, "old definition report requested");
+					await t.hub.onOmoStatus("disconnected");
+					await t.hub.onOmoStatus("ready");
+					t.rpc.rejectWarnings(false);
+					t.files.save(id, a.replace("thinking: low", "thinking: high"));
+					// B opens with high thinking, then the extension reads saved A with low thinking.
+					t.rpc.duringOpen(() => { t.files.save(id, a); return sha; });
+					await t.hub.commands(conv.id);
+					const replacement = t.store.lastSeq(conv.id, "agent.applied");
+					const before = await detail(t.api, id);
+					deepStrictEqual([before.stale, before.staleReason], [true, "unknown"]);
+					const opens = t.rpc.calls.filter(call => call.type === "open_session");
+					deepStrictEqual(opens.map(call => call.thinkingLevel), ["low", "high"]);
+					const reports = t.rpc.calls.filter(call => call.name === "zgw.agent_warnings");
+					strictEqual(reports[0]?.sessionId, reports[1]?.sessionId, "the native handle is deliberately reused across generations");
+					// When A's obsolete success or rejection settles after the replacement report.
+					pause.release();
+					const outcome = await within(old, "obsolete definition report settled");
+					// Then the replacement stays mixed; the old request cannot record or use the retired handle.
+					const after = await detail(t.api, id);
+					deepStrictEqual([after.appliedSha, after.stale, after.staleReason], [before.appliedSha, before.stale, before.staleReason]);
+					strictEqual(t.store.lastSeq(conv.id, "agent.applied"), replacement);
+					ok(outcome instanceof Error && outcome.message === "stale_open_session");
+					strictEqual(t.rpc.calls.filter(call => call.type === "get_commands").length, 1);
+				} finally {
+					pause.release();
+					await within(old, "old definition report cleanup");
+				}
+			});
+		},
+	})),
+	...(["closed", "rotated", "rotation-record"] as const).map(boundary => ({
+		name: `late-definition-report-is-dropped-after-${boundary}-without-generation-change`,
+		async run(m: Modules) {
+			await fixture(m, async t => {
+				// Given an in-flight report whose runtime generation remains connected.
+				const id = t.files.create(definition("thinking: low")), conv = t.hub.createConversation("Coach", id);
+				t.rpc.duringOpen(async () => (await detail(t.api, id)).definitionSha);
+				t.rpc.startupWarnings([{ code: "memory_over_cap", message: "OLD_WARNING_FIXTURE" }]);
+				const pause = t.rpc.pauseNextWarnings();
+				const old = t.hub.commands(conv.id).then(() => null, error => error);
+				try {
+					await within(pause.entered, "report requested before retirement");
+					if (boundary === "closed") {
+						await t.hub.onEvent({ type: "session_closed", sessionId: `rpc-${conv.id}` });
+						strictEqual(t.hub.hasSession(conv.id), false);
+					} else if (boundary === "rotated") {
+						// Automatic retirement can interrupt an opening session; manual rotation is held.
+						for (const requestId of ["late-report-1", "late-report-2"]) {
+							await t.hub.onEvent({ type: "compaction_end", sessionId: `rpc-${conv.id}`, requestId,
+								accepted: false, failure: { kind: "quota" } });
+						}
+						await t.rpc.wait("close_session");
+						ok(t.store.lastSeq(conv.id, "session.rotated") > 0);
+					} else {
+						// Isolate the durable epoch guard even if the runtime handle is unchanged/reused.
+						t.store.appendEvent(conv.id, "session.rotated", { reason: "manual" });
+						strictEqual(t.hub.hasSession(conv.id), true);
+					}
+					const before = await detail(t.api, id);
+					const mark = t.store.recentEvents(conv.id, 1).at(-1)?.seq ?? 0;
+					// When the old report resolves after the lifecycle boundary.
+					pause.release();
+					const outcome = await within(old, "retired report settled");
+					// Then no old snapshot, startup notice, or command crosses that boundary.
+					const after = await detail(t.api, id);
+					deepStrictEqual([after.appliedSha, after.stale, after.staleReason], [before.appliedSha, before.stale, before.staleReason]);
+					deepStrictEqual(t.store.eventsAfter(conv.id, mark), []);
+					ok(outcome instanceof Error && outcome.message === "stale_open_session");
+					strictEqual(t.rpc.calls.filter(call => call.type === "get_commands").length, 0);
+				} finally {
+					pause.release();
+					await within(old, "retired report cleanup");
+				}
+			});
+		},
+	})),
+	...(["model", "thinking"] as const).map(change => ({
+		name: `stale-3-${change}-save-during-open-cannot-claim-one-definition`,
+		async run(m: Modules) {
+			await fixture(m, async t => {
+				// Given A supplies native creation controls, while the fake engine saves B during open_session.
+				const a = definition("model: { provider: fake, modelId: fake-1 }\nthinking: low");
+				const b = definition(`model: { provider: fake, modelId: ${change === "model" ? "fake-2" : "fake-1"} }\nthinking: ${change === "thinking" ? "high" : "low"}`);
+				const id = t.files.create(a);
+				const conv = t.hub.createConversation("Coach", id);
+				t.rpc.duringOpen(async () => {
+					t.files.save(id, b);
+					return (await detail(t.api, id)).definitionSha;
+				});
+				// When the same open reads extension state after the save.
+				await t.hub.commands(conv.id);
+				// Then the RPC still has A's controls, but the combined session is unknown, never B.
+				const open = t.rpc.calls.find(call => call.type === "open_session");
+				strictEqual(open?.modelId, "fake-1");
+				strictEqual(open?.thinkingLevel, "low");
+				const applied = t.store.getEvent(t.store.lastSeq(conv.id, "agent.applied"))?.data;
+				ok(typeof applied === "object" && applied !== null && "sha" in applied && "mixed" in applied);
+				deepStrictEqual([applied.sha, applied.mixed], [null, true]);
+				const state = await detail(t.api, id);
+				deepStrictEqual([state.stale, state.staleReason, state.appliedSha], [true, "unknown", null]);
+			});
+		},
+	})),
+	{ name: "stale-4-5-new-conversation-and-unrecorded-live-attachment", async run(m) {
+		await fixture(m, async t => {
+			// Given no applied event, including an old event before the last rotation.
+			const id = t.files.create(definition());
+			const conv = t.hub.createConversation("Coach", id);
+			t.store.appendEvent(conv.id, "agent.applied", { sha: "retired" });
+			t.store.appendEvent(conv.id, "session.rotated", {});
+			strictEqual((await detail(t.api, id)).stale, false);
+			t.rpc.attach(true);
+			t.rpc.duringOpen(async () => (await detail(t.api, id)).definitionSha);
+			// When a live native session attaches without an applied record in this generation.
+			await t.hub.commands(conv.id);
+			// Then no new applied event is invented, and the live session is conservatively stale.
+			const state = await detail(t.api, id);
+			deepStrictEqual([state.stale, state.staleReason, state.appliedSha], [true, "unknown", null]);
+			strictEqual(t.store.eventsAfter(conv.id, t.store.lastSeq(conv.id, "session.rotated")).some(e => e.type === "agent.applied"), false);
+			t.files.save(id, definition("thinking: high"));
+			strictEqual((await detail(t.api, id)).stale, true);
+		});
+	} },
+	...([true, false] as const).flatMap(known => (["failure", "missing"] as const).map(response => ({
+		name: `stale-6-7-reattach-${response}-keeps-${known ? "known" : "unknown"}-applied-record`,
+		async run(m: Modules) {
+			await fixture(m, async t => {
+				// Given a running A or an unrecorded retained session, then a saved B.
+				const id = t.files.create(definition("thinking: low"));
+				const conv = t.hub.createConversation("Coach", id);
+				if (known) await t.hub.commands(conv.id);
+				const seq = t.store.lastSeq(conv.id, "agent.applied");
+				t.files.save(id, definition("thinking: high"));
+				t.rpc.attach(true);
+				t.rpc.rejectWarnings(response === "failure");
+				// When the extension cannot report its applied SHA.
+				await reconnect(t, conv.id);
+				// Then the previous record is untouched; commands still work.
+				strictEqual(t.store.lastSeq(conv.id, "agent.applied"), seq);
+				const state = await detail(t.api, id);
+				strictEqual(state.stale, true);
+				if (!known) deepStrictEqual([state.appliedSha, state.staleReason], [null, "unknown"]);
+				ok(t.rpc.calls.some(call => call.type === "get_commands"));
+			});
+		},
+	}))),
+	{ name: "stale-8-fresh-open-with-rpc-failure-keeps-legacy-fallback", async run(m) {
+		await fixture(m, async t => {
+			// Given a new file and an old extension with no working warning RPC.
+			const id = t.files.create(definition("model: { provider: fake, modelId: fake-1 }\nthinking: low"));
+			const conv = t.hub.createConversation("Coach", id);
+			t.rpc.rejectWarnings();
+			// When opening, then the open-time definition remains the compatibility snapshot.
+			await t.hub.commands(conv.id);
+			const state = await detail(t.api, id);
+			deepStrictEqual([state.appliedSha, state.stale], [state.definitionSha, false]);
+		});
+	} },
+	{ name: "stale-9-reattach-same-sha-is-idempotent-and-different-sha-is-mixed", async run(m) {
+		await fixture(m, async t => {
+			const id = t.files.create(definition());
+			const conv = t.hub.createConversation("Coach", id);
+			t.rpc.duringOpen(async () => (await detail(t.api, id)).definitionSha);
+			await t.hub.commands(conv.id);
+			const before = t.store.lastSeq(conv.id, "agent.applied");
+			t.rpc.attach(true);
+			await reconnect(t, conv.id);
+			strictEqual(t.store.lastSeq(conv.id, "agent.applied"), before);
+			t.files.save(id, definition("thinking: high"));
+			// When an attached extension reports a different definition.
+			await reconnect(t, conv.id);
+			// Then its original controls are unknown, so do not stamp the new SHA.
+			const state = await detail(t.api, id);
+			deepStrictEqual([state.stale, state.staleReason, state.appliedSha], [true, "unknown", null]);
+			ok(t.store.lastSeq(conv.id, "agent.applied") > before);
+			const applied = t.store.getEvent(t.store.lastSeq(conv.id, "agent.applied"))?.data;
+			ok(typeof applied === "object" && applied !== null && "mixed" in applied);
+			strictEqual(applied.mixed, true);
+		});
+	} },
+	{ name: "reattach-mixed-snapshot-preserves-the-live-notification-policy", async run(m) {
+		await fixture(m, async t => {
+			for (const notify of [false, true]) {
+				// Given a live policy opposite to the later saved definition.
+				const id = t.files.create(definition(`notify: ${notify}`));
+				const conv = t.hub.createConversation("Coach", id);
+				t.rpc.attach(false);
+				t.rpc.duringOpen(async () => (await detail(t.api, id)).definitionSha);
+				await t.hub.commands(conv.id);
+				t.files.save(id, definition(`notify: ${!notify}`));
+				t.rpc.attach(true);
+				// When a mismatching extension SHA is reported on attach.
+				await reconnect(t, conv.id);
+				// Then both the mixed marker and the original notification snapshot survive.
+				const applied = t.store.getEvent(t.store.lastSeq(conv.id, "agent.applied"))?.data;
+				ok(typeof applied === "object" && applied !== null && "notify" in applied && "mixed" in applied);
+				deepStrictEqual([applied.notify, applied.mixed], [notify, true]);
+			}
+		});
+	} },
+	{ name: "reattach-reads-applied-sha-without-replaying-startup-warnings", async run(m) {
+		await fixture(m, async t => {
+			const id = t.files.create(definition()), conv = t.hub.createConversation("Coach", id);
+			t.rpc.startupWarnings([{ code: "memory_over_cap", message: "WARNING_FIXTURE" }]);
+			t.rpc.duringOpen(async () => (await detail(t.api, id)).definitionSha);
+			await t.hub.commands(conv.id);
+			strictEqual(t.events.filter(event => event.type === "notice").length, 1);
+			t.rpc.attach(true);
+			await reconnect(t, conv.id);
+			strictEqual(t.rpc.calls.filter(call => call.name === "zgw.agent_warnings").length, 2);
+			strictEqual(t.events.filter(event => event.type === "notice").length, 1);
+		});
+	} },
+	...(["model", "thinking", "body", "same", "legacy", "malformed", "absent", "rpc-failure", "rpc-missing"] as const).map(change => ({
+		name: `stale-11-12-resumed-session-compares-stored-controls-${change}`,
+		async run(m: Modules) {
+			await fixture(m, async t => {
+				// Given a persisted A, with a known snapshot, an old-format record, or no current record.
+				const a = definition("model: { provider: fake, modelId: fake-1 }\nthinking: low");
+				const id = t.files.create(a);
+				const conv = t.hub.createConversation("Coach", id);
+				t.rpc.duringOpen(async () => (await detail(t.api, id)).definitionSha);
+				await t.hub.commands(conv.id);
+				const old = await detail(t.api, id);
+				if (change === "legacy") t.store.appendEvent(conv.id, "agent.applied", { sha: old.definitionSha });
+				if (change === "malformed") t.store.appendEvent(conv.id, "agent.applied", "invalid-fixture");
+				if (change === "absent") t.store.appendEvent(conv.id, "session.rotated", {});
+				const before = t.store.lastSeq(conv.id, "agent.applied");
+				mkdirSync(join(t.home, "sessions"), { recursive: true });
+				const sessionPath = t.store.getConversation(conv.id)?.threadId;
+				ok(sessionPath);
+				writeFileSync(sessionPath, JSON.stringify({ type: "session", id: "persisted-fixture" }) + "\n");
+				if (change !== "same") t.files.save(id, change === "model"
+					? definition("model: { provider: fake, modelId: fake-2 }\nthinking: low")
+					: change === "thinking" ? definition("model: { provider: fake, modelId: fake-1 }\nthinking: high")
+					: a + "\nBODY_B");
+				if (change === "rpc-failure") t.rpc.rejectWarnings();
+				if (change === "rpc-missing") t.rpc.duringOpen(() => undefined);
+				// When a cold open resumes the same existing file, attached is false.
+				await reconnect(t, conv.id);
+				// Then only unchanged controls prove that the entire resumed session uses B.
+				const state = await detail(t.api, id);
+				const last = t.store.getEvent(t.store.lastSeq(conv.id, "agent.applied"))?.data;
+				if (change === "body") {
+					deepStrictEqual([state.stale, state.appliedSha], [false, state.definitionSha]);
+					ok(typeof last === "object" && last !== null && "model" in last && "thinking" in last);
+					deepStrictEqual([last.model, last.thinking], [{ provider: "fake", modelId: "fake-1" }, "low"]);
+				} else if (change === "same" || change.startsWith("rpc-")) {
+					strictEqual(t.store.lastSeq(conv.id, "agent.applied"), before);
+					strictEqual(state.stale, change !== "same");
+				} else {
+					deepStrictEqual([state.stale, state.staleReason, state.appliedSha], [true, "unknown", null]);
+					ok(typeof last === "object" && last !== null && "mixed" in last);
+					strictEqual(last.mixed, true);
+				}
+			});
+		},
+	})),
+	{ name: "stale-13-new-file-records-matching-extension-sha-and-controls", async run(m) {
+		await fixture(m, async t => {
+			const id = t.files.create(definition("model: { provider: fake, modelId: fake-2 }\nthinking: high"));
+			const conv = t.hub.createConversation("Coach", id);
+			t.rpc.duringOpen(async () => (await detail(t.api, id)).definitionSha);
+			// When a never-created session opens with a matching extension snapshot.
+			await t.hub.commands(conv.id);
+			// Then its SHA and both controls are persisted for later resume decisions.
+			const state = await detail(t.api, id);
+			const data = t.store.getEvent(t.store.lastSeq(conv.id, "agent.applied"))?.data;
+			ok(typeof data === "object" && data !== null && "model" in data && "thinking" in data && "sha" in data);
+			deepStrictEqual([data.sha, data.model, data.thinking], [state.definitionSha, { provider: "fake", modelId: "fake-2" }, "high"]);
+			strictEqual(state.stale, false);
+		});
+	} },
+	...(["before-extension-read", "after-extension-read"] as const).map(timing => ({
+		name: `resumed-definition-save-${timing}-uses-the-matching-snapshot`,
+		async run(m: Modules) {
+			await fixture(m, async t => {
+				// Given a persisted session A; B changes only its body.
+				const a = definition("model: { provider: fake, modelId: fake-1 }\nthinking: low");
+				const id = t.files.create(a), conv = t.hub.createConversation("Coach", id);
+				t.rpc.duringOpen(async () => (await detail(t.api, id)).definitionSha);
+				await t.hub.commands(conv.id);
+				mkdirSync(join(t.home, "sessions"), { recursive: true });
+				const path = t.store.getConversation(conv.id)?.threadId;
+				ok(path);
+				writeFileSync(path, JSON.stringify({ type: "session", id: "persisted-fixture" }) + "\n");
+				if (timing === "after-extension-read") t.files.save(id, a + "\nBODY_B");
+				let extensionSha = "";
+				t.rpc.duringOpen(async () => {
+					if (timing === "before-extension-read") t.files.save(id, a + "\nBODY_B");
+					extensionSha = (await detail(t.api, id)).definitionSha;
+					if (timing === "after-extension-read") t.files.save(id, a.replace("fake-1", "fake-2") + "\nBODY_C");
+					return extensionSha;
+				});
+				// When a save occurs before or after the extension's actual read during cold resume.
+				await reconnect(t, conv.id);
+				// Then B is proven against A's controls, never mistaken for a later C.
+				const state = await detail(t.api, id);
+				deepStrictEqual([state.appliedSha, state.stale, state.staleReason],
+					[extensionSha, timing === "after-extension-read", undefined]);
+			});
+		},
+	})),
 	{ name: "merged-definition-controls-native-open-and-applied-transcript", async run(m) {
 		await fixture(m, async t => {
 			// Given package fallback differs from defaults and agent overrides.

@@ -240,10 +240,10 @@ test("collector names must be unique", () => {
 	expect(() => engine([a, b])).toThrow("duplicate_collector:same");
 });
 
-test("GC_COLLECTORS holds the six ported gc kinds and bind keeps the static properties", () => {
+test("GC_COLLECTORS holds the six ported gc kinds, then the agent file kinds, and bind keeps the static properties", () => {
 	const deps = { now: () => AT, list: () => null, size: () => null, readlink: () => null, readText: () => null, commands: () => null, openBy: () => null, rpcUnits: () => null, remove: () => {}, terminate: () => {} };
 	const roots = { kind: "npm" as const, home: "/h", backups: "/h/b", omo: "/h/o", update: "/h/u", tmp: "/h/t", agents: "/h/a" };
-	expect(GC_COLLECTORS.map((c) => bind(c, { roots, deps }).name)).toEqual(["db-backup", "agent-trash", "omo-version", "update-file", "temp-dir", "rpc-daemon"]);
+	expect(GC_COLLECTORS.map((c) => bind(c, { roots, deps }).name)).toEqual(["db-backup", "agent-trash", "omo-version", "update-file", "temp-dir", "rpc-daemon", "agent-file-trash", "agent-drafts"]);
 	const f = fake("x", "operator", { triggers: ["doctor"] });
 	const bound = bind(f.collector, f.deps);
 	expect([bound.name, bound.role, bound.triggers, bound.confirmation, bound.reversibility]).toEqual(["x", "gc", ["doctor"], "operator", "process_none"]);

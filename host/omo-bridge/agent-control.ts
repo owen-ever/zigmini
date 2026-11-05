@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmdirSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmdirSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { homedir } from "node:os";
 import { INSTALL_RULES_FILE, INSTALL_RULES_HEADING, packageRulesDrop, PACKAGE_RULES_FILE, PACKAGE_RULES_HEADING, readRulesFile } from "../../src/agent-rules.ts";
@@ -15,7 +15,7 @@ type Skill = { readonly name: string; readonly filePath: string };
 type Start = { readonly systemPrompt: string; readonly systemPromptOptions: { readonly skills?: readonly Skill[] } };
 type Events = {
 	session_start: unknown; session_shutdown: unknown; before_agent_start: Start;
-	before_provider_request: ProviderRequestEvent; tool_call: ToolCall; tool_result: { readonly toolCallId: string };
+	before_provider_request: ProviderRequestEvent; tool_call: ToolCall; tool_result: { readonly toolCallId: string; readonly isError: boolean };
 	input: { readonly text: string }; agent_end: unknown; session_abort: unknown;
 };
 interface ExtensionApi {
@@ -44,15 +44,76 @@ const BASE_TOOLS = ["read", "write", "edit", "ask_user_question", "zgw_agent_his
 export const MEMORY_CAP_MESSAGE = "MEMORY.md를 요약해 줄인 뒤 다시 쓰세요.";
 const DAILY_RULES = "Record each day's facts, results and decisions chronologically in notes/daily/YYYY-MM-DD.md (KST). " +
 	"Keep only long-lived preferences, established facts and ongoing goals summarized in MEMORY.md; do not copy daily logs into it.";
-export const RESEARCH_RULES = "When you research on the web, write the results to knowledge/notes/companies/<company>.md " +
-	"(other topics knowledge/notes/research/<topic>.md) and put each source URL on the line of the fact it supports.";
+// The session cwd is knowledge/, so these paths are relative to it.
+export const RESEARCH_RULES = "When you research on the web, write the results to notes/companies/<company>.md " +
+	"(other topics notes/research/<topic>.md) and put each source URL on the line of the fact it supports.";
+export const WRITE_SCOPE_REASON = "agent_write_outside_outputs: Write result files under outputs/ and notes under notes/.";
+export const WRITE_DOTDOT_REASON = "agent_path_dotdot: A write path must not contain a .. segment; name the file under outputs/ or notes/ directly.";
+/** The KST calendar date (YYYY-MM-DD) of a time; daily notes are named by it. */
+export function kstDate(ms: number): string { return new Date(ms + 9 * 60 * 60 * 1000).toISOString().slice(0, 10); }
+export function dailyReminder(date: string): string {
+	return `Reminder: today's notes/daily/${date}.md has no entry yet. Add today's facts, results and decisions before you finish this turn.`;
+}
+function dailyPath(root: string, date: string): string { return join(root, "notes", "daily", `${date}.md`); }
 const HISTORY_LIMIT = 50;
+/** Each listed area keeps this many files and this many folder levels; the model reads contents itself. */
+const LIST_LIMIT = 200, LIST_DEPTH = 3;
 const blocked = (reason: string): Block => ({ block: true, reason });
 function record(value: unknown): value is Record<string, unknown> { return typeof value === "object" && value !== null && !Array.isArray(value); }
 function missing(error: unknown): boolean { return error instanceof Error && "code" in error && error.code === "ENOENT"; }
 function inside(root: string, path: string): boolean {
 	const part = relative(root, path);
 	return part === "" || (!isAbsolute(part) && part !== ".." && !part.startsWith(`..${sep}`));
+}
+function size(bytes: number): string {
+	if (bytes < 1024) return `${bytes} B`;
+	return bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+/**
+ * A path with a control character, a line separator (U+0085, U+2028, U+2029) or an angle bracket is shown as a JSON string
+ * with those characters escaped. Folder names join into one path, so a tag can be made across "/"; escaping the whole
+ * path means no listed line can add a line or hold the block's tags, and JSON.parse gives back the real path.
+ */
+function shown(path: string): string {
+	if (!/[\u0000-\u001f\u007f-\u009f\u2028\u2029<>]/.test(path)) return path;
+	return JSON.stringify(path).replace(/[\u007f-\u009f\u2028\u2029<>]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+}
+/** Regular files of one area, sorted, without hidden names or links. The area itself must be a real folder. */
+function listArea(root: string, area: string): { lines: string[]; more: number } {
+	const top = join(root, area);
+	try { if (!lstatSync(top).isDirectory()) throw new Error("knowledge_listing_failed"); } catch (error) {
+		if (missing(error)) return { lines: [], more: 0 };
+		throw error;
+	}
+	const lines: string[] = [];
+	let more = 0;
+	const walk = (dir: string, parts: readonly string[]) => {
+		for (const name of readdirSync(dir).sort()) {
+			if (name.startsWith(".")) continue;
+			const entry = lstatSync(join(dir, name));
+			if (entry.isSymbolicLink()) continue;
+			if (entry.isDirectory()) { if (parts.length + 1 < LIST_DEPTH) walk(join(dir, name), [...parts, name]); }
+			else if (!entry.isFile()) continue;
+			else if (lines.length < LIST_LIMIT) lines.push(`- ${shown([area, ...parts, name].join("/"))} (${size(entry.size)})`);
+			else more++;
+		}
+	};
+	walk(top, []);
+	return { lines, more };
+}
+/** Read every turn, so an upload reaches an open session at its next turn. */
+function filesBlock(root: string): string {
+	const area = (name: string) => {
+		const { lines, more } = listArea(root, name);
+		return [...(lines.length > 0 ? lines : ["(none)"]), ...(more > 0 ? [`- and ${more} more`] : [])];
+	};
+	return ["<agent-files>", "Files the user uploaded (source/, read-only):", ...area("source"),
+		"Outputs (outputs/, write result files here):", ...area("outputs"),
+		"When the user mentions uploaded material, read these source/ files with the read tool.", "</agent-files>"].join("\n");
+}
+/** The agent writes results to outputs/, notes to notes/ and its memory to MEMORY.md; nothing else. */
+function writable(root: string, path: string): boolean {
+	return path === join(root, "MEMORY.md") || inside(join(root, "notes"), path) || inside(join(root, "outputs"), path);
 }
 /** Resolve existing links, including a new target's nearest existing parent. Dangling links fail closed. */
 export function agentPath(path: string): string {
@@ -93,7 +154,7 @@ function claimLock(root: string, sessionId: string, release = false): boolean {
 	} finally { rmdirSync(claim); }
 }
 
-export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<AgentSdk> = () => loadEngineSdk<AgentSdk>()): void {
+export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<AgentSdk> = () => loadEngineSdk<AgentSdk>(), now: () => number = Date.now): void {
 	const id = pi.sessionContext.zgw_agent;
 	if (pi.sessionContext.zgw_role !== "agent" || pi.sessionKind !== "interactive" || !id) return;
 	pi.registerTool({
@@ -124,8 +185,15 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	let memoryCall: string | undefined;
 	let ui: Context["ui"] | undefined;
 	let startupWarnings: { code: string; message: string }[] = [];
+	let appliedSha: string | null = null;
+	// Daily-note reminder: the dates this session wrote, whether the current turn has user input, and a pending reminder date.
+	const dailyWritten = new Set<string>();
+	// Admitted writes of today's note, by tool call id, until the tool reports the outcome.
+	const dailyCalls = new Map<string, string>();
+	let userInput = false;
+	let remind: string | undefined;
 	// session_start precedes the gateway's open_session attachment. Read this snapshot after binding the owner.
-	pi.rpc.handle("zgw.agent_warnings", () => ({ warnings: startupWarnings }));
+	pi.rpc.handle("zgw.agent_warnings", () => ({ warnings: startupWarnings, appliedSha }));
 	const warn = (code: string) => {
 		const data = { agentId: id, code };
 		const message = code === "memory_over_cap" ? `MEMORY.md가 크기 상한을 넘어 이번 세션에서 생략되었습니다. ${MEMORY_CAP_MESSAGE}` : `에이전트 요청이 제한되었습니다: ${code}`;
@@ -134,12 +202,14 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		pi.rpc.emit("zgw.agent_warning", data);
 		ui?.notify(message, "warning");
 	};
-	const pathDenial = (path: string, write: boolean): string | undefined => {
+	// scope=false checks a lexical path: the write area is judged on the canonical target, so a link to MEMORY.md still works.
+	const pathDenial = (path: string, write: boolean, scope = true): string | undefined => {
 		if (!ready) return "agent_not_ready";
 		if (!inside(root, path)) return "agent_path_outside_knowledge";
 		if (!write) return undefined;
 		if (inside(join(root, "source"), path)) return "agent_source_read_only";
 		if (path === root || inside(join(root, ".lock"), path) || inside(join(root, ".lock.claim"), path)) return "agent_lock_protected";
+		if (scope && !writable(root, path)) return WRITE_SCOPE_REASON;
 		if (!claimLock(root, sessionId)) return "agent_knowledge_locked";
 		return undefined;
 	};
@@ -151,7 +221,12 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	} });
 	pi.on("session_start", async (_event, ctx) => {
 		ready = false;
+		appliedSha = null;
 		startupWarnings = [];
+		dailyWritten.clear();
+		dailyCalls.clear();
+		userInput = false;
+		remind = undefined;
 		ui = ctx.ui;
 		pi.setActiveTools([]);
 		const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();
@@ -198,7 +273,12 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		}
 		prompt = sections.join("\n\n");
 		if (!claimLock(root, sessionId)) warn("knowledge_locked");
+		// Agents made before outputs/ existed get the folder from the lock owner.
+		else {
+			try { mkdirSync(join(root, "outputs"), { recursive: true }); } catch { warn("outputs_unavailable"); }
+		}
 		ready = true;
+		appliedSha = typeof definition.sha === "string" ? definition.sha : null;
 		pi.setActiveTools(tools);
 	});
 	pi.on("session_shutdown", () => { if (root && sessionId) claimLock(root, sessionId, true); ready = false; });
@@ -216,7 +296,13 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		const base = event.systemPrompt.replace(/<available_skills>[\s\S]*?<\/available_skills>/g, "")
 			.replace(/<skill_roots>[\s\S]*?<\/skill_roots>/g, "");
 		const selected = [...skillSnapshots].map(([name, text]) => `<agent-skill name="${name}">\n${text}\n</agent-skill>`).join("\n\n");
-		return { systemPrompt: [base, prompt, selected, agentNamePrompt(agentName), nicknamePrompt(profile.nickname)].filter(Boolean).join("\n\n") };
+		let files = "";
+		// A broken listing must not stop the turn; the warning names the cause and the block is left out.
+		try { files = filesBlock(root); } catch { warn("knowledge_listing_failed"); }
+		// A reminder raised on an earlier KST day is dropped; it is shown once.
+		const reminder = remind === kstDate(now()) ? dailyReminder(remind) : "";
+		remind = undefined;
+		return { systemPrompt: [base, prompt, selected, files, agentNamePrompt(agentName), nicknamePrompt(profile.nickname), reminder].filter(Boolean).join("\n\n") };
 	});
 	pi.on("input", (event) => {
 		if (!ready) { warn("agent_not_ready"); return { action: "handled" }; }
@@ -225,6 +311,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			const name = match[2] ?? "";
 			if (known.has(name) && !skills.includes(name)) { warn("skill_not_allowed"); return { action: "handled" }; }
 		}
+		userInput = true;
 		return { action: "continue" };
 	});
 	pi.on("tool_call", async (event) => {
@@ -232,15 +319,19 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		if (!["read", "write", "edit"].includes(event.toolName)) return;
 		try {
 			if (typeof event.input.path !== "string" || event.input.path === "") return blocked("agent_path_required");
+			const write = event.toolName !== "read";
+			// Judge the argument as given: resolve() would remove a .. segment before the area checks see it.
+			if (write && event.input.path.split(/[\\/]/).includes("..")) return blocked(WRITE_DOTDOT_REASON);
 			const expanded = event.input.path.replace(/^~(?=\/|$)/, homedir());
 			const lexical = resolve(root, expanded);
 			const path = agentPath(lexical);
-			const write = event.toolName !== "read";
-			const reason = pathDenial(lexical, write) ?? pathDenial(path, write);
+			const reason = pathDenial(lexical, write, false) ?? pathDenial(path, write);
 			if (reason) return blocked(reason);
 			if (write && existsSync(path) && lstatSync(path).nlink > 1) return blocked("agent_linked_file_read_only");
 			// Canonicalize the actual argument too; do not leave a checked symlink for the native tool to follow.
 			event.input.path = path;
+			const today = kstDate(now());
+			if (write && path === dailyPath(root, today)) dailyCalls.set(event.toolCallId, today);
 			if (!write || path !== agentPath(join(root, "MEMORY.md"))) return;
 			if (memoryCall !== undefined) return blocked("agent_memory_busy");
 			memoryCall = event.toolCallId;
@@ -267,8 +358,22 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			return blocked(error instanceof Error ? error.message : "agent_path_unavailable");
 		}
 	});
-	pi.on("tool_result", (event) => { if (memoryCall === event.toolCallId) memoryCall = undefined; });
+	pi.on("tool_result", (event) => {
+		if (memoryCall === event.toolCallId) memoryCall = undefined;
+		const date = dailyCalls.get(event.toolCallId);
+		dailyCalls.delete(event.toolCallId);
+		// Only a write the tool reports as done counts as today's note; a failed write keeps the reminder.
+		if (date !== undefined && event.isError === false) { dailyWritten.add(date); remind = undefined; }
+	});
 	// A later hook/permission can refuse a call without a tool_result. Its turn end also releases the reservation.
-	pi.on("agent_end", () => { memoryCall = undefined; });
+	pi.on("agent_end", () => {
+		memoryCall = undefined;
+		// A call refused after admission has no tool_result; it never counts, also not by a late result.
+		dailyCalls.clear();
+		// A user turn that ends without a write to today's note raises the reminder for the next turn.
+		const today = kstDate(now());
+		if (userInput && !dailyWritten.has(today)) remind = today;
+		userInput = false;
+	});
 	pi.on("session_abort", () => { memoryCall = undefined; });
 }

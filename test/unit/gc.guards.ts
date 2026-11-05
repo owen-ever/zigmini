@@ -220,11 +220,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			units: [{ version: "5.1.10-zgw", verdict: "stop", pids: [700], ageMs: DAY, rssKb: 1 }] };
 		const checkout = fakeDeps(world);
 		const listed = await m.report({ ...ROOTS, kind: "checkout" }, checkout);
-		deepStrictEqual(listed.counts, { "db-backup": 2, "omo-version": 0, "update-file": 0, "temp-dir": 0, "rpc-daemon": 0, "agent-trash": 0 });
+		deepStrictEqual(listed.counts, { "db-backup": 2, "omo-version": 0, "update-file": 0, "temp-dir": 0, "rpc-daemon": 0, "agent-trash": 0, "agent-file-trash": 0, "agent-drafts": 0 });
 		strictEqual(checkout.calls.commands, 0);
 		const npm = fakeDeps(world);
 		const all = await m.report(ROOTS, npm);
-		deepStrictEqual(all.counts, { "db-backup": 2, "omo-version": 0, "update-file": 1, "temp-dir": 1, "rpc-daemon": 1, "agent-trash": 0 });
+		deepStrictEqual(all.counts, { "db-backup": 2, "omo-version": 0, "update-file": 1, "temp-dir": 1, "rpc-daemon": 1, "agent-trash": 0, "agent-file-trash": 0, "agent-drafts": 0 });
 		strictEqual(all.total, 5);
 		strictEqual(all.kind, "npm");
 		strictEqual(all.bytes, 4 * 4096 + 1024);
