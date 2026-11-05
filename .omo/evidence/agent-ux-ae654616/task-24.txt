@@ -125,3 +125,19 @@ test/unit/doc-links.test.ts:
  0 fail
  143 expect() calls
 Ran 104 tests across 5 files. [1.74s]
+
+
+## Attempt 2 (review fixes B1 daily reminder, B2 archive naming/cleanup, B3 escaping)
+command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/doc-links.test.ts test/unit/diagram-web.test.ts test/unit/secret-scan.test.ts test/unit/repo-scan.test.ts test/unit/security-terms.test.ts
+exit: 0
+ 104 pass
+ 0 fail
+Ran 104 tests across 5 files. [2.07s]
+en/em dash count in design doc: 0
+command: env -i ... bun test test/unit/private-strings.test.ts --test-name-pattern '^every file git tracks' (real default baseline, staged files)
+exit: 0
+SECURITY_BASELINE_SOURCE baseline
+(pass) every file git tracks has no private string, home folder path or user name of this Mac [18396.06ms]
+ 1 pass
+ 0 fail
+Ran 1 test across 1 file. [18.42s]
