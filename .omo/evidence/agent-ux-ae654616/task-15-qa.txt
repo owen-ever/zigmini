@@ -1,0 +1,47 @@
+# agent-ux-ae654616 todo 15 - screen QA (fix(web): show file locations and say uploads apply at once (bug 285))
+
+Surface: isolated gateway from test/fixtures/inbox-server.ts (temp home under $TMPDIR, free ports, fake model), web UI opened at http://127.0.0.1:<free port> in the Aside browser through `aside repl` (browser order 1), one tab per step, closed after each step.
+Driver: scratch script /tmp/zgw-agent-ux-w3b-qa/qa.ts (not committed; same step/CHECK/SHOT pattern as test/fixtures/agent-web-qa.ts), run as `env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 840 bun /tmp/zgw-agent-ux-w3b-qa/qa.ts 15 .omo/evidence/agent-ux-ae654616` from the worktree.
+Theme: dark - the web app has one theme (web/style.css :root only, no prefers-color-scheme). Viewports: desktop 1440x900 and mobile 390x844. Languages: Korean steps plus one English step (PUT /api/settings/language on the isolated gateway).
+Seeding: two agents were made through POST /api/agents from the driver; the first got outputs/summary.md and notes/daily/2026-11-05.md written on the isolated home (knowledge/ under the harness home), the second stayed as created.
+Also covered: the upload sentences for one file, the same name again (the gateway saved brief (2).txt and the line says so) and two files at once; after the uploads GET /api/agents reports stale=false and the header badge stays hidden (knowledge files never ask for a new session); the empty agent shows 아직 파일이 없습니다 under 올린 자료 and 결과물, MEMORY.md and the empty notes/daily folder under 기록, and 마지막 일일 기록: 아직 없음.
+Adversarial classes: stale state (the same file name uploaded twice) - covered; malformed input - covered by todo 14's rows (unchanged here); cancel/resume, prompt injection, dirty worktree, hung commands, flaky tests, misleading success output, repeated interruptions - n/a for this layout and wording change (the run is bounded by perl alarm; the gateway is stopped by the fixture).
+~/.zigmini: no new file outside heavy-slots/, data/ and logs/ before vs after the run (find -newer marker: only the heavy-slots directory entry itself, whose mtime the slot claim changes).
+Result: PASS - 3 steps, 22 checks, 5 captures (2026-11-05T06:52:39.389Z).
+
+## Captures (PNG files stay on disk, git-ignored)
+- task-15-desktop-1440-files.png: desktop 1440x900, Korean: the 지식 파일 section with the new note and the three blocks - 올린 자료 knowledge/source/ (zone, then the empty line), 결과물 knowledge/outputs/ (summary.md 10B), 기록 notes/, MEMORY.md (MEMORY.md, daily/, 2026-11-05.md) and 마지막 일일 기록: 2026-11-05 with its info icon
+- task-15-desktop-1440-uploaded-renamed.png: desktop, Korean: after uploading brief.txt twice - the status line 올렸습니다: brief.txt. 에이전트가 바로 씁니다(새 세션 필요 없음). 같은 이름이 있어 brief (2).txt로 저장했습니다. and both files under 올린 자료
+- task-15-desktop-1440-files-empty.png: desktop, Korean: the second agent - 아직 파일이 없습니다 under 올린 자료 and 결과물, 마지막 일일 기록: 아직 없음
+- task-15-desktop-1440-en.png: desktop, English: Uploaded material / Outputs / Notes, the English note, Last daily note: 2026-11-05 and the sentence Uploaded: en.txt. The agent uses it right away (no new session needed).
+- task-15-mobile-390-files.png: mobile 390x844, Korean: the three blocks stacked with their path tags, every heading inside the width, no horizontal overflow
+
+## CHECK results
+
+### t15-desktop-1440-ko (ok=true, 3650 ms)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to Korean
+- [PASS] the section note says uploads are saved at once and need no new session - "올리면 바로 저장되고 에이전트가 바로 씁니다. 새 세션은 필요 없습니다."
+- [PASS] three blocks in order: 올린 자료 knowledge/source/, 결과물 knowledge/outputs/, 기록 notes/, MEMORY.md, each with a monospace path tag and an info tooltip - [{"id":"pe-area-source","title":"올린 자료","path":"knowledge/source/","pathFont":"ui-monospace, SFMono-Regular, Menlo, monospace","tip":"여기서 올린 파일입니다. 에이전트는 read 도구로 읽고 매 턴 목록을 받습니다. 바꿀 수는 없습니다.","zoneFirst":true,"files":[],"empty":"아직 파일이 없습니다"},{"id":"pe-area-outputs","title":"결과물","path":"knowledge/outputs/","pathFont":"ui-monospace, SFMono-Regular, Menlo, monospace","tip":"에이전트가 쓰는 결과 파일입니다. 결과를 
+- [PASS] the upload zone sits under the 올린 자료 heading, before its file list
+- [PASS] 결과물 lists the seeded outputs/summary.md; 기록 lists MEMORY.md and the daily note; 올린 자료 is empty so far - [[],["outputs/summary.md"],["MEMORY.md","notes/daily","notes/daily/2026-11-05.md"]]
+- [PASS] the 기록 block shows the last daily note date with its tooltip - {"text":"마지막 일일 기록: 2026-11-05i","tip":"에이전트는 일한 날마다 notes/daily/<날짜>.md를 씁니다. 그날 기록이 없으면 다음 턴에 알림을 받습니다.","inNotes":true}
+- [PASS] one upload: 올렸습니다: brief.txt. 에이전트가 바로 씁니다(새 세션 필요 없음). - {"text":"올렸습니다: brief.txt. 에이전트가 바로 씁니다(새 세션 필요 없음).","cls":"agents-status ok"}
+- [PASS] the same name again: the gateway saved it as brief (2).txt and the line says so - {"text":"올렸습니다: brief.txt. 에이전트가 바로 씁니다(새 세션 필요 없음). 같은 이름이 있어 brief (2).txt로 저장했습니다.","cls":"agents-status ok"}
+- [PASS] two uploads: 2개 파일을 올렸습니다. 에이전트가 바로 씁니다(새 세션 필요 없음). - {"text":"2개 파일을 올렸습니다. 에이전트가 바로 씁니다(새 세션 필요 없음).","cls":"agents-status ok"}
+- [PASS] uploads never mark the definition stale (no new-session badge for knowledge files) - {"id":"a3dd6b65","name":"면접관","description":"면접관 역할","icon":null,"convId":"cmw36uogu4","definitionSha":"d81a5840393d877aa4496023db20b7e4e871d801245391db1c699a77b6950186","appliedSha":null,"stale":false}
+- [PASS] an agent without outputs or notes shows 아직 파일이 없습니다 under 올린 자료 and 결과물, MEMORY.md and the empty notes/daily folder under 기록, and 마지막 일일 기록: 아직 없음 - {"emptyAreas":[[[],"아직 파일이 없습니다"],[[],"아직 파일이 없습니다"],[["MEMORY.md","notes/daily"],null]],"emptyDaily":"마지막 일일 기록: 아직 없음i"}
+
+### t15-desktop-1440-en (ok=true, 1776 ms)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to English
+- [PASS] English block names, note and last daily line - {"titles":["Uploaded material","Outputs","Notes"],"note":"Uploads are saved at once and the agent uses them right away. No new session is needed."}
+- [PASS] English upload sentence - {"text":"Uploaded: en.txt. The agent uses it right away (no new session needed).","cls":"agents-status ok"}
+- [PASS] ui language switched back to Korean
+
+### t15-mobile-390-ko (ok=true, 1480 ms)
+- [PASS] viewport - {"requested":[390,844],"viewport":"set","size":[390,844]}
+- [PASS] ui language set to Korean
+- [PASS] phone: the three blocks stack with their paths
+- [PASS] no horizontal overflow
+- [PASS] phone: every block heading fits the width - [{"right":374,"viewport":390},{"right":374,"viewport":390},{"right":374,"viewport":390}]

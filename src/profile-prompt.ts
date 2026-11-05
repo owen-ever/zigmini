@@ -35,10 +35,22 @@ function parseProfile(data: unknown): Profile | undefined {
 
 /** Profile data is quoted and kept on one line, independently of rule-file toggles. */
 export function nicknamePrompt(nickname: string | undefined): string {
+	return profileNicknamePrompt(nickname, "Address the user by it as the rules say.");
+}
+
+/**
+ * The agent-session variant (agent-ux todo 9): the role instructions come earlier in the prompt and may set another form
+ * of address, which then wins. Without a usable nickname the sentences are the same as main's.
+ */
+export function agentNicknamePrompt(nickname: string | undefined): string {
+	return profileNicknamePrompt(nickname, "Address the user by it unless your role instructions above set another form of address.");
+}
+
+function profileNicknamePrompt(nickname: string | undefined, rule: string): string {
 	if (nickname === undefined) return "The user's gateway profile nickname is unavailable.";
 	const name = promptName(nickname);
 	if (!name || isTextOf(name, NICKNAME_DEFAULT)) return "The user has not set a gateway profile nickname. Do not use the built-in default as their name.";
-	return `The user's gateway profile nickname is ${JSON.stringify(name)}. Address the user by it as the rules say.`;
+	return `The user's gateway profile nickname is ${JSON.stringify(name)}. ${rule}`;
 }
 
 function promptName(name: string): string {

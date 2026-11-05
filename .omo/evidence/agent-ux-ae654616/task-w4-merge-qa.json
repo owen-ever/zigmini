@@ -1,0 +1,224 @@
+{
+  "task": "agent-ux-ae654616 todo w4-merge screen QA",
+  "engine": "Aside CLI repl (browser order 1)",
+  "theme": "dark (the web app's only theme)",
+  "widths": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "pass": true,
+  "steps": [
+    {
+      "name": "w4-merge-desktop-1440-ko",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "network spy installed in this tab",
+          "pass": true
+        },
+        {
+          "name": "create screen: the nameless fresh text is refused by the gateway, so the box shows the unavailable line instead of a guess",
+          "pass": true,
+          "detail": {
+            "state": "unavailable",
+            "busy": "false",
+            "can": [],
+            "cannot": [],
+            "line": "설정을 읽을 수 없어 미리 볼 수 없습니다."
+          }
+        },
+        {
+          "name": "create screen: once the text has a name the box is the gateway's evaluation (ready, not busy, two columns, no line)",
+          "pass": true,
+          "detail": {
+            "state": "ready",
+            "busy": "false",
+            "can": [
+              "read",
+              "write",
+              "history",
+              "ask"
+            ],
+            "cannot": [
+              "shell",
+              "source",
+              "outside",
+              "works",
+              "others",
+              "web",
+              "skills"
+            ],
+            "line": null
+          }
+        },
+        {
+          "name": "create screen: two queued rows beside a ready box after the edits, nothing uploaded yet",
+          "pass": true,
+          "detail": {
+            "queued": [
+              {
+                "name": "resume.pdf",
+                "status": "queued",
+                "state": "만들기 뒤 올립니다",
+                "retry": false
+              },
+              {
+                "name": "notes.md",
+                "status": "queued",
+                "state": "만들기 뒤 올립니다",
+                "retry": false
+              }
+            ],
+            "box": {
+              "state": "ready",
+              "busy": "false",
+              "can": [
+                "read",
+                "write",
+                "history",
+                "ask"
+              ],
+              "cannot": [
+                "shell",
+                "source",
+                "outside",
+                "works",
+                "others",
+                "web",
+                "skills"
+              ],
+              "line": null
+            }
+          }
+        },
+        {
+          "name": "the box asked the gateway (POST /api/agents/preview) for the text",
+          "pass": true,
+          "detail": {
+            "previews": 1
+          }
+        },
+        {
+          "name": "after 만들기: the new editor shows a ready box, the three file areas with the zone first under 올린 자료, and both rows done",
+          "pass": true,
+          "detail": {
+            "id": "922a6358",
+            "box": {
+              "state": "ready",
+              "busy": "false",
+              "can": [
+                "read",
+                "write",
+                "history",
+                "ask"
+              ],
+              "cannot": [
+                "shell",
+                "source",
+                "outside",
+                "works",
+                "others",
+                "web",
+                "skills"
+              ],
+              "line": null
+            },
+            "areas": [
+              [
+                "pe-area-source",
+                "올린 자료",
+                "knowledge/source/",
+                [
+                  "source/notes.md",
+                  "source/resume.pdf"
+                ]
+              ],
+              [
+                "pe-area-outputs",
+                "결과물",
+                "knowledge/outputs/",
+                []
+              ],
+              [
+                "pe-area-notes",
+                "기록",
+                "notes/, MEMORY.md",
+                [
+                  "MEMORY.md",
+                  "notes/daily"
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "name": "reopened editor: ready box, both files listed under source/, no leftover upload rows",
+          "pass": true,
+          "detail": {
+            "box": {
+              "state": "ready",
+              "busy": "false",
+              "can": [
+                "read",
+                "write",
+                "history",
+                "ask"
+              ],
+              "cannot": [
+                "shell",
+                "source",
+                "outside",
+                "works",
+                "others",
+                "web",
+                "skills"
+              ],
+              "line": null
+            },
+            "listed": [
+              "source/notes.md",
+              "source/resume.pdf",
+              "MEMORY.md",
+              "notes/daily"
+            ]
+          }
+        }
+      ],
+      "shots": [
+        "task-w4-merge-desktop-1440-create-box.png",
+        "task-w4-merge-desktop-1440-create-queued.png",
+        "task-w4-merge-desktop-1440-editor-box.png",
+        "task-w4-merge-desktop-1440-editor-files.png",
+        "task-w4-merge-desktop-1440-reopened.png"
+      ],
+      "error": null,
+      "ms": 7032
+    }
+  ],
+  "at": "2026-11-05T10:55:11.198Z"
+}

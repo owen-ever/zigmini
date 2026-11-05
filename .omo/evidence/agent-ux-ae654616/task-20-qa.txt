@@ -1,0 +1,129 @@
+# agent-ux-ae654616 todo 20 (bug 283) - screen QA (fix(web): show definition changes as status and highlight new session)
+
+Surface: isolated gateway (bun src/main.ts of this worktree, temp home under $TMPDIR, free ports; started with test/contract/question-notifications.harness.ts startQuestionGateway) over the wire-level engine double test/fixtures/agent-session.ts startSessionRpc (no provider, no native process). The double opens sessions, answers a prompt with "started" and never ends a turn; the driver sets attach(true)+rejectWarnings() for one agent so the gateway cannot learn the applied sha (staleReason "unknown", the same way test/contract/agent-session.contract.test.ts does), and emits agent_start after the failure step's prompt so the hub holds the rotation (turn_running).
+Browser: Aside CLI (`aside repl`, browser order 1), one own tab per step opened with openTab(WEB) on the isolated URL and closed with closeTab(tab) in the step's finally; no tab on 127.0.0.1:8700 or localhost:8700 was listed, attached, navigated or closed. Each step skipped the first-run tour (.tour-skip) because its composer step blocks a real send.
+Driver: scratch script /tmp/zgw-agent-ux-qa/qa20.ts (not committed; same step/CHECK/SHOT pattern as test/fixtures/agent-web-qa.ts), run from the worktree as
+  env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 900 bun /tmp/zgw-agent-ux-qa/qa20.ts .omo/evidence/agent-ux-ae654616
+Theme: dark (the web app has one theme). Language: Korean (PUT /api/settings/language on the isolated gateway).
+Result: PASS - 6 steps, 17 checks, 7 captures (2026-11-05T11:30:56.116Z). Earlier runs (not evidence of the UI): run 1 failed in setup (no engine-ready wait), run 2 failed on a driver bug (the check helper ignored its variable name) and the tour blocking the send, runs 3-4 failed waiting for #interrupt, which this double cannot produce (its ledger never lists the input, so turn.started is never emitted); the step now waits for the running state the page does get (busy avatar / running row).
+
+Isolated web URL of this run: ["http://127.0.0.1:58282"] (tabs opened and closed by the steps: t20-desktop-1440-stale=1, t20-desktop-1440-unknown=1, t20-mobile-390-stale-unknown=1, t20-desktop-1440-rotate-applied=1, t20-mobile-390-applied=1, t20-desktop-1440-turn-running=1)
+
+## Setup state before the steps (GET /api/agents)
+[{"name":"분석가","stale":true,"staleReason":"unknown","applied":false},{"name":"면접관","stale":true,"staleReason":null,"applied":true}]
+language=200 openA=200 changeA=200 openB=200 changeA2=200 turnStart="agent_start emitted after the prompt"
+After the steps: [{"name":"분석가","stale":true,"staleReason":"unknown"},{"name":"면접관","stale":true,"staleReason":null}]
+
+## Captures (PNG files stay on disk, git-ignored)
+- task-20-desktop-1440-stale.png: desktop 1440x900, Korean: agent 면접관 (🎯) whose definition changed after its session applied the previous one; header shows the status ⚠ 정의가 바뀌었습니다 with the explanation 새 세션 버튼을 누르면 바뀐 정의가 적용됩니다 under it (no hover); the top-right button is ↻ 새 세션으로 적용 with the warning border and fill; the sidebar rows keep their small 정의 바뀜 pills
+- task-20-desktop-1440-unknown.png: desktop 1440x900, Korean: agent 분석가 whose open session's applied definition the gateway could not learn (staleReason unknown); status ⚠ 정의 적용 여부를 확인할 수 없습니다 with the same explanation and the highlighted button
+- task-20-mobile-390-stale.png: mobile 390x844, Korean: 면접관 opened from the 에이전트 dialog; the status and its short explanation 새 세션 버튼으로 적용됩니다 share one line under the name; the long form is hidden; ↻ 새 세션으로 적용 highlighted in the wrapped action row; no horizontal overflow
+- task-20-mobile-390-unknown.png: mobile 390x844, Korean: 분석가 (unknown state); the longer status text keeps the short explanation on the next line inside the block; no overflow
+- task-20-desktop-1440-applied.png: desktop 1440x900, Korean: 면접관 after 새 세션으로 적용 -> 확인 and the new session's agent.applied: the status is gone, the button is the plain 새 세션 (aria-label 새 세션), the chat shows the rotation notice, the sidebar pill is gone
+- task-20-mobile-390-applied.png: mobile 390x844, Korean: 면접관 after the rotation: no status, plain 새 세션 button
+- task-20-desktop-1440-turn-running.png: desktop 1440x900, Korean: failure case - the definition changed again, a message was sent (the engine double keeps the turn running), ↻ 새 세션으로 적용 pressed and confirmed: the chat shows the existing refusal 오류: 진행 중이거나 확인되지 않은 작업이 있어 같은 세션을 유지합니다. while the status and the highlighted button stay
+
+## Accessibility tree of the header in the stale state (Aside snapshot(page, { selector: ".chat-head" }))
+- title: "zigmini gateway" [url=http://127.0.0.1:58282/]
+- banner:
+  - button "작업 상태 보기" [ref=e1]
+  - text: "면접관"
+  - status: "정의가 바뀌었습니다\n           새 세션 버튼을 누르면 바뀐 정의가 적용됩니다"
+  - combobox [ref=e2] [disabled]:
+  - button "새 세션으로 적용" [ref=e3]: "↻새 세션으로 적용"
+  - button "음성 켜짐" [ref=e4]
+  - button "박수 감지 꺼짐" [ref=e5]
+  - button "호출어 꺼짐" [ref=e6]
+  - button "음성 답변 꺼짐" [ref=e7]
+  - button "확인함" [ref=e8]
+  - button "이벤트" [ref=e9]
+  - button "에이전트" [ref=e10]
+  - button "설정" [ref=e11]
+
+## CHECK results
+
+### t20-desktop-1440-stale (ok=true, 3679 ms)
+- PASS viewport {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- PASS desktop: status text (span role=status, ⚠ + 정의가 바뀌었습니다), long explanation visible without hover, short form hidden, new-session button highlighted and labeled 새 세션으로 적용 {"tag":"SPAN","role":"status","statusShown":true,"text":"정의가 바뀌었습니다","icon":"⚠","hintShown":true,"hint":"새 세션 버튼을 누르면 바뀐 정의가 적용됩니다","shortShown":false,"short":"새 세션 버튼으로 적용됩니다","hovered":false,"attention":true,"label":"새 세션으로 적용","ariaLabel":"새 세션으로 적용","before":"\"↻\"","boxShadow":"rgb(240, 178, 50) 0px 0px 0px 1px inset","background":"rgba(240, 178, 50, 0.16)","color":"rgb(240, 178, 50)","button":{"left":936,"right":1056,"top":8,"bottom":33},"status":{"left":656,"right":855,"top":22,"bottom":52},"viewport":[1440,900],"overflow":false}
+- PASS desktop: the button carries the ↻ icon and the warning border and fill {"before":"\"↻\"","boxShadow":"rgb(240, 178, 50) 0px 0px 0px 1px inset","background":"rgba(240, 178, 50, 0.16)","color":"rgb(240, 178, 50)"}
+
+### t20-desktop-1440-unknown (ok=true, 1293 ms)
+- PASS viewport {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- PASS desktop: staleReason unknown shows 정의 적용 여부를 확인할 수 없습니다 with the explanation and the highlighted button {"tag":"SPAN","role":"status","statusShown":true,"text":"정의 적용 여부를 확인할 수 없습니다","icon":"⚠","hintShown":true,"hint":"새 세션 버튼을 누르면 바뀐 정의가 적용됩니다","shortShown":false,"short":"새 세션 버튼으로 적용됩니다","hovered":false,"attention":true,"label":"새 세션으로 적용","ariaLabel":"새 세션으로 적용","before":"\"↻\"","boxShadow":"rgb(240, 178, 50) 0px 0px 0px 1px inset","background":"rgba(240, 178, 50, 0.16)","color":"rgb(240, 178, 50)","button":{"left":936,"right":1056,"top":8,"bottom":33},"status":{"left":656,"right":855,"top":22,"bottom":52},"viewport":[1440,900],"overflow":false}
+
+### t20-mobile-390-stale-unknown (ok=true, 2132 ms)
+- PASS viewport {"requested":[390,844],"viewport":"set","size":[390,844]}
+- PASS phone: sidebar hidden
+- PASS phone: status text with the short explanation on the same line, long form hidden, highlighted button, no horizontal overflow {"tag":"SPAN","role":"status","statusShown":true,"text":"정의가 바뀌었습니다","icon":"⚠","hintShown":false,"hint":"새 세션 버튼을 누르면 바뀐 정의가 적용됩니다","shortShown":true,"short":"새 세션 버튼으로 적용됩니다","hovered":false,"attention":true,"label":"새 세션으로 적용","ariaLabel":"새 세션으로 적용","before":"\"↻\"","boxShadow":"rgb(240, 178, 50) 0px 0px 0px 1px inset","background":"rgba(240, 178, 50, 0.16)","color":"rgb(240, 178, 50)","button":{"left":76,"right":196,"top":66,"bottom":91},"status":{"left":60,"right":302,"top":42,"bottom":58},"viewport":[390,844],"overflow":false}
+- PASS phone: the agent block stays above the action buttons {"headBottom":58,"actionsTop":66}
+- PASS phone: unknown state text with the short explanation {"tag":"SPAN","role":"status","statusShown":true,"text":"정의 적용 여부를 확인할 수 없습니다","icon":"⚠","hintShown":false,"hint":"새 세션 버튼을 누르면 바뀐 정의가 적용됩니다","shortShown":true,"short":"새 세션 버튼으로 적용됩니다","hovered":false,"attention":true,"label":"새 세션으로 적용","ariaLabel":"새 세션으로 적용","before":"\"↻\"","boxShadow":"rgb(240, 178, 50) 0px 0px 0px 1px inset","background":"rgba(240, 178, 50, 0.16)","color":"rgb(240, 178, 50)","button":{"left":76,"right":196,"top":80,"bottom":105},"status":{"left":60,"right":374,"top":42,"bottom":72},"viewport":[390,844],"overflow":false}
+
+### t20-desktop-1440-rotate-applied (ok=true, 1852 ms)
+- PASS viewport {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- PASS cancel: the question is the apply wording and nothing changes after 취소 {"asked":["새 세션을 열어 바뀐 정의를 적용할까요? 화면 기록은 남습니다."],"statusShown":true,"attention":true}
+- PASS applied: status hidden, button plain 새 세션 with aria-label 새 세션, server stale false for the rotated agent {"opened":200,"header":{"tag":"SPAN","role":"status","statusShown":false,"text":"정의가 바뀌었습니다","icon":"⚠","hintShown":false,"hint":"새 세션 버튼을 누르면 바뀐 정의가 적용됩니다","shortShown":false,"short":"새 세션 버튼으로 적용됩니다","hovered":true,"attention":false,"label":"새 세션","ariaLabel":"새 세션","before":"none","boxShadow":"none","background":"rgb(78, 80, 88)","color":"rgb(219, 222, 225)","button":{"left":752,"right":809,"top":11,"bottom":36},"status":{"left":0,"right":0,"top":0,"bottom":0},"viewport":[1440,900],"overflow":false},"server":[{"name":"분석가","stale":true,"staleReason":"unknown"},{"name":"면접관","stale":false,"staleReason":null}]}
+
+### t20-mobile-390-applied (ok=true, 1540 ms)
+- PASS viewport {"requested":[390,844],"viewport":"set","size":[390,844]}
+- PASS phone: after the new session applied the definition, no status and a plain 새 세션 button {"tag":"SPAN","role":"status","statusShown":false,"text":"정의가 바뀌었습니다","icon":"⚠","hintShown":false,"hint":"새 세션 버튼을 누르면 바뀐 정의가 적용됩니다","shortShown":false,"short":"새 세션 버튼으로 적용됩니다","hovered":false,"attention":false,"label":"새 세션","ariaLabel":"새 세션","before":"none","boxShadow":"none","background":"rgb(56, 58, 64)","color":"rgb(219, 222, 225)","button":{"left":139,"right":196,"top":46,"bottom":71},"status":{"left":0,"right":0,"top":0,"bottom":0},"viewport":[390,844],"overflow":false}
+
+### t20-desktop-1440-turn-running (ok=true, 1930 ms)
+- PASS viewport {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- PASS failure: rotate during a running turn shows the existing turn_running notice; the status and the highlighted button stay {"notices":["오류: 진행 중이거나 확인되지 않은 작업이 있어 같은 세션을 유지합니다."],"statusShown":true,"attention":true,"running":{"busyAvatar":true,"runningRow":true,"interrupt":false}}
+
+## Adversarial classes (ultraqa)
+- stale state: covered - the "unknown" applied state names itself (desktop + phone); a known sha after a rotation clears the status and the button; the agents-dialog list pill is untouched by the header change.
+- cancel/resume: covered - 취소 on the question sends nothing (status and highlighted button stay, no session transition); 확인 rotates; after the new session applied the definition the header is plain again.
+- repeated interruptions: covered as the failure case - pressing 새 세션으로 적용 while a turn runs gets the existing turn_running refusal; the status and the highlighted button stay so the user can retry after the turn.
+- malformed input: n/a for the screen - the header renders names with textContent; a reason other than "unknown" is covered by the unit guard (treated as the known-changed state).
+- prompt injection: n/a - no model text is rendered by this change (the status texts are dictionary strings).
+- dirty worktree: n/a - only this worktree's files; node_modules untracked.
+- hung commands: n/a - every run was bounded (perl alarm 900) inside the heavy test slot and ended with the gateway, the double and the temp home removed.
+- flaky tests: no fixed sleeps; every wait is a MutationObserver on an exact DOM condition with a bounded timeout.
+- misleading success output: the CHECK rows carry the measured values (DOM, computed styles, server state) rather than booleans alone.
+
+## Cleanup
+- Gateway process exited, engine double stopped, temp home removed by the driver on success and failure (T20_QA_STOPPED line of every run). Aside tabs were closed by each step; no viewport override outlives a tab (each step sets its own viewport on its own tab).
+- Nothing was written under ~/.zigmini by these runs (isolated HOME/ZIGMINI_HOME under $TMPDIR).
+
+
+## Updated fixture test/fixtures/agent-web-qa.ts on the real engine (heavy test slot)
+Command: env -i ... bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 1100 bun test/fixtures/agent-web-qa.ts /tmp/zgw-agent-ux-qa/fixture-t20-run2   (artifacts in that scratch folder, not committed)
+Surface: test/fixtures/inbox-server.ts isolated gateway with the real OMO (~/.zigmini/omo/current) and the fake model, Aside repl, 1280x900 and 390x844 as the fixture defines.
+
+Run 1 (before the language line): every step failed on the Korean-text checks because a fresh home comes up in English since improvement 251 (045d2836); the fixture never set the UI language, so untouched steps failed too (desktop-create-chat: 'empty agent list line', 'origin labels...'; desktop-delete-restore: 'delete reports the 30-day trash', ...). Not caused by todo 20; fixed by one line that PUTs language ko after the server starts. The real-engine path already worked in that run: the new-session button rotated the session, the new session applied the edited definition (server stale false), the status cleared. The harness teardown of that run hit its own timeouts under load (list harness sessions / descendant drain) - not reproduced in run 2.
+AGENT_QA_READY {"webUrl":"http://127.0.0.1:59009"}
+QA_STEP desktop-create-chat ok=false shots=4 checks=14
+QA_STEP desktop-edit-stale-rotate ok=false shots=4 checks=10
+QA_CHECK desktop-edit-stale-rotate {"name":"viewport","pass":true,"detail":{"requested":[1280,900],"viewport":"set","size":[1280,900]}}
+QA_CHECK desktop-edit-stale-rotate {"name":"agent conversation reopens with its history","pass":true}
+QA_CHECK desktop-edit-stale-rotate {"name":"editor of the existing agent shows the knowledge files and the delete button","pass":true}
+QA_CHECK desktop-edit-stale-rotate {"name":"knowledge tree lists MEMORY.md and source","pass":true}
+QA_CHECK desktop-edit-stale-rotate {"name":"save reports that the open session keeps the previous definition","pass":false}
+QA_CHECK desktop-edit-stale-rotate {"name":"definition status after editing an agent with an open session: a status text, its visible explanation and the highlighted new-session button","pass":false,"detail":{"tag":"SPAN","role":"status","text":"The definition changed","hintShown":true,"hint":"Press New session to apply the changed definition","attention":true,"label":"Apply with new session","ari
+QA_CHECK desktop-edit-stale-rotate {"name":"new-session button asks to apply the changed definition","pass":false,"detail":"Open a new session to apply the changed definition? The transcript on screen stays."}
+QA_CHECK desktop-edit-stale-rotate {"name":"새 세션으로 적용 sent conversation.rotate to the gateway","pass":true,"detail":{"rotated":true,"refused":false}}
+QA_CHECK desktop-edit-stale-rotate {"name":"server, status and new-session button agree on stale after the rotation attempt","pass":false,"detail":{"serverView":[{"name":"면접관","stale":false,"sha":"7ff1ee41268f"}],"badgeHidden":true,"buttonNormal":false,"rotated":true,"refused":false,"note":"the new session applied the edited definition; the status cleared and the button is plain again"}}
+QA_CHECK desktop-edit-stale-rotate {"name":"manual compaction completed","pass":true}
+QA_STEP desktop-delete-restore ok=false shots=5 checks=12
+QA_STEP mobile-390 ok=true shots=5 checks=7
+AGENT_QA_RESULT pass=false steps=desktop-create-chat:false,desktop-edit-stale-rotate:false,desktop-delete-restore:false,mobile-390:true
+
+Run 2 (with the language line): PASS 4/4 steps, 43 checks, exit 0.
+AGENT_QA_READY {"webUrl":"http://127.0.0.1:59178","language":200}
+QA_STEP desktop-create-chat ok=true shots=4 checks=14
+QA_STEP desktop-edit-stale-rotate ok=true shots=4 checks=10
+QA_CHECK desktop-edit-stale-rotate {"name":"viewport","pass":true,"detail":{"requested":[1280,900],"viewport":"set","size":[1280,900]}}
+QA_CHECK desktop-edit-stale-rotate {"name":"agent conversation reopens with its history","pass":true}
+QA_CHECK desktop-edit-stale-rotate {"name":"editor of the existing agent shows the knowledge files and the delete button","pass":true}
+QA_CHECK desktop-edit-stale-rotate {"name":"knowledge tree lists MEMORY.md and source","pass":true}
+QA_CHECK desktop-edit-stale-rotate {"name":"save reports that the open session keeps the previous definition","pass":true}
+QA_CHECK desktop-edit-stale-rotate {"name":"definition status after editing an agent with an open session: a status text, its visible explanation and the highlighted new-session button","pass":true,"detail":{"tag":"SPAN","role":"status","text":"정의가 바뀌었습니다","hintShown":true,"hint":"새 세션 버튼을 누르면 바뀐 정의가 적용됩니다","attention":true,"label":"새 세션으로 적용","ariaLabel":"새 세션으로 적용"}}
+QA_CHECK desktop-edit-stale-rotate {"name":"new-session button asks to apply the changed definition","pass":true,"detail":"새 세션을 열어 바뀐 정의를 적용할까요? 화면 기록은 남습니다."}
+QA_CHECK desktop-edit-stale-rotate {"name":"새 세션으로 적용 sent conversation.rotate to the gateway","pass":true,"detail":{"rotated":true,"refused":false}}
+QA_CHECK desktop-edit-stale-rotate {"name":"server, status and new-session button agree on stale after the rotation attempt","pass":true,"detail":{"serverView":[{"name":"면접관","stale":false,"sha":"7ff1ee41268f"}],"badgeHidden":true,"buttonNormal":true,"rotated":true,"refused":false,"note":"the new session applied the edited definition; the status cleared and the button is plain again"}}
+QA_CHECK desktop-edit-stale-rotate {"name":"manual compaction completed","pass":true}
+QA_STEP desktop-delete-restore ok=true shots=5 checks=12
+QA_STEP mobile-390 ok=true shots=5 checks=7
+AGENT_QA_RESULT pass=true steps=desktop-create-chat:true,desktop-edit-stale-rotate:true,desktop-delete-restore:true,mobile-390:true
+AGENT_QA_STOPPED

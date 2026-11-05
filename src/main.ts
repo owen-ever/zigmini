@@ -578,7 +578,9 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 			}
 			const rotated = await hub.rotateSession(msg.conv, "manual").then(() => true, (e) => {
 				const message = e instanceof Error && e.message === "turn_running" ? say(ROTATION_HELD_MESSAGE) : String(e);
-				ws.send(envelope("error", { message }, msg.conv));
+				// A held rotation also carries the stable code the web's "지금 적용" reads, whatever the language (agent-ux todo 21).
+				const held = e instanceof Error && e.message === "turn_running";
+				ws.send(envelope("error", held ? { message, code: "turn_running" } : { message }, msg.conv));
 				return false;
 			});
 			// The rotation already stands; a failed open leaves the next input to open the session as before.

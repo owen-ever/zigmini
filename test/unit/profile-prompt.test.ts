@@ -187,6 +187,32 @@ for (const role of ["main", "agent", "work"] as const) {
 	});
 }
 
+test("agent-ux todo 9: the agent's nickname line yields to a form of address in its role instructions; main and work keep the rules sentence", async () => {
+	const RULES = 'The user\'s gateway profile nickname is "PROFILE_NICKNAME_FIXTURE". Address the user by it as the rules say.';
+	const OVERRIDE = 'The user\'s gateway profile nickname is "PROFILE_NICKNAME_FIXTURE". Address the user by it unless your role instructions above set another form of address.';
+	await freshInstall("agent", async ({ start, profile }) => {
+		// When: the first agent turn starts (no daily reminder yet, so the nickname line closes the prompt).
+		const prompt = await start();
+		// Then: the role instructions (earlier in the prompt) may override the address; main's rules sentence is absent.
+		expect(prompt.endsWith(OVERRIDE)).toBe(true);
+		expect(prompt.endsWith(profilePrompt.agentNicknamePrompt(profile.nickname))).toBe(true);
+		expect(prompt).not.toContain("as the rules say");
+	});
+	for (const role of ["main", "work"] as const) {
+		await freshInstall(role, async ({ start }) => {
+			const prompt = await start();
+			expect(prompt).toContain(RULES);
+			expect(prompt).not.toContain("unless your role instructions");
+		});
+	}
+});
+
+test("agent-ux todo 9: without a usable nickname the agent variant keeps the existing sentences", () => {
+	for (const nickname of [undefined, "", " \n ", "Me", "나"]) expect(profilePrompt.agentNicknamePrompt(nickname)).toBe(profilePrompt.nicknamePrompt(nickname));
+	expect(profilePrompt.agentNicknamePrompt("CUSTOM")).toBe('The user\'s gateway profile nickname is "CUSTOM". Address the user by it unless your role instructions above set another form of address.');
+	expect(profilePrompt.nicknamePrompt("CUSTOM")).toBe('The user\'s gateway profile nickname is "CUSTOM". Address the user by it as the rules say.');
+});
+
 test("bug 265: main refreshes its profile agentName without using the agent definition", async () => {
 	await freshInstall("main", async ({ start, profile, requests }) => {
 		// Given: an open main session and an edited gateway assistant name.

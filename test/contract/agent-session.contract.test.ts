@@ -272,6 +272,31 @@ test("rotation with open:true reports agent_open_failed when the next session ca
 	});
 }, 30_000);
 
+test("rotation with open:true during a running turn is refused with the stable code turn_running and opens nothing", async () => {
+	await fixture(async t => {
+		// Given an agent turn the engine double keeps running (agent_start, never agent_end).
+		const web = await t.web();
+		const agent = await t.create();
+		web.socket.send(JSON.stringify({ type: "input.text", conv: agent.convId, data: { text: "INPUT_FIXTURE" } }));
+		await t.rpc.wait("prompt");
+		const running = web.wait("turn running", event => event.conv === agent.convId && event.type === "activity.updated");
+		t.rpc.emit({ type: "agent_start", sessionId: `rpc-${agent.convId}` });
+		await running;
+		const before = opens(t.rpc).length;
+		const refused = web.wait("held rotation", event => event.conv === agent.convId && event.type === "error");
+		// When the web asks to rotate and open at once.
+		web.socket.send(JSON.stringify({ type: "conversation.rotate", conv: agent.convId, open: true }));
+		// Then the refusal keeps its sentence and adds the code the web reads; no rotation and no open follow.
+		const data = (await refused).data as { message?: unknown; code?: unknown };
+		expect(data.code).toBe("turn_running");
+		expect(typeof data.message).toBe("string");
+		await barrier(t, "main");
+		expect(web.events.filter(e => e.conv === agent.convId && e.type === "session.rotated")).toHaveLength(0);
+		expect(opens(t.rpc).slice(before).filter(call => role(call) === "agent")).toHaveLength(0);
+		console.log("AGENT_OPEN_QA", JSON.stringify({ case: "turn-running", code: data.code, rotated: false }));
+	});
+}, 30_000);
+
 test("broken definition publishes a durable web error without opening any native session", async () => {
 	await fixture(async t => {
 		// Given a file made invalid outside the validated editor.

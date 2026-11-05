@@ -78,6 +78,94 @@ test("creating the agent archives its draft, and DELETE archives a draft too", a
 	});
 });
 
+test("an archived draft id is closed: a late PUT is refused with 409 draft_closed and recreates nothing", async () => {
+	await fixture(await modules(), async ({ api, files }) => {
+		// Given a draft that became an agent (its create request carried the id) and one the user discarded.
+		for (const id of ["aaaaaaaaaaa1", "bbbbbbbbbbb2"]) expect((await api.handle(request(`/drafts/${id}`, "PUT", DRAFT), true)).status).toBe(200);
+		expect((await api.handle(request("", "POST", { source: BASE, draftId: "aaaaaaaaaaa1" }), true)).status).toBe(201);
+		expect((await api.handle(request("/drafts/bbbbbbbbbbb2", "DELETE"), true)).status).toBe(200);
+		// When a late autosave of either id arrives (the first editor's request on the wire, or a second tab), then it is refused.
+		for (const id of ["aaaaaaaaaaa1", "bbbbbbbbbbb2"]) {
+			const late = await api.handle(request(`/drafts/${id}`, "PUT", { ...DRAFT, source: "---\nname: Late\n" }), true);
+			expect([late.status, await late.json()]).toEqual([409, { error: "draft_closed" }]);
+		}
+		// Then nothing came back: the list stays empty, .drafts holds no file, the archive keeps both entries, and a read stays 404.
+		expect(await (await api.handle(request("/drafts"), true)).json()).toEqual([]);
+		expect(readdirSync(join(files.root, ".drafts"))).toEqual([]);
+		expect(readdirSync(join(files.root, ".drafts-trash")).map((name) => name.replace(/^.*Z-/, "")).sort()).toEqual(["aaaaaaaaaaa1.json", "bbbbbbbbbbb2.json"]);
+		expect((await api.handle(request("/drafts/aaaaaaaaaaa1"), true)).status).toBe(404);
+		// And an id that was never archived is still created by its first PUT.
+		expect((await api.handle(request("/drafts/cccccccccccc", "PUT", DRAFT), true)).status).toBe(200);
+		expect(readdirSync(join(files.root, ".drafts"))).toEqual(["cccccccccccc.json"]);
+	});
+});
+
+test("the defaults answer carries the shared layer as the gateway parsed it, and every agent detail carries it as defaultsFields (todo 12 fix 2)", async () => {
+	await fixture(await modules(), async ({ api }) => {
+		// Given no defaults.md yet: the layer is empty in the defaults answer and in a detail.
+		expect(await (await api.handle(request("/defaults"), true)).json()).toMatchObject({ fields: {} });
+		const { id } = await (await api.handle(request("", "POST", { source: BASE }), true)).json();
+		expect((await (await api.handle(request(`/${id}`), true)).json()).defaultsFields).toEqual({});
+		// When defaults.md is written in flow style, then with anchors (both accepted by the gateway's parser, neither read by the browser's).
+		const expected = { tools: { web: true }, notify: true, skills: ["research"] };
+		for (const source of ["---\n{tools: {web: true}, notify: true, skills: [research]}\n---\n", "---\nskills: &s [research]\ntools: &t {web: true}\nnotify: &n true\n---\nShared\n"]) {
+			const saved = await (await api.handle(request("/defaults", "PUT", { source }), true)).json();
+			// Then the PUT and GET answers carry the parsed layer beside the text, and a detail carries the same layer its merge applied.
+			expect([saved.source, saved.fields]).toEqual([source, expected]);
+			expect(await (await api.handle(request("/defaults"), true)).json()).toMatchObject({ source, fields: expected });
+			const detail = await (await api.handle(request(`/${id}`), true)).json();
+			expect(detail.defaultsFields).toEqual(expected);
+			expect(detail.fields).toMatchObject(expected);
+			expect(detail.origins).toMatchObject({ "tools.web": "defaults", notify: "defaults", skills: "defaults" });
+		}
+		// And the create and save answers carry it too.
+		expect((await (await api.handle(request("", "POST", { source: BASE.replace("Interviewer", "Second") }), true)).json()).defaultsFields).toEqual(expected);
+		expect((await (await api.handle(request(`/${id}`, "PUT", { source: BASE.replace("Interviewer", "Coach") }), true)).json()).defaultsFields).toEqual(expected);
+	});
+});
+
+test("POST /api/agents/preview evaluates the editor's text exactly as a save reads it back, with the current defaults.md, and writes nothing (todo 12 fix 3)", async () => {
+	await fixture(await modules(), async ({ api, files, hub }) => {
+		const preview = async (body: unknown) => { const res = await api.handle(request("/preview", "POST", body), true); return { status: res.status, body: await res.json() }; };
+		const flow = "---\n{name: Flow, description: d, tools: {web: true}, notify: true, skills: [research]}\n---\nRole\n";
+		const anchored = "---\nname: Anchored\ndescription: d\nskills: &s [research]\ntools: &t {web: true}\nnotify: &n true\n---\nRole\n";
+		const mergeKey = "---\nname: Keyed\ndescription: d\ntools:\n  <<:\n    web: true\n---\nRole\n";
+		// Given texts only the gateway's parser reads fully (a flow-style frontmatter, anchors, a YAML merge key).
+		for (const source of [flow, anchored, mergeKey]) {
+			// When the text is previewed, then nothing is written, and the answer is what creating the same text answers (the save's own parse and merge, schema 1 included).
+			const before = files.list().length;
+			const shown = await preview({ source });
+			expect(files.list()).toHaveLength(before);
+			expect([shown.status, shown.body.valid]).toEqual([200, true]);
+			const created = await (await api.handle(request("", "POST", { source }), true)).json();
+			expect(shown.body).toEqual({ valid: true, fields: created.fields, origins: created.origins });
+			expect(shown.body.fields).toMatchObject({ schema: 1, tools: { web: true } });
+		}
+		// And defaults.md sits under the text as it does for a save: a text without tools takes the shared value, an own value wins, a text that dropped its override falls back.
+		expect((await api.handle(request("/defaults", "PUT", { source: "---\n{tools: {web: true}, notify: true, skills: [shared]}\n---\n" }), true)).status).toBe(200);
+		const plain = "---\nname: Plain\ndescription: d\n---\nRole\n";
+		expect((await preview({ source: plain })).body).toMatchObject({ valid: true, fields: { tools: { web: true }, notify: true, skills: ["shared"] }, origins: { "tools.web": "defaults", notify: "defaults", skills: "defaults" } });
+		expect((await preview({ source: plain.replace("---\nRole", "tools:\n  web: false\n---\nRole") })).body).toMatchObject({ valid: true, fields: { tools: { web: false }, notify: true }, origins: { "tools.web": "agent" } });
+		const id = files.create(plain.replace("---\nRole", "tools:\n  web: false\n---\nRole"));
+		hub.createConversation("Plain", id);
+		const saved = await (await api.handle(request(`/${id}`, "PUT", { source: plain }), true)).json();
+		expect((await preview({ source: plain })).body.fields).toEqual(saved.fields);
+		// Text a save would refuse answers valid: false with the save's field-level code (unreadable YAML, a wrong value, an oversized text), and still writes nothing.
+		const agentsBefore = files.list().map((row) => row.id).sort();
+		expect((await preview({ source: "---\ntools: [\n---\n" })).body).toEqual({ valid: false, error: "invalid_agent_definition", field: "frontmatter" });
+		expect((await preview({ source: "---\nname: X\ndescription: d\ntools:\n  web: 1\n---\n" })).body).toEqual({ valid: false, error: "invalid_agent_definition", field: "tools.web" });
+		expect((await preview({ source: `---\nname: X\ndescription: d\n---\n${"x".repeat(40000)}` })).body).toEqual({ valid: false, error: "invalid_agent_definition", field: "file" });
+		expect(files.list().map((row) => row.id).sort()).toEqual(agentsBefore);
+		expect(existsSync(join(files.root, ".drafts"))).toBe(false);
+		// A request that is not a text is refused like the other agent APIs: no source 400, a text over 64 KB 413, another method 405.
+		for (const body of [{}, { source: 7 }, null]) expect((await preview(body)).status).toBe(400);
+		expect([(await preview({ source: "x".repeat(65536) })).status, (await preview({ source: "x".repeat(65537) })).status]).toEqual([200, 413]);
+		const announced = (length: number) => new Request("http://fixture.invalid/api/agents/preview", { method: "POST", headers: { "content-type": "application/json", "content-length": String(length) }, body: JSON.stringify({ source: plain }) });
+		expect([(await api.handle(announced(327681), true)).status, (await api.handle(announced(327680), true)).status]).toEqual([413, 200]);
+		expect((await api.handle(request("/preview"), true)).status).toBe(405);
+	});
+});
+
 test("restoring under a new id reuses the agent's hidden conversation when no other agent owns it", async () => {
 	await fixture(await modules(), async ({ api, files, hub, store }) => {
 		// Given a deleted agent whose id folder is taken again on disk, while its conversation stays hidden.
@@ -137,6 +225,9 @@ test("the file list names the area of every entry", async () => {
 			["other.txt", "file", "other"], ["outputs", "directory", "outputs"], ["outputs/r.md", "file", "outputs"],
 			["source", "directory", "source"], ["source/a.txt", "file", "source"],
 		]);
+		// agent-ux todo 17: a file row carries its modified time (ISO) for the editor's outputs list; a folder has none.
+		const timed: { type: string; modifiedAt: string | null }[] = await (await api.handle(request(`/${id}/files`), true)).json();
+		expect(timed.every((row) => (row.type === "file" ? typeof row.modifiedAt === "string" && !Number.isNaN(Date.parse(row.modifiedAt)) : row.modifiedAt === null))).toBe(true);
 	});
 });
 

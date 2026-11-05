@@ -1,0 +1,326 @@
+{
+  "task": "agent-ux-ae654616 todo 11 fix screen QA (the draft_closed line)",
+  "engine": "Aside CLI repl (browser order 1)",
+  "theme": "dark (the web app's only theme)",
+  "widths": {
+    "desktop": [
+      1440,
+      900
+    ]
+  },
+  "pass": true,
+  "steps": [
+    {
+      "name": "t12fix3-desktop-1440-c1-c2-c3",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "C1: a plain agent is created through the API (201)",
+          "pass": true,
+          "detail": 201
+        },
+        {
+          "name": "C1 baseline: without tools/notify/skills in the text and without a defaults.md, the box lists only the base abilities",
+          "pass": true,
+          "detail": {
+            "state": "ready",
+            "busy": "false",
+            "line": null,
+            "can": [
+              "read",
+              "write",
+              "history",
+              "ask"
+            ],
+            "cannot": [
+              "shell",
+              "source",
+              "outside",
+              "works",
+              "others",
+              "web",
+              "skills"
+            ],
+            "skills": null
+          }
+        },
+        {
+          "name": "C1: the raw YAML edit (flow maps, unsaved) moves web research, the skill and the notification under 할 수 있는 일",
+          "pass": true,
+          "detail": {
+            "state": "ready",
+            "busy": "false",
+            "line": null,
+            "can": [
+              "read",
+              "write",
+              "history",
+              "ask",
+              "web",
+              "skills",
+              "notify"
+            ],
+            "cannot": [
+              "shell",
+              "source",
+              "outside",
+              "works",
+              "others"
+            ],
+            "skills": "허용 스킬 1개: ast-grep"
+          }
+        },
+        {
+          "name": "C1: the preview wrote nothing - the stored definition still has no web/notify/skills while the box already shows them",
+          "pass": true,
+          "detail": {
+            "schema": 1,
+            "skills": [],
+            "tools": {
+              "web": false
+            },
+            "notify": false,
+            "rules": {
+              "gateway": true,
+              "install": true
+            },
+            "memory": {
+              "maxBytes": 8192
+            },
+            "name": "탐색기",
+            "description": "유효한 정의"
+          }
+        },
+        {
+          "name": "C1 reverse: editing the raw text the other way moves them back under 할 수 없는 일, still unsaved",
+          "pass": true,
+          "detail": {
+            "state": "ready",
+            "busy": "false",
+            "line": null,
+            "can": [
+              "read",
+              "write",
+              "history",
+              "ask"
+            ],
+            "cannot": [
+              "shell",
+              "source",
+              "outside",
+              "works",
+              "others",
+              "web",
+              "skills"
+            ],
+            "skills": null
+          }
+        },
+        {
+          "name": "invalid YAML: the box shows the polite line instead of a guess, with no columns",
+          "pass": true,
+          "detail": {
+            "state": "unavailable",
+            "busy": "false",
+            "line": "설정을 읽을 수 없어 미리 볼 수 없습니다.",
+            "can": [],
+            "cannot": [],
+            "skills": null
+          }
+        },
+        {
+          "name": "C1 oracle: saving that text makes the gateway apply web true, notify true, skills [ast-grep] - what the box said before the save",
+          "pass": true,
+          "detail": {
+            "fields": {
+              "schema": 1,
+              "skills": [
+                "ast-grep"
+              ],
+              "tools": {
+                "web": true
+              },
+              "notify": true,
+              "rules": {
+                "gateway": true,
+                "install": true
+              },
+              "memory": {
+                "maxBytes": 8192
+              },
+              "name": "탐색기",
+              "description": "유효한 정의"
+            },
+            "status": "저장했습니다. 다음 세션부터 적용됩니다."
+          }
+        },
+        {
+          "name": "C2: an agent whose tools use a YAML merge key is created through the API (201) with web true",
+          "pass": true,
+          "detail": {
+            "status": 201,
+            "tools": {
+              "web": true
+            }
+          }
+        },
+        {
+          "name": "C2: switching web research off moves it under 할 수 없는 일 and the row becomes clearable",
+          "pass": true,
+          "detail": {
+            "off": {
+              "state": "ready",
+              "busy": "false",
+              "line": null,
+              "can": [
+                "read",
+                "write",
+                "history",
+                "ask"
+              ],
+              "cannot": [
+                "shell",
+                "source",
+                "outside",
+                "works",
+                "others",
+                "web",
+                "skills"
+              ],
+              "skills": null
+            },
+            "clearable": true
+          }
+        },
+        {
+          "name": "C2: clearing the override leaves the merge key, which the gateway expands to web true: the box says web research is possible again",
+          "pass": true,
+          "detail": {
+            "state": "ready",
+            "busy": "false",
+            "line": null,
+            "can": [
+              "read",
+              "write",
+              "history",
+              "ask",
+              "web"
+            ],
+            "cannot": [
+              "shell",
+              "source",
+              "outside",
+              "works",
+              "others",
+              "skills"
+            ],
+            "skills": null
+          }
+        },
+        {
+          "name": "C2 oracle: the saved text applies tools.web true on the gateway, as the box said",
+          "pass": true,
+          "detail": {
+            "tools": {
+              "web": true
+            },
+            "source": "---\nschema: 1\nname: 병합키\ndescription: 유효한 정의\ntools:\n  <<:\n    web: true\n---\nRole\n",
+            "status": "바뀐 정의가 없습니다."
+          }
+        },
+        {
+          "name": "C3: an anchored draft is stored on the gateway (200)",
+          "pass": true,
+          "detail": 200
+        },
+        {
+          "name": "C3: the reopened draft's box reads its anchored own text as the gateway does: web research, the skill and the notification under 할 수 있는 일",
+          "pass": true,
+          "detail": {
+            "c3": {
+              "state": "ready",
+              "busy": "false",
+              "line": null,
+              "can": [
+                "read",
+                "write",
+                "history",
+                "ask",
+                "web",
+                "skills",
+                "notify"
+              ],
+              "cannot": [
+                "shell",
+                "source",
+                "outside",
+                "works",
+                "others"
+              ],
+              "skills": "허용 스킬 1개: ast-grep"
+            },
+            "nameValue": "앵커"
+          }
+        },
+        {
+          "name": "C3 oracle: creating that unchanged draft text applies web true, notify true, skills [ast-grep], as the box said",
+          "pass": true,
+          "detail": {
+            "schema": 1,
+            "skills": [
+              "ast-grep"
+            ],
+            "tools": {
+              "web": true
+            },
+            "notify": true,
+            "rules": {
+              "gateway": true,
+              "install": true
+            },
+            "memory": {
+              "maxBytes": 8192
+            },
+            "name": "앵커",
+            "description": "앵커 정의"
+          }
+        },
+        {
+          "name": "C3: the create archived the draft",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "task-12-fix3-desktop-1440-c1-raw-yaml-input.png",
+        "task-12-fix3-desktop-1440-c1-raw-yaml.png",
+        "task-12-fix3-desktop-1440-unavailable-input.png",
+        "task-12-fix3-desktop-1440-unavailable.png",
+        "task-12-fix3-desktop-1440-c2-merge-key-cleared.png",
+        "task-12-fix3-desktop-1440-c3-reopened-draft.png"
+      ],
+      "error": null,
+      "ms": 7645,
+      "tab": "http://127.0.0.1:56053"
+    }
+  ],
+  "at": "2026-11-05T10:37:24.059Z"
+}

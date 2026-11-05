@@ -6,7 +6,7 @@ import { applyRequestRules, loadRequestRules, type ProviderRequestEvent } from "
 import { loadEngineSdk } from "../../src/engine/index.ts";
 import { validateAgentFields } from "../../src/agent/definition.ts";
 import { runtimeHome, runtimePaths } from "../../src/runtime/paths.ts";
-import { agentNamePrompt, nicknamePrompt, readAgentPromptName, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
+import { agentNamePrompt, agentNicknamePrompt, readAgentPromptName, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
 
 type Context = { readonly cwd: string; readonly sessionManager: { getSessionId(): string }; readonly ui: { notify(message: string, level: "warning"): void } };
 type ToolCall = { readonly toolName: string; readonly toolCallId: string; readonly input: Record<string, unknown> };
@@ -302,7 +302,8 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		// A reminder raised on an earlier KST day is dropped; it is shown once.
 		const reminder = remind === kstDate(now()) ? dailyReminder(remind) : "";
 		remind = undefined;
-		return { systemPrompt: [base, prompt, selected, files, agentNamePrompt(agentName), nicknamePrompt(profile.nickname), reminder].filter(Boolean).join("\n\n") };
+		// The nickname line is the agent variant: the role instructions in `prompt` may set another form of address (todo 9).
+		return { systemPrompt: [base, prompt, selected, files, agentNamePrompt(agentName), agentNicknamePrompt(profile.nickname), reminder].filter(Boolean).join("\n\n") };
 	});
 	pi.on("input", (event) => {
 		if (!ready) { warn("agent_not_ready"); return { action: "handled" }; }

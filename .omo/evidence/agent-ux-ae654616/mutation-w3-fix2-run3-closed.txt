@@ -1,0 +1,18 @@
+# wave 3 fix 2 - run 3: replay of the survivor seed (2025951500) after removing the dead branch, then a fresh exhaustive run of both pairs -> exit 0
+# command: ZGW_MUTATION_SLICE=1/1 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1200 sh -c "ZGW_MUTATION_SEED=2025951500 bun run test:mutation agent-web && bun run test:mutation agent-web agent-api"
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=35900
+MUTATION_SEED seed=2025951500 sample=335 candidates=335 excluded=0
+MUTATION_RESULT seed=2025951500 killed=335/335 ms=20943
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/.omo/evidence/mutation/2026-11-05T064439.186Z-agent-web-seed2025951500.json
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=21
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=36980
+MUTATION_SEED seed=2132092054 sample=77 candidates=77 excluded=0
+MUTATION_SEED seed=1503188383 sample=335 candidates=335 excluded=0
+MUTATION_RESULT seed=1503188383 killed=335/335 ms=20740
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/.omo/evidence/mutation/2026-11-05T064511.650Z-agent-web-seed1503188383.json
+MUTATION_RUN files=2 passed=2 failed=0 timedOut=0 notRun=0 seconds=32
+$ bun host/heavy-slot.ts run mutation -- perl -e "alarm shift; exec @ARGV" "1200" sh -c "ZGW_MUTATION_SEED=2025951500 bun run test:mutation agent-web && bun run test:mutation agent-web agent-api"
+(pass) agent web guard tests kill a seeded sample of code mutants of web/agents.js and the hub's agent command filter [20948.92ms]
+(pass) agent API guards kill a fresh seeded sample of boundary mutants [11567.39ms]
+(pass) agent web guard tests kill a seeded sample of code mutants of web/agents.js and the hub's agent command filter [20745.01ms]
+agent-api: seed=2132092054 killed=77 survived=0 sample=77

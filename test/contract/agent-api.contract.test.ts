@@ -80,16 +80,33 @@ test("trusted HTTP lifecycle creates, edits, clones, closes, hides and restores 
 		expect((await saved.json()).name).toBe("Coach");
 		expect((await t.api("/defaults", "PUT", { source: "---\nnotify: true\n---\n" })).status).toBe(200);
 		expect((await (await t.api("/defaults")).json()).source).toContain("notify: true");
+		// The defaults answer and the detail carry the layer as the gateway parsed it, flow style included (todo 12 fix 2).
+		const flow = "---\n{notify: true}\n---\n";
+		expect(await (await t.api("/defaults", "PUT", { source: flow })).json()).toMatchObject({ source: flow, fields: { notify: true } });
+		expect((await (await t.api(`/${created.id}`)).json()).defaultsFields).toEqual({ notify: true });
+		// The preview evaluates a text over HTTP as a save would (the current defaults.md under it) and writes nothing (todo 12 fix 3).
+		expect(await (await t.api("/preview", "POST", { source: "---\n{name: Flow, description: d, tools: {web: true}}\n---\nRole\n" })).json()).toMatchObject({ valid: true, fields: { tools: { web: true }, notify: true }, origins: { "tools.web": "agent", notify: "defaults" } });
+		expect(await (await t.api("/preview", "POST", { source: "---\ntools: [\n---\n" })).json()).toEqual({ valid: false, error: "invalid_agent_definition", field: "frontmatter" });
+		expect(await (await t.api()).json()).toHaveLength(1);
 		const form = new FormData();
 		form.append("file", new File(["document"], "reference.txt"));
+		const beforeUpload = Date.now();
 		const uploaded = await fetch(`${t.base}/api/agents/${created.id}/source`, { method: "POST", body: form, signal: AbortSignal.timeout(5000) });
 		expect(uploaded.status).toBe(201);
 		const clone: Agent = await (await t.api(`/${created.id}/clone`, "POST")).json();
 		expect(clone.id).not.toBe(created.id);
 		expect(clone.convId).not.toBe(created.convId);
 		expect(clone.name).toBe("Coach copy");
-		const files: { path: string; type: string; size: number; area: string }[] = await (await t.api(`/${clone.id}/files`)).json();
-		expect(files).toContainEqual({ path: "source/reference.txt", type: "file", size: 8, area: "source" });
+		const files: { path: string; type: string; size: number; area: string; modifiedAt: string | null }[] = await (await t.api(`/${clone.id}/files`)).json();
+		// The copied source/ row keeps its shape and carries the file's modification time (todo 17): an ISO instant between the upload and now.
+		const reference = files.find((row) => row.path === "source/reference.txt");
+		expect(reference).toMatchObject({ path: "source/reference.txt", type: "file", size: 8, area: "source" });
+		expect(Object.keys(reference ?? {}).sort()).toEqual(["area", "modifiedAt", "path", "size", "type"]);
+		expect(typeof reference?.modifiedAt).toBe("string");
+		expect(new Date(reference!.modifiedAt!).toISOString()).toBe(reference!.modifiedAt!);
+		expect(Date.parse(reference!.modifiedAt!)).toBeGreaterThanOrEqual(beforeUpload - 1000);
+		expect(Date.parse(reference!.modifiedAt!)).toBeLessThanOrEqual(Date.now() + 1000);
+		expect(files.find((row) => row.type === "directory")?.modifiedAt).toBeNull();
 		const rows: Record<string, unknown>[] = await (await t.api()).json();
 		expect(rows).toHaveLength(2);
 		expect(Object.keys(rows[0] ?? {}).sort()).toEqual(["appliedSha", "convId", "definitionSha", "description", "icon", "id", "name", "stale"]);
@@ -242,10 +259,26 @@ test("upload rejects raw multipart path traversal and the app port denies even a
 		expect(response.status).toBe(400);
 		expect(existsSync(join(t.home, "agents", agent.id, "knowledge/x"))).toBe(false);
 		// Then all agent routes deny untrusted-device access, even after enrollment.
-		for (const path of ["", "/defaults", "/trash", `/${agent.id}`, `/${agent.id}/files`]) {
+		for (const path of ["", "/defaults", "/preview", "/trash", `/${agent.id}`, `/${agent.id}/files`]) {
 			expect((await fetch(`${t.app}/api/agents${path}`, {
 				headers: { "user-agent": userAgent, cookie: `zgw_device=${credential}` }, signal: AbortSignal.timeout(5000),
 			})).status).toBe(403);
 		}
+	});
+}, 30_000);
+
+test("a draft archived by its create request stays closed to a late autosave over HTTP", async () => {
+	await fixture(async (t) => {
+		// Given a draft saved from the create screen.
+		expect((await t.api("/drafts/contract0001", "PUT", { source: BASE, kind: "new", files: [] })).status).toBe(200);
+		// When the create request carries the draft id, then the agent exists and the draft is archived.
+		expect((await t.api("", "POST", { source: BASE, draftId: "contract0001" })).status).toBe(201);
+		expect(await (await t.api("/drafts")).json()).toEqual([]);
+		// When a late autosave of the same id arrives (the first editor's request on the wire, or a second tab), then it is refused and nothing comes back.
+		const late = await t.api("/drafts/contract0001", "PUT", { source: `${BASE}late\n`, kind: "new", files: [] });
+		expect([late.status, await late.json()]).toEqual([409, { error: "draft_closed" }]);
+		expect(await (await t.api("/drafts")).json()).toEqual([]);
+		expect((await t.api("/drafts/contract0001")).status).toBe(404);
+		expect(existsSync(join(t.home, "agents/.drafts/contract0001.json"))).toBe(false);
 	});
 }, 30_000);

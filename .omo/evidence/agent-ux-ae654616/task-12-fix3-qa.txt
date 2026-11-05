@@ -1,0 +1,48 @@
+# agent-ux-ae654616 todo 12 fix 3 (gate review T12-C1, C2, C3) - screen QA (fix(web): preview agent capabilities with the gateway's own merge)
+
+Surface: isolated gateway from test/fixtures/inbox-server.ts (temp home under $TMPDIR, free ports, fake model), web UI opened at the isolated URL below in the Aside browser through `aside repl` (browser order 1), one own tab for the step, closed by the step's finally. No tab on 127.0.0.1:8700 was touched; tabs were selected only by the handle returned by openTab.
+Driver: scratch script /tmp/zgw-agent-ux-w3-qa/qa.ts, step "12c" (not committed; same step/CHECK/SHOT pattern as test/fixtures/agent-web-qa.ts), run from the worktree as `env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 700 bun /tmp/zgw-agent-ux-w3-qa/qa.ts .omo/evidence/agent-ux-ae654616 12c`.
+Run: AGENT_UX_QA_READY {"webUrl":"http://127.0.0.1:56053"} ; (TAB line not captured). The first run (gateway http://127.0.0.1:55972) passed the same 17 checks but its captures were scrolled to the raw-YAML section; the driver then scrolls to #pe-capabilities before each capture and the step was run again (this transcript). Both isolated gateways stopped (AGENT_UX_QA_STOPPED).
+Theme: dark (the web app's only theme). Viewport: desktop 1440x900 (the box's layout is unchanged from the todo 12 captures; the mobile layout was captured in task-12-qa.txt). Language: Korean.
+Oracle: the gateway's own answers on the same text - the box (DOM: #pe-capabilities data-state/aria-busy, .pe-cap.can/.cannot li[data-cap]) is compared with GET /api/agents/<id> fields after the UI's own save/create of that text, and the preview is shown to write nothing (the stored definition is read before the save).
+Waits: MutationObserver-based until(...) on the box's aria-busy="false" plus the expected content (no sleeps, 20 s bound).
+Result: PASS - 1 step, 17 checks, 6 captures.
+New files under ~/.zigmini after the runs (excluding heavy-slots and logs; data/ not listed): none (both runs).
+
+## Captures (PNG files stay on disk, git-ignored)
+- task-12-fix3-desktop-1440-c1-raw-yaml.png: C1 - an existing agent (탐색기, plain text, no defaults.md) after typing `tools: {web: true}`, `notify: true`, `skills: [ast-grep]` into 기타 설정 (원문 YAML), unsaved: the box lists 웹 조사, 허용 스킬 1개: ast-grep and 답이 끝나면 앱 알림 under 할 수 있는 일.
+- task-12-fix3-desktop-1440-c1-raw-yaml-input.png: the same state scrolled to the raw-YAML textarea with the typed text.
+- task-12-fix3-desktop-1440-unavailable.png: the raw text `tools: [` (unreadable YAML): the box shows only "설정을 읽을 수 없어 미리 볼 수 없습니다." - no columns, no guess.
+- task-12-fix3-desktop-1440-unavailable-input.png: the same state scrolled to the textarea.
+- task-12-fix3-desktop-1440-c2-merge-key-cleared.png: C2 - an agent whose text has `tools: {<<: {web: true}}`, after the 웹 리서치 switch was turned off and the override cleared: 웹 조사 is back under 할 수 있는 일 (the gateway expands the merge key).
+- task-12-fix3-desktop-1440-c3-reopened-draft.png: C3 - a draft with anchored skills/tools/notify reopened through 만들던 내용 불러오기: the 새 에이전트 screen's box lists 웹 조사, 허용 스킬 1개: ast-grep and 답이 끝나면 앱 알림.
+
+## CHECK results (t12fix3-desktop-1440-c1-c2-c3)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to Korean
+- [PASS] C1: a plain agent is created through the API (201) - 201
+- [PASS] C1 baseline: without tools/notify/skills in the text and without a defaults.md, the box lists only the base abilities - {"state":"ready","busy":"false","line":null,"can":["read","write","history","ask"],"cannot":["shell","source","outside","works","others","web","skills"],"skills":null}
+- [PASS] C1: the raw YAML edit (flow maps, unsaved) moves web research, the skill and the notification under 할 수 있는 일 - {"state":"ready","busy":"false","line":null,"can":["read","write","history","ask","web","skills","notify"],"cannot":["shell","source","outside","works","others"],"skills":"허용 스킬 1개: ast-grep"}
+- [PASS] C1: the preview wrote nothing - the stored definition still has no web/notify/skills while the box already shows them - {"schema":1,"skills":[],"tools":{"web":false},"notify":false,"rules":{"gateway":true,"install":true},"memory":{"maxBytes":8192},"name":"탐색기","description":"유효한 정의"}
+- [PASS] C1 reverse: editing the raw text the other way moves them back under 할 수 없는 일, still unsaved - {"state":"ready","busy":"false","line":null,"can":["read","write","history","ask"],"cannot":["shell","source","outside","works","others","web","skills"],"skills":null}
+- [PASS] invalid YAML: the box shows the polite line instead of a guess, with no columns - {"state":"unavailable","busy":"false","line":"설정을 읽을 수 없어 미리 볼 수 없습니다.","can":[],"cannot":[],"skills":null}
+- [PASS] C1 oracle: saving that text makes the gateway apply web true, notify true, skills [ast-grep] - what the box said before the save - {"fields":{"schema":1,"skills":["ast-grep"],"tools":{"web":true},"notify":true,"rules":{"gateway":true,"install":true},"memory":{"maxBytes":8192},"name":"탐색기","description":"유효한 정의"},"status":"저장했습니다. 다음 세션부터 적용됩니다."}
+- [PASS] C2: an agent whose tools use a YAML merge key is created through the API (201) with web true - {"status":201,"tools":{"web":true}}
+- [PASS] C2: switching web research off moves it under 할 수 없는 일 and the row becomes clearable - {"off":{"state":"ready","busy":"false","line":null,"can":["read","write","history","ask"],"cannot":["shell","source","outside","works","others","web","skills"],"skills":null},"clearable":true}
+- [PASS] C2: clearing the override leaves the merge key, which the gateway expands to web true: the box says web research is possible again - {"state":"ready","busy":"false","line":null,"can":["read","write","history","ask","web"],"cannot":["shell","source","outside","works","others","skills"],"skills":null}
+- [PASS] C2 oracle: the saved text applies tools.web true on the gateway, as the box said - {"tools":{"web":true},"source":"---\nschema: 1\nname: 병합키\ndescription: 유효한 정의\ntools:\n  <<:\n    web: true\n---\nRole\n","status":"바뀐 정의가 없습니다."}
+- [PASS] C3: an anchored draft is stored on the gateway (200) - 200
+- [PASS] C3: the reopened draft's box reads its anchored own text as the gateway does: web research, the skill and the notification under 할 수 있는 일 - {"c3":{"state":"ready","busy":"false","line":null,"can":["read","write","history","ask","web","skills","notify"],"cannot":["shell","source","outside","works","others"],"skills":"허용 스킬 1개: ast-grep"},"nameValue":"앵커"}
+- [PASS] C3 oracle: creating that unchanged draft text applies web true, notify true, skills [ast-grep], as the box said - {"schema":1,"skills":["ast-grep"],"tools":{"web":true},"notify":true,"rules":{"gateway":true,"install":true},"memory":{"maxBytes":8192},"name":"앵커","description":"앵커 정의"}
+- [PASS] C3: the create archived the draft
+
+## Adversarial classes
+- malformed input: exercised (unreadable YAML -> the unavailable line; the stored definition untouched).
+- stale state: exercised (the box after a raw edit, after the reverse edit, after clearing an override and after a save all match the gateway; a stale answer cannot apply - unit test on the sequence rule).
+- cancel/resume: exercised through the draft reopen (C3); the preview of a closed editor is dropped (unit test: load moved on).
+- dirty worktree: n/a (the driver reads the running isolated gateway, not the tree).
+- prompt injection: n/a (no model prompt in this feature; the fake model never ran).
+- hung commands: n/a (every wait is bounded at 20 s; the run is under a 700 s alarm).
+- flaky tests: no retry was needed; both runs passed all 17 checks.
+- misleading success output: the oracle is the gateway's merged fields after a real save/create, read back from the API, not the box or a status line.
+- repeated interruptions: n/a (one step, one tab).

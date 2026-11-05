@@ -1,0 +1,80 @@
+# agent-ux-ae654616 todo 21 steps 3-4 (web) - screen QA
+
+Surface: isolated gateway (bun src/main.ts of this worktree, temp home under $TMPDIR, free ports; started with test/contract/question-notifications.harness.ts startQuestionGateway) over the wire-level engine double test/fixtures/agent-session.ts startSessionRpc (the fake OMO of test/contract/agent-session.contract.test.ts; it records every open_session and prompt frame, never calls a provider).
+Browser: Aside CLI (`aside repl`, browser order 1); one own tab per step opened with openTab on the isolated URL and closed with closeTab in the step's finally. No tab on 127.0.0.1:8700 / localhost:8700 was listed, attached, navigated or closed.
+Driver: scratch /tmp/zgw-agent-ux-qa/qa21.ts (not committed; same step/CHECK/SHOT pattern as test/fixtures/agent-web-qa.ts and the todo 20 driver), run as
+  env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 1100 bun /tmp/zgw-agent-ux-qa/qa21.ts .omo/evidence/agent-ux-ae654616 .
+Language: Korean. Theme: dark (the app has one theme).
+Result: PASS - 6 steps, 23 checks, 0 failed (2026-11-05T12:07:34.062Z).
+Earlier run (same code): every UI check passed, but two engine checks failed on the driver's rule, which counted all new open_session frames; a fresh tab's page load opens main once (first tab, and the first tab after main rotated). The rule now counts the agent's opens and lists main opens separately; the run above is the rerun.
+
+## Engine record (fake OMO) per step
+- t21-desktop-1440-happy: new open_session ["main","agent"] new prompts 0; agents after [{"name":"면접관","stale":false,"staleReason":null},{"name":"분석가","stale":false,"staleReason":null}]
+- t21-mobile-390-happy: new open_session ["agent"] new prompts 0; agents after [{"name":"면접관","stale":false,"staleReason":null},{"name":"분석가","stale":false,"staleReason":null}]
+- t21-desktop-1440-header: new open_session ["agent"] new prompts 0; agents after [{"name":"면접관","stale":false,"staleReason":null},{"name":"분석가","stale":false,"staleReason":null}]
+- t21-desktop-1440-mismatch: new open_session ["main","agent"] new prompts 0; agents after [{"name":"면접관","stale":false,"staleReason":null},{"name":"분석가","stale":true,"staleReason":"unknown"}]
+- t21-desktop-1440-turn-running: new open_session [] new prompts 1; agents after [{"name":"면접관","stale":true,"staleReason":null},{"name":"분석가","stale":true,"staleReason":"unknown"}]
+- t21-desktop-1440-open-failed: new open_session ["agent"] new prompts 0; agents after [{"name":"면접관","stale":true,"staleReason":null},{"name":"분석가","stale":false,"staleReason":null}]
+Engine checks: {"happyDesktopOneOpenNoMessage":true,"happyMobileOneOpenNoMessage":true,"headerOneAgentOpenNoMainOpen":true,"mismatchOneOpen":true,"turnRunningNoOpen":true,"openFailedOneRefusedAgentOpen":true,"turnRunningNoAgentOpen":true,"staleAfterHappy":true}
+- happy (desktop, mobile) and header: exactly one new agent open_session for that conversation and 0 prompts (no user message); GET /api/agents stale false afterwards.
+- turn_running: 0 agent opens (the rotation was held); the 1 prompt is the step's own chat message that starts the turn.
+- open_failed: the one agent open_session is the refused open (engine double rejectOpen).
+- header in main: the main rotation happened (session.rotated for main seen by the driver's socket: true) with no main open from it.
+
+## Captures (PNG, git-ignored)
+- task-21-desktop-1440-unchanged.png: 저장 without a change -> 바뀐 정의가 없습니다. and no 지금 적용 button.
+- task-21-desktop-1440-apply-offered.png: changed save of the stale agent -> green 저장했습니다. 열린 세션은 이전 정의를 씁니다. with the ↻ 지금 적용 button on the same row (warning style); header shows ↻ 새 세션으로 적용.
+- task-21-desktop-1440-applied.png: after 확인 -> 새 세션에 적용했습니다 (ok), button gone, header stale status gone, plain 새 세션.
+- task-21-mobile-390-apply-offered.png / task-21-mobile-390-applied.png: same on 390x844; button 44 px tall, no horizontal overflow.
+- task-21-desktop-1440-header-applied.png: step 4 - header ↻ 새 세션으로 적용 in the stale agent conversation opens the new session at once; status cleared without a message.
+- task-21-desktop-1440-mismatch.png: engine reports another applied sha -> 새 세션을 열었지만 저장한 정의와 다릅니다. 다시 저장한 뒤 적용하세요. (error), button gone.
+- task-21-desktop-1440-turn-running.png: a running turn -> 답하는 중이라 지금 적용하지 못했습니다. 답이 끝난 뒤 다시 누르세요. (error), button stays.
+- task-21-desktop-1440-open-failed.png: engine refuses the open -> 새 세션을 열지 못했습니다. 다음 메시지를 보낼 때 바뀐 정의로 열립니다. (error), button gone.
+Not captured: 적용을 확인하지 못했습니다 (30 s without an answer) - the fixture has no way to drop the gateway's answer; covered by the web unit test (timer fired before any decisive event).
+
+## Adversarial classes
+- malformed input: server open other than true -> invalid_open (contract, todo 21 server part); web sends only open:true.
+- cancel/resume: 취소 on the question sends nothing (desktop step check).
+- stale state: unchanged save shows no button; the button hides when the agent stops being stale (unit) and after success/mismatch/open-failed.
+- repeated interruptions: the button is disabled while one request waits (unit: disabled false only after the outcome); turn_running keeps it to press again.
+- misleading success output: success only when agent.applied after session.rotated carries the saved sha (mismatch capture shows the error line).
+- hung commands: 30 s bound (APPLY_WAIT_MS) -> unconfirmed line (unit).
+- prompt injection, dirty worktree, flaky tests: n/a - no model text or file input is involved; the worktree had only the intended changes; no fixed sleeps (QA waits on DOM/engine signals with bounds).
+
+## CHECK results
+### t21-desktop-1440-happy (ok=true, 3540 ms)
+- PASS viewport
+- PASS before: the open agent session applied the current definition (no stale status)
+- PASS unchanged save: line 바뀐 정의가 없습니다. and no 지금 적용 button
+- PASS changed save of the stale agent: 지금 적용 beside the save line, highlighted, enabled, no overflow
+- PASS header says the definition changed
+- PASS cancel: the same question as the header stale confirm, nothing changes
+- PASS apply: success line 새 세션에 적용했습니다 (ok), button gone, header stale status cleared and the new-session button plain
+- PASS no user message was sent
+
+### t21-mobile-390-happy (ok=true, 2728 ms)
+- PASS viewport
+- PASS phone: 지금 적용 shows after the changed save, at least 44 px tall, no horizontal overflow
+- PASS phone: success line and the button gone, no user message
+
+### t21-desktop-1440-header (ok=true, 2099 ms)
+- PASS viewport
+- PASS header 새 세션으로 적용 in the stale agent conversation: the stale status clears with no message sent
+- PASS main: the plain new-session question
+
+### t21-desktop-1440-mismatch (ok=true, 2443 ms)
+- PASS viewport
+- PASS mismatch: 지금 적용 offered after the changed save
+- PASS mismatch: the status line says it in the error style; button is gone
+
+### t21-desktop-1440-turn-running (ok=true, 2746 ms)
+- PASS viewport
+- PASS turn-running: 지금 적용 offered after the changed save
+- PASS turn-running: the status line says it in the error style; button stays to press again
+
+### t21-desktop-1440-open-failed (ok=true, 2477 ms)
+- PASS viewport
+- PASS open-failed: 지금 적용 offered after the changed save
+- PASS open-failed: the status line says it in the error style; button is gone
+
+Cleanup: gateway exited, engine double stopped, temp home removed (driver finally); every Aside tab closed in its step.

@@ -80,6 +80,13 @@ async function source(req: Request): Promise<string> {
 	return value.source;
 }
 
+/** The text the editor holds, for POST /api/agents/preview: a text up to the draft size; a save's own limit is reported in the answer. */
+function previewSource(value: unknown): string {
+	if (!object(value) || typeof value.source !== "string") throw new AgentApiError(400, "source_required");
+	if (Buffer.byteLength(value.source) > DRAFT_MAX_BYTES) throw new AgentApiError(413, "too_large");
+	return value.source;
+}
+
 /** Only metadata leaves list endpoints; definition text is returned by the detail endpoint. */
 export class AgentApi {
 	private readonly deleting = new Set<string>();
@@ -108,11 +115,15 @@ export class AgentApi {
 		};
 	}
 
-	/** The definition text, the merged result and the field registry the editor draws its widgets from. */
+	/**
+	 * The definition text, the merged result, the shared layer as this gateway parsed it (`defaultsFields`: what the merge applied
+	 * under the agent's own values, which the editor reads instead of parsing defaults.md itself) and the field registry.
+	 */
 	private detail(id: string) {
 		const definition = this.files.read(id);
+		const defaults = this.files.readDefaults();
 		return { ...this.summary(id, definition), source: serializeAgentDefinition(definition),
-			...mergeAgentDefinition(definition, this.files.readDefaults()), registry: registryMetadata(), lastDaily: this.lastDaily(id) };
+			...mergeAgentDefinition(definition, defaults), defaultsFields: defaults?.fields ?? {}, registry: registryMetadata(), lastDaily: this.lastDaily(id) };
 	}
 
 	/** The date of the newest notes/daily/YYYY-MM-DD.md, or null; a linked folder or note does not count. */
@@ -129,8 +140,25 @@ export class AgentApi {
 		return dates.at(-1)?.slice(0, 10) ?? null;
 	}
 
+	/**
+	 * The editor's current text evaluated exactly as a save reads it back (agent-ux todo 12): schema 1 filled in, parsed and
+	 * validated by this gateway's parser, merged with the current defaults.md; nothing is written. Text a save would refuse
+	 * answers `valid: false` with the save's field-level code, so the editor shows no guess for it.
+	 */
+	private preview(source: string) {
+		try {
+			const merged = mergeAgentDefinition(this.files.parse(source), this.files.readDefaults());
+			return { valid: true, fields: merged.fields, origins: merged.origins };
+		} catch (error) {
+			if (error instanceof AgentDefinitionError) return { valid: false, error: "invalid_agent_definition", field: error.field };
+			throw error;
+		}
+	}
+
+	/** defaults.md as text (what the defaults editor edits) and as this gateway parsed it (`fields`: the layer the create screen reads under a new agent's values). */
 	private defaults() {
-		return { source: this.files.readDefaults()?.source ?? "---\n{}\n---\n", registry: registryMetadata() };
+		const defaults = this.files.readDefaults();
+		return { source: defaults?.source ?? "---\n{}\n---\n", fields: defaults?.fields ?? {}, registry: registryMetadata() };
 	}
 
 	private list() {
@@ -259,6 +287,12 @@ export class AgentApi {
 		return true;
 	}
 
+	/** An id whose draft was archived (created into an agent or discarded) is closed: a late save must not bring it back. */
+	private draftClosed(id: string): boolean {
+		const trash = this.path([".drafts-trash"]);
+		return existsSync(trash) && readdirSync(trash).some((name) => name.endsWith(`-${id}.json`));
+	}
+
 	private drafts() {
 		const folder = this.path([".drafts"]);
 		if (!existsSync(folder)) return [];
@@ -288,6 +322,8 @@ export class AgentApi {
 		if (req.method !== "PUT") throw new AgentApiError(405, "method_not_allowed");
 		if (Number(req.headers.get("content-length")) > DRAFT_MAX_BYTES * 4 + 65536) throw new AgentApiError(413, "too_large");
 		const body = draftBody(await req.json());
+		// Checked right before the write (no await between): a create or discard that archived the draft meanwhile wins.
+		if (!existsSync(file) && this.draftClosed(id)) throw new AgentApiError(409, "draft_closed");
 		const draft = { id, name: draftName(body.source), ...body, updatedAt: this.timestamp() };
 		mkdirSync(this.path([".drafts"]), { recursive: true });
 		writeFileSync(file, JSON.stringify(draft));
@@ -295,12 +331,13 @@ export class AgentApi {
 	}
 
 	private tree(id: string) {
-		const entries: { path: string; type: "file" | "directory"; size: number; area: KnowledgeArea }[] = [];
+		const entries: { path: string; type: "file" | "directory"; size: number; area: KnowledgeArea; modifiedAt: string | null }[] = [];
 		const walk = (parts: readonly string[]) => {
 			for (const name of readdirSync(this.path([id, "knowledge", ...parts]))) {
 				const stat = lstatSync(this.path([id, "knowledge", ...parts, name]));
 				if (!stat.isFile() && !stat.isDirectory()) throw new AgentApiError(400, "unsupported_file");
-				entries.push({ path: [...parts, name].join("/"), type: stat.isDirectory() ? "directory" : "file", size: stat.isFile() ? stat.size : 0, area: knowledgeArea([...parts, name]) });
+				// The modified time rides along for the editor's outputs list (agent-ux todo 17); a folder has none.
+				entries.push({ path: [...parts, name].join("/"), type: stat.isDirectory() ? "directory" : "file", size: stat.isFile() ? stat.size : 0, area: knowledgeArea([...parts, name]), modifiedAt: stat.isFile() ? stat.mtime.toISOString() : null });
 				if (stat.isDirectory()) walk([...parts, name]);
 			}
 		};
@@ -347,6 +384,11 @@ export class AgentApi {
 				this.hub.createConversation(String(definition.fields.name), id);
 				if (fromDraft !== null) this.archiveDraft(fromDraft);
 				return new Response((await this.changed(id)).body, { status: 201, headers: { "Content-Type": "application/json" } });
+			}
+			if (path === "/api/agents/preview") {
+				if (req.method !== "POST") throw new AgentApiError(405, "method_not_allowed");
+				if (Number(req.headers.get("content-length")) > DRAFT_MAX_BYTES * 4 + 65536) throw new AgentApiError(413, "too_large");
+				return Response.json(this.preview(previewSource(await req.json())));
 			}
 			if (path === "/api/agents/drafts") {
 				if (req.method !== "GET") throw new AgentApiError(405, "method_not_allowed");
