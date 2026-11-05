@@ -358,6 +358,7 @@ const work = new WorkRouter(store, omo, {
 	onUnbound(owner) {
 		hub.releaseScopedUiOwner(owner);
 	},
+	onInstructionQueued: (owner) => hub.releaseScopedQuestions(owner),
 	onUiEvent(owner, event) {
 		if (hub.handleScopedNativeEvidence(owner, event)) return;
 		if (event.type === "question_resolved") hub.handleScopedQuestionResolution(owner, event);

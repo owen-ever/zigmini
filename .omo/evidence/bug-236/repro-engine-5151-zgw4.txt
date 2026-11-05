@@ -1,0 +1,12 @@
+# Bug 236 reproduction, engine 5.1.51-zgw.4 (contract harness, fake model), 2026-11-05 KST
+# command: env -i ... bun run heavy test -- bun test <scratch repro contract test>
+$ bun host/heavy-slot.ts run test -- bun test "test/contract/scratch-bug236-repro.contract.test.ts"
+bun test v1.4.2 (744846f84)
+R236_ENTRIES [{"type":"custom","customType":"pending_input_transition"},{"type":"custom","customType":"rpc_client_message_admission"}]
+R236_BEFORE {"waitForAnswer":true,"receipt":{"disposition":"queued","clientInputId":"c236","clientMessageId":"c236","admission":{"clientInputId":"c236","clientMessageId":"c236","durableSessionId":"01a1a76f-e841-7ce1-8738-3036e1e188da","state":"queued","disposition":"queued"}},"isStreaming":true,"ordered":[{"text":"STEER-236-MARKER","mode":"steer","enqueueOrder":1,"queuedId":"q_1","revision":1,"clientInputId":"c236","clientMessageId":"c236"}],"pendingMessageCount":1,"deliveredBeforeAnswer":false}
+R236_USER_EVENTS_WHILE_WAITING 0
+R236_USER_EVENTS_BEFORE_ANSWER_RESOLVED 0
+R236_AFTER {"type":"message_start"}
+(pass) bug 236 repro: steer during a required question [728.66ms]
+ 1 pass
+ 0 fail

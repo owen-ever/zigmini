@@ -14,13 +14,14 @@ import { WorkRouter } from "../../src/work.ts";
 import { within } from "./harness.ts";
 
 // Bug 45: a work session asked a required question (waitForAnswer true, no deadline) and its turn blocked on it. Main
-// then sent that work a new instruction. The router transmits it as a steer prompt (src/work.ts:398), which native OMO
-// queues until the current turn's tool calls finish (senpi docs/rpc.md "steer"), so it cannot reach the worker before
-// the answer. Only the native wire is a fixture; Hub, WorkRouter, OmoClient, Store, the decision service and its HTTP
-// API are real.
+// then sent that work a new instruction. The router transmits it as a steer prompt, which native OMO queues until the
+// current turn's tool calls finish (senpi docs/rpc.md "steer"). Bug 236 (operator decision 2026-11-05): the gateway then
+// ends that question's native wait so the instruction runs, and keeps the question open for a later answer. Only the
+// native wire is a fixture; Hub, WorkRouter, OmoClient, Store, the decision service and its HTTP API are real.
 
 interface Fixture {
 	readonly store: Store;
+	readonly router: WorkRouter;
 	readonly workId: string;
 	readonly frames: OmoEvent[];
 	push(event: OmoEvent): Promise<void>;
@@ -119,6 +120,7 @@ async function withGateway(name: string, body: (f: Fixture) => Promise<void>): P
 			if (hub.bindScopedUiOwner(owner)) hub.syncScopedQuestions(owner, pendingQuestions as never);
 		},
 		onUnbound: (owner) => hub.releaseScopedUiOwner(owner),
+		onInstructionQueued: (owner) => hub.releaseScopedQuestions(owner),
 		onUiEvent(owner, event) {
 			if (hub.handleScopedNativeEvidence(owner, event)) return;
 			if (event.type === "question_resolved") hub.handleScopedQuestionResolution(owner, event);
@@ -168,7 +170,7 @@ async function withGateway(name: string, body: (f: Fixture) => Promise<void>): P
 		await sent("start prompt", (frame) => frame.type === "prompt" && frame.clientInputId === start.id);
 		await until("start accepted", () => store.getWorkCommand(start.id)?.delivery === "accepted");
 		await body({
-			store, workId: created.id, frames, sent, until,
+			store, router: work, workId: created.id, frames, sent, until,
 			async push(event) {
 				const seen = once(received, "frame", { signal: AbortSignal.timeout(2000) });
 				socket.send(JSON.stringify(event));
@@ -240,18 +242,46 @@ async function answerAndReceive(f: Fixture, requestId: string): Promise<void> {
 	expect(f.store.getDecision(current.id)).toMatchObject({ status: "delivered", reason: "question_receipt" });
 }
 
-test("a required work question stays answerable while main's instruction queues behind its blocked turn", async () => {
+const released = (requestId: string) => (frame: OmoEvent) => frame.type === "extension_ui_response" && frame.id === requestId &&
+	typeof frame.comment === "string" && frame.comment.startsWith("ZGW_QUESTION_OPEN ");
+
+test("main's instruction queued behind a required work question ends its native wait; the question stays open and its late answer reaches the work", async () => {
 	await withGateway("blocked-work-question", async (f) => {
 		await f.push(question("blocked"));
 		const id = decisionFor(f, "blocked").id;
 		expect(await detail(f, id)).toMatchObject({ status: "pending", bindingState: "live", deadlineAt: null, allowedActions: ["answer"] });
 
 		await f.instruct("make the card smaller");
+		const release = await f.sent("question wait released", released("blocked"));
+		expect(release).toMatchObject({ sessionId: WORK_SESSION, answers: {} });
+		await f.push({ type: "question_resolved", sessionId: WORK_SESSION, id: "blocked", outcome: "comment-submitted", answers: {}, comment: release.comment, unanswered: ["install"] });
 		const waiting = await detail(f, id);
-		console.log(`BLOCKED_WORK_QUESTION ${JSON.stringify({ decision: id, status: waiting.status, reason: waiting.reason, allowed: waiting.allowedActions })}`);
-		expect(waiting).toMatchObject({ status: "pending", bindingState: "live", allowedActions: ["answer"] });
+		console.log(`BLOCKED_WORK_QUESTION ${JSON.stringify({ decision: id, status: waiting.status, bindingState: waiting.bindingState, reason: waiting.reason, allowed: waiting.allowedActions })}`);
+		expect(waiting).toMatchObject({ status: "pending", bindingState: "closed", reason: "instruction_released", allowedActions: ["resume", "recheck"] });
 
-		await answerAndReceive(f, "blocked");
+		const commandsBefore = f.store.listWorkCommands(f.workId).length;
+		const answers = { install: { selected: ["Yes"] } };
+		const resumed = await post(f, waiting, { mode: "resume", response: { answers } });
+		expect(resumed.status).toBe(200);
+		const created = f.store.listWorkCommands(f.workId).slice(commandsBefore);
+		expect(created).toHaveLength(1);
+		expect(created[0]).toMatchObject({ kind: "instruct", payload: { decision_id: id, decision_operation: "answer", response: { answers } } });
+		await f.sent("answer command prompt", (frame) => frame.type === "prompt" && frame.clientInputId === created[0]!.id);
+		expect(f.frames.filter((frame) => frame.type === "extension_ui_response" && frame.id === "blocked")).toHaveLength(1);
+	});
+}, 20_000);
+
+test("a watcher status request queued behind a required work question does not end its wait", async () => {
+	await withGateway("blocked-work-status", async (f) => {
+		await f.push(question("status"));
+		const id = decisionFor(f, "status").id;
+		const command = f.router.requestStatus(f.workId, JSON.stringify(["watcher", crypto.randomUUID()]), "report your status");
+		if (!command) throw new Error("status_request_not_created");
+		await f.sent("status prompt", (frame) => frame.type === "prompt" && frame.clientInputId === command.id);
+		await f.until("status accepted", () => f.store.getWorkCommand(command.id)?.delivery === "accepted");
+		expect(f.frames.filter((frame) => frame.type === "extension_ui_response" && frame.id === "status")).toEqual([]);
+		expect(await detail(f, id)).toMatchObject({ status: "pending", bindingState: "live", allowedActions: ["answer"] });
+		await answerAndReceive(f, "status");
 	});
 }, 20_000);
 
@@ -259,10 +289,12 @@ test("recheck of a pending required work question is settled by the gateway, not
 	await withGateway("blocked-work-recheck", async (f) => {
 		await f.push(question("recheck"));
 		const id = decisionFor(f, "recheck").id;
-		await f.instruct("a newer instruction");
 		// The binding became unknown (as after an owner reconnect) although the native wait is still pending.
 		const before = f.store.getDecision(id)!;
 		f.store.setDecisionBinding(id, before.revision, { state: "unknown", reason: "owner_disconnected" });
+		// An unknown binding is not a confirmed live wait, so a newer instruction does not end it.
+		await f.instruct("a newer instruction");
+		expect(f.frames.filter((frame) => frame.type === "extension_ui_response" && frame.id === "recheck")).toEqual([]);
 		const stale = await detail(f, id);
 		expect(stale.allowedActions).toEqual(["recheck"]);
 		const commandsBefore = f.store.listWorkCommands(f.workId).length;

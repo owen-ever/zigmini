@@ -5,7 +5,7 @@ import { securityDecision, SecurityRuntimeError } from "./security-allow.ts";
 import type { OmoEvent } from "./omo/client.ts";
 import { say, type Text } from "./server-text.ts";
 import type { ActionAnswerData, DecisionAnswerRequest, DecisionInfo, DecisionsPageData, DecisionUpdatedData } from "./protocol.ts";
-import { blockedMainQuestion, blockedQuestion, DecisionStoreError, RESUMABLE_CLOSED, Store, type Decision, type DecisionMethod, type DecisionSubmission, type StoredEvent } from "./store.ts";
+import { blockedMainQuestion, blockedQuestion, DecisionStoreError, INSTRUCTION_RELEASED, releasedWorkQuestion, RESUMABLE_CLOSED, Store, type Decision, type DecisionMethod, type DecisionSubmission, type StoredEvent } from "./store.ts";
 
 export interface DecisionOwner {
 	readonly conv: string;
@@ -311,7 +311,7 @@ export class DecisionService {
 			throw new DecisionStoreError("invalid_decision_answer", decision);
 		}
 		// A main question kept open without its native wait takes a chat-card answer as a resume.
-		const released = decision.bindingState === "closed" && decision.reason === "main_released";
+		const released = (decision.bindingState === "closed" && decision.reason === "main_released") || releasedWorkQuestion(decision);
 		if (!supplied && !released && (decision.bindingState !== "live" || !this.ports.liveBinding(decision))) return false;
 		const response: Record<string, unknown> = {};
 		if (data.cancel !== undefined) {
@@ -383,6 +383,20 @@ export class DecisionService {
 		const decision = this.required(id);
 		if (!blockedMainQuestion(decision) || decision.status !== "pending" || decision.submissionId !== null) return false;
 		this.store.setDecisionBinding(decision.id, decision.revision, { state: "closed", reason: "main_released" });
+		this.refresh();
+		return true;
+	}
+
+	/**
+	 * Bug 236 (operator decision 2026-11-05): a newer instruction was queued behind a work's turn that waits on this
+	 * required question. The work's native wait ends so the instruction runs; the question stays open in the inbox and its
+	 * answer reaches the work later as a follow-up command. True when the caller must now end the native wait.
+	 */
+	releaseWorkWait(id: string): boolean {
+		if (this.stopped) return false;
+		const decision = this.required(id);
+		if (decision.workId === null || !blockedQuestion(decision) || decision.status !== "pending" || decision.submissionId !== null) return false;
+		this.store.setDecisionBinding(decision.id, decision.revision, { state: "closed", reason: INSTRUCTION_RELEASED });
 		this.refresh();
 		return true;
 	}
