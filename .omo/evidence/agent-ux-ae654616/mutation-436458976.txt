@@ -1,0 +1,12 @@
+# agent-ux-ae654616 - agent-web mutation pair after the todo 18 fix (create-screen uploads and draft files bound to their create request)
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1200 bun run test:mutation agent-web
+
+Run 1 (new random seed): seed=436458976 sample=24 candidates=437 killed=22/24 ms=1890
+  survivors (both in file-row regions the sample hit, outside this fix):
+  - web/agents.js#equality-flip#0#label: e.type === "directory" ? t("agents.file.folder") : formatBytes(typeof e.size === "number" ? e.size : null), - fileRows(): a folder row must be labelled as a folder and a file row with its size
+  - web/agents.js#equality-flip#2#size: typeof e.size === "number" ? e.size : 0, label: formatBytes(typeof e.size === "number" ? e.size : null), deletedAt: typeof e.deletedAt === "string" ? e.deletedAt : null, - fileTrashRows(): the deletion time must be the entry's string, else null
+  closed by: test/unit/agent-web.guards.ts - the todo 15 area guard now checks [type, label] of the source folder and a file; the todo 16 trash guard now checks deletedAt beside size and label. No EQUIVALENT entry added.
+  evidence: .omo/evidence/mutation/2026-11-05T112333.910Z-agent-web-seed436458976.json
+Run 2 (replay, ZGW_MUTATION_SEED=436458976, same sample): killed=24/24 ms=1763 survivors=0
+  evidence: .omo/evidence/mutation/2026-11-05T112415.566Z-agent-web-seed436458976.json
+Excluded (equivalent) mutants: none.

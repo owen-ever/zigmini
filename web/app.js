@@ -4682,9 +4682,9 @@ const agentEls = {
 // agent-ux todo 14) and `uploading` the ids whose runner is active: a queue keeps going out when another editor opens and a
 // second editor's queue starts at once (review fix B1); `lastDaily` is the open agent's newest daily note date from its detail
 // (todo 15); `fileTrash` its deleted files, `fileConfirm` the path whose in-row delete confirmation is open and `fileTrashOpen`
-// the disclosure state (todo 16); `pendingUploads` are the files picked on the create screen, kept in the browser until the
-// agent exists (todo 18).
-const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], preview: { status: "loading", fields: null, seq: 0, pending: false }, uploads: new Map(), uploading: new Set(), lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false, pendingUploads: [] };
+// the disclosure state (todo 16). The files picked on a create screen live on that screen's editor state (`pendingUploads`,
+// todo 18 fix): the create request and the draft autosave take them from the state they were given, never from another screen.
+const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], preview: { status: "loading", fields: null, seq: 0, pending: false }, uploads: new Map(), uploading: new Set(), lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false };
 // The create screen's autosave (todo 11): one PUT per quiet period with the latest editor state, one request on the wire at a time.
 const draftAutosave = createDraftAutosave(saveDraft);
 // The capability preview (todo 12): the gateway evaluates the editor's current text; the same controller keeps one request on the wire and sends the latest state after it.
@@ -4795,8 +4795,9 @@ async function saveDraft(state) {
 	const current = () => agentView.editor?.draftId === state.draftId;
 	if (current()) setDraftStatus(t("agents.draft.saving"), "");
 	try {
-		// The draft lists the queued files by name and size (todo 18); a reopened draft keeps the names it had until new files are picked.
-		const files = agentView.pendingUploads.length > 0 ? draftFileList(agentView.pendingUploads) : state.draftFiles ?? [];
+		// The draft lists the queued files of the state being saved by name and size (todo 18): a deferred state still carries its own
+		// files once another screen is open; a reopened draft keeps the names it had until new files are picked.
+		const files = state.pendingUploads?.length ? draftFileList(state.pendingUploads) : state.draftFiles ?? [];
 		await agentApi(draftRequest(state, files));
 		if (current()) setDraftStatus(t("agents.draft.saved", { time: new Date().toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit" }) }), "ok");
 	} catch (error) {
@@ -5049,9 +5050,8 @@ async function showAgentView(view, target = null, draft = null) {
 			if (load !== agentView.load) return;
 			// A reopened draft brings its text and id (todo 11); a fresh create screen makes a new id. defaults.md rides along as the
 			// gateway parsed it (`fields`), the shared layer under the agent's own values that the can/cannot box and the rows read (todo 12 fix 2).
-			agentView.editor = { ...editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId(), defaultsFields: defaults.fields }, "new"), draftFiles: Array.isArray(draft?.files) ? draft.files : [] };
+			agentView.editor = { ...editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId(), defaultsFields: defaults.fields }, "new"), draftFiles: Array.isArray(draft?.files) ? draft.files : [], pendingUploads: [] };
 			agentView.files = [];
-			agentView.pendingUploads = [];
 			agentView.lastDaily = null;
 			agentView.fileTrash = [];
 			agentView.fileConfirm = null;
@@ -5512,14 +5512,17 @@ function renderAgentFiles(id) {
  */
 function renderNewAgentFiles() {
 	const section = peSection(t("agents.area.source"), t("agents.newFiles.note"));
-	section.append(renderUploadZone({ id: "pe-new-upload", label: t("agents.sourceFile.label"), rows: agentView.pendingUploads, onFiles: queueNewAgentFiles }));
+	section.append(renderUploadZone({ id: "pe-new-upload", label: t("agents.sourceFile.label"), rows: agentView.editor?.pendingUploads ?? [], onFiles: queueNewAgentFiles }));
 	return section;
 }
 
+/** The picked files join the create screen's own queue, on its editor state, and the draft autosave gets that state (todo 18 fix). */
 function queueNewAgentFiles(files) {
-	agentView.pendingUploads = [...agentView.pendingUploads, ...queuedUploadRows(files)];
-	redrawUploadRows("pe-new-upload", agentView.pendingUploads, null);
-	if (agentView.editor?.kind === "new" && agentView.editor.draftId) draftAutosave.touch(agentView.editor);
+	const editor = agentView.editor;
+	if (editor?.kind !== "new") return;
+	agentView.editor = { ...editor, pendingUploads: [...(editor.pendingUploads ?? []), ...queuedUploadRows(files)] };
+	redrawUploadRows("pe-new-upload", agentView.editor.pendingUploads, null);
+	if (agentView.editor.draftId) draftAutosave.touch(agentView.editor);
 }
 
 /** The file section drawn again in place after a file action (the rest of the form, and what is typed in it, stays). */
@@ -6300,19 +6303,20 @@ async function saveAgentEditor() {
 		receiveAgentUpdate(body);
 		if (editor.kind === "new") {
 			agentView.drafts = agentView.drafts.filter((draft) => draft.id !== editor.draftId);
-			// Files picked on the create screen (todo 18) go out only now, after the definition exists: the dialog moves to the
-			// new agent's editor, whose zone shows the queue's progress. Without queued files the dialog closes as before.
-			const queued = uploadsAfterCreate(body, agentView.pendingUploads);
+			// The files picked on the create screen that sent this request (captured with its editor state, todo 18) go out only now,
+			// after the definition exists, into the created agent's own queue - never another screen's files (T18-B1). While that screen
+			// is still the open one, the dialog moves to the new agent's editor, whose zone shows the progress, or closes when nothing
+			// was picked; a screen that was closed or replaced meanwhile is left alone and the uploads run behind it (review fix B1).
+			const queued = uploadsAfterCreate(body, editor.pendingUploads);
+			const stillOpen = agentView.open && agentView.editor?.kind === "new" && agentView.editor.draftId === editor.draftId;
 			systemLine(t("agents.created.line", { name: body.name }));
 			if (!queued) {
-				closeAgents();
+				if (stillOpen) closeAgents();
 				return;
 			}
-			agentView.pendingUploads = [];
-			await showAgentView("editor", queued.id);
-			// The queue is the new agent's own: it runs even when the dialog moved on meanwhile (review fix B1).
+			if (stillOpen) await showAgentView("editor", queued.id);
 			setUploadQueue(queued.id, queued.rows);
-			showAgentStatus(t("agents.created.uploading", { name: body.name, count: queued.rows.filter((row) => row.status === "waiting").length }), "ok");
+			if (stillOpen) showAgentStatus(t("agents.created.uploading", { name: body.name, count: queued.rows.filter((row) => row.status === "waiting").length }), "ok");
 			void runAgentUploads(queued.id);
 			return;
 		}

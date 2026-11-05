@@ -824,19 +824,25 @@ function cryptoRandom() {
  * `save` is called once with that state. A save that returns a promise holds the wire until it settles: a state whose
  * quiet period ends meanwhile waits and goes out after the answer (never two requests at once, so an older answer cannot
  * land after a newer one), and a change meanwhile supersedes it and restarts the quiet period. `flush()` saves a pending
- * state at once (or queues it behind the wire); `stop()` drops what waits and resolves once the wire is clear; `idle`
- * resolves the same way without dropping anything. The scheduler is injected so tests count calls exactly.
+ * state at once, or behind the wire: a flushed state goes out whatever is touched afterwards (the screen that owned it is
+ * closing, and a later screen's states are its own - todo 18 fix). `stop()` drops what waits and resolves once the wire is
+ * clear; `idle` resolves the same way without dropping anything. The scheduler is injected so tests count calls exactly.
  */
 export function createDraftAutosave(save, { delayMs = DRAFT_DELAY_MS, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (handle) => clearTimeout(handle) } = {}) {
 	let handle = null;
 	let latest = null;
 	let queued = false;
 	let inflight = null;
+	const flushed = [];
 	const send = (state) => {
 		const result = save(state);
 		if (typeof result?.then !== "function") return;
 		inflight = Promise.resolve(result).then(() => undefined, () => undefined).then(() => {
 			inflight = null;
+			if (flushed.length > 0) {
+				send(flushed.shift());
+				return;
+			}
 			if (!queued) return;
 			queued = false;
 			const next = latest;
@@ -865,7 +871,12 @@ export function createDraftAutosave(save, { delayMs = DRAFT_DELAY_MS, setTimer =
 		flush() {
 			if (handle === null) return false;
 			clearTimer(handle);
-			fire();
+			handle = null;
+			const state = latest;
+			latest = null;
+			queued = false;
+			if (inflight !== null) flushed.push(state);
+			else send(state);
 			return true;
 		},
 		stop() {
@@ -875,7 +886,7 @@ export function createDraftAutosave(save, { delayMs = DRAFT_DELAY_MS, setTimer =
 			queued = false;
 			return inflight ?? Promise.resolve();
 		},
-		get pending() { return handle !== null || queued; },
+		get pending() { return handle !== null || queued || flushed.length > 0; },
 		get idle() { return inflight ?? Promise.resolve(); },
 	};
 }

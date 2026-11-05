@@ -372,6 +372,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(states(), ["A", "B", "C", "D", "F", "G", "H"]);
 		wire[6]!.resolve();
 		await autosave.idle;
+		// A state flushed while a request is on the wire goes out after it even when another state is touched meanwhile (todo 18 fix, T18-B2):
+		// the screen that flushed it is gone, and the next screen's state is its own and waits for its own quiet period.
+		autosave.touch("I");
+		fire();
+		autosave.touch("J");
+		strictEqual(autosave.flush(), true);
+		autosave.touch("K");
+		strictEqual(autosave.pending, true);
+		wire[7]!.resolve();
+		await autosave.idle;
+		deepStrictEqual(states(), ["A", "B", "C", "D", "F", "G", "H", "I", "J"]);
+		wire[8]!.resolve();
+		await autosave.idle;
+		deepStrictEqual(states(), ["A", "B", "C", "D", "F", "G", "H", "I", "J"]);
+		fire();
+		deepStrictEqual(states(), ["A", "B", "C", "D", "F", "G", "H", "I", "J", "K"]);
+		wire[9]!.resolve();
+		await autosave.idle;
+		strictEqual(autosave.pending, false);
+		wire[6]!.resolve();
+		await autosave.idle;
 		strictEqual(autosave.pending, false);
 	} },
 	{ name: "web-research-moves-between-can-and-cannot-with-the-switch-and-no-skills-is-said-so", run: ({ agents: m }) => {
@@ -499,6 +520,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(areas.outputs.map((row) => row.path), ["outputs/r.md"]);
 		deepStrictEqual(areas.notes.map((row) => `${row.path}@${row.depth}`), ["MEMORY.md@0", "notes/daily@0", "notes/daily/d.md@1"]);
 		deepStrictEqual(rows.map((row) => row.area), ["memory", "notes", "notes", "notes", "other", "outputs", "outputs", "source", "source", "source", "source", "other"]);
+		// A folder row is labelled as a folder and a file row with its size (mutation seed 436458976).
+		deepStrictEqual(rows.filter((row) => row.path === "source" || row.path === "source/a.txt").map((row) => [row.type, row.label]), [["directory", "폴더"], ["file", "1B"]]);
 		deepStrictEqual(m.fileAreas([]), { source: [], outputs: [], notes: [] });
 		strictEqual(m.uploadedLine([{ name: "a", savedName: "a", size: 1 }]), "올렸습니다: a. 에이전트가 바로 씁니다(새 세션 필요 없음).");
 		strictEqual(m.uploadedLine([{ name: "a", savedName: "a (2)", size: 1 }, { name: "b", savedName: "b", size: 1 }]), "2개 파일을 올렸습니다. 에이전트가 바로 씁니다(새 세션 필요 없음). 같은 이름이 있어 a (2)로 저장했습니다.");
@@ -524,8 +547,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.fileDeleteRequest("abcdef01", "source/a.txt"), { method: "POST", path: "/api/agents/abcdef01/files/delete", headers: { "content-type": "application/json" }, body: '{"path":"source/a.txt"}' });
 		deepStrictEqual(m.fileRestoreRequest("abcdef01", "a/b"), { method: "POST", path: "/api/agents/abcdef01/files/trash/a%2Fb/restore" });
 		deepStrictEqual(m.fileTrashRows([{ entry: "e", path: "source/a.txt", size: 1, deletedAt: "2026-11-05T00:00:00.000Z" }, { path: "x" }]).map((row) => [row.entry, row.name, row.area]), [["e", "a.txt", "source"]]);
-		// The archived row's size is the entry's number, and 0 when the entry carries none or a non-number (mutation seed 930567574).
-		deepStrictEqual(m.fileTrashRows([{ entry: "e", path: "source/a.txt", size: 5 }, { entry: "f", path: "outputs/b.md", size: "5" }, { entry: "g", path: "outputs/c.md" }]).map((row) => [row.size, row.label]), [[5, "5B"], [0, "크기 알 수 없음"], [0, "크기 알 수 없음"]]);
+		// The archived row's size is the entry's number (0 when the entry carries none or a non-number) and its deletion time the entry's string, else null (mutation seeds 930567574, 436458976).
+		deepStrictEqual(m.fileTrashRows([{ entry: "e", path: "source/a.txt", size: 5, deletedAt: "2026-11-05T00:00:00.000Z" }, { entry: "f", path: "outputs/b.md", size: "5", deletedAt: 7 }, { entry: "g", path: "outputs/c.md" }]).map((row) => [row.size, row.label, row.deletedAt]), [[5, "5B", "2026-11-05T00:00:00.000Z"], [0, "크기 알 수 없음", null], [0, "크기 알 수 없음", null]]);
 		strictEqual(m.fileTrashLabel(3), "삭제한 파일 (3)");
 	} },
 	{ name: "queued-create-screen-files-are-never-the-next-upload-until-the-create-answer-carries-an-id", run: ({ agents: m }) => {

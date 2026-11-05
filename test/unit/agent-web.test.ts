@@ -280,7 +280,7 @@ test("agent-ux todo 11: the create screen autosaves a draft through a trailing d
 	expect(appFunction(app, "renderAgentEditor")).toContain('rawArea.addEventListener("input", () => commitEditor(setUnknownRaw(agentView.editor, rawArea.value)));');
 	expect(app).toContain("const draftAutosave = createDraftAutosave(saveDraft);");
 	// agent-ux todo 18: the queue's names and sizes go to the draft when files were picked; otherwise the reopened draft's own list.
-	expect(appFunction(app, "saveDraft")).toContain("const files = agentView.pendingUploads.length > 0 ? draftFileList(agentView.pendingUploads) : state.draftFiles ?? [];");
+	expect(appFunction(app, "saveDraft")).toContain("const files = state.pendingUploads?.length ? draftFileList(state.pendingUploads) : state.draftFiles ?? [];");
 	expect(appFunction(app, "saveDraft")).toContain("agentApi(draftRequest(state, files))");
 	expect(appFunction(app, "renderAgentList")).toContain('t("agents.draft.open", { count: drafts.length })');
 	expect(appFunction(app, "showAgentView")).toContain('editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId(), defaultsFields: defaults.fields }, "new")');
@@ -366,8 +366,8 @@ test("agent-ux todo 11 fix (gate review B1, B2): one autosave request on the wir
 	const statusEl = { textContent: "", className: "" };
 	const paths: string[] = [];
 	let answer: () => Promise<unknown> = async () => ({});
-	// The create screen's queue (todo 18) is empty here, so the request carries the draft's own file names.
-	const view: { editor: (ReturnType<typeof agents.editorState> & { draftFiles?: unknown }) | null; pendingUploads: unknown[] } = { editor: null, pendingUploads: [] };
+	// No file is picked on this screen (todo 18), so the request carries the draft's own file names; the dialog is open throughout.
+	const view: { open: boolean; editor: (ReturnType<typeof agents.editorState> & { draftFiles?: unknown }) | null } = { open: true, editor: null };
 	const { saveDraft } = appFunctions<{ saveDraft: (state: unknown) => Promise<void> }>(app, ["saveDraft", "setDraftStatus"], {
 		t, agentApi: async (request: { path: string }) => { paths.push(request.path); return answer(); }, draftRequest: agents.draftRequest, draftFileList: agents.draftFileList, uiLocale: () => "ko", agentView: view,
 		document: { getElementById: (id: string) => (id === "pe-draft-status" ? statusEl : null) },
@@ -404,7 +404,8 @@ test("agent-ux todo 11 fix (gate review B1, B2): one autosave request on the wir
 	let release: () => void = () => {};
 	const clear = new Promise<void>((resolve) => { release = resolve; });
 	const named = agents.setField(agents.setField(draftX, "name", "면접관"), "description", "d");
-	const createView = { editor: named, drafts: [{ id: "xxxxxxxxxxxx", name: "면접관", updatedAt: "" }, { id: "zzzzzzzzzzzz", name: null, updatedAt: "" }] };
+	// The dialog stays open on this screen, so the answer without picked files closes it (todo 18 fix: a replaced screen would be left alone).
+	const createView = { open: true, editor: named, drafts: [{ id: "xxxxxxxxxxxx", name: "면접관", updatedAt: "" }, { id: "zzzzzzzzzzzz", name: null, updatedAt: "" }] };
 	const { saveAgentEditor } = appFunctions<{ saveAgentEditor: () => Promise<void> }>(app, ["saveAgentEditor"], {
 		agentView: createView, validateEditor: agents.validateEditor, unchangedSource: agents.unchangedSource, showAgentStatus: () => {}, t, saveRequest: agents.saveRequest,
 		editorState: agents.editorState, receiveAgentUpdate: () => {}, systemLine: () => {}, saveOutcome: agents.saveOutcome, renderAgentEditor: () => {}, saveErrorLine: agents.saveErrorLine,
@@ -1143,9 +1144,10 @@ test("agent-ux todo 18: files picked on the create screen wait in the browser as
 	expect(appFunction(app, "renderAgentEditor")).toContain('if (editor.kind === "new") form.append(renderNewAgentFiles());');
 	expect(appFunction(app, "renderNewAgentFiles")).toContain('renderUploadZone({ id: "pe-new-upload"');
 	expect(appFunction(app, "queueNewAgentFiles")).toContain("queuedUploadRows(files)");
-	expect(appFunction(app, "saveDraft")).toContain("draftFileList(agentView.pendingUploads)");
+	expect(appFunction(app, "saveDraft")).toContain("draftFileList(state.pendingUploads)");
 	const save = appFunction(app, "saveAgentEditor");
-	expect(save).toContain("const queued = uploadsAfterCreate(body, agentView.pendingUploads);");
+	// The queue the answer consumes is the one the create screen that sent the request captured in its state (todo 18 fix, T18-B1).
+	expect(save).toContain("const queued = uploadsAfterCreate(body, editor.pendingUploads);");
 	expect(save).toContain('await showAgentView("editor", queued.id);');
 	expect(save).toContain("void runAgentUploads(queued.id);");
 	expect(save.indexOf("const body = await agentApi(saveRequest(editor));")).toBeLessThan(save.indexOf("uploadsAfterCreate(body"));
@@ -1153,7 +1155,7 @@ test("agent-ux todo 18: files picked on the create screen wait in the browser as
 	const run = async (answer: () => Promise<unknown>) => {
 		const order: string[] = [];
 		const pending = agents.queuedUploadRows([{ name: "a.pdf", size: 10 }]);
-		const view = { editor: agents.setField(agents.setField(agents.editorState({ registry: REGISTRY, draftId: "xxxxxxxxxxxx" }, "new"), "name", "면접관"), "description", "d"), drafts: [], pendingUploads: pending, uploads: new Map<string, { status: string }[]>() };
+		const view = { open: true, editor: { ...agents.setField(agents.setField(agents.editorState({ registry: REGISTRY, draftId: "xxxxxxxxxxxx" }, "new"), "name", "면접관"), "description", "d"), pendingUploads: pending }, drafts: [], uploads: new Map<string, { status: string }[]>() };
 		const { saveAgentEditor } = appFunctions<{ saveAgentEditor: () => Promise<void> }>(app, ["saveAgentEditor", "setUploadQueue"], {
 			agentView: view, validateEditor: agents.validateEditor, unchangedSource: agents.unchangedSource, showAgentStatus: (text: string, kind: string) => { order.push(`status:${kind}`); }, t, saveRequest: agents.saveRequest,
 			editorState: agents.editorState, receiveAgentUpdate: () => {}, systemLine: () => { order.push("line"); }, saveOutcome: agents.saveOutcome, renderAgentEditor: () => {}, saveErrorLine: agents.saveErrorLine,
@@ -1166,14 +1168,141 @@ test("agent-ux todo 18: files picked on the create screen wait in the browser as
 	};
 	const created = await run(async () => ({ id: "abcdef01", name: "면접관", convId: "c1" }));
 	expect(created.order).toEqual(["stop", "POST", "line", "view:editor:abcdef01", "rows", "status:ok", "run:abcdef01"]);
-	expect(created.view.pendingUploads).toEqual([]);
+	expect(created.view.editor.kind).toBe("agent");
 	expect(created.view.uploads.get("abcdef01")?.map((row) => row.status)).toEqual(["waiting"]);
 	const refused = await run(async () => { throw Object.assign(new Error("정의가 올바르지 않습니다"), { code: "invalid_agent_definition", field: "name", status: 400, network: false }); });
 	expect(refused.order).toEqual(["stop", "POST", "status:error"]);
-	expect(refused.view.pendingUploads.map((row) => row.status)).toEqual(["queued"]);
+	expect(refused.view.editor.pendingUploads.map((row) => row.status)).toEqual(["queued"]);
 	expect(refused.view.uploads.size).toBe(0);
 	const css = read("web/style.css");
 	expect(css).toContain(".pe-upload-state.queued::before");
+});
+
+test("agent-ux todo 18 fix (gate review T18-B1): a create answer uploads only the files its own create screen captured - a screen closed and reopened with another file while the request was out keeps its queue, stays the open screen, and never has its file sent to the created agent", async () => {
+	const app = read("web/app.js");
+	const calls: string[] = [];
+	const sent: { path: string; name: string }[] = [];
+	let creating: { resolve: (body: unknown) => void } | null = null;
+	const posted = Promise.withResolvers<void>();
+	const uploaded = Promise.withResolvers<void>();
+	const agentApi = async (request: { method: string; path: string }) => {
+		calls.push(`${request.method} ${request.path}`);
+		if (request.method === "GET" && request.path === agents.DEFAULTS_PATH) return { registry: REGISTRY, fields: {}, source: "" };
+		if (request.method === "POST" && request.path === agents.AGENTS_PATH) return new Promise((resolve) => { creating = { resolve }; posted.resolve(); });
+		if (request.method === "GET" && request.path === `${agents.AGENTS_PATH}/created-a`) return { id: "created-a", name: "A", registry: REGISTRY, source: "---\nname: A\ndescription: a\n---\n", fields: { name: "A", description: "a" }, origins: {} };
+		if (request.method === "GET" && (request.path === agents.filesPath("created-a") || request.path === agents.fileTrashPath("created-a"))) return [];
+		throw new Error(`unexpected ${request.method} ${request.path}`);
+	};
+	type Screen = { kind: string; id?: string; draftId: string | null; pendingUploads: { name: string; status: string }[] };
+	const view = { open: false, view: "list", editor: null as unknown, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], preview: { status: "loading", fields: null, seq: 0, pending: false }, uploads: new Map<string, { name: string; status: string }[]>(), uploading: new Set<string>(), lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false };
+	const screen = () => view.editor as Screen;
+	const els = { el: { hidden: true }, body: { replaceChildren: () => {} }, toggle: { setAttribute: () => {}, focus: () => {} }, manage: { setAttribute: () => {} }, nav: {}, title: { focus: () => {} } };
+	const fns = appFunctions<{ saveAgentEditor: () => Promise<void>; closeAgents: () => void; showAgentView: (view: string, target: string | null) => Promise<void>; queueNewAgentFiles: (files: File[]) => void; uploadQueue: (id: string) => { name: string; status: string }[] }>(
+		app, ["saveAgentEditor", "closeAgents", "showAgentView", "queueNewAgentFiles", "uploadQueue", "setUploadQueue", "runAgentUploads", "setAgentUpload", "retryAgentUpload", "resetPreview"], {
+			agentView: view, agentApi, agentEls: els, t, HTMLElement: class {}, document: { body: {}, contains: () => false, getElementById: () => null },
+			validateEditor: agents.validateEditor, unchangedSource: agents.unchangedSource, saveRequest: agents.saveRequest, editorState: agents.editorState, saveOutcome: agents.saveOutcome, saveErrorLine: agents.saveErrorLine, uploadsAfterCreate: agents.uploadsAfterCreate, queuedUploadRows: agents.queuedUploadRows, newDraftId: agents.newDraftId,
+			nextUpload: agents.nextUpload, retryUpload: agents.retryUpload, sourceUploadPath: agents.sourceUploadPath, filesPath: agents.filesPath, fileTrashPath: agents.fileTrashPath, fileRows: agents.fileRows, fileTrashRows: agents.fileTrashRows, uploadedLine: agents.uploadedLine, AGENTS_PATH: agents.AGENTS_PATH, DEFAULTS_PATH: agents.DEFAULTS_PATH,
+			// The upload transport records what it is handed; the row reaching `done` is the signal that the runner finished with it.
+			uploadWithProgress: async (path: string, file: File) => { sent.push({ path, name: file.name }); return { name: file.name, size: file.size }; },
+			advanceUpload: (rows: Parameters<typeof agents.advanceUpload>[0], key: string, patch: Parameters<typeof agents.advanceUpload>[2]) => { const next = agents.advanceUpload(rows, key, patch); if (patch.status === "done") uploaded.resolve(); return next; },
+			receiveAgentUpdate: () => {}, systemLine: (text: string) => { calls.push(`line ${text}`); }, showAgentStatus: (_text: string, kind: string) => { calls.push(`status:${kind}`); }, renderAgentEditor: () => { calls.push(`render ${screen()?.kind}:${screen()?.id ?? "-"}`); }, redrawUploadRows: () => {},
+			draftAutosave: { touch: () => {}, flush: () => {}, stop: async () => {} }, capabilityPreview: { stop: () => {}, touch: () => {}, flush: () => {} },
+		});
+	// Create screen A with its file; 만들기 sends the create request, which is held.
+	view.open = true;
+	await fns.showAgentView("editor", null);
+	const idA = screen().draftId;
+	view.editor = agents.setField(agents.setField(view.editor as ReturnType<typeof agents.editorState>, "name", "A"), "description", "a");
+	fns.queueNewAgentFiles([new File(["aaaaa"], "A-only.txt")]);
+	expect(screen().pendingUploads.map((row) => `${row.name}=${row.status}`)).toEqual(["A-only.txt=queued"]);
+	const creation = fns.saveAgentEditor();
+	await posted.promise;
+	expect(sent).toEqual([]);
+	// The dialog closes and a new create screen opens with its own file while A's answer is still out (openAgents itself is not under test: the dialog is marked open again).
+	fns.closeAgents();
+	expect(view.open).toBe(false);
+	view.open = true;
+	await fns.showAgentView("editor", null);
+	const idB = screen().draftId;
+	expect(idB).not.toBe(idA);
+	fns.queueNewAgentFiles([new File(["bbbbbb"], "B-only.txt")]);
+	const beforeAnswer = calls.length;
+	creating!.resolve({ id: "created-a", name: "A", convId: "c-a" });
+	await creation;
+	await uploaded.promise;
+	// A's answer: only A-only.txt goes to agent A, behind the dialog; B's screen keeps its queue and stays the open screen, no editor is fetched or drawn.
+	expect(sent).toEqual([{ path: "/api/agents/created-a/source", name: "A-only.txt" }]);
+	expect(fns.uploadQueue("created-a").map((row) => `${row.name}=${row.status}`)).toEqual(["A-only.txt=done"]);
+	expect([screen().kind, screen().draftId, view.open]).toEqual(["new", idB, true]);
+	expect(screen().pendingUploads.map((row) => `${row.name}=${row.status}`)).toEqual(["B-only.txt=queued"]);
+	expect(calls.slice(beforeAnswer).filter((call) => call.startsWith("GET ") || call.startsWith("render") || call.startsWith("status"))).toEqual([]);
+	expect(calls.slice(beforeAnswer).filter((call) => call.startsWith("line "))).toHaveLength(1);
+});
+
+test("agent-ux todo 18 fix (gate review T18-B2): a draft's autosave carries that draft's own file names and sizes - the state flushed by closing goes out after the request on the wire with both of its files although a new create screen was opened and touched meanwhile, and that screen saves only under its own draft id", async () => {
+	const app = read("web/app.js");
+	const puts: { id: string; files: unknown; resolve: () => void }[] = [];
+	let put = Promise.withResolvers<void>();
+	const agentApi = (request: { method: string; path: string; body?: string }) => {
+		if (request.method === "GET" && request.path === agents.DEFAULTS_PATH) return Promise.resolve({ registry: REGISTRY, fields: {}, source: "" });
+		if (request.method === "PUT" && request.path.startsWith(`${agents.DRAFTS_PATH}/`)) {
+			return new Promise<void>((resolve) => { puts.push({ id: request.path.slice(agents.DRAFTS_PATH.length + 1), files: JSON.parse(request.body ?? "{}").files, resolve }); put.resolve(); put = Promise.withResolvers<void>(); });
+		}
+		throw new Error(`unexpected ${request.method} ${request.path}`);
+	};
+	// The real autosave controller over an injected scheduler: a quiet period ends only when the test fires its timer.
+	const timers = new Map<number, () => void>();
+	let handles = 0;
+	const fire = () => { for (const [handle, fn] of [...timers]) { timers.delete(handle); fn(); } };
+	let controller: ReturnType<typeof agents.createDraftAutosave> | null = null;
+	const draftAutosave = { touch: (state: unknown) => controller!.touch(state), flush: () => controller!.flush(), stop: () => controller!.stop(), get pending() { return controller!.pending; }, get idle() { return controller!.idle; } };
+	type Screen = { draftId: string | null; pendingUploads: unknown[] };
+	const view = { open: true, view: "editor", editor: null as unknown, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], preview: { status: "loading", fields: null, seq: 0, pending: false }, uploads: new Map(), uploading: new Set(), lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false };
+	const screen = () => view.editor as Screen;
+	const els = { el: { hidden: false }, body: { replaceChildren: () => {} }, toggle: { setAttribute: () => {}, focus: () => {} }, manage: { setAttribute: () => {} }, nav: {}, title: { focus: () => {} } };
+	const fns = appFunctions<{ saveDraft: (state: unknown) => Promise<void>; closeAgents: () => void; showAgentView: (view: string, target: string | null) => Promise<void>; queueNewAgentFiles: (files: File[]) => void }>(
+		app, ["saveDraft", "setDraftStatus", "closeAgents", "showAgentView", "queueNewAgentFiles", "resetPreview"], {
+			agentView: view, agentApi, agentEls: els, t, HTMLElement: class {}, document: { body: {}, contains: () => false, getElementById: () => null }, uiLocale: () => "ko",
+			draftRequest: agents.draftRequest, draftFileList: agents.draftFileList, queuedUploadRows: agents.queuedUploadRows, editorState: agents.editorState, newDraftId: agents.newDraftId, DEFAULTS_PATH: agents.DEFAULTS_PATH,
+			renderAgentEditor: () => {}, redrawUploadRows: () => {}, draftAutosave, capabilityPreview: { stop: () => {}, touch: () => {}, flush: () => {} },
+		});
+	controller = agents.createDraftAutosave(fns.saveDraft, { delayMs: 1500, setTimer: (fn) => { handles += 1; timers.set(handles, fn); return handles; }, clearTimer: (handle) => { timers.delete(handle as number); } });
+	const sentPuts = () => puts.map((request) => [request.id, request.files]);
+	// Draft A: first.txt is picked and saved at once (the PUT is held); second.txt is picked; closing flushes that latest state behind the wire.
+	await fns.showAgentView("editor", null);
+	const idA = screen().draftId as string;
+	view.editor = agents.setField(view.editor as ReturnType<typeof agents.editorState>, "name", "Draft A");
+	let next = put.promise;
+	fns.queueNewAgentFiles([new File(["aaaaa"], "first.txt")]);
+	expect(draftAutosave.flush()).toBe(true);
+	await next;
+	expect(sentPuts()).toEqual([[idA, [{ name: "first.txt", size: 5 }]]]);
+	fns.queueNewAgentFiles([new File(["bbbbbb"], "second.txt")]);
+	fns.closeAgents();
+	expect(draftAutosave.pending).toBe(true);
+	// A new create screen opens and gets its own file while A's PUT is still out.
+	view.open = true;
+	await fns.showAgentView("editor", null);
+	const idB = screen().draftId as string;
+	expect(idB).not.toBe(idA);
+	expect(screen().pendingUploads).toEqual([]);
+	fns.queueNewAgentFiles([new File(["c"], "b.txt")]);
+	// A's first answer: the flushed state goes out next, for draft A, with both of A's files; B's state waits for its own quiet period.
+	puts[0]!.resolve();
+	await draftAutosave.idle;
+	expect(sentPuts()).toEqual([[idA, [{ name: "first.txt", size: 5 }]], [idA, [{ name: "first.txt", size: 5 }, { name: "second.txt", size: 6 }]]]);
+	puts[1]!.resolve();
+	await draftAutosave.idle;
+	next = put.promise;
+	fire();
+	await next;
+	expect(sentPuts()).toEqual([[idA, [{ name: "first.txt", size: 5 }]], [idA, [{ name: "first.txt", size: 5 }, { name: "second.txt", size: 6 }]], [idB, [{ name: "b.txt", size: 1 }]]]);
+	puts[2]!.resolve();
+	await draftAutosave.idle;
+	expect(draftAutosave.pending).toBe(false);
+	// app.js: the files come from the state the autosave was given, never from the open screen's queue.
+	expect(appFunction(app, "saveDraft")).not.toContain("agentView.pendingUploads");
+	expect(appFunction(app, "queueNewAgentFiles")).toContain("draftAutosave.touch(agentView.editor)");
 });
 
 test("agent-ux todos 14-17 fix (gate review B1): upload queues are per agent - a file picked in a second editor goes out while the first agent's upload is still in flight, the first queue runs to its end behind the open editor without touching its zone, and a file list that answers after the editor changed never lands in another editor", async () => {
