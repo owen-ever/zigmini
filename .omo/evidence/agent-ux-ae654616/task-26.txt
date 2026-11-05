@@ -1,4 +1,50 @@
 Task 26 / E2E-1 - 2026-11-05
+Review-fix verification (latest): base bb399e00, feat/agent-ux-ae654616-t26fix.
+
+CONFIRMED: the requested full scenario ran once after the two review fixes.
+Exit: 0. CHECK totals: 75 passed / 75 total / 0 failed. Captures: 15.
+All earlier CHECKs remain; one production-agent provenance CHECK was added.
+Command:
+env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun run heavy test -- bun test/fixtures/agent-ux-qa.ts .omo/evidence/agent-ux-ae654616/e2e
+
+CONFIRMED: production-before.json and production-after.json now inventory
+agents/ recursively, including every path's mtime. Only heavy-slots/, data/
+and logs/ are excluded. The inventory lists names and metadata, never contents;
+the production DB is not opened. production-agent-changes.json separately
+records existing-agent changes, test-created-path changes and new agent ids.
+This run reports zero in all four change arrays, including agentChanges.
+There are no additions outside agents/ either.
+
+The fixture snapshots the isolated agent ids and paths before cleanup and fails
+on any matching production change or any new production agent entry. An existing
+operator agent change is not silently attributed to the production gateway:
+without writer evidence, the separate provenance CHECK fails closed. This run
+has no such changes and needs no writer-attribution assumption.
+
+CONFIRMED: both desktop and mobile tour CHECKs inspect #zgw-tour after setting
+zgw.tour.done=1. A visible root fails; absent or hidden roots pass. The focused
+visible-root probe fails on the old expression and passes after the repair.
+Nested existing-agent path/mtime coverage likewise fails before and passes
+after. Evidence: task-26-fix-before.txt and task-26-fix-after.txt.
+
+CONFIRMED: clean-environment typecheck and the existing agent-control,
+agent-session and decisions focused tests pass. LSP cannot initialize because
+TypeScript 7.0.2 has no tsserver.js; the compiler check passes instead.
+
+CONFIRMED cleanup: e2e/report.json has two stopped-root Trash receipts.
+Both viewports pass restoration and Aside-step CHECKs; each owned scenario tab
+and its fresh normal-reference tab is closed by the scenario's finally block.
+The fresh desktop-07-applied.png and mobile-07-applied.png were opened and
+inspected. All 15 fresh PNGs pass exact dimensions and viewport-ratio CHECKs.
+Raw inventories, transcripts and images stay local in this worktree's e2e/.
+No earlier local e2e/ directory existed here, so no old artifacts were replaced;
+the earlier run and mutation artifacts in their original worktrees are intact.
+
+The section below is historical evidence from the original todo 26 run.
+Its production-file claims were incomplete because agents/ was excluded;
+the fresh inventories and results above supersede those claims.
+
+Original scenario:
 Base: 5e54498f, feat/agent-ux-ae654616-int
 
 CONFIRMED: the normal scenario exits 0, with 74 CHECKs passed and none failed.
