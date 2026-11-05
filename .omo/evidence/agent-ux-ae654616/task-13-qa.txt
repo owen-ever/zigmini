@@ -1,0 +1,59 @@
+# agent-ux-ae654616 todo 13 - screen QA (fix(web): say when nothing changed and explain save errors (bug 285))
+
+Surface: isolated gateway from test/fixtures/inbox-server.ts (temp home under $TMPDIR, free ports, fake model), web UI opened at http://127.0.0.1:<free port> in the Aside browser through `aside repl` (browser order 1), one tab per step, closed after each step.
+Driver: scratch script /tmp/zgw-agent-ux-w2-qa/qa.ts (not committed; same step/CHECK/SHOT pattern as test/fixtures/agent-web-qa.ts), run as `env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 840 bun /tmp/zgw-agent-ux-w2-qa/qa.ts 13 .omo/evidence/agent-ux-ae654616` from the worktree.
+Theme: dark - the web app has one theme (web/style.css :root only, no prefers-color-scheme). Viewports: desktop 1440x900 and mobile 390x844. Languages: Korean steps plus one English step (PUT /api/settings/language on the isolated gateway).
+Also covered without a capture: a YAML-comment-only change is sent (1 PUT) and the unchanged merged sha still yields 바뀐 정의가 없습니다.; a change with no open session yields 저장했습니다. 다음 세션부터 적용됩니다.; 409 agent_busy on save yields the save-specific sentence (the delete path's line is untouched); 413 too_large on save. The gateway accepts a save while the agent is answering (checked in src/agent/api.ts: PUT refuses only while deleting) and no server rule was added; after such a save the conversation header shows the definition-changed badge, as the open-session capture shows. The spy-answered refusals exercise the page code with real Response objects of the documented codes; the gateway-off step is a real stop.
+~/.zigmini: no new file outside heavy-slots/, data/ and logs/ before vs after the run (find -newer marker: 0).
+Result: PASS - 4 steps, 32 checks, 7 captures (2026-11-05T05:26:35.079Z).
+
+## Captures (PNG files stay on disk, git-ignored)
+- task-13-desktop-1440-unchanged-save.png: desktop 1440x900, Korean: 저장 on an untouched editor: status 바뀐 정의가 없습니다. and zero PUT requests (fetch spy in my own tab)
+- task-13-desktop-1440-saved-open-session.png: desktop 1440x900, Korean: after a real change while the agent's session is open (fake model replied): 저장했습니다. 열린 세션은 이전 정의를 씁니다.
+- task-13-desktop-1440-save-error-field.png: desktop 1440x900, Korean: PUT answered 400 invalid_agent_definition field tools.bash (spy): 셸 (금지) 값이 올바르지 않습니다.; the typed description stays and 저장 is enabled again
+- task-13-desktop-1440-save-error-en.png: desktop 1440x900, English: The value of Shell (prohibited) is not valid.
+- task-13-mobile-390-unchanged-save.png: mobile 390x844, Korean: the unchanged line visible inside the viewport
+- task-13-mobile-390-save-network-error.png: mobile 390x844, Korean: a PUT that never reaches the gateway (spy rejects): 게이트웨이에 연결하지 못했습니다. 쓴 내용은 그대로 있습니다. with the typed value kept
+- task-13-desktop-1440-gateway-off-save.png: desktop 1440x900, Korean: the isolated gateway really stopped (test/fixtures/inbox-server.ts restart hook) while the tab pressed 저장: the connection sentence, the typed value kept, 저장 enabled; after the restart the same editor saved the value
+
+## CHECK results
+
+### t13-desktop-1440-ko (ok=true, 8230 ms)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to Korean
+- [PASS] PUT spy installed in this tab
+- [PASS] saving an untouched editor sends no request and says 바뀐 정의가 없습니다. - {"text":"바뀐 정의가 없습니다.","cls":"agents-status ok"}
+- [PASS] a comment-only change is sent (1 PUT) and the unchanged merged sha still says 바뀐 정의가 없습니다. - {"text":"바뀐 정의가 없습니다.","cls":"agents-status ok"}
+- [PASS] a real change with no open session says 저장했습니다. 다음 세션부터 적용됩니다. - {"text":"저장했습니다. 다음 세션부터 적용됩니다.","cls":"agents-status ok"}
+- [PASS] with an open session the line says the session keeps the previous definition - {"text":"저장했습니다. 열린 세션은 이전 정의를 씁니다.","cls":"agents-status ok"}
+- [PASS] the conversation header shows the definition-changed badge after that save
+- [PASS] PUT spy installed again
+- [PASS] 400 invalid_agent_definition names the field by its label; the typed value stays; the save button is enabled again - {"text":"셸 (금지) 값이 올바르지 않습니다.","cls":"agents-status error"}
+- [PASS] 409 agent_busy on save says the agent is being deleted (not the delete path's line) - {"text":"에이전트를 지우는 중이라 저장하지 못했습니다. 잠시 뒤 다시 저장하세요.","cls":"agents-status error"}
+- [PASS] 413 too_large on save - {"text":"정의가 너무 커서 저장하지 못했습니다.","cls":"agents-status error"}
+- [PASS] a request that never reaches the gateway says so and that the text is kept - {"text":"게이트웨이에 연결하지 못했습니다. 쓴 내용은 그대로 있습니다.","cls":"agents-status error"}
+- [PASS] after the refusals the same editor saves normally with its kept value
+
+### t13-desktop-1440-en (ok=true, 3184 ms)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to English
+- [PASS] PUT spy installed in this tab
+- [PASS] English unchanged line with no request
+- [PASS] English field sentence - {"text":"The value of Shell (prohibited) is not valid.","cls":"agents-status error"}
+- [PASS] English saved line follows the session state (open session: previous definition; none: next session) - {"status":{"text":"Saved. Open sessions use the previous definition.","cls":"agents-status ok"},"stale":true}
+- [PASS] ui language switched back to Korean
+
+### t13-mobile-390-ko (ok=true, 2193 ms)
+- [PASS] viewport - {"requested":[390,844],"viewport":"set","size":[390,844]}
+- [PASS] ui language set to Korean
+- [PASS] sidebar hidden on the phone width
+- [PASS] PUT spy installed in this tab
+- [PASS] phone: unchanged save says so without a request
+- [PASS] phone: the status line is visible inside the viewport - {"shown":true,"right":390,"viewport":390}
+- [PASS] phone: the network sentence shows and the input is kept
+
+### t13-desktop-1440-gateway-off (ok=true, 3333 ms)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to Korean
+- [PASS] gateway stopped: saving says 게이트웨이에 연결하지 못했습니다. 쓴 내용은 그대로 있습니다. and the typed value stays - {"text":"게이트웨이에 연결하지 못했습니다. 쓴 내용은 그대로 있습니다.","cls":"agents-status error"}
+- [PASS] after the gateway is back the same editor saves the kept value

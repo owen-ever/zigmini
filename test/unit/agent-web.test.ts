@@ -324,6 +324,60 @@ test("agent-ux todo 12: the can/cannot box follows the merged values (web on/off
 	expect(read("web/style.css")).toContain(".pe-capabilities {");
 });
 
+test("agent-ux todo 13 (bug 285): an unchanged source is not sent, an unchanged merged sha says so, a changed sha says the open session keeps the old definition, and save errors become sentences while the editor keeps its state", () => {
+	const detail = { id: "abcdef01", name: "면접관", source: "---\nname: 면접관\ndescription: d\n---\nbody\n", registry: REGISTRY, fields: { name: "면접관", description: "d" }, origins: {}, definitionSha: "sha-1", sha: "sha-1", stale: false };
+	const state = agents.editorState(detail, "agent");
+	expect([state.definitionSha, state.serverSource]).toEqual(["sha-1", detail.source]);
+	// The untouched editor composes the server's text byte for byte: no request, the unchanged line.
+	expect(agents.unchangedSource(state)).toBe(true);
+	expect(agents.unchangedSource(agents.setField(state, "description", "e"))).toBe(false);
+	expect(agents.unchangedSource(agents.setBody(state, "body\n"))).toBe(true);
+	expect(agents.unchangedSource(agents.setBody(state, "other\n"))).toBe(false);
+	expect(agents.unchangedSource(agents.editorState({ registry: REGISTRY }, "new"))).toBe(false);
+	expect(agents.unchangedSource(agents.editorState({ source: "---\n---\n", registry: REGISTRY }, "defaults"))).toBe(true);
+	// The outcome of a save compares the sha before with the sha the gateway answered.
+	expect(agents.saveOutcome(state, { definitionSha: "sha-1", stale: false })).toEqual({ changed: false, stale: false });
+	expect(agents.saveOutcome(state, { definitionSha: "sha-2", stale: true })).toEqual({ changed: true, stale: true });
+	expect(agents.saveOutcome(state, { definitionSha: "sha-2", stale: false })).toEqual({ changed: true, stale: false });
+	expect(agents.saveOutcome(state, {})).toEqual({ changed: true, stale: false });
+	// Save errors: a code becomes a sentence; the invalid field is named by its label; a network failure says the text is kept.
+	const fields = agents.editorFields(REGISTRY);
+	expect(agents.saveErrorLine({ code: "agent_busy", status: 409 }, fields)).toBe("에이전트를 지우는 중이라 저장하지 못했습니다. 잠시 뒤 다시 저장하세요.");
+	expect(agents.saveErrorLine({ code: "invalid_agent_definition", field: "tools.bash", status: 400 }, fields)).toBe("셸 (금지) 값이 올바르지 않습니다.");
+	expect(agents.saveErrorLine({ code: "invalid_agent_definition", field: "memory.maxBytes", status: 400 }, fields)).toBe("MEMORY.md 상한 (바이트) 값이 올바르지 않습니다.");
+	expect(agents.saveErrorLine({ code: "invalid_agent_definition", field: "zzz", status: 400 }, fields)).toBe("zzz 값이 올바르지 않습니다.");
+	expect(agents.saveErrorLine({ code: "invalid_agent_definition", status: 400 }, fields)).toBe("정의가 올바르지 않습니다");
+	expect(agents.saveErrorLine({ code: "exists", status: 409 }, fields)).toBe("같은 ID의 에이전트가 이미 있습니다.");
+	expect(agents.saveErrorLine({ code: "file_exists", status: 409 }, fields)).toBe("같은 이름의 파일이 이미 있습니다.");
+	expect(agents.saveErrorLine({ code: "too_large", status: 413 }, fields)).toBe("정의가 너무 커서 저장하지 못했습니다.");
+	expect(agents.saveErrorLine({ code: "invalid_filename", status: 400 }, fields)).toBe("이 파일 이름은 쓸 수 없습니다.");
+	expect(agents.saveErrorLine({ code: "file_not_deletable", status: 400 }, fields)).toBe("이 파일은 삭제할 수 없습니다.");
+	expect(agents.saveErrorLine({ network: true, message: "fetch failed" }, fields)).toBe("게이트웨이에 연결하지 못했습니다. 쓴 내용은 그대로 있습니다.");
+	expect(agents.saveErrorLine({ code: "zzz", status: 400, message: "요청이 거절됐습니다 (zzz)" }, fields)).toBe("요청이 거절됐습니다 (zzz)");
+	expect(agents.saveErrorLine(new Error("boom"), fields)).toBe("boom");
+	// The delete path's agent_busy line is untouched (web/agents.js errorLine).
+	expect(agents.errorLine({ error: "agent_busy" }, 409)).toBe("진행 중인 턴이나 열린 질문이 있어 지금은 할 수 없습니다. 끝난 뒤 다시 시도하세요");
+	for (const language of ["ko", "en"] as const) {
+		for (const key of ["agents.error.save.agent_busy", "agents.error.save.invalid_field", "agents.error.save.exists", "agents.error.save.file_exists", "agents.error.save.too_large", "agents.error.save.invalid_filename", "agents.error.save.file_not_deletable", "agents.error.save.network"]) expect(typeof agentStrings[language][key]).toBe("string");
+		for (const key of ["agents.saved", "agents.saved.unchanged", "agents.saved.next"]) expect(typeof mainStrings[language][key]).toBe("string");
+	}
+	expect(mainStrings.ko["agents.saved.unchanged"]).toBe("바뀐 정의가 없습니다.");
+	expect(mainStrings.ko["agents.saved"]).toBe("저장했습니다. 열린 세션은 이전 정의를 씁니다.");
+	// app.js: agentApi carries the code, field, status and network flag; saveAgentEditor skips an unchanged source, maps the outcome, and never touches the editor state on failure.
+	const app = read("web/app.js");
+	const apiFn = appFunction(app, "agentApi");
+	expect(apiFn).toContain("Object.assign(new Error(errorLine(body, res.status)), { code: typeof body?.error === \"string\" ? body.error : null, field: typeof body?.field === \"string\" ? body.field : null, status: res.status, network: false })");
+	expect(apiFn).toContain("network: true");
+	const saveFn = appFunction(app, "saveAgentEditor");
+	expect(saveFn).toContain('if (unchangedSource(editor)) {\n\t\tshowAgentStatus(t("agents.saved.unchanged"), "ok");\n\t\treturn;\n\t}');
+	expect(saveFn).toContain("const outcome = saveOutcome(editor, body);");
+	expect(saveFn).toContain('showAgentStatus(t(!outcome.changed ? "agents.saved.unchanged" : outcome.stale ? "agents.saved" : "agents.saved.next"), "ok");');
+	const failure = saveFn.split("} catch (error) {")[1] ?? "";
+	expect(failure).toContain('showAgentStatus(saveErrorLine(error, editor.registry), "error");');
+	expect(failure).not.toContain("agentView.editor");
+	expect(failure).not.toContain("commitEditor(");
+});
+
 test("the YAML subset reader returns what the gateway's YAML writes for registry-shaped definitions", () => {
 	const shapes = [
 		{ schema: 1, name: "면접관", description: "공고 회사의 면접관 역할", icon: "🎯", model: { provider: "anthropic", modelId: "claude-sonnet-x" }, thinking: "medium", skills: ["ulw-research", "a b"], tools: { web: true }, notify: false, rules: { gateway: true, install: false }, memory: { maxBytes: 8192 }, extra: { nested: [1, 2, { x: "y: z" }] }, weird: "true", num: "123", empty: "", quoted: 'he said "hi" #not comment', list: [], obj: {} },

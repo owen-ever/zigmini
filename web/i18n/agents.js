@@ -38,6 +38,9 @@ export default {
 		"agents.error.name_mismatch": "The names do not match. Enter the agent name exactly", "agents.error.agent_busy": "A turn is running or a question is open. Try again when it finishes",
 		"agents.error.agent_not_found": "Agent not found", "agents.error.invalid_agent_definition": "Invalid definition", "agents.error.invalid_request": "Invalid request", "agents.error.too_large": "File is too large", "agents.error.missing_file": "Choose a file to upload", "agents.error.invalid_filename": "This file name is not allowed", "agents.error.file_exists": "A file with this name already exists", "agents.error.exists": "An agent with this ID already exists and cannot be restored", "agents.error.invalid_trash_entry": "Invalid archive entry", "agents.error.forbidden": "This device cannot make changes", "agents.error.method_not_allowed": "Request method is not allowed",
 		"agents.error.rejected": "Request rejected", "agents.file.folder": "Folder",
+		"agents.error.save.agent_busy": "The agent is being deleted, so it was not saved. Save again in a moment.", "agents.error.save.invalid_field": "The value of {label} is not valid.",
+		"agents.error.save.exists": "An agent with this ID already exists.", "agents.error.save.file_exists": "A file with this name already exists.", "agents.error.save.too_large": "The definition is too large to save.",
+		"agents.error.save.invalid_filename": "This file name cannot be used.", "agents.error.save.file_not_deletable": "This file cannot be deleted.", "agents.error.save.network": "Could not reach the gateway. What you typed is still here.",
 	},
 	ko: {
 		"agents.origin.package": "패키지 기본값", "agents.origin.defaults": "공통", "agents.origin.agent": "에이전트", "agents.origin.none": "값 없음",
@@ -78,5 +81,8 @@ export default {
 		"agents.error.name_mismatch": "이름이 다릅니다. 에이전트 이름을 똑같이 입력하세요", "agents.error.agent_busy": "진행 중인 턴이나 열린 질문이 있어 지금은 할 수 없습니다. 끝난 뒤 다시 시도하세요",
 		"agents.error.agent_not_found": "에이전트를 찾지 못했습니다", "agents.error.invalid_agent_definition": "정의가 올바르지 않습니다", "agents.error.invalid_request": "요청이 올바르지 않습니다", "agents.error.too_large": "파일이 너무 큽니다", "agents.error.missing_file": "올릴 파일을 고르세요", "agents.error.invalid_filename": "파일 이름을 쓸 수 없습니다", "agents.error.file_exists": "같은 이름의 파일이 이미 있습니다", "agents.error.exists": "같은 ID의 에이전트가 이미 있어 되살리지 못했습니다", "agents.error.invalid_trash_entry": "보관함 항목이 올바르지 않습니다", "agents.error.forbidden": "이 기기에서는 쓸 수 없습니다", "agents.error.method_not_allowed": "허용되지 않는 요청입니다",
 		"agents.error.rejected": "요청이 거절됐습니다", "agents.file.folder": "폴더",
+		"agents.error.save.agent_busy": "에이전트를 지우는 중이라 저장하지 못했습니다. 잠시 뒤 다시 저장하세요.", "agents.error.save.invalid_field": "{label} 값이 올바르지 않습니다.",
+		"agents.error.save.exists": "같은 ID의 에이전트가 이미 있습니다.", "agents.error.save.file_exists": "같은 이름의 파일이 이미 있습니다.", "agents.error.save.too_large": "정의가 너무 커서 저장하지 못했습니다.",
+		"agents.error.save.invalid_filename": "이 파일 이름은 쓸 수 없습니다.", "agents.error.save.file_not_deletable": "이 파일은 삭제할 수 없습니다.", "agents.error.save.network": "게이트웨이에 연결하지 못했습니다. 쓴 내용은 그대로 있습니다.",
 	},
 };

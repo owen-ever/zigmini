@@ -50,7 +50,8 @@ import {
 	applyAgentApplied, applyAgentUpdate, capabilities, clearField, cloneRequest, createDraftAutosave, DEFAULTS_PATH, DELETE_HINT, deleteEnabled, deleteRequest, discardDraftRequest, draftLoadRequest,
 	draftRequest, draftRows, DRAFTS_PATH, editorRows, editorState,
 	EMPTY_FILES_LINE, EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileRows, filesPath, headerView, mainConversations, mergedFields, newDraftId, shownConversation, AGENTS_PATH,
-	restoreRequest, roleGuideItems, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, TRASH_PATH, trashRows, validateEditor, widgetValue,
+	restoreRequest, roleGuideItems, saveErrorLine, saveOutcome, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, TRASH_PATH, trashRows,
+	unchangedSource, validateEditor, widgetValue,
 } from "./agents.js";
 import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
 import { canRestoreHeld, completeDetail, createAllowedValues, createSecurityBaseline, createSecurityInbox, repoAllowed, repoScopeBlock } from "./security-inbox.js";
@@ -4773,10 +4774,20 @@ async function discardDraft(id) {
 	}
 }
 
+/**
+ * One agent API request. A refusal throws the Korean/English line with the gateway's `code`, `field` and `status` on
+ * the error (saveErrorLine turns them into save-specific sentences, todo 13); a request that never got an answer
+ * throws with `network: true`.
+ */
 async function agentApi(request) {
-	const res = await fetch(request.path, { method: request.method, headers: request.headers, body: request.body });
+	let res;
+	try {
+		res = await fetch(request.path, { method: request.method, headers: request.headers, body: request.body });
+	} catch (error) {
+		throw Object.assign(new Error(error instanceof Error ? error.message : String(error)), { code: null, field: null, status: 0, network: true });
+	}
 	const body = await res.json().catch(() => null);
-	if (!res.ok) throw new Error(errorLine(body, res.status));
+	if (!res.ok) throw Object.assign(new Error(errorLine(body, res.status)), { code: typeof body?.error === "string" ? body.error : null, field: typeof body?.field === "string" ? body.field : null, status: res.status, network: false });
 	return body;
 }
 
@@ -5543,47 +5554,6 @@ function renderAgentEditor() {
 	if (focused) document.getElementById(focused)?.focus();
 }
 
-async function saveAgentEditor() {
-	const editor = agentView.editor;
-	if (!editor) return;
-	const errors = validateEditor(editor);
-	const errorEl = document.getElementById("pe-form-error");
-	if (errors.length) {
-		if (errorEl) errorEl.textContent = errors.map((e) => e.message).join(" · ");
-		showAgentStatus(t("agents.notSaved"), "error");
-		return;
-	}
-	if (errorEl) errorEl.textContent = "";
-	const save = document.getElementById("pe-save");
-	if (save) save.disabled = true;
-	try {
-		const body = await agentApi(saveRequest(editor));
-		if (editor.kind === "defaults") {
-			agentView.editor = editorState(body, "defaults");
-			showAgentStatus(t("agents.defaultsSaved"), "ok");
-			renderAgentEditor();
-			return;
-		}
-		receiveAgentUpdate(body);
-		if (editor.kind === "new") {
-			// The gateway archived the draft with the create request; a pending autosave must not bring it back.
-			draftAutosave.stop();
-			agentView.drafts = agentView.drafts.filter((draft) => draft.id !== editor.draftId);
-			closeAgents();
-			systemLine(t("agents.created.line", { name: body.name }));
-			return;
-		}
-		agentView.editor = editorState(body, "agent");
-		showAgentStatus(t("agents.saved"), "ok");
-		renderAgentEditor();
-	} catch (error) {
-		showAgentStatus(error.message, "error");
-	} finally {
-		const button = document.getElementById("pe-save");
-		if (button) button.disabled = false;
-	}
-}
-
 async function cloneAgent(id) {
 	try {
 		const body = await agentApi(cloneRequest(id));
@@ -5707,6 +5677,58 @@ agentEls.el.addEventListener("keydown", (ev) => {
 	}
 });
 void loadAgents();
+
+/**
+ * Save the open editor (todo 13, bug 285). An unchanged text is not sent. After a save, the merged sha the gateway
+ * answered decides the line: unchanged, or saved while an open session keeps the previous definition (the gateway
+ * accepts a save while the agent is answering; the stale state then shows in the conversation header), or saved for
+ * the next session. A refusal becomes a sentence and the editor keeps its state.
+ */
+async function saveAgentEditor() {
+	const editor = agentView.editor;
+	if (!editor) return;
+	const errors = validateEditor(editor);
+	const errorEl = document.getElementById("pe-form-error");
+	if (errors.length) {
+		if (errorEl) errorEl.textContent = errors.map((e) => e.message).join(" \u00b7 ");
+		showAgentStatus(t("agents.notSaved"), "error");
+		return;
+	}
+	if (errorEl) errorEl.textContent = "";
+	if (unchangedSource(editor)) {
+		showAgentStatus(t("agents.saved.unchanged"), "ok");
+		return;
+	}
+	const save = document.getElementById("pe-save");
+	if (save) save.disabled = true;
+	try {
+		const body = await agentApi(saveRequest(editor));
+		if (editor.kind === "defaults") {
+			agentView.editor = editorState(body, "defaults");
+			showAgentStatus(t("agents.defaultsSaved"), "ok");
+			renderAgentEditor();
+			return;
+		}
+		receiveAgentUpdate(body);
+		if (editor.kind === "new") {
+			// The gateway archived the draft with the create request; a pending autosave must not bring it back.
+			draftAutosave.stop();
+			agentView.drafts = agentView.drafts.filter((draft) => draft.id !== editor.draftId);
+			closeAgents();
+			systemLine(t("agents.created.line", { name: body.name }));
+			return;
+		}
+		const outcome = saveOutcome(editor, body);
+		agentView.editor = editorState(body, "agent");
+		showAgentStatus(t(!outcome.changed ? "agents.saved.unchanged" : outcome.stale ? "agents.saved" : "agents.saved.next"), "ok");
+		renderAgentEditor();
+	} catch (error) {
+		showAgentStatus(saveErrorLine(error, editor.registry), "error");
+	} finally {
+		const button = document.getElementById("pe-save");
+		if (button) button.disabled = false;
+	}
+}
 
 /** The open agent dialog redrawn from its state: the list, the archive (fetched again) or the editor (unsaved edits kept). */
 function rerenderAgentDialog() {

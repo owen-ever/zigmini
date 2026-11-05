@@ -145,7 +145,8 @@ const desktopEditStaleRotate = (webUrl: string) => `${common(webUrl, 1280, 900)}
 	await visible("#pe-save");
 	await click("#pe-save");
 	await visible("#agents-status.ok");
-	check("save reports the next-session rule", (await text("#agents-status")).includes("새 세션부터"));
+	// agent-ux todo 13: the save line says the open session keeps the previous definition (this agent has an open session).
+	check("save reports that the open session keeps the previous definition", (await text("#agents-status")).includes("열린 세션은 이전 정의를"));
 	await shot("05-desktop-editor-saved");
 	await click("#agents-close");
 	await visible("#agent-stale");

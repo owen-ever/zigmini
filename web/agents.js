@@ -525,6 +525,9 @@ export function editorState(detail, kind = "agent") {
 		kind, registry, id: kind === "agent" ? detail?.id ?? null : null, name: kind === "agent" ? detail?.name ?? null : null,
 		// Only a new agent has a draft (todo 11): the id the web made, or the id of the draft being reopened.
 		draftId: kind === "new" && typeof detail?.draftId === "string" ? detail.draftId : null,
+		// What the gateway holds now (todo 13): the merged sha the save answer is compared with, and the text an untouched editor composes.
+		definitionSha: kind === "agent" && typeof detail?.definitionSha === "string" ? detail.definitionSha : null,
+		serverSource: kind !== "new" && typeof detail?.source === "string" ? detail.source : null,
 		convId: kind === "agent" ? detail?.convId ?? null : null, stale: kind === "agent" && detail?.stale === true,
 		own, rawByKey, touched: new Set(), unparsed, unknownRaw, unknownTouched: false, preamble: split.preamble,
 		body: split.body, bodyTouched: false,
@@ -837,6 +840,43 @@ export function filesPath(id) {
 
 export function sourceUploadPath(id) {
 	return `${AGENTS_PATH}/${encodeURIComponent(id)}/source`;
+}
+
+/** The editor composes exactly the gateway's text (nothing was changed), so there is nothing to save (todo 13, bug 285). */
+export function unchangedSource(state) {
+	return typeof state.serverSource === "string" && composeSource(state) === state.serverSource;
+}
+
+/** What a save did: the merged sha the gateway answered against the sha before, and whether an open session now lags. */
+export function saveOutcome(state, body) {
+	const sha = typeof body?.definitionSha === "string" ? body.definitionSha : null;
+	return { changed: sha === null || sha !== state.definitionSha, stale: body?.stale === true };
+}
+
+const SAVE_ERROR_LINES = Object.freeze({
+	agent_busy: "agents.error.save.agent_busy",
+	exists: "agents.error.save.exists",
+	file_exists: "agents.error.save.file_exists",
+	too_large: "agents.error.save.too_large",
+	invalid_filename: "agents.error.save.invalid_filename",
+	file_not_deletable: "agents.error.save.file_not_deletable",
+});
+
+/**
+ * The sentence for a failed save (todo 13): the gateway's code (app.js agentApi puts `code`, `field`, `status` and
+ * `network` on the thrown error) becomes what happened and what to do; an invalid definition names the field by its
+ * editor label; a request that never reached the gateway says the text is kept. Other errors keep their message.
+ */
+export function saveErrorLine(error, fields = []) {
+	if (error?.network === true) return t("agents.error.save.network");
+	const code = typeof error?.code === "string" ? error.code : null;
+	if (code === "invalid_agent_definition") {
+		const field = typeof error.field === "string" && error.field ? error.field : null;
+		if (field === null) return t("agents.error.invalid_agent_definition");
+		return t("agents.error.save.invalid_field", { label: fields.find((row) => row.name === field)?.label ?? field });
+	}
+	if (code !== null && Object.hasOwn(SAVE_ERROR_LINES, code)) return t(SAVE_ERROR_LINES[code]);
+	return typeof error?.message === "string" ? error.message : String(error);
 }
 
 const ERROR_LINES = Object.freeze({

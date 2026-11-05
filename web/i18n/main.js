@@ -540,7 +540,10 @@ const STRINGS = [
 	["agents.deleteName.label", "Type the agent's name again to delete it", "삭제할 에이전트 이름 다시 입력"],
 	["agents.notSaved", "Not saved. Fix the marked items", "저장하지 않았습니다. 표시된 항목을 고치세요"],
 	["agents.defaultsSaved", "Shared defaults saved. Open sessions stay as they are; applies from the next session", "공통 기본값을 저장했습니다. 열린 세션은 그대로이고 새 세션부터 적용됩니다"],
-	["agents.saved", "Saved. Open sessions keep the previous definition; applies from the next session", "저장했습니다. 열린 세션은 이전 정의를 쓰고, 새 세션부터 적용됩니다"],
+	// agent-ux todo 13 (bug 285): the save line says what really happened; an open session keeps the previous definition until a new one.
+	["agents.saved", "Saved. Open sessions use the previous definition.", "저장했습니다. 열린 세션은 이전 정의를 씁니다."],
+	["agents.saved.next", "Saved. It applies from the next session.", "저장했습니다. 다음 세션부터 적용됩니다."],
+	["agents.saved.unchanged", "Nothing changed in the definition.", "바뀐 정의가 없습니다."],
 	["agents.created", "\"{name}\" was created", "\"{name}\"을(를) 만들었습니다"],
 	["agents.created.line", "Agent \"{name}\" was created. Its session opens with the first message.", "에이전트 \"{name}\"을(를) 만들었습니다. 첫 메시지를 보내면 세션이 열립니다."],
 	["agents.archived", "\"{name}\" was moved to the archive. It can be restored within 30 days", "\"{name}\"을(를) 보관함으로 옮겼습니다. 30일 안에 되살릴 수 있습니다"],

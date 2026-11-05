@@ -1,4 +1,4 @@
-import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
+import { deepStrictEqual, notStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type * as Agents from "../../web/agents.js";
@@ -319,6 +319,32 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.mergedFields(state).notify, false);
 		strictEqual("name" in m.mergedFields(m.editorState({ source: "---\n---\n", registry: REGISTRY }, "defaults")), false);
 	} },
+	{ name: "an-unchanged-source-is-not-saved-and-the-answered-sha-decides-whether-the-definition-changed", run: ({ agents: m }) => {
+		// agent-ux todo 13 (bug 285): no request when the composed text equals the server text; the sha pair decides the message.
+		const state = m.editorState({ ...DETAIL, definitionSha: "sha-1" }, "agent");
+		strictEqual(state.serverSource, SOURCE);
+		strictEqual(state.definitionSha, "sha-1");
+		strictEqual(m.unchangedSource(state), true);
+		strictEqual(m.unchangedSource(m.setField(state, "tools.web", false)), false);
+		strictEqual(m.unchangedSource(m.setUnknownRaw(state, "custom: changed\n")), false);
+		strictEqual(m.unchangedSource(m.setBody(state, "x")), false);
+		strictEqual(m.unchangedSource(m.editorState({ registry: REGISTRY }, "new")), false);
+		strictEqual(m.unchangedSource({ ...state, serverSource: null }), false);
+		deepStrictEqual(m.saveOutcome(state, { definitionSha: "sha-1", stale: true }), { changed: false, stale: true });
+		deepStrictEqual(m.saveOutcome(state, { definitionSha: "sha-2", stale: true }), { changed: true, stale: true });
+		deepStrictEqual(m.saveOutcome(state, { definitionSha: "sha-2" }), { changed: true, stale: false });
+		deepStrictEqual(m.saveOutcome({ ...state, definitionSha: null }, { definitionSha: "sha-1" }), { changed: true, stale: false });
+		// The save-specific sentences: the agent_busy save line differs from the delete line; the field label names the invalid value.
+		const fields = m.editorFields(REGISTRY);
+		strictEqual(m.saveErrorLine({ code: "agent_busy", status: 409 }, fields), "에이전트를 지우는 중이라 저장하지 못했습니다. 잠시 뒤 다시 저장하세요.");
+		notStrictEqual(m.saveErrorLine({ code: "agent_busy", status: 409 }, fields), m.errorLine({ error: "agent_busy" }, 409));
+		strictEqual(m.saveErrorLine({ code: "invalid_agent_definition", field: "tools.bash", status: 400 }, fields), "셸 (금지) 값이 올바르지 않습니다.");
+		strictEqual(m.saveErrorLine({ code: "invalid_agent_definition", field: "zzz", status: 400 }, fields), "zzz 값이 올바르지 않습니다.");
+		strictEqual(m.saveErrorLine({ network: true, message: "x" }, fields), "게이트웨이에 연결하지 못했습니다. 쓴 내용은 그대로 있습니다.");
+		strictEqual(m.saveErrorLine({ code: "too_large", status: 413, message: "m" }, fields), "정의가 너무 커서 저장하지 못했습니다.");
+		strictEqual(m.saveErrorLine({ code: "zzz", status: 400, message: "fallback" }, fields), "fallback");
+		strictEqual(m.saveErrorLine(new Error("boom"), fields), "boom");
+	} },
 	{ name: "composed-source-keeps-untouched-entries-verbatim-and-re-emits-touched-or-dropped-ones", run: ({ agents: m }) => {
 		const state = m.editorState(DETAIL, "agent");
 		strictEqual(m.composeSource(state), SOURCE);
@@ -498,6 +524,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/agents.js", anchor: "export function draftRows" },
 	{ file: "web/agents.js", anchor: "export function mergedFields" },
 	{ file: "web/agents.js", anchor: "export function capabilities" },
+	{ file: "web/agents.js", anchor: "export function unchangedSource" },
+	{ file: "web/agents.js", anchor: "export function saveOutcome" },
+	{ file: "web/agents.js", anchor: "export function saveErrorLine" },
 	{ file: "web/agents.js", anchor: "export function splitSource" },
 	{ file: "web/agents.js", anchor: "export function mainConversations" },
 	{ file: "web/agents.js", anchor: "function agentConversations" },

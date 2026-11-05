@@ -97,6 +97,10 @@ export interface EditorState {
 	readonly draftId: string | null;
 	/** The files a reopened draft had picked (names and sizes only); app.js shows them as "pick again". */
 	readonly draftFiles?: readonly { readonly name: string; readonly size: number }[];
+	/** The merged sha the gateway holds (an existing agent), compared with the save answer (todo 13). */
+	readonly definitionSha: string | null;
+	/** The gateway's text as sent; an untouched editor composes it byte for byte, so there is nothing to save. */
+	readonly serverSource: string | null;
 	readonly own: Record<string, unknown>;
 	readonly rawByKey: Readonly<Record<string, string>>;
 	readonly touched: ReadonlySet<string>;
@@ -237,6 +241,11 @@ export function restoreRequest(entry: string): ApiRequest;
 export function filesPath(id: string): string;
 export function sourceUploadPath(id: string): string;
 export function errorLine(body: unknown, status: number): string;
+export function unchangedSource(state: EditorState): boolean;
+export function saveOutcome(state: EditorState, body: unknown): { readonly changed: boolean; readonly stale: boolean };
+/** The error app.js agentApi throws: the gateway's code and field, the HTTP status, or `network` when nothing answered. */
+export interface RequestFailure { readonly code?: string | null; readonly field?: string | null; readonly status?: number; readonly network?: boolean; readonly message?: string }
+export function saveErrorLine(error: RequestFailure | Error | unknown, fields?: readonly { readonly name: string; readonly label: string }[]): string;
 export function applyAgentUpdate<P extends { id: string; convId?: string }, C extends ConversationRow>(agents: readonly P[], conversations: readonly C[], data: unknown, now?: number): AgentUpdateResult<P | AgentSummary, C | ConversationRow>;
 export function applyAgentApplied<P extends { convId: string; definitionSha: string; stale: boolean }>(agents: readonly P[], convId: string, data: unknown): P[];
 export function mainConversations<C extends ConversationRow>(conversations: readonly C[]): C[];
