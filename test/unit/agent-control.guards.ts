@@ -1,9 +1,9 @@
 import { deepStrictEqual, strictEqual } from "node:assert/strict";
-import { existsSync, linkSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, linkSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type * as Control from "../../host/omo-bridge/agent-control.ts";
-import { definition, isBlocked, withAgent } from "../fixtures/agent-control.ts";
+import { definition, isBlocked, promptEvent, promptOf, withAgent } from "../fixtures/agent-control.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 type Modules = typeof Control;
@@ -14,6 +14,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "host/omo-bridge/agent-control.ts", anchor: 'if (held && !ours && live(held.pid))', lines: 1 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: 'if (bytes > maxBytes)', lines: 1 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: 'if (inside(join(root, "source")', lines: 1 },
+	{ file: "host/omo-bridge/agent-control.ts", anchor: "function listArea(" },
 ];
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "tool allowlist is exact with web disabled and enabled", run: m => withAgent(m, async f => {
@@ -81,6 +82,37 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(existsSync(join(f.knowledge, ".lock")), false);
 		const next = await f.start("session-c");
 		strictEqual(await f.call(next, "write", { path: "notes/new", content: "C" }), undefined);
+	}) },
+	{ name: "file listing keeps 200 entries and counts the rest on one line", run: m => withAgent(m, async f => {
+		// Given: 201 uploaded files and exactly 200 results.
+		mkdirSync(join(f.knowledge, "outputs"));
+		for (let i = 0; i < 201; i++) writeFileSync(join(f.knowledge, `source/f${String(i).padStart(3, "0")}.txt`), "x");
+		for (let i = 0; i < 200; i++) writeFileSync(join(f.knowledge, `outputs/r${String(i).padStart(3, "0")}.md`), "x");
+		// When: the next turn composes its prompt.
+		const block = /<agent-files>\n[\s\S]*?\n<\/agent-files>/.exec(promptOf(await f.api.emit("before_agent_start", promptEvent())))?.[0] ?? "";
+		// Then: each area keeps its first 200 files; only the area over the cap gets the count line.
+		strictEqual(block.match(/^- source\/f\d{3}\.txt \(1 B\)$/gm)?.length, 200);
+		strictEqual(block.includes("- source/f199.txt (1 B)"), true);
+		strictEqual(block.includes("source/f200.txt"), false);
+		strictEqual(block.match(/^- outputs\/r\d{3}\.md \(1 B\)$/gm)?.length, 200);
+		deepStrictEqual(block.match(/^- and \d+ more$/gm), ["- and 1 more"]);
+	}) },
+	{ name: "file listing leaves out links, hidden names and folders deeper than three levels", run: m => withAgent(m, async f => {
+		// Given: real files beside a file link, a folder link, hidden names and a too-deep file.
+		mkdirSync(join(f.knowledge, "source/a/b/c"), { recursive: true });
+		writeFileSync(join(f.knowledge, "source/real.txt"), "12345");
+		writeFileSync(join(f.knowledge, "source/a/b/deep.txt"), "1");
+		writeFileSync(join(f.knowledge, "source/a/b/c/deeper.txt"), "1");
+		writeFileSync(join(f.knowledge, "source/.hidden"), "1");
+		mkdirSync(join(f.knowledge, "source/.cache"));
+		writeFileSync(join(f.knowledge, "source/.cache/inner.txt"), "1");
+		symlinkSync(join(f.knowledge, "MEMORY.md"), join(f.knowledge, "source/memory-link"));
+		symlinkSync(join(f.knowledge, "notes"), join(f.knowledge, "source/notes-link"));
+		writeFileSync(join(f.knowledge, "notes/linked.txt"), "1");
+		// When: the next turn composes its prompt.
+		const prompt = promptOf(await f.api.emit("before_agent_start", promptEvent()));
+		// Then: exactly the two real files within three levels are listed.
+		deepStrictEqual(prompt.match(/^- source\/.*$/gm), ["- source/a/b/deep.txt (1 B)", "- source/real.txt (5 B)"]);
 	}) },
 	{ name: "a waiting session acquires knowledge when the previous owner releases it", run: m => withAgent(m, async f => {
 		// Given: session-b started while session-a owned the knowledge lock.

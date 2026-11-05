@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmdirSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmdirSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { homedir } from "node:os";
 import { INSTALL_RULES_FILE, INSTALL_RULES_HEADING, packageRulesDrop, PACKAGE_RULES_FILE, PACKAGE_RULES_HEADING, readRulesFile } from "../../src/agent-rules.ts";
@@ -47,12 +47,53 @@ const DAILY_RULES = "Record each day's facts, results and decisions chronologica
 export const RESEARCH_RULES = "When you research on the web, write the results to knowledge/notes/companies/<company>.md " +
 	"(other topics knowledge/notes/research/<topic>.md) and put each source URL on the line of the fact it supports.";
 const HISTORY_LIMIT = 50;
+/** Each listed area keeps this many files and this many folder levels; the model reads contents itself. */
+const LIST_LIMIT = 200, LIST_DEPTH = 3;
 const blocked = (reason: string): Block => ({ block: true, reason });
 function record(value: unknown): value is Record<string, unknown> { return typeof value === "object" && value !== null && !Array.isArray(value); }
 function missing(error: unknown): boolean { return error instanceof Error && "code" in error && error.code === "ENOENT"; }
 function inside(root: string, path: string): boolean {
 	const part = relative(root, path);
 	return part === "" || (!isAbsolute(part) && part !== ".." && !part.startsWith(`..${sep}`));
+}
+function size(bytes: number): string {
+	if (bytes < 1024) return `${bytes} B`;
+	return bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+/** A name with a line break or angle bracket is quoted, so it cannot add lines or close the block. */
+function shown(path: string): string { return /[\u0000-\u001f\u007f<>]/.test(path) ? JSON.stringify(path) : path; }
+/** Regular files of one area, sorted, without hidden names or links. The area itself must be a real folder. */
+function listArea(root: string, area: string): { lines: string[]; more: number } {
+	const top = join(root, area);
+	try { if (!lstatSync(top).isDirectory()) throw new Error("knowledge_listing_failed"); } catch (error) {
+		if (missing(error)) return { lines: [], more: 0 };
+		throw error;
+	}
+	const lines: string[] = [];
+	let more = 0;
+	const walk = (dir: string, parts: readonly string[]) => {
+		for (const name of readdirSync(dir).sort()) {
+			if (name.startsWith(".")) continue;
+			const entry = lstatSync(join(dir, name));
+			if (entry.isSymbolicLink()) continue;
+			if (entry.isDirectory()) { if (parts.length + 1 < LIST_DEPTH) walk(join(dir, name), [...parts, name]); }
+			else if (!entry.isFile()) continue;
+			else if (lines.length < LIST_LIMIT) lines.push(`- ${shown([area, ...parts, name].join("/"))} (${size(entry.size)})`);
+			else more++;
+		}
+	};
+	walk(top, []);
+	return { lines, more };
+}
+/** Read every turn, so an upload reaches an open session at its next turn. */
+function filesBlock(root: string): string {
+	const area = (name: string) => {
+		const { lines, more } = listArea(root, name);
+		return [...(lines.length > 0 ? lines : ["(none)"]), ...(more > 0 ? [`- and ${more} more`] : [])];
+	};
+	return ["<agent-files>", "Files the user uploaded (source/, read-only):", ...area("source"),
+		"Outputs (outputs/, write result files here):", ...area("outputs"),
+		"When the user mentions uploaded material, read these source/ files with the read tool.", "</agent-files>"].join("\n");
 }
 /** Resolve existing links, including a new target's nearest existing parent. Dangling links fail closed. */
 export function agentPath(path: string): string {
@@ -219,7 +260,10 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		const base = event.systemPrompt.replace(/<available_skills>[\s\S]*?<\/available_skills>/g, "")
 			.replace(/<skill_roots>[\s\S]*?<\/skill_roots>/g, "");
 		const selected = [...skillSnapshots].map(([name, text]) => `<agent-skill name="${name}">\n${text}\n</agent-skill>`).join("\n\n");
-		return { systemPrompt: [base, prompt, selected, agentNamePrompt(agentName), nicknamePrompt(profile.nickname)].filter(Boolean).join("\n\n") };
+		let files = "";
+		// A broken listing must not stop the turn; the warning names the cause and the block is left out.
+		try { files = filesBlock(root); } catch { warn("knowledge_listing_failed"); }
+		return { systemPrompt: [base, prompt, selected, files, agentNamePrompt(agentName), nicknamePrompt(profile.nickname)].filter(Boolean).join("\n\n") };
 	});
 	pi.on("input", (event) => {
 		if (!ready) { warn("agent_not_ready"); return { action: "handled" }; }
