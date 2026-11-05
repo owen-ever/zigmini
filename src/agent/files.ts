@@ -3,7 +3,7 @@ import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSy
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { runtimePaths, type Env } from "../runtime/paths.ts";
 import { say, type Text } from "../server-text.ts";
-import { parseAgentDefinition, AgentDefinitionError, serializeAgentDefinition, type AgentDefinition } from "./definition.ts";
+import { AGENT_SCHEMA, parseAgentDefinition, AgentDefinitionError, serializeAgentDefinition, type AgentDefinition } from "./definition.ts";
 import { migrateLegacyAgentFiles } from "./legacy-files.ts";
 
 export function agentTrashEntry(id: string, timestamp: string): string {
@@ -24,6 +24,22 @@ export function unreadableAgent(error: unknown): boolean {
 }
 
 const COPY_SUFFIX: Text = { en: " copy", ko: " 사본" };
+
+/**
+ * A definition without a schema is the v1 format; write the number, so the editor never has to show it. The line goes
+ * first and the rest stays byte for byte; a frontmatter that cannot take a leading line (a flow map) is re-serialized.
+ */
+function withSchema(source: string): string {
+	const definition = parseAgentDefinition(source);
+	if (definition.fields.schema !== undefined) return source;
+	const block = source.replace(/^---(\r?\n)/, `---$1schema: ${AGENT_SCHEMA}$1`);
+	try {
+		if (parseAgentDefinition(block).fields.schema === AGENT_SCHEMA) return block;
+	} catch (error) {
+		if (!(error instanceof AgentDefinitionError)) throw error;
+	}
+	return serializeAgentDefinition({ ...definition, fields: { schema: AGENT_SCHEMA, ...definition.fields } });
+}
 
 export class AgentFileError extends Error {
 	constructor(readonly code: "path" | "exists" | "id", message: string) {
@@ -77,8 +93,8 @@ export class AgentFileStore {
 		return new Date(this.lastTime).toISOString();
 	}
 
-	create(source: string): string {
-		parseAgentDefinition(source);
+	create(input: string): string {
+		const source = withSchema(input);
 		const id = randomUUID().slice(0, 8);
 		const folder = this.folder(id);
 		mkdirSync(folder);
@@ -123,8 +139,7 @@ export class AgentFileStore {
 	}
 
 	save(id: string, source: string): void {
-		parseAgentDefinition(source);
-		this.saveFile(join(this.folder(id), "agent.md"), source);
+		this.saveFile(join(this.folder(id), "agent.md"), withSchema(source));
 	}
 
 	readDefaults(): AgentDefinition | undefined {

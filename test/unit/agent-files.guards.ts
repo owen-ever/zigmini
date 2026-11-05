@@ -7,12 +7,15 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 type Modules = typeof Files;
 export const BASE = "---\nname: Interviewer\ndescription: Practice\nfuture: { keep: true }\n---\nRole\n";
+/** BASE as the store writes it: a definition without a schema is saved with `schema: 1` as its first field. */
+export const SAVED = BASE.replace("---\n", "---\nschema: 1\n");
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/agent/files.ts", anchor: 'if (!inside(realpathSync(existing)))', lines: 1 },
 	{ file: "src/agent/files.ts", anchor: "private folder(" },
 	{ file: "src/agent/files.ts", anchor: "private saveFile(" },
 	{ file: "src/agent/files.ts", anchor: "restore(entry:" },
 	{ file: "src/agent/files.ts", anchor: "list(): readonly", lines: 4 },
+	{ file: "src/agent/files.ts", anchor: "function withSchema(", lines: 10 },
 ];
 
 export function fixture(m: Modules, run: (store: Files.AgentFileStore, home: string) => void): void {
@@ -25,6 +28,20 @@ export function fixture(m: Modules, run: (store: Files.AgentFileStore, home: str
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "missing-schema-is-written-as-1", run(m) {
+		fixture(m, (store) => {
+			// Given a definition without a schema; when it is created and saved again.
+			const id = store.create(BASE);
+			// Then the file on disk starts with schema 1 and the rest stays byte for byte.
+			strictEqual(readFileSync(join(store.root, id, "agent.md"), "utf8"), SAVED);
+			store.save(id, BASE.replace("Role", "Changed"));
+			strictEqual(store.read(id).source, SAVED.replace("Role", "Changed"));
+			// And an explicit schema 1 is kept as written.
+			const explicit = "---\nname: A\nschema: 1\ndescription: B\n---\n";
+			store.save(id, explicit);
+			strictEqual(store.read(id).source, explicit);
+		});
+	} },
 	{ name: "pre-rename-personas-folder-of-a-test-install-is-migrated", run(m) {
 		const home = mkdtempSync(join(tmpdir(), "zgw-agent-files-"));
 		try {
@@ -59,7 +76,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const names = readdirSync(history).sort();
 			strictEqual(names.length, 20);
 			deepStrictEqual(names.map((name) => readFileSync(join(history, name), "utf8")),
-				Array.from({ length: 20 }, (_, n) => BASE.replace("Role", `Revision ${n + 5}`)));
+				Array.from({ length: 20 }, (_, n) => SAVED.replace("Role", `Revision ${n + 5}`)));
 			for (const name of names) match(name, /^\d{4}-\d\d-\d\dT.*Z\.md$/);
 			strictEqual(store.read(id).body, "Revision 25\n");
 		});
@@ -110,7 +127,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			rmSync(join(store.root, id), { recursive: true });
 			strictEqual(store.restore(entry), id);
 			// Then the original definition and memory survive the round trip.
-			strictEqual(store.read(id).source, BASE);
+			strictEqual(store.read(id).source, SAVED);
 			strictEqual(readFileSync(join(store.root, id, "knowledge/MEMORY.md"), "utf8"), "retained");
 		});
 	} },

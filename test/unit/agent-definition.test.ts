@@ -5,6 +5,14 @@ import { BASE, GUARDS } from "./agent-definition.guards.ts";
 
 for (const guard of GUARDS) test(`agent definition guard: ${guard.name}`, () => guard.run({ ...definition, ...fields }));
 
+test("the registry marks only the schema row hidden, and the metadata sends the mark", () => {
+	// Given the field registry; when the API builds its metadata rows.
+	const rows = fields.registryMetadata();
+	// Then the schema row alone carries hidden: true, and the other rows omit the key.
+	expect(rows.filter((row) => row.hidden === true).map((row) => row.name)).toEqual(["schema"]);
+	expect(rows.filter((row) => Object.hasOwn(row, "hidden")).map((row) => row.name)).toEqual(["schema"]);
+});
+
 test("parses the design definition and body without file IO", () => {
 	const source = "---\nschema: 1\nname: Interviewer\ndescription: Practice\nicon: target\nmodel: { provider: fake, modelId: test }\nthinking: medium\nskills: [research]\ntools: { web: true }\nnotify: true\nrules: { gateway: true, install: false }\nmemory: { maxBytes: 16384 }\n---\nRole\n";
 	const parsed = definition.parseAgentDefinition(source);

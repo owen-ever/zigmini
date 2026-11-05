@@ -221,7 +221,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(detail.registry, expected);
 			strictEqual(Array.isArray(detail.registry) && detail.registry.length, m.fields.AGENT_FIELDS.length);
 			deepStrictEqual((detail.registry as { name: string; forbidden: boolean }[]).filter((row) => row.forbidden).map((row) => row.name), ["tools.bash", "tools.eval"]);
-			deepStrictEqual(Object.keys((detail.registry as object[])[0] ?? {}).sort(), ["applies", "default", "forbidden", "merge", "name", "required", "type", "widget"]);
+			deepStrictEqual(Object.keys((detail.registry as object[])[0] ?? {}).sort(), ["applies", "default", "forbidden", "hidden", "merge", "name", "required", "type", "widget"]);
 			const defaults: { source: string; registry: unknown } = await (await api.handle(request("/defaults"), true)).json();
 			deepStrictEqual(defaults.registry, expected);
 			const saved: { source: string; registry: unknown } = await (await api.handle(request("/defaults", "PUT", { source: "---\nnotify: true\n---\n" }), true)).json();
