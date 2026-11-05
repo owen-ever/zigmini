@@ -66,7 +66,9 @@ const fill = async (selector, value) => page.locator(selector).first().fill(valu
 const blur = async () => page.evaluate("(() => { document.activeElement?.blur(); return true; })()");
 let tab = null;
 try {
-	tab = await openTab(WEB);
+	tab = await openTab(WEB + "/api/health");
+	await page.evaluate("localStorage.setItem('zgw.tour.done', '1')");
+	await page.goto(WEB);
 	let viewport = "unsupported";
 	try { await page.setViewportSize({ width: ${width}, height: ${height} }); viewport = "set"; } catch (error) { viewport = "unsupported: " + (error?.message ?? error); }
 	const size = await page.evaluate("[innerWidth, innerHeight]").catch(() => null);

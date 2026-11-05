@@ -45,6 +45,8 @@ export interface Harness {
 }
 
 export interface HarnessOptions {
+	/** Browser QA can move its stopped temporary root to Trash instead of deleting it. */
+	readonly cleanupRoot?: (root: string) => Promise<void>;
 	/** Copy a candidate registry model's full production geometry into the HTTP fake. */
 	readonly modelGeometry?: { readonly contextWindow: number; readonly maxTokens: number };
 	/** Recovery tests must switch between different real model budgets. */
@@ -275,7 +277,8 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			// A read error is still reported, but is not a reason to retain a stopped fixture.
 			// A process/drain timeout is different: keep its ownership data for recovery.
 			if (!archiveFailed && ownedStopped && procs.every((proc) => (proc.exitCode !== null || proc.signalCode !== null) && drainedProcesses.has(proc))) {
-				rmSync(root, { recursive: true, force: true });
+				if (options.cleanupRoot) await options.cleanupRoot(root);
+				else rmSync(root, { recursive: true, force: true });
 			}
 			if (errors.length > 0) throw new AggregateError(errors, "contract harness teardown failed");
 		})();

@@ -128,6 +128,7 @@ export async function cleanupInbox(
  * Optional extensions are test-only probes, never production configuration.
  */
 export async function startInboxServer(options: {
+	cleanupRoot?: (root: string) => Promise<void>;
 	omoBin?: string;
 	modelFixture?: string;
 	modelGeometry?: { readonly contextWindow: number; readonly maxTokens: number };
@@ -222,14 +223,17 @@ export async function startInboxServer(options: {
 				writeFileSync(join(archive, "gateway.log"), output.join(""));
 				writeFileSync(join(archive, "rpc-wire.jsonl"), wire.map((event) => JSON.stringify(event)).join("\n"));
 			}
-			if (!gateway || gateway.exitCode !== null || gateway.signalCode !== null) rmSync(root, { recursive: true, force: true });
+			if (!gateway || gateway.exitCode !== null || gateway.signalCode !== null) {
+				if (options.cleanupRoot) await options.cleanupRoot(root);
+				else rmSync(root, { recursive: true, force: true });
+			}
 			if (existsSync(root)) errors.push(new Error(`inbox process still live; retained ${root}`));
 			if (errors.length) throw new AggregateError(errors, "inbox cleanup failed");
 		})();
 		return stopPromise;
 	};
 	try {
-		harness = await startHarness({ omoBin: options.omoBin, workUrl: webUrl, extensions: options.extensions,
+		harness = await startHarness({ cleanupRoot: options.cleanupRoot, omoBin: options.omoBin, workUrl: webUrl, extensions: options.extensions,
 			modelFixture: options.modelFixture, modelGeometry: options.modelGeometry, inheritedEnv: options.inheritedEnv });
 		const active = harness;
 		const mainPath = join(active.sessionDir, "zgw-main.jsonl");
