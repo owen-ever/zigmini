@@ -1,0 +1,306 @@
+{
+  "task": "agent-ux-ae654616 todo 9 screen QA",
+  "engine": "Aside CLI repl (browser order 1)",
+  "theme": "dark (the web app's only theme)",
+  "widths": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "pass": true,
+  "steps": [
+    {
+      "name": "t9-desktop-1440-ko",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "new editor: the guide is a native disclosure above the body, open, with the four Korean headings",
+          "pass": true,
+          "detail": {
+            "open": true,
+            "summary": "역할 지시문 쓰는 법",
+            "items": [
+              {
+                "key": "scope",
+                "label": "담당 범위",
+                "text": "담당 범위: 이 에이전트가 맡는 일"
+              },
+              {
+                "key": "tasks",
+                "label": "할 일",
+                "text": "할 일: 순서·형식·결과물 위치(outputs/)"
+              },
+              {
+                "key": "limits",
+                "label": "하지 않을 일",
+                "text": "하지 않을 일: 금지 사항"
+              },
+              {
+                "key": "address",
+                "label": "호칭",
+                "text": "호칭: 사용자를 부르는 방식을 바꾸려면 '사용자를 ○○라고 부르세요'처럼 적습니다. 적지 않으면 프로필 닉네임 규칙을 따릅니다."
+              }
+            ],
+            "shown": true,
+            "listShown": true,
+            "beforeBody": true,
+            "cursor": "pointer"
+          }
+        },
+        {
+          "name": "the address item explains the override and the nickname fallback",
+          "pass": true,
+          "detail": "호칭: 사용자를 부르는 방식을 바꾸려면 '사용자를 ○○라고 부르세요'처럼 적습니다. 적지 않으면 프로필 닉네임 규칙을 따릅니다."
+        },
+        {
+          "name": "the tasks item names the outputs/ folder",
+          "pass": true
+        },
+        {
+          "name": "the new body is empty and its placeholder is a four-line example with the same headings",
+          "pass": true,
+          "detail": {
+            "value": "",
+            "placeholder": "담당 범위: 지원 회사의 면접관 역할로 모의 면접을 진행합니다.\n할 일: 질문 하나 → 답변 평가 → 결과를 outputs/면접-결과.md에 저장합니다.\n하지 않을 일: 이력서에 없는 사실을 지어내지 않습니다.\n호칭: 사용자를 지원자님이라고 부르세요.",
+            "lines": [
+              "담당 범위: 지원 회사의 면접관 역할로 모의 면접을 진행합니다.",
+              "할 일: 질문 하나 → 답변 평가 → 결과를 outputs/면접-결과.md에 저장합니다.",
+              "하지 않을 일: 이력서에 없는 사실을 지어내지 않습니다.",
+              "호칭: 사용자를 지원자님이라고 부르세요."
+            ]
+          }
+        },
+        {
+          "name": "clicking the summary folds the guide (list hidden) and the summary stays",
+          "pass": true,
+          "detail": {
+            "open": false,
+            "listShown": false
+          }
+        },
+        {
+          "name": "clicking again opens it",
+          "pass": true
+        },
+        {
+          "name": "the saved body is exactly what was typed (the placeholder is not a value)",
+          "pass": true,
+          "detail": "담당 범위: 모의 면접\n호칭: 사용자를 지원자님이라고 부르세요."
+        },
+        {
+          "name": "an existing agent's editor keeps the guide folded above its body",
+          "pass": true,
+          "detail": {
+            "open": false,
+            "listShown": false
+          }
+        },
+        {
+          "name": "the existing body keeps its text; the placeholder is present but not shown",
+          "pass": true
+        },
+        {
+          "name": "the shared defaults editor has no guide and no example placeholder",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "task-9-desktop-1440-new-editor-guide.png",
+        "task-9-desktop-1440-new-editor-guide-folded.png",
+        "task-9-desktop-1440-edit-editor-guide-folded.png"
+      ],
+      "error": null,
+      "ms": 4136
+    },
+    {
+      "name": "t9-desktop-1440-en",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to English",
+          "pass": true
+        },
+        {
+          "name": "English guide headings and title",
+          "pass": true,
+          "detail": {
+            "open": true,
+            "summary": "How to write role instructions",
+            "items": [
+              {
+                "key": "scope",
+                "label": "Scope",
+                "text": "Scope: what this agent is responsible for"
+              },
+              {
+                "key": "tasks",
+                "label": "Tasks",
+                "text": "Tasks: the order, the format and where results go (outputs/)"
+              },
+              {
+                "key": "limits",
+                "label": "Not to do",
+                "text": "Not to do: what is prohibited"
+              },
+              {
+                "key": "address",
+                "label": "Form of address",
+                "text": "Form of address: To change how the agent addresses you, write something like 'Call the user ○○'. Without it, the profile nickname rule applies."
+              }
+            ],
+            "shown": true,
+            "listShown": true,
+            "beforeBody": true,
+            "cursor": "pointer"
+          }
+        },
+        {
+          "name": "English placeholder: four lines with the same headings",
+          "pass": true,
+          "detail": [
+            "Scope: act as the interviewer of the company the user applies to and run mock interviews.",
+            "Tasks: ask one question, rate the answer, then save the result to outputs/interview-result.md.",
+            "Not to do: never invent facts that are not in the résumé.",
+            "Form of address: call the user \"candidate\"."
+          ]
+        },
+        {
+          "name": "ui language switched back to Korean",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "task-9-desktop-1440-new-editor-guide-en.png"
+      ],
+      "error": null,
+      "ms": 1896
+    },
+    {
+      "name": "t9-mobile-390-ko",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844
+            ],
+            "viewport": "set",
+            "size": [
+              390,
+              844
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "sidebar hidden on the phone width",
+          "pass": true
+        },
+        {
+          "name": "phone: the guide is open above the body with the four headings",
+          "pass": true,
+          "detail": {
+            "open": true,
+            "summary": "역할 지시문 쓰는 법",
+            "items": [
+              {
+                "key": "scope",
+                "label": "담당 범위",
+                "text": "담당 범위: 이 에이전트가 맡는 일"
+              },
+              {
+                "key": "tasks",
+                "label": "할 일",
+                "text": "할 일: 순서·형식·결과물 위치(outputs/)"
+              },
+              {
+                "key": "limits",
+                "label": "하지 않을 일",
+                "text": "하지 않을 일: 금지 사항"
+              },
+              {
+                "key": "address",
+                "label": "호칭",
+                "text": "호칭: 사용자를 부르는 방식을 바꾸려면 '사용자를 ○○라고 부르세요'처럼 적습니다. 적지 않으면 프로필 닉네임 규칙을 따릅니다."
+              }
+            ],
+            "shown": true,
+            "listShown": true,
+            "beforeBody": true,
+            "cursor": "pointer"
+          }
+        },
+        {
+          "name": "phone: no horizontal overflow with the guide",
+          "pass": true
+        },
+        {
+          "name": "phone: the guide stays inside the viewport width",
+          "pass": true,
+          "detail": {
+            "left": 16,
+            "right": 374,
+            "width": 358,
+            "viewport": 390
+          }
+        },
+        {
+          "name": "phone: the empty body shows the example placeholder",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "task-9-mobile-390-new-editor-guide.png",
+        "task-9-mobile-390-new-editor-placeholder.png"
+      ],
+      "error": null,
+      "ms": 1520
+    }
+  ],
+  "at": "2026-11-05T04:50:33.745Z"
+}

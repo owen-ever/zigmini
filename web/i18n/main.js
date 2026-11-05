@@ -500,6 +500,11 @@ const STRINGS = [
 	["agents.roleInstructions", "Role instructions", "역할 지시문"],
 	["agents.roleInstructions.note", "Appended to the end of the system prompt. Describe the role, the tone, what to do and what not to do.",
 		"시스템 프롬프트 끝에 붙습니다. 역할, 말투, 해야 할 일과 하지 말아야 할 일을 적습니다."],
+	// agent-ux todo 9: the how-to-write guide above the body (its four items are in web/i18n/agents.js) and the example placeholder.
+	["agents.roleGuide.title", "How to write role instructions", "역할 지시문 쓰는 법"],
+	["agents.roleInstructions.placeholder",
+		"Scope: act as the interviewer of the company the user applies to and run mock interviews.\nTasks: ask one question, rate the answer, then save the result to outputs/interview-result.md.\nNot to do: never invent facts that are not in the résumé.\nForm of address: call the user \"candidate\".",
+		"담당 범위: 지원 회사의 면접관 역할로 모의 면접을 진행합니다.\n할 일: 질문 하나 → 답변 평가 → 결과를 outputs/면접-결과.md에 저장합니다.\n하지 않을 일: 이력서에 없는 사실을 지어내지 않습니다.\n호칭: 사용자를 지원자님이라고 부르세요."],
 	["agents.rawSection", "Other settings (raw YAML)", "기타 설정 (원문 YAML)"],
 	["agents.raw.note", "Items not in the registry appear here as written and are saved as they are.", "등록표에 없는 항목은 여기에 원문 그대로 보이고, 저장할 때도 그대로 둡니다."],
 	["agents.raw.label", "Other settings, raw YAML", "기타 설정 원문 YAML"],

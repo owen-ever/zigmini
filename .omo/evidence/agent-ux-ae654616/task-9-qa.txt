@@ -1,0 +1,48 @@
+# agent-ux-ae654616 todo 9 - screen QA (feat(agent): role instruction guide and address override)
+
+Surface: isolated gateway from test/fixtures/inbox-server.ts (temp home under $TMPDIR, free ports, fake model), web UI opened at http://127.0.0.1:<free port> in the Aside browser through `aside repl` (browser order 1), one tab per step, closed after each step.
+Driver: scratch script /tmp/zgw-agent-ux-w2-qa/qa.ts (not committed; same step/CHECK/SHOT pattern as test/fixtures/agent-web-qa.ts), run as `env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 840 bun /tmp/zgw-agent-ux-w2-qa/qa.ts 9 .omo/evidence/agent-ux-ae654616` from the worktree.
+Theme: dark - the web app has one theme (web/style.css :root only, no prefers-color-scheme). Viewports: desktop 1440x900 and mobile 390x844. Languages: Korean steps plus one English step (PUT /api/settings/language on the isolated gateway).
+Prompt side (not a screen): test/unit/profile-prompt.test.ts and the agent-control guard show the agent prompt ends with the agentNicknamePrompt sentence ("unless your role instructions above set another form of address") while main and work keep "as the rules say"; with no usable nickname the sentences are unchanged (task-9-after.txt).
+~/.zigmini: no new file outside heavy-slots/, data/ and logs/ before vs after the run (find -newer marker: 0).
+Result: PASS - 3 steps, 24 checks, 6 captures (2026-11-05T04:50:33.745Z).
+
+## Captures (PNG files stay on disk, git-ignored)
+- task-9-desktop-1440-new-editor-guide.png: desktop 1440x900, Korean: new-agent editor; the 역할 지시문 쓰는 법 disclosure open above the body with 담당 범위/할 일/하지 않을 일/호칭; the empty body shows the four-line example placeholder
+- task-9-desktop-1440-new-editor-guide-folded.png: desktop 1440x900, Korean: the same guide folded by clicking its summary (only the summary row stays)
+- task-9-desktop-1440-edit-editor-guide-folded.png: desktop 1440x900, Korean: editor of the saved agent; the guide is present but folded; the body keeps the typed text
+- task-9-desktop-1440-new-editor-guide-en.png: desktop 1440x900, English: How to write role instructions with Scope/Tasks/Not to do/Form of address and the English placeholder
+- task-9-mobile-390-new-editor-guide.png: mobile 390x844, Korean: the guide open above the body, inside the viewport width, no horizontal overflow
+- task-9-mobile-390-new-editor-placeholder.png: mobile 390x844, Korean: the empty body with the example placeholder
+
+## CHECK results
+
+### t9-desktop-1440-ko (ok=true, 4136 ms)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to Korean
+- [PASS] new editor: the guide is a native disclosure above the body, open, with the four Korean headings - {"open":true,"summary":"역할 지시문 쓰는 법","items":[{"key":"scope","label":"담당 범위","text":"담당 범위: 이 에이전트가 맡는 일"},{"key":"tasks","label":"할 일","text":"할 일: 순서·형식·결과물 위치(outputs/)"},{"key":"limits","label":"하지 않을 일","text":"하지 않을 일: 금지 사항"},{"key":"address","label":"호칭","text":"호칭: 사용자를 부르는 방식을 바꾸려면 '사용자를 ○○라고 부르세요'처럼 적습니다. 적지 않으면 프로필 닉네임 규칙을 따릅니다."}],"shown":true,"listShown":true,"beforeBody":true,"curso
+- [PASS] the address item explains the override and the nickname fallback - "호칭: 사용자를 부르는 방식을 바꾸려면 '사용자를 ○○라고 부르세요'처럼 적습니다. 적지 않으면 프로필 닉네임 규칙을 따릅니다."
+- [PASS] the tasks item names the outputs/ folder
+- [PASS] the new body is empty and its placeholder is a four-line example with the same headings - {"value":"","placeholder":"담당 범위: 지원 회사의 면접관 역할로 모의 면접을 진행합니다.\n할 일: 질문 하나 → 답변 평가 → 결과를 outputs/면접-결과.md에 저장합니다.\n하지 않을 일: 이력서에 없는 사실을 지어내지 않습니다.\n호칭: 사용자를 지원자님이라고 부르세요.","lines":["담당 범위: 지원 회사의 면접관 역할로 모의 면접을 진행합니다.","할 일: 질문 하나 → 답변 평가 → 결과를 outputs/면접-결과.md에 저장합니다.","하지 않을 일: 이력서에 없는 사실을 지어내지 않습니다.","호칭: 사용자를 지원자님이라고 부르세요."]}
+- [PASS] clicking the summary folds the guide (list hidden) and the summary stays - {"open":false,"listShown":false}
+- [PASS] clicking again opens it
+- [PASS] the saved body is exactly what was typed (the placeholder is not a value) - "담당 범위: 모의 면접\n호칭: 사용자를 지원자님이라고 부르세요."
+- [PASS] an existing agent's editor keeps the guide folded above its body - {"open":false,"listShown":false}
+- [PASS] the existing body keeps its text; the placeholder is present but not shown
+- [PASS] the shared defaults editor has no guide and no example placeholder
+
+### t9-desktop-1440-en (ok=true, 1896 ms)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to English
+- [PASS] English guide headings and title - {"open":true,"summary":"How to write role instructions","items":[{"key":"scope","label":"Scope","text":"Scope: what this agent is responsible for"},{"key":"tasks","label":"Tasks","text":"Tasks: the order, the format and where results go (outputs/)"},{"key":"limits","label":"Not to do","text":"Not to do: what is prohibited"},{"key":"address","label":"Form of address","text":"Form of address: To cha
+- [PASS] English placeholder: four lines with the same headings - ["Scope: act as the interviewer of the company the user applies to and run mock interviews.","Tasks: ask one question, rate the answer, then save the result to outputs/interview-result.md.","Not to do: never invent facts that are not in the résumé.","Form of address: call the user \"candidate\"."]
+- [PASS] ui language switched back to Korean
+
+### t9-mobile-390-ko (ok=true, 1520 ms)
+- [PASS] viewport - {"requested":[390,844],"viewport":"set","size":[390,844]}
+- [PASS] ui language set to Korean
+- [PASS] sidebar hidden on the phone width
+- [PASS] phone: the guide is open above the body with the four headings - {"open":true,"summary":"역할 지시문 쓰는 법","items":[{"key":"scope","label":"담당 범위","text":"담당 범위: 이 에이전트가 맡는 일"},{"key":"tasks","label":"할 일","text":"할 일: 순서·형식·결과물 위치(outputs/)"},{"key":"limits","label":"하지 않을 일","text":"하지 않을 일: 금지 사항"},{"key":"address","label":"호칭","text":"호칭: 사용자를 부르는 방식을 바꾸려면 '사용자를 ○○라고 부르세요'처럼 적습니다. 적지 않으면 프로필 닉네임 규칙을 따릅니다."}],"shown":true,"listShown":true,"beforeBody":true,"curso
+- [PASS] phone: no horizontal overflow with the guide
+- [PASS] phone: the guide stays inside the viewport width - {"left":16,"right":374,"width":358,"viewport":390}
+- [PASS] phone: the empty body shows the example placeholder

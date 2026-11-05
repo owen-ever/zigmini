@@ -20,6 +20,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "host/omo-bridge/agent-control.ts", anchor: 'pi.on("agent_end"' },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: "const reminder = remind === kstDate(", lines: 2 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: "if (write && path === dailyPath(", lines: 1 },
+	// agent-ux todo 9: the agent's nickname line is the agent variant (its role instructions may set another form of address).
+	{ file: "host/omo-bridge/agent-control.ts", anchor: "return { systemPrompt: [base, prompt, selected, files, agentNamePrompt(agentName), agentNicknamePrompt(", lines: 1 },
+	{ file: "src/profile-prompt.ts", anchor: "export function agentNicknamePrompt" },
 ];
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "tool allowlist is exact with web disabled and enabled", run: m => withAgent(m, async f => {
@@ -164,6 +167,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(has(await userTurn(f.api, f.call, [], false)), false);
 		}, { now: () => clock });
 	} },
+	{ name: "the agent prompt ends with the nickname line that yields to the role instructions, not main's rules sentence", run: m => withAgent(m, async f => {
+		// agent-ux todo 9. Given: the fixture gateway profile nickname PROFILE_FIXTURE. When: the first turn's prompt is composed.
+		const prompt = promptOf(await f.api.emit("before_agent_start", promptEvent()));
+		// Then: the agent variant closes the prompt (after the role instructions and the agent's name) and main's sentence is absent.
+		strictEqual(prompt.endsWith('The user\'s gateway profile nickname is "PROFILE_FIXTURE". Address the user by it unless your role instructions above set another form of address.'), true);
+		strictEqual(prompt.includes("as the rules say"), false);
+		strictEqual(prompt.indexOf("ROLE_FIXTURE") < prompt.indexOf("unless your role instructions"), true);
+	}) },
 	{ name: "a waiting session acquires knowledge when the previous owner releases it", run: m => withAgent(m, async f => {
 		// Given: session-b started while session-a owned the knowledge lock.
 		const next = await f.start("session-b");

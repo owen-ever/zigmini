@@ -107,6 +107,47 @@ test("agent-ux todo 8: the editor hides the schema row with or without the serve
 	expect(read("web/style.css")).toContain(".pe-note, .pe-help {");
 });
 
+test("agent-ux todo 9: the role instruction guide names scope, tasks, limits and the form of address in both languages, the new body is empty behind the template placeholder, and app.js draws the guide above the body", () => {
+	const items = (language: "ko" | "en") => { setLanguage(language); try { return agents.roleGuideItems(); } finally { setLanguage("ko"); } };
+	expect(items("ko").map((item) => item.label)).toEqual(["담당 범위", "할 일", "하지 않을 일", "호칭"]);
+	expect(items("en").map((item) => item.label)).toEqual(["Scope", "Tasks", "Not to do", "Form of address"]);
+	expect(items("ko").map((item) => item.text)).toEqual([
+		"이 에이전트가 맡는 일", "순서·형식·결과물 위치(outputs/)", "금지 사항",
+		"사용자를 부르는 방식을 바꾸려면 '사용자를 ○○라고 부르세요'처럼 적습니다. 적지 않으면 프로필 닉네임 규칙을 따릅니다.",
+	]);
+	for (const language of ["ko", "en"] as const) {
+		const rows = items(language);
+		expect(rows.map((row) => row.key)).toEqual(["scope", "tasks", "limits", "address"]);
+		expect(rows[1]!.text).toContain("outputs/");
+		expect(rows[3]!.text).toContain("○○");
+		for (const row of rows) expect(row.text.trim().length).toBeGreaterThan(0);
+		// The placeholder is an example with the same four headings, one per line.
+		const placeholder = mainStrings[language]["agents.roleInstructions.placeholder"] ?? "";
+		expect(placeholder.split("\n")).toHaveLength(4);
+		for (const [index, row] of rows.entries()) expect(placeholder.split("\n")[index]!.startsWith(`${row.label}:`)).toBe(true);
+		expect(typeof mainStrings[language]["agents.roleGuide.title"]).toBe("string");
+	}
+	// The old prefilled body text is gone from the dictionary and from the editor state.
+	expect("agents.new.body" in agentStrings.ko).toBe(false);
+	expect("NEW_AGENT_BODY" in agents).toBe(false);
+	const fresh = agents.editorState({ registry: REGISTRY }, "new");
+	expect(fresh.body).toBe("");
+	const named = agents.setField(agents.setField(fresh, "name", "면접관"), "description", "d");
+	expect(JSON.parse(agents.saveRequest(named).body!).source).toBe("---\nname: 면접관\ndescription: d\n---\n");
+	expect(agents.validateEditor(named)).toEqual([]);
+	// app.js: the guide is a native disclosure above the body, open while creating and closed in an existing agent's editor; the defaults editor has neither.
+	const app = read("web/app.js");
+	const guide = appFunction(app, "renderRoleGuide");
+	expect(guide).toContain('document.createElement("details")');
+	expect(guide).toContain('document.createElement("summary")');
+	expect(guide).toContain("for (const item of roleGuideItems())");
+	expect(guide).toContain('guide.id = "pe-role-guide";');
+	expect(guide).toContain("guide.open = open;");
+	expect(app).toContain('if (!isDefaults) bodySection.append(renderRoleGuide(editor.kind === "new"));');
+	expect(app).toContain('if (!isDefaults) bodyArea.placeholder = t("agents.roleInstructions.placeholder");');
+	expect(read("web/style.css")).toContain(".pe-guide {");
+});
+
 test("the YAML subset reader returns what the gateway's YAML writes for registry-shaped definitions", () => {
 	const shapes = [
 		{ schema: 1, name: "면접관", description: "공고 회사의 면접관 역할", icon: "🎯", model: { provider: "anthropic", modelId: "claude-sonnet-x" }, thinking: "medium", skills: ["ulw-research", "a b"], tools: { web: true }, notify: false, rules: { gateway: true, install: false }, memory: { maxBytes: 8192 }, extra: { nested: [1, 2, { x: "y: z" }] }, weird: "true", num: "123", empty: "", quoted: 'he said "hi" #not comment', list: [], obj: {} },
@@ -157,7 +198,8 @@ test("a known entry the reader cannot parse is kept verbatim until the user chan
 
 test("a new agent composes a definition the gateway accepts and merges with its registry defaults", () => {
 	let state = agents.editorState({ registry: REGISTRY }, "new");
-	expect(state.body).toBe(agents.NEW_AGENT_BODY);
+	// agent-ux todo 9: a new agent's body starts empty; the four-heading template is the textarea's placeholder, never a value.
+	expect(state.body).toBe("");
 	expect(agents.validateEditor(state).map((e) => e.name)).toEqual(["name", "description"]);
 	state = agents.setField(state, "name", "면접관");
 	state = agents.setField(state, "description", "공고 회사의 면접관 역할로 모의 면접");

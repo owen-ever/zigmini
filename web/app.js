@@ -49,7 +49,7 @@ import { AUDIT_LINES, auditView, cleanRequest, cleanResultLine, formatBytes, gcV
 import {
 	applyAgentApplied, applyAgentUpdate, clearField, cloneRequest, DEFAULTS_PATH, DELETE_HINT, deleteEnabled, deleteRequest, editorRows, editorState,
 	EMPTY_FILES_LINE, EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileRows, filesPath, headerView, mainConversations, shownConversation, AGENTS_PATH,
-	restoreRequest, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, sourceUploadPath, speakerView, STALE_TITLE, TRASH_PATH, trashRows, validateEditor, widgetValue,
+	restoreRequest, roleGuideItems, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, sourceUploadPath, speakerView, STALE_TITLE, TRASH_PATH, trashRows, validateEditor, widgetValue,
 } from "./agents.js";
 import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
 import { canRestoreHeld, completeDetail, createAllowedValues, createSecurityBaseline, createSecurityInbox, repoAllowed, repoScopeBlock } from "./security-inbox.js";
@@ -5083,6 +5083,30 @@ function refreshEditorRow(wrap, name) {
 	if (select?.options[0]) select.options[0].textContent = t(row.own ? "agents.clearOption" : "agents.inheritOption");
 }
 
+/**
+ * The how-to-write box above the role instructions (agent-ux todo 9): a native disclosure with the four headings the body
+ * should cover (web/agents.js roleGuideItems), open while creating an agent and folded in an existing agent's editor.
+ */
+function renderRoleGuide(open) {
+	const guide = document.createElement("details");
+	guide.className = "pe-guide";
+	guide.id = "pe-role-guide";
+	guide.open = open;
+	const summary = document.createElement("summary");
+	summary.textContent = t("agents.roleGuide.title");
+	const list = document.createElement("ul");
+	for (const item of roleGuideItems()) {
+		const li = document.createElement("li");
+		li.dataset.item = item.key;
+		const label = document.createElement("b");
+		label.textContent = item.label;
+		li.append(label, `: ${item.text}`);
+		list.append(li);
+	}
+	guide.append(summary, list);
+	return guide;
+}
+
 function renderAgentFiles(id) {
 	const section = peSection(t("agents.files"), t("agents.files.note"));
 	const list = document.createElement("ul");
@@ -5150,10 +5174,12 @@ function renderAgentEditor() {
 	}
 	const instructionsKey = isDefaults ? "agents.sharedInstructions" : "agents.roleInstructions";
 	const bodySection = peSection(t(instructionsKey), t(`${instructionsKey}.note`));
+	if (!isDefaults) bodySection.append(renderRoleGuide(editor.kind === "new"));
 	const bodyArea = document.createElement("textarea");
 	bodyArea.className = "pe-textarea pe-body";
 	bodyArea.id = "pe-body";
 	bodyArea.value = editor.body;
+	if (!isDefaults) bodyArea.placeholder = t("agents.roleInstructions.placeholder");
 	bodyArea.setAttribute("aria-label", t(instructionsKey));
 	bodyArea.addEventListener("change", () => {
 		agentView.editor = setBody(agentView.editor, bodyArea.value);

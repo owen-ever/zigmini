@@ -656,6 +656,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pe-textarea { width: 100%; min-height: 72px; resize: vertical; padding: 8px; font: inherit; font-size: 13px; line-height: 1.5; color: var(--text); background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px; }
 .pe-textarea.pe-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; min-height: 96px; }
 .pe-textarea.pe-body { min-height: 180px; }
+/* agent-ux todo 9: the how-to-write box above the role instructions, a native disclosure (open while creating). */
+.pe-guide { border: 1px solid var(--border); border-radius: 6px; background: var(--bg-card); padding: 6px 12px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.pe-guide summary { cursor: pointer; padding: 4px 0; font-size: 13px; font-weight: 600; color: var(--text); border-radius: 4px; }
+.pe-guide summary:hover { background: var(--bg-hover); }
+.pe-guide summary:focus-visible { outline: 2px solid #a3acff; outline-offset: 2px; }
+.pe-guide ul { margin: 4px 0 6px; padding-left: 18px; }
+.pe-guide li + li { margin-top: 2px; }
+.pe-guide b { color: var(--text); font-weight: 600; }
 .pe-origin { flex: none; font-size: 11px; color: var(--muted); border: 1px solid #4e5058; border-radius: 4px; padding: 0 5px; white-space: nowrap; }
 .pe-origin.agent, .pe-origin.defaults { color: #a3acff; border-color: #5865f2; }
 .pe-clear { background: none; border: 0; padding: 2px 4px; border-radius: 4px; color: #00a8fc; font-size: 12px; }

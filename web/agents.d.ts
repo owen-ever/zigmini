@@ -169,9 +169,10 @@ export const DELETE_HINT: string;
 export const EMPTY_AGENTS_LINE: string;
 export const EMPTY_TRASH_LINE: string;
 export const EMPTY_FILES_LINE: string;
-export const NEW_AGENT_BODY: string;
 export const FIELD_PRESENTATION: Readonly<Record<string, FieldPresentation>>;
 
+/** The role-instruction guide's four headings in the UI language (agent-ux todo 9). */
+export function roleGuideItems(): { readonly key: "scope" | "tasks" | "limits" | "address"; readonly label: string; readonly text: string }[];
 export function fieldAt(fields: unknown, name: string): unknown;
 export function editorFields(registry: readonly AgentFieldMeta[] | null | undefined): AgentFieldRow[];
 export function topLevelKeys(registry: readonly AgentFieldMeta[]): string[];

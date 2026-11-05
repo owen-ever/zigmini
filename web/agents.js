@@ -25,7 +25,6 @@ export let DELETE_HINT = t("agents.delete.hint");
 export let EMPTY_AGENTS_LINE = t("agents.empty.list");
 export let EMPTY_TRASH_LINE = t("agents.empty.trash");
 export let EMPTY_FILES_LINE = t("agents.empty.files");
-export let NEW_AGENT_BODY = t("agents.new.body");
 
 function originLabels() {
 	return Object.freeze({ package: t("agents.origin.package"), defaults: t("agents.origin.defaults"), agent: t("agents.origin.agent"), none: t("agents.origin.none") });
@@ -40,8 +39,16 @@ onLanguageChange(() => {
 	EMPTY_AGENTS_LINE = t("agents.empty.list");
 	EMPTY_TRASH_LINE = t("agents.empty.trash");
 	EMPTY_FILES_LINE = t("agents.empty.files");
-	NEW_AGENT_BODY = t("agents.new.body");
 });
+
+/**
+ * The four headings a role instruction should cover (agent-ux todo 9), in the UI language: the scope, the tasks (with
+ * the outputs/ folder), what not to do, and the form of address (which overrides the profile nickname rule when set).
+ * app.js draws them as the guide above the body; the body's placeholder is an example with the same headings.
+ */
+export function roleGuideItems() {
+	return ["scope", "tasks", "limits", "address"].map((key) => ({ key, label: t(`agents.roleGuide.${key}`), text: t(`agents.roleGuide.${key}.text`) }));
+}
 
 /**
  * The editor's labels and hints by registry field name. The field list itself (names, types, widgets, defaults, forbidden
@@ -515,7 +522,7 @@ export function editorState(detail, kind = "agent") {
 		kind, registry, id: kind === "agent" ? detail?.id ?? null : null, name: kind === "agent" ? detail?.name ?? null : null,
 		convId: kind === "agent" ? detail?.convId ?? null : null, stale: kind === "agent" && detail?.stale === true,
 		own, rawByKey, touched: new Set(), unparsed, unknownRaw, unknownTouched: false, preamble: split.preamble,
-		body: split.ok ? split.body : kind === "new" ? NEW_AGENT_BODY : split.body, bodyTouched: false,
+		body: split.body, bodyTouched: false,
 		inherited, origins: kind === "agent" && isObject(detail?.origins) ? detail.origins : {}, dirty: false,
 	};
 }
