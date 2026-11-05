@@ -214,6 +214,31 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(readdirSync(join(files.root, ".file-trash", id)).length, 2);
 		});
 	} },
+	{ name: "file-archive-round-trips-control-character-names", async run(m) {
+		await fixture(m, async ({ api, files, hub }) => {
+			// Given outputs with a newline, a C0 control, DEL and a literal escape-looking "%0A" in their names.
+			const id = files.create(BASE);
+			hub.createConversation("Interviewer", id);
+			const knowledge = join(files.root, id, "knowledge");
+			const names = ["a\nb.md", "c\u001fd.md", "e\u007f.md", "f%0A.md", "g%25.md"];
+			for (const name of names) writeFileSync(join(knowledge, "outputs", name), name);
+			// When each is deleted, then the entry name holds no control character and the list gives the exact path back.
+			for (const name of names) {
+				const response = await api.handle(removeFile(id, `outputs/${name}`), true);
+				strictEqual(response.status, 200, name);
+				const { entry } = (await response.json()) as { entry: string };
+				strictEqual(/[\u0000-\u001f\u007f]/.test(entry), false, entry);
+			}
+			const listed = (await (await api.handle(request(`/${id}/files/trash`), true)).json()) as { entry: string; path: string }[];
+			deepStrictEqual(listed.map((row) => row.path).sort(), names.map((name) => `outputs/${name}`).sort());
+			// And restore returns every file to its exact name.
+			for (const row of listed) {
+				const restored = await api.handle(request(`/${id}/files/trash/${encodeURIComponent(row.entry)}/restore`, "POST"), true);
+				deepStrictEqual([restored.status, await restored.json()], [200, { path: row.path }]);
+			}
+			deepStrictEqual(readdirSync(join(knowledge, "outputs")).sort(), [...names].sort());
+		});
+	} },
 	{ name: "same-name-upload-and-restore-take-the-next-free-number", async run(m) {
 		await fixture(m, async ({ api, files, hub }) => {
 			// Given an agent; when the same name is uploaded again, then the next free "(n)" name is used.

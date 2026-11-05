@@ -40,6 +40,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const explicit = "---\nname: A\nschema: 1\ndescription: B\n---\n";
 			store.save(id, explicit);
 			strictEqual(store.read(id).source, explicit);
+			// And a block frontmatter keeps its comment lines: the schema line is inserted, never re-serialized.
+			const commented = store.create("---\n# note\nname: A\ndescription: B\n---\nRole\n");
+			strictEqual(readFileSync(join(store.root, commented, "agent.md"), "utf8"), "---\nschema: 1\n# note\nname: A\ndescription: B\n---\nRole\n");
+			// And a flow-map frontmatter, which cannot take a leading line, is re-serialized with schema 1 and its values.
+			const flow = store.create("---\n{name: Flow, description: Map}\n---\nRole\n");
+			const written = store.read(flow);
+			deepStrictEqual([written.fields.schema, written.fields.name, written.fields.description], [1, "Flow", "Map"]);
+			match(readFileSync(join(store.root, flow, "agent.md"), "utf8"), /^---\r?\nschema: 1\r?\n/);
 		});
 	} },
 	{ name: "pre-rename-personas-folder-of-a-test-install-is-migrated", run(m) {

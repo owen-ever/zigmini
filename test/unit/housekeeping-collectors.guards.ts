@@ -35,7 +35,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	...["function within(", "function parse(", "async function worktrees(", "async function judge(", "export const worktree:"].map((anchor) => ({ file: `${C}/worktree.ts`, anchor })),
 	...["export function reconcileWorkId", "export const reconcileWork"].map((anchor) => ({ file: `${C}/reconcile-work.ts`, anchor })),
 	{ file: `${C}/agent-file-trash.ts`, anchor: "export function agentFileTrashCandidates" },
-	{ file: "src/agent/files.ts", anchor: "export function agentFileTrashName" },
+	...["export function utcIsoTime", "export function agentTrashTimestamp", "export function agentFileTrashName", "export function parseAgentFileTrashName"]
+		.map((anchor) => ({ file: "src/agent/files.ts", anchor })),
 	...["function updatedAt(", "export function agentDraftCandidates"].map((anchor) => ({ file: `${C}/agent-drafts.ts`, anchor })),
 ];
 
@@ -166,6 +167,43 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// And the picked draft moves through deps.remove.
 		deepStrictEqual(await c.act(m.shared.toCandidate(found[0]!), ctx), { ok: true, method: "trash" });
 		deepStrictEqual(g.removed, [[`${drafts}/a.json`, "agent-drafts"]]);
+	} },
+	{ name: "archive-times-parse-strictly-and-impossible-ones-are-never-candidates", run: async (m) => {
+		// Given archive names and a draft whose UTC times Date.parse would roll over (Feb 30, hour 25, minute 60, leap day).
+		const impossible = ["2026-02-30T00:00:00.000Z", "2026-01-01T25:00:00.000Z", "2026-01-01T00:60:00.000Z", "2026-01-01T00:00:60.000Z", "2027-02-29T00:00:00.000Z", "2026-13-01T00:00:00.000Z"];
+		const valid = "2026-01-01T00:00:00.000Z";
+		// Then the strict parser accepts only a time that formats back to the same text.
+		strictEqual(m.files.utcIsoTime(valid), Date.parse(valid));
+		strictEqual(m.files.utcIsoTime("2028-02-29T23:59:59.999Z"), Date.parse("2028-02-29T23:59:59.999Z"));
+		for (const text of [...impossible, "2026-01-01T00:00:00Z", "2026-01-01", "later", ` ${valid}`]) strictEqual(m.files.utcIsoTime(text), null, text);
+		for (const text of impossible) {
+			strictEqual(m.files.parseAgentFileTrashName(`${text}-source%2Fa.txt`), null, text);
+			ok(Number.isNaN(m.files.agentTrashTimestamp(`aaaaaaaa-${text}`)), text);
+		}
+		strictEqual(m.files.agentTrashTimestamp(`aaaaaaaa-${valid}`), Date.parse(valid));
+		strictEqual(m.files.agentTrashTimestamp("aaaaaaaa"), null);
+		// And the file-trash collector offers none of them; a draft with an impossible updatedAt ages by its mtime instead.
+		const dir = "/h/agents/.file-trash", drafts = "/h/agents/.drafts";
+		const lists: Record<string, GcEntry[]> = {
+			[dir]: [{ name: "aaaaaaaa", type: "dir", mtimeMs: 0 }],
+			[`${dir}/aaaaaaaa`]: [...impossible.map((text) => ({ name: `${text}-source%2Fa.txt`, type: "file" as const, mtimeMs: 0 })), { name: `${valid}-source%2Fok.txt`, type: "file", mtimeMs: NOW }],
+			[drafts]: [{ name: "young.json", type: "file", mtimeMs: NOW - DAY }, { name: "old.json", type: "file", mtimeMs: NOW - 31 * DAY }, { name: "null.json", type: "file", mtimeMs: NOW - DAY }, { name: "number.json", type: "file", mtimeMs: NOW - DAY }, { name: "typed.json", type: "file", mtimeMs: NOW - DAY }],
+		};
+		// A draft whose JSON is null is unreadable too: it ages by mtime and never stops the listing.
+		const texts: Record<string, string> = { [`${drafts}/young.json`]: JSON.stringify({ updatedAt: impossible[0] }), [`${drafts}/old.json`]: JSON.stringify({ updatedAt: impossible[1] }), [`${drafts}/null.json`]: "null",
+			[`${drafts}/number.json`]: "7", [`${drafts}/typed.json`]: JSON.stringify({ updatedAt: Date.parse("2026-01-01T00:00:00.000Z") }) };
+		const g = gcDeps({ list: (path) => lists[path] ?? null, readText: (path) => texts[path] ?? null });
+		const ctx: GcContext = { roots: ROOTS, deps: g.deps };
+		deepStrictEqual((await m.fileTrash.agentFileTrash.listed(ctx)).map((f) => f.target), [`${dir}/aaaaaaaa/${valid}-source%2Fok.txt`]);
+		deepStrictEqual((await m.drafts.agentDrafts.listed(ctx)).map((f) => [f.target, f.ageMs]), [[`${drafts}/old.json`, 31 * DAY]]);
+		// And control characters round-trip through the archive name without appearing in it.
+		const path = "outputs/a\nb\u0000\u001f\u007f%0A%.md";
+		const written = m.files.agentFileTrashName(path, valid);
+		strictEqual(written, `${valid}-outputs%2Fa%0Ab%00%1F%7F%250A%25.md`);
+		deepStrictEqual(m.files.parseAgentFileTrashName(written), { deletedAt: Date.parse(valid), path });
+		// And a name the store never writes (raw control, lowercase or unknown escape) is not an entry.
+		for (const tail of ["a\nb", "a%0ab", "a%41b", "a%2", "a%zz"]) strictEqual(m.files.parseAgentFileTrashName(`${valid}-${tail}`), null, JSON.stringify(tail));
+		strictEqual(m.files.parseAgentFileTrashName(`${valid}-sep\u2028.md`)?.path, "sep\u2028.md");
 	} },
 	{ name: "agent-file-trash-ages-by-the-name-timestamp-only", run: async (m) => {
 		// Given archived knowledge files whose name time and mtime disagree, a boundary entry and malformed entries.

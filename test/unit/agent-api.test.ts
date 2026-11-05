@@ -154,6 +154,57 @@ test("deleted files are listed newest first with size and time, and restore brin
 	});
 });
 
+test("a deleted file whose name holds a newline or another control character is listed and restored exactly", async () => {
+	await fixture(await modules(), async ({ api, files, hub }) => {
+		// Given outputs the agent wrote with line breaks, a tab, a bell, a line separator and a literal "%0A" in the name.
+		const id = files.create(BASE);
+		hub.createConversation("Interviewer", id);
+		const knowledge = join(files.root, id, "knowledge");
+		const names = ["line\nbreak.md", "cr\r.md", "tab\tx.md", "bell\u0007.md", "del\u007f.md", "sep\u2028.md", "50%0A.md"];
+		for (const name of names) writeFileSync(join(knowledge, "outputs", name), name);
+		// When each is deleted, then the archive lists every original path.
+		for (const name of names) expect((await api.handle(removeFile(id, `outputs/${name}`), true)).status).toBe(200);
+		const listed: { entry: string; path: string }[] = await (await api.handle(request(`/${id}/files/trash`), true)).json();
+		expect(listed.map((row) => row.path).sort()).toEqual(names.map((name) => `outputs/${name}`).sort());
+		// And restore puts every file back under its exact name with its content.
+		for (const row of listed) {
+			const restored = await api.handle(request(`/${id}/files/trash/${encodeURIComponent(row.entry)}/restore`, "POST"), true);
+			expect(restored.status).toBe(200);
+			expect(await restored.json()).toEqual({ path: row.path });
+		}
+		for (const name of names) expect(readFileSync(join(knowledge, "outputs", name), "utf8")).toBe(name);
+		expect(readdirSync(join(files.root, ".file-trash", id))).toEqual([]);
+	});
+});
+
+test("an archive entry with an impossible UTC time is neither listed nor restored", async () => {
+	await fixture(await modules(), async ({ api, files, hub }) => {
+		// Given archive entries named February 30, hour 25 and minute 60.
+		const id = files.create(BASE);
+		hub.createConversation("Interviewer", id);
+		const folder = join(files.root, ".file-trash", id);
+		mkdirSync(folder, { recursive: true });
+		const bad = ["2026-02-30T00:00:00.000Z-source%2Fa.txt", "2026-01-01T25:00:00.000Z-source%2Fb.txt", "2026-01-01T00:60:00.000Z-source%2Fc.txt"];
+		for (const entry of bad) writeFileSync(join(folder, entry), "x");
+		// Then the list skips them, restore refuses them and the files stay in the archive.
+		expect(await (await api.handle(request(`/${id}/files/trash`), true)).json()).toEqual([]);
+		for (const entry of bad) expect((await api.handle(request(`/${id}/files/trash/${encodeURIComponent(entry)}/restore`, "POST"), true)).status).toBe(400);
+		expect(readdirSync(folder).sort()).toEqual([...bad].sort());
+	});
+});
+
+test("an uploaded name with control characters is stored with each one replaced by an underscore", async () => {
+	await fixture(await modules(), async ({ api, files, hub }) => {
+		// Regression lock: upload already normalises every character outside letters, digits and ._- (api.ts source action).
+		const id = files.create(BASE);
+		hub.createConversation("Interviewer", id);
+		const response = await api.handle(upload(id, "a\tb\u0007c.txt"), true);
+		expect(response.status).toBe(201);
+		expect(await response.json()).toEqual({ name: "a_b_c.txt", size: 5 });
+		expect(readdirSync(join(files.root, id, "knowledge/source"))).toEqual(["a_b_c.txt"]);
+	});
+});
+
 test("an agent's file archive lives outside .trash, so the archived-agent cleanup never sees it", async () => {
 	await fixture(await modules(), async ({ api, files, hub }) => {
 		// Given a deleted knowledge file.
