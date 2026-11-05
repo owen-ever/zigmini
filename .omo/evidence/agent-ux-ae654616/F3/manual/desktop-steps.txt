@@ -1,0 +1,3005 @@
+✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:60882/api/health)
+TAB {"id":"E6621E43731817CE7BBB2615DCB73DBF","url":"http://127.0.0.1:60882"}
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:60882/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e1]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "F F3 conflict desktop" [ref=e3]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e6]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - text: "Zig\n           기본 에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - text: "thread /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-3o2nQy/gateway/omo-agent/sessions/zgw-main.jsonl"
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션" [ref=e10]
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17]
+    - button "설정" [ref=e18]
+  - region
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [focused] [placeholder="메시지 보내기"]
+    - button "전송" [ref=e25]
+- dialog "여기에 말을 쓰면 Zig가 답합니다.":
+  - text: "여기에 말을 쓰면 Zig가 답합니다.글자를 하나 쓰면 다음으로 넘어갑니다. 보내지는 않습니다.1/7"
+  - button "건너뛰기" [ref=e26]
+CHECK {"name":"desktop viewport","pass":true}
+CHECK {"name":"desktop tour step 1","pass":true,"detail":"여기에 말을 쓰면 Zig가 답합니다."}
+ACTION fill #input 투어 연습
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:60882/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e1] [focused]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "F F3 conflict desktop" [ref=e3]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e6]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - text: "Zig\n           기본 에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - text: "thread /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-3o2nQy/gateway/omo-agent/sessions/zgw-main.jsonl"
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션" [ref=e10]
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17]
+    - button "설정" [ref=e18]
+  - region
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]: "투어 연습"
+    - button "전송" [ref=e25]
+- dialog "왼쪽 목록에서 main 대화와 에이전트 대화를 고릅니다.":
+  - text: "왼쪽 목록에서 main 대화와 에이전트 대화를 고릅니다.강조된 곳을 누르면 다음으로 넘어갑니다.2/7"
+  - button "건너뛰기" [ref=e26]
+CHECK {"name":"desktop tour step 2","pass":true,"detail":"왼쪽 목록에서 main 대화와 에이전트 대화를 고릅니다."}
+ACTION keyboard Enter sidebar
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:60882/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e27]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "F F3 conflict desktop" [ref=e28]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e6]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - text: "Zig\n           기본 에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - text: "thread /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-3o2nQy/gateway/omo-agent/sessions/zgw-main.jsonl"
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션" [ref=e10]
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17]
+    - button "설정" [ref=e18]
+  - region
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]: "투어 연습"
+    - button "전송" [ref=e25]
+- dialog "왼쪽 목록에서 main 대화와 에이전트 대화를 고릅니다.":
+  - text: "왼쪽 목록에서 main 대화와 에이전트 대화를 고릅니다.강조된 곳을 누르면 다음으로 넘어갑니다.2/7"
+  - button "건너뛰기" [ref=e26]
+CHECK {"name":"desktop tour step 3","pass":true,"detail":"새 세션은 이 대화의 엔진 세션을 새로 시작합니다."}
+ACTION keyboard Enter next
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:60882/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e27]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "F F3 conflict desktop" [ref=e28]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e6]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - text: "Zig\n           기본 에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - text: "thread /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-3o2nQy/gateway/omo-agent/sessions/zgw-main.jsonl"
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션" [ref=e10]
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15] [focused]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17]
+    - button "설정" [ref=e18]
+  - region
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]: "투어 연습"
+    - button "전송" [ref=e25]
+- tooltip "답을 기다리는 질문과 승인 요청 (Ctrl+C)"
+- dialog "확인함에는 답을 기다리는 질문과 승인 요청이 모입니다.":
+  - text: "확인함에는 답을 기다리는 질문과 승인 요청이 모입니다.강조된 곳을 누르면 다음으로 넘어갑니다.4/7"
+  - button "건너뛰기" [ref=e26]
+CHECK {"name":"desktop tour step 4","pass":true,"detail":"확인함에는 답을 기다리는 질문과 승인 요청이 모입니다."}
+ACTION click #toggle-inbox
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:60882/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e27]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "F F3 conflict desktop" [ref=e28]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e6]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - text: "Zig\n           기본 에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션" [ref=e10]
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17] [focused]
+    - button "설정" [ref=e18]
+  - region
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]: "투어 연습"
+    - button "전송" [ref=e25]
+- dialog "확인함":
+  - banner:
+    - heading "확인함" [level=2]
+    - text: "확인 필요 3 · 전달 중 0"
+    - button "확인함 닫기" [ref=e29]: "×"
+  - list "미결정 항목":
+    - listitem "Expired ordinary fixture" [ref=e30]:
+      - text: "메인 대화 확인 필요 Expired ordinary fixture"
+      - button "A" [ref=e31]
+      - button "B" [ref=e32]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 기한은 지났지만 결정은 아직 필요합니다. 답하면 현재 작업 상황에 맞춰 이어서 전달합니다."
+      - button "답변하고 이어가기" [ref=e33]
+      - button "현재 상황 확인" [ref=e34]
+      - button "확인함에서 삭제" [ref=e35]: "삭제"
+      - button "원문 보기" [ref=e36]
+    - listitem "Pending display fixture" [ref=e37]:
+      - text: "메인 대화 확인 필요 Pending display fixture"
+      - button "A" [ref=e38]
+      - button "B" [ref=e39]
+      - text: "생성 22:03 기한 없음 상태 답 기다리는 중 · 필수 대기 이유 지금 답을 기다리고 있습니다."
+      - button "답변 보내기" [ref=e40]
+      - button "확인함에서 삭제" [ref=e41]: "삭제"
+      - button "원문 보기" [ref=e42]
+    - listitem "Required permission display fixture" [ref=e43]:
+      - text: "메인 대화 확인 필요 Required permission display fixture 원래 선택지"
+      - list:
+        - listitem "승인" [ref=e44]
+        - listitem "항상 승인" [ref=e45]
+        - listitem "거절" [ref=e46]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 승인 요청 기한이 지났습니다. 이전 승인은 다시 쓰지 않습니다. 현재 실행 내용에 대해 새 승인을 받아야 합니다."
+      - button "새 승인 요청" [ref=e47]
+      - button "현재 상황 확인" [ref=e48]
+      - button "확인함에서 삭제" [ref=e49]: "삭제"
+      - button "원문 보기" [ref=e50]
+- dialog "에이전트 버튼에서 에이전트를 만들고 관리합니다.":
+  - text: "에이전트 버튼에서 에이전트를 만들고 관리합니다.강조된 곳을 누르면 다음으로 넘어갑니다.5/7"
+  - button "건너뛰기" [ref=e26]
+CHECK {"name":"desktop tour step 5","pass":true,"detail":"에이전트 버튼에서 에이전트를 만들고 관리합니다."}
+ACTION click #toggle-agents
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:60882/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e27]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "F F3 conflict desktop" [ref=e28]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e6]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - text: "Zig\n           기본 에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션" [ref=e10]
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17]
+    - button "설정" [ref=e18]
+  - region
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]: "투어 연습"
+    - button "전송" [ref=e25]
+- dialog "확인함":
+  - banner:
+    - heading "확인함" [level=2]
+    - text: "확인 필요 3 · 전달 중 0"
+    - button "확인함 닫기" [ref=e29]: "×"
+  - list "미결정 항목":
+    - listitem "Expired ordinary fixture" [ref=e30]:
+      - text: "메인 대화 확인 필요 Expired ordinary fixture"
+      - button "A" [ref=e31]
+      - button "B" [ref=e32]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 기한은 지났지만 결정은 아직 필요합니다. 답하면 현재 작업 상황에 맞춰 이어서 전달합니다."
+      - button "답변하고 이어가기" [ref=e33]
+      - button "현재 상황 확인" [ref=e34]
+      - button "확인함에서 삭제" [ref=e35]: "삭제"
+      - button "원문 보기" [ref=e36]
+    - listitem "Pending display fixture" [ref=e37]:
+      - text: "메인 대화 확인 필요 Pending display fixture"
+      - button "A" [ref=e38]
+      - button "B" [ref=e39]
+      - text: "생성 22:03 기한 없음 상태 답 기다리는 중 · 필수 대기 이유 지금 답을 기다리고 있습니다."
+      - button "답변 보내기" [ref=e40]
+      - button "확인함에서 삭제" [ref=e41]: "삭제"
+      - button "원문 보기" [ref=e42]
+    - listitem "Required permission display fixture" [ref=e43]:
+      - text: "메인 대화 확인 필요 Required permission display fixture 원래 선택지"
+      - list:
+        - listitem "승인" [ref=e44]
+        - listitem "항상 승인" [ref=e45]
+        - listitem "거절" [ref=e46]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 승인 요청 기한이 지났습니다. 이전 승인은 다시 쓰지 않습니다. 현재 실행 내용에 대해 새 승인을 받아야 합니다."
+      - button "새 승인 요청" [ref=e47]
+      - button "현재 상황 확인" [ref=e48]
+      - button "확인함에서 삭제" [ref=e49]: "삭제"
+      - button "원문 보기" [ref=e50]
+- dialog "에이전트":
+  - banner:
+    - heading "에이전트" [level=2]
+    - navigation "에이전트 화면" [ref=e51]:
+      - button "목록" [ref=e52]
+      - button "공통 기본값" [ref=e53]
+      - button "보관함" [ref=e54]
+    - button "에이전트 닫기" [ref=e55]: "×"
+  - region:
+    - text: "목록 에이전트는 목적이 하나인 대화 상대입니다. 각 에이전트는 대화 하나와 전용 지식 폴더를 가집니다."
+    - button "+ 에이전트" [ref=e56]
+    - list:
+      - listitem:
+        - text: "F F3 conflict desktop Synthetic conflict fixture"
+        - button "대화 열기" [ref=e57]
+        - button "편집" [ref=e58]
+- dialog "+ 에이전트를 누르면 이름과 지식 파일로 새 에이전트를 만듭니다.":
+  - text: "+ 에이전트를 누르면 이름과 지식 파일로 새 에이전트를 만듭니다.강조된 곳을 누르면 다음으로 넘어갑니다.6/7"
+  - button "건너뛰기" [ref=e26]
+CHECK {"name":"desktop tour step 6","pass":true,"detail":"+ 에이전트를 누르면 이름과 지식 파일로 새 에이전트를 만듭니다."}
+ACTION click #pe-new
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:60882/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e27]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "F F3 conflict desktop" [ref=e28]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e6]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - text: "Zig\n           기본 에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션" [ref=e10]
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17]
+    - button "설정" [ref=e18] [focused]
+  - region
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]: "투어 연습"
+    - button "전송" [ref=e25]
+- dialog "확인함":
+  - banner:
+    - heading "확인함" [level=2]
+    - text: "확인 필요 3 · 전달 중 0"
+    - button "확인함 닫기" [ref=e29]: "×"
+  - list "미결정 항목":
+    - listitem "Expired ordinary fixture" [ref=e30]:
+      - text: "메인 대화 확인 필요 Expired ordinary fixture"
+      - button "A" [ref=e31]
+      - button "B" [ref=e32]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 기한은 지났지만 결정은 아직 필요합니다. 답하면 현재 작업 상황에 맞춰 이어서 전달합니다."
+      - button "답변하고 이어가기" [ref=e33]
+      - button "현재 상황 확인" [ref=e34]
+      - button "확인함에서 삭제" [ref=e35]: "삭제"
+      - button "원문 보기" [ref=e36]
+    - listitem "Pending display fixture" [ref=e37]:
+      - text: "메인 대화 확인 필요 Pending display fixture"
+      - button "A" [ref=e38]
+      - button "B" [ref=e39]
+      - text: "생성 22:03 기한 없음 상태 답 기다리는 중 · 필수 대기 이유 지금 답을 기다리고 있습니다."
+      - button "답변 보내기" [ref=e40]
+      - button "확인함에서 삭제" [ref=e41]: "삭제"
+      - button "원문 보기" [ref=e42]
+    - listitem "Required permission display fixture" [ref=e43]:
+      - text: "메인 대화 확인 필요 Required permission display fixture 원래 선택지"
+      - list:
+        - listitem "승인" [ref=e44]
+        - listitem "항상 승인" [ref=e45]
+        - listitem "거절" [ref=e46]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 승인 요청 기한이 지났습니다. 이전 승인은 다시 쓰지 않습니다. 현재 실행 내용에 대해 새 승인을 받아야 합니다."
+      - button "새 승인 요청" [ref=e47]
+      - button "현재 상황 확인" [ref=e48]
+      - button "확인함에서 삭제" [ref=e49]: "삭제"
+      - button "원문 보기" [ref=e50]
+- dialog "설정에서 언어·업데이트·기기 등록을 다루고, 이 투어도 다시 볼 수 있습니다.":
+  - text: "설정에서 언어·업데이트·기기 등록을 다루고, 이 투어도 다시 볼 수 있습니다.강조된 곳을 누르면 다음으로 넘어갑니다.7/7"
+  - button "건너뛰기" [ref=e26]
+CHECK {"name":"desktop tour step 7","pass":true,"detail":"설정에서 언어·업데이트·기기 등록을 다루고, 이 투어도 다시 볼 수 있습니다."}
+ACTION click #toggle-settings
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:60882/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e27]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "F F3 conflict desktop" [ref=e28]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e6]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - text: "Zig\n           기본 에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션" [ref=e10]
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17]
+    - button "설정" [ref=e18]
+  - region
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]: "투어 연습"
+    - button "전송" [ref=e25]
+- dialog "확인함":
+  - banner:
+    - heading "확인함" [level=2]
+    - text: "확인 필요 3 · 전달 중 0"
+    - button "확인함 닫기" [ref=e29]: "×"
+  - list "미결정 항목":
+    - listitem "Expired ordinary fixture" [ref=e30]:
+      - text: "메인 대화 확인 필요 Expired ordinary fixture"
+      - button "A" [ref=e31]
+      - button "B" [ref=e32]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 기한은 지났지만 결정은 아직 필요합니다. 답하면 현재 작업 상황에 맞춰 이어서 전달합니다."
+      - button "답변하고 이어가기" [ref=e33]
+      - button "현재 상황 확인" [ref=e34]
+      - button "확인함에서 삭제" [ref=e35]: "삭제"
+      - button "원문 보기" [ref=e36]
+    - listitem "Pending display fixture" [ref=e37]:
+      - text: "메인 대화 확인 필요 Pending display fixture"
+      - button "A" [ref=e38]
+      - button "B" [ref=e39]
+      - text: "생성 22:03 기한 없음 상태 답 기다리는 중 · 필수 대기 이유 지금 답을 기다리고 있습니다."
+      - button "답변 보내기" [ref=e40]
+      - button "확인함에서 삭제" [ref=e41]: "삭제"
+      - button "원문 보기" [ref=e42]
+    - listitem "Required permission display fixture" [ref=e43]:
+      - text: "메인 대화 확인 필요 Required permission display fixture 원래 선택지"
+      - list:
+        - listitem "승인" [ref=e44]
+        - listitem "항상 승인" [ref=e45]
+        - listitem "거절" [ref=e46]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 승인 요청 기한이 지났습니다. 이전 승인은 다시 쓰지 않습니다. 현재 실행 내용에 대해 새 승인을 받아야 합니다."
+      - button "새 승인 요청" [ref=e47]
+      - button "현재 상황 확인" [ref=e48]
+      - button "확인함에서 삭제" [ref=e49]: "삭제"
+      - button "원문 보기" [ref=e50]
+- dialog "설정":
+  - banner:
+    - heading "설정" [level=2] [focused]
+    - button "매뉴얼" [ref=e59]
+    - button "설정 닫기" [ref=e60]: "×"
+  - generic [ref=e61] [scrollable]:
+    - region "언어" [ref=e62]:
+      - label: "언어"
+      - combobox "언어" [ref=e63]:
+        - option "English" value="en"
+        - option "한국어" (selected) value="ko"
+      - text: "이 게이트웨이의 웹 화면과 앱에 적용됩니다. 매뉴얼도 이 언어로 엽니다."
+    - region "안내 투어" [ref=e64]:
+      - text: "안내 투어\n         앱의 주요 기능을 7단계로 다시 안내합니다."
+      - button "안내 투어 다시 보기" [ref=e65]
+    - region "업데이트" [ref=e66]:
+      - text: "업데이트\n         현재 버전: 1.0.0-beta.3"
+      - status: "최신 버전을 쓰고 있습니다."
+      - text: "이 설치는 저장소에서 배포합니다. 앱 안 업데이트는 npm 설치에서만 쓸 수 있습니다."
+      - button "지금 확인" [ref=e67]
+    - region "기기 등록" [ref=e68]:
+      - text: "기기 등록"
+      - timer: "남은 시간 10:00"
+      - img "폰 등록 QR"
+      - status: "폰의 지그미니 앱에서 이 QR을 찍으세요. QR 하나는 10분 동안 한 번만 쓸 수 있습니다."
+      - text: "등록된 기기"
+      - list "등록된 기기":
+        - listitem "등록된 기기가 없습니다." [ref=e69]
+      - text: "외부 접속\n         지금: 고르지 않음"
+      - form "외부 접속":
+        - combobox "외부 접속 방식" [ref=e70]:
+          - option "집 Wi-Fi만" (selected) value="lan"
+          - option "Tailscale" value="tailscale"
+          - option "자기 도메인(https)" value="domain"
+        - button "바꾸기" [ref=e71]
+      - status
+    - region "앱 내려받기" [ref=e72]:
+      - text: "앱 내려받기"
+      - timer
+      - status: "이 설치에서는 내려받을 앱(APK)이 없습니다."
+    - region "형식 검증" [ref=e73]:
+      - text: "형식 검증"
+      - list "형식 검증 도구":
+        - listitem:
+          - text: "TLA+ (TLC 1.7.4) · 설치 안 됨"
+          - button "자세히" [ref=e74]: "i"
+          - button "설치" [ref=e75]
+          - switch "TLA+ (TLC 1.7.4) · 설치 안 됨" [ref=e76] [checked]
+          - text: "동시 실행 설계의 모든 실행 순서를 검사합니다. 설치하면 Homebrew openjdk@21과 tla2tools.jar를 추가합니다."
+    - region "보안검사" [ref=e77]:
+      - text: "보안검사\n        \n           엔진으로 가는 메시지 검사"
+      - button "자세히" [ref=e78]: "i"
+      - switch "엔진으로 가는 메시지 검사" [ref=e79] [checked]
+      - text: "비밀값·홈 폴더 경로·내부 IP가 든 메시지는 엔진에 보내기 전에 보류하고, 보낼지 묻습니다.\n        \n          결과물 검사"
+      - button "자세히" [ref=e80]: "i"
+      - switch "결과물 검사" [ref=e81] [checked]
+      - text: "작업 결과물(저장소)에서 비밀값·개인정보와 보안 기준 값을 zigmini scan으로 찾아 GitHub 같은 외부로 나가지 않게 합니다.\n        기억한 정확한 값\n         이 설치에서 승인한 값만 다음 검사부터 허용합니다. 제거·전체 삭제는 실행 시점의 값을 지웁니다. 다…[+145 chars]"
+      - button "목록 확인 / 다시 시도" [ref=e82]
+      - button "전체 삭제" [ref=e83] [disabled]
+      - status: "기억한 값이 없습니다."
+      - list "기억한 정확한 값"
+      - text: "보안 기준\n         저장소·릴리스 보안검사가 찾는 개인 문자열입니다. 게이트웨이가 이 목록을 기준 파일로 내보내고, `zigmini scan`이 그 파일로 검사합니다. 홈 폴더 경로와 계정 이름은 자동 항목이라 지울 수 없습니다. 값은 이 화면에서만 보입니다."
+      - form "보안 기준":
+        - textbox "추가할 개인 문자열" [ref=e84] [placeholder="추가할 개인 문자열"]
+        - button "추가" [ref=e85]
+        - button "목록 확인 / 다시 시도" [ref=e86]
+      - status: "추가한 용어가 없습니다."
+      - text: "기준 파일: 개정 0 · 마지막 기록 22:03"
+      - list "보안 기준 용어":
+        - listitem: "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-nFHT8r 자동 항목 · 홈 폴더 경로 · 읽기 전용"
+        - listitem: "<user> 자동 항목 · 계정 이름 · 읽기 전용"
+    - region "알림" [ref=e87]:
+      - label: "알림"
+      - combobox "알림" [ref=e88]:
+        - option "확인함 알림만" (selected) value="inbox-only"
+        - option "모든 답장 알림" value="all-replies"
+      - text: "모든 답장 알림은 확인함 알림과 메인·작업의 완료된 답장 알림을 포함합니다. 이 게이트웨이에 연결된 모든 기기에 적용됩니다."
+      - status
+    - region "정리" [ref=e89]:
+      - text: "정리"
+      - status: "정리할 항목이 없습니다"
+      - list "정리 후보"
+      - button "기록 보기" [ref=e90]
+      - button "선택한 항목 정리" [ref=e91] [disabled]
+CHECK {"name":"desktop tour completed and persisted","pass":true}
+ACTION click #settings-close
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:60882/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e27]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "F F3 conflict desktop" [ref=e28]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e6]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - text: "Zig\n           기본 에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션" [ref=e10]
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17]
+    - button "설정" [ref=e18] [focused]
+  - region
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]: "투어 연습"
+    - button "전송" [ref=e25]
+- dialog "확인함":
+  - banner:
+    - heading "확인함" [level=2]
+    - text: "확인 필요 3 · 전달 중 0"
+    - button "확인함 닫기" [ref=e29]: "×"
+  - list "미결정 항목":
+    - listitem "Expired ordinary fixture" [ref=e30]:
+      - text: "메인 대화 확인 필요 Expired ordinary fixture"
+      - button "A" [ref=e31]
+      - button "B" [ref=e32]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 기한은 지났지만 결정은 아직 필요합니다. 답하면 현재 작업 상황에 맞춰 이어서 전달합니다."
+      - button "답변하고 이어가기" [ref=e33]
+      - button "현재 상황 확인" [ref=e34]
+      - button "확인함에서 삭제" [ref=e35]: "삭제"
+      - button "원문 보기" [ref=e36]
+    - listitem "Pending display fixture" [ref=e37]:
+      - text: "메인 대화 확인 필요 Pending display fixture"
+      - button "A" [ref=e38]
+      - button "B" [ref=e39]
+      - text: "생성 22:03 기한 없음 상태 답 기다리는 중 · 필수 대기 이유 지금 답을 기다리고 있습니다."
+      - button "답변 보내기" [ref=e40]
+      - button "확인함에서 삭제" [ref=e41]: "삭제"
+      - button "원문 보기" [ref=e42]
+    - listitem "Required permission display fixture" [ref=e43]:
+      - text: "메인 대화 확인 필요 Required permission display fixture 원래 선택지"
+      - list:
+        - listitem "승인" [ref=e44]
+        - listitem "항상 승인" [ref=e45]
+        - listitem "거절" [ref=e46]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 승인 요청 기한이 지났습니다. 이전 승인은 다시 쓰지 않습니다. 현재 실행 내용에 대해 새 승인을 받아야 합니다."
+      - button "새 승인 요청" [ref=e47]
+      - button "현재 상황 확인" [ref=e48]
+      - button "확인함에서 삭제" [ref=e49]: "삭제"
+      - button "원문 보기" [ref=e50]
+- tooltip "이벤트 패널 (Ctrl+E)"
+ACTION click #toggle-agents
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:60882/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e27]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "F F3 conflict desktop" [ref=e28]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e6]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - text: "Zig\n           기본 에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션" [ref=e10]
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17]
+    - button "설정" [ref=e18]
+  - region
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]: "투어 연습"
+    - button "전송" [ref=e25]
+- dialog "확인함":
+  - banner:
+    - heading "확인함" [level=2]
+    - text: "확인 필요 3 · 전달 중 0"
+    - button "확인함 닫기" [ref=e29]: "×"
+  - list "미결정 항목":
+    - listitem "Expired ordinary fixture" [ref=e30]:
+      - text: "메인 대화 확인 필요 Expired ordinary fixture"
+      - button "A" [ref=e31]
+      - button "B" [ref=e32]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 기한은 지났지만 결정은 아직 필요합니다. 답하면 현재 작업 상황에 맞춰 이어서 전달합니다."
+      - button "답변하고 이어가기" [ref=e33]
+      - button "현재 상황 확인" [ref=e34]
+      - button "확인함에서 삭제" [ref=e35]: "삭제"
+      - button "원문 보기" [ref=e36]
+    - listitem "Pending display fixture" [ref=e37]:
+      - text: "메인 대화 확인 필요 Pending display fixture"
+      - button "A" [ref=e38]
+      - button "B" [ref=e39]
+      - text: "생성 22:03 기한 없음 상태 답 기다리는 중 · 필수 대기 이유 지금 답을 기다리고 있습니다."
+      - button "답변 보내기" [ref=e40]
+      - button "확인함에서 삭제" [ref=e41]: "삭제"
+      - button "원문 보기" [ref=e42]
+    - listitem "Required permission display fixture" [ref=e43]:
+      - text: "메인 대화 확인 필요 Required permission display fixture 원래 선택지"
+      - list:
+        - listitem "승인" [ref=e44]
+        - listitem "항상 승인" [ref=e45]
+        - listitem "거절" [ref=e46]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 승인 요청 기한이 지났습니다. 이전 승인은 다시 쓰지 않습니다. 현재 실행 내용에 대해 새 승인을 받아야 합니다."
+      - button "새 승인 요청" [ref=e47]
+      - button "현재 상황 확인" [ref=e48]
+      - button "확인함에서 삭제" [ref=e49]: "삭제"
+      - button "원문 보기" [ref=e50]
+- dialog "에이전트":
+  - banner:
+    - heading "에이전트" [level=2] [focused]
+    - navigation "에이전트 화면" [ref=e51]:
+      - button "목록" [ref=e52]
+      - button "공통 기본값" [ref=e53]
+      - button "보관함" [ref=e54]
+    - button "에이전트 닫기" [ref=e55]: "×"
+  - region:
+    - text: "목록 에이전트는 목적이 하나인 대화 상대입니다. 각 에이전트는 대화 하나와 전용 지식 폴더를 가집니다."
+    - button "+ 에이전트" [ref=e92]
+    - list:
+      - listitem:
+        - text: "F F3 conflict desktop Synthetic conflict fixture"
+        - button "대화 열기" [ref=e93]
+        - button "편집" [ref=e94]
+ACTION click #pe-new
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:60882/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e27]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "F F3 conflict desktop" [ref=e28]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e6]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - text: "Zig\n           기본 에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션" [ref=e10]
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17]
+    - button "설정" [ref=e18]
+  - region
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]: "투어 연습"
+    - button "전송" [ref=e25]
+- dialog "확인함":
+  - banner:
+    - heading "확인함" [level=2]
+    - text: "확인 필요 3 · 전달 중 0"
+    - button "확인함 닫기" [ref=e29]: "×"
+  - list "미결정 항목":
+    - listitem "Expired ordinary fixture" [ref=e30]:
+      - text: "메인 대화 확인 필요 Expired ordinary fixture"
+      - button "A" [ref=e31]
+      - button "B" [ref=e32]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 기한은 지났지만 결정은 아직 필요합니다. 답하면 현재 작업 상황에 맞춰 이어서 전달합니다."
+      - button "답변하고 이어가기" [ref=e33]
+      - button "현재 상황 확인" [ref=e34]
+      - button "확인함에서 삭제" [ref=e35]: "삭제"
+      - button "원문 보기" [ref=e36]
+    - listitem "Pending display fixture" [ref=e37]:
+      - text: "메인 대화 확인 필요 Pending display fixture"
+      - button "A" [ref=e38]
+      - button "B" [ref=e39]
+      - text: "생성 22:03 기한 없음 상태 답 기다리는 중 · 필수 대기 이유 지금 답을 기다리고 있습니다."
+      - button "답변 보내기" [ref=e40]
+      - button "확인함에서 삭제" [ref=e41]: "삭제"
+      - button "원문 보기" [ref=e42]
+    - listitem "Required permission display fixture" [ref=e43]:
+      - text: "메인 대화 확인 필요 Required permission display fixture 원래 선택지"
+      - list:
+        - listitem "승인" [ref=e44]
+        - listitem "항상 승인" [ref=e45]
+        - listitem "거절" [ref=e46]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 승인 요청 기한이 지났습니다. 이전 승인은 다시 쓰지 않습니다. 현재 실행 내용에 대해 새 승인을 받아야 합니다."
+      - button "새 승인 요청" [ref=e47]
+      - button "현재 상황 확인" [ref=e48]
+      - button "확인함에서 삭제" [ref=e49]: "삭제"
+      - button "원문 보기" [ref=e50]
+- dialog "에이전트":
+  - banner:
+    - heading "에이전트" [level=2] [focused]
+    - navigation "에이전트 화면" [ref=e51]:
+      - button "목록" [ref=e52]
+      - button "공통 기본값" [ref=e53]
+      - button "보관함" [ref=e54]
+    - button "에이전트 닫기" [ref=e55]: "×"
+  - generic [ref=e95] [scrollable]:
+    - form:
+      - region:
+        - text: "새 에이전트 각 값 옆의 표시는 값의 출처입니다: 패키지 기본값, 공통(defaults.md), 에이전트(이 정의). 값을 바꾸면 이 에이전트의 값이 됩니다. 저장해도 열린 세션은 이전 정의를 쓰고 새 세션부터 적용됩니다.쓰는 동안 게이트웨이에 임시 저장됩니다. 목록에서 다시 불러올 수 있고, 다른 기기에서도 됩니다."
+        - group "할 수 있는 일과 없는 일":
+          - region:
+            - heading "할 수 있는 일" [level=4]
+            - list:
+              - listitem "✓지식 폴더의 파일 읽기" [ref=e96]
+              - listitem "✓outputs/·notes/·MEMORY.md 쓰기" [ref=e97]
+              - listitem "✓자기 대화 기록 검색" [ref=e98]
+              - listitem "✓확인 질문" [ref=e99]
+          - region:
+            - heading "할 수 없는 일" [level=4]
+            - list:
+              - listitem "✕셸·코드 실행" [ref=e100]
+              - listitem "✕source/ 수정" [ref=e101]
+              - listitem "✕지식 폴더 밖 파일" [ref=e102]
+              - listitem "✕게이트웨이 작업 관리" [ref=e103]
+              - listitem "✕다른 에이전트·main 대화 보기" [ref=e104]
+              - listitem "✕웹 조사 (web_search, webfetch)" [ref=e105]
+              - listitem "✕스킬 사용 (허용 스킬 없음)" [ref=e106]
+        - label: "이름 사이드바와 대화 머리줄에 표시됩니다."
+        - textbox "이름사이드바와 대화 머리줄에 표시됩니다." [ref=e107]
+        - text: "값 없음"
+        - label: "목적 한 줄 120자 이하입니다. 목록과 main의 에이전트 목록 도구에 표시됩니다."
+        - textbox "목적 한 줄120자 이하입니다. 목록과 main의 에이전트 목록 도구에 표시됩니다." [ref=e108]
+        - text: "값 없음"
+        - label: "아이콘 이모지 하나입니다."
+        - textbox "아이콘이모지 하나입니다." [ref=e109]
+        - text: "값 없음 모델 비우면 게이트웨이의 현재 모델을 씁니다. 두 항목을 모두 채우거나 모두 비우세요."
+        - label: "제공자"
+        - textbox "제공자" [ref=e110]
+        - text: "값 없음"
+        - label: "모델 ID"
+        - textbox "모델 ID" [ref=e111]
+        - text: "값 없음"
+        - label: "사고 수준"
+        - combobox "사고 수준" [ref=e112]:
+          - option "(상속)" (selected)
+          - option "off"
+          - option "minimal"
+          - option "low"
+          - option "medium"
+          - option "high"
+          - option "xhigh"
+          - option "max"
+        - text: "값 없음"
+        - label: "허용할 스킬 이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다."
+        - group "허용할 스킬이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다.":
+          - textbox "스킬 검색" [ref=e113] [placeholder="스킬 검색"]
+          - generic [ref=e114] [scrollable]:
+            - label [ref=e115]:
+              - checkbox "ast-grepSearches and rewrites code by AST shape across 25 languages. Use when the target is a syntax" [ref=e116]
+              - text: "ast-grep Searches and rewrites code by AST shape across 25 languages. Use when the target is a syntax pattern (every call/class/import shaped like X, a codemod,…[+90 chars]"
+            - label [ref=e117]:
+              - checkbox "browserDrives a real browser through the omowright library from the js eval kernel: sites the user i" [ref=e118]
+              - text: "browser Drives a real browser through the omowright library from the js eval kernel: sites the user is already signed into, forms and clicks, JS-rendered pages,…[+260 chars]"
+            - label [ref=e119]:
+              - checkbox "bun-1-4Read before a js eval cell that installs a package, spawns a server or PTY, or starts a long " [ref=e120]
+              - text: "bun-1-4 Read before a js eval cell that installs a package, spawns a server or PTY, or starts a long run, and before any bun -e, script, server, CLI, test, bund…[+476 chars]"
+            - label [ref=e121]:
+              - checkbox "coding-agent-sessionsFinds, reads, and reconstructs coding-agent sessions across Codex, Claude, Open" [ref=e122]
+              - text: "coding-agent-sessions Finds, reads, and reconstructs coding-agent sessions across Codex, Claude, OpenCode, OMO/Senpi, and other local agent logs. Use when asked…[+107 chars]"
+            - label [ref=e123]:
+              - checkbox "computer-useExperimental computer use. MUST read before driving the desktop with the computer tool: " [ref=e124]
+              - text: "computer-use Experimental computer use. MUST read before driving the desktop with the computer tool: every helper, coordinate frames, accessibility refs, backgr…[+103 chars]"
+            - label [ref=e125]:
+              - checkbox "dag-libraryStores a DAG definition once and re-runs it by name, instead of pasting the definition in" [ref=e126]
+              - text: "dag-library Stores a DAG definition once and re-runs it by name, instead of pasting the definition into every run. Use when the user wants to save a DAG, run a …[+61 chars]"
+            - label [ref=e127]:
+              - checkbox "data-scientistProcesses and analyzes data with resident-kernel engines (DuckDB, Polars) and one-shot" [ref=e128]
+              - text: "data-scientist Processes and analyzes data with resident-kernel engines (DuckDB, Polars) and one-shot tools. Use for CSV/parquet/JSON analysis, group-by/join/ag…[+71 chars]"
+            - label [ref=e129]:
+              - checkbox "debuggingRuns a hypothesis-driven debugging loop across any language or binary, escalating to orthog" [ref=e130]
+              - text: "debugging Runs a hypothesis-driven debugging loop across any language or binary, escalating to orthogonal oracle angles and locking the fix with a failing test.…[+115 chars]"
+            - label [ref=e131]:
+              - checkbox "frontendBuilds, styles, and polishes anything drawn with HTML, CSS, or SVG: web UI, pages, component" [ref=e132]
+              - text: "frontend Builds, styles, and polishes anything drawn with HTML, CSS, or SVG: web UI, pages, components, HTML reports rendered to PDF or print, figures, PNG/SVG …[+173 chars]"
+            - label [ref=e133]:
+              - checkbox "git-masterMUST USE for ANY git operations: atomic commits, rebase/squash/fixup, and history search (" [ref=e134]
+              - text: "git-master MUST USE for ANY git operations: atomic commits, rebase/squash/fixup, and history search (blame, bisect, log -S, reflog). Load it before running git …[+167 chars]"
+            - label [ref=e135]:
+              - checkbox "give-me-tipsExplains any senpi tip in depth, including Tip: lines in the TUI. Use when the user asks" [ref=e136]
+              - text: "give-me-tips Explains any senpi tip in depth, including Tip: lines in the TUI. Use when the user asks about a tip, what a tipped feature does, or which tips they can see."
+            - label [ref=e137]:
+              - checkbox "gpt-image-genMUST read before generating images. Prompt-crafting guide for gpt-image-2.5 covering to" [ref=e138]
+              - text: "gpt-image-gen MUST read before generating images. Prompt-crafting guide for gpt-image-2.5 covering tool routing (native image_generation server tool vs the gene…[+174 chars]"
+            - label [ref=e139]:
+              - checkbox "hyperplanAdversarial multi-agent planning: a hostile team cross-critiques a plan before it is formal" [ref=e140]
+              - text: "hyperplan Adversarial multi-agent planning: a hostile team cross-critiques a plan before it is formalized. Use when planning needs maximum rigor or the user ask…[+55 chars]"
+            - label [ref=e141]:
+              - checkbox "init-deepInitializes a hierarchical AGENTS.md knowledge base for a project. Use when a repo needs it" [ref=e142]
+              - text: "init-deep Initializes a hierarchical AGENTS.md knowledge base for a project. Use when a repo needs its structure, commands, and conventions documented for agents."
+            - label [ref=e143]:
+              - checkbox "lsp-setupConfigures a language server so editor/agent tooling (diagnostics, go-to-definition, refere" [ref=e144]
+              - text: "lsp-setup Configures a language server so editor/agent tooling (diagnostics, go-to-definition, references, rename) works. Use when a project needs an LSP instal…[+60 chars]"
+            - label [ref=e145]:
+              - checkbox "mass-ulwDrives dependency-ordered child work through the native workflow tool, each phase's stages d" [ref=e146]
+              - text: "mass-ulw Drives dependency-ordered child work through the native workflow tool, each phase's stages defined up front in one run, with retry/amend/send recovery.…[+107 chars]"
+            - label [ref=e147]:
+              - checkbox "onboardingGuides a first-time omo user through setup and the core workflow. Use when a new user asks" [ref=e148]
+              - text: "onboarding Guides a first-time omo user through setup and the core workflow. Use when a new user asks to get started with omo."
+            - label [ref=e149]:
+              - checkbox "programmingApplies strict, modern language practice (typed errors, exhaustive match, tests that can " [ref=e150]
+              - text: "programming Applies strict, modern language practice (typed errors, exhaustive match, tests that can fail) for Python, Rust, TypeScript, JavaScript, and Go. Use…[+46 chars]"
+            - label [ref=e151]:
+              - checkbox "refactorGuides a refactor, cleanup, or restructure with the right decomposition. Use when the user a" [ref=e152]
+              - text: "refactor Guides a refactor, cleanup, or restructure with the right decomposition. Use when the user asks to refactor, simplify, extract, or modernize code."
+            - label [ref=e153]:
+              - checkbox "remove-ai-slopsRemoves AI-generated code smells from branch changes or an explicit file list behind " [ref=e154]
+              - text: "remove-ai-slops Removes AI-generated code smells from branch changes or an explicit file list behind regression tests. Use when the user asks to clean up, deslo…[+50 chars]"
+            - label [ref=e155]:
+              - checkbox "review-workPost-implementation gate review: run manual QA on the real surface yourself, then launch " [ref=e156]
+              - text: "review-work Post-implementation gate review: run manual QA on the real surface yourself, then launch ONE gate reviewer (never a panel) to audit goal, constraint…[+142 chars]"
+            - label [ref=e157]:
+              - checkbox "ultimate-browsingReaches web pages the user's browser cannot open: WAF-blocked and bot-scored hosts," [ref=e158]
+              - text: "ultimate-browsing Reaches web pages the user's browser cannot open: WAF-blocked and bot-scored hosts, platform-native readers (Chinese and social platforms), ar…[+177 chars]"
+            - label [ref=e159]:
+              - checkbox "ultraworkThe binding ultrawork-mode directive. This file IS the directive; read it only when ultrawo" [ref=e160]
+              - text: "ultrawork The binding ultrawork-mode directive. This file IS the directive; read it only when ultrawork mode is requested and the directive is not already in the conversation."
+            - label [ref=e161]:
+              - checkbox "ulw-executeExecutes a written ulw-plan work plan with Boulder state, evidence ledger, worktree disci" [ref=e162]
+              - text: "ulw-execute Executes a written ulw-plan work plan with Boulder state, evidence ledger, worktree discipline, and parallel subagents. Use when the user says ulw-execute or asks to run a .omo/plans plan."
+            - label [ref=e163]:
+              - checkbox "ulw-loopA goal-like loop that decomposes work into systematic, evidence-bound ultrawork steps. Use w" [ref=e164]
+... [snapshot truncated at 16 KiB; narrow it with { interactive: true }, selector or ref]
+CHECK {"name":"desktop fresh nameless can cannot","pass":true,"detail":"할 수 있는 일지식 폴더의 파일 읽기outputs/·notes/·MEMORY.md 쓰기자기 대화 기록 검색확인 질문할 수 없는 일셸·코드 실행source/ 수정지식 폴더 밖 파일게이트웨이 작업 관리다른 에이전트·main 대화 보기웹 조사 (web_search, webfetch)스킬 사용 (허용 스킬 없음)"}
+CHECK {"name":"desktop schema absent","pass":true}
+CHECK {"name":"desktop rule switch names","pass":true}
+CHECK {"name":"desktop shell code disabled reasons","pass":true}
+CHECK {"name":"desktop role guide four parts open","pass":true}
+CHECK {"name":"desktop skills checklist","pass":true}
+ACTION fill #pe-field-name F3 desktop
+ACTION fill #pe-field-description F3 실제 화면 시험
+ACTION fill #pe-body 담당 범위: 자료 정리. 결과는 outputs/에 씁니다.
+CHECK {"name":"desktop draft autosaved","pass":true,"detail":"임시 저장됨 · 오후 10:03"}
+ACTION click #agents-close
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:60882/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e27]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "F F3 conflict desktop" [ref=e28]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e6]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - text: "Zig\n           기본 에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션" [ref=e10]
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17] [focused]
+    - button "설정" [ref=e18]
+  - region
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]: "투어 연습"
+    - button "전송" [ref=e25]
+- dialog "확인함":
+  - banner:
+    - heading "확인함" [level=2]
+    - text: "확인 필요 3 · 전달 중 0"
+    - button "확인함 닫기" [ref=e29]: "×"
+  - list "미결정 항목":
+    - listitem "Expired ordinary fixture" [ref=e30]:
+      - text: "메인 대화 확인 필요 Expired ordinary fixture"
+      - button "A" [ref=e31]
+      - button "B" [ref=e32]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 기한은 지났지만 결정은 아직 필요합니다. 답하면 현재 작업 상황에 맞춰 이어서 전달합니다."
+      - button "답변하고 이어가기" [ref=e33]
+      - button "현재 상황 확인" [ref=e34]
+      - button "확인함에서 삭제" [ref=e35]: "삭제"
+      - button "원문 보기" [ref=e36]
+    - listitem "Pending display fixture" [ref=e37]:
+      - text: "메인 대화 확인 필요 Pending display fixture"
+      - button "A" [ref=e38]
+      - button "B" [ref=e39]
+      - text: "생성 22:03 기한 없음 상태 답 기다리는 중 · 필수 대기 이유 지금 답을 기다리고 있습니다."
+      - button "답변 보내기" [ref=e40]
+      - button "확인함에서 삭제" [ref=e41]: "삭제"
+      - button "원문 보기" [ref=e42]
+    - listitem "Required permission display fixture" [ref=e43]:
+      - text: "메인 대화 확인 필요 Required permission display fixture 원래 선택지"
+      - list:
+        - listitem "승인" [ref=e44]
+        - listitem "항상 승인" [ref=e45]
+        - listitem "거절" [ref=e46]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 승인 요청 기한이 지났습니다. 이전 승인은 다시 쓰지 않습니다. 현재 실행 내용에 대해 새 승인을 받아야 합니다."
+      - button "새 승인 요청" [ref=e47]
+      - button "현재 상황 확인" [ref=e48]
+      - button "확인함에서 삭제" [ref=e49]: "삭제"
+      - button "원문 보기" [ref=e50]
+ACTION click #toggle-agents
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:60882/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e27]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "F F3 conflict desktop" [ref=e28]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e6]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - text: "Zig\n           기본 에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션" [ref=e10]
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17]
+    - button "설정" [ref=e18]
+  - region
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]: "투어 연습"
+    - button "전송" [ref=e25]
+- dialog "확인함":
+  - banner:
+    - heading "확인함" [level=2]
+    - text: "확인 필요 3 · 전달 중 0"
+    - button "확인함 닫기" [ref=e29]: "×"
+  - list "미결정 항목":
+    - listitem "Expired ordinary fixture" [ref=e30]:
+      - text: "메인 대화 확인 필요 Expired ordinary fixture"
+      - button "A" [ref=e31]
+      - button "B" [ref=e32]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 기한은 지났지만 결정은 아직 필요합니다. 답하면 현재 작업 상황에 맞춰 이어서 전달합니다."
+      - button "답변하고 이어가기" [ref=e33]
+      - button "현재 상황 확인" [ref=e34]
+      - button "확인함에서 삭제" [ref=e35]: "삭제"
+      - button "원문 보기" [ref=e36]
+    - listitem "Pending display fixture" [ref=e37]:
+      - text: "메인 대화 확인 필요 Pending display fixture"
+      - button "A" [ref=e38]
+      - button "B" [ref=e39]
+      - text: "생성 22:03 기한 없음 상태 답 기다리는 중 · 필수 대기 이유 지금 답을 기다리고 있습니다."
+      - button "답변 보내기" [ref=e40]
+      - button "확인함에서 삭제" [ref=e41]: "삭제"
+      - button "원문 보기" [ref=e42]
+    - listitem "Required permission display fixture" [ref=e43]:
+      - text: "메인 대화 확인 필요 Required permission display fixture 원래 선택지"
+      - list:
+        - listitem "승인" [ref=e44]
+        - listitem "항상 승인" [ref=e45]
+        - listitem "거절" [ref=e46]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 승인 요청 기한이 지났습니다. 이전 승인은 다시 쓰지 않습니다. 현재 실행 내용에 대해 새 승인을 받아야 합니다."
+      - button "새 승인 요청" [ref=e47]
+      - button "현재 상황 확인" [ref=e48]
+      - button "확인함에서 삭제" [ref=e49]: "삭제"
+      - button "원문 보기" [ref=e50]
+- dialog "에이전트":
+  - banner:
+    - heading "에이전트" [level=2] [focused]
+    - navigation "에이전트 화면" [ref=e51]:
+      - button "목록" [ref=e52]
+      - button "공통 기본값" [ref=e53]
+      - button "보관함" [ref=e54]
+    - button "에이전트 닫기" [ref=e55]: "×"
+  - region:
+    - text: "목록 에이전트는 목적이 하나인 대화 상대입니다. 각 에이전트는 대화 하나와 전용 지식 폴더를 가집니다."
+    - button "+ 에이전트" [ref=e190]
+    - button "만들던 내용 불러오기 (1)" [ref=e191]
+    - list:
+      - listitem:
+        - text: "F F3 conflict desktop Synthetic conflict fixture"
+        - button "대화 열기" [ref=e192]
+        - button "편집" [ref=e193]
+ACTION click #pe-drafts-open
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:60882/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e27]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "F F3 conflict desktop" [ref=e28]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e6]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - text: "Zig\n           기본 에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션" [ref=e10]
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17]
+    - button "설정" [ref=e18]
+  - region
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]: "투어 연습"
+    - button "전송" [ref=e25]
+- dialog "확인함":
+  - banner:
+    - heading "확인함" [level=2]
+    - text: "확인 필요 3 · 전달 중 0"
+    - button "확인함 닫기" [ref=e29]: "×"
+  - list "미결정 항목":
+    - listitem "Expired ordinary fixture" [ref=e30]:
+      - text: "메인 대화 확인 필요 Expired ordinary fixture"
+      - button "A" [ref=e31]
+      - button "B" [ref=e32]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 기한은 지났지만 결정은 아직 필요합니다. 답하면 현재 작업 상황에 맞춰 이어서 전달합니다."
+      - button "답변하고 이어가기" [ref=e33]
+      - button "현재 상황 확인" [ref=e34]
+      - button "확인함에서 삭제" [ref=e35]: "삭제"
+      - button "원문 보기" [ref=e36]
+    - listitem "Pending display fixture" [ref=e37]:
+      - text: "메인 대화 확인 필요 Pending display fixture"
+      - button "A" [ref=e38]
+      - button "B" [ref=e39]
+      - text: "생성 22:03 기한 없음 상태 답 기다리는 중 · 필수 대기 이유 지금 답을 기다리고 있습니다."
+      - button "답변 보내기" [ref=e40]
+      - button "확인함에서 삭제" [ref=e41]: "삭제"
+      - button "원문 보기" [ref=e42]
+    - listitem "Required permission display fixture" [ref=e43]:
+      - text: "메인 대화 확인 필요 Required permission display fixture 원래 선택지"
+      - list:
+        - listitem "승인" [ref=e44]
+        - listitem "항상 승인" [ref=e45]
+        - listitem "거절" [ref=e46]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 승인 요청 기한이 지났습니다. 이전 승인은 다시 쓰지 않습니다. 현재 실행 내용에 대해 새 승인을 받아야 합니다."
+      - button "새 승인 요청" [ref=e47]
+      - button "현재 상황 확인" [ref=e48]
+      - button "확인함에서 삭제" [ref=e49]: "삭제"
+      - button "원문 보기" [ref=e50]
+- dialog "에이전트":
+  - banner:
+    - heading "에이전트" [level=2]
+    - navigation "에이전트 화면" [ref=e51]:
+      - button "목록" [ref=e52]
+      - button "공통 기본값" [ref=e53]
+      - button "보관함" [ref=e54]
+    - button "에이전트 닫기" [ref=e55]: "×"
+  - region:
+    - text: "목록 에이전트는 목적이 하나인 대화 상대입니다. 각 에이전트는 대화 하나와 전용 지식 폴더를 가집니다."
+    - button "+ 에이전트" [ref=e190]
+    - button "만들던 내용 불러오기 (1)" [ref=e191] [focused]
+    - list:
+      - listitem:
+        - text: "✎F3 desktop 저장 2026. 11. 5. 오후 10:03:18"
+        - button "불러오기" [ref=e194]
+        - button "버리기" [ref=e195]
+    - list:
+      - listitem:
+        - text: "F F3 conflict desktop Synthetic conflict fixture"
+        - button "대화 열기" [ref=e192]
+        - button "편집" [ref=e193]
+ACTION click #pe-draft-list [data-act=load]
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:60882/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e27]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "F F3 conflict desktop" [ref=e28]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e6]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - text: "Zig\n           기본 에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션" [ref=e10]
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17]
+    - button "설정" [ref=e18]
+  - region
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]: "투어 연습"
+    - button "전송" [ref=e25]
+- dialog "확인함":
+  - banner:
+    - heading "확인함" [level=2]
+    - text: "확인 필요 3 · 전달 중 0"
+    - button "확인함 닫기" [ref=e29]: "×"
+  - list "미결정 항목":
+    - listitem "Expired ordinary fixture" [ref=e30]:
+      - text: "메인 대화 확인 필요 Expired ordinary fixture"
+      - button "A" [ref=e31]
+      - button "B" [ref=e32]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 기한은 지났지만 결정은 아직 필요합니다. 답하면 현재 작업 상황에 맞춰 이어서 전달합니다."
+      - button "답변하고 이어가기" [ref=e33]
+      - button "현재 상황 확인" [ref=e34]
+      - button "확인함에서 삭제" [ref=e35]: "삭제"
+      - button "원문 보기" [ref=e36]
+    - listitem "Pending display fixture" [ref=e37]:
+      - text: "메인 대화 확인 필요 Pending display fixture"
+      - button "A" [ref=e38]
+      - button "B" [ref=e39]
+      - text: "생성 22:03 기한 없음 상태 답 기다리는 중 · 필수 대기 이유 지금 답을 기다리고 있습니다."
+      - button "답변 보내기" [ref=e40]
+      - button "확인함에서 삭제" [ref=e41]: "삭제"
+      - button "원문 보기" [ref=e42]
+    - listitem "Required permission display fixture" [ref=e43]:
+      - text: "메인 대화 확인 필요 Required permission display fixture 원래 선택지"
+      - list:
+        - listitem "승인" [ref=e44]
+        - listitem "항상 승인" [ref=e45]
+        - listitem "거절" [ref=e46]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 승인 요청 기한이 지났습니다. 이전 승인은 다시 쓰지 않습니다. 현재 실행 내용에 대해 새 승인을 받아야 합니다."
+      - button "새 승인 요청" [ref=e47]
+      - button "현재 상황 확인" [ref=e48]
+      - button "확인함에서 삭제" [ref=e49]: "삭제"
+      - button "원문 보기" [ref=e50]
+- dialog "에이전트":
+  - banner:
+    - heading "에이전트" [level=2]
+    - navigation "에이전트 화면" [ref=e51]:
+      - button "목록" [ref=e52]
+      - button "공통 기본값" [ref=e53]
+      - button "보관함" [ref=e54]
+    - button "에이전트 닫기" [ref=e55]: "×"
+  - generic [ref=e95] [scrollable]:
+    - form:
+      - region:
+        - text: "새 에이전트 각 값 옆의 표시는 값의 출처입니다: 패키지 기본값, 공통(defaults.md), 에이전트(이 정의). 값을 바꾸면 이 에이전트의 값이 됩니다. 저장해도 열린 세션은 이전 정의를 쓰고 새 세션부터 적용됩니다.쓰는 동안 게이트웨이에 임시 저장됩니다. 목록에서 다시 불러올 수 있고, 다른 기기에서도 됩니다."
+        - status: "만들던 내용을 불러왔습니다. 쓰는 동안 계속 임시 저장됩니다."
+        - group "할 수 있는 일과 없는 일":
+          - region:
+            - heading "할 수 있는 일" [level=4]
+            - list:
+              - listitem "✓지식 폴더의 파일 읽기" [ref=e196]
+              - listitem "✓outputs/·notes/·MEMORY.md 쓰기" [ref=e197]
+              - listitem "✓자기 대화 기록 검색" [ref=e198]
+              - listitem "✓확인 질문" [ref=e199]
+          - region:
+            - heading "할 수 없는 일" [level=4]
+            - list:
+              - listitem "✕셸·코드 실행" [ref=e200]
+              - listitem "✕source/ 수정" [ref=e201]
+              - listitem "✕지식 폴더 밖 파일" [ref=e202]
+              - listitem "✕게이트웨이 작업 관리" [ref=e203]
+              - listitem "✕다른 에이전트·main 대화 보기" [ref=e204]
+              - listitem "✕웹 조사 (web_search, webfetch)" [ref=e205]
+              - listitem "✕스킬 사용 (허용 스킬 없음)" [ref=e206]
+        - label: "이름 사이드바와 대화 머리줄에 표시됩니다."
+        - textbox "이름사이드바와 대화 머리줄에 표시됩니다." [ref=e207]: "F3 desktop"
+        - text: "에이전트"
+        - label: "목적 한 줄 120자 이하입니다. 목록과 main의 에이전트 목록 도구에 표시됩니다."
+        - textbox "목적 한 줄120자 이하입니다. 목록과 main의 에이전트 목록 도구에 표시됩니다." [ref=e208]: "F3 실제 화면 시험"
+        - text: "에이전트"
+        - label: "아이콘 이모지 하나입니다."
+        - textbox "아이콘이모지 하나입니다." [ref=e209]
+        - text: "값 없음 모델 비우면 게이트웨이의 현재 모델을 씁니다. 두 항목을 모두 채우거나 모두 비우세요."
+        - label: "제공자"
+        - textbox "제공자" [ref=e210]
+        - text: "값 없음"
+        - label: "모델 ID"
+        - textbox "모델 ID" [ref=e211]
+        - text: "값 없음"
+        - label: "사고 수준"
+        - combobox "사고 수준" [ref=e212]:
+          - option "(상속)" (selected)
+          - option "off"
+          - option "minimal"
+          - option "low"
+          - option "medium"
+          - option "high"
+          - option "xhigh"
+          - option "max"
+        - text: "값 없음"
+        - label: "허용할 스킬 이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다."
+        - group "허용할 스킬이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다.":
+          - textbox "스킬 검색" [ref=e213] [placeholder="스킬 검색"]
+          - generic [ref=e214] [scrollable]:
+            - label [ref=e215]:
+              - checkbox "ast-grepSearches and rewrites code by AST shape across 25 languages. Use when the target is a syntax" [ref=e216]
+              - text: "ast-grep Searches and rewrites code by AST shape across 25 languages. Use when the target is a syntax pattern (every call/class/import shaped like X, a codemod,…[+90 chars]"
+            - label [ref=e217]:
+              - checkbox "browserDrives a real browser through the omowright library from the js eval kernel: sites the user i" [ref=e218]
+              - text: "browser Drives a real browser through the omowright library from the js eval kernel: sites the user is already signed into, forms and clicks, JS-rendered pages,…[+260 chars]"
+            - label [ref=e219]:
+              - checkbox "bun-1-4Read before a js eval cell that installs a package, spawns a server or PTY, or starts a long " [ref=e220]
+              - text: "bun-1-4 Read before a js eval cell that installs a package, spawns a server or PTY, or starts a long run, and before any bun -e, script, server, CLI, test, bund…[+476 chars]"
+            - label [ref=e221]:
+              - checkbox "coding-agent-sessionsFinds, reads, and reconstructs coding-agent sessions across Codex, Claude, Open" [ref=e222]
+              - text: "coding-agent-sessions Finds, reads, and reconstructs coding-agent sessions across Codex, Claude, OpenCode, OMO/Senpi, and other local agent logs. Use when asked…[+107 chars]"
+            - label [ref=e223]:
+              - checkbox "computer-useExperimental computer use. MUST read before driving the desktop with the computer tool: " [ref=e224]
+              - text: "computer-use Experimental computer use. MUST read before driving the desktop with the computer tool: every helper, coordinate frames, accessibility refs, backgr…[+103 chars]"
+            - label [ref=e225]:
+              - checkbox "dag-libraryStores a DAG definition once and re-runs it by name, instead of pasting the definition in" [ref=e226]
+              - text: "dag-library Stores a DAG definition once and re-runs it by name, instead of pasting the definition into every run. Use when the user wants to save a DAG, run a …[+61 chars]"
+            - label [ref=e227]:
+              - checkbox "data-scientistProcesses and analyzes data with resident-kernel engines (DuckDB, Polars) and one-shot" [ref=e228]
+              - text: "data-scientist Processes and analyzes data with resident-kernel engines (DuckDB, Polars) and one-shot tools. Use for CSV/parquet/JSON analysis, group-by/join/ag…[+71 chars]"
+            - label [ref=e229]:
+              - checkbox "debuggingRuns a hypothesis-driven debugging loop across any language or binary, escalating to orthog" [ref=e230]
+              - text: "debugging Runs a hypothesis-driven debugging loop across any language or binary, escalating to orthogonal oracle angles and locking the fix with a failing test.…[+115 chars]"
+            - label [ref=e231]:
+              - checkbox "frontendBuilds, styles, and polishes anything drawn with HTML, CSS, or SVG: web UI, pages, component" [ref=e232]
+              - text: "frontend Builds, styles, and polishes anything drawn with HTML, CSS, or SVG: web UI, pages, components, HTML reports rendered to PDF or print, figures, PNG/SVG …[+173 chars]"
+            - label [ref=e233]:
+              - checkbox "git-masterMUST USE for ANY git operations: atomic commits, rebase/squash/fixup, and history search (" [ref=e234]
+              - text: "git-master MUST USE for ANY git operations: atomic commits, rebase/squash/fixup, and history search (blame, bisect, log -S, reflog). Load it before running git …[+167 chars]"
+            - label [ref=e235]:
+              - checkbox "give-me-tipsExplains any senpi tip in depth, including Tip: lines in the TUI. Use when the user asks" [ref=e236]
+              - text: "give-me-tips Explains any senpi tip in depth, including Tip: lines in the TUI. Use when the user asks about a tip, what a tipped feature does, or which tips they can see."
+            - label [ref=e237]:
+              - checkbox "gpt-image-genMUST read before generating images. Prompt-crafting guide for gpt-image-2.5 covering to" [ref=e238]
+              - text: "gpt-image-gen MUST read before generating images. Prompt-crafting guide for gpt-image-2.5 covering tool routing (native image_generation server tool vs the gene…[+174 chars]"
+            - label [ref=e239]:
+              - checkbox "hyperplanAdversarial multi-agent planning: a hostile team cross-critiques a plan before it is formal" [ref=e240]
+              - text: "hyperplan Adversarial multi-agent planning: a hostile team cross-critiques a plan before it is formalized. Use when planning needs maximum rigor or the user ask…[+55 chars]"
+            - label [ref=e241]:
+              - checkbox "init-deepInitializes a hierarchical AGENTS.md knowledge base for a project. Use when a repo needs it" [ref=e242]
+              - text: "init-deep Initializes a hierarchical AGENTS.md knowledge base for a project. Use when a repo needs its structure, commands, and conventions documented for agents."
+            - label [ref=e243]:
+              - checkbox "lsp-setupConfigures a language server so editor/agent tooling (diagnostics, go-to-definition, refere" [ref=e244]
+              - text: "lsp-setup Configures a language server so editor/agent tooling (diagnostics, go-to-definition, references, rename) works. Use when a project needs an LSP instal…[+60 chars]"
+            - label [ref=e245]:
+              - checkbox "mass-ulwDrives dependency-ordered child work through the native workflow tool, each phase's stages d" [ref=e246]
+              - text: "mass-ulw Drives dependency-ordered child work through the native workflow tool, each phase's stages defined up front in one run, with retry/amend/send recovery.…[+107 chars]"
+            - label [ref=e247]:
+              - checkbox "onboardingGuides a first-time omo user through setup and the core workflow. Use when a new user asks" [ref=e248]
+              - text: "onboarding Guides a first-time omo user through setup and the core workflow. Use when a new user asks to get started with omo."
+            - label [ref=e249]:
+              - checkbox "programmingApplies strict, modern language practice (typed errors, exhaustive match, tests that can " [ref=e250]
+              - text: "programming Applies strict, modern language practice (typed errors, exhaustive match, tests that can fail) for Python, Rust, TypeScript, JavaScript, and Go. Use…[+46 chars]"
+            - label [ref=e251]:
+              - checkbox "refactorGuides a refactor, cleanup, or restructure with the right decomposition. Use when the user a" [ref=e252]
+              - text: "refactor Guides a refactor, cleanup, or restructure with the right decomposition. Use when the user asks to refactor, simplify, extract, or modernize code."
+            - label [ref=e253]:
+              - checkbox "remove-ai-slopsRemoves AI-generated code smells from branch changes or an explicit file list behind " [ref=e254]
+              - text: "remove-ai-slops Removes AI-generated code smells from branch changes or an explicit file list behind regression tests. Use when the user asks to clean up, deslo…[+50 chars]"
+            - label [ref=e255]:
+              - checkbox "review-workPost-implementation gate review: run manual QA on the real surface yourself, then launch " [ref=e256]
+              - text: "review-work Post-implementation gate review: run manual QA on the real surface yourself, then launch ONE gate reviewer (never a panel) to audit goal, constraint…[+142 chars]"
+            - label [ref=e257]:
+              - checkbox "ultimate-browsingReaches web pages the user's browser cannot open: WAF-blocked and bot-scored hosts," [ref=e258]
+              - text: "ultimate-browsing Reaches web pages the user's browser cannot open: WAF-blocked and bot-scored hosts, platform-native readers (Chinese and social platforms), ar…[+177 chars]"
+            - label [ref=e259]:
+              - checkbox "ultraworkThe binding ultrawork-mode directive. This file IS the directive; read it only when ultrawo" [ref=e260]
+              - text: "ultrawork The binding ultrawork-mode directive. This file IS the directive; read it only when ultrawork mode is requested and the directive is not already in the conversation."
+            - label [ref=e261]:
+              - checkbox "ulw-executeExecutes a written ulw-plan work plan with Boulder state, evidence ledger, worktree disci" [ref=e262]
+              - text: "ulw-execute Executes a written ulw-plan work plan with Boulder state, evidence ledger, worktree discipline, and parallel subagents. Use when the user says ulw-execute or asks to run a .omo/plans plan."
+            - label [ref=e263]:
+              - checkbox "ulw-loopA goal-like loop that decomposes work into systematic, evidence-bound ultrawork steps. Use w" [ref=e264]
+... [snapshot truncated at 16 KiB; narrow it with { interactive: true }, selector or ref]
+CHECK {"name":"desktop draft reopened values","pass":true}
+ACTION drop 2 files on create
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:60882/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e27]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "F F3 conflict desktop" [ref=e28]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e6]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - text: "Zig\n           기본 에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션" [ref=e10]
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17]
+    - button "설정" [ref=e18]
+  - region
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]: "투어 연습"
+    - button "전송" [ref=e25]
+- dialog "확인함":
+  - banner:
+    - heading "확인함" [level=2]
+    - text: "확인 필요 3 · 전달 중 0"
+    - button "확인함 닫기" [ref=e29]: "×"
+  - list "미결정 항목":
+    - listitem "Expired ordinary fixture" [ref=e30]:
+      - text: "메인 대화 확인 필요 Expired ordinary fixture"
+      - button "A" [ref=e31]
+      - button "B" [ref=e32]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 기한은 지났지만 결정은 아직 필요합니다. 답하면 현재 작업 상황에 맞춰 이어서 전달합니다."
+      - button "답변하고 이어가기" [ref=e33]
+      - button "현재 상황 확인" [ref=e34]
+      - button "확인함에서 삭제" [ref=e35]: "삭제"
+      - button "원문 보기" [ref=e36]
+    - listitem "Pending display fixture" [ref=e37]:
+      - text: "메인 대화 확인 필요 Pending display fixture"
+      - button "A" [ref=e38]
+      - button "B" [ref=e39]
+      - text: "생성 22:03 기한 없음 상태 답 기다리는 중 · 필수 대기 이유 지금 답을 기다리고 있습니다."
+      - button "답변 보내기" [ref=e40]
+      - button "확인함에서 삭제" [ref=e41]: "삭제"
+      - button "원문 보기" [ref=e42]
+    - listitem "Required permission display fixture" [ref=e43]:
+      - text: "메인 대화 확인 필요 Required permission display fixture 원래 선택지"
+      - list:
+        - listitem "승인" [ref=e44]
+        - listitem "항상 승인" [ref=e45]
+        - listitem "거절" [ref=e46]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 승인 요청 기한이 지났습니다. 이전 승인은 다시 쓰지 않습니다. 현재 실행 내용에 대해 새 승인을 받아야 합니다."
+      - button "새 승인 요청" [ref=e47]
+      - button "현재 상황 확인" [ref=e48]
+      - button "확인함에서 삭제" [ref=e49]: "삭제"
+      - button "원문 보기" [ref=e50]
+- dialog "에이전트":
+  - banner:
+    - heading "에이전트" [level=2]
+    - navigation "에이전트 화면" [ref=e51]:
+      - button "목록" [ref=e52]
+      - button "공통 기본값" [ref=e53]
+      - button "보관함" [ref=e54]
+    - button "에이전트 닫기" [ref=e55]: "×"
+  - generic [ref=e95] [scrollable]:
+    - form:
+      - region:
+        - text: "새 에이전트 각 값 옆의 표시는 값의 출처입니다: 패키지 기본값, 공통(defaults.md), 에이전트(이 정의). 값을 바꾸면 이 에이전트의 값이 됩니다. 저장해도 열린 세션은 이전 정의를 쓰고 새 세션부터 적용됩니다.쓰는 동안 게이트웨이에 임시 저장됩니다. 목록에서 다시 불러올 수 있고, 다른 기기에서도 됩니다."
+        - status: "만들던 내용을 불러왔습니다. 쓰는 동안 계속 임시 저장됩니다."
+        - group "할 수 있는 일과 없는 일":
+          - region:
+            - heading "할 수 있는 일" [level=4]
+            - list:
+              - listitem "✓지식 폴더의 파일 읽기" [ref=e196]
+              - listitem "✓outputs/·notes/·MEMORY.md 쓰기" [ref=e197]
+              - listitem "✓자기 대화 기록 검색" [ref=e198]
+              - listitem "✓확인 질문" [ref=e199]
+          - region:
+            - heading "할 수 없는 일" [level=4]
+            - list:
+              - listitem "✕셸·코드 실행" [ref=e200]
+              - listitem "✕source/ 수정" [ref=e201]
+              - listitem "✕지식 폴더 밖 파일" [ref=e202]
+              - listitem "✕게이트웨이 작업 관리" [ref=e203]
+              - listitem "✕다른 에이전트·main 대화 보기" [ref=e204]
+              - listitem "✕웹 조사 (web_search, webfetch)" [ref=e205]
+              - listitem "✕스킬 사용 (허용 스킬 없음)" [ref=e206]
+        - label: "이름 사이드바와 대화 머리줄에 표시됩니다."
+        - textbox "이름사이드바와 대화 머리줄에 표시됩니다." [ref=e207]: "F3 desktop"
+        - text: "에이전트"
+        - label: "목적 한 줄 120자 이하입니다. 목록과 main의 에이전트 목록 도구에 표시됩니다."
+        - textbox "목적 한 줄120자 이하입니다. 목록과 main의 에이전트 목록 도구에 표시됩니다." [ref=e208]: "F3 실제 화면 시험"
+        - text: "에이전트"
+        - label: "아이콘 이모지 하나입니다."
+        - textbox "아이콘이모지 하나입니다." [ref=e209]
+        - text: "값 없음 모델 비우면 게이트웨이의 현재 모델을 씁니다. 두 항목을 모두 채우거나 모두 비우세요."
+        - label: "제공자"
+        - textbox "제공자" [ref=e210]
+        - text: "값 없음"
+        - label: "모델 ID"
+        - textbox "모델 ID" [ref=e211]
+        - text: "값 없음"
+        - label: "사고 수준"
+        - combobox "사고 수준" [ref=e212]:
+          - option "(상속)" (selected)
+          - option "off"
+          - option "minimal"
+          - option "low"
+          - option "medium"
+          - option "high"
+          - option "xhigh"
+          - option "max"
+        - text: "값 없음"
+        - label: "허용할 스킬 이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다."
+        - group "허용할 스킬이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다.":
+          - textbox "스킬 검색" [ref=e213] [placeholder="스킬 검색"]
+          - generic [ref=e214] [scrollable]:
+            - label [ref=e215]:
+              - checkbox "ast-grepSearches and rewrites code by AST shape across 25 languages. Use when the target is a syntax" [ref=e216]
+              - text: "ast-grep Searches and rewrites code by AST shape across 25 languages. Use when the target is a syntax pattern (every call/class/import shaped like X, a codemod,…[+90 chars]"
+            - label [ref=e217]:
+              - checkbox "browserDrives a real browser through the omowright library from the js eval kernel: sites the user i" [ref=e218]
+              - text: "browser Drives a real browser through the omowright library from the js eval kernel: sites the user is already signed into, forms and clicks, JS-rendered pages,…[+260 chars]"
+            - label [ref=e219]:
+              - checkbox "bun-1-4Read before a js eval cell that installs a package, spawns a server or PTY, or starts a long " [ref=e220]
+              - text: "bun-1-4 Read before a js eval cell that installs a package, spawns a server or PTY, or starts a long run, and before any bun -e, script, server, CLI, test, bund…[+476 chars]"
+            - label [ref=e221]:
+              - checkbox "coding-agent-sessionsFinds, reads, and reconstructs coding-agent sessions across Codex, Claude, Open" [ref=e222]
+              - text: "coding-agent-sessions Finds, reads, and reconstructs coding-agent sessions across Codex, Claude, OpenCode, OMO/Senpi, and other local agent logs. Use when asked…[+107 chars]"
+            - label [ref=e223]:
+              - checkbox "computer-useExperimental computer use. MUST read before driving the desktop with the computer tool: " [ref=e224]
+              - text: "computer-use Experimental computer use. MUST read before driving the desktop with the computer tool: every helper, coordinate frames, accessibility refs, backgr…[+103 chars]"
+            - label [ref=e225]:
+              - checkbox "dag-libraryStores a DAG definition once and re-runs it by name, instead of pasting the definition in" [ref=e226]
+              - text: "dag-library Stores a DAG definition once and re-runs it by name, instead of pasting the definition into every run. Use when the user wants to save a DAG, run a …[+61 chars]"
+            - label [ref=e227]:
+              - checkbox "data-scientistProcesses and analyzes data with resident-kernel engines (DuckDB, Polars) and one-shot" [ref=e228]
+              - text: "data-scientist Processes and analyzes data with resident-kernel engines (DuckDB, Polars) and one-shot tools. Use for CSV/parquet/JSON analysis, group-by/join/ag…[+71 chars]"
+            - label [ref=e229]:
+              - checkbox "debuggingRuns a hypothesis-driven debugging loop across any language or binary, escalating to orthog" [ref=e230]
+              - text: "debugging Runs a hypothesis-driven debugging loop across any language or binary, escalating to orthogonal oracle angles and locking the fix with a failing test.…[+115 chars]"
+            - label [ref=e231]:
+              - checkbox "frontendBuilds, styles, and polishes anything drawn with HTML, CSS, or SVG: web UI, pages, component" [ref=e232]
+              - text: "frontend Builds, styles, and polishes anything drawn with HTML, CSS, or SVG: web UI, pages, components, HTML reports rendered to PDF or print, figures, PNG/SVG …[+173 chars]"
+            - label [ref=e233]:
+              - checkbox "git-masterMUST USE for ANY git operations: atomic commits, rebase/squash/fixup, and history search (" [ref=e234]
+              - text: "git-master MUST USE for ANY git operations: atomic commits, rebase/squash/fixup, and history search (blame, bisect, log -S, reflog). Load it before running git …[+167 chars]"
+            - label [ref=e235]:
+              - checkbox "give-me-tipsExplains any senpi tip in depth, including Tip: lines in the TUI. Use when the user asks" [ref=e236]
+              - text: "give-me-tips Explains any senpi tip in depth, including Tip: lines in the TUI. Use when the user asks about a tip, what a tipped feature does, or which tips they can see."
+            - label [ref=e237]:
+              - checkbox "gpt-image-genMUST read before generating images. Prompt-crafting guide for gpt-image-2.5 covering to" [ref=e238]
+              - text: "gpt-image-gen MUST read before generating images. Prompt-crafting guide for gpt-image-2.5 covering tool routing (native image_generation server tool vs the gene…[+174 chars]"
+            - label [ref=e239]:
+              - checkbox "hyperplanAdversarial multi-agent planning: a hostile team cross-critiques a plan before it is formal" [ref=e240]
+              - text: "hyperplan Adversarial multi-agent planning: a hostile team cross-critiques a plan before it is formalized. Use when planning needs maximum rigor or the user ask…[+55 chars]"
+            - label [ref=e241]:
+              - checkbox "init-deepInitializes a hierarchical AGENTS.md knowledge base for a project. Use when a repo needs it" [ref=e242]
+              - text: "init-deep Initializes a hierarchical AGENTS.md knowledge base for a project. Use when a repo needs its structure, commands, and conventions documented for agents."
+            - label [ref=e243]:
+              - checkbox "lsp-setupConfigures a language server so editor/agent tooling (diagnostics, go-to-definition, refere" [ref=e244]
+              - text: "lsp-setup Configures a language server so editor/agent tooling (diagnostics, go-to-definition, references, rename) works. Use when a project needs an LSP instal…[+60 chars]"
+            - label [ref=e245]:
+              - checkbox "mass-ulwDrives dependency-ordered child work through the native workflow tool, each phase's stages d" [ref=e246]
+              - text: "mass-ulw Drives dependency-ordered child work through the native workflow tool, each phase's stages defined up front in one run, with retry/amend/send recovery.…[+107 chars]"
+            - label [ref=e247]:
+              - checkbox "onboardingGuides a first-time omo user through setup and the core workflow. Use when a new user asks" [ref=e248]
+              - text: "onboarding Guides a first-time omo user through setup and the core workflow. Use when a new user asks to get started with omo."
+            - label [ref=e249]:
+              - checkbox "programmingApplies strict, modern language practice (typed errors, exhaustive match, tests that can " [ref=e250]
+              - text: "programming Applies strict, modern language practice (typed errors, exhaustive match, tests that can fail) for Python, Rust, TypeScript, JavaScript, and Go. Use…[+46 chars]"
+            - label [ref=e251]:
+              - checkbox "refactorGuides a refactor, cleanup, or restructure with the right decomposition. Use when the user a" [ref=e252]
+              - text: "refactor Guides a refactor, cleanup, or restructure with the right decomposition. Use when the user asks to refactor, simplify, extract, or modernize code."
+            - label [ref=e253]:
+              - checkbox "remove-ai-slopsRemoves AI-generated code smells from branch changes or an explicit file list behind " [ref=e254]
+              - text: "remove-ai-slops Removes AI-generated code smells from branch changes or an explicit file list behind regression tests. Use when the user asks to clean up, deslo…[+50 chars]"
+            - label [ref=e255]:
+              - checkbox "review-workPost-implementation gate review: run manual QA on the real surface yourself, then launch " [ref=e256]
+              - text: "review-work Post-implementation gate review: run manual QA on the real surface yourself, then launch ONE gate reviewer (never a panel) to audit goal, constraint…[+142 chars]"
+            - label [ref=e257]:
+              - checkbox "ultimate-browsingReaches web pages the user's browser cannot open: WAF-blocked and bot-scored hosts," [ref=e258]
+              - text: "ultimate-browsing Reaches web pages the user's browser cannot open: WAF-blocked and bot-scored hosts, platform-native readers (Chinese and social platforms), ar…[+177 chars]"
+            - label [ref=e259]:
+              - checkbox "ultraworkThe binding ultrawork-mode directive. This file IS the directive; read it only when ultrawo" [ref=e260]
+              - text: "ultrawork The binding ultrawork-mode directive. This file IS the directive; read it only when ultrawork mode is requested and the directive is not already in the conversation."
+            - label [ref=e261]:
+              - checkbox "ulw-executeExecutes a written ulw-plan work plan with Boulder state, evidence ledger, worktree disci" [ref=e262]
+              - text: "ulw-execute Executes a written ulw-plan work plan with Boulder state, evidence ledger, worktree discipline, and parallel subagents. Use when the user says ulw-execute or asks to run a .omo/plans plan."
+            - label [ref=e263]:
+              - checkbox "ulw-loopA goal-like loop that decomposes work into systematic, evidence-bound ultrawork steps. Use w" [ref=e264]
+... [snapshot truncated at 16 KiB; narrow it with { interactive: true }, selector or ref]
+CHECK {"name":"desktop two files queued by drop","pass":true}
+ACTION click #pe-save
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:60882/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e292]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "F F3 conflict desktop" [ref=e293]
+    - listitem "F F3 desktop" [ref=e294]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e295]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - generic "F" [ref=e7]
+    - text: "F3 desktop\n           에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - text: "F3 desktop"
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션" [ref=e10]
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17]
+    - button "설정" [ref=e18]
+  - region: "에이전트 \"F3 desktop\"을(를) 만들었습니다. 첫 메시지를 보내면 세션이 열립니다."
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]: "투어 연습"
+    - button "전송" [ref=e25]
+- dialog "확인함":
+  - banner:
+    - heading "확인함" [level=2]
+    - text: "확인 필요 3 · 전달 중 0"
+    - button "확인함 닫기" [ref=e29]: "×"
+  - list "미결정 항목":
+    - listitem "Expired ordinary fixture" [ref=e30]:
+      - text: "메인 대화 확인 필요 Expired ordinary fixture"
+      - button "A" [ref=e31]
+      - button "B" [ref=e32]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 기한은 지났지만 결정은 아직 필요합니다. 답하면 현재 작업 상황에 맞춰 이어서 전달합니다."
+      - button "답변하고 이어가기" [ref=e33]
+      - button "현재 상황 확인" [ref=e34]
+      - button "확인함에서 삭제" [ref=e35]: "삭제"
+      - button "원문 보기" [ref=e36]
+    - listitem "Pending display fixture" [ref=e37]:
+      - text: "메인 대화 확인 필요 Pending display fixture"
+      - button "A" [ref=e38]
+      - button "B" [ref=e39]
+      - text: "생성 22:03 기한 없음 상태 답 기다리는 중 · 필수 대기 이유 지금 답을 기다리고 있습니다."
+      - button "답변 보내기" [ref=e40]
+      - button "확인함에서 삭제" [ref=e41]: "삭제"
+      - button "원문 보기" [ref=e42]
+    - listitem "Required permission display fixture" [ref=e43]:
+      - text: "메인 대화 확인 필요 Required permission display fixture 원래 선택지"
+      - list:
+        - listitem "승인" [ref=e44]
+        - listitem "항상 승인" [ref=e45]
+        - listitem "거절" [ref=e46]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 승인 요청 기한이 지났습니다. 이전 승인은 다시 쓰지 않습니다. 현재 실행 내용에 대해 새 승인을 받아야 합니다."
+      - button "새 승인 요청" [ref=e47]
+      - button "현재 상황 확인" [ref=e48]
+      - button "확인함에서 삭제" [ref=e49]: "삭제"
+      - button "원문 보기" [ref=e50]
+- dialog "에이전트":
+  - banner:
+    - heading "에이전트" [level=2]
+    - navigation "에이전트 화면" [ref=e51]:
+      - button "목록" [ref=e52]
+      - button "공통 기본값" [ref=e53]
+      - button "보관함" [ref=e54]
+    - button "에이전트 닫기" [ref=e55]: "×"
+  - status: "2개 파일을 올렸습니다. 에이전트가 바로 씁니다(새 세션 필요 없음)."
+  - generic [ref=e95] [scrollable]:
+    - form:
+      - region:
+        - text: "설정 · F3 desktop 각 값 옆의 표시는 값의 출처입니다: 패키지 기본값, 공통(defaults.md), 에이전트(이 정의). 값을 바꾸면 이 에이전트의 값이 됩니다. 저장해도 열린 세션은 이전 정의를 쓰고 새 세션부터 적용됩니다."
+        - group "할 수 있는 일과 없는 일":
+          - region:
+            - heading "할 수 있는 일" [level=4]
+            - list:
+              - listitem "✓지식 폴더의 파일 읽기" [ref=e296]
+              - listitem "✓outputs/·notes/·MEMORY.md 쓰기" [ref=e297]
+              - listitem "✓자기 대화 기록 검색" [ref=e298]
+              - listitem "✓확인 질문" [ref=e299]
+          - region:
+            - heading "할 수 없는 일" [level=4]
+            - list:
+              - listitem "✕셸·코드 실행" [ref=e300]
+              - listitem "✕source/ 수정" [ref=e301]
+              - listitem "✕지식 폴더 밖 파일" [ref=e302]
+              - listitem "✕게이트웨이 작업 관리" [ref=e303]
+              - listitem "✕다른 에이전트·main 대화 보기" [ref=e304]
+              - listitem "✕웹 조사 (web_search, webfetch)" [ref=e305]
+              - listitem "✕스킬 사용 (허용 스킬 없음)" [ref=e306]
+        - label: "이름 사이드바와 대화 머리줄에 표시됩니다."
+        - textbox "이름사이드바와 대화 머리줄에 표시됩니다." [ref=e307]: "F3 desktop"
+        - text: "에이전트"
+        - label: "목적 한 줄 120자 이하입니다. 목록과 main의 에이전트 목록 도구에 표시됩니다."
+        - textbox "목적 한 줄120자 이하입니다. 목록과 main의 에이전트 목록 도구에 표시됩니다." [ref=e308]: "F3 실제 화면 시험"
+        - text: "에이전트"
+        - label: "아이콘 이모지 하나입니다."
+        - textbox "아이콘이모지 하나입니다." [ref=e309]
+        - text: "값 없음 모델 비우면 게이트웨이의 현재 모델을 씁니다. 두 항목을 모두 채우거나 모두 비우세요."
+        - label: "제공자"
+        - textbox "제공자" [ref=e310]
+        - text: "값 없음"
+        - label: "모델 ID"
+        - textbox "모델 ID" [ref=e311]
+        - text: "값 없음"
+        - label: "사고 수준"
+        - combobox "사고 수준" [ref=e312]:
+          - option "(상속)" (selected)
+          - option "off"
+          - option "minimal"
+          - option "low"
+          - option "medium"
+          - option "high"
+          - option "xhigh"
+          - option "max"
+        - text: "값 없음"
+        - label: "허용할 스킬 이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다."
+        - group "허용할 스킬이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다.":
+          - textbox "스킬 검색" [ref=e313] [placeholder="스킬 검색"]
+          - generic [ref=e314] [scrollable]:
+            - label [ref=e315]:
+              - checkbox "ast-grepSearches and rewrites code by AST shape across 25 languages. Use when the target is a syntax" [ref=e316]
+              - text: "ast-grep Searches and rewrites code by AST shape across 25 languages. Use when the target is a syntax pattern (every call/class/import shaped like X, a codemod,…[+90 chars]"
+            - label [ref=e317]:
+              - checkbox "browserDrives a real browser through the omowright library from the js eval kernel: sites the user i" [ref=e318]
+              - text: "browser Drives a real browser through the omowright library from the js eval kernel: sites the user is already signed into, forms and clicks, JS-rendered pages,…[+260 chars]"
+            - label [ref=e319]:
+              - checkbox "bun-1-4Read before a js eval cell that installs a package, spawns a server or PTY, or starts a long " [ref=e320]
+              - text: "bun-1-4 Read before a js eval cell that installs a package, spawns a server or PTY, or starts a long run, and before any bun -e, script, server, CLI, test, bund…[+476 chars]"
+            - label [ref=e321]:
+              - checkbox "coding-agent-sessionsFinds, reads, and reconstructs coding-agent sessions across Codex, Claude, Open" [ref=e322]
+              - text: "coding-agent-sessions Finds, reads, and reconstructs coding-agent sessions across Codex, Claude, OpenCode, OMO/Senpi, and other local agent logs. Use when asked…[+107 chars]"
+            - label [ref=e323]:
+              - checkbox "computer-useExperimental computer use. MUST read before driving the desktop with the computer tool: " [ref=e324]
+              - text: "computer-use Experimental computer use. MUST read before driving the desktop with the computer tool: every helper, coordinate frames, accessibility refs, backgr…[+103 chars]"
+            - label [ref=e325]:
+              - checkbox "dag-libraryStores a DAG definition once and re-runs it by name, instead of pasting the definition in" [ref=e326]
+              - text: "dag-library Stores a DAG definition once and re-runs it by name, instead of pasting the definition into every run. Use when the user wants to save a DAG, run a …[+61 chars]"
+            - label [ref=e327]:
+              - checkbox "data-scientistProcesses and analyzes data with resident-kernel engines (DuckDB, Polars) and one-shot" [ref=e328]
+              - text: "data-scientist Processes and analyzes data with resident-kernel engines (DuckDB, Polars) and one-shot tools. Use for CSV/parquet/JSON analysis, group-by/join/ag…[+71 chars]"
+            - label [ref=e329]:
+              - checkbox "debuggingRuns a hypothesis-driven debugging loop across any language or binary, escalating to orthog" [ref=e330]
+              - text: "debugging Runs a hypothesis-driven debugging loop across any language or binary, escalating to orthogonal oracle angles and locking the fix with a failing test.…[+115 chars]"
+            - label [ref=e331]:
+              - checkbox "frontendBuilds, styles, and polishes anything drawn with HTML, CSS, or SVG: web UI, pages, component" [ref=e332]
+              - text: "frontend Builds, styles, and polishes anything drawn with HTML, CSS, or SVG: web UI, pages, components, HTML reports rendered to PDF or print, figures, PNG/SVG …[+173 chars]"
+            - label [ref=e333]:
+              - checkbox "git-masterMUST USE for ANY git operations: atomic commits, rebase/squash/fixup, and history search (" [ref=e334]
+              - text: "git-master MUST USE for ANY git operations: atomic commits, rebase/squash/fixup, and history search (blame, bisect, log -S, reflog). Load it before running git …[+167 chars]"
+            - label [ref=e335]:
+              - checkbox "give-me-tipsExplains any senpi tip in depth, including Tip: lines in the TUI. Use when the user asks" [ref=e336]
+              - text: "give-me-tips Explains any senpi tip in depth, including Tip: lines in the TUI. Use when the user asks about a tip, what a tipped feature does, or which tips they can see."
+            - label [ref=e337]:
+              - checkbox "gpt-image-genMUST read before generating images. Prompt-crafting guide for gpt-image-2.5 covering to" [ref=e338]
+              - text: "gpt-image-gen MUST read before generating images. Prompt-crafting guide for gpt-image-2.5 covering tool routing (native image_generation server tool vs the gene…[+174 chars]"
+            - label [ref=e339]:
+              - checkbox "hyperplanAdversarial multi-agent planning: a hostile team cross-critiques a plan before it is formal" [ref=e340]
+              - text: "hyperplan Adversarial multi-agent planning: a hostile team cross-critiques a plan before it is formalized. Use when planning needs maximum rigor or the user ask…[+55 chars]"
+            - label [ref=e341]:
+              - checkbox "init-deepInitializes a hierarchical AGENTS.md knowledge base for a project. Use when a repo needs it" [ref=e342]
+              - text: "init-deep Initializes a hierarchical AGENTS.md knowledge base for a project. Use when a repo needs its structure, commands, and conventions documented for agents."
+            - label [ref=e343]:
+              - checkbox "lsp-setupConfigures a language server so editor/agent tooling (diagnostics, go-to-definition, refere" [ref=e344]
+              - text: "lsp-setup Configures a language server so editor/agent tooling (diagnostics, go-to-definition, references, rename) works. Use when a project needs an LSP instal…[+60 chars]"
+            - label [ref=e345]:
+              - checkbox "mass-ulwDrives dependency-ordered child work through the native workflow tool, each phase's stages d" [ref=e346]
+              - text: "mass-ulw Drives dependency-ordered child work through the native workflow tool, each phase's stages defined up front in one run, with retry/amend/send recovery.…[+107 chars]"
+            - label [ref=e347]:
+              - checkbox "onboardingGuides a first-time omo user through setup and the core workflow. Use when a new user asks" [ref=e348]
+              - text: "onboarding Guides a first-time omo user through setup and the core workflow. Use when a new user asks to get started with omo."
+            - label [ref=e349]:
+              - checkbox "programmingApplies strict, modern language practice (typed errors, exhaustive match, tests that can " [ref=e350]
+              - text: "programming Applies strict, modern language practice (typed errors, exhaustive match, tests that can fail) for Python, Rust, TypeScript, JavaScript, and Go. Use…[+46 chars]"
+            - label [ref=e351]:
+              - checkbox "refactorGuides a refactor, cleanup, or restructure with the right decomposition. Use when the user a" [ref=e352]
+              - text: "refactor Guides a refactor, cleanup, or restructure with the right decomposition. Use when the user asks to refactor, simplify, extract, or modernize code."
+            - label [ref=e353]:
+              - checkbox "remove-ai-slopsRemoves AI-generated code smells from branch changes or an explicit file list behind " [ref=e354]
+              - text: "remove-ai-slops Removes AI-generated code smells from branch changes or an explicit file list behind regression tests. Use when the user asks to clean up, deslo…[+50 chars]"
+            - label [ref=e355]:
+              - checkbox "review-workPost-implementation gate review: run manual QA on the real surface yourself, then launch " [ref=e356]
+              - text: "review-work Post-implementation gate review: run manual QA on the real surface yourself, then launch ONE gate reviewer (never a panel) to audit goal, constraint…[+142 chars]"
+            - label [ref=e357]:
+              - checkbox "ultimate-browsingReaches web pages the user's browser cannot open: WAF-blocked and bot-scored hosts," [ref=e358]
+              - text: "ultimate-browsing Reaches web pages the user's browser cannot open: WAF-blocked and bot-scored hosts, platform-native readers (Chinese and social platforms), ar…[+177 chars]"
+            - label [ref=e359]:
+              - checkbox "ultraworkThe binding ultrawork-mode directive. This file IS the directive; read it only when ultrawo" [ref=e360]
+              - text: "ultrawork The binding ultrawork-mode directive. This file IS the directive; read it only when ultrawork mode is requested and the directive is not already in the conversation."
+            - label [ref=e361]:
+              - checkbox "ulw-executeExecutes a written ulw-plan work plan with Boulder state, evidence ledger, worktree disci" [ref=e362]
+              - text: "ulw-execute Executes a written ulw-plan work plan with Boulder state, evidence ledger, worktree discipline, and parallel subagents. Use when the user says ulw-execute or asks to run a .omo/plans plan."
+            - label [ref=e363]:
+... [snapshot truncated at 16 KiB; narrow it with { interactive: true }, selector or ref]
+CHECK {"name":"desktop source paths and outputs empty text","pass":true,"detail":"에이전트가 만든 결과물이 여기에 보입니다. 에이전트에게 '결과를 outputs에 저장해 줘'라고 말하세요."}
+ACTION click #pe-files-source [data-path="source/one.txt"] [data-act=delete-file-open]
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:60882/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e292]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "F F3 conflict desktop" [ref=e293]
+    - listitem "F F3 desktop" [ref=e294]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e295]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - generic "F" [ref=e7]
+    - text: "F3 desktop\n           에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - text: "F3 desktop"
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션" [ref=e10]
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17]
+    - button "설정" [ref=e18]
+  - region: "에이전트 \"F3 desktop\"을(를) 만들었습니다. 첫 메시지를 보내면 세션이 열립니다."
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]: "투어 연습"
+    - button "전송" [ref=e25]
+- dialog "확인함":
+  - banner:
+    - heading "확인함" [level=2]
+    - text: "확인 필요 3 · 전달 중 0"
+    - button "확인함 닫기" [ref=e29]: "×"
+  - list "미결정 항목":
+    - listitem "Expired ordinary fixture" [ref=e30]:
+      - text: "메인 대화 확인 필요 Expired ordinary fixture"
+      - button "A" [ref=e31]
+      - button "B" [ref=e32]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 기한은 지났지만 결정은 아직 필요합니다. 답하면 현재 작업 상황에 맞춰 이어서 전달합니다."
+      - button "답변하고 이어가기" [ref=e33]
+      - button "현재 상황 확인" [ref=e34]
+      - button "확인함에서 삭제" [ref=e35]: "삭제"
+      - button "원문 보기" [ref=e36]
+    - listitem "Pending display fixture" [ref=e37]:
+      - text: "메인 대화 확인 필요 Pending display fixture"
+      - button "A" [ref=e38]
+      - button "B" [ref=e39]
+      - text: "생성 22:03 기한 없음 상태 답 기다리는 중 · 필수 대기 이유 지금 답을 기다리고 있습니다."
+      - button "답변 보내기" [ref=e40]
+      - button "확인함에서 삭제" [ref=e41]: "삭제"
+      - button "원문 보기" [ref=e42]
+    - listitem "Required permission display fixture" [ref=e43]:
+      - text: "메인 대화 확인 필요 Required permission display fixture 원래 선택지"
+      - list:
+        - listitem "승인" [ref=e44]
+        - listitem "항상 승인" [ref=e45]
+        - listitem "거절" [ref=e46]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 승인 요청 기한이 지났습니다. 이전 승인은 다시 쓰지 않습니다. 현재 실행 내용에 대해 새 승인을 받아야 합니다."
+      - button "새 승인 요청" [ref=e47]
+      - button "현재 상황 확인" [ref=e48]
+      - button "확인함에서 삭제" [ref=e49]: "삭제"
+      - button "원문 보기" [ref=e50]
+- dialog "에이전트":
+  - banner:
+    - heading "에이전트" [level=2]
+    - navigation "에이전트 화면" [ref=e51]:
+      - button "목록" [ref=e52]
+      - button "공통 기본값" [ref=e53]
+      - button "보관함" [ref=e54]
+    - button "에이전트 닫기" [ref=e55]: "×"
+  - status: "2개 파일을 올렸습니다. 에이전트가 바로 씁니다(새 세션 필요 없음)."
+  - generic [ref=e95] [scrollable]:
+    - form:
+      - region:
+        - text: "설정 · F3 desktop 각 값 옆의 표시는 값의 출처입니다: 패키지 기본값, 공통(defaults.md), 에이전트(이 정의). 값을 바꾸면 이 에이전트의 값이 됩니다. 저장해도 열린 세션은 이전 정의를 쓰고 새 세션부터 적용됩니다."
+        - group "할 수 있는 일과 없는 일":
+          - region:
+            - heading "할 수 있는 일" [level=4]
+            - list:
+              - listitem "✓지식 폴더의 파일 읽기" [ref=e296]
+              - listitem "✓outputs/·notes/·MEMORY.md 쓰기" [ref=e297]
+              - listitem "✓자기 대화 기록 검색" [ref=e298]
+              - listitem "✓확인 질문" [ref=e299]
+          - region:
+            - heading "할 수 없는 일" [level=4]
+            - list:
+              - listitem "✕셸·코드 실행" [ref=e300]
+              - listitem "✕source/ 수정" [ref=e301]
+              - listitem "✕지식 폴더 밖 파일" [ref=e302]
+              - listitem "✕게이트웨이 작업 관리" [ref=e303]
+              - listitem "✕다른 에이전트·main 대화 보기" [ref=e304]
+              - listitem "✕웹 조사 (web_search, webfetch)" [ref=e305]
+              - listitem "✕스킬 사용 (허용 스킬 없음)" [ref=e306]
+        - label: "이름 사이드바와 대화 머리줄에 표시됩니다."
+        - text: "에이전트"
+        - label: "목적 한 줄 120자 이하입니다. 목록과 main의 에이전트 목록 도구에 표시됩니다."
+        - text: "에이전트"
+        - label: "아이콘 이모지 하나입니다."
+        - text: "값 없음 모델 비우면 게이트웨이의 현재 모델을 씁니다. 두 항목을 모두 채우거나 모두 비우세요."
+        - label: "제공자"
+        - text: "값 없음"
+        - label: "모델 ID"
+        - text: "값 없음"
+        - label: "사고 수준"
+        - text: "값 없음"
+        - label: "허용할 스킬 이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다."
+        - group "허용할 스킬이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다."
+        - text: "패키지 기본값 도구"
+        - label: "웹 리서치 (web_search, webfetch)"
+        - switch [ref=e373]
+        - text: "끔 패키지 기본값"
+        - label: "셸 (금지)"
+        - switch [ref=e374] [disabled]
+        - text: "끔"
+        - label: "코드 실행 (금지)"
+        - switch [ref=e375] [disabled]
+        - text: "끔 금지 이유: 셸과 코드 실행은 지식 폴더 경로 검사를 우회합니다. 이 에이전트는 명령 실행, 프로그램 설치, 지식 폴더 밖 파일 읽기·쓰기를 할 수 없습니다."
+        - label: "답변이 끝나면 앱 알림"
+        - switch [ref=e376]
+        - text: "끔 패키지 기본값 규칙"
+        - label: "공통 규칙"
+        - switch [ref=e377] [checked]
+        - text: "켬 패키지 기본값"
+        - label: "오버라이드 규칙"
+        - switch [ref=e378] [checked]
+        - text: "켬 패키지 기본값 장기 메모"
+        - label: "MEMORY.md 상한 (바이트)0부터 32768까지입니다."
+        - text: "패키지 기본값"
+      - region:
+        - text: "역할 지시문 시스템 프롬프트 끝에 붙습니다. 역할, 말투, 해야 할 일과 하지 말아야 할 일을 적습니다."
+        - generic "역할 지시문 쓰는 법" [ref=e381]
+        - textbox "역할 지시문" [ref=e382] [placeholder="담당 범위: 지원 회사의 면접관 역할로 모의 면접을 진행합니다.\n할 일: 질문 하나 → 답변 평가 → 결과를 outputs/면접-결과.md에 저장합니다.\n하지 않을 일: 이력서에 없는 사실을 지어내지 않습니다.\n호칭: 사용자를 지원자님이라고 부르세요."]: "담당 범위: 자료 정리. 결과는 outputs/에 씁니다."
+      - region:
+        - text: "기타 설정 (원문 YAML)등록표에 없는 항목은 여기에 원문 그대로 보이고, 저장할 때도 그대로 둡니다."
+        - textbox "기타 설정 원문 YAML" [ref=e383]
+      - region:
+        - text: "지식 파일 올리면 바로 저장되고 에이전트가 바로 씁니다. 새 세션은 필요 없습니다.올린 자료 knowledge/source/"
+        - button "자세히" [ref=e403]: "i"
+        - text: "파일을 여기에 끌어다 놓거나"
+        - button "파일 고르기" [ref=e404]
+        - list "업로드 진행":
+          - listitem "one.txt 업로드 진행" [ref=e405]:
+            - text: "one.txt 3B"
+            - status: "✓완료"
+            - progressbar "one.txt 업로드 진행"
+          - listitem "two.md 업로드 진행" [ref=e406]:
+            - text: "two.md 3B"
+            - status: "✓완료"
+            - progressbar "two.md 업로드 진행"
+        - list:
+          - listitem "one.txt 내려받기one.txt 삭제" [ref=e407]:
+            - text: "one.txt 26. 11. 5. 오후 10:03 3B"
+            - link "one.txt 내려받기" [ref=e408]: "내려받기"
+            - button "one.txt 삭제" [ref=e409]: "삭제"
+          - listitem:
+            - text: "삭제한 파일은 30일 동안 '삭제한 파일'에서 되살릴 수 있습니다. 그 뒤에는 설정의 '정리'에서 휴지통으로 옮길 수 있습니다."
+            - button "one.txt 삭제" [ref=e410]: "삭제"
+            - button "취소" [ref=e411] [focused]
+          - listitem "two.md 내려받기two.md 삭제" [ref=e412]:
+            - text: "two.md 26. 11. 5. 오후 10:03 3B"
+            - link "two.md 내려받기" [ref=e413]: "내려받기"
+            - button "two.md 삭제" [ref=e414]: "삭제"
+        - text: "결과물 knowledge/outputs/"
+        - button "자세히" [ref=e415]: "i"
+        - list:
+          - listitem "에이전트가 만든 결과물이 여기에 보입니다. 에이전트에게 '결과를 outputs에 저장해 줘'라고 말하세요." [ref=e416]
+        - text: "기록 notes/, MEMORY.md"
+        - button "자세히" [ref=e417]: "i"
+        - list:
+          - listitem: "MEMORY.md 26. 11. 5. 오후 10:03 0B"
+          - listitem: "daily/폴더"
+        - paragraph:
+          - text: "마지막 일일 기록: 아직 없음"
+          - button "자세히" [ref=e418]: "i"
+        - generic "삭제한 파일 (0)" [ref=e420]
+      - button "저장" [ref=e400]
+      - button "복제" [ref=e401]
+      - button "삭제" [ref=e402]
+ACTION click .pe-file-confirm [data-act=delete-file]
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:60882/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e421]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "F F3 conflict desktop" [ref=e422]
+    - listitem "F F3 desktop" [ref=e423]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e295]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - generic "F" [ref=e7]
+    - text: "F3 desktop\n           에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - text: "F3 desktop"
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션" [ref=e10]
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17]
+    - button "설정" [ref=e18]
+  - region: "에이전트 \"F3 desktop\"을(를) 만들었습니다. 첫 메시지를 보내면 세션이 열립니다."
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]: "투어 연습"
+    - button "전송" [ref=e25]
+- dialog "확인함":
+  - banner:
+    - heading "확인함" [level=2]
+    - text: "확인 필요 3 · 전달 중 0"
+    - button "확인함 닫기" [ref=e29]: "×"
+  - list "미결정 항목":
+    - listitem "Expired ordinary fixture" [ref=e30]:
+      - text: "메인 대화 확인 필요 Expired ordinary fixture"
+      - button "A" [ref=e31]
+      - button "B" [ref=e32]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 기한은 지났지만 결정은 아직 필요합니다. 답하면 현재 작업 상황에 맞춰 이어서 전달합니다."
+      - button "답변하고 이어가기" [ref=e33]
+      - button "현재 상황 확인" [ref=e34]
+      - button "확인함에서 삭제" [ref=e35]: "삭제"
+      - button "원문 보기" [ref=e36]
+    - listitem "Pending display fixture" [ref=e37]:
+      - text: "메인 대화 확인 필요 Pending display fixture"
+      - button "A" [ref=e38]
+      - button "B" [ref=e39]
+      - text: "생성 22:03 기한 없음 상태 답 기다리는 중 · 필수 대기 이유 지금 답을 기다리고 있습니다."
+      - button "답변 보내기" [ref=e40]
+      - button "확인함에서 삭제" [ref=e41]: "삭제"
+      - button "원문 보기" [ref=e42]
+    - listitem "Required permission display fixture" [ref=e43]:
+      - text: "메인 대화 확인 필요 Required permission display fixture 원래 선택지"
+      - list:
+        - listitem "승인" [ref=e44]
+        - listitem "항상 승인" [ref=e45]
+        - listitem "거절" [ref=e46]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 승인 요청 기한이 지났습니다. 이전 승인은 다시 쓰지 않습니다. 현재 실행 내용에 대해 새 승인을 받아야 합니다."
+      - button "새 승인 요청" [ref=e47]
+      - button "현재 상황 확인" [ref=e48]
+      - button "확인함에서 삭제" [ref=e49]: "삭제"
+      - button "원문 보기" [ref=e50]
+- dialog "에이전트":
+  - banner:
+    - heading "에이전트" [level=2]
+    - navigation "에이전트 화면" [ref=e51]:
+      - button "목록" [ref=e52]
+      - button "공통 기본값" [ref=e53]
+      - button "보관함" [ref=e54]
+    - button "에이전트 닫기" [ref=e55]: "×"
+  - status: "one.txt을(를) 삭제했습니다. 30일 안에 '삭제한 파일'에서 되살릴 수 있습니다."
+  - generic [ref=e95] [scrollable]:
+    - form:
+      - region:
+        - text: "설정 · F3 desktop 각 값 옆의 표시는 값의 출처입니다: 패키지 기본값, 공통(defaults.md), 에이전트(이 정의). 값을 바꾸면 이 에이전트의 값이 됩니다. 저장해도 열린 세션은 이전 정의를 쓰고 새 세션부터 적용됩니다."
+        - group "할 수 있는 일과 없는 일":
+          - region:
+            - heading "할 수 있는 일" [level=4]
+            - list:
+              - listitem "✓지식 폴더의 파일 읽기" [ref=e296]
+              - listitem "✓outputs/·notes/·MEMORY.md 쓰기" [ref=e297]
+              - listitem "✓자기 대화 기록 검색" [ref=e298]
+              - listitem "✓확인 질문" [ref=e299]
+          - region:
+            - heading "할 수 없는 일" [level=4]
+            - list:
+              - listitem "✕셸·코드 실행" [ref=e300]
+              - listitem "✕source/ 수정" [ref=e301]
+              - listitem "✕지식 폴더 밖 파일" [ref=e302]
+              - listitem "✕게이트웨이 작업 관리" [ref=e303]
+              - listitem "✕다른 에이전트·main 대화 보기" [ref=e304]
+              - listitem "✕웹 조사 (web_search, webfetch)" [ref=e305]
+              - listitem "✕스킬 사용 (허용 스킬 없음)" [ref=e306]
+        - label: "이름 사이드바와 대화 머리줄에 표시됩니다."
+        - text: "에이전트"
+        - label: "목적 한 줄 120자 이하입니다. 목록과 main의 에이전트 목록 도구에 표시됩니다."
+        - text: "에이전트"
+        - label: "아이콘 이모지 하나입니다."
+        - text: "값 없음 모델 비우면 게이트웨이의 현재 모델을 씁니다. 두 항목을 모두 채우거나 모두 비우세요."
+        - label: "제공자"
+        - text: "값 없음"
+        - label: "모델 ID"
+        - text: "값 없음"
+        - label: "사고 수준"
+        - text: "값 없음"
+        - label: "허용할 스킬 이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다."
+        - group "허용할 스킬이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다."
+        - text: "패키지 기본값 도구"
+        - label: "웹 리서치 (web_search, webfetch)"
+        - switch [ref=e373]
+        - text: "끔 패키지 기본값"
+        - label: "셸 (금지)"
+        - switch [ref=e374] [disabled]
+        - text: "끔"
+        - label: "코드 실행 (금지)"
+        - switch [ref=e375] [disabled]
+        - text: "끔 금지 이유: 셸과 코드 실행은 지식 폴더 경로 검사를 우회합니다. 이 에이전트는 명령 실행, 프로그램 설치, 지식 폴더 밖 파일 읽기·쓰기를 할 수 없습니다."
+        - label: "답변이 끝나면 앱 알림"
+        - switch [ref=e376]
+        - text: "끔 패키지 기본값 규칙"
+        - label: "공통 규칙"
+        - switch [ref=e377] [checked]
+        - text: "켬 패키지 기본값"
+        - label: "오버라이드 규칙"
+        - switch [ref=e378] [checked]
+        - text: "켬 패키지 기본값 장기 메모"
+        - label: "MEMORY.md 상한 (바이트)0부터 32768까지입니다."
+        - text: "패키지 기본값"
+      - region:
+        - text: "역할 지시문 시스템 프롬프트 끝에 붙습니다. 역할, 말투, 해야 할 일과 하지 말아야 할 일을 적습니다."
+        - generic "역할 지시문 쓰는 법" [ref=e381]
+        - textbox "역할 지시문" [ref=e382] [placeholder="담당 범위: 지원 회사의 면접관 역할로 모의 면접을 진행합니다.\n할 일: 질문 하나 → 답변 평가 → 결과를 outputs/면접-결과.md에 저장합니다.\n하지 않을 일: 이력서에 없는 사실을 지어내지 않습니다.\n호칭: 사용자를 지원자님이라고 부르세요."]: "담당 범위: 자료 정리. 결과는 outputs/에 씁니다."
+      - region:
+        - text: "기타 설정 (원문 YAML)등록표에 없는 항목은 여기에 원문 그대로 보이고, 저장할 때도 그대로 둡니다."
+        - textbox "기타 설정 원문 YAML" [ref=e383]
+      - region:
+        - text: "지식 파일 올리면 바로 저장되고 에이전트가 바로 씁니다. 새 세션은 필요 없습니다.올린 자료 knowledge/source/"
+        - button "자세히" [ref=e424]: "i"
+        - text: "파일을 여기에 끌어다 놓거나"
+        - button "파일 고르기" [ref=e425]
+        - list "업로드 진행":
+          - listitem "one.txt 업로드 진행" [ref=e426]:
+            - text: "one.txt 3B"
+            - status: "✓완료"
+            - progressbar "one.txt 업로드 진행"
+          - listitem "two.md 업로드 진행" [ref=e427]:
+            - text: "two.md 3B"
+            - status: "✓완료"
+            - progressbar "two.md 업로드 진행"
+        - list:
+          - listitem "two.md 내려받기two.md 삭제" [ref=e428]:
+            - text: "two.md 26. 11. 5. 오후 10:03 3B"
+            - link "two.md 내려받기" [ref=e429]: "내려받기"
+            - button "two.md 삭제" [ref=e430]: "삭제"
+        - text: "결과물 knowledge/outputs/"
+        - button "자세히" [ref=e431]: "i"
+        - list:
+          - listitem "에이전트가 만든 결과물이 여기에 보입니다. 에이전트에게 '결과를 outputs에 저장해 줘'라고 말하세요." [ref=e432]
+        - text: "기록 notes/, MEMORY.md"
+        - button "자세히" [ref=e433]: "i"
+        - list:
+          - listitem: "MEMORY.md 26. 11. 5. 오후 10:03 0B"
+          - listitem: "daily/폴더"
+        - paragraph:
+          - text: "마지막 일일 기록: 아직 없음"
+          - button "자세히" [ref=e434]: "i"
+        - generic "삭제한 파일 (1)" [ref=e436]
+      - button "저장" [ref=e400]
+      - button "복제" [ref=e401]
+      - button "삭제" [ref=e402]
+CHECK {"name":"desktop file deleted into archive","pass":true}
+ACTION click #pe-file-trash summary
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:60882/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e421]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "F F3 conflict desktop" [ref=e422]
+    - listitem "F F3 desktop" [ref=e423]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e295]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - generic "F" [ref=e7]
+    - text: "F3 desktop\n           에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - text: "F3 desktop"
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션" [ref=e10]
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17]
+    - button "설정" [ref=e18]
+  - region: "에이전트 \"F3 desktop\"을(를) 만들었습니다. 첫 메시지를 보내면 세션이 열립니다."
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]: "투어 연습"
+    - button "전송" [ref=e25]
+- dialog "확인함":
+  - banner:
+    - heading "확인함" [level=2]
+    - text: "확인 필요 3 · 전달 중 0"
+    - button "확인함 닫기" [ref=e29]: "×"
+  - list "미결정 항목":
+    - listitem "Expired ordinary fixture" [ref=e30]:
+      - text: "메인 대화 확인 필요 Expired ordinary fixture"
+      - button "A" [ref=e31]
+      - button "B" [ref=e32]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 기한은 지났지만 결정은 아직 필요합니다. 답하면 현재 작업 상황에 맞춰 이어서 전달합니다."
+      - button "답변하고 이어가기" [ref=e33]
+      - button "현재 상황 확인" [ref=e34]
+      - button "확인함에서 삭제" [ref=e35]: "삭제"
+      - button "원문 보기" [ref=e36]
+    - listitem "Pending display fixture" [ref=e37]:
+      - text: "메인 대화 확인 필요 Pending display fixture"
+      - button "A" [ref=e38]
+      - button "B" [ref=e39]
+      - text: "생성 22:03 기한 없음 상태 답 기다리는 중 · 필수 대기 이유 지금 답을 기다리고 있습니다."
+      - button "답변 보내기" [ref=e40]
+      - button "확인함에서 삭제" [ref=e41]: "삭제"
+      - button "원문 보기" [ref=e42]
+    - listitem "Required permission display fixture" [ref=e43]:
+      - text: "메인 대화 확인 필요 Required permission display fixture 원래 선택지"
+      - list:
+        - listitem "승인" [ref=e44]
+        - listitem "항상 승인" [ref=e45]
+        - listitem "거절" [ref=e46]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 승인 요청 기한이 지났습니다. 이전 승인은 다시 쓰지 않습니다. 현재 실행 내용에 대해 새 승인을 받아야 합니다."
+      - button "새 승인 요청" [ref=e47]
+      - button "현재 상황 확인" [ref=e48]
+      - button "확인함에서 삭제" [ref=e49]: "삭제"
+      - button "원문 보기" [ref=e50]
+- dialog "에이전트":
+  - banner:
+    - heading "에이전트" [level=2]
+    - navigation "에이전트 화면" [ref=e51]:
+      - button "목록" [ref=e52]
+      - button "공통 기본값" [ref=e53]
+      - button "보관함" [ref=e54]
+    - button "에이전트 닫기" [ref=e55]: "×"
+  - status: "one.txt을(를) 삭제했습니다. 30일 안에 '삭제한 파일'에서 되살릴 수 있습니다."
+  - generic [ref=e95] [scrollable]:
+    - form:
+      - region:
+        - text: "설정 · F3 desktop 각 값 옆의 표시는 값의 출처입니다: 패키지 기본값, 공통(defaults.md), 에이전트(이 정의). 값을 바꾸면 이 에이전트의 값이 됩니다. 저장해도 열린 세션은 이전 정의를 쓰고 새 세션부터 적용됩니다."
+        - group "할 수 있는 일과 없는 일":
+          - region:
+            - heading "할 수 있는 일" [level=4]
+            - list:
+              - listitem "✓지식 폴더의 파일 읽기" [ref=e296]
+              - listitem "✓outputs/·notes/·MEMORY.md 쓰기" [ref=e297]
+              - listitem "✓자기 대화 기록 검색" [ref=e298]
+              - listitem "✓확인 질문" [ref=e299]
+          - region:
+            - heading "할 수 없는 일" [level=4]
+            - list:
+              - listitem "✕셸·코드 실행" [ref=e300]
+              - listitem "✕source/ 수정" [ref=e301]
+              - listitem "✕지식 폴더 밖 파일" [ref=e302]
+              - listitem "✕게이트웨이 작업 관리" [ref=e303]
+              - listitem "✕다른 에이전트·main 대화 보기" [ref=e304]
+              - listitem "✕웹 조사 (web_search, webfetch)" [ref=e305]
+              - listitem "✕스킬 사용 (허용 스킬 없음)" [ref=e306]
+        - label: "이름 사이드바와 대화 머리줄에 표시됩니다."
+        - text: "에이전트"
+        - label: "목적 한 줄 120자 이하입니다. 목록과 main의 에이전트 목록 도구에 표시됩니다."
+        - text: "에이전트"
+        - label: "아이콘 이모지 하나입니다."
+        - text: "값 없음 모델 비우면 게이트웨이의 현재 모델을 씁니다. 두 항목을 모두 채우거나 모두 비우세요."
+        - label: "제공자"
+        - text: "값 없음"
+        - label: "모델 ID"
+        - text: "값 없음"
+        - label: "사고 수준"
+        - text: "값 없음"
+        - label: "허용할 스킬 이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다."
+        - group "허용할 스킬이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다."
+        - text: "패키지 기본값 도구"
+        - label: "웹 리서치 (web_search, webfetch)"
+        - switch [ref=e373]
+        - text: "끔 패키지 기본값"
+        - label: "셸 (금지)"
+        - switch [ref=e374] [disabled]
+        - text: "끔"
+        - label: "코드 실행 (금지)"
+        - switch [ref=e375] [disabled]
+        - text: "끔 금지 이유: 셸과 코드 실행은 지식 폴더 경로 검사를 우회합니다. 이 에이전트는 명령 실행, 프로그램 설치, 지식 폴더 밖 파일 읽기·쓰기를 할 수 없습니다."
+        - label: "답변이 끝나면 앱 알림"
+        - switch [ref=e376]
+        - text: "끔 패키지 기본값 규칙"
+        - label: "공통 규칙"
+        - switch [ref=e377] [checked]
+        - text: "켬 패키지 기본값"
+        - label: "오버라이드 규칙"
+        - switch [ref=e378] [checked]
+        - text: "켬 패키지 기본값 장기 메모"
+        - label: "MEMORY.md 상한 (바이트)0부터 32768까지입니다."
+        - text: "패키지 기본값"
+      - region:
+        - text: "역할 지시문 시스템 프롬프트 끝에 붙습니다. 역할, 말투, 해야 할 일과 하지 말아야 할 일을 적습니다."
+        - generic "역할 지시문 쓰는 법" [ref=e381]
+        - textbox "역할 지시문" [ref=e382] [placeholder="담당 범위: 지원 회사의 면접관 역할로 모의 면접을 진행합니다.\n할 일: 질문 하나 → 답변 평가 → 결과를 outputs/면접-결과.md에 저장합니다.\n하지 않을 일: 이력서에 없는 사실을 지어내지 않습니다.\n호칭: 사용자를 지원자님이라고 부르세요."]: "담당 범위: 자료 정리. 결과는 outputs/에 씁니다."
+      - region:
+        - text: "기타 설정 (원문 YAML)등록표에 없는 항목은 여기에 원문 그대로 보이고, 저장할 때도 그대로 둡니다."
+        - textbox "기타 설정 원문 YAML" [ref=e383]
+      - region:
+        - text: "지식 파일 올리면 바로 저장되고 에이전트가 바로 씁니다. 새 세션은 필요 없습니다.올린 자료 knowledge/source/"
+        - button "자세히" [ref=e424]: "i"
+        - text: "파일을 여기에 끌어다 놓거나"
+        - button "파일 고르기" [ref=e425]
+        - list "업로드 진행":
+          - listitem "one.txt 업로드 진행" [ref=e426]:
+            - text: "one.txt 3B"
+            - status: "✓완료"
+            - progressbar "one.txt 업로드 진행"
+          - listitem "two.md 업로드 진행" [ref=e427]:
+            - text: "two.md 3B"
+            - status: "✓완료"
+            - progressbar "two.md 업로드 진행"
+        - list:
+          - listitem "two.md 내려받기two.md 삭제" [ref=e428]:
+            - text: "two.md 26. 11. 5. 오후 10:03 3B"
+            - link "two.md 내려받기" [ref=e429]: "내려받기"
+            - button "two.md 삭제" [ref=e430]: "삭제"
+        - text: "결과물 knowledge/outputs/"
+        - button "자세히" [ref=e431]: "i"
+        - list:
+          - listitem "에이전트가 만든 결과물이 여기에 보입니다. 에이전트에게 '결과를 outputs에 저장해 줘'라고 말하세요." [ref=e432]
+        - text: "기록 notes/, MEMORY.md"
+        - button "자세히" [ref=e433]: "i"
+        - list:
+          - listitem: "MEMORY.md 26. 11. 5. 오후 10:03 0B"
+          - listitem: "daily/폴더"
+        - paragraph:
+          - text: "마지막 일일 기록: 아직 없음"
+          - button "자세히" [ref=e434]: "i"
+        - generic [ref=e435]:
+          - generic "삭제한 파일 (1)" [ref=e436] [focused]
+          - text: "삭제한 파일은 30일 동안 여기에 남습니다. 그 뒤에는 설정의 '정리'에 휴지통으로 옮길 후보로 보입니다."
+          - list:
+            - listitem "one.txt 되살리기" [ref=e437]:
+              - text: "source/one.txt 3B · 삭제 2026. 11. 5. 오후 10:03:20"
+              - button "one.txt 되살리기" [ref=e438]: "되살리기"
+      - button "저장" [ref=e400]
+      - button "복제" [ref=e401]
+      - button "삭제" [ref=e402]
+ACTION click #pe-file-trash [data-act=restore-file]
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:60882/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e439]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "F F3 conflict desktop" [ref=e440]
+    - listitem "F F3 desktop" [ref=e441]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e295]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - generic "F" [ref=e7]
+    - text: "F3 desktop\n           에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - text: "F3 desktop"
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션" [ref=e10]
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17]
+    - button "설정" [ref=e18]
+  - region: "에이전트 \"F3 desktop\"을(를) 만들었습니다. 첫 메시지를 보내면 세션이 열립니다."
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]: "투어 연습"
+    - button "전송" [ref=e25]
+- dialog "확인함":
+  - banner:
+    - heading "확인함" [level=2]
+    - text: "확인 필요 3 · 전달 중 0"
+    - button "확인함 닫기" [ref=e29]: "×"
+  - list "미결정 항목":
+    - listitem "Expired ordinary fixture" [ref=e30]:
+      - text: "메인 대화 확인 필요 Expired ordinary fixture"
+      - button "A" [ref=e31]
+      - button "B" [ref=e32]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 기한은 지났지만 결정은 아직 필요합니다. 답하면 현재 작업 상황에 맞춰 이어서 전달합니다."
+      - button "답변하고 이어가기" [ref=e33]
+      - button "현재 상황 확인" [ref=e34]
+      - button "확인함에서 삭제" [ref=e35]: "삭제"
+      - button "원문 보기" [ref=e36]
+    - listitem "Pending display fixture" [ref=e37]:
+      - text: "메인 대화 확인 필요 Pending display fixture"
+      - button "A" [ref=e38]
+      - button "B" [ref=e39]
+      - text: "생성 22:03 기한 없음 상태 답 기다리는 중 · 필수 대기 이유 지금 답을 기다리고 있습니다."
+      - button "답변 보내기" [ref=e40]
+      - button "확인함에서 삭제" [ref=e41]: "삭제"
+      - button "원문 보기" [ref=e42]
+    - listitem "Required permission display fixture" [ref=e43]:
+      - text: "메인 대화 확인 필요 Required permission display fixture 원래 선택지"
+      - list:
+        - listitem "승인" [ref=e44]
+        - listitem "항상 승인" [ref=e45]
+        - listitem "거절" [ref=e46]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 승인 요청 기한이 지났습니다. 이전 승인은 다시 쓰지 않습니다. 현재 실행 내용에 대해 새 승인을 받아야 합니다."
+      - button "새 승인 요청" [ref=e47]
+      - button "현재 상황 확인" [ref=e48]
+      - button "확인함에서 삭제" [ref=e49]: "삭제"
+      - button "원문 보기" [ref=e50]
+- dialog "에이전트":
+  - banner:
+    - heading "에이전트" [level=2]
+    - navigation "에이전트 화면" [ref=e51]:
+      - button "목록" [ref=e52]
+      - button "공통 기본값" [ref=e53]
+      - button "보관함" [ref=e54]
+    - button "에이전트 닫기" [ref=e55]: "×"
+  - status: "source/one.txt을(를) 되살렸습니다."
+  - generic [ref=e95] [scrollable]:
+    - form:
+      - region:
+        - text: "설정 · F3 desktop 각 값 옆의 표시는 값의 출처입니다: 패키지 기본값, 공통(defaults.md), 에이전트(이 정의). 값을 바꾸면 이 에이전트의 값이 됩니다. 저장해도 열린 세션은 이전 정의를 쓰고 새 세션부터 적용됩니다."
+        - group "할 수 있는 일과 없는 일":
+          - region:
+            - heading "할 수 있는 일" [level=4]
+            - list:
+              - listitem "✓지식 폴더의 파일 읽기" [ref=e296]
+              - listitem "✓outputs/·notes/·MEMORY.md 쓰기" [ref=e297]
+              - listitem "✓자기 대화 기록 검색" [ref=e298]
+              - listitem "✓확인 질문" [ref=e299]
+          - region:
+            - heading "할 수 없는 일" [level=4]
+            - list:
+              - listitem "✕셸·코드 실행" [ref=e300]
+              - listitem "✕source/ 수정" [ref=e301]
+              - listitem "✕지식 폴더 밖 파일" [ref=e302]
+              - listitem "✕게이트웨이 작업 관리" [ref=e303]
+              - listitem "✕다른 에이전트·main 대화 보기" [ref=e304]
+              - listitem "✕웹 조사 (web_search, webfetch)" [ref=e305]
+              - listitem "✕스킬 사용 (허용 스킬 없음)" [ref=e306]
+        - label: "이름 사이드바와 대화 머리줄에 표시됩니다."
+        - text: "에이전트"
+        - label: "목적 한 줄 120자 이하입니다. 목록과 main의 에이전트 목록 도구에 표시됩니다."
+        - text: "에이전트"
+        - label: "아이콘 이모지 하나입니다."
+        - text: "값 없음 모델 비우면 게이트웨이의 현재 모델을 씁니다. 두 항목을 모두 채우거나 모두 비우세요."
+        - label: "제공자"
+        - text: "값 없음"
+        - label: "모델 ID"
+        - text: "값 없음"
+        - label: "사고 수준"
+        - text: "값 없음"
+        - label: "허용할 스킬 이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다."
+        - group "허용할 스킬이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다."
+        - text: "패키지 기본값 도구"
+        - label: "웹 리서치 (web_search, webfetch)"
+        - switch [ref=e373]
+        - text: "끔 패키지 기본값"
+        - label: "셸 (금지)"
+        - switch [ref=e374] [disabled]
+        - text: "끔"
+        - label: "코드 실행 (금지)"
+        - switch [ref=e375] [disabled]
+        - text: "끔 금지 이유: 셸과 코드 실행은 지식 폴더 경로 검사를 우회합니다. 이 에이전트는 명령 실행, 프로그램 설치, 지식 폴더 밖 파일 읽기·쓰기를 할 수 없습니다."
+        - label: "답변이 끝나면 앱 알림"
+        - switch [ref=e376]
+        - text: "끔 패키지 기본값 규칙"
+        - label: "공통 규칙"
+        - switch [ref=e377] [checked]
+        - text: "켬 패키지 기본값"
+        - label: "오버라이드 규칙"
+        - switch [ref=e378] [checked]
+        - text: "켬 패키지 기본값 장기 메모"
+        - label: "MEMORY.md 상한 (바이트)0부터 32768까지입니다."
+        - text: "패키지 기본값"
+      - region:
+        - text: "역할 지시문 시스템 프롬프트 끝에 붙습니다. 역할, 말투, 해야 할 일과 하지 말아야 할 일을 적습니다."
+        - generic "역할 지시문 쓰는 법" [ref=e381]
+        - textbox "역할 지시문" [ref=e382] [placeholder="담당 범위: 지원 회사의 면접관 역할로 모의 면접을 진행합니다.\n할 일: 질문 하나 → 답변 평가 → 결과를 outputs/면접-결과.md에 저장합니다.\n하지 않을 일: 이력서에 없는 사실을 지어내지 않습니다.\n호칭: 사용자를 지원자님이라고 부르세요."]: "담당 범위: 자료 정리. 결과는 outputs/에 씁니다."
+      - region:
+        - text: "기타 설정 (원문 YAML)등록표에 없는 항목은 여기에 원문 그대로 보이고, 저장할 때도 그대로 둡니다."
+        - textbox "기타 설정 원문 YAML" [ref=e383]
+      - region:
+        - text: "지식 파일 올리면 바로 저장되고 에이전트가 바로 씁니다. 새 세션은 필요 없습니다.올린 자료 knowledge/source/"
+        - button "자세히" [ref=e442]: "i"
+        - text: "파일을 여기에 끌어다 놓거나"
+        - button "파일 고르기" [ref=e443]
+        - list "업로드 진행":
+          - listitem "one.txt 업로드 진행" [ref=e444]:
+            - text: "one.txt 3B"
+            - status: "✓완료"
+            - progressbar "one.txt 업로드 진행"
+          - listitem "two.md 업로드 진행" [ref=e445]:
+            - text: "two.md 3B"
+            - status: "✓완료"
+            - progressbar "two.md 업로드 진행"
+        - list:
+          - listitem "one.txt 내려받기one.txt 삭제" [ref=e446]:
+            - text: "one.txt 26. 11. 5. 오후 10:03 3B"
+            - link "one.txt 내려받기" [ref=e447]: "내려받기"
+            - button "one.txt 삭제" [ref=e448]: "삭제"
+          - listitem "two.md 내려받기two.md 삭제" [ref=e449]:
+            - text: "two.md 26. 11. 5. 오후 10:03 3B"
+            - link "two.md 내려받기" [ref=e450]: "내려받기"
+            - button "two.md 삭제" [ref=e451]: "삭제"
+        - text: "결과물 knowledge/outputs/"
+        - button "자세히" [ref=e452]: "i"
+        - list:
+          - listitem "에이전트가 만든 결과물이 여기에 보입니다. 에이전트에게 '결과를 outputs에 저장해 줘'라고 말하세요." [ref=e453]
+        - text: "기록 notes/, MEMORY.md"
+        - button "자세히" [ref=e454]: "i"
+        - list:
+          - listitem: "MEMORY.md 26. 11. 5. 오후 10:03 0B"
+          - listitem: "daily/폴더"
+        - paragraph:
+          - text: "마지막 일일 기록: 아직 없음"
+          - button "자세히" [ref=e455]: "i"
+        - generic [ref=e456]:
+          - generic "삭제한 파일 (0)" [ref=e457]
+          - text: "삭제한 파일은 30일 동안 여기에 남습니다. 그 뒤에는 설정의 '정리'에 휴지통으로 옮길 후보로 보입니다."
+          - list:
+            - listitem "삭제한 파일이 없습니다" [ref=e458]
+      - button "저장" [ref=e400]
+      - button "복제" [ref=e401]
+      - button "삭제" [ref=e402]
+CHECK {"name":"desktop file restored","pass":true}
+CHECK {"name":"desktop editor horizontal containment","pass":true}
+ACTION click #agents-nav-trash
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:60882/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e439]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "F F3 conflict desktop" [ref=e440]
+    - listitem "F F3 desktop" [ref=e441]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e295]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - generic "F" [ref=e7]
+    - text: "F3 desktop\n           에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - text: "F3 desktop"
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션" [ref=e10]
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17]
+    - button "설정" [ref=e18]
+  - region: "에이전트 \"F3 desktop\"을(를) 만들었습니다. 첫 메시지를 보내면 세션이 열립니다."
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]: "투어 연습"
+    - button "전송" [ref=e25]
+- dialog "확인함":
+  - banner:
+    - heading "확인함" [level=2]
+    - text: "확인 필요 3 · 전달 중 0"
+    - button "확인함 닫기" [ref=e29]: "×"
+  - list "미결정 항목":
+    - listitem "Expired ordinary fixture" [ref=e30]:
+      - text: "메인 대화 확인 필요 Expired ordinary fixture"
+      - button "A" [ref=e31]
+      - button "B" [ref=e32]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 기한은 지났지만 결정은 아직 필요합니다. 답하면 현재 작업 상황에 맞춰 이어서 전달합니다."
+      - button "답변하고 이어가기" [ref=e33]
+      - button "현재 상황 확인" [ref=e34]
+      - button "확인함에서 삭제" [ref=e35]: "삭제"
+      - button "원문 보기" [ref=e36]
+    - listitem "Pending display fixture" [ref=e37]:
+      - text: "메인 대화 확인 필요 Pending display fixture"
+      - button "A" [ref=e38]
+      - button "B" [ref=e39]
+      - text: "생성 22:03 기한 없음 상태 답 기다리는 중 · 필수 대기 이유 지금 답을 기다리고 있습니다."
+      - button "답변 보내기" [ref=e40]
+      - button "확인함에서 삭제" [ref=e41]: "삭제"
+      - button "원문 보기" [ref=e42]
+    - listitem "Required permission display fixture" [ref=e43]:
+      - text: "메인 대화 확인 필요 Required permission display fixture 원래 선택지"
+      - list:
+        - listitem "승인" [ref=e44]
+        - listitem "항상 승인" [ref=e45]
+        - listitem "거절" [ref=e46]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 승인 요청 기한이 지났습니다. 이전 승인은 다시 쓰지 않습니다. 현재 실행 내용에 대해 새 승인을 받아야 합니다."
+      - button "새 승인 요청" [ref=e47]
+      - button "현재 상황 확인" [ref=e48]
+      - button "확인함에서 삭제" [ref=e49]: "삭제"
+      - button "원문 보기" [ref=e50]
+- dialog "에이전트":
+  - banner:
+    - heading "에이전트" [level=2] [focused]
+    - navigation "에이전트 화면" [ref=e51]:
+      - button "목록" [ref=e52]
+      - button "공통 기본값" [ref=e53]
+      - button "보관함" [ref=e54]
+    - button "에이전트 닫기" [ref=e55]: "×"
+  - region:
+    - text: "보관함 삭제한 에이전트입니다. 30일이 지나면 설정의 정리가 지웁니다. 되살리면 정의, 지식, 대화가 돌아옵니다."
+    - list:
+      - listitem:
+        - text: "F F3 conflict desktop Synthetic conflict fixture · 삭제 2026. 11. 5. 오전 9:00:00"
+        - button "되살리기" [ref=e459]
+ACTION click #pe-trash-list [data-act=restore]
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:60882/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e439]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "F F3 conflict desktop" [ref=e440]
+    - listitem "F F3 desktop" [ref=e441]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e295]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - generic "F" [ref=e7]
+    - text: "F3 desktop\n           에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - text: "F3 desktop"
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션" [ref=e10]
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17]
+    - button "설정" [ref=e18]
+  - region: "에이전트 \"F3 desktop\"을(를) 만들었습니다. 첫 메시지를 보내면 세션이 열립니다."
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]: "투어 연습"
+    - button "전송" [ref=e25]
+- dialog "확인함":
+  - banner:
+    - heading "확인함" [level=2]
+    - text: "확인 필요 3 · 전달 중 0"
+    - button "확인함 닫기" [ref=e29]: "×"
+  - list "미결정 항목":
+    - listitem "Expired ordinary fixture" [ref=e30]:
+      - text: "메인 대화 확인 필요 Expired ordinary fixture"
+      - button "A" [ref=e31]
+      - button "B" [ref=e32]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 기한은 지났지만 결정은 아직 필요합니다. 답하면 현재 작업 상황에 맞춰 이어서 전달합니다."
+      - button "답변하고 이어가기" [ref=e33]
+      - button "현재 상황 확인" [ref=e34]
+      - button "확인함에서 삭제" [ref=e35]: "삭제"
+      - button "원문 보기" [ref=e36]
+    - listitem "Pending display fixture" [ref=e37]:
+      - text: "메인 대화 확인 필요 Pending display fixture"
+      - button "A" [ref=e38]
+      - button "B" [ref=e39]
+      - text: "생성 22:03 기한 없음 상태 답 기다리는 중 · 필수 대기 이유 지금 답을 기다리고 있습니다."
+      - button "답변 보내기" [ref=e40]
+      - button "확인함에서 삭제" [ref=e41]: "삭제"
+      - button "원문 보기" [ref=e42]
+    - listitem "Required permission display fixture" [ref=e43]:
+      - text: "메인 대화 확인 필요 Required permission display fixture 원래 선택지"
+      - list:
+        - listitem "승인" [ref=e44]
+        - listitem "항상 승인" [ref=e45]
+        - listitem "거절" [ref=e46]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 승인 요청 기한이 지났습니다. 이전 승인은 다시 쓰지 않습니다. 현재 실행 내용에 대해 새 승인을 받아야 합니다."
+      - button "새 승인 요청" [ref=e47]
+      - button "현재 상황 확인" [ref=e48]
+      - button "확인함에서 삭제" [ref=e49]: "삭제"
+      - button "원문 보기" [ref=e50]
+- dialog "에이전트":
+  - banner:
+    - heading "에이전트" [level=2]
+    - navigation "에이전트 화면" [ref=e51]:
+      - button "목록" [ref=e52]
+      - button "공통 기본값" [ref=e53]
+      - button "보관함" [ref=e54]
+    - button "에이전트 닫기" [ref=e55]: "×"
+  - region:
+    - text: "보관함 삭제한 에이전트입니다. 30일이 지나면 설정의 정리가 지웁니다. 되살리면 정의, 지식, 대화가 돌아옵니다."
+    - list:
+      - listitem:
+        - text: "F F3 conflict desktop Synthetic conflict fixture · 삭제 2026. 11. 5. 오전 9:00:00"
+        - button "되살리기" [ref=e459]
+      - listitem [focused]:
+        - text: "같은 ID(51d1ccc8)의 에이전트가 이미 있어 그대로 되살릴 수 없습니다. 같은 에이전트를 두 번 지운 뒤 하나를 되살린 경우에 생깁니다. 새 ID로 되살리면 둘 다 남습니다."
+        - button "새 ID로 되살리기" [ref=e460]
+        - button "취소" [ref=e461]
+CHECK {"name":"desktop restore conflict explanation and named action","pass":true,"detail":"같은 ID(51d1ccc8)의 에이전트가 이미 있어 그대로 되살릴 수 없습니다. 같은 에이전트를 두 번 지운 뒤 하나를 되살린 경우에 생깁니다. 새 ID로 되살리면 둘 다 남습니다.새 ID로 되살리기취소"}
+ACTION click [data-act=restore-new-id]
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:60882/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e462]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "F F3 conflict desktop" [ref=e463]
+    - listitem "F F3 desktop" [ref=e464]
+    - listitem "F F3 conflict desktop" [ref=e465]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e466]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - generic "F" [ref=e7]
+    - text: "F3 conflict desktop\n           에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - text: "F3 conflict desktop"
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션" [ref=e10]
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17]
+    - button "설정" [ref=e18]
+  - region
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]: "투어 연습"
+    - button "전송" [ref=e25]
+- dialog "확인함":
+  - banner:
+    - heading "확인함" [level=2]
+    - text: "확인 필요 3 · 전달 중 0"
+    - button "확인함 닫기" [ref=e29]: "×"
+  - list "미결정 항목":
+    - listitem "Expired ordinary fixture" [ref=e30]:
+      - text: "메인 대화 확인 필요 Expired ordinary fixture"
+      - button "A" [ref=e31]
+      - button "B" [ref=e32]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 기한은 지났지만 결정은 아직 필요합니다. 답하면 현재 작업 상황에 맞춰 이어서 전달합니다."
+      - button "답변하고 이어가기" [ref=e33]
+      - button "현재 상황 확인" [ref=e34]
+      - button "확인함에서 삭제" [ref=e35]: "삭제"
+      - button "원문 보기" [ref=e36]
+    - listitem "Pending display fixture" [ref=e37]:
+      - text: "메인 대화 확인 필요 Pending display fixture"
+      - button "A" [ref=e38]
+      - button "B" [ref=e39]
+      - text: "생성 22:03 기한 없음 상태 답 기다리는 중 · 필수 대기 이유 지금 답을 기다리고 있습니다."
+      - button "답변 보내기" [ref=e40]
+      - button "확인함에서 삭제" [ref=e41]: "삭제"
+      - button "원문 보기" [ref=e42]
+    - listitem "Required permission display fixture" [ref=e43]:
+      - text: "메인 대화 확인 필요 Required permission display fixture 원래 선택지"
+      - list:
+        - listitem "승인" [ref=e44]
+        - listitem "항상 승인" [ref=e45]
+        - listitem "거절" [ref=e46]
+      - text: "생성 22:03 상태 기한 만료 · 필수 대기 이유 승인 요청 기한이 지났습니다. 이전 승인은 다시 쓰지 않습니다. 현재 실행 내용에 대해 새 승인을 받아야 합니다."
+      - button "새 승인 요청" [ref=e47]
+      - button "현재 상황 확인" [ref=e48]
+      - button "확인함에서 삭제" [ref=e49]: "삭제"
+      - button "원문 보기" [ref=e50]
+- dialog "에이전트":
+  - banner:
+    - heading "에이전트" [level=2]
+    - navigation "에이전트 화면" [ref=e51]:
+      - button "목록" [ref=e52]
+      - button "공통 기본값" [ref=e53]
+      - button "보관함" [ref=e54]
+    - button "에이전트 닫기" [ref=e55]: "×"
+  - status: "새 ID로 되살렸습니다: F3 conflict desktop"
+  - region:
+    - text: "목록 에이전트는 목적이 하나인 대화 상대입니다. 각 에이전트는 대화 하나와 전용 지식 폴더를 가집니다."
+    - button "+ 에이전트" [ref=e467]
+    - list:
+      - listitem:
+        - text: "F F3 conflict desktop Synthetic conflict fixture"
+        - button "대화 열기" [ref=e468]
+        - button "편집" [ref=e469]
+      - listitem:
+        - text: "F F3 desktop F3 실제 화면 시험"
+        - button "대화 열기" [ref=e470]
+        - button "편집" [ref=e471]
+      - listitem:
+        - text: "F F3 conflict desktop Synthetic conflict fixture"
+        - button "대화 열기" [ref=e472]
+        - button "편집" [ref=e473]
+CHECK {"name":"desktop restore new id succeeds","pass":true,"detail":"새 ID로 되살렸습니다: F3 conflict desktop"}
+[system] last tab closed. `page` is now null. call openTab(url) to open a new one.
+[system] no current open tabs in this session.
+CLOSED E6621E43731817CE7BBB2615DCB73DBF
+[2m[ok | 11849ms][0m
+

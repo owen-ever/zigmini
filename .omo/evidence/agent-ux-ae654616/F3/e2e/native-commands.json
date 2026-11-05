@@ -1,0 +1,289 @@
+[
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:1",
+    "type": "zgw_transport_info"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:2",
+    "type": "get_protocol_info"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:3",
+    "type": "set_client_info",
+    "width": 100,
+    "capabilities": [
+      "question",
+      "extension_events"
+    ]
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:4",
+    "type": "list_sessions",
+    "include_workers": true
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:5",
+    "type": "zgw_transport_resume"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:6",
+    "type": "open_session",
+    "sessionPath": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-yZ4dur/gateway/omo-agent/sessions/zgw-main.jsonl",
+    "cwd": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-yZ4dur/work",
+    "permissionPreset": "full-access",
+    "retain_on_disconnect": true,
+    "kind": "interactive",
+    "promptSurface": "app",
+    "context": {
+      "zgw_conv": "main",
+      "zgw_role": "main"
+    }
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:7",
+    "type": "get_commands",
+    "sessionId": "rpc-1"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:8",
+    "type": "get_available_models",
+    "sessionId": "rpc-1"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:9",
+    "type": "get_state",
+    "sessionId": "rpc-1"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:10",
+    "type": "get_commands",
+    "sessionId": "rpc-1"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:11",
+    "type": "open_session",
+    "sessionPath": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-yZ4dur/gateway/omo-agent/sessions/zgw-cmw3k0zk34.jsonl",
+    "cwd": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-yZ4dur/gateway/agents/b9c37142/knowledge",
+    "permissionPreset": "full-access",
+    "retain_on_disconnect": true,
+    "kind": "interactive",
+    "promptSurface": "app",
+    "context": {
+      "zgw_conv": "cmw3k0zk34",
+      "zgw_role": "agent",
+      "zgw_agent": "b9c37142"
+    }
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:12",
+    "type": "extension_request",
+    "sessionId": "rpc-2",
+    "name": "zgw.agent_warnings"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:13",
+    "type": "prompt",
+    "sessionId": "rpc-2",
+    "message": "올린 자료 정리해 줘",
+    "streamingBehavior": "steer",
+    "sessionTitlePrompt": "올린 자료 정리해 줘",
+    "clientInputId": "a08ba513-46ab-4eb1-b69e-2c9b038cf1db"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:14",
+    "type": "get_entries",
+    "sessionId": "rpc-2"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:15",
+    "type": "get_entries",
+    "sessionId": "rpc-2",
+    "since": "b0e71bd0"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:16",
+    "type": "get_entries",
+    "sessionId": "rpc-2",
+    "since": "a2c4fef6"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:17",
+    "type": "get_entries",
+    "sessionId": "rpc-2",
+    "since": "c2f19b21"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:18",
+    "type": "get_commands",
+    "sessionId": "rpc-1"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:19",
+    "type": "get_commands",
+    "sessionId": "rpc-1"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:20",
+    "type": "extension_request",
+    "sessionId": "rpc-2",
+    "name": "zgw.continuity_readiness"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:21",
+    "type": "get_state",
+    "sessionId": "rpc-2"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:22",
+    "type": "close_session",
+    "sessionId": "rpc-2"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:23",
+    "type": "list_sessions",
+    "include_all": true,
+    "include_workers": true
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:24",
+    "type": "open_session",
+    "sessionPath": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-yZ4dur/gateway/omo-agent/sessions/zgw-cmw3k0zk34-20261105T130126Z-829803d0.jsonl",
+    "cwd": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-yZ4dur/gateway/agents/b9c37142/knowledge",
+    "permissionPreset": "full-access",
+    "retain_on_disconnect": true,
+    "kind": "interactive",
+    "promptSurface": "app",
+    "context": {
+      "zgw_conv": "cmw3k0zk34",
+      "zgw_role": "agent",
+      "zgw_agent": "b9c37142"
+    }
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:25",
+    "type": "extension_request",
+    "sessionId": "rpc-3",
+    "name": "zgw.agent_warnings"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:26",
+    "type": "get_available_models",
+    "sessionId": "rpc-1"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:27",
+    "type": "get_state",
+    "sessionId": "rpc-1"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:28",
+    "type": "get_commands",
+    "sessionId": "rpc-1"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:29",
+    "type": "open_session",
+    "sessionPath": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-yZ4dur/gateway/omo-agent/sessions/zgw-cmw3k1ala12.jsonl",
+    "cwd": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-yZ4dur/gateway/agents/67cd4a8b/knowledge",
+    "permissionPreset": "full-access",
+    "retain_on_disconnect": true,
+    "kind": "interactive",
+    "promptSurface": "app",
+    "context": {
+      "zgw_conv": "cmw3k1ala12",
+      "zgw_role": "agent",
+      "zgw_agent": "67cd4a8b"
+    }
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:30",
+    "type": "extension_request",
+    "sessionId": "rpc-4",
+    "name": "zgw.agent_warnings"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:31",
+    "type": "prompt",
+    "sessionId": "rpc-4",
+    "message": "올린 자료 정리해 줘",
+    "streamingBehavior": "steer",
+    "sessionTitlePrompt": "올린 자료 정리해 줘",
+    "clientInputId": "174d67da-33c9-447a-935a-157156201c0c"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:32",
+    "type": "get_entries",
+    "sessionId": "rpc-4"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:33",
+    "type": "get_entries",
+    "sessionId": "rpc-4",
+    "since": "d1285c60"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:34",
+    "type": "get_entries",
+    "sessionId": "rpc-4",
+    "since": "a09acc54"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:35",
+    "type": "get_entries",
+    "sessionId": "rpc-4",
+    "since": "6567edb3"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:36",
+    "type": "get_commands",
+    "sessionId": "rpc-1"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:37",
+    "type": "get_commands",
+    "sessionId": "rpc-1"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:38",
+    "type": "extension_request",
+    "sessionId": "rpc-4",
+    "name": "zgw.continuity_readiness"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:39",
+    "type": "get_state",
+    "sessionId": "rpc-4"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:40",
+    "type": "close_session",
+    "sessionId": "rpc-4"
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:41",
+    "type": "list_sessions",
+    "include_all": true,
+    "include_workers": true
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:42",
+    "type": "open_session",
+    "sessionPath": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-yZ4dur/gateway/omo-agent/sessions/zgw-cmw3k1ala12-20261105T130139Z-6251af61.jsonl",
+    "cwd": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-yZ4dur/gateway/agents/67cd4a8b/knowledge",
+    "permissionPreset": "full-access",
+    "retain_on_disconnect": true,
+    "kind": "interactive",
+    "promptSurface": "app",
+    "context": {
+      "zgw_conv": "cmw3k1ala12",
+      "zgw_role": "agent",
+      "zgw_agent": "67cd4a8b"
+    }
+  },
+  {
+    "id": "gc68f656b-106a-42e3-bf28-3b50dab50824:43",
+    "type": "extension_request",
+    "sessionId": "rpc-5",
+    "name": "zgw.agent_warnings"
+  }
+]

@@ -297,7 +297,7 @@ Your next move: 고정밀 검토 통과 뒤 `/ulw-execute agent-ux-ae654616 --wo
   Commit: Y | feat(web): hide schema, rename rule switches, explain prohibited tools
   Recommended task executor category: visual-engineering - 화면 문구·구성.
 
-- [ ] 9. 역할 지시문 쓰기 안내와 호칭 덮어쓰기
+- [x] 9. 역할 지시문 쓰기 안내와 호칭 덮어쓰기
   What to do / Must NOT do: 역할 지시문 칸 위에 접을 수 있는 안내 상자(기본 펼침, 만들기 화면) 4항목: "담당 범위: 이 에이전트가 맡는 일", "할 일: 순서·형식·결과물 위치(outputs/)", "하지 않을 일: 금지 사항", "호칭: 사용자를 부르는 방식을 바꾸려면 '사용자를 ○○라고 부르세요'처럼 적습니다. 적지 않으면 프로필 닉네임 규칙을 따릅니다." 빈 본문의 placeholder는 위 4개 제목을 가진 예시 틀로 바꿉니다(값이 아니라 placeholder). 확장: `src/profile-prompt.ts:37-42` `nicknamePrompt`에 에이전트용 변형 `agentNicknamePrompt`를 두어 "…Address the user by it unless your role instructions above set another form of address."로 하고 `agent-control.ts:219`에서 그것을 씁니다(main은 기존 그대로). Must NOT: main 지시문 변경.
   Closes: GAP-2
   Parallelization: Wave 2 | Blocked by: 8 | Blocks: 10
@@ -307,7 +307,7 @@ Your next move: 고정밀 검토 통과 뒤 `/ulw-execute agent-ux-ae654616 --wo
   Commit: Y | feat(agent): role instruction guide and address override
   Recommended task executor category: unspecified-low.
 
-- [ ] 10. 허용 스킬 체크 목록(A7)
+- [x] 10. 허용 스킬 체크 목록(A7)
   What to do / Must NOT do: `widget:"skills"` 행을 체크 목록으로 그립니다. 목록 출처: `GET /api/commands?conv=main`의 `source==="skill"` 항목(이름에서 `skill:` 접두 제거, 정렬). 이미 저장된 값 중 목록에 없는 이름은 체크된 채 "설치되지 않음" 표시와 함께 위에 남깁니다(저장 시 유지, 해제 가능). 검색 칸(10개 넘으면 표시). 엔진이 준비되지 않아 503이면 "스킬 목록을 불러오지 못했습니다. 다시 시도" 버튼과 함께 현재 값을 읽기 전용 목록으로 보여 줍니다(값은 저장 시 그대로 유지). 공통 기본값 화면에도 같은 위젯. Must NOT: 자유 입력 칸을 남겨 두 방식 혼용.
   Closes: GAP-5
   Parallelization: Wave 2 | Blocked by: 1, 9 | Blocks: 11
@@ -317,7 +317,7 @@ Your next move: 고정밀 검토 통과 뒤 `/ulw-execute agent-ux-ae654616 --wo
   Commit: Y | feat(web): choose allowed skills from the installed list
   Recommended task executor category: visual-engineering.
 
-- [ ] 11. 만들기 임시 저장·불러오기 화면(A8)
+- [x] 11. 만들기 임시 저장·불러오기 화면(A8)
   What to do / Must NOT do: 만들기 화면에서 값이 바뀌면 1.5초 디바운스로 `PUT /api/agents/drafts/<draftId>`(todo 6). 상태 줄에 "임시 저장됨 · 오후 3:12" 표시. 에이전트 목록 화면의 "+ 에이전트" 옆에 임시 저장이 있으면 "만들던 내용 불러오기 (N)" 버튼 → 목록(이름 또는 "이름 없음", 저장 시각, 불러오기·버리기). 불러오면 편집 원문을 복원하고, 파일은 "이전에 고른 파일: a.pdf, b.docx — 다시 골라 주세요" 안내. 버리기는 확인 뒤 DELETE. 만들기 성공 시 POST 본문에 `draftId`를 넣어 서버가 지움. 저장 실패는 상태 줄 경고(편집은 계속). Must NOT: 기존 에이전트 편집을 자동 저장하지 않음.
   Closes: GAP-6
   Parallelization: Wave 2 | Blocked by: 6, 10 | Blocks: 12
@@ -327,7 +327,7 @@ Your next move: 고정밀 검토 통과 뒤 `/ulw-execute agent-ux-ae654616 --wo
   Commit: Y | feat(web): autosave agent drafts and reopen them
   Recommended task executor category: visual-engineering.
 
-- [ ] 12. 할 수 있는 일/없는 일 표시(24)
+- [x] 12. 할 수 있는 일/없는 일 표시(24)
   What to do / Must NOT do: 편집·만들기 화면 맨 위(설명 아래)에 두 열 상자. 현재 편집 값(병합 결과)으로 계산하는 순수 함수 `capabilities(merged)`(`web/agents.js`): 할 수 있는 일 — 지식 폴더 파일 읽기, outputs/·notes/·MEMORY.md 쓰기, 자기 대화 기록 검색, 확인 질문, 웹 조사(`tools.web` 켜짐일 때), 허용 스킬 N개, 답 끝 알림(`notify`). 할 수 없는 일 — 셸·코드 실행, source/ 수정, 지식 폴더 밖 파일, 게이트웨이 작업 관리, 다른 에이전트·main 대화 보기, 웹 조사(꺼짐일 때). 값이 바뀌면 즉시 갱신. Must NOT: 서버 권한과 다른 내용(확장 BASE_TOOLS와 todo 5 정책을 근거로 문구 고정).
   Closes: GAP-24
   Parallelization: Wave 2 | Blocked by: 11 | Blocks: 13
@@ -337,7 +337,7 @@ Your next move: 고정밀 검토 통과 뒤 `/ulw-execute agent-ux-ae654616 --wo
   Commit: Y | feat(web): show what the agent can and cannot do
   Recommended task executor category: visual-engineering.
 
-- [ ] 13. 저장 안내 정확화와 오류 문구(B10 일부, 27)
+- [x] 13. 저장 안내 정확화와 오류 문구(B10 일부, 27)
   What to do / Must NOT do: `saveAgentEditor`(`web/app.js:5107-5143`): 저장 전 병합 sha(`editor.definitionSha`)와 응답 `definitionSha`를 비교해 같으면 "바뀐 정의가 없습니다." (`agents.saved.unchanged`), 다르면 "저장했습니다. 열린 세션은 이전 정의를 씁니다." + todo 21의 "지금 적용" 버튼. 원문이 서버 원문과 같으면 PUT 없이 "바뀐 정의가 없습니다." 오류 표시: `errorLine` 결과 대신 코드→문장 사전(`agents.error.<code>`: `agent_busy` "에이전트를 지우는 중이라 저장하지 못했습니다. 잠시 뒤 다시 저장하세요."(저장 전용 키 `agents.error.save.agent_busy`로 둠. 삭제 경로가 쓰는 기존 `agents.error.agent_busy`(`web/agents.js:685`, `web/i18n/agents.js:21,44`)는 바꾸지 않음), `invalid_agent_definition` + field "○○ 값이 올바르지 않습니다.", `exists`(todo 22), `file_exists`, `too_large`, `invalid_filename`, `file_not_deletable`, 네트워크 오류 "게이트웨이에 연결하지 못했습니다. 쓴 내용은 그대로 있습니다."). 실패 때 편집 상태 유지(현재 동작)를 시험으로 고정. 답하는 중 저장은 서버가 받으며(확인됨) 저장 뒤 todo 21 상태 표시가 뜸을 문서화. Must NOT: 서버에 "답하는 중 저장 거절" 새 규칙 추가.
   Closes: GAP-10(저장), GAP-26
   Parallelization: Wave 2 | Blocked by: 12 | Blocks: 14
@@ -347,7 +347,7 @@ Your next move: 고정밀 검토 통과 뒤 `/ulw-execute agent-ux-ae654616 --wo
   Commit: Y | fix(web): say when nothing changed and explain save errors (bug 285)
   Recommended task executor category: unspecified-low.
 
-- [ ] 14. 업로드 컴포넌트(B12): 버튼·끌어다 놓기 영역·진행 표시
+- [x] 14. 업로드 컴포넌트(B12): 버튼·끌어다 놓기 영역·진행 표시
   What to do / Must NOT do: `web/app.js`에 재사용 함수 `renderUploadZone({ id, label, onFiles, multiple:true })`를 만듭니다: 점선 테두리 영역(“파일을 여기에 끌어다 놓거나 [파일 고르기]”), 숨긴 `input type=file multiple`, 키보드로 버튼 접근, `dragenter/over/leave/drop` 강조 상태, 각 파일 행(이름·크기·진행 막대·상태 아이콘 대기/올리는 중/완료/실패+사유, 실패 행 "다시 시도"). 업로드는 `XMLHttpRequest.upload.onprogress`로 진행률(fetch는 업로드 진행 불가). 파일은 하나씩 순서대로 보냄. 스타일은 `web/style.css`의 기존 `.text-btn`, 색 변수, `web/DESIGN.md` 어휘를 따르고, 메모 드롭 상자(`web/memo.js:178-181`)와 첨부 드롭(`web/app.js:2068-2071`)의 강조 스타일을 맞춥니다. 모바일 폭에서는 끌어다 놓기 문구 대신 "파일 고르기" 버튼만 크게. 크기 상한(`MEDIA_MAX_BYTES`)을 웹에서도 미리 검사. Must NOT: 브라우저 기본 파일 선택 칸 노출.
   Closes: GAP-12, GAP-9(웹)
   Parallelization: Wave 3 | Blocked by: 2, 13 | Blocks: 15
@@ -357,7 +357,7 @@ Your next move: 고정밀 검토 통과 뒤 `/ulw-execute agent-ux-ae654616 --wo
   Commit: Y | feat(web): upload zone with drag and drop and progress
   Recommended task executor category: visual-engineering.
 
-- [ ] 15. 지식 파일 절 재구성: 위치 표시·영역별 목록·즉시 저장 문구(B8·B9·B10)
+- [x] 15. 지식 파일 절 재구성: 위치 표시·영역별 목록·즉시 저장 문구(B8·B9·B10)
   What to do / Must NOT do: `renderAgentFiles`를 영역별로 나눕니다: "올린 자료 — knowledge/source/" (업로드 영역 + 목록), "결과물 — knowledge/outputs/"(todo 17), "기록 — notes/, MEMORY.md"(읽기 전용 목록, 마지막 일일 기록 날짜 `lastDaily` 표시, 없으면 "아직 없음"). 각 제목 옆에 경로를 코드 글꼴로 보입니다. 파일 칸 설명: "올리면 바로 저장되고 에이전트가 바로 씁니다. 새 세션은 필요 없습니다." 업로드 완료 안내: "올렸습니다: {name}. 에이전트가 바로 씁니다(새 세션 필요 없음)." 여러 파일이면 "{n}개 파일을 올렸습니다…". 같은 이름 자동 새 이름이면 "같은 이름이 있어 {saved}로 저장했습니다." Must NOT: 지식 파일 때문에 새 세션 표시.
   Closes: GAP-8, GAP-10(업로드)
   Parallelization: Wave 3 | Blocked by: 2, 14 | Blocks: 16
@@ -367,7 +367,7 @@ Your next move: 고정밀 검토 통과 뒤 `/ulw-execute agent-ux-ae654616 --wo
   Commit: Y | fix(web): show file locations and say uploads apply at once (bug 285)
   Recommended task executor category: visual-engineering.
 
-- [ ] 16. 파일별 삭제와 삭제한 파일 되살리기(B11)
+- [x] 16. 파일별 삭제와 삭제한 파일 되살리기(B11)
   What to do / Must NOT do: source/·outputs/ 파일 행마다 "삭제" 버튼(아이콘+글자, `text-btn danger`). 누르면 행 안 확인("삭제한 파일은 30일 동안 '삭제한 파일'에서 되살릴 수 있습니다. 그 뒤에는 설정의 '정리'에서 휴지통으로 옮길 수 있습니다. [삭제] [취소]") → todo 2 API. 파일 절 아래 "삭제한 파일 (N)" 접힘 목록 → 행마다 "되살리기". 삭제·되살리기 뒤 목록 새로고침, 안내 문구. 에이전트가 이번 턴에 그 파일을 읽는 중이어도 삭제는 허용(파일 도구는 매번 직접 엶; 다음 턴 목록에서 빠짐). Must NOT: 교체 버튼.
   Closes: GAP-11
   Parallelization: Wave 3 | Blocked by: 2, 5, 15 | Blocks: 17
@@ -377,7 +377,7 @@ Your next move: 고정밀 검토 통과 뒤 `/ulw-execute agent-ux-ae654616 --wo
   Commit: Y | feat(web): delete knowledge files into the archive and restore them
   Recommended task executor category: visual-engineering.
 
-- [ ] 17. 결과물 목록과 내려받기(E20)
+- [x] 17. 결과물 목록과 내려받기(E20)
   What to do / Must NOT do: "결과물 — knowledge/outputs/" 절: 파일 행(이름·크기·수정 시각)과 "내려받기" 링크(`GET …/files/download?path=outputs/…`, `download` 속성). 비어 있으면 "에이전트가 만든 결과물이 여기에 보입니다. 에이전트에게 '결과를 outputs에 저장해 줘'라고 말하세요." 폴더를 다시 열 때·에이전트 답이 끝날 때(그 에이전트 대화의 `turn.completed` 이벤트, `web/app.js:1114` 수신 시 편집 창이 열려 있으면) 목록 새로고침. source/ 행에도 내려받기 링크. Must NOT: zip 묶음 내려받기(범위 밖).
   Closes: GAP-20
   Parallelization: Wave 3 | Blocked by: 2, 16 | Blocks: 18
@@ -387,7 +387,7 @@ Your next move: 고정밀 검토 통과 뒤 `/ulw-execute agent-ux-ae654616 --wo
   Commit: Y | feat(web): list and download agent outputs
   Recommended task executor category: visual-engineering.
 
-- [ ] 18. 만들기 화면 업로드(B7)
+- [~] 18. 만들기 화면 업로드(B7) — gap: T18-B7 failed autosave during draft reopen can silently restore an older copy (see ledger, patch notes)
   What to do / Must NOT do: 만들기 화면에도 "올린 자료" 업로드 영역을 그립니다. 고른 파일은 브라우저 메모리 대기열에 두고 행에 "만들기 뒤 올립니다" 상태. "만들기"를 누르면 POST /api/agents 성공 뒤 대기열을 todo 14 업로더로 순서대로 올리고, 대화를 닫지 않고 새 에이전트의 편집 화면으로 넘어가 진행을 보여 줍니다(지금은 닫고 시스템 줄만 표시, `web/app.js:5129-5132` 변경). 일부 실패하면 편집 화면에 실패 행과 "다시 시도". 임시 저장(todo 11)에는 파일 이름·크기만. Must NOT: 정의 생성 전에 서버에 파일을 보내는 새 API.
   Closes: GAP-7
   Parallelization: Wave 3 | Blocked by: 2, 17 | Blocks: 21
@@ -407,7 +407,7 @@ Your next move: 고정밀 검토 통과 뒤 `/ulw-execute agent-ux-ae654616 --wo
   Commit: Y | fix(web): show the agent's name and icon in its conversation (bug 284)
   Recommended task executor category: visual-engineering.
 
-- [ ] 20. 대화 머리 상태 글자와 새 세션 버튼 강조(C12·C15, 버그 283)
+- [x] 20. 대화 머리 상태 글자와 새 세션 버튼 강조(C12·C15, 버그 283)
   What to do / Must NOT do: `#agent-stale`(`web/index.html:63`)를 버튼이 아닌 상태 글자(`<span role="status">`, 아이콘 ⚠ + "정의가 바뀌었습니다")로 바꾸고, 그 아래(모바일은 같은 줄 생략 가능한 짧은 문구) 보이는 설명 "새 세션 버튼을 누르면 바뀐 정의가 적용됩니다". 오른쪽 위 새 세션 버튼(`#rotate-session`, `web/app.js:2306`)은 `stale`일 때 강조 클래스(`.attention`: 경고색 테두리·채움, ↻ 아이콘)와 글자/`aria-label` "새 세션으로 적용"으로 바뀝니다(평소엔 "새 세션"). 확인 창 문구도 stale일 때 "새 세션을 열어 바뀐 정의를 적용할까요? 화면 기록은 남습니다."로. `staleReason:"unknown"`(todo 3)이면 "정의 적용 여부를 확인할 수 없습니다" 글자. `web/app.js:5241` 클릭 처리 제거. 쓰이지 않는 `agents.stale.label` 정리(패치 노트 283 원인 5). Must NOT: 확인 창 없는 회전 경로 유지.
   Closes: GAP-13
   Parallelization: Wave 4 | Blocked by: 3, 19 | Blocks: 21
@@ -417,7 +417,7 @@ Your next move: 고정밀 검토 통과 뒤 `/ulw-execute agent-ux-ae654616 --wo
   Commit: Y | fix(web): show definition changes as status and highlight new session (bug 283)
   Recommended task executor category: visual-engineering.
 
-- [ ] 21. 편집 창 "지금 적용" 버튼(C14)
+- [x] 21. 편집 창 "지금 적용" 버튼(C14)
   What to do / Must NOT do: 저장 결과가 "정의 바뀜"이고 그 에이전트 `stale`이 true이면 저장 안내 옆에 "지금 적용" 버튼. 누르면 todo 20과 같은 확인 창 → 그 에이전트 대화(`convId`)에 `conversation.rotate`를 `open: true`와 함께 보냅니다. 지금 회전은 세션을 닫고 새 경로만 기록합니다(`finishRetirement`, `src/hub.ts:1595-1620`, `rt.sessionId = null`). 새 세션은 다음 입력 때 열립니다(확인됨). 그래서 서버를 다음과 같이 바꿉니다. ① `src/protocol.ts:167`의 `conversation.rotate`에 선택 필드 `open?: true`를 더합니다(다른 값은 무시하지 않고 거절: `open`이 있으면 `true`만 허용). ② `src/main.ts:574-579`: `rotateSession(conv, "manual")`이 성공하고 `open === true`이며 그 대화가 에이전트 대화(`agentId` 있음)이면, 새 공개 메서드 `hub.openAgentSession(conv)`를 부릅니다. 이 메서드는 `ensureSession(conv)`(`src/hub.ts:2981`)으로 새 세션을 바로 열고, todo 3 규칙으로 `agent.applied`를 기록합니다. main 대화에는 `open`을 적용하지 않습니다(main의 회전 동작은 그대로). 열기가 실패하면 그 대화에 `error {message: agent_open_failed}`를 보냅니다(회전은 이미 끝났으므로 다음 입력 때 새 정의로 열림). ③ 웹은 보내기 전에 그 대화의 `agent.applied`·`error` 이벤트를 기다리도록 등록하고(고정 대기 없이 이벤트로, 30초 상한), `session.rotated` 뒤의 `agent.applied`의 sha가 방금 저장한 정의의 `definitionSha`와 같을 때만 성공("새 세션에 적용했습니다")을 표시합니다. sha가 다르거나 null이면 "새 세션을 열었지만 저장한 정의와 다릅니다. 다시 저장한 뒤 적용하세요.", `agent_open_failed`이면 "새 세션을 열지 못했습니다. 다음 메시지를 보낼 때 바뀐 정의로 열립니다.", 30초 안에 없으면 "적용을 확인하지 못했습니다", `turn_running`이면 "답하는 중이라 지금 적용하지 못했습니다. 답이 끝난 뒤 다시 누르세요."를 편집 창 상태 줄에 표시합니다. ④ 머리줄 새 세션 버튼(todo 20)도 에이전트 대화에서 `stale`이 true이면 같은 `open: true` 요청을 보냅니다(`web/app.js:2306-2309`). 목록 화면 행의 stale 점에도 같은 버튼(선택 아님 — 행에는 표시만). Must NOT: 확인 없이 회전.
   Closes: GAP-15
   Parallelization: Wave 4 | Blocked by: 3, 18, 20 | Blocks: 23
@@ -437,7 +437,7 @@ Your next move: 고정밀 검토 통과 뒤 `/ulw-execute agent-ux-ae654616 --wo
   Commit: Y | feat(web): explain restore conflicts and restore under a new id
   Recommended task executor category: visual-engineering.
 
-- [ ] 23. 앱 전체 첫 사용 투어(23)
+- [x] 23. 앱 전체 첫 사용 투어(23)
   What to do / Must NOT do: 새 모듈 `web/tour.js`(+ `tour.d.ts`, 기존 `.d.ts` 관례). 단계(형님 결정 순서): 1 대화 입력창(`#input`) "여기에 말을 쓰면 지그가 답합니다." → 2 사이드바(main·에이전트 묶음) → 3 새 세션 버튼(`#rotate-session`) → 4 확인함 버튼 → 5 에이전트 버튼 → 6 에이전트 만들기·지식 파일(에이전트 창 목록의 "+ 에이전트", 창을 열어 가리킴) → 7 설정 버튼. 형님 지시(2026-11-04 답): "최대한 간략하지만 명확하게, 인터랙티브 워크스루 방식". 그래서 각 단계는 사용자가 강조된 실제 요소를 직접 누르거나 써야 다음으로 넘어갑니다(예: 2단계는 사이드바 항목 누르기, 5단계는 에이전트 버튼 눌러 창 열기, 6단계는 "+ 에이전트" 누르기; 입력창 단계는 글자를 쓰면 넘어가고 보내지는 않음). 설명은 단계마다 한 문장(한국어 40자 안팎). 각 단계: 대상 요소 강조 구멍 + 말풍선(한 문장, "건너뛰기", n/7; 실제 동작이 위험하거나 불가하면 "다음" 버튼으로 대신), Esc=건너뛰기, 포커스 가둠, 대상이 숨겨진 경우(모바일 사이드바 접힘) 사이드바를 연 뒤 가리키고 끝나면 원래 상태로. 첫 접속 자동 1회: localStorage `zgw.tour.done=1`(브라우저별, 서버 기록 없음). 설정 화면에 "안내 투어 다시 보기" 버튼. 문구는 i18n 두 언어. Must NOT: 외부 라이브러리.
   Closes: GAP-23
   Parallelization: Wave 4 | Blocked by: 21, 22 | Blocks: 24
@@ -447,7 +447,7 @@ Your next move: 고정밀 검토 통과 뒤 `/ulw-execute agent-ux-ae654616 --wo
   Commit: Y | feat(web): first-run tour of the app
   Recommended task executor category: visual-engineering.
 
-- [ ] 24. 25번 확장 지점 기록과 패치 노트·CHANGELOG
+- [x] 24. 25번 확장 지점 기록과 패치 노트·CHANGELOG
   What to do / Must NOT do: `docs/agent-sessions-design.md`에 새 절 "지그→에이전트 일 넘기기 확장 지점(미구현)": 넘김은 에이전트 대화에 `trust`가 있는 입력으로 들어가는 기존 경로(`src/hub.ts` 입력 처리 ~1055-1066, `src`/`trust` 필드)를 재사용, 파일 전달은 todo 2 업로드 API(내부 호출)와 todo 4 목록 주입으로 자동 인식, 결과 회수는 todo 2 내려받기/outputs 목록. 이번 변경이 막지 않는 이유 3줄. 또 결과물 폴더·쓰기 범위·파일 목록 주입·일일 기록 알림·정의 비교 기준을 해당 절(2.5, 4.1, 4.2, 4.4)에 반영. 패치 노트 283·284·285 상태를 "수정 완료·배포 대기"로, CHANGELOG `## Unreleased`에 항목 추가(오케스트레이터 몫이면 그 지시에 따름: 하위 작업 worktree에서는 고치지 않음 규칙). Must NOT: 25 구현.
   Closes: GAP-25
   Parallelization: Wave 5 | Blocked by: 23 | Blocks: 26
@@ -457,7 +457,7 @@ Your next move: 고정밀 검토 통과 뒤 `/ulw-execute agent-ux-ae654616 --wo
   Commit: Y | docs(agent): record the work handoff extension point and new behavior
   Recommended task executor category: writing.
 
-- [ ] 25. 사용자 문서 영어·한국어 갱신
+- [x] 25. 사용자 문서 영어·한국어 갱신
   What to do / Must NOT do: `docs/manual.md`와 `docs/manual.ko.md`의 "2.11 Agents"(`docs/manual.md:328-344` 근처)와 화면 설명(22, 37줄): 편집기 칸(스키마 없음, 공통/오버라이드 규칙, 스킬 체크, 할 수 있는 일), 임시 저장·불러오기, 업로드(여러 파일·끌어다 놓기·바로 적용), 파일 삭제·되살리기(30일), 결과물 폴더와 내려받기, 정의 변경 상태와 "새 세션으로 적용"/"지금 적용", 에이전트 대화 이름·아이콘, 일일 기록 알림, 되살리기 충돌, 첫 사용 투어(설정에서 다시 보기). 흐름은 `zigmini-diagram`으로 1개(만들기→올리기→대화→결과물). `README.md`/`README.ko.md` 에이전트 기능 줄(217 근처)도 맞춤. UI 라벨은 영어 문서엔 영어 사전 라벨, 한국어 문서엔 한국어 라벨. 같은 커밋.
   Closes: GAP-27
   Parallelization: Wave 5 | Blocked by: - (내용은 todo 8-23 결과 기준) | Blocks: 26
@@ -467,7 +467,7 @@ Your next move: 고정밀 검토 통과 뒤 `/ulw-execute agent-ux-ae654616 --wo
   Commit: Y | docs: describe the new agent editor, files, outputs and tour (en, ko)
   Recommended task executor category: writing.
 
-- [ ] 26. 끝에서 끝 시나리오와 화면 캡처(E2E-1)
+- [x] 26. 끝에서 끝 시나리오와 화면 캡처(E2E-1)
   What to do / Must NOT do: `test/fixtures/agent-web-qa.ts`를 확장하거나 새 `test/fixtures/agent-ux-qa.ts`(같은 방식: 격리 게이트웨이+가짜 모델, 단계마다 `aside repl` 1회, `CHECK`/`SHOT`)로 E2E-1을 구현합니다. 가짜 모델은 요청 본문을 기록하고, 첫 요청에 `<agent-files>`가 있으면 첫 파일에 `read` 도구 호출 → `write outputs/summary.md` → 답 순서를 내도록 스크립트. 확인: 요청 본문 블록에 3파일 이름, read 대상 `source/…`, outputs 목록에 summary.md, 내려받기 200, 말풍선 이름이 에이전트 이름, 정의 수정 저장 → 상태 글자 + 새 세션 강조 → 지금 적용 → 추가 메시지 없이 가짜 OMO에 새 `open_session` 1회, 같은 sha의 `agent.applied`, 상태 글자 해제. 데스크톱 1440×900, 모바일 390×844 캡처. 실행: `env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test/fixtures/agent-ux-qa.ts .omo/evidence/agent-ux-ae654616/e2e`. 실행 전후 `~/.zigmini` 새 파일 0 확인. 시작 단계에서 격리 페이지의 localStorage에 `zgw.tour.done=1`을 먼저 넣어 투어가 뜨지 않게 합니다(투어 자체 확인은 todo 23). 기존 `test/fixtures/agent-web-qa.ts`도 같은 줄을 더합니다. 브라우저는 Aside CLI(1순위)만, 안 되면 이유를 적고 BrowserSkill, 그다음 작업 소유 headless Chrome(`--mute-audio`). 작업 탭만 쓰고 닫음.
   Closes: GAP-17(검증), IS 전체 화면 증거
   Parallelization: Wave 5 | Blocked by: 4, 5, 24, 25 | Blocks: 27

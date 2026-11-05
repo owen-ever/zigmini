@@ -1,0 +1,62 @@
+F3 REAL MANUAL QA - integration d2c14363 - 2026-11-05
+Overall: FAIL (two visual defects). All requested functional flows passed.
+Evidence root: ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616/.omo/evidence/agent-ux-ae654616/F3/
+Browser: Aside CLI repl, rank 1. Read aside guide repl first. No lower-rank browser used.
+No JS eval tool was exposed, so the caller's evidence directory was used.
+Detached checkout: $TMPDIR/f3-qa, from d2c14363. node_modules symlinked from the main checkout. No integration worktree edits.
+
+Exact invocations (run from $TMPDIR/f3-qa):
+I1: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun run heavy test -- bun test/fixtures/agent-ux-qa.ts "$HOME/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616/.omo/evidence/agent-ux-ae654616/F3/e2e"
+I2: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun run heavy test -- bun test/fixtures/f3-manual.ts "$HOME/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616/.omo/evidence/agent-ux-ae654616/F3/manual"
+I1 used the integration commit's existing fixture unchanged. I2 was a QA-only scratch runner importing startInboxServer and the same fake model. It invoked aside repl with the browser actions recorded in manual/*-steps.txt. Gateways used temp ZIGMINI_HOME and ZGW_HOME and free loopback ports 60284 and 60882. Native model requests and events were recorded by I1.
+Restore-conflict prerequisite: I2 created a synthetic live agent through the isolated API and copied its folder into isolated agents/.trash/<same-id>-2026-11-05T00:00:00.000Z, leaving the live original intact. The actual conflict and new-ID restore were exercised through browser buttons, not synthesized responses.
+
+PASS desktop 1440x900 and mobile 390x844 viewport dimensions, recorded in both reports.
+PASS desktop first-run tour steps 1-7, all captured, completed with persisted done flag.
+PASS mobile first-run tour steps 1-7, all captured, completed with persisted done flag.
+PASS keyboard Enter activates highlighted sidebar row and Next on step 3, both viewports; action logs contain ACTION keyboard Enter.
+PASS fresh nameless create screen renders both can/cannot lists before a name is entered, both viewports.
+PASS no schema control, both viewports.
+PASS switches named 공통 규칙 / 오버라이드 규칙, both viewports.
+PASS shell/code switches disabled, off, role=switch, associated visible reason, both viewports.
+PASS role guide open with 담당 범위 / 할 일 / 하지 않을 일 / 호칭, both viewports.
+PASS installed skills shown as a checkbox list, both viewports.
+PASS draft autosave status, close, reopen from 만들던 내용 list, name and role body retained, both viewports.
+PASS drop exactly 2 files on create, queued rows, create, files visible in knowledge/source/, both viewports.
+PASS upload completion text says immediate availability/no new session; green progress rows, both viewports.
+PASS delete one file with in-row confirmation -> disappears from source and appears in deleted-file archive, both viewports.
+PASS restore archived file -> original source row returns, both viewports.
+PASS outputs empty text explains asking agent to save results to outputs/, both viewports.
+PASS agent conversation bubble uses agent name and matching initial icon; header/sidebar identity visible in captures, both viewports.
+PASS edit and save with an open real session -> non-button header status and highlighted 새 세션으로 적용, both viewports.
+PASS 지금 적용 -> 새 세션에 적용했습니다 success status, cleared stale header, ordinary new-session button, both viewports.
+PASS matching saved/applied SHA, exactly one new open_session, no extra prompt/user message, both viewports.
+PASS conflict notice explains duplicate ID and offers 새 ID로 되살리기; action succeeds, both viewports.
+PASS light preference emulated in owned desktop tab, same app colors/theme; media emulation cleared.
+PASS real model request contains source file list, real read targets source/alpha.txt, outputs/summary.md appears and download returns matching contents.
+PASS editor document has no horizontal overflow at both viewport sizes.
+PASS buttons have filled/outlined button affordances in inspected screenshots; no invisible primary action found.
+
+FAIL V1 - mobile short filename is clipped in the saved-source row.
+Criterion: IS-12 / mobile visual legibility.
+Steps: open 390x844 create screen; drop alpha.txt, beta.md, gamma.csv; create; scroll to knowledge/source/. Actual: alpha.txt is shortened to alpha.t... despite being only 9 characters, while timestamp, byte size and download/delete controls take most of the row. Full filename remains visible in the upload progress row, so functionality is not blocked.
+Evidence: e2e/mobile-03-created.png. Contrast: manual/mobile-source-and-empty-outputs.png shows shorter one.txt fully.
+
+FAIL V2 - inbox tooltip overlaps the tour's first instruction line.
+Criterion: IS-23 / tour visual clarity (desktop and mobile).
+Steps: start first-run tour; type in composer; activate main sidebar row with Enter; activate Next on step 3 with Enter; arrive at step 4 (inbox). Actual: the focused inbox's black tooltip is drawn over the upper line of the tour bubble. Both the tooltip and tour text occupy the same area. Functional advancement still works.
+Evidence: manual/desktop-tour-4.png and manual/mobile-tour-4.png. No fixed sleeps were used; this is the captured arrival/focus state.
+
+Independent evidence review:
+Read both JSON reports, browser action logs and success-status snapshot lines rather than accepting fixture summaries. Viewed screenshots for desktop/mobile stale and applied states, light preference, source upload state, nameless capabilities, rules, role guide, skills, restore conflict, all mobile tour steps, and representative desktop tour steps. Both fixture reports have pass=true, but that does not override the two visual FAILs above.
+I1 success status: e2e/desktop.txt lines 1293-1306; e2e/mobile.txt lines 1249-1250.
+55 non-empty PNG captures total: 15 e2e and 40 manual. Manual captures are Retina pixels (2880x1800 / 780x1688) for the verified CSS viewports; e2e captures are normalized to 1440x900 / 390x844.
+
+Owned tabs opened/closed:
+A11CE6337BE3987741E09947A5CFD0A6 (e2e desktop)
+9A1A5568F1F9126B07E52096D845D27A (e2e mobile)
+6C51559A1D9BA2B5E15758E44BD48B94 and 205FD770552AEF35FF412577BF69CC5F (temporary about:blank viewport restoration references)
+E6621E43731817CE7BBB2615DCB73DBF (manual desktop)
+F7E2F73DAC4B76CEAEB75466A8844C2F (manual mobile)
+All closed and absent in a final listBrowserTabs read. No attachment to or interaction with the production 127.0.0.1:8700 tab.
+Both gateways stopped; lsof found no listeners on 60284 or 60882. Both fixture cleanup callbacks moved their owned temp roots to Trash. E2E production inventory showed no added production files or modified existing agent metadata. Final worktree cleanup is recorded in cleanup.txt.

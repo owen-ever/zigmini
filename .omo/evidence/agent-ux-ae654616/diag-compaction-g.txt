@@ -1,0 +1,148 @@
+Agent compaction case (g) comparison, 2026-11-05
+
+Verdict: unclear for the specific .lock assertion at line 202.
+CONFIRMED: head reproduced that exact assertion once. Base case (g) also failed
+once, but its reported error was a descendant-drain timeout, not the assertion.
+CONFIRMED: head has a separate stale contract expectation: two runs passed the
+lock-release assertion, then failed reading the now-forbidden root-level note.
+Do not conflate these three failure signatures.
+
+Scope and provenance
+- Diagnosis only; no source edits, commits, branch moves, paid model calls, or
+  requests to port 8700.
+- Detached base: 15cabaaaaa9754bae229ecb9e4e1991eeb5755a3.
+- Detached head: 178389a97d636d6a2e854c5588e9c5c873fc0d9b.
+- Checkouts: $TMPDIR/diag-base and $TMPDIR/diag-head.
+- Both node_modules entries linked to ~/Developer/zigmini-gateway/node_modules.
+- The existing diagnostic session created those two throwaway checkouts.
+  The resumed session verified their hashes and symlinks and reused them;
+  no existing development worktree was edited except this requested evidence.
+- Bun reported v1.4.2 (744846f84).
+- Each invocation used its own heavy test slot and the requested clean env.
+- Remaining five runs were awaited synchronously in separate eval calls using
+  Bun's shell, on_timeout=error, with no turn ended between runs.
+- Command in each checkout:
+  /usr/bin/time -p env -i HOME="$HOME" PATH="$PATH" USER="$USER" \
+    LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 \
+    bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 600 \
+    bun test test/contract/agent-compaction.contract.test.ts
+- date -u and uptime ran immediately before each invocation.
+- No production home inspection was performed for this diagnosis.
+
+IMPORTANT EVIDENCE GAP: base-1
+The orchestrator reported that original base-1 pid 42022 had exited. The
+original diagnostic session restarted before its full output was retained.
+Recovered original transcript records show only cases (a) and (d), plus
+start time and uptime. Its final exit code, overall duration, and the other
+seven case results could not be recovered. They are UNKNOWN below, not passes.
+The old terminal checkpoint also contained a different runtime pid, so no
+inference is made from that checkpoint about the original run's completion.
+No replacement seventh invocation was added.
+
+Run order, load, durations, and overall result
+Run     UTC start             Uptime                  Load 1/5/15       File sec Wall sec Exit Pass Fail
+base-1  2026-11-05T11:34:49Z    46 days,23:07;4 users    11.13/8.73/8.35    UNKNOWN UNKNOWN UNKNOWN UNKNOWN UNKNOWN
+head-1  2026-11-05T11:37:56Z    46 days,23:10;4 users    10.85/10.00/9.00   186.61 186.71 1 7 2
+base-2  2026-11-05T11:41:21Z    46 days,23:14;4 users    8.48/9.39/8.96      99.16  99.25 0 9 0
+head-2  2026-11-05T11:43:09Z    46 days,23:16;4 users    9.18/9.55/9.08     157.71 157.83 1 7 2
+base-3  2026-11-05T11:45:58Z    46 days,23:18;4 users    18.06/13.24/10.69  263.02 263.18 1 7 2
+head-3  2026-11-05T11:50:31Z    46 days,23:23;4 users    7.87/9.53/9.66      68.17  68.24 1 8 1
+
+Case key
+a automatic compaction preserves role and original MEMORY
+b manual compact succeeds; active answer refuses without queuing
+c provider prompt-too-long compacts without gateway replay
+d consecutive failures retire session and refresh definition and memory
+e-size forced size rotation refreshes snapshot
+e-compactions forced compactions rotation refreshes snapshot
+f gateway restart during compaction recovers native thread and context
+g rotation releases old writer lock and replacement acquires it
+h over-cap MEMORY warns and opens without truncation
+
+Per-case result and duration (milliseconds; P=pass, F=fail, U=unavailable)
+Case           base-1       head-1       base-2       head-2       base-3        head-3
+a              P 37326.38   P 22445.96   P 14596.85   P 23293.20   P 16375.05    P 25548.94
+b              U            P 7521.80    P 6459.83    P 12390.40   P 13451.98    P 5517.71
+c              U            P 20454.19   P 5804.06    P 5764.81    P 5649.38     P 5526.15
+d              P 19694.80   P 20341.08   P 9370.20    P 12871.01   P 10515.88    P 5746.79
+e-size         U            P 23795.31   P 6245.05    P 14132.86   P 6201.91     P 6595.72
+e-compactions  U            P 22386.29   P 21091.56   P 14027.47   P 22630.14    P 5389.13
+f              U            P 14613.32   P 8304.07    P 16445.15   F 45158.13    P 5165.91
+g              U            F 16520.25   P 22437.83   F 17759.96   F 124976.47   F 5477.38
+h              U            F 38481.73   P 4808.32    F 40982.07   P 18017.50    P 3147.96
+
+Failure signatures (CONFIRMED from completed run output)
+- head-1 (g): ENOENT reading knowledge/zgw-note.txt at
+  test/contract/agent-compaction.contract.test.ts:207:10.
+  The line-202 lock-release assertion had passed.
+- head-1 (h): owned process 47109 descendant drain did not complete within
+  30000ms, test/contract/harness.ts:95:39.
+- head-2 (g): Expected false, Received true, at
+  test/contract/agent-compaction.contract.test.ts:202:50, immediately after
+  await hub.rotateSession. This matches the originally reported assertion.
+- head-2 (h): owned process 51878 descendant drain did not complete within
+  30000ms, test/contract/harness.ts:95:39.
+- base-3 (f): owned process 53800 descendant drain did not complete within
+  30000ms, test/contract/harness.ts:95:39.
+- base-3 (g): owned process 54643 descendant drain did not complete within
+  30000ms, test/contract/harness.ts:95:39. The output does NOT prove which
+  assertions completed before teardown. Do not call it a confirmed line-202
+  reproduction on base.
+- head-3 (g): ENOENT reading knowledge/zgw-note.txt at
+  test/contract/agent-compaction.contract.test.ts:207:10.
+  The line-202 lock-release assertion had passed.
+
+Source analysis
+The requested "base passes consistently" condition did not hold: base-3
+failed and base-1's completion result is unavailable. A bounded diff review
+was still used to separate the new write-policy incompatibility from lock
+release. References below are at head SHA 178389a9 unless stated otherwise.
+
+CONFIRMED: head's root-level note expectation is stale.
+- test/fixtures/fake-model.ts:427-429 asks the write tool for zgw-note.txt
+  directly in the knowledge root.
+- test/contract/agent-compaction.contract.test.ts:203-207 still expects that
+  root-level note to be written after replacement acquires the lock.
+- host/omo-bridge/agent-control.ts:114-116 now permits only MEMORY.md,
+  notes/, and outputs/ as write targets.
+- host/omo-bridge/agent-control.ts:206-213 rejects an out-of-scope write before
+  claimLock; lines 320-331 apply the path policy to tool calls.
+- The test, its agent-compaction harness, and shared contract harness have
+  no diff between the two SHAs.
+- This directly explains head-1/head-3 ENOENT. It does not explain head-2's
+  earlier line-202 assertion.
+
+CONFIRMED: the inspected lock-release mechanism is unchanged by this branch.
+- host/omo-bridge/agent-control.ts:139-154 serializes claims with .lock.claim,
+  releases only an owner with matching session id and pid, and declines
+  immediately if the claim directory already exists.
+- host/omo-bridge/agent-control.ts:284 calls claimLock(..., true) on
+  session_shutdown; this shutdown hook and claimLock body are unchanged.
+- host/omo-bridge/agent-control.ts:275-279 adds outputs mkdir only after a
+  successful startup lock claim. It does not change lock release.
+- src/hub.ts:1473-1494 awaits close_session and confirms absence with
+  list_sessions before finishRetirement; that close flow is unchanged.
+- src/hub.ts:1386-1391 adds openAgentSession, but this contract calls
+  hub.rotateSession directly and does not call that new method.
+- src/hub.ts:3036-3039 adds the late-RPC generation/session/rotation guard
+  after the startup warning RPC. That guard does not release the lock.
+
+GUESS: the exact line-202 failure may be a shutdown/claim timing issue already
+present on base, possibly made more visible by machine/process contention.
+The mechanism declines a release on a conflicting .lock.claim with no retry,
+but these runs did not capture claim ownership at the failing instant.
+Base teardown failures and high load show a noisy comparison, not causality.
+Neither the late-RPC guard, outputs mkdir, nor openAgentSession is a
+confirmed cause of the exact lock assertion. No source toggles, new tests,
+or additional diagnostic runs were authorized or performed to prove it.
+
+Cleanup (CONFIRMED)
+- /usr/bin/trash moved only these two explicitly confirmed absolute paths:
+  /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/diag-base
+  /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/diag-head
+- GIT_MASTER=1 git -C ~/Developer/zigmini-gateway worktree prune exited 0.
+- Both source paths no longer exist and neither diagnostic checkout remains
+  in git worktree list --porcelain.
+- Command printed DIAGNOSTIC_CHECKOUTS_TRASHED_AND_PRUNED and
+  NO_DIAGNOSTIC_WORKTREE_REGISTRATIONS.
+- Existing source worktrees and branches were not changed or committed.

@@ -1,0 +1,16 @@
+F3 cleanup verification - 2026-11-05
+PASS Both fixture reports completed their finally cleanup blocks.
+PASS e2e/report.json records two stopped isolated roots moved to Trash.
+PASS manual/report.json records two stopped isolated roots moved to Trash.
+PASS lsof -nP -iTCP:60284 -sTCP:LISTEN returned no listener.
+PASS lsof -nP -iTCP:60882 -sTCP:LISTEN returned no listener.
+PASS test ! -e "$TMPDIR/zgw-contract-yZ4dur" and test ! -e "$TMPDIR/zgw-inbox-server-FYlqCo" succeeded.
+PASS Both manual cleanup callbacks checked existsSync(root) is false after trash exited 0.
+PASS Final listBrowserTabs read contained none of the six owned ids recorded in F3-qa.txt; no production tab attachment occurred.
+PASS All viewport and color-scheme emulation cleared before owned tabs closed.
+PASS trash "$TMPDIR/f3-qa" exited 0.
+PASS git -C ~/Developer/zigmini-gateway worktree prune exited 0.
+PASS test ! -e "$TMPDIR/f3-qa" succeeded.
+PASS git worktree list --porcelain contains no f3-qa entry; integration checkout remains at d2c14363.
+PASS No product changes, commits, production gateway writes, deployments or production DB access.
+Evidence retained: 55 PNG files, both browser transcripts/reports, native protocol/model evidence, F3-qa.txt and agent-ux-ae654616-manual-qa.md under the caller's F3 directory.
