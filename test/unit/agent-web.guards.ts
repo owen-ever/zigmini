@@ -526,6 +526,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.previewRequest(typed), { method: "POST", path: "/api/agents/preview", headers: { "content-type": "application/json" }, body: JSON.stringify({ source: m.composeSource(typed) }) });
 		ok(m.composeSource(typed).includes("skills: [a]\n"));
 		deepStrictEqual(JSON.parse(m.previewRequest(m.setField(state, "tools.web", false)).body ?? "{}"), { source: m.composeSource(m.setField(state, "tools.web", false)) });
+		// The create screen's request says the text is a new agent's, so the gateway evaluates it before it has a name (agent-ux int); the defaults editor's does not.
+		const creating = m.editorState({ registry: REGISTRY, draftId: "abcdefghijkl" }, "new");
+		deepStrictEqual(JSON.parse(m.previewRequest(creating).body ?? "{}"), { source: m.composeSource(creating), kind: "new" });
+		const sharedEditor = m.editorState({ source: "---\n---\n", registry: REGISTRY }, "defaults");
+		deepStrictEqual(JSON.parse(m.previewRequest(sharedEditor).body ?? "{}"), { source: m.composeSource(sharedEditor) });
 		const ready = { status: "ready" as const, fields: { tools: { web: true } } };
 		deepStrictEqual(m.previewState({ valid: true, fields: { tools: { web: true } }, origins: {} }), ready);
 		deepStrictEqual(m.previewState({ valid: true, fields: { notify: true } }), { status: "ready", fields: { notify: true } });

@@ -3,7 +3,8 @@ import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSy
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { runtimePaths, type Env } from "../runtime/paths.ts";
 import { say, type Text } from "../server-text.ts";
-import { AGENT_SCHEMA, parseAgentDefinition, AgentDefinitionError, serializeAgentDefinition, type AgentDefinition } from "./definition.ts";
+import { AGENT_SCHEMA, parseAgentDefinition, AgentDefinitionError, migrateAgentFields, readAgentFrontmatter, serializeAgentDefinition, validateAgentFields, type AgentDefinition } from "./definition.ts";
+import { AGENT_FIELDS } from "./fields.ts";
 import { migrateLegacyAgentFiles } from "./legacy-files.ts";
 
 export function agentTrashEntry(id: string, timestamp: string): string {
@@ -48,6 +49,8 @@ export function unreadableAgent(error: unknown): boolean {
 }
 
 const COPY_SUFFIX: Text = { en: " copy", ko: " 사본" };
+/** What parseNew reads for a required text the new agent does not have yet; it never leaves the preview. */
+const NEW_AGENT_PLACEHOLDER = "new agent";
 
 /**
  * A definition without a schema is the v1 format; write the number, so the editor never has to show it. The line goes
@@ -170,6 +173,21 @@ export class AgentFileStore {
 	/** `source` as a save of it reads back (schema 1 filled in, parsed and validated); nothing is written. */
 	parse(source: string): AgentDefinition {
 		return parseAgentDefinition(withSchema(source));
+	}
+
+	/**
+	 * A new agent's text before its required texts are written (agent-ux int): a missing or blank name or description reads as a
+	 * placeholder, so the permission fields, which do not depend on them, can be evaluated as a save would read them. `filled`
+	 * names the fields that hold the placeholder; nothing is written.
+	 */
+	parseNew(source: string): { readonly definition: AgentDefinition; readonly filled: readonly string[] } {
+		const { fields, body } = readAgentFrontmatter(source);
+		const filled = AGENT_FIELDS.filter((field) => field.required && field.type === "string" && !field.name.includes("."))
+			.map((field) => field.name).filter((name) => fields[name] === undefined || (typeof fields[name] === "string" && !fields[name].trim()));
+		if (filled.length === 0) return { definition: this.parse(source), filled };
+		const complete = { schema: AGENT_SCHEMA, ...fields, ...Object.fromEntries(filled.map((name) => [name, NEW_AGENT_PLACEHOLDER])) };
+		validateAgentFields(complete);
+		return { definition: { fields: migrateAgentFields(complete), body, kind: "agent", source }, filled };
 	}
 
 	readDefaults(): AgentDefinition | undefined {

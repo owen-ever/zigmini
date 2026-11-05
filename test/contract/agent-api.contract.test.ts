@@ -87,6 +87,12 @@ test("trusted HTTP lifecycle creates, edits, clones, closes, hides and restores 
 		// The preview evaluates a text over HTTP as a save would (the current defaults.md under it) and writes nothing (todo 12 fix 3).
 		expect(await (await t.api("/preview", "POST", { source: "---\n{name: Flow, description: d, tools: {web: true}}\n---\nRole\n" })).json()).toMatchObject({ valid: true, fields: { tools: { web: true }, notify: true }, origins: { "tools.web": "agent", notify: "defaults" } });
 		expect(await (await t.api("/preview", "POST", { source: "---\ntools: [\n---\n" })).json()).toEqual({ valid: false, error: "invalid_agent_definition", field: "frontmatter" });
+		// A new agent's text without a name or description yet is evaluated over HTTP too, and the answer carries no placeholder for them (agent-ux int).
+		const fresh = await (await t.api("/preview", "POST", { source: "---\ntools:\n  web: true\n---\n", kind: "new" })).json();
+		expect(fresh).toMatchObject({ valid: true, fields: { tools: { web: true }, notify: true }, origins: { "tools.web": "agent", notify: "defaults" } });
+		expect([fresh.fields.name, fresh.fields.description]).toEqual([undefined, undefined]);
+		expect(await (await t.api("/preview", "POST", { source: "---\n---\n" })).json()).toEqual({ valid: false, error: "invalid_agent_definition", field: "name" });
+		expect(await (await t.api("/preview", "POST", { source: "---\ntools: [\n---\n", kind: "new" })).json()).toEqual({ valid: false, error: "invalid_agent_definition", field: "frontmatter" });
 		expect(await (await t.api()).json()).toHaveLength(1);
 		const form = new FormData();
 		form.append("file", new File(["document"], "reference.txt"));

@@ -44,6 +44,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/agent/api.ts", anchor: "private detail(" },
 	{ file: "src/agent/api.ts", anchor: "function previewSource(" },
 	{ file: "src/agent/api.ts", anchor: "private preview(" },
+	// agent-ux int: a new agent's text before its name and description are written.
+	{ file: "src/agent/files.ts", anchor: "parseNew(source: string)" },
 	{ file: "src/agent/api.ts", anchor: 'if (path === "/api/agents/preview")', lines: 5 },
 ];
 
@@ -485,6 +487,29 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([(await preview({})).status, (await preview({ source: 7 })).status, (await preview({ source: "x".repeat(65536) })).status, (await preview({ source: "x".repeat(65537) })).status, (await api.handle(request("/preview"), true)).status], [400, 400, 200, 413, 405]);
 			// A body that is no object or has no text is refused for its missing text, not as a broken request (exhaustive mutation run, seed 540021290).
 			for (const body of [null, {}, { source: 7 }]) deepStrictEqual(await preview(body), { status: 400, body: { error: "source_required" } }, JSON.stringify(body));
+			// agent-ux int: a new agent's text is evaluated before its name and description exist (a missing or blank one each on its own),
+			// without them in the answer and without the placeholder; an existing agent's text without a name stays refused; another kind is a bad request.
+			const cases: readonly (readonly [string, Record<string, string>])[] = [["", {}], ["name: N\n", { name: "N" }], ["description: D\n", { description: "D" }], ["name: \" \"\ndescription: D\n", { description: "D" }], ["name: N\ndescription: \"\"\n", { name: "N" }]];
+			const texts = (entries: unknown) => Object.fromEntries(Object.entries(entries as Record<string, unknown>).filter(([key]) => key === "name" || key === "description"));
+			for (const [own, kept] of cases) {
+				const shown = await preview({ source: `---\n${own}tools:\n  web: true\n---\n`, kind: "new" });
+				deepStrictEqual([shown.status, shown.body.valid, (shown.body.fields as { tools: { web: boolean } }).tools.web, (shown.body.fields as Record<string, unknown>).skills], [200, true, true, ["research"]], own);
+				deepStrictEqual([texts(shown.body.fields), Object.keys(texts(shown.body.origins))], [kept, Object.keys(kept)], own);
+			}
+			deepStrictEqual((await preview({ source: "---\nschema: 1\n---\n", kind: "new" })).body.valid, true);
+			deepStrictEqual((await preview({ source: "---\nname: 7\n---\n", kind: "new" })).body, { valid: false, error: "invalid_agent_definition", field: "name" });
+			deepStrictEqual((await preview({ source: "---\nschema: 2\n---\n", kind: "new" })).body, { valid: false, error: "invalid_agent_definition", field: "schema" });
+			deepStrictEqual((await preview({ source: "---\n---\n", kind: "agent" })).body, { valid: false, error: "invalid_agent_definition", field: "name" });
+			deepStrictEqual(await preview({ source: "---\n---\n", kind: "new" }), await preview({ source: "---\nschema: 1\n---\n", kind: "new" }));
+			for (const kind of ["defaults", 1, null]) deepStrictEqual(await preview({ source: "---\n---\n", kind }), { status: 400, body: { error: "invalid_kind" } }, String(kind));
+			// Only the required texts read as the placeholder: an optional text the agent leaves out still comes from defaults.md (mutation seed 1692271013).
+			strictEqual((await api.handle(request("/defaults", "PUT", { source: "---\n{skills: [research], thinking: high}\n---\n" }), true)).status, 200);
+			const inherited = (await preview({ source: "---\n---\n", kind: "new" })).body;
+			deepStrictEqual([(inherited.fields as Record<string, unknown>).thinking, (inherited.origins as Record<string, unknown>).thinking], ["high", "defaults"]);
+			// A new text that already has its name is read exactly as a save reads it, the schema line it gets included: at the size limit both refuse it (mutation seed 1692271013).
+			const head = "---\nname: N\ndescription: D\n---\n";
+			const full = head + "x".repeat(32768 - head.length);
+			deepStrictEqual([(await preview({ source: full, kind: "new" })).body, (await preview({ source: full })).body], [{ valid: false, error: "invalid_agent_definition", field: "file" }, { valid: false, error: "invalid_agent_definition", field: "file" }]);
 			// A body announced over the JSON allowance (4 x 64 KB + 64 KB) is refused before it is read, like a draft's.
 			const announced = (length: number) => new Request("http://fixture.invalid/api/agents/preview", { method: "POST", headers: { "content-type": "application/json", "content-length": String(length) }, body: JSON.stringify({ source }) });
 			deepStrictEqual([(await api.handle(announced(327681), true)).status, (await api.handle(announced(327680), true)).status], [413, 200]);

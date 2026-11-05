@@ -2533,4 +2533,37 @@ test("a restore owns its archive entry until the reply: the row and a notice dra
 	expect(h.button("restore")!.disabled).toBe(true);
 });
 
+test("agent-ux int: a brand-new create screen without a name shows what the new agent can do, the same values creating it answers, and unreadable YAML still shows the unavailable line", async () => {
+	const keys = (fields: Record<string, unknown>) => { const result = agents.capabilities(fields); return { can: result.can.map((item) => item.key), cannot: result.cannot.map((item) => item.key) }; };
+	const m = await loadApi(join(ROOT, "src"));
+	await apiFixture(m, async ({ api }) => {
+		const send = async (req: { method: string; path: string; headers?: Record<string, string>; body?: string }) => { const res = await api.handle(new Request(`http://fixture.invalid${req.path}`, { method: req.method, headers: req.headers, body: req.body }), true); return { status: res.status, body: await res.json() }; };
+		const json = { "content-type": "application/json" };
+		expect((await send({ method: "PUT", path: "/api/agents/defaults", headers: json, body: JSON.stringify({ source: "---\n{tools: {web: true}}\n---\n" }) })).status).toBe(200);
+		const defaults = (await send({ method: "GET", path: "/api/agents/defaults" })).body;
+		// Given a fresh create screen: no name, no description, nothing touched.
+		const fresh = agents.editorState({ registry: defaults.registry, draftId: "freshcreate1", defaultsFields: defaults.fields }, "new");
+		expect(agents.validateEditor(fresh).map((error) => error.name)).toEqual(["name", "description"]);
+		// When the box asks the gateway, then it is ready with the real values (web from defaults.md), not the unavailable line.
+		const req = agents.previewRequest(fresh);
+		expect(JSON.parse(req.body!)).toEqual({ source: agents.composeSource(fresh), kind: "new" });
+		const shown = agents.previewState((await send(req)).body);
+		expect(shown.status).toBe("ready");
+		expect(keys(shown.fields!)).toEqual({ can: ["read", "write", "history", "ask", "web"], cannot: ["shell", "source", "outside", "works", "others", "skills"] });
+		// A permission changed before the name is written moves the box at once.
+		const off = agents.setField(fresh, "tools.web", false);
+		expect(keys(agents.previewState((await send(agents.previewRequest(off))).body).fields!).cannot).toContain("web");
+		// Once named and created, the gateway answers the same permission values the box showed.
+		const named = agents.setField(agents.setField(fresh, "name", "Fresh"), "description", "d");
+		const created = await send(agents.saveRequest(named));
+		expect(created.status).toBe(201);
+		const { name: _name, description: _description, ...rest } = created.body.fields;
+		expect(rest).toEqual(shown.fields);
+		// Unreadable YAML typed into the other-settings box still gives the unavailable line; an existing agent's text is sent without kind.
+		expect(agents.previewState((await send(agents.previewRequest(agents.setUnknownRaw(fresh, "tools: [\n")))).body).status).toBe("unavailable");
+		const detail = (await send({ method: "GET", path: `/api/agents/${created.body.id}` })).body;
+		expect(JSON.parse(agents.previewRequest(agents.editorState(detail, "agent")).body!)).toEqual({ source: agents.composeSource(agents.editorState(detail, "agent")) });
+	});
+});
+
 for (const guard of GUARDS) test(`agent web guard: ${guard.name}`, async () => await guard.run(modules));

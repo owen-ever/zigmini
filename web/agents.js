@@ -603,10 +603,12 @@ export const PREVIEW_DELAY_MS = 300;
 /**
  * The can/cannot box's request (agent-ux todo 12): the editor's composed text, raw YAML included, for the gateway to
  * evaluate exactly as a save would read it (its own parser and merge with the current defaults.md); nothing is written.
- * The browser computes no permission itself: its reader covers only the block style the editor writes.
+ * The browser computes no permission itself: its reader covers only the block style the editor writes. The create screen
+ * sends `kind: "new"`, so the box shows what the new agent could do before it has a name and description (agent-ux int).
  */
 export function previewRequest(state) {
-	return { method: "POST", path: PREVIEW_PATH, headers: { "content-type": "application/json" }, body: JSON.stringify({ source: composeSource(state) }) };
+	const body = state.kind === "new" ? { source: composeSource(state), kind: "new" } : { source: composeSource(state) };
+	return { method: "POST", path: PREVIEW_PATH, headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
 }
 
 /**

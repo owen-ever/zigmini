@@ -166,6 +166,37 @@ test("POST /api/agents/preview evaluates the editor's text exactly as a save rea
 	});
 });
 
+test("POST /api/agents/preview with kind new evaluates a new agent's capabilities before it has a name or description, leaves those out of the answer and writes nothing (agent-ux int)", async () => {
+	await fixture(await modules(), async ({ api, files }) => {
+		const preview = async (body: unknown) => { const res = await api.handle(request("/preview", "POST", body), true); return { status: res.status, body: await res.json() }; };
+		expect((await api.handle(request("/defaults", "PUT", { source: "---\n{tools: {web: true}, skills: [shared]}\n---\n" }), true)).status).toBe(200);
+		// Given a fresh create screen's text (no name, no description) and one with blank texts: the answer is the merge a save would apply.
+		for (const source of ["---\n---\n", "---\nname: \"\"\ndescription: \"  \"\n---\nRole\n"]) {
+			const shown = await preview({ source, kind: "new" });
+			expect(shown.status).toBe(200);
+			expect(shown.body).toMatchObject({ valid: true, fields: { schema: 1, tools: { web: true }, skills: ["shared"], notify: false }, origins: { "tools.web": "defaults", skills: "defaults", notify: "package" } });
+			// The placeholder never leaves the gateway: the answer has no name or description.
+			expect([shown.body.fields.name, shown.body.fields.description, shown.body.origins.name, shown.body.origins.description]).toEqual([undefined, undefined, undefined, undefined]);
+		}
+		// An own permission value counts before the name is written; the same text with a name answers as an ordinary preview, name included.
+		expect((await preview({ source: "---\ntools:\n  web: false\n---\n", kind: "new" })).body).toMatchObject({ valid: true, fields: { tools: { web: false } }, origins: { "tools.web": "agent" } });
+		const named = "---\nname: Named\ndescription: d\ntools:\n  web: false\n---\n";
+		expect((await preview({ source: named, kind: "new" })).body).toEqual((await preview({ source: named })).body);
+		expect((await preview({ source: named, kind: "new" })).body.fields.name).toBe("Named");
+		// Without kind new (an existing agent's text) a missing name is still the save's refusal; unreadable YAML and a wrong value stay unavailable for a new text too.
+		expect((await preview({ source: "---\n---\n" })).body).toEqual({ valid: false, error: "invalid_agent_definition", field: "name" });
+		expect((await preview({ source: "---\n---\n", kind: "agent" })).body).toEqual({ valid: false, error: "invalid_agent_definition", field: "name" });
+		expect((await preview({ source: "---\ntools: [\n---\n", kind: "new" })).body).toEqual({ valid: false, error: "invalid_agent_definition", field: "frontmatter" });
+		expect((await preview({ source: "---\nname: 7\n---\n", kind: "new" })).body).toEqual({ valid: false, error: "invalid_agent_definition", field: "name" });
+		expect((await preview({ source: "---\ntools:\n  web: 1\n---\n", kind: "new" })).body).toEqual({ valid: false, error: "invalid_agent_definition", field: "tools.web" });
+		expect((await preview({ source: "no frontmatter", kind: "new" })).body).toEqual({ valid: false, error: "invalid_agent_definition", field: "frontmatter" });
+		// Another kind is refused as a request; nothing was written.
+		expect(await preview({ source: "---\n---\n", kind: "defaults" })).toEqual({ status: 400, body: { error: "invalid_kind" } });
+		expect(files.list()).toEqual([]);
+		expect(existsSync(join(files.root, ".drafts"))).toBe(false);
+	});
+});
+
 test("restoring under a new id reuses the agent's hidden conversation when no other agent owns it", async () => {
 	await fixture(await modules(), async ({ api, files, hub, store }) => {
 		// Given a deleted agent whose id folder is taken again on disk, while its conversation stays hidden.

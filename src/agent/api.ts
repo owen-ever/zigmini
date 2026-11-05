@@ -80,11 +80,15 @@ async function source(req: Request): Promise<string> {
 	return value.source;
 }
 
-/** The text the editor holds, for POST /api/agents/preview: a text up to the draft size; a save's own limit is reported in the answer. */
-function previewSource(value: unknown): string {
+/**
+ * The text the editor holds, for POST /api/agents/preview: a text up to the draft size; a save's own limit is reported in the
+ * answer. `kind: "new"` marks the create screen's text, which may not have its name and description yet (agent-ux int).
+ */
+function previewSource(value: unknown): { readonly source: string; readonly kind: "agent" | "new" } {
 	if (!object(value) || typeof value.source !== "string") throw new AgentApiError(400, "source_required");
+	if (value.kind !== undefined && value.kind !== "agent" && value.kind !== "new") throw new AgentApiError(400, "invalid_kind");
 	if (Buffer.byteLength(value.source) > DRAFT_MAX_BYTES) throw new AgentApiError(413, "too_large");
-	return value.source;
+	return { source: value.source, kind: value.kind === "new" ? "new" : "agent" };
 }
 
 /** Only metadata leaves list endpoints; definition text is returned by the detail endpoint. */
@@ -143,12 +147,15 @@ export class AgentApi {
 	/**
 	 * The editor's current text evaluated exactly as a save reads it back (agent-ux todo 12): schema 1 filled in, parsed and
 	 * validated by this gateway's parser, merged with the current defaults.md; nothing is written. Text a save would refuse
-	 * answers `valid: false` with the save's field-level code, so the editor shows no guess for it.
+	 * answers `valid: false` with the save's field-level code, so the editor shows no guess for it. A new agent's text without
+	 * its name or description yet is evaluated with a placeholder for them (agent-ux int); the answer leaves those fields out.
 	 */
-	private preview(source: string) {
+	private preview({ source, kind }: { readonly source: string; readonly kind: "agent" | "new" }) {
 		try {
-			const merged = mergeAgentDefinition(this.files.parse(source), this.files.readDefaults());
-			return { valid: true, fields: merged.fields, origins: merged.origins };
+			const { definition, filled } = kind === "new" ? this.files.parseNew(source) : { definition: this.files.parse(source), filled: [] };
+			const merged = mergeAgentDefinition(definition, this.files.readDefaults());
+			const own = (entries: object) => Object.fromEntries(Object.entries(entries).filter(([name]) => !filled.includes(name)));
+			return { valid: true, fields: own(merged.fields), origins: own(merged.origins) };
 		} catch (error) {
 			if (error instanceof AgentDefinitionError) return { valid: false, error: "invalid_agent_definition", field: error.field };
 			throw error;
