@@ -30,6 +30,10 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/agent/api.ts", anchor: 'if (file.size > MEDIA_MAX_BYTES)', lines: 1 },
 	{ file: "src/agent/api.ts", anchor: 'if (!file.name || file.name.startsWith', lines: 1 },
 	{ file: "src/agent/api.ts", anchor: 'if (lstatSync(path).isSymbolicLink())', lines: 1 },
+	{ file: "src/agent/api.ts", anchor: "function knowledgeArea(" },
+	{ file: "src/agent/api.ts", anchor: "function numbered(" },
+	{ file: "src/agent/api.ts", anchor: 'if ((target.area !== "source" && target.area !== "outputs")', lines: 2 },
+	{ file: "src/agent/api.ts", anchor: 'if (target.area === "other")', lines: 2 },
 ];
 
 export async function fixture(m: Modules, run: (t: {
@@ -57,6 +61,14 @@ export function request(path = "", method = "GET", body?: unknown): Request {
 	});
 }
 
+export function removeFile(id: string, path: unknown): Request {
+	return request(`/${id}/files/delete`, "POST", { path });
+}
+
+export function download(id: string, path: string): Request {
+	return request(`/${id}/files/download?path=${encodeURIComponent(path)}`);
+}
+
 export function upload(id: string, name: string, bytes: number | string = "input"): Request {
 	const form = new FormData();
 	form.append("file", new File([typeof bytes === "number" ? new Uint8Array(bytes) : bytes], name));
@@ -64,6 +76,79 @@ export function upload(id: string, name: string, bytes: number | string = "input
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "file-delete-allows-only-regular-files-in-source-and-outputs", async run(m) {
+		await fixture(m, async ({ api, files, hub }) => {
+			// Given an agent with files in every knowledge area, a folder and a lock file.
+			const id = files.create(BASE);
+			hub.createConversation("Interviewer", id);
+			const knowledge = join(files.root, id, "knowledge");
+			mkdirSync(join(knowledge, "source/sub"), { recursive: true });
+			for (const path of ["source/a.txt", "source/x.lock", "outputs/r.md", "notes/x.md", "notes/daily/2026-11-05.md", "other.txt"]) writeFileSync(join(knowledge, path), path);
+			const code = async (path: unknown) => {
+				const response = await api.handle(removeFile(id, path), true);
+				return [response.status, ((await response.json()) as { error?: string }).error ?? "ok"];
+			};
+			// When deleting outside source/ and outputs/, a folder, a lock or a bad path, then refuse and keep the file.
+			for (const path of ["MEMORY.md", "notes/x.md", "notes/daily", "notes/daily/2026-11-05.md", "other.txt", "source/sub", "source/x.lock", "source", "outputs"]) {
+				deepStrictEqual(await code(path), [400, "file_not_deletable"], path);
+			}
+			for (const path of ["../x", "source/../MEMORY.md", "source//a.txt", "", 7, null]) deepStrictEqual((await code(path))[0], 400, String(path));
+			deepStrictEqual(await code("source/missing.txt"), [404, "file_not_found"]);
+			strictEqual(existsSync(join(knowledge, "MEMORY.md")) && existsSync(join(knowledge, "source/x.lock")) && existsSync(join(knowledge, "notes/x.md")), true);
+			// Then a regular file in source/ or outputs/ moves to the agent's file archive.
+			deepStrictEqual(await code("source/a.txt"), [200, "ok"]);
+			deepStrictEqual(await code("outputs/r.md"), [200, "ok"]);
+			strictEqual(existsSync(join(knowledge, "source/a.txt")) || existsSync(join(knowledge, "outputs/r.md")), false);
+			strictEqual(readdirSync(join(files.root, ".file-trash", id)).length, 2);
+		});
+	} },
+	{ name: "same-name-upload-and-restore-take-the-next-free-number", async run(m) {
+		await fixture(m, async ({ api, files, hub }) => {
+			// Given an agent; when the same name is uploaded again, then the next free "(n)" name is used.
+			const id = files.create(BASE);
+			hub.createConversation("Interviewer", id);
+			const name = async (file: string) => ((await (await api.handle(upload(id, file), true)).json()) as { name: string }).name;
+			deepStrictEqual([await name("a.txt"), await name("a.txt"), await name("a.txt")], ["a.txt", "a (2).txt", "a (3).txt"]);
+			deepStrictEqual([await name("notes"), await name("notes")], ["notes", "notes (2)"]);
+			deepStrictEqual([await name("t.tar.gz"), await name("t.tar.gz")], ["t.tar.gz", "t.tar (2).gz"]);
+			// When a deleted file comes back while its name is taken again, then it takes the first free number.
+			const { entry } = (await (await api.handle(removeFile(id, "source/a.txt"), true)).json()) as { entry: string };
+			strictEqual(await name("a.txt"), "a.txt");
+			const restored = await api.handle(request(`/${id}/files/trash/${encodeURIComponent(entry)}/restore`, "POST"), true);
+			strictEqual(restored.status, 200);
+			deepStrictEqual(await restored.json(), { path: "source/a (4).txt" });
+			deepStrictEqual(readdirSync(join(files.root, id, "knowledge/source")).sort(), ["a (2).txt", "a (3).txt", "a (4).txt", "a.txt", "notes", "notes (2)", "t.tar (2).gz", "t.tar.gz"]);
+		});
+	} },
+	{ name: "file-download-reads-only-regular-files-in-knowledge-areas", async run(m) {
+		await fixture(m, async ({ api, files, hub, home }) => {
+			// Given files in each area, an outside secret, a folder and a source symlink.
+			const id = files.create(BASE);
+			hub.createConversation("Interviewer", id);
+			const knowledge = join(files.root, id, "knowledge");
+			for (const path of ["outputs/보고 서.md", "source/s.txt", "notes/daily/2026-11-05.md", "other.txt"]) writeFileSync(join(knowledge, path), `body of ${path}`);
+			writeFileSync(join(knowledge, "MEMORY.md"), "memory");
+			mkdirSync(join(home, "secrets"), { recursive: true });
+			writeFileSync(join(home, "secrets/x"), "secret");
+			symlinkSync(join(home, "secrets/x"), join(knowledge, "source/link"));
+			// When downloading a regular file in outputs/, source/, notes/ or MEMORY.md, then the exact bytes come back as an attachment.
+			const ok = await api.handle(download(id, "outputs/보고 서.md"), true);
+			strictEqual(ok.status, 200);
+			strictEqual(ok.headers.get("content-disposition"), `attachment; filename*=UTF-8''${encodeURIComponent("보고 서.md")}`);
+			strictEqual(await ok.text(), "body of outputs/보고 서.md");
+			for (const path of ["source/s.txt", "notes/daily/2026-11-05.md", "MEMORY.md"]) strictEqual((await api.handle(download(id, path), true)).status, 200, path);
+			// And traversal, links, folders, other files and missing files are refused without reading outside bytes.
+			const code = async (path: string) => {
+				const response = await api.handle(download(id, path), true);
+				return [response.status, ((await response.json()) as { error: string }).error];
+			};
+			deepStrictEqual(await code("../../secrets/x"), [400, "invalid_path"]);
+			deepStrictEqual(await code("source/link"), [400, "symlink_not_allowed"]);
+			deepStrictEqual(await code("notes/daily"), [400, "not_a_file"]);
+			deepStrictEqual(await code("other.txt"), [400, "file_not_readable"]);
+			deepStrictEqual(await code("outputs/missing.md"), [404, "file_not_found"]);
+		});
+	} },
 	{ name: "list-skips-missing-and-invalid-definitions", async run(m) {
 		await fixture(m, async ({ api, files, hub }) => {
 			// Given a visible healthy agent and broken definitions with conversations.

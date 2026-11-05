@@ -11,7 +11,7 @@ import { decisionsJson, etimeMs, type Decision } from "../../host/omo-bridge/rpc
 import { doctorSystem } from "./cli-doctor.guards.ts";
 import { context } from "./cli-launchd.guards.ts";
 import { fakeTrash, GUARDS } from "./gc.guards.ts";
-import { agentTrashEntry } from "../../src/agent/files.ts";
+import { agentFileTrashName, agentTrashEntry } from "../../src/agent/files.ts";
 
 const DAY = 86_400_000;
 const ROOT = join(import.meta.dir, "../..");
@@ -38,6 +38,26 @@ function home(): { home: string; roots: gc.GcRoots } {
 	return { home: homeDir, roots };
 }
 
+test("on real files: a deleted knowledge file is a candidate 30 days after its name time, whatever the mtimes, and clean moves only it to the Trash", async () => {
+	// Given two archived knowledge files; the young one and both folders carry old mtimes.
+	const { home: homeDir, roots } = home();
+	const dir = join(roots.agents, ".file-trash", "aaaaaaaa");
+	mkdirSync(dir, { recursive: true });
+	const old = join(dir, agentFileTrashName("source/old.txt", new Date(Date.now() - 31 * DAY).toISOString()));
+	const young = join(dir, agentFileTrashName("source/young.txt", new Date(Date.now() - 29 * DAY).toISOString()));
+	for (const file of [old, young]) writeFileSync(file, "x");
+	for (const path of [young, dir, join(roots.agents, ".file-trash")]) age(path, 90);
+	const deps = gc.systemGcDeps(ROOT, { ...process.env, ZIGMINI_HOME: homeDir, ZGW_HEAVY_SLOTS: "off" }, fakeTrash(join(homeDir, "../Trash")));
+	// When the report lists candidates, then only the old file is one, under its own kind and never as an archived agent.
+	const listed = await gc.report(roots, deps);
+	expect([listed.counts["agent-file-trash"], listed.counts["agent-trash"]]).toEqual([1, 0]);
+	expect(listed.candidates.filter((c) => c.kind === "agent-file-trash").map((c) => c.target)).toEqual([old]);
+	// Then cleaning that kind moves the old file away and keeps the young file and the agent's folder.
+	const cleaned = await gc.clean(roots, deps, { ids: [], kinds: ["agent-file-trash"] });
+	expect(cleaned.cleaned.map((c) => c.target)).toEqual([old]);
+	expect([existsSync(old), existsSync(young), existsSync(dir)]).toEqual([false, true, true]);
+});
+
 test("on real files, processes and the rpc-host-gc child: 15 old backups give 5 candidates and 10 stay after cleaning; open and current folders stay", async () => {
 	const { home: homeDir, roots } = home();
 	for (let i = 0; i < 15; i++) {
@@ -61,7 +81,7 @@ test("on real files, processes and the rpc-host-gc child: 15 old backups give 5 
 
 	const deps = gc.systemGcDeps(ROOT, { ...process.env, ZIGMINI_HOME: homeDir, ZGW_HEAVY_SLOTS: "off" }, fakeTrash(join(homeDir, "../Trash")));
 	const listed = await gc.report(roots, deps);
-	expect(listed.counts).toEqual({ "db-backup": 5, "omo-version": 1, "update-file": 0, "temp-dir": 1, "rpc-daemon": 0, "agent-trash": 0 });
+	expect(listed.counts).toEqual({ "db-backup": 5, "omo-version": 1, "update-file": 0, "temp-dir": 1, "rpc-daemon": 0, "agent-trash": 0, "agent-file-trash": 0 });
 	expect(listed.candidates.filter((c) => c.kind !== "db-backup").map((c) => c.target).sort()).toEqual([join(roots.omo, "5.0.1"), idle]);
 	expect(listed.candidates.every((c) => typeof c.bytes === "number" && c.bytes > 0)).toBe(true);
 	expect(readdirSync(roots.backups)).toHaveLength(15);

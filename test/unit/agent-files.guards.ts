@@ -90,6 +90,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			writeFileSync(join(folder, "knowledge/source/nested/input.txt"), "original");
 			writeFileSync(join(folder, "knowledge/MEMORY.md"), "remember");
 			writeFileSync(join(folder, "knowledge/notes/daily/2026-10-30.md"), "private notes");
+			writeFileSync(join(folder, "knowledge/outputs/report.md"), "result");
 			writeFileSync(join(folder, "session.jsonl"), "session");
 			store.save(id, BASE);
 			// When the agent is cloned.
@@ -102,7 +103,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(store.read(clone).body, "Role\n");
 			const cloned = join(store.root, clone);
 			deepStrictEqual(readdirSync(cloned).sort(), ["agent.md", "knowledge"]);
-			deepStrictEqual(readdirSync(join(cloned, "knowledge")).sort(), ["MEMORY.md", "notes", "source"]);
+			deepStrictEqual(readdirSync(join(cloned, "knowledge")).sort(), ["MEMORY.md", "notes", "outputs", "source"]);
+			deepStrictEqual(readdirSync(join(cloned, "knowledge/outputs")), []);
 			deepStrictEqual(readdirSync(join(cloned, "knowledge/notes")), ["daily"]);
 			deepStrictEqual(readdirSync(join(cloned, "knowledge/notes/daily")), []);
 			strictEqual(readFileSync(join(cloned, "knowledge/source/nested/input.txt"), "utf8"), "original");

@@ -16,6 +16,23 @@ export function agentTrashTimestamp(entry: string): number | null {
 	return timestamp === undefined ? null : Date.parse(timestamp);
 }
 
+/**
+ * A deleted knowledge file is kept as agents/.file-trash/<id>/<UTC ISO time>-<path>, with only "%" and "/" of the path
+ * escaped (%25, %2F). The path stays readable and short: base64 would push a 180-byte upload name past the 255-byte limit.
+ */
+export function agentFileTrashName(path: string, timestamp: string): string {
+	return `${timestamp}-${path.replaceAll("%", "%25").replaceAll("/", "%2F")}`;
+}
+
+/** The deletion time and the original path of a file archive entry; null for any name the store did not write. */
+export function parseAgentFileTrashName(entry: string): { readonly deletedAt: number; readonly path: string } | null {
+	const match = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)-(.+)$/.exec(entry);
+	if (!match?.[1] || !match[2] || /%(?!2F|25)/.test(match[2])) return null;
+	const deletedAt = Date.parse(match[1]);
+	if (!Number.isFinite(deletedAt)) return null;
+	return { deletedAt, path: match[2].replace(/%2F|%25/g, (code) => (code === "%2F" ? "/" : "%")) };
+}
+
 /** A broken entry must not prevent the other agents from being listed. */
 export function unreadableAgent(error: unknown): boolean {
 	return error instanceof AgentDefinitionError || error instanceof AgentFileError
@@ -99,6 +116,7 @@ export class AgentFileStore {
 		const folder = this.folder(id);
 		mkdirSync(folder);
 		mkdirSync(join(folder, "knowledge/source"), { recursive: true });
+		mkdirSync(join(folder, "knowledge/outputs"), { recursive: true });
 		mkdirSync(join(folder, "knowledge/notes/daily"), { recursive: true });
 		writeFileSync(join(folder, "knowledge/MEMORY.md"), "", { flag: "wx" });
 		writeFileSync(join(folder, "agent.md"), source, { flag: "wx" });

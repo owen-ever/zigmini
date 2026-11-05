@@ -1,3 +1,4 @@
+import { agentFileTrash } from "./collectors/agent-file-trash.ts";
 import { agentTrash } from "./collectors/agent-trash.ts";
 import { dbBackup } from "./collectors/db-backup.ts";
 import { dockerBuildCache } from "./collectors/docker-build-cache.ts";
@@ -25,8 +26,11 @@ export function bind<D>(collector: Collector<D>, deps: D): BoundCollector {
 	};
 }
 
-/** The six kinds of improvement 66, in the order the old /api/gc report lists them (src/gc.ts runs these too). */
-export const GC_COLLECTORS: readonly GcCollector[] = [dbBackup, agentTrash, omoVersion, updateFile, tempDir, rpcDaemon];
+/**
+ * The six kinds of improvement 66, in the order the old /api/gc report lists them (src/gc.ts runs these too), then the
+ * later file kinds that the old report lists too.
+ */
+export const GC_COLLECTORS: readonly GcCollector[] = [dbBackup, agentTrash, omoVersion, updateFile, tempDir, rpcDaemon, agentFileTrash];
 
 export interface RegistryDeps {
 	readonly gc: GcContext;

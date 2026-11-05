@@ -1,11 +1,11 @@
-import { existsSync, lstatSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Hub } from "../hub.ts";
 import { MEDIA_MAX_BYTES } from "../media.ts";
 import type { Store } from "../store.ts";
 import { mergeAgentDefinition, parseAgentDefinition, AgentDefinitionError, serializeAgentDefinition, type AgentDefinition } from "./definition.ts";
 import { registryMetadata } from "./fields.ts";
-import { AgentFileError, AgentFileStore, unreadableAgent } from "./files.ts";
+import { agentFileTrashName, AgentFileError, AgentFileStore, parseAgentFileTrashName, unreadableAgent } from "./files.ts";
 
 class AgentApiError extends Error {
 	constructor(readonly status: number, readonly code: string) {
@@ -17,6 +17,27 @@ function object(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+type KnowledgeArea = "source" | "outputs" | "notes" | "memory" | "other";
+
+/** The area of a path relative to knowledge/: uploads, results, notes, MEMORY.md, or anything else. */
+function knowledgeArea(parts: readonly string[]): KnowledgeArea {
+	if (parts.length === 1 && parts[0] === "MEMORY.md") return "memory";
+	const top = parts[0];
+	return top === "source" || top === "outputs" || top === "notes" ? top : "other";
+}
+
+/** `name`, then `name (2)`, `name (3)` ...; the number goes before the last extension (`t.tar (2).gz`). */
+function numbered(name: string, n: number): string {
+	if (n === 1) return name;
+	const dot = name.lastIndexOf(".");
+	return dot > 0 ? `${name.slice(0, dot)} (${n})${name.slice(dot)}` : `${name} (${n})`;
+}
+
+/** RFC 5987 value: encodeURIComponent leaves ' ( ) * as they are, which the header grammar does not allow. */
+function attachment(name: string): string {
+	return `attachment; filename*=UTF-8''${encodeURIComponent(name).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}`;
+}
+
 async function source(req: Request): Promise<string> {
 	const value: unknown = await req.json();
 	if (!object(value) || typeof value.source !== "string") throw new AgentApiError(400, "source_required");
@@ -26,6 +47,7 @@ async function source(req: Request): Promise<string> {
 /** Only metadata leaves list endpoints; definition text is returned by the detail endpoint. */
 export class AgentApi {
 	private readonly deleting = new Set<string>();
+	private lastTime = 0;
 
 	constructor(private readonly files: AgentFileStore, private readonly store: Store, private readonly hub: Hub) {}
 
@@ -79,13 +101,107 @@ export class AgentApi {
 		return path;
 	}
 
+	private timestamp(): string {
+		this.lastTime = Math.max(Date.now(), this.lastTime + 1);
+		return new Date(this.lastTime).toISOString();
+	}
+
+	/** A request path relative to knowledge/: every part checked by path() (no links, no ".."), with its area. */
+	private knowledge(id: string, value: unknown): { readonly parts: string[]; readonly file: string; readonly area: KnowledgeArea } {
+		if (typeof value !== "string") throw new AgentApiError(400, "invalid_path");
+		const parts = value.split("/");
+		return { parts, file: this.path([id, "knowledge", ...parts]), area: knowledgeArea(parts) };
+	}
+
+	/** The size of a regular file; a missing one is 404 file_not_found, anything else 400 `notFile`. */
+	private regularFile(file: string, notFile: string): number {
+		try {
+			const stat = lstatSync(file);
+			if (!stat.isFile()) throw new AgentApiError(400, notFile);
+			return stat.size;
+		} catch (error) {
+			if (error instanceof Error && "code" in error && error.code === "ENOENT") throw new AgentApiError(404, "file_not_found");
+			throw error;
+		}
+	}
+
+	/** The first of `name`, `name (2)` ... that nothing (no file, folder or link) takes in the folder `parts`. */
+	private freePath(parts: readonly string[], name: string): { readonly name: string; readonly file: string } {
+		for (let n = 1; n <= 1000; n++) {
+			const candidate = numbered(name, n);
+			const file = this.path([...parts, candidate]);
+			if (!existsSync(file)) return { name: candidate, file };
+		}
+		throw new AgentApiError(409, "file_exists");
+	}
+
+	/**
+	 * Knowledge file actions. Delete moves a regular file of source/ or outputs/ to agents/.file-trash/<id>/ (outside
+	 * .trash/, whose folders the archived-agent cleanup takes whole); housekeeping offers it to the operator after 30 days.
+	 */
+	private async fileAction(req: Request, id: string, action: string, entryPart: string | undefined): Promise<Response> {
+		if (action === "download" && req.method === "GET") {
+			const target = this.knowledge(id, new URL(req.url).searchParams.get("path"));
+			if (target.area === "other") throw new AgentApiError(400, "file_not_readable");
+			this.regularFile(target.file, "not_a_file");
+			return new Response(readFileSync(target.file), {
+				headers: { "Content-Type": "application/octet-stream", "Content-Disposition": attachment(target.parts.at(-1) ?? "file") },
+			});
+		}
+		if (action === "trash" && req.method === "GET") {
+			const folder = this.path([".file-trash", id]);
+			if (!existsSync(folder)) return Response.json([]);
+			const rows = readdirSync(folder).flatMap((entry) => {
+				const parsed = parseAgentFileTrashName(entry);
+				const stat = lstatSync(join(folder, entry));
+				return parsed === null || !stat.isFile() ? [] : [{ entry, path: parsed.path, size: stat.size, deletedAt: new Date(parsed.deletedAt).toISOString() }];
+			});
+			return Response.json(rows.sort((a, b) => b.deletedAt.localeCompare(a.deletedAt) || b.entry.localeCompare(a.entry)));
+		}
+		if (req.method !== "POST") throw new AgentApiError(405, "method_not_allowed");
+		if (action === "delete") {
+			const body: unknown = await req.json();
+			const target = this.knowledge(id, object(body) ? body.path : undefined);
+			if ((target.area !== "source" && target.area !== "outputs") || target.parts.at(-1)?.endsWith(".lock")) throw new AgentApiError(400, "file_not_deletable");
+			this.regularFile(target.file, "file_not_deletable");
+			const folder = this.path([".file-trash", id]);
+			let entry = agentFileTrashName(target.parts.join("/"), this.timestamp());
+			if (Buffer.byteLength(entry) > 255) throw new AgentApiError(400, "path_too_long");
+			this.conversation(id);
+			if (this.deleting.has(id)) throw new AgentApiError(409, "agent_busy");
+			mkdirSync(folder, { recursive: true });
+			while (existsSync(this.path([".file-trash", id, entry]))) entry = agentFileTrashName(target.parts.join("/"), this.timestamp());
+			renameSync(target.file, this.path([".file-trash", id, entry]));
+			this.hub.agentUpdated(this.summary(id, this.files.read(id)));
+			return Response.json({ entry });
+		}
+		if (action.startsWith("trash/") && entryPart !== undefined) {
+			const entry = decodeURIComponent(entryPart);
+			const parsed = parseAgentFileTrashName(entry);
+			if (parsed === null) throw new AgentApiError(400, "invalid_trash_entry");
+			const archived = this.path([".file-trash", id, entry]);
+			const target = this.knowledge(id, parsed.path);
+			if (target.area !== "source" && target.area !== "outputs") throw new AgentApiError(400, "invalid_trash_entry");
+			this.regularFile(archived, "invalid_trash_entry");
+			this.conversation(id);
+			if (this.deleting.has(id)) throw new AgentApiError(409, "agent_busy");
+			const parent = target.parts.slice(0, -1);
+			mkdirSync(this.path([id, "knowledge", ...parent]), { recursive: true });
+			const free = this.freePath([id, "knowledge", ...parent], target.parts.at(-1) ?? "");
+			renameSync(archived, free.file);
+			this.hub.agentUpdated(this.summary(id, this.files.read(id)));
+			return Response.json({ path: [...parent, free.name].join("/") });
+		}
+		throw new AgentApiError(405, "method_not_allowed");
+	}
+
 	private tree(id: string) {
-		const entries: { path: string; type: "file" | "directory"; size: number }[] = [];
+		const entries: { path: string; type: "file" | "directory"; size: number; area: KnowledgeArea }[] = [];
 		const walk = (parts: readonly string[]) => {
 			for (const name of readdirSync(this.path([id, "knowledge", ...parts]))) {
 				const stat = lstatSync(this.path([id, "knowledge", ...parts, name]));
 				if (!stat.isFile() && !stat.isDirectory()) throw new AgentApiError(400, "unsupported_file");
-				entries.push({ path: [...parts, name].join("/"), type: stat.isDirectory() ? "directory" : "file", size: stat.isFile() ? stat.size : 0 });
+				entries.push({ path: [...parts, name].join("/"), type: stat.isDirectory() ? "directory" : "file", size: stat.isFile() ? stat.size : 0, area: knowledgeArea([...parts, name]) });
 				if (stat.isDirectory()) walk([...parts, name]);
 			}
 		};
@@ -142,6 +258,12 @@ export class AgentApi {
 				this.store.setConversationHidden(conv.id, false);
 				return this.changed(id);
 			}
+			const fileRoute = /^\/api\/agents\/([a-f0-9]{8})\/files\/(delete|trash|download|trash\/([^/]+)\/restore)$/.exec(path);
+			if (fileRoute?.[1] && fileRoute[2]) {
+				this.conversation(fileRoute[1]);
+				if (this.deleting.has(fileRoute[1])) throw new AgentApiError(409, "agent_busy");
+				return await this.fileAction(req, fileRoute[1], fileRoute[2], fileRoute[3]);
+			}
 			const match = /^\/api\/agents\/([a-f0-9]{8})(?:\/(clone|delete|files|source))?$/.exec(path);
 			const id = match?.[1];
 			if (!id) throw new AgentApiError(404, "not_found");
@@ -194,9 +316,10 @@ export class AgentApi {
 				const bytes = new Uint8Array(await file.arrayBuffer());
 				this.conversation(id);
 				if (this.deleting.has(id)) throw new AgentApiError(409, "agent_busy");
-				writeFileSync(this.path([id, "knowledge", "source", name]), bytes, { flag: "wx" });
+				const free = this.freePath([id, "knowledge", "source"], name);
+				writeFileSync(free.file, bytes, { flag: "wx" });
 				this.hub.agentUpdated(this.summary(id, this.files.read(id)));
-				return Response.json({ name, size: bytes.length }, { status: 201 });
+				return Response.json({ name: free.name, size: bytes.length }, { status: 201 });
 			}
 			throw new AgentApiError(405, "method_not_allowed");
 		} catch (error) {

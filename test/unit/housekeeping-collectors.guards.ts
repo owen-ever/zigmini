@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { DockerDeps } from "../../src/housekeeping/collectors/docker-image.ts";
 import type { OrphanDeps, OrphanProcess } from "../../src/housekeeping/collectors/orphan-test-process.ts";
 import type { ReconcileItem } from "../../src/housekeeping/collectors/reconcile-work.ts";
-import type { GcCandidate, GcContext, GcDeps, GcRoots, GcRule } from "../../src/housekeeping/collectors/shared.ts";
+import type { GcCandidate, GcContext, GcDeps, GcEntry, GcRoots, GcRule } from "../../src/housekeeping/collectors/shared.ts";
 import type { WorktreeDeps } from "../../src/housekeeping/collectors/worktree.ts";
 import type { Candidate } from "../../src/housekeeping/types.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -19,6 +19,7 @@ export interface Modules {
 	readonly cache: typeof import("../../src/housekeeping/collectors/docker-build-cache.ts");
 	readonly worktree: typeof import("../../src/housekeeping/collectors/worktree.ts");
 	readonly reconcile: typeof import("../../src/housekeeping/collectors/reconcile-work.ts");
+	readonly fileTrash: typeof import("../../src/housekeeping/collectors/agent-file-trash.ts");
 }
 
 const C = "src/housekeeping/collectors";
@@ -31,6 +32,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: `${C}/docker-build-cache.ts`, anchor: "export const dockerBuildCache" },
 	...["function within(", "function parse(", "async function worktrees(", "async function judge(", "export const worktree:"].map((anchor) => ({ file: `${C}/worktree.ts`, anchor })),
 	...["export function reconcileWorkId", "export const reconcileWork"].map((anchor) => ({ file: `${C}/reconcile-work.ts`, anchor })),
+	{ file: `${C}/agent-file-trash.ts`, anchor: "export function agentFileTrashCandidates" },
+	{ file: "src/agent/files.ts", anchor: "export function agentFileTrashName" },
 ];
 
 const NOW = 1_800_000_000_000;
@@ -124,6 +127,41 @@ const wt = (path: string, branch: string | null, head: string | null): Candidate
 const keep = (why: string) => ({ kind: "keep", why });
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "agent-file-trash-ages-by-the-name-timestamp-only", run: async (m) => {
+		// Given archived knowledge files whose name time and mtime disagree, a boundary entry and malformed entries.
+		const at = (days: number, ms = 0) => new Date(NOW - days * DAY - ms).toISOString();
+		const dir = "/h/agents/.file-trash";
+		const lists: Record<string, GcEntry[]> = {
+			[dir]: [{ name: "aaaaaaaa", type: "dir", mtimeMs: NOW - 90 * DAY }, { name: "stray", type: "file", mtimeMs: 0 }],
+			[`${dir}/aaaaaaaa`]: [
+				{ name: `${at(31)}-source%2Fold.txt`, type: "file", mtimeMs: NOW },
+				{ name: `${at(29)}-source%2Fyoung.txt`, type: "file", mtimeMs: NOW - 90 * DAY },
+				{ name: `${at(30)}-source%2Fedge.txt`, type: "file", mtimeMs: 0 },
+				{ name: `${at(30, 1)}-outputs%2Fover.md`, type: "file", mtimeMs: 0 },
+				{ name: "no-time-source%2Fx.txt", type: "file", mtimeMs: 0 },
+				{ name: `${at(40)}-`, type: "file", mtimeMs: 0 },
+				{ name: `${at(40)}-source%2Fbad%zz`, type: "file", mtimeMs: 0 },
+				{ name: `${at(40)}-source%2Fdir`, type: "dir", mtimeMs: 0 },
+				{ name: `${at(40)}-source%2Flink`, type: "link", mtimeMs: 0 },
+			],
+		};
+		const g = gcDeps({ list: (path) => lists[path] ?? null });
+		const c = m.fileTrash.agentFileTrash;
+		const ctx: GcContext = { roots: ROOTS, deps: g.deps };
+		// When the collector lists them, then only files older than 30 days by the name time are candidates.
+		deepStrictEqual([c.name, c.role, c.confirmation, c.reversibility], ["agent-file-trash", "gc", "operator", "trash"]);
+		const found = await c.listed(ctx);
+		deepStrictEqual(found.map((f) => [f.id, f.kind, f.target, f.ageMs, f.bytes]), [
+			[`agent-file-trash:${dir}/aaaaaaaa/${at(31)}-source%2Fold.txt`, "agent-file-trash", `${dir}/aaaaaaaa/${at(31)}-source%2Fold.txt`, 31 * DAY, null],
+			[`agent-file-trash:${dir}/aaaaaaaa/${at(30, 1)}-outputs%2Fover.md`, "agent-file-trash", `${dir}/aaaaaaaa/${at(30, 1)}-outputs%2Fover.md`, 30 * DAY + 1, null],
+		]);
+		ok(found.every((f) => /30/.test(f.reason)));
+		deepStrictEqual(await c.listed({ roots: { ...ROOTS, kind: "checkout" }, deps: g.deps }), []);
+		deepStrictEqual(await c.listed({ roots: ROOTS, deps: gcDeps().deps }), []);
+		// And the picked candidate moves through deps.remove, the folder stays.
+		deepStrictEqual(await c.act(m.shared.toCandidate(found[0]!), ctx), { ok: true, method: "trash" });
+		deepStrictEqual(g.removed, [[found[0]!.target, "agent-file-trash"]]);
+	} },
 	{ name: "gc-collector-lists-sized-candidates-inside-the-root-off-protected-folders", run: async (m) => {
 		const inside = gcCandidate("db-backup", "/h/data/backups/a.sqlite");
 		const presized = gcCandidate("db-backup", "/h/data/backups/b.sqlite", { bytes: 7 });
@@ -411,4 +449,5 @@ export const load = async (src: string, _root: string): Promise<Modules> => ({
 	cache: await import(join(src, "housekeeping/collectors/docker-build-cache.ts")),
 	worktree: await import(join(src, "housekeeping/collectors/worktree.ts")),
 	reconcile: await import(join(src, "housekeeping/collectors/reconcile-work.ts")),
+	fileTrash: await import(join(src, "housekeeping/collectors/agent-file-trash.ts")),
 });
