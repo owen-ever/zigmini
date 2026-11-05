@@ -193,7 +193,12 @@ export function saveRequest(state: EditorState): ApiRequest;
 export function deleteEnabled(typed: string, name: string | null | undefined): boolean;
 export function deleteRequest(id: string, name: string): ApiRequest;
 export function cloneRequest(id: string): ApiRequest;
-export function restoreRequest(entry: string): ApiRequest;
+export function restoreRequest(entry: string, options?: { readonly newId?: boolean }): ApiRequest;
+export type RestoreOutcome =
+	| { readonly kind: "restored"; readonly detail: AgentDetail }
+	| { readonly kind: "conflict"; readonly id: string }
+	| { readonly kind: "error"; readonly message: string };
+export function restoreOutcome(status: number, body: unknown): RestoreOutcome;
 export function filesPath(id: string): string;
 export function sourceUploadPath(id: string): string;
 export function errorLine(body: unknown, status: number): string;

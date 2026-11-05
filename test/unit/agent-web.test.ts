@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { YAML } from "bun";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { setLanguage } from "../../web/i18n.js";
+import { registerStrings, setLanguage, t } from "../../web/i18n.js";
 import mainStrings from "../../web/i18n/main.js";
 import agentStrings from "../../web/i18n/agents.js";
 import * as agents from "../../web/agents.js";
@@ -373,6 +373,201 @@ test("agent-ux todo 19 fix (bug 284): agent metadata that arrives after the tran
 	// The refresh goes through the same repaint path the realtime rename uses.
 	expect(appFunction(app, "loadAgents")).toContain("repaintSpeaker();");
 	expect(appFunction(app, "receiveAgentUpdate")).toContain("repaintSpeaker(data?.id);");
+});
+
+/**
+ * The archive section of app.js over a fake DOM (agent-ux todo 22): the dialog body, the rows renderAgentTrash draws for
+ * the archive the fake gateway lists, the notice a row gets, their buttons, and every status line written. Each fetch
+ * waits for the test's explicit reply, so the order of answers is the test's, never a queue's.
+ */
+function archiveHarness(app: string, archive: Record<string, unknown>[]) {
+	class ArchiveNode {
+		children: ArchiveNode[] = [];
+		parent: ArchiveNode | null = null;
+		dataset: Record<string, string> = {};
+		className = "";
+		id = "";
+		type = "";
+		textContent = "";
+		tabIndex = 0;
+		focused = 0;
+		disabled = false;
+		onclick: (() => unknown) | null = null;
+		constructor(readonly tag: string) {}
+		append(...nodes: ArchiveNode[]): void { for (const node of nodes) { node.parent = this; this.children.push(node); } }
+		replaceChildren(...nodes: ArchiveNode[]): void { this.children = []; this.append(...nodes); }
+		after(node: ArchiveNode): void { const siblings = this.parent!.children; node.parent = this.parent; siblings.splice(siblings.indexOf(this) + 1, 0, node); }
+		remove(): void { const siblings = this.parent?.children ?? []; const at = siblings.indexOf(this); if (at >= 0) siblings.splice(at, 1); this.parent = null; }
+		focus(): void { this.focused += 1; }
+		*descendants(): Generator<ArchiveNode> { for (const child of this.children) { yield child; yield* child.descendants(); } }
+		/** The selectors the archive section uses: `#id`, `.class`, `[data-act="x"]`, `#pe-trash-list li[data-entry|conflict]`. */
+		matches(selector: string): boolean {
+			if (selector.startsWith("#pe-trash-list li[data-")) return this.tag === "li" && this.parent?.id === "pe-trash-list" && selector.replace("#pe-trash-list li[data-", "").slice(0, -1) in this.dataset;
+			if (selector.startsWith("#")) return this.id === selector.slice(1);
+			if (selector.startsWith(".")) return this.className.split(" ").includes(selector.slice(1));
+			return /^\[data-act="([a-z-]+)"\]$/.exec(selector)?.[1] === this.dataset.act;
+		}
+		querySelector(selector: string): ArchiveNode | null { return [...this.descendants()].find((node) => node.matches(selector)) ?? null; }
+		querySelectorAll(selector: string): ArchiveNode[] { return [...this.descendants()].filter((node) => node.matches(selector)); }
+	}
+	const body = new ArchiveNode("div");
+	const document = { createElement: (tag: string) => new ArchiveNode(tag), querySelectorAll: (selector: string) => body.querySelectorAll(selector) };
+	const calls: { path: string; init: RequestInit | undefined }[] = [];
+	const replies: ((status: number, body: unknown) => void)[] = [];
+	const fetch = (path: string, init?: RequestInit) => {
+		calls.push({ path, init });
+		return new Promise<{ status: number; json: () => Promise<unknown> }>((resolve, reject) => {
+			replies.push((status, answer) => (status === 0 ? reject(new TypeError("network down")) : resolve({ status, json: async () => answer })));
+		});
+	};
+	const reply = (status: number, answer: unknown = null) => replies.shift()!(status, answer);
+	const received: unknown[] = [];
+	const views: string[] = [];
+	const statuses: { text: string; kind: string }[] = [];
+	const restoreInFlight = new Map<string, object>();
+	const wanted = ["renderAgentTrash", "restoreAgent", "showRestoreConflict", "showRestoreConflictError", "restoreConflictBox", "archiveRow", "lockRestore", "peButton", "peSection", "peSpan"];
+	type Fns = { renderAgentTrash: (load: number) => Promise<void>; restoreAgent: (entry: string, newId?: boolean) => Promise<void>; showRestoreConflict: (entry: string, id: string) => void };
+	const fns = appFunctions<Fns>(app, wanted.filter((name) => app.includes(`function ${name}(`)), {
+		fetch, document, t, uiLocale: () => "ko-KR", agentApi: async () => archive, trashRows: agents.trashRows, TRASH_PATH: agents.TRASH_PATH, EMPTY_TRASH_LINE: "보관함이 비었습니다",
+		agentEls: { body }, agentView: { load: 0 }, restoreRequest: agents.restoreRequest, restoreOutcome: agents.restoreOutcome, restoreInFlight,
+		receiveAgentUpdate: (detail: unknown) => received.push(detail), showAgentStatus: (text: string, kind = "") => statuses.push({ text, kind }),
+		// Like the real view switch: the archive leaves the dialog body before the list is drawn.
+		showAgentView: async (view: string) => { views.push(view); body.replaceChildren(); },
+	});
+	return {
+		body, fns, calls, reply, received, views, statuses, restoreInFlight,
+		list: () => body.querySelector("#pe-trash-list")!,
+		notice: () => body.querySelector("#pe-trash-list li[data-conflict]"),
+		button: (act: string) => body.querySelector(`[data-act="${act}"]`),
+	};
+}
+
+test("the archive explains a restore conflict and offers a restore under a new id (agent-ux todo 22)", async () => {
+	const app = read("web/app.js");
+	// app.js registers the main dictionary at boot; the archive texts below live there.
+	registerStrings(mainStrings);
+	const entry = "abcdef01-2026-01-02T03:04:05.006Z";
+	const path = "/api/agents/trash/abcdef01-2026-01-02T03%3A04%3A05.006Z/restore";
+	// The retry asks the gateway for a fresh id; the plain restore sends no body, as before.
+	expect(agents.restoreRequest(entry, { newId: true })).toEqual({ method: "POST", path, headers: { "content-type": "application/json" }, body: '{"newId":true}' });
+	expect(agents.restoreRequest(entry, { newId: false })).toEqual({ method: "POST", path });
+	// The row's state from the gateway's answer: 409 `exists` is the conflict notice; every other refusal stays a status line.
+	expect(agents.restoreOutcome(409, { error: "exists", id: "abcdef01" })).toEqual({ kind: "conflict", id: "abcdef01" });
+	expect(agents.restoreOutcome(409, { error: "exists" })).toEqual({ kind: "conflict", id: "" });
+	const sample = { id: "abcdef02", name: "Second" };
+	const restored = agents.restoreOutcome(200, sample);
+	expect<unknown>(restored.kind === "restored" ? restored.detail : restored).toBe(sample);
+	expect(agents.restoreOutcome(409, { error: "agent_busy" })).toEqual({ kind: "error", message: "진행 중인 턴이나 열린 질문이 있어 지금은 할 수 없습니다. 끝난 뒤 다시 시도하세요" });
+	expect(agents.restoreOutcome(404, { error: "agent_not_found" })).toEqual({ kind: "error", message: "에이전트를 찾지 못했습니다" });
+	expect(agents.restoreOutcome(200, null)).toEqual({ kind: "error", message: "요청이 거절됐습니다 (HTTP 200)" });
+	expect(agents.restoreOutcome(503, null)).toEqual({ kind: "error", message: "요청이 거절됐습니다 (HTTP 503)" });
+	// Both languages carry the notice, its two buttons and the result lines; the Korean notice is the plan's sentence.
+	for (const key of ["agents.restore.conflict", "agents.restore.newId", "agents.restored.newId", "agents.restore.newId.failed"]) expect([typeof mainStrings.en[key], typeof mainStrings.ko[key]]).toEqual(["string", "string"]);
+	expect(t("agents.restore.conflict", { id: "abcdef01" })).toBe("같은 ID(abcdef01)의 에이전트가 이미 있어 그대로 되살릴 수 없습니다. 같은 에이전트를 두 번 지운 뒤 하나를 되살린 경우에 생깁니다. 새 ID로 되살리면 둘 다 남습니다.");
+	expect([mainStrings.ko["agents.restore.newId"], mainStrings.en["agents.restore.newId"]]).toEqual(["새 ID로 되살리기", "Restore under a new ID"]);
+
+	// The archive section of app.js over the fake DOM: one archived entry drawn by renderAgentTrash.
+	const h = archiveHarness(app, [{ entry, name: "면접관", description: "d", icon: "🎯" }]);
+	await h.fns.renderAgentTrash(0);
+	expect(h.list().children.map((li) => li.dataset.entry)).toEqual([entry]);
+	// A refusal other than the conflict is the status line, as before; no notice.
+	let run = h.fns.restoreAgent(entry);
+	h.reply(409, { error: "agent_busy" });
+	await run;
+	expect([h.statuses, h.notice(), h.calls[0]!.init?.body]).toEqual([[{ text: "진행 중인 턴이나 열린 질문이 있어 지금은 할 수 없습니다. 끝난 뒤 다시 시도하세요", kind: "error" }], null, undefined]);
+	// 409 `exists`: the notice sits right under the row with the cause and exactly two choices; it takes focus; nothing else changed.
+	run = h.fns.restoreAgent(entry);
+	h.reply(409, { error: "exists", id: "abcdef01" });
+	await run;
+	expect(h.list().children.map((li) => li.dataset.entry ?? li.dataset.conflict)).toEqual([entry, entry]);
+	const box = h.notice()!;
+	expect([box.className, box.tabIndex, box.focused]).toEqual(["inbox-dismiss pe-restore-conflict", -1, 1]);
+	expect(box.querySelector(".inbox-dismiss-text")!.textContent).toBe(t("agents.restore.conflict", { id: "abcdef01" }));
+	expect(box.querySelector(".pe-actions")!.children.map((b) => [b.tag, b.textContent, b.dataset.act, b.className])).toEqual([["button", "새 ID로 되살리기", "restore-new-id", "text-btn primary"], ["button", "취소", "restore-cancel", "text-btn"]]);
+	expect([h.statuses.length, h.received, h.views]).toEqual([1, [], []]);
+	// 취소 removes the notice; a second 409 replaces rather than stacks it.
+	h.button("restore-cancel")!.onclick!();
+	expect(h.list().children.map((li) => li.dataset.entry)).toEqual([entry]);
+	for (let again = 0; again < 2; again += 1) {
+		run = h.fns.restoreAgent(entry);
+		h.reply(409, { error: "exists", id: "abcdef01" });
+		await run;
+	}
+	expect(h.list().children.length).toBe(2);
+	// The button's retry sends `{ newId: true }` and is locked while it runs; its refusal stays inside the notice, next to the button.
+	const retry = h.button("restore-new-id")!;
+	const pending = retry.onclick!() as Promise<void>;
+	expect(retry.disabled).toBe(true);
+	h.reply(404, { error: "agent_not_found" });
+	await pending;
+	expect(retry.disabled).toBe(false);
+	expect(h.calls.at(-1)).toEqual({ path, init: { method: "POST", headers: { "content-type": "application/json" }, body: '{"newId":true}' } });
+	expect(h.notice()!.querySelector(".pe-error")!.textContent).toBe("새 ID로 되살리지 못했습니다: 에이전트를 찾지 못했습니다");
+	expect([h.statuses.length, h.views]).toEqual([1, []]);
+	// A successful retry reports the new id's name and returns to the list, like a plain restore does.
+	const ok = retry.onclick!() as Promise<void>;
+	h.reply(200, { id: "abcdef02", name: "Second", convId: "c2" });
+	await ok;
+	expect([h.statuses.at(-1), h.received, h.views]).toEqual([{ text: "새 ID로 되살렸습니다: Second", kind: "ok" }, [{ id: "abcdef02", name: "Second", convId: "c2" }], ["list"]]);
+	run = h.fns.restoreAgent(entry);
+	h.reply(200, { id: "abcdef01", name: "면접관", convId: "c1" });
+	await run;
+	expect(h.statuses.at(-1)).toEqual({ text: "\"면접관\"을(를) 되살렸습니다", kind: "ok" });
+	// A network failure is the status line.
+	run = h.fns.restoreAgent(entry);
+	h.reply(0);
+	await run;
+	expect(h.statuses.at(-1)).toEqual({ text: "network down", kind: "error" });
+});
+
+test("a restore owns its archive entry until the reply: the row and a notice drawn meanwhile stay locked, and a stale reply never overwrites the result (gate review T22-B1)", async () => {
+	const app = read("web/app.js");
+	registerStrings(mainStrings);
+	const entry = "abcdef01-2026-01-02T03:04:05.006Z";
+	const h = archiveHarness(app, [{ entry, name: "면접관", description: "d", icon: "🎯" }]);
+	await h.fns.renderAgentTrash(0);
+	// The row's 되살리기 answers 409: the notice opens and the entry is free again.
+	const open = h.fns.restoreAgent(entry);
+	h.reply(409, { error: "exists", id: "abcdef01" });
+	await open;
+	expect([h.notice() !== null, h.calls.length, h.restoreInFlight.size]).toEqual([true, 1, 0]);
+	// The retry under a new id is pending: the entry is owned and both the row's 되살리기 and the retry are locked.
+	const retry = h.button("restore-new-id")!;
+	const first = retry.onclick!() as Promise<void>;
+	expect([h.calls.length, h.calls[1]!.init?.body, retry.disabled, h.button("restore")!.disabled, h.restoreInFlight.has(entry)]).toEqual([2, '{"newId":true}', true, true, true]);
+	// Meanwhile the row's 되살리기 (the reviewer's step) and the locked retry start nothing.
+	await h.button("restore")!.onclick!();
+	await retry.onclick!();
+	expect(h.calls.length).toBe(2);
+	// Meanwhile a notice drawn again (another 409 reaching the screen, a redraw) comes up locked and starts nothing.
+	h.fns.showRestoreConflict(entry, "abcdef01");
+	const replaced = h.button("restore-new-id")!;
+	expect([replaced === retry, replaced.disabled]).toEqual([false, true]);
+	await replaced.onclick!();
+	expect(h.calls.length).toBe(2);
+	// Meanwhile 취소 removes the notice; the row stays locked and still starts nothing.
+	h.button("restore-cancel")!.onclick!();
+	await h.button("restore")!.onclick!();
+	expect([h.notice(), h.button("restore")!.disabled, h.calls.length]).toEqual([null, true, 2]);
+	// The pending reply succeeds: one update, one success line, the list view, the entry released; no other request exists to overwrite it.
+	h.reply(200, { id: "abcdef02", name: "Second", convId: "c2" });
+	await first;
+	expect([h.statuses, h.received, h.views, h.restoreInFlight.size]).toEqual([[{ text: "새 ID로 되살렸습니다: Second", kind: "ok" }], [{ id: "abcdef02", name: "Second", convId: "c2" }], ["list"], 0]);
+	// A reply whose request no longer owns its entry is dropped whatever it says: here the ownership goes away, then to another request, while the retry is pending.
+	await h.fns.renderAgentTrash(0);
+	expect(h.button("restore")!.disabled).toBe(false);
+	const orphaned = h.fns.restoreAgent(entry, true);
+	h.restoreInFlight.delete(entry);
+	h.reply(404, { error: "agent_not_found" });
+	await orphaned;
+	const superseded = h.fns.restoreAgent(entry, true);
+	h.restoreInFlight.set(entry, {});
+	h.reply(200, { id: "abcdef03", name: "Third", convId: "c3" });
+	await superseded;
+	expect([h.calls.length, h.statuses.length, h.received.length, h.views, h.notice()]).toEqual([4, 1, 1, ["list"], null]);
+	// A row drawn while its entry is owned comes up locked.
+	await h.fns.renderAgentTrash(0);
+	expect(h.button("restore")!.disabled).toBe(true);
 });
 
 for (const guard of GUARDS) test(`agent web guard: ${guard.name}`, async () => await guard.run(modules));

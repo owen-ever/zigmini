@@ -513,6 +513,11 @@ const STRINGS = [
 	["agents.archived", "\"{name}\" was moved to the archive. It can be restored within 30 days", "\"{name}\"을(를) 보관함으로 옮겼습니다. 30일 안에 되살릴 수 있습니다"],
 	["agents.restored", "\"{name}\" was restored", "\"{name}\"을(를) 되살렸습니다"],
 	["agents.restore", "Restore", "되살리기"],
+	// Archive restore conflict (agent-ux todo 22): the entry's id is live again, so the row offers a restore under a new id.
+	["agents.restore.conflict", "An agent with the same ID ({id}) already exists, so this entry cannot be restored as it is. This happens when the same agent was deleted twice and one copy was restored. Restoring under a new ID keeps both.", "같은 ID({id})의 에이전트가 이미 있어 그대로 되살릴 수 없습니다. 같은 에이전트를 두 번 지운 뒤 하나를 되살린 경우에 생깁니다. 새 ID로 되살리면 둘 다 남습니다."],
+	["agents.restore.newId", "Restore under a new ID", "새 ID로 되살리기"],
+	["agents.restored.newId", "Restored under a new ID: {name}", "새 ID로 되살렸습니다: {name}"],
+	["agents.restore.newId.failed", "Could not restore under a new ID: {reason}", "새 ID로 되살리지 못했습니다: {reason}"],
 	["agents.deletedAt", " · deleted {time}", " · 삭제 {time}"],
 	["agents.pickFile", "Choose a file to upload", "올릴 파일을 고르세요"],
 	["agents.uploaded", "source/{name} uploaded ({size})", "source/{name} 올림 ({size})"],
