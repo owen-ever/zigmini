@@ -1,0 +1,5 @@
+# agent-ux-ae654616 - agent-web mutation pair after the todo 18 fix 4 (bounded, token-checked draft reopen)
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1200 bun run test:mutation agent-web
+seed=99321290 sample=24 candidates=450 killed=24/24 ms=1605 survivors=0
+evidence: .omo/evidence/mutation/2026-11-05T122246.676Z-agent-web-seed99321290.json
+Excluded (equivalent) mutants: none.

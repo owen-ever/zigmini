@@ -1538,7 +1538,7 @@ test("agent-ux todo 18 fix 3 (gate review T18-B4): reopening the same draft whil
 		const fns = appFunctions<{ openDraft: (id: string) => Promise<void>; saveDraft: (state: unknown) => Promise<void>; closeAgents: () => void; commitEditor: (state: unknown) => void; queueNewAgentFiles: (files: File[]) => void }>(
 			app, ["openDraft", "saveDraft", "setDraftStatus", "closeAgents", "showAgentView", "commitEditor", "queueNewAgentFiles", "resetPreview"], {
 				agentView: view, agentApi, agentEls: els, t, HTMLElement: class {}, document: { body: {}, contains: () => false, getElementById: () => null }, uiLocale: () => "ko",
-				draftRequest: agents.draftRequest, draftLoadRequest: agents.draftLoadRequest, draftFileList: agents.draftFileList, queuedUploadRows: agents.queuedUploadRows, editorState: agents.editorState, newDraftId: agents.newDraftId, DEFAULTS_PATH: agents.DEFAULTS_PATH,
+				draftRequest: agents.draftRequest, draftLoadRequest: agents.draftLoadRequest, draftFileList: agents.draftFileList, composeSource: agents.composeSource, DRAFT_REOPEN_WAIT_MS: agents.DRAFT_REOPEN_WAIT_MS, queuedUploadRows: agents.queuedUploadRows, editorState: agents.editorState, newDraftId: agents.newDraftId, DEFAULTS_PATH: agents.DEFAULTS_PATH,
 				renderAgentEditor: () => {}, redrawUploadRows: () => {}, showAgentStatus: () => {}, draftAutosave, capabilityPreview: { discard: () => {}, touch: () => {}, flush: () => {} },
 			});
 		controller = agents.createDraftSaver(fns.saveDraft, { delayMs: 1500, setTimer: (fn) => { handles += 1; timers.set(handles, fn); return handles; }, clearTimer: (handle) => { timers.delete(handle as number); } });
@@ -1575,6 +1575,80 @@ test("agent-ux todo 18 fix 3 (gate review T18-B4): reopening the same draft whil
 		puts[2]!.deliver();
 		await draftAutosave.idle;
 		expect([branch, draftAutosave.pending, timers.size, store.get(idA)!.files.map((file) => file.name), store.get(idA)!.source]).toEqual([branch, false, 0, ["first.txt", "second.txt"], expect.stringContaining("NEW EDIT")]);
+	}
+});
+
+test("agent-ux todo 18 fix 4 (gate review T18-B5, T18-B6): a reopen still waiting for the draft's saves does nothing once the user moved on, and a save that never answers bounds the wait - a visible waiting line, then the draft opens from the newest local state with a note and the autosave goes on behind it", async () => {
+	for (const scenario of ["moved-on", "timeout"] as const) {
+		const app = read("web/app.js");
+		const idA = "aaaaaaaaaaaa";
+		const store = { source: "---\nname: Draft A\n---\n", files: [{ name: "first.txt", size: 5 }] };
+		const detailC = { id: "c", name: "C", registry: REGISTRY, source: "---\nname: C\ndescription: c\n---\n", fields: { name: "C", description: "c" }, origins: {} };
+		const puts: { files: { name: string; size: number }[]; deliver: () => void }[] = [];
+		let gets = 0;
+		const agentApi = (request: { method: string; path: string; body?: string }) => {
+			if (request.method === "GET" && request.path === agents.DEFAULTS_PATH) return Promise.resolve({ registry: REGISTRY, fields: {}, source: "" });
+			if (request.method === "GET" && request.path === `${agents.DRAFTS_PATH}/${idA}`) { gets += 1; return Promise.resolve({ id: idA, kind: "new", source: store.source, files: store.files, updatedAt: "" }); }
+			if (request.method === "PUT" && request.path === `${agents.DRAFTS_PATH}/${idA}`) { const body = JSON.parse(request.body ?? "{}") as { source: string; files: { name: string; size: number }[] }; return new Promise<void>((resolve) => { puts.push({ files: body.files, deliver: () => { store.source = body.source; store.files = body.files; resolve(); } }); }); }
+			if (request.method === "GET" && request.path === `${agents.AGENTS_PATH}/c`) return Promise.resolve(detailC);
+			if (request.method === "GET" && (request.path === agents.filesPath("c") || request.path === agents.fileTrashPath("c"))) return Promise.resolve([]);
+			throw new Error(`unexpected ${request.method} ${request.path}`);
+		};
+		const timers = new Map<number, () => void>();
+		let handles = 0;
+		const fire = () => { for (const [handle, fn] of [...timers]) { timers.delete(handle); fn(); } };
+		const appTimers = new Map<number, { fn: () => void; ms: number }>();
+		let appHandles = 0;
+		let controller: ReturnType<typeof agents.createDraftSaver> | null = null;
+		const draftAutosave = { touch: (state: unknown) => controller!.touch(state as { draftId: string }), flush: () => controller!.flush(), settle: (id: string) => controller!.settle(id), latest: (id: string) => controller!.latest(id), get pending() { return controller!.pending; }, get idle() { return controller!.idle; } };
+		const status: string[] = [];
+		type Screen = { kind: string; id?: string; draftId: string | null; draftFiles: { name: string; size: number }[]; pendingUploads: unknown[]; body: string };
+		const view = { open: true, view: "editor", editor: null as unknown, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], preview: { status: "loading", fields: null, seq: 0, pending: false }, uploads: new Map(), uploading: new Set(), lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false };
+		const screen = () => view.editor as Screen;
+		const els = { el: { hidden: false }, body: { replaceChildren: () => {} }, toggle: { setAttribute: () => {}, focus: () => {} }, manage: { setAttribute: () => {} }, nav: {}, title: { focus: () => {} } };
+		const fns = appFunctions<{ openDraft: (id: string) => Promise<void>; saveDraft: (state: unknown) => Promise<void>; closeAgents: () => void; showAgentView: (view: string, target: string | null) => Promise<void>; queueNewAgentFiles: (files: File[]) => void }>(
+			app, ["openDraft", "saveDraft", "setDraftStatus", "closeAgents", "showAgentView", "queueNewAgentFiles", "resetPreview"], {
+				agentView: view, agentApi, agentEls: els, t, HTMLElement: class {}, document: { body: {}, contains: () => false, getElementById: () => null }, uiLocale: () => "ko",
+				setTimeout: (fn: () => void, ms: number) => { appHandles += 1; appTimers.set(appHandles, { fn, ms }); return appHandles; }, clearTimeout: (handle: number) => { appTimers.delete(handle); },
+				draftRequest: agents.draftRequest, draftLoadRequest: agents.draftLoadRequest, draftFileList: agents.draftFileList, composeSource: agents.composeSource, queuedUploadRows: agents.queuedUploadRows, editorState: agents.editorState, newDraftId: agents.newDraftId, DEFAULTS_PATH: agents.DEFAULTS_PATH, AGENTS_PATH: agents.AGENTS_PATH, DRAFT_REOPEN_WAIT_MS: agents.DRAFT_REOPEN_WAIT_MS,
+				fileRows: agents.fileRows, fileTrashRows: agents.fileTrashRows, filesPath: agents.filesPath, fileTrashPath: agents.fileTrashPath, uploadQueue: () => [],
+				renderAgentEditor: () => {}, redrawUploadRows: () => {}, showAgentStatus: (text: string, kind = "") => { status.push(`${kind}:${text}`); }, draftAutosave, capabilityPreview: { discard: () => {}, touch: () => {}, flush: () => {} },
+			});
+		controller = agents.createDraftSaver(fns.saveDraft, { delayMs: 1500, setTimer: (fn) => { handles += 1; timers.set(handles, fn); return handles; }, clearTimer: (handle) => { timers.delete(handle as number); } });
+		// Draft A is open; second.txt is picked and its save goes out, held; the dialog closes and the same draft is reopened: the reopen waits, saying so.
+		await fns.openDraft(idA);
+		fns.queueNewAgentFiles([new File(["bbbbbb"], "second.txt")]);
+		fire();
+		expect(puts.map((request) => request.files.map((file) => file.name))).toEqual([["second.txt"]]);
+		fns.closeAgents();
+		view.open = true;
+		const reopening = fns.openDraft(idA);
+		await Promise.resolve();
+		expect([scenario, gets, status.at(-1)]).toEqual([scenario, 1, `:${t("agents.draft.waiting")}`]);
+		if (scenario === "moved-on") {
+			// The user opens agent C's editor and types while the reopen is still waiting: when the save lands, the reopen does nothing.
+			await fns.showAgentView("editor", "c");
+			view.editor = agents.setBody(view.editor as ReturnType<typeof agents.editorState>, "unsaved\n");
+			puts[0]!.deliver();
+			await reopening;
+			expect([screen().kind, screen().id, screen().body, gets, status.some((line) => line.startsWith("warn:"))]).toEqual(["agent", "c", "unsaved\n", 1, false]);
+			continue;
+		}
+		// The save never answers: after the bound the draft opens from the newest state this page holds, with a note; no GET; the autosave goes on behind the stuck request.
+		const bound = [...appTimers.values()];
+		expect(bound.map((timer) => timer.ms)).toEqual([agents.DRAFT_REOPEN_WAIT_MS]);
+		bound[0]!.fn();
+		await reopening;
+		expect([screen().kind, screen().draftId, screen().draftFiles, screen().pendingUploads, gets, status.at(-1)]).toEqual(["new", idA, [{ name: "second.txt", size: 6 }], [], 1, `warn:${t("agents.draft.unsettled")}`]);
+		fns.queueNewAgentFiles([new File(["ccc"], "third.txt")]);
+		fire();
+		expect(puts.length).toBe(1);
+		puts[0]!.deliver();
+		await draftAutosave.idle;
+		expect(puts.map((request) => request.files.map((file) => file.name))).toEqual([["second.txt"], ["third.txt"]]);
+		puts[1]!.deliver();
+		await draftAutosave.idle;
+		expect([draftAutosave.pending, appTimers.size]).toEqual([false, 0]);
 	}
 });
 

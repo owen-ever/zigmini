@@ -384,6 +384,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await settling;
 		strictEqual(saver.pending, false);
 		await saver.settle("nobody");
+		// latest(draftId) is the newest state this page holds for a draft, sent or not; an unknown draft has none (todo 18 fix 4).
+		deepStrictEqual([saver.latest("aaaaaaaaaaaa")?.text, saver.latest("bbbbbbbbbbbb")?.text, saver.latest("nobody")], ["7", "1", null]);
+		saver.touch(A("8"));
+		strictEqual(saver.latest("aaaaaaaaaaaa")?.text, "8");
+		strictEqual(saver.flush(), true);
+		wire[7]!.resolve();
+		await saver.idle;
 		// A sync save never holds a wire: due states go out at once, in order.
 		const sent: string[] = [];
 		const plainTimers: (() => void)[] = [];

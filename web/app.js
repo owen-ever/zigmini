@@ -47,7 +47,7 @@ import { createAppDownload } from "./app-download.js";
 import { setupNotificationSettings } from "./notifications.js";
 import { AUDIT_LINES, auditView, cleanRequest, cleanResultLine, formatBytes, gcView, HOUSEKEEPING_AUDIT_PATH, HOUSEKEEPING_CLEAN_PATH, HOUSEKEEPING_PATH, selectAllState, selectAllTarget } from "./gc.js";
 import {
-	advanceUpload, applyAgentApplied, applyAgentUpdate, capabilities, clearField, cloneRequest, createDraftSaver, createPreviewRequester, DEFAULTS_PATH, DELETE_HINT, deletableFile, deleteEnabled, deleteRequest, discardDraftRequest, downloadable, downloadPath, draftLoadRequest,
+	advanceUpload, applyAgentApplied, applyAgentUpdate, capabilities, clearField, cloneRequest, composeSource, createDraftSaver, createPreviewRequester, DEFAULTS_PATH, DRAFT_REOPEN_WAIT_MS, DELETE_HINT, deletableFile, deleteEnabled, deleteRequest, discardDraftRequest, downloadable, downloadPath, draftLoadRequest,
 	draftFileList, draftRequest, draftRows, DRAFTS_PATH, editorRows, editorState, fileDeleteRequest, fileRestoreRequest, fileTrashLabel, fileTrashPath, fileTrashRows, modifiedLabel, nextUpload, queuedUploadRows, retryUpload, turnEndRefreshes, UPLOAD_MAX_BYTES, uploadRows, uploadsAfterCreate, uploadStateLine,
 	EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileAreas, fileRows, filesPath, headerView, lastDailyLine, mainConversations, newDraftId, PREVIEW_DELAY_MS, previewRequest, previewState, shownConversation, AGENTS_PATH,
 	restoreOutcome, restoreRequest, roleGuideItems, saveErrorLine, saveOutcome, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, TRASH_PATH, trashRows,
@@ -4835,15 +4835,26 @@ async function refreshDrafts(load) {
 /**
  * Reopens a draft from the list (todo 11). What this page still owes that draft lands first - a state due behind its wire
  * included - so the GET answers the latest persisted state and the reopened editor never saves an older file list over a
- * newer one (todo 18 fix 3). settle never drops a due state and resolves once the draft's wire is clear, whatever the answers.
+ * newer one (todo 18 fix 3); the list says it is waiting. The wait is bounded (todo 18 fix 4): a save that never answers
+ * must not block the list, so after DRAFT_REOPEN_WAIT_MS the draft opens from the newest state this page holds, with a
+ * note, and the autosave goes on behind it. A reopen whose navigation token is no longer current (the user opened another
+ * editor, the list or closed the dialog meanwhile) does nothing.
  */
 async function openDraft(id) {
+	const load = agentView.load;
 	try {
-		await draftAutosave.settle(id);
-		const draft = await agentApi(draftLoadRequest(id));
+		showAgentStatus(t("agents.draft.waiting"));
+		let bound = null;
+		const settled = await Promise.race([draftAutosave.settle(id).then(() => true), new Promise((resolve) => { bound = setTimeout(() => resolve(false), DRAFT_REOPEN_WAIT_MS); })]);
+		if (bound !== null) clearTimeout(bound);
+		if (load !== agentView.load) return;
+		const local = settled ? null : draftAutosave.latest(id);
+		const draft = local ? { id, source: composeSource(local), files: local.pendingUploads?.length ? draftFileList(local.pendingUploads) : local.draftFiles ?? [] } : await agentApi(draftLoadRequest(id));
+		if (load !== agentView.load) return;
 		await showAgentView("editor", null, draft);
+		showAgentStatus(local ? t("agents.draft.unsettled") : "", local ? "warn" : "");
 	} catch (error) {
-		showAgentStatus(error.message, "error");
+		if (load === agentView.load) showAgentStatus(error.message, "error");
 	}
 }
 

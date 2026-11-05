@@ -232,6 +232,7 @@ export function editorState(detail: EditorInput | null | undefined, kind?: Edito
 export function packageDefaults(registry: readonly AgentFieldMeta[]): Record<string, unknown>;
 export function editorRows(state: EditorState): EditorRow[];
 export function widgetValue(field: WidgetSpec, input: unknown): { value?: unknown; error?: string };
+export const DRAFT_REOPEN_WAIT_MS: number;
 export const PREVIEW_PATH: string;
 export const PREVIEW_DELAY_MS: number;
 /** The can/cannot box's state (agent-ux todo 12): the merged fields the gateway answered for the editor's current text, or why there are none (`failed`: the request did not bring an answer for that text). */
@@ -270,6 +271,8 @@ export interface DraftSaver<S extends { readonly draftId: string | null } = Edit
 	flush(): boolean;
 	/** Makes the waiting state of that draft due and resolves once its wire is clear (the create request follows). */
 	settle(draftId: string | null): Promise<void>;
+	/** The newest state this page holds for that draft (waiting, due or sent), or null. */
+	latest(draftId: string | null): S | null;
 	/** A state waits for its timer or for its draft's wire. */
 	readonly pending: boolean;
 	/** Resolves once every request on the wire has answered; nothing is dropped. */
