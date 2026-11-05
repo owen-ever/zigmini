@@ -1,0 +1,67 @@
+# agent-ux-ae654616 todo 17 - failing tests before the change (web and src/agent/api.ts as committed in todo 16)
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/agent-web.test.ts test/unit/agent-api.test.ts -t "todo 17|names the area"
+
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-api.test.ts:
+159 | 			["other.txt", "file", "other"], ["outputs", "directory", "outputs"], ["outputs/r.md", "file", "outputs"],
+160 | 			["source", "directory", "source"], ["source/a.txt", "file", "source"],
+161 | 		]);
+162 | 		// agent-ux todo 17: a file row carries its modified time (ISO) for the editor's outputs list; a folder has none.
+163 | 		const timed: { type: string; modifiedAt: string | null }[] = await (await api.handle(request(`/${id}/files`), true)).json();
+164 | 		expect(timed.every((row) => (row.type === "file" ? typeof row.modifiedAt === "string" && !Number.isNaN(Date.parse(row.modifiedAt)) : row.modifiedAt === null))).toBe(true);
+                                                                                                                                                                        ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-api.test.ts:164:163)
+      at async fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-api.guards.ts:57:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-api.test.ts:147:8)
+(fail) the file list names the area of every entry [26.21ms]
+
+test/unit/agent-web.test.ts:
+845 | 	for (const selector of [".pe-file-delete {", ".pe-file-confirm {", ".pe-file-trash {", ".pe-file-trash-row {"]) expect(css).toContain(selector);
+846 | });
+847 | 
+848 | test("agent-ux todo 17: outputs/ and source/ files carry a download link to the todo 2 route with their modified time, an empty outputs/ block tells how to get results, and the open editor reads its files again when that agent's turn ends", () => {
+849 | 	const rows = agents.fileRows([{ path: "outputs/r.md", type: "file", size: 5, area: "outputs", modifiedAt: "2026-11-05T01:02:03.000Z" }, { path: "outputs", type: "directory", size: 0, area: "outputs", modifiedAt: null }, { path: "source/a b.txt", type: "file", size: 1, area: "source" }, { path: "MEMORY.md", type: "file", size: 0, area: "memory", modifiedAt: "2026-11-05T01:02:03.000Z" }]);
+850 | 	expect(rows.map((row) => [row.path, row.modifiedAt])).toEqual([["MEMORY.md", "2026-11-05T01:02:03.000Z"], ["outputs", null], ["outputs/r.md", "2026-11-05T01:02:03.000Z"], ["source/a b.txt", null]]);
+                                                             ^
+error: expect(received).toEqual(expected)
+
+  [
+    [
+      "MEMORY.md",
+-     "2026-11-05T01:02:03.000Z",
++     undefined,
+    ],
+    [
+      "outputs",
+-     null,
++     undefined,
+    ],
+    [
+      "outputs/r.md",
+-     "2026-11-05T01:02:03.000Z",
++     undefined,
+    ],
+    [
+      "source/a b.txt",
+-     null,
++     undefined,
+    ],
+  ]
+
+- Expected  - 4
++ Received  + 4
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-web.test.ts:850:56)
+(fail) agent-ux todo 17: outputs/ and source/ files carry a download link to the todo 2 route with their modified time, an empty outputs/ block tells how to get results, and the open editor reads its files again when that agent's turn ends [0.83ms]
+
+ 0 pass
+ 90 filtered out
+ 2 fail
+ 4 expect() calls
+Ran 2 tests across 2 files. [53.00ms]

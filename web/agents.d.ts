@@ -174,7 +174,7 @@ export interface HeaderView { readonly agent: boolean; readonly agentId: string 
 export interface SpeakerView { readonly agent: boolean; readonly agentId: string | null; readonly name: string; readonly icon: string | null; readonly iconUrl: string | null }
 export interface TrashRow { readonly entry: string; readonly id: string | null; readonly name: string; readonly description: string; readonly icon: string; readonly deletedAt: string | null }
 export type KnowledgeArea = "source" | "outputs" | "notes" | "memory" | "other";
-export interface FileRow { readonly path: string; readonly type: "file" | "directory"; readonly size: number; readonly depth: number; readonly name: string; readonly label: string; readonly source: boolean; readonly area: KnowledgeArea }
+export interface FileRow { readonly path: string; readonly type: "file" | "directory"; readonly size: number; readonly depth: number; readonly name: string; readonly label: string; readonly source: boolean; readonly area: KnowledgeArea; readonly modifiedAt: string | null }
 export interface FileAreas { readonly source: FileRow[]; readonly outputs: FileRow[]; readonly notes: FileRow[] }
 /** A deleted knowledge file as the gateway archives it (agent-ux todo 16). */
 export interface FileTrashRow { readonly entry: string; readonly path: string; readonly name: string; readonly area: KnowledgeArea; readonly size: number; readonly label: string; readonly deletedAt: string | null }
@@ -305,6 +305,10 @@ export function trashRows(entries: unknown): TrashRow[];
 export function fileRows(entries: unknown): FileRow[];
 export function fileAreas(rows: readonly FileRow[]): FileAreas;
 export function deletableFile(row: FileRow): boolean;
+export function downloadable(row: FileRow): boolean;
+export function downloadPath(id: string, path: string): string;
+export function modifiedLabel(modifiedAt: string | null | undefined, locale: string): string;
+export function turnEndRefreshes(editor: { readonly kind: string; readonly id?: string | null; readonly convId?: string | null } | null | undefined, conv: string | null | undefined): boolean;
 export function fileDeleteRequest(id: string, path: string): ApiRequest;
 export function fileTrashPath(id: string): string;
 export function fileRestoreRequest(id: string, entry: string): ApiRequest;

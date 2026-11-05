@@ -795,12 +795,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pe-file-trash-list { margin-bottom: 6px; }
 .pe-file-trash-row { gap: 8px; }
 .pe-file-trash-row .text-btn { flex: none; padding: 2px 8px; font-size: 12px; }
+/* agent-ux todo 17: the modified time of a file (12px muted, tabular) and the 내려받기 link drawn as the compact .text-btn. */
+.pe-file-time { flex: none; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pe-file-download { flex: none; display: inline-flex; align-items: center; padding: 2px 8px; font-size: 12px; text-decoration: none; }
+.pe-file-download:hover { text-decoration: none; }
 @media (max-width: 640px) {
 	.pe-upload-hint { display: none; }
 	.pe-upload-pick { flex: 1 1 100%; min-height: 44px; }
 	.pe-upload-retry { min-height: 44px; }
 	.pe-file { flex-wrap: wrap; }
-	.pe-file-delete, .pe-file-trash-row .text-btn { min-height: 44px; }
+	.pe-file-delete, .pe-file-download, .pe-file-trash-row .text-btn { min-height: 44px; }
 }
 
 /* Bug 90: the page-drawn tooltip (web/tooltip.js). */

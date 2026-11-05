@@ -1,0 +1,15 @@
+# agent-ux-ae654616 todo 17 - tests after the change
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/agent-web.test.ts test/unit/web-i18n-c.test.ts test/unit/agent-api.test.ts
+
+test/unit/web-i18n-c.test.ts:
+test/unit/agent-api.test.ts:
+(pass) the file list names the area of every entry [8.65ms]
+test/unit/agent-web.test.ts:
+(pass) knowledge file rows sort by path, label folders and sizes, and mark the source/ tree [0.14ms]
+(pass) agent-ux todo 17: outputs/ and source/ files carry a download link to the todo 2 route with their modified time, an empty outputs/ block tells how to get results, and the open editor reads its files again when that agent's turn ends [1.03ms]
+ 106 pass
+ 0 fail
+Ran 106 tests across 3 files. [440.00ms]
+
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bunx tsc --noEmit -p .
+# no output (clean)

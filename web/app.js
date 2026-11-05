@@ -47,8 +47,8 @@ import { createAppDownload } from "./app-download.js";
 import { setupNotificationSettings } from "./notifications.js";
 import { AUDIT_LINES, auditView, cleanRequest, cleanResultLine, formatBytes, gcView, HOUSEKEEPING_AUDIT_PATH, HOUSEKEEPING_CLEAN_PATH, HOUSEKEEPING_PATH, selectAllState, selectAllTarget } from "./gc.js";
 import {
-	advanceUpload, applyAgentApplied, applyAgentUpdate, capabilities, clearField, cloneRequest, createDraftAutosave, DEFAULTS_PATH, DELETE_HINT, deletableFile, deleteEnabled, deleteRequest, discardDraftRequest, draftLoadRequest,
-	draftRequest, draftRows, DRAFTS_PATH, editorRows, editorState, fileDeleteRequest, fileRestoreRequest, fileTrashLabel, fileTrashPath, fileTrashRows, nextUpload, retryUpload, UPLOAD_MAX_BYTES, uploadRows, uploadStateLine,
+	advanceUpload, applyAgentApplied, applyAgentUpdate, capabilities, clearField, cloneRequest, createDraftAutosave, DEFAULTS_PATH, DELETE_HINT, deletableFile, deleteEnabled, deleteRequest, discardDraftRequest, downloadable, downloadPath, draftLoadRequest,
+	draftRequest, draftRows, DRAFTS_PATH, editorRows, editorState, fileDeleteRequest, fileRestoreRequest, fileTrashLabel, fileTrashPath, fileTrashRows, modifiedLabel, nextUpload, retryUpload, turnEndRefreshes, UPLOAD_MAX_BYTES, uploadRows, uploadStateLine,
 	effectiveFields, EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileAreas, fileRows, filesPath, headerView, lastDailyLine, mainConversations, newDraftId, shownConversation, AGENTS_PATH,
 	restoreOutcome, restoreRequest, roleGuideItems, saveErrorLine, saveOutcome, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, TRASH_PATH, trashRows,
 	unchangedSource, uploadedLine, validateEditor, widgetValue,
@@ -1571,6 +1571,8 @@ function onServerEvent(e, generation, statusGeneration) {
 			state.running.delete(e.conv);
 			renderInterrupt();
 			renderAgentGroup();
+			// An open editor of this conversation's agent reads its files again: the outputs the answer wrote (agent-ux todo 17).
+			if (turnEndRefreshes(agentView.editor, e.conv)) void refreshKnowledgeAfterTurn(agentView.editor.id);
 			// A report-only turn names its published message (report_event_seq); user turns keep the last answer.
 			const speech = e.conv === state.current ? speechTextForTurn(e.data, tts.lastText.get(e.conv), (seq) => tts.finals.get(`${e.conv}/${seq}`)) : null;
 			if (tts.enabled && speech) speakSummary(speech);
@@ -5450,6 +5452,48 @@ async function refreshKnowledge(id) {
 	agentView.fileTrash = fileTrashRows(trash);
 }
 
+/** After that agent's turn ended (todo 17): the lists and the last daily note date are read again and the section redrawn; a failure leaves it as it was. */
+async function refreshKnowledgeAfterTurn(id) {
+	try {
+		const detail = await agentApi({ method: "GET", path: `${AGENTS_PATH}/${encodeURIComponent(id)}` });
+		await refreshKnowledge(id);
+		if (agentView.editor?.id !== id) return;
+		agentView.lastDaily = typeof detail.lastDaily === "string" ? detail.lastDaily : null;
+		redrawAgentFiles(id);
+	} catch (error) {
+		console.warn("agent files refresh:", error);
+	}
+}
+
+/**
+ * 내려받기 (todo 17): the file is fetched first so a refusal (a file deleted meanwhile, 404) becomes a sentence and a fresh
+ * list instead of a saved error body; a good answer is saved through a blob link with the file's own name.
+ */
+async function downloadKnowledgeFile(id, file) {
+	let res;
+	try {
+		res = await fetch(downloadPath(id, file.path));
+	} catch (error) {
+		showAgentStatus(t("agents.file.download.failed", { name: file.name, reason: error instanceof Error ? error.message : String(error) }), "error");
+		return;
+	}
+	if (!res.ok) {
+		const body = await res.json().catch(() => null);
+		showAgentStatus(t("agents.file.download.failed", { name: file.name, reason: errorLine(body, res.status) }), "error");
+		await refreshKnowledge(id).catch(() => {});
+		if (agentView.editor?.id === id) redrawAgentFiles(id);
+		return;
+	}
+	const url = URL.createObjectURL(await res.blob());
+	const link = document.createElement("a");
+	link.href = url;
+	link.download = file.name;
+	document.body.append(link);
+	link.click();
+	link.remove();
+	URL.revokeObjectURL(url);
+}
+
 function trashIcon() {
 	const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
 	svg.setAttribute("viewBox", "0 0 16 16");
@@ -5483,7 +5527,8 @@ function renderFileArea(area, path, rows, id) {
 	if (rows.length === 0) {
 		const empty = document.createElement("li");
 		empty.className = "pe-empty";
-		empty.textContent = t("agents.files.none");
+		// An empty 결과물 block says how results get there (todo 17).
+		empty.textContent = area === "outputs" ? t("agents.outputs.empty") : t("agents.files.none");
 		list.append(empty);
 	}
 	for (const file of rows) {
@@ -5492,7 +5537,24 @@ function renderFileArea(area, path, rows, id) {
 		li.dataset.path = file.path;
 		const name = peSpan(`pe-file-name ${file.type}`, `${"\u00a0\u00a0".repeat(file.depth)}${file.type === "directory" ? `${file.name}/` : file.name}`);
 		name.title = file.path;
-		li.append(name, peSpan("pe-file-size", file.label));
+		li.append(name);
+		const modified = modifiedLabel(file.modifiedAt, uiLocale());
+		if (modified) li.append(peSpan("pe-file-time", modified));
+		li.append(peSpan("pe-file-size", file.label));
+		if (downloadable(file)) {
+			const link = document.createElement("a");
+			link.className = "text-btn pe-file-download";
+			link.href = downloadPath(id, file.path);
+			link.download = file.name;
+			link.textContent = t("agents.file.download");
+			link.dataset.act = "download-file";
+			link.setAttribute("aria-label", t("agents.file.download.label", { name: file.name }));
+			link.addEventListener("click", (ev) => {
+				ev.preventDefault();
+				void downloadKnowledgeFile(id, file);
+			});
+			li.append(link);
+		}
 		if (deletableFile(file)) {
 			const remove = peButton(t("agents.file.delete"), () => {
 				agentView.fileConfirm = agentView.fileConfirm === file.path ? null : file.path;

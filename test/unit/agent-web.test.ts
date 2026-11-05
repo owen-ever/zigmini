@@ -676,7 +676,7 @@ test("knowledge file rows sort by path, label folders and sizes, and mark the so
 	const rows = agents.fileRows([{ path: "source/resume.md", type: "file", size: 1200 }, { path: "source", type: "directory", size: 0 }, { path: "MEMORY.md", type: "file", size: 0 }, { path: "notes/daily", type: "directory", size: 0 }]);
 	expect(rows.map((r) => r.path)).toEqual(["MEMORY.md", "notes/daily", "source", "source/resume.md"]);
 	// agent-ux todo 15: every row carries its area (the gateway's field, or the path when an older gateway omits it).
-	expect(rows[3]).toEqual({ path: "source/resume.md", type: "file", size: 1200, depth: 1, name: "resume.md", label: "1.2KB", source: true, area: "source" });
+	expect(rows[3]).toEqual({ path: "source/resume.md", type: "file", size: 1200, depth: 1, name: "resume.md", label: "1.2KB", source: true, area: "source", modifiedAt: null });
 	expect(rows[1]).toMatchObject({ type: "directory", label: "폴더", depth: 1, source: false, area: "notes" });
 	expect(rows[0]!.area).toBe("memory");
 	expect(agents.fileRows(undefined)).toEqual([]);
@@ -843,6 +843,44 @@ test("agent-ux todo 16: only source/ and outputs/ files can be deleted (into the
 	expect(app).not.toMatch(/agents\.file\.replace|pe-file-replace/);
 	const css = read("web/style.css");
 	for (const selector of [".pe-file-delete {", ".pe-file-confirm {", ".pe-file-trash {", ".pe-file-trash-row {"]) expect(css).toContain(selector);
+});
+
+test("agent-ux todo 17: outputs/ and source/ files carry a download link to the todo 2 route with their modified time, an empty outputs/ block tells how to get results, and the open editor reads its files again when that agent's turn ends", () => {
+	const rows = agents.fileRows([{ path: "outputs/r.md", type: "file", size: 5, area: "outputs", modifiedAt: "2026-11-05T01:02:03.000Z" }, { path: "outputs", type: "directory", size: 0, area: "outputs", modifiedAt: null }, { path: "source/a b.txt", type: "file", size: 1, area: "source" }, { path: "MEMORY.md", type: "file", size: 0, area: "memory", modifiedAt: "2026-11-05T01:02:03.000Z" }]);
+	expect(rows.map((row) => [row.path, row.modifiedAt])).toEqual([["MEMORY.md", "2026-11-05T01:02:03.000Z"], ["outputs", null], ["outputs/r.md", "2026-11-05T01:02:03.000Z"], ["source/a b.txt", null]]);
+	expect(rows.map((row) => agents.downloadable(row))).toEqual([false, false, true, true]);
+	expect(agents.downloadPath("abcdef01", "source/a b.txt")).toBe("/api/agents/abcdef01/files/download?path=source%2Fa%20b.txt");
+	expect(agents.modifiedLabel("2026-11-05T01:02:03.000Z", "en-US")).toMatch(/2026|11\/5|Nov/);
+	expect(agents.modifiedLabel(null, "ko-KR")).toBe("");
+	expect(agents.modifiedLabel("not a date", "ko-KR")).toBe("");
+	const editor = { kind: "agent", id: "abcdef01", convId: "c1" };
+	expect(agents.turnEndRefreshes(editor, "c1")).toBe(true);
+	expect(agents.turnEndRefreshes(editor, "c2")).toBe(false);
+	expect(agents.turnEndRefreshes({ kind: "new", id: null, convId: null }, "c1")).toBe(false);
+	expect(agents.turnEndRefreshes(null, "c1")).toBe(false);
+	expect(agents.turnEndRefreshes({ kind: "agent", id: "abcdef01", convId: null }, null)).toBe(false);
+	for (const key of ["agents.file.download", "agents.file.download.label", "agents.file.download.failed", "agents.outputs.empty"]) {
+		for (const language of ["ko", "en"] as const) expect(typeof agentStrings[language][key], `${language}:${key}`).toBe("string");
+	}
+	expect(agentStrings.ko["agents.outputs.empty"]).toBe("에이전트가 만든 결과물이 여기에 보입니다. 에이전트에게 '결과를 outputs에 저장해 줘'라고 말하세요.");
+	expect(agentStrings.ko["agents.file.download"]).toBe("내려받기");
+	// app.js: the link (download attribute, fetch-backed so a refusal becomes a sentence), the time span, the outputs sentence, and the refresh hook on the live turn.completed of that conversation.
+	const app = read("web/app.js");
+	const area = appFunction(app, "renderFileArea");
+	expect(area).toContain("if (downloadable(file))");
+	expect(area).toContain("link.href = downloadPath(id, file.path);");
+	expect(area).toContain("link.download = file.name;");
+	expect(area).toContain('"text-btn pe-file-download"');
+	expect(area).toContain("modifiedLabel(file.modifiedAt, uiLocale())");
+	expect(area).toContain('area === "outputs" ? t("agents.outputs.empty") : t("agents.files.none")');
+	const download = appFunction(app, "downloadKnowledgeFile");
+	expect(download).toContain("URL.createObjectURL(");
+	expect(download).toContain('t("agents.file.download.failed"');
+	expect(appFunction(app, "onServerEvent")).toContain("if (turnEndRefreshes(agentView.editor, e.conv)) void refreshKnowledgeAfterTurn(agentView.editor.id);");
+	expect(appFunction(app, "refreshKnowledgeAfterTurn")).toContain("await refreshKnowledge(id);");
+	expect(appFunction(app, "refreshKnowledgeAfterTurn")).toContain("agentView.lastDaily = ");
+	const css = read("web/style.css");
+	for (const selector of [".pe-file-download {", ".pe-file-time {"]) expect(css).toContain(selector);
 });
 
 test("the gateway's command list for an agent conversation drops skills outside the allowlist and keeps the rest", () => {

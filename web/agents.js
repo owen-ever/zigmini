@@ -1175,8 +1175,29 @@ export function fileRows(entries) {
 		depth: e.path.split("/").length - 1, name: e.path.slice(e.path.lastIndexOf("/") + 1),
 		label: e.type === "directory" ? t("agents.file.folder") : formatBytes(typeof e.size === "number" ? e.size : null),
 		source: e.path === "source" || e.path.startsWith("source/"), area: knowledgeArea(e.path, e.area),
+		modifiedAt: typeof e.modifiedAt === "string" ? e.modifiedAt : null,
 	}));
 	return rows.sort((a, b) => a.path.localeCompare(b.path, "ko"));
+}
+
+/** A source/ or outputs/ file can be downloaded (agent-ux todo 17); the gateway serves the todo 2 download route for them. */
+export function downloadable(row) {
+	return row.type === "file" && (row.area === "source" || row.area === "outputs");
+}
+
+export function downloadPath(id, path) {
+	return `${filesPath(id)}/download?path=${encodeURIComponent(path)}`;
+}
+
+/** A file's modified time in the UI locale, or nothing when the gateway sent none. */
+export function modifiedLabel(modifiedAt, locale) {
+	const ms = typeof modifiedAt === "string" ? Date.parse(modifiedAt) : Number.NaN;
+	return Number.isNaN(ms) ? "" : new Date(ms).toLocaleString(locale, { dateStyle: "short", timeStyle: "short" });
+}
+
+/** Whether an ended turn belongs to the agent whose editor is open, so its files (the outputs the answer wrote) are read again. */
+export function turnEndRefreshes(editor, conv) {
+	return editor?.kind === "agent" && typeof editor.convId === "string" && editor.convId === conv;
 }
 
 /**

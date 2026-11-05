@@ -1,0 +1,283 @@
+{
+  "task": "agent-ux-ae654616 todo 17 screen QA",
+  "engine": "Aside CLI repl (browser order 1)",
+  "theme": "dark (the web app's only theme)",
+  "widths": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "pass": true,
+  "steps": [
+    {
+      "name": "t17-desktop-1440-ko",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "the outputs row shows its modified time and a 내려받기 link (text-btn anchor, download attribute, the todo 2 route)",
+          "pass": true,
+          "detail": {
+            "time": "26. 11. 5. 오후 4:06",
+            "link": {
+              "tag": "A",
+              "cls": "text-btn pe-file-download",
+              "text": "내려받기",
+              "href": "/api/agents/d98915cf/files/download?path=outputs%2Fsummary.md",
+              "download": "summary.md",
+              "label": "summary.md 내려받기"
+            }
+          }
+        },
+        {
+          "name": "a source/ row has the link too; MEMORY.md and folders have none (a folder also has no time)",
+          "pass": true,
+          "detail": {
+            "src": {
+              "time": "26. 11. 5. 오후 4:06",
+              "link": {
+                "tag": "A",
+                "cls": "text-btn pe-file-download",
+                "text": "내려받기",
+                "href": "/api/agents/d98915cf/files/download?path=source%2Fa.txt",
+                "download": "a.txt",
+                "label": "a.txt 내려받기"
+              }
+            },
+            "mem": {
+              "time": "26. 11. 5. 오후 4:06",
+              "link": null
+            },
+            "folder": {
+              "time": null,
+              "link": null
+            }
+          }
+        },
+        {
+          "name": "download stub installed in this tab (blob links are recorded, never saved)",
+          "pass": true
+        },
+        {
+          "name": "내려받기 saves the file under its own name with the whole content (10 bytes)",
+          "pass": true,
+          "detail": {
+            "download": "summary.md",
+            "size": 10
+          }
+        },
+        {
+          "name": "the route answers 200 with the attachment header and the file body",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "disposition": "attachment; filename*=UTF-8''summary.md",
+            "body": "# summary\n"
+          }
+        },
+        {
+          "name": "the file was deleted behind the editor (API 200) while the row is still drawn",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "body": {
+              "entry": "2026-11-05T07:06:36.196Z-outputs%2Fsummary.md"
+            }
+          }
+        },
+        {
+          "name": "a missing file: summary.md을(를) 내려받지 못했습니다: 파일을 찾지 못했습니다, and the list no longer shows it",
+          "pass": true,
+          "detail": {
+            "text": "summary.md을(를) 내려받지 못했습니다: 파일을 찾지 못했습니다",
+            "cls": "agents-status error"
+          }
+        },
+        {
+          "name": "the empty 결과물 block tells how results get there",
+          "pass": true
+        },
+        {
+          "name": "restored through the API for the next steps",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "body": {
+              "path": "outputs/summary.md"
+            }
+          }
+        },
+        {
+          "name": "an agent without outputs shows the sentence under 결과물",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "task-17-desktop-1440-outputs.png",
+        "task-17-desktop-1440-download-missing.png",
+        "task-17-desktop-1440-outputs-empty.png"
+      ],
+      "error": null,
+      "ms": 3587
+    },
+    {
+      "name": "t17-desktop-1440-en",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to English",
+          "pass": true
+        },
+        {
+          "name": "English Download link with its label",
+          "pass": true,
+          "detail": {
+            "time": "11/5/26, 4:06 PM",
+            "link": {
+              "tag": "A",
+              "cls": "text-btn pe-file-download",
+              "text": "Download",
+              "href": "/api/agents/d98915cf/files/download?path=outputs%2Fsummary.md",
+              "download": "summary.md",
+              "label": "Download summary.md"
+            }
+          }
+        },
+        {
+          "name": "ui language switched back to Korean",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "task-17-desktop-1440-en.png"
+      ],
+      "error": null,
+      "ms": 1878
+    },
+    {
+      "name": "t17-mobile-390-ko",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844
+            ],
+            "viewport": "set",
+            "size": [
+              390,
+              844
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "phone: the 내려받기 link is 44px tall inside the width, no overflow",
+          "pass": true,
+          "detail": {
+            "height": 44,
+            "right": 304.234375,
+            "viewport": 390,
+            "overflow": false
+          }
+        }
+      ],
+      "shots": [
+        "task-17-mobile-390-outputs.png"
+      ],
+      "error": null,
+      "ms": 1496
+    },
+    {
+      "name": "t17-desktop-1440-turn-refresh",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "before the turn the outputs list has summary.md only",
+          "pass": true
+        },
+        {
+          "name": "when that agent's turn ends the open editor reads its files again and lists the new output",
+          "pass": true,
+          "detail": [
+            "outputs/after-turn.md",
+            "outputs/summary.md"
+          ]
+        },
+        {
+          "name": "the editor stayed open through the refresh",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "task-17-desktop-1440-turn-refresh.png"
+      ],
+      "error": null,
+      "ms": 2236
+    }
+  ],
+  "at": "2026-11-05T07:06:43.015Z"
+}
