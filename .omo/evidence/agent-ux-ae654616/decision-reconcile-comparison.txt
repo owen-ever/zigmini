@@ -1,0 +1,119 @@
+CONFIRMED: decision-reconcile isolated comparison
+Original suite failure: test/unit/decision-reconcile.test.ts:43, expected mean <100 ms; observed 102.3538473333333 ms.
+Original file result: 8 pass, 1 fail.
+Base 15cabaaa repeated alone three times; branch d2c14363 repeated alone three times.
+Base run 1: exit=0; 9 pass; 0 fail; DISCONNECT_SAMPLE=151.5ms; RECONCILE_SAMPLE=31.6ms; total=714ms.
+Base run 2: exit=0; 9 pass; 0 fail; DISCONNECT_SAMPLE=153.5ms; RECONCILE_SAMPLE=33.6ms; total=754ms.
+Base run 3: exit=0; 9 pass; 0 fail; DISCONNECT_SAMPLE=157.4ms; RECONCILE_SAMPLE=33.6ms; total=758ms.
+Branch run 1: exit=0; 9 pass; 0 fail; DISCONNECT_SAMPLE=154.4ms; RECONCILE_SAMPLE=32.3ms; total=741ms.
+Branch run 2: exit=0; 9 pass; 0 fail; DISCONNECT_SAMPLE=149.9ms; RECONCILE_SAMPLE=31.3ms; total=723ms.
+Branch run 3: exit=0; 9 pass; 0 fail; DISCONNECT_SAMPLE=151.0ms; RECONCILE_SAMPLE=31.7ms; total=713ms.
+CONFIRMED: git diff 15cabaaa HEAD -- test/unit/decision-reconcile.test.ts test/unit/decision-reconcile.guards.ts src/decisions.ts src/work.ts is empty. src/store.ts adds only setConversationAgent(), not called by this measurement.
+GUESS: original failure was host-load timing noise, not a reproduced new regression. No baseline failure was reproduced; this does not prove a pre-existing failure.
+Command for each run: cd <integration-worktree>; env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun run heavy test -- sh -c 'cd <base-or-branch>; bun test test/unit/decision-reconcile.test.ts'
+Remaining raw run outputs:
+base
+$ bun host/heavy-slot.ts run test -- sh -c "cd \"/tmp/zgw-agent-ux-base-15cabaaa-verify\" && bun test test/unit/decision-reconcile.test.ts"
+bun test v1.4.2 (744846f84)
+
+test/unit/decision-reconcile.test.ts:
+✓ guard (unmutated): a disconnect gives every decision and work the same state as the old observe-then-refresh-per-work sequence [33.41ms]
+✓ guard (unmutated): one disconnect refreshes decisions once and announces each affected work once with its unknown status [10.65ms]
+✓ guard (unmutated): a disconnect with no active work refreshes nothing and announces nothing [5.97ms]
+✓ guard (unmutated): a disconnect announces a work by its state alone and a not-started work by an unknown latest command alone [7.02ms]
+✓ guard (unmutated): a disconnect marks a sending command unknown and announces its finished work [6.16ms]
+✓ guard (unmutated): a work report reconciles native permission receipts of that work only [6.81ms]
+✓ guard (unmutated): the store-wide reconcile delivers every due receipt once and leaves the rest untouched [9.86ms]
+DISCONNECT_SAMPLE works=200 decisions=400 ms=153.5 refreshes=1
+✓ bug 113: an OMO disconnect with 200 active works and 400 decisions stays far below the event-loop stall it used to cause [323.97ms]
+RECONCILE_SAMPLE works=200 decisions=400 ms=33.6
+✓ bug 113: one store-wide receipt reconcile over 200 works and 400 decisions reads the decisions a bounded number of times [334.31ms]
+
+ 9 pass
+ 0 fail
+ 3 expect() calls
+Ran 9 tests across 1 file. [754.00ms]
+base
+$ bun host/heavy-slot.ts run test -- sh -c "cd \"/tmp/zgw-agent-ux-base-15cabaaa-verify\" && bun test test/unit/decision-reconcile.test.ts"
+bun test v1.4.2 (744846f84)
+
+test/unit/decision-reconcile.test.ts:
+✓ guard (unmutated): a disconnect gives every decision and work the same state as the old observe-then-refresh-per-work sequence [31.35ms]
+✓ guard (unmutated): one disconnect refreshes decisions once and announces each affected work once with its unknown status [11.76ms]
+✓ guard (unmutated): a disconnect with no active work refreshes nothing and announces nothing [6.14ms]
+✓ guard (unmutated): a disconnect announces a work by its state alone and a not-started work by an unknown latest command alone [7.73ms]
+✓ guard (unmutated): a disconnect marks a sending command unknown and announces its finished work [7.20ms]
+✓ guard (unmutated): a work report reconciles native permission receipts of that work only [7.46ms]
+✓ guard (unmutated): the store-wide reconcile delivers every due receipt once and leaves the rest untouched [10.77ms]
+DISCONNECT_SAMPLE works=200 decisions=400 ms=157.4 refreshes=1
+✓ bug 113: an OMO disconnect with 200 active works and 400 decisions stays far below the event-loop stall it used to cause [343.41ms]
+RECONCILE_SAMPLE works=200 decisions=400 ms=33.6
+✓ bug 113: one store-wide receipt reconcile over 200 works and 400 decisions reads the decisions a bounded number of times [315.45ms]
+
+ 9 pass
+ 0 fail
+ 3 expect() calls
+Ran 9 tests across 1 file. [758.00ms]
+branch
+$ bun host/heavy-slot.ts run test -- sh -c "cd \"~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int\" && bun test test/unit/decision-reconcile.test.ts"
+bun test v1.4.2 (744846f84)
+
+test/unit/decision-reconcile.test.ts:
+✓ guard (unmutated): a disconnect gives every decision and work the same state as the old observe-then-refresh-per-work sequence [33.72ms]
+✓ guard (unmutated): one disconnect refreshes decisions once and announces each affected work once with its unknown status [12.17ms]
+✓ guard (unmutated): a disconnect with no active work refreshes nothing and announces nothing [6.11ms]
+✓ guard (unmutated): a disconnect announces a work by its state alone and a not-started work by an unknown latest command alone [7.00ms]
+✓ guard (unmutated): a disconnect marks a sending command unknown and announces its finished work [6.64ms]
+✓ guard (unmutated): a work report reconciles native permission receipts of that work only [7.21ms]
+✓ guard (unmutated): the store-wide reconcile delivers every due receipt once and leaves the rest untouched [9.91ms]
+DISCONNECT_SAMPLE works=200 decisions=400 ms=154.4 refreshes=1
+✓ bug 113: an OMO disconnect with 200 active works and 400 decisions stays far below the event-loop stall it used to cause [333.24ms]
+RECONCILE_SAMPLE works=200 decisions=400 ms=32.3
+✓ bug 113: one store-wide receipt reconcile over 200 works and 400 decisions reads the decisions a bounded number of times [307.76ms]
+
+ 9 pass
+ 0 fail
+ 3 expect() calls
+Ran 9 tests across 1 file. [741.00ms]
+branch
+$ bun host/heavy-slot.ts run test -- sh -c "cd \"~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int\" && bun test test/unit/decision-reconcile.test.ts"
+bun test v1.4.2 (744846f84)
+
+test/unit/decision-reconcile.test.ts:
+✓ guard (unmutated): a disconnect gives every decision and work the same state as the old observe-then-refresh-per-work sequence [29.89ms]
+✓ guard (unmutated): one disconnect refreshes decisions once and announces each affected work once with its unknown status [11.99ms]
+✓ guard (unmutated): a disconnect with no active work refreshes nothing and announces nothing [5.99ms]
+✓ guard (unmutated): a disconnect announces a work by its state alone and a not-started work by an unknown latest command alone [6.35ms]
+✓ guard (unmutated): a disconnect marks a sending command unknown and announces its finished work [5.87ms]
+✓ guard (unmutated): a work report reconciles native permission receipts of that work only [7.27ms]
+✓ guard (unmutated): the store-wide reconcile delivers every due receipt once and leaves the rest untouched [10.50ms]
+DISCONNECT_SAMPLE works=200 decisions=400 ms=149.9 refreshes=1
+✓ bug 113: an OMO disconnect with 200 active works and 400 decisions stays far below the event-loop stall it used to cause [328.16ms]
+RECONCILE_SAMPLE works=200 decisions=400 ms=31.3
+✓ bug 113: one store-wide receipt reconcile over 200 works and 400 decisions reads the decisions a bounded number of times [301.00ms]
+
+ 9 pass
+ 0 fail
+ 3 expect() calls
+Ran 9 tests across 1 file. [723.00ms]
+branch
+$ bun host/heavy-slot.ts run test -- sh -c "cd \"~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int\" && bun test test/unit/decision-reconcile.test.ts"
+bun test v1.4.2 (744846f84)
+
+test/unit/decision-reconcile.test.ts:
+✓ guard (unmutated): a disconnect gives every decision and work the same state as the old observe-then-refresh-per-work sequence [27.79ms]
+✓ guard (unmutated): one disconnect refreshes decisions once and announces each affected work once with its unknown status [11.60ms]
+✓ guard (unmutated): a disconnect with no active work refreshes nothing and announces nothing [5.86ms]
+✓ guard (unmutated): a disconnect announces a work by its state alone and a not-started work by an unknown latest command alone [6.92ms]
+✓ guard (unmutated): a disconnect marks a sending command unknown and announces its finished work [5.66ms]
+✓ guard (unmutated): a work report reconciles native permission receipts of that work only [6.72ms]
+✓ guard (unmutated): the store-wide reconcile delivers every due receipt once and leaves the rest untouched [9.55ms]
+DISCONNECT_SAMPLE works=200 decisions=400 ms=151.0 refreshes=1
+✓ bug 113: an OMO disconnect with 200 active works and 400 decisions stays far below the event-loop stall it used to cause [329.77ms]
+RECONCILE_SAMPLE works=200 decisions=400 ms=31.7
+✓ bug 113: one store-wide receipt reconcile over 200 works and 400 decisions reads the decisions a bounded number of times [293.81ms]
+
+ 9 pass
+ 0 fail
+ 3 expect() calls
+Ran 9 tests across 1 file. [713.00ms]
