@@ -49,9 +49,9 @@ import { AUDIT_LINES, auditView, cleanRequest, cleanResultLine, formatBytes, gcV
 import {
 	advanceUpload, applyAgentApplied, applyAgentUpdate, capabilities, clearField, cloneRequest, createDraftAutosave, DEFAULTS_PATH, DELETE_HINT, deleteEnabled, deleteRequest, discardDraftRequest, draftLoadRequest,
 	draftRequest, draftRows, DRAFTS_PATH, editorRows, editorState, nextUpload, retryUpload, UPLOAD_MAX_BYTES, uploadRows, uploadStateLine,
-	effectiveFields, EMPTY_FILES_LINE, EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileRows, filesPath, headerView, mainConversations, newDraftId, shownConversation, AGENTS_PATH,
+	effectiveFields, EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileAreas, fileRows, filesPath, headerView, lastDailyLine, mainConversations, newDraftId, shownConversation, AGENTS_PATH,
 	restoreOutcome, restoreRequest, roleGuideItems, saveErrorLine, saveOutcome, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, TRASH_PATH, trashRows,
-	unchangedSource, validateEditor, widgetValue,
+	unchangedSource, uploadedLine, validateEditor, widgetValue,
 } from "./agents.js";
 import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
 import { canRestoreHeld, completeDetail, createAllowedValues, createSecurityBaseline, createSecurityInbox, repoAllowed, repoScopeBlock } from "./security-inbox.js";
@@ -4674,8 +4674,9 @@ const agentEls = {
 	toggle: $("toggle-agents"), el: $("agents"), close: $("agents-close"), title: $("agents-title"), status: $("agents-status"), body: $("agents-body"),
 	nav: { list: $("agents-nav-list"), defaults: $("agents-nav-defaults"), trash: $("agents-nav-trash") },
 };
-// `uploads` is the queue of the files picked for the open editor's source/ folder (agent-ux todo 14), `uploading` whether its runner is active.
-const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], uploads: [], uploading: false };
+// `uploads` is the queue of the files picked for the open editor's source/ folder (agent-ux todo 14), `uploading` whether its runner
+// is active; `lastDaily` is the open agent's newest daily note date from its detail (todo 15).
+const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], uploads: [], uploading: false, lastDaily: null };
 // The create screen's autosave (todo 11): one PUT per quiet period with the latest editor state, one request on the wire at a time.
 const draftAutosave = createDraftAutosave(saveDraft);
 
@@ -4989,6 +4990,7 @@ async function showAgentView(view, target = null, draft = null) {
 			agentView.editor = { ...editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId(), defaultsSource: defaults.source }, "new"), draftFiles: Array.isArray(draft?.files) ? draft.files : [] };
 			agentView.files = [];
 			agentView.uploads = [];
+			agentView.lastDaily = null;
 		} else {
 			const [detail, defaults] = await Promise.all([agentApi({ method: "GET", path: `${AGENTS_PATH}/${encodeURIComponent(target)}` }), agentApi({ method: "GET", path: DEFAULTS_PATH })]);
 			const files = await agentApi({ method: "GET", path: filesPath(target) }).catch(() => []);
@@ -4996,6 +4998,7 @@ async function showAgentView(view, target = null, draft = null) {
 			agentView.editor = editorState({ ...detail, defaultsSource: defaults.source }, "agent");
 			agentView.files = fileRows(files);
 			agentView.uploads = [];
+			agentView.lastDaily = typeof detail.lastDaily === "string" ? detail.lastDaily : null;
 		}
 	} catch (error) {
 		if (load === agentView.load) showAgentStatus(error.message, "error");
@@ -5405,28 +5408,61 @@ function renderRoleGuide(open) {
 	return guide;
 }
 
+/**
+ * The knowledge file section (agent-ux todo 15): three blocks, each headed by its name and its knowledge/ path - 올린 자료
+ * (the upload zone and the source/ files), 결과물 (outputs/) and 기록 (MEMORY.md and notes/, read-only, with the newest daily
+ * note date). Uploads apply at once; the note says so.
+ */
 function renderAgentFiles(id) {
 	const section = peSection(t("agents.files"), t("agents.files.note"));
+	const areas = fileAreas(agentView.files);
+	const blocks = document.createElement("div");
+	blocks.className = "pe-areas";
+	blocks.id = "pe-files";
+	const source = renderFileArea("source", "knowledge/source/", areas.source);
+	source.insertBefore(renderUploadZone({ id: "pe-source-upload", label: t("agents.sourceFile.label"), rows: agentView.uploads, onFiles: (files) => void uploadAgentSources(id, files), onRetry: (key) => retryAgentUpload(id, key) }), source.lastElementChild);
+	const notes = renderFileArea("notes", "notes/, MEMORY.md", areas.notes);
+	const daily = document.createElement("p");
+	daily.className = "pe-last-daily";
+	daily.id = "pe-last-daily";
+	daily.append(peSpan("", lastDailyLine(agentView.lastDaily)), infoTipButton(t("agents.lastDaily.tip")));
+	notes.append(daily);
+	blocks.append(source, renderFileArea("outputs", "knowledge/outputs/", areas.outputs), notes);
+	section.append(blocks);
+	return section;
+}
+
+/** One block of the file section: the area's name, its path as a code tag, the info tooltip with the detail, and its rows. */
+function renderFileArea(area, path, rows) {
+	const block = document.createElement("div");
+	block.className = `pe-area pe-area-${area}`;
+	block.id = `pe-area-${area}`;
+	const head = document.createElement("div");
+	head.className = "pe-area-head";
+	const code = document.createElement("code");
+	code.className = "pe-area-path";
+	code.textContent = path;
+	head.append(peSpan("pe-area-title", t(`agents.area.${area}`)), code, infoTipButton(t(`agents.area.${area}.tip`)));
 	const list = document.createElement("ul");
 	list.className = "pe-files";
-	list.id = "pe-files";
-	if (agentView.files.length === 0) {
+	list.id = `pe-files-${area}`;
+	if (rows.length === 0) {
 		const empty = document.createElement("li");
 		empty.className = "pe-empty";
-		empty.textContent = EMPTY_FILES_LINE;
+		empty.textContent = t("agents.files.none");
 		list.append(empty);
 	}
-	for (const file of agentView.files) {
+	for (const file of rows) {
 		const li = document.createElement("li");
 		li.className = "pe-file";
+		li.dataset.path = file.path;
 		const name = peSpan(`pe-file-name ${file.type}`, `${"\u00a0\u00a0".repeat(file.depth)}${file.type === "directory" ? `${file.name}/` : file.name}`);
 		name.title = file.path;
 		li.append(name, peSpan("pe-file-size", file.label));
 		list.append(li);
 	}
-	const upload = renderUploadZone({ id: "pe-source-upload", label: t("agents.sourceFile.label"), rows: agentView.uploads, onFiles: (files) => void uploadAgentSources(id, files), onRetry: (key) => retryAgentUpload(id, key) });
-	section.append(list, upload);
-	return section;
+	block.append(head, list);
+	return block;
 }
 
 /**
@@ -5764,7 +5800,7 @@ async function runAgentUploads(id) {
 	} catch (error) {
 		showAgentStatus(error.message, "error");
 	}
-	if (saved.length) showAgentStatus(saved.map((file) => t("agents.uploaded", { name: file.savedName, size: formatBytes(file.size) })).join(" \u00b7 "), "ok");
+	if (saved.length) showAgentStatus(uploadedLine(saved), "ok");
 	renderAgentEditor();
 }
 

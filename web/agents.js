@@ -27,7 +27,6 @@ export let STALE_TITLE = t("agents.stale.title");
 export let DELETE_HINT = t("agents.delete.hint");
 export let EMPTY_AGENTS_LINE = t("agents.empty.list");
 export let EMPTY_TRASH_LINE = t("agents.empty.trash");
-export let EMPTY_FILES_LINE = t("agents.empty.files");
 
 function originLabels() {
 	return Object.freeze({ package: t("agents.origin.package"), defaults: t("agents.origin.defaults"), agent: t("agents.origin.agent"), none: t("agents.origin.none") });
@@ -41,7 +40,6 @@ onLanguageChange(() => {
 	DELETE_HINT = t("agents.delete.hint");
 	EMPTY_AGENTS_LINE = t("agents.empty.list");
 	EMPTY_TRASH_LINE = t("agents.empty.trash");
-	EMPTY_FILES_LINE = t("agents.empty.files");
 });
 
 /**
@@ -1156,14 +1154,46 @@ export function trashRows(entries) {
 	});
 }
 
-/** Knowledge file rows, folders first within each folder, with a size label; `source/` files are the ones the web uploads. */
+const KNOWLEDGE_AREAS = Object.freeze(["source", "outputs", "notes", "memory", "other"]);
+
+/** The area of a knowledge path: the gateway's `area` field, or read from the path for an older gateway's answer. */
+function knowledgeArea(path, area) {
+	if (KNOWLEDGE_AREAS.includes(area)) return area;
+	if (path === "MEMORY.md") return "memory";
+	const top = path.split("/")[0];
+	return top === "source" || top === "outputs" || top === "notes" ? top : "other";
+}
+
+/** Knowledge file rows, folders first within each folder, with a size label and their area; `source/` files are the ones the web uploads. */
 export function fileRows(entries) {
 	if (!Array.isArray(entries)) return [];
 	const rows = entries.filter((e) => typeof e?.path === "string").map((e) => ({
 		path: e.path, type: e.type === "directory" ? "directory" : "file", size: typeof e.size === "number" ? e.size : 0,
 		depth: e.path.split("/").length - 1, name: e.path.slice(e.path.lastIndexOf("/") + 1),
 		label: e.type === "directory" ? t("agents.file.folder") : formatBytes(typeof e.size === "number" ? e.size : null),
-		source: e.path === "source" || e.path.startsWith("source/"),
+		source: e.path === "source" || e.path.startsWith("source/"), area: knowledgeArea(e.path, e.area),
 	}));
 	return rows.sort((a, b) => a.path.localeCompare(b.path, "ko"));
+}
+
+/**
+ * The rows by screen block (agent-ux todo 15): 올린 자료 (source/), 결과물 (outputs/) and 기록 (MEMORY.md, then notes/). The top
+ * folders are the headings, so they are not rows, and depth counts under them; paths outside the three areas are left out.
+ */
+export function fileAreas(rows) {
+	const under = (area) => rows.filter((row) => row.area === area && row.path !== area).map((row) => ({ ...row, depth: row.depth - 1 }));
+	return { source: under("source"), outputs: under("outputs"), notes: [...rows.filter((row) => row.area === "memory"), ...under("notes")] };
+}
+
+/** The status line after uploads (bug 285): one file or a count, that the agent uses them at once, and every name the gateway changed. */
+export function uploadedLine(saved) {
+	if (saved.length === 0) return "";
+	const line = saved.length === 1 ? t("agents.uploaded.one", { name: saved[0].name }) : t("agents.uploaded.many", { count: saved.length });
+	const renamed = saved.filter((file) => file.savedName !== file.name).map((file) => t("agents.uploaded.renamed", { saved: file.savedName }));
+	return [line, ...renamed].join(" ");
+}
+
+/** The 기록 block's last daily note line: the date of the newest notes/daily file the gateway found, or that there is none yet. */
+export function lastDailyLine(lastDaily) {
+	return typeof lastDaily === "string" && lastDaily ? t("agents.lastDaily", { date: lastDaily }) : t("agents.lastDaily.none");
 }

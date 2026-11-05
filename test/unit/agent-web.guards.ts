@@ -470,6 +470,26 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.uploadStateLine(uploading[1]!), "올리는 중 50%");
 		strictEqual(m.uploadStateLine(rows[0]!), "실패: 파일이 너무 큽니다 (최대 10MB)");
 	} },
+	{ name: "file-rows-are-split-by-area-with-the-top-folders-as-headings-and-other-paths-left-out", run: ({ agents: m }) => {
+		// agent-ux todo 15: source/ and outputs/ files under their headings, MEMORY.md and notes/ under 기록, depth counted under the folder.
+		const rows = m.fileRows([
+			{ path: "MEMORY.md", type: "file", size: 1, area: "memory" }, { path: "notes", type: "directory", size: 0, area: "notes" }, { path: "notes/daily", type: "directory", size: 0, area: "notes" },
+			{ path: "notes/daily/d.md", type: "file", size: 1, area: "notes" }, { path: "outputs", type: "directory", size: 0, area: "outputs" }, { path: "outputs/r.md", type: "file", size: 1, area: "outputs" },
+			{ path: "source", type: "directory", size: 0, area: "source" }, { path: "source/a.txt", type: "file", size: 1, area: "source" }, { path: "source/sub/b.txt", type: "file", size: 1, area: "source" },
+			{ path: "other/x", type: "file", size: 1, area: "other" }, { path: "sourcex/y", type: "file", size: 1 }, { path: "source/c.txt", type: "file", size: 1 },
+		]);
+		const areas = m.fileAreas(rows);
+		deepStrictEqual(areas.source.map((row) => `${row.path}@${row.depth}`), ["source/a.txt@0", "source/c.txt@0", "source/sub/b.txt@1"]);
+		deepStrictEqual(areas.outputs.map((row) => row.path), ["outputs/r.md"]);
+		deepStrictEqual(areas.notes.map((row) => `${row.path}@${row.depth}`), ["MEMORY.md@0", "notes/daily@0", "notes/daily/d.md@1"]);
+		deepStrictEqual(rows.map((row) => row.area), ["memory", "notes", "notes", "notes", "other", "outputs", "outputs", "source", "source", "source", "source", "other"]);
+		deepStrictEqual(m.fileAreas([]), { source: [], outputs: [], notes: [] });
+		strictEqual(m.uploadedLine([{ name: "a", savedName: "a", size: 1 }]), "올렸습니다: a. 에이전트가 바로 씁니다(새 세션 필요 없음).");
+		strictEqual(m.uploadedLine([{ name: "a", savedName: "a (2)", size: 1 }, { name: "b", savedName: "b", size: 1 }]), "2개 파일을 올렸습니다. 에이전트가 바로 씁니다(새 세션 필요 없음). 같은 이름이 있어 a (2)로 저장했습니다.");
+		strictEqual(m.uploadedLine([]), "");
+		strictEqual(m.lastDailyLine(""), "마지막 일일 기록: 아직 없음");
+		strictEqual(m.lastDailyLine("2026-01-02"), "마지막 일일 기록: 2026-01-02");
+	} },
 	{ name: "composed-source-keeps-untouched-entries-verbatim-and-re-emits-touched-or-dropped-ones", run: ({ agents: m }) => {
 		const state = m.editorState(DETAIL, "agent");
 		strictEqual(m.composeSource(state), SOURCE);
@@ -660,6 +680,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/agents.js", anchor: "export function shownConversation" },
 	{ file: "web/agents.js", anchor: "export function emitScalar" },
 	{ file: "web/agents.js", anchor: "export function trashRows" },
+	{ file: "web/agents.js", anchor: "export function fileRows" },
+	{ file: "web/agents.js", anchor: "export function fileAreas" },
+	{ file: "web/agents.js", anchor: "export function uploadedLine" },
 	{ file: "web/agents.js", anchor: "export function uploadRows" },
 	{ file: "web/agents.js", anchor: "export function nextUpload" },
 	{ file: "web/agents.js", anchor: "export function advanceUpload" },

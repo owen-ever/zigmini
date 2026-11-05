@@ -173,7 +173,11 @@ export interface HeaderView { readonly agent: boolean; readonly agentId: string 
 /** The speaker of a conversation's bot rows and sidebar profile: a text `icon` for an agent, an `iconUrl` picture for main. */
 export interface SpeakerView { readonly agent: boolean; readonly agentId: string | null; readonly name: string; readonly icon: string | null; readonly iconUrl: string | null }
 export interface TrashRow { readonly entry: string; readonly id: string | null; readonly name: string; readonly description: string; readonly icon: string; readonly deletedAt: string | null }
-export interface FileRow { readonly path: string; readonly type: "file" | "directory"; readonly size: number; readonly depth: number; readonly name: string; readonly label: string; readonly source: boolean }
+export type KnowledgeArea = "source" | "outputs" | "notes" | "memory" | "other";
+export interface FileRow { readonly path: string; readonly type: "file" | "directory"; readonly size: number; readonly depth: number; readonly name: string; readonly label: string; readonly source: boolean; readonly area: KnowledgeArea }
+export interface FileAreas { readonly source: FileRow[]; readonly outputs: FileRow[]; readonly notes: FileRow[] }
+/** One accepted upload as the status line reports it: the picked name, the name the gateway saved, and its size. */
+export interface SavedUpload { readonly name: string; readonly savedName: string; readonly size: number }
 /** One queued upload (agent-ux todo 14): the picked file, its state, progress 0..1, the refusal code and sentence, and the name the gateway saved it under. */
 export type UploadStatus = "waiting" | "uploading" | "done" | "failed";
 export interface UploadRow {
@@ -207,7 +211,6 @@ export const STALE_TITLE: string;
 export const DELETE_HINT: string;
 export const EMPTY_AGENTS_LINE: string;
 export const EMPTY_TRASH_LINE: string;
-export const EMPTY_FILES_LINE: string;
 export const FIELD_PRESENTATION: Readonly<Record<string, FieldPresentation>>;
 
 /** The role-instruction guide's four headings in the UI language (agent-ux todo 9). */
@@ -298,3 +301,6 @@ export function headerView(conv: ConversationRow | null | undefined, agents: rea
 export function speakerView(conv: ConversationRow | null | undefined, agents: readonly Partial<AgentSummary>[], main: { readonly name: string; readonly iconUrl?: string | null }): SpeakerView;
 export function trashRows(entries: unknown): TrashRow[];
 export function fileRows(entries: unknown): FileRow[];
+export function fileAreas(rows: readonly FileRow[]): FileAreas;
+export function uploadedLine(saved: readonly SavedUpload[]): string;
+export function lastDailyLine(lastDaily: string | null | undefined): string;

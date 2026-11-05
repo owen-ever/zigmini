@@ -675,8 +675,10 @@ test("requests carry the agent id, the trash entry and the typed name the gatewa
 test("knowledge file rows sort by path, label folders and sizes, and mark the source/ tree", () => {
 	const rows = agents.fileRows([{ path: "source/resume.md", type: "file", size: 1200 }, { path: "source", type: "directory", size: 0 }, { path: "MEMORY.md", type: "file", size: 0 }, { path: "notes/daily", type: "directory", size: 0 }]);
 	expect(rows.map((r) => r.path)).toEqual(["MEMORY.md", "notes/daily", "source", "source/resume.md"]);
-	expect(rows[3]).toEqual({ path: "source/resume.md", type: "file", size: 1200, depth: 1, name: "resume.md", label: "1.2KB", source: true });
-	expect(rows[1]).toMatchObject({ type: "directory", label: "폴더", depth: 1, source: false });
+	// agent-ux todo 15: every row carries its area (the gateway's field, or the path when an older gateway omits it).
+	expect(rows[3]).toEqual({ path: "source/resume.md", type: "file", size: 1200, depth: 1, name: "resume.md", label: "1.2KB", source: true, area: "source" });
+	expect(rows[1]).toMatchObject({ type: "directory", label: "폴더", depth: 1, source: false, area: "notes" });
+	expect(rows[0]!.area).toBe("memory");
 	expect(agents.fileRows(undefined)).toEqual([]);
 });
 
@@ -739,6 +741,58 @@ test("agent-ux todo 14: the upload queue flags files over the gateway limit befo
 	for (const selector of [".pe-upload-zone {", ".pe-upload-zone.dragging", ".pe-upload-rows {", ".pe-upload-bar {", ".pe-upload-fill {", ".pe-upload-state.failed", ".pe-upload-state.done"]) expect(block).toContain(selector);
 	expect(block).toContain("@media (max-width: 640px) {\n\t.pe-upload-hint { display: none; }");
 	expect(css.indexOf("/* agent-ux todo 14")).toBeLessThan(css.indexOf("/* Bug 90: the page-drawn tooltip"));
+});
+
+test("agent-ux todo 15 (bug 285): the file section is split by area with its knowledge/ path, uploads are said to apply at once, a renamed upload is explained, and the last daily note date shows under 기록", () => {
+	const rows = agents.fileRows([
+		{ path: "MEMORY.md", type: "file", size: 10, area: "memory" }, { path: "notes", type: "directory", size: 0, area: "notes" }, { path: "notes/daily", type: "directory", size: 0, area: "notes" },
+		{ path: "notes/daily/2026-11-05.md", type: "file", size: 30, area: "notes" }, { path: "outputs", type: "directory", size: 0, area: "outputs" }, { path: "outputs/summary.md", type: "file", size: 400, area: "outputs" },
+		{ path: "source", type: "directory", size: 0, area: "source" }, { path: "source/resume.pdf", type: "file", size: 3000, area: "source" }, { path: "source/sub", type: "directory", size: 0, area: "source" },
+		{ path: "source/sub/deep.txt", type: "file", size: 5, area: "source" }, { path: "other", type: "directory", size: 0, area: "other" }, { path: "other/x.txt", type: "file", size: 1, area: "other" },
+		{ path: "source/old-gateway.txt", type: "file", size: 2 }, { path: "notes/plain.md", type: "file", size: 3 }, { path: "weird", type: "file", size: 1 },
+	]);
+	const areas = agents.fileAreas(rows);
+	// The top folders themselves are the headings, not rows; depth is counted under the folder; other/ paths are left out.
+	expect(areas.source.map((row) => [row.path, row.depth])).toEqual([["source/old-gateway.txt", 0], ["source/resume.pdf", 0], ["source/sub", 0], ["source/sub/deep.txt", 1]]);
+	expect(areas.outputs.map((row) => row.path)).toEqual(["outputs/summary.md"]);
+	expect(areas.notes.map((row) => [row.path, row.depth])).toEqual([["MEMORY.md", 0], ["notes/daily", 0], ["notes/daily/2026-11-05.md", 1], ["notes/plain.md", 0]]);
+	expect(agents.fileAreas([]).source).toEqual([]);
+	expect(agents.fileAreas(agents.fileRows([{ path: "MEMORY.md", type: "file", size: 0 }])).notes.map((row) => row.area)).toEqual(["memory"]);
+	// The upload sentences (bug 285): one file, several files, and a file the gateway saved under a new name.
+	expect(agents.uploadedLine([{ name: "a.pdf", savedName: "a.pdf", size: 1 }])).toBe("올렸습니다: a.pdf. 에이전트가 바로 씁니다(새 세션 필요 없음).");
+	expect(agents.uploadedLine([{ name: "a.pdf", savedName: "a.pdf", size: 1 }, { name: "b.md", savedName: "b.md", size: 1 }])).toBe("2개 파일을 올렸습니다. 에이전트가 바로 씁니다(새 세션 필요 없음).");
+	expect(agents.uploadedLine([{ name: "a.pdf", savedName: "a (2).pdf", size: 1 }])).toBe("올렸습니다: a.pdf. 에이전트가 바로 씁니다(새 세션 필요 없음). 같은 이름이 있어 a (2).pdf로 저장했습니다.");
+	expect(agents.uploadedLine([{ name: "a.pdf", savedName: "a (2).pdf", size: 1 }, { name: "b.md", savedName: "b.md", size: 1 }])).toBe("2개 파일을 올렸습니다. 에이전트가 바로 씁니다(새 세션 필요 없음). 같은 이름이 있어 a (2).pdf로 저장했습니다.");
+	expect(agents.uploadedLine([])).toBe("");
+	expect(agents.lastDailyLine("2026-11-05")).toBe("마지막 일일 기록: 2026-11-05");
+	expect(agents.lastDailyLine(null)).toBe("마지막 일일 기록: 아직 없음");
+	const main = mainStrings as Record<"en" | "ko", Record<string, string>>;
+	for (const key of ["agents.area.source", "agents.area.outputs", "agents.area.notes", "agents.area.source.tip", "agents.area.outputs.tip", "agents.area.notes.tip", "agents.uploaded.one", "agents.uploaded.many", "agents.uploaded.renamed", "agents.lastDaily", "agents.lastDaily.none", "agents.lastDaily.tip", "agents.files.none"]) {
+		for (const language of ["ko", "en"] as const) expect(typeof agentStrings[language][key], `${language}:${key}`).toBe("string");
+	}
+	expect(main.ko["agents.files.note"]).toBe("올리면 바로 저장되고 에이전트가 바로 씁니다. 새 세션은 필요 없습니다.");
+	expect(main.en["agents.files.note"]).toBe("Uploads are saved at once and the agent uses them right away. No new session is needed.");
+	expect(agentStrings.en["agents.uploaded.one"]).toBe("Uploaded: {name}. The agent uses it right away (no new session needed).");
+	expect(agentStrings.en["agents.uploaded.many"]).toBe("{count} files uploaded. The agent uses them right away (no new session needed).");
+	expect(agentStrings.en["agents.uploaded.renamed"]).toBe("A file with that name existed, so it was saved as {saved}.");
+	expect([agentStrings.ko["agents.area.source"], agentStrings.ko["agents.area.outputs"], agentStrings.ko["agents.area.notes"], agentStrings.en["agents.area.outputs"]]).toEqual(["올린 자료", "결과물", "기록", "Outputs"]);
+	// app.js: one block per area with the path in code font and an info tooltip, the zone under 올린 자료, 기록 read-only with the last daily date, and the status line uses the sentences.
+	const app = read("web/app.js");
+	const section = appFunction(app, "renderAgentFiles");
+	expect(section).toContain("fileAreas(agentView.files)");
+	for (const area of ["source", "outputs", "notes"]) expect(section).toContain(`renderFileArea("${area}"`);
+	const areaBlock = appFunction(app, "renderFileArea");
+	expect(areaBlock).toContain('code.className = "pe-area-path";');
+	expect(areaBlock).toContain("infoTipButton(t(`agents.area.${area}.tip`))");
+	expect(section).toContain('"knowledge/source/"');
+	expect(section).toContain('"knowledge/outputs/"');
+	expect(section).toContain('"notes/, MEMORY.md"');
+	expect(section).toContain("lastDailyLine(agentView.lastDaily)");
+	expect(section).not.toContain("EMPTY_FILES_LINE");
+	expect(appFunction(app, "showAgentView")).toContain('agentView.lastDaily = typeof detail.lastDaily === "string" ? detail.lastDaily : null;');
+	expect(appFunction(app, "runAgentUploads")).toContain('showAgentStatus(uploadedLine(saved), "ok")');
+	const css = read("web/style.css");
+	for (const selector of [".pe-area {", ".pe-area-head {", ".pe-area-path {", ".pe-last-daily {"]) expect(css).toContain(selector);
 });
 
 test("the gateway's command list for an agent conversation drops skills outside the allowlist and keeps the rest", () => {
