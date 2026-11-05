@@ -189,7 +189,7 @@ Your next move: 고정밀 검토 통과 뒤 `/ulw-execute agent-ux-ae654616 --wo
 ## Todos
 > Implementation + Test = ONE todo. Never separate.
 
-- [ ] 1. 스키마 버전 자동 저장(서버)
+- [x] 1. 스키마 버전 자동 저장(서버)
   What to do / Must NOT do: `src/agent/files.ts`의 `create`·`save`가 저장할 정의에 `schema`가 없으면 `schema: 1`을 넣어 씁니다(기존 값 1은 유지, 1이 아닌 값은 지금처럼 `AgentDefinitionError("schema")`). `src/agent/fields.ts:14` 행에 화면 숨김 표시 `hidden: true`(새 속성, `AgentField`와 `registryMetadata`에 추가)를 둡니다. 공통 기본값(`defaults.md`)은 바꾸지 않습니다. Must NOT: 스키마 번호를 2로 올리거나 기존 파일을 일괄 재작성하지 않습니다.
   Closes: GAP-1
   Parallelization: Wave 1 | Blocked by: - | Blocks: 2, 10
@@ -199,7 +199,7 @@ Your next move: 고정밀 검토 통과 뒤 `/ulw-execute agent-ux-ae654616 --wo
   Commit: Y | feat(agent): write schema 1 automatically and hide it from the editor
   Recommended task executor category: quick - 서버 두 파일의 작은 변경.
 
-- [ ] 2. 지식 파일 API: 여러 파일·삭제(보관)·되살리기·내려받기·위치 정보
+- [x] 2. 지식 파일 API: 여러 파일·삭제(보관)·되살리기·내려받기·위치 정보
   What to do / Must NOT do: `src/agent/api.ts`에 다음을 더합니다.
   (a) `POST /api/agents/<id>/source`는 지금처럼 파일 하나를 받되, 같은 이름이 있으면 409 `file_exists` 대신 `name (2).ext` 식 새 이름으로 저장하고 응답에 실제 이름을 돌려줍니다(웹은 여러 파일을 하나씩 순서대로 보냄, 진행 표시는 todo 15). 
   (b) `POST /api/agents/<id>/files/delete` 본문 `{path}`: `path`는 `source/…` 또는 `outputs/…`의 일반 파일만 허용(`notes/`, `MEMORY.md`, 폴더, `.lock` 거절 400 `file_not_deletable`). 파일을 `~/.zigmini/agents/.file-trash/<id>/<UTC시각>-<base64url(path)>`로 옮기고(`.trash/` 밖: 기존 `agentTrashCandidates`(`src/housekeeping/collectors/agent-trash.ts:10-26`)가 `.trash` 바로 아래 폴더를 에이전트 보관 폴더로 보고, 이름의 시각 또는 폴더 mtime으로 폴더 통째를 정리 후보로 내기 때문) `{entry}`를 돌려줍니다. 
@@ -216,7 +216,7 @@ Your next move: 고정밀 검토 통과 뒤 `/ulw-execute agent-ux-ae654616 --wo
   Commit: Y | feat(agent): file delete with archive, restore, download and areas
   Recommended task executor category: unspecified-high - 보안 경계가 있는 여러 API.
 
-- [ ] 3. 정의 비교 기준을 "확장이 실제로 읽은 정의"로 바꾸기(C13)
+- [x] 3. 정의 비교 기준을 "확장이 실제로 읽은 정의"로 바꾸기(C13)
   What to do / Must NOT do: 
   (a) `/internal/agent/<id>` 응답(`src/main.ts:667-678`)에 병합 정의 해시 `sha`를 넣습니다(이미 `mergeAgentDefinition(...).sha`가 있음). 
   (b) 확장 `host/omo-bridge/agent-control.ts`의 `session_start`가 그 `sha`를 저장하고, 기존 RPC `zgw.agent_warnings` 응답에 `appliedSha`를 함께 돌려줍니다. 
@@ -231,7 +231,7 @@ Your next move: 고정밀 검토 통과 뒤 `/ulw-execute agent-ux-ae654616 --wo
   Commit: Y | fix(agent): compare the saved definition with the definition the session really loaded
   Recommended task executor category: deep-high - 세션 생명주기·재부착·호환이 얽힌 판정.
 
-- [ ] 4. 파일 목록 주입(D17)과 결과물 폴더 안내
+- [x] 4. 파일 목록 주입(D17)과 결과물 폴더 안내
   What to do / Must NOT do: `host/omo-bridge/agent-control.ts`의 `before_agent_start`(매 턴, `:208-220`)에서 `root/source`와 `root/outputs`를 읽어(깊이 3, 항목 200개 상한, 숨김 파일 제외, 심볼릭 링크 제외) 다음 블록을 지시문 끝(`prompt` 뒤, 이름·호칭 앞)에 붙입니다:
   ```
   <agent-files>
@@ -251,7 +251,7 @@ Your next move: 고정밀 검토 통과 뒤 `/ulw-execute agent-ux-ae654616 --wo
   Commit: Y | feat(agent): tell the agent its uploaded files and outputs every turn
   Recommended task executor category: unspecified-high - 확장 지시문·파일 시스템 경계.
 
-- [ ] 5. 쓰기 범위 제한(E21)과 일일 기록 누락 알림(D19)
+- [x] 5. 쓰기 범위 제한(E21)과 일일 기록 누락 알림(D19)
   What to do / Must NOT do: 
   (a) `pathDenial`(`agent-control.ts:137-145`)의 쓰기 허용을 `MEMORY.md`, `notes/**`, `outputs/**`로 좁힙니다. 그 밖은 `agent_write_outside_outputs` 거절. 거절 사유 문구(도구 결과)는 "Write result files under outputs/ and notes under notes/."를 포함. 
   (a2) `RESEARCH_RULES`(`agent-control.ts:47-48`)의 경로 `knowledge/notes/companies/…`·`knowledge/notes/research/…`를 `notes/companies/…`·`notes/research/…`로 고칩니다(세션 cwd가 이미 `knowledge/`라서 지금 문장은 `knowledge/knowledge/…`를 가리키고, (a) 뒤에는 그 쓰기가 거절됨). 시험: 문장에 `knowledge/` 접두가 없음.
@@ -267,7 +267,7 @@ Your next move: 고정밀 검토 통과 뒤 `/ulw-execute agent-ux-ae654616 --wo
   Commit: Y | feat(agent): limit writes to outputs, notes and MEMORY.md and remind missing daily notes
   Recommended task executor category: unspecified-high - 확장 권한 정책 변경.
 
-- [ ] 6. 에이전트 임시 저장 API(게이트웨이 보관)
+- [x] 6. 에이전트 임시 저장 API(게이트웨이 보관)
   What to do / Must NOT do: `src/agent/api.ts`에 `GET /api/agents/drafts`(목록 `{id, name, updatedAt}` 최신순), `PUT /api/agents/drafts/<draftId>`(본문 `{source, kind:"new", files:[{name,size}]}`; `source`는 편집 원문, 검증하지 않음, 64KB 상한 413), `GET /api/agents/drafts/<draftId>`, `DELETE /api/agents/drafts/<draftId>`(보관 이동, `~/.zigmini/agents/.drafts-trash/`, `.trash/` 밖). 저장 위치 `~/.zigmini/agents/.drafts/<draftId>.json`(`draftId`는 웹이 만드는 `[a-z0-9]{12}`, 형식 검사). 만들기 성공(POST /api/agents) 본문에 `draftId`가 있으면 그 임시 저장을 지웁니다(보관 이동). 새 정리 종류 `agent-drafts`를 todo 2와 같은 순서(`GC_KINDS`, 새 파일 `src/housekeeping/collectors/agent-drafts.ts`, `GC_COLLECTORS`, `web/gc.js`·`web/i18n/gc.js`의 `gc.agentDrafts` "Agent draft" / "에이전트 임시 저장")로 더합니다. 후보는 `.drafts/`와 `.drafts-trash/`의 개별 파일이고, 나이는 파일 안 `updatedAt`(`deps.readText`로 읽음, 없거나 읽지 못하면 그 파일 자신의 mtime) 기준 30일입니다. 정리는 운영자 확인 뒤 macOS 휴지통 이동입니다(`gcCollector` 기본값). 파일 자체는 임시 저장하지 않고 이름·크기만 남깁니다(불러오면 "다시 골라 주세요" 표시). 기존 에이전트 편집은 임시 저장 대상이 아닙니다(만들기만, A8 문구 "에이전트 생성 중"). Must NOT: 운영 홈을 시험에서 쓰지 않습니다.
   Closes: GAP-6(서버)
   Parallelization: Wave 1 | Blocked by: 2 | Blocks: 7, 11
@@ -277,7 +277,7 @@ Your next move: 고정밀 검토 통과 뒤 `/ulw-execute agent-ux-ae654616 --wo
   Commit: Y | feat(agent): keep agent drafts on the gateway
   Recommended task executor category: unspecified-low - 기존 패턴의 작은 API.
 
-- [ ] 7. 되살리기 ID 충돌: 새 ID로 되살리기 API(F22)
+- [x] 7. 되살리기 ID 충돌: 새 ID로 되살리기 API(F22)
   What to do / Must NOT do: `POST /api/agents/trash/<entry>/restore` 본문 `{newId:true}`(선택)를 받습니다. 없으면 지금 동작(충돌 시 409 `exists`, 응답에 `{error:"exists", id}`). `newId:true`면: 새 8자리 ID 생성 → 보관 폴더를 `<newId>/`로 옮김 → 숨긴 옛 대화의 `agentId`를 새 ID로 바꾸고(`src/store.ts`에 `setConversationAgent(convId, agentId)` 추가, 컬럼은 기존 `agent_id`) 숨김 해제 → 상세를 돌려줌. 옛 대화가 이미 다른 살아 있는 에이전트에 묶여 있으면(같은 ID 폴더가 살아 있는 경우) 그 대화는 두고, 새 대화를 `createConversation(name, newId)`로 만들고 옛 기록은 숨긴 채 둡니다 — 판정: `conversation(id,false)`가 숨김 상태이면 재사용, 아니면 새 대화. Must NOT: 살아 있는 에이전트 폴더를 덮어쓰지 않습니다.
   Closes: GAP-22(서버)
   Parallelization: Wave 1 | Blocked by: 6 | Blocks: 3, 22
@@ -287,7 +287,7 @@ Your next move: 고정밀 검토 통과 뒤 `/ulw-execute agent-ux-ae654616 --wo
   Commit: Y | feat(agent): restore an archived agent under a new id on conflict
   Recommended task executor category: unspecified-high - 저장소·대화 연결 변경.
 
-- [ ] 8. 편집 화면: 스키마 칸 숨김, 규칙 스위치 이름, 셸·코드 실행 설명
+- [x] 8. 편집 화면: 스키마 칸 숨김, 규칙 스위치 이름, 셸·코드 실행 설명
   What to do / Must NOT do: `web/app.js` `renderEditorRow`/`editorRows`(`web/agents.js:529`)가 `hidden:true` 행을 그리지 않게 합니다(서버 todo 1과 무관하게 웹도 `schema`를 숨김; 원문에는 그대로 둠). i18n: `agents.field.rules.gateway.label` → 영어 "Shared rules" / 한국어 "공통 규칙", `agents.field.rules.install.label` → "Override rules" / "오버라이드 규칙"(`web/i18n/agents.js:14-15,37-38`). 셸·코드 실행 행은 지금 그려지지 않습니다(`web/agents.js:532`가 `forbidden` 행을 건너뜀, 확인됨). 그래서 `editorRows`가 `forbidden` 행을 켤 수 없는 읽기 전용 행(`kind: "forbidden"`, 꺼진 스위치 `aria-disabled="true"`, 값을 저장 원문에 쓰지 않음)으로 내고, 그 행에 보이는 설명(`.pe-help`, `aria-describedby`)을 더합니다: 한국어 "금지 이유: 셸과 코드 실행은 지식 폴더 경로 검사를 우회합니다. 이 에이전트는 명령 실행, 프로그램 설치, 지식 폴더 밖 파일 읽기·쓰기를 할 수 없습니다." / 영어 대응. 체크박스 대신 스위치 컴포넌트(role=switch)인지 확인하고, 아니면 이 todo에서 규칙·도구 토글을 기존 스위치 컴포넌트로 바꿉니다(설정 화면의 스위치 구현을 `web/app.js`에서 찾아 재사용). Must NOT: 출처 배지·칸 순서 변경, 규칙 내용 설명 추가.
   Closes: GAP-1(웹), GAP-3, GAP-4
   Parallelization: Wave 2 | Blocked by: - | Blocks: 9
@@ -397,7 +397,7 @@ Your next move: 고정밀 검토 통과 뒤 `/ulw-execute agent-ux-ae654616 --wo
   Commit: Y | feat(web): pick knowledge files while creating an agent
   Recommended task executor category: visual-engineering.
 
-- [ ] 19. 에이전트 대화의 말풍선 이름·아바타·프로필(D16, 버그 284)
+- [x] 19. 에이전트 대화의 말풍선 이름·아바타·프로필(D16, 버그 284)
   What to do / Must NOT do: 패치 노트 284 "고치는 방향" 1)-3)을 따릅니다. 1순위로 말풍선 이름: `messageRow` 호출의 `who`를 `speakerName(conv)`(main이면 `agentName`, 에이전트 대화면 `agentState.list`의 `name`)로. 그다음 아바타: `renderAgentAvatar`가 글자 아이콘(이모지/첫 글자/◎, `web/agents.d.ts:37-45`)도 그리게 확장. 사이드바 프로필 `#agent-profile`: 에이전트 대화를 고르면 그 에이전트 이름·아이콘, 부제 "에이전트"; 더블클릭은 그 에이전트의 편집기를 엽니다(main 이름·아이콘을 바꾸지 않음). 이름 변경(`receiveAgentUpdate`) 시 그 대화 말풍선만 다시 칠함. main은 지그 그대로. Must NOT: Android 변경.
   Closes: GAP-16
   Parallelization: Wave 4 | Blocked by: - | Blocks: 20
