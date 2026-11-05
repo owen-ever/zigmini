@@ -46,10 +46,11 @@ test("the 정리 list has no tooltip: no overflow mark, the full path stays as a
 	expect(app).not.toContain("tipOverflow");
 	expect(row).not.toContain("dataset.tip");
 	expect(row).toContain("name.title = row.title");
-	// app.js keeps a visible tip only at these spots: the info icons of the per-tool formal rows (infoTipButton) and, in the
-	// agent editor (agent-ux todos 10 and 12), the can/cannot lines, the skill rows' descriptions and the not-installed tag.
-	expect(app.match(/data-tip-keep/g)).toHaveLength(4);
-	for (const [name, uses] of [["infoTipButton", 1], ["renderCapabilities", 1], ["renderSkillsControl", 2]] as const) {
+	// app.js keeps a visible tip only at these spots: the info icons of the per-tool formal rows (infoTipButton), in the agent
+	// editor (agent-ux todos 10 and 12) the can/cannot lines, the skill rows' descriptions and the not-installed tag, and the
+	// upload zone's 파일 고르기 button with the size limit (todo 14). A use anywhere else fails the count below.
+	expect(app.match(/data-tip-keep/g)).toHaveLength(5);
+	for (const [name, uses] of [["infoTipButton", 1], ["renderCapabilities", 1], ["renderSkillsControl", 2], ["renderUploadZone", 1]] as const) {
 		const start = app.indexOf(`function ${name}(`);
 		expect(app.slice(start, app.indexOf("\n}", start)).match(/setAttribute\("data-tip-keep", ""\)/g)).toHaveLength(uses);
 	}

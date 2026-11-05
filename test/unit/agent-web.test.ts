@@ -735,9 +735,11 @@ test("agent-ux todo 14: the upload queue flags files over the gateway limit befo
 	expect(appFunction(app, "uploadWithProgress")).toContain("xhr.upload.onprogress");
 	expect(appFunction(app, "uploadAgentSources")).toContain("uploadRows(files)");
 	const runner = appFunction(app, "runAgentUploads");
-	expect(runner).toContain("for (let row = nextUpload(agentView.uploads); row && agentView.editor?.id === id; row = nextUpload(agentView.uploads))");
+	// Review fix B1: one runner per agent over that agent's own queue; the loop no longer stops when another editor opens.
+	expect(runner).toContain("for (let row = nextUpload(uploadQueue(id)); row; row = nextUpload(uploadQueue(id)))");
 	expect(runner).toContain("await uploadWithProgress(sourceUploadPath(id), row.file,");
-	expect(runner).toContain("if (agentView.uploading) return;");
+	expect(runner).toContain("if (agentView.uploading.has(id)) return;");
+	expect(runner).not.toContain("agentView.editor?.id === id");
 	expect(appFunction(app, "renderAgentFiles")).toContain("renderUploadZone({");
 	expect(appFunction(app, "renderAgentFiles")).not.toContain('input.type = "file"');
 	const css = read("web/style.css");
@@ -923,8 +925,8 @@ test("agent-ux todo 18: files picked on the create screen wait in the browser as
 	const run = async (answer: () => Promise<unknown>) => {
 		const order: string[] = [];
 		const pending = agents.queuedUploadRows([{ name: "a.pdf", size: 10 }]);
-		const view = { editor: agents.setField(agents.setField(agents.editorState({ registry: REGISTRY, draftId: "xxxxxxxxxxxx" }, "new"), "name", "면접관"), "description", "d"), drafts: [], pendingUploads: pending, uploads: [] as unknown[] };
-		const { saveAgentEditor } = appFunctions<{ saveAgentEditor: () => Promise<void> }>(app, ["saveAgentEditor"], {
+		const view = { editor: agents.setField(agents.setField(agents.editorState({ registry: REGISTRY, draftId: "xxxxxxxxxxxx" }, "new"), "name", "면접관"), "description", "d"), drafts: [], pendingUploads: pending, uploads: new Map<string, { status: string }[]>() };
+		const { saveAgentEditor } = appFunctions<{ saveAgentEditor: () => Promise<void> }>(app, ["saveAgentEditor", "setUploadQueue"], {
 			agentView: view, validateEditor: agents.validateEditor, unchangedSource: agents.unchangedSource, showAgentStatus: (text: string, kind: string) => { order.push(`status:${kind}`); }, t, saveRequest: agents.saveRequest,
 			editorState: agents.editorState, receiveAgentUpdate: () => {}, systemLine: () => { order.push("line"); }, saveOutcome: agents.saveOutcome, renderAgentEditor: () => {}, saveErrorLine: agents.saveErrorLine,
 			document: { getElementById: () => null }, agentApi: async () => { order.push("POST"); return answer(); }, draftAutosave: { stop: async () => { order.push("stop"); } }, closeAgents: () => { order.push("close"); },
@@ -937,13 +939,108 @@ test("agent-ux todo 18: files picked on the create screen wait in the browser as
 	const created = await run(async () => ({ id: "abcdef01", name: "면접관", convId: "c1" }));
 	expect(created.order).toEqual(["stop", "POST", "line", "view:editor:abcdef01", "rows", "status:ok", "run:abcdef01"]);
 	expect(created.view.pendingUploads).toEqual([]);
-	expect((created.view.uploads as { status: string }[]).map((row) => row.status)).toEqual(["waiting"]);
+	expect(created.view.uploads.get("abcdef01")?.map((row) => row.status)).toEqual(["waiting"]);
 	const refused = await run(async () => { throw Object.assign(new Error("정의가 올바르지 않습니다"), { code: "invalid_agent_definition", field: "name", status: 400, network: false }); });
 	expect(refused.order).toEqual(["stop", "POST", "status:error"]);
 	expect(refused.view.pendingUploads.map((row) => row.status)).toEqual(["queued"]);
-	expect(refused.view.uploads).toEqual([]);
+	expect(refused.view.uploads.size).toBe(0);
 	const css = read("web/style.css");
 	expect(css).toContain(".pe-upload-state.queued::before");
+});
+
+test("agent-ux todos 14-17 fix (gate review B1): upload queues are per agent - a file picked in a second editor goes out while the first agent's upload is still in flight, the first queue runs to its end behind the open editor without touching its zone, and a file list that answers after the editor changed never lands in another editor", async () => {
+	const app = read("web/app.js");
+	const detail = (id: string, name: string) => ({ id, name, registry: REGISTRY, source: `---\nname: ${name}\n---\n`, fields: { name }, origins: {}, convId: `c-${id}` });
+	const listed: Record<string, { path: string; type: string; size: number }[]> = { a: [], b: [] };
+	// The transport holds every upload until the test answers it; `arrived` is the signal that the next request was sent.
+	const requests: { path: string; name: string; answer: (result: { name: string; size: number }) => void }[] = [];
+	let arrived = Promise.withResolvers<string>();
+	const uploadWithProgress = (path: string, file: File) => new Promise<{ name: string; size: number }>((resolve) => {
+		requests.push({ path, name: file.name, answer: resolve });
+		arrived.resolve(`${path} ${file.name}`);
+		arrived = Promise.withResolvers<string>();
+	});
+	const holds = new Map<string, ReturnType<typeof Promise.withResolvers<unknown>>>();
+	const calls: string[] = [];
+	const view = { open: true, view: "editor", editor: null as unknown, files: [] as { path: string }[], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], uploads: new Map<string, { name: string; status: string }[]>(), uploading: new Set<string>(), lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false, pendingUploads: [] };
+	const editorId = () => (view.editor as { id?: string } | null)?.id ?? "-";
+	const agentApi = async (request: { method: string; path: string }) => {
+		calls.push(`${editorId()} ${request.method} ${request.path}`);
+		if (holds.has(request.path)) return holds.get(request.path)!.promise;
+		if (request.path === agents.DEFAULTS_PATH) return { registry: REGISTRY, source: "" };
+		for (const id of ["a", "b"]) {
+			if (request.path === `${agents.AGENTS_PATH}/${id}`) return detail(id, id.toUpperCase());
+			if (request.path === agents.filesPath(id)) return listed[id];
+			if (request.path === agents.fileTrashPath(id)) return [];
+		}
+		throw new Error(`unexpected ${request.method} ${request.path}`);
+	};
+	const { uploadAgentSources, showAgentView, uploadQueue } = appFunctions<{ uploadAgentSources: (id: string, files: File[]) => Promise<void>; showAgentView: (view: string, target: string) => Promise<void>; uploadQueue: (id: string) => { name: string; status: string }[] }>(
+		app, ["uploadAgentSources", "retryAgentUpload", "setAgentUpload", "runAgentUploads", "uploadQueue", "setUploadQueue", "showAgentView"], {
+			agentView: view, agentApi, uploadWithProgress, t, uploadRows: agents.uploadRows, nextUpload: agents.nextUpload, advanceUpload: agents.advanceUpload, retryUpload: agents.retryUpload, uploadedLine: agents.uploadedLine,
+			sourceUploadPath: agents.sourceUploadPath, filesPath: agents.filesPath, fileTrashPath: agents.fileTrashPath, fileRows: agents.fileRows, fileTrashRows: agents.fileTrashRows, editorState: agents.editorState, AGENTS_PATH: agents.AGENTS_PATH, DEFAULTS_PATH: agents.DEFAULTS_PATH,
+			redrawUploadRows: (_zone: string, rows: { name: string; status: string }[]) => { calls.push(`${editorId()} rows ${rows.map((row) => `${row.name}=${row.status}`).join(",")}`); },
+			showAgentStatus: (text: string, kind: string) => { calls.push(`${editorId()} status:${kind} ${text}`); }, renderAgentEditor: () => { calls.push(`${editorId()} render ${view.files.map((row) => row.path).join(",")}`); },
+			draftAutosave: { flush: () => {} }, agentEls: { nav: {}, body: { replaceChildren: () => {} } },
+		});
+	const rows = (id: string) => uploadQueue(id).map((row) => `${row.name}=${row.status}`).join(",");
+	// A's editor: two files picked, the first request goes out and is held.
+	await showAgentView("editor", "a");
+	let next = arrived.promise;
+	const runA = uploadAgentSources("a", [new File(["aa"], "a.txt"), new File(["aaa"], "a2.txt")]);
+	expect(await next).toBe("/api/agents/a/source a.txt");
+	expect(rows("a")).toBe("a.txt=uploading,a2.txt=waiting");
+	// B's editor opens the way the real transition does; A's queue is untouched and B's is empty.
+	await showAgentView("editor", "b");
+	expect(editorId()).toBe("b");
+	expect(rows("a")).toBe("a.txt=uploading,a2.txt=waiting");
+	expect(rows("b")).toBe("");
+	// A file picked for B goes out at once, while A's request is still open: its own runner, not A's.
+	next = arrived.promise;
+	const runB = uploadAgentSources("b", [new File(["bb"], "b.txt")]);
+	expect(await next).toBe("/api/agents/b/source b.txt");
+	expect(rows("b")).toBe("b.txt=uploading");
+	// A's first answer: A's runner goes on with its second file although B's editor is open, and B's zone is never redrawn with A's rows.
+	next = arrived.promise;
+	requests[0]!.answer({ name: "a.txt", size: 2 });
+	expect(await next).toBe("/api/agents/a/source a2.txt");
+	expect(rows("a")).toBe("a.txt=done,a2.txt=uploading");
+	expect(calls.filter((call) => call.startsWith("b rows "))).toEqual(["b rows b.txt=waiting", "b rows b.txt=uploading"]);
+	// B's answer: B's run ends in the open editor - its list is read again, the status says what was uploaded, the editor is drawn.
+	listed.b = [{ path: "source/b.txt", type: "file", size: 2 }];
+	requests[1]!.answer({ name: "b.txt", size: 2 });
+	await runB;
+	expect(rows("b")).toBe("b.txt=done");
+	expect(view.files.map((row) => row.path)).toEqual(["source/b.txt"]);
+	expect(calls.slice(-2)).toEqual([`b status:ok ${agents.uploadedLine([{ name: "b.txt", savedName: "b.txt", size: 2 }])}`, "b render source/b.txt"]);
+	// A's last answer: A's run ends behind B's editor - no list request, no status, no drawing for A; B's list stays.
+	const before = calls.length;
+	listed.a = [{ path: "source/a.txt", type: "file", size: 2 }, { path: "source/a2.txt", type: "file", size: 3 }];
+	requests[2]!.answer({ name: "a2.txt", size: 3 });
+	await runA;
+	expect(rows("a")).toBe("a.txt=done,a2.txt=done");
+	expect(calls.slice(before)).toEqual([]);
+	expect(view.files.map((row) => row.path)).toEqual(["source/b.txt"]);
+	expect(requests.map((request) => `${request.path} ${request.name}`)).toEqual(["/api/agents/a/source a.txt", "/api/agents/b/source b.txt", "/api/agents/a/source a2.txt"]);
+	// Back in A's editor the done rows are gone (its files are in the list); a new upload whose list answer arrives after the editor changed again does not land in B.
+	await showAgentView("editor", "a");
+	expect(rows("a")).toBe("");
+	expect(view.files.map((row) => row.path)).toEqual(["source/a.txt", "source/a2.txt"]);
+	const late = Promise.withResolvers<unknown>();
+	holds.set(agents.filesPath("a"), late);
+	next = arrived.promise;
+	const runA2 = uploadAgentSources("a", [new File(["x"], "a3.txt")]);
+	expect(await next).toBe("/api/agents/a/source a3.txt");
+	requests[3]!.answer({ name: "a3.txt", size: 1 });
+	await Promise.resolve();
+	await showAgentView("editor", "b");
+	const drawn = calls.length;
+	late.resolve([...listed.a, { path: "source/a3.txt", type: "file", size: 1 }]);
+	await runA2;
+	expect(editorId()).toBe("b");
+	expect(view.files.map((row) => row.path)).toEqual(["source/b.txt"]);
+	expect(calls.slice(drawn)).toEqual([]);
+	expect(rows("a")).toBe("a3.txt=done");
 });
 
 test("the gateway's command list for an agent conversation drops skills outside the allowlist and keeps the rest", () => {

@@ -4676,11 +4676,12 @@ const agentEls = {
 	toggle: $("toggle-agents"), el: $("agents"), close: $("agents-close"), title: $("agents-title"), status: $("agents-status"), body: $("agents-body"),
 	nav: { list: $("agents-nav-list"), defaults: $("agents-nav-defaults"), trash: $("agents-nav-trash") },
 };
-// `uploads` is the queue of the files picked for the open editor's source/ folder (agent-ux todo 14), `uploading` whether its runner
-// is active; `lastDaily` is the open agent's newest daily note date from its detail (todo 15); `fileTrash` its deleted files,
-// `fileConfirm` the path whose in-row delete confirmation is open and `fileTrashOpen` the disclosure state (todo 16);
+// `uploads` holds every agent's upload queue by id (the files picked for its source/ folder, agent-ux todo 14) and `uploading`
+// the ids whose runner is active: a queue keeps going out when another editor opens and a second editor's queue starts at
+// once (review fix B1); `lastDaily` is the open agent's newest daily note date from its detail (todo 15); `fileTrash` its deleted
+// files, `fileConfirm` the path whose in-row delete confirmation is open and `fileTrashOpen` the disclosure state (todo 16);
 // `pendingUploads` are the files picked on the create screen, kept in the browser until the agent exists (todo 18).
-const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], uploads: [], uploading: false, lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false, pendingUploads: [] };
+const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], uploads: new Map(), uploading: new Set(), lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false, pendingUploads: [] };
 // The create screen's autosave (todo 11): one PUT per quiet period with the latest editor state, one request on the wire at a time.
 const draftAutosave = createDraftAutosave(saveDraft);
 
@@ -4995,7 +4996,6 @@ async function showAgentView(view, target = null, draft = null) {
 			// shared layer under the agent's own values, so the can/cannot box reads the layers the gateway merges (todo 12 fix).
 			agentView.editor = { ...editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId(), defaultsSource: defaults.source }, "new"), draftFiles: Array.isArray(draft?.files) ? draft.files : [] };
 			agentView.files = [];
-			agentView.uploads = [];
 			agentView.pendingUploads = [];
 			agentView.lastDaily = null;
 			agentView.fileTrash = [];
@@ -5006,7 +5006,9 @@ async function showAgentView(view, target = null, draft = null) {
 			if (load !== agentView.load) return;
 			agentView.editor = editorState({ ...detail, defaultsSource: defaults.source }, "agent");
 			agentView.files = fileRows(files);
-			agentView.uploads = [];
+			// The agent's own queue stays (a run started in an earlier visit goes on, failed rows keep their 다시 시도); only the rows
+			// done by now are dropped - their files are in the list.
+			agentView.uploads.set(target, uploadQueue(target).filter((row) => row.status !== "done"));
 			agentView.lastDaily = typeof detail.lastDaily === "string" ? detail.lastDaily : null;
 			agentView.fileTrash = fileTrashRows(trash);
 			agentView.fileConfirm = null;
@@ -5431,7 +5433,7 @@ function renderAgentFiles(id) {
 	blocks.className = "pe-areas";
 	blocks.id = "pe-files";
 	const source = renderFileArea("source", "knowledge/source/", areas.source, id);
-	source.insertBefore(renderUploadZone({ id: "pe-source-upload", label: t("agents.sourceFile.label"), rows: agentView.uploads, onFiles: (files) => void uploadAgentSources(id, files), onRetry: (key) => retryAgentUpload(id, key) }), source.lastElementChild);
+	source.insertBefore(renderUploadZone({ id: "pe-source-upload", label: t("agents.sourceFile.label"), rows: uploadQueue(id), onFiles: (files) => void uploadAgentSources(id, files), onRetry: (key) => retryAgentUpload(id, key) }), source.lastElementChild);
 	const notes = renderFileArea("notes", "notes/, MEMORY.md", areas.notes, id);
 	const daily = document.createElement("p");
 	daily.className = "pe-last-daily";
@@ -5973,34 +5975,46 @@ async function deleteAgent(id, typed) {
 }
 
 /**
- * The files picked or dropped for an agent's source/ folder (agent-ux todo 14): they join the queue under the zone (a
- * file over the gateway limit fails there at once and is never sent) and go out one by one, each row showing its
+ * The files picked or dropped for an agent's source/ folder (agent-ux todo 14): they join that agent's queue under the zone
+ * (a file over the gateway limit fails there at once and is never sent) and go out one by one, each row showing its
  * progress. The file list is read again after the run and the status line says what was uploaded.
  */
 async function uploadAgentSources(id, files) {
-	agentView.uploads = [...agentView.uploads, ...uploadRows(files)];
-	redrawUploadRows("pe-source-upload", agentView.uploads, (key) => retryAgentUpload(id, key));
+	setUploadQueue(id, [...uploadQueue(id), ...uploadRows(files)]);
 	await runAgentUploads(id);
 }
 
+/** One agent's upload queue; empty when nothing was picked for it. */
+function uploadQueue(id) {
+	return agentView.uploads.get(id) ?? [];
+}
+
+/** Replaces one agent's queue and redraws its zone when that agent's editor is the open one; another editor's zone is left alone. */
+function setUploadQueue(id, rows) {
+	agentView.uploads.set(id, rows);
+	if (agentView.editor?.id === id) redrawUploadRows("pe-source-upload", rows, (key) => retryAgentUpload(id, key));
+}
+
 function retryAgentUpload(id, key) {
-	agentView.uploads = retryUpload(agentView.uploads, key);
-	redrawUploadRows("pe-source-upload", agentView.uploads, (key) => retryAgentUpload(id, key));
+	setUploadQueue(id, retryUpload(uploadQueue(id), key));
 	void runAgentUploads(id);
 }
 
 function setAgentUpload(id, key, patch) {
-	agentView.uploads = advanceUpload(agentView.uploads, key, patch);
-	redrawUploadRows("pe-source-upload", agentView.uploads, (key) => retryAgentUpload(id, key));
+	setUploadQueue(id, advanceUpload(uploadQueue(id), key, patch));
 }
 
-/** Sends the waiting rows in order, one request at a time; a second call while one runs only leaves its rows in the queue. */
+/**
+ * Sends one agent's waiting rows in order, one request at a time: one runner per agent (a second call while it runs only
+ * leaves its rows in the queue) and the run goes on when another editor opens (review fix B1). The list and the status
+ * line are refreshed only while that agent's editor is the open one - after the run, and again after the list answered.
+ */
 async function runAgentUploads(id) {
-	if (agentView.uploading) return;
-	agentView.uploading = true;
+	if (agentView.uploading.has(id)) return;
+	agentView.uploading.add(id);
 	const saved = [];
 	try {
-		for (let row = nextUpload(agentView.uploads); row && agentView.editor?.id === id; row = nextUpload(agentView.uploads)) {
+		for (let row = nextUpload(uploadQueue(id)); row; row = nextUpload(uploadQueue(id))) {
 			setAgentUpload(id, row.key, { status: "uploading", progress: 0 });
 			try {
 				const result = await uploadWithProgress(sourceUploadPath(id), row.file, (progress) => setAgentUpload(id, row.key, { status: "uploading", progress }));
@@ -6011,12 +6025,15 @@ async function runAgentUploads(id) {
 			}
 		}
 	} finally {
-		agentView.uploading = false;
+		agentView.uploading.delete(id);
 	}
 	if (agentView.editor?.id !== id) return;
 	try {
-		agentView.files = fileRows(await agentApi({ method: "GET", path: filesPath(id) }));
+		const files = await agentApi({ method: "GET", path: filesPath(id) });
+		if (agentView.editor?.id !== id) return;
+		agentView.files = fileRows(files);
 	} catch (error) {
+		if (agentView.editor?.id !== id) return;
 		showAgentStatus(error.message, "error");
 	}
 	if (saved.length) showAgentStatus(uploadedLine(saved), "ok");
@@ -6232,9 +6249,8 @@ async function saveAgentEditor() {
 			}
 			agentView.pendingUploads = [];
 			await showAgentView("editor", queued.id);
-			if (agentView.editor?.id !== queued.id) return;
-			agentView.uploads = queued.rows;
-			redrawUploadRows("pe-source-upload", agentView.uploads, (key) => retryAgentUpload(queued.id, key));
+			// The queue is the new agent's own: it runs even when the dialog moved on meanwhile (review fix B1).
+			setUploadQueue(queued.id, queued.rows);
 			showAgentStatus(t("agents.created.uploading", { name: body.name, count: queued.rows.filter((row) => row.status === "waiting").length }), "ok");
 			void runAgentUploads(queued.id);
 			return;
