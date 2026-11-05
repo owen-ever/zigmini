@@ -1,0 +1,15 @@
+# agent-ux-ae654616 todo 18 fix 4 (gate review T18-B5, T18-B6) - tests after the change
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/*-web.test.ts test/unit/web-i18n-c.test.ts test/unit/agent-api.test.ts
+# exit code: 0
+
+(pass) agent-ux todo 18 fix 3 (gate review T18-B4): reopening the same draft while its saves are still out waits for that draft's lane to land before the GET, so the reopened editor starts from the latest persisted file list and a later edit never saves an older list over it - whether the second pick's quiet period was still running, had ended behind the first PUT, or was flushed by closing [5.16ms]
+(pass) agent-ux todo 18 fix 4 (gate review T18-B5, T18-B6): a reopen still waiting for the draft's saves does nothing once the user moved on, and a save that never answers bounds the wait - a visible waiting line, then the draft opens from the newest local state with a note and the autosave goes on behind it [3.75ms]
+(pass) agent web guard: draft-saver-keeps-one-request-per-draft-on-the-wire-and-never-drops-a-due-state [0.24ms]
+ 566 pass
+ 0 fail
+ 4218 expect() calls
+Ran 566 tests across 32 files. [919.00ms]
+
+# command: env -i ... bunx tsc --noEmit -p . : no output (clean), exit 0
+
+# Change: web/app.js openDraft captures the navigation token (agentView.load, moved on by every showAgentView and closeAgents) and does nothing once it changed (T18-B5); it shows agents.draft.waiting in the dialog's status line while the draft's lane settles, bounds the wait with DRAFT_REOPEN_WAIT_MS (10 s, setTimeout) and on the bound opens the draft from draftAutosave.latest(id) - its composed text and the file names/sizes of its queue - with the agents.draft.unsettled note (warn); the lane keeps its request and later states go out behind it (T18-B6). web/agents.js: createDraftSaver.latest(draftId), DRAFT_REOPEN_WAIT_MS; web/i18n/agents.js: agents.draft.waiting / agents.draft.unsettled (en, ko).

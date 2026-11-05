@@ -1,0 +1,29 @@
+# agent-ux-ae654616 todo 18 fix 3 (gate review T18-B4) - failing test before the change (web/app.js as of dc07ff16)
+# New: test/unit/agent-web.test.ts "agent-ux todo 18 fix 3 (gate review T18-B4)": real openDraft/showAgentView/closeAgents/saveDraft/commitEditor/queueNewAgentFiles over the real createDraftSaver with an injected scheduler and a persisted-store transport that lands a PUT only when delivered; the same draft is reopened through openDraft while its first PUT is held, in the three branches (second pick's quiet period pending / ended behind the PUT / flushed by closing), then an unrelated edit is saved.
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/agent-web.test.ts
+# exit code: 1
+
+
+1557 | 		fns.closeAgents();
+1558 | 		view.open = true;
+1559 | 		const getsBefore = gets.length;
+1560 | 		const reopening = fns.openDraft(idA);
+1561 | 		await Promise.resolve();
+1562 | 		expect([branch, gets.length]).toEqual([branch, getsBefore]);
+                                       ^
+error: expect(received).toEqual(expected)
+
+-   1,
++   2,
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-web.test.ts:1562:33)
+(fail) agent-ux todo 18 fix 3 (gate review T18-B4): reopening the same draft while its saves are still out waits for that draft's lane to land before the GET, so the reopened editor starts from the latest persisted file list and a later edit never saves an older list over it - whether the second pick's quiet period was still running, had ended behind the first PUT, or was flushed by closing [2.43ms]
+
+(fail) agent-ux todo 18 fix 3 (gate review T18-B4): reopening the same draft while its saves are still out waits for that draft's lane to land before the GET, so the reopened editor starts from the latest persisted file list and a later edit never saves an older list over it - whether the second pick's quiet period was still running, had ended behind the first PUT, or was flushed by closing [2.43ms]
+
+ 74 pass
+ 1 fail
+Ran 75 tests across 1 file. [122.00ms]

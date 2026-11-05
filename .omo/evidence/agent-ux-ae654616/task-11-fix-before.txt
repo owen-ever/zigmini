@@ -1,0 +1,144 @@
+# agent-ux-ae654616 todo 11 fix (gate review B1, B2) - tests on the unchanged tree (HEAD 745f1c97)
+# command (from the worktree): env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/agent-web.test.ts test/unit/agent-api.test.ts
+# exit 1
+
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-api.test.ts:
+200 | 			strictEqual((await api.handle(request("/drafts/bbbbbbbbbbb2", "PUT", DRAFT), true)).status, 200);
+201 | 			strictEqual((await api.handle(request("/drafts/bbbbbbbbbbb2", "DELETE"), true)).status, 200);
+202 | 			// Then a later PUT of either id is refused with 409 draft_closed and writes nothing.
+203 | 			for (const id of ["abc123def456", "bbbbbbbbbbb2"]) {
+204 | 				const late = await api.handle(request(`/drafts/${id}`, "PUT", { ...DRAFT, source: "---\nname: Late\n" }), true);
+205 | 				deepStrictEqual([late.status, await late.json()], [409, { error: "draft_closed" }], id);
+          ^
+AssertionError: abc123def456
++ actual - expected
+
+  [
++   200,
+-   409,
+    {
++     files: [
++       {
++         name: 'a.txt',
++         size: 5
++       }
++     ],
++     id: 'abc123def456',
++     kind: 'new',
++     name: null,
++     source: '---\nname: Late\n',
++     updatedAt: '2026-11-05T05:58:01.691Z'
+-     error: 'draft_closed'
+    }
+  ]
+
+ generatedMessage: false,
+     actual: [ 200, [Object ...] ],
+   expected: [ 409, [Object ...] ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/test/unit/agent-api.guards.ts:205:5
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/test/unit/agent-api.guards.ts:57:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/test/unit/agent-api.guards.ts:194:9)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/test/unit/agent-api.test.ts:7:14
+(fail) agent API guard: an-archived-draft-id-refuses-later-saves-while-a-fresh-id-is-created [9.94ms]
+85 | 		expect((await api.handle(request("", "POST", { source: BASE, draftId: "aaaaaaaaaaa1" }), true)).status).toBe(201);
+86 | 		expect((await api.handle(request("/drafts/bbbbbbbbbbb2", "DELETE"), true)).status).toBe(200);
+87 | 		// When a late autosave of either id arrives (the first editor's request on the wire, or a second tab), then it is refused.
+88 | 		for (const id of ["aaaaaaaaaaa1", "bbbbbbbbbbb2"]) {
+89 | 			const late = await api.handle(request(`/drafts/${id}`, "PUT", { ...DRAFT, source: "---\nname: Late\n" }), true);
+90 | 			expect([late.status, await late.json()]).toEqual([409, { error: "draft_closed" }]);
+                                                 ^
+error: expect(received).toEqual(expected)
+
+  [
+-   409,
++   200,
+    {
+-     "error": "draft_closed",
++     "files": [
++       {
++         "name": "a.txt",
++         "size": 5,
++       },
++     ],
++     "id": "aaaaaaaaaaa1",
++     "kind": "new",
++     "name": null,
++     "source": 
++ "---
++ name: Late
++ "
++ ,
++     "updatedAt": "2026-11-05T05:58:02.064Z",
+    },
+  ]
+
+- Expected  - 2
++ Received  + 16
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/test/unit/agent-api.test.ts:90:45)
+      at async fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/test/unit/agent-api.guards.ts:57:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/test/unit/agent-api.test.ts:82:8)
+(fail) an archived draft id is closed: a late PUT is refused with 409 draft_closed and recreates nothing [9.52ms]
+
+test/unit/agent-web.test.ts:
+298 | 	autosave.touch("A");
+299 | 	fire();
+300 | 	expect(states()).toEqual(["A"]);
+301 | 	autosave.touch("B");
+302 | 	fire();
+303 | 	expect(states()).toEqual(["A"]);
+                        ^
+error: expect(received).toEqual(expected)
+
+  [
+    "A",
++   "B",
+  ]
+
+- Expected  - 0
++ Received  + 1
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/test/unit/agent-web.test.ts:303:19)
+(fail) agent-ux todo 11 fix (gate review B1, B2): one autosave request on the wire and the latest state after it, a stale answer leaves the status line alone, creation waits for the wire before its request, and a closed draft is said so without losing the text [0.59ms]
+320 | 		});
+321 | 		autosave.touch("A");
+322 | 		fire();
+323 | 		autosave.touch("B");
+324 | 		fire();
+325 | 		deepStrictEqual(states(), ["A"]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'A',
++   'B'
+  ]
+
+ generatedMessage: true,
+     actual: [ "A", "B" ],
+   expected: [ "A" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/test/unit/agent-web.guards.ts:325:3
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/test/unit/agent-web.test.ts:972:92
+(fail) agent web guard: autosave-keeps-one-request-on-the-wire-and-sends-the-latest-state-after-it [0.32ms]
+
+4 tests failed:
+(fail) agent API guard: an-archived-draft-id-refuses-later-saves-while-a-fresh-id-is-created [9.94ms]
+(fail) an archived draft id is closed: a late PUT is refused with 409 draft_closed and recreates nothing [9.52ms]
+(fail) agent-ux todo 11 fix (gate review B1, B2): one autosave request on the wire and the latest state after it, a stale answer leaves the status line alone, creation waits for the wire before its request, and a closed draft is said so without losing the text [0.59ms]
+(fail) agent web guard: autosave-keeps-one-request-on-the-wire-and-sends-the-latest-state-after-it [0.32ms]
+
+ 80 pass
+ 4 fail
+ 620 expect() calls
+Ran 84 tests across 2 files. [561.00ms]

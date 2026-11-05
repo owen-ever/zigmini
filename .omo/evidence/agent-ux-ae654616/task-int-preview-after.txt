@@ -1,0 +1,8 @@
+# the same tests after the fix (worktree)
+# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/agent-api.test.ts test/unit/agent-web.test.ts
+(pass) agent API guard: preview-evaluates-the-text-as-a-save-reads-it-back-and-writes-nothing [11.44ms]
+(pass) POST /api/agents/preview with kind new evaluates a new agent's capabilities before it has a name or description, leaves those out of the answer and writes nothing (agent-ux int) [6.30ms]
+(pass) agent-ux int: a brand-new create screen without a name shows what the new agent can do, the same values creating it answers, and unreadable YAML still shows the unavailable line [8.62ms]
+ 126 pass
+ 0 fail
+Ran 126 tests across 2 files. [462.00ms]

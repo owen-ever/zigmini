@@ -1,0 +1,15 @@
+# wave 3 fix - mutation run 1: fresh random seeds, default sample sizes (24 of agent-web, 16 of agent-api)
+# command (from the worktree): env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' <s> bun run test:mutation agent-web agent-api
+# exit 0
+AGENT_API seed=741625199 killed=16 survived=0 excluded=0
+$ bun host/heavy-slot.ts run mutation -- perl -e "alarm shift; exec @ARGV" "900" bun run test:mutation agent-web agent-api
+$ bun scripts/mutation-run.ts agent-web agent-api
+MUTATION_SEED seed=741625199 sample=16 candidates=76 excluded=0
+AGENT_API_MUTATION_JSON {"seed":741625199,"killed":16,"survived":0,"excluded":{},"results":[{"id":"src/agent/api.ts#statement-deletion#0#return top === \"source\" || top === \"outputs\" || top === \"notes\" ? top : \"other\";","file":"src/agent/api.ts","line":62,"operator":"statement-deletion","before":"\treturn top === \"source\" || top === \"outputs\" || top === \"notes\" ? top : \"other\";","after":"","killedBy":"file-delete-allows-only-regular-files-in-source-and-outputs: Expected values to be strictly deep-equal:","verdict":"killed","ms":86},{"id":"src/agent/api.ts#statement-deletion#0#if…
+(pass) agent API guards kill a fresh seeded sample of boundary mutants [2411.29ms]
+MUTATION_SEED seed=1824802837 sample=24 candidates=333 excluded=0
+MUTANT {"file":"web/agents.js","line":675,"operator":"logical-flip","before":"if (field.min !== undefined && number < field.min || field.max !== undefined && number > field.max) return { error: t(\"agents.error.range\", { label: field.label, min: field.min ?? \"\", max: field.max ?? \"\" }) };","after":"if (field.min !== undefined && number < field.min && field.max !== undefined && number > field.max) return { error: t(\"agents.error.range\", { label: field.label, min: field.min ?? \"\", max: field.max ?? \"\" }) };","killedBy":"widget-values-coerce-numbers-skills-selects-and-clear-an-empty-op…
+MUTATION_RESULT seed=1824802837 killed=24/24 ms=1462
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/.omo/evidence/mutation/2026-11-05T061530.510Z-agent-web-seed1824802837.json
+(pass) agent web guard tests kill a seeded sample of code mutants of web/agents.js and the hub's agent command filter [1466.03ms]
+MUTATION_RUN files=2 passed=2 failed=0 timedOut=0 notRun=0 seconds=4

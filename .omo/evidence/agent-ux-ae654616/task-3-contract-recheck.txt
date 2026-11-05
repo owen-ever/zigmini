@@ -1,0 +1,98 @@
+status: exited_1 exit_code: 1
+$ bun host/heavy-slot.ts run test -- env "ZGW_OMO_BIN=~/.zigmini/omo/5.1.51-zgw.4/node_modules/.bin/omo" perl -e "alarm shift; exec @ARGV" "240" bun test test/contract/agent-session.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/agent-control.contract.test.ts test/contract/agent-api.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/agent-api.contract.test.ts:
+90 | 		expect(clone.name).toBe("Coach copy");
+91 | 		const files: { path: string; type: string; size: number; area: string }[] = await (await t.api(`/${clone.id}/files`)).json();
+92 | 		expect(files).toContainEqual({ path: "source/reference.txt", type: "file", size: 8, area: "source" });
+93 | 		const rows: Record<string, unknown>[] = await (await t.api()).json();
+94 | 		expect(rows).toHaveLength(2);
+95 | 		expect(Object.keys(rows[0] ?? {}).sort()).toEqual(["convId", "definitionSha", "description", "icon", "id", "name", "stale"]);
+                                                 ^
+error: expect(received).toEqual(expected)
+
+  [
++   "appliedSha",
+    "convId",
+    "definitionSha",
+    "description",
+    "icon",
+    "id",
+    "name",
+    "stale",
+  ]
+
+- Expected  - 0
++ Received  + 1
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/contract/agent-api.contract.test.ts:95:45)
+      at async fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/contract/agent-api.contract.test.ts:37:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/contract/agent-api.contract.test.ts:69:8)
+✗ trusted HTTP lifecycle creates, edits, clones, closes, hides and restores the same conversation [72.07ms]
+✓ agent session opens when startup warnings response is rejected [64.39ms]
+✓ agent session opens when startup warnings response is missing [60.56ms]
+✓ agent session opens when startup warnings response is non-array [64.77ms]
+✓ agent session opens when startup warnings response is null [70.61ms]
+✓ delete with a mismatched current name returns 400 without hiding the conversation [65.81ms]
+✓ delete during a running turn returns 409 and preserves the agent [61.42ms]
+✓ delete with an open native question returns 409 even without user input [62.31ms]
+✓ native close refusal preserves visibility and the source folder [69.61ms]
+✓ deletion admission rejects concurrent input, mutation and duplicate deletion [70.02ms]
+✓ upload rejects raw multipart path traversal and the app port denies even an enrolled device [61.57ms]
+
+test/contract/agent-session-resume.contract.test.ts:
+REAL_AGENT_RESUME {"change":"model","sameFile":true,"sameDurableId":true,"openModel":"fake-2","openThinking":"low","storedModel":"fake-1","storedThinking":"low","appliedSha":null,"savedSha":"20f2a7780423a1653b30d9b49cce31a888ca33669e5e9e5d6f55b69ecc83ad87","stale":true,"staleReason":"unknown"}
+REAL_AGENT_RESUME {"change":"thinking","sameFile":true,"sameDurableId":true,"openModel":"fake-1","openThinking":"high","storedModel":"fake-1","storedThinking":"low","appliedSha":null,"savedSha":"44e54329689a2d1d622159c6abaead2e05e3eabbaa599243994085f11c21b95f","stale":true,"staleReason":"unknown"}
+REAL_AGENT_RESUME {"change":"body","sameFile":true,"sameDurableId":true,"openModel":"fake-1","openThinking":"low","storedModel":"fake-1","storedThinking":"low","appliedSha":"2a286316cadcff79ea1126a2eae22913cef87836380834aa4488fa71cefac239","savedSha":"2a286316cadcff79ea1126a2eae22913cef87836380834aa4488fa71cefac239","stale":false}
+REAL_AGENT_RESUME cleanup=gateway,bridge,native,fake-model,sockets,temp-roots
+✓ stale QA 11/12/13: real engine restart retains file controls rather than new creation defaults [7891.02ms]
+
+test/contract/agent-control.contract.test.ts:
+✓ trusted agent definition endpoint merges sources and rejects unauthenticated and escaping reads [62.32ms]
+
+test/contract/agent-session.contract.test.ts:
+STALE_HTTP {"status":"HTTP/1.1 200 OK","definitionSha":"85f76fc56ce7803d914d1ee9cf90df23ae67c50bc0507ff83b6c7b70717c9200","appliedSha":null,"stale":true,"staleReason":"unknown"}
+STALE_RACE {"change":"model","openModel":"fake-1","openThinking":"low","applied":{"sha":null,"mixed":true,"at":"2026-11-05T04:20:56.524Z","notify":false}}
+AGENT_SESSION_QA cleanup=gateway-exited,rpc-stopped,sockets-closed,temp-home-removed
+✓ stale QA 3/model: save inside open_session records a mixed snapshot [89.69ms]
+STALE_HTTP {"status":"HTTP/1.1 200 OK","definitionSha":"c4f5477aab0c22376c501acc41efdcefc95da2aeab453c65b096321f6e192510","appliedSha":null,"stale":true,"staleReason":"unknown"}
+STALE_RACE {"change":"thinking","openModel":"fake-1","openThinking":"low","applied":{"sha":null,"mixed":true,"at":"2026-11-05T04:20:56.608Z","notify":false}}
+AGENT_SESSION_QA cleanup=gateway-exited,rpc-stopped,sockets-closed,temp-home-removed
+✓ stale QA 3/thinking: save inside open_session records a mixed snapshot [82.98ms]
+STALE_HTTP {"status":"HTTP/1.1 200 OK","definitionSha":"8cc5a20a9555b01ed4de1b8d0deae91ad29b524a910aa17ed558c8864ec4b03a","appliedSha":"dbd1c521db51ad4d5e96142f79eff5f37ca8b957e76e634c8ce9c7cff19cdb3b","stale":true}
+STALE_RPC_FAILURE {"mode":"known","appliedRecords":1,"stale":true,"appliedSha":"dbd1c521db51ad4d5e96142f79eff5f37ca8b957e76e634c8ce9c7cff19cdb3b"}
+AGENT_SESSION_QA cleanup=gateway-exited,rpc-stopped,sockets-closed,temp-home-removed
+✓ stale QA RPC failure: known session [122.29ms]
+STALE_HTTP {"status":"HTTP/1.1 200 OK","definitionSha":"dbd1c521db51ad4d5e96142f79eff5f37ca8b957e76e634c8ce9c7cff19cdb3b","appliedSha":null,"stale":true,"staleReason":"unknown"}
+STALE_RPC_FAILURE {"mode":"unknown","appliedRecords":0,"stale":true,"appliedSha":null}
+AGENT_SESSION_QA cleanup=gateway-exited,rpc-stopped,sockets-closed,temp-home-removed
+✓ stale QA RPC failure: unknown session [118.17ms]
+STALE_HTTP {"status":"HTTP/1.1 200 OK","definitionSha":"dbd1c521db51ad4d5e96142f79eff5f37ca8b957e76e634c8ce9c7cff19cdb3b","appliedSha":"dbd1c521db51ad4d5e96142f79eff5f37ca8b957e76e634c8ce9c7cff19cdb3b","stale":false}
+STALE_RPC_FAILURE {"mode":"fresh","appliedRecords":1,"stale":false,"appliedSha":"dbd1c521db51ad4d5e96142f79eff5f37ca8b957e76e634c8ce9c7cff19cdb3b"}
+AGENT_SESSION_QA cleanup=gateway-exited,rpc-stopped,sockets-closed,temp-home-removed
+✓ stale QA RPC failure: fresh session [79.31ms]
+STALE_HTTP {"status":"HTTP/1.1 200 OK","definitionSha":"8cc5a20a9555b01ed4de1b8d0deae91ad29b524a910aa17ed558c8864ec4b03a","appliedSha":"dbd1c521db51ad4d5e96142f79eff5f37ca8b957e76e634c8ce9c7cff19cdb3b","stale":true}
+STALE_REATTACH gatewayRestart=true attached=true saved=B applied=A
+AGENT_SESSION_QA cleanup=gateway-exited,rpc-stopped,sockets-closed,temp-home-removed
+✓ stale QA 2: gateway restart reattaches A then a save of B remains stale [126.42ms]
+AGENT_SESSION_QA happy=first-web-input,knowledge-cwd,agent-context,fake-model-2,thinking-high,applied-sha,stale-after-edit
+AGENT_SESSION_QA cleanup=gateway-exited,rpc-stopped,sockets-closed,temp-home-removed
+✓ first web message opens the knowledge cwd with merged fake model and agent context [69.31ms]
+AGENT_SESSION_QA cleanup=gateway-exited,rpc-stopped,sockets-closed,temp-home-removed
+✓ broken definition publishes a durable web error without opening any native session [65.19ms]
+AGENT_SESSION_QA failure=deleted-agent-on-restart,error-in-web-history,no-open,no-main-fallback
+AGENT_SESSION_QA cleanup=gateway-exited,rpc-stopped,sockets-closed,temp-home-removed
+✓ deleted agent definition on gateway restart records an error and never silently opens main [110.78ms]
+AGENT_SESSION_QA notifications=default-off,opt-in-delivered,main-unchanged
+AGENT_SESSION_QA cleanup=gateway-exited,rpc-stopped,sockets-closed,temp-home-removed
+✓ notify is off by default while opted-in agent and main replies reach the approved phone [71.99ms]
+
+1 tests failed:
+✗ trusted HTTP lifecycle creates, edits, clones, closes, hides and restores the same conversation [72.07ms]
+
+ 22 pass
+ 1 fail
+ 217 expect() calls
+Ran 23 tests across 4 files. [9.63s]
+error: script "heavy" exited with code 1

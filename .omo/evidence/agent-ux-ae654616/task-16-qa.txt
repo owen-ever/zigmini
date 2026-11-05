@@ -1,0 +1,55 @@
+# agent-ux-ae654616 todo 16 - screen QA (feat(web): delete knowledge files into the archive and restore them)
+
+Surface: isolated gateway from test/fixtures/inbox-server.ts (temp home under $TMPDIR, free ports, fake model), web UI opened at http://127.0.0.1:<free port> in the Aside browser through `aside repl` (browser order 1), one tab per step, closed after each step.
+Driver: scratch script /tmp/zgw-agent-ux-w3b-qa/qa.ts (not committed; same step/CHECK/SHOT pattern as test/fixtures/agent-web-qa.ts), run as `env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 840 bun /tmp/zgw-agent-ux-w3b-qa/qa.ts 16 .omo/evidence/agent-ux-ae654616` from the worktree.
+Theme: dark - the web app has one theme (web/style.css :root only, no prefers-color-scheme). Viewports: desktop 1440x900 and mobile 390x844. Languages: Korean steps plus one English step (PUT /api/settings/language on the isolated gateway).
+Seeding: one agent made through POST /api/agents from the driver with two source/ files uploaded through POST /source, outputs/summary.md and notes/daily/2026-11-05.md written on the isolated home.
+Also covered: 취소 closes the confirmation and keeps the file (focus returns to its 삭제 button); the gateway's trash list holds the deleted entry; an outputs/ file deletes the same way; a file deleted and then uploaded again under the same name is restored as source/b (2).txt and the line says so; after the restores the lists are complete; a refusal answered 400 file_not_deletable by a fetch spy in the tab shows 이 파일은 삭제할 수 없습니다 and keeps the file listed; no replace control exists anywhere in the editor.
+Adversarial classes: malformed input / stale state (restore into a taken name, refusal with the list kept) - covered; cancel/resume (취소 then delete again) - covered; prompt injection - n/a (no model request); dirty worktree / hung commands / flaky tests / misleading success output / repeated interruptions - n/a for this screen change (bounded by perl alarm; the gateway is stopped by the fixture).
+~/.zigmini: no new file outside heavy-slots/, data/ and logs/ before vs after the run (find -newer marker: only the heavy-slots directory entry itself, whose mtime the slot claim changes).
+Result: PASS - 3 steps, 27 checks, 8 captures (2026-11-05T06:59:58.367Z).
+
+## Captures (PNG files stay on disk, git-ignored)
+- task-16-desktop-1440-confirm.png: desktop 1440x900, Korean: 삭제 (trash glyph + word, text-btn danger) on the source/ and outputs/ rows only; the in-row confirmation under a.txt with the 30-day archive sentence and 삭제 / 취소
+- task-16-desktop-1440-deleted.png: desktop, Korean: after 삭제 - a.txt gone from 올린 자료, the status line a.txt을(를) 삭제했습니다. 30일 안에 '삭제한 파일'에서 되살릴 수 있습니다., the disclosure reads 삭제한 파일 (1)
+- task-16-desktop-1440-trash-open.png: desktop, Korean: the open 삭제한 파일 (1) box with its note, the row source/a.txt · 10B · 삭제 <time> and 되살리기
+- task-16-desktop-1440-restored.png: desktop, Korean: after 되살리기 - a.txt back under 올린 자료, source/a.txt을(를) 되살렸습니다., 삭제한 파일 (0)
+- task-16-desktop-1440-delete-refused.png: desktop, Korean: a 400 file_not_deletable answer - 이 파일은 삭제할 수 없습니다 in the status line, the file still listed
+- task-16-desktop-1440-en-confirm.png: desktop, English: Delete, the English confirmation sentence, Deleted files (0)
+- task-16-mobile-390-confirm.png: mobile 390x844, Korean: the 44px 삭제 button and the confirmation inside the width
+- task-16-mobile-390-trash-open.png: mobile, Korean: the open 삭제한 파일 (1) box with 되살리기
+
+## CHECK results
+
+### t16-desktop-1440-ko (ok=true, 7276 ms)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to Korean
+- [PASS] 삭제 (trash glyph + word, text-btn danger) on every source/ and outputs/ file; none on MEMORY.md, notes/ or folders - [{"path":"source/a.txt","del":{"cls":"text-btn danger pe-file-delete","text":"삭제","svg":true,"label":"a.txt 삭제"}},{"path":"source/b.txt","del":{"cls":"text-btn danger pe-file-delete","text":"삭제","svg":true,"label":"b.txt 삭제"}},{"path":"outputs/summary.md","del":{"cls":"text-btn danger pe-file-delete","text":"삭제","svg":true,"label":"summary.md 삭제"}},{"path":"MEMORY.md","del":null},{"path":"notes/da
+- [PASS] no replace control anywhere in the editor
+- [PASS] the archive disclosure starts closed and empty: 삭제한 파일 (0)
+- [PASS] the confirmation opens under that row with the 30-day archive sentence, 삭제 and 취소, focus on 취소 - {"text":"삭제한 파일은 30일 동안 '삭제한 파일'에서 되살릴 수 있습니다. 그 뒤에는 설정의 '정리'에서 휴지통으로 옮길 수 있습니다.","buttons":["삭제","취소"],"underRow":"source/a.txt","focused":"keep-file","expanded":"true"}
+- [PASS] 취소 closes the confirmation and keeps the file
+- [PASS] 삭제 moves the file out of the list, says how to get it back, and the disclosure counts it - {"text":"a.txt을(를) 삭제했습니다. 30일 안에 '삭제한 파일'에서 되살릴 수 있습니다.","cls":"agents-status ok"}
+- [PASS] the gateway archived it (one entry, path source/a.txt) - [{"entry":"2026-11-05T06:59:48.879Z-source%2Fa.txt","path":"source/a.txt","size":10,"deletedAt":"2026-11-05T06:59:48.879Z"}]
+- [PASS] the open disclosure lists the deleted file with its time and 되살리기, and explains the 30 days and Cleanup - {"path":"source/a.txt","when":"10B · 삭제 2026. 11. 5. 오후 3:59:48","restore":"되살리기","note":"삭제한 파일은 30일 동안 여기에 남습니다. 그 뒤에는 설정의 '정리'에 휴지통으로 옮길 후보로 보입니다."}
+- [PASS] 되살리기 brings the file back and empties the disclosure - {"text":"source/a.txt을(를) 되살렸습니다.","cls":"agents-status ok"}
+- [PASS] an outputs/ file can be deleted the same way
+- [PASS] restoring a file whose name is taken again brings it back under a new name and says so - {"text":"source/b (2).txt을(를) 되살렸습니다.","cls":"agents-status ok"}
+- [PASS] after the restores source/ has a.txt, b.txt and b (2).txt and outputs/ has summary.md again - ["source/a.txt","source/b (2).txt","source/b.txt"]
+- [PASS] a gateway refusal says 이 파일은 삭제할 수 없습니다 and the file stays listed - {"text":"이 파일은 삭제할 수 없습니다","cls":"agents-status error"}
+
+### t16-desktop-1440-en (ok=true, 2790 ms)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to English
+- [PASS] English delete button and archive label
+- [PASS] English confirmation sentence
+- [PASS] English deleted line - {"text":"a.txt was deleted. Restore it from Deleted files within 30 days.","cls":"agents-status ok"}
+- [PASS] English restore line - {"text":"source/a.txt was restored.","cls":"agents-status ok"}
+- [PASS] ui language switched back to Korean
+
+### t16-mobile-390-ko (ok=true, 2698 ms)
+- [PASS] viewport - {"requested":[390,844],"viewport":"set","size":[390,844]}
+- [PASS] ui language set to Korean
+- [PASS] phone: the 삭제 button is 44px tall and inside the width - {"height":44,"right":366,"viewport":390}
+- [PASS] phone: the confirmation fits the width - {"right":374,"viewport":390,"overflow":false}
+- [PASS] phone: delete and restore round trip

@@ -1,0 +1,263 @@
+# task 25 doc checks (clean env)
+$ env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 perl -e 'alarm shift; exec @ARGV' 800 bun test test/unit/manual.test.ts test/unit/doc-links.test.ts test/unit/diagram-web.test.ts test/unit/security-check.test.ts test/unit/security-terms.test.ts test/unit/secret-scan.test.ts test/unit/private-strings.test.ts test/unit/private-dex.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/diagram-web.test.ts:
+(pass) diagram web guard: rejects unknown root key [0.15ms]
+(pass) diagram web guard: rejects missing required root key [0.01ms]
+(pass) diagram web guard: rejects unknown version [0.01ms]
+(pass) diagram web guard: rejects string version
+(pass) diagram web guard: rejects blank title [0.02ms]
+(pass) diagram web guard: rejects long title [0.01ms]
+(pass) diagram web guard: rejects control title [0.02ms]
+(pass) diagram web guard: rejects empty nodes
+(pass) diagram web guard: rejects too many nodes [0.10ms]
+(pass) diagram web guard: rejects nodes not array [0.02ms]
+(pass) diagram web guard: rejects duplicate node id [0.04ms]
+(pass) diagram web guard: rejects invalid id prefix [0.01ms]
+(pass) diagram web guard: rejects long id [0.03ms]
+(pass) diagram web guard: rejects non-string id
+(pass) diagram web guard: rejects unknown node key
+(pass) diagram web guard: rejects blank label [0.03ms]
+(pass) diagram web guard: rejects long label [0.03ms]
+(pass) diagram web guard: rejects control label
+(pass) diagram web guard: rejects null node
+(pass) diagram web guard: rejects edges not array
+(pass) diagram web guard: rejects too many edges [0.02ms]
+(pass) diagram web guard: rejects missing endpoint [0.01ms]
+(pass) diagram web guard: rejects unknown endpoint [0.01ms]
+(pass) diagram web guard: rejects unknown source
+(pass) diagram web guard: rejects unknown edge key [0.01ms]
+(pass) diagram web guard: rejects duplicate edge [0.02ms]
+(pass) diagram web guard: rejects self edge
+(pass) diagram web guard: rejects cycle [0.11ms]
+(pass) diagram web guard: accepts flow and disconnected nodes [0.10ms]
+(pass) diagram web guard: accepts exact Unicode and id limits as plain text [0.07ms]
+(pass) diagram web guard: accepts sixteen nodes and twenty-four distinct DAG edges [0.14ms]
+(pass) diagram web guard: rejects every control character in labels and titles [0.14ms]
+(pass) diagram web guard: enforces exact UTF-16 body size before JSON parsing [0.04ms]
+(pass) diagram web guard: rejects malformed and non-object JSON [0.07ms]
+(pass) diagram web guard: uses maximum parent depth and input order in branching DAG [0.04ms]
+(pass) diagram web guard: routes A to C around B in a skip-level graph at native and enlarged sizes [0.93ms]
+(pass) diagram web guard: recognizes one complete exact fence without duplication [0.67ms]
+(pass) diagram web guard: keeps unfinished fences readable through every stream prefix [3.37ms]
+(pass) diagram web guard: never interprets raw HTML code as fences [0.07ms]
+(pass) diagram web guard: rejects indented nested alternate and unknown fence formats [0.56ms]
+(pass) diagram web guard: keeps complete invalid unknown cyclic oversized sources visible [0.26ms]
+(pass) diagram web guard: preserves ordinary table code image HTML and link parser behavior [0.35ms]
+(pass) diagram web guard: preserves global reference definitions across diagram boundaries [0.06ms]
+(pass) diagram web guard: accepts CRLF and trailing fence whitespace [0.05ms]
+(pass) diagram web guard: measures original CRLF body before lexer normalization [0.36ms]
+(pass) the app retains raw message text and existing safe link decoration [1.56ms]
+
+test/unit/security-check.test.ts:
+(pass) improvement 165 guard: clean-text-has-no-findings [0.62ms]
+(pass) improvement 165 guard: each-kind-is-counted-without-values [0.60ms]
+(pass) improvement 165 guard: allow-list-and-entropy-filter [0.21ms]
+(pass) improvement 165 guard: unknown-rule-and-empty-match-are-safe [0.08ms]
+(pass) improvement 165 guard: guard-default-on-off-file-and-persisted-set [1.23ms]
+(pass) improvement 165 guard: occurrences-carry-value-line-and-column [0.08ms]
+(pass) improvement 165 guard: hold-keeps-the-send-until-the-user-decides [0.96ms]
+(pass) improvement 165 guard: held-api-lists-sends-drops-and-refuses [0.58ms]
+(pass) improvement 165 guard: setting-api-get-put-and-errors [0.12ms]
+(pass) the security check setting file defaults to <data dir>/security-check [0.15ms]
+(pass) every omo prompt and decision answer entry goes through the message guard [1.15ms]
+(pass) a decision answer with a finding is held before the store; the 422 body carries the held entry for the user screen [19.01ms]
+
+test/unit/secret-scan.test.ts:
+(pass) secret-scan guard: rule-compilation-rejects-invalid-identity-severity-and-regex [0.11ms]
+(pass) secret-scan guard: exposure-rules-catch-network-device-and-credential-values [0.88ms]
+(pass) secret-scan guard: public-github-and-documentation-exemptions-do-not-hide-nearby-secrets [0.11ms]
+(pass) secret-scan guard: redact-keeps-four-characters-and-length [0.02ms]
+(pass) secret-scan guard: entropy-separates-random-from-repeated [0.02ms]
+(pass) secret-scan guard: allow-entries-need-one-kind-and-a-reason [0.07ms]
+(pass) secret-scan guard: cidr-matching-uses-the-prefix [0.05ms]
+(pass) secret-scan guard: allow-list-matches-value-cidr-and-domain-only-for-their-rule [0.05ms]
+(pass) secret-scan guard: fixture-exemptions-require-the-exact-rule-value-and-source-path [0.07ms]
+(pass) secret-scan guard: scan-line-applies-group-entropy-and-allow [0.15ms]
+(pass) secret-scan guard: history-keeps-added-lines-with-file-line-and-commit [0.30ms]
+(pass) secret-scan guard: history-checks-messages-and-diffs-but-skips-author-metadata [0.12ms]
+(pass) secret-scan guard: history-personal-is-reported-not-failing [0.02ms]
+(pass) secret-scan guard: pack-lists-and-binary-detection [0.35ms]
+(pass) every rule has one sample and each sample is found by exactly its own rule [0.24ms]
+(pass) a file path assigned to a token-like name is not a high-entropy secret [0.02ms]
+(pass) an anthropic key is not also reported as an openai key [0.02ms]
+(pass) rules and allow files reject invalid entries without echoing values [0.04ms]
+(pass) history: a credential in a diff fails with a redacted report and the raw value never appears [130.53ms]
+(pass) history: personal values alone are reported with exit 0, and the author email is not scanned [129.49ms]
+(pass) history: a credential in a commit message fails [106.60ms]
+(pass) pack: npm json list and bun dry-run output fail on personal values; binaries are skipped [91.69ms]
+(pass) pack: a tarball is extracted, scanned under package/ and the temp copy is removed [52.60ms]
+(pass) pack: shared byte scanning retains binary secrets with secret severity [2.28ms]
+(pass) input errors exit 2: no input, unknown flag, missing pack entry, missing apk sources [130.98ms]
+(pass) apk sources: both Android main trees are scanned and --out writes the report [35.18ms]
+(pass) gitleaks: missing binary is recorded as not_installed; a present one is parsed without its secret fields [503.71ms]
+
+test/unit/manual.test.ts:
+(pass) manual guard: lang-query-picks-korean-by-default [0.05ms]
+(pass) manual guard: route-serves-the-chosen-file [1.43ms]
+(pass) manual guard: route-refuses-other-methods-and-languages [0.69ms]
+(pass) manual guard: route-missing-file-is-404-with-a-hint [0.55ms]
+(pass) manual guard: web-url-and-language-switch [0.05ms]
+(pass) manual guard: web-language-links-are-recognized [0.10ms]
+(pass) manual guard: web-failure-lines-in-both-languages [0.18ms]
+(pass) both manuals exist where the route reads them and link each other on the first line [1.13ms]
+(pass) the npm package ships both manuals [0.10ms]
+(pass) the gateway routes /api/manual before the app-port-only and native paths, for both ports [0.07ms]
+(pass) 설정 has the 매뉴얼 button and app.js renders the fetched Markdown with the chat renderer [0.61ms]
+(pass) the manual opens in the UI language, its texts come from web/i18n/manual.js, and a language change reloads an open manual [0.47ms]
+
+test/unit/security-terms.test.ts:
+(pass) hashTerm preserves the registered synthetic reference digest [0.05ms]
+(pass) security terms guard: normalize-term-composes-unicode-and-lowercases-without-trimming [0.06ms]
+(pass) security terms guard: hash-normalization-matches-uppercase-and-decomposed-registrations [0.58ms]
+(pass) security terms guard: machine-terms-add-only-lowercase-account-names-of-at-least-three-characters [0.03ms]
+
+test/unit/private-strings.test.ts:
+(pass) f2-fix2 actual repository gate rejects colliding archive duplicate [211.42ms]
+(pass) f2-fix2 actual repository gate rejects colliding archive nested-delimiter [194.71ms]
+(pass) f2 actual repository gate agrees with CLI on a repo-allowed Git finding [195.40ms]
+(pass) private-strings guard: normalize-term-composes-unicode-and-lowercases-without-trimming [0.06ms]
+(pass) private-strings guard: hash-normalization-matches-uppercase-and-decomposed-registrations [0.12ms]
+(pass) private-strings guard: machine-terms-add-only-lowercase-account-names-of-at-least-three-characters
+(pass) private-strings guard: hash-is-salted-sha256-of-the-normalized-lower-case-term [0.06ms]
+(pass) private-strings guard: candidates-cover-words-parts-dotted-suffixes-and-short-hangul-runs [0.12ms]
+(pass) private-strings guard: find-private-reports-hashed-listed-and-pattern-hits [0.28ms]
+(pass) private-strings guard: find-private-passes-the-public-github-account-and-still-reports-private-values [0.12ms]
+(pass) private-strings guard: shared-exposure-checks-cover-files-binaries-and-archive-entries [0.26ms]
+(pass) private-strings guard: binary-strings-read-utf8-and-utf16-runs-of-four-or-more [0.07ms]
+(pass) private-strings guard: zip-entries-read-stored-and-deflated-entries [1.38ms]
+(pass) private-strings guard: scan-bytes-reads-text-lines-binaries-and-zip-entries [0.89ms]
+(pass) private-strings guard: dex-strings-skip-the-text-only-patterns-like-other-binaries [0.98ms]
+(pass) private-strings guard: dex-source-metadata-keeps-private-registrations-and-ordinary-hosts [1.28ms]
+(pass) private-strings guard: list-and-hash-files-are-parsed-and-validated [1.35ms]
+(pass) private-strings guard: hash-only-keeps-hashes-generic-rules-and-the-executing-account [0.33ms]
+(pass) private-strings guard: home-paths-skip-non-personal-names-and-home-folders-inside-a-path [0.06ms]
+(pass) private-strings guard: tilde-home-writes-the-home-folder-as-tilde [0.03ms]
+(pass) private-strings guard: baseline-loading-adds-the-mac-user-name-once [0.43ms]
+(pass) private-strings guard: scan-tracked-and-git-objects-read-files-commits-and-tags [151.57ms]
+SECURITY_BASELINE_SOURCE baseline
+(pass) every file git tracks has no private string, home folder path or user name of this Mac [20724.96ms]
+SECURITY_BASELINE_SOURCE baseline
+(pass) every commit, tag and file reachable from the refs has no private string, home folder path or user name [83389.27ms]
+(pass) the committed hash file holds only salted hashes, never a plain value [0.86ms]
+SECURITY_BASELINE_SOURCE baseline
+(pass) the files npm would pack and the APK sources have no private string [3671.77ms]
+(pass) secret-scan --pack fails on a private string and prints only the redacted value [11.09ms]
+(pass) the package shape refuses operator notes, the installed rules file and the patch notes [0.30ms]
+
+test/unit/private-dex.test.ts:
+(pass) private-dex guard: accepts an empty DEX with consistent header and map [0.24ms]
+(pass) private-dex guard: rejects zero string counts with retained map false zipped false [0.20ms]
+(pass) private-dex guard: rejects zero string counts with retained map false zipped true [1.29ms]
+(pass) private-dex guard: rejects zero string counts with retained map true zipped false [0.08ms]
+(pass) private-dex guard: rejects zero string counts with retained map true zipped true [0.20ms]
+(pass) private-dex guard: retains host detection for a reference without an encoded declaration [0.34ms]
+(pass) private-dex guard: accepts a genuine virtual getter declaration [0.18ms]
+(pass) private-dex guard: rejects invalid declaration method prototype index [0.11ms]
+(pass) private-dex guard: rejects invalid declaration prototype return index [0.05ms]
+(pass) private-dex guard: rejects invalid declaration prototype shorty index [0.04ms]
+(pass) private-dex guard: rejects invalid declaration prototype parameters offset [0.06ms]
+(pass) private-dex guard: rejects invalid declaration method owner differs from class [0.04ms]
+(pass) private-dex guard: rejects invalid declaration class data outside its section [0.03ms]
+(pass) private-dex guard: rejects invalid declaration encoded method index [0.06ms]
+(pass) private-dex guard: rejects invalid declaration encoded method count [0.04ms]
+(pass) private-dex guard: rejects invalid declaration encoded code offset [0.04ms]
+(pass) private-dex guard: reads actual string data instead of fabricated code bytes [0.04ms]
+(pass) private-dex guard: retains raw sensitive values in encoding 0 [0.13ms]
+(pass) private-dex guard: retains raw sensitive values in encoding 1 [0.25ms]
+(pass) private-dex guard: retains raw sensitive values in encoding 2 [0.06ms]
+(pass) private-dex guard: classifies a declared getter source trace as metadata [0.13ms]
+(pass) private-dex guard: rejects real sensitive values in DEX strings and APK entries [0.51ms]
+(pass) private-dex guard: retains host detection with missing declaration [0.11ms]
+(pass) private-dex guard: retains host detection with different package [0.08ms]
+(pass) private-dex guard: retains host detection with different source [0.08ms]
+(pass) private-dex guard: retains host detection with different getter [0.07ms]
+(pass) private-dex guard: retains ordinary host beside confirmed source metadata [0.11ms]
+(pass) private-dex guard: retains private list and hash detection inside source metadata [0.21ms]
+(pass) private-dex guard: retains source-shaped strings in ordinary text [0.04ms]
+(pass) private-dex guard: retains suffixed source strings [0.38ms]
+(pass) private-dex guard: decodes MUTF8 null surrogate and multibyte strings without joining [0.45ms]
+(pass) private-dex guard: does not join printable length prefixes to string data [0.07ms]
+(pass) private-dex guard: fails closed on unreferenced bytes inside the string section [0.11ms]
+(pass) private-dex guard: fails closed on truncated header [0.06ms]
+(pass) private-dex guard: fails closed on truncated payload [0.02ms]
+(pass) private-dex guard: fails closed on appended content [0.09ms]
+(pass) private-dex guard: fails closed on unsupported version [0.02ms]
+(pass) private-dex guard: fails closed on wrong endian [0.02ms]
+(pass) private-dex guard: fails closed on string table out of bounds [0.02ms]
+(pass) private-dex guard: fails closed on string offset into header [0.02ms]
+(pass) private-dex guard: fails closed on oversized ULEB [0.02ms]
+(pass) private-dex guard: fails closed on wrong UTF16 length [0.02ms]
+(pass) private-dex guard: fails closed on invalid MUTF8 [0.01ms]
+(pass) private-dex guard: fails closed on bad continuation [0.02ms]
+(pass) private-dex guard: fails closed on overlong encoding [0.02ms]
+(pass) private-dex guard: fails closed on missing string terminator [0.02ms]
+(pass) private-dex guard: fails closed on missing string map [0.01ms]
+(pass) secret-scan CLI returns 0 for DEX with declared source metadata [39.54ms]
+(pass) secret-scan CLI returns 0 for APK with declared source metadata [32.04ms]
+(pass) secret-scan CLI returns 1 for DEX with real sensitive string [31.05ms]
+(pass) secret-scan CLI returns 1 for APK with real sensitive string [32.83ms]
+(pass) secret-scan CLI returns 2 for DEX with truncated DEX [28.81ms]
+(pass) secret-scan CLI returns 2 for APK with truncated DEX [28.78ms]
+(pass) secret-scan CLI returns 2 for DEX with zero counts [30.82ms]
+(pass) secret-scan CLI returns 2 for APK with zero counts [35.27ms]
+(pass) secret-scan CLI returns 2 for DEX with zero counts with retained map [34.03ms]
+(pass) secret-scan CLI returns 2 for APK with zero counts with retained map [53.52ms]
+(pass) secret-scan CLI returns 1 for DEX with reference only [32.74ms]
+(pass) secret-scan CLI returns 1 for APK with reference only [34.26ms]
+(pass) secret-scan CLI returns 0 for DEX with virtual declaration [32.74ms]
+(pass) secret-scan CLI returns 0 for APK with virtual declaration [34.49ms]
+(pass) secret-scan CLI returns 2 for DEX with invalid prototype [36.50ms]
+(pass) secret-scan CLI returns 2 for APK with invalid prototype [33.20ms]
+
+test/unit/doc-links.test.ts:
+(pass) doc links (Todo 31) > every relative link in README, AGENTS.md, docs, host and android resolves [59.73ms]
+(pass) doc links (Todo 31) > a link to a heading that does not exist is reported [0.72ms]
+(pass) doc links (Todo 31) > duplicate headings get GitHub's -1 suffix [0.05ms]
+(pass) doc links (Todo 31) > every `zigmini <command>` in the public README exists in `zigmini --help` [32.06ms]
+
+ 196 pass
+ 0 fail
+ 317 expect() calls
+Ran 196 tests across 8 files. [110.53s]
+EXIT=$?
+
+# diagram parse (web/diagram.js parseDiagram)
+docs/manual.md: ok Request flow
+docs/manual.md: ok Default agent, agents and work sessions
+docs/manual.md: ok From a new agent to its outputs
+docs/manual.ko.md: ok 요청 흐름
+docs/manual.ko.md: ok 기본 에이전트, 에이전트, 작업 세션
+docs/manual.ko.md: ok 새 에이전트에서 결과물까지
+
+
+# fix round (review T25-B1/B2/B3)
+## rerun after doc fixes
+$ env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test <same 8 files>
+ 196 pass
+ 0 fail
+Ran 196 tests across 8 files. [92.95s]
+EXIT=$?
+## diagram parse (web/diagram.js parseDiagram)
+docs/manual.md: ok Request flow
+docs/manual.md: ok Default agent, agents and work sessions
+docs/manual.md: ok From a new agent to its outputs
+docs/manual.ko.md: ok 요청 흐름
+docs/manual.ko.md: ok 기본 에이전트, 에이전트, 작업 세션
+docs/manual.ko.md: ok 새 에이전트에서 결과물까지
+## rendered manual captures (T25-B3)
+Runner: scratch script outside the repo (moved to Trash after use), run as `env -i ... bun run heavy test -- bun <script>`.
+Gateway: isolated startInboxServer fixture (temp HOME, ephemeral web port 59295, never 8700), stopped after the run (STOPPED).
+Browser: Aside CLI `aside repl` (browser order 1), one own tab per language, opened at the isolated URL and closed in finally; no other tab touched; viewport set to 1440x900 (screenshots are 2880x1800 at device scale 2).
+Steps: PUT /api/settings/language {en|ko} -> open tab -> localStorage zgw.tour.done=1, reload -> Settings -> Manual -> scroll the figure titled with the new diagram into view -> screenshot.
+Result: en language=200 exit=0 shot=true nodes=4 tour hidden; ko language=200 exit=0 shot=true nodes=4 tour hidden.
+Captures:
+- .omo/evidence/agent-ux-ae654616/task-25-diagram-en.png (diagram "From a new agent to its outputs", 4 nodes, English manual)
+- .omo/evidence/agent-ux-ae654616/task-25-diagram-ko.png (diagram "새 에이전트에서 결과물까지", 4 nodes, Korean manual)
+  pixelWidth: 2880
+  pixelHeight: 1800
+  pixelWidth: 2880
+  pixelHeight: 1800
+
+Note: .gitignore:48 (.omo/**/*.png) excludes PNG evidence from git, so both captures stay on disk in the t25 worktree at the paths above (the same as the e2e captures); this text record is committed.

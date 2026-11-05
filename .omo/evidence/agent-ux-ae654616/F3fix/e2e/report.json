@@ -1,0 +1,532 @@
+{
+  "task": 26,
+  "engine": "Aside CLI repl (rank 1)",
+  "checks": [
+    {
+      "name": "viewport desktop",
+      "pass": true
+    },
+    {
+      "name": "tour suppressed desktop",
+      "pass": true
+    },
+    {
+      "name": "PNG viewport ratio desktop-01-create",
+      "pass": true,
+      "detail": {
+        "rawWidth": 2880,
+        "rawHeight": 1800,
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "name": "PNG dimensions desktop-01-create",
+      "pass": true
+    },
+    {
+      "name": "three files queued desktop",
+      "pass": true
+    },
+    {
+      "name": "PNG viewport ratio desktop-02-drop",
+      "pass": true,
+      "detail": {
+        "rawWidth": 2880,
+        "rawHeight": 1800,
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "name": "PNG dimensions desktop-02-drop",
+      "pass": true
+    },
+    {
+      "name": "agent created desktop",
+      "pass": true
+    },
+    {
+      "name": "three uploads saved desktop",
+      "pass": true
+    },
+    {
+      "name": "PNG viewport ratio desktop-03-created",
+      "pass": true,
+      "detail": {
+        "rawWidth": 2880,
+        "rawHeight": 1800,
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "name": "PNG dimensions desktop-03-created",
+      "pass": true
+    },
+    {
+      "name": "created conversation selected desktop",
+      "pass": true
+    },
+    {
+      "name": "scripted tools completed desktop",
+      "pass": true
+    },
+    {
+      "name": "bubble names agent desktop",
+      "pass": true
+    },
+    {
+      "name": "PNG viewport ratio desktop-04-answer",
+      "pass": true,
+      "detail": {
+        "rawWidth": 2880,
+        "rawHeight": 1800,
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "name": "PNG dimensions desktop-04-answer",
+      "pass": true
+    },
+    {
+      "name": "outputs lists summary desktop",
+      "pass": true
+    },
+    {
+      "name": "download 200 and matching body desktop",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "body": "# Summary\n\nAlpha: 11\nBeta: 22\nGamma: 33\n",
+        "disposition": "attachment; filename*=UTF-8''summary.md"
+      }
+    },
+    {
+      "name": "PNG viewport ratio desktop-05-outputs",
+      "pass": true,
+      "detail": {
+        "rawWidth": 2880,
+        "rawHeight": 1800,
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "name": "PNG dimensions desktop-05-outputs",
+      "pass": true
+    },
+    {
+      "name": "saved definition stale desktop",
+      "pass": true
+    },
+    {
+      "name": "status and highlighted new-session desktop",
+      "pass": true
+    },
+    {
+      "name": "PNG viewport ratio desktop-06-stale",
+      "pass": true,
+      "detail": {
+        "rawWidth": 2880,
+        "rawHeight": 1800,
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "name": "PNG dimensions desktop-06-stale",
+      "pass": true
+    },
+    {
+      "name": "exactly one open_session without extra prompt desktop",
+      "pass": true,
+      "detail": {
+        "before": {
+          "opens": 2,
+          "prompts": 1
+        },
+        "after": {
+          "opens": 3,
+          "prompts": 1
+        }
+      }
+    },
+    {
+      "name": "matching agent.applied sha desktop",
+      "pass": true,
+      "detail": {
+        "saved": "7cca9d20639142d27828e66f666cf28f4715f0622fb01bb69301a173e2a4a8ef",
+        "applied": "7cca9d20639142d27828e66f666cf28f4715f0622fb01bb69301a173e2a4a8ef"
+      }
+    },
+    {
+      "name": "no extra user message desktop",
+      "pass": true
+    },
+    {
+      "name": "PNG viewport ratio desktop-07-applied",
+      "pass": true,
+      "detail": {
+        "rawWidth": 2880,
+        "rawHeight": 1800,
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "name": "PNG dimensions desktop-07-applied",
+      "pass": true
+    },
+    {
+      "name": "light preference emulated",
+      "pass": true
+    },
+    {
+      "name": "single app theme unchanged",
+      "pass": true
+    },
+    {
+      "name": "PNG viewport ratio desktop-08-light-preference",
+      "pass": true,
+      "detail": {
+        "rawWidth": 2880,
+        "rawHeight": 1800,
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "name": "PNG dimensions desktop-08-light-preference",
+      "pass": true
+    },
+    {
+      "name": "viewport restored desktop",
+      "pass": true,
+      "detail": {
+        "normal": [
+          1440,
+          900
+        ],
+        "restored": [
+          1440,
+          900
+        ]
+      }
+    },
+    {
+      "name": "Aside step desktop",
+      "pass": true
+    },
+    {
+      "name": "viewport mobile",
+      "pass": true
+    },
+    {
+      "name": "tour suppressed mobile",
+      "pass": true
+    },
+    {
+      "name": "PNG viewport ratio mobile-01-create",
+      "pass": true,
+      "detail": {
+        "rawWidth": 780,
+        "rawHeight": 1688,
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "name": "PNG dimensions mobile-01-create",
+      "pass": true
+    },
+    {
+      "name": "three files queued mobile",
+      "pass": true
+    },
+    {
+      "name": "PNG viewport ratio mobile-02-drop",
+      "pass": true,
+      "detail": {
+        "rawWidth": 780,
+        "rawHeight": 1688,
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "name": "PNG dimensions mobile-02-drop",
+      "pass": true
+    },
+    {
+      "name": "agent created mobile",
+      "pass": true
+    },
+    {
+      "name": "three uploads saved mobile",
+      "pass": true
+    },
+    {
+      "name": "PNG viewport ratio mobile-03-created",
+      "pass": true,
+      "detail": {
+        "rawWidth": 780,
+        "rawHeight": 1688,
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "name": "PNG dimensions mobile-03-created",
+      "pass": true
+    },
+    {
+      "name": "created conversation selected mobile",
+      "pass": true
+    },
+    {
+      "name": "scripted tools completed mobile",
+      "pass": true
+    },
+    {
+      "name": "bubble names agent mobile",
+      "pass": true
+    },
+    {
+      "name": "PNG viewport ratio mobile-04-answer",
+      "pass": true,
+      "detail": {
+        "rawWidth": 780,
+        "rawHeight": 1688,
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "name": "PNG dimensions mobile-04-answer",
+      "pass": true
+    },
+    {
+      "name": "outputs lists summary mobile",
+      "pass": true
+    },
+    {
+      "name": "download 200 and matching body mobile",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "body": "# Summary\n\nAlpha: 11\nBeta: 22\nGamma: 33\n",
+        "disposition": "attachment; filename*=UTF-8''summary.md"
+      }
+    },
+    {
+      "name": "PNG viewport ratio mobile-05-outputs",
+      "pass": true,
+      "detail": {
+        "rawWidth": 780,
+        "rawHeight": 1688,
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "name": "PNG dimensions mobile-05-outputs",
+      "pass": true
+    },
+    {
+      "name": "saved definition stale mobile",
+      "pass": true
+    },
+    {
+      "name": "status and highlighted new-session mobile",
+      "pass": true
+    },
+    {
+      "name": "PNG viewport ratio mobile-06-stale",
+      "pass": true,
+      "detail": {
+        "rawWidth": 780,
+        "rawHeight": 1688,
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "name": "PNG dimensions mobile-06-stale",
+      "pass": true
+    },
+    {
+      "name": "exactly one open_session without extra prompt mobile",
+      "pass": true,
+      "detail": {
+        "before": {
+          "opens": 4,
+          "prompts": 2
+        },
+        "after": {
+          "opens": 5,
+          "prompts": 2
+        }
+      }
+    },
+    {
+      "name": "matching agent.applied sha mobile",
+      "pass": true,
+      "detail": {
+        "saved": "bb40f12c02182e6c9b2c3e009f317f616d822799a868844fc62d906a6e79b469",
+        "applied": "bb40f12c02182e6c9b2c3e009f317f616d822799a868844fc62d906a6e79b469"
+      }
+    },
+    {
+      "name": "no extra user message mobile",
+      "pass": true
+    },
+    {
+      "name": "PNG viewport ratio mobile-07-applied",
+      "pass": true,
+      "detail": {
+        "rawWidth": 780,
+        "rawHeight": 1688,
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "name": "PNG dimensions mobile-07-applied",
+      "pass": true
+    },
+    {
+      "name": "viewport restored mobile",
+      "pass": true,
+      "detail": {
+        "normal": [
+          1440,
+          900
+        ],
+        "restored": [
+          1440,
+          900
+        ]
+      }
+    },
+    {
+      "name": "Aside step mobile",
+      "pass": true
+    },
+    {
+      "name": "request agent-files lists three files desktop",
+      "pass": true
+    },
+    {
+      "name": "read returns uploaded content desktop",
+      "pass": true
+    },
+    {
+      "name": "request agent-files lists three files mobile",
+      "pass": true
+    },
+    {
+      "name": "read returns uploaded content mobile",
+      "pass": true
+    },
+    {
+      "name": "real read targets source",
+      "pass": true,
+      "detail": [
+        {
+          "type": "tool_execution_start",
+          "toolCallId": "ux-read",
+          "toolName": "read",
+          "args": {
+            "path": "source/alpha.txt"
+          },
+          "clientInputId": "d3621fbf-77a7-48fc-9840-ac25f8f26240",
+          "clientMessageId": "d3621fbf-77a7-48fc-9840-ac25f8f26240",
+          "sessionId": "rpc-2"
+        },
+        {
+          "type": "tool_execution_start",
+          "toolCallId": "ux-read",
+          "toolName": "read",
+          "args": {
+            "path": "source/alpha.txt"
+          },
+          "clientInputId": "85f4df45-4e29-4fee-b838-865131b95556",
+          "clientMessageId": "85f4df45-4e29-4fee-b838-865131b95556",
+          "sessionId": "rpc-4"
+        }
+      ]
+    },
+    {
+      "name": "at least fourteen captures",
+      "pass": true,
+      "detail": {
+        "count": 15
+      }
+    },
+    {
+      "name": "no production files created",
+      "pass": true,
+      "detail": {
+        "added": []
+      }
+    },
+    {
+      "name": "no test agent in production",
+      "pass": true,
+      "detail": {
+        "before": [
+          "322a092c",
+          "3f7c5635"
+        ],
+        "after": [
+          "322a092c",
+          "3f7c5635"
+        ],
+        "testAgentChanges": []
+      }
+    },
+    {
+      "name": "production agent changes have verified provenance",
+      "pass": true,
+      "detail": {
+        "existingAgentChanges": []
+      }
+    }
+  ],
+  "shots": [
+    "desktop-01-create.png",
+    "desktop-02-drop.png",
+    "desktop-03-created.png",
+    "desktop-04-answer.png",
+    "desktop-05-outputs.png",
+    "desktop-06-stale.png",
+    "desktop-07-applied.png",
+    "desktop-08-light-preference.png",
+    "mobile-01-create.png",
+    "mobile-02-drop.png",
+    "mobile-03-created.png",
+    "mobile-04-answer.png",
+    "mobile-05-outputs.png",
+    "mobile-06-stale.png",
+    "mobile-07-applied.png"
+  ],
+  "cleanup": [
+    "Moved owned stopped root to Trash: /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1WOwzJ",
+    "Moved owned stopped root to Trash: /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-qFpJRZ"
+  ],
+  "adversarial": {
+    "mutation": "Separate scratch-code mutation run",
+    "malformed": "N/A: fixed synthetic inputs",
+    "promptInjection": "N/A: no untrusted instructions",
+    "cancelResume": "N/A: one uninterrupted request",
+    "staleState": "Saved/applied SHA and fresh-session checks",
+    "dirtyWorktree": "Explicit path staging only",
+    "hungCommands": "Bounded REPL and event waits",
+    "flakyTests": "MutationObserver and protocol signals; no sleeps",
+    "misleadingSuccess": "Strict CHECKs, PNG dimensions and nonzero exit",
+    "interruptions": "N/A: no interruption requested"
+  },
+  "pass": true
+}

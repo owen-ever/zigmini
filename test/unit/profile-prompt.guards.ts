@@ -16,6 +16,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/profile-prompt.ts", anchor: "export async function readPromptProfile" },
 	{ file: "src/profile-prompt.ts", anchor: "function parseProfile" },
 	{ file: "src/profile-prompt.ts", anchor: "export function nicknamePrompt" },
+	{ file: "src/profile-prompt.ts", anchor: "export function agentNicknamePrompt" },
+	{ file: "src/profile-prompt.ts", anchor: "function profileNicknamePrompt" },
 	{ file: "src/profile-prompt.ts", anchor: "function promptName" },
 	{ file: "src/profile-prompt.ts", anchor: "export async function readAgentPromptName" },
 	{ file: "src/profile-prompt.ts", anchor: "export function agentNamePrompt" },
@@ -101,6 +103,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			ok(prompt.includes(JSON.stringify("AB")));
 			ok(!/[\r\n\u2028\u2029]/u.test(prompt));
 		}
+	} },
+	{ name: "agent-nickname-line-yields-to-role-instructions-while-main-keeps-the-rules-sentence", run: m => {
+		// agent-ux todo 9. Given: a custom nickname.
+		const agent = m.agentNicknamePrompt("CUSTOM_FIXTURE");
+		const main = m.nicknamePrompt("CUSTOM_FIXTURE");
+		// Then: the agent line carries the same quoted name and ends with the role-instruction override; main's sentence is unchanged.
+		strictEqual(main, 'The user\'s gateway profile nickname is "CUSTOM_FIXTURE". Address the user by it as the rules say.');
+		strictEqual(agent, 'The user\'s gateway profile nickname is "CUSTOM_FIXTURE". Address the user by it unless your role instructions above set another form of address.');
+		ok(agent.includes(JSON.stringify("CUSTOM_FIXTURE")) && !agent.includes("as the rules say"));
+		// And an unavailable, blank or built-in default nickname keeps the existing sentence in both variants.
+		for (const nickname of [undefined, "", " \n ", "Me", "나"]) strictEqual(m.agentNicknamePrompt(nickname), m.nicknamePrompt(nickname));
+		notStrictEqual(m.agentNicknamePrompt(undefined), m.agentNicknamePrompt("Me"));
+		ok(!m.agentNicknamePrompt(undefined).includes("unless your role instructions") && !m.agentNicknamePrompt("Me").includes("unless your role instructions"));
 	} },
 	{ name: "own-agent-name-is-quoted-twice-and-sanitized", run: m => {
 		// Given/When: format a definition name with controls and quotes.

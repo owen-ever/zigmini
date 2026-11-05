@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as web from "../../web/tooltip.js";
+import { FakeEvent, tourPage } from "../fixtures/tour-dom.ts";
 import { GUARDS } from "./tooltip-web.guards.ts";
 
 // Bug 90: the web draws its own tooltip instead of relying on the browser's title tooltip.
@@ -46,10 +47,43 @@ test("the 정리 list has no tooltip: no overflow mark, the full path stays as a
 	expect(app).not.toContain("tipOverflow");
 	expect(row).not.toContain("dataset.tip");
 	expect(row).toContain("name.title = row.title");
-	// app.js marks only the info icons of the per-tool formal rows (infoTipButton) to keep a tip.
-	expect(app.match(/data-tip-keep/g)).toHaveLength(1);
-	const start = app.indexOf("function infoTipButton(");
-	expect(app.slice(start, app.indexOf("\n}", start))).toContain('setAttribute("data-tip-keep", "")');
+	// app.js keeps a visible tip only at these spots: the info icons of the per-tool formal rows (infoTipButton), in the agent
+	// editor (agent-ux todos 10 and 12) the can/cannot lines, the skill rows' descriptions and the not-installed tag, and the
+	// upload zone's 파일 고르기 button with the size limit (todo 14). A use anywhere else fails the count below.
+	expect(app.match(/data-tip-keep/g)).toHaveLength(5);
+	for (const [name, uses] of [["infoTipButton", 1], ["renderCapabilities", 1], ["renderSkillsControl", 2], ["renderUploadZone", 1]] as const) {
+		const start = app.indexOf(`function ${name}(`);
+		expect(app.slice(start, app.indexOf("\n}", start)).match(/setAttribute\("data-tip-keep", ""\)/g)).toHaveLength(uses);
+	}
+});
+
+test("F3 V2: while the page carries the tour's quiet mark no tip is drawn, and hovering draws one again once the mark is gone", () => {
+	const page = tourPage();
+	for (const el of [page.toggleInbox, page.toggleAgents]) {
+		el.setAttribute("data-tip-keep", "");
+		el.setAttribute("data-tip", `${el.id} tip`);
+	}
+	web.installTooltips(page.doc as unknown as Document, page.win as unknown as Window & typeof globalThis);
+	const tip = () => page.doc.querySelector(`#${web.TIP_ID}`)!;
+	const hover = (el: { id: string }) => {
+		page.doc.dispatch(el as never, new FakeEvent("pointerover"));
+		page.win.flush();
+	};
+	hover(page.toggleInbox);
+	expect([tip().hidden, tip().textContent, page.toggleInbox.getAttribute("aria-describedby")]).toEqual([false, "toggle-inbox tip", web.TIP_ID]);
+	page.doc.body.setAttribute(web.TIP_QUIET_ATTR, "");
+	hover(page.toggleAgents);
+	expect([tip().hidden, page.toggleAgents.getAttribute("aria-describedby"), page.toggleInbox.getAttribute("aria-describedby")]).toEqual([true, null, null]);
+	hover(page.toggleInbox);
+	expect(tip().hidden).toBe(true);
+	page.doc.body.removeAttribute(web.TIP_QUIET_ATTR);
+	hover(page.toggleAgents);
+	expect([tip().hidden, tip().textContent]).toEqual([false, "toggle-agents tip"]);
+});
+
+test("web/tooltip.d.ts declares every export of web/tooltip.js", () => {
+	const types = read("web/tooltip.d.ts");
+	for (const name of Object.keys(web)) expect(types).toMatch(new RegExp(`export (?:const|function) ${name}\\b`));
 });
 
 test("the stylesheet draws the tooltip above every layer and hides it until shown", () => {

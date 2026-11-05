@@ -1,0 +1,12 @@
+# agent-ux-ae654616 - agent-web mutation pair after the todo 12 fix 4 (preview request state)
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1200 bun run test:mutation agent-web
+
+Run 1 (new random seed): seed=930567574 sample=24 candidates=435 killed=22/24 ms=3652
+  survivors (both outside the preview change, in regions the sample hit):
+  - web/agents.js#logical-flip#0#const size = typeof file?.size === "number" && Number.isFinite(file.size) ? file.size : 0; - uploadRows(): a non-finite numeric size (Infinity/NaN) must count as no size
+  - web/agents.js#equality-flip#0#size: typeof e.size === "number" ? e.size : 0, label: formatBytes(typeof e.size === "number" ? e.size : null), deletedAt: typeof e.deletedAt === "string" ? e.deletedAt : null, - fileTrashRows(): the archived row's size must be the entry's number, 0 otherwise
+  closed by: test/unit/agent-web.guards.ts - the todo 14 guard now checks Infinity/NaN/"12" sizes fail as missing_file with size 0; the todo 16 guard now checks size 5 -> [5, "5B"] and "5"/none -> [0, 크기 알 수 없음]. No EQUIVALENT entry added.
+  evidence: .omo/evidence/mutation/2026-11-05T110144.767Z-agent-web-seed930567574.json
+Run 2 (replay, ZGW_MUTATION_SEED=930567574, same sample): killed=24/24 ms=1880 survivors=0
+  evidence: .omo/evidence/mutation/2026-11-05T110313.946Z-agent-web-seed930567574.json
+Excluded (equivalent) mutants: none.

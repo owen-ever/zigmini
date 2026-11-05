@@ -6,6 +6,9 @@ import { MUTATION_REGIONS } from "../unit/agent-files.guards.ts";
 const EQUIVALENT: Readonly<Record<string, string>> = {
 	["src/agent/files.ts#logical-flip#0#.filter((entry) => !entry.name.startsWith(\".\") && (entry.isDirectory() || entry.isSymbolicLink()))"]:
 		"Every entry the flipped filter adds is a dot name or a non-directory. read() rejects a dot name in folder() (id must be 8 hex digits, AgentFileError) and a plain file with ENOTDIR; list() drops both through unreadableAgent, so no input changes the listed agents.",
+	// Exhaustive run (agent-ux int, seed 69034502).
+	["src/agent/files.ts#statement-deletion#0#if (!(error instanceof AgentDefinitionError)) throw error;"]:
+		"withSchema's rethrow of a non-definition error is unreachable: parseAgentDefinition wraps every YAML error and every check it runs throws AgentDefinitionError, and `block` is the text that parseAgentDefinition just accepted plus one leading `schema: 1` line, so no input makes the second parse throw anything else.",
 };
 
 test("agent file guards kill a fresh seeded sample of storage mutants", async () => {

@@ -1,0 +1,13 @@
+# agent-ux-ae654616 todo 12 fix (gate review B3) - the same tests after the fix
+# commands (from the worktree): env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bunx tsc --noEmit -p . (exit 0); same env, bun test test/unit/agent-web.test.ts (exit 0)
+
+(pass) agent-ux todo 9: the role instruction guide names scope, tasks, limits and the form of address in both languages, the new body is empty behind the template placeholder, and app.js draws the guide above the body [0.64ms]
+(pass) agent-ux todo 11: the create screen autosaves a draft through a trailing debounce on an injected scheduler, the create request carries the draft id, and a draft reopens into the editor [1.79ms]
+(pass) agent-ux todo 11 fix (gate review B1, B2): one autosave request on the wire and the latest state after it, a stale answer leaves the status line alone, creation waits for the wire before its request, and a closed draft is said so without losing the text [3.52ms]
+(pass) agent-ux todo 12: the can/cannot box follows the merged values (web on/off x notify on/off), counts the allowed skills, and app.js draws it under the note and refreshes it on every change [1.11ms]
+(pass) agent-ux todo 12 fix (gate review B3): the box reads the values the gateway applies, defaults.md under this definition's own values exactly as mergeAgentDefinition merges them, so shared defaults count while creating and a cleared override falls back to the default [3.96ms]
+(pass) app.js draws the screens from web/agents.js: sidebar group, header badge rotating the session, dialog, events and the per-conversation slash list [0.92ms]
+(pass) agent web guard: web-research-moves-between-can-and-cannot-with-the-switch-and-no-skills-is-said-so [0.36ms]
+ 53 pass
+ 0 fail
+Ran 53 tests across 1 file. [55.00ms]

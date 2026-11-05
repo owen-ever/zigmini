@@ -77,7 +77,7 @@ function setup(options: { gcDeps?: ReturnType<typeof fakeDeps>; items?: Reconcil
 
 test("the registry keeps the six ported kinds first and appends the new collectors", () => {
 	expect(registry(deps()).map((c) => c.name)).toEqual([
-		"db-backup", "agent-trash", "omo-version", "update-file", "temp-dir", "rpc-daemon",
+		"db-backup", "agent-trash", "omo-version", "update-file", "temp-dir", "rpc-daemon", "agent-file-trash", "agent-drafts",
 		"orphan-test-process", "worktree", "docker-image", "docker-build-cache", "reconcile-work",
 	]);
 });
@@ -113,7 +113,7 @@ test("GET /api/housekeeping scans at web_open and reports both roles", async () 
 	expect(kind).toBe("npm");
 	expect(roles.gc.total).toBe(6);
 	expect(roles.gc.bytes).toBe(6 * 4096);
-	expect(roles.gc.counts).toEqual({ "db-backup": 2, "agent-trash": 1, "omo-version": 1, "update-file": 1, "temp-dir": 1, "rpc-daemon": 0, "orphan-test-process": 0, worktree: 0, "docker-image": 0, "docker-build-cache": 0 });
+	expect(roles.gc.counts).toEqual({ "db-backup": 2, "agent-trash": 1, "omo-version": 1, "update-file": 1, "temp-dir": 1, "rpc-daemon": 0, "agent-file-trash": 0, "agent-drafts": 0, "orphan-test-process": 0, worktree: 0, "docker-image": 0, "docker-build-cache": 0 });
 	expect(roles.gc.candidates[0]).toMatchObject({ collector: "db-backup", verdict: { kind: "act" }, confirmation: "operator", reversibility: "trash" });
 	expect(roles.gc.kept).toEqual([{ id: "docker-build-cache", collector: "docker-build-cache", target: "docker build cache", why: "shared_with_other_projects", bytes: 1_500_000_000, reversibility: "irreversible" }]);
 	expect(roles.reconcile.total).toBe(1);

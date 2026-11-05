@@ -50,7 +50,7 @@ test("the view groups the report by role in Korean and English, with the failure
 
 test("every registered collector has a label, reason codes read as natural text and server sentences pass through", () => {
 	const names = registry({} as unknown as RegistryDeps).map((c) => c.name);
-	expect(names).toHaveLength(11);
+	expect(names).toHaveLength(13);
 	for (const lang of ["ko", "en"] as const) {
 		setLanguage(lang);
 		for (const name of names) expect(web.KIND_LABELS[name], `${lang} ${name}`).toMatch(/\S/);

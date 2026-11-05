@@ -1,0 +1,61 @@
+# todo 7 after
+# command: env -i ... bun test test/unit/agent-files.test.ts test/unit/agent-definition.test.ts test/unit/agent-api.test.ts test/unit/agent-web.test.ts test/unit/agent-session.test.ts test/unit/agent-control.test.ts test/unit/agent-history.test.ts test/unit/agent-migration.test.ts test/unit/agent-rules.test.ts test/unit/housekeeping-guards.test.ts test/unit/gc.test.ts test/unit/gc-web.test.ts test/unit/housekeeping-engine.test.ts test/unit/housekeeping-api.test.ts test/unit/housekeeping-ported.test.ts test/unit/settings-text.test.ts test/unit/housekeeping-trash.test.ts test/unit/rpc-host-gc.test.ts test/unit/agent-store-columns.test.ts
+# exit 0
+ 324 pass
+ 0 fail
+
+# full output of test/unit/agent-api.test.ts:
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-api.test.ts:
+(pass) agent API guard: restore-conflict-never-overwrites-the-live-agent [32.74ms]
+(pass) agent API guard: draft-id-must-be-twelve-lowercase-letters-or-digits [6.53ms]
+(pass) agent API guard: file-delete-allows-only-regular-files-in-source-and-outputs [8.05ms]
+(pass) agent API guard: same-name-upload-and-restore-take-the-next-free-number [10.06ms]
+(pass) agent API guard: file-download-reads-only-regular-files-in-knowledge-areas [7.24ms]
+(pass) agent API guard: list-skips-missing-and-invalid-definitions [7.41ms]
+(pass) agent API guard: defaults-save-skips-broken-orphan-and-hidden-agents [8.13ms]
+(pass) agent API guard: trash-list-skips-unreadable-and-invalid-entries [6.56ms]
+(pass) agent API guard: trusted-only-without-files-or-conversations [4.25ms]
+(pass) agent API guard: source-boundary-rejects-null-missing-and-nonstring [4.02ms]
+(pass) agent API guard: delete-requires-exact-current-name [5.80ms]
+(pass) agent API guard: unfinished-input-and-persisted-question-block-delete [6.58ms]
+(pass) agent API guard: upload-rejects-traversal-empty-hidden-and-oversized-files [21.32ms]
+(pass) agent API guard: source-and-tree-refuse-symlink-targets [6.08ms]
+(pass) agent API guard: list-metadata-and-stale-sha-track-effective-defaults [6.62ms]
+(pass) agent API guard: detail-and-defaults-carry-the-field-registry-the-editor-draws-from [7.74ms]
+(pass) a draft round-trips unvalidated, and the list shows the newest change first [5.24ms]
+(pass) a draft source over 64 KB is refused with 413, and a malformed draft body with 400 [6.33ms]
+(pass) creating the agent archives its draft, and DELETE archives a draft too [8.34ms]
+(pass) restoring under a new id reuses the agent's hidden conversation when no other agent owns it [10.44ms]
+(pass) two archive entries of one id: the second restores beside the first only with newId [10.44ms]
+(pass) the file list names the area of every entry [9.99ms]
+(pass) deleted files are listed newest first with size and time, and restore brings one back to its place [9.87ms]
+(pass) an agent's file archive lives outside .trash, so the archived-agent cleanup never sees it [7.87ms]
+
+ 24 pass
+ 0 fail
+ 61 expect() calls
+Ran 24 tests across 1 file. [234.00ms]
+
+# typecheck: bun run typecheck -> exit 0
+# contract: bun run heavy test -- bun test test/contract/agent-api.contract.test.ts test/contract/agent-session.contract.test.ts test/contract/agent-history.contract.test.ts -> exit 0
+ 16 pass
+ 0 fail
+
+# whole unit suite once (bun run heavy test -- bun scripts/test-split.ts unit) -> exit 1
+error: invalid_decision
+ 3673 pass
+ 0 fail
+ 8 pass
+ 0 fail
+error: expect(received).toBeLessThan(expected)
+(fail) bug 113: one store-wide receipt reconcile over 200 works and 400 decisions reads the decisions a bounded number of times [1115.98ms]
+ 8 pass
+ 1 fail
+ 28 pass
+ 0 fail
+ 21 pass
+ 0 fail
+error: script "heavy" exited with code 1
+# The one failure is test/unit/decision-reconcile.test.ts "bug 113 ... bounded number of times", listed in test/timing-sensitive.json (bug 270: average reconcile time limit of 100 ms, wall clock). It times store.reconcileDecisionReceipts, which this branch does not change (src/store.ts only gains setConversationAgent). Not retried, per the test:all rule.

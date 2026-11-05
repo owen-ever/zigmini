@@ -1,0 +1,21 @@
+# Exhaustive mutation pass for pair agent-session (agent-ux int follow-up 1). ZGW_MUTATION_SLICE=1/1 runs every candidate with one seed.
+## run 1 (before the new guards), exhaustive
+# command: cd ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int && env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 ZGW_MUTATION_SLICE=1/1 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1700 bun run test:mutation agent-api agent-control agent-files agent-session gc-web housekeeping-collectors profile-prompt tour-web
+MUTATION_SEED seed=1291573060 sample=73 candidates=73 excluded=1
+AGENT_SESSION seed=1291573060 killed=73 survived=0
+(pass) agent session guards kill a fresh seeded sample [25643.35ms]
+## run 2 (after the new guards and EQUIVALENT entries), exhaustive, all nine pairs
+# command: cd ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int && env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 ZGW_MUTATION_SLICE=1/1 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1700 bun run test:mutation agent-api agent-control agent-files agent-session agent-web gc-web housekeeping-collectors profile-prompt tour-web
+MUTATION_SEED seed=1586941411 sample=73 candidates=73 excluded=1
+AGENT_SESSION seed=1586941411 killed=73 survived=0
+(pass) agent session guards kill a fresh seeded sample [24514.64ms]
+## fresh-seed sampled runs (two, all nine pairs)
+# command: cd ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int && env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1700 bun run test:mutation agent-api agent-control agent-files agent-session agent-web gc-web housekeeping-collectors profile-prompt tour-web
+MUTATION_SEED seed=380736615 sample=16 candidates=73 excluded=1
+AGENT_SESSION seed=380736615 killed=16 survived=0
+(pass) agent session guards kill a fresh seeded sample [7115.26ms]
+MUTATION_SEED seed=2055044869 sample=16 candidates=73 excluded=1
+AGENT_SESSION seed=2055044869 killed=16 survived=0
+(pass) agent session guards kill a fresh seeded sample [5672.11ms]
+## EQUIVALENT changes in this follow-up
+none

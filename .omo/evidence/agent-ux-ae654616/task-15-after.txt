@@ -1,0 +1,14 @@
+# agent-ux-ae654616 todo 15 - tests after the change
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/agent-web.test.ts test/unit/web-i18n-c.test.ts
+
+test/unit/web-i18n-c.test.ts:
+test/unit/agent-web.test.ts:
+(pass) knowledge file rows sort by path, label folders and sizes, and mark the source/ tree [0.20ms]
+(pass) agent-ux todo 15 (bug 285): the file section is split by area with its knowledge/ path, uploads are said to apply at once, a renamed upload is explained, and the last daily note date shows under 기록 [0.90ms]
+(pass) agent web guard: file-rows-are-split-by-area-with-the-top-folders-as-headings-and-other-paths-left-out [0.11ms]
+ 71 pass
+ 0 fail
+Ran 71 tests across 2 files. [80.00ms]
+
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bunx tsc --noEmit -p .
+# no output (clean)

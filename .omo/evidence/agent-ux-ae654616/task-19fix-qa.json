@@ -1,0 +1,152 @@
+{
+  "task": "agent-ux-ae654616 todo 19fix screen QA",
+  "engine": "Aside CLI repl (browser order 1)",
+  "theme": "dark (the web app's only theme)",
+  "widths": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "pass": true,
+  "steps": [
+    {
+      "name": "t19fix-setup",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "before the restart: rows are 면접관 with 🎯",
+          "pass": true,
+          "detail": [
+            {
+              "name": "면접관",
+              "avatarText": "🎯",
+              "avatarImg": null
+            }
+          ]
+        }
+      ],
+      "shots": [],
+      "error": null,
+      "ms": 2921
+    },
+    {
+      "name": "t19fix-reconnect-late-list",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "before the restart: rows are 면접관 with 🎯",
+          "pass": true,
+          "detail": [
+            {
+              "name": "면접관",
+              "avatarText": "🎯",
+              "avatarImg": null
+            }
+          ]
+        },
+        {
+          "name": "fetch of /api/agents delayed by 4 s in this tab",
+          "pass": true
+        },
+        {
+          "name": "right after reconnect the painted rows are still the old 면접관 / 🎯 while the delayed list is pending",
+          "pass": true,
+          "detail": {
+            "rowsKept": [
+              {
+                "name": "면접관",
+                "avatarText": "🎯",
+                "avatarImg": null
+              }
+            ],
+            "delayed": 0
+          }
+        },
+        {
+          "name": "after the late list: rows, header and profile show the offline rename and icon",
+          "pass": true,
+          "detail": {
+            "rowsAfter": [
+              {
+                "name": "면접관 2",
+                "avatarText": "🧪",
+                "avatarImg": null
+              }
+            ],
+            "profileAfter": {
+              "name": "면접관 2",
+              "sub": "에이전트",
+              "avatarText": "🧪",
+              "avatarImg": null,
+              "title": "더블클릭해서 이 에이전트 설정 열기"
+            },
+            "headAfter": "면접관 2",
+            "delayed": 1
+          }
+        },
+        {
+          "name": "the gateway lists the renamed agent (no agent.updated was sent: the rename happened while it was stopped)",
+          "pass": true,
+          "detail": [
+            {
+              "id": "abe9b189",
+              "name": "면접관 2",
+              "description": "모의 면접 진행",
+              "icon": "🧪",
+              "convId": "cmw31m9lp4",
+              "definitionSha": "bc47f1159644caaa0f28afc8b1a658e0c4402954caff55b52eba53065806ad50",
+              "stale": true
+            }
+          ]
+        }
+      ],
+      "shots": [
+        "task-19-fix-01-before-restart.png",
+        "task-19-fix-02-reconnected-list-pending.png",
+        "task-19-fix-03-after-late-list.png"
+      ],
+      "error": null,
+      "ms": 11579
+    }
+  ],
+  "at": "2026-11-05T04:26:14.262Z"
+}

@@ -1,0 +1,21 @@
+# agent-ux-ae654616 todo 18 fix 4 (gate review T18-B5, T18-B6) - failing test before the change (web/app.js, web/agents.js as of aca1cf23)
+# New: test/unit/agent-web.test.ts "agent-ux todo 18 fix 4 (gate review T18-B5, T18-B6)": real openDraft/showAgentView/closeAgents/saveDraft/queueNewAgentFiles over the real createDraftSaver, held PUTs, injected saver scheduler and injected setTimeout/clearTimeout; scenario moved-on (agent C opened and edited while the reopen waits) and scenario timeout (the save never answers).
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/agent-web.test.ts
+# exit code: 1
+
+1622 | 		expect(puts.map((request) => request.files.map((file) => file.name))).toEqual([["second.txt"]]);
+1623 | 		fns.closeAgents();
+1624 | 		view.open = true;
+1625 | 		const reopening = fns.openDraft(idA);
+1626 | 		await Promise.resolve();
+1627 | 		expect([scenario, gets, status.at(-1)]).toEqual([scenario, 1, `:${t("agents.draft.waiting")}`]);
+error: expect(received).toEqual(expected)
+-   ":agents.draft.waiting",
++   undefined,
+- Expected  - 1
++ Received  + 1
+(fail) agent-ux todo 18 fix 4 (gate review T18-B5, T18-B6): a reopen still waiting for the draft's saves does nothing once the user moved on, and a save that never answers bounds the wait - a visible waiting line, then the draft opens from the newest local state with a note and the autosave goes on behind it [2.66ms]
+(fail) agent-ux todo 18 fix 4 (gate review T18-B5, T18-B6): a reopen still waiting for the draft's saves does nothing once the user moved on, and a save that never answers bounds the wait - a visible waiting line, then the draft opens from the newest local state with a note and the autosave goes on behind it [2.66ms]
+ 75 pass
+ 1 fail
+Ran 76 tests across 1 file. [134.00ms]

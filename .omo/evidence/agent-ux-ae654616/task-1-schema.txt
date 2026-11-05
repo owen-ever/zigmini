@@ -1,0 +1,39 @@
+# todo 1 manual QA: isolated gateway (temp ZIGMINI_HOME, free ZGW_PORT, fake native RPC from test/contract/agent-api.harness.ts), driven with curl -i
+# runner: bun run heavy test -- bun <scratch driver> (driver and script kept outside the repo)
+### happy: POST /api/agents with a definition that has no schema
+request body: {"source":"---\nname: QA Agent\ndescription: Schema check\n---\nRole\n"}
+HTTP/1.1 201 Created
+created id: b36f396e
+--- agents/b36f396e/agent.md on disk:
+---
+schema: 1
+name: QA Agent
+description: Schema check
+---
+Role
+--- GET /api/agents/b36f396e registry row for schema:
+[{'name': 'schema', 'type': 'integer', 'default': 1, 'required': False, 'merge': 'replace', 'applies': 'gateway', 'widget': 'number', 'forbidden': False, 'hidden': True}]
+### happy: PUT without schema keeps schema 1
+HTTP/1.1 200 OK
+---
+schema: 1
+name: QA Agent
+description: Edited
+### failure: POST with schema: 2
+HTTP/1.1 400 Bad Request
+Content-Type: application/json;charset=utf-8
+Content-Length: 53
+
+{"error":"invalid_agent_definition","field":"schema"}
+CLEANUP gateway_stopped=true rpc_stopped=true home_trashed=true port=55784
+
+
+# adversarial classes
+- malformed input: schema: 2 -> 400 invalid_agent_definition field schema (above); flow-style frontmatter without schema -> re-serialized with schema 1 (unit test "a save without a schema is recorded as schema 1").
+- prompt injection: n/a - no model input in this change.
+- cancel/resume, repeated interruptions: n/a - synchronous file write, no long operation.
+- stale state: PUT of an older schema-less source still writes schema 1 (above).
+- dirty worktree: git status checked before commit; only the listed files are staged.
+- hung commands: every command ran bounded (perl alarm) and in the heavy slot.
+- flaky tests: no timing in the new tests (pure file IO).
+- misleading success output: the file on disk is printed, not only the HTTP status.

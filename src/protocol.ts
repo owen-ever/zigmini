@@ -164,7 +164,8 @@ export type ClientMessage =
 	| { type: "input.text"; conv: string; data: { text: string; images?: string[]; references?: number[]; submissionId?: string } }
 	| { type: "input.action"; conv: string; data: ActionAnswerData }
 	| { type: "input.interrupt"; conv: string; data: Record<string, never> }
-	| { type: "conversation.rotate"; conv: string }
+	// open: open the agent conversation's next session right after the rotation; any other present value is refused.
+	| { type: "conversation.rotate"; conv: string; open?: true }
 	| { type: "reminder.ack"; data: { id: string } }
 	| { type: "question.notification.ack"; data: { id: string } }
 	| { type: "reply.notification.ack"; data: { id: string } };

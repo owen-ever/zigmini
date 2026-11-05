@@ -1,0 +1,57 @@
+export type TourAdvance = "input" | "click" | "next";
+export interface TourStep {
+	readonly id: string;
+	readonly target: string;
+	readonly advance: TourAdvance;
+	readonly hit?: string;
+	readonly drawer?: boolean;
+	readonly opens?: "agents";
+	readonly within?: string;
+}
+export interface TourCover {
+	readonly id: string;
+	readonly open: string;
+	readonly close: string;
+}
+export interface TourStorage {
+	getItem(key: string): string | null;
+	setItem(key: string, value: string): void;
+}
+export type TourReason = "running" | "finished" | "skipped";
+export interface TourState {
+	readonly at: number;
+	readonly done: boolean;
+	readonly reason: TourReason;
+}
+export type Box = { left: number; top: number; right: number; bottom: number };
+export type Size = { width: number; height: number };
+export interface TourController {
+	readonly start: () => void;
+	readonly skip: () => void;
+	readonly active: () => boolean;
+	readonly step: () => number;
+}
+export const TOUR_DONE_KEY: string;
+export const TOUR_ID: string;
+export const HOLE_PAD: number;
+export const BUBBLE_GAP: number;
+export const BUBBLE_MARGIN: number;
+export const TOUR_STEPS: readonly TourStep[];
+export const COVERS: readonly TourCover[];
+export function readTourDone(storage: Pick<TourStorage, "getItem">): boolean;
+export function writeTourDone(storage: Pick<TourStorage, "setItem">): void;
+export function autoStartWanted(storage: Pick<TourStorage, "getItem">): boolean;
+export function startState(): TourState;
+export function tourTransition(state: TourState, action: "advance" | "skip", count?: number): TourState;
+export function stepLabel(at: number, count?: number): string;
+export function advanceMode(step: Pick<TourStep, "advance">, hasHit: boolean): TourAdvance;
+export function hintKey(mode: TourAdvance): string;
+export type TourKeyPlace = "shielded" | "input" | "row" | "other";
+export type TourKeyAction = "skip" | "tab" | "block" | "activate";
+export function keyAction(mode: TourAdvance, key: string, place: TourKeyPlace, shift?: boolean): TourKeyAction | null;
+export function cycleIndex(length: number, at: number, shift: boolean): number;
+export function subjectName(name: string, lang?: string): string;
+export function holeBox(rects: readonly Box[], view: Size, pad?: number): Box | null;
+export function shadeRects(hole: Box, view: Size): { top: Box; right: Box; bottom: Box; left: Box };
+export function placeBubble(hole: Box, size: Size, view: Size): { left: number; top: number; side: "below" | "above" };
+export function installTour(doc: Document, win: Window & typeof globalThis, storage: TourStorage): TourController;

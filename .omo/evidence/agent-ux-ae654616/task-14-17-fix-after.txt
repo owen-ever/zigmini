@@ -1,0 +1,14 @@
+# agent-ux-ae654616 todos 14-17 review fix (gate review B1, B2) - tests after the change
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/agent-web.test.ts test/unit/settings-i18n-web.test.ts test/unit/tooltip-web.test.ts
+# exit code: 0
+
+(pass) index.html and app.js carry no hard-coded Korean outside comments, every key they name exists in both languages, and dates use the UI locale [1.98ms]
+(pass) agent-ux todos 14-17 fix (gate review B1): upload queues are per agent - a file picked in a second editor goes out while the first agent's upload is still in flight, the first queue runs to its end behind the open editor without touching its zone, and a file list that answers after the editor changed never lands in another editor [2.41ms]
+(pass) the 정리 list has no tooltip: no overflow mark, the full path stays as a title for aria-description [0.46ms]
+ 90 pass
+ 0 fail
+ 1872 expect() calls
+Ran 90 tests across 3 files. [96.00ms]
+
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bunx tsc --noEmit -p .
+# no output (clean), exit 0

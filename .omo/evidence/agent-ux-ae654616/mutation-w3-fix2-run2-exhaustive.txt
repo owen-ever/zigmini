@@ -1,0 +1,16 @@
+# wave 3 fix 2 - run 2: exhaustive (ZGW_MUTATION_SLICE=1/1) of both pairs -> exit 1: one agent-web survivor
+# command: ZGW_MUTATION_SLICE=1/1 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1200 bun run test:mutation agent-web agent-api
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=34242
+MUTATION_SEED seed=398826069 sample=77 candidates=77 excluded=0
+MUTATION_SEED seed=2025951500 sample=337 candidates=337 excluded=0
+MUTANT {"file":"web/agents.js","line":612,"operator":"statement-deletion","before":"if (state.kind !== \"agent\") return fields;","after":"","killedBy":null}
+MUTATION_RESULT seed=2025951500 killed=336/337 ms=21050
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/.omo/evidence/mutation/2026-11-05T064339.751Z-agent-web-seed2025951500.json
+MUTATION_FILE_FAILED file=agent-web.test.ts seed=2025951500
+MUTATION_RUN files=2 passed=1 failed=1 timedOut=0 notRun=0 seconds=33
+(pass) agent API guards kill a fresh seeded sample of boundary mutants [11939.39ms]
+60 | 	console.log(`MUTATION_EVIDENCE ${file}`);
+(fail) agent web guard tests kill a seeded sample of code mutants of web/agents.js and the hub's agent command filter [21058.23ms]
+agent-api: seed=398826069 killed=77 survived=0 sample=77
+# Survivor: web/agents.js effectiveFields, statement-deletion of `if (state.kind !== "agent") return fields;`. Equivalent by construction (editorState gives a non-agent
+# state an empty `merged`, so the loop after it is a no-op either way); closed by removing the redundant line rather than listing it.

@@ -122,7 +122,8 @@ async function renderApprovalHarness({ resolved = null as unknown } = {}) {
 			};
 			for (const control of controls) control.disabled = true;
 		},
-		messageRow: () => body,
+		// renderApproval draws its row through botRow (the speaker-named bot row, bug 284), not messageRow directly.
+		botRow: () => body,
 		renderCardBody: () => {},
 		renderLegacyBody: () => {},
 	};

@@ -1,0 +1,45 @@
+# review B2 fix, after: every path with a control character, U+0085/U+2028/U+2029 or < > is one JSON string with those escaped
+# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/agent-control.test.ts
+# exit 0
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-control.test.ts:
+(pass) agent guard: tool allowlist is exact with web disabled and enabled [8.38ms]
+(pass) agent guard: new daily files are allowed but traversal and symlink escapes are blocked [4.79ms]
+(pass) agent guard: source and lock files cannot be changed through direct paths or aliases [5.02ms]
+(pass) agent guard: MEMORY writes enforce UTF-8 bytes including the exact cap [4.58ms]
+(pass) agent guard: MEMORY edits measure the native multi-edit result not replacement size [3.86ms]
+(pass) agent guard: only the live lock owner writes and shutdown never releases another owner [5.39ms]
+(pass) agent guard: file listing keeps 200 entries and counts the rest on one line [43.49ms]
+(pass) agent guard: file listing leaves out links, hidden names and folders deeper than three levels [5.18ms]
+(pass) agent guard: writes are allowed only under outputs, notes and MEMORY.md [6.64ms]
+(pass) agent guard: the daily reminder rises after a missed user turn, shows once and falls after today's note [9.48ms]
+(pass) agent guard: a waiting session acquires knowledge when the previous owner releases it [4.05ms]
+(pass) warning RPC reports the definition captured by session_start, not a later save [4.16ms]
+(pass) each turn lists uploaded files and outputs with sizes, after the role prompt and before the names [3.75ms]
+(pass) a file uploaded between turns is listed in the next turn of the same session [3.78ms]
+(pass) empty and missing areas are listed as (none) [3.23ms]
+(pass) a linked source folder drops the block with a warning and the turn continues [4.24ms]
+(pass) file paths cannot add lines or tags to the listing block, including tags made across folder names [4.01ms]
+(pass) a write outside the areas returns the reason that names outputs/ and notes/ [3.34ms]
+(pass) research rules name notes paths relative to the knowledge working folder [0.03ms]
+(pass) session start creates outputs/ for an agent made before the outputs folder existed [3.10ms]
+(pass) the reminder names the KST date: 15:00 UTC is the next KST day [4.41ms]
+(pass) a reminder raised yesterday is dropped when the KST day changes before the next turn [3.67ms]
+(pass) extension is inert for main, work, missing agent id and non-interactive agents [0.09ms]
+(pass) definition behavior and MEMORY remain snapshotted while identity refreshes each turn [3.41ms]
+(pass) an over-cap starting MEMORY emits a warning and omits the snapshot [3.03ms]
+(pass) rules toggles select shipped gateway=false and installation=false sources [3.07ms]
+(pass) rules toggles select shipped gateway=false and installation=true sources [3.16ms]
+(pass) rules toggles select shipped gateway=true and installation=false sources [3.76ms]
+(pass) rules toggles select shipped gateway=true and installation=true sources [3.23ms]
+(pass) only allowlisted skill bodies are available and explicit disallowed skills are intercepted [4.34ms]
+(pass) request rules use the shared provider request transformation [3.12ms]
+(pass) failed reload leaves all tools denied rather than reusing an old definition [3.20ms]
+(pass) concurrent MEMORY mutations cannot both reserve the same size budget [3.76ms]
+(pass) dangling escape links fail closed and execution-time policies recheck paths [3.01ms]
+
+ 34 pass
+ 0 fail
+ 87 expect() calls
+Ran 34 tests across 1 file. [198.00ms]

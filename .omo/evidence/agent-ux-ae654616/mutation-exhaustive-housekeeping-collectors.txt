@@ -1,0 +1,31 @@
+# Exhaustive mutation pass for pair housekeeping-collectors (agent-ux int follow-up 1). ZGW_MUTATION_SLICE=1/1 runs every candidate with one seed.
+## run 1 (before the new guards), exhaustive
+# command: cd ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int && env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 ZGW_MUTATION_SLICE=1/1 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1700 bun run test:mutation agent-api agent-control agent-files agent-session gc-web housekeeping-collectors profile-prompt tour-web
+MUTATION_SEED seed=1073815448 sample=348 candidates=348 excluded=1
+SURVIVOR MUTANT {"file":"src/housekeeping/collectors/agent-drafts.ts","line":15,"operator":"statement-deletion","before":"if (text === null) return null;","after":"","killedBy":null}
+SURVIVOR MUTANT {"file":"src/housekeeping/collectors/agent-drafts.ts","line":21,"operator":"statement-deletion","before":"return null;","after":"","killedBy":null}
+SURVIVOR MUTANT {"file":"src/agent/files.ts","line":37,"operator":"number-shift","before":"if (!match?.[1] || !match[2]) return null;","after":"if (!match?.[2] || !match[2]) return null;","killedBy":null}
+MUTATION_RESULT seed=1073815448 killed=345/348 ms=36219
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int/.omo/evidence/mutation/2026-11-05T124235.411Z-housekeeping-collectors-seed1073815448.json
+(fail) housekeeping collector guard tests kill a seeded sample of collector mutants [36222.87ms]
+MUTATION_FILE_FAILED file=housekeeping-collectors.test.ts seed=1073815448
+## run 2 (after the new guards and EQUIVALENT entries), exhaustive, all nine pairs
+# command: cd ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int && env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 ZGW_MUTATION_SLICE=1/1 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1700 bun run test:mutation agent-api agent-control agent-files agent-session agent-web gc-web housekeeping-collectors profile-prompt tour-web
+MUTATION_SEED seed=1457987254 sample=345 candidates=345 excluded=4
+MUTATION_RESULT seed=1457987254 killed=345/345 ms=34493
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int/.omo/evidence/mutation/2026-11-05T124700.067Z-housekeeping-collectors-seed1457987254.json
+(pass) housekeeping collector guard tests kill a seeded sample of collector mutants [34496.90ms]
+## fresh-seed sampled runs (two, all nine pairs)
+# command: cd ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int && env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1700 bun run test:mutation agent-api agent-control agent-files agent-session agent-web gc-web housekeeping-collectors profile-prompt tour-web
+MUTATION_SEED seed=634509689 sample=20 candidates=345 excluded=4
+MUTATION_RESULT seed=634509689 killed=20/20 ms=2185
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int/.omo/evidence/mutation/2026-11-05T124758.922Z-housekeeping-collectors-seed634509689.json
+(pass) housekeeping collector guard tests kill a seeded sample of collector mutants [2187.85ms]
+MUTATION_SEED seed=785791635 sample=20 candidates=345 excluded=4
+MUTATION_RESULT seed=785791635 killed=20/20 ms=2161
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int/.omo/evidence/mutation/2026-11-05T124823.082Z-housekeeping-collectors-seed785791635.json
+(pass) housekeeping collector guard tests kill a seeded sample of collector mutants [2163.48ms]
+## EQUIVALENT changes in this follow-up
+agent-drafts.ts updatedAt: statement-deletion of `if (text === null) return null;` (JSON.parse(null) gives null -> null)
+agent-drafts.ts updatedAt: statement-deletion of catch `return null;` (value stays undefined -> null)
+files.ts parseAgentFileTrashName: number-shift `!match?.[1]` -> `!match?.[2]` (both groups mandatory and non-empty)

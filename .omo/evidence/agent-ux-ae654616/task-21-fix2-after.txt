@@ -1,0 +1,34 @@
+# agent-ux-ae654616 todo 21 fix 2 (gate review T21W-B2) - after the change
+# Clean env (env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8), from the worktree.
+
+## 1. Web unit + agent-api + rotate-main + hub-text (34 files)
+(pass) agent-ux todo 21: 지금 적용 is offered only after a save that changed the definition of a stale agent, succeeds only on the saved sha after the rotation, names each failure, and the header button opens at once only for a stale agent conversation [2.05ms]
+(pass) agent-ux todo 21 fix (gate review T21W-B1): after an apply or a header rotation settles the page reloads the gateway's agent list, so after agent_open_failed the header is plain, the next click sends a plain rotate and the failure line stays [1.94ms]
+(pass) agent-ux todo 21 fix 2 (gate review T21W-B2): one ordering rule for every writer of the agent list - a list answer lands only when no agent.updated, save answer or agent.applied was written after its request went out, else it is asked once more [8.71ms]
+(pass) agent-ux todo 19 fix (bug 284): agent metadata that arrives after the transcript, or changed on a reconnect refresh, repaints the open conversation's rows and reference labels [1.28ms]
+(pass) agent web guard: unchanged 저장엔 지금 적용 없음 [0.06ms]
+(pass) agent web guard: 지금 적용 성공은 회전 뒤 applied sha가 저장 sha와 같을 때만 [0.11ms]
+(pass) agent web guard: a-draft-retouched-while-its-request-is-on-the-wire-keeps-its-lane-and-its-one-request-at-a-time [0.08ms]
+(pass) agent web guard: upload-rows-keep-the-saved-name-only-when-done-and-an-error-line-only-when-failed [0.04ms]
+ 606 pass
+ 0 fail
+Ran 606 tests across 34 files. [1062.00ms]
+
+## 2. bun run typecheck -> exit 0
+
+## 3. agent-web mutation pair (heavy mutation slot, fresh random seed): bun run heavy mutation -- bun run test:mutation agent-web
+MUTATION_SEED seed=1350020558 sample=24 candidates=522 excluded=5
+MUTATION_RESULT seed=1350020558 killed=21/24 ms=1547
+MUTATION_EVIDENCE .omo/evidence/agent-ux-ae654616/2026-11-05T123601.612Z-agent-web-seed1350020558.json
+69 | 	console.log(`MUTATION_EVIDENCE ${file}`);
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=2
+# RESULT: FAIL 21/24. The 3 survivors are at web/agents.js lines 1017 (uploadRows invalid_filename, logical flips) and 1061
+# (advanceUpload progress, logical flip): pre-existing survivors outside todo 21 that a separate task closes. Not rerolled.
+
+## 4. Exhaustive agent-web (diagnostic, ZGW_MUTATION_COUNT=1000, JSON kept out of the repo)
+# MUTATION_SEED seed=376145875 sample=522 candidates=522 excluded=5 | MUTATION_RESULT seed=376145875 killed=516/522 ms=41530
+# Line 838 (createDraftSaver prune): 2 candidates left, 0 survivors; 5 mutants listed as EQUIVALENT
+#   in test/mutation/agent-web.test.ts with the reason (they only keep a finished lane in the map; nothing observable changes).
+# Line 1063 (advanceUpload savedName/errorLine): 3 mutants, 0 survivors.
+# freshListAnswer: 2 mutants, 0 survivors.
+# Remaining survivors (all pre-existing, outside todo 21, left to the separate task): lines 1383, 1017, 1379, 1061, 903, 1017.
