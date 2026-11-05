@@ -3,17 +3,41 @@ import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSy
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { runtimePaths, type Env } from "../runtime/paths.ts";
 import { say, type Text } from "../server-text.ts";
-import { parseAgentDefinition, AgentDefinitionError, serializeAgentDefinition, type AgentDefinition } from "./definition.ts";
+import { AGENT_SCHEMA, parseAgentDefinition, AgentDefinitionError, serializeAgentDefinition, type AgentDefinition } from "./definition.ts";
 import { migrateLegacyAgentFiles } from "./legacy-files.ts";
 
 export function agentTrashEntry(id: string, timestamp: string): string {
 	return `${id}-${timestamp}`;
 }
 
-/** Trash names retain the UTC ISO timestamp used by the file store, including colons. */
+/** A UTC ISO time as toISOString writes it; null for any other text, so Date.parse never rolls Feb 30 or hour 25 over. */
+export function utcIsoTime(text: string): number | null {
+	const at = Date.parse(text);
+	return Number.isFinite(at) && new Date(at).toISOString() === text ? at : null;
+}
+
+/** Trash names retain the UTC ISO timestamp used by the file store, including colons; NaN for an impossible time. */
 export function agentTrashTimestamp(entry: string): number | null {
 	const timestamp = /-(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)$/.exec(entry)?.[1];
-	return timestamp === undefined ? null : Date.parse(timestamp);
+	return timestamp === undefined ? null : utcIsoTime(timestamp) ?? Number.NaN;
+}
+
+/**
+ * A deleted knowledge file is kept as agents/.file-trash/<id>/<UTC ISO time>-<path>, with only "%", "/" and the control
+ * characters U+0000-U+001F and U+007F of the path escaped as %XX (uppercase hex), so any name the agent wrote comes back.
+ * The path stays readable and short: base64 would push a 180-byte upload name past the 255-byte limit.
+ */
+export function agentFileTrashName(path: string, timestamp: string): string {
+	return `${timestamp}-${path.replace(/[%/\u0000-\u001f\u007f]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`)}`;
+}
+
+/** The deletion time and the original path of a file archive entry; null for any name the store did not write. */
+export function parseAgentFileTrashName(entry: string): { readonly deletedAt: number; readonly path: string } | null {
+	const match = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)-((?:[^%/\u0000-\u001f\u007f]|%(?:25|2F|[01][0-9A-F]|7F))+)$/su.exec(entry);
+	if (!match?.[1] || !match[2]) return null;
+	const deletedAt = utcIsoTime(match[1]);
+	if (deletedAt === null) return null;
+	return { deletedAt, path: match[2].replace(/%([0-9A-F]{2})/g, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16))) };
 }
 
 /** A broken entry must not prevent the other agents from being listed. */
@@ -24,6 +48,22 @@ export function unreadableAgent(error: unknown): boolean {
 }
 
 const COPY_SUFFIX: Text = { en: " copy", ko: " 사본" };
+
+/**
+ * A definition without a schema is the v1 format; write the number, so the editor never has to show it. The line goes
+ * first and the rest stays byte for byte; a frontmatter that cannot take a leading line (a flow map) is re-serialized.
+ */
+function withSchema(source: string): string {
+	const definition = parseAgentDefinition(source);
+	if (definition.fields.schema !== undefined) return source;
+	const block = source.replace(/^---(\r?\n)/, `---$1schema: ${AGENT_SCHEMA}$1`);
+	try {
+		if (parseAgentDefinition(block).fields.schema === AGENT_SCHEMA) return block;
+	} catch (error) {
+		if (!(error instanceof AgentDefinitionError)) throw error;
+	}
+	return serializeAgentDefinition({ ...definition, fields: { schema: AGENT_SCHEMA, ...definition.fields } });
+}
 
 export class AgentFileError extends Error {
 	constructor(readonly code: "path" | "exists" | "id", message: string) {
@@ -77,12 +117,13 @@ export class AgentFileStore {
 		return new Date(this.lastTime).toISOString();
 	}
 
-	create(source: string): string {
-		parseAgentDefinition(source);
+	create(input: string): string {
+		const source = withSchema(input);
 		const id = randomUUID().slice(0, 8);
 		const folder = this.folder(id);
 		mkdirSync(folder);
 		mkdirSync(join(folder, "knowledge/source"), { recursive: true });
+		mkdirSync(join(folder, "knowledge/outputs"), { recursive: true });
 		mkdirSync(join(folder, "knowledge/notes/daily"), { recursive: true });
 		writeFileSync(join(folder, "knowledge/MEMORY.md"), "", { flag: "wx" });
 		writeFileSync(join(folder, "agent.md"), source, { flag: "wx" });
@@ -123,8 +164,7 @@ export class AgentFileStore {
 	}
 
 	save(id: string, source: string): void {
-		parseAgentDefinition(source);
-		this.saveFile(join(this.folder(id), "agent.md"), source);
+		this.saveFile(join(this.folder(id), "agent.md"), withSchema(source));
 	}
 
 	readDefaults(): AgentDefinition | undefined {
@@ -187,6 +227,17 @@ export class AgentFileStore {
 		const target = this.folder(id);
 		if (existsSync(target)) throw new AgentFileError("exists", "Agent id already exists");
 		renameSync(this.checked(join(".trash", entry)), target);
+		return id;
+	}
+
+	/** Restores an archive entry under a fresh id, for an entry whose own id is taken; never touches the live folder. */
+	restoreAs(entry: string): string {
+		if (!/^[a-f0-9]{8}-\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(entry)) throw new AgentFileError("id", "Invalid trash entry");
+		const source = this.checked(join(".trash", entry));
+		if (!lstatSync(source).isDirectory()) throw new AgentFileError("path", "Trash entry is not a folder");
+		let id = randomUUID().slice(0, 8);
+		while (existsSync(this.folder(id))) id = randomUUID().slice(0, 8);
+		renameSync(source, this.folder(id));
 		return id;
 	}
 }

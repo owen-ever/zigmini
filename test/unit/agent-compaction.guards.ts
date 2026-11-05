@@ -12,7 +12,7 @@ export async function load(src: string, root: string) {
 type Modules = Awaited<ReturnType<typeof load>>;
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: "src/hub.ts", anchor: "if (agent && data.attached !== true)", lines: 7 },
+	{ file: "src/hub.ts", anchor: "if (data.attached !== true) {", lines: 3 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: "if (!ready) startupWarnings.push", lines: 1 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: "if (held && !ours && live(held.pid))", lines: 1 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: "const ours = held?.sessionId", lines: 1 },
@@ -68,7 +68,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			// When memory is repaired and the session starts again, old warnings cannot leak forward.
 			writeFileSync(join(f.knowledge, "MEMORY.md"), "12345");
 			await f.api.emit("session_start");
-			deepStrictEqual(warnings(), { warnings: [] });
+			deepStrictEqual(warnings(), { warnings: [], appliedSha: controlDefinition("memory: { maxBytes: 5 }").sha });
 			strictEqual(promptOf(await f.api.emit("before_agent_start", promptEvent())).includes("12345"), true);
 		}, { extra: "memory: { maxBytes: 5 }", memory: "123456" });
 	} },

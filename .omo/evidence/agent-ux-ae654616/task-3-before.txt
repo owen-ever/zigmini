@@ -1,0 +1,591 @@
+Baseline 04c35fea; source unchanged.
+Command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/agent-session.test.ts test/unit/agent-api.test.ts test/unit/agent-control.test.ts
+Cases 1, 2, 4 and 6 are regression locks (existing behavior passes). Plan has no case 10; 3-prime is the thinking race.
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-session.test.ts:
+107 | 				// Then the RPC still has A's controls, but the combined session is unknown, never B.
+108 | 				const open = t.rpc.calls.find(call => call.type === "open_session");
+109 | 				strictEqual(open?.modelId, "fake-1");
+110 | 				strictEqual(open?.thinkingLevel, "low");
+111 | 				const applied = t.store.getEvent(t.store.lastSeq(conv.id, "agent.applied"))?.data;
+112 | 				ok(typeof applied === "object" && applied !== null && "sha" in applied && "mixed" in applied);
+          ^
+AssertionError: false == true
+ generatedMessage: true,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:112:5
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:63:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:95:10)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.test.ts:6:14
+✗ stale-3-model-save-during-open-cannot-claim-one-definition [30.63ms]
+107 | 				// Then the RPC still has A's controls, but the combined session is unknown, never B.
+108 | 				const open = t.rpc.calls.find(call => call.type === "open_session");
+109 | 				strictEqual(open?.modelId, "fake-1");
+110 | 				strictEqual(open?.thinkingLevel, "low");
+111 | 				const applied = t.store.getEvent(t.store.lastSeq(conv.id, "agent.applied"))?.data;
+112 | 				ok(typeof applied === "object" && applied !== null && "sha" in applied && "mixed" in applied);
+          ^
+AssertionError: false == true
+ generatedMessage: true,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:112:5
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:63:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:95:10)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.test.ts:6:14
+✗ stale-3-thinking-save-during-open-cannot-claim-one-definition [9.24ms]
+128 | 			t.rpc.duringOpen(async () => (await detail(t.api, id)).definitionSha);
+129 | 			// When a live native session attaches without an applied record in this generation.
+130 | 			await t.hub.commands(conv.id);
+131 | 			// Then no new applied event is invented, and the live session is conservatively stale.
+132 | 			const state = await detail(t.api, id);
+133 | 			deepStrictEqual([state.stale, state.staleReason, state.appliedSha], [true, "unknown", null]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   false,
++   undefined,
++   undefined
+-   true,
+-   'unknown',
+-   null
+  ]
+
+ generatedMessage: true,
+     actual: [ false, undefined, undefined ],
+   expected: [ true, "unknown", null ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:133:4
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:63:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:120:9)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.test.ts:6:14
+✗ stale-4-5-new-conversation-and-unrecorded-live-attachment [8.77ms]
+✓ stale-6-7-reattach-failure-keeps-known-applied-record [9.22ms]
+✓ stale-6-7-reattach-missing-keeps-known-applied-record [9.00ms]
+151 | 				// When the extension cannot report its applied SHA.
+152 | 				await reconnect(t, conv.id);
+153 | 				// Then the previous record is untouched; commands still work.
+154 | 				strictEqual(t.store.lastSeq(conv.id, "agent.applied"), seq);
+155 | 				const state = await detail(t.api, id);
+156 | 				strictEqual(state.stale, true);
+          ^
+AssertionError: Expected values to be strictly equal:
+
+false !== true
+
+ generatedMessage: true,
+     actual: false,
+   expected: true,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:156:5
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:63:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:142:10)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.test.ts:6:14
+✗ stale-6-7-reattach-failure-keeps-unknown-applied-record [8.02ms]
+151 | 				// When the extension cannot report its applied SHA.
+152 | 				await reconnect(t, conv.id);
+153 | 				// Then the previous record is untouched; commands still work.
+154 | 				strictEqual(t.store.lastSeq(conv.id, "agent.applied"), seq);
+155 | 				const state = await detail(t.api, id);
+156 | 				strictEqual(state.stale, true);
+          ^
+AssertionError: Expected values to be strictly equal:
+
+false !== true
+
+ generatedMessage: true,
+     actual: false,
+   expected: true,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:156:5
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:63:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:142:10)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.test.ts:6:14
+✗ stale-6-7-reattach-missing-keeps-unknown-applied-record [8.09ms]
+agent startup warnings failed (cmw312x492): extension_request: fixture_warnings_failed
+166 | 			const conv = t.hub.createConversation("Coach", id);
+167 | 			t.rpc.rejectWarnings();
+168 | 			// When opening, then the open-time definition remains the compatibility snapshot.
+169 | 			await t.hub.commands(conv.id);
+170 | 			const state = await detail(t.api, id);
+171 | 			deepStrictEqual([state.appliedSha, state.stale], [state.definitionSha, false]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   undefined,
+-   'acd04b0ebaed1d6068b6e49cbc480de3bffadf1d13ba8453aa6a4a27a3e8711c',
+    false
+  ]
+
+ generatedMessage: true,
+     actual: [ undefined, false ],
+   expected: [ "acd04b0ebaed1d6068b6e49cbc480de3bffadf1d13ba8453aa6a4a27a3e8711c",
+  false
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:171:4
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:63:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:163:9)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.test.ts:6:14
+✗ stale-8-fresh-open-with-rpc-failure-keeps-legacy-fallback [8.11ms]
+184 | 			t.files.save(id, definition("thinking: high"));
+185 | 			// When an attached extension reports a different definition.
+186 | 			await reconnect(t, conv.id);
+187 | 			// Then its original controls are unknown, so do not stamp the new SHA.
+188 | 			const state = await detail(t.api, id);
+189 | 			deepStrictEqual([state.stale, state.staleReason, state.appliedSha], [true, "unknown", null]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    true,
++   undefined,
++   undefined
+-   'unknown',
+-   null
+  ]
+
+ generatedMessage: true,
+     actual: [ true, undefined, undefined ],
+   expected: [ true, "unknown", null ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:189:4
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:63:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:175:9)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.test.ts:6:14
+✗ stale-9-reattach-same-sha-is-idempotent-and-different-sha-is-mixed [9.89ms]
+225 | 					deepStrictEqual([last.model, last.thinking], [{ provider: "fake", modelId: "fake-1" }, "low"]);
+226 | 				} else if (change === "same" || change.startsWith("rpc-")) {
+227 | 					strictEqual(t.store.lastSeq(conv.id, "agent.applied"), before);
+228 | 					strictEqual(state.stale, change !== "same");
+229 | 				} else {
+230 | 					deepStrictEqual([state.stale, state.staleReason, state.appliedSha], [true, "unknown", null]);
+           ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   false,
++   undefined,
++   undefined
+-   true,
+-   'unknown',
+-   null
+  ]
+
+ generatedMessage: true,
+     actual: [ false, undefined, undefined ],
+   expected: [ true, "unknown", null ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:230:6
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:63:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:196:10)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.test.ts:6:14
+✗ stale-11-12-resumed-session-compares-stored-controls-model [13.55ms]
+225 | 					deepStrictEqual([last.model, last.thinking], [{ provider: "fake", modelId: "fake-1" }, "low"]);
+226 | 				} else if (change === "same" || change.startsWith("rpc-")) {
+227 | 					strictEqual(t.store.lastSeq(conv.id, "agent.applied"), before);
+228 | 					strictEqual(state.stale, change !== "same");
+229 | 				} else {
+230 | 					deepStrictEqual([state.stale, state.staleReason, state.appliedSha], [true, "unknown", null]);
+           ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   false,
++   undefined,
++   undefined
+-   true,
+-   'unknown',
+-   null
+  ]
+
+ generatedMessage: true,
+     actual: [ false, undefined, undefined ],
+   expected: [ true, "unknown", null ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:230:6
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:63:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:196:10)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.test.ts:6:14
+✗ stale-11-12-resumed-session-compares-stored-controls-thinking [9.89ms]
+218 | 				await reconnect(t, conv.id);
+219 | 				// Then only unchanged controls prove that the entire resumed session uses B.
+220 | 				const state = await detail(t.api, id);
+221 | 				const last = t.store.getEvent(t.store.lastSeq(conv.id, "agent.applied"))?.data;
+222 | 				if (change === "body") {
+223 | 					deepStrictEqual([state.stale, state.appliedSha], [false, state.definitionSha]);
+           ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    false,
++   undefined
+-   'c8a11fa570545a576050241845f96897c355b686566dd642cdbeec19c363194b'
+  ]
+
+ generatedMessage: true,
+     actual: [ false, undefined ],
+   expected: [ false, "c8a11fa570545a576050241845f96897c355b686566dd642cdbeec19c363194b" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:223:6
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:63:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:196:10)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.test.ts:6:14
+✗ stale-11-12-resumed-session-compares-stored-controls-body [9.24ms]
+222 | 				if (change === "body") {
+223 | 					deepStrictEqual([state.stale, state.appliedSha], [false, state.definitionSha]);
+224 | 					ok(typeof last === "object" && last !== null && "model" in last && "thinking" in last);
+225 | 					deepStrictEqual([last.model, last.thinking], [{ provider: "fake", modelId: "fake-1" }, "low"]);
+226 | 				} else if (change === "same" || change.startsWith("rpc-")) {
+227 | 					strictEqual(t.store.lastSeq(conv.id, "agent.applied"), before);
+           ^
+AssertionError: Expected values to be strictly equal:
+
+3 !== 2
+
+ generatedMessage: true,
+     actual: 3,
+   expected: 2,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:227:6
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:63:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:196:10)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.test.ts:6:14
+✗ stale-11-12-resumed-session-compares-stored-controls-same [9.60ms]
+225 | 					deepStrictEqual([last.model, last.thinking], [{ provider: "fake", modelId: "fake-1" }, "low"]);
+226 | 				} else if (change === "same" || change.startsWith("rpc-")) {
+227 | 					strictEqual(t.store.lastSeq(conv.id, "agent.applied"), before);
+228 | 					strictEqual(state.stale, change !== "same");
+229 | 				} else {
+230 | 					deepStrictEqual([state.stale, state.staleReason, state.appliedSha], [true, "unknown", null]);
+           ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   false,
++   undefined,
++   undefined
+-   true,
+-   'unknown',
+-   null
+  ]
+
+ generatedMessage: true,
+     actual: [ false, undefined, undefined ],
+   expected: [ true, "unknown", null ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:230:6
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:63:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:196:10)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.test.ts:6:14
+✗ stale-11-12-resumed-session-compares-stored-controls-legacy [9.28ms]
+225 | 					deepStrictEqual([last.model, last.thinking], [{ provider: "fake", modelId: "fake-1" }, "low"]);
+226 | 				} else if (change === "same" || change.startsWith("rpc-")) {
+227 | 					strictEqual(t.store.lastSeq(conv.id, "agent.applied"), before);
+228 | 					strictEqual(state.stale, change !== "same");
+229 | 				} else {
+230 | 					deepStrictEqual([state.stale, state.staleReason, state.appliedSha], [true, "unknown", null]);
+           ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   false,
++   undefined,
++   undefined
+-   true,
+-   'unknown',
+-   null
+  ]
+
+ generatedMessage: true,
+     actual: [ false, undefined, undefined ],
+   expected: [ true, "unknown", null ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:230:6
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:63:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:196:10)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.test.ts:6:14
+✗ stale-11-12-resumed-session-compares-stored-controls-absent [9.30ms]
+agent startup warnings failed (cmw312x6f2): extension_request: fixture_warnings_failed
+222 | 				if (change === "body") {
+223 | 					deepStrictEqual([state.stale, state.appliedSha], [false, state.definitionSha]);
+224 | 					ok(typeof last === "object" && last !== null && "model" in last && "thinking" in last);
+225 | 					deepStrictEqual([last.model, last.thinking], [{ provider: "fake", modelId: "fake-1" }, "low"]);
+226 | 				} else if (change === "same" || change.startsWith("rpc-")) {
+227 | 					strictEqual(t.store.lastSeq(conv.id, "agent.applied"), before);
+           ^
+AssertionError: Expected values to be strictly equal:
+
+3 !== 2
+
+ generatedMessage: true,
+     actual: 3,
+   expected: 2,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:227:6
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:63:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:196:10)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.test.ts:6:14
+✗ stale-11-12-resumed-session-compares-stored-controls-rpc-failure [8.85ms]
+222 | 				if (change === "body") {
+223 | 					deepStrictEqual([state.stale, state.appliedSha], [false, state.definitionSha]);
+224 | 					ok(typeof last === "object" && last !== null && "model" in last && "thinking" in last);
+225 | 					deepStrictEqual([last.model, last.thinking], [{ provider: "fake", modelId: "fake-1" }, "low"]);
+226 | 				} else if (change === "same" || change.startsWith("rpc-")) {
+227 | 					strictEqual(t.store.lastSeq(conv.id, "agent.applied"), before);
+           ^
+AssertionError: Expected values to be strictly equal:
+
+3 !== 2
+
+ generatedMessage: true,
+     actual: 3,
+   expected: 2,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:227:6
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:63:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:196:10)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.test.ts:6:14
+✗ stale-11-12-resumed-session-compares-stored-controls-rpc-missing [9.39ms]
+240 | 			// When a never-created session opens with a matching extension snapshot.
+241 | 			await t.hub.commands(conv.id);
+242 | 			// Then its SHA and both controls are persisted for later resume decisions.
+243 | 			const state = await detail(t.api, id);
+244 | 			const data = t.store.getEvent(t.store.lastSeq(conv.id, "agent.applied"))?.data;
+245 | 			ok(typeof data === "object" && data !== null && "model" in data && "thinking" in data && "sha" in data);
+         ^
+AssertionError: false == true
+ generatedMessage: true,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:245:4
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:63:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.guards.ts:236:9)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-session.test.ts:6:14
+✗ stale-13-new-file-records-matching-extension-sha-and-controls [7.83ms]
+✓ merged-definition-controls-native-open-and-applied-transcript [9.39ms]
+✓ absent-model-and-thinking-preserve-main-fallback [7.29ms]
+✓ broken-definition-refuses-open-and-broadcasts-one-durable-error [10.87ms]
+✓ missing-definition-on-recovery-never-falls-back-to-main [9.45ms]
+✓ live-edit-and-reattach-preserve-applied-sha-without-model-switch [9.56ms]
+✓ rotation-applies-latest-defaults-on-the-next-session [10.14ms]
+✓ notifications-default-off-and-live-definition-edits-do-not-backfill [9.04ms]
+✓ unapplied-or-pre-rotation-policy-never-enables-agent-notifications [6.50ms]
+✓ failed-native-open-never-records-definition-as-applied [6.61ms]
+
+test/unit/agent-api.test.ts:
+101 | 				const sha = (await get()).definitionSha;
+102 | 				if (state !== "fresh") store.appendEvent(conv.id, "agent.applied", { sha: state === "unknown" ? null : sha });
+103 | 				if (state === "changed") files.save(id, BASE + "\nCHANGED");
+104 | 				// When the API projects the applied state, then each branch is distinct.
+105 | 				const actual = await get();
+106 | 				deepStrictEqual([actual.stale, actual.appliedSha], [state === "changed" || state === "unknown", state === "same" || state === "changed" ? sha : null]);
+          ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    false,
++   undefined
+-   null
+  ]
+
+ generatedMessage: true,
+     actual: [ false, undefined ],
+   expected: [ false, null ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:106:5
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:54:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:94:9)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.test.ts:7:14
+✗ agent API guard: stale-four-branches-respect-the-last-rotation-and-return-applied-sha [5.82ms]
+✓ agent API guard: restore-conflict-never-overwrites-the-live-agent [10.10ms]
+✓ agent API guard: draft-id-must-be-twelve-lowercase-letters-or-digits [5.21ms]
+✓ agent API guard: file-delete-allows-only-regular-files-in-source-and-outputs [6.62ms]
+✓ agent API guard: same-name-upload-and-restore-take-the-next-free-number [7.93ms]
+✓ agent API guard: file-download-reads-only-regular-files-in-knowledge-areas [6.17ms]
+✓ agent API guard: list-skips-missing-and-invalid-definitions [6.04ms]
+✓ agent API guard: defaults-save-skips-broken-orphan-and-hidden-agents [6.56ms]
+✓ agent API guard: trash-list-skips-unreadable-and-invalid-entries [5.79ms]
+✓ agent API guard: trusted-only-without-files-or-conversations [4.20ms]
+✓ agent API guard: source-boundary-rejects-null-missing-and-nonstring [3.97ms]
+✓ agent API guard: delete-requires-exact-current-name [6.09ms]
+✓ agent API guard: unfinished-input-and-persisted-question-block-delete [6.96ms]
+✓ agent API guard: upload-rejects-traversal-empty-hidden-and-oversized-files [15.95ms]
+✓ agent API guard: source-and-tree-refuse-symlink-targets [5.68ms]
+408 | 			const current: { stale: boolean }[] = await (await api.handle(request(), true)).json();
+409 | 			strictEqual(current[0]?.stale, false);
+410 | 			await api.handle(request("/defaults", "PUT", { source: "---\nnotify: true\n---\n" }), true);
+411 | 			const rows: { stale: boolean; definitionSha: string }[] = await (await api.handle(request(), true)).json();
+412 | 			strictEqual(rows[0]?.stale, true);
+413 | 			deepStrictEqual(Object.keys(rows[0] ?? {}).sort(), ["appliedSha", "convId", "definitionSha", "description", "icon", "id", "name", "stale"]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+-   'appliedSha',
+    'convId',
+    'definitionSha',
+    'description',
+    'icon',
+    'id',
+
+ generatedMessage: true,
+     actual: [ "convId", "definitionSha", "description", "icon", "id", "name", "stale" ],
+   expected: [ "appliedSha",
+  "convId", "definitionSha", "description", "icon", "id", "name", "stale"
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:413:4
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:54:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:402:9)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.test.ts:7:14
+✗ agent API guard: list-metadata-and-stale-sha-track-effective-defaults [5.62ms]
+✓ agent API guard: detail-and-defaults-carry-the-field-registry-the-editor-draws-from [5.78ms]
+✓ a draft round-trips unvalidated, and the list shows the newest change first [4.70ms]
+✓ a draft source over 64 KB is refused with 413, and a malformed draft body with 400 [4.61ms]
+✓ creating the agent archives its draft, and DELETE archives a draft too [6.72ms]
+✓ restoring under a new id reuses the agent's hidden conversation when no other agent owns it [6.07ms]
+✓ two archive entries of one id: the second restores beside the first only with newId [6.68ms]
+✓ the file list names the area of every entry [5.03ms]
+✓ deleted files are listed newest first with size and time, and restore brings one back to its place [5.99ms]
+✓ an agent's file archive lives outside .trash, so the archived-agent cleanup never sees it [5.15ms]
+
+test/unit/agent-control.test.ts:
+✓ agent guard: tool allowlist is exact with web disabled and enabled [5.37ms]
+✓ agent guard: new daily files are allowed but traversal and symlink escapes are blocked [3.54ms]
+✓ agent guard: source and lock files cannot be changed through direct paths or aliases [4.33ms]
+✓ agent guard: MEMORY writes enforce UTF-8 bytes including the exact cap [3.30ms]
+✓ agent guard: MEMORY edits measure the native multi-edit result not replacement size [2.98ms]
+✓ agent guard: only the live lock owner writes and shutdown never releases another owner [4.09ms]
+✓ agent guard: a waiting session acquires knowledge when the previous owner releases it [3.06ms]
+13 | 	// Given the extension has loaded A; the endpoint now serves B.
+14 | 	const a = definition();
+15 | 	f.settings.definition = definition("thinking: high");
+16 | 	// When a turn refreshes identity, then the applied SHA still names the session snapshot.
+17 | 	await f.api.emit("before_agent_start", promptEvent());
+18 | 	expect(f.api.rpcHandlers.get("zgw.agent_warnings")?.()).toEqual({ warnings: [], appliedSha: a.sha });
+                                                              ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "appliedSha": "f5ced59c99f768e78b83a45b207abda25c200b2065857801fb6aedb1d649070c",
+    "warnings": [],
+  }
+
+- Expected  - 1
++ Received  + 0
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-control.test.ts:18:58)
+      at async withAgent (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/fixtures/agent-control.ts:109:16)
+✗ warning RPC reports the definition captured by session_start, not a later save [3.06ms]
+✓ extension is inert for main, work, missing agent id and non-interactive agents [0.05ms]
+✓ definition behavior and MEMORY remain snapshotted while identity refreshes each turn [2.86ms]
+✓ an over-cap starting MEMORY emits a warning and omits the snapshot [2.47ms]
+✓ rules toggles select shipped gateway=false and installation=false sources [2.74ms]
+✓ rules toggles select shipped gateway=false and installation=true sources [2.42ms]
+✓ rules toggles select shipped gateway=true and installation=false sources [2.32ms]
+✓ rules toggles select shipped gateway=true and installation=true sources [2.36ms]
+✓ only allowlisted skill bodies are available and explicit disallowed skills are intercepted [3.17ms]
+✓ request rules use the shared provider request transformation [2.53ms]
+✓ failed reload leaves all tools denied rather than reusing an old definition [2.32ms]
+✓ concurrent MEMORY mutations cannot both reserve the same size budget [2.98ms]
+✓ dangling escape links fail closed and execution-time policies recheck paths [2.31ms]
+
+19 tests failed:
+✗ stale-3-model-save-during-open-cannot-claim-one-definition [30.63ms]
+✗ stale-3-thinking-save-during-open-cannot-claim-one-definition [9.24ms]
+✗ stale-4-5-new-conversation-and-unrecorded-live-attachment [8.77ms]
+✗ stale-6-7-reattach-failure-keeps-unknown-applied-record [8.02ms]
+✗ stale-6-7-reattach-missing-keeps-unknown-applied-record [8.09ms]
+✗ stale-8-fresh-open-with-rpc-failure-keeps-legacy-fallback [8.11ms]
+✗ stale-9-reattach-same-sha-is-idempotent-and-different-sha-is-mixed [9.89ms]
+✗ stale-11-12-resumed-session-compares-stored-controls-model [13.55ms]
+✗ stale-11-12-resumed-session-compares-stored-controls-thinking [9.89ms]
+✗ stale-11-12-resumed-session-compares-stored-controls-body [9.24ms]
+✗ stale-11-12-resumed-session-compares-stored-controls-same [9.60ms]
+✗ stale-11-12-resumed-session-compares-stored-controls-legacy [9.28ms]
+✗ stale-11-12-resumed-session-compares-stored-controls-absent [9.30ms]
+✗ stale-11-12-resumed-session-compares-stored-controls-rpc-failure [8.85ms]
+✗ stale-11-12-resumed-session-compares-stored-controls-rpc-missing [9.39ms]
+✗ stale-13-new-file-records-matching-extension-sha-and-controls [7.83ms]
+✗ agent API guard: stale-four-branches-respect-the-last-rotation-and-return-applied-sha [5.82ms]
+✗ agent API guard: list-metadata-and-stale-sha-track-effective-defaults [5.62ms]
+✗ warning RPC reports the definition captured by session_start, not a later save [3.06ms]
+
+ 53 pass
+ 19 fail
+ 113 expect() calls
+Ran 72 tests across 3 files. [507.00ms]
+
+Command exited with code 1

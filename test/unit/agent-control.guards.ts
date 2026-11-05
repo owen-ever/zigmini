@@ -1,9 +1,9 @@
 import { deepStrictEqual, strictEqual } from "node:assert/strict";
-import { existsSync, linkSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, linkSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type * as Control from "../../host/omo-bridge/agent-control.ts";
-import { definition, isBlocked, withAgent } from "../fixtures/agent-control.ts";
+import { definition, isBlocked, promptEvent, promptOf, userTurn, withAgent } from "../fixtures/agent-control.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 type Modules = typeof Control;
@@ -14,6 +14,12 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "host/omo-bridge/agent-control.ts", anchor: 'if (held && !ours && live(held.pid))', lines: 1 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: 'if (bytes > maxBytes)', lines: 1 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: 'if (inside(join(root, "source")', lines: 1 },
+	{ file: "host/omo-bridge/agent-control.ts", anchor: "function listArea(" },
+	{ file: "host/omo-bridge/agent-control.ts", anchor: "if (scope && !writable(root, path)) return", lines: 1 },
+	{ file: "host/omo-bridge/agent-control.ts", anchor: "function writable(" },
+	{ file: "host/omo-bridge/agent-control.ts", anchor: 'pi.on("agent_end"' },
+	{ file: "host/omo-bridge/agent-control.ts", anchor: "const reminder = remind === kstDate(", lines: 2 },
+	{ file: "host/omo-bridge/agent-control.ts", anchor: "if (write && path === dailyPath(", lines: 1 },
 ];
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "tool allowlist is exact with web disabled and enabled", run: m => withAgent(m, async f => {
@@ -50,6 +56,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (const path of ["source/new", "source/original", "alias/new", ".lock", ".lock.claim/owner", "lock-alias", "hard-alias"]) {
 			for (const name of ["write", "edit"]) strictEqual(isBlocked(await f.call(f.api, name, { path, content: "BAD" })), true);
 		}
+		// And a source target keeps its own reason, not the general write-area reason.
+		for (const path of ["source/new", "source/original", "alias/new"]) {
+			deepStrictEqual(await f.call(f.api, "write", { path, content: "BAD" }), { block: true, reason: "agent_source_read_only" });
+		}
 	}) },
 	{ name: "MEMORY writes enforce UTF-8 bytes including the exact cap", run: m => withAgent(m, async f => {
 		// Given: cap is six bytes, and a symlink alias names MEMORY.
@@ -82,6 +92,78 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const next = await f.start("session-c");
 		strictEqual(await f.call(next, "write", { path: "notes/new", content: "C" }), undefined);
 	}) },
+	{ name: "file listing keeps 200 entries and counts the rest on one line", run: m => withAgent(m, async f => {
+		// Given: 201 uploaded files and exactly 200 results.
+		mkdirSync(join(f.knowledge, "outputs"), { recursive: true });
+		for (let i = 0; i < 201; i++) writeFileSync(join(f.knowledge, `source/f${String(i).padStart(3, "0")}.txt`), "x");
+		for (let i = 0; i < 200; i++) writeFileSync(join(f.knowledge, `outputs/r${String(i).padStart(3, "0")}.md`), "x");
+		// When: the next turn composes its prompt.
+		const block = /<agent-files>\n[\s\S]*?\n<\/agent-files>/.exec(promptOf(await f.api.emit("before_agent_start", promptEvent())))?.[0] ?? "";
+		// Then: each area keeps its first 200 files; only the area over the cap gets the count line.
+		strictEqual(block.match(/^- source\/f\d{3}\.txt \(1 B\)$/gm)?.length, 200);
+		strictEqual(block.includes("- source/f199.txt (1 B)"), true);
+		strictEqual(block.includes("source/f200.txt"), false);
+		strictEqual(block.match(/^- outputs\/r\d{3}\.md \(1 B\)$/gm)?.length, 200);
+		deepStrictEqual(block.match(/^- and \d+ more$/gm), ["- and 1 more"]);
+	}) },
+	{ name: "file listing leaves out links, hidden names and folders deeper than three levels", run: m => withAgent(m, async f => {
+		// Given: real files beside a file link, a folder link, hidden names and a too-deep file.
+		mkdirSync(join(f.knowledge, "source/a/b/c"), { recursive: true });
+		writeFileSync(join(f.knowledge, "source/real.txt"), "12345");
+		writeFileSync(join(f.knowledge, "source/a/b/deep.txt"), "1");
+		writeFileSync(join(f.knowledge, "source/a/b/c/deeper.txt"), "1");
+		writeFileSync(join(f.knowledge, "source/.hidden"), "1");
+		mkdirSync(join(f.knowledge, "source/.cache"));
+		writeFileSync(join(f.knowledge, "source/.cache/inner.txt"), "1");
+		symlinkSync(join(f.knowledge, "MEMORY.md"), join(f.knowledge, "source/memory-link"));
+		symlinkSync(join(f.knowledge, "notes"), join(f.knowledge, "source/notes-link"));
+		writeFileSync(join(f.knowledge, "notes/linked.txt"), "1");
+		// When: the next turn composes its prompt.
+		const prompt = promptOf(await f.api.emit("before_agent_start", promptEvent()));
+		// Then: exactly the two real files within three levels are listed.
+		deepStrictEqual(prompt.match(/^- source\/.*$/gm), ["- source/a/b/deep.txt (1 B)", "- source/real.txt (5 B)"]);
+	}) },
+	{ name: "writes are allowed only under outputs, notes and MEMORY.md", run: m => withAgent(m, async f => {
+		// Given: an agent whose knowledge has every area.
+		mkdirSync(join(f.knowledge, "outputs-old"));
+		// When/Then: write and edit admission follow the three areas exactly.
+		for (const path of ["outputs/a.md", "outputs/deep/b.md", "notes/x.md", "notes/daily/2026-11-05.md", "MEMORY.md"]) {
+			strictEqual(await f.call(f.api, "write", { path, content: "OK" }), undefined, path);
+		}
+		for (const path of ["foo.md", "outputs-old/a.md", "notes-x.md", "MEMORY.md.bak", "memory/a.md"]) {
+			for (const name of ["write", "edit"]) {
+				const result = await f.call(f.api, name, { path, content: "BAD", edits: [{ oldText: "a", newText: "b" }] });
+				strictEqual(isBlocked(result) && typeof result === "object" && result !== null && "reason" in result && String(result.reason).startsWith("agent_write_outside_outputs"), true, `${name} ${path}`);
+			}
+		}
+		// And the native I/O policy refuses the same write while reads stay open.
+		strictEqual(f.api.policy?.check({ operation: "write", canonicalPath: join(f.knowledge, "foo.md") }).allow, false);
+		strictEqual(f.api.policy?.check({ operation: "write", canonicalPath: join(f.knowledge, "outputs/a.md") }).allow, true);
+		strictEqual(f.api.policy?.check({ operation: "read", canonicalPath: join(f.knowledge, "foo.md") }).allow, true);
+	}) },
+	{ name: "the daily reminder rises after a missed user turn, shows once and falls after today's note", run: async m => {
+		const clock = Date.parse("2026-11-05T03:00:00Z");
+		await withAgent(m, async f => {
+			const has = (prompt: string) => prompt.includes(m.dailyReminder("2026-11-05"));
+			// Given: a user turn that writes no daily note.
+			strictEqual(has(await userTurn(f.api, f.call)), false);
+			// When/Then: the next turn carries the reminder once, and the turn after it does not.
+			strictEqual(has(await userTurn(f.api, f.call, ["notes/daily/2026-11-05.md"])), true);
+			strictEqual(has(await userTurn(f.api, f.call)), false);
+			strictEqual(has(await userTurn(f.api, f.call)), false);
+		}, { now: () => clock });
+		await withAgent(m, async f => {
+			const has = (prompt: string) => prompt.includes("Reminder:");
+			// Given: a turn without user input, then a turn that writes a wrongly named note.
+			await userTurn(f.api, f.call, [], false);
+			strictEqual(has(await userTurn(f.api, f.call, ["notes/daily/today.md"])), false);
+			// Then: only the user turn without today's note raises the reminder.
+			strictEqual(has(await userTurn(f.api, f.call)), true);
+			// And turns without user input after it never raise it again.
+			await userTurn(f.api, f.call, [], false);
+			strictEqual(has(await userTurn(f.api, f.call, [], false)), false);
+		}, { now: () => clock });
+	} },
 	{ name: "a waiting session acquires knowledge when the previous owner releases it", run: m => withAgent(m, async f => {
 		// Given: session-b started while session-a owned the knowledge lock.
 		const next = await f.start("session-b");

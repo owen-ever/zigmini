@@ -67,7 +67,7 @@ export async function withAgent<T>(m: typeof Control, run: (fixture: {
 	settings: { definition: unknown; status: number };
 	start(sessionId?: string): Promise<FakeExtension>;
 	call(api: FakeExtension, name: string, input: Record<string, unknown>): Promise<unknown>;
-}) => Promise<T>, options: { extra?: string; defaults?: string; memory?: string; loadSdk?: () => Promise<Control.AgentSdk> } = {}): Promise<T> {
+}) => Promise<T>, options: { extra?: string; defaults?: string; memory?: string; loadSdk?: () => Promise<Control.AgentSdk>; now?: () => number } = {}): Promise<T> {
 	const home = realpathSync(mkdtempSync(join(tmpdir(), "zgw-agent-control-")));
 	const saved = { ZIGMINI_HOME: process.env.ZIGMINI_HOME, ZGW_WORK_URL: process.env.ZGW_WORK_URL, ZGW_OMO_TOKEN_FILE: process.env.ZGW_OMO_TOKEN_FILE };
 	const knowledge = join(home, "agents/fixture/knowledge");
@@ -94,7 +94,7 @@ export async function withAgent<T>(m: typeof Control, run: (fixture: {
 		process.env.ZGW_WORK_URL = `http://127.0.0.1:${server.port}`;
 		const start = async (sessionId = "session-a") => {
 			const api = new FakeExtension({ cwd: knowledge, sessionManager: { getSessionId: () => sessionId } });
-			m.default(api, options.loadSdk ?? (async () => fakeSdk));
+			m.default(api, options.loadSdk ?? (async () => fakeSdk), options.now);
 			sessions.push(api);
 			await api.emit("session_start");
 			return api;
@@ -124,6 +124,15 @@ export function promptOf(value: unknown): string {
 }
 export function isBlocked(value: unknown): boolean {
 	return typeof value === "object" && value !== null && "block" in value && value.block === true;
+}
+/** One user turn as the engine runs it: input, prompt, the given writes, then agent_end. Returns the prompt. */
+export async function userTurn(api: FakeExtension, call: (api: FakeExtension, name: string, input: Record<string, unknown>) => Promise<unknown>,
+	writes: readonly string[] = [], input = true): Promise<string> {
+	if (input) await api.emit("input", { text: "hello" });
+	const prompt = promptOf(await api.emit("before_agent_start", promptEvent()));
+	for (const path of writes) if (isBlocked(await call(api, "write", { path, content: "FACT" }))) throw new Error(`fixture_write_blocked:${path}`);
+	await api.emit("agent_end");
+	return prompt;
 }
 export const promptEvent = (skills: { name: string; filePath: string }[] = []) => ({ systemPrompt: "BASE_FIXTURE", systemPromptOptions: { skills } });
 export const memoryText = (knowledge: string) => readFileSync(join(knowledge, "MEMORY.md"), "utf8");

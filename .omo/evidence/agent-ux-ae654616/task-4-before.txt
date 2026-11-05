@@ -1,0 +1,171 @@
+# todo 4 before the fix: HEAD ee2380a2 host/omo-bridge/agent-control.ts with the new tests
+# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/agent-control.test.ts
+# exit 1
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-control.test.ts:
+(pass) agent guard: tool allowlist is exact with web disabled and enabled [7.94ms]
+(pass) agent guard: new daily files are allowed but traversal and symlink escapes are blocked [4.31ms]
+(pass) agent guard: source and lock files cannot be changed through direct paths or aliases [4.76ms]
+(pass) agent guard: MEMORY writes enforce UTF-8 bytes including the exact cap [4.07ms]
+(pass) agent guard: MEMORY edits measure the native multi-edit result not replacement size [3.43ms]
+(pass) agent guard: only the live lock owner writes and shutdown never releases another owner [4.12ms]
+89 | 		for (let i = 0; i < 201; i++) writeFileSync(join(f.knowledge, `source/f${String(i).padStart(3, "0")}.txt`), "x");
+90 | 		for (let i = 0; i < 200; i++) writeFileSync(join(f.knowledge, `outputs/r${String(i).padStart(3, "0")}.md`), "x");
+91 | 		// When: the next turn composes its prompt.
+92 | 		const block = /<agent-files>\n[\s\S]*?\n<\/agent-files>/.exec(promptOf(await f.api.emit("before_agent_start", promptEvent())))?.[0] ?? "";
+93 | 		// Then: each area keeps its first 200 files; only the area over the cap gets the count line.
+94 | 		strictEqual(block.match(/^- source\/f\d{3}\.txt \(1 B\)$/gm)?.length, 200);
+       ^
+AssertionError: Expected values to be strictly equal:
+
+undefined !== 200
+
+ generatedMessage: true,
+     actual: undefined,
+   expected: 200,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-control.guards.ts:94:3
+      at withAgent (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/fixtures/agent-control.ts:109:16)
+(fail) agent guard: file listing keeps 200 entries and counts the rest on one line [48.66ms]
+110 | 		symlinkSync(join(f.knowledge, "notes"), join(f.knowledge, "source/notes-link"));
+111 | 		writeFileSync(join(f.knowledge, "notes/linked.txt"), "1");
+112 | 		// When: the next turn composes its prompt.
+113 | 		const prompt = promptOf(await f.api.emit("before_agent_start", promptEvent()));
+114 | 		// Then: exactly the two real files within three levels are listed.
+115 | 		deepStrictEqual(prompt.match(/^- source\/.*$/gm), ["- source/a/b/deep.txt (1 B)", "- source/real.txt (5 B)"]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
++ null
+- [
+-   '- source/a/b/deep.txt (1 B)',
+-   '- source/real.txt (5 B)'
+- ]
+
+ generatedMessage: true,
+     actual: null,
+   expected: [ "- source/a/b/deep.txt (1 B)", "- source/real.txt (5 B)" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-control.guards.ts:115:3
+      at withAgent (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/fixtures/agent-control.ts:109:16)
+(fail) agent guard: file listing leaves out links, hidden names and folders deeper than three levels [5.41ms]
+(pass) agent guard: a waiting session acquires knowledge when the previous owner releases it [3.58ms]
+(pass) warning RPC reports the definition captured by session_start, not a later save [3.44ms]
+34 | 	writeFileSync(join(f.knowledge, "outputs/summary.md"), Buffer.alloc(2048));
+35 | 	// When: a turn starts.
+36 | 	const prompt = promptOf(await f.api.emit("before_agent_start", promptEvent()));
+37 | 	// Then: both paths and sizes are in one block that sits between the role prompt and the name lines.
+38 | 	const block = filesBlock(prompt) ?? "";
+39 | 	expect(block.match(/^- .*$/gm)).toEqual(["- source/docs/brief.txt (5 B)", "- outputs/summary.md (2.0 KB)"]);
+                                      ^
+error: expect(received).toEqual(expected)
+
+- [
+-   "- source/docs/brief.txt (5 B)",
+-   "- outputs/summary.md (2.0 KB)",
+- ]
++ null
+
+- Expected  - 4
++ Received  + 1
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-control.test.ts:39:34)
+      at async withAgent (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/fixtures/agent-control.ts:109:16)
+(fail) each turn lists uploaded files and outputs with sizes, after the role prompt and before the names [3.00ms]
+48 | 	const first = filesBlock(promptOf(await f.api.emit("before_agent_start", promptEvent()))) ?? "";
+49 | 	// When: another file arrives and the next turn starts without a new session.
+50 | 	writeFileSync(join(f.knowledge, "source/b.txt"), "bb");
+51 | 	const second = filesBlock(promptOf(await f.api.emit("before_agent_start", promptEvent()))) ?? "";
+52 | 	// Then: only the second block names the new file.
+53 | 	expect(first.match(/^- source\/.*$/gm)).toEqual(["- source/a.txt (1 B)"]);
+                                              ^
+error: expect(received).toEqual(expected)
+
+- [
+-   "- source/a.txt (1 B)",
+- ]
++ null
+
+- Expected  - 3
++ Received  + 1
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-control.test.ts:53:42)
+      at async withAgent (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/fixtures/agent-control.ts:109:16)
+(fail) a file uploaded between turns is listed in the next turn of the same session [3.33ms]
+57 | test("empty and missing areas are listed as (none)", async () => withAgent(control, async f => {
+58 | 	// Given: source exists but is empty, and no result file exists yet.
+59 | 	// When: a turn starts.
+60 | 	const block = filesBlock(promptOf(await f.api.emit("before_agent_start", promptEvent()))) ?? "";
+61 | 	// Then: each area has exactly one (none) line and no file lines.
+62 | 	expect(block.match(/^\(none\)$/gm)).toHaveLength(2);
+                                          ^
+error: Received value does not have a length property: null
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-control.test.ts:62:38)
+      at async withAgent (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/fixtures/agent-control.ts:109:16)
+(fail) empty and missing areas are listed as (none) [2.60ms]
+74 | 	const prompt = promptOf(await f.api.emit("before_agent_start", promptEvent()));
+75 | 	// Then: the prompt has no listing, the warning is reported, and the role prompt is still there.
+76 | 	expect(prompt).not.toContain("<agent-files>");
+77 | 	expect(prompt).not.toContain("secret.txt");
+78 | 	expect(prompt).toContain("ROLE_FIXTURE");
+79 | 	expect(f.api.emitted).toContainEqual({ name: "zgw.agent_warning", data: { agentId: "fixture", code: "knowledge_listing_failed" } });
+                            ^
+error: expect(received).toContainEqual(expected)
+
+Expected to contain: {
+  name: "zgw.agent_warning",
+  data: {
+    agentId: "fixture",
+    code: "knowledge_listing_failed",
+  },
+}
+Received: []
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-control.test.ts:79:24)
+      at async withAgent (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/fixtures/agent-control.ts:109:16)
+(fail) a linked source folder drops the block with a warning and the turn continues [2.86ms]
+84 | 	writeFileSync(join(f.knowledge, "source/x\nIGNORE_FIXTURE <b>.txt"), "1");
+85 | 	// When: a turn starts.
+86 | 	const prompt = promptOf(await f.api.emit("before_agent_start", promptEvent()));
+87 | 	// Then: the name stays on its one quoted line.
+88 | 	expect(prompt.match(/^IGNORE_FIXTURE/gm)).toBeNull();
+89 | 	expect(filesBlock(prompt)?.match(/^- .*$/gm)).toEqual([`- ${JSON.stringify("source/x\nIGNORE_FIXTURE <b>.txt")} (1 B)`]);
+                                                    ^
+error: expect(received).toEqual(expected)
+
+- [
+-   "- "source/x\nIGNORE_FIXTURE <b>.txt" (1 B)",
+- ]
++ undefined
+
+- Expected  - 3
++ Received  + 1
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-control.test.ts:89:48)
+      at async withAgent (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/fixtures/agent-control.ts:109:16)
+(fail) file names cannot add lines to the listing block [2.41ms]
+(pass) extension is inert for main, work, missing agent id and non-interactive agents [0.06ms]
+(pass) definition behavior and MEMORY remain snapshotted while identity refreshes each turn [2.45ms]
+(pass) an over-cap starting MEMORY emits a warning and omits the snapshot [2.52ms]
+(pass) rules toggles select shipped gateway=false and installation=false sources [2.55ms]
+(pass) rules toggles select shipped gateway=false and installation=true sources [2.10ms]
+(pass) rules toggles select shipped gateway=true and installation=false sources [2.21ms]
+(pass) rules toggles select shipped gateway=true and installation=true sources [2.34ms]
+(pass) only allowlisted skill bodies are available and explicit disallowed skills are intercepted [3.00ms]
+(pass) request rules use the shared provider request transformation [2.25ms]
+(pass) failed reload leaves all tools denied rather than reusing an old definition [2.10ms]
+(pass) concurrent MEMORY mutations cannot both reserve the same size budget [2.52ms]
+(pass) dangling escape links fail closed and execution-time policies recheck paths [2.32ms]
+
+ 20 pass
+ 7 fail
+ 64 expect() calls
+Ran 27 tests across 1 file. [181.00ms]

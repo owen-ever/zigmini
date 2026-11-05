@@ -1,0 +1,84 @@
+# todo 7 before (unchanged src, new tests only)
+## bun test test/unit/agent-api.test.ts -t restor -> exit 1
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-api.test.ts:
+ 98 | 			const second = secondArchive(files.root, id, "Second");
+ 99 | 			strictEqual((await api.handle(request(`/trash/${encodeURIComponent(entry)}/restore`, "POST"), true)).status, 200);
+100 | 			const restore = (body?: unknown) => api.handle(request(`/trash/${encodeURIComponent(second)}/restore`, "POST", body), true);
+101 | 			// When the second entry is restored without, or with a non-boolean, newId.
+102 | 			const conflict = await restore();
+103 | 			deepStrictEqual([conflict.status, await conflict.json()], [409, { error: "exists", id }]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    409,
+    {
+      error: 'exists',
+-     id: 'd7edd4a9'
+    }
+  ]
+
+ generatedMessage: true,
+     actual: [ 409, [Object ...] ],
+   expected: [ 409, [Object ...] ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:103:4
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:52:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:92:9)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.test.ts:7:14
+(fail) agent API guard: restore-conflict-never-overwrites-the-live-agent [29.07ms]
+(pass) agent API guard: same-name-upload-and-restore-take-the-next-free-number [10.31ms]
+69 | 		const conv = hub.createConversation("Interviewer", id);
+70 | 		store.appendEvent(conv.id, "message.user", { text: "kept history" });
+71 | 		const { entry }: { entry: string } = await (await api.handle(request(`/${id}/delete`, "POST", { name: "Interviewer" }), true)).json();
+72 | 		mkdirSync(join(files.root, id));
+73 | 		const conflict = await api.handle(request(`/trash/${encodeURIComponent(entry)}/restore`, "POST"), true);
+74 | 		expect([conflict.status, await conflict.json()]).toEqual([409, { error: "exists", id }]);
+                                                        ^
+error: expect(received).toEqual(expected)
+
+  [
+    409,
+    {
+      "error": "exists",
+-     "id": "99450c32",
+    },
+  ]
+
+- Expected  - 1
++ Received  + 0
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.test.ts:74:52)
+      at async fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:52:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.test.ts:66:8)
+(fail) restoring under a new id reuses the agent's hidden conversation when no other agent owns it [5.89ms]
+94 | 		const { entry }: { entry: string } = await (await api.handle(request(`/${id}/delete`, "POST", { name: "Interviewer" }), true)).json();
+95 | 		const second = secondArchive(files.root, id, "Second");
+96 | 		// When both are restored, the first normally and the second after a 409.
+97 | 		expect((await api.handle(request(`/trash/${encodeURIComponent(entry)}/restore`, "POST"), true)).status).toBe(200);
+98 | 		expect((await api.handle(request(`/trash/${encodeURIComponent(second)}/restore`, "POST"), true)).status).toBe(409);
+99 | 		expect((await api.handle(request(`/trash/${encodeURIComponent(second)}/restore`, "POST", { newId: true }), true)).status).toBe(200);
+                                                                                                                                 ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 409
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.test.ts:99:125)
+      at async fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:52:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.test.ts:90:8)
+(fail) two archive entries of one id: the second restores beside the first only with newId [6.32ms]
+(pass) deleted files are listed newest first with size and time, and restore brings one back to its place [8.38ms]
+
+ 2 pass
+ 19 filtered out
+ 3 fail
+ 16 expect() calls
+Ran 5 tests across 1 file. [74.00ms]
+

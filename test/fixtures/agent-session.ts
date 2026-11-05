@@ -9,6 +9,9 @@ export function startSessionRpc() {
 	const waiters = new Set<() => void>();
 	let attached = false;
 	let failOpen = false;
+	let failWarnings = false;
+	let onOpen: ((frame: Record<string, unknown>) => string | undefined | Promise<string | undefined>) | undefined;
+	const applied = new Map<string, string | undefined>();
 	let warnings: { code: string; message: string }[] = [];
 	const server = Bun.serve<undefined>({
 		hostname: "127.0.0.1", port: 0,
@@ -16,7 +19,7 @@ export function startSessionRpc() {
 		websocket: {
 			open(ws) { peers.add(ws); },
 			close(ws) { peers.delete(ws); },
-			message(ws, raw) {
+			async message(ws, raw) {
 				const frame: Record<string, unknown> = JSON.parse(String(raw));
 				calls.push(frame);
 				for (const wake of waiters) wake();
@@ -34,6 +37,7 @@ export function startSessionRpc() {
 						const context = frame.context;
 						const conv = typeof context === "object" && context !== null && "zgw_conv" in context ? String(context.zgw_conv) : "main";
 						const sessionId = `rpc-${conv}`;
+						if (onOpen) applied.set(sessionId, await onOpen(frame));
 						sessions.set(sessionId, { sessionId, sessionPath: String(frame.sessionPath) });
 						data = { sessionId, attached, state: { sessionId, isStreaming: false, clientInputIdentity: true, pendingQuestions: [] } };
 						break;
@@ -46,8 +50,14 @@ export function startSessionRpc() {
 						isStreaming: false, isCompacting: false, isBashRunning: false,
 						pendingMessageCount: 0, retryAttempt: 0, pendingQuestions: [],
 					}; break;
-					case "extension_request": data = frame.name === "zgw.agent_warnings"
-						? { warnings } : { version: 1, status: "ready", ...session }; break;
+					case "extension_request":
+						if (frame.name === "zgw.agent_warnings" && failWarnings) {
+							ws.send(JSON.stringify({ type: "response", id: frame.id, command: frame.type, success: false, error: "fixture_warnings_failed" }));
+							return;
+						}
+						data = frame.name === "zgw.agent_warnings"
+							? { warnings, appliedSha: applied.get(String(frame.sessionId)) } : { version: 1, status: "ready", ...session };
+						break;
 					case "list_sessions": data = { sessions: [...sessions.values()] }; break;
 					case "close_session": sessions.delete(String(frame.sessionId)); break;
 				}
@@ -59,6 +69,8 @@ export function startSessionRpc() {
 		url: `ws://127.0.0.1:${server.port}`, calls,
 		attach(value: boolean) { attached = value; },
 		rejectOpen() { failOpen = true; },
+		rejectWarnings(value = true) { failWarnings = value; },
+		duringOpen(handler: NonNullable<typeof onOpen>) { onOpen = handler; },
 		startupWarnings(value: { code: string; message: string }[]) { warnings = value; },
 		async wait(type: string, count = 1) {
 			const ready = Promise.withResolvers<void>();

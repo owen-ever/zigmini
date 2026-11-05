@@ -1,0 +1,81 @@
+# todo 5 QA: write scope (E21), research paths, outputs/ creation, daily reminder (D19), lastDaily
+# surface: host/omo-bridge/agent-control.ts in the test fake extension (test/fixtures/agent-control.ts) with an injected clock,
+# isolated temp ZIGMINI_HOME, fake definition server on a random 127.0.0.1 port; lastDaily through AgentApi.handle on a temp store.
+# The scratch script was in a temp folder outside the repo.
+# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun <temp>/qa5.ts   exit 0
+# turn-end event: agent_end (host/omo-bridge/agent-control.ts Events type and existing handler;
+#   host/omo-check/patches/omo-5.1.51-compaction-recovery.patch uses pi.on("agent_end") for the end of a prompt run; turn_end there is per model turn).
+
+== (b) outputs/ of an old agent: removed, then a new session starts
+outputs/ exists after session_start: true
+== (a) write scope (tool_call admission, session-c2)
+write outputs/a.md       allowed
+edit  outputs/a.md       allowed
+write outputs/deep/b.md  allowed
+edit  outputs/deep/b.md  allowed
+write notes/x.md         allowed
+edit  notes/x.md         allowed
+write MEMORY.md          allowed
+edit  MEMORY.md          blocked "fixture_edit_not_unique"
+write foo.md             blocked "agent_write_outside_outputs: Write result files under outputs/ and notes under notes/."
+edit  foo.md             blocked "agent_write_outside_outputs: Write result files under outputs/ and notes under notes/."
+write source/a           blocked "agent_source_read_only"
+edit  source/a           blocked "agent_source_read_only"
+write outputs-old/a.md   blocked "agent_write_outside_outputs: Write result files under outputs/ and notes under notes/."
+edit  outputs-old/a.md   blocked "agent_write_outside_outputs: Write result files under outputs/ and notes under notes/."
+write ../outside.md      blocked "agent_path_outside_knowledge"
+edit  ../outside.md      blocked "agent_path_outside_knowledge"
+read  foo.md             allowed
+RESEARCH_RULES: When you research on the web, write the results to notes/companies/<company>.md (other topics notes/research/<topic>.md) and put each source URL on the line of the fact it supports.
+== (c) daily reminder, KST date 2026-11-05
+turn 1 (user input, no daily write): no reminder
+turn 2 (writes notes/daily/today.md, a wrong name): REMINDER: Reminder: today's notes/daily/2026-11-05.md has no entry yet. Add today's facts, results and decisions before you finish this turn.
+turn 3 (writes notes/daily/2026-11-05.md): REMINDER: Reminder: today's notes/daily/2026-11-05.md has no entry yet. Add today's facts, results and decisions before you finish this turn.
+turn 4: no reminder
+turn 5 (no user input, e.g. an internal run): no reminder
+-- clock 2026-11-05T15:00:00Z = KST 2026-11-06
+turn 6 (user input, no write on the new day): no reminder
+turn 7: REMINDER: Reminder: today's notes/daily/2026-11-06.md has no entry yet. Add today's facts, results and decisions before you finish this turn.
+== (d) GET /api/agents/<id> lastDaily (AgentApi.handle, the handler the gateway routes /api/agents to)
+no notes/daily: null
+only today.md: null
+2026-11-03.md, 2026-11-04.md, today.md: "2026-11-04"
+
+# notes
+- "edit MEMORY.md blocked fixture_edit_not_unique": the test editor did not find oldText "M" in MEMORY.md ("x" after the write before it). The write-area check admitted the path; the MEMORY size check ran the editor.
+- The reminder shows at the start of the turn after the missed turn (turn 2 from turn 1, turn 3 from turn 2), once per raise; today's note write in turn 3 stops it (turn 4).
+- KST day change: the turn 6 prompt drops the pending date check because no turn on 2026-11-06 was missed yet; turn 6 misses it, so turn 7 reminds.
+
+# contract tests (heavy slot, unchanged files, after the change)
+# command: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/contract/agent-control-native.contract.test.ts test/contract/agent-research.contract.test.ts   exit 0
+$ bun host/heavy-slot.ts run test -- bun test test/contract/agent-control-native.contract.test.ts test/contract/agent-research.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/agent-control-native.contract.test.ts:
+AGENT_QA happy=notes/daily/2026-10-30.md:written failure=knowledge/x->~:blocked native-write=executed
+AGENT_QA cleanup=fixture-server-stopped,temp-home-removed,lock-released
+(pass) QA real native write creates the daily note while the home symlink is denied before I/O [424.60ms]
+(pass) MEMORY's BOM, CRLF, fuzzy and multi-edit output use the pinned native byte count [5.78ms]
+
+test/contract/agent-research.contract.test.ts:
+AGENT_RESEARCH_QA cleanup=fake-model-exited,http-servers-stopped,agent-lock-released,temp-home-removed
+AGENT_RESEARCH_QA happy=fake-model-webfetch,native-write,knowledge/notes/companies/acme.md-with-fact-and-source-url,rule-in-prompt
+(pass) web on: fake-model webfetch and native write create a sourced company note [16.23ms]
+AGENT_RESEARCH_QA cleanup=fake-model-exited,http-servers-stopped,agent-lock-released,temp-home-removed
+AGENT_RESEARCH_QA failure=web-off-webfetch-inactive,no-file,no-rule,no-server-hit
+(pass) web off: the same fake-model call is blocked with no fetch or note [13.30ms]
+
+ 4 pass
+ 0 fail
+ 25 expect() calls
+Ran 4 tests across 2 files. [476.00ms]
+
+# adversarial classes
+- malformed input: notes/daily/today.md is not a daily note (turn 2; guard; lastDaily null); ../outside.md stays agent_path_outside_knowledge; outputs-old/ and notes-x.md are not areas (guard).
+- prompt injection: the reminder is a fixed sentence with a date made from the clock; no file content is added.
+- stale state: a reminder raised on an earlier KST day is dropped (unit test); session_start clears the reminder state.
+- cancel/resume, repeated interruptions: agent_end also runs for an aborted run; a turn without user input never raises the flag (turn 5).
+- hung commands: n/a - no new I/O besides one mkdir at session start and one readdir in lastDaily.
+- dirty worktree: git status before commit shows only the todo 5 files plus the untracked node_modules link.
+- flaky tests: the clock is injected (no timers or sleeps); the KST boundary uses fixed instants.
+- misleading success output: the MEMORY edit block line above is explained, not counted as a scope result.
