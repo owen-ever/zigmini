@@ -118,6 +118,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.speakerView(undefined, [AGENT], { name: "Zig" }), { agent: false, agentId: null, name: "Zig", icon: null, iconUrl: null });
 		strictEqual(m.speakerView(CONVS[1], [{ ...AGENT, name: "면접관 2" }], main).name, "면접관 2");
 		strictEqual(m.speakerView(CONVS[0], [{ ...AGENT, name: "면접관 2" }], main).name, "지그");
+		// A list that arrives later (deferred load or a reconnect refresh) wins over the conversation title the rows were painted with.
+		deepStrictEqual(m.speakerView(CONVS[1], [{ ...AGENT, name: "면접관 2", icon: "🎯" }], main), { agent: true, agentId: "abcdef01", name: "면접관 2", icon: "🎯", iconUrl: null });
+		deepStrictEqual(m.speakerView(CONVS[1], [{ ...AGENT, id: "other001", name: "다른 에이전트", icon: "🤖" }], main), { agent: true, agentId: "abcdef01", name: "면접관", icon: "면", iconUrl: null });
 	} },
 	{ name: "editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values", run: ({ agents: m }) => {
 		const rows = m.editorRows(m.editorState(DETAIL, "agent"));

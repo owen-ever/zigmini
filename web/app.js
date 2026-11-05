@@ -4689,7 +4689,9 @@ async function loadAgents() {
 		agentState.loaded = true;
 		renderAgentGroup();
 		renderAgentHeader();
-		renderAgentProfile();
+		// The list may arrive after the transcript was painted (first load) or changed while this page was offline
+		// (reconnect): the open conversation's rows, reference labels and profile follow it (bug 284).
+		repaintSpeaker();
 		if (agentView.open && agentView.view === "list") renderAgentList();
 	} catch (error) {
 		console.warn("agents load:", error);
@@ -4786,10 +4788,14 @@ function receiveAgentUpdate(data) {
 	if (agentView.open && agentView.view === "list") renderAgentList();
 }
 
-/** After agent [agentId] changed (name or icon): its open conversation's rows and reference labels follow, and the sidebar profile is redrawn (bug 284). */
-function repaintSpeaker(agentId) {
+/**
+ * After agent metadata changed (bug 284): the open agent conversation's rows and reference labels follow its name and
+ * icon, and the sidebar profile is redrawn. [agentId] limits the row repaint to one agent's update (a realtime
+ * `agent.updated`); without it (a list refresh) the open agent conversation is repainted whatever changed.
+ */
+function repaintSpeaker(agentId = null) {
 	const view = speaker();
-	if (view.agent && view.agentId === agentId) {
+	if (view.agent && (agentId === null || view.agentId === agentId)) {
 		nameAgentRows(document.querySelectorAll(".msg:not(.mine)"), view.name);
 		iconAgentRows(document.querySelectorAll(".msg:not(.mine)"), null, view.icon);
 		for (const label of document.querySelectorAll('[data-role="assistant"]')) label.textContent = view.name;

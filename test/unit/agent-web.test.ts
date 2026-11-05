@@ -9,7 +9,10 @@ import * as agents from "../../web/agents.js";
 import { AGENT_FIELDS as GATEWAY_FIELDS, registryMetadata, type AgentField } from "../../src/agent/fields.ts";
 import { mergeAgentDefinition, parseAgentDefinition, AgentDefinitionError } from "../../src/agent/definition.ts";
 import { allowedAgentCommands } from "../../src/hub.ts";
+import * as profile from "../../web/profile.js";
 import { GUARDS } from "./agent-web.guards.ts";
+import { agentRow, FakeEl, systemRow } from "./profile-web.guards.ts";
+import { appFunction, appFunctions } from "./settings-i18n-web.guards.ts";
 
 // The expectations below are the Korean texts; English uses the same keys.
 setLanguage("ko");
@@ -314,6 +317,62 @@ test("agent-ux todo 19 (bug 284): an agent conversation's bubbles, reference lab
 	expect([mainStrings.en["profile.agentConversation"], mainStrings.ko["profile.agentConversation"]]).toEqual(["Agent", "에이전트"]);
 	expect([mainStrings.en["profile.editAgent.tip"], mainStrings.ko["profile.editAgent.tip"]]).toEqual(["Double-click to open this agent's settings", "더블클릭해서 이 에이전트 설정 열기"]);
 	expect(read("web/style.css")).toContain(".bot-avatar, .agent-avatar { font-size: 18px; line-height: 1; }");
+});
+
+test("agent-ux todo 19 fix (bug 284): agent metadata that arrives after the transcript, or changed on a reconnect refresh, repaints the open conversation's rows and reference labels", async () => {
+	const app = read("web/app.js");
+	const conversations = [
+		{ id: "main", title: "main", threadId: null, createdAt: "", agentId: null },
+		{ id: "c1", title: "면접관", threadId: null, createdAt: "", agentId: "abcdef01" },
+	];
+	const state = { conversations, current: "c1" };
+	const agentState: { list: unknown[]; loaded: boolean } = { list: [], loaded: false };
+	let answer: Record<string, unknown>[] = [];
+	const calls = { group: 0, header: 0, profile: 0, list: 0 };
+	const rows = [agentRow("면접관"), systemRow("안내"), agentRow("면접관")];
+	for (const row of [rows[0]!, rows[2]!]) row.querySelector(".bot-avatar")!.textContent = "면";
+	const label = new FakeEl("span");
+	label.textContent = "면접관";
+	const document = { querySelectorAll: (selector: string) => (selector === ".msg:not(.mine)" ? rows : selector === '[data-role="assistant"]' ? [label] : []) };
+	// The real loadAgents, repaintSpeaker, speaker and currentConversation of app.js over the real speakerView and row painters; the DOM is the painted rows above.
+	const fns = appFunctions<{ loadAgents: () => Promise<void>; speaker: () => agents.SpeakerView }>(app, ["loadAgents", "repaintSpeaker", "speaker", "currentConversation"], {
+		agentApi: async () => answer, AGENTS_PATH: "/api/agents", agentState, state, agentName: "지그", bubbleIconUrl: () => "zigmini-profile.svg",
+		speakerView: agents.speakerView, nameAgentRows: profile.nameAgentRows, iconAgentRows: profile.iconAgentRows, document,
+		renderAgentGroup: () => calls.group++, renderAgentHeader: () => calls.header++, renderAgentProfile: () => calls.profile++, renderAgentList: () => calls.list++,
+		agentView: { open: false, view: "list" }, console: { warn: () => {} },
+	});
+	const painted = () => rows.map((row) => (row.querySelector(".msg-name.bot") ? `${row.querySelector(".msg-name.bot")!.textContent}/${row.querySelector(".bot-avatar")!.textContent}` : row.textContent));
+	// Before the list arrives the speaker is the conversation title with its first letter: what the transcript above was painted with.
+	expect(fns.speaker()).toEqual({ agent: true, agentId: "abcdef01", name: "면접관", icon: "면", iconUrl: null });
+	expect(painted()).toEqual(["면접관/면", "안내", "면접관/면"]);
+	// Deferred load: the agent list arrives after the rows were painted, carrying the agent's icon.
+	answer = [{ id: "abcdef01", name: "면접관", description: "d", icon: "🎯", convId: "c1", definitionSha: "s", stale: false }];
+	await fns.loadAgents();
+	expect(agentState.loaded).toBe(true);
+	expect(painted()).toEqual(["면접관/🎯", "안내", "면접관/🎯"]);
+	expect([calls.group, calls.header, calls.profile]).toEqual([1, 1, 1]);
+	// Reconnect refresh: the agent was renamed and lost its icon while this page was offline; the refreshed list repaints rows and labels.
+	answer = [{ ...answer[0]!, name: "면접관 2", icon: null }];
+	await fns.loadAgents();
+	expect(painted()).toEqual(["면접관 2/면", "안내", "면접관 2/면"]);
+	expect(label.textContent).toBe("면접관 2");
+	expect(calls.profile).toBe(2);
+	// A refresh while main is open leaves the rows alone (they are main's) and still redraws the profile.
+	state.current = "main";
+	answer = [{ ...answer[0]!, name: "면접관 3" }];
+	await fns.loadAgents();
+	expect(painted()).toEqual(["면접관 2/면", "안내", "면접관 2/면"]);
+	expect(label.textContent).toBe("면접관 2");
+	expect(calls.profile).toBe(3);
+	// A refresh that is not a list (gateway error body) changes nothing.
+	state.current = "c1";
+	answer = { error: "x" } as unknown as Record<string, unknown>[];
+	await fns.loadAgents();
+	expect(painted()).toEqual(["면접관 2/면", "안내", "면접관 2/면"]);
+	expect(calls.profile).toBe(3);
+	// The refresh goes through the same repaint path the realtime rename uses.
+	expect(appFunction(app, "loadAgents")).toContain("repaintSpeaker();");
+	expect(appFunction(app, "receiveAgentUpdate")).toContain("repaintSpeaker(data?.id);");
 });
 
 for (const guard of GUARDS) test(`agent web guard: ${guard.name}`, async () => await guard.run(modules));

@@ -55,3 +55,26 @@ Result: PASS - 2 steps, 20 checks, 7 captures (2026-11-05T04:00:59.540Z).
 - Gateway, fake model and harness stopped by server.stop() (AGENT_UX_QA_STOPPED); pgrep for zgw-inbox-server|fake-model.ts|omo-bridge empty afterwards.
 - No $TMPDIR/zgw-inbox-server-* root newer than the run marker (the fixture removes its own root).
 - ~/.zigmini: find -newer marker (excluding heavy-slots/, data/, logs/) lists only the heavy-slots directory itself; the test-1/total-1 slots present afterwards belong to another lane's live unit run (PID 69904, scripts/test-split.ts unit), not to this QA.
+
+## Fix after review attempt 1 (fix(web): repaint agent speaker rows after agent metadata refresh) - 2026-11-05T04:26:14.262Z
+Scenario (deterministic, one `aside repl` process coordinated with the node driver over a local HTTP sync endpoint): agent 면접관 (icon 🎯) created and answered once; a fresh tab opens its conversation (rows painted from history); in that tab only, window.fetch delays GET /api/agents by 4 s (test device); the node side then runs server.restart() and, while the gateway is stopped, edits agents/<id>/agent.md on disk (name 면접관 2, icon 🧪) so no agent.updated is ever sent; the tab reconnects, the snapshot keeps the painted rows, and the delayed list arrives last.
+Result: PASS - 2 steps, 9 checks, 3 captures. Captures (desktop 1440x900, Korean, dark):
+- task-19-fix-01-before-restart.png: rows 면접관 / 🎯 before the restart (fetch delay installed)
+- task-19-fix-02-reconnected-list-pending.png: reconnected (게이트웨이 연결됨) with the list still pending: rows, header, sidebar and profile still 면접관 / 🎯
+- task-19-fix-03-after-late-list.png: after the late list: rows 면접관 2 / 🧪, header 면접관 2 (정의 바뀜 badge: the definition changed on disk), sidebar and profile 면접관 2 / 🧪
+
+### t19fix-setup (ok=true, 2921 ms)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to Korean
+- [PASS] before the restart: rows are 면접관 with 🎯 - [{"name":"면접관","avatarText":"🎯","avatarImg":null}]
+
+### t19fix-reconnect-late-list (ok=true, 11579 ms)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] before the restart: rows are 면접관 with 🎯 - [{"name":"면접관","avatarText":"🎯","avatarImg":null}]
+- [PASS] fetch of /api/agents delayed by 4 s in this tab
+- [PASS] right after reconnect the painted rows are still the old 면접관 / 🎯 while the delayed list is pending - {"rowsKept":[{"name":"면접관","avatarText":"🎯","avatarImg":null}],"delayed":0}
+- [PASS] after the late list: rows, header and profile show the offline rename and icon - {"rowsAfter":[{"name":"면접관 2","avatarText":"🧪","avatarImg":null}],"profileAfter":{"name":"면접관 2","sub":"에이전트","avatarText":"🧪","avatarImg":null,"title":"더블클릭해서 이 에이전트 설정 열기"},"headAfter":"면접관 2","delayed":1}
+- [PASS] the gateway lists the renamed agent (no agent.updated was sent: the rename happened while it was stopped) - [{"id":"abe9b189","name":"면접관 2","description":"모의 면접 진행","icon":"🧪","convId":"cmw31m9lp4","definitionSha":"bc47f1159644caaa0f28afc8b1a658e0c4402954caff55b52eba53065806ad50","stale":true}]
+
+Regression test (deterministic, no timers): test/unit/agent-web.test.ts "agent-ux todo 19 fix" runs the real loadAgents/repaintSpeaker/speaker of app.js over fake rows: deferred list (rows painted from the conversation title, list arrives with the icon), reconnect refresh (renamed while offline), main open (rows untouched), non-list answer (nothing changes). Evidence task-19-fix-before.txt (exit 1) / task-19-fix-after.txt (exit 0). Mutation pairs after the fix: agent-web seed 1668811798 24/24, profile-web seed 640420962 4/4 killed.
+Browser-session note: after an earlier driver crash (Aside's sandboxed fs), a cleanup command matched tabs by a loose 127.0.0.1:<port> pattern and ran attach+close on the tab 127.0.0.1:8700 (the production web UI, not mine; my QA tab had already been auto-closed by Aside at REPL exit). That tab was listed again right afterwards, so the close most likely only detached it; reported to the orchestrator as an agreement break. Tabs are now matched only by the isolated gateway's exact URL.
