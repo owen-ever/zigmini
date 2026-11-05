@@ -809,7 +809,8 @@ test("agent-ux todo 13 (bug 285): an unchanged source is not sent, an unchanged 
 	const saveFn = appFunction(app, "saveAgentEditor");
 	expect(saveFn).toContain('if (unchangedSource(editor)) {\n\t\tshowAgentStatus(t("agents.saved.unchanged"), "ok");\n\t\treturn;\n\t}');
 	expect(saveFn).toContain("const outcome = saveOutcome(editor, body);");
-	expect(saveFn).toContain('showAgentStatus(t(!outcome.changed ? "agents.saved.unchanged" : outcome.stale ? "agents.saved" : "agents.saved.next"), "ok");');
+	// agent-ux todo 21 adds the "지금 적용" target beside the same line (null for an unchanged save).
+	expect(saveFn).toContain('showAgentStatus(t(!outcome.changed ? "agents.saved.unchanged" : outcome.stale ? "agents.saved" : "agents.saved.next"), "ok", applyNowTarget(outcome, body));');
 	const failure = saveFn.split("} catch (error) {")[1] ?? "";
 	expect(failure).toContain('showAgentStatus(saveErrorLine(error, editor.registry), "error");');
 	expect(failure).not.toContain("agentView.editor");
@@ -1648,7 +1649,7 @@ test("app.js draws the screens from web/agents.js: sidebar group, header status 
 	expect(app).toContain('case "agent.applied":\n\t\t\tagentState.list = applyAgentApplied(agentState.list, e.conv, e.data);');
 	// Bug 283 (agent-ux todo 20): the header status has no click handler; the new-session button rotates after its own question.
 	expect(app).not.toContain("agentEls.stale.onclick");
-	expect(app).toContain('$("rotate-session").onclick = () => {\n\tif (!confirm(t(staleNotice(headerView(currentConversation(), agentState.list)).confirmKey))) return;\n\tsend({ type: "conversation.rotate", conv: state.current });\n};');
+	expect(app).toContain('$("rotate-session").onclick = rotateCurrentSession;');
 	expect(app).toContain("confirm.disabled = !deleteEnabled(deleteInput.value, editor.name);");
 	expect(app).toContain("resetSlashCommands();\n\t}\n\tstate.current = id;");
 	expect(app).toContain("if (conv !== state.current) return;\n\t\t\tslash.omo = list;");
@@ -1745,6 +1746,141 @@ test("agent-ux todo 20 (bug 283): the header's definition notice is a status tex
 	// The list rows of the agents dialog keep their small pill (.agent-stale); nothing with that class is a control any more.
 	expect(css).not.toContain(".agent-stale:hover");
 	expect(css).not.toContain(".agent-stale:focus-visible");
+});
+
+test("agent-ux todo 21: 지금 적용 is offered only after a save that changed the definition of a stale agent, succeeds only on the saved sha after the rotation, names each failure, and the header button opens at once only for a stale agent conversation", async () => {
+	registerStrings(mainStrings);
+	const saved = { id: "abcdef01", convId: "c1", definitionSha: "sha-2", stale: true };
+	const target = { agentId: "abcdef01", convId: "c1", sha: "sha-2" };
+	// The button: a changed save of a stale agent only; an unchanged save, a changed save without a lagging session, or an answer without ids offers nothing.
+	expect(agents.applyNowTarget({ changed: true, stale: true }, saved)).toEqual(target);
+	expect(agents.applyNowTarget({ changed: false, stale: true }, saved)).toBeNull();
+	expect(agents.applyNowTarget({ changed: true, stale: false }, { ...saved, stale: false })).toBeNull();
+	expect(agents.applyNowTarget({ changed: true, stale: true }, { ...saved, convId: null })).toBeNull();
+	expect(agents.applyNowTarget({ changed: true, stale: true }, { ...saved, definitionSha: null })).toBeNull();
+	// It stays only while that agent is stale.
+	const agent = { id: "abcdef01", name: "면접관", convId: "c1", definitionSha: "sha-2", stale: true };
+	expect(agents.applyNowShown(target, [agent])).toBe(true);
+	expect(agents.applyNowShown(target, [{ ...agent, stale: false }])).toBe(false);
+	expect(agents.applyNowShown(target, [{ ...agent, id: "other" }])).toBe(false);
+	expect(agents.applyNowShown(null, [agent])).toBe(false);
+	// The outcome: success only for the agent.applied after session.rotated whose sha is the saved one.
+	const outcome = (events: { type: string; conv: string; data?: unknown }[]) => {
+		const follow = agents.applyWatch(target);
+		for (const event of events) {
+			const result = follow(event);
+			if (result) return result;
+		}
+		return null;
+	};
+	const rotated = { type: "session.rotated", conv: "c1", data: { reason: "manual" } };
+	expect(outcome([rotated, { type: "agent.applied", conv: "c1", data: { sha: "sha-2" } }])).toBe("applied");
+	expect(outcome([{ type: "agent.applied", conv: "c1", data: { sha: "sha-2" } }])).toBeNull();
+	expect(outcome([{ ...rotated, conv: "c2" }, { type: "agent.applied", conv: "c1", data: { sha: "sha-2" } }])).toBeNull();
+	expect(outcome([rotated, { type: "agent.applied", conv: "c2", data: { sha: "sha-2" } }])).toBeNull();
+	expect(outcome([rotated, { type: "agent.applied", conv: "c1", data: { sha: "sha-3" } }])).toBe("mismatch");
+	expect(outcome([rotated, { type: "agent.applied", conv: "c1", data: { sha: null, mixed: true } }])).toBe("mismatch");
+	expect(outcome([rotated, { type: "error", conv: "c1", data: { message: "agent_open_failed" } }])).toBe("open_failed");
+	expect(outcome([{ type: "error", conv: "c1", data: { message: "진행 중이거나 확인되지 않은 작업이 있어 같은 세션을 유지합니다.", code: "turn_running" } }])).toBe("turn_running");
+	expect(outcome([{ type: "error", conv: "c2", data: { message: "agent_open_failed" } }, { type: "error", conv: "c1", data: { message: "boom" } }])).toBeNull();
+	// The status lines (Korean; English has the same keys).
+	expect(["applied", "mismatch", "open_failed", "turn_running", "unconfirmed"].map((result) => agents.applyLine(result))).toEqual([
+		"새 세션에 적용했습니다", "새 세션을 열었지만 저장한 정의와 다릅니다. 다시 저장한 뒤 적용하세요.", "새 세션을 열지 못했습니다. 다음 메시지를 보낼 때 바뀐 정의로 열립니다.",
+		"답하는 중이라 지금 적용하지 못했습니다. 답이 끝난 뒤 다시 누르세요.", "적용을 확인하지 못했습니다",
+	]);
+	expect(agents.APPLY_WAIT_MS).toBe(30_000);
+	for (const key of ["agents.apply.now", "agents.apply.done", "agents.apply.mismatch", "agents.apply.openFailed", "agents.apply.turnRunning", "agents.apply.unconfirmed"]) {
+		expect(typeof agentStrings.en[key]).toBe("string");
+		expect(typeof agentStrings.ko[key]).toBe("string");
+	}
+	expect(agentStrings.ko["agents.apply.now"]).toBe("지금 적용");
+	expect(agentStrings.en["agents.apply.now"]).toBe("Apply now");
+	// The header request: open:true only for an agent conversation whose definition changed; main and a current agent keep today's rotation.
+	const conv = { id: "c1", title: "면접관", threadId: null, createdAt: "2026-10-30T00:00:00.000Z", agentId: "abcdef01" };
+	const main = { ...conv, id: "main", agentId: null };
+	expect(agents.rotateRequest("c1", agents.headerView(conv, [agent]))).toEqual({ type: "conversation.rotate", conv: "c1", open: true });
+	expect(agents.rotateRequest("c1", agents.headerView(conv, [{ ...agent, stale: false }]))).toEqual({ type: "conversation.rotate", conv: "c1" });
+	expect(agents.rotateRequest("main", agents.headerView(main, [agent]))).toEqual({ type: "conversation.rotate", conv: "main" });
+
+	// app.js over the real functions: the button, the question, the subscription before the request, each line, and the header button.
+	const app = read("web/app.js");
+	const html = read("web/index.html");
+	expect(html).toContain('<button type="button" class="text-btn attention agents-apply-now" id="agents-apply-now" data-i18n="agents.apply.now" hidden>Apply now</button>');
+	expect(app).toContain("for (const wait of applyWaits) wait(e);\n\tif (e.seq && e.conv === state.current");
+	expect(app).toContain('case "agent.applied":\n\t\t\tagentState.list = applyAgentApplied(agentState.list, e.conv, e.data);\n\t\t\trenderAgentHeader();\n\t\t\trenderAgentGroup();\n\t\t\trenderApplyNow();');
+	const saveFn = appFunction(app, "saveAgentEditor");
+	expect(saveFn).toContain('showAgentStatus(t(!outcome.changed ? "agents.saved.unchanged" : outcome.stale ? "agents.saved" : "agents.saved.next"), "ok", applyNowTarget(outcome, body));');
+	const sent: Record<string, unknown>[] = [];
+	const asked: string[] = [];
+	let answer = true;
+	const timers: (() => void)[] = [];
+	const applyWaits = new Set<(event: unknown) => void>();
+	let reply: (message: Record<string, unknown>) => void = () => {};
+	const button = { hidden: true, disabled: false, onclick: null };
+	const status = { textContent: "", className: "" };
+	const agentView = { applyNow: null as unknown };
+	const agentState = { list: [agent] as unknown[] };
+	const state = { current: "c1" };
+	let current: unknown = conv;
+	const fns = appFunctions<{ showAgentStatus(text: string, kind?: string, apply?: unknown): void; renderApplyNow(): void; applyAgentNow(): Promise<void>; rotateCurrentSession(): void }>(
+		app, ["showAgentStatus", "renderApplyNow", "watchApply", "applyAgentNow", "rotateCurrentSession"], {
+			agentEls: { status, applyNow: button }, agentView, agentState, applyWaits, state, t, currentConversation: () => current,
+			confirm: (message: string) => { asked.push(message); return answer; },
+			send: (message: Record<string, unknown>) => { sent.push(message); reply(message); return true; },
+			setTimeout: (fn: () => void) => { timers.push(fn); return timers.length; }, clearTimeout: () => {},
+			applyNowShown: agents.applyNowShown, applyWatch: agents.applyWatch, applyLine: agents.applyLine, APPLY_WAIT_MS: agents.APPLY_WAIT_MS,
+			headerView: agents.headerView, staleNotice: agents.staleNotice, rotateRequest: agents.rotateRequest,
+		});
+	const deliver = (event: unknown) => { for (const wait of applyWaits) wait(event); };
+	// An unchanged save (null target) shows no button; the changed save of the stale agent does; any later status line hides it.
+	fns.showAgentStatus("바뀐 정의가 없습니다.", "ok", null);
+	expect(button.hidden).toBe(true);
+	fns.showAgentStatus("저장했습니다. 열린 세션은 이전 정의를 씁니다.", "ok", target);
+	expect([button.hidden, status.textContent, status.className]).toEqual([false, "저장했습니다. 열린 세션은 이전 정의를 씁니다.", "agents-status ok"]);
+	agentState.list = [{ ...agent, stale: false }];
+	fns.renderApplyNow();
+	expect(button.hidden).toBe(true);
+	agentState.list = [agent];
+	fns.renderApplyNow();
+	expect(button.hidden).toBe(false);
+	// 취소 sends nothing.
+	answer = false;
+	await fns.applyAgentNow();
+	expect([asked, sent]).toEqual([["새 세션을 열어 바뀐 정의를 적용할까요? 화면 기록은 남습니다."], []]);
+	answer = true;
+	// 확인: the events are subscribed before the request goes out, so an answer delivered while send runs is not missed.
+	reply = () => { deliver(rotated); deliver({ type: "agent.applied", conv: "c1", data: { sha: "sha-2" } }); };
+	await fns.applyAgentNow();
+	expect(sent).toEqual([{ type: "conversation.rotate", conv: "c1", open: true }]);
+	expect([status.textContent, status.className, button.hidden, applyWaits.size]).toEqual(["새 세션에 적용했습니다", "agents-status ok", true, 0]);
+	// Each failure is said in the status line; only turn_running keeps the button to press again.
+	const failures: [() => void, string, boolean][] = [
+		[() => { deliver(rotated); deliver({ type: "agent.applied", conv: "c1", data: { sha: null, mixed: true } }); }, "새 세션을 열었지만 저장한 정의와 다릅니다. 다시 저장한 뒤 적용하세요.", true],
+		[() => { deliver(rotated); deliver({ type: "error", conv: "c1", data: { message: "agent_open_failed" } }); }, "새 세션을 열지 못했습니다. 다음 메시지를 보낼 때 바뀐 정의로 열립니다.", true],
+		[() => deliver({ type: "error", conv: "c1", data: { message: "held", code: "turn_running" } }), "답하는 중이라 지금 적용하지 못했습니다. 답이 끝난 뒤 다시 누르세요.", false],
+		[() => { deliver(rotated); timers.at(-1)!(); }, "적용을 확인하지 못했습니다", true],
+	];
+	for (const [answerWith, line, hidden] of failures) {
+		fns.showAgentStatus("저장했습니다. 열린 세션은 이전 정의를 씁니다.", "ok", target);
+		reply = answerWith;
+		await fns.applyAgentNow();
+		expect([status.textContent, status.className, button.hidden, button.disabled, applyWaits.size]).toEqual([line, "agents-status error", hidden, false, 0]);
+	}
+	// The header new-session button: open:true for the stale agent conversation, today's request for main and for a current agent.
+	sent.length = 0;
+	asked.length = 0;
+	fns.rotateCurrentSession();
+	current = main;
+	state.current = "main";
+	fns.rotateCurrentSession();
+	current = conv;
+	state.current = "c1";
+	agentState.list = [{ ...agent, stale: false }];
+	fns.rotateCurrentSession();
+	answer = false;
+	fns.rotateCurrentSession();
+	expect(sent).toEqual([{ type: "conversation.rotate", conv: "c1", open: true }, { type: "conversation.rotate", conv: "main" }, { type: "conversation.rotate", conv: "c1" }]);
+	expect(asked).toEqual(["새 세션을 열어 바뀐 정의를 적용할까요? 화면 기록은 남습니다.", t("head.newSession.confirm"), t("head.newSession.confirm"), t("head.newSession.confirm")]);
 });
 
 test("the registry's thinking options are the engine's levels and the origin labels name the three sources", () => {

@@ -640,7 +640,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .agents-head { gap: 8px; }
 .agents-nav { display: flex; flex-wrap: wrap; gap: 6px; }
 .agents-nav .text-btn[aria-current="true"] { background: var(--accent); color: #fff; }
-.agents-status { margin: 0; padding: 8px 16px 0; font-size: 12px; color: var(--muted); }
+/* The save line and, after a save that changed a stale agent, its "지금 적용" button beside it (agent-ux todo 21). */
+.agents-status-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 16px 0; }
+.agents-status-row:has(> .agents-status:empty):has(> .agents-apply-now[hidden]) { display: none; }
+.agents-status { margin: 0; font-size: 12px; color: var(--muted); }
 .agents-status:empty { display: none; }
 .agents-status.error { color: #f38b8d; }
 .agents-status.ok { color: var(--ok); }
@@ -751,6 +754,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 	.agent-stale-hint.short { display: inline; }
 	.pe-label { padding-top: 0; }
 	.agents-body .text-btn, .pe-clear { min-height: 44px; }
+	.agents-apply-now { min-height: 44px; }
 	.pe-skill { min-height: 44px; }
 	.pe-capabilities { grid-template-columns: 1fr; }
 	.pe-list-row { flex-wrap: wrap; }

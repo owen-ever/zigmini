@@ -1,0 +1,72 @@
+# agent-ux-ae654616 todo 21 steps 3-4 (web) - failing first, on unchanged code (branch base 0a2216a3)
+# Commands (clean env: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8):
+#   bun test test/unit/agent-web.test.ts -t 'todo 21|app.js draws the screens'   -> exit 1
+#   bun run heavy test -- bun test test/contract/agent-session.contract.test.ts -t 'turn_running'   -> exit 1
+# Expected failures: web/agents.js has no applyNowTarget/applyWatch/rotateRequest yet, app.js still sends the header rotation inline,
+# and the gateway's held-rotation error carries no machine code (only the localized sentence), so the web cannot tell turn_running.
+
+## web unit
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-web.test.ts:
+1646 | 	expect(app).toContain("renderAgentHeader();\n\trenderConversations();");
+1647 | 	expect(app).toContain('case "agent.updated":\n\t\t\treceiveAgentUpdate(e.data);');
+1648 | 	expect(app).toContain('case "agent.applied":\n\t\t\tagentState.list = applyAgentApplied(agentState.list, e.conv, e.data);');
+1649 | 	// Bug 283 (agent-ux todo 20): the header status has no click handler; the new-session button rotates after its own question.
+1650 | 	expect(app).not.toContain("agentEls.stale.onclick");
+1651 | 	expect(app).toContain('$("rotate-session").onclick = rotateCurrentSession;');
+                    ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "$(\"rotate-session\").onclick = rotateCurrentSession;"
+Received: "import { ClapDetector } from \"./clap.js\";\nimport { renderDiagramMarkdown } from \"./diagram.js\";\nimport { setupMemo } from \"./memo.js\";\nimport { setupAutoCopy } from \"./autocopy.js\";\nimport { setupWorkIdCopy } from \"./workid.js\";\nimport { parseOptionCommand } from \"./commands.js\";\nimport {\n\tapplyDecision, applyPage, applyUpdate, badgeCount, beginDetailGeneration, begi …[clipped]
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t21w/test/unit/agent-web.test.ts:1651:14)
+(fail) app.js draws the screens from web/agents.js: sidebar group, header status and new-session button, dialog, events and the per-conversation slash list [1.88ms]
+1750 | test("agent-ux todo 21: 지금 적용 is offered only after a save that changed the definition of a stale agent, succeeds only on the saved sha after the rotation, names each failure, and the header button opens at once only for a stale agent conversation", async () => {
+1751 | 	registerStrings(mainStrings);
+1752 | 	const saved = { id: "abcdef01", convId: "c1", definitionSha: "sha-2", stale: true };
+1753 | 	const target = { agentId: "abcdef01", convId: "c1", sha: "sha-2" };
+1754 | 	// The button: a changed save of a stale agent only; an unchanged save, a changed save without a lagging session, or an answer without ids offers nothing.
+1755 | 	expect(agents.applyNowTarget({ changed: true, stale: true }, saved)).toEqual(target);
+                      ^
+TypeError: agents.applyNowTarget is not a function. (In 'agents.applyNowTarget({ changed: !0, stale: !0 }, saved)', 'agents.applyNowTarget' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t21w/test/unit/agent-web.test.ts:1755:16)
+(fail) agent-ux todo 21: 지금 적용 is offered only after a save that changed the definition of a stale agent, succeeds only on the saved sha after the rotation, names each failure, and the header button opens at once only for a stale agent conversation [0.68ms]
+
+ 0 pass
+ 77 filtered out
+ 2 fail
+ 11 expect() calls
+Ran 2 tests across 1 file. [31.00ms]
+
+
+## contract
+$ bun host/heavy-slot.ts run test -- bun test test/contract/agent-session.contract.test.ts -t turn_running
+bun test v1.4.2 (744846f84)
+
+test/contract/agent-session.contract.test.ts:
+286 | 		const refused = web.wait("held rotation", event => event.conv === agent.convId && event.type === "error");
+287 | 		// When the web asks to rotate and open at once.
+288 | 		web.socket.send(JSON.stringify({ type: "conversation.rotate", conv: agent.convId, open: true }));
+289 | 		// Then the refusal keeps its sentence and adds the code the web reads; no rotation and no open follow.
+290 | 		const data = (await refused).data as { message?: unknown; code?: unknown };
+291 | 		expect(data.code).toBe("turn_running");
+                          ^
+error: expect(received).toBe(expected)
+
+Expected: "turn_running"
+Received: undefined
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t21w/test/contract/agent-session.contract.test.ts:291:21)
+      at async fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t21w/test/contract/agent-session.contract.test.ts:115:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t21w/test/contract/agent-session.contract.test.ts:276:8)
+(fail) rotation with open:true during a running turn is refused with the stable code turn_running and opens nothing [121.26ms]
+
+ 0 pass
+ 13 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [136.00ms]
+error: script "heavy" exited with code 1
+

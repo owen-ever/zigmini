@@ -58,6 +58,11 @@ export default {
 		"agents.error.save.agent_busy": "The agent is being deleted, so it was not saved. Save again in a moment.", "agents.error.save.invalid_field": "The value of {label} is not valid.",
 		"agents.error.save.exists": "An agent with this ID already exists.", "agents.error.save.file_exists": "A file with this name already exists.", "agents.error.save.too_large": "The definition is too large to save.",
 		"agents.error.save.invalid_filename": "This file name cannot be used.", "agents.error.save.file_not_deletable": "This file cannot be deleted.", "agents.error.save.network": "Could not reach the gateway. What you typed is still here.",
+		"agents.apply.now": "Apply now", "agents.apply.done": "Applied in a new session",
+		"agents.apply.mismatch": "A new session opened, but it does not match the saved definition. Save again, then apply.",
+		"agents.apply.openFailed": "Could not open the new session. The changed definition applies when you send the next message.",
+		"agents.apply.turnRunning": "The agent is answering, so the change could not be applied now. Press again after the answer ends.",
+		"agents.apply.unconfirmed": "Could not confirm that the change was applied",
 	},
 	ko: {
 		"agents.origin.package": "패키지 기본값", "agents.origin.defaults": "공통", "agents.origin.agent": "에이전트", "agents.origin.none": "값 없음",
@@ -118,5 +123,10 @@ export default {
 		"agents.error.save.agent_busy": "에이전트를 지우는 중이라 저장하지 못했습니다. 잠시 뒤 다시 저장하세요.", "agents.error.save.invalid_field": "{label} 값이 올바르지 않습니다.",
 		"agents.error.save.exists": "같은 ID의 에이전트가 이미 있습니다.", "agents.error.save.file_exists": "같은 이름의 파일이 이미 있습니다.", "agents.error.save.too_large": "정의가 너무 커서 저장하지 못했습니다.",
 		"agents.error.save.invalid_filename": "이 파일 이름은 쓸 수 없습니다.", "agents.error.save.file_not_deletable": "이 파일은 삭제할 수 없습니다.", "agents.error.save.network": "게이트웨이에 연결하지 못했습니다. 쓴 내용은 그대로 있습니다.",
+		"agents.apply.now": "지금 적용", "agents.apply.done": "새 세션에 적용했습니다",
+		"agents.apply.mismatch": "새 세션을 열었지만 저장한 정의와 다릅니다. 다시 저장한 뒤 적용하세요.",
+		"agents.apply.openFailed": "새 세션을 열지 못했습니다. 다음 메시지를 보낼 때 바뀐 정의로 열립니다.",
+		"agents.apply.turnRunning": "답하는 중이라 지금 적용하지 못했습니다. 답이 끝난 뒤 다시 누르세요.",
+		"agents.apply.unconfirmed": "적용을 확인하지 못했습니다",
 	},
 };

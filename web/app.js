@@ -47,10 +47,10 @@ import { createAppDownload } from "./app-download.js";
 import { setupNotificationSettings } from "./notifications.js";
 import { AUDIT_LINES, auditView, cleanRequest, cleanResultLine, formatBytes, gcView, HOUSEKEEPING_AUDIT_PATH, HOUSEKEEPING_CLEAN_PATH, HOUSEKEEPING_PATH, selectAllState, selectAllTarget } from "./gc.js";
 import {
-	advanceUpload, applyAgentApplied, applyAgentUpdate, capabilities, clearField, cloneRequest, createDraftSaver, createPreviewRequester, DEFAULTS_PATH, DELETE_HINT, deletableFile, deleteEnabled, deleteRequest, discardDraftRequest, downloadable, downloadPath, draftLoadRequest,
+	advanceUpload, applyAgentApplied, applyAgentUpdate, APPLY_WAIT_MS, applyLine, applyNowShown, applyNowTarget, applyWatch, capabilities, clearField, cloneRequest, createDraftSaver, createPreviewRequester, DEFAULTS_PATH, DELETE_HINT, deletableFile, deleteEnabled, deleteRequest, discardDraftRequest, downloadable, downloadPath, draftLoadRequest,
 	draftFileList, draftRequest, draftRows, DRAFTS_PATH, editorRows, editorState, fileDeleteRequest, fileRestoreRequest, fileTrashLabel, fileTrashPath, fileTrashRows, modifiedLabel, nextUpload, queuedUploadRows, retryUpload, turnEndRefreshes, UPLOAD_MAX_BYTES, uploadRows, uploadsAfterCreate, uploadStateLine,
 	EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileAreas, fileRows, filesPath, headerView, lastDailyLine, mainConversations, newDraftId, PREVIEW_DELAY_MS, previewRequest, previewState, shownConversation, AGENTS_PATH,
-	restoreOutcome, restoreRequest, roleGuideItems, saveErrorLine, saveOutcome, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, staleNotice, TRASH_PATH, trashRows,
+	restoreOutcome, restoreRequest, roleGuideItems, rotateRequest, saveErrorLine, saveOutcome, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, staleNotice, TRASH_PATH, trashRows,
 	unchangedSource, uploadedLine, validateEditor, widgetValue,
 } from "./agents.js";
 import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
@@ -145,6 +145,8 @@ const state = {
 };
 // The agents the gateway lists (GET /api/agents, agent.updated); the sidebar group, header, profile and bubble speaker read it.
 const agentState = { list: [], loaded: false };
+// Listeners of "지금 적용" requests that wait for their rotation and the new session's agent.applied (agent-ux todo 21).
+const applyWaits = new Set();
 // Work activity the gateway reports per conversation (snapshot + activity.updated). It drives the avatar only;
 // state.running stays the sole input of #interrupt, and history pages never write here.
 const activity = createActivity();
@@ -1411,6 +1413,8 @@ function recountPending(approvals) {
 
 function onServerEvent(e, generation, statusGeneration) {
 	if (e.type !== "security-check.held") devLog("in", e);
+	// "지금 적용" requests waiting for their rotation see every event first (agent-ux todo 21).
+	for (const wait of applyWaits) wait(e);
 	if (e.seq && e.conv === state.current && hist.conv === e.conv && hist.seen.has(e.seq)) return;
 	switch (e.type) {
 		case "state.snapshot":
@@ -1475,6 +1479,7 @@ function onServerEvent(e, generation, statusGeneration) {
 			agentState.list = applyAgentApplied(agentState.list, e.conv, e.data);
 			renderAgentHeader();
 			renderAgentGroup();
+			renderApplyNow();
 			break;
 		case "action.request":
 			state.pendingByConv.set(e.conv, (state.pendingByConv.get(e.conv) ?? 0) + 1);
@@ -2357,11 +2362,14 @@ els.input.addEventListener("input", (ev) => {
 els.input.addEventListener("blur", closeSlashMenu);
 slash.el.addEventListener("pointerdown", (ev) => ev.preventDefault());
 $("interrupt").onclick = () => send({ type: "input.interrupt", conv: state.current, data: {} });
-// Bug 283: while the open agent's definition changed, the question says that the new session applies it.
-$("rotate-session").onclick = () => {
-	if (!confirm(t(staleNotice(headerView(currentConversation(), agentState.list)).confirmKey))) return;
-	send({ type: "conversation.rotate", conv: state.current });
-};
+// Bug 283: while the open agent's definition changed, the question says that the new session applies it, and the
+// request opens that session at once (agent-ux todo 21); main and an unchanged agent keep the plain rotation.
+function rotateCurrentSession() {
+	const view = headerView(currentConversation(), agentState.list);
+	if (!confirm(t(staleNotice(view).confirmKey))) return;
+	send(rotateRequest(state.current, view));
+}
+$("rotate-session").onclick = rotateCurrentSession;
 function toggleDevPanel() {
 	const open = els.app.classList.toggle("dev-hidden") === false;
 	$("toggle-dev").setAttribute("aria-expanded", String(open));
@@ -4675,7 +4683,7 @@ manualEls.el.addEventListener("keydown", (ev) => {
 const agentEls = {
 	list: $("agent-list"), manage: $("agent-manage"),
 	head: $("agent-head"), headIcon: $("agent-head-icon"), headName: $("agent-head-name"), stale: $("agent-stale"), staleText: $("agent-stale-text"), rotate: $("rotate-session"),
-	toggle: $("toggle-agents"), el: $("agents"), close: $("agents-close"), title: $("agents-title"), status: $("agents-status"), body: $("agents-body"),
+	toggle: $("toggle-agents"), el: $("agents"), close: $("agents-close"), title: $("agents-title"), status: $("agents-status"), applyNow: $("agents-apply-now"), body: $("agents-body"),
 	nav: { list: $("agents-nav-list"), defaults: $("agents-nav-defaults"), trash: $("agents-nav-trash") },
 };
 // `preview` is the can/cannot box's state (todo 12: the gateway's evaluation of the editor's text, its request sequence and
@@ -4685,7 +4693,7 @@ const agentEls = {
 // (todo 15); `fileTrash` its deleted files, `fileConfirm` the path whose in-row delete confirmation is open and `fileTrashOpen`
 // the disclosure state (todo 16). The files picked on a create screen live on that screen's editor state (`pendingUploads`,
 // todo 18 fix): the create request and the draft autosave take them from the state they were given, never from another screen.
-const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], preview: { status: "loading", fields: null, seq: 0, pending: false }, uploads: new Map(), uploading: new Set(), lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false };
+const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], preview: { status: "loading", fields: null, seq: 0, pending: false }, uploads: new Map(), uploading: new Set(), lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false, applyNow: null };
 // The create screen's autosave (todo 11, 18): durable per draft id - one PUT per quiet period with the latest state of each draft, one
 // request per draft on the wire, and a state that became due is never dropped by closing or by another screen.
 const draftAutosave = createDraftSaver(saveDraft);
@@ -4998,9 +5006,51 @@ function repaintSpeaker(agentId = null) {
 	renderAgentProfile();
 }
 
-function showAgentStatus(text, kind = "") {
+/** The dialog's status line; [apply] is the "지금 적용" target a changed save offers beside it (todo 21), else no button. */
+function showAgentStatus(text, kind = "", apply = null) {
 	agentEls.status.textContent = text;
 	agentEls.status.className = `agents-status${kind ? ` ${kind}` : ""}`;
+	agentView.applyNow = apply;
+	renderApplyNow();
+}
+
+function renderApplyNow() {
+	agentEls.applyNow.hidden = !applyNowShown(agentView.applyNow, agentState.list);
+}
+
+/**
+ * Sends the rotation that opens [target]'s next session at once, subscribed to its conversation's events before the
+ * request goes out; resolves with applyWatch's outcome, or "unconfirmed" when nothing decides it within APPLY_WAIT_MS.
+ */
+function watchApply(target) {
+	return new Promise((resolve) => {
+		const follow = applyWatch(target);
+		let timer = null;
+		const finish = (result) => {
+			applyWaits.delete(listen);
+			clearTimeout(timer);
+			resolve(result);
+		};
+		const listen = (event) => {
+			const result = follow(event);
+			if (result !== null) finish(result);
+		};
+		timer = setTimeout(() => finish("unconfirmed"), APPLY_WAIT_MS);
+		applyWaits.add(listen);
+		if (!send({ type: "conversation.rotate", conv: target.convId, open: true })) finish("unconfirmed");
+	});
+}
+
+/** "지금 적용": the same question as the header button, then the rotation; the outcome is said in the status line. */
+async function applyAgentNow() {
+	const target = agentView.applyNow;
+	if (!target || agentEls.applyNow.disabled) return;
+	if (!confirm(t("head.newSession.confirm.apply"))) return;
+	agentEls.applyNow.disabled = true;
+	const result = await watchApply(target);
+	agentEls.applyNow.disabled = false;
+	// Only a turn that held the rotation leaves the button to press again once the answer ends.
+	showAgentStatus(applyLine(result), result === "applied" ? "ok" : "error", result === "turn_running" ? target : null);
 }
 
 function openAgents(view = "list", target = null) {
@@ -6248,6 +6298,7 @@ function restoreConflictBox(entry) {
 agentEls.manage.onclick = () => (agentView.open ? closeAgents() : openAgents("list"));
 agentEls.toggle.onclick = () => (agentView.open ? closeAgents() : openAgents("list"));
 agentEls.close.onclick = closeAgents;
+agentEls.applyNow.onclick = () => void applyAgentNow();
 for (const [view, button] of Object.entries(agentEls.nav)) button.onclick = () => openAgents(view);
 agentEls.el.addEventListener("click", (ev) => {
 	if (ev.target === agentEls.el) closeAgents();
@@ -6333,7 +6384,7 @@ async function saveAgentEditor() {
 		// The save answer's merged fields are the gateway's evaluation of the saved text; a preview still on the wire is superseded.
 		capabilityPreview.discard();
 		resetPreview(body.fields);
-		showAgentStatus(t(!outcome.changed ? "agents.saved.unchanged" : outcome.stale ? "agents.saved" : "agents.saved.next"), "ok");
+		showAgentStatus(t(!outcome.changed ? "agents.saved.unchanged" : outcome.stale ? "agents.saved" : "agents.saved.next"), "ok", applyNowTarget(outcome, body));
 		renderAgentEditor();
 	} catch (error) {
 		showAgentStatus(saveErrorLine(error, editor.registry), "error");

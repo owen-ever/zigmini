@@ -1105,6 +1105,60 @@ export function saveOutcome(state, body) {
 	return { changed: sha === null || sha !== state.definitionSha, stale: body?.stale === true };
 }
 
+/**
+ * agent-ux todo 21: what "지금 적용" applies after a save - the agent, its conversation and the saved sha - only when the save
+ * changed the definition and the agent's open session now lags; else null (no button).
+ */
+export function applyNowTarget(outcome, body) {
+	if (!outcome.changed || !outcome.stale) return null;
+	if (typeof body?.id !== "string" || typeof body.convId !== "string" || typeof body.definitionSha !== "string") return null;
+	return { agentId: body.id, convId: body.convId, sha: body.definitionSha };
+}
+
+/** The button stays only while that agent is still stale (an agent.applied with the saved sha ends it). */
+export function applyNowShown(target, agents) {
+	return target !== null && agents.some((p) => p.id === target.agentId && p.stale === true);
+}
+
+/** The header new-session request: an agent conversation whose definition changed opens its next session at once (todo 21). */
+export function rotateRequest(convId, view) {
+	if (view.agent && view.stale) return { type: "conversation.rotate", conv: convId, open: true };
+	return { type: "conversation.rotate", conv: convId };
+}
+
+/** How long "지금 적용" waits for the rotation and the new session's agent.applied before it says it could not confirm. */
+export const APPLY_WAIT_MS = 30_000;
+
+/**
+ * Follows one "지금 적용" request through its conversation's events: null while it waits, else the outcome. Success is
+ * only the agent.applied after session.rotated whose sha is the saved one; another sha (or null, a mixed session) is a
+ * mismatch. The gateway's agent_open_failed and turn_running refusals end the wait; other events are ignored.
+ */
+export function applyWatch(target) {
+	let rotated = false;
+	return (event) => {
+		if (event?.conv !== target.convId) return null;
+		if (event.type === "session.rotated") rotated = true;
+		if (event.type === "agent.applied" && rotated) return event.data?.sha === target.sha ? "applied" : "mismatch";
+		if (event.type === "error" && event.data?.message === "agent_open_failed") return "open_failed";
+		if (event.type === "error" && event.data?.code === "turn_running") return "turn_running";
+		return null;
+	};
+}
+
+const APPLY_LINES = Object.freeze({
+	applied: "agents.apply.done",
+	mismatch: "agents.apply.mismatch",
+	open_failed: "agents.apply.openFailed",
+	turn_running: "agents.apply.turnRunning",
+	unconfirmed: "agents.apply.unconfirmed",
+});
+
+/** The editor status line for an outcome of applyWatch (or "unconfirmed" when nothing answered in time). */
+export function applyLine(result) {
+	return t(Object.hasOwn(APPLY_LINES, result) ? APPLY_LINES[result] : APPLY_LINES.unconfirmed);
+}
+
 const SAVE_ERROR_LINES = Object.freeze({
 	agent_busy: "agents.error.save.agent_busy",
 	exists: "agents.error.save.exists",

@@ -332,6 +332,15 @@ export function sourceUploadPath(id: string): string;
 export function errorLine(body: unknown, status: number): string;
 export function unchangedSource(state: EditorState): boolean;
 export function saveOutcome(state: EditorState, body: unknown): { readonly changed: boolean; readonly stale: boolean };
+/** agent-ux todo 21: what "지금 적용" applies after a changed save of a stale agent. */
+export interface ApplyTarget { readonly agentId: string; readonly convId: string; readonly sha: string }
+export type ApplyResult = "applied" | "mismatch" | "open_failed" | "turn_running" | "unconfirmed";
+export function applyNowTarget(outcome: { readonly changed: boolean; readonly stale: boolean }, body: unknown): ApplyTarget | null;
+export function applyNowShown(target: ApplyTarget | null, agents: readonly { readonly id?: string; readonly stale?: boolean }[]): boolean;
+export function rotateRequest(convId: string, view: Pick<HeaderView, "agent" | "stale">): { readonly type: "conversation.rotate"; readonly conv: string; readonly open?: true };
+export const APPLY_WAIT_MS: number;
+export function applyWatch(target: ApplyTarget): (event: { readonly type?: string; readonly conv?: string; readonly data?: unknown } | null | undefined) => Exclude<ApplyResult, "unconfirmed"> | null;
+export function applyLine(result: string): string;
 /** The error app.js agentApi throws: the gateway's code and field, the HTTP status, or `network` when nothing answered. */
 export interface RequestFailure { readonly code?: string | null; readonly field?: string | null; readonly status?: number; readonly network?: boolean; readonly message?: string }
 export function saveErrorLine(error: RequestFailure | Error | unknown, fields?: readonly { readonly name: string; readonly label: string }[]): string;

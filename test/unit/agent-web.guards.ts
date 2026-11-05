@@ -518,6 +518,52 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(rowOf(anchored, "tools.web"), [true, "agent", "에이전트"]);
 		strictEqual(m.composeSource(anchored), ANCHORED);
 	} },
+	{ name: "unchanged 저장엔 지금 적용 없음", run: ({ agents: m }) => {
+		// agent-ux todo 21: the button follows a save that changed the definition of an agent whose open session now lags, and only while it lags.
+		const state = m.editorState({ ...DETAIL, definitionSha: "sha-1" }, "agent");
+		const body = { id: "abcdef01", convId: "c1", definitionSha: "sha-2", stale: true };
+		const target = { agentId: "abcdef01", convId: "c1", sha: "sha-2" };
+		strictEqual(m.applyNowTarget(m.saveOutcome(state, { ...body, definitionSha: "sha-1" }), { ...body, definitionSha: "sha-1" }), null);
+		deepStrictEqual(m.applyNowTarget(m.saveOutcome(state, body), body), target);
+		strictEqual(m.applyNowTarget(m.saveOutcome(state, { ...body, stale: false }), { ...body, stale: false }), null);
+		for (const broken of [{ ...body, id: 7 }, { ...body, convId: null }, { ...body, definitionSha: null }]) strictEqual(m.applyNowTarget({ changed: true, stale: true }, broken as never), null, JSON.stringify(broken));
+		strictEqual(m.applyNowShown(target, [{ ...AGENT, stale: true }]), true);
+		strictEqual(m.applyNowShown(target, [AGENT]), false);
+		strictEqual(m.applyNowShown(target, [{ ...AGENT, id: "abcdef02", stale: true }]), false);
+		strictEqual(m.applyNowShown(null, [{ ...AGENT, stale: true }]), false);
+	} },
+	{ name: "지금 적용 성공은 회전 뒤 applied sha가 저장 sha와 같을 때만", run: ({ agents: m }) => {
+		const target = { agentId: "abcdef01", convId: "c1", sha: "sha-2" };
+		const run = (events: { type: string; conv: string; data?: unknown }[]) => {
+			const follow = m.applyWatch(target);
+			for (const event of events) {
+				const result = follow(event);
+				if (result !== null) return result;
+			}
+			return null;
+		};
+		const rotated = { type: "session.rotated", conv: "c1", data: {} };
+		const applied = (sha: unknown, conv = "c1") => ({ type: "agent.applied", conv, data: { sha } });
+		strictEqual(run([rotated, applied("sha-2")]), "applied");
+		strictEqual(run([applied("sha-2"), rotated]), null);
+		strictEqual(run([{ ...rotated, conv: "c2" }, applied("sha-2")]), null);
+		strictEqual(run([rotated, applied("sha-2", "c2")]), null);
+		strictEqual(run([rotated, applied("sha-3")]), "mismatch");
+		strictEqual(run([rotated, applied(null)]), "mismatch");
+		strictEqual(run([rotated, { type: "error", conv: "c1", data: { message: "agent_open_failed" } }]), "open_failed");
+		strictEqual(run([{ type: "error", conv: "c1", data: { message: "x", code: "turn_running" } }]), "turn_running");
+		strictEqual(run([{ type: "error", conv: "c2", data: { message: "agent_open_failed", code: "turn_running" } }, { type: "error", conv: "c1", data: { message: "x" } }, { type: "notice", conv: "c1", data: {} }]), null);
+		// Only an error event decides a failure: another event carrying the same fields is not one.
+		strictEqual(run([rotated, { type: "notice", conv: "c1", data: { message: "agent_open_failed", code: "turn_running" } }]), null);
+		deepStrictEqual(["applied", "mismatch", "open_failed", "turn_running", "unconfirmed", "zzz"].map((result) => m.applyLine(result)), [
+			"새 세션에 적용했습니다", "새 세션을 열었지만 저장한 정의와 다릅니다. 다시 저장한 뒤 적용하세요.", "새 세션을 열지 못했습니다. 다음 메시지를 보낼 때 바뀐 정의로 열립니다.",
+			"답하는 중이라 지금 적용하지 못했습니다. 답이 끝난 뒤 다시 누르세요.", "적용을 확인하지 못했습니다", "적용을 확인하지 못했습니다",
+		]);
+		// The header new-session button opens at once only in an agent conversation whose definition changed.
+		deepStrictEqual(m.rotateRequest("c1", m.headerView(CONVS[1], [{ ...AGENT, stale: true }])), { type: "conversation.rotate", conv: "c1", open: true });
+		deepStrictEqual(m.rotateRequest("c1", m.headerView(CONVS[1], [AGENT])), { type: "conversation.rotate", conv: "c1" });
+		deepStrictEqual(m.rotateRequest("main", m.headerView(CONVS[0], [{ ...AGENT, stale: true }])), { type: "conversation.rotate", conv: "main" });
+	} },
 	{ name: "an-unchanged-source-is-not-saved-and-the-answered-sha-decides-whether-the-definition-changed", run: ({ agents: m }) => {
 		// agent-ux todo 13 (bug 285): no request when the composed text equals the server text; the sha pair decides the message.
 		const state = m.editorState({ ...DETAIL, definitionSha: "sha-1" }, "agent");
@@ -820,6 +866,11 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/agents.js", anchor: "export function unchangedSource" },
 	{ file: "web/agents.js", anchor: "export function saveOutcome" },
 	{ file: "web/agents.js", anchor: "export function saveErrorLine" },
+	{ file: "web/agents.js", anchor: "export function applyNowTarget" },
+	{ file: "web/agents.js", anchor: "export function applyNowShown" },
+	{ file: "web/agents.js", anchor: "export function rotateRequest" },
+	{ file: "web/agents.js", anchor: "export function applyWatch" },
+	{ file: "web/agents.js", anchor: "export function applyLine" },
 	{ file: "web/agents.js", anchor: "export function splitSource" },
 	{ file: "web/agents.js", anchor: "export function mainConversations" },
 	{ file: "web/agents.js", anchor: "function agentConversations" },
