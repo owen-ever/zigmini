@@ -571,12 +571,25 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 				ws.send(envelope("error", { message: String(e) }, msg.conv)),
 			);
 			return;
-		case "conversation.rotate":
-			await hub.rotateSession(msg.conv, "manual").catch((e) => {
+		case "conversation.rotate": {
+			if ("open" in msg && msg.open !== true) {
+				ws.send(envelope("error", { message: "invalid_open" }, msg.conv));
+				return;
+			}
+			const rotated = await hub.rotateSession(msg.conv, "manual").then(() => true, (e) => {
 				const message = e instanceof Error && e.message === "turn_running" ? say(ROTATION_HELD_MESSAGE) : String(e);
 				ws.send(envelope("error", { message }, msg.conv));
+				return false;
 			});
+			// The rotation already stands; a failed open leaves the next input to open the session as before.
+			if (rotated && msg.open === true) {
+				await hub.openAgentSession(msg.conv).catch((e) => {
+					console.error(`agent open after rotation failed (${msg.conv}): ${String(e)}`);
+					ws.send(envelope("error", { message: "agent_open_failed" }, msg.conv));
+				});
+			}
 			return;
+		}
 	}
 }
 
