@@ -92,7 +92,7 @@ test("trusted HTTP lifecycle creates, edits, clones, closes, hides and restores 
 		expect(files).toContainEqual({ path: "source/reference.txt", type: "file", size: 8, area: "source" });
 		const rows: Record<string, unknown>[] = await (await t.api()).json();
 		expect(rows).toHaveLength(2);
-		expect(Object.keys(rows[0] ?? {}).sort()).toEqual(["convId", "definitionSha", "description", "icon", "id", "name", "stale"]);
+		expect(Object.keys(rows[0] ?? {}).sort()).toEqual(["appliedSha", "convId", "definitionSha", "description", "icon", "id", "name", "stale"]);
 		// Open an idle engine session before deleting, so the close path is exercised too.
 		expect((await fetch(`${t.base}/api/commands?conv=${created.convId}`, { signal: AbortSignal.timeout(5000) })).status).toBe(200);
 		const deleted = await t.api(`/${created.id}/delete`, "POST", { name: "Coach" });

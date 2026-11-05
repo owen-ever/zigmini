@@ -4,7 +4,8 @@ import type { SttProvider } from "./adapters/voice/stt.ts";
 import { blockingCompaction, compactionOutcome, OmoCommandError, type CompactionFailureKind, type OmoEvent, type OmoStatus } from "./omo/client.ts";
 import type { OmoRpc } from "./omo/generations.ts";
 import { type ActionAnswerData, type ConversationActivity, type ConversationInfo, type Envelope, type MessageReference, PROTOCOL_VERSION, type Source, type Trust } from "./protocol.ts";
-import { readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
 import { mediaFile } from "./media.ts";
 import { releasedWorkQuestion, type Decision, type DecisionSubmission, type LedgerEntry, type LedgerEntryInput, type LedgerState, type MainInput, type MainInputSource, type Store, type StoredEvent } from "./store.ts";
 import { type TranscriptLog, toRecord } from "./transcript.ts";
@@ -629,6 +630,10 @@ export class Hub {
 	/** An explicit positive ownership test; unknown and retired worker handles are not main sessions. */
 	ownsSession(sessionId: string | undefined): boolean {
 		return this.omoStatus === "ready" && sessionId !== undefined && this.sessionToConv.has(sessionId);
+	}
+
+	hasSession(conv: string): boolean {
+		return this.runtime.get(conv)?.sessionId != null;
 	}
 
 	/** Execution indicator, not authority to replace the native runtime. */
@@ -2917,6 +2922,7 @@ export class Hub {
 				throw new AgentSessionError();
 			}
 		}
+		const resumed = existsSync(sessionPath);
 		const opened = this.requireOmo().command<{ sessionId: string; attached?: boolean; state?: {
 			isStreaming?: boolean; pendingQuestions?: ScopedQuestionFrame[];
 			clientInputIdentity?: boolean; atomicQueuedResume?: boolean;
@@ -2935,7 +2941,7 @@ export class Hub {
 				? { zgw_conv: conv.id, zgw_role: "agent", zgw_agent: conv.agentId }
 				: { zgw_conv: conv.id, zgw_role: "main" },
 		});
-		return { sessionPath, opened, agent };
+		return { sessionPath, opened, agent, resumed };
 	}
 
 	private watchAsk(conv: string, toolCallId: string, args: unknown): void {
@@ -2988,7 +2994,7 @@ export class Hub {
 		if (rt.sessionId) return { sessionId: rt.sessionId, streaming: rt.running };
 		if (rt.opening) return rt.opening;
 		const generation = this.generation;
-		const { sessionPath, opened, agent } = this.openSession(conv);
+		const { sessionPath, opened, agent, resumed } = this.openSession(conv);
 		const opening = opened
 			.then(async (data) => {
 				if (generation !== this.generation || this.omoStatus !== "ready") throw new Error("stale_open_session");
@@ -3004,19 +3010,59 @@ export class Hub {
 				}
 				const owner = { conv: conv.id, scope: this.conversationScope(conv.id), sessionId: data.sessionId, sessionPath };
 				if (!this.bindScopedUiOwner(owner)) throw new Error("omo_owner_not_ready");
-				if (agent && data.attached !== true) {
-					// Notification policy is a session snapshot too; edits must not change a live session.
-					this.emit(conv.id, "agent.applied", { sha: agent.sha, at: new Date(this.now()).toISOString(), notify: agent.fields.notify === true });
+				if (agent) {
 					let warnings: { code: string; message: string }[] = [];
+					let appliedSha: string | undefined;
 					try {
-						const result = await this.requireOmo().command<{ warnings?: { code: string; message: string }[] } | null>(
+						const result = await this.requireOmo().command<{ warnings?: { code: string; message: string }[]; appliedSha?: unknown } | null>(
 							"extension_request", { sessionId: data.sessionId, name: "zgw.agent_warnings" });
+						if (typeof result?.appliedSha === "string") appliedSha = result.appliedSha;
 						if (Array.isArray(result?.warnings)) warnings = result.warnings;
 						else console.error(`agent startup warnings failed (${conv.id}): invalid warnings response`);
 					} catch (error) {
 						console.error(`agent startup warnings failed (${conv.id}): ${errorMessage(error)}`);
 					}
-					for (const warning of warnings) this.emit(conv.id, "notice", { kind: "agent-warning", level: "warning", ...warning });
+					const last = this.store.eventsAfter(conv.id, this.store.lastSeq(conv.id, "session.rotated"))
+						.filter(event => event.type === "agent.applied").at(-1)?.data;
+					const previous = typeof last === "object" && last !== null ? last : undefined;
+					let snapshot: Record<string, unknown> | undefined;
+					if (data.attached !== true && !resumed) {
+						// Only a new file uses creation defaults. Old extensions retain the open-time fallback.
+						snapshot = appliedSha === undefined || appliedSha === agent.sha
+							? { sha: agent.sha, model: agent.fields.model ?? null, thinking: agent.fields.thinking ?? null }
+							: { sha: null, mixed: true };
+					} else if (appliedSha !== undefined) {
+						if (data.attached === true) {
+							// A retained native session never reloads its creation controls.
+							if (previous && "sha" in previous && previous.sha !== appliedSha) snapshot = { sha: null, mixed: true };
+						} else if (!previous || !("sha" in previous) || previous.sha !== appliedSha) {
+							// Cold resume reloads the extension, but keeps the model/thinking in the file.
+							let loaded = agent;
+							if (loaded.sha !== appliedSha && conv.agentId) {
+								try {
+									const files = this.options.agents ?? new AgentFileStore();
+									loaded = mergeAgentDefinition(files.read(conv.agentId), files.readDefaults());
+								} catch {
+									// A concurrent invalid save cannot prove which definition the extension loaded.
+									console.error(`agent resumed definition unavailable (${conv.id})`);
+								}
+							}
+							snapshot = loaded.sha === appliedSha && previous && "model" in previous && "thinking" in previous &&
+								isDeepStrictEqual(previous.model, loaded.fields.model ?? null) && previous.thinking === (loaded.fields.thinking ?? null)
+								? { sha: appliedSha, model: loaded.fields.model ?? null, thinking: loaded.fields.thinking ?? null }
+								: { sha: null, mixed: true };
+						}
+					}
+					if (snapshot) {
+						// Reattachment does not change the live notification policy.
+						const notify = data.attached === true
+							? previous !== undefined && "notify" in previous && previous.notify === true
+							: agent.fields.notify === true;
+						this.emit(conv.id, "agent.applied", { ...snapshot, at: new Date(this.now()).toISOString(), notify });
+					}
+					if (data.attached !== true) {
+						for (const warning of warnings) this.emit(conv.id, "notice", { kind: "agent-warning", level: "warning", ...warning });
+					}
 				}
 				this.syncScopedQuestions(owner, data.state?.pendingQuestions ?? []);
 				this.publishActivity(conv.id);

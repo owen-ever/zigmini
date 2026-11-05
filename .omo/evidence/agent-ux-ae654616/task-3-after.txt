@@ -1,0 +1,102 @@
+Final focused unit, type and whitespace checks.
+Command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/agent-session.test.ts test/unit/agent-api.test.ts test/unit/agent-control.test.ts test/unit/agent-compaction.test.ts && env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun run typecheck && git diff --check
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-compaction.test.ts:
+✓ new-agent-warning-and-sha-publish-once-not-on-main-or-reattach [26.12ms]
+✓ startup-warning-snapshot-survives-open-but-clears-on-next-start [6.12ms]
+✓ lock-handover-denies-overlap-and-old-shutdown-cannot-release-new-owner [4.89ms]
+✓ fresh-session-replaces-role-memory-snapshots-while-live-turns-keep-original [4.48ms]
+
+test/unit/agent-session.test.ts:
+✓ stale-3-model-save-during-open-cannot-claim-one-definition [13.52ms]
+✓ stale-3-thinking-save-during-open-cannot-claim-one-definition [11.67ms]
+✓ stale-4-5-new-conversation-and-unrecorded-live-attachment [10.84ms]
+agent startup warnings failed (cmw31fd3q2): extension_request: fixture_warnings_failed
+✓ stale-6-7-reattach-failure-keeps-known-applied-record [16.72ms]
+✓ stale-6-7-reattach-missing-keeps-known-applied-record [12.59ms]
+agent startup warnings failed (cmw31fd4h2): extension_request: fixture_warnings_failed
+✓ stale-6-7-reattach-failure-keeps-unknown-applied-record [8.60ms]
+✓ stale-6-7-reattach-missing-keeps-unknown-applied-record [8.36ms]
+agent startup warnings failed (cmw31fd4y2): extension_request: fixture_warnings_failed
+✓ stale-8-fresh-open-with-rpc-failure-keeps-legacy-fallback [8.55ms]
+✓ stale-9-reattach-same-sha-is-idempotent-and-different-sha-is-mixed [19.89ms]
+✓ reattach-mixed-snapshot-preserves-the-live-notification-policy [18.82ms]
+✓ reattach-reads-applied-sha-without-replaying-startup-warnings [15.70ms]
+✓ stale-11-12-resumed-session-compares-stored-controls-model [112.73ms]
+✓ stale-11-12-resumed-session-compares-stored-controls-thinking [12.32ms]
+✓ stale-11-12-resumed-session-compares-stored-controls-body [12.89ms]
+✓ stale-11-12-resumed-session-compares-stored-controls-same [14.02ms]
+✓ stale-11-12-resumed-session-compares-stored-controls-legacy [50.32ms]
+✓ stale-11-12-resumed-session-compares-stored-controls-malformed [16.87ms]
+✓ stale-11-12-resumed-session-compares-stored-controls-absent [13.53ms]
+agent startup warnings failed (cmw31fdd62): extension_request: fixture_warnings_failed
+✓ stale-11-12-resumed-session-compares-stored-controls-rpc-failure [13.80ms]
+✓ stale-11-12-resumed-session-compares-stored-controls-rpc-missing [10.32ms]
+✓ stale-13-new-file-records-matching-extension-sha-and-controls [8.81ms]
+✓ resumed-definition-save-before-extension-read-uses-the-matching-snapshot [10.57ms]
+✓ resumed-definition-save-after-extension-read-uses-the-matching-snapshot [11.15ms]
+✓ merged-definition-controls-native-open-and-applied-transcript [11.39ms]
+✓ absent-model-and-thinking-preserve-main-fallback [8.47ms]
+✓ broken-definition-refuses-open-and-broadcasts-one-durable-error [12.35ms]
+✓ missing-definition-on-recovery-never-falls-back-to-main [10.15ms]
+✓ live-edit-and-reattach-preserve-applied-sha-without-model-switch [10.29ms]
+✓ rotation-applies-latest-defaults-on-the-next-session [12.70ms]
+✓ notifications-default-off-and-live-definition-edits-do-not-backfill [12.24ms]
+✓ unapplied-or-pre-rotation-policy-never-enables-agent-notifications [10.24ms]
+✓ failed-native-open-never-records-definition-as-applied [10.54ms]
+
+test/unit/agent-api.test.ts:
+✓ agent API guard: stale-four-branches-respect-the-last-rotation-and-return-applied-sha [11.64ms]
+✓ agent API guard: restore-conflict-never-overwrites-the-live-agent [12.53ms]
+✓ agent API guard: draft-id-must-be-twelve-lowercase-letters-or-digits [6.33ms]
+✓ agent API guard: file-delete-allows-only-regular-files-in-source-and-outputs [7.57ms]
+✓ agent API guard: same-name-upload-and-restore-take-the-next-free-number [9.88ms]
+✓ agent API guard: file-download-reads-only-regular-files-in-knowledge-areas [6.89ms]
+✓ agent API guard: list-skips-missing-and-invalid-definitions [7.60ms]
+✓ agent API guard: defaults-save-skips-broken-orphan-and-hidden-agents [7.87ms]
+✓ agent API guard: trash-list-skips-unreadable-and-invalid-entries [6.36ms]
+✓ agent API guard: trusted-only-without-files-or-conversations [4.50ms]
+✓ agent API guard: source-boundary-rejects-null-missing-and-nonstring [4.60ms]
+✓ agent API guard: delete-requires-exact-current-name [6.13ms]
+✓ agent API guard: unfinished-input-and-persisted-question-block-delete [7.35ms]
+✓ agent API guard: upload-rejects-traversal-empty-hidden-and-oversized-files [30.75ms]
+✓ agent API guard: source-and-tree-refuse-symlink-targets [7.14ms]
+✓ agent API guard: list-metadata-and-stale-sha-track-effective-defaults [6.64ms]
+✓ agent API guard: detail-and-defaults-carry-the-field-registry-the-editor-draws-from [6.87ms]
+✓ a draft round-trips unvalidated, and the list shows the newest change first [5.04ms]
+✓ a draft source over 64 KB is refused with 413, and a malformed draft body with 400 [5.15ms]
+✓ creating the agent archives its draft, and DELETE archives a draft too [8.59ms]
+✓ restoring under a new id reuses the agent's hidden conversation when no other agent owns it [7.65ms]
+✓ two archive entries of one id: the second restores beside the first only with newId [7.89ms]
+✓ the file list names the area of every entry [6.00ms]
+✓ deleted files are listed newest first with size and time, and restore brings one back to its place [7.17ms]
+✓ an agent's file archive lives outside .trash, so the archived-agent cleanup never sees it [6.05ms]
+
+test/unit/agent-control.test.ts:
+✓ agent guard: tool allowlist is exact with web disabled and enabled [4.50ms]
+✓ agent guard: new daily files are allowed but traversal and symlink escapes are blocked [3.82ms]
+✓ agent guard: source and lock files cannot be changed through direct paths or aliases [4.37ms]
+✓ agent guard: MEMORY writes enforce UTF-8 bytes including the exact cap [3.60ms]
+✓ agent guard: MEMORY edits measure the native multi-edit result not replacement size [3.08ms]
+✓ agent guard: only the live lock owner writes and shutdown never releases another owner [4.35ms]
+✓ agent guard: a waiting session acquires knowledge when the previous owner releases it [3.21ms]
+✓ warning RPC reports the definition captured by session_start, not a later save [3.53ms]
+✓ extension is inert for main, work, missing agent id and non-interactive agents [0.07ms]
+✓ definition behavior and MEMORY remain snapshotted while identity refreshes each turn [2.79ms]
+✓ an over-cap starting MEMORY emits a warning and omits the snapshot [2.40ms]
+✓ rules toggles select shipped gateway=false and installation=false sources [2.88ms]
+✓ rules toggles select shipped gateway=false and installation=true sources [2.61ms]
+✓ rules toggles select shipped gateway=true and installation=false sources [2.79ms]
+✓ rules toggles select shipped gateway=true and installation=true sources [2.46ms]
+✓ only allowlisted skill bodies are available and explicit disallowed skills are intercepted [3.35ms]
+✓ request rules use the shared provider request transformation [2.51ms]
+✓ failed reload leaves all tools denied rather than reusing an old definition [2.64ms]
+✓ concurrent MEMORY mutations cannot both reserve the same size budget [3.06ms]
+✓ dangling escape links fail closed and execution-time policies recheck paths [2.48ms]
+
+ 81 pass
+ 0 fail
+ 116 expect() calls
+Ran 81 tests across 4 files. [875.00ms]
+$ tsc --noEmit

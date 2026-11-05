@@ -9,6 +9,21 @@ import { GUARDS } from "./agent-control.guards.ts";
 
 for (const guard of GUARDS) test(`agent guard: ${guard.name}`, () => guard.run(control));
 
+test("warning RPC reports the definition captured by session_start, not a later save", async () => withAgent(control, async f => {
+	// Given the extension has loaded A; the endpoint now serves B.
+	const a = definition();
+	f.settings.definition = definition("thinking: high");
+	// When a turn refreshes identity, then the applied SHA still names the session snapshot.
+	await f.api.emit("before_agent_start", promptEvent());
+	expect(f.api.rpcHandlers.get("zgw.agent_warnings")?.()).toEqual({ warnings: [], appliedSha: a.sha });
+	await f.api.emit("session_shutdown");
+	await f.api.emit("session_start");
+	expect(f.api.rpcHandlers.get("zgw.agent_warnings")?.()).toEqual({ warnings: [], appliedSha: definition("thinking: high").sha });
+	f.settings.status = 404;
+	await expect(f.api.emit("session_start")).rejects.toThrow("agent_definition_http_404");
+	expect(f.api.rpcHandlers.get("zgw.agent_warnings")?.()).toEqual({ warnings: [], appliedSha: null });
+}));
+
 test("extension is inert for main, work, missing agent id and non-interactive agents", () => {
 	// Given/When: each excluded role shape loads the factory.
 	for (const [kind, context] of [

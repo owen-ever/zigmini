@@ -99,9 +99,12 @@ export class AgentApi {
 		const applied = this.store.eventsAfter(conv.id, this.store.lastSeq(conv.id, "session.rotated"))
 			.filter((event) => event.type === "agent.applied").at(-1)?.data;
 		const appliedSha = object(applied) && typeof applied.sha === "string" ? applied.sha : null;
+		const opened = this.hub.hasSession(conv.id) || applied !== undefined;
+		const stale = opened && appliedSha !== merged.sha;
 		return {
 			id, name: definition.fields.name, description: definition.fields.description, icon: definition.fields.icon ?? null,
-			convId: conv.id, definitionSha: merged.sha, stale: appliedSha !== null && appliedSha !== merged.sha,
+			convId: conv.id, definitionSha: merged.sha, appliedSha, stale,
+			...(opened && appliedSha === null ? { staleReason: "unknown" } : {}),
 		};
 	}
 

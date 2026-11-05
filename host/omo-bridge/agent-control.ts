@@ -124,8 +124,9 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	let memoryCall: string | undefined;
 	let ui: Context["ui"] | undefined;
 	let startupWarnings: { code: string; message: string }[] = [];
+	let appliedSha: string | null = null;
 	// session_start precedes the gateway's open_session attachment. Read this snapshot after binding the owner.
-	pi.rpc.handle("zgw.agent_warnings", () => ({ warnings: startupWarnings }));
+	pi.rpc.handle("zgw.agent_warnings", () => ({ warnings: startupWarnings, appliedSha }));
 	const warn = (code: string) => {
 		const data = { agentId: id, code };
 		const message = code === "memory_over_cap" ? `MEMORY.md가 크기 상한을 넘어 이번 세션에서 생략되었습니다. ${MEMORY_CAP_MESSAGE}` : `에이전트 요청이 제한되었습니다: ${code}`;
@@ -151,6 +152,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	} });
 	pi.on("session_start", async (_event, ctx) => {
 		ready = false;
+		appliedSha = null;
 		startupWarnings = [];
 		ui = ctx.ui;
 		pi.setActiveTools([]);
@@ -199,6 +201,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		prompt = sections.join("\n\n");
 		if (!claimLock(root, sessionId)) warn("knowledge_locked");
 		ready = true;
+		appliedSha = typeof definition.sha === "string" ? definition.sha : null;
 		pi.setActiveTools(tools);
 	});
 	pi.on("session_shutdown", () => { if (root && sessionId) claimLock(root, sessionId, true); ready = false; });

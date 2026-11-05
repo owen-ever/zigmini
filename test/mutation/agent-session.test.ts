@@ -1,7 +1,13 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
 import { enumerateMutants, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, type MutantResult } from "../fixtures/mutation.ts";
-import { MUTATION_REGIONS } from "../unit/agent-session.guards.ts";
+import { MUTATION_REGIONS as GUARD_REGIONS } from "../unit/agent-session.guards.ts";
+
+const MUTATION_REGIONS = [
+	...GUARD_REGIONS,
+	{ file: "src/hub.ts", anchor: "const resumed = existsSync(sessionPath);", lines: 1 },
+	{ file: "src/hub.ts", anchor: "hasSession(conv: string)", lines: 3 },
+];
 
 test("agent session guards kill a fresh seeded sample", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

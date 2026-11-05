@@ -24,6 +24,7 @@ export async function load(src: string): Promise<Modules> {
 
 export const BASE = "---\nname: Interviewer\ndescription: Practice\n---\nRole\n";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/agent/api.ts", anchor: "private summary(" },
 	{ file: "src/agent/api.ts", anchor: 'if (!trusted) return Response.json', lines: 1 },
 	{ file: "src/agent/api.ts", anchor: 'if (!object(value) || typeof value.source', lines: 1 },
 	{ file: "src/agent/api.ts", anchor: 'if (!object(body) || body.name', lines: 1 },
@@ -90,6 +91,26 @@ export function secondArchive(root: string, id: string, name: string): string {
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "stale-four-branches-respect-the-last-rotation-and-return-applied-sha", async run(m) {
+		await fixture(m, async ({ api, files, hub, store }) => {
+			// Given a fresh conversation, or an applied matching, changed or unknown definition.
+			for (const state of ["fresh", "same", "changed", "unknown"] as const) {
+				const id = files.create(BASE);
+				const conv = hub.createConversation("Interviewer", id);
+				const get = async (): Promise<{ definitionSha: string; appliedSha: string | null; stale: boolean; staleReason?: string }> =>
+					(await api.handle(request(`/${id}`), true)).json();
+				const sha = (await get()).definitionSha;
+				if (state !== "fresh") store.appendEvent(conv.id, "agent.applied", { sha: state === "unknown" ? null : sha });
+				if (state === "changed") files.save(id, BASE + "\nCHANGED");
+				// When the API projects the applied state, then each branch is distinct.
+				const actual = await get();
+				deepStrictEqual([actual.stale, actual.appliedSha], [state === "changed" || state === "unknown", state === "same" || state === "changed" ? sha : null]);
+				strictEqual(actual.staleReason, state === "unknown" ? "unknown" : undefined);
+				store.appendEvent(conv.id, "session.rotated", {});
+				deepStrictEqual([(await get()).stale, (await get()).appliedSha], [false, null]);
+			}
+		});
+	} },
 	{ name: "restore-conflict-never-overwrites-the-live-agent", async run(m) {
 		await fixture(m, async ({ api, files, hub, store }) => {
 			// Given a restored agent and a second archive entry with the same id.
@@ -390,7 +411,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await api.handle(request("/defaults", "PUT", { source: "---\nnotify: true\n---\n" }), true);
 			const rows: { stale: boolean; definitionSha: string }[] = await (await api.handle(request(), true)).json();
 			strictEqual(rows[0]?.stale, true);
-			deepStrictEqual(Object.keys(rows[0] ?? {}).sort(), ["convId", "definitionSha", "description", "icon", "id", "name", "stale"]);
+			deepStrictEqual(Object.keys(rows[0] ?? {}).sort(), ["appliedSha", "convId", "definitionSha", "description", "icon", "id", "name", "stale"]);
 		});
 	} },
 	{ name: "detail-and-defaults-carry-the-field-registry-the-editor-draws-from", async run(m) {
