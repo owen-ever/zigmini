@@ -1,0 +1,85 @@
+# todo 1 before (unchanged src, new tests only)
+# command: env -i ... bun test test/unit/agent-files.test.ts test/unit/agent-definition.test.ts -t schema
+# exit 1
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-definition.test.ts:
+ 7 | 
+ 8 | test("the registry marks only the schema row hidden, and the metadata sends the mark", () => {
+ 9 | 	// Given the field registry; when the API builds its metadata rows.
+10 | 	const rows = fields.registryMetadata();
+11 | 	// Then the schema row alone is hidden from the editor, and every other row says so explicitly.
+12 | 	expect(rows.filter((row) => row.hidden).map((row) => row.name)).toEqual(["schema"]);
+                                                                      ^
+error: expect(received).toEqual(expected)
+
+- [
+-   "schema",
+- ]
++ []
+
+- Expected  - 3
++ Received  + 1
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-definition.test.ts:12:66)
+(fail) the registry marks only the schema row hidden, and the metadata sends the mark [2.11ms]
+(pass) rejects malformed documents, unsupported schemas and invalid registered types [2.51ms]
+(pass) schema hook keeps source unchanged and supports CRLF frontmatter [0.37ms]
+
+test/unit/agent-files.test.ts:
+30 | 	{ name: "missing-schema-is-written-as-1", run(m) {
+31 | 		fixture(m, (store) => {
+32 | 			// Given a definition without a schema; when it is created and saved again.
+33 | 			const id = store.create(BASE);
+34 | 			// Then the file on disk starts with schema 1 and the rest stays byte for byte.
+35 | 			strictEqual(readFileSync(join(store.root, id, "agent.md"), "utf8"), SAVED);
+        ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ '---\nname: Interviewer\ndescription: Practice\nfuture: { keep: true }\n---\nRole\n'
+- '---\n' +
+-   'schema: 1\n' +
+-   'name: Interviewer\n' +
+-   'description: Practice\n' +
+-   'future: { keep: true }\n' +
+-   '---\n' +
+-   'Role\n'
+
+      at innerFail (node:assert:50:32)
+      at strictEqual (node:assert:181:14)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-files.guards.ts:35:4)
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-files.guards.ts:23:3)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-files.guards.ts:31:3)
+(fail) agent files guard: missing-schema-is-written-as-1 [17.95ms]
+26 | 	fixture(files, (store) => {
+27 | 		// Given definitions without a schema, in block and flow style.
+28 | 		const id = store.create(BASE);
+29 | 		const flow = store.create("---\n{ name: Flow, description: Map }\n---\nBody\n");
+30 | 		// Then both files carry schema 1 and keep every other field and the body.
+31 | 		expect(store.read(id).source).toBe(SAVED);
+                                     ^
+error: expect(received).toBe(expected)
+
+  "---
+- schema: 1
+  name: Interviewer
+  description: Practice
+  future: { keep: true }
+  ---
+  Role
+  "
+
+- Expected  - 1
++ Received  + 0
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-files.test.ts:31:33)
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-files.guards.ts:23:3)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-files.test.ts:26:2)
+(fail) a save without a schema is recorded as schema 1, and other versions are still refused [4.20ms]
+
+ 2 pass
+ 36 filtered out
+ 3 fail
+ 19 expect() calls
+Ran 5 tests across 2 files. [59.00ms]

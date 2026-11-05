@@ -1,0 +1,71 @@
+CONFIRMED: inherited-session contract failures reproduce on base 15cabaaa.
+Cleanup: completed detached baseline checkout moved to macOS Trash; git worktree prune exited 0. No product file changed.
+Source branch: d2c14363.
+Base command (integration worktree heavy-slot wrapper, then detached checkout):
+cd "~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int" && env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- sh -c 'cd /tmp/zgw-agent-ux-base-15cabaaa-verify; result=0; bun test ./test/contract/agent-compaction.contract.test.ts ./test/contract/agent-maintenance.contract.test.ts ./test/contract/agent-request-rules.contract.test.ts ./test/contract/agent-rules.contract.test.ts ./test/contract/cold-session-controls.contract.test.ts ./test/contract/compaction-deadlock.contract.test.ts ./test/contract/compaction-policy.contract.test.ts ./test/contract/compaction-recovery.contract.test.ts ./test/contract/continuity-ownership.contract.test.ts ./test/contract/decision-routing.contract.test.ts ./test/contract/diagrams.contract.test.ts ./test/contract/engine-rpc-auth.contract.test.ts ./test/contract/generation-handoff.contract.test.ts ./test/contract/harness-cleanup.contract.test.ts ./test/contract/harness-isolation.contract.test.ts ./test/contract/housekeeping.contract.test.ts ./test/contract/main-question-nonblocking.contract.test.ts ./test/contract/main-rotation.contract.test.ts ./test/contract/maintenance-native.contract.test.ts ./test/contract/mcp-isolation.contract.test.ts ./test/contract/message-references.contract.test.ts ./test/contract/model-thinking.contract.test.ts ./test/contract/notification-activation-native.contract.test.ts ./test/contract/omo-plugin.contract.test.ts ./test/contract/provider-accounts.contract.test.ts ./test/contract/reopened-question.contract.test.ts ./test/contract/required-question-restart.contract.test.ts ./test/contract/required-question.contract.test.ts ./test/contract/security-baseline.contract.test.ts ./test/contract/security-check.contract.test.ts ./test/contract/security-import.contract.test.ts ./test/contract/senpi-rpc.contract.test.ts ./test/contract/session-continuity.contract.test.ts ./test/contract/session-controls.contract.test.ts ./test/contract/session-reload.contract.test.ts ./test/contract/startup-generations.contract.test.ts ./test/contract/turn-stats-live-boundary.contract.test.ts ./test/contract/turn-stats.contract.test.ts ./test/contract/work-question-handoff.contract.test.ts ./test/contract/work-question-release-native.contract.test.ts; c=$?; printf "BASE_SHARED_EXIT=%s\n" "$c"; test "$c" = 0 || result=1; bun test ./test/contract/reopened-rotation.contract.test.ts; c=$?; printf "BASE_ALONE test/contract/reopened-rotation.contract.test.ts EXIT=%s\n" "$c"; test "$c" = 0 || result=1; bun test ./test/contract/update-restart-continuity.contract.test.ts; c=$?; printf "BASE_ALONE test/contract/update-restart-continuity.contract.test.ts EXIT=%s\n" "$c"; test "$c" = 0 || result=1; bun test ./test/contract/work-routing.contract.test.ts; c=$?; printf "BASE_ALONE test/contract/work-routing.contract.test.ts EXIT=%s\n" "$c"; test "$c" = 0 || result=1; exit "$result"'
+Overall base exit: 1. Shared: 6 pass, 70 fail across the exact 40 existing failed shared files. Each of three timing-sensitive contract files ran alone: 2 fail, 2 fail, 1 fail. Total base: 6 pass, 75 fail.
+All 43 existing failed files reproduced failures on base. Their common engine bootstrap/precondition failure is pre-existing under the inherited environment.
+test/contract/agent-session-resume.contract.test.ts has no base version; its inherited bootstrap failure matches the common harness error, and its clean real-engine execution passed. No product regression established.
+Separate clean candidate contracts: 216 pass, 1 skip, 0 fail, exit=0.
+Per-file base failure counts:
+test/contract/agent-compaction.contract.test.ts: baseFailures=9; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/agent-maintenance.contract.test.ts: baseFailures=1; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/agent-request-rules.contract.test.ts: baseFailures=3; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/agent-rules.contract.test.ts: baseFailures=1; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/cold-session-controls.contract.test.ts: baseFailures=1; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/compaction-deadlock.contract.test.ts: baseFailures=2; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/compaction-policy.contract.test.ts: baseFailures=5; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/compaction-recovery.contract.test.ts: baseFailures=1; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/continuity-ownership.contract.test.ts: baseFailures=1; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/decision-routing.contract.test.ts: baseFailures=1; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/diagrams.contract.test.ts: baseFailures=2; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/engine-rpc-auth.contract.test.ts: baseFailures=2; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/generation-handoff.contract.test.ts: baseFailures=1; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/harness-cleanup.contract.test.ts: baseFailures=3; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/harness-isolation.contract.test.ts: baseFailures=1; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/housekeeping.contract.test.ts: baseFailures=2; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/main-question-nonblocking.contract.test.ts: baseFailures=2; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/main-rotation.contract.test.ts: baseFailures=4; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/maintenance-native.contract.test.ts: baseFailures=1; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/mcp-isolation.contract.test.ts: baseFailures=1; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/message-references.contract.test.ts: baseFailures=1; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/model-thinking.contract.test.ts: baseFailures=2; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/notification-activation-native.contract.test.ts: baseFailures=1; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/omo-plugin.contract.test.ts: baseFailures=1; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/provider-accounts.contract.test.ts: baseFailures=5; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/reopened-question.contract.test.ts: baseFailures=1; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/required-question-restart.contract.test.ts: baseFailures=1; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/required-question.contract.test.ts: baseFailures=1; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/security-baseline.contract.test.ts: baseFailures=1; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/security-check.contract.test.ts: baseFailures=1; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/security-import.contract.test.ts: baseFailures=1; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/senpi-rpc.contract.test.ts: baseFailures=1; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/session-continuity.contract.test.ts: baseFailures=1; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/session-controls.contract.test.ts: baseFailures=1; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/session-reload.contract.test.ts: baseFailures=1; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/startup-generations.contract.test.ts: baseFailures=1; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/turn-stats-live-boundary.contract.test.ts: baseFailures=1; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/turn-stats.contract.test.ts: baseFailures=2; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/work-question-handoff.contract.test.ts: baseFailures=1; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/work-question-release-native.contract.test.ts: baseFailures=1; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/reopened-rotation.contract.test.ts: baseFailures=2; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/update-restart-continuity.contract.test.ts: baseFailures=2; classification=pre-existing inherited-environment/bootstrap failure
+test/contract/work-routing.contract.test.ts: baseFailures=1; classification=pre-existing inherited-environment/bootstrap failure
+The original decision timing failure is recorded separately with six standalone durations in test-all.txt and decision-reconcile-comparison.txt.
+Baseline summary output:
+ 6 pass
+ 70 fail
+Ran 76 tests across 40 files. [116.50s]
+BASE_SHARED_EXIT=1
+ 0 pass
+ 2 fail
+Ran 2 tests across 1 file. [2.67s]
+BASE_ALONE test/contract/reopened-rotation.contract.test.ts EXIT=1
+ 0 pass
+ 2 fail
+Ran 2 tests across 1 file. [2.78s]
+BASE_ALONE test/contract/update-restart-continuity.contract.test.ts EXIT=1
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [1345.00ms]
+BASE_ALONE test/contract/work-routing.contract.test.ts EXIT=1

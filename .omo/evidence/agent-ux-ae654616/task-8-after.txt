@@ -1,0 +1,17 @@
+# agent-ux todo 8 - tests after the fix
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/agent-web.test.ts (run in the worktree)
+# also run green: bunx tsc --noEmit -p . ; bun test test/unit/settings-i18n-web.test.ts test/unit/web-i18n-c.test.ts test/unit/ui-language.test.ts test/unit/chat-labels-web.test.ts test/unit/profile-web.test.ts test/unit/tooltip-web.test.ts test/unit/package-shape.test.ts
+
+[exit 0]
+(pass) agent web guard: sidebar-lists-one-conversation-per-agent [0.02ms]
+(pass) agent web guard: shown-conversation-opens-main-for-a-hidden-conversation [0.03ms]
+(pass) agent web guard: emit-scalar-quotes-what-yaml-would-read-as-another-type-or-structure [0.03ms]
+(pass) agent web guard: trash-rows-carry-the-agent-id-and-deletion-time-from-the-entry-name [0.06ms]
+(pass) agent web guard: error-lines-name-the-field-and-fall-back-to-the-code-or-the-status [0.04ms]
+(pass) agent web guard: agent-command-lists-keep-allowlisted-skills-and-every-other-source [0.08ms]
+(pass) agent web guard: parse-yaml-reads-the-frontmatter-subset-and-refuses-what-it-does-not-know [0.28ms]
+
+ 36 pass
+ 0 fail
+ 174 expect() calls
+Ran 36 tests across 1 file. [38.00ms]

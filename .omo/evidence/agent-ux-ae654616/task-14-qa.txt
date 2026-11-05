@@ -1,0 +1,60 @@
+# agent-ux-ae654616 todo 14 - screen QA (feat(web): upload zone with drag and drop and progress)
+
+Surface: isolated gateway from test/fixtures/inbox-server.ts (temp home under $TMPDIR, free ports, fake model), web UI opened at http://127.0.0.1:<free port> in the Aside browser through `aside repl` (browser order 1), one tab per step, closed after each step.
+Driver: scratch script /tmp/zgw-agent-ux-w3b-qa/qa.ts (not committed; same step/CHECK/SHOT pattern as test/fixtures/agent-web-qa.ts), run as `env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 840 bun /tmp/zgw-agent-ux-w3b-qa/qa.ts 14 .omo/evidence/agent-ux-ae654616` from the worktree.
+Theme: dark - the web app has one theme (web/style.css :root only, no prefers-color-scheme). Viewports: desktop 1440x900 and mobile 390x844. Languages: Korean steps plus one English step (PUT /api/settings/language on the isolated gateway).
+Also covered: files dropped at once go out one XMLHttpRequest at a time (spy: a request completes before the next send), the hidden input's change event takes the same path as a drop, a refusal answered by the gateway (the request pointed at an unknown agent id by the spy) keeps its row failed with the reason and 다시 시도 which then succeeds, and the gateway's file tree holds every accepted file and not the oversized one.
+Adversarial classes: malformed input (an empty-name and an oversized file fail in their rows before any request) - covered; stale state (a refusal, then retry) - covered; repeated interruptions / cancel-resume - n/a (an upload has no cancel control; the queue is per editor and dropped when it closes); prompt injection - n/a (no model request in this screen); dirty worktree / hung commands / flaky tests / misleading success output - n/a for a screen-only change (the run is bounded by perl alarm and the gateway is stopped by the fixture).
+~/.zigmini: no new file outside heavy-slots/, data/ and logs/ before vs after the run (find -newer marker: only the heavy-slots directory entry itself, whose mtime the slot claim changes).
+Result: PASS - 3 steps, 33 checks, 8 captures (2026-11-05T06:42:09.490Z).
+
+## Captures (PNG files stay on disk, git-ignored)
+- task-14-desktop-1440-zone.png: desktop 1440x900, Korean: the editor's 지식 파일 section with the new zone - dashed box, 파일을 여기에 끌어다 놓거나 + the 파일 고르기 .text-btn, no native file control
+- task-14-desktop-1440-zone-dragging.png: desktop, Korean: files dragged over the zone (synthetic dragenter) - the accent outline on the hover background
+- task-14-desktop-1440-drop-done.png: desktop, Korean: three files dropped at once - three rows, each with name, size, a full green bar and ✓ 완료; the file list below shows them under source/ and the status line names them
+- task-14-desktop-1440-too-large.png: desktop, Korean: a 10MB+1 file and a small file dropped together - the oversized row reads ✕ 실패: 파일이 너무 큽니다 (최대 10MB) with no 다시 시도 and no request; the small file is done
+- task-14-desktop-1440-refused-retry.png: desktop, Korean: a gateway refusal (unknown agent id) - the row reads ✕ 실패: 에이전트를 찾지 못했습니다 with a 다시 시도 button (the retry then completes)
+- task-14-desktop-1440-en.png: desktop, English: Drop files here, or / Choose files; rows Done and Failed: File is too large (max 10MB)
+- task-14-mobile-390-zone.png: mobile 390x844, Korean: the drag hint is hidden and one 44px-tall 파일 고르기 button spans the zone; no horizontal overflow
+- task-14-mobile-390-drop-done.png: mobile, Korean: a dropped file's row done inside the viewport
+
+## CHECK results
+
+### t14-desktop-1440-ko (ok=true, 4398 ms)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to Korean
+- [PASS] the upload zone is a dashed box with the styled 파일 고르기 button, a hidden multiple file input and the drop hint; no native file control is visible - {"shown":true,"dashed":"dashed","inputHidden":true,"inputMultiple":true,"inputType":"file","nativeVisible":false,"pickTag":"BUTTON","pickClass":"text-btn pe-upload-pick","pickText":"파일 고르기","pickTip":"여러 파일을 한 번에 고를 수 있습니다. 파일 하나는 10MB까지입니다.","hint":"파일을 여기에 끌어다 놓거나","hintShown":true,"rowsHidden":true,"oldInput":null}
+- [PASS] the button carries the size limit as its tooltip - "여러 파일을 한 번에 고를 수 있습니다. 파일 하나는 10MB까지입니다."
+- [PASS] the 파일 고르기 button takes keyboard focus
+- [PASS] dragging files over the zone highlights it (dragenter) and leaving clears it
+- [PASS] the dragging state uses the accent outline - {"cls":"pe-upload-zone dragging","border":"rgb(88, 101, 242)","bg":"rgb(53, 55, 60)"}
+- [PASS] XHR spy installed in this tab
+- [PASS] the synthetic drop carried three files
+- [PASS] three rows, each done with its size and a full bar - [{"name":"resume.pdf","size":"2.9KB","status":"done","state":"완료","bar":"100","retry":false},{"name":"notes.md","size":"120B","status":"done","state":"완료","bar":"100","retry":false},{"name":"data.csv","size":"2.0KB","status":"done","state":"완료","bar":"100","retry":false}]
+- [PASS] one POST per file to source/, never more than one in flight - {"opens":[{"method":"POST","url":"/api/agents/37b2b974/source"},{"method":"POST","url":"/api/agents/37b2b974/source"},{"method":"POST","url":"/api/agents/37b2b974/source"}],"maxInFlight":1}
+- [PASS] the knowledge file list lists the three uploaded files under source/ - ["MEMORY.md","notes/","daily/","outputs/","source/","data.csv","notes.md","resume.pdf"]
+- [PASS] the status line reports the uploads - {"text":"source/resume.pdf 올림 (2.9KB) · source/notes.md 올림 (120B) · source/data.csv 올림 (2.0KB)","cls":"agents-status ok"}
+- [PASS] the oversized file fails with the limit in its row and offers no retry; the small file is done - {"huge":{"name":"huge.bin","size":"10MB","status":"failed","state":"실패: 파일이 너무 큽니다 (최대 10MB)","bar":"0","retry":false},"small":{"name":"small.txt","size":"10B","status":"done","state":"완료","bar":"100","retry":false}}
+- [PASS] the oversized file was never sent (one request for the small file only) - {"before":3,"after":4}
+- [PASS] the file list has the small file and not the oversized one
+- [PASS] a gateway refusal shows the reason in the row with 다시 시도 - {"name":"retry-me.txt","size":"40B","status":"failed","state":"실패: 에이전트를 찾지 못했습니다","bar":"0","retry":true}
+- [PASS] 다시 시도 sends the file again and the row completes - {"name":"retry-me.txt","size":"40B","status":"done","state":"완료","bar":"100","retry":false}
+- [PASS] the retried file is in the knowledge list
+- [PASS] a file chosen through the hidden input uploads the same way
+- [PASS] the gateway holds every accepted file under source/ - ["source","source/retry-me.txt","source/resume.pdf","source/data.csv","source/small.txt","source/notes.md","source/picked.txt","MEMORY.md","notes","notes/daily","outputs"]
+
+### t14-desktop-1440-en (ok=true, 1647 ms)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to English
+- [PASS] English hint, button and tooltip - {"hint":"Drop files here, or","pick":"Choose files","tip":"Several files at once. Each file may be up to 10MB."}
+- [PASS] English state words: Done and the failure reason with the limit - [{"name":"brief.txt","size":"64B","status":"done","state":"Done","bar":"100","retry":false},{"name":"too-big.bin","size":"10MB","status":"failed","state":"Failed: File is too large (max 10MB)","bar":"0","retry":false}]
+- [PASS] ui language switched back to Korean
+
+### t14-mobile-390-ko (ok=true, 1706 ms)
+- [PASS] viewport - {"requested":[390,844],"viewport":"set","size":[390,844]}
+- [PASS] ui language set to Korean
+- [PASS] sidebar hidden on the phone width
+- [PASS] the phone hides the drag hint and shows one big 파일 고르기 button (44px tall, nearly the zone's width) - {"hintShown":false,"pickWidth":332,"pickHeight":44,"zoneWidth":358,"viewport":390}
+- [PASS] no horizontal overflow
+- [PASS] the phone upload completes with its row - [{"name":"phone.txt","size":"12B","status":"done","state":"완료","bar":"100","retry":false}]
+- [PASS] the row fits the phone width - {"right":361,"viewport":390}

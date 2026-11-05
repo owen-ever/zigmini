@@ -1,0 +1,302 @@
+{
+  "task": "agent-ux-ae654616 todo 16 screen QA",
+  "engine": "Aside CLI repl (browser order 1)",
+  "theme": "dark (the web app's only theme)",
+  "widths": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "pass": true,
+  "steps": [
+    {
+      "name": "t16-desktop-1440-ko",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "삭제 (trash glyph + word, text-btn danger) on every source/ and outputs/ file; none on MEMORY.md, notes/ or folders",
+          "pass": true,
+          "detail": [
+            {
+              "path": "source/a.txt",
+              "del": {
+                "cls": "text-btn danger pe-file-delete",
+                "text": "삭제",
+                "svg": true,
+                "label": "a.txt 삭제"
+              }
+            },
+            {
+              "path": "source/b.txt",
+              "del": {
+                "cls": "text-btn danger pe-file-delete",
+                "text": "삭제",
+                "svg": true,
+                "label": "b.txt 삭제"
+              }
+            },
+            {
+              "path": "outputs/summary.md",
+              "del": {
+                "cls": "text-btn danger pe-file-delete",
+                "text": "삭제",
+                "svg": true,
+                "label": "summary.md 삭제"
+              }
+            },
+            {
+              "path": "MEMORY.md",
+              "del": null
+            },
+            {
+              "path": "notes/daily",
+              "del": null
+            },
+            {
+              "path": "notes/daily/2026-11-05.md",
+              "del": null
+            }
+          ]
+        },
+        {
+          "name": "no replace control anywhere in the editor",
+          "pass": true
+        },
+        {
+          "name": "the archive disclosure starts closed and empty: 삭제한 파일 (0)",
+          "pass": true
+        },
+        {
+          "name": "the confirmation opens under that row with the 30-day archive sentence, 삭제 and 취소, focus on 취소",
+          "pass": true,
+          "detail": {
+            "text": "삭제한 파일은 30일 동안 '삭제한 파일'에서 되살릴 수 있습니다. 그 뒤에는 설정의 '정리'에서 휴지통으로 옮길 수 있습니다.",
+            "buttons": [
+              "삭제",
+              "취소"
+            ],
+            "underRow": "source/a.txt",
+            "focused": "keep-file",
+            "expanded": "true"
+          }
+        },
+        {
+          "name": "취소 closes the confirmation and keeps the file",
+          "pass": true
+        },
+        {
+          "name": "삭제 moves the file out of the list, says how to get it back, and the disclosure counts it",
+          "pass": true,
+          "detail": {
+            "text": "a.txt을(를) 삭제했습니다. 30일 안에 '삭제한 파일'에서 되살릴 수 있습니다.",
+            "cls": "agents-status ok"
+          }
+        },
+        {
+          "name": "the gateway archived it (one entry, path source/a.txt)",
+          "pass": true,
+          "detail": [
+            {
+              "entry": "2026-11-05T06:59:48.879Z-source%2Fa.txt",
+              "path": "source/a.txt",
+              "size": 10,
+              "deletedAt": "2026-11-05T06:59:48.879Z"
+            }
+          ]
+        },
+        {
+          "name": "the open disclosure lists the deleted file with its time and 되살리기, and explains the 30 days and Cleanup",
+          "pass": true,
+          "detail": {
+            "path": "source/a.txt",
+            "when": "10B · 삭제 2026. 11. 5. 오후 3:59:48",
+            "restore": "되살리기",
+            "note": "삭제한 파일은 30일 동안 여기에 남습니다. 그 뒤에는 설정의 '정리'에 휴지통으로 옮길 후보로 보입니다."
+          }
+        },
+        {
+          "name": "되살리기 brings the file back and empties the disclosure",
+          "pass": true,
+          "detail": {
+            "text": "source/a.txt을(를) 되살렸습니다.",
+            "cls": "agents-status ok"
+          }
+        },
+        {
+          "name": "an outputs/ file can be deleted the same way",
+          "pass": true
+        },
+        {
+          "name": "restoring a file whose name is taken again brings it back under a new name and says so",
+          "pass": true,
+          "detail": {
+            "text": "source/b (2).txt을(를) 되살렸습니다.",
+            "cls": "agents-status ok"
+          }
+        },
+        {
+          "name": "after the restores source/ has a.txt, b.txt and b (2).txt and outputs/ has summary.md again",
+          "pass": true,
+          "detail": [
+            "source/a.txt",
+            "source/b (2).txt",
+            "source/b.txt"
+          ]
+        },
+        {
+          "name": "a gateway refusal says 이 파일은 삭제할 수 없습니다 and the file stays listed",
+          "pass": true,
+          "detail": {
+            "text": "이 파일은 삭제할 수 없습니다",
+            "cls": "agents-status error"
+          }
+        }
+      ],
+      "shots": [
+        "task-16-desktop-1440-confirm.png",
+        "task-16-desktop-1440-deleted.png",
+        "task-16-desktop-1440-trash-open.png",
+        "task-16-desktop-1440-restored.png",
+        "task-16-desktop-1440-delete-refused.png"
+      ],
+      "error": null,
+      "ms": 7276
+    },
+    {
+      "name": "t16-desktop-1440-en",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to English",
+          "pass": true
+        },
+        {
+          "name": "English delete button and archive label",
+          "pass": true
+        },
+        {
+          "name": "English confirmation sentence",
+          "pass": true
+        },
+        {
+          "name": "English deleted line",
+          "pass": true,
+          "detail": {
+            "text": "a.txt was deleted. Restore it from Deleted files within 30 days.",
+            "cls": "agents-status ok"
+          }
+        },
+        {
+          "name": "English restore line",
+          "pass": true,
+          "detail": {
+            "text": "source/a.txt was restored.",
+            "cls": "agents-status ok"
+          }
+        },
+        {
+          "name": "ui language switched back to Korean",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "task-16-desktop-1440-en-confirm.png"
+      ],
+      "error": null,
+      "ms": 2790
+    },
+    {
+      "name": "t16-mobile-390-ko",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844
+            ],
+            "viewport": "set",
+            "size": [
+              390,
+              844
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "phone: the 삭제 button is 44px tall and inside the width",
+          "pass": true,
+          "detail": {
+            "height": 44,
+            "right": 366,
+            "viewport": 390
+          }
+        },
+        {
+          "name": "phone: the confirmation fits the width",
+          "pass": true,
+          "detail": {
+            "right": 374,
+            "viewport": 390,
+            "overflow": false
+          }
+        },
+        {
+          "name": "phone: delete and restore round trip",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "task-16-mobile-390-confirm.png",
+        "task-16-mobile-390-trash-open.png"
+      ],
+      "error": null,
+      "ms": 2698
+    }
+  ],
+  "at": "2026-11-05T06:59:58.367Z"
+}

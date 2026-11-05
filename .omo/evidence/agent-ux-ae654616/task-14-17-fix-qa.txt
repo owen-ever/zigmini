@@ -1,0 +1,83 @@
+# agent-ux-ae654616 todos 14-17 review fix (gate review B1, B2) - screen QA of the upload flows on the per-agent queue runner
+
+Purpose: the review fix restructures the upload runner (web/app.js: one queue per agent in agentView.uploads, one runner per agent in agentView.uploading, uploadQueue/setUploadQueue), so the todo 14 and todo 18 Aside scenarios were run again on the fixed code. The committed task-14-* and task-18-* evidence stays as recorded at those todos; these runs wrote into a scratch folder and only their reports are copied here (task-14-17-fix-qa-t14.json, task-14-17-fix-qa-t18.json; PNGs not kept).
+Surface: isolated gateway from test/fixtures/inbox-server.ts (temp home under $TMPDIR, free ports, fake model), web UI in the Aside browser through `aside repl` (browser order 1), one tab per step, closed after each step; no tab on 127.0.0.1:8700 touched. Driver: scratch /tmp/zgw-agent-ux-w3b-qa/qa.ts, run as `env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 840 bun /tmp/zgw-agent-ux-w3b-qa/qa.ts <14|18> <scratch dir>` from the worktree. Viewports 1440x900 and 390x844, dark (the only theme), Korean plus one English step each.
+The cross-agent case itself (B1: a file picked for agent B while agent A's upload is in flight) is fixed in the deterministic unit test (test/unit/agent-web.test.ts "agent-ux todos 14-17 fix (gate review B1)"), which runs the real uploadAgentSources/runAgentUploads/showAgentView over a held transport with the request order asserted; it is not repeated in the browser.
+
+todo 18 scenario (2026-11-05T10:42:48.554Z): PASS - 3 steps, 21 checks, 7 captures. Create screen queue, refused create keeping the queue, uploads after the create request in the new editor with one failed row and 다시 시도, English and mobile - all as at the todo 18 run.
+todo 14 scenario (2026-11-05T10:44:26.667Z): 3 steps, 33 checks, 32 pass, 1 miss. Zone, drag state, three-file drop with one request in flight at a time, the oversized file never sent, refusal with 다시 시도, the hidden input path, the gateway's source/ tree, English and mobile all pass on the new runner. The one miss is a stale check of the todo 14 driver, not a product change: "the status line reports the uploads" expects the todo 14 sentence with the file names, while todo 15 (bug 285, 5307009a) replaced the several-files line with "3개 파일을 올렸습니다. 에이전트가 바로 씁니다(새 세션 필요 없음)." (the line the run observed; the todo 15 QA covers that wording).
+Driver repairs for these runs (no product change): the todo 14 scenario's file-list selector matched the upload rows' .pe-file-name elements since todo 15 moved the zone inside #pe-files - it now reads the list rows only (.pe-file .pe-file-name), which also makes its "wait for the list" wait for the list.
+Environment note: both runs ended with the fixture's stop() reporting "owned process <pid> descendant drain did not complete within 30000ms" (test/contract/harness.ts:95) after the QA result was written; no gateway, bridge, model or browser process of these runs was left behind (ps checked after the runs). The earlier todo 18 runs of this session stopped cleanly; the message is reported to the orchestrator, not treated as a product finding.
+~/.zigmini: no new file outside heavy-slots/, data/ and logs/ before vs after the runs (find -newer marker: only the heavy-slots directory entry).
+
+## CHECK results
+
+## todo 18
+
+### t18-desktop-1440-ko (ok=true, 5721 ms)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to Korean
+- [PASS] network spy installed in this tab
+- [PASS] the create screen has its own 올린 자료 zone with the after-creation note and no native file control - {"title":"올린 자료","note":"여기서 고른 파일은 에이전트를 만든 뒤 바로 올립니다. 임시 저장에는 파일 이름만 남습니다.","pick":"파일 고르기","nativeVisible":false}
+- [PASS] three dropped files wait as queued rows reading 만들기 뒤 올립니다 and nothing was sent - [{"name":"resume.pdf","status":"queued","state":"만들기 뒤 올립니다","retry":false},{"name":"notes.md","status":"queued","state":"만들기 뒤 올립니다","retry":false},{"name":"data.csv","status":"queued","state":"만들기 뒤 올립니다","retry":false}]
+- [PASS] the draft keeps only the files' names and sizes - {"id":"b2ql08agupm3","name":"면접관","source":"---\nname: 면접관\ndescription: 모의 면접 진행\n---\n","kind":"new","files":[{"name":"resume.pdf","size":3000},{"name":"notes.md","size":120},{"name":"data.csv","size":2048}],"updatedAt":"2026-11-05T10:42:42.981Z"}
+- [PASS] a 400 create keeps the three queued rows, sends no upload and stays on the create screen - {"status":{"text":"이름 값이 올바르지 않습니다.","cls":"agents-status error"},"rows":[{"name":"resume.pdf","status":"queued","state":"만들기 뒤 올립니다","retry":false},{"name":"notes.md","status":"queued","state":"만들기 뒤 올립니다","retry":false},{"name":"data.csv","status":"queued","state":"만들기 뒤 올립니다","retry":false}]}
+- [PASS] after the POST the dialog shows the new agent's editor with the three rows: two done, the broken one failed with 다시 시도 - [{"name":"resume.pdf","size":"2.9KB","status":"failed","state":"실패: 에이전트를 찾지 못했습니다","bar":"0","retry":true},{"name":"notes.md","size":"120B","status":"done","state":"완료","bar":"100","retry":false},{"name":"data.csv","size":"2.0KB","status":"done","state":"완료","bar":"100","retry":false}]
+- [PASS] every upload request came after the successful create request (zero before it), to the new agent's source/ - {"createAt":3,"uploads":[{"kind":"xhr","method":"POST","url":"/api/agents/00000000/source","i":8},{"kind":"xhr","method":"POST","url":"/api/agents/829b6c66/source","i":9},{"kind":"xhr","method":"POST","url":"/api/agents/829b6c66/source","i":10}]}
+- [PASS] the dialog stayed open and the chat got the created line
+- [PASS] 다시 시도 completes the failed one and the file list shows all three under source/ - ["source/data.csv","source/notes.md","source/resume.pdf","MEMORY.md","notes/daily"]
+- [PASS] the draft was closed by the create - []
+
+### t18-desktop-1440-en (ok=true, 2121 ms)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to English
+- [PASS] English note and queued state - {"note":{"title":"Uploaded material","note":"Files picked here are uploaded right after the agent is created. The draft keeps only their names."},"queued":[{"name":"brief.txt","status":"queued","state":"Uploads after creation","retry":false}]}
+- [PASS] English created line then the upload line - {"text":"Uploaded: brief.txt. The agent uses it right away (no new session needed).","cls":"agents-status ok"}
+- [PASS] ui language switched back to Korean
+
+### t18-mobile-390-ko (ok=true, 1917 ms)
+- [PASS] viewport - {"requested":[390,844],"viewport":"set","size":[390,844]}
+- [PASS] ui language set to Korean
+- [PASS] phone: the create zone shows the big 파일 고르기 button without the hint and no overflow - {"height":44,"hintShown":false,"overflow":false}
+- [PASS] phone: after 만들기 the editor shows the uploaded row done - [{"name":"phone.txt","size":"12B","status":"done","state":"완료","bar":"100","retry":false}]
+
+## todo 14
+
+### t14-desktop-1440-ko (ok=false, 5145 ms)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to Korean
+- [PASS] the upload zone is a dashed box with the styled 파일 고르기 button, a hidden multiple file input and the drop hint; no native file control is visible - {"shown":true,"dashed":"dashed","inputHidden":true,"inputMultiple":true,"inputType":"file","nativeVisible":false,"pickTag":"BUTTON","pickClass":"text-btn pe-upload-pick","pickText":"파일 고르기","pickTip":"여러 파일을 한 번에 고를 수 있습니다. 파일 하나는 10MB까지입니다.","hint":"파일을 여기에 끌어다 놓거나","hintShown":true,"rowsHidden":true,"oldInput":null}
+- [PASS] the button carries the size limit as its tooltip - "여러 파일을 한 번에 고를 수 있습니다. 파일 하나는 10MB까지입니다."
+- [PASS] the 파일 고르기 button takes keyboard focus
+- [PASS] dragging files over the zone highlights it (dragenter) and leaving clears it
+- [PASS] the dragging state uses the accent outline - {"cls":"pe-upload-zone dragging","border":"rgb(88, 101, 242)","bg":"rgb(53, 55, 60)"}
+- [PASS] XHR spy installed in this tab
+- [PASS] the synthetic drop carried three files
+- [PASS] three rows, each done with its size and a full bar - [{"name":"resume.pdf","size":"2.9KB","status":"done","state":"완료","bar":"100","retry":false},{"name":"notes.md","size":"120B","status":"done","state":"완료","bar":"100","retry":false},{"name":"data.csv","size":"2.0KB","status":"done","state":"완료","bar":"100","retry":false}]
+- [PASS] one POST per file to source/, never more than one in flight - {"opens":[{"method":"POST","url":"/api/agents/8eaa8a68/source"},{"method":"POST","url":"/api/agents/8eaa8a68/source"},{"method":"POST","url":"/api/agents/8eaa8a68/source"}],"maxInFlight":1}
+- [PASS] the knowledge file list lists the three uploaded files under source/ - ["data.csv","notes.md","resume.pdf","MEMORY.md","daily/"]
+- [FAIL] the status line reports the uploads - {"text":"3개 파일을 올렸습니다. 에이전트가 바로 씁니다(새 세션 필요 없음).","cls":"agents-status ok"}
+- [PASS] the oversized file fails with the limit in its row and offers no retry; the small file is done - {"huge":{"name":"huge.bin","size":"10MB","status":"failed","state":"실패: 파일이 너무 큽니다 (최대 10MB)","bar":"0","retry":false},"small":{"name":"small.txt","size":"10B","status":"done","state":"완료","bar":"100","retry":false}}
+- [PASS] the oversized file was never sent (one request for the small file only) - {"before":3,"after":4}
+- [PASS] the file list has the small file and not the oversized one
+- [PASS] a gateway refusal shows the reason in the row with 다시 시도 - {"name":"retry-me.txt","size":"40B","status":"failed","state":"실패: 에이전트를 찾지 못했습니다","bar":"0","retry":true}
+- [PASS] 다시 시도 sends the file again and the row completes - {"name":"retry-me.txt","size":"40B","status":"done","state":"완료","bar":"100","retry":false}
+- [PASS] the retried file is in the knowledge list
+- [PASS] a file chosen through the hidden input uploads the same way
+- [PASS] the gateway holds every accepted file under source/ - ["source","source/retry-me.txt","source/resume.pdf","source/data.csv","source/small.txt","source/notes.md","source/picked.txt","MEMORY.md","notes","notes/daily","outputs"]
+
+### t14-desktop-1440-en (ok=true, 1789 ms)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to English
+- [PASS] English hint, button and tooltip - {"hint":"Drop files here, or","pick":"Choose files","tip":"Several files at once. Each file may be up to 10MB."}
+- [PASS] English state words: Done and the failure reason with the limit - [{"name":"brief.txt","size":"64B","status":"done","state":"Done","bar":"100","retry":false},{"name":"too-big.bin","size":"10MB","status":"failed","state":"Failed: File is too large (max 10MB)","bar":"0","retry":false}]
+- [PASS] ui language switched back to Korean
+
+### t14-mobile-390-ko (ok=true, 1643 ms)
+- [PASS] viewport - {"requested":[390,844],"viewport":"set","size":[390,844]}
+- [PASS] ui language set to Korean
+- [PASS] sidebar hidden on the phone width
+- [PASS] the phone hides the drag hint and shows one big 파일 고르기 button (44px tall, nearly the zone's width) - {"hintShown":false,"pickWidth":332,"pickHeight":44,"zoneWidth":358,"viewport":390}
+- [PASS] no horizontal overflow
+- [PASS] the phone upload completes with its row - [{"name":"phone.txt","size":"12B","status":"done","state":"완료","bar":"100","retry":false}]
+- [PASS] the row fits the phone width - {"right":361,"viewport":390}

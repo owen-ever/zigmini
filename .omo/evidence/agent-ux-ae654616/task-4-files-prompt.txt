@@ -1,0 +1,37 @@
+# todo 4 QA: file list injection (D17) and outputs folder hint
+# surface: host/omo-bridge/agent-control.ts loaded by the test fake extension (test/fixtures/agent-control.ts),
+# isolated temp ZIGMINI_HOME, fake definition server on a random 127.0.0.1 port; the scratch script was in a temp folder outside the repo.
+# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun <temp>/qa4.ts   exit 0
+
+== happy: turn 1 (session session-a, source/report.pdf uploaded before the session)
+<agent-files>
+Files the user uploaded (source/, read-only):
+- source/report.pdf (146.5 KB)
+Outputs (outputs/, write result files here):
+(none)
+When the user mentions uploaded material, read these source/ files with the read tool.
+</agent-files>
+== happy: turn 2 in the same session after an upload and a result file (no new session)
+<agent-files>
+Files the user uploaded (source/, read-only):
+- source/interviews/kim.txt (6 B)
+- source/report.pdf (146.5 KB)
+Outputs (outputs/, write result files here):
+- outputs/summary.md (10 B)
+When the user mentions uploaded material, read these source/ files with the read tool.
+</agent-files>
+same session: both turns ran after one session_start of session-a (no new session)
+== failure: source/ is a link to a folder outside knowledge
+block present: false | outside name leaked: false | role prompt kept: true
+warnings emitted: [{"name":"zgw.agent_warning","data":{"agentId":"fixture","code":"knowledge_listing_failed"}}]
+turn returned a prompt (session continues): true
+
+# adversarial classes
+- prompt injection: a file name with line breaks is quoted with JSON on one line (unit test "file names cannot add lines to the listing block"); a name cannot contain "/", so it cannot write </agent-files>.
+- malformed input / stale state: source/ replaced by a link -> block left out, warning knowledge_listing_failed, turn continues (above). Links, hidden names and levels deeper than 3 are not listed (guard).
+- stale state: a file added between turns is listed in the next turn of the same session (turn 2 above; unit test).
+- hung commands: n/a - listing is synchronous readdir/lstat within knowledge, capped at 200 listed lines per area.
+- cancel/resume, repeated interruptions: n/a - the block is recomputed in every before_agent_start and keeps no state.
+- dirty worktree: git status before commit shows only the todo 4 files plus the untracked node_modules link.
+- flaky tests: no timers or sleeps; file sorting is explicit.
+- misleading success output: the QA line counting definition requests was replaced with the session fact it was meant to show.

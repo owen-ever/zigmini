@@ -1,0 +1,10 @@
+# agent-ux-ae654616 - agent-web mutation pair after todo 18 (2b3c89bd) and the todos 14-17 review fix (b23d513f)
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1200 bun run test:mutation agent-web
+
+Run 1 (new random seed): seed=1656805509 sample=24 candidates=424 killed=23/24 ms=3110
+  survivor: web/agents.js#statement-deletion#0#if (!files || typeof files.length !== "number") return []; - web/agents.js uploadRows(): statement-deletion of `if (!files || typeof files.length !== "number") return [];` (a null or length-less pick would throw in Array.from instead of giving an empty queue; the declaration admits null/undefined)
+  closed by: test/unit/agent-web.guards.ts guard "files-over-the-upload-limit-are-failed-before-any-request-and-never-become-the-next-upload" now also asserts uploadRows(null | undefined | {} | { length: "3" }) is [] (no EQUIVALENT entry added)
+  evidence: .omo/evidence/mutation/2026-11-05T104717.315Z-agent-web-seed1656805509.json
+Run 2 (replay, ZGW_MUTATION_SEED=1656805509, same sample): killed=24/24 ms=3398 survivors=0
+  evidence: .omo/evidence/mutation/2026-11-05T104834.581Z-agent-web-seed1656805509.json
+Excluded (equivalent) mutants: none.

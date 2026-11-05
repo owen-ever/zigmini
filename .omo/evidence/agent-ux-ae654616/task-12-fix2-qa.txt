@@ -1,0 +1,23 @@
+# agent-ux-ae654616 todo 12 fix 2 (gate review T12-B1) - screen QA (fix(web): take the effective agent defaults from the gateway's own parser)
+
+Surface: isolated gateway from test/fixtures/inbox-server.ts (temp home under $TMPDIR, free ports, fake model), web UI opened at http://127.0.0.1:<free port> in the Aside browser through `aside repl` (browser order 1), one own tab for the step, closed after it. No tab on 127.0.0.1:8700 was touched.
+Driver: scratch script /tmp/zgw-agent-ux-w3-qa/qa.ts, step "12b" (not committed; same step/CHECK/SHOT pattern as test/fixtures/agent-web-qa.ts), run as `env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 600 bun /tmp/zgw-agent-ux-w3-qa/qa.ts .omo/evidence/agent-ux-ae654616 12b` from the worktree.
+Theme: dark (the web app's only theme). Viewport: desktop 1440x900 (the surface and layout are unchanged from the todo 12 captures; only the inputs that the browser could not read are new, so one desktop pass; the mobile layout was captured in task-12-qa.txt).
+Oracle: the gateway's own answers - `PUT /api/agents/defaults` returns the parsed layer (`fields`) and `GET /api/agents/<id>` returns the merged `fields` and `defaultsFields`; the box is compared with those, not with a summary row.
+Result: PASS - 1 step, 9 checks, 2 captures.
+New files under ~/.zigmini after the run (excluding heavy-slots, data, logs): none.
+
+## Captures (PNG files stay on disk, git-ignored)
+- task-12-fix2-desktop-1440-flow-defaults-new.png: R6 - defaults.md is one flow-style map ({tools: {web: true}, notify: true, skills: [ast-grep]}); the create screen's box lists 웹 조사, 허용 스킬 1개: ast-grep and 답이 끝나면 앱 알림 under 할 수 있는 일, the web switch is on with origin 공통, ast-grep is checked.
+- task-12-fix2-desktop-1440-anchored-agent.png: R7 - an agent whose own text anchors skills/tools/notify (skills: &skills [ast-grep] ...), created through the API; its editor's box lists the same three under 할 수 있는 일 while the rows keep the anchored entries verbatim (원문 그대로).
+
+## CHECK results (t12fix2-desktop-1440-flow-and-anchored)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to Korean
+- [PASS] R6: a flow-style defaults.md is accepted by the gateway and answered with its parsed layer - {"source":"---\n{tools: {web: true}, notify: true, skills: [ast-grep]}\n---\n","fields":{"tools":{"web":true},"notify":true,"skills":["ast-grep"]},"registry":[{"name":"schema","type":"integer","default":1,"required":false,"merge":"replace","applies":"gateway","widget":"number","forbidden":false,"hidden":true},{"name":"name","type":"string","required":true,"merge":"replace","applies":"gateway","wid
+- [PASS] R6 create screen: the box counts web research, the shared skill and the notification from the flow-style defaults - {"can":["read","write","history","ask","web","skills","notify"],"cannot":["shell","source","outside","works","others"],"skills":"허용 스킬 1개: ast-grep"}
+- [PASS] R6 create screen: the web research row is on with origin 공통 - {"checked":"true","origin":"공통","unparsed":false}
+- [PASS] R7: an anchored definition is accepted by the gateway (201) - 201
+- [PASS] R7 existing editor: the box reads the gateway's merge (web, skill, notification) although the reader keeps the anchored entries verbatim - {"anchored":{"can":["read","write","history","ask","web","skills","notify"],"cannot":["shell","source","outside","works","others"],"skills":"허용 스킬 1개: ast-grep"},"anchoredRow":{"checked":"true","origin":"에이전트","unparsed":true}}
+- [PASS] the gateway's own merged definition agrees with the box: tools.web true, notify true, skills [ast-grep], and the detail carries defaultsFields - {"fields":{"schema":1,"skills":["ast-grep"],"tools":{"web":true},"notify":true,"rules":{"gateway":true,"install":true},"memory":{"maxBytes":8192},"name":"앵커","description":"앵커 정의"},"defaultsFields":{"tools":{"web":true},"notify":true,"skills":["ast-grep"]}}
+- [PASS] touching the anchored key follows the editor: web research moves to cannot, the untouched anchored skill and notification stay - {"can":["read","write","history","ask","skills","notify"],"cannot":["shell","source","outside","works","others","web"],"skills":"허용 스킬 1개: ast-grep"}

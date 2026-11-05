@@ -214,7 +214,7 @@ Release 1.0.0-beta.2 (2026-11-03 KST, Android `versionCode` 31) is a hotfix. The
 
 Release 1.0.0-beta.1 (2026-11-02 KST, Android `versionCode` 30) is the first candidate for 1.0.0. It selects engine `5.1.51-zgw` revision 3 (OMO 5.1.51, immutable build `5.1.51-zgw.3`, senpi 2026.10.27-1, thread schema 10). Full notes: [docs/releases/1.0.0-beta.1.md](docs/releases/1.0.0-beta.1.md).
 
-- **Agents:** make your own specialist chats on the web, each with its own session, model and knowledge folder.
+- **Agents:** make your own specialist chats on the web, each with its own session, model and knowledge folder. Drafts are saved on the gateway while you create one. Upload several files at once (they apply without a new session), download what the agent writes to `outputs/`, and restore deleted files for 30 days. A first-use tour shows the main parts of the app.
 - **Security baseline:** one baseline in Settings > Security check, and `zigmini scan` for any repository.
 - **Settings:** switches for checks and formal verification, per-tool Install buttons, and one UI language (English or Korean).
 - **Chat:** `/compact`, and every session knows your profile nickname.

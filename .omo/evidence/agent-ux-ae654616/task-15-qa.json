@@ -1,0 +1,298 @@
+{
+  "task": "agent-ux-ae654616 todo 15 screen QA",
+  "engine": "Aside CLI repl (browser order 1)",
+  "theme": "dark (the web app's only theme)",
+  "widths": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "pass": true,
+  "steps": [
+    {
+      "name": "t15-desktop-1440-ko",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "the section note says uploads are saved at once and need no new session",
+          "pass": true,
+          "detail": "올리면 바로 저장되고 에이전트가 바로 씁니다. 새 세션은 필요 없습니다."
+        },
+        {
+          "name": "three blocks in order: 올린 자료 knowledge/source/, 결과물 knowledge/outputs/, 기록 notes/, MEMORY.md, each with a monospace path tag and an info tooltip",
+          "pass": true,
+          "detail": [
+            {
+              "id": "pe-area-source",
+              "title": "올린 자료",
+              "path": "knowledge/source/",
+              "pathFont": "ui-monospace, SFMono-Regular, Menlo, monospace",
+              "tip": "여기서 올린 파일입니다. 에이전트는 read 도구로 읽고 매 턴 목록을 받습니다. 바꿀 수는 없습니다.",
+              "zoneFirst": true,
+              "files": [],
+              "empty": "아직 파일이 없습니다"
+            },
+            {
+              "id": "pe-area-outputs",
+              "title": "결과물",
+              "path": "knowledge/outputs/",
+              "pathFont": "ui-monospace, SFMono-Regular, Menlo, monospace",
+              "tip": "에이전트가 쓰는 결과 파일입니다. 결과를 outputs/에 저장해 달라고 말하세요.",
+              "zoneFirst": false,
+              "files": [
+                "outputs/summary.md"
+              ],
+              "empty": null
+            },
+            {
+              "id": "pe-area-notes",
+              "title": "기록",
+              "path": "notes/, MEMORY.md",
+              "pathFont": "ui-monospace, SFMono-Regular, Menlo, monospace",
+              "tip": "에이전트가 쓰는 기록(notes/, 일한 날마다 일일 기록 하나)과 장기 메모(MEMORY.md)입니다. 여기서는 보기만 합니다.",
+              "zoneFirst": false,
+              "files": [
+                "MEMORY.md",
+                "notes/daily",
+                "notes/daily/2026-11-05.md"
+              ],
+              "empty": null
+            }
+          ]
+        },
+        {
+          "name": "the upload zone sits under the 올린 자료 heading, before its file list",
+          "pass": true
+        },
+        {
+          "name": "결과물 lists the seeded outputs/summary.md; 기록 lists MEMORY.md and the daily note; 올린 자료 is empty so far",
+          "pass": true,
+          "detail": [
+            [],
+            [
+              "outputs/summary.md"
+            ],
+            [
+              "MEMORY.md",
+              "notes/daily",
+              "notes/daily/2026-11-05.md"
+            ]
+          ]
+        },
+        {
+          "name": "the 기록 block shows the last daily note date with its tooltip",
+          "pass": true,
+          "detail": {
+            "text": "마지막 일일 기록: 2026-11-05i",
+            "tip": "에이전트는 일한 날마다 notes/daily/<날짜>.md를 씁니다. 그날 기록이 없으면 다음 턴에 알림을 받습니다.",
+            "inNotes": true
+          }
+        },
+        {
+          "name": "one upload: 올렸습니다: brief.txt. 에이전트가 바로 씁니다(새 세션 필요 없음).",
+          "pass": true,
+          "detail": {
+            "text": "올렸습니다: brief.txt. 에이전트가 바로 씁니다(새 세션 필요 없음).",
+            "cls": "agents-status ok"
+          }
+        },
+        {
+          "name": "the same name again: the gateway saved it as brief (2).txt and the line says so",
+          "pass": true,
+          "detail": {
+            "text": "올렸습니다: brief.txt. 에이전트가 바로 씁니다(새 세션 필요 없음). 같은 이름이 있어 brief (2).txt로 저장했습니다.",
+            "cls": "agents-status ok"
+          }
+        },
+        {
+          "name": "two uploads: 2개 파일을 올렸습니다. 에이전트가 바로 씁니다(새 세션 필요 없음).",
+          "pass": true,
+          "detail": {
+            "text": "2개 파일을 올렸습니다. 에이전트가 바로 씁니다(새 세션 필요 없음).",
+            "cls": "agents-status ok"
+          }
+        },
+        {
+          "name": "uploads never mark the definition stale (no new-session badge for knowledge files)",
+          "pass": true,
+          "detail": {
+            "id": "a3dd6b65",
+            "name": "면접관",
+            "description": "면접관 역할",
+            "icon": null,
+            "convId": "cmw36uogu4",
+            "definitionSha": "d81a5840393d877aa4496023db20b7e4e871d801245391db1c699a77b6950186",
+            "appliedSha": null,
+            "stale": false
+          }
+        },
+        {
+          "name": "an agent without outputs or notes shows 아직 파일이 없습니다 under 올린 자료 and 결과물, MEMORY.md and the empty notes/daily folder under 기록, and 마지막 일일 기록: 아직 없음",
+          "pass": true,
+          "detail": {
+            "emptyAreas": [
+              [
+                [],
+                "아직 파일이 없습니다"
+              ],
+              [
+                [],
+                "아직 파일이 없습니다"
+              ],
+              [
+                [
+                  "MEMORY.md",
+                  "notes/daily"
+                ],
+                null
+              ]
+            ],
+            "emptyDaily": "마지막 일일 기록: 아직 없음i"
+          }
+        }
+      ],
+      "shots": [
+        "task-15-desktop-1440-files.png",
+        "task-15-desktop-1440-uploaded-renamed.png",
+        "task-15-desktop-1440-files-empty.png"
+      ],
+      "error": null,
+      "ms": 3650
+    },
+    {
+      "name": "t15-desktop-1440-en",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to English",
+          "pass": true
+        },
+        {
+          "name": "English block names, note and last daily line",
+          "pass": true,
+          "detail": {
+            "titles": [
+              "Uploaded material",
+              "Outputs",
+              "Notes"
+            ],
+            "note": "Uploads are saved at once and the agent uses them right away. No new session is needed."
+          }
+        },
+        {
+          "name": "English upload sentence",
+          "pass": true,
+          "detail": {
+            "text": "Uploaded: en.txt. The agent uses it right away (no new session needed).",
+            "cls": "agents-status ok"
+          }
+        },
+        {
+          "name": "ui language switched back to Korean",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "task-15-desktop-1440-en.png"
+      ],
+      "error": null,
+      "ms": 1776
+    },
+    {
+      "name": "t15-mobile-390-ko",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844
+            ],
+            "viewport": "set",
+            "size": [
+              390,
+              844
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "phone: the three blocks stack with their paths",
+          "pass": true
+        },
+        {
+          "name": "no horizontal overflow",
+          "pass": true
+        },
+        {
+          "name": "phone: every block heading fits the width",
+          "pass": true,
+          "detail": [
+            {
+              "right": 374,
+              "viewport": 390
+            },
+            {
+              "right": 374,
+              "viewport": 390
+            },
+            {
+              "right": 374,
+              "viewport": 390
+            }
+          ]
+        }
+      ],
+      "shots": [
+        "task-15-mobile-390-files.png"
+      ],
+      "error": null,
+      "ms": 1480
+    }
+  ],
+  "at": "2026-11-05T06:52:39.389Z"
+}

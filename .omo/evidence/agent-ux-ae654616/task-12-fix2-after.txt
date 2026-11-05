@@ -1,0 +1,11 @@
+# agent-ux-ae654616 todo 12 fix 2 (gate review T12-B1) - AFTER the fix
+# typecheck: bunx tsc --noEmit -p . -> exit 0
+# command (from the worktree, clean env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8): bun test test/unit/agent-web.test.ts test/unit/agent-api.test.ts -> exit 0
+ 88 pass
+ 0 fail
+Ran 88 tests across 2 files. [518.00ms]
+
+# all web unit tests + i18n + agent-api: bun test test/unit/*-web.test.ts test/unit/web-i18n-c.test.ts test/unit/agent-api.test.ts -> exit 0
+ 513 pass
+ 0 fail
+Ran 513 tests across 31 files. [482.00ms]

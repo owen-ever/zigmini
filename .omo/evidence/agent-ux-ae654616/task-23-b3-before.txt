@@ -1,0 +1,141 @@
+# task 23 fix T23-B3 before: the mode-switch recovery guards run on the rejected tree (git archive 95d6c8c2 + the new test/unit/tour-web.guards.ts)
+# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/tour-web.test.ts
+# exit: 1
+
+bun test v1.4.2 (744846f84)
+
+test/unit/tour-web.test.ts:
+(pass) tour-web guard: 완료 뒤 자동 시작 안 함: the done flag written at the end stops the automatic start in this browser [0.13ms]
+(pass) tour-web guard: the seven steps keep the operator's order, each with its real element and the way it ends [0.06ms]
+(pass) tour-web guard: the dialogs close outermost first, each by its own close control [0.02ms]
+(pass) tour-web guard: advance walks the seven steps and finishes after the last; skip ends where it is; an ended tour does not move [0.05ms]
+(pass) tour-web guard: a click or input step without a usable element falls back to 다음; a 다음 step stays 다음 [0.02ms]
+(pass) tour-web guard: a key does one thing: Esc skips, Tab cycles, Enter or Space on the shielded element is swallowed, Enter in the composer is swallowed unless Shift, Enter or Space on a row clicks it, anything else is the page's [0.04ms]
+(pass) tour-web guard: the focus cycle wraps both ways and a focus outside it enters at the first or last stop [0.03ms]
+(pass) tour-web guard: the composer step: the textarea has the focus, the cycle is the textarea and 건너뛰기, Enter sends nothing and stays, typing goes on [15.79ms]
+(pass) tour-web guard: the sidebar step: the rows get a tab stop and make up the cycle with 건너뛰기, the first row has the focus, Enter or Space on a row does its click and goes on, and the tab stops are gone afterwards [5.80ms]
+(pass) tour-web guard: the 새 세션 step: the real button is inert and outside the cycle, 다음 has the focus, Shift+Tab lands on 건너뛰기, the button cannot take the focus, Enter or Space aimed at it never rotates, Enter on 다음 goes on and the mark is removed [2.54ms]
+(pass) tour-web guard: the header steps: each real button is the first stop of its cycle with no added attributes, Enter on it does the click and goes on, and the settings click ends the tour with the done flag and frees the keys [4.60ms]
+(pass) tour-web guard: Esc skips from any step, also with nothing focused, and removes every tab stop and inert mark the tour added [6.02ms]
+(pass) tour-web guard: a step whose element is missing is skipped on the keyboard path too [2.63ms]
+(pass) tour-web guard: on the phone the sidebar step opens the drawer so the rows are shown and focusable, the drawer closes after the row's click, and the full-screen inbox is closed before the agents button is framed [3.53ms]
+240 | 		deepStrictEqual([run.count(), run.next().hidden, run.query("#zgw-tour .tour-shield")!.hidden, run.input.hasAttribute("inert"), run.input.hasAttribute("data-tour-inert"), run.active(), ids(run.cycle())],
+241 | 			["1/7", false, false, true, true, run.next(), ["text-btn tour-skip", "text-btn tour-next"]]);
+242 | 		run.input.disabled = false;
+243 | 		run.win.mutate(run.input);
+244 | 		run.win.flush();
+245 | 		deepStrictEqual([run.next().hidden, run.input.hasAttribute("inert"), run.input.hasAttribute("data-tour-inert"), run.active(), run.doc.lastFocusOptions, ids(run.cycle())],
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+    true,
++   true,
++   true,
+-   false,
+-   false,
+...
++       activeElement: [Circular *21],
+-       activeElement: <ref *21> FakeEl {
+        body: <ref *17> FakeEl {
+...
++                           bottom: 892,
++                           left: 620,
++                           right: 1300,
++                           top: 852
+...
+...
+-         bottom: 896,
+-         left: 520,
+-         right: 1430,
+-         top: 850
+-       bottom: 892,
+-       left: 620,
+-       right: 1300,
+-       top: 852
+...
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (/private/tmp/zgw-t23-b3-before-a5iRTj/test/unit/tour-web.guards.ts:245:3)
+(fail) tour-web guard: T23-B3 composer disabled then enabled: the step starts as 다음 with the composer inert, and once the composer is enabled the mark goes, 다음 goes, the composer is focused and typing goes on [11.47ms]
+251 | 	{ name: "T23-B3 composer enabled then disabled: 다음 appears with the focus, Enter on it goes on and the mark is released; the sentence follows the agent's name while the step is shown", run: (m) => {
+252 | 		const run = runTour(m);
+253 | 		run.query(".agent-name")!.text = "지민";
+254 | 		run.win.mutate(run.query(".agent-name")!);
+255 | 		run.win.flush();
+256 | 		strictEqual(run.query("#zgw-tour .tour-text")!.textContent.includes("지민이"), true);
+        ^
+AssertionError: Expected values to be strictly equal:
+
+false !== true
+
+      at innerFail (node:assert:50:32)
+      at strictEqual (node:assert:181:14)
+      at run (/private/tmp/zgw-t23-b3-before-a5iRTj/test/unit/tour-web.guards.ts:256:3)
+(fail) tour-web guard: T23-B3 composer enabled then disabled: 다음 appears with the focus, Enter on it goes on and the mark is released; the sentence follows the agent's name while the step is shown [1.95ms]
+272 | 		row.rect = { left: 8, top: 64, right: 504, bottom: 96 };
+273 | 		row.text = "main";
+274 | 		late.query("#conv-list")!.append(row);
+275 | 		late.win.mutate(row);
+276 | 		late.win.flush();
+277 | 		deepStrictEqual([late.next().hidden, lists(), row.getAttribute("tabindex"), row.hasAttribute("data-tour-focus"), late.active()], [true, [false, false], "0", true, row]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+    true,
++     true,
++     true
+-     false,
+-     false
+    true,
+...
++       activeElement: [Circular *21],
+-       activeElement: <ref *21> FakeEl {
+        body: <ref *17> FakeEl {
+...
+...
++                               bottom: 96,
++                               left: 8,
++                               right: 504,
++                               top: 64
+...
+...
+-         bottom: 96,
+-         left: 8,
+-         right: 504,
+-         top: 64
+-       bottom: 96,
+-       left: 8,
+-       right: 504,
+-       top: 64
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (/private/tmp/zgw-t23-b3-before-a5iRTj/test/unit/tour-web.guards.ts:277:3)
+(fail) tour-web guard: T23-B3 sidebar step: rows that arrive late turn 다음 into the row click with the lists freed, rows that vanish turn it back into 다음 with the lists inert, and a target without a size does not break the paint [7.32ms]
+(pass) tour-web guard: the step label counts from one of seven [0.83ms]
+(pass) tour-web guard: the agent's name takes 이 after a final consonant and 가 otherwise in Korean, and stays bare in English [0.72ms]
+(pass) tour-web guard: the composer sentence takes the agent's name with exactly one particle in Korean and bare in English [1.48ms]
+(pass) tour-web guard: the hole is the padded union of the sized target boxes, clamped to the screen [0.73ms]
+(pass) tour-web guard: the four shades leave only the hole open [0.62ms]
+(pass) tour-web guard: the bubble sits below the hole, centred with the gap; above when below does not fit; clamped inside the screen [1.67ms]
+(pass) every target of the seven steps is an element of index.html, except + 에이전트, which app.js draws into the agents dialog [1.01ms]
+(pass) the settings dialog holds 안내 투어 다시 보기, and app.js installs the tour once, starts it once at boot only without the done flag, and replays it from that button [0.96ms]
+(pass) the stylesheet draws the tour above every dialog and below the page tooltip, and shows the sidebar drawer only at phone widths [2.67ms]
+(pass) gate review T23-B1/T23-B2: the whole tour can be walked with Tab and Enter only, every step's cycle holds its real elements before 건너뛰기, and the 새 세션 step never rotates from the keyboard [6.40ms]
+(pass) web/tour.d.ts declares every export of web/tour.js [1.13ms]
+(pass) the tour dictionary has the same keys, no blank text and the same placeholders in English and Korean [2.62ms]
+
+3 tests failed:
+(fail) tour-web guard: T23-B3 composer disabled then enabled: the step starts as 다음 with the composer inert, and once the composer is enabled the mark goes, 다음 goes, the composer is focused and typing goes on [11.47ms]
+(fail) tour-web guard: T23-B3 composer enabled then disabled: 다음 appears with the focus, Enter on it goes on and the mark is released; the sentence follows the agent's name while the step is shown [1.95ms]
+(fail) tour-web guard: T23-B3 sidebar step: rows that arrive late turn 다음 into the row click with the lists freed, rows that vanish turn it back into 다음 with the lists inert, and a target without a size does not break the paint [7.32ms]
+
+ 26 pass
+ 3 fail
+ 111 expect() calls
+Ran 29 tests across 1 file. [115.00ms]

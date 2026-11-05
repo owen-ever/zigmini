@@ -1,0 +1,81 @@
+# todo 6 manual QA: isolated gateway (temp ZIGMINI_HOME, free ZGW_PORT, fake native RPC), driven with curl -i
+# runner: bun run heavy test -- bun <scratch driver> (driver and script kept outside the repo)
+### happy: PUT a draft (half-typed definition, unvalidated)
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=utf-8
+Content-Length: 181
+
+{"id":"qa0draft0001","name":"Draft QA","source":"---\nname: Draft QA\n---\nRole being typed","kind":"new","files":[{"name":"a.txt","size":5}],"updatedAt":"2026-11-05T03:53:41.093Z"}
+### happy: GET the draft and the list
+HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: 181
+
+{"id":"qa0draft0001","name":"Draft QA","source":"---\nname: Draft QA\n---\nRole being typed","kind":"new","files":[{"name":"a.txt","size":5}],"updatedAt":"2026-11-05T03:53:41.093Z"}
+[{"id":"qa0draft0001","name":"Draft QA","updatedAt":"2026-11-05T03:53:41.093Z"}]
+--- on disk:
+qa0draft0001.json
+### happy: create the agent from the draft -> draft archived
+POST /api/agents -> 201
+[]
+--- .drafts-trash:
+<time>-qa0draft0001.json
+### happy: PUT then DELETE another draft
+PUT -> 200
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=utf-8
+Content-Length: 11
+
+{"ok":true}
+HTTP/1.1 404 Not Found
+Content-Type: application/json;charset=utf-8
+Content-Length: 27
+
+{"error":"draft_not_found"}
+### failure: id ../x (encoded) and other bad ids
+HTTP/1.1 400 Bad Request
+Content-Type: application/json;charset=utf-8
+Content-Length: 28
+
+{"error":"invalid_draft_id"}
+HTTP/1.1 400 Bad Request
+Content-Type: application/json;charset=utf-8
+Content-Length: 28
+
+{"error":"invalid_draft_id"}
+### failure: 64 KB + 1 source -> 413
+HTTP/1.1 413 Payload Too Large
+Content-Type: application/json;charset=utf-8
+Content-Length: 21
+
+{"error":"too_large"}
+### malformed: kind not new, files not a list, non-JSON
+HTTP/1.1 400 Bad Request
+Content-Type: application/json;charset=utf-8
+Content-Length: 25
+
+{"error":"invalid_draft"}
+HTTP/1.1 400 Bad Request
+Content-Type: application/json;charset=utf-8
+Content-Length: 25
+
+{"error":"invalid_draft"}
+HTTP/1.1 400 Bad Request
+Content-Type: application/json;charset=utf-8
+Content-Length: 27
+
+{"error":"invalid_request"}
+### cleanup kind: /api/gc counts
+{'db-backup': 0, 'omo-version': 0, 'update-file': 0, 'temp-dir': 0, 'rpc-daemon': 0, 'agent-trash': 0, 'agent-file-trash': 0, 'agent-drafts': 0}
+CLEANUP gateway_stopped=true rpc_stopped=true home_trashed=true port=56644
+
+
+# adversarial classes
+- malformed input: bad ids (encoded ../x, uppercase, wrong length, '.', '-', space), wrong kind, files not a list, non-JSON, 64 KB + 1 source (above and unit tests).
+- prompt injection: n/a - drafts are stored text only, nothing is sent to a model.
+- stale state: creating with a draftId that has no draft still creates the agent; a second DELETE is 404 (unit test).
+- cancel/resume, repeated interruptions: n/a - each PUT rewrites one file synchronously; the last PUT wins.
+- dirty worktree: git status checked before commit; explicit paths staged.
+- hung commands: bounded with perl alarm, heavy slot.
+- flaky tests: no timing; collector ages use fixed NOW, the real-file test uses 29/31-day offsets.
+- misleading success output: the QA prints the draft list and the archive folder after each step.

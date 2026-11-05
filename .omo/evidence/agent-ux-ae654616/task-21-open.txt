@@ -1,0 +1,18 @@
+# task 21 contract transcript: conversation.rotate {open} over the real web WebSocket of an isolated gateway (temp home, free port) with the fake OMO engine.
+# Source: test/contract/agent-session.contract.test.ts, run: env -i ... bun run heavy test -- bun test test/contract/agent-session.contract.test.ts
+# STALE_HTTP lines are curl -i GET /api/agents/<id> before (stale true) and after (stale false, appliedSha = definitionSha) the open:true rotation.
+
+STALE_HTTP {"status":"HTTP/1.1 200 OK","definitionSha":"85f76fc56ce7803d914d1ee9cf90df23ae67c50bc0507ff83b6c7b70717c9200","appliedSha":null,"stale":true,"staleReason":"unknown"}
+STALE_HTTP {"status":"HTTP/1.1 200 OK","definitionSha":"c4f5477aab0c22376c501acc41efdcefc95da2aeab453c65b096321f6e192510","appliedSha":null,"stale":true,"staleReason":"unknown"}
+STALE_HTTP {"status":"HTTP/1.1 200 OK","definitionSha":"8cc5a20a9555b01ed4de1b8d0deae91ad29b524a910aa17ed558c8864ec4b03a","appliedSha":"dbd1c521db51ad4d5e96142f79eff5f37ca8b957e76e634c8ce9c7cff19cdb3b","stale":true}
+STALE_HTTP {"status":"HTTP/1.1 200 OK","definitionSha":"dbd1c521db51ad4d5e96142f79eff5f37ca8b957e76e634c8ce9c7cff19cdb3b","appliedSha":null,"stale":true,"staleReason":"unknown"}
+STALE_HTTP {"status":"HTTP/1.1 200 OK","definitionSha":"dbd1c521db51ad4d5e96142f79eff5f37ca8b957e76e634c8ce9c7cff19cdb3b","appliedSha":"dbd1c521db51ad4d5e96142f79eff5f37ca8b957e76e634c8ce9c7cff19cdb3b","stale":false}
+STALE_HTTP {"status":"HTTP/1.1 200 OK","definitionSha":"8cc5a20a9555b01ed4de1b8d0deae91ad29b524a910aa17ed558c8864ec4b03a","appliedSha":"dbd1c521db51ad4d5e96142f79eff5f37ca8b957e76e634c8ce9c7cff19cdb3b","stale":true}
+STALE_HTTP {"status":"HTTP/1.1 200 OK","definitionSha":"8cc5a20a9555b01ed4de1b8d0deae91ad29b524a910aa17ed558c8864ec4b03a","appliedSha":"dbd1c521db51ad4d5e96142f79eff5f37ca8b957e76e634c8ce9c7cff19cdb3b","stale":true}
+STALE_HTTP {"status":"HTTP/1.1 200 OK","definitionSha":"8cc5a20a9555b01ed4de1b8d0deae91ad29b524a910aa17ed558c8864ec4b03a","appliedSha":"8cc5a20a9555b01ed4de1b8d0deae91ad29b524a910aa17ed558c8864ec4b03a","stale":false}
+AGENT_OPEN_QA {"case":"open-true","newOpenSession":1,"prompts":0,"appliedEvents":2,"appliedShaMatchesSaved":true,"stale":false}
+✓ rotation with open:true opens the agent's next session at once and applies the saved definition [78.93ms]
+AGENT_OPEN_QA {"case":"no-early-open","malformed":"invalid_open","openAbsentNewOpenSession":0,"mainOpenTrueNewOpenSession":0}
+✓ rotation without open, main with open:true and a malformed open never open a session early [63.42ms]
+AGENT_OPEN_QA {"case":"open-failed","error":"agent_open_failed","rotated":true}
+✓ rotation with open:true reports agent_open_failed when the next session cannot open [61.08ms]

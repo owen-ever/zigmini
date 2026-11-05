@@ -1,0 +1,47 @@
+# todo 7 manual QA: isolated gateway (temp ZIGMINI_HOME, free ZGW_PORT, fake native RPC), driven with curl -i
+# runner: bun run heavy test -- bun <scratch driver> (driver and script kept outside the repo)
+# The second archive entry of the same id is written on disk, as the plan says (the API alone never archives one id twice).
+### setup: create, archive, and write a second archive entry of the same id on disk
+id=8b51b5a5
+--- GET /api/agents/trash:
+[{"entry":"8b51b5a5-2026-01-02T03:04:05.006Z","name":"Restore QA second","description":"Second","icon":null},{"entry":"8b51b5a5-2026-11-05T03:57:33.959Z","name":"Restore QA","description":"First","icon":null}]
+### happy: restore the first entry
+restore first -> 200
+### conflict: restore the second entry without newId -> 409 with the id
+HTTP/1.1 409 Conflict
+Content-Type: application/json;charset=utf-8
+Content-Length: 34
+
+{"error":"exists","id":"8b51b5a5"}
+### failure: newId:"x" (not a boolean) -> 400
+HTTP/1.1 400 Bad Request
+Content-Type: application/json;charset=utf-8
+Content-Length: 27
+
+{"error":"invalid_request"}
+### malformed: non-JSON body -> 400
+HTTP/1.1 400 Bad Request
+Content-Type: application/json;charset=utf-8
+Content-Length: 27
+
+{"error":"invalid_request"}
+### happy: newId:true -> restored beside the live agent
+HTTP/1.1 200 OK
+new: f91cee83 conv=cmw30lntva name=Restore QA second stale=False
+--- GET /api/agents (both agents, own conversations):
+[(False, 'Restore QA second', 'cmw30lntva'), (True, 'Restore QA', 'cmw30lnql4')]
+--- live agent MEMORY.md unchanged: 0 bytes
+--- GET /api/agents/trash after:
+[]
+CLEANUP gateway_stopped=true rpc_stopped=true home_trashed=true port=56925
+
+
+# adversarial classes
+- malformed input: newId "x", 1, null, [], non-JSON body -> 400; a plain-file entry and an entry without an archive time -> 400 and nothing moves (guard restore-conflict-never-overwrites-the-live-agent).
+- stale state: the conflict answer names the id; a hidden conversation is rebound only while hidden, a conversation a live agent shows is never moved (unit tests).
+- prompt injection: n/a - no model input.
+- cancel/resume, repeated interruptions: n/a - one synchronous rename plus one row update per request.
+- dirty worktree: git status checked before commit; explicit paths staged.
+- hung commands: bounded with perl alarm, heavy slot.
+- flaky tests: no timing in the new tests.
+- misleading success output: the QA lists both agents with their conversations and the archive after the restore.

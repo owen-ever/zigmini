@@ -1,0 +1,46 @@
+# agent-ux-ae654616 todo 12 - screen QA (feat(web): show what the agent can and cannot do)
+
+Surface: isolated gateway from test/fixtures/inbox-server.ts (temp home under $TMPDIR, free ports, fake model), web UI opened at http://127.0.0.1:<free port> in the Aside browser through `aside repl` (browser order 1), one tab per step, closed after each step.
+Driver: scratch script /tmp/zgw-agent-ux-w2-qa/qa.ts (not committed; same step/CHECK/SHOT pattern as test/fixtures/agent-web-qa.ts), run as `env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 840 bun /tmp/zgw-agent-ux-w2-qa/qa.ts 12 .omo/evidence/agent-ux-ae654616` from the worktree.
+Theme: dark - the web app has one theme (web/style.css :root only, no prefers-color-scheme). Viewports: desktop 1440x900 and mobile 390x844. Languages: Korean steps plus one English step (PUT /api/settings/language on the isolated gateway).
+Tooltips: each line carries its detail as the page tooltip (data-tip-keep + data-tip, web/tooltip.js bug 90; the line is focusable so keyboard focus and a phone tap show it). The same page-tooltip attributes were applied to the todo 10 skill rows (description) and the 설치되지 않음 tag in this commit, since a plain title is moved to an invisible aria-description by that module.
+~/.zigmini: no new file outside heavy-slots/, data/ and logs/ before vs after the run (find -newer marker: 0).
+Result: PASS - 3 steps, 22 checks, 6 captures (2026-11-05T05:16:34.602Z).
+
+## Captures (PNG files stay on disk, git-ignored)
+- task-12-desktop-1440-new-editor-before-toggle.png: desktop 1440x900, Korean: new-agent editor; the two-column box under the notes: 할 수 있는 일 (read, write outputs/·notes/·MEMORY.md, history search, confirmation question) and 할 수 없는 일 (shell, source/, outside files, gateway work, other conversations, web research, 스킬 사용 (허용 스킬 없음))
+- task-12-desktop-1440-new-editor-after-toggle.png: desktop 1440x900, Korean: after switching web research and the notification on and checking one skill: 웹 조사, 허용 스킬 1개: <name> and 답이 끝나면 앱 알림 moved to 할 수 있는 일 at once
+- task-12-desktop-1440-edit-editor.png: desktop 1440x900, Korean: the saved agent's editor; the box follows its saved values and the web toggle at once
+- task-12-desktop-1440-new-editor-en.png: desktop 1440x900, English: Can / Cannot headings and English lines
+- task-12-mobile-390-new-editor-before-toggle.png: mobile 390x844, Korean: the box as one column inside the viewport, no horizontal overflow
+- task-12-mobile-390-new-editor-after-toggle.png: mobile 390x844, Korean: after the web research toggle: 웹 조사 under 할 수 있는 일
+
+## CHECK results
+
+### t12-desktop-1440-ko (ok=true, 5049 ms)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to Korean
+- [PASS] new editor: the box sits under the note and above the first row, two columns, with the fresh agent's can/cannot lines - {"can":["read","write","history","ask"],"cannot":["shell","source","outside","works","others","web","skills"]}
+- [PASS] no allowed skills reads 스킬 사용 (허용 스킬 없음) under cannot
+- [PASS] every line carries its detail as the page tooltip (data-tip, focusable) - {"key":"write","text":"outputs/·notes/·MEMORY.md 쓰기","tip":"결과 파일은 outputs/, 기록은 notes/, 장기 메모는 MEMORY.md(크기 상한)에 씁니다. 다른 경로 쓰기는 거절됩니다.","focusable":true}
+- [PASS] turning web research on moves 웹 조사 to 할 수 있는 일 at once - {"can":["read","write","history","ask","web"],"cannot":["shell","source","outside","works","others","skills"]}
+- [PASS] turning the notification on adds 답이 끝나면 앱 알림 to 할 수 있는 일 - {"can":["read","write","history","ask","web","notify"],"cannot":["shell","source","outside","works","others","skills"]}
+- [PASS] checking a skill turns the line into 허용 스킬 1개: <name> under 할 수 있는 일 - {"key":"skills","text":"허용 스킬 1개: ast-grep","tip":"체크한 스킬만 이 에이전트의 / 메뉴에 보입니다.","focusable":true}
+- [PASS] turning web research off again moves it back to 할 수 없는 일 at once - {"can":["read","write","history","ask","skills","notify"],"cannot":["shell","source","outside","works","others","web"]}
+- [PASS] an existing agent's editor shows the box from its saved values (web off, notify on, one skill) - {"can":["read","write","history","ask","skills","notify"],"cannot":["shell","source","outside","works","others","web"]}
+- [PASS] in the existing editor the box also follows a toggle at once
+- [PASS] the shared defaults editor has no can/cannot box
+
+### t12-desktop-1440-en (ok=true, 1801 ms)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to English
+- [PASS] English headings and lines - {"titles":["Can","Cannot"],"cannot":["Shell or code execution","Change files in source/","Files outside its knowledge folder","Manage gateway work","See other agents' or main's conversations","Web research (web_search, webfetch)","Skills (no allowed skills)"]}
+- [PASS] ui language switched back to Korean
+
+### t12-mobile-390-ko (ok=true, 1950 ms)
+- [PASS] viewport - {"requested":[390,844],"viewport":"set","size":[390,844]}
+- [PASS] ui language set to Korean
+- [PASS] sidebar hidden on the phone width
+- [PASS] phone: the box is one column inside the viewport - {"columns":1,"right":374,"viewport":390}
+- [PASS] phone: no horizontal overflow
+- [PASS] phone: the toggle moves 웹 조사 to 할 수 있는 일 - {"can":["read","write","history","ask","web"],"cannot":["shell","source","outside","works","others","skills"]}

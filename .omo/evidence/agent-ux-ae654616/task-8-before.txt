@@ -1,0 +1,176 @@
+# agent-ux todo 8 - tests on the web code before the fix (expected to fail)
+# tree: commit a3cc2c9d (the branch base) exported with git archive, plus this todo's test files (test/unit/agent-web.test.ts, test/unit/agent-web.guards.ts as committed in 2c9df490) copied in
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/agent-web.test.ts
+# exit code: 1 (bun test exits 1 when a test fails)
+
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-web.test.ts:
+33 | 	const registry = registryMetadata([...GATEWAY_FIELDS, ...added]);
+34 | 	const source = "---\nname: 면접관\ndescription: d\nlimits:\n  turns: 3\n---\nbody\n";
+35 | 	const state = agents.editorState({ id: "abcdef01", name: "면접관", source, registry, fields: { name: "면접관", description: "d", greeting: "안녕", limits: { turns: 3 } }, origins: { name: "agent", description: "agent", limits: "agent", "limits.turns": "agent" } }, "agent");
+36 | 	const rows = agents.editorRows(state);
+37 | 	// Every registry row but the hidden schema row is drawn; a forbidden row is drawn read-only (agent-ux todo 8).
+38 | 	expect(rows.map((r) => r.name)).toEqual(registry.filter((f) => f.name !== "schema").map((f) => f.name));
+                                      ^
+error: expect(received).toEqual(expected)
+
+  [
++   "schema",
+    "name",
+    "description",
+    "icon",
+    "model",
+    "model.provider",
+    "model.modelId",
+    "thinking",
+    "skills",
+    "tools",
+    "tools.web",
+-   "tools.bash",
+-   "tools.eval",
+    "notify",
+    "rules",
+    "rules.gateway",
+    "rules.install",
+    "memory",
+    "memory.maxBytes",
+    "greeting",
+    "limits",
+    "limits.turns",
+-   "limits.raw",
+  ]
+
+- Expected  - 3
++ Received  + 1
+
+      at <anonymous> (/private/tmp/zgw-agent-ux-qa/before-t8/test/unit/agent-web.test.ts:38:34)
+(fail) editor fields come from the registry the gateway sends: a new registry row renders as a widget without a web change [2.35ms]
+63 | 	const source = "---\nschema: 1\nname: 면접관\ndescription: d\n---\nbody\n";
+64 | 	const detail = { id: "abcdef01", name: "면접관", source, fields: { schema: 1, name: "면접관", description: "d" }, origins: { name: "agent", description: "agent", schema: "agent" } };
+65 | 	// An old gateway answer: the registry carries no `hidden` flag at all.
+66 | 	const plain = agents.editorState({ ...detail, registry: REGISTRY }, "agent");
+67 | 	expect(REGISTRY.some((f) => "hidden" in f)).toBe(false);
+68 | 	expect(agents.editorRows(plain).some((r) => r.name === "schema")).toBe(false);
+                                                                        ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (/private/tmp/zgw-agent-ux-qa/before-t8/test/unit/agent-web.test.ts:68:68)
+(fail) agent-ux todo 8: the editor hides the schema row with or without the server's hidden flag, keeps schema in the saved source, names the rule switches and explains the prohibited tools [0.33ms]
+(pass) the YAML subset reader returns what the gateway's YAML writes for registry-shaped definitions [1.10ms]
+(pass) a hand-written definition splits into entries, round-trips byte for byte when untouched, and saves what the gateway accepts after edits [0.65ms]
+(pass) a known entry the reader cannot parse is kept verbatim until the user changes that field [0.17ms]
+(pass) a new agent composes a definition the gateway accepts and merges with its registry defaults [0.90ms]
+(pass) the defaults editor hides name and description, labels its own values 공통, and saves what the gateway accepts as defaults [0.20ms]
+(pass) requests carry the agent id, the trash entry and the typed name the gateway compares [0.08ms]
+(pass) knowledge file rows sort by path, label folders and sizes, and mark the source/ tree [0.33ms]
+(pass) the gateway's command list for an agent conversation drops skills outside the allowlist and keeps the rest [0.32ms]
+(pass) the page has the main row above the agent group, the header controls and the 에이전트 dialog [0.23ms]
+(pass) app.js draws the screens from web/agents.js: sidebar group, header badge rotating the session, dialog, events and the per-conversation slash list [0.97ms]
+(pass) the registry's thinking options are the engine's levels and the origin labels name the three sources [0.15ms]
+(pass) setField never changes the previous state and clearing a nested override removes its emptied parent [0.05ms]
+(pass) agent web guard: delete-button-needs-the-exact-current-name [0.05ms]
+(pass) agent web guard: agent-updated-hidden-removes-the-agent-and-its-conversation [0.13ms]
+(pass) agent web guard: agent-updated-summary-upserts-and-brings-a-missing-conversation-back [0.05ms]
+(pass) agent web guard: agent-applied-sha-keeps-the-stale-badge-only-while-the-definition-differs [0.03ms]
+(pass) agent web guard: sidebar-items-are-the-agent-conversations-with-active-running-pending-and-stale [0.10ms]
+(pass) agent web guard: header-view-names-the-agent-with-its-icon-and-badge-and-nothing-for-main [0.03ms]
+(pass) agent web guard: editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values [0.27ms]
+163 | 		deepStrictEqual(m.packageDefaults(registry), { schema: 1, skills: [], tools: { web: false }, notify: false, rules: { gateway: true, install: true }, memory: { maxBytes: 8192 }, greeting: "안녕", limits: { turns: 20 } });
+164 | 		const source = "---\nname: 면접관\ndescription: d\nlimits:\n  turns: 3\n---\nbody\n";
+165 | 		const state = m.editorState({ ...DETAIL, source, registry, fields: { ...DETAIL.fields, greeting: "안녕", limits: { turns: 3 } }, origins: { name: "agent", description: "agent", limits: "agent", "limits.turns": "agent" } }, "agent");
+166 | 		strictEqual(state.unknownRaw, "");
+167 | 		const rows = m.editorRows(state);
+168 | 		deepStrictEqual(rows.map((r) => r.name), registry.filter((f) => f.name !== "schema").map((f) => f.name));
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  [
++   'schema',
+    'name',
+    'description',
+    'icon',
+    'model',
+    'model.provider',
+...
+    'tools.web',
+-   'tools.bash',
+-   'tools.eval',
+    'notify',
+    'rules',
+    'rules.gateway',
+    'rules.install',
+    'memory',
+...
+    'limits.turns',
+-   'limits.raw'
+  ]
+
+ generatedMessage: true,
+     actual: [
+  "schema", "name", "description", "icon", "model", "model.provider", "model.modelId", "thinking",
+  "skills", "tools", "tools.web", "notify", "rules", "rules.gateway", "rules.install", "memory", "memory.maxBytes",
+  "greeting", "limits", "limits.turns"
+],
+   expected: [
+  "name", "description", "icon", "model", "model.provider", "model.modelId", "thinking", "skills",
+  "tools", "tools.web", "tools.bash", "tools.eval", "notify", "rules", "rules.gateway", "rules.install",
+  "memory", "memory.maxBytes", "greeting", "limits", "limits.turns", "limits.raw"
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at run (/private/tmp/zgw-agent-ux-qa/before-t8/test/unit/agent-web.guards.ts:168:3)
+      at /private/tmp/zgw-agent-ux-qa/before-t8/test/unit/agent-web.test.ts:287:92
+(fail) agent web guard: editor-rows-follow-the-registry-the-gateway-sent-so-a-new-registry-row-renders-without-a-web-change [3.78ms]
+192 | 		// agent-ux todo 8: schema is hidden by the web's own presentation, so an old gateway answer without `hidden` hides it too.
+193 | 		const source = "---\nschema: 1\nname: 면접관\ndescription: d\n---\nbody\n";
+194 | 		const detail = { ...DETAIL, source, fields: { schema: 1, name: "면접관", description: "d" }, origins: { name: "agent", description: "agent", schema: "agent" } };
+195 | 		const plain = m.editorState(detail, "agent");
+196 | 		const rows = m.editorRows(plain);
+197 | 		strictEqual(rows.some((r) => r.name === "schema"), false);
+        ^
+AssertionError: Expected values to be strictly equal:
+
+true !== false
+
+ generatedMessage: true,
+     actual: true,
+   expected: false,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at run (/private/tmp/zgw-agent-ux-qa/before-t8/test/unit/agent-web.guards.ts:197:3)
+      at /private/tmp/zgw-agent-ux-qa/before-t8/test/unit/agent-web.test.ts:287:92
+(fail) agent web guard: hidden-registry-rows-are-left-out-while-forbidden-rows-are-drawn-read-only-with-their-reason [0.30ms]
+(pass) agent web guard: composed-source-keeps-untouched-entries-verbatim-and-re-emits-touched-or-dropped-ones [0.10ms]
+(pass) agent web guard: validation-reports-required-fields-lengths-ranges-the-model-pair-and-forbidden-tools [0.43ms]
+(pass) agent web guard: widget-values-coerce-numbers-skills-selects-and-clear-an-empty-optional-text [0.28ms]
+(pass) agent web guard: split-source-separates-the-preamble-the-top-level-entries-and-the-body [0.07ms]
+(pass) agent web guard: main-conversations-exclude-agent-conversations [0.05ms]
+(pass) agent web guard: main-list-hides-conversations-that-are-neither-main-nor-an-agent [0.03ms]
+(pass) agent web guard: sidebar-lists-one-conversation-per-agent [0.05ms]
+(pass) agent web guard: shown-conversation-opens-main-for-a-hidden-conversation [0.08ms]
+(pass) agent web guard: emit-scalar-quotes-what-yaml-would-read-as-another-type-or-structure [0.05ms]
+(pass) agent web guard: trash-rows-carry-the-agent-id-and-deletion-time-from-the-entry-name [0.12ms]
+(pass) agent web guard: error-lines-name-the-field-and-fall-back-to-the-code-or-the-status [0.05ms]
+(pass) agent web guard: agent-command-lists-keep-allowlisted-skills-and-every-other-source [0.10ms]
+(pass) agent web guard: parse-yaml-reads-the-frontmatter-subset-and-refuses-what-it-does-not-know [0.35ms]
+
+4 tests failed:
+(fail) editor fields come from the registry the gateway sends: a new registry row renders as a widget without a web change [2.35ms]
+(fail) agent-ux todo 8: the editor hides the schema row with or without the server's hidden flag, keeps schema in the saved source, names the rule switches and explains the prohibited tools [0.33ms]
+(fail) agent web guard: editor-rows-follow-the-registry-the-gateway-sent-so-a-new-registry-row-renders-without-a-web-change [3.78ms]
+(fail) agent web guard: hidden-registry-rows-are-left-out-while-forbidden-rows-are-drawn-read-only-with-their-reason [0.30ms]
+
+ 32 pass
+ 4 fail
+ 118 expect() calls
+Ran 36 tests across 1 file. [46.00ms]

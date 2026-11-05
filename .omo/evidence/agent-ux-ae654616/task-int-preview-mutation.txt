@@ -1,0 +1,59 @@
+# Mutation runs after the new-agent preview change (agent-ux int follow-up 2). Regions: api.ts preview/previewSource, files.ts parseNew (added to agent-api MUTATION_REGIONS), web/agents.js previewRequest.
+## exhaustive (ZGW_MUTATION_SLICE=1/1): agent-api agent-web agent-files
+MUTATION_SEED seed=1692271013 sample=115 candidates=115 excluded=0
+AGENT_API seed=1692271013 killed=113 survived=2
+SURVIVOR {"file": "src/agent/files.ts", "line": 185, "operator": "logical-flip", "before": "\t\tconst filled = AGENT_FIELDS.filter((field) => field.required && field.type === \"string\" && !field.name.includes(\".\"))", "after": "\t\tconst filled = AGENT_FIELDS.filter((field) => field.required || field.type === \"string\" && !field.name.includes(\".\"))"}
+SURVIVOR {"file": "src/agent/files.ts", "line": 187, "operator": "statement-deletion", "before": "\t\tif (filled.length === 0) return { definition: this.parse(source), filled };", "after": ""}
+(fail) agent API guards kill a fresh seeded sample of boundary mutants [21811.55ms]
+MUTATION_FILE_FAILED file=agent-api.test.ts seed=1692271013
+MUTATION_SEED seed=1621411933 sample=20 candidates=20 excluded=2
+AGENT_FILES seed=1621411933 killed=20 survived=0
+(pass) agent file guards kill a fresh seeded sample of storage mutants [2112.74ms]
+MUTATION_SEED seed=1480007016 sample=521 candidates=521 excluded=0
+MUTATION_RESULT seed=1480007016 killed=521/521 ms=42260
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int/.omo/evidence/mutation/2026-11-05T125712.583Z-agent-web-seed1480007016.json
+(pass) agent web guard tests kill a seeded sample of code mutants of web/agents.js and the hub's agent command filter [42269.49ms]
+MUTATION_RUN files=3 passed=2 failed=1 timedOut=0 notRun=0 seconds=66
+## fresh-seed sampled 1
+MUTATION_SEED seed=374537986 sample=16 candidates=115 excluded=0
+AGENT_API seed=374537986 killed=16 survived=0
+(pass) agent API guards kill a fresh seeded sample of boundary mutants [3033.93ms]
+MUTATION_SEED seed=1612448081 sample=8 candidates=20 excluded=2
+AGENT_FILES seed=1612448081 killed=8 survived=0
+(pass) agent file guards kill a fresh seeded sample of storage mutants [942.05ms]
+MUTATION_SEED seed=1521858492 sample=24 candidates=521 excluded=0
+MUTATION_RESULT seed=1521858492 killed=24/24 ms=1486
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int/.omo/evidence/mutation/2026-11-05T125718.311Z-agent-web-seed1521858492.json
+(pass) agent web guard tests kill a seeded sample of code mutants of web/agents.js and the hub's agent command filter [1492.70ms]
+MUTATION_RUN files=3 passed=3 failed=0 timedOut=0 notRun=0 seconds=6
+## fresh-seed sampled 2
+MUTATION_SEED seed=143659627 sample=16 candidates=115 excluded=0
+AGENT_API seed=143659627 killed=15 survived=1
+SURVIVOR {"file": "src/agent/files.ts", "line": 187, "operator": "statement-deletion", "before": "\t\tif (filled.length === 0) return { definition: this.parse(source), filled };", "after": ""}
+(fail) agent API guards kill a fresh seeded sample of boundary mutants [3331.33ms]
+MUTATION_FILE_FAILED file=agent-api.test.ts seed=143659627
+MUTATION_SEED seed=1677164516 sample=8 candidates=20 excluded=2
+AGENT_FILES seed=1677164516 killed=8 survived=0
+(pass) agent file guards kill a fresh seeded sample of storage mutants [887.43ms]
+MUTATION_SEED seed=1737634228 sample=24 candidates=521 excluded=0
+MUTATION_RESULT seed=1737634228 killed=24/24 ms=1475
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int/.omo/evidence/mutation/2026-11-05T125724.256Z-agent-web-seed1737634228.json
+(pass) agent web guard tests kill a seeded sample of code mutants of web/agents.js and the hub's agent command filter [1482.64ms]
+MUTATION_RUN files=3 passed=2 failed=1 timedOut=0 notRun=0 seconds=6
+## closing guards added to agent-api.guards.ts (optional text keeps the defaults.md value; a named new text at the size limit is refused like a save), then agent-api again
+## exhaustive agent-api
+MUTATION_SEED seed=1966576024 sample=115 candidates=115 excluded=0
+AGENT_API seed=1966576024 killed=115 survived=0
+(pass) agent API guards kill a fresh seeded sample of boundary mutants [21426.13ms]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=21
+## fresh-seed sampled 1
+MUTATION_SEED seed=1672030964 sample=16 candidates=115 excluded=0
+AGENT_API seed=1672030964 killed=16 survived=0
+(pass) agent API guards kill a fresh seeded sample of boundary mutants [3371.69ms]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=3
+## fresh-seed sampled 2
+MUTATION_SEED seed=2098699187 sample=16 candidates=115 excluded=0
+AGENT_API seed=2098699187 killed=16 survived=0
+(pass) agent API guards kill a fresh seeded sample of boundary mutants [3041.89ms]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=3
+# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 [ZGW_MUTATION_SLICE=1/1] bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1700 bun run test:mutation <pairs>

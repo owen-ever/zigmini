@@ -1,0 +1,74 @@
+# agent-ux-ae654616 todo 8 - screen QA (feat(web): hide schema, rename rule switches, explain prohibited tools)
+
+Surface: isolated gateway from test/fixtures/inbox-server.ts (temp home under $TMPDIR, free ports, fake model), web UI opened at http://127.0.0.1:<free port> in the Aside browser through `aside repl` (browser order 1), one tab per step, closed after each step.
+Driver: scratch script /tmp/zgw-agent-ux-qa/qa.ts (not committed; same step/CHECK/SHOT pattern as test/fixtures/agent-web-qa.ts), run as `env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 840 bun /tmp/zgw-agent-ux-qa/qa.ts 8 .omo/evidence/agent-ux-ae654616` from the worktree.
+Theme: dark - the web app has one theme (web/style.css :root only, no prefers-color-scheme). Languages: Korean steps plus one English step (PUT /api/settings/language on the isolated gateway).
+Old-server scenario: this gateway's registry carries no `hidden` flag on the schema row (server todo 1 is in another lane); the row is hidden by the web alone (CHECK below).
+Result: PASS - 3 steps, 32 checks, 9 captures (2026-11-05T03:48:20.154Z).
+
+## Captures (PNG files stay on disk, git-ignored)
+- task-8-desktop-1440-new-editor-top.png: desktop 1440x900, Korean: new-agent editor top; first row is 이름, no 스키마 버전 row
+- task-8-desktop-1440-new-editor-tools.png: desktop 1440x900, Korean: 도구/규칙 groups; 셸 (금지)·코드 실행 (금지) as dimmed off switches with the reason once under the pair; 공통 규칙/오버라이드 규칙
+- task-8-desktop-1440-new-editor-switched.png: desktop 1440x900, Korean: 웹 리서치 and 답변이 끝나면 앱 알림 switched on (켬, origin 에이전트, 덮어쓰기 지우기); prohibited rows still off
+- task-8-desktop-1440-edit-editor.png: desktop 1440x900, Korean: editor of the saved agent whose source now starts with schema: 1 (put through the API); schema row still hidden
+- task-8-desktop-1440-edit-saved.png: desktop 1440x900, Korean: after saving a description change from that editor; the API source still starts with schema: 1
+- task-8-desktop-1440-new-editor-en-tools.png: desktop 1440x900, English: Tools/Rules groups; Shell (prohibited)/Code execution (prohibited) with the English reason; Shared rules/Override rules
+- task-8-mobile-390-new-editor-top.png: mobile 390x844, Korean: new-agent editor top, one-column rows, no horizontal overflow
+- task-8-mobile-390-new-editor-tools.png: mobile 390x844, Korean: prohibited rows and the reason, renamed rule switches
+- task-8-mobile-390-new-editor-rules.png: mobile 390x844, Korean: 오버라이드 규칙 switch tapped off (끔)
+
+## CHECK results
+
+### t8-desktop-1440-ko (ok=true, 4525 ms)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to Korean
+- [PASS] this gateway's registry has no hidden flag on schema (old-server scenario) - {"name":"schema","type":"integer","default":1,"required":false,"merge":"replace","applies":"gateway","widget":"number","forbidden":false}
+- [PASS] schema row is not drawn
+- [PASS] the first drawn row is the name
+- [PASS] rule switches read 공통 규칙 / 오버라이드 규칙 and the prohibited rows keep their labels - ["공통 규칙","오버라이드 규칙","셸 (금지)","코드 실행 (금지)"]
+- [PASS] prohibited tools: one read-only switch each, off, aria-disabled, described by the visible reason - [{"count":1,"role":"switch","checked":"false","ariaDisabled":"true","disabled":true,"helpId":"pe-field-tools-eval-help","helpShown":true,"helpText":"금지 이유: 셸과 코드 실행은 지식 폴더 경로 검사를 우회합니다. 이 에이전트는 명령 실행, 프로그램 설치, 지식 폴더 밖 파일 읽기·쓰기를 할 수 없습니다."},{"count":1,"role":"switch","checked":"false","ariaDisabled":
+- [PASS] the reason paragraph is drawn once and shared by both switches
+- [PASS] every toggle is a role=switch with aria-checked; no checkbox is left - ["pe-field-tools-web:false:enabled","pe-field-tools-bash:false:disabled","pe-field-tools-eval:false:disabled","pe-field-notify:false:enabled","pe-field-rules-gateway:true:enabled","pe-field-rules-install:true:enabled"]
+- [PASS] web research switch turns on: aria-checked true, 켬, origin 에이전트 - "true:켬:에이전트"
+- [PASS] clicking a row label toggles its switch
+- [PASS] a prohibited switch stays off when clicked
+- [PASS] saved source has web: true and notify: true and no bash or eval value - "---\nname: 면접관\ndescription: 모의 면접 진행\ntools:\n  web: true\nnotify: true\n---\n너는 이 에이전트의 역할을 맡는다. 역할과 말투, 해야 할 일과 하지 말아야 할 일을 여기에 적는다.\n"
+- [PASS] definition with schema: 1 saved through the API - 200
+- [PASS] the existing agent's editor hides schema and keeps the prohibited rows read-only
+- [PASS] saving from the editor keeps schema: 1 in the source - "---\nschema: 1\nname: 면접관\ndescription: 모의 면접 진행 2\ntools:\n  web: true\nnotify: true\n---\n너는 이 에이전트의 역할을 맡는다. 역할과 말투, 해야 할 일과 하지 말아야 할 일을 여기에 적는다.\n"
+
+### t8-desktop-1440-en (ok=true, 1601 ms)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to English
+- [PASS] English labels: Shared rules / Override rules, Shell (prohibited) / Code execution (prohibited) - ["Shared rules","Override rules","Shell (prohibited)","Code execution (prohibited)"]
+- [PASS] English reason under the prohibited rows - "Why it is prohibited: shell and code execution bypass the knowledge folder path checks. This agent cannot run commands, install programs, or read or write files outside its knowledge folder."
+- [PASS] schema row is not drawn in English either
+- [PASS] ui language switched back to Korean
+
+### t8-mobile-390-ko (ok=true, 1872 ms)
+- [PASS] viewport - {"requested":[390,844],"viewport":"set","size":[390,844]}
+- [PASS] ui language set to Korean
+- [PASS] sidebar hidden on the phone width
+- [PASS] editor does not overflow the phone width
+- [PASS] schema row is not drawn
+- [PASS] prohibited tools are read-only switches with the visible reason on the phone - [{"count":1,"role":"switch","checked":"false","ariaDisabled":"true","disabled":true,"helpId":"pe-field-tools-eval-help","helpShown":true,"helpText":"금지 이유: 셸과 코드 실행은 지식 폴더 경로 검사를 우회합니다. 이 에이전트는 명령 실행, 프로그램 설치, 지식 폴더 밖 파일 읽기·쓰기를 할 수 없습니다."},{"count":1,"role":"switch","checked":"false","ariaDisabled":
+- [PASS] rows stack label above control on the phone - 1
+- [PASS] switch keeps the enlarged touch target on the phone - {"height":20,"width":36,"afterInset":"-12px -4px"}
+- [PASS] override rules switch toggles on the phone
+- [PASS] override rules switch state and text agree after the tap - "false:끔"
+
+## Adversarial classes
+- malformed input: a definition with `schema: 1` put through the API opens in the editor without the row and saves with the line kept (CHECK "saving from the editor keeps schema: 1"); forbidden switch clicked through script stays off and never reaches the source.
+- prompt injection: n/a (no model text is rendered by this change).
+- cancel/resume: n/a (no long-running action; the editor has no async state in this change).
+- stale state: old-server registry without `hidden` (CHECK "no hidden flag ... old-server scenario"); re-opening the editor after a language change rebuilds labels (English step).
+- dirty worktree: n/a (no git operation in the QA).
+- hung commands: the run is bounded by perl alarm 840 s inside the heavy test slot; the gateway stopped on its own (AGENT_UX_QA_STOPPED).
+- flaky tests: no fixed sleeps; every wait is a MutationObserver `until` with a 20 s bound.
+- misleading success output: each CHECK carries its detail; the first run failed only on my driver's language assumption (the isolated gateway starts in English) and was fixed by setting the language per step, not by loosening a check.
+- repeated interruptions: n/a.
+
+## Cleanup
+- Gateway, fake model and harness stopped by server.stop() (AGENT_UX_QA_STOPPED); pgrep for zgw-inbox-server|fake-model.ts|omo-bridge empty afterwards; no heavy slot left.
+- The fixture removed its own temp root on stop (no $TMPDIR/zgw-inbox-server-* newer than the run marker). Two older zgw-inbox-server-* roots dated Oct 19 and Oct 21 belong to other sessions and were left alone.
+- ~/.zigmini: find -newer marker (excluding heavy-slots/, data/, logs/) lists only the heavy-slots directory itself (slot files created and removed by the heavy runner); no new files.

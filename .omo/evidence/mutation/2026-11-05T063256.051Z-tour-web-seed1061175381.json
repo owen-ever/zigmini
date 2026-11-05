@@ -1,0 +1,191 @@
+{
+  "target": "agent-ux todo 23 web/tour.js first-run tour",
+  "seed": 1061175381,
+  "count": 16,
+  "candidates": 63,
+  "excluded": {
+    "web/tour.js#relational-flip#0#const hangul = last >= 0xac00 && last <= 0xd7a3;": "U+AC00 (가) is the only code point the flip moves out of the Hangul range, and it has no final consonant, so it takes 가 either way"
+  },
+  "ms": 1187,
+  "results": [
+    {
+      "id": "web/tour.js#statement-deletion#0#if (below + size.height <= view.height - BUBBLE_MARGIN) return { left, top: below, side: \"below\" };",
+      "file": "web/tour.js",
+      "line": 121,
+      "operator": "statement-deletion",
+      "before": "\tif (below + size.height <= view.height - BUBBLE_MARGIN) return { left, top: below, side: \"below\" };",
+      "after": "",
+      "killedBy": "the bubble sits below the hole, centred with the gap; above when below does not fit; clamped inside the screen: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "web/tour.js#number-shift#0#const last = name.codePointAt(name.length - 1) ?? 0;",
+      "file": "web/tour.js",
+      "line": 89,
+      "operator": "number-shift",
+      "before": "\tconst last = name.codePointAt(name.length - 1) ?? 0;",
+      "after": "\tconst last = name.codePointAt(name.length - 2) ?? 0;",
+      "killedBy": "the agent's name takes 이 after a final consonant and 가 otherwise in Korean, and stays bare in English: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "web/tour.js#relational-flip#0#if (above >= BUBBLE_MARGIN) return { left, top: above, side: \"above\" };",
+      "file": "web/tour.js",
+      "line": 122,
+      "operator": "relational-flip",
+      "before": "\tif (above >= BUBBLE_MARGIN) return { left, top: above, side: \"above\" };",
+      "after": "\tif (above > BUBBLE_MARGIN) return { left, top: above, side: \"above\" };",
+      "killedBy": "the bubble sits below the hole, centred with the gap; above when below does not fit; clamped inside the screen: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "web/tour.js#boolean-flip#0#return { at: next, done: false, reason: \"running\" };",
+      "file": "web/tour.js",
+      "line": 70,
+      "operator": "boolean-flip",
+      "before": "\treturn { at: next, done: false, reason: \"running\" };",
+      "after": "\treturn { at: next, done: true, reason: \"running\" };",
+      "killedBy": "advance walks the seven steps and finishes after the last; skip ends where it is; an ended tour does not move: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/tour.js#statement-deletion#0#return `${name}${hangul && (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;",
+      "file": "web/tour.js",
+      "line": 91,
+      "operator": "statement-deletion",
+      "before": "\treturn `${name}${hangul && (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;",
+      "after": "",
+      "killedBy": "the agent's name takes 이 after a final consonant and 가 otherwise in Korean, and stays bare in English: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "web/tour.js#statement-deletion#0#return mode === \"input\" ? \"tour.hint.input\" : mode === \"next\" ? \"tour.hint.next\" : \"tour.hint.click\";",
+      "file": "web/tour.js",
+      "line": 83,
+      "operator": "statement-deletion",
+      "before": "\treturn mode === \"input\" ? \"tour.hint.input\" : mode === \"next\" ? \"tour.hint.next\" : \"tour.hint.click\";",
+      "after": "",
+      "killedBy": "a click or input step without a usable element falls back to 다음; a 다음 step stays 다음: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "web/tour.js#boolean-flip#0#Object.freeze({ id: \"sidebar\", target: \"#conv-list, #agent-group\", hit: \"#conv-list li, #agent-list li[data-conv]\", advance: \"click\", drawer: true }),",
+      "file": "web/tour.js",
+      "line": 30,
+      "operator": "boolean-flip",
+      "before": "\tObject.freeze({ id: \"sidebar\", target: \"#conv-list, #agent-group\", hit: \"#conv-list li, #agent-list li[data-conv]\", advance: \"click\", drawer: true }),",
+      "after": "\tObject.freeze({ id: \"sidebar\", target: \"#conv-list, #agent-group\", hit: \"#conv-list li, #agent-list li[data-conv]\", advance: \"click\", drawer: false }),",
+      "killedBy": "the seven steps keep the operator's order, each with its real element and the way it ends: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "web/tour.js#number-shift#0#export const BUBBLE_MARGIN = 8;",
+      "file": "web/tour.js",
+      "line": 20,
+      "operator": "number-shift",
+      "before": "export const BUBBLE_MARGIN = 8;",
+      "after": "export const BUBBLE_MARGIN = 9;",
+      "killedBy": "the bubble sits below the hole, centred with the gap; above when below does not fit; clamped inside the screen: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/tour.js#number-shift#0#return storage.getItem(TOUR_DONE_KEY) === \"1\";",
+      "file": "web/tour.js",
+      "line": 48,
+      "operator": "number-shift",
+      "before": "\treturn storage.getItem(TOUR_DONE_KEY) === \"1\";",
+      "after": "\treturn storage.getItem(TOUR_DONE_KEY) === \"2\";",
+      "killedBy": "완료 뒤 자동 시작 안 함: the done flag written at the end stops the automatic start in this browser: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/tour.js#logical-flip#0#return step.advance !== \"next\" && !hasHit ? \"next\" : step.advance;",
+      "file": "web/tour.js",
+      "line": 79,
+      "operator": "logical-flip",
+      "before": "\treturn step.advance !== \"next\" && !hasHit ? \"next\" : step.advance;",
+      "after": "\treturn step.advance !== \"next\" || !hasHit ? \"next\" : step.advance;",
+      "killedBy": "a click or input step without a usable element falls back to 다음; a 다음 step stays 다음: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "web/tour.js#number-shift#1#const last = name.codePointAt(name.length - 1) ?? 0;",
+      "file": "web/tour.js",
+      "line": 89,
+      "operator": "number-shift",
+      "before": "\tconst last = name.codePointAt(name.length - 1) ?? 0;",
+      "after": "\tconst last = name.codePointAt(name.length - 1) ?? 1;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 34
+    },
+    {
+      "id": "web/tour.js#relational-flip#1#const boxes = rects.filter((box) => box.right > box.left && box.bottom > box.top);",
+      "file": "web/tour.js",
+      "line": 96,
+      "operator": "relational-flip",
+      "before": "\tconst boxes = rects.filter((box) => box.right > box.left && box.bottom > box.top);",
+      "after": "\tconst boxes = rects.filter((box) => box.right > box.left && box.bottom >= box.top);",
+      "killedBy": "the hole is the padded union of the sized target boxes, clamped to the screen: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/tour.js#statement-deletion#0#if (lang !== \"ko\") return name;",
+      "file": "web/tour.js",
+      "line": 88,
+      "operator": "statement-deletion",
+      "before": "\tif (lang !== \"ko\") return name;",
+      "after": "",
+      "killedBy": "the agent's name takes 이 after a final consonant and 가 otherwise in Korean, and stays bare in English: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "web/tour.js#equality-flip#0#if (action === \"skip\") return { at: state.at, done: true, reason: \"skipped\" };",
+      "file": "web/tour.js",
+      "line": 67,
+      "operator": "equality-flip",
+      "before": "\tif (action === \"skip\") return { at: state.at, done: true, reason: \"skipped\" };",
+      "after": "\tif (action !== \"skip\") return { at: state.at, done: true, reason: \"skipped\" };",
+      "killedBy": "advance walks the seven steps and finishes after the last; skip ends where it is; an ended tour does not move: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 161
+    },
+    {
+      "id": "web/tour.js#boolean-flip#0#return { at: 0, done: false, reason: \"running\" };",
+      "file": "web/tour.js",
+      "line": 61,
+      "operator": "boolean-flip",
+      "before": "\treturn { at: 0, done: false, reason: \"running\" };",
+      "after": "\treturn { at: 0, done: true, reason: \"running\" };",
+      "killedBy": "advance walks the seven steps and finishes after the last; skip ends where it is; an ended tour does not move: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/tour.js#statement-deletion#0#if (state.done) return state;",
+      "file": "web/tour.js",
+      "line": 66,
+      "operator": "statement-deletion",
+      "before": "\tif (state.done) return state;",
+      "after": "",
+      "killedBy": "advance walks the seven steps and finishes after the last; skip ends where it is; an ended tour does not move: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    }
+  ],
+  "survivors": [
+    "web/tour.js#number-shift#1#const last = name.codePointAt(name.length - 1) ?? 0;"
+  ]
+}

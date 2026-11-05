@@ -1,0 +1,32 @@
+# agent-ux-ae654616 todo 21 fix (gate review T21W-B1) - failing first, on 0af28a10 with only the new test and guard
+# env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/agent-web.test.ts -t 'T21W-B1|지금 적용 성공' -> exit 1
+# Expected: web/agents.js has no reconcileAgents and app.js does not reload the agent list after the rotation/open failure.
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-web.test.ts:
+1889 | 	const conv = { id: "c1", title: "면접관", threadId: null, createdAt: "2026-10-30T00:00:00.000Z", agentId: "abcdef01" };
+1890 | 	const stale = { id: "abcdef01", name: "면접관", icon: null, convId: "c1", definitionSha: "sha-2", stale: true };
+1891 | 	const target = { agentId: "abcdef01", convId: "c1", sha: "sha-2" };
+1892 | 	// Which events make the page ask the gateway again: an agent conversation's rotation, any agent.applied and a failed open; main's rotation and other events do not.
+1893 | 	const list = [stale];
+1894 | 	expect(agents.reconcileAgents({ type: "session.rotated", conv: "c1", data: {} }, list)).toBe(true);
+                      ^
+TypeError: agents.reconcileAgents is not a function. (In 'agents.reconcileAgents({ type: "session.rotated", conv: "c1", data: {} }, list)', 'agents.reconcileAgents' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t21w/test/unit/agent-web.test.ts:1894:16)
+(fail) agent-ux todo 21 fix (gate review T21W-B1): after an apply or a header rotation settles the page reloads the gateway's agent list, so after agent_open_failed the header is plain, the next click sends a plain rotate and the failure line stays [1.06ms]
+559 | 			"새 세션에 적용했습니다", "새 세션을 열었지만 저장한 정의와 다릅니다. 다시 저장한 뒤 적용하세요.", "새 세션을 열지 못했습니다. 다음 메시지를 보낼 때 바뀐 정의로 열립니다.",
+560 | 			"답하는 중이라 지금 적용하지 못했습니다. 답이 끝난 뒤 다시 누르세요.", "적용을 확인하지 못했습니다", "적용을 확인하지 못했습니다",
+561 | 		]);
+562 | 		// T21W-B1: the page asks the gateway again after an agent conversation's rotation, any agent.applied and a failed open only.
+563 | 		const agentsNow = [{ ...AGENT, stale: true }];
+564 | 		strictEqual(m.reconcileAgents({ type: "session.rotated", conv: "c1", data: {} }, agentsNow), true);
+                      ^
+TypeError: m.reconcileAgents is not a function. (In 'm.reconcileAgents({ type: "session.rotated", conv: "c1", data: {} }, agentsNow)', 'm.reconcileAgents' is undefined)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t21w/test/unit/agent-web.guards.ts:564:17)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t21w/test/unit/agent-web.test.ts:2272:92)
+(fail) agent web guard: 지금 적용 성공은 회전 뒤 applied sha가 저장 sha와 같을 때만 [0.28ms]
+
+ 0 pass
+ 78 filtered out
+ 2 fail
+Ran 2 tests across 1 file. [38.00ms]

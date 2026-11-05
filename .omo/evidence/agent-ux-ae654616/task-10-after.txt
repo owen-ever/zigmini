@@ -1,0 +1,93 @@
+# agent-ux-ae654616 todo 10 - tests after the fix
+# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/agent-web.test.ts test/unit/web-i18n-c.test.ts test/unit/settings-i18n-web.test.ts
+# typecheck: bunx tsc --noEmit -p . (below)
+# note: the todo 8 assertion "no checkbox in app.js" is now scoped to the on/off and prohibited rows, because the plan allows checkboxes for the multi-select skills list (todo 10); the check list is the only checkbox use.
+
+bun test v1.4.2 (744846f84)
+
+test/unit/web-i18n-c.test.ts:
+(pass) web i18n guard: commands-understand-korean-and-english-in-any-ui-language [0.26ms]
+(pass) web i18n guard: commands-english-names-of-the-status-devices-and-read-commands [0.06ms]
+(pass) web i18n guard: commands-leave-ordinary-chat-alone [0.04ms]
+(pass) web i18n guard: wake-and-cancel-words-work-in-both-languages [0.12ms]
+(pass) web i18n guard: triple-hey-needs-three-calls-in-either-language [0.04ms]
+(pass) web i18n guard: last-sent-strip-follows-the-ui-language [0.10ms]
+(pass) web i18n guard: work-id-copy-toast-follows-the-ui-language [0.03ms]
+(pass) web i18n guard: voice-texts-follow-the-ui-language [0.09ms]
+(pass) web i18n guard: voice-install-progress-and-retry-text [0.05ms]
+(pass) web i18n guard: notification-errors-follow-the-ui-language-when-shown [0.19ms]
+(pass) the dictionaries of these modules have the same keys, no blank text and the same placeholders in en and ko [0.89ms]
+(pass) the icon editor refuses a wrong file in the UI language [0.06ms]
+(pass) blank names and built-in defaults become the default of the UI language [0.13ms]
+(pass) the notification status line follows the UI language while saving, waiting and checking [0.14ms]
+
+test/unit/settings-i18n-web.test.ts:
+(pass) settings i18n guard: a-switch-carries-its-state-in-aria-checked-and-the-info-icon-keeps-the-full-text-as-its-tip [0.29ms]
+(pass) settings i18n guard: dates-use-the-korean-locale-only-for-the-korean-ui [0.07ms]
+(pass) settings i18n guard: formal-tool-rows-read-known-statuses-and-tools-from-the-dictionary-and-fall-back-to-the-gateway-text [0.35ms]
+(pass) settings i18n guard: the-install-control-of-a-tool-row-follows-its-status [0.10ms]
+(pass) settings i18n guard: an-older-formal-state-never-replaces-a-newer-one [0.13ms]
+(pass) settings i18n guard: a-tool-row-shows-install-only-for-a-not-installed-or-failed-tool-and-locks-its-controls-while-an-install-runs [0.69ms]
+(pass) settings i18n guard: pressing-install-posts-to-the-tool-install-path-and-a-refusal-is-reported-with-the-returned-state [0.36ms]
+(pass) settings i18n guard: the-language-is-read-before-the-first-render-and-applied-only-when-it-is-a-known-other-language [0.35ms]
+(pass) settings i18n guard: saving-the-language-puts-it-applies-the-answer-and-a-refused-value-is-reported-without-switching [0.25ms]
+(pass) settings i18n guard: the-mic-send-and-connection-texts-follow-their-state-in-the-ui-language [0.41ms]
+(pass) the message check and the output check are role=switch buttons with a label, a 1-2 line summary and an info icon holding the full description [0.36ms]
+(pass) the formal verification group is only a title over the tools list; the master switch, its info icon, its summary, the busy mark and the status line are gone [0.65ms]
+(pass) the stylesheet draws a switch from aria-checked with the existing tokens, and the info icon and the last-sent prefix follow [0.13ms]
+(pass) the settings have a Language select that app.js fills from UI_LANGUAGES, saves with PUT /api/settings/language, reads before the first render and follows ui-language.updated [0.26ms]
+(pass) a language change redraws every text app.js owns, and an open manual reloads in the new language [0.33ms]
+(pass) index.html and app.js carry no hard-coded Korean outside comments, every key they name exists in both languages, and dates use the UI locale [1.36ms]
+
+test/unit/agent-web.test.ts:
+(pass) editor fields come from the registry the gateway sends: a new registry row renders as a widget without a web change [1.12ms]
+(pass) agent-ux todo 8: the editor hides the schema row with or without the server's hidden flag, keeps schema in the saved source, names the rule switches and explains the prohibited tools [1.22ms]
+(pass) agent-ux todo 9: the role instruction guide names scope, tasks, limits and the form of address in both languages, the new body is empty behind the template placeholder, and app.js draws the guide above the body [0.61ms]
+(pass) agent-ux todo 10: the allowed-skills row is a check list of the installed skills (GET /api/commands source skill, prefix removed, sorted); saved names that are not installed stay checked and marked; a failed list keeps the saved values read-only [1.39ms]
+(pass) the YAML subset reader returns what the gateway's YAML writes for registry-shaped definitions [0.61ms]
+(pass) a hand-written definition splits into entries, round-trips byte for byte when untouched, and saves what the gateway accepts after edits [0.21ms]
+(pass) a known entry the reader cannot parse is kept verbatim until the user changes that field [0.12ms]
+(pass) a new agent composes a definition the gateway accepts and merges with its registry defaults [0.30ms]
+(pass) the defaults editor hides name and description, labels its own values 공통, and saves what the gateway accepts as defaults [0.15ms]
+(pass) requests carry the agent id, the trash entry and the typed name the gateway compares [0.07ms]
+(pass) knowledge file rows sort by path, label folders and sizes, and mark the source/ tree [0.11ms]
+(pass) the gateway's command list for an agent conversation drops skills outside the allowlist and keeps the rest [0.16ms]
+(pass) the page has the main row above the agent group, the header controls and the 에이전트 dialog [0.21ms]
+(pass) app.js draws the screens from web/agents.js: sidebar group, header badge rotating the session, dialog, events and the per-conversation slash list [0.83ms]
+(pass) the registry's thinking options are the engine's levels and the origin labels name the three sources [0.08ms]
+(pass) setField never changes the previous state and clearing a nested override removes its emptied parent [0.89ms]
+(pass) agent-ux todo 19 (bug 284): an agent conversation's bubbles, reference labels and sidebar profile carry the agent's name and icon; main keeps Zig [0.58ms]
+(pass) agent-ux todo 19 fix (bug 284): agent metadata that arrives after the transcript, or changed on a reconnect refresh, repaints the open conversation's rows and reference labels [1.05ms]
+(pass) agent web guard: delete-button-needs-the-exact-current-name [0.03ms]
+(pass) agent web guard: agent-updated-hidden-removes-the-agent-and-its-conversation [0.12ms]
+(pass) agent web guard: agent-updated-summary-upserts-and-brings-a-missing-conversation-back [0.06ms]
+(pass) agent web guard: agent-applied-sha-keeps-the-stale-badge-only-while-the-definition-differs [0.04ms]
+(pass) agent web guard: sidebar-items-are-the-agent-conversations-with-active-running-pending-and-stale [0.10ms]
+(pass) agent web guard: header-view-names-the-agent-with-its-icon-and-badge-and-nothing-for-main [0.02ms]
+(pass) agent web guard: agent-conversation-speaker-is-the-agent-with-its-text-icon-while-main-keeps-its-own-name-and-picture [0.05ms]
+(pass) agent web guard: editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values [0.27ms]
+(pass) agent web guard: editor-rows-follow-the-registry-the-gateway-sent-so-a-new-registry-row-renders-without-a-web-change [0.32ms]
+(pass) agent web guard: hidden-registry-rows-are-left-out-while-forbidden-rows-are-drawn-read-only-with-their-reason [0.27ms]
+(pass) agent web guard: saved-skills-that-are-not-installed-stay-checked-and-marked-and-a-failed-list-keeps-the-saved-values [0.12ms]
+(pass) agent web guard: composed-source-keeps-untouched-entries-verbatim-and-re-emits-touched-or-dropped-ones [0.09ms]
+(pass) agent web guard: validation-reports-required-fields-lengths-ranges-the-model-pair-and-forbidden-tools [0.28ms]
+(pass) agent web guard: widget-values-coerce-numbers-skills-selects-and-clear-an-empty-optional-text [0.17ms]
+(pass) agent web guard: split-source-separates-the-preamble-the-top-level-entries-and-the-body [0.04ms]
+(pass) agent web guard: main-conversations-exclude-agent-conversations [0.02ms]
+(pass) agent web guard: main-list-hides-conversations-that-are-neither-main-nor-an-agent [0.02ms]
+(pass) agent web guard: sidebar-lists-one-conversation-per-agent [0.02ms]
+(pass) agent web guard: shown-conversation-opens-main-for-a-hidden-conversation [0.04ms]
+(pass) agent web guard: emit-scalar-quotes-what-yaml-would-read-as-another-type-or-structure [0.02ms]
+(pass) agent web guard: trash-rows-carry-the-agent-id-and-deletion-time-from-the-entry-name [0.06ms]
+(pass) agent web guard: error-lines-name-the-field-and-fall-back-to-the-code-or-the-status [0.03ms]
+(pass) agent web guard: agent-command-lists-keep-allowlisted-skills-and-every-other-source [0.06ms]
+(pass) agent web guard: parse-yaml-reads-the-frontmatter-subset-and-refuses-what-it-does-not-know [0.25ms]
+
+ 72 pass
+ 0 fail
+ 1295 expect() calls
+Ran 72 tests across 3 files. [44.00ms]
+EXIT=0
+
+# tsc
+TSC_EXIT=0

@@ -1,0 +1,5 @@
+# agent-ux-ae654616 - agent-web mutation pair on the merged tree (wave 4 base merged into wave 3)
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1200 bun run test:mutation agent-web
+seed=1730530700 sample=24 candidates=436 killed=24/24 ms=2947 survivors=0
+evidence: .omo/evidence/mutation/2026-11-05T105157.272Z-agent-web-seed1730530700.json
+Excluded (equivalent) mutants: none.

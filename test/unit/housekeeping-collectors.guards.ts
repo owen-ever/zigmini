@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { DockerDeps } from "../../src/housekeeping/collectors/docker-image.ts";
 import type { OrphanDeps, OrphanProcess } from "../../src/housekeeping/collectors/orphan-test-process.ts";
 import type { ReconcileItem } from "../../src/housekeeping/collectors/reconcile-work.ts";
-import type { GcCandidate, GcContext, GcDeps, GcRoots, GcRule } from "../../src/housekeeping/collectors/shared.ts";
+import type { GcCandidate, GcContext, GcDeps, GcEntry, GcRoots, GcRule } from "../../src/housekeeping/collectors/shared.ts";
 import type { WorktreeDeps } from "../../src/housekeeping/collectors/worktree.ts";
 import type { Candidate } from "../../src/housekeeping/types.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -19,6 +19,9 @@ export interface Modules {
 	readonly cache: typeof import("../../src/housekeeping/collectors/docker-build-cache.ts");
 	readonly worktree: typeof import("../../src/housekeeping/collectors/worktree.ts");
 	readonly reconcile: typeof import("../../src/housekeeping/collectors/reconcile-work.ts");
+	readonly fileTrash: typeof import("../../src/housekeeping/collectors/agent-file-trash.ts");
+	readonly drafts: typeof import("../../src/housekeeping/collectors/agent-drafts.ts");
+	readonly files: typeof import("../../src/agent/files.ts");
 }
 
 const C = "src/housekeeping/collectors";
@@ -31,6 +34,10 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: `${C}/docker-build-cache.ts`, anchor: "export const dockerBuildCache" },
 	...["function within(", "function parse(", "async function worktrees(", "async function judge(", "export const worktree:"].map((anchor) => ({ file: `${C}/worktree.ts`, anchor })),
 	...["export function reconcileWorkId", "export const reconcileWork"].map((anchor) => ({ file: `${C}/reconcile-work.ts`, anchor })),
+	{ file: `${C}/agent-file-trash.ts`, anchor: "export function agentFileTrashCandidates" },
+	...["export function utcIsoTime", "export function agentTrashTimestamp", "export function agentFileTrashName", "export function parseAgentFileTrashName"]
+		.map((anchor) => ({ file: "src/agent/files.ts", anchor })),
+	...["function updatedAt(", "export function agentDraftCandidates"].map((anchor) => ({ file: `${C}/agent-drafts.ts`, anchor })),
 ];
 
 const NOW = 1_800_000_000_000;
@@ -124,6 +131,119 @@ const wt = (path: string, branch: string | null, head: string | null): Candidate
 const keep = (why: string) => ({ kind: "keep", why });
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "agent-drafts-age-by-updated-at-first-then-mtime", run: async (m) => {
+		// Given drafts whose updatedAt and mtime disagree, unreadable and malformed drafts, and an archived draft.
+		const ago = (days: number) => new Date(NOW - days * DAY).toISOString();
+		const drafts = "/h/agents/.drafts", archived = "/h/agents/.drafts-trash";
+		const lists: Record<string, GcEntry[]> = {
+			[drafts]: [
+				{ name: "a.json", type: "file", mtimeMs: NOW }, { name: "b.json", type: "file", mtimeMs: NOW - 90 * DAY },
+				{ name: "c.json", type: "file", mtimeMs: NOW - 31 * DAY }, { name: "d.json", type: "file", mtimeMs: NOW - 29 * DAY },
+				{ name: "e.json", type: "file", mtimeMs: NOW - 40 * DAY }, { name: "f.json", type: "file", mtimeMs: NOW },
+				{ name: "h.json", type: "file", mtimeMs: NOW - 29 * DAY },
+				{ name: "old.txt", type: "file", mtimeMs: 0 }, { name: "dir.json", type: "dir", mtimeMs: 0 },
+			],
+			[archived]: [{ name: "2026-01-01T00:00:00.000Z-g.json", type: "file", mtimeMs: NOW }],
+		};
+		const texts: Record<string, string> = {
+			[`${drafts}/a.json`]: JSON.stringify({ updatedAt: ago(31) }), [`${drafts}/b.json`]: JSON.stringify({ updatedAt: ago(29) }),
+			[`${drafts}/d.json`]: "{not json", [`${drafts}/e.json`]: JSON.stringify({ updatedAt: "later" }),
+			[`${drafts}/f.json`]: JSON.stringify({ updatedAt: ago(30) }), [`${drafts}/h.json`]: JSON.stringify({ id: "h" }), [`${archived}/2026-01-01T00:00:00.000Z-g.json`]: JSON.stringify({ updatedAt: ago(45) }),
+		};
+		const g = gcDeps({ list: (path) => lists[path] ?? null, readText: (path) => texts[path] ?? null });
+		const c = m.drafts.agentDrafts;
+		const ctx: GcContext = { roots: ROOTS, deps: g.deps };
+		// When the collector lists them, then updatedAt decides when present and valid, mtime otherwise, past 30 days only.
+		deepStrictEqual([c.name, c.role, c.confirmation, c.reversibility], ["agent-drafts", "gc", "operator", "trash"]);
+		const found = await c.listed(ctx);
+		deepStrictEqual(found.map((f) => [f.id, f.kind, f.target, f.ageMs]), [
+			[`agent-drafts:${drafts}/a.json`, "agent-drafts", `${drafts}/a.json`, 31 * DAY],
+			[`agent-drafts:${drafts}/c.json`, "agent-drafts", `${drafts}/c.json`, 31 * DAY],
+			[`agent-drafts:${drafts}/e.json`, "agent-drafts", `${drafts}/e.json`, 40 * DAY],
+			[`agent-drafts:${archived}/2026-01-01T00:00:00.000Z-g.json`, "agent-drafts", `${archived}/2026-01-01T00:00:00.000Z-g.json`, 45 * DAY],
+		]);
+		ok(found.every((f) => /30/.test(f.reason)));
+		deepStrictEqual(await c.listed({ roots: { ...ROOTS, kind: "checkout" }, deps: g.deps }), []);
+		// And the picked draft moves through deps.remove.
+		deepStrictEqual(await c.act(m.shared.toCandidate(found[0]!), ctx), { ok: true, method: "trash" });
+		deepStrictEqual(g.removed, [[`${drafts}/a.json`, "agent-drafts"]]);
+	} },
+	{ name: "archive-times-parse-strictly-and-impossible-ones-are-never-candidates", run: async (m) => {
+		// Given archive names and a draft whose UTC times Date.parse would roll over (Feb 30, hour 25, minute 60, leap day).
+		const impossible = ["2026-02-30T00:00:00.000Z", "2026-01-01T25:00:00.000Z", "2026-01-01T00:60:00.000Z", "2026-01-01T00:00:60.000Z", "2027-02-29T00:00:00.000Z", "2026-13-01T00:00:00.000Z"];
+		const valid = "2026-01-01T00:00:00.000Z";
+		// Then the strict parser accepts only a time that formats back to the same text.
+		strictEqual(m.files.utcIsoTime(valid), Date.parse(valid));
+		strictEqual(m.files.utcIsoTime("2028-02-29T23:59:59.999Z"), Date.parse("2028-02-29T23:59:59.999Z"));
+		for (const text of [...impossible, "2026-01-01T00:00:00Z", "2026-01-01", "later", ` ${valid}`]) strictEqual(m.files.utcIsoTime(text), null, text);
+		for (const text of impossible) {
+			strictEqual(m.files.parseAgentFileTrashName(`${text}-source%2Fa.txt`), null, text);
+			ok(Number.isNaN(m.files.agentTrashTimestamp(`aaaaaaaa-${text}`)), text);
+		}
+		strictEqual(m.files.agentTrashTimestamp(`aaaaaaaa-${valid}`), Date.parse(valid));
+		strictEqual(m.files.agentTrashTimestamp("aaaaaaaa"), null);
+		// And the file-trash collector offers none of them; a draft with an impossible updatedAt ages by its mtime instead.
+		const dir = "/h/agents/.file-trash", drafts = "/h/agents/.drafts";
+		const lists: Record<string, GcEntry[]> = {
+			[dir]: [{ name: "aaaaaaaa", type: "dir", mtimeMs: 0 }],
+			[`${dir}/aaaaaaaa`]: [...impossible.map((text) => ({ name: `${text}-source%2Fa.txt`, type: "file" as const, mtimeMs: 0 })), { name: `${valid}-source%2Fok.txt`, type: "file", mtimeMs: NOW }],
+			[drafts]: [{ name: "young.json", type: "file", mtimeMs: NOW - DAY }, { name: "old.json", type: "file", mtimeMs: NOW - 31 * DAY }, { name: "null.json", type: "file", mtimeMs: NOW - DAY }, { name: "number.json", type: "file", mtimeMs: NOW - DAY }, { name: "typed.json", type: "file", mtimeMs: NOW - DAY }],
+		};
+		// A draft whose JSON is null is unreadable too: it ages by mtime and never stops the listing.
+		const texts: Record<string, string> = { [`${drafts}/young.json`]: JSON.stringify({ updatedAt: impossible[0] }), [`${drafts}/old.json`]: JSON.stringify({ updatedAt: impossible[1] }), [`${drafts}/null.json`]: "null",
+			[`${drafts}/number.json`]: "7", [`${drafts}/typed.json`]: JSON.stringify({ updatedAt: Date.parse("2026-01-01T00:00:00.000Z") }) };
+		const g = gcDeps({ list: (path) => lists[path] ?? null, readText: (path) => texts[path] ?? null });
+		const ctx: GcContext = { roots: ROOTS, deps: g.deps };
+		deepStrictEqual((await m.fileTrash.agentFileTrash.listed(ctx)).map((f) => f.target), [`${dir}/aaaaaaaa/${valid}-source%2Fok.txt`]);
+		deepStrictEqual((await m.drafts.agentDrafts.listed(ctx)).map((f) => [f.target, f.ageMs]), [[`${drafts}/old.json`, 31 * DAY]]);
+		// And control characters round-trip through the archive name without appearing in it.
+		const path = "outputs/a\nb\u0000\u001f\u007f%0A%.md";
+		const written = m.files.agentFileTrashName(path, valid);
+		strictEqual(written, `${valid}-outputs%2Fa%0Ab%00%1F%7F%250A%25.md`);
+		deepStrictEqual(m.files.parseAgentFileTrashName(written), { deletedAt: Date.parse(valid), path });
+		// And a name the store never writes (raw control, lowercase or unknown escape) is not an entry.
+		for (const tail of ["a\nb", "a%0ab", "a%41b", "a%2", "a%zz"]) strictEqual(m.files.parseAgentFileTrashName(`${valid}-${tail}`), null, JSON.stringify(tail));
+		strictEqual(m.files.parseAgentFileTrashName(`${valid}-sep\u2028.md`)?.path, "sep\u2028.md");
+	} },
+	{ name: "agent-file-trash-ages-by-the-name-timestamp-only", run: async (m) => {
+		// Given archived knowledge files whose name time and mtime disagree, a boundary entry and malformed entries.
+		const at = (days: number, ms = 0) => new Date(NOW - days * DAY - ms).toISOString();
+		const dir = "/h/agents/.file-trash";
+		const lists: Record<string, GcEntry[]> = {
+			[dir]: [{ name: "aaaaaaaa", type: "dir", mtimeMs: NOW - 90 * DAY }, { name: "stray", type: "file", mtimeMs: 0 }],
+			[`${dir}/aaaaaaaa`]: [
+				{ name: `${at(31)}-source%2Fold.txt`, type: "file", mtimeMs: NOW },
+				{ name: `${at(29)}-source%2Fyoung.txt`, type: "file", mtimeMs: NOW - 90 * DAY },
+				{ name: `${at(30)}-source%2Fedge.txt`, type: "file", mtimeMs: 0 },
+				{ name: `${at(30, 1)}-outputs%2Fover.md`, type: "file", mtimeMs: 0 },
+				{ name: "no-time-source%2Fx.txt", type: "file", mtimeMs: 0 },
+				{ name: `${at(40)}-`, type: "file", mtimeMs: 0 },
+				{ name: `${at(40)}-source%2Fbad%zz`, type: "file", mtimeMs: 0 },
+				{ name: `${at(40)}-source%2Fdir`, type: "dir", mtimeMs: 0 },
+				{ name: `${at(40)}-source%2Flink`, type: "link", mtimeMs: 0 },
+			],
+		};
+		// The store writes the name the collector reads: % and / escaped, the path recovered exactly.
+		const written = m.files.agentFileTrashName("outputs/50% done/r.md", at(31));
+		strictEqual(written, `${at(31)}-outputs%2F50%25 done%2Fr.md`);
+		deepStrictEqual(m.files.parseAgentFileTrashName(written), { deletedAt: NOW - 31 * DAY, path: "outputs/50% done/r.md" });
+		const g = gcDeps({ list: (path) => lists[path] ?? null });
+		const c = m.fileTrash.agentFileTrash;
+		const ctx: GcContext = { roots: ROOTS, deps: g.deps };
+		// When the collector lists them, then only files older than 30 days by the name time are candidates.
+		deepStrictEqual([c.name, c.role, c.confirmation, c.reversibility], ["agent-file-trash", "gc", "operator", "trash"]);
+		const found = await c.listed(ctx);
+		deepStrictEqual(found.map((f) => [f.id, f.kind, f.target, f.ageMs, f.bytes]), [
+			[`agent-file-trash:${dir}/aaaaaaaa/${at(31)}-source%2Fold.txt`, "agent-file-trash", `${dir}/aaaaaaaa/${at(31)}-source%2Fold.txt`, 31 * DAY, null],
+			[`agent-file-trash:${dir}/aaaaaaaa/${at(30, 1)}-outputs%2Fover.md`, "agent-file-trash", `${dir}/aaaaaaaa/${at(30, 1)}-outputs%2Fover.md`, 30 * DAY + 1, null],
+		]);
+		ok(found.every((f) => /30/.test(f.reason)));
+		deepStrictEqual(await c.listed({ roots: { ...ROOTS, kind: "checkout" }, deps: g.deps }), []);
+		deepStrictEqual(await c.listed({ roots: ROOTS, deps: gcDeps().deps }), []);
+		// And the picked candidate moves through deps.remove, the folder stays.
+		deepStrictEqual(await c.act(m.shared.toCandidate(found[0]!), ctx), { ok: true, method: "trash" });
+		deepStrictEqual(g.removed, [[found[0]!.target, "agent-file-trash"]]);
+	} },
 	{ name: "gc-collector-lists-sized-candidates-inside-the-root-off-protected-folders", run: async (m) => {
 		const inside = gcCandidate("db-backup", "/h/data/backups/a.sqlite");
 		const presized = gcCandidate("db-backup", "/h/data/backups/b.sqlite", { bytes: 7 });
@@ -411,4 +531,7 @@ export const load = async (src: string, _root: string): Promise<Modules> => ({
 	cache: await import(join(src, "housekeeping/collectors/docker-build-cache.ts")),
 	worktree: await import(join(src, "housekeeping/collectors/worktree.ts")),
 	reconcile: await import(join(src, "housekeeping/collectors/reconcile-work.ts")),
+	fileTrash: await import(join(src, "housekeeping/collectors/agent-file-trash.ts")),
+	drafts: await import(join(src, "housekeeping/collectors/agent-drafts.ts")),
+	files: await import(join(src, "agent/files.ts")),
 });

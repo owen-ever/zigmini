@@ -1,0 +1,489 @@
+/**
+ * A small document and window for web/tour.js (plan agent-ux todo 23): enough DOM for installTour to run outside a
+ * browser - a selector matcher for the selectors the tour uses, capture/bubble dispatch, focus with the inert and
+ * disabled rules, rect-based elementFromPoint with stacking, and queued timers and frames the test flushes by hand.
+ * tourPage() builds the parts of web/index.html the tour touches with app-like handlers: a click on #rotate-session
+ * counts as the risky action, Enter in #input counts as a send, a sidebar row click re-draws the rows like app.js.
+ */
+export type Rect = { left: number; top: number; right: number; bottom: number };
+export type Listener = (event: FakeEvent) => void;
+
+export class FakeEvent {
+	readonly type: string;
+	readonly key: string;
+	readonly shiftKey: boolean;
+	readonly isTrusted: boolean;
+	target: FakeEl | null = null;
+	defaultPrevented = false;
+	stopped = false;
+	constructor(type: string, init: { key?: string; shiftKey?: boolean; trusted?: boolean } = {}) {
+		this.type = type;
+		this.key = init.key ?? "";
+		this.shiftKey = init.shiftKey ?? false;
+		this.isTrusted = init.trusted ?? true;
+	}
+	preventDefault(): void { this.defaultPrevented = true; }
+	stopPropagation(): void { this.stopped = true; }
+}
+
+interface Compound { tag: string | null; ids: string[]; classes: string[]; attrs: { name: string; value: string | null }[]; nots: Compound[] }
+
+const TOKEN = /([a-zA-Z*][\w-]*)|#([\w-]+)|\.([\w-]+)|\[([\w-]+)(?:="([^"]*)")?\]|:not\(([^)]*)\)/g;
+
+function parseCompound(text: string): Compound {
+	const compound: Compound = { tag: null, ids: [], classes: [], attrs: [], nots: [] };
+	let consumed = 0;
+	for (const match of text.matchAll(TOKEN)) {
+		if (match.index !== consumed) throw new Error(`unsupported selector: ${text}`);
+		consumed += match[0].length;
+		if (match[1]) compound.tag = match[1] === "*" ? null : match[1].toLowerCase();
+		else if (match[2]) compound.ids.push(match[2]);
+		else if (match[3]) compound.classes.push(match[3]);
+		else if (match[4]) compound.attrs.push({ name: match[4], value: match[5] ?? null });
+		else if (match[6] !== undefined) compound.nots.push(parseCompound(match[6]));
+	}
+	if (consumed !== text.length) throw new Error(`unsupported selector: ${text}`);
+	return compound;
+}
+
+function parseSelector(selector: string): Compound[][] {
+	return selector.split(",").map((part) => part.trim().split(/\s+/).map(parseCompound));
+}
+
+function matchesCompound(el: FakeEl, c: Compound): boolean {
+	return (c.tag === null || el.tag === c.tag) && c.ids.every((id) => el.id === id) && c.classes.every((name) => el.classList.contains(name))
+		&& c.attrs.every((attr) => attr.value === null ? el.hasAttribute(attr.name) : el.getAttribute(attr.name) === attr.value)
+		&& c.nots.every((not) => !matchesCompound(el, not));
+}
+
+function matchesSequence(el: FakeEl, sequence: Compound[]): boolean {
+	if (!matchesCompound(el, sequence[sequence.length - 1]!)) return false;
+	let node: FakeEl | null = el.parent;
+	for (let i = sequence.length - 2; i >= 0; i--) {
+		while (node && !matchesCompound(node, sequence[i]!)) node = node.parent;
+		if (!node) return false;
+		node = node.parent;
+	}
+	return true;
+}
+
+const NATIVE_FOCUSABLE = new Set(["button", "textarea", "input", "select"]);
+const kebab = (name: string) => name.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`);
+
+export class FakeEl {
+	readonly nodeType = 1;
+	readonly tag: string;
+	readonly doc: FakeDocument;
+	readonly attrs = new Map<string, string>();
+	readonly children: FakeEl[] = [];
+	readonly style: Record<string, string> = {};
+	readonly dataset: Record<string, string>;
+	readonly classList: { add(...names: string[]): void; remove(...names: string[]): void; contains(name: string): boolean; toggle(name: string, force?: boolean): boolean };
+	parent: FakeEl | null = null;
+	hidden = false;
+	disabled = false;
+	value = "";
+	text = "";
+	rect: Rect | null = null;
+	z = 0;
+	visibleIf: (() => boolean) | null = null;
+	onclick: ((event: FakeEvent) => void) | null = null;
+	private readonly capture = new Map<string, Listener[]>();
+	private readonly bubble = new Map<string, Listener[]>();
+
+	constructor(doc: FakeDocument, tag: string) {
+		this.doc = doc;
+		this.tag = tag.toLowerCase();
+		this.dataset = new Proxy({} as Record<string, string>, {
+			get: (_, name) => (typeof name === "string" ? this.attrs.get(`data-${kebab(name)}`) : undefined),
+			set: (_, name, value) => { if (typeof name === "string") this.attrs.set(`data-${kebab(name)}`, String(value)); return true; },
+		});
+		const classes = () => (this.attrs.get("class") ?? "").split(/\s+/).filter(Boolean);
+		const write = (list: string[]) => this.attrs.set("class", list.join(" "));
+		this.classList = {
+			add: (...names) => write([...new Set([...classes(), ...names])]),
+			remove: (...names) => write(classes().filter((name) => !names.includes(name))),
+			contains: (name) => classes().includes(name),
+			toggle: (name, force) => {
+				const has = classes().includes(name);
+				const on = force ?? !has;
+				if (on && !has) write([...classes(), name]);
+				if (!on && has) write(classes().filter((other) => other !== name));
+				return on;
+			},
+		};
+	}
+
+	get id(): string { return this.attrs.get("id") ?? ""; }
+	set id(value: string) { this.attrs.set("id", value); }
+	get className(): string { return this.attrs.get("class") ?? ""; }
+	set className(value: string) { this.attrs.set("class", value); }
+	get tabIndex(): number { return Number(this.attrs.get("tabindex") ?? (NATIVE_FOCUSABLE.has(this.tag) ? 0 : -1)); }
+	set tabIndex(value: number) { this.attrs.set("tabindex", String(value)); }
+	get type(): string { return this.attrs.get("type") ?? ""; }
+	set type(value: string) { this.attrs.set("type", value); }
+	get textContent(): string { return this.text + this.children.map((child) => child.textContent).join(""); }
+	set textContent(value: string) { this.children.splice(0); this.text = value; }
+	get isConnected(): boolean { return this === this.doc.body || this.doc.body.contains(this); }
+	get ownerDocument(): FakeDocument { return this.doc; }
+
+	hasAttribute(name: string): boolean {
+		if (name === "hidden") return this.hidden;
+		if (name === "disabled") return this.disabled;
+		return this.attrs.has(name);
+	}
+	getAttribute(name: string): string | null {
+		if (name === "hidden") return this.hidden ? "" : null;
+		if (name === "disabled") return this.disabled ? "" : null;
+		return this.attrs.get(name) ?? null;
+	}
+	setAttribute(name: string, value: string): void {
+		if (name === "hidden") this.hidden = true;
+		else if (name === "disabled") this.disabled = true;
+		else this.attrs.set(name, value);
+	}
+	removeAttribute(name: string): void {
+		if (name === "hidden") this.hidden = false;
+		else if (name === "disabled") this.disabled = false;
+		else this.attrs.delete(name);
+	}
+
+	append(...nodes: FakeEl[]): void {
+		for (const node of nodes) {
+			node.parent?.children.splice(node.parent.children.indexOf(node), 1);
+			node.parent = this;
+			this.children.push(node);
+		}
+	}
+	replaceChildren(...nodes: FakeEl[]): void {
+		for (const child of this.children) child.parent = null;
+		this.children.splice(0);
+		this.append(...nodes);
+	}
+	remove(): void {
+		this.parent?.children.splice(this.parent.children.indexOf(this), 1);
+		this.parent = null;
+	}
+	ancestors(): FakeEl[] {
+		const list: FakeEl[] = [];
+		for (let node = this.parent; node; node = node.parent) list.push(node);
+		return list;
+	}
+	descendants(): FakeEl[] {
+		return this.children.flatMap((child) => [child, ...child.descendants()]);
+	}
+	contains(node: FakeEl | null): boolean {
+		return node === this || (node !== null && node.ancestors().includes(this));
+	}
+	matches(selector: string): boolean {
+		return parseSelector(selector).some((sequence) => matchesSequence(this, sequence));
+	}
+	closest(selector: string): FakeEl | null {
+		return [this, ...this.ancestors()].find((node) => node.matches(selector)) ?? null;
+	}
+	querySelectorAll(selector: string): FakeEl[] {
+		return this.descendants().filter((node) => node.matches(selector));
+	}
+	querySelector(selector: string): FakeEl | null {
+		return this.querySelectorAll(selector)[0] ?? null;
+	}
+
+	isShown(): boolean {
+		return [this, ...this.ancestors()].every((node) => !node.hidden && node.style.display !== "none" && (node.visibleIf?.() ?? true));
+	}
+	inertInTree(): boolean {
+		return [this, ...this.ancestors()].some((node) => node.attrs.has("inert"));
+	}
+	effectiveZ(): number {
+		return Math.max(this.z, ...this.ancestors().map((node) => node.z));
+	}
+	getBoundingClientRect(): Rect & { width: number; height: number } {
+		const rect = this.isShown() && this.rect ? this.rect : { left: 0, top: 0, right: 0, bottom: 0 };
+		return { ...rect, width: rect.right - rect.left, height: rect.bottom - rect.top };
+	}
+	getClientRects(): Rect[] {
+		return this.isShown() && this.rect ? [this.rect] : [];
+	}
+	focusable(): boolean {
+		return !this.disabled && this.isShown() && !this.inertInTree() && (NATIVE_FOCUSABLE.has(this.tag) || (this.tag === "a" && this.attrs.has("href")) || this.attrs.has("tabindex"));
+	}
+	focus(options?: { preventScroll?: boolean }): void {
+		if (!this.focusable()) return;
+		this.doc.lastFocusOptions = options ?? null;
+		this.doc.setActive(this);
+	}
+	blur(): void {
+		if (this.doc.activeElement === this) this.doc.setActive(this.doc.body);
+	}
+	click(): FakeEvent {
+		return this.doc.dispatch(this, new FakeEvent("click", { trusted: false }));
+	}
+	scrollIntoView(): void {}
+
+	addEventListener(type: string, fn: Listener, options?: boolean | { capture?: boolean }): void {
+		const capture = options === true || (typeof options === "object" && options.capture === true);
+		const map = capture ? this.capture : this.bubble;
+		map.set(type, [...(map.get(type) ?? []), fn]);
+	}
+	removeEventListener(type: string, fn: Listener, options?: boolean | { capture?: boolean }): void {
+		const capture = options === true || (typeof options === "object" && options.capture === true);
+		const map = capture ? this.capture : this.bubble;
+		map.set(type, (map.get(type) ?? []).filter((other) => other !== fn));
+	}
+	listenersFor(type: string, capture: boolean): Listener[] {
+		return [...((capture ? this.capture : this.bubble).get(type) ?? [])];
+	}
+}
+
+export class FakeDocument {
+	readonly body: FakeEl;
+	readonly documentElement = { lang: "ko" };
+	activeElement: FakeEl;
+	lastFocusOptions: { preventScroll?: boolean } | null = null;
+	private readonly capture = new Map<string, Listener[]>();
+	private readonly bubble = new Map<string, Listener[]>();
+
+	constructor() {
+		this.body = new FakeEl(this, "body");
+		this.activeElement = this.body;
+	}
+	createElement(tag: string): FakeEl { return new FakeEl(this, tag); }
+	querySelector(selector: string): FakeEl | null { return this.body.querySelector(selector); }
+	querySelectorAll(selector: string): FakeEl[] { return this.body.querySelectorAll(selector); }
+	contains(node: FakeEl | null): boolean { return node !== null && (node === this.body || this.body.contains(node)); }
+	addEventListener(type: string, fn: Listener, options?: boolean | { capture?: boolean }): void {
+		const capture = options === true || (typeof options === "object" && options.capture === true);
+		const map = capture ? this.capture : this.bubble;
+		map.set(type, [...(map.get(type) ?? []), fn]);
+	}
+	removeEventListener(): void {}
+	listenersFor(type: string, capture: boolean): Listener[] {
+		return [...((capture ? this.capture : this.bubble).get(type) ?? [])];
+	}
+	setActive(el: FakeEl): void {
+		if (this.activeElement === el) return;
+		const previous = this.activeElement;
+		this.activeElement = el;
+		this.dispatch(previous, new FakeEvent("focusout"));
+		this.dispatch(el, new FakeEvent("focusin"));
+	}
+	elementFromPoint(x: number, y: number): FakeEl | null {
+		let best: FakeEl | null = null;
+		let bestZ = -Infinity;
+		for (const el of this.body.descendants()) {
+			if (!el.rect || !el.isShown() || el.style.pointerEvents === "none" || el.inertInTree()) continue;
+			const inside = x >= el.rect.left && x < el.rect.right && y >= el.rect.top && y < el.rect.bottom;
+			if (inside && el.effectiveZ() >= bestZ) { best = el; bestZ = el.effectiveZ(); }
+		}
+		return best;
+	}
+	/** Capture from the document down, then the target and its ancestors up to the document; stopPropagation ends it. */
+	dispatch(target: FakeEl, event: FakeEvent): FakeEvent {
+		event.target = target;
+		const chain = target.ancestors();
+		for (const fn of this.listenersFor(event.type, true)) { fn(event); if (event.stopped) return event; }
+		for (const node of [...chain].reverse()) for (const fn of node.listenersFor(event.type, true)) { fn(event); if (event.stopped) return event; }
+		for (const node of [target, ...chain]) {
+			if (event.type === "click" && typeof node.onclick === "function") { node.onclick(event); if (event.stopped) return event; }
+			for (const fn of node.listenersFor(event.type, false)) { fn(event); if (event.stopped) return event; }
+		}
+		for (const fn of this.listenersFor(event.type, false)) { fn(event); if (event.stopped) return event; }
+		return event;
+	}
+}
+
+export class FakeWindow {
+	innerWidth: number;
+	innerHeight: number;
+	readonly Element = FakeEl;
+	readonly observers: Array<(records: { target: FakeEl }[]) => void> = [];
+	readonly MutationObserver: new (callback: (records: { target: FakeEl }[]) => void) => { observe(): void; disconnect(): void };
+	private readonly frames = new Map<number, () => void>();
+	private readonly timers = new Map<number, () => void>();
+	private seq = 0;
+
+	constructor(width: number, height: number) {
+		this.innerWidth = width;
+		this.innerHeight = height;
+		const observers = this.observers;
+		this.MutationObserver = class {
+			constructor(callback: (records: { target: FakeEl }[]) => void) { observers.push(callback); }
+			observe(): void {}
+			disconnect(): void {}
+		};
+	}
+	requestAnimationFrame(fn: () => void): number { const id = ++this.seq; this.frames.set(id, fn); return id; }
+	cancelAnimationFrame(id: number): void { this.frames.delete(id); }
+	setTimeout(fn: () => void): number { const id = ++this.seq; this.timers.set(id, fn); return id; }
+	clearTimeout(id: number): void { this.timers.delete(id); }
+	addEventListener(): void {}
+	/** Runs every queued timer and frame, including the ones they queue, until none is left. */
+	flush(): void {
+		for (let round = 0; round < 50 && (this.timers.size > 0 || this.frames.size > 0); round++) {
+			for (const [id, fn] of [...this.timers]) { this.timers.delete(id); fn(); }
+			for (const [id, fn] of [...this.frames]) { this.frames.delete(id); fn(); }
+		}
+	}
+	/** The page changed outside the tour: what the tour's MutationObserver would see. */
+	mutate(target: FakeEl): void {
+		for (const callback of this.observers) callback([{ target }]);
+	}
+}
+
+export class FakeStorage {
+	readonly items = new Map<string, string>();
+	getItem(key: string): string | null { return this.items.get(key) ?? null; }
+	setItem(key: string, value: string): void { this.items.set(key, value); }
+	removeItem(key: string): void { this.items.delete(key); }
+}
+
+/** A key press as the browser delivers it: keydown, the activation click of a button on Enter, keyup, the click on Space. */
+export function press(doc: FakeDocument, el: FakeEl, key: string, shift = false): { down: FakeEvent; up: FakeEvent } {
+	const down = doc.dispatch(el, new FakeEvent("keydown", { key, shiftKey: shift }));
+	if (!down.defaultPrevented && key === "Enter" && (el.tag === "button" || (el.tag === "a" && el.hasAttribute("href")))) el.click();
+	const up = doc.dispatch(el, new FakeEvent("keyup", { key, shiftKey: shift }));
+	if (!up.defaultPrevented && key === " " && el.tag === "button") el.click();
+	return { down, up };
+}
+
+export function typeText(doc: FakeDocument, el: FakeEl, text: string): FakeEvent {
+	el.value += text;
+	return doc.dispatch(el, new FakeEvent("input"));
+}
+
+export interface TourPage {
+	readonly doc: FakeDocument;
+	readonly win: FakeWindow;
+	readonly storage: FakeStorage;
+	readonly app: FakeEl;
+	readonly input: FakeEl;
+	readonly rotate: FakeEl;
+	readonly toggleInbox: FakeEl;
+	readonly toggleAgents: FakeEl;
+	readonly toggleSettings: FakeEl;
+	readonly agents: FakeEl;
+	readonly settings: FakeEl;
+	readonly inbox: FakeEl;
+	readonly rows: () => FakeEl[];
+	readonly rotated: () => number;
+	readonly sent: () => string[];
+	readonly selected: () => string[];
+	readonly editorOpened: () => number;
+}
+
+const box = (left: number, top: number, right: number, bottom: number): Rect => ({ left, top, right, bottom });
+
+/** The parts of web/index.html the tour touches, at 1440x900 or, with phone, 390x844 where the sidebar is hidden. */
+export function tourPage(options: { phone?: boolean } = {}): TourPage {
+	const phone = options.phone === true;
+	const doc = new FakeDocument();
+	const win = new FakeWindow(phone ? 390 : 1440, phone ? 844 : 900);
+	const full = box(0, 0, win.innerWidth, win.innerHeight);
+	const make = (tag: string, id = "", className = "", rect: Rect | null = null, text = "") => {
+		const el = doc.createElement(tag);
+		if (id) el.id = id;
+		if (className) el.className = className;
+		el.rect = rect;
+		if (text) el.text = text;
+		return el;
+	};
+	const counters = { rotated: 0, sent: [] as string[], selected: [] as string[], editorOpened: 0 };
+
+	const app = make("div", "", "app dev-hidden", full);
+	const sidebar = make("aside", "", "sidebar", phone ? box(0, 0, 320, 500) : box(0, 0, 512, 900));
+	if (phone) {
+		sidebar.visibleIf = () => app.classList.contains("tour-drawer");
+		sidebar.z = 9400;
+	}
+	const section = make("div", "", "sidebar-section", phone ? box(0, 48, 320, 300) : box(0, 48, 512, 500));
+	const convList = make("ul", "conv-list", "conv-list main-list", phone ? box(8, 64, 312, 96) : box(8, 64, 504, 96));
+	const agentGroup = make("div", "agent-group", "agent-group", phone ? box(8, 108, 312, 200) : box(8, 108, 504, 200));
+	const agentList = make("ul", "agent-list", "conv-list agent-list", phone ? box(8, 130, 312, 200) : box(8, 130, 504, 200));
+	const renderRows = () => {
+		const main = make("li", "", "active", phone ? box(8, 64, 312, 96) : box(8, 64, 504, 96), "main");
+		main.onclick = () => { counters.selected.push("main"); renderRows(); };
+		convList.replaceChildren(main);
+		const agent = make("li", "", "", phone ? box(8, 130, 312, 160) : box(8, 130, 504, 160), "면접관");
+		agent.setAttribute("data-conv", "agent:interviewer");
+		agent.onclick = () => { counters.selected.push("agent:interviewer"); renderRows(); };
+		const empty = make("li", "", "agent-empty", null, "");
+		agentList.replaceChildren(agent, empty);
+	};
+	renderRows();
+	agentGroup.append(make("div", "", "section-label", null, "에이전트"), agentList);
+	section.append(convList, agentGroup);
+	const foot = make("footer", "", "sidebar-foot", phone ? box(0, 440, 320, 500) : box(0, 820, 512, 900));
+	foot.append(make("div", "", "me-name agent-name", box(300, 840, 400, 860), "Zig"));
+	const status = make("section", "work-status", "work-status", null);
+	status.append(make("button", "status-back", "ws-back", null, "back"));
+	sidebar.append(section, status, foot);
+
+	const chat = make("main", "", "chat", phone ? full : box(512, 0, 1440, 900));
+	const head = make("header", "", "chat-head", phone ? box(0, 0, 390, 90) : box(512, 0, 1440, 48));
+	const rotate = make("button", "rotate-session", "text-btn", phone ? box(100, 10, 170, 34) : box(700, 10, 780, 34), "새 세션");
+	rotate.onclick = () => { counters.rotated += 1; };
+	const toggleInbox = make("button", "toggle-inbox", "text-btn inbox-toggle", phone ? box(180, 10, 250, 34) : box(790, 10, 860, 34), "확인함");
+	toggleInbox.setAttribute("aria-expanded", "false");
+	const toggleAgents = make("button", "toggle-agents", "text-btn", phone ? box(100, 50, 170, 74) : box(870, 10, 940, 34), "에이전트");
+	toggleAgents.setAttribute("aria-expanded", "false");
+	const toggleSettings = make("button", "toggle-settings", "text-btn", phone ? box(180, 50, 250, 74) : box(950, 10, 1020, 34), "설정");
+	toggleSettings.setAttribute("aria-expanded", "false");
+	head.append(rotate, toggleInbox, toggleAgents, toggleSettings);
+	const composer = make("form", "composer", "composer", phone ? box(0, 780, 390, 844) : box(520, 850, 1430, 896));
+	const input = make("textarea", "input", "", phone ? box(8, 784, 382, 820) : box(620, 852, 1300, 892));
+	input.addEventListener("keydown", (event) => {
+		if (event.key === "Enter" && !event.shiftKey) {
+			event.preventDefault();
+			counters.sent.push(input.value);
+		}
+	});
+	composer.append(input);
+	chat.append(head, composer);
+
+	const inbox = make("aside", "inbox", "inbox", phone ? full : box(1060, 0, 1440, 900));
+	inbox.hidden = true;
+	inbox.z = phone ? 30 : 1;
+	const inboxClose = make("button", "inbox-close", "icon-btn inbox-close", phone ? box(350, 10, 380, 34) : box(1400, 10, 1430, 34), "×");
+	const closeInbox = () => { inbox.hidden = true; toggleInbox.setAttribute("aria-expanded", "false"); };
+	inboxClose.onclick = closeInbox;
+	toggleInbox.onclick = () => { if (inbox.hidden) { inbox.hidden = false; toggleInbox.setAttribute("aria-expanded", "true"); } else closeInbox(); };
+	inbox.append(inboxClose);
+
+	const agents = make("aside", "agents", "settings agents", full);
+	agents.hidden = true;
+	agents.z = 30;
+	const agentsBody = make("div", "agents-body", "settings-body agents-body", phone ? box(0, 100, 390, 844) : box(400, 100, 1040, 860));
+	const navList = make("button", "agents-nav-list", "text-btn", phone ? box(60, 10, 120, 34) : box(600, 10, 660, 34), "목록");
+	const agentsClose = make("button", "agents-close", "icon-btn settings-close", phone ? box(350, 10, 380, 34) : box(1000, 10, 1030, 34), "×");
+	const renderAgentList = () => {
+		const add = make("button", "pe-new", "text-btn primary", phone ? box(16, 140, 140, 170) : box(420, 140, 540, 170), "+ 에이전트");
+		add.onclick = () => { counters.editorOpened += 1; agentsBody.replaceChildren(make("form", "pe-form", "", null)); };
+		agentsBody.replaceChildren(add);
+	};
+	const closeAgents = () => { agents.hidden = true; agentsBody.replaceChildren(); toggleAgents.setAttribute("aria-expanded", "false"); };
+	toggleAgents.onclick = () => { if (agents.hidden) { agents.hidden = false; toggleAgents.setAttribute("aria-expanded", "true"); renderAgentList(); } else closeAgents(); };
+	navList.onclick = renderAgentList;
+	agentsClose.onclick = closeAgents;
+	agents.append(navList, agentsClose, agentsBody);
+
+	const settings = make("aside", "settings", "settings", full);
+	settings.hidden = true;
+	settings.z = 30;
+	const settingsClose = make("button", "settings-close", "icon-btn settings-close", phone ? box(350, 10, 380, 34) : box(900, 10, 930, 34), "×");
+	settingsClose.onclick = () => { settings.hidden = true; toggleSettings.setAttribute("aria-expanded", "false"); };
+	toggleSettings.onclick = () => { if (settings.hidden) { settings.hidden = false; toggleSettings.setAttribute("aria-expanded", "true"); } else settingsClose.onclick!(new FakeEvent("click")); };
+	settings.append(settingsClose, make("button", "tour-replay", "text-btn", null, "안내 투어 다시 보기"));
+
+	const manual = make("aside", "manual", "settings manual", full);
+	manual.hidden = true;
+	manual.z = 30;
+	manual.append(make("button", "manual-close", "icon-btn settings-close", null, "×"));
+
+	app.append(sidebar, chat, inbox, settings, agents, manual);
+	doc.body.append(app);
+	return {
+		doc, win, storage: new FakeStorage(), app, input, rotate, toggleInbox, toggleAgents, toggleSettings, agents, settings, inbox,
+		rows: () => doc.querySelectorAll("#conv-list li, #agent-list li[data-conv]"),
+		rotated: () => counters.rotated, sent: () => [...counters.sent], selected: () => [...counters.selected], editorOpened: () => counters.editorOpened,
+	};
+}

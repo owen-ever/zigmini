@@ -426,7 +426,7 @@ Bun.serve({
 									arguments: JSON.stringify(
 										wantsRead
 											? { path: "continuity-probe.txt", offset: 1, limit: 20 }
-											: { path: "zgw-note.txt", content: "written through the gateway\n" },
+											: { path: userText.includes("write a note under notes/") ? "notes/zgw-note.txt" : "zgw-note.txt", content: "written through the gateway\n" },
 									),
 								},
 							},

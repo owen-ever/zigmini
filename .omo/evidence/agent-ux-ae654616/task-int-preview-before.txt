@@ -1,0 +1,15 @@
+# new preview tests on unchanged source (commit 98b6fdf4 + the new tests only, temp export)
+# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/agent-api.test.ts test/unit/agent-web.test.ts
+(fail) agent API guard: preview-evaluates-the-text-as-a-save-reads-it-back-and-writes-nothing [8.96ms]
+error: expect(received).toMatchObject(expected)
+(fail) POST /api/agents/preview with kind new evaluates a new agent's capabilities before it has a name or description, leaves those out of the answer and writes nothing (agent-ux int) [7.03ms]
+error: expect(received).toEqual(expected)
+(fail) agent-ux int: a brand-new create screen without a name shows what the new agent can do, the same values creating it answers, and unreadable YAML still shows the unavailable line [7.20ms]
+(fail) agent web guard: web-research-moves-between-can-and-cannot-with-the-switch-and-no-skills-is-said-so [4.75ms]
+(fail) agent API guard: preview-evaluates-the-text-as-a-save-reads-it-back-and-writes-nothing [8.96ms]
+(fail) POST /api/agents/preview with kind new evaluates a new agent's capabilities before it has a name or description, leaves those out of the answer and writes nothing (agent-ux int) [7.03ms]
+(fail) agent-ux int: a brand-new create screen without a name shows what the new agent can do, the same values creating it answers, and unreadable YAML still shows the unavailable line [7.20ms]
+(fail) agent web guard: web-research-moves-between-can-and-cannot-with-the-switch-and-no-skills-is-said-so [4.75ms]
+ 122 pass
+ 4 fail
+Ran 126 tests across 2 files. [507.00ms]

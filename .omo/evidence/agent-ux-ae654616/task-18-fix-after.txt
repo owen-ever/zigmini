@@ -1,0 +1,19 @@
+# agent-ux-ae654616 todo 18 fix (gate review T18-B1, T18-B2) - tests after the change
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/*-web.test.ts test/unit/web-i18n-c.test.ts test/unit/agent-api.test.ts
+# exit code: 0
+
+(pass) agent-ux todo 11: the create screen autosaves a draft through a trailing debounce on an injected scheduler, the create request carries the draft id, and a draft reopens into the editor [2.65ms]
+(pass) agent-ux todo 11 fix (gate review B1, B2): one autosave request on the wire and the latest state after it, a stale answer leaves the status line alone, creation waits for the wire before its request, and a closed draft is said so without losing the text [4.87ms]
+(pass) agent-ux todo 18: files picked on the create screen wait in the browser as queued rows, go to the draft as names and sizes only, and upload only after the create request answered with the new agent's id, in its editor [3.56ms]
+(pass) agent-ux todo 18 fix (gate review T18-B1): a create answer uploads only the files its own create screen captured - a screen closed and reopened with another file while the request was out keeps its queue, stays the open screen, and never has its file sent to the created agent [3.08ms]
+(pass) agent-ux todo 18 fix (gate review T18-B2): a draft's autosave carries that draft's own file names and sizes - the state flushed by closing goes out after the request on the wire with both of its files although a new create screen was opened and touched meanwhile, and that screen saves only under its own draft id [3.07ms]
+(pass) agent web guard: autosave-keeps-one-request-on-the-wire-and-sends-the-latest-state-after-it [0.23ms]
+ 559 pass
+ 0 fail
+ 4116 expect() calls
+Ran 559 tests across 32 files. [1229.00ms]
+
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bunx tsc --noEmit -p .
+# no output (clean), exit 0
+
+# Change: the create screen's queue lives on its editor state (web/app.js queueNewAgentFiles, renderNewAgentFiles, showAgentView; agentView.pendingUploads is gone). saveAgentEditor consumes the queue of the editor it captured at submit and, when that screen is no longer the open one (closed, or another screen opened meanwhile), leaves the open screen alone and runs the captured uploads behind it into the created agent's own queue (T18-B1). saveDraft takes the file names and sizes from the state it was given (T18-B2), and web/agents.js createDraftAutosave keeps a state flushed behind the wire (closing the dialog) and sends it after the wire clears even when a later screen touches the controller, so a draft never loses its last picked names and a new screen saves only under its own draft id.

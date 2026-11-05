@@ -1,0 +1,35 @@
+# Exhaustive mutation pass for pair agent-web (agent-ux int follow-up 1). ZGW_MUTATION_SLICE=1/1 runs every candidate with one seed.
+## run 1 (before the new guards), exhaustive
+# command: cd ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int && env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 ZGW_MUTATION_SLICE=1/1 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1700 bun run test:mutation agent-web
+MUTATION_SEED seed=2046983961 sample=520 candidates=520 excluded=5
+SURVIVOR MUTANT {"file":"web/agents.js","line":1381,"operator":"equality-flip","before":"path: e.path, type: e.type === \"directory\" ? \"directory\" : \"file\", size: typeof e.size === \"number\" ? e.size : 0,","after":"path: e.path, type: e.type === \"directory\" ? \"directory\" : \"file\", size: typeof e.size !== \"number\" ? e.size : 0,","killedBy":null}
+SURVIVOR MUTANT {"file":"web/agents.js","line":1063,"operator":"logical-flip","before":"const progress = status === \"done\" ? 1 : status === \"failed\" || status === \"waiting\" ? 0 : typeof patch.progress === \"number\" ? Math.min(1, Math.max(0, patch.progress)) : row.progress;","after":"const progress = status === \"done\" ? 1 : status === \"failed\" && status === \"waiting\" ? 0 : typeof patch.progress === \"number\" ? Math.min(1, Math.max(0, patch.progress)) : row.progress;","killedBy":null}
+SURVIVOR MUTANT {"file":"web/agents.js","line":1385,"operator":"equality-flip","before":"modifiedAt: typeof e.modifiedAt === \"string\" ? e.modifiedAt : null,","after":"modifiedAt: typeof e.modifiedAt !== \"string\" ? e.modifiedAt : null,","killedBy":null}
+MUTATION_RESULT seed=2046983961 killed=517/520 ms=44567
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int/.omo/evidence/mutation/2026-11-05T124042.141Z-agent-web-seed2046983961.json
+(fail) agent web guard tests kill a seeded sample of code mutants of web/agents.js and the hub's agent command filter [44576.67ms]
+MUTATION_FILE_FAILED file=agent-web.test.ts seed=2046983961
+## run 2 (after the new guards and EQUIVALENT entries), exhaustive, all nine pairs
+# command: cd ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int && env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 ZGW_MUTATION_SLICE=1/1 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1700 bun run test:mutation agent-api agent-control agent-files agent-session agent-web gc-web housekeeping-collectors profile-prompt tour-web
+MUTATION_SEED seed=2119440209 sample=520 candidates=520 excluded=5
+MUTATION_RESULT seed=2119440209 killed=520/520 ms=43604
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int/.omo/evidence/mutation/2026-11-05T124623.005Z-agent-web-seed2119440209.json
+(pass) agent web guard tests kill a seeded sample of code mutants of web/agents.js and the hub's agent command filter [43613.74ms]
+## run 3 (after removing the 5 invalid prune EQUIVALENT entries and adding the draft-order guard), exhaustive
+# command: cd ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int && env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 ZGW_MUTATION_SLICE=1/1 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1700 bun run test:mutation agent-web
+MUTATION_SEED seed=740794908 sample=520 candidates=520 excluded=0
+MUTATION_RESULT seed=740794908 killed=520/520 ms=42776
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int/.omo/evidence/mutation/2026-11-05T125030.441Z-agent-web-seed740794908.json
+(pass) agent web guard tests kill a seeded sample of code mutants of web/agents.js and the hub's agent command filter [42789.60ms]
+## fresh-seed sampled runs after run 3
+# command: cd ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int && env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1700 bun run test:mutation agent-web
+MUTATION_SEED seed=773991879 sample=24 candidates=520 excluded=0
+MUTATION_RESULT seed=773991879 killed=24/24 ms=1554
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int/.omo/evidence/mutation/2026-11-05T125032.130Z-agent-web-seed773991879.json
+(pass) agent web guard tests kill a seeded sample of code mutants of web/agents.js and the hub's agent command filter [1561.79ms]
+MUTATION_SEED seed=543013103 sample=24 candidates=520 excluded=0
+MUTATION_RESULT seed=543013103 killed=24/24 ms=1594
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int/.omo/evidence/mutation/2026-11-05T125033.852Z-agent-web-seed543013103.json
+(pass) agent web guard tests kill a seeded sample of code mutants of web/agents.js and the hub's agent command filter [1601.86ms]
+## EQUIVALENT changes in this follow-up
+5 old createDraftSaver prune entries REMOVED (todo 21 gate review GATE_EQ_ORDER/GATE_EQ_REENTRANT judged them invalid; the prune line no longer exists in this tree since f71588b5, so those ids matched no candidate). EQUIVALENT is now empty.

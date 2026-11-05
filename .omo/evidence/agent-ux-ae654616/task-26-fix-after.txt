@@ -1,0 +1,31 @@
+Task 26 review fixes / focused verification / 2026-11-05
+Base: bb399e00
+
+CONFIRMED: the same in-memory filesystem and DOM probes used before the fix
+execute the repaired functions from test/fixtures/agent-ux-qa.ts.
+No production files or browser tabs are used by these probes.
+
+PASS: agents/existing/knowledge/new.txt appears in paths and has mtimeMs=42.
+PASS: excluded data/, logs/ and heavy-slots/ roots are never opened.
+PASS: done=1 with a visible #zgw-tour returns false.
+PASS: done=1 with a hidden #zgw-tour returns true.
+PASS: done=1 with no #zgw-tour returns true.
+
+CONFIRMED: clean-environment bun run typecheck exits 0.
+CONFIRMED: clean-environment bun test test/unit/agent-control.test.ts
+test/unit/agent-session.test.ts test/unit/decisions.test.ts exits 0.
+CONFIRMED: git diff --check exits 0.
+
+LSP initialization is unavailable because the installed TypeScript 7.0.2
+does not provide tsserver.js. The repository typecheck passed instead.
+
+Inventory policy:
+- Only names and lstat mtimes are recorded; contents are not opened.
+- Only heavy-slots/, data/ and logs/ are excluded from recursion.
+- Every agents/ path has before/after metadata, including existing folders.
+- Isolated agent ids and paths are captured before fixture cleanup.
+- New production agent entries or changed test-created paths fail.
+- Existing-agent changes are reported separately with both mtimes. Metadata
+  does not prove the writer, so unverified changes fail closed rather than
+  being attributed to the independent production gateway without evidence.
+- Raw production inventories and change details remain local and uncommitted.

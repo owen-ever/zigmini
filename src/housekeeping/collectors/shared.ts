@@ -10,7 +10,7 @@ import type { ActResult, Candidate, Collector, Trigger, Verdict } from "../types
  * finds; `act` moves a path to the Trash through `deps.remove` or sends SIGTERM to a daemon's pids.
  */
 
-export const GC_KINDS = ["db-backup", "omo-version", "update-file", "temp-dir", "rpc-daemon", "agent-trash"] as const;
+export const GC_KINDS = ["db-backup", "omo-version", "update-file", "temp-dir", "rpc-daemon", "agent-trash", "agent-file-trash", "agent-drafts"] as const;
 export type GcKind = (typeof GC_KINDS)[number];
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const KEEP_BACKUPS = 10;

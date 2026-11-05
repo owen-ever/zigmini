@@ -91,7 +91,8 @@ export function migrateAgentFields(fields: DefinitionFields): DefinitionFields {
 	return { ...fields };
 }
 
-export function parseAgentDefinition(source: string, kind: DefinitionKind = "agent"): AgentDefinition {
+/** The frontmatter as YAML reads it and the body, before any field check (the size, the --- block and an object are checked). */
+export function readAgentFrontmatter(source: string): { readonly fields: Record<string, unknown>; readonly body: string } {
 	if (Buffer.byteLength(source, "utf8") > AGENT_MAX_BYTES) throw new AgentDefinitionError("file", "maximum 32768 bytes");
 	const match = /^---\r?\n([\s\S]*?)^---[ \t]*(?:\r?\n|$)/m.exec(source);
 	if (!match || match.index !== 0) throw new AgentDefinitionError("frontmatter", "expected --- YAML frontmatter");
@@ -103,8 +104,13 @@ export function parseAgentDefinition(source: string, kind: DefinitionKind = "age
 	}
 	if (parsed === null) parsed = {};
 	if (!object(parsed)) throw new AgentDefinitionError("frontmatter", "expected an object");
-	validateAgentFields(parsed, kind);
-	return { fields: migrateAgentFields(parsed), body: source.slice(match[0].length), kind, source };
+	return { fields: parsed, body: source.slice(match[0].length) };
+}
+
+export function parseAgentDefinition(source: string, kind: DefinitionKind = "agent"): AgentDefinition {
+	const { fields, body } = readAgentFrontmatter(source);
+	validateAgentFields(fields, kind);
+	return { fields: migrateAgentFields(fields), body, kind, source };
 }
 
 export function serializeAgentDefinition(definition: AgentDefinition): string {

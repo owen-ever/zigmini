@@ -1,0 +1,103 @@
+# todo 2 fix attempt 2 manual QA: isolated gateway (temp ZIGMINI_HOME, free ZGW_PORT, fake native RPC from test/contract harnesses), driven with curl -i
+# runner: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun <scratch driver outside the repo>
+### setup: create an agent (isolated home, free ZGW_PORT, fake native RPC)
+id=d4128504
+### happy: delete outputs files whose names hold a newline, a tab, a bell and a literal %0A (written on disk as the agent would)
+--- delete "line\nbreak.md"
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=utf-8
+Date: Thu, 05 Nov 2026 04:20:57 GMT
+Content-Length: 62
+
+{"entry":"2026-11-05T04:20:57.840Z-outputs%2Fline%0Abreak.md"}
+--- delete "tab\tx.md"
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=utf-8
+Date: Thu, 05 Nov 2026 04:20:57 GMT
+Content-Length: 57
+
+{"entry":"2026-11-05T04:20:57.847Z-outputs%2Ftab%09x.md"}
+--- delete "bell\u0007.md"
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=utf-8
+Date: Thu, 05 Nov 2026 04:20:57 GMT
+Content-Length: 57
+
+{"entry":"2026-11-05T04:20:57.854Z-outputs%2Fbell%07.md"}
+--- delete "50%0A.md"
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=utf-8
+Date: Thu, 05 Nov 2026 04:20:57 GMT
+Content-Length: 57
+
+{"entry":"2026-11-05T04:20:57.862Z-outputs%2F50%250A.md"}
+### happy: GET files/trash lists every original path
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=utf-8
+Date: Thu, 05 Nov 2026 04:20:57 GMT
+Content-Length: 550
+
+[{"entry":"2026-11-05T04:20:57.862Z-outputs%2F50%250A.md","path":"outputs/50%0A.md","size":21,"deletedAt":"2026-11-05T04:20:57.862Z"},{"entry":"2026-11-05T04:20:57.854Z-outputs%2Fbell%07.md","path":"outputs/bell\u0007.md","size":26,"deletedAt":"2026-11-05T04:20:57.854Z"},{"entry":"2026-11-05T04:20:57.847Z-outputs%2Ftab%09x.md","path":"outputs/tab\tx.md","size":22,"deletedAt":"2026-11-05T04:20:57.847Z"},{"entry":"2026-11-05T04:20:57.840Z-outputs%2Fline%0Abreak.md","path":"outputs/line\nbreak.md","size":27,"deletedAt":"2026-11-05T04:20:57.840Z"}]
+listed paths: ["outputs/50%0A.md","outputs/bell\u0007.md","outputs/line\nbreak.md","outputs/tab\tx.md"] expected: ["outputs/50%0A.md","outputs/bell\u0007.md","outputs/line\nbreak.md","outputs/tab\tx.md"]
+### happy: restore each entry
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=utf-8
+Date: Thu, 05 Nov 2026 04:20:57 GMT
+Content-Length: 27
+
+{"path":"outputs/50%0A.md"}
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=utf-8
+Date: Thu, 05 Nov 2026 04:20:57 GMT
+Content-Length: 32
+
+{"path":"outputs/bell\u0007.md"}
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=utf-8
+Date: Thu, 05 Nov 2026 04:20:57 GMT
+Content-Length: 28
+
+{"path":"outputs/tab\tx.md"}
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=utf-8
+Date: Thu, 05 Nov 2026 04:20:57 GMT
+Content-Length: 33
+
+{"path":"outputs/line\nbreak.md"}
+outputs on disk after restore: ["50%0A.md","bell\u0007.md","line\nbreak.md","tab\tx.md"]
+contents intact: true
+--- GET files/trash after restore:
+[]
+### failure: archive entries with impossible UTC times (Feb 30, hour 25) placed in the archive
+--- GET files/trash:
+[]
+--- restore 2026-02-30T00:00:00.000Z-source%2Fa.txt
+HTTP/1.1 400 Bad Request
+Content-Type: application/json;charset=utf-8
+Date: Thu, 05 Nov 2026 04:20:57 GMT
+Content-Length: 31
+
+{"error":"invalid_trash_entry"}
+--- restore 2026-01-01T25:00:00.000Z-source%2Fb.txt
+HTTP/1.1 400 Bad Request
+Content-Type: application/json;charset=utf-8
+Date: Thu, 05 Nov 2026 04:20:57 GMT
+Content-Length: 31
+
+{"error":"invalid_trash_entry"}
+bad entries still archived: true
+### failure: malformed percent escape in the entry path segment
+HTTP/1.1 400 Bad Request
+Content-Type: application/json;charset=utf-8
+Date: Thu, 05 Nov 2026 04:20:57 GMT
+Content-Length: 27
+
+{"error":"invalid_request"}
+### upload of a name with a control character is normalised
+HTTP/1.1 201 Created
+Content-Type: application/json;charset=utf-8
+Date: Thu, 05 Nov 2026 04:20:57 GMT
+Content-Length: 28
+
+{"name":"a_b.txt","size":21}
+### cleanup: gateway stopped; temp home $TMPDIR/zgw-t2fix-qa-F49UHt

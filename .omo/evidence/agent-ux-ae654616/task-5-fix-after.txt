@@ -1,0 +1,192 @@
+# review B1 and B3 fix, after
+# B1: an admitted write/edit of today's notes/daily/<KST date>.md is kept by tool call id and counts only when its
+#     tool_result has isError === false (engine SDK ToolResultEvent.isError, core/extensions/types.d.ts:1728-1744);
+#     agent_end drops calls that got no result (a later hook refused them).
+# B3: write and edit refuse any path with a ".." segment (split on / and \) before resolve(), reason WRITE_DOTDOT_REASON.
+# kept: agent_source_read_only (it blocks lexical source aliases).
+
+# command 1: bun run typecheck   exit 0
+$ tsc --noEmit
+
+# command 2: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/agent-control.test.ts test/unit/agent-api.test.ts test/unit/agent-files.test.ts test/unit/agent-session.test.ts
+# exit 0
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-session.test.ts:
+(pass) stale-3-model-save-during-open-cannot-claim-one-definition [48.26ms]
+(pass) stale-3-thinking-save-during-open-cannot-claim-one-definition [11.97ms]
+(pass) stale-4-5-new-conversation-and-unrecorded-live-attachment [12.04ms]
+agent startup warnings failed (cmw32dj7w2): extension_request: fixture_warnings_failed
+(pass) stale-6-7-reattach-failure-keeps-known-applied-record [12.56ms]
+(pass) stale-6-7-reattach-missing-keeps-known-applied-record [12.64ms]
+agent startup warnings failed (cmw32dj8l2): extension_request: fixture_warnings_failed
+(pass) stale-6-7-reattach-failure-keeps-unknown-applied-record [11.49ms]
+(pass) stale-6-7-reattach-missing-keeps-unknown-applied-record [11.92ms]
+agent startup warnings failed (cmw32dj992): extension_request: fixture_warnings_failed
+(pass) stale-8-fresh-open-with-rpc-failure-keeps-legacy-fallback [10.43ms]
+(pass) stale-9-reattach-same-sha-is-idempotent-and-different-sha-is-mixed [15.04ms]
+(pass) reattach-mixed-snapshot-preserves-the-live-notification-policy [15.87ms]
+(pass) reattach-reads-applied-sha-without-replaying-startup-warnings [10.43ms]
+(pass) stale-11-12-resumed-session-compares-stored-controls-model [12.13ms]
+(pass) stale-11-12-resumed-session-compares-stored-controls-thinking [11.74ms]
+(pass) stale-11-12-resumed-session-compares-stored-controls-body [11.39ms]
+(pass) stale-11-12-resumed-session-compares-stored-controls-same [10.58ms]
+(pass) stale-11-12-resumed-session-compares-stored-controls-legacy [11.30ms]
+(pass) stale-11-12-resumed-session-compares-stored-controls-malformed [11.29ms]
+(pass) stale-11-12-resumed-session-compares-stored-controls-absent [12.39ms]
+agent startup warnings failed (cmw32djcx2): extension_request: fixture_warnings_failed
+(pass) stale-11-12-resumed-session-compares-stored-controls-rpc-failure [12.18ms]
+(pass) stale-11-12-resumed-session-compares-stored-controls-rpc-missing [10.96ms]
+(pass) stale-13-new-file-records-matching-extension-sha-and-controls [9.39ms]
+(pass) resumed-definition-save-before-extension-read-uses-the-matching-snapshot [11.03ms]
+(pass) resumed-definition-save-after-extension-read-uses-the-matching-snapshot [10.18ms]
+(pass) merged-definition-controls-native-open-and-applied-transcript [11.27ms]
+(pass) absent-model-and-thinking-preserve-main-fallback [9.33ms]
+(pass) broken-definition-refuses-open-and-broadcasts-one-durable-error [12.36ms]
+(pass) missing-definition-on-recovery-never-falls-back-to-main [10.65ms]
+(pass) live-edit-and-reattach-preserve-applied-sha-without-model-switch [11.81ms]
+(pass) rotation-applies-latest-defaults-on-the-next-session [15.79ms]
+(pass) notifications-default-off-and-live-definition-edits-do-not-backfill [20.55ms]
+(pass) unapplied-or-pre-rotation-policy-never-enables-agent-notifications [43.82ms]
+(pass) failed-native-open-never-records-definition-as-applied [10.21ms]
+
+test/unit/agent-api.test.ts:
+(pass) agent API guard: stale-four-branches-respect-the-last-rotation-and-return-applied-sha [15.89ms]
+(pass) agent API guard: restore-conflict-never-overwrites-the-live-agent [20.84ms]
+(pass) agent API guard: draft-id-must-be-twelve-lowercase-letters-or-digits [6.86ms]
+(pass) agent API guard: file-delete-allows-only-regular-files-in-source-and-outputs [8.99ms]
+(pass) agent API guard: file-archive-round-trips-control-character-names [10.71ms]
+(pass) agent API guard: same-name-upload-and-restore-take-the-next-free-number [10.89ms]
+(pass) agent API guard: file-download-reads-only-regular-files-in-knowledge-areas [7.93ms]
+(pass) agent API guard: list-skips-missing-and-invalid-definitions [9.21ms]
+(pass) agent API guard: defaults-save-skips-broken-orphan-and-hidden-agents [9.98ms]
+(pass) agent API guard: trash-list-skips-unreadable-and-invalid-entries [8.22ms]
+(pass) agent API guard: trusted-only-without-files-or-conversations [5.64ms]
+(pass) agent API guard: source-boundary-rejects-null-missing-and-nonstring [5.57ms]
+(pass) agent API guard: delete-requires-exact-current-name [8.52ms]
+(pass) agent API guard: unfinished-input-and-persisted-question-block-delete [10.17ms]
+(pass) agent API guard: upload-rejects-traversal-empty-hidden-and-oversized-files [62.85ms]
+(pass) agent API guard: source-and-tree-refuse-symlink-targets [8.86ms]
+(pass) agent API guard: list-metadata-and-stale-sha-track-effective-defaults [13.50ms]
+(pass) agent API guard: detail-and-defaults-carry-the-field-registry-the-editor-draws-from [10.15ms]
+(pass) agent detail names the newest dated daily note as lastDaily [8.65ms]
+(pass) a draft round-trips unvalidated, and the list shows the newest change first [6.15ms]
+(pass) a draft source over 64 KB is refused with 413, and a malformed draft body with 400 [6.67ms]
+(pass) creating the agent archives its draft, and DELETE archives a draft too [10.03ms]
+(pass) restoring under a new id reuses the agent's hidden conversation when no other agent owns it [8.24ms]
+(pass) two archive entries of one id: the second restores beside the first only with newId [8.67ms]
+(pass) the file list names the area of every entry [8.30ms]
+(pass) deleted files are listed newest first with size and time, and restore brings one back to its place [32.93ms]
+(pass) a deleted file whose name holds a newline or another control character is listed and restored exactly [11.06ms]
+(pass) an archive entry with an impossible UTC time is neither listed nor restored [7.37ms]
+(pass) an uploaded name with control characters is stored with each one replaced by an underscore [6.35ms]
+(pass) an agent's file archive lives outside .trash, so the archived-agent cleanup never sees it [8.27ms]
+
+test/unit/agent-files.test.ts:
+(pass) agent files guard: missing-schema-is-written-as-1 [4.32ms]
+(pass) agent files guard: pre-rename-personas-folder-of-a-test-install-is-migrated [2.45ms]
+(pass) agent files guard: history-retains-exactly-newest-twenty [8.07ms]
+(pass) agent files guard: clone-copies-only-definition-source-and-memory [4.25ms]
+(pass) agent files guard: trash-restores-original-folder-and-refuses-conflicts [1.93ms]
+(pass) agent files guard: symlink-escape-and-traversal-are-rejected [1.48ms]
+(pass) agent files guard: defaults-history-and-hidden-directories-stay-separate [6.67ms]
+(pass) creates a short stable id and empty knowledge layout in the configured home [1.35ms]
+(pass) a save without a schema is recorded as schema 1, and other versions are still refused [2.25ms]
+(pass) listing omits missing and invalid definitions while preserving healthy agents [2.26ms]
+(pass) rejects malformed definitions before creating or updating files [1.39ms]
+(pass) rejects symlinked history before modifying outside content [1.45ms]
+(pass) rejects nested source symlinks before allocating a clone [1.52ms]
+(pass) rejects dangling definition links and linked agent directories [1.36ms]
+(pass) preserves unrelated history files while pruning only timestamp snapshots [6.34ms]
+(pass) history names remain unique after reopening the store [1.98ms]
+
+test/unit/agent-control.test.ts:
+(pass) agent guard: tool allowlist is exact with web disabled and enabled [7.04ms]
+(pass) agent guard: new daily files are allowed but traversal and symlink escapes are blocked [4.67ms]
+(pass) agent guard: source and lock files cannot be changed through direct paths or aliases [4.88ms]
+(pass) agent guard: MEMORY writes enforce UTF-8 bytes including the exact cap [4.39ms]
+(pass) agent guard: MEMORY edits measure the native multi-edit result not replacement size [4.03ms]
+(pass) agent guard: only the live lock owner writes and shutdown never releases another owner [5.58ms]
+(pass) agent guard: file listing keeps 200 entries and counts the rest on one line [45.75ms]
+(pass) agent guard: file listing leaves out links, hidden names and folders deeper than three levels [5.29ms]
+(pass) agent guard: writes are allowed only under outputs, notes and MEMORY.md [6.31ms]
+(pass) agent guard: the daily reminder rises after a missed user turn, shows once and falls after today's note [13.89ms]
+(pass) agent guard: write and edit refuse .. segments before the path is normalised [3.58ms]
+(pass) agent guard: a waiting session acquires knowledge when the previous owner releases it [4.41ms]
+(pass) warning RPC reports the definition captured by session_start, not a later save [4.17ms]
+(pass) each turn lists uploaded files and outputs with sizes, after the role prompt and before the names [3.72ms]
+(pass) a file uploaded between turns is listed in the next turn of the same session [3.87ms]
+(pass) empty and missing areas are listed as (none) [3.25ms]
+(pass) a linked source folder drops the block with a warning and the turn continues [3.80ms]
+(pass) file paths cannot add lines or tags to the listing block, including tags made across folder names [3.97ms]
+(pass) a write outside the areas returns the reason that names outputs/ and notes/ [3.17ms]
+(pass) research rules name notes paths relative to the knowledge working folder [0.02ms]
+(pass) session start creates outputs/ for an agent made before the outputs folder existed [2.87ms]
+(pass) the reminder names the KST date: 15:00 UTC is the next KST day [4.57ms]
+(pass) a daily write refused after admission (no tool_result) does not count, and a later real write does [3.95ms]
+(pass) a reminder raised yesterday is dropped when the KST day changes before the next turn [3.20ms]
+(pass) extension is inert for main, work, missing agent id and non-interactive agents [0.07ms]
+(pass) definition behavior and MEMORY remain snapshotted while identity refreshes each turn [3.27ms]
+(pass) an over-cap starting MEMORY emits a warning and omits the snapshot [2.82ms]
+(pass) rules toggles select shipped gateway=false and installation=false sources [4.41ms]
+(pass) rules toggles select shipped gateway=false and installation=true sources [3.26ms]
+(pass) rules toggles select shipped gateway=true and installation=false sources [3.20ms]
+(pass) rules toggles select shipped gateway=true and installation=true sources [3.17ms]
+(pass) only allowlisted skill bodies are available and explicit disallowed skills are intercepted [3.49ms]
+(pass) request rules use the shared provider request transformation [5.27ms]
+(pass) failed reload leaves all tools denied rather than reusing an old definition [3.28ms]
+(pass) concurrent MEMORY mutations cannot both reserve the same size budget [3.73ms]
+(pass) dangling escape links fail closed and execution-time policies recheck paths [2.90ms]
+
+ 114 pass
+ 0 fail
+ 222 expect() calls
+Ran 114 tests across 4 files. [1083.00ms]
+
+# command 3: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/contract/agent-control-native.contract.test.ts test/contract/agent-research.contract.test.ts
+# exit 0
+$ bun host/heavy-slot.ts run test -- bun test test/contract/agent-control-native.contract.test.ts test/contract/agent-research.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/agent-control-native.contract.test.ts:
+AGENT_QA happy=notes/daily/2026-10-30.md:written failure=knowledge/x->~:blocked native-write=executed
+AGENT_QA cleanup=fixture-server-stopped,temp-home-removed,lock-released
+(pass) QA real native write creates the daily note while the home symlink is denied before I/O [666.04ms]
+AGENT_QA daily failed-native-edit="Could not edit file: <temp-home>/agents/fixture/knowledge/notes/daily/2026-11-05.md. Error code: ENOENT." reminder=next-turn native-write=written reminder-after=none
+(pass) QA a failed native daily edit keeps the reminder and a real native write clears it [7.75ms]
+(pass) MEMORY's BOM, CRLF, fuzzy and multi-edit output use the pinned native byte count [8.46ms]
+
+test/contract/agent-research.contract.test.ts:
+AGENT_RESEARCH_QA cleanup=fake-model-exited,http-servers-stopped,agent-lock-released,temp-home-removed
+AGENT_RESEARCH_QA happy=fake-model-webfetch,native-write,knowledge/notes/companies/acme.md-with-fact-and-source-url,rule-in-prompt
+(pass) web on: fake-model webfetch and native write create a sourced company note [20.66ms]
+AGENT_RESEARCH_QA cleanup=fake-model-exited,http-servers-stopped,agent-lock-released,temp-home-removed
+AGENT_RESEARCH_QA failure=web-off-webfetch-inactive,no-file,no-rule,no-server-hit
+(pass) web off: the same fake-model call is blocked with no fetch or note [17.37ms]
+
+ 5 pass
+ 0 fail
+ 32 expect() calls
+Ran 5 tests across 2 files. [769.00ms]
+
+# command 4 (mutation pair, heavy mutation slot, fresh random seed, source = this commit's tree incl. the todo 4 fix):
+# env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy mutation -- bun run test:mutation agent-control
+# exit 0
+$ bun host/heavy-slot.ts run mutation -- bun run test:mutation agent-control
+$ bun scripts/mutation-run.ts agent-control
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=94452
+bun test v1.4.2 (744846f84)
+
+test/mutation/agent-control.test.ts:
+MUTATION_SEED seed=1920166970 sample=35 excluded=0
+MUTATION_CONTROL ms=169 limit=10000
+AGENT_CONTROL_MUTATION_JSON {"seed":1920166970,"killed":35,"survived":0,"excluded":{},"results":[{"id":"host/omo-bridge/agent-control.ts#logical-flip#1#return part === \"\" || (!isAbsolute(part) && part !== \"..\" && !part.startsWith(`..${sep}`));","file":"host/omo-bridge/agent-control.ts","line":66,"operator":"logical-flip","before":"\treturn part === \"\" || (!isAbsolute(part) && part !== \"..\" && !part.startsWith(`..${sep}`));","after":"\treturn part === \"\" || (!isAbsolute(part) || part !== \"..\" && !part.startsWith(`..${sep}`));","killedBy":"new daily files are allowed but traversal and symlink escapes are blocked: Expected values to be strictly equal:","verdict":"killed","ms":306},{"id":"host/omo-bridge/agent-control.ts#negation-removal#1#return part === \"\" || (!isAbsolute(part) && part !== \"..\" && !part.startsWith(`..${sep}`));","file":"host/omo-bridge/agent-control.ts","line":66,"operator":"negation-removal","before":"\treturn part === \"\" || (!isAbsolute(part) && part !== \"..\" && !part.startsWith(`..${sep}`));","after":"\treturn part === \"\" || (!isAbsolute(part) && part !== \"..\" && part.startsWith(`..${sep}`));","killedBy":"tool allowlist is exact with web disabled and enabled: agent_memory_outside_knowledge","verdict":"killed","ms":65},{"id":"host/omo-bridge/agent-control.ts#equality-flip#0#return part === \"\" || (!isAbsolute(part) && part !== \"..\" && !part.startsWith(`..${sep}`));","file":"host/omo-bridge/agent-control.ts","line":66,"operator":"equality-flip","before":"\treturn part === \"\" || (!isAbsolute(part) && part !== \"..\" && !part.startsWith(`..${sep}`));","after":"\treturn part !== \"\" || (!isAbsolute(part) && part !== \"..\" && !part.startsWith(`..${sep}`));","killedBy":"new daily files are allowed but traversal and symlink escapes are blocked: Expected values to be strictly equal:","verdict":"killed","ms":70},{"id":"host/omo-bridge/agent-control.ts#negation-removal#1#if (!ready || !tools.includes(event.toolName)) return blocked(\"agent_tool_not_allowed\");","file":"host/omo-bridge/agent-control.ts","line":318,"operator":"negation-removal","before":"\t\tif (!ready || !tools.includes(event.toolName)) return blocked(\"agent_tool_not_allowed\");","after":"\t\tif (!ready || tools.includes(event.toolName)) return blocked(\"agent_tool_not_allowed\");","killedBy":"tool allowlist is exact with web disabled and enabled: Expected values to be strictly equal:","verdict":"killed","ms":61},{"id":"host/omo-bridge/agent-control.ts#negation-removal#0#if (!ready || !tools.includes(event.toolName)) return blocked(\"agent_tool_not_allowed\");","file":"host/omo-bridge/agent-control.ts","line":318,"operator":"negation-removal","before":"\t\tif (!ready || !tools.includes(event.toolName)) return blocked(\"agent_tool_not_allowed\");","after":"\t\tif (ready || !tools.includes(event.toolName)) return blocked(\"agent_tool_not_allowed\");","killedBy":"tool allowlist is exact with web disabled and enabled: Expected values to be strictly equal:","verdict":"killed","ms":101},{"id":"host/omo-bridge/agent-control.ts#statement-deletion#0#if (!ready || !tools.includes(event.toolName)) return blocked(\"agent_tool_not_allowed\");","file":"host/omo-bridge/agent-control.ts","line":318,"operator":"statement-deletion","before":"\t\tif (!ready || !tools.includes(event.toolName)) return blocked(\"agent_tool_not_allowed\");","after":"","killedBy":"tool allowlist is exact with web disabled and enabled: Expected values to be strictly equal:","verdict":"killed","ms":216},{"id":"host/omo-bridge/agent-control.ts#statement-deletion#0#if (!claimLock(root, sessionId)) return \"agent_knowledge_locked\";","file":"host/omo-bridge/agent-control.ts","line":213,"operator":"statement-deletion","before":"\t\tif (!claimLock(root, sessionId)) return \"agent_knowledge_locked\";","after":"","killedBy":"only the live lock owner writes and shutdown never releases another owner: Expected values to be strictly equal:","verdict":"killed","ms":112},{"id":"host/omo-bridge/agent-control.ts#negation-removal#0#if (!claimLock(root, sessionId)) return \"agent_knowledge_locked\";","file":"host/omo-bridge/agent-control.ts","line":213,"operator":"negation-removal","before":"\t\tif (!claimLock(root, sessionId)) return \"agent_knowledge_locked\";","after":"\t\tif (claimLock(root, sessionId)) return \"agent_knowledge_locked\";","killedBy":"new daily files are allowed but traversal and symlink escapes are blocked: Expected values to be strictly equal:","verdict":"killed","ms":70},{"id":"host/omo-bridge/agent-control.ts#logical-flip#1#if (held && !ours && live(held.pid)) return false;","file":"host/omo-bridge/agent-control.ts","line":151,"operator":"logical-flip","before":"\t\tif (held && !ours && live(held.pid)) return false;","after":"\t\tif (held && !ours || live(held.pid)) return false;","killedBy":"tool allowlist is exact with web disabled and enabled: undefined is not an object (evaluating 'held.pid')","verdict":"killed","ms":60},{"id":"host/omo-bridge/agent-control.ts#boolean-flip#0#if (held && !ours && live(held.pid)) return false;","file":"host/omo-bridge/agent-control.ts","line":151,"operator":"boolean-flip","before":"\t\tif (held && !ours && live(held.pid)) return false;","after":"\t\tif (held && !ours && live(held.pid)) return true;","killedBy":"only the live lock owner writes and shutdown never releases another owner: Expected values to be strictly equal:","verdict":"killed","ms":96},{"id":"host/omo-bridge/agent-control.ts#negation-removal#0#if (held && !ours && live(held.pid)) return false;","file":"host/omo-bridge/agent-control.ts","line":151,"operator":"negation-removal","before":"\t\tif (held && !ours && live(held.pid)) return false;","after":"\t\tif (held && ours && live(held.pid)) return false;","killedBy":"new daily files are allowed but traversal and symlink escapes are blocked: Expected values to be strictly equal:","verdict":"killed","ms":73},{"id":"host/omo-bridge/agent-control.ts#relational-flip#0#if (bytes > maxBytes) { memoryCall = undefined; return blocked(MEMORY_CAP_MESSAGE); }","file":"host/omo-bridge/agent-control.ts","line":355,"operator":"relational-flip","before":"\t\t\tif (bytes > maxBytes) { memoryCall = undefined; return blocked(MEMORY_CAP_MESSAGE); }","after":"\t\t\tif (bytes >= maxBytes) { memoryCall = undefined; return blocked(MEMORY_CAP_MESSAGE); }","killedBy":"MEMORY writes enforce UTF-8 bytes including the exact cap: Expected values to be strictly equal:","verdict":"killed","ms":76},{"id":"host/omo-bridge/agent-control.ts#statement-deletion#0#if (inside(join(root, \"source\"), path)) return \"agent_source_read_only\";","file":"host/omo-bridge/agent-control.ts","line":210,"operator":"statement-deletion","before":"\t\tif (inside(join(root, \"source\"), path)) return \"agent_source_read_only\";","after":"","killedBy":"source and lock files cannot be changed through direct paths or aliases: Expected values to be strictly deep-equal:","verdict":"killed","ms":113},{"id":"host/omo-bridge/agent-control.ts#statement-deletion#0#return { lines, more };","file":"host/omo-bridge/agent-control.ts","line":102,"operator":"statement-deletion","before":"\treturn { lines, more };","after":"","killedBy":"file listing keeps 200 entries and counts the rest on one line: Expected values to be strictly equal:","verdict":"killed","ms":220},{"id":"host/omo-bridge/agent-control.ts#relational-flip#0#if (entry.isDirectory()) { if (parts.length + 1 < LIST_DEPTH) walk(join(dir, name), [...parts, name]); }","file":"host/omo-bridge/agent-control.ts","line":95,"operator":"relational-flip","before":"\t\t\tif (entry.isDirectory()) { if (parts.length + 1 < LIST_DEPTH) walk(join(dir, name), [...parts, name]); }","after":"\t\t\tif (entry.isDirectory()) { if (parts.length + 1 <= LIST_DEPTH) walk(join(dir, name), [...parts, name]); }","killedBy":"file listing leaves out links, hidden names and folders deeper than three levels: Expected values to be strictly deep-equal:","verdict":"killed","ms":161},{"id":"host/omo-bridge/agent-control.ts#relational-flip#0#else if (lines.length < LIST_LIMIT) lines.push(`- ${shown([area, ...parts, name].join(\"/\"))} (${size(entry.size)})`);","file":"host/omo-bridge/agent-control.ts","line":97,"operator":"relational-flip","before":"\t\t\telse if (lines.length < LIST_LIMIT) lines.push(`- ${shown([area, ...parts, name].join(\"/\"))} (${size(entry.size)})`);","after":"\t\t\telse if (lines.length <= LIST_LIMIT) lines.push(`- ${shown([area, ...parts, name].join(\"/\"))} (${size(entry.size)})`);","killedBy":"file listing keeps 200 entries and counts the rest on one line: Expected values to be strictly equal:","verdict":"killed","ms":148},{"id":"host/omo-bridge/agent-control.ts#statement-deletion#0#return JSON.stringify(path).replace(/[\\u007f-\\u009f\\u2028\\u2029<>]/g, (c) => `\\\\u${c.charCodeAt(0).toString(16).padStart(4, \"0\")}`);","file":"host/omo-bridge/agent-control.ts","line":79,"operator":"statement-deletion","before":"\treturn JSON.stringify(path).replace(/[\\u007f-\\u009f\\u2028\\u2029<>]/g, (c) => `\\\\u${c.charCodeAt(0).toString(16).padStart(4, \"0\")}`);","after":"","killedBy":"file listing leaves out links, hidden names and folders deeper than three levels: Expected values to be strictly deep-equal:","verdict":"killed","ms":164},{"id":"host/omo-bridge/agent-control.ts#statement-deletion#0#if (!/[\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029<>]/.test(path)) return path;","file":"host/omo-bridge/agent-control.ts","line":78,"operator":"statement-deletion","before":"\tif (!/[\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029<>]/.test(path)) return path;","after":"","killedBy":"file listing keeps 200 entries and counts the rest on one line: Expected values to be strictly equal:","verdict":"killed","ms":194},{"id":"host/omo-bridge/agent-control.ts#negation-removal#0#if (scope && !writable(root, path)) return WRITE_SCOPE_REASON;","file":"host/omo-bridge/agent-control.ts","line":212,"operator":"negation-removal","before":"\t\tif (scope && !writable(root, path)) return WRITE_SCOPE_REASON;","after":"\t\tif (scope && writable(root, path)) return WRITE_SCOPE_REASON;","killedBy":"new daily files are allowed but traversal and symlink escapes are blocked: Expected values to be strictly equal:","verdict":"killed","ms":153},{"id":"host/omo-bridge/agent-control.ts#statement-deletion#0#if (scope && !writable(root, path)) return WRITE_SCOPE_REASON;","file":"host/omo-bridge/agent-control.ts","line":212,"operator":"statement-deletion","before":"\t\tif (scope && !writable(root, path)) return WRITE_SCOPE_REASON;","after":"","killedBy":"writes are allowed only under outputs, notes and MEMORY.md: write foo.md","verdict":"killed","ms":146},{"id":"host/omo-bridge/agent-control.ts#logical-flip#0#if (scope && !writable(root, path)) return WRITE_SCOPE_REASON;","file":"host/omo-bridge/agent-control.ts","line":212,"operator":"logical-flip","before":"\t\tif (scope && !writable(root, path)) return WRITE_SCOPE_REASON;","after":"\t\tif (scope || !writable(root, path)) return WRITE_SCOPE_REASON;","killedBy":"new daily files are allowed but traversal and symlink escapes are blocked: Expected values to be strictly equal:","verdict":"killed","ms":76},{"id":"host/omo-bridge/agent-control.ts#logical-flip#1#return path === join(root, \"MEMORY.md\") || inside(join(root, \"notes\"), path) || inside(join(root, \"outputs\"), path);","file":"host/omo-bridge/agent-control.ts","line":116,"operator":"logical-flip","before":"\treturn path === join(root, \"MEMORY.md\") || inside(join(root, \"notes\"), path) || inside(join(root, \"outputs\"), path);","after":"\treturn path === join(root, \"MEMORY.md\") || inside(join(root, \"notes\"), path) && inside(join(root, \"outputs\"), path);","killedBy":"new daily files are allowed but traversal and symlink escapes are blocked: Expected values to be strictly equal:","verdict":"killed","ms":62},{"id":"host/omo-bridge/agent-control.ts#logical-flip#0#return path === join(root, \"MEMORY.md\") || inside(join(root, \"notes\"), path) || inside(join(root, \"outputs\"), path);","file":"host/omo-bridge/agent-control.ts","line":116,"operator":"logical-flip","before":"\treturn path === join(root, \"MEMORY.md\") || inside(join(root, \"notes\"), path) || inside(join(root, \"outputs\"), path);","after":"\treturn path === join(root, \"MEMORY.md\") && inside(join(root, \"notes\"), path) || inside(join(root, \"outputs\"), path);","killedBy":"new daily files are allowed but traversal and symlink escapes are blocked: Expected values to be strictly equal:","verdict":"killed","ms":76},{"id":"host/omo-bridge/agent-control.ts#statement-deletion#0#return path === join(root, \"MEMORY.md\") || inside(join(root, \"notes\"), path) || inside(join(root, \"outputs\"), path);","file":"host/omo-bridge/agent-control.ts","line":116,"operator":"statement-deletion","before":"\treturn path === join(root, \"MEMORY.md\") || inside(join(root, \"notes\"), path) || inside(join(root, \"outputs\"), path);","after":"","killedBy":"new daily files are allowed but traversal and symlink escapes are blocked: Expected values to be strictly equal:","verdict":"killed","ms":64},{"id":"host/omo-bridge/agent-control.ts#negation-removal#0#if (userInput && !dailyWritten.has(today)) remind = today;","file":"host/omo-bridge/agent-control.ts","line":375,"operator":"negation-removal","before":"\t\tif (userInput && !dailyWritten.has(today)) remind = today;","after":"\t\tif (userInput && dailyWritten.has(today)) remind = today;","killedBy":"the daily reminder rises after a missed user turn, shows once and falls after today's note: Expected values to be strictly equal:","verdict":"killed","ms":162},{"id":"host/omo-bridge/agent-control.ts#boolean-flip#0#userInput = false;","file":"host/omo-bridge/agent-control.ts","line":376,"operator":"boolean-flip","before":"\t\tuserInput = false;","after":"\t\tuserInput = true;","killedBy":"the daily reminder rises after a missed user turn, shows once and falls after today's note: Expected values to be strictly equal:","verdict":"killed","ms":152},{"id":"host/omo-bridge/agent-control.ts#logical-flip#0#if (userInput && !dailyWritten.has(today)) remind = today;","file":"host/omo-bridge/agent-control.ts","line":375,"operator":"logical-flip","before":"\t\tif (userInput && !dailyWritten.has(today)) remind = today;","after":"\t\tif (userInput || !dailyWritten.has(today)) remind = today;","killedBy":"the daily reminder rises after a missed user turn, shows once and falls after today's note: Expected values to be strictly equal:","verdict":"killed","ms":166},{"id":"host/omo-bridge/agent-control.ts#equality-flip#0#const reminder = remind === kstDate(now()) ? dailyReminder(remind) : \"\";","file":"host/omo-bridge/agent-control.ts","line":303,"operator":"equality-flip","before":"\t\tconst reminder = remind === kstDate(now()) ? dailyReminder(remind) : \"\";","after":"\t\tconst reminder = remind !== kstDate(now()) ? dailyReminder(remind) : \"\";","killedBy":"the daily reminder rises after a missed user turn, shows once and falls after today's note: Expected values to be strictly equal:","verdict":"killed","ms":238},{"id":"host/omo-bridge/agent-control.ts#logical-flip#0#if (write && path === dailyPath(root, today)) dailyCalls.set(event.toolCallId, today);","file":"host/omo-bridge/agent-control.ts","line":334,"operator":"logical-flip","before":"\t\t\tif (write && path === dailyPath(root, today)) dailyCalls.set(event.toolCallId, today);","after":"\t\t\tif (write || path === dailyPath(root, today)) dailyCalls.set(event.toolCallId, today);","killedBy":"the daily reminder rises after a missed user turn, shows once and falls after today's note: Expected values to be strictly equal:","verdict":"killed","ms":167},{"id":"host/omo-bridge/agent-control.ts#equality-flip#0#if (write && path === dailyPath(root, today)) dailyCalls.set(event.toolCallId, today);","file":"host/omo-bridge/agent-control.ts","line":334,"operator":"equality-flip","before":"\t\t\tif (write && path === dailyPath(root, today)) dailyCalls.set(event.toolCallId, today);","after":"\t\t\tif (write && path !== dailyPath(root, today)) dailyCalls.set(event.toolCallId, today);","killedBy":"the daily reminder rises after a missed user turn, shows once and falls after today's note: Expected values to be strictly equal:","verdict":"killed","ms":153},{"id":"host/omo-bridge/agent-control.ts#equality-flip#0#if (date !== undefined && event.isError === false) { dailyWritten.add(date); remind = undefined; }","file":"host/omo-bridge/agent-control.ts","line":366,"operator":"equality-flip","before":"\t\tif (date !== undefined && event.isError === false) { dailyWritten.add(date); remind = undefined; }","after":"\t\tif (date === undefined && event.isError === false) { dailyWritten.add(date); remind = undefined; }","killedBy":"the daily reminder rises after a missed user turn, shows once and falls after today's note: Expected values to be strictly equal:","verdict":"killed","ms":147},{"id":"host/omo-bridge/agent-control.ts#logical-flip#0#if (date !== undefined && event.isError === false) { dailyWritten.add(date); remind = undefined; }","file":"host/omo-bridge/agent-control.ts","line":366,"operator":"logical-flip","before":"\t\tif (date !== undefined && event.isError === false) { dailyWritten.add(date); remind = undefined; }","after":"\t\tif (date !== undefined || event.isError === false) { dailyWritten.add(date); remind = undefined; }","killedBy":"the daily reminder rises after a missed user turn, shows once and falls after today's note: Expected values to be strictly equal:","verdict":"killed","ms":146},{"id":"host/omo-bridge/agent-control.ts#equality-flip#1#if (date !== undefined && event.isError === false) { dailyWritten.add(date); remind = undefined; }","file":"host/omo-bridge/agent-control.ts","line":366,"operator":"equality-flip","before":"\t\tif (date !== undefined && event.isError === false) { dailyWritten.add(date); remind = undefined; }","after":"\t\tif (date !== undefined && event.isError !== false) { dailyWritten.add(date); remind = undefined; }","killedBy":"the daily reminder rises after a missed user turn, shows once and falls after today's note: Expected values to be strictly equal:","verdict":"killed","ms":278},{"id":"host/omo-bridge/agent-control.ts#statement-deletion#0#if (write && event.input.path.split(/[\\\\/]/).includes(\"..\")) return blocked(WRITE_DOTDOT_REASON);","file":"host/omo-bridge/agent-control.ts","line":324,"operator":"statement-deletion","before":"\t\t\tif (write && event.input.path.split(/[\\\\/]/).includes(\"..\")) return blocked(WRITE_DOTDOT_REASON);","after":"","killedBy":"write and edit refuse .. segments before the path is normalised: write outputs/../notes/dotdot.md","verdict":"killed","ms":142},{"id":"host/omo-bridge/agent-control.ts#logical-flip#0#if (write && event.input.path.split(/[\\\\/]/).includes(\"..\")) return blocked(WRITE_DOTDOT_REASON);","file":"host/omo-bridge/agent-control.ts","line":324,"operator":"logical-flip","before":"\t\t\tif (write && event.input.path.split(/[\\\\/]/).includes(\"..\")) return blocked(WRITE_DOTDOT_REASON);","after":"\t\t\tif (write || event.input.path.split(/[\\\\/]/).includes(\"..\")) return blocked(WRITE_DOTDOT_REASON);","killedBy":"new daily files are allowed but traversal and symlink escapes are blocked: Expected values to be strictly equal:","verdict":"killed","ms":217}]}
+(pass) agent control watchers kill bounded fresh-seed path cap lock and allowlist mutations [7142.31ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [7.15s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=7
+
+# survivors: none; EQUIVALENT exclusions: none.

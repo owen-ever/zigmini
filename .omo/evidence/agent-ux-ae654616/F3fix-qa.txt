@@ -1,0 +1,103 @@
+F3 FIX QA - branch feat/agent-ux-ae654616-f3fix (from integration d2c14363) - 2026-11-05
+Overall: PASS. Both F3 visual defects are fixed and re-captured on the real surface; no other behaviour changed.
+Evidence root: ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-f3fix/.omo/evidence/agent-ux-ae654616/
+Browser: Aside CLI (rank 1) through the committed QA fixtures. No lower-rank browser, no WebView. Only the fixtures' own
+tabs were opened and closed; the production web UI (127.0.0.1:8700) was never attached to, navigated or called.
+
+DEFECTS FIXED
+V1 (low) mobile short file name clipped in a saved source row.
+  Cause: .pe-file-name carries `flex: 1`, whose basis is 0. On a 390 px row the time, size, 내려받기 and 삭제 take their
+  intrinsic width first, so the name grew only into what was left and alpha.txt (9 characters) rendered as alpha.t...
+  Fix (web/style.css, agents @media (max-width: 640px) block, which already had .pe-file { flex-wrap: wrap; }):
+    .pe-file .pe-file-name { flex-basis: 100%; }   name takes the first line by itself
+    .pe-file .pe-file-size { margin-right: auto; } time and size stay left, the two buttons at the right edge
+  The rules are scoped to .pe-file so the saved rows (올린 자료, 결과물) and the 삭제한 파일 rows wrap, while the upload
+  progress rows (.pe-upload-head, same spans, names never clipped) keep their one-line shape - checked in run 2 below.
+  A name longer than the line still ellipsizes and keeps its full path on the row (app.js `name.title = file.path`,
+  read as aria-description under bug 161). No markup change.
+
+V2 (medium) the inbox button's own tooltip overlapped the tour bubble at step 4.
+  Cause: the tour focuses the highlighted element, :focus-visible shows the page-drawn tip (web/tooltip.js), and the tip
+  is drawn at z-index 10000, above the tour (9500).
+  Fix: web/tooltip.js exports TIP_QUIET_ATTR ("data-tip-quiet") and tipQuiet(body); show() returns through hide() while
+  the mark is on the body, so no hover or focus tip is drawn. web/tour.js sets the mark in start() and removes it in
+  finish() (which also runs for 건너뛰기 and for Esc), so tips work again the moment the tour ends.
+  web/style.css tour block adds `body[data-tip-quiet] .zgw-tip { display: none; }` as the belt for a tip already on
+  screen when a replay starts. web/tooltip.d.ts declares both new exports.
+
+TESTS (all in a clean env: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8)
+T1 failing-first, unchanged code: bun test test/unit/tour-web.test.ts test/unit/tooltip-web.test.ts test/unit/agent-web.test.ts
+   -> 130 pass, 5 fail (the five new tests). Saved: F3fix-before.txt
+T2 same command after the fix -> 135 pass, 0 fail. Saved: F3fix-after.txt
+T3 every web unit test: bun test test/unit/*-web.test.ts test/unit/web-i18n-c.test.ts
+   -> 549 pass, 0 fail, 31 files (re-run after the scoping change; the saved file is the first of the two identical runs).
+   Saved: F3fix-web-all.txt
+T4 typecheck: bun run typecheck (tsc --noEmit) -> exit 0.
+T5 mutation pairs, heavy slot, fresh random seeds:
+   bun run heavy mutation -- bun run test:mutation tour-web agent-web tooltip-web
+   agent-web   seed 318412078  killed 24/24  candidates 521
+   tooltip-web seed 358838879  killed 16/16  candidates 18
+   tour-web    seed 2019379315 killed 16/16  candidates 153, 1 pre-existing EQUIVALENT entry
+   MUTATION_RUN files=3 passed=3 failed=0 timedOut=0 notRun=0 seconds=8. No survivors.
+   Saved: F3fix-mutation.txt and .omo/evidence/mutation/2026-11-05T1325*.json
+New tests (5), of which 2 are mutation-watched guards (40%, above the 20% rule):
+   - tour-web.guards.ts: "F3 V2: a running tour marks the page quiet ..." (mutation-watched, tour-web pair)
+   - tooltip-web.guards.ts: "F3 V2: the mark the first-run tour writes ..." (mutation-watched, tooltip-web pair)
+   - tooltip-web.test.ts: tip drawn, silenced under the mark, drawn again after it (real installTooltips on the fake page)
+   - tooltip-web.test.ts: web/tooltip.d.ts declares every export (mirrors the existing tour.d.ts test)
+   - tour-web.test.ts and agent-web.test.ts: the CSS and wiring the two fixes depend on
+test/mutation/tour-web.test.ts now also copies web/tooltip.js into the mutant tree, because web/tour.js imports it.
+
+BROWSER RE-CAPTURE (Aside CLI, isolated gateway with a temp ZIGMINI_HOME/ZGW_HOME and a free loopback port)
+I1 bun run heavy test -- bun test/fixtures/agent-ux-qa.ts .omo/evidence/agent-ux-ae654616/F3fix/e2e
+   exit 0, 15 captures, every CHECK pass, "viewport restored desktop/mobile" both pass.
+I2 bun run heavy test -- bun test/fixtures/tour-web-qa.ts .omo/evidence/agent-ux-ae654616/F3fix/tour
+   exit 0, TOUR_QA_RESULT pass=true (desktop-1440, desktop-light-scheme, mobile-390, desktop-missing-target).
+PASS V1 mobile 390x844: F3fix-v1-files-mobile-390x844.png - alpha.txt, beta.md and gamma.csv are whole on their own
+   line; date, size, 내려받기 and 삭제 sit on the line under them with the buttons at the right edge. The upload progress
+   rows above are unchanged (one line each). Before: F3/e2e/mobile-03-created.png of the integration run.
+PASS V1 desktop 1440x900: F3fix-v1-files-desktop-1440x900.png - rows unchanged, still one line each.
+PASS V2 desktop 1440x900: F3fix-v2-tour4-desktop-1440x900.png - the step-4 bubble's first line is fully readable; no
+   tooltip over it. Before: F3/manual/desktop-tour-4.png.
+PASS V2 mobile 390x844: F3fix-v2-tour4-mobile-390x844.png - same, no tooltip over the bubble.
+   Before: F3/manual/mobile-tour-4.png.
+Committed fixture output: F3fix/e2e/{report.json,desktop.txt,mobile.txt} (run 3, final code) and
+   F3fix/tour/{task-23-qa.txt,task-23-qa.json}. The captures (.omo/**/*.png is git-ignored), the gateway logs, the
+   native frame dumps and the two earlier runs below stay on disk only, as do the fixtures' ~/.zigmini inventories
+   (production-before/after.json), which are a file listing of the operator's production home.
+
+ADVERSARIAL
+- narrow viewport (the V1 trigger): re-checked at 390x844, names readable, buttons operable, no sideways overflow
+  (I2 check "the phone page does not overflow sideways after the tour").
+- focus tooltip layering (the V2 trigger): re-checked at both sizes, tip suppressed while the tour runs.
+- stale state / restore after the overlay ends: the tour-web guard asserts the mark is gone after 건너뛰기 (Esc), after
+  the last step, and that a replay sets it again; the tooltip test asserts a tip is drawn again after the mark is gone.
+- misleading success output: the five tests were run on unchanged code first and fail there (F3fix-before.txt).
+- malformed input, prompt injection, cancel/resume, dirty worktree, hung commands: n/a - this change is two CSS rules
+  and one page-level flag; it takes no input and starts no process.
+
+CLEANUP
+- Run 1 of I1 was started from a shell without TMPDIR. The harness then built its root under /private/tmp, and the
+  fixture's own trash() guard allows only /private/var/, /var/ and /tmp/, so the run ended with
+  non_temporary_cleanup_root after all 15 captures and all checks had passed. I moved that one root
+  (/private/tmp/zgw-inbox-server-nhMofg) to the Trash by hand, confirmed no process referenced it, and re-ran I1 with
+  TMPDIR set. Run 1 is kept as F3fix/e2e-run1-cleanup-failed/.
+- Run 2 of I1 passed and cleaned itself (CLEANUP_ROOT for both roots). It is kept as F3fix/e2e-run2-unscoped-rule/
+  because it shows the unscoped rule also wrapping the upload progress rows, which is why the rules were scoped to
+  .pe-file. Run 3 is the final F3fix/e2e/.
+- Runs 2 and 3 of I1 and I2 moved their own temp roots to the Trash; no /private/tmp/zgw-inbox-server-* is left and no
+  isolated gateway process survives. No file under ~/.zigmini/data was opened; the production gateway was not called.
+
+RE-CHECK ON THE COMMITTED TREE (same commands, after the last edit, which rewrapped one comment in web/tour.js)
+   bun test test/unit/*-web.test.ts test/unit/web-i18n-c.test.ts -> 549 pass, 0 fail, 31 files.
+   bun run typecheck -> exit 0.
+   bun run heavy mutation -- bun run test:mutation tour-web agent-web tooltip-web -> files=3 passed=3, no survivors:
+   agent-web seed 1332634648 24/24, tooltip-web seed 1948276009 16/16, tour-web seed 1973972630 16/16.
+   Saved: .omo/evidence/mutation/2026-11-05T1336*.json
+
+FINDINGS FOR THE ORCHESTRATOR (not changed here)
+1. Pre-existing, tracked: eight .omo/evidence/mutation/*-rpc-host-gc-seed*.json files on this integration branch carry a
+   home absolute path. Category only, value not reproduced here. They are older than this task and outside its scope;
+   the dev-merge security check (bug 163) should be run over them before the merge.
+2. Pre-existing, test fixture: trash() in test/fixtures/agent-ux-qa.ts rejects /private/tmp, which os.tmpdir() resolves
+   to whenever TMPDIR is unset, so the fixture cannot clean up in that environment. Harmless when TMPDIR is set.

@@ -1,0 +1,39 @@
+# agent-ux-ae654616 todo 21 fix 2 (gate review T21W-B2) - failing first
+# Exported 4e68044d (git archive) into $TMPDIR/zgw-t21b2-before with only the new test/unit/agent-web.test.ts and agent-web.guards.ts copied in, then:
+# env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/agent-web.test.ts -t 'T21W-B2|retouched|saved-name|지금 적용 성공' -> exit 1
+# Expected: freshListAnswer/writeAgents/receiveAgentApplied missing (no ordering rule for writers). The two mutation guards
+# (draft lane, upload rows) are regression locks for code that already behaves: they pass before and after.
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-web.test.ts:
+1986 |
+1987 | test("agent-ux todo 21 fix 2 (gate review T21W-B2): one ordering rule for every writer of the agent list - a list answer lands only when no agent.updated, save answer or agent.applied was written after its request went out, else it is asked once more", async () => {
+1988 | 	registerStrings(mainStrings);
+1989 | 	const app = read("web/app.js");
+1990 | 	// The rule itself: an answer is fresh only for the stamp it was sent at.
+1991 | 	expect([agents.freshListAnswer(3, 3), agents.freshListAnswer(2, 3), agents.freshListAnswer(4, 3)]).toEqual([true, false, false]);
+                       ^
+TypeError: agents.freshListAnswer is not a function. (In 'agents.freshListAnswer(3, 3)', 'agents.freshListAnswer' is undefined)
+      at <anonymous> (/private$TMPDIR/zgw-t21b2-before/test/unit/agent-web.test.ts:1991:17)
+(fail) agent-ux todo 21 fix 2 (gate review T21W-B2): one ordering rule for every writer of the agent list - a list answer lands only when no agent.updated, save answer or agent.applied was written after its request went out, else it is asked once more [0.73ms]
+567 | 		strictEqual(m.reconcileAgents({ type: "session.rotated", conv: "main", data: {} }, agentsNow), false);
+568 | 		strictEqual(m.reconcileAgents({ type: "error", conv: "c1", data: { message: "x", code: "turn_running" } }, agentsNow), false);
+569 | 		strictEqual(m.reconcileAgents({ type: "notice", conv: "c1", data: { message: "agent_open_failed" } }, agentsNow), false);
+570 | 		strictEqual(m.reconcileAgents(undefined, agentsNow), false);
+571 | 		// T21W-B2: a list answer lands only at the stamp its request was sent at.
+572 | 		strictEqual(m.freshListAnswer(4, 4), true);
+                      ^
+TypeError: m.freshListAnswer is not a function. (In 'm.freshListAnswer(4, 4)', 'm.freshListAnswer' is undefined)
+      at run (/private$TMPDIR/zgw-t21b2-before/test/unit/agent-web.guards.ts:572:17)
+      at <anonymous> (/private$TMPDIR/zgw-t21b2-before/test/unit/agent-web.test.ts:2390:92)
+(fail) agent web guard: 지금 적용 성공은 회전 뒤 applied sha가 저장 sha와 같을 때만 [0.31ms]
+(pass) agent web guard: a-draft-retouched-while-its-request-is-on-the-wire-keeps-its-lane-and-its-one-request-at-a-time [0.24ms]
+(pass) agent web guard: upload-rows-keep-the-saved-name-only-when-done-and-an-error-line-only-when-failed [0.17ms]
+
+ 2 pass
+ 79 filtered out
+ 2 fail
+Ran 4 tests across 1 file. [91.00ms]
+# Note: the harness of the new app-level test needs writeAgents/receiveAgentApplied, which do not exist before the fix, so it stops
+# at the first missing helper; the behavior itself (old GET answer overwriting C) was reproduced on 4e68044d by the gate review's
+# GATE21WB_LIVE_UPDATE_RACE probe and is asserted by the same test after the fix.

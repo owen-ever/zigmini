@@ -9,6 +9,8 @@
 export const TIP_GAP = 6;
 export const TIP_MARGIN = 8;
 export const TIP_ID = "zgw-tip";
+// F3 V2: the mark the first-run tour (web/tour.js) writes on the body while it runs.
+export const TIP_QUIET_ATTR = "data-tip-quiet";
 const HOVER_DELAY_MS = 250;
 const SELECTOR = "[data-tip]";
 
@@ -33,6 +35,15 @@ export function adoptTitle(el) {
 
 export function tipText(el) {
 	return el.hasAttribute("data-tip-keep") ? el.getAttribute("data-tip") || "" : "";
+}
+
+/**
+ * F3 V2: while the page runs its own overlay - the first-run tour, which marks the body - no hover or focus tip is drawn,
+ * so the tip of the element the tour highlights (확인함 at step 4) never covers the tour's bubble. The tour removes the
+ * mark when it finishes or is skipped, and tips work again.
+ */
+export function tipQuiet(body) {
+	return body.hasAttribute(TIP_QUIET_ATTR);
 }
 
 export function addId(list, id) {
@@ -78,6 +89,7 @@ export function installTooltips(doc, win) {
 		tip.hidden = true;
 	};
 	const show = (el) => {
+		if (tipQuiet(doc.body)) return hide();
 		const text = tipText(el);
 		if (!text || !el.isConnected) return hide();
 		if (owner !== el) hide();

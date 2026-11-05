@@ -1,0 +1,365 @@
+{
+  "task": "agent-ux-ae654616 todo 22 screen QA",
+  "engine": "Aside CLI repl (browser order 1)",
+  "theme": "dark (the web app's only theme)",
+  "widths": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "pass": true,
+  "steps": [
+    {
+      "name": "t22-desktop-1440-ko-en",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "agent 면접관 created through the API",
+          "pass": true,
+          "detail": 201
+        },
+        {
+          "name": "agent 면접관 archived through the API",
+          "pass": true,
+          "detail": 200
+        },
+        {
+          "name": "second archive entry of the same id written on disk",
+          "pass": true,
+          "detail": "c52229ea-2026-01-02T03:04:05.006Z"
+        },
+        {
+          "name": "archive lists both entries of the same id and no notice yet",
+          "pass": true
+        },
+        {
+          "name": "the first entry restores as before (unchanged line, list view)",
+          "pass": true,
+          "detail": "\"면접관\"을(를) 되살렸습니다"
+        },
+        {
+          "name": "409: the notice sits right under the row with the plan's sentence and the live id",
+          "pass": true,
+          "detail": {
+            "text": "같은 ID(c52229ea)의 에이전트가 이미 있어 그대로 되살릴 수 없습니다. 같은 에이전트를 두 번 지운 뒤 하나를 되살린 경우에 생깁니다. 새 ID로 되살리면 둘 다 남습니다.",
+            "error": "",
+            "errorShown": false,
+            "buttons": [
+              [
+                "새 ID로 되살리기",
+                "restore-new-id",
+                false,
+                "text-btn primary"
+              ],
+              [
+                "취소",
+                "restore-cancel",
+                false,
+                "text-btn"
+              ]
+            ],
+            "underRow": true,
+            "focused": true,
+            "status": "",
+            "statusClass": "agents-status",
+            "inView": true,
+            "classes": "inbox-dismiss pe-restore-conflict",
+            "rect": [
+              606,
+              87
+            ]
+          }
+        },
+        {
+          "name": "the notice offers exactly 새 ID로 되살리기 and 취소, nothing that overwrites",
+          "pass": true,
+          "detail": [
+            [
+              "새 ID로 되살리기",
+              "restore-new-id",
+              false,
+              "text-btn primary"
+            ],
+            [
+              "취소",
+              "restore-cancel",
+              false,
+              "text-btn"
+            ]
+          ]
+        },
+        {
+          "name": "the notice takes focus, shows no error line, and the status line stays empty (no generic 409 line)",
+          "pass": true,
+          "detail": {
+            "text": "같은 ID(c52229ea)의 에이전트가 이미 있어 그대로 되살릴 수 없습니다. 같은 에이전트를 두 번 지운 뒤 하나를 되살린 경우에 생깁니다. 새 ID로 되살리면 둘 다 남습니다.",
+            "error": "",
+            "errorShown": false,
+            "buttons": [
+              [
+                "새 ID로 되살리기",
+                "restore-new-id",
+                false,
+                "text-btn primary"
+              ],
+              [
+                "취소",
+                "restore-cancel",
+                false,
+                "text-btn"
+              ]
+            ],
+            "underRow": true,
+            "focused": true,
+            "status": "",
+            "statusClass": "agents-status",
+            "inView": true,
+            "classes": "inbox-dismiss pe-restore-conflict",
+            "rect": [
+              606,
+              87
+            ]
+          }
+        },
+        {
+          "name": "ui language set to English",
+          "pass": true
+        },
+        {
+          "name": "English notice: the cause, Restore under a new ID and Cancel",
+          "pass": true,
+          "detail": {
+            "text": "An agent with the same ID (c52229ea) already exists, so this entry cannot be restored as it is. This happens when the same agent was deleted twice and one copy was restored. Restoring under a new ID keeps both.",
+            "error": "",
+            "errorShown": false,
+            "buttons": [
+              [
+                "Restore under a new ID",
+                "restore-new-id",
+                false,
+                "text-btn primary"
+              ],
+              [
+                "Cancel",
+                "restore-cancel",
+                false,
+                "text-btn"
+              ]
+            ],
+            "underRow": true,
+            "focused": true,
+            "status": "",
+            "statusClass": "agents-status",
+            "inView": true,
+            "classes": "inbox-dismiss pe-restore-conflict",
+            "rect": [
+              606,
+              104
+            ]
+          }
+        },
+        {
+          "name": "ui language back to Korean",
+          "pass": true
+        },
+        {
+          "name": "취소 removes the notice and keeps the archive row",
+          "pass": true
+        },
+        {
+          "name": "a repeated 409 replaces the notice rather than stacking a second one",
+          "pass": true
+        },
+        {
+          "name": "the success line names the agent restored under a new id",
+          "pass": true,
+          "detail": "새 ID로 되살렸습니다: 면접관"
+        },
+        {
+          "name": "both agents are live under different ids and the archive is empty",
+          "pass": true,
+          "detail": {
+            "agents": [
+              [
+                "991fce14",
+                "면접관"
+              ],
+              [
+                "c52229ea",
+                "면접관"
+              ]
+            ],
+            "trash": []
+          }
+        },
+        {
+          "name": "the dialog list and the sidebar show both agents",
+          "pass": true
+        },
+        {
+          "name": "the third entry's folder was removed on disk behind the open notice",
+          "pass": true
+        },
+        {
+          "name": "the failed retry keeps the notice, explains it next to the button, unlocks the button, and leaves the status line empty",
+          "pass": true,
+          "detail": {
+            "text": "같은 ID(c52229ea)의 에이전트가 이미 있어 그대로 되살릴 수 없습니다. 같은 에이전트를 두 번 지운 뒤 하나를 되살린 경우에 생깁니다. 새 ID로 되살리면 둘 다 남습니다.",
+            "error": "새 ID로 되살리지 못했습니다: 에이전트를 찾지 못했습니다",
+            "errorShown": true,
+            "buttons": [
+              [
+                "새 ID로 되살리기",
+                "restore-new-id",
+                false,
+                "text-btn primary"
+              ],
+              [
+                "취소",
+                "restore-cancel",
+                false,
+                "text-btn"
+              ]
+            ],
+            "underRow": true,
+            "focused": false,
+            "status": "",
+            "statusClass": "agents-status",
+            "inView": true,
+            "classes": "inbox-dismiss pe-restore-conflict",
+            "rect": [
+              606,
+              110
+            ]
+          }
+        }
+      ],
+      "shots": [
+        "task-22-desktop-1440-archive-two-entries.png",
+        "task-22-desktop-1440-conflict-notice.png",
+        "task-22-desktop-1440-conflict-notice-en.png",
+        "task-22-desktop-1440-conflict-cancelled.png",
+        "task-22-desktop-1440-restored-new-id.png",
+        "task-22-desktop-1440-new-id-failed.png"
+      ],
+      "error": null,
+      "ms": 6496
+    },
+    {
+      "name": "t22-mobile-390-ko",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844
+            ],
+            "viewport": "set",
+            "size": [
+              390,
+              844
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "sidebar hidden on the phone width",
+          "pass": true
+        },
+        {
+          "name": "agent 분석가 created through the API",
+          "pass": true,
+          "detail": 201
+        },
+        {
+          "name": "agent 분석가 archived through the API",
+          "pass": true,
+          "detail": 200
+        },
+        {
+          "name": "second archive entry of the same id written on disk",
+          "pass": true,
+          "detail": "5ba2c9af-2026-01-02T03:04:05.006Z"
+        },
+        {
+          "name": "phone: the notice sits under the row, inside the viewport width, with the sentence and both buttons; no horizontal overflow",
+          "pass": true,
+          "detail": {
+            "state": {
+              "text": "같은 ID(5ba2c9af)의 에이전트가 이미 있어 그대로 되살릴 수 없습니다. 같은 에이전트를 두 번 지운 뒤 하나를 되살린 경우에 생깁니다. 새 ID로 되살리면 둘 다 남습니다.",
+              "error": "",
+              "errorShown": false,
+              "buttons": [
+                [
+                  "새 ID로 되살리기",
+                  "restore-new-id",
+                  false,
+                  "text-btn primary"
+                ],
+                [
+                  "취소",
+                  "restore-cancel",
+                  false,
+                  "text-btn"
+                ]
+              ],
+              "underRow": true,
+              "focused": true,
+              "status": "",
+              "statusClass": "agents-status",
+              "inView": true,
+              "classes": "inbox-dismiss pe-restore-conflict",
+              "rect": [
+                358,
+                125
+              ]
+            },
+            "overflow": false
+          }
+        },
+        {
+          "name": "phone: the success line names the agent restored under a new id and the list shows it twice",
+          "pass": true,
+          "detail": "새 ID로 되살렸습니다: 분석가"
+        }
+      ],
+      "shots": [
+        "task-22-mobile-390-conflict-notice.png",
+        "task-22-mobile-390-restored-new-id.png"
+      ],
+      "error": null,
+      "ms": 2762
+    }
+  ],
+  "at": "2026-11-05T04:57:05.423Z"
+}

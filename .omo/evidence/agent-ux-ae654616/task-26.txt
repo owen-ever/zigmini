@@ -1,0 +1,171 @@
+Task 26 / E2E-1 - 2026-11-05
+Review-fix verification (latest): base bb399e00, feat/agent-ux-ae654616-t26fix.
+
+CONFIRMED: the requested full scenario ran once after the two review fixes.
+Exit: 0. CHECK totals: 75 passed / 75 total / 0 failed. Captures: 15.
+All earlier CHECKs remain; one production-agent provenance CHECK was added.
+Command:
+env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun run heavy test -- bun test/fixtures/agent-ux-qa.ts .omo/evidence/agent-ux-ae654616/e2e
+
+CONFIRMED: production-before.json and production-after.json now inventory
+agents/ recursively, including every path's mtime. Only heavy-slots/, data/
+and logs/ are excluded. The inventory lists names and metadata, never contents;
+the production DB is not opened. production-agent-changes.json separately
+records existing-agent changes, test-created-path changes and new agent ids.
+This run reports zero in all four change arrays, including agentChanges.
+There are no additions outside agents/ either.
+
+The fixture snapshots the isolated agent ids and paths before cleanup and fails
+on any matching production change or any new production agent entry. An existing
+operator agent change is not silently attributed to the production gateway:
+without writer evidence, the separate provenance CHECK fails closed. This run
+has no such changes and needs no writer-attribution assumption.
+
+CONFIRMED: both desktop and mobile tour CHECKs inspect #zgw-tour after setting
+zgw.tour.done=1. A visible root fails; absent or hidden roots pass. The focused
+visible-root probe fails on the old expression and passes after the repair.
+Nested existing-agent path/mtime coverage likewise fails before and passes
+after. Evidence: task-26-fix-before.txt and task-26-fix-after.txt.
+
+CONFIRMED: clean-environment typecheck and the existing agent-control,
+agent-session and decisions focused tests pass. LSP cannot initialize because
+TypeScript 7.0.2 has no tsserver.js; the compiler check passes instead.
+
+CONFIRMED cleanup: e2e/report.json has two stopped-root Trash receipts.
+Both viewports pass restoration and Aside-step CHECKs; each owned scenario tab
+and its fresh normal-reference tab is closed by the scenario's finally block.
+The fresh desktop-07-applied.png and mobile-07-applied.png were opened and
+inspected. All 15 fresh PNGs pass exact dimensions and viewport-ratio CHECKs.
+Raw inventories, transcripts and images stay local in this worktree's e2e/.
+No earlier local e2e/ directory existed here, so no old artifacts were replaced;
+the earlier run and mutation artifacts in their original worktrees are intact.
+
+The section below is historical evidence from the original todo 26 run.
+Its production-file claims were incomplete because agents/ was excluded;
+the fresh inventories and results above supersede those claims.
+
+Original scenario:
+Base: 5e54498f, feat/agent-ux-ae654616-int
+
+CONFIRMED: the normal scenario exits 0, with 74 CHECKs passed and none failed.
+Command:
+env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun run heavy test -- bun test/fixtures/agent-ux-qa.ts .omo/evidence/agent-ux-ae654616/e2e
+
+Harness decisions:
+- Real isolated gateway and native OMO; only the HTTP model is fake. Native tool
+  execution, bridge open_session commands and persisted agent.applied events are
+  observed, not synthesized. The model records every request body.
+- The isolated gateway uses full-access so native writes can execute; the real
+  agent extension still enforces its source/read-only and outputs/write policy.
+  The shared inbox fixture's default read-only preset pauses a write for approval.
+- Aside CLI REPL is browser rank 1. Each viewport is one REPL invocation.
+  Each opened tab is recorded by exact target id and isolated URL. Cleanup uses
+  those owned handles, clears media/device emulation, compares width AND height
+  with a fresh normal tab, and closes both owned tabs.
+- localStorage zgw.tour.done=1 is set on an isolated same-origin health page
+  before the application is loaded. The old agent-web-qa fixture does the same.
+- Aside returns Retina PNGs. The fixture verifies the viewport aspect ratio and
+  normalizes device pixels with Bun.Image to exact 1440x900 or 390x844 PNGs.
+- Reopening the editor intentionally clears its save notice. After capturing
+  the stale header, the scenario saves the next revision in the editor and
+  presses its "apply now" button. Both saved revisions stay stale until apply.
+
+CONFIRMED checks, desktop AND mobile:
+- Three synthetic DataTransfer files are queued on the create screen.
+- All three uploads complete and appear in the source list.
+- The only user message asks to summarize uploaded material without file names.
+- The first model request's agent-files block contains source/alpha.txt,
+  source/beta.md and source/gamma.csv.
+- Native read targets source/alpha.txt; its actual tool result matches the
+  uploaded Alpha: 11 content.
+- Native write creates outputs/summary.md. The web outputs list shows it.
+- The download returns 200, an attachment disposition, and the exact summary.
+- The reply bubble uses the created agent's name.
+- Definition save shows status text and highlights the new-session action.
+- Applying from the editor opens exactly one new session without another
+  prompt or persisted user message. The applied event and saved SHA match.
+  Desktop opens: 2 -> 3; prompts: 1 -> 1.
+  Mobile opens: 4 -> 5; prompts: 2 -> 2.
+- The stale status and editor apply button clear.
+- Desktop light preference is emulated; the app's existing theme is unchanged.
+- Viewports are restored to the fresh normal reference, 1440x900 in this run.
+- No new production files or production agent ids appear.
+
+74 individual CHECK results and native evidence:
+.omo/evidence/agent-ux-ae654616/e2e/report.json
+.omo/evidence/agent-ux-ae654616/e2e/model-requests.json
+.omo/evidence/agent-ux-ae654616/e2e/native-events.json
+.omo/evidence/agent-ux-ae654616/e2e/native-commands.json
+.omo/evidence/agent-ux-ae654616/e2e/desktop.txt
+.omo/evidence/agent-ux-ae654616/e2e/mobile.txt
+Production before/after inventories (including agent ids) remain local under
+e2e/production-before.json and e2e/production-after.json, not in this commit.
+
+All 15 captures were opened and inspected. Desktop is 1440x900; mobile is 390x844:
+e2e/desktop-01-create.png
+e2e/desktop-02-drop.png
+e2e/desktop-03-created.png
+e2e/desktop-04-answer.png
+e2e/desktop-05-outputs.png
+e2e/desktop-06-stale.png
+e2e/desktop-07-applied.png
+e2e/desktop-08-light-preference.png
+e2e/mobile-01-create.png
+e2e/mobile-02-drop.png
+e2e/mobile-03-created.png
+e2e/mobile-04-answer.png
+e2e/mobile-05-outputs.png
+e2e/mobile-06-stale.png
+e2e/mobile-07-applied.png
+PNG files follow the repository's existing ignore rule and remain local.
+
+CONFIRMED mutation kill:
+The identical QA fixture and fake model were copied into an uncommitted scratch
+tree. Its only agent-control.ts change was:
+  before: try { files = filesBlock(root); } catch { warn("knowledge_listing_failed"); }
+  after:  try { files = ""; } catch { warn("knowledge_listing_failed"); }
+No environment switch disables the injection.
+Command:
+env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun run heavy test -- bun .omo/tmp/task26-mutation/test/fixtures/agent-ux-qa.ts .omo/evidence/agent-ux-ae654616/e2e-mutation
+Exit: 1, as required. Desktop creation and all three uploads succeed, then
+"scripted tools completed desktop" and the request's agent-files check fail.
+The model answers QA_NO_FILES, no native read is executed, and later scenario
+checks remain failed/not reached. This is not counted as a passing scenario.
+Evidence: e2e-mutation/report.json, desktop.txt, model-requests.json,
+native-events.json, native-commands.json and production-before/after.json.
+The first scratch launch failed before startup because scripts/ was not copied;
+after completing that dependency, the actual mutation run above reached the
+intended failure. The startup failure is not mutation-kill evidence.
+
+Other checks:
+- Clean-environment bun run typecheck: exit 0.
+- Clean-environment bun test test/unit/agent-control.test.ts
+  test/unit/agent-session.test.ts test/unit/decisions.test.ts: exit 0.
+- git diff --check: exit 0.
+- LSP diagnostics unavailable: TypeScript 7.0.2 has no tsserver.js.
+  The repository's TypeScript compiler completed successfully instead.
+- No web production source was edited; the previously reported 570 web/agent
+  tests are not claimed as a fresh run. The whole-suite/mutation gate is todo 27.
+
+Adversarial coverage:
+- Missing-file-inventory code mutation: detected, exit 1.
+- Stale state: matching saved/applied SHA, exact session count, unchanged inputs.
+- Dirty worktree: only named task files are staged; node_modules is excluded.
+- Hung commands: bounded REPL command and bounded event/DOM waits.
+- Timing: no fixed sleeps, test retries, or time-limit increases.
+- Misleading success: every CHECK must pass; PNG dimensions and body equality
+  are checked; the mutant and incomplete steps exit nonzero.
+- Malformed input / prompt injection: not applicable to fixed synthetic files.
+- Cancel/resume / repeated interruptions: not part of this single-turn scenario.
+
+Cleanup and observations:
+- Both normal-run owned server roots and both mutant-run owned server roots
+  were stopped and moved to macOS Trash. Each report contains its receipts.
+- The mutation scratch tree is moved to Trash after recording the exact delta.
+  Evidence and earlier failed-run artifacts are retained.
+- Normal and mutant production inventories show zero added files and zero added
+  agent ids; excluded production data/ and logs/ roots were never opened.
+- CONFIRMED visual observation outside this task's acceptance checks:
+  desktop-01-create.png and mobile-01-create.png show an unavailable capabilities
+  preview. Its cause was not investigated and no production UI was changed.
+- CHANGELOG and patch notes are owned by the orchestrator and are not edited.

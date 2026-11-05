@@ -1,0 +1,256 @@
+# agent-ux-ae654616 todo 9 - tests on the unchanged code (before the fix)
+# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/profile-prompt.test.ts test/unit/agent-control.test.ts test/unit/agent-web.test.ts
+# new tests: profile-prompt.test.ts (2), profile-prompt.guards.ts (1 guard), agent-control.guards.ts (1 guard), agent-web.test.ts (1 + the changed new-body expectation)
+
+bun test v1.4.2 (744846f84)
+
+test/unit/profile-prompt.test.ts:
+(pass) bug 265 guard: custom-nickname-is-quoted-as-data [0.20ms]
+(pass) bug 265 guard: both-built-in-defaults-and-blank-mean-not-set [0.06ms]
+(pass) bug 265 guard: nickname-controls-and-line-separators-are-removed [0.17ms]
+104 | 			ok(!/[\r\n\u2028\u2029]/u.test(prompt));
+105 | 		}
+106 | 	} },
+107 | 	{ name: "agent-nickname-line-yields-to-role-instructions-while-main-keeps-the-rules-sentence", run: m => {
+108 | 		// agent-ux todo 9. Given: a custom nickname.
+109 | 		const agent = m.agentNicknamePrompt("CUSTOM_FIXTURE");
+                        ^
+TypeError: m.agentNicknamePrompt is not a function. (In 'm.agentNicknamePrompt("CUSTOM_FIXTURE")', 'm.agentNicknamePrompt' is undefined)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/test/unit/profile-prompt.guards.ts:109:19)
+(fail) bug 265 guard: agent-nickname-line-yields-to-role-instructions-while-main-keeps-the-rules-sentence [0.50ms]
+(pass) bug 265 guard: own-agent-name-is-quoted-twice-and-sanitized [0.06ms]
+(pass) bug 265 guard: profile-reader-parses-both-names-from-the-gateway [2.96ms]
+gateway profile: keeping last known values
+gateway profile: keeping last known values
+gateway profile: keeping last known values
+gateway profile: keeping last known values
+gateway profile: keeping last known values
+gateway profile: keeping last known values
+gateway profile: keeping last known values
+(pass) bug 265 guard: invalid-profile-responses-retain-the-last-known-values [2.33ms]
+gateway profile: keeping last known values
+gateway profile: keeping last known values
+(pass) bug 265 guard: profile-http-and-json-failures-retain-known-values [1.22ms]
+(pass) bug 265 guard: own-agent-name-refreshes-with-authentication [1.64ms]
+agent profile: keeping last known name
+agent profile: keeping last known name
+agent profile: keeping last known name
+agent profile: keeping last known name
+agent profile: keeping last known name
+agent profile: keeping last known name
+(pass) bug 265 guard: invalid-agent-name-refresh-retains-last-definition-name [2.15ms]
+agent profile: keeping last known name
+agent profile: keeping last known name
+(pass) bug 265 guard: agent-http-and-json-failures-retain-definition-name [1.48ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/assets/agent/gateway-rules.md) install=missing
+(pass) bug 265 guard: fresh-main-ships-profile-identity-and-renames-next-turn [2.05ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/assets/agent/gateway-rules.md) install=missing
+(pass) bug 265 guard: fresh-work-ships-user-nickname-without-assistant-name [1.31ms]
+(pass) bug 265 guard: fresh-agent-ships-own-definition-name-and-renames-next-turn [4.67ms]
+(pass) bug 265: fresh-install agent receives its own definition name [2.86ms]
+(pass) bug 265: an existing agent receives its renamed definition next turn [2.71ms]
+(pass) bug 265: the agent definition name loses control characters [2.39ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/assets/agent/gateway-rules.md) install=missing
+(pass) bug 265: fresh-install main receives the profile nickname without rules hints [1.39ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/assets/agent/gateway-rules.md) install=missing
+(pass) bug 265: main receives the nickname renamed between turns [1.08ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/assets/agent/gateway-rules.md) install=missing
+gateway profile: keeping last known values
+(pass) bug 265: main keeps the last profile when the gateway fails [1.15ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/assets/agent/gateway-rules.md) install=missing
+(pass) bug 265: main treats default Me as not set [1.35ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/assets/agent/gateway-rules.md) install=missing
+(pass) bug 265: main treats default 나 as not set [1.20ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/assets/agent/gateway-rules.md) install=missing
+(pass) bug 265: main strips nickname controls before prompt injection [0.98ms]
+(pass) bug 265: fresh-install agent receives the profile nickname without rules hints [1.95ms]
+(pass) bug 265: agent receives the nickname renamed between turns [2.21ms]
+gateway profile: keeping last known values
+agent profile: keeping last known name
+(pass) bug 265: agent keeps the last profile when the gateway fails [2.08ms]
+(pass) bug 265: agent treats default Me as not set [2.06ms]
+(pass) bug 265: agent treats default 나 as not set [1.75ms]
+(pass) bug 265: agent strips nickname controls before prompt injection [1.88ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/assets/agent/gateway-rules.md) install=missing
+(pass) bug 265: fresh-install work receives the profile nickname without rules hints [0.98ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/assets/agent/gateway-rules.md) install=missing
+(pass) bug 265: work receives the nickname renamed between turns [0.87ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/assets/agent/gateway-rules.md) install=missing
+gateway profile: keeping last known values
+(pass) bug 265: work keeps the last profile when the gateway fails [1.30ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/assets/agent/gateway-rules.md) install=missing
+(pass) bug 265: work treats default Me as not set [0.87ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/assets/agent/gateway-rules.md) install=missing
+(pass) bug 265: work treats default 나 as not set [0.77ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/assets/agent/gateway-rules.md) install=missing
+(pass) bug 265: work strips nickname controls before prompt injection [0.95ms]
+192 | 	const OVERRIDE = 'The user\'s gateway profile nickname is "PROFILE_NICKNAME_FIXTURE". Address the user by it unless your role instructions above set another form of address.';
+193 | 	await freshInstall("agent", async ({ start, profile }) => {
+194 | 		// When: the first agent turn starts (no daily reminder yet, so the nickname line closes the prompt).
+195 | 		const prompt = await start();
+196 | 		// Then: the role instructions (earlier in the prompt) may override the address; main's rules sentence is absent.
+197 | 		expect(prompt.endsWith(OVERRIDE)).toBe(true);
+                                          ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/test/unit/profile-prompt.test.ts:197:37)
+      at async freshInstall (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/test/unit/profile-prompt.test.ts:84:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/test/unit/profile-prompt.test.ts:193:8)
+(fail) agent-ux todo 9: the agent's nickname line yields to a form of address in its role instructions; main and work keep the rules sentence [2.49ms]
+206 | 		});
+207 | 	}
+208 | });
+209 | 
+210 | test("agent-ux todo 9: without a usable nickname the agent variant keeps the existing sentences", () => {
+211 | 	for (const nickname of [undefined, "", " \n ", "Me", "나"]) expect(profilePrompt.agentNicknamePrompt(nickname)).toBe(profilePrompt.nicknamePrompt(nickname));
+                                                                                       ^
+TypeError: profilePrompt.agentNicknamePrompt is not a function. (In 'profilePrompt.agentNicknamePrompt(nickname)', 'profilePrompt.agentNicknamePrompt' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/test/unit/profile-prompt.test.ts:211:82)
+(fail) agent-ux todo 9: without a usable nickname the agent variant keeps the existing sentences [0.07ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/assets/agent/gateway-rules.md) install=missing
+(pass) bug 265: main refreshes its profile agentName without using the agent definition [1.65ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/assets/agent/gateway-rules.md) install=missing
+(pass) bug 265: work gets the user nickname but neither assistant identity [1.34ms]
+
+test/unit/agent-web.test.ts:
+(pass) editor fields come from the registry the gateway sends: a new registry row renders as a widget without a web change [1.06ms]
+(pass) agent-ux todo 8: the editor hides the schema row with or without the server's hidden flag, keeps schema in the saved source, names the rule switches and explains the prohibited tools [1.68ms]
+106 | 	expect(app).toContain('help.className = "pe-help";');
+107 | 	expect(read("web/style.css")).toContain(".pe-note, .pe-help {");
+108 | });
+109 | 
+110 | test("agent-ux todo 9: the role instruction guide names scope, tasks, limits and the form of address in both languages, the new body is empty behind the template placeholder, and app.js draws the guide above the body", () => {
+111 | 	const items = (language: "ko" | "en") => { setLanguage(language); try { return agents.roleGuideItems(); } finally { setLanguage("ko"); } };
+                                                                                             ^
+TypeError: agents.roleGuideItems is not a function. (In 'agents.roleGuideItems()', 'agents.roleGuideItems' is undefined)
+      at items (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/test/unit/agent-web.test.ts:111:88)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/test/unit/agent-web.test.ts:112:9)
+(fail) agent-ux todo 9: the role instruction guide names scope, tasks, limits and the form of address in both languages, the new body is empty behind the template placeholder, and app.js draws the guide above the body [0.42ms]
+(pass) the YAML subset reader returns what the gateway's YAML writes for registry-shaped definitions [1.06ms]
+(pass) a hand-written definition splits into entries, round-trips byte for byte when untouched, and saves what the gateway accepts after edits [0.29ms]
+(pass) a known entry the reader cannot parse is kept verbatim until the user changes that field [0.13ms]
+197 | });
+198 | 
+199 | test("a new agent composes a definition the gateway accepts and merges with its registry defaults", () => {
+200 | 	let state = agents.editorState({ registry: REGISTRY }, "new");
+201 | 	// agent-ux todo 9: a new agent's body starts empty; the four-heading template is the textarea's placeholder, never a value.
+202 | 	expect(state.body).toBe("");
+                          ^
+error: expect(received).toBe(expected)
+
+- ""
++ "너는 이 에이전트의 역할을 맡는다. 역할과 말투, 해야 할 일과 하지 말아야 할 일을 여기에 적는다.
++ "
+
+- Expected  - 1
++ Received  + 2
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/test/unit/agent-web.test.ts:202:21)
+(fail) a new agent composes a definition the gateway accepts and merges with its registry defaults [1.02ms]
+(pass) the defaults editor hides name and description, labels its own values 공통, and saves what the gateway accepts as defaults [0.48ms]
+(pass) requests carry the agent id, the trash entry and the typed name the gateway compares [0.10ms]
+(pass) knowledge file rows sort by path, label folders and sizes, and mark the source/ tree [0.33ms]
+(pass) the gateway's command list for an agent conversation drops skills outside the allowlist and keeps the rest [0.27ms]
+(pass) the page has the main row above the agent group, the header controls and the 에이전트 dialog [0.45ms]
+(pass) app.js draws the screens from web/agents.js: sidebar group, header badge rotating the session, dialog, events and the per-conversation slash list [1.04ms]
+(pass) the registry's thinking options are the engine's levels and the origin labels name the three sources [0.15ms]
+(pass) setField never changes the previous state and clearing a nested override removes its emptied parent [0.07ms]
+(pass) agent-ux todo 19 (bug 284): an agent conversation's bubbles, reference labels and sidebar profile carry the agent's name and icon; main keeps Zig [0.85ms]
+(pass) agent-ux todo 19 fix (bug 284): agent metadata that arrives after the transcript, or changed on a reconnect refresh, repaints the open conversation's rows and reference labels [1.41ms]
+(pass) agent web guard: delete-button-needs-the-exact-current-name [0.05ms]
+(pass) agent web guard: agent-updated-hidden-removes-the-agent-and-its-conversation [0.13ms]
+(pass) agent web guard: agent-updated-summary-upserts-and-brings-a-missing-conversation-back [0.05ms]
+(pass) agent web guard: agent-applied-sha-keeps-the-stale-badge-only-while-the-definition-differs [0.04ms]
+(pass) agent web guard: sidebar-items-are-the-agent-conversations-with-active-running-pending-and-stale [0.10ms]
+(pass) agent web guard: header-view-names-the-agent-with-its-icon-and-badge-and-nothing-for-main [0.02ms]
+(pass) agent web guard: agent-conversation-speaker-is-the-agent-with-its-text-icon-while-main-keeps-its-own-name-and-picture [0.04ms]
+(pass) agent web guard: editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values [0.30ms]
+(pass) agent web guard: editor-rows-follow-the-registry-the-gateway-sent-so-a-new-registry-row-renders-without-a-web-change [0.70ms]
+(pass) agent web guard: hidden-registry-rows-are-left-out-while-forbidden-rows-are-drawn-read-only-with-their-reason [0.33ms]
+(pass) agent web guard: composed-source-keeps-untouched-entries-verbatim-and-re-emits-touched-or-dropped-ones [0.08ms]
+(pass) agent web guard: validation-reports-required-fields-lengths-ranges-the-model-pair-and-forbidden-tools [0.31ms]
+(pass) agent web guard: widget-values-coerce-numbers-skills-selects-and-clear-an-empty-optional-text [0.19ms]
+(pass) agent web guard: split-source-separates-the-preamble-the-top-level-entries-and-the-body [0.05ms]
+(pass) agent web guard: main-conversations-exclude-agent-conversations [0.02ms]
+(pass) agent web guard: main-list-hides-conversations-that-are-neither-main-nor-an-agent [0.02ms]
+(pass) agent web guard: sidebar-lists-one-conversation-per-agent [0.03ms]
+(pass) agent web guard: shown-conversation-opens-main-for-a-hidden-conversation [0.03ms]
+(pass) agent web guard: emit-scalar-quotes-what-yaml-would-read-as-another-type-or-structure [0.03ms]
+(pass) agent web guard: trash-rows-carry-the-agent-id-and-deletion-time-from-the-entry-name [0.06ms]
+(pass) agent web guard: error-lines-name-the-field-and-fall-back-to-the-code-or-the-status [0.03ms]
+(pass) agent web guard: agent-command-lists-keep-allowlisted-skills-and-every-other-source [0.07ms]
+(pass) agent web guard: parse-yaml-reads-the-frontmatter-subset-and-refuses-what-it-does-not-know [0.37ms]
+
+test/unit/agent-control.test.ts:
+(pass) agent guard: tool allowlist is exact with web disabled and enabled [10.45ms]
+(pass) agent guard: new daily files are allowed but traversal and symlink escapes are blocked [5.77ms]
+(pass) agent guard: source and lock files cannot be changed through direct paths or aliases [7.17ms]
+(pass) agent guard: MEMORY writes enforce UTF-8 bytes including the exact cap [4.19ms]
+(pass) agent guard: MEMORY edits measure the native multi-edit result not replacement size [3.44ms]
+(pass) agent guard: only the live lock owner writes and shutdown never releases another owner [5.33ms]
+(pass) agent guard: file listing keeps 200 entries and counts the rest on one line [46.73ms]
+(pass) agent guard: file listing leaves out links, hidden names and folders deeper than three levels [5.01ms]
+(pass) agent guard: writes are allowed only under outputs, notes and MEMORY.md [5.49ms]
+(pass) agent guard: the daily reminder rises after a missed user turn, shows once and falls after today's note [7.77ms]
+169 | 	} },
+170 | 	{ name: "the agent prompt ends with the nickname line that yields to the role instructions, not main's rules sentence", run: m => withAgent(m, async f => {
+171 | 		// agent-ux todo 9. Given: the fixture gateway profile nickname PROFILE_FIXTURE. When: the first turn's prompt is composed.
+172 | 		const prompt = promptOf(await f.api.emit("before_agent_start", promptEvent()));
+173 | 		// Then: the agent variant closes the prompt (after the role instructions and the agent's name) and main's sentence is absent.
+174 | 		strictEqual(prompt.endsWith('The user\'s gateway profile nickname is "PROFILE_FIXTURE". Address the user by it unless your role instructions above set another form of address.'), true);
+        ^
+AssertionError: Expected values to be strictly equal:
+
+false !== true
+
+ generatedMessage: true,
+     actual: false,
+   expected: true,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/test/unit/agent-control.guards.ts:174:3
+      at withAgent (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/test/fixtures/agent-control.ts:109:16)
+(fail) agent guard: the agent prompt ends with the nickname line that yields to the role instructions, not main's rules sentence [6.37ms]
+(pass) agent guard: a waiting session acquires knowledge when the previous owner releases it [4.12ms]
+(pass) warning RPC reports the definition captured by session_start, not a later save [3.78ms]
+(pass) each turn lists uploaded files and outputs with sizes, after the role prompt and before the names [3.34ms]
+(pass) a file uploaded between turns is listed in the next turn of the same session [3.44ms]
+(pass) empty and missing areas are listed as (none) [2.70ms]
+(pass) a linked source folder drops the block with a warning and the turn continues [3.04ms]
+(pass) file names cannot add lines to the listing block [2.79ms]
+(pass) a write outside the areas returns the reason that names outputs/ and notes/ [2.96ms]
+(pass) research rules name notes paths relative to the knowledge working folder [0.02ms]
+(pass) session start creates outputs/ for an agent made before the outputs folder existed [2.92ms]
+(pass) the reminder names the KST date: 15:00 UTC is the next KST day [3.74ms]
+(pass) a reminder raised yesterday is dropped when the KST day changes before the next turn [3.06ms]
+(pass) extension is inert for main, work, missing agent id and non-interactive agents [0.08ms]
+(pass) definition behavior and MEMORY remain snapshotted while identity refreshes each turn [3.01ms]
+(pass) an over-cap starting MEMORY emits a warning and omits the snapshot [2.67ms]
+(pass) rules toggles select shipped gateway=false and installation=false sources [2.97ms]
+(pass) rules toggles select shipped gateway=false and installation=true sources [2.58ms]
+(pass) rules toggles select shipped gateway=true and installation=false sources [2.54ms]
+(pass) rules toggles select shipped gateway=true and installation=true sources [2.51ms]
+(pass) only allowlisted skill bodies are available and explicit disallowed skills are intercepted [2.95ms]
+(pass) request rules use the shared provider request transformation [2.34ms]
+(pass) failed reload leaves all tools denied rather than reusing an old definition [2.79ms]
+(pass) concurrent MEMORY mutations cannot both reserve the same size budget [3.35ms]
+(pass) dangling escape links fail closed and execution-time policies recheck paths [2.70ms]
+
+6 tests failed:
+(fail) bug 265 guard: agent-nickname-line-yields-to-role-instructions-while-main-keeps-the-rules-sentence [0.50ms]
+(fail) agent-ux todo 9: the agent's nickname line yields to a form of address in its role instructions; main and work keep the rules sentence [2.49ms]
+(fail) agent-ux todo 9: without a usable nickname the agent variant keeps the existing sentences [0.07ms]
+(fail) agent-ux todo 9: the role instruction guide names scope, tasks, limits and the form of address in both languages, the new body is empty behind the template placeholder, and app.js draws the guide above the body [0.42ms]
+(fail) a new agent composes a definition the gateway accepts and merges with its registry defaults [1.02ms]
+(fail) agent guard: the agent prompt ends with the nickname line that yields to the role instructions, not main's rules sentence [6.37ms]
+
+ 108 pass
+ 6 fail
+ 404 expect() calls
+Ran 114 tests across 3 files. [288.00ms]
+EXIT=1

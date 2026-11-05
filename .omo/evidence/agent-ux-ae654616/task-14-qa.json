@@ -1,0 +1,396 @@
+{
+  "task": "agent-ux-ae654616 todo 14 screen QA",
+  "engine": "Aside CLI repl (browser order 1)",
+  "theme": "dark (the web app's only theme)",
+  "widths": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "pass": true,
+  "steps": [
+    {
+      "name": "t14-desktop-1440-ko",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "the upload zone is a dashed box with the styled 파일 고르기 button, a hidden multiple file input and the drop hint; no native file control is visible",
+          "pass": true,
+          "detail": {
+            "shown": true,
+            "dashed": "dashed",
+            "inputHidden": true,
+            "inputMultiple": true,
+            "inputType": "file",
+            "nativeVisible": false,
+            "pickTag": "BUTTON",
+            "pickClass": "text-btn pe-upload-pick",
+            "pickText": "파일 고르기",
+            "pickTip": "여러 파일을 한 번에 고를 수 있습니다. 파일 하나는 10MB까지입니다.",
+            "hint": "파일을 여기에 끌어다 놓거나",
+            "hintShown": true,
+            "rowsHidden": true,
+            "oldInput": null
+          }
+        },
+        {
+          "name": "the button carries the size limit as its tooltip",
+          "pass": true,
+          "detail": "여러 파일을 한 번에 고를 수 있습니다. 파일 하나는 10MB까지입니다."
+        },
+        {
+          "name": "the 파일 고르기 button takes keyboard focus",
+          "pass": true
+        },
+        {
+          "name": "dragging files over the zone highlights it (dragenter) and leaving clears it",
+          "pass": true
+        },
+        {
+          "name": "the dragging state uses the accent outline",
+          "pass": true,
+          "detail": {
+            "cls": "pe-upload-zone dragging",
+            "border": "rgb(88, 101, 242)",
+            "bg": "rgb(53, 55, 60)"
+          }
+        },
+        {
+          "name": "XHR spy installed in this tab",
+          "pass": true
+        },
+        {
+          "name": "the synthetic drop carried three files",
+          "pass": true
+        },
+        {
+          "name": "three rows, each done with its size and a full bar",
+          "pass": true,
+          "detail": [
+            {
+              "name": "resume.pdf",
+              "size": "2.9KB",
+              "status": "done",
+              "state": "완료",
+              "bar": "100",
+              "retry": false
+            },
+            {
+              "name": "notes.md",
+              "size": "120B",
+              "status": "done",
+              "state": "완료",
+              "bar": "100",
+              "retry": false
+            },
+            {
+              "name": "data.csv",
+              "size": "2.0KB",
+              "status": "done",
+              "state": "완료",
+              "bar": "100",
+              "retry": false
+            }
+          ]
+        },
+        {
+          "name": "one POST per file to source/, never more than one in flight",
+          "pass": true,
+          "detail": {
+            "opens": [
+              {
+                "method": "POST",
+                "url": "/api/agents/37b2b974/source"
+              },
+              {
+                "method": "POST",
+                "url": "/api/agents/37b2b974/source"
+              },
+              {
+                "method": "POST",
+                "url": "/api/agents/37b2b974/source"
+              }
+            ],
+            "maxInFlight": 1
+          }
+        },
+        {
+          "name": "the knowledge file list lists the three uploaded files under source/",
+          "pass": true,
+          "detail": [
+            "MEMORY.md",
+            "notes/",
+            "daily/",
+            "outputs/",
+            "source/",
+            "data.csv",
+            "notes.md",
+            "resume.pdf"
+          ]
+        },
+        {
+          "name": "the status line reports the uploads",
+          "pass": true,
+          "detail": {
+            "text": "source/resume.pdf 올림 (2.9KB) · source/notes.md 올림 (120B) · source/data.csv 올림 (2.0KB)",
+            "cls": "agents-status ok"
+          }
+        },
+        {
+          "name": "the oversized file fails with the limit in its row and offers no retry; the small file is done",
+          "pass": true,
+          "detail": {
+            "huge": {
+              "name": "huge.bin",
+              "size": "10MB",
+              "status": "failed",
+              "state": "실패: 파일이 너무 큽니다 (최대 10MB)",
+              "bar": "0",
+              "retry": false
+            },
+            "small": {
+              "name": "small.txt",
+              "size": "10B",
+              "status": "done",
+              "state": "완료",
+              "bar": "100",
+              "retry": false
+            }
+          }
+        },
+        {
+          "name": "the oversized file was never sent (one request for the small file only)",
+          "pass": true,
+          "detail": {
+            "before": 3,
+            "after": 4
+          }
+        },
+        {
+          "name": "the file list has the small file and not the oversized one",
+          "pass": true
+        },
+        {
+          "name": "a gateway refusal shows the reason in the row with 다시 시도",
+          "pass": true,
+          "detail": {
+            "name": "retry-me.txt",
+            "size": "40B",
+            "status": "failed",
+            "state": "실패: 에이전트를 찾지 못했습니다",
+            "bar": "0",
+            "retry": true
+          }
+        },
+        {
+          "name": "다시 시도 sends the file again and the row completes",
+          "pass": true,
+          "detail": {
+            "name": "retry-me.txt",
+            "size": "40B",
+            "status": "done",
+            "state": "완료",
+            "bar": "100",
+            "retry": false
+          }
+        },
+        {
+          "name": "the retried file is in the knowledge list",
+          "pass": true
+        },
+        {
+          "name": "a file chosen through the hidden input uploads the same way",
+          "pass": true
+        },
+        {
+          "name": "the gateway holds every accepted file under source/",
+          "pass": true,
+          "detail": [
+            "source",
+            "source/retry-me.txt",
+            "source/resume.pdf",
+            "source/data.csv",
+            "source/small.txt",
+            "source/notes.md",
+            "source/picked.txt",
+            "MEMORY.md",
+            "notes",
+            "notes/daily",
+            "outputs"
+          ]
+        }
+      ],
+      "shots": [
+        "task-14-desktop-1440-zone.png",
+        "task-14-desktop-1440-zone-dragging.png",
+        "task-14-desktop-1440-drop-done.png",
+        "task-14-desktop-1440-too-large.png",
+        "task-14-desktop-1440-refused-retry.png"
+      ],
+      "error": null,
+      "ms": 4398
+    },
+    {
+      "name": "t14-desktop-1440-en",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to English",
+          "pass": true
+        },
+        {
+          "name": "English hint, button and tooltip",
+          "pass": true,
+          "detail": {
+            "hint": "Drop files here, or",
+            "pick": "Choose files",
+            "tip": "Several files at once. Each file may be up to 10MB."
+          }
+        },
+        {
+          "name": "English state words: Done and the failure reason with the limit",
+          "pass": true,
+          "detail": [
+            {
+              "name": "brief.txt",
+              "size": "64B",
+              "status": "done",
+              "state": "Done",
+              "bar": "100",
+              "retry": false
+            },
+            {
+              "name": "too-big.bin",
+              "size": "10MB",
+              "status": "failed",
+              "state": "Failed: File is too large (max 10MB)",
+              "bar": "0",
+              "retry": false
+            }
+          ]
+        },
+        {
+          "name": "ui language switched back to Korean",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "task-14-desktop-1440-en.png"
+      ],
+      "error": null,
+      "ms": 1647
+    },
+    {
+      "name": "t14-mobile-390-ko",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844
+            ],
+            "viewport": "set",
+            "size": [
+              390,
+              844
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "sidebar hidden on the phone width",
+          "pass": true
+        },
+        {
+          "name": "the phone hides the drag hint and shows one big 파일 고르기 button (44px tall, nearly the zone's width)",
+          "pass": true,
+          "detail": {
+            "hintShown": false,
+            "pickWidth": 332,
+            "pickHeight": 44,
+            "zoneWidth": 358,
+            "viewport": 390
+          }
+        },
+        {
+          "name": "no horizontal overflow",
+          "pass": true
+        },
+        {
+          "name": "the phone upload completes with its row",
+          "pass": true,
+          "detail": [
+            {
+              "name": "phone.txt",
+              "size": "12B",
+              "status": "done",
+              "state": "완료",
+              "bar": "100",
+              "retry": false
+            }
+          ]
+        },
+        {
+          "name": "the row fits the phone width",
+          "pass": true,
+          "detail": {
+            "right": 361,
+            "viewport": 390
+          }
+        }
+      ],
+      "shots": [
+        "task-14-mobile-390-zone.png",
+        "task-14-mobile-390-drop-done.png"
+      ],
+      "error": null,
+      "ms": 1706
+    }
+  ],
+  "at": "2026-11-05T06:42:09.490Z"
+}

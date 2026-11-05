@@ -1,0 +1,12 @@
+# fresh create screen capability box on an isolated gateway (Aside CLI repl, own tab, closed after)
+# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 600 bun <scratch qa.ts> .omo/evidence/agent-ux-ae654616
+QA_READY {"webUrl":"http://127.0.0.1:59897","language":200}
+ASIDE_EXIT 0
+TAB {"url":"http://127.0.0.1:59897","tabUrl":"http://127.0.0.1:59897/api/health"}
+CHECK {"name":"viewport 1440x900","pass":true,"detail":{"viewport":"set","size":[1440,900]}}
+CHECK {"name":"name and description are empty","pass":true}
+CHECK {"name":"capability box is ready with real values on a fresh create screen","pass":true,"detail":{"state":"ready","text":"할 수 있는 일지식 폴더의 파일 읽기outputs/·notes/·MEMORY.md 쓰기자기 대화 기록 검색확인 질문할 수 없는 일셸·코드 실행source/ 수정지식 폴더 밖 파일게이트웨이 작업 관리다른 에이전트·main 대화 보기웹 조사 (web_search, webfetch)스킬 사용 (허용 스킬 없음)"}}
+SHOT_SAVED task-int-preview-desktop.png
+TAB_CLOSED
+CHECKS 3
+SERVER_STOPPED

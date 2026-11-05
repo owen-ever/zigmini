@@ -1,0 +1,16 @@
+Task 26 review fixes / before / 2026-11-05
+Base: bb399e00
+
+CONFIRMED: in-memory probes execute the unchanged productionSnapshot function
+and the unchanged tour CHECK expression from test/fixtures/agent-ux-qa.ts.
+No production files or browser tabs are used.
+
+Nested-path probe: synthetic agents/existing/knowledge/new.txt exists.
+Expected: inventory includes the nested file.
+Observed: paths=[].
+Result: FAIL.
+
+Tour probe: localStorage done=1, #zgw-tour exists and is visible.
+Expected: the tour-suppression expression returns false.
+Observed: true because .tour-overlay does not exist.
+Result: FAIL.

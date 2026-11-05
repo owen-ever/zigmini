@@ -36,7 +36,7 @@ function engine(deps = fakeDeps(world())) {
 	return { hk, deps, lines };
 }
 
-test("the registry holds the six ported kinds in report order with the plan's static properties", () => {
+test("the registry holds the six ported kinds in report order, then the agent file kinds, with the plan's static properties", () => {
 	const { hk } = engine();
 	expect(hk.report().map((c) => [c.name, c.role, c.confirmation, c.reversibility])).toEqual([
 		["db-backup", "gc", "operator", "trash"],
@@ -45,6 +45,8 @@ test("the registry holds the six ported kinds in report order with the plan's st
 		["update-file", "gc", "operator", "trash"],
 		["temp-dir", "gc", "operator", "trash"],
 		["rpc-daemon", "gc", "auto", "process_none"],
+		["agent-file-trash", "gc", "operator", "trash"],
+		["agent-drafts", "gc", "operator", "trash"],
 	]);
 	const bound = gcRegistry({ gc: { roots: ROOTS, deps: fakeDeps({}) } });
 	for (const c of bound) expect([...c.triggers].sort()).toEqual(["doctor", "start", "update_end", "web_open"]);
