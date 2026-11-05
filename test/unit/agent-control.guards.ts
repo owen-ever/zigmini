@@ -1,5 +1,5 @@
 import { deepStrictEqual, strictEqual } from "node:assert/strict";
-import { existsSync, linkSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, linkSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type * as Control from "../../host/omo-bridge/agent-control.ts";
@@ -167,6 +167,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(has(await userTurn(f.api, f.call, [], false)), false);
 		}, { now: () => clock });
 	} },
+	{ name: "a missing area folder lists as (none) and keeps the files block instead of failing the listing", run: m => withAgent(m, async f => {
+		// Given: an agent whose source/ folder is gone (an old agent, or one emptied by hand); outputs/ exists.
+		rmSync(join(f.knowledge, "source"), { recursive: true, force: true });
+		writeFileSync(join(f.knowledge, "outputs/r.md"), "RESULT");
+		// When: the turn's prompt is composed.
+		const prompt = promptOf(await f.api.emit("before_agent_start", promptEvent()));
+		// Then: the block is there with (none) for source/, outputs/ listed, and no knowledge_listing_failed warning.
+		strictEqual(prompt.includes("<agent-files>\nFiles the user uploaded (source/, read-only):\n(none)\nOutputs (outputs/, write result files here):\n- outputs/r.md (6 B)"), true);
+		strictEqual(f.api.emitted.some((event) => typeof event.data === "object" && event.data !== null && "code" in event.data && event.data.code === "knowledge_listing_failed"), false);
+		strictEqual(f.api.notices.some((notice) => notice.message.includes("knowledge_listing_failed")), false);
+	}) },
 	{ name: "the agent prompt ends with the nickname line that yields to the role instructions, not main's rules sentence", run: m => withAgent(m, async f => {
 		// agent-ux todo 9. Given: the fixture gateway profile nickname PROFILE_FIXTURE. When: the first turn's prompt is composed.
 		const prompt = promptOf(await f.api.emit("before_agent_start", promptEvent()));

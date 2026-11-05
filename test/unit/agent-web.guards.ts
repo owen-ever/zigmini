@@ -272,8 +272,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.editorState({ registry: REGISTRY }, "new").draftId, null);
 		strictEqual(m.editorState({ registry: REGISTRY, draftId: 12 } as never, "new").draftId, null);
 		strictEqual(m.editorState({ ...DETAIL, draftId: "abcdefghijkl" } as never, "agent").draftId, null);
-		deepStrictEqual(Object.keys(JSON.parse(m.saveRequest(m.editorState(DETAIL, "agent")).body ?? "{}")), ["source"]);
-		deepStrictEqual(Object.keys(JSON.parse(m.saveRequest(m.editorState({ source: "---\n---\n", registry: REGISTRY, draftId: "abcdefghijkl" } as never, "defaults")).body ?? "{}")), ["source"]);
+		const agentState = m.editorState(DETAIL, "agent");
+		deepStrictEqual(m.saveRequest(agentState), { method: "PUT", path: "/api/agents/abcdef01", headers: { "content-type": "application/json" }, body: JSON.stringify({ source: m.composeSource(agentState) }) });
+		const defaultsState = m.editorState({ source: "---\n---\n", registry: REGISTRY, draftId: "abcdefghijkl" } as never, "defaults");
+		deepStrictEqual(m.saveRequest(defaultsState), { method: "PUT", path: "/api/agents/defaults", headers: { "content-type": "application/json" }, body: JSON.stringify({ source: m.composeSource(defaultsState) }) });
+		// The list rows keep a string id only; a missing or empty name is null and a missing time is "" (gateway order kept).
+		deepStrictEqual(m.draftRows([{ id: "abcdefghijkl", name: null, updatedAt: "2026-11-05T03:12:00.000Z" }, { id: 7, name: "x", updatedAt: "t" }, { id: "mnopqrstuvwx", name: "면접관", updatedAt: 3 }, { id: "zzzzzzzzzzzz", name: "" }, null]), [
+			{ id: "abcdefghijkl", name: null, updatedAt: "2026-11-05T03:12:00.000Z" }, { id: "mnopqrstuvwx", name: "면접관", updatedAt: "" }, { id: "zzzzzzzzzzzz", name: null, updatedAt: "" },
+		]);
+		deepStrictEqual(m.draftRows(null), []);
+		deepStrictEqual(m.draftRows({ id: "abcdefghijkl" }), []);
+		deepStrictEqual(m.draftLoadRequest("abcdefghijkl"), { method: "GET", path: "/api/agents/drafts/abcdefghijkl" });
+		deepStrictEqual(m.discardDraftRequest("abcdefghijkl"), { method: "DELETE", path: "/api/agents/drafts/abcdefghijkl" });
 		// The autosave request is a PUT of the composed source with the file names and sizes, never validated here.
 		const put = m.draftRequest(fresh, [{ name: "a.pdf", size: 3 }]);
 		deepStrictEqual([put.method, put.path], ["PUT", "/api/agents/drafts/abcdefghijkl"]);
