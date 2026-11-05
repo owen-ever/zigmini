@@ -284,7 +284,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			report("db-backup", "gc", [{ candidate: candidate("db-backup", 5, null), verdict: { kind: "confirm", why: "x", evidence: {} } }]),
 			report("worktree", "gc", [{ candidate: candidate("worktree", 1, 9), verdict: { kind: "act", why: "x", evidence: {} } }])];
 		const old = m.api.gcView(m.api.view("npm", reports));
-		deepStrictEqual(old, { kind: "npm", total: 2, bytes: 2048, counts: { "db-backup": 1, "omo-version": 0, "update-file": 0, "temp-dir": 0, "rpc-daemon": 1, "agent-trash": 0, "agent-file-trash": 0 },
+		deepStrictEqual(old, { kind: "npm", total: 2, bytes: 2048, counts: { "db-backup": 1, "omo-version": 0, "update-file": 0, "temp-dir": 0, "rpc-daemon": 1, "agent-trash": 0, "agent-file-trash": 0, "agent-drafts": 0 },
 			candidates: [{ id: daemon.id, kind: "rpc-daemon", target: daemon.target, reason: "r", ageMs: 0, bytes: 2048, pids: [700, 701] },
 				{ id: "db-backup:5", kind: "db-backup", target: "/t/db-backup/5", reason: "r", ageMs: 5, bytes: null }] });
 		const plain = candidate("db-backup", 3, null);

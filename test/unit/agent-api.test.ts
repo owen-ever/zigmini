@@ -1,13 +1,66 @@
 import { expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { BASE, fixture, GUARDS, load, removeFile, request, upload } from "./agent-api.guards.ts";
+import { BASE, DRAFT, fixture, GUARDS, load, removeFile, request, upload } from "./agent-api.guards.ts";
 
 for (const guard of GUARDS) test(`agent API guard: ${guard.name}`, async () => {
 	await guard.run(await load(join(import.meta.dir, "../../src")));
 });
 
 const modules = () => load(join(import.meta.dir, "../../src"));
+
+test("a draft round-trips unvalidated, and the list shows the newest change first", async () => {
+	await fixture(await modules(), async ({ api }) => {
+		// Given two drafts; the first is saved again last, with a half-typed definition.
+		const put = async (id: string, body: unknown) => api.handle(request(`/drafts/${id}`, "PUT", body), true);
+		expect((await put("aaaaaaaaaaa1", DRAFT)).status).toBe(200);
+		expect((await put("bbbbbbbbbbb2", { ...DRAFT, source: "---\nname: Draft B\n---\n" })).status).toBe(200);
+		const saved = await put("aaaaaaaaaaa1", { ...DRAFT, source: "---\nname: Draft A2\ndescription: [unclosed\n" });
+		expect(saved.status).toBe(200);
+		// When the list and the draft are read, then the text and file names come back as saved, newest first.
+		const listed: { id: string; name: string | null; updatedAt: string }[] = await (await api.handle(request("/drafts"), true)).json();
+		expect(listed.map((row) => [row.id, row.name])).toEqual([["aaaaaaaaaaa1", null], ["bbbbbbbbbbb2", "Draft B"]]);
+		expect(listed[0]!.updatedAt > listed[1]!.updatedAt).toBe(true);
+		const draft = await (await api.handle(request("/drafts/aaaaaaaaaaa1"), true)).json();
+		expect(draft).toEqual({ id: "aaaaaaaaaaa1", name: null, source: "---\nname: Draft A2\ndescription: [unclosed\n", kind: "new", files: [{ name: "a.txt", size: 5 }], updatedAt: listed[0]!.updatedAt });
+		expect(await saved.json()).toEqual(draft);
+		expect((await api.handle(request("/drafts/cccccccccccc"), true)).status).toBe(404);
+	});
+});
+
+test("a draft source over 64 KB is refused with 413, and a malformed draft body with 400", async () => {
+	await fixture(await modules(), async ({ api, files }) => {
+		const put = async (body: unknown) => (await api.handle(request("/drafts/aaaaaaaaaaa1", "PUT", body), true)).status;
+		// Given a source of exactly 64 KB, then one byte more.
+		expect(await put({ ...DRAFT, source: "x".repeat(65536) })).toBe(200);
+		expect(await put({ ...DRAFT, source: "x".repeat(65537) })).toBe(413);
+		expect(await put({ ...DRAFT, source: "가".repeat(21846) })).toBe(413);
+		// And bodies that are not a new-agent draft with file names and sizes.
+		for (const body of [null, [], { ...DRAFT, source: 1 }, { ...DRAFT, kind: "agent" }, { ...DRAFT, files: {} }, { ...DRAFT, files: [{ name: 1, size: 1 }] }, { ...DRAFT, files: [{ name: "a", size: -1 }] }]) {
+			expect(await put(body), JSON.stringify(body)).toBe(400);
+		}
+		// Then the stored draft is still the 64 KB one.
+		expect(JSON.parse(readFileSync(join(files.root, ".drafts/aaaaaaaaaaa1.json"), "utf8")).source).toHaveLength(65536);
+	});
+});
+
+test("creating the agent archives its draft, and DELETE archives a draft too", async () => {
+	await fixture(await modules(), async ({ api, files }) => {
+		// Given two drafts.
+		for (const id of ["aaaaaaaaaaa1", "bbbbbbbbbbb2"]) expect((await api.handle(request(`/drafts/${id}`, "PUT", DRAFT), true)).status).toBe(200);
+		// When the first becomes an agent and the second is removed.
+		expect((await api.handle(request("", "POST", { source: BASE, draftId: "aaaaaaaaaaa1" }), true)).status).toBe(201);
+		expect((await api.handle(request("/drafts/bbbbbbbbbbb2", "DELETE"), true)).status).toBe(200);
+		// Then neither is listed or readable, both sit in .drafts-trash, and a second DELETE finds nothing.
+		expect(await (await api.handle(request("/drafts"), true)).json()).toEqual([]);
+		expect((await api.handle(request("/drafts/aaaaaaaaaaa1"), true)).status).toBe(404);
+		expect(readdirSync(join(files.root, ".drafts-trash")).map((name) => name.replace(/^.*Z-/, "")).sort()).toEqual(["aaaaaaaaaaa1.json", "bbbbbbbbbbb2.json"]);
+		expect((await api.handle(request("/drafts/bbbbbbbbbbb2", "DELETE"), true)).status).toBe(404);
+		// And creating with an id that has no draft still creates the agent.
+		expect((await api.handle(request("", "POST", { source: BASE, draftId: "cccccccccccc" }), true)).status).toBe(201);
+		expect(files.list()).toHaveLength(2);
+	});
+});
 
 test("the file list names the area of every entry", async () => {
 	await fixture(await modules(), async ({ api, files, hub }) => {

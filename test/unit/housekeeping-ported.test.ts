@@ -46,6 +46,7 @@ test("the registry holds the six ported kinds in report order, then the agent fi
 		["temp-dir", "gc", "operator", "trash"],
 		["rpc-daemon", "gc", "auto", "process_none"],
 		["agent-file-trash", "gc", "operator", "trash"],
+		["agent-drafts", "gc", "operator", "trash"],
 	]);
 	const bound = gcRegistry({ gc: { roots: ROOTS, deps: fakeDeps({}) } });
 	for (const c of bound) expect([...c.triggers].sort()).toEqual(["doctor", "start", "update_end", "web_open"]);

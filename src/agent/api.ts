@@ -1,3 +1,4 @@
+import { YAML } from "bun";
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Hub } from "../hub.ts";
@@ -15,6 +16,41 @@ class AgentApiError extends Error {
 
 function object(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** A draft keeps the editor text of a new agent; 64 KB is twice the definition cap, room for a text being edited. */
+export const DRAFT_MAX_BYTES = 65536;
+
+/** Draft ids are made by the web (12 lowercase letters or digits); nothing else reaches the file system. */
+function draftId(value: string): string {
+	if (!/^[a-z0-9]{12}$/.test(value)) throw new AgentApiError(400, "invalid_draft_id");
+	return value;
+}
+
+interface DraftBody { readonly source: string; readonly kind: "new"; readonly files: readonly { readonly name: string; readonly size: number }[] }
+
+/** The source is kept unvalidated (it is still being typed); only the shape is checked. */
+function draftBody(value: unknown): DraftBody {
+	if (!object(value) || typeof value.source !== "string" || value.kind !== "new" || !Array.isArray(value.files)) throw new AgentApiError(400, "invalid_draft");
+	const files = value.files.map((file: unknown) => {
+		if (!object(file) || typeof file.name !== "string" || typeof file.size !== "number" || !Number.isSafeInteger(file.size) || file.size < 0) throw new AgentApiError(400, "invalid_draft");
+		return { name: file.name, size: file.size };
+	});
+	if (Buffer.byteLength(value.source) > DRAFT_MAX_BYTES) throw new AgentApiError(413, "too_large");
+	return { source: value.source, kind: "new", files };
+}
+
+/** The name a half-typed draft shows in the list, or null while its frontmatter does not parse yet. */
+function draftName(source: string): string | null {
+	const frontmatter = /^---\r?\n([\s\S]*?)^---[ \t]*(?:\r?\n|$)/m.exec(source)?.[1];
+	if (frontmatter === undefined) return null;
+	let parsed: unknown;
+	try {
+		parsed = YAML.parse(frontmatter);
+	} catch {
+		return null;
+	}
+	return object(parsed) && typeof parsed.name === "string" && parsed.name.trim() ? parsed.name.trim() : null;
 }
 
 type KnowledgeArea = "source" | "outputs" | "notes" | "memory" | "other";
@@ -195,6 +231,52 @@ export class AgentApi {
 		throw new AgentApiError(405, "method_not_allowed");
 	}
 
+	/** Moves a draft to agents/.drafts-trash/ (outside .trash/); housekeeping offers it to the operator after 30 days. */
+	private archiveDraft(id: string): boolean {
+		const file = this.path([".drafts", `${id}.json`]);
+		if (!existsSync(file)) return false;
+		mkdirSync(this.path([".drafts-trash"]), { recursive: true });
+		let entry = `${this.timestamp()}-${id}.json`;
+		while (existsSync(this.path([".drafts-trash", entry]))) entry = `${this.timestamp()}-${id}.json`;
+		renameSync(file, this.path([".drafts-trash", entry]));
+		return true;
+	}
+
+	private drafts() {
+		const folder = this.path([".drafts"]);
+		if (!existsSync(folder)) return [];
+		const rows = readdirSync(folder).filter((name) => /^[a-z0-9]{12}\.json$/.test(name)).flatMap((name) => {
+			try {
+				const draft: unknown = JSON.parse(readFileSync(this.path([".drafts", name]), "utf8"));
+				if (!object(draft) || typeof draft.updatedAt !== "string") return [];
+				return [{ id: name.slice(0, 12), name: typeof draft.name === "string" ? draft.name : null, updatedAt: draft.updatedAt }];
+			} catch (error) {
+				if (error instanceof SyntaxError || (error instanceof AgentApiError && error.code === "symlink_not_allowed")) return [];
+				throw error;
+			}
+		});
+		return rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id));
+	}
+
+	private async draft(req: Request, id: string): Promise<Response> {
+		const file = this.path([".drafts", `${id}.json`]);
+		if (req.method === "GET") {
+			if (!existsSync(file)) throw new AgentApiError(404, "draft_not_found");
+			return new Response(readFileSync(file), { headers: { "Content-Type": "application/json" } });
+		}
+		if (req.method === "DELETE") {
+			if (!this.archiveDraft(id)) throw new AgentApiError(404, "draft_not_found");
+			return Response.json({ ok: true });
+		}
+		if (req.method !== "PUT") throw new AgentApiError(405, "method_not_allowed");
+		if (Number(req.headers.get("content-length")) > DRAFT_MAX_BYTES * 4 + 65536) throw new AgentApiError(413, "too_large");
+		const body = draftBody(await req.json());
+		const draft = { id, name: draftName(body.source), ...body, updatedAt: this.timestamp() };
+		mkdirSync(this.path([".drafts"]), { recursive: true });
+		writeFileSync(file, JSON.stringify(draft));
+		return Response.json(draft);
+	}
+
 	private tree(id: string) {
 		const entries: { path: string; type: "file" | "directory"; size: number; area: KnowledgeArea }[] = [];
 		const walk = (parts: readonly string[]) => {
@@ -222,11 +304,22 @@ export class AgentApi {
 			if (path === "/api/agents") {
 				if (req.method === "GET") return Response.json(this.list());
 				if (req.method !== "POST") throw new AgentApiError(405, "method_not_allowed");
-				const id = this.files.create(await source(req));
+				const body: unknown = await req.json();
+				if (!object(body) || typeof body.source !== "string") throw new AgentApiError(400, "source_required");
+				if (body.draftId !== undefined && typeof body.draftId !== "string") throw new AgentApiError(400, "invalid_draft_id");
+				const fromDraft = body.draftId === undefined ? null : draftId(body.draftId);
+				const id = this.files.create(body.source);
 				const definition = this.files.read(id);
 				this.hub.createConversation(String(definition.fields.name), id);
+				if (fromDraft !== null) this.archiveDraft(fromDraft);
 				return new Response((await this.changed(id)).body, { status: 201, headers: { "Content-Type": "application/json" } });
 			}
+			if (path === "/api/agents/drafts") {
+				if (req.method !== "GET") throw new AgentApiError(405, "method_not_allowed");
+				return Response.json(this.drafts());
+			}
+			const draft = /^\/api\/agents\/drafts\/([^/]+)$/.exec(path);
+			if (draft?.[1]) return await this.draft(req, draftId(decodeURIComponent(draft[1])));
 			if (path === "/api/agents/defaults") {
 				if (req.method === "GET") return Response.json(this.defaults());
 				if (req.method !== "PUT") throw new AgentApiError(405, "method_not_allowed");

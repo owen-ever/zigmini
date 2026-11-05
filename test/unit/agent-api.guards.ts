@@ -30,6 +30,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/agent/api.ts", anchor: 'if (file.size > MEDIA_MAX_BYTES)', lines: 1 },
 	{ file: "src/agent/api.ts", anchor: 'if (!file.name || file.name.startsWith', lines: 1 },
 	{ file: "src/agent/api.ts", anchor: 'if (lstatSync(path).isSymbolicLink())', lines: 1 },
+	{ file: "src/agent/api.ts", anchor: "function draftId(" },
 	{ file: "src/agent/api.ts", anchor: "function knowledgeArea(" },
 	{ file: "src/agent/api.ts", anchor: "function numbered(" },
 	{ file: "src/agent/api.ts", anchor: 'if ((target.area !== "source" && target.area !== "outputs")', lines: 2 },
@@ -75,7 +76,27 @@ export function upload(id: string, name: string, bytes: number | string = "input
 	return new Request(`http://fixture.invalid/api/agents/${id}/source`, { method: "POST", body: form });
 }
 
+export const DRAFT = { source: "---\nname: Draft A\n", kind: "new", files: [{ name: "a.txt", size: 5 }] };
+
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "draft-id-must-be-twelve-lowercase-letters-or-digits", async run(m) {
+		await fixture(m, async ({ api, files }) => {
+			// Given ids that are not exactly twelve lowercase letters or digits.
+			for (const id of ["ABCDEFGHIJKL", "abcdefghijk", "abcdefghijklm", "..%2Fx", "abcdef-12345", "abcdef.12345", "abcdef%2012345"]) {
+				// When a draft is read, saved or removed under such an id, then the gateway refuses before any file IO.
+				for (const [method, body] of [["GET", undefined], ["PUT", DRAFT], ["DELETE", undefined]] as const) {
+					const response = await api.handle(request(`/drafts/${id}`, method, body), true);
+					deepStrictEqual([response.status, await response.json()], [400, { error: "invalid_draft_id" }], `${method} ${id}`);
+				}
+			}
+			for (const draftId of ["../x", 12, "ABCDEFGHIJKL"]) strictEqual((await api.handle(request("", "POST", { source: BASE, draftId }), true)).status, 400, String(draftId));
+			deepStrictEqual(files.list(), []);
+			strictEqual(existsSync(join(files.root, ".drafts")), false);
+			// Then a valid id is stored as exactly one file named after it.
+			strictEqual((await api.handle(request("/drafts/abc123def456", "PUT", DRAFT), true)).status, 200);
+			deepStrictEqual(readdirSync(join(files.root, ".drafts")), ["abc123def456.json"]);
+		});
+	} },
 	{ name: "file-delete-allows-only-regular-files-in-source-and-outputs", async run(m) {
 		await fixture(m, async ({ api, files, hub }) => {
 			// Given an agent with files in every knowledge area, a folder and a lock file.

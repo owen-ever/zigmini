@@ -28,6 +28,7 @@ function refreshStrings() {
 		"rpc-daemon": t("gc.rpcDaemon"),
 		"agent-trash": t("gc.agentTrash"),
 		"agent-file-trash": t("gc.agentFileTrash"),
+		"agent-drafts": t("gc.agentDrafts"),
 		"orphan-test-process": t("gc.orphanTestProcess"),
 		worktree: t("gc.worktree"),
 		"docker-image": t("gc.dockerImage"),
