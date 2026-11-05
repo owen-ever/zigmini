@@ -469,6 +469,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.nextUpload(uploading)?.name, "small.md");
 		strictEqual(m.uploadStateLine(uploading[1]!), "올리는 중 50%");
 		strictEqual(m.uploadStateLine(rows[0]!), "실패: 파일이 너무 큽니다 (최대 10MB)");
+		// No pick at all (a cancelled dialog hands null, an input without files has none) is an empty queue, never a throw (mutation seed 1656805509).
+		for (const none of [null, undefined, {}, { length: "3" }]) deepStrictEqual(m.uploadRows(none as never), [], JSON.stringify(none));
 	} },
 	{ name: "file-rows-are-split-by-area-with-the-top-folders-as-headings-and-other-paths-left-out", run: ({ agents: m }) => {
 		// agent-ux todo 15: source/ and outputs/ files under their headings, MEMORY.md and notes/ under 기록, depth counted under the folder.
