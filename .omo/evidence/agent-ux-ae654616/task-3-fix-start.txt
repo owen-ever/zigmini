@@ -1,0 +1,8 @@
+T3-R1 validation start marker. Baseline ee2380a2.
+Worktree: ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t3fix.
+Planned checks: controlled late RPC guards; focused unit suite; fake-RPC and
+real 5.1.51-zgw.4 engine contracts under a clean environment and heavy test slot;
+agent-session mutations under the heavy mutation slot; typecheck; diff check.
+Only the fixture's warning response is paused. The regression controls promise
+resolution explicitly and uses bounded event waits, never fixed sleeps.
+No debugger instrumentation or disposable authored script is created.

@@ -10,6 +10,10 @@ export function startSessionRpc() {
 	let attached = false;
 	let failOpen = false;
 	let failWarnings = false;
+	let pausedWarnings: {
+		entered: ReturnType<typeof Promise.withResolvers<void>>;
+		released: ReturnType<typeof Promise.withResolvers<void>>;
+	} | undefined;
 	let onOpen: ((frame: Record<string, unknown>) => string | undefined | Promise<string | undefined>) | undefined;
 	const applied = new Map<string, string | undefined>();
 	let warnings: { code: string; message: string }[] = [];
@@ -51,12 +55,21 @@ export function startSessionRpc() {
 						pendingMessageCount: 0, retryAttempt: 0, pendingQuestions: [],
 					}; break;
 					case "extension_request":
-						if (frame.name === "zgw.agent_warnings" && failWarnings) {
-							ws.send(JSON.stringify({ type: "response", id: frame.id, command: frame.type, success: false, error: "fixture_warnings_failed" }));
-							return;
-						}
 						data = frame.name === "zgw.agent_warnings"
 							? { warnings, appliedSha: applied.get(String(frame.sessionId)) } : { version: 1, status: "ready", ...session };
+						if (frame.name === "zgw.agent_warnings") {
+							const failed = failWarnings;
+							const pause = pausedWarnings;
+							pausedWarnings = undefined;
+							if (pause) {
+								pause.entered.resolve();
+								await pause.released.promise;
+							}
+							if (failed) {
+								ws.send(JSON.stringify({ type: "response", id: frame.id, command: frame.type, success: false, error: "fixture_warnings_failed" }));
+								return;
+							}
+						}
 						break;
 					case "list_sessions": data = { sessions: [...sessions.values()] }; break;
 					case "close_session": sessions.delete(String(frame.sessionId)); break;
@@ -70,6 +83,12 @@ export function startSessionRpc() {
 		attach(value: boolean) { attached = value; },
 		rejectOpen() { failOpen = true; },
 		rejectWarnings(value = true) { failWarnings = value; },
+		pauseNextWarnings() {
+			if (pausedWarnings) throw new Error("fixture_warnings_already_paused");
+			const pause = { entered: Promise.withResolvers<void>(), released: Promise.withResolvers<void>() };
+			pausedWarnings = pause;
+			return { entered: pause.entered.promise, release: () => pause.released.resolve() };
+		},
 		duringOpen(handler: NonNullable<typeof onOpen>) { onOpen = handler; },
 		startupWarnings(value: { code: string; message: string }[]) { warnings = value; },
 		async wait(type: string, count = 1) {

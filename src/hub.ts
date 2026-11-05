@@ -3011,6 +3011,7 @@ export class Hub {
 				const owner = { conv: conv.id, scope: this.conversationScope(conv.id), sessionId: data.sessionId, sessionPath };
 				if (!this.bindScopedUiOwner(owner)) throw new Error("omo_owner_not_ready");
 				if (agent) {
+					const rotated = this.store.lastSeq(conv.id, "session.rotated");
 					let warnings: { code: string; message: string }[] = [];
 					let appliedSha: string | undefined;
 					try {
@@ -3022,6 +3023,9 @@ export class Hub {
 					} catch (error) {
 						console.error(`agent startup warnings failed (${conv.id}): ${errorMessage(error)}`);
 					}
+					// A report belongs to the session that requested it, even if a native handle is reused.
+					if (generation !== this.generation || rt.sessionId !== data.sessionId ||
+						rotated !== this.store.lastSeq(conv.id, "session.rotated")) throw new Error("stale_open_session");
 					const last = this.store.eventsAfter(conv.id, this.store.lastSeq(conv.id, "session.rotated"))
 						.filter(event => event.type === "agent.applied").at(-1)?.data;
 					const previous = typeof last === "object" && last !== null ? last : undefined;

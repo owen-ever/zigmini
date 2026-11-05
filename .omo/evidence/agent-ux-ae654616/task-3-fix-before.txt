@@ -1,0 +1,167 @@
+T3-R1 baseline ee2380a2; production source unchanged.
+Command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/agent-session.test.ts --test-name-pattern late-definition-report
+Five failures reproduced by explicitly resolving the delayed warning promise after the replacement/lifecycle boundary. The rotation scenario uses the real automatic retirement path; manual rotation correctly rejects while opening.
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-session.test.ts:
+120 | 					// When A's obsolete success or rejection settles after the replacement report.
+121 | 					pause.release();
+122 | 					const outcome = await within(old, "obsolete definition report settled");
+123 | 					// Then the replacement stays mixed; the old request cannot record or use the retired handle.
+124 | 					const after = await detail(t.api, id);
+125 | 					deepStrictEqual([after.appliedSha, after.stale, after.staleReason], [before.appliedSha, before.stale, before.staleReason]);
+           ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'acd04b0ebaed1d6068b6e49cbc480de3bffadf1d13ba8453aa6a4a27a3e8711c',
++   false,
++   undefined
+-   null,
+-   true,
+-   'unknown'
+  ]
+
+ generatedMessage: true,
+     actual: [ "acd04b0ebaed1d6068b6e49cbc480de3bffadf1d13ba8453aa6a4a27a3e8711c", false, undefined ],
+   expected: [ null, true, "unknown" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t3fix/test/unit/agent-session.guards.ts:125:6
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t3fix/test/unit/agent-session.guards.ts:63:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t3fix/test/unit/agent-session.guards.ts:95:10)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t3fix/test/unit/agent-session.test.ts:6:14
+✗ late-definition-report-from-old-generation-cannot-clear-replacement-stale-success [32.92ms]
+agent startup warnings failed (cmw31yzs12): extension_request: fixture_warnings_failed
+120 | 					// When A's obsolete success or rejection settles after the replacement report.
+121 | 					pause.release();
+122 | 					const outcome = await within(old, "obsolete definition report settled");
+123 | 					// Then the replacement stays mixed; the old request cannot record or use the retired handle.
+124 | 					const after = await detail(t.api, id);
+125 | 					deepStrictEqual([after.appliedSha, after.stale, after.staleReason], [before.appliedSha, before.stale, before.staleReason]);
+           ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'acd04b0ebaed1d6068b6e49cbc480de3bffadf1d13ba8453aa6a4a27a3e8711c',
++   false,
++   undefined
+-   null,
+-   true,
+-   'unknown'
+  ]
+
+ generatedMessage: true,
+     actual: [ "acd04b0ebaed1d6068b6e49cbc480de3bffadf1d13ba8453aa6a4a27a3e8711c", false, undefined ],
+   expected: [ null, true, "unknown" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t3fix/test/unit/agent-session.guards.ts:125:6
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t3fix/test/unit/agent-session.guards.ts:63:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t3fix/test/unit/agent-session.guards.ts:95:10)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t3fix/test/unit/agent-session.test.ts:6:14
+✗ late-definition-report-from-old-generation-cannot-clear-replacement-stale-failure [11.61ms]
+166 | 					// When the old report resolves after the lifecycle boundary.
+167 | 					pause.release();
+168 | 					const outcome = await within(old, "retired report settled");
+169 | 					// Then no old snapshot, startup notice, or command crosses that boundary.
+170 | 					const after = await detail(t.api, id);
+171 | 					deepStrictEqual([after.appliedSha, after.stale, after.staleReason], [before.appliedSha, before.stale, before.staleReason]);
+           ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'dbd1c521db51ad4d5e96142f79eff5f37ca8b957e76e634c8ce9c7cff19cdb3b',
+-   null,
+    false,
+    undefined
+  ]
+
+ generatedMessage: true,
+     actual: [ "dbd1c521db51ad4d5e96142f79eff5f37ca8b957e76e634c8ce9c7cff19cdb3b", false, undefined ],
+   expected: [ null, false, undefined ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t3fix/test/unit/agent-session.guards.ts:171:6
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t3fix/test/unit/agent-session.guards.ts:63:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t3fix/test/unit/agent-session.guards.ts:139:10)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t3fix/test/unit/agent-session.test.ts:6:14
+✗ late-definition-report-is-dropped-after-closed-without-generation-change [9.17ms]
+166 | 					// When the old report resolves after the lifecycle boundary.
+167 | 					pause.release();
+168 | 					const outcome = await within(old, "retired report settled");
+169 | 					// Then no old snapshot, startup notice, or command crosses that boundary.
+170 | 					const after = await detail(t.api, id);
+171 | 					deepStrictEqual([after.appliedSha, after.stale, after.staleReason], [before.appliedSha, before.stale, before.staleReason]);
+           ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'dbd1c521db51ad4d5e96142f79eff5f37ca8b957e76e634c8ce9c7cff19cdb3b',
+-   null,
+    false,
+    undefined
+  ]
+
+ generatedMessage: true,
+     actual: [ "dbd1c521db51ad4d5e96142f79eff5f37ca8b957e76e634c8ce9c7cff19cdb3b", false, undefined ],
+   expected: [ null, false, undefined ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t3fix/test/unit/agent-session.guards.ts:171:6
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t3fix/test/unit/agent-session.guards.ts:63:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t3fix/test/unit/agent-session.guards.ts:139:10)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t3fix/test/unit/agent-session.test.ts:6:14
+✗ late-definition-report-is-dropped-after-rotated-without-generation-change [10.00ms]
+compaction_failed {"failureKind":"quota","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"quota","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+166 | 					// When the old report resolves after the lifecycle boundary.
+167 | 					pause.release();
+168 | 					const outcome = await within(old, "retired report settled");
+169 | 					// Then no old snapshot, startup notice, or command crosses that boundary.
+170 | 					const after = await detail(t.api, id);
+171 | 					deepStrictEqual([after.appliedSha, after.stale, after.staleReason], [before.appliedSha, before.stale, before.staleReason]);
+           ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'dbd1c521db51ad4d5e96142f79eff5f37ca8b957e76e634c8ce9c7cff19cdb3b',
++   false,
++   undefined
+-   null,
+-   true,
+-   'unknown'
+  ]
+
+ generatedMessage: true,
+     actual: [ "dbd1c521db51ad4d5e96142f79eff5f37ca8b957e76e634c8ce9c7cff19cdb3b", false, undefined ],
+   expected: [ null, true, "unknown" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t3fix/test/unit/agent-session.guards.ts:171:6
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t3fix/test/unit/agent-session.guards.ts:63:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t3fix/test/unit/agent-session.guards.ts:139:10)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t3fix/test/unit/agent-session.test.ts:6:14
+✗ late-definition-report-is-dropped-after-rotation-record-without-generation-change [8.94ms]
+
+ 0 pass
+ 32 filtered out
+ 5 fail
+Ran 5 tests across 1 file. [88.00ms]
+
+Command exited with code 1

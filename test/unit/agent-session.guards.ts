@@ -81,6 +81,7 @@ async function reconnect(t: { hub: InstanceType<Modules["hub"]["Hub"]> }, conv: 
 }
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	// The entire agent block includes the post-RPC generation, session and rotation checks.
 	{ file: "src/hub.ts", anchor: "if (agent) {" },
 	{ file: "src/hub.ts", anchor: 'if (error instanceof AgentSessionError) return;', lines: 1 },
 	{ file: "src/reply-notifications.ts", anchor: 'applied.seq > this.store.lastSeq(source.conv, "session.rotated")', lines: 2 },
@@ -89,6 +90,96 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 ];
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	...([false, true] as const).map(failure => ({
+		name: `late-definition-report-from-old-generation-cannot-clear-replacement-stale-${failure ? "failure" : "success"}`,
+		async run(m: Modules) {
+			await fixture(m, async t => {
+				// Given A's warning RPC is outstanding when the transport generation changes.
+				const a = definition("model: { provider: fake, modelId: fake-1 }\nthinking: low");
+				const id = t.files.create(a), conv = t.hub.createConversation("Coach", id);
+				const sha = (await detail(t.api, id)).definitionSha;
+				t.rpc.duringOpen(() => sha);
+				t.rpc.rejectWarnings(failure);
+				const pause = t.rpc.pauseNextWarnings();
+				const old = t.hub.commands(conv.id).then(() => null, error => error);
+				try {
+					await within(pause.entered, "old definition report requested");
+					await t.hub.onOmoStatus("disconnected");
+					await t.hub.onOmoStatus("ready");
+					t.rpc.rejectWarnings(false);
+					t.files.save(id, a.replace("thinking: low", "thinking: high"));
+					// B opens with high thinking, then the extension reads saved A with low thinking.
+					t.rpc.duringOpen(() => { t.files.save(id, a); return sha; });
+					await t.hub.commands(conv.id);
+					const replacement = t.store.lastSeq(conv.id, "agent.applied");
+					const before = await detail(t.api, id);
+					deepStrictEqual([before.stale, before.staleReason], [true, "unknown"]);
+					const opens = t.rpc.calls.filter(call => call.type === "open_session");
+					deepStrictEqual(opens.map(call => call.thinkingLevel), ["low", "high"]);
+					const reports = t.rpc.calls.filter(call => call.name === "zgw.agent_warnings");
+					strictEqual(reports[0]?.sessionId, reports[1]?.sessionId, "the native handle is deliberately reused across generations");
+					// When A's obsolete success or rejection settles after the replacement report.
+					pause.release();
+					const outcome = await within(old, "obsolete definition report settled");
+					// Then the replacement stays mixed; the old request cannot record or use the retired handle.
+					const after = await detail(t.api, id);
+					deepStrictEqual([after.appliedSha, after.stale, after.staleReason], [before.appliedSha, before.stale, before.staleReason]);
+					strictEqual(t.store.lastSeq(conv.id, "agent.applied"), replacement);
+					ok(outcome instanceof Error && outcome.message === "stale_open_session");
+					strictEqual(t.rpc.calls.filter(call => call.type === "get_commands").length, 1);
+				} finally {
+					pause.release();
+					await within(old, "old definition report cleanup");
+				}
+			});
+		},
+	})),
+	...(["closed", "rotated", "rotation-record"] as const).map(boundary => ({
+		name: `late-definition-report-is-dropped-after-${boundary}-without-generation-change`,
+		async run(m: Modules) {
+			await fixture(m, async t => {
+				// Given an in-flight report whose runtime generation remains connected.
+				const id = t.files.create(definition("thinking: low")), conv = t.hub.createConversation("Coach", id);
+				t.rpc.duringOpen(async () => (await detail(t.api, id)).definitionSha);
+				t.rpc.startupWarnings([{ code: "memory_over_cap", message: "OLD_WARNING_FIXTURE" }]);
+				const pause = t.rpc.pauseNextWarnings();
+				const old = t.hub.commands(conv.id).then(() => null, error => error);
+				try {
+					await within(pause.entered, "report requested before retirement");
+					if (boundary === "closed") {
+						await t.hub.onEvent({ type: "session_closed", sessionId: `rpc-${conv.id}` });
+						strictEqual(t.hub.hasSession(conv.id), false);
+					} else if (boundary === "rotated") {
+						// Automatic retirement can interrupt an opening session; manual rotation is held.
+						for (const requestId of ["late-report-1", "late-report-2"]) {
+							await t.hub.onEvent({ type: "compaction_end", sessionId: `rpc-${conv.id}`, requestId,
+								accepted: false, failure: { kind: "quota" } });
+						}
+						await t.rpc.wait("close_session");
+						ok(t.store.lastSeq(conv.id, "session.rotated") > 0);
+					} else {
+						// Isolate the durable epoch guard even if the runtime handle is unchanged/reused.
+						t.store.appendEvent(conv.id, "session.rotated", { reason: "manual" });
+						strictEqual(t.hub.hasSession(conv.id), true);
+					}
+					const before = await detail(t.api, id);
+					const mark = t.store.recentEvents(conv.id, 1).at(-1)?.seq ?? 0;
+					// When the old report resolves after the lifecycle boundary.
+					pause.release();
+					const outcome = await within(old, "retired report settled");
+					// Then no old snapshot, startup notice, or command crosses that boundary.
+					const after = await detail(t.api, id);
+					deepStrictEqual([after.appliedSha, after.stale, after.staleReason], [before.appliedSha, before.stale, before.staleReason]);
+					deepStrictEqual(t.store.eventsAfter(conv.id, mark), []);
+					ok(outcome instanceof Error && outcome.message === "stale_open_session");
+					strictEqual(t.rpc.calls.filter(call => call.type === "get_commands").length, 0);
+				} finally {
+					pause.release();
+					await within(old, "retired report cleanup");
+				}
+			});
+		},
+	})),
 	...(["model", "thinking"] as const).map(change => ({
 		name: `stale-3-${change}-save-during-open-cannot-claim-one-definition`,
 		async run(m: Modules) {
