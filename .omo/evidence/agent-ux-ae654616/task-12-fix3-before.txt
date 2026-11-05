@@ -1,0 +1,210 @@
+# agent-ux-ae654616 todo 12 fix 3 (gate review T12-C1, C2, C3) - BEFORE the fix (tree 4481083a + the new tests)
+# command (from the worktree): env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/agent-web.test.ts test/unit/agent-api.test.ts
+# exit code: 1
+# Failing: the POST /api/agents/preview unit test and guard (the route does not exist yet), the C1-C3 web test and the app.js sequencing test
+# (previewRequest/previewState/requestPreview do not exist yet), and the rewritten todo-12 tests and guard that no longer accept a browser-side effectiveFields.
+
+475 | 			strictEqual((await api.handle(request("/defaults", "PUT", { source: "---\n{notify: true, skills: [research]}\n---\n" }), true)).status, 200);
+476 | 			const source = "---\nname: Anchored\ndescription: d\ntools: &t {web: true}\n---\nRole\n";
+477 | 			const shown = await preview({ source });
+478 | 			deepStrictEqual(files.list(), []);
+479 | 			const created = (await (await api.handle(request("", "POST", { source }), true)).json()) as { id: string; fields: Record<string, unknown>; origins: unknown };
+480 | 			deepStrictEqual(shown, { status: 200, body: { valid: true, fields: created.fields, origins: created.origins } });
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+  {
+    body: {
++     error: 'not_found'
+-     fields: {
+-       description: 'd',
+-       memory: {
+-         maxBytes: 8192
+-       },
+-       name: 'Anchored',
+-       notify: true,
+-       rules: {
+-         gateway: true,
+-         install: true
+-       },
+-       schema: 1,
+-       skills: [
+-         'research'
+-       ],
+-       tools: {
+-         web: true
+-       }
+-     },
+-     origins: {
+-       'memory.maxBytes': 'package',
+-       'rules.gateway': 'package',
+-       'rules.install': 'package',
+-       'tools.web': 'agent',
+-       description: 'agent',
+-       memory: 'package',
+-       name: 'agent',
+-       notify: 'defaults',
+-       rules: 'package',
+-       schema: 'agent',
+-       skills: 'defaults',
+-       tools: 'agent'
+-     },
+-     valid: true
+    },
++   status: 404
+-   status: 200
+  }
+ generatedMessage: true,
+     actual: {
+  status: 404,
+  body: [Object ...],
+},
+   expected: {
+  status: 200,
+  body: [Object ...],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/test/unit/agent-api.guards.ts:480:4
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/test/unit/agent-api.guards.ts:62:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/test/unit/agent-api.guards.ts:472:9)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/test/unit/agent-api.test.ts:7:14
+(fail) agent API guard: preview-evaluates-the-text-as-a-save-reads-it-back-and-writes-nothing [49.85ms]
+134 | 		for (const source of [flow, anchored, mergeKey]) {
+135 | 			// When the text is previewed, then nothing is written, and the answer is what creating the same text answers (the save's own parse and merge, schema 1 included).
+136 | 			const before = files.list().length;
+137 | 			const shown = await preview({ source });
+138 | 			expect(files.list()).toHaveLength(before);
+139 | 			expect([shown.status, shown.body.valid]).toEqual([200, true]);
+                                                  ^
+error: expect(received).toEqual(expected)
+  [
+-   200,
+-   true,
++   404,
++   undefined,
+  ]
+- Expected  - 2
++ Received  + 2
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/test/unit/agent-api.test.ts:139:45)
+      at async fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/test/unit/agent-api.guards.ts:62:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/test/unit/agent-api.test.ts:128:8)
+(fail) POST /api/agents/preview evaluates the editor's text exactly as a save reads it back, with the current defaults.md, and writes nothing (todo 12 fix 3) [5.96ms]
+439 | 		expect(en.cannot.map((item) => item.text)).toEqual(["Shell or code execution", "Change files in source/", "Files outside its knowledge folder", "Manage gateway work", "See other agents' or main's conversations", "Web research (web_search, webfetch)", "Skills (no allowed skills)"]);
+440 | 	} finally { setLanguage("ko"); }
+441 | 	// The box's request (todo 12 fix 3): the composed text, which the gateway evaluates as a save would read it; its answer becomes the box's state.
+442 | 	const detail = { id: "abcdef01", name: "면접관", source: "---\nname: 면접관\ndescription: d\ntools:\n  web: false\n---\n", registry: REGISTRY, fields: { name: "면접관", description: "d", tools: { web: false } }, origins: { "tools.web": "agent" } as const };
+443 | 	const state = agents.setUnknownRaw(agents.editorState(detail, "agent"), "skills: [a]\n");
+444 | 	const req = agents.previewRequest(state);
+                          ^
+TypeError: agents.previewRequest is not a function. (In 'agents.previewRequest(state)', 'agents.previewRequest' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/test/unit/agent-web.test.ts:444:21)
+(fail) agent-ux todo 12: the can/cannot box follows the merged values (web on/off x notify on/off), counts the allowed skills, and app.js draws it under the note and refreshes it on every change [0.59ms]
+551 | 	const m = await loadApi(join(ROOT, "src"));
+552 | 	await apiFixture(m, async ({ api, files, hub }) => {
+553 | 		const json = { "content-type": "application/json" };
+554 | 		const send = async (req: { method: string; path: string; headers?: Record<string, string>; body?: string }) => { const res = await api.handle(new Request(`http://fixture.invalid${req.path}`, { method: req.method, headers: req.headers, body: req.body }), true); return { status: res.status, body: await res.json() }; };
+555 | 		const detailOf = async (id: string) => (await send({ method: "GET", path: `/api/agents/${id}` })).body;
+556 | 		const shown = async (state: State) => agents.previewState({ status: "loading", fields: null }, (await send(agents.previewRequest(state))).body);
+                                                                                                                          ^
+TypeError: agents.previewRequest is not a function. (In 'agents.previewRequest(state)', 'agents.previewRequest' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/test/unit/agent-web.test.ts:556:117)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/test/unit/agent-web.test.ts:562:28)
+      at async fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/test/unit/agent-api.guards.ts:62:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/test/unit/agent-web.test.ts:552:8)
+(fail) agent-ux todo 12 fix 3 (gate review T12-C1, C2, C3): the box shows the gateway's own evaluation of the editor's current text, so raw YAML edits, a merge key after web off and clear, and a reopened anchored draft agree with what saving the same text answers [7.86ms]
+19 | 
+20 | /** The complete bytes of one top-level function of app.js. */
+21 | export function appFunction(app: string, name: string): string {
+22 | 	const start = app.search(new RegExp(`^(?:async )?function ${name}\\(`, "m"));
+23 | 	const end = app.indexOf("\n}", start) + 2;
+24 | 	if (start < 0 || end <= start) throw new Error(`app_function_missing:${name}`);
+                                               ^
+error: app_function_missing:requestPreview
+      at appFunction (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/test/unit/settings-i18n-web.guards.ts:24:43)
+      at map (1:11)
+      at appFunctions (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/test/unit/settings-i18n-web.guards.ts:30:23)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/test/unit/agent-web.test.ts:625:14)
+(fail) agent-ux todo 12 fix 3: app.js applies a preview answer only while it is the newest request of the open editor, keeps the last valid answer while a newer one is pending or a request failed, and draws loading, ready and unavailable [0.64ms]
+386 | 		strictEqual(m.capabilities({ tools: { web: false } }).cannot.find((item) => item.key === "web")?.tip, "도구 › 웹 리서치 스위치를 켜면 할 수 있습니다.");
+387 | 		ok([...m.capabilities({}).can, ...m.capabilities({}).cannot].every((item) => item.text.length > 0 && item.tip.length > 0));
+388 | 		// The box's request (todo 12 fix 3) is the composed text for POST /api/agents/preview, raw YAML included; its state follows the gateway's answer, never a guess.
+389 | 		const state = m.editorState(DETAIL, "agent");
+390 | 		const typed = m.setUnknownRaw(state, "skills: [a]\n");
+391 | 		deepStrictEqual(m.previewRequest(typed), { method: "POST", path: "/api/agents/preview", headers: { "content-type": "application/json" }, body: JSON.stringify({ source: m.composeSource(typed) }) });
+                          ^
+TypeError: m.previewRequest is not a function. (In 'm.previewRequest(typed)', 'm.previewRequest' is undefined)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/test/unit/agent-web.guards.ts:391:21)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/test/unit/agent-web.test.ts:1180:92)
+(fail) agent web guard: web-research-moves-between-can-and-cannot-with-the-switch-and-no-skills-is-said-so [0.33ms]
+(fail) agent API guard: preview-evaluates-the-text-as-a-save-reads-it-back-and-writes-nothing [49.85ms]
+(fail) POST /api/agents/preview evaluates the editor's text exactly as a save reads it back, with the current defaults.md, and writes nothing (todo 12 fix 3) [5.96ms]
+(fail) agent-ux todo 12: the can/cannot box follows the merged values (web on/off x notify on/off), counts the allowed skills, and app.js draws it under the note and refreshes it on every change [0.59ms]
+(fail) agent-ux todo 12 fix 3 (gate review T12-C1, C2, C3): the box shows the gateway's own evaluation of the editor's current text, so raw YAML edits, a merge key after web off and clear, and a reopened anchored draft agree with what saving the same text answers [7.86ms]
+(fail) agent-ux todo 12 fix 3: app.js applies a preview answer only while it is the newest request of the open editor, keeps the last valid answer while a newer one is pending or a request failed, and draws loading, ready and unavailable [0.64ms]
+(fail) agent web guard: web-research-moves-between-can-and-cannot-with-the-switch-and-no-skills-is-said-so [0.33ms]
+ 86 pass
+ 6 fail
+ 686 expect() calls
+Ran 92 tests across 2 files. [1186.00ms]
+
+(fail) agent API guard: preview-evaluates-the-text-as-a-save-reads-it-back-and-writes-nothing [49.85ms]
+(fail) POST /api/agents/preview evaluates the editor's text exactly as a save reads it back, with the current defaults.md, and writes nothing (todo 12 fix 3) [5.96ms]
+(fail) agent-ux todo 12: the can/cannot box follows the merged values (web on/off x notify on/off), counts the allowed skills, and app.js draws it under the note and refreshes it on every change [0.59ms]
+(fail) agent-ux todo 12 fix 3 (gate review T12-C1, C2, C3): the box shows the gateway's own evaluation of the editor's current text, so raw YAML edits, a merge key after web off and clear, and a reopened anchored draft agree with what saving the same text answers [7.86ms]
+(fail) agent-ux todo 12 fix 3: app.js applies a preview answer only while it is the newest request of the open editor, keeps the last valid answer while a newer one is pending or a request failed, and draws loading, ready and unavailable [0.64ms]
+(fail) agent web guard: web-research-moves-between-can-and-cannot-with-the-switch-and-no-skills-is-said-so [0.33ms]
+(fail) agent API guard: preview-evaluates-the-text-as-a-save-reads-it-back-and-writes-nothing [49.85ms]
+(fail) POST /api/agents/preview evaluates the editor's text exactly as a save reads it back, with the current defaults.md, and writes nothing (todo 12 fix 3) [5.96ms]
+(fail) agent-ux todo 12: the can/cannot box follows the merged values (web on/off x notify on/off), counts the allowed skills, and app.js draws it under the note and refreshes it on every change [0.59ms]
+(fail) agent-ux todo 12 fix 3 (gate review T12-C1, C2, C3): the box shows the gateway's own evaluation of the editor's current text, so raw YAML edits, a merge key after web off and clear, and a reopened anchored draft agree with what saving the same text answers [7.86ms]
+(fail) agent-ux todo 12 fix 3: app.js applies a preview answer only while it is the newest request of the open editor, keeps the last valid answer while a newer one is pending or a request failed, and draws loading, ready and unavailable [0.64ms]
+(fail) agent web guard: web-research-moves-between-can-and-cannot-with-the-switch-and-no-skills-is-said-so [0.33ms]
+ 86 pass
+ 6 fail
+Ran 92 tests across 2 files. [1186.00ms]
+
+
+# ---- continuation (second worker, same todo): additions on top of the previous worker's uncommitted tree ----
+# 1. The box's busy marker while a queued request is on the wire: new assertion in the app.js sequencing test, run on the unchanged app.js.
+# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/agent-web.test.ts -t "fix 3: app.js applies a preview answer"
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-web.test.ts:
+641 | 	expect([agentView.preview.status, agentView.preview.fields, agentView.preview.pending, boxes.length]).toEqual(["ready", { notify: true }, false, 1]);
+642 | 	expect(caps(boxes[0]!)).toMatchObject({ busy: "false", state: "ready", line: [], can: ["read", "write", "history", "ask", "notify"] });
+643 | 	// While a newer request is on the wire the last valid answer stays, marked busy: the request marks it itself, since the controller sends a queued
+644 | 	// state right after an answer cleared the mark. A failed request keeps the last valid answer too.
+645 | 	const third = fns.requestPreview(state("C\n"));
+646 | 	expect([agentView.preview.pending, agentView.preview.fields, busy.at(-1)]).toEqual([true, { notify: true }, "aria-busy=true"]);
+                                                                                  ^
+error: expect(received).toEqual(expected)
+
+  [
+-   true,
++   false,
+    {
+      "notify": true,
+    },
+-   "aria-busy=true",
++   undefined,
+  ]
+
+- Expected  - 2
++ Received  + 2
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/test/unit/agent-web.test.ts:646:77)
+(fail) agent-ux todo 12 fix 3: app.js applies a preview answer only while it is the newest request of the open editor, keeps the last valid answer while a newer one is pending or a request failed, and draws loading, ready and unavailable [5.87ms]
+
+ 0 pass
+ 55 filtered out
+ 1 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [219.00ms]
+exit=1
+
+# 2. Mutation survivors that motivated the new guard/unit assertions (the assertions pass on the correct code; the survivor runs are the failing evidence): see mutation-w3-fix3-run1.txt and mutation-w3-fix3-run2.txt
+#    - src/agent/api.ts previewSource: ">" -> ">=" on the 64 KB check survived (seed 755076725) -> assertion: 65536 bytes -> 200, 65537 -> 413
+#    - src/agent/api.ts preview route: deleting the content-length pre-check survived (seed 1613065478) -> assertion: announced 327681 bytes -> 413, 327680 -> 200
+#    - web/agents.js applyLayer: registry lookup "===" -> "!==" survived (seed 1358942135) -> assertion: a keyed defaults.md layer keeps the package rules.gateway row

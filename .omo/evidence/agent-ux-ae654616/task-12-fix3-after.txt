@@ -1,0 +1,37 @@
+# agent-ux-ae654616 todo 12 fix 3 (gate review T12-C1, C2, C3) - AFTER the fix (final tree of commit "fix(web): preview agent capabilities with the gateway's own merge")
+# All commands from the worktree in a clean env: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 ...
+
+## typecheck: bunx tsc --noEmit -p . -> exit 0
+
+## focused: bun test test/unit/agent-web.test.ts test/unit/agent-api.test.ts -> exit 0
+ 92 pass
+ 0 fail
+ 787 expect() calls
+Ran 92 tests across 2 files.
+
+## all web unit tests + i18n + agent-api + agent-files + agent-definition: bun test test/unit/*-web.test.ts test/unit/web-i18n-c.test.ts test/unit/agent-api.test.ts test/unit/agent-files.test.ts test/unit/agent-definition.test.ts -> exit 0
+ 558 pass
+ 0 fail
+ 3730 expect() calls
+Ran 558 tests across 33 files. [997.00ms]
+allweb exit=0
+
+
+## contract (heavy test slot, isolated gateway): bun run heavy test -- bun test test/contract/agent-api.contract.test.ts -> exit 0
+
+ 12 pass
+ 0 fail
+ 103 expect() calls
+Ran 12 tests across 1 file. [1013.00ms]
+contract exit=0
+
+
+## mutation (heavy mutation slot): bun run heavy mutation -- bun run test:mutation agent-api agent-web -> exit 0 (final fresh run; see mutation-w3-fix3.md for the four runs)
+MUTATION_SEED seed=1912738949 sample=16 candidates=94 excluded=0
+(pass) agent API guards kill a fresh seeded sample of boundary mutants [4853.48ms]
+MUTATION_SEED seed=1363964074 sample=24 candidates=345 excluded=0
+MUTATION_RESULT seed=1363964074 killed=24/24 ms=2313
+(pass) agent web guard tests kill a seeded sample of code mutants of web/agents.js and the hub's agent command filter [2331.99ms]
+MUTATION_RUN files=2 passed=2 failed=0 timedOut=0 notRun=0 seconds=8
+mutation exit=0
+agent-api JSON summary: {"seed":1912738949,"killed":16,"survived":0}

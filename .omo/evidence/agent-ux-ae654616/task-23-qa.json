@@ -1,0 +1,387 @@
+{
+  "task": "agent-ux todo 23 first-run tour browser QA",
+  "engine": "Aside CLI repl (browser order 1)",
+  "webUrl": "http://127.0.0.1:51780",
+  "widths": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "pass": true,
+  "steps": [
+    {
+      "name": "desktop-1440",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "tour starts by itself on the first visit",
+          "pass": true,
+          "detail": {
+            "flagAtOpen": null,
+            "count": "1/7"
+          }
+        },
+        {
+          "name": "step 1 frames the composer, names the agent with one particle and asks for one character (text from the dictionary of the page language)",
+          "pass": true,
+          "detail": {
+            "lang": "ko",
+            "text": "여기에 말을 쓰면 Zig가 답합니다.",
+            "hint": "글자를 하나 쓰면 다음으로 넘어갑니다. 보내지는 않습니다."
+          }
+        },
+        {
+          "name": "step 1 shows 건너뛰기 and no 다음, and the composer has the focus",
+          "pass": true,
+          "detail": {
+            "skip": "건너뛰기"
+          }
+        },
+        {
+          "name": "the bubble stays inside the screen",
+          "pass": true
+        },
+        {
+          "name": "typing one character goes on to step 2 and sends nothing: the draft stays, no new message row",
+          "pass": true,
+          "detail": {
+            "rows": 0
+          }
+        },
+        {
+          "name": "desktop: the sidebar step needs no drawer",
+          "pass": true
+        },
+        {
+          "name": "step 2 frames the main list and the agent group together",
+          "pass": true,
+          "detail": {
+            "hint": "강조된 곳을 누르면 다음으로 넘어갑니다."
+          }
+        },
+        {
+          "name": "the bubble stays inside the screen at step 2",
+          "pass": true
+        },
+        {
+          "name": "step 3 frames 새 세션 with a 다음 button and a shield over the real button",
+          "pass": true,
+          "detail": {
+            "next": "다음",
+            "hint": "다음을 누르세요. 실제 버튼은 지금 눌리지 않습니다."
+          }
+        },
+        {
+          "name": "a click on the shielded 새 세션 button does nothing: still step 3, no session switch",
+          "pass": true
+        },
+        {
+          "name": "step 4 frames the inbox button",
+          "pass": true
+        },
+        {
+          "name": "desktop: the inbox the click opened stays open beside the chat and the agents button is framed",
+          "pass": true
+        },
+        {
+          "name": "step 6 opens the agents window and frames + 에이전트",
+          "pass": true,
+          "detail": {
+            "button": "+ 에이전트"
+          }
+        },
+        {
+          "name": "the bubble stays inside the screen at step 6",
+          "pass": true
+        },
+        {
+          "name": "step 7 closes the agents window and frames the settings button",
+          "pass": true
+        },
+        {
+          "name": "the last click opens the settings, ends the tour and writes the done flag; the settings show 안내 투어 다시 보기",
+          "pass": true,
+          "detail": {
+            "flag": "1",
+            "replay": "안내 투어 다시 보기"
+          }
+        },
+        {
+          "name": "안내 투어 다시 보기 closes the settings and starts the tour again at 1/7",
+          "pass": true
+        },
+        {
+          "name": "Tab cycles between the composer and 건너뛰기 only (focus trap)",
+          "pass": true,
+          "detail": {
+            "afterTab": "text-btn tour-skip",
+            "afterTab2": "input"
+          }
+        },
+        {
+          "name": "Esc skips the tour; the done flag stays",
+          "pass": true
+        },
+        {
+          "name": "with zgw.tour.done=1 a reload does not start the tour",
+          "pass": true,
+          "detail": {
+            "rows": 0,
+            "rowsBeforeReload": 0
+          }
+        }
+      ],
+      "shots": [
+        "task-23-desktop-1-input.png",
+        "task-23-desktop-2-sidebar.png",
+        "task-23-desktop-3-new-session.png",
+        "task-23-desktop-4-inbox.png",
+        "task-23-desktop-5-agents.png",
+        "task-23-desktop-6-agent-create.png",
+        "task-23-desktop-7-settings.png",
+        "task-23-desktop-8-done-settings.png",
+        "task-23-desktop-9-replay.png",
+        "task-23-desktop-10-no-autostart.png"
+      ],
+      "error": null,
+      "ms": 6731
+    },
+    {
+      "name": "desktop-light-scheme",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "under prefers-color-scheme: light the app keeps its single dark theme and the bubble uses the --bg-side token",
+          "pass": true,
+          "detail": {
+            "emulated": "set",
+            "prefersLight": true,
+            "colors": {
+              "body": "rgb(49, 51, 56)",
+              "bubble": "rgb(43, 45, 49)",
+              "side": "#2b2d31",
+              "chat": "#313338"
+            }
+          }
+        }
+      ],
+      "shots": [
+        "task-23-desktop-light-1-input.png"
+      ],
+      "error": null,
+      "ms": 1042
+    },
+    {
+      "name": "mobile-390",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844
+            ],
+            "viewport": "set",
+            "size": [
+              390,
+              844
+            ]
+          }
+        },
+        {
+          "name": "sidebar hidden on the phone width before the tour touches it",
+          "pass": true
+        },
+        {
+          "name": "tour starts by itself on the first visit",
+          "pass": true,
+          "detail": {
+            "flagAtOpen": "1",
+            "count": "1/7"
+          }
+        },
+        {
+          "name": "step 1 frames the composer, names the agent with one particle and asks for one character (text from the dictionary of the page language)",
+          "pass": true,
+          "detail": {
+            "lang": "ko",
+            "text": "여기에 말을 쓰면 Zig가 답합니다.",
+            "hint": "글자를 하나 쓰면 다음으로 넘어갑니다. 보내지는 않습니다."
+          }
+        },
+        {
+          "name": "step 1 shows 건너뛰기 and no 다음, and the composer has the focus",
+          "pass": true,
+          "detail": {
+            "skip": "건너뛰기"
+          }
+        },
+        {
+          "name": "the bubble stays inside the screen",
+          "pass": true
+        },
+        {
+          "name": "typing one character goes on to step 2 and sends nothing: the draft stays, no new message row",
+          "pass": true,
+          "detail": {
+            "rows": 0
+          }
+        },
+        {
+          "name": "phone: the hidden sidebar opens as a drawer for the sidebar step",
+          "pass": true
+        },
+        {
+          "name": "step 2 frames the main list and the agent group together",
+          "pass": true,
+          "detail": {
+            "hint": "강조된 곳을 누르면 다음으로 넘어갑니다."
+          }
+        },
+        {
+          "name": "the bubble stays inside the screen at step 2",
+          "pass": true
+        },
+        {
+          "name": "phone: the drawer is put back after the sidebar step",
+          "pass": true
+        },
+        {
+          "name": "step 3 frames 새 세션 with a 다음 button and a shield over the real button",
+          "pass": true,
+          "detail": {
+            "next": "다음",
+            "hint": "다음을 누르세요. 실제 버튼은 지금 눌리지 않습니다."
+          }
+        },
+        {
+          "name": "a click on the shielded 새 세션 button does nothing: still step 3, no session switch",
+          "pass": true
+        },
+        {
+          "name": "step 4 frames the inbox button",
+          "pass": true
+        },
+        {
+          "name": "phone: the full-screen inbox the click opened is closed again so the agents button is reachable",
+          "pass": true
+        },
+        {
+          "name": "step 6 opens the agents window and frames + 에이전트",
+          "pass": true,
+          "detail": {
+            "button": "+ 에이전트"
+          }
+        },
+        {
+          "name": "the bubble stays inside the screen at step 6",
+          "pass": true
+        },
+        {
+          "name": "step 7 closes the agents window and frames the settings button",
+          "pass": true
+        },
+        {
+          "name": "the last click opens the settings, ends the tour and writes the done flag; the settings show 안내 투어 다시 보기",
+          "pass": true,
+          "detail": {
+            "flag": "1",
+            "replay": "안내 투어 다시 보기"
+          }
+        },
+        {
+          "name": "the phone page does not overflow sideways after the tour",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "task-23-mobile-1-input.png",
+        "task-23-mobile-2-sidebar.png",
+        "task-23-mobile-3-new-session.png",
+        "task-23-mobile-4-inbox.png",
+        "task-23-mobile-5-agents.png",
+        "task-23-mobile-6-agent-create.png",
+        "task-23-mobile-7-settings.png",
+        "task-23-mobile-8-done-settings.png"
+      ],
+      "error": null,
+      "ms": 3064
+    },
+    {
+      "name": "desktop-missing-target",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "the done flag from the earlier runs keeps the tour off at open",
+          "pass": true
+        },
+        {
+          "name": "a step whose target is missing (the inbox button hidden) is skipped: 3/7 goes straight to 5/7",
+          "pass": true
+        },
+        {
+          "name": "the tour can be skipped and replayed repeatedly; each replay starts at 1/7",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "task-23-desktop-11-missing-target-skipped.png"
+      ],
+      "error": null,
+      "ms": 3250
+    }
+  ],
+  "at": "2026-11-05T06:42:15.735Z"
+}

@@ -80,6 +80,14 @@ test("trusted HTTP lifecycle creates, edits, clones, closes, hides and restores 
 		expect((await saved.json()).name).toBe("Coach");
 		expect((await t.api("/defaults", "PUT", { source: "---\nnotify: true\n---\n" })).status).toBe(200);
 		expect((await (await t.api("/defaults")).json()).source).toContain("notify: true");
+		// The defaults answer and the detail carry the layer as the gateway parsed it, flow style included (todo 12 fix 2).
+		const flow = "---\n{notify: true}\n---\n";
+		expect(await (await t.api("/defaults", "PUT", { source: flow })).json()).toMatchObject({ source: flow, fields: { notify: true } });
+		expect((await (await t.api(`/${created.id}`)).json()).defaultsFields).toEqual({ notify: true });
+		// The preview evaluates a text over HTTP as a save would (the current defaults.md under it) and writes nothing (todo 12 fix 3).
+		expect(await (await t.api("/preview", "POST", { source: "---\n{name: Flow, description: d, tools: {web: true}}\n---\nRole\n" })).json()).toMatchObject({ valid: true, fields: { tools: { web: true }, notify: true }, origins: { "tools.web": "agent", notify: "defaults" } });
+		expect(await (await t.api("/preview", "POST", { source: "---\ntools: [\n---\n" })).json()).toEqual({ valid: false, error: "invalid_agent_definition", field: "frontmatter" });
+		expect(await (await t.api()).json()).toHaveLength(1);
 		const form = new FormData();
 		form.append("file", new File(["document"], "reference.txt"));
 		const uploaded = await fetch(`${t.base}/api/agents/${created.id}/source`, { method: "POST", body: form, signal: AbortSignal.timeout(5000) });
@@ -242,7 +250,7 @@ test("upload rejects raw multipart path traversal and the app port denies even a
 		expect(response.status).toBe(400);
 		expect(existsSync(join(t.home, "agents", agent.id, "knowledge/x"))).toBe(false);
 		// Then all agent routes deny untrusted-device access, even after enrollment.
-		for (const path of ["", "/defaults", "/trash", `/${agent.id}`, `/${agent.id}/files`]) {
+		for (const path of ["", "/defaults", "/preview", "/trash", `/${agent.id}`, `/${agent.id}/files`]) {
 			expect((await fetch(`${t.app}/api/agents${path}`, {
 				headers: { "user-agent": userAgent, cookie: `zgw_device=${credential}` }, signal: AbortSignal.timeout(5000),
 			})).status).toBe(403);

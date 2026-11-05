@@ -178,6 +178,100 @@ test("first web message opens the knowledge cwd with merged fake model and agent
 	});
 }, 30_000);
 
+const opens = (rpc: ReturnType<typeof startSessionRpc>) => rpc.calls.filter(call => call.type === "open_session");
+const role = (call: Record<string, unknown>) => (call.context as { zgw_role?: string } | undefined)?.zgw_role;
+
+/** Frames reach the fake engine in order: a later get_commands proves an early open would already be recorded. */
+async function barrier(t: { api(path: string): Promise<Response>; rpc: ReturnType<typeof startSessionRpc> }, conv: string): Promise<void> {
+	const count = t.rpc.calls.filter(call => call.type === "get_commands").length;
+	expect((await t.api(`/api/commands?conv=${conv}`)).status).toBe(200);
+	await t.rpc.wait("get_commands", count + 1);
+}
+
+test("rotation with open:true opens the agent's next session at once and applies the saved definition", async () => {
+	await fixture(async t => {
+		// Given open agent and main sessions, and an agent definition saved after its session opened.
+		const web = await t.web();
+		const agent = await t.create("thinking: low");
+		for (const conv of [agent.convId, "main"]) expect((await t.api(`/api/commands?conv=${conv}`)).status).toBe(200);
+		const saved = await t.api(`/api/agents/${agent.id}`, "PUT", { source: definition("thinking: high") });
+		expect(saved.status).toBe(200);
+		const sha = ((await saved.json()) as Agent).definitionSha;
+		expect((await curlDetail(t.base, agent.id)).stale).toBe(true);
+		t.rpc.duringOpen(frame => frame.thinkingLevel === "high" ? sha : undefined);
+		const before = opens(t.rpc).length;
+		const prompts = t.rpc.calls.filter(call => call.type === "prompt").length;
+		const rotated = web.wait("agent rotated", event => event.conv === agent.convId && event.type === "session.rotated");
+		// When the web asks for a rotation that opens the next session at once.
+		web.socket.send(JSON.stringify({ type: "conversation.rotate", conv: agent.convId, open: true }));
+		await rotated;
+		await barrier(t, "main");
+		// Then exactly one new open carries the edit without any user message, and the API no longer reports stale.
+		const opened = opens(t.rpc).slice(before);
+		expect(opened.map(call => [role(call), call.thinkingLevel])).toEqual([["agent", "high"]]);
+		expect(t.rpc.calls.filter(call => call.type === "prompt")).toHaveLength(prompts);
+		// The wait scans events already received, so registering it here cannot miss the record.
+		const event = await web.wait("saved definition applied", event => event.conv === agent.convId && event.type === "agent.applied" &&
+			typeof event.data === "object" && event.data !== null && "sha" in event.data && event.data.sha === sha);
+		expect(event.data).toMatchObject({ sha, notify: false });
+		const after = await curlDetail(t.base, agent.id);
+		expect(after).toMatchObject({ stale: false, appliedSha: sha, definitionSha: sha });
+		console.log("AGENT_OPEN_QA", JSON.stringify({ case: "open-true", newOpenSession: opened.length, prompts: t.rpc.calls.filter(call => call.type === "prompt").length - prompts,
+			appliedEvents: web.events.filter(e => e.conv === agent.convId && e.type === "agent.applied").length, appliedShaMatchesSaved: (event.data as { sha?: string }).sha === sha, stale: after.stale }));
+	});
+}, 30_000);
+
+test("rotation without open, main with open:true and a malformed open never open a session early", async () => {
+	await fixture(async t => {
+		// Given open agent and main sessions.
+		const web = await t.web();
+		const agent = await t.create();
+		for (const conv of [agent.convId, "main"]) expect((await t.api(`/api/commands?conv=${conv}`)).status).toBe(200);
+		const start = opens(t.rpc).length;
+		// When open is present but not true, the request is refused before any rotation.
+		const refused = web.wait("malformed open refused", event => event.conv === agent.convId && event.type === "error");
+		web.socket.send(JSON.stringify({ type: "conversation.rotate", conv: agent.convId, open: "x" }));
+		expect((await refused).data).toEqual({ message: "invalid_open" });
+		expect(t.rpc.calls.filter(call => call.type === "close_session")).toHaveLength(0);
+		// When the agent rotates without open, nothing opens until the next input (today's behaviour).
+		const agentRotated = web.wait("agent rotated", event => event.conv === agent.convId && event.type === "session.rotated");
+		web.socket.send(JSON.stringify({ type: "conversation.rotate", conv: agent.convId }));
+		await agentRotated;
+		await barrier(t, "main");
+		expect(opens(t.rpc)).toHaveLength(start);
+		// When main rotates with open:true, main keeps its rotation behaviour and opens nothing.
+		const mainRotated = web.wait("main rotated", event => event.conv === "main" && event.type === "session.rotated");
+		web.socket.send(JSON.stringify({ type: "conversation.rotate", conv: "main", open: true }));
+		await mainRotated;
+		await barrier(t, agent.convId);
+		// Then the only new open is the barrier's agent open; no main open and no error.
+		const later = opens(t.rpc).slice(start);
+		expect(later.map(role)).toEqual(["agent"]);
+		expect(web.events.filter(e => e.type === "error")).toHaveLength(1);
+		console.log("AGENT_OPEN_QA", JSON.stringify({ case: "no-early-open", malformed: "invalid_open", openAbsentNewOpenSession: 0, mainOpenTrueNewOpenSession: later.filter(c => role(c) === "main").length }));
+	});
+}, 30_000);
+
+test("rotation with open:true reports agent_open_failed when the next session cannot open", async () => {
+	await fixture(async t => {
+		// Given an open agent session and an engine that now refuses opens.
+		const web = await t.web();
+		const agent = await t.create();
+		expect((await t.api(`/api/commands?conv=${agent.convId}`)).status).toBe(200);
+		const applied = web.events.filter(e => e.conv === agent.convId && e.type === "agent.applied").length;
+		t.rpc.rejectOpen();
+		const rotated = web.wait("agent rotated", event => event.conv === agent.convId && event.type === "session.rotated");
+		const failed = web.wait("open failure", event => event.conv === agent.convId && event.type === "error");
+		// When the rotation asks to open the next session.
+		web.socket.send(JSON.stringify({ type: "conversation.rotate", conv: agent.convId, open: true }));
+		// Then the rotation stands and the web gets the stable failure code, with nothing applied.
+		await rotated;
+		expect((await failed).data).toEqual({ message: "agent_open_failed" });
+		expect(web.events.filter(e => e.conv === agent.convId && e.type === "agent.applied")).toHaveLength(applied);
+		console.log("AGENT_OPEN_QA", JSON.stringify({ case: "open-failed", error: "agent_open_failed", rotated: true }));
+	});
+}, 30_000);
+
 test("broken definition publishes a durable web error without opening any native session", async () => {
 	await fixture(async t => {
 		// Given a file made invalid outside the validated editor.

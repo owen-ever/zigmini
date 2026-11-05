@@ -1,0 +1,32 @@
+# agent-ux-ae654616 - merge of wave 4 base (feat/agent-ux-ae654616-w4 60034430: todo 12 preview c1ed9c3d + tour lane) into wave 3 (feat/agent-ux-ae654616-w3b)
+
+Conflicts: web/app.js only, four hunks, resolved by hand to keep both features: (1) the import list - no effectiveFields, the preview exports (PREVIEW_DELAY_MS, previewRequest, previewState) beside the upload/file exports, no EMPTY_FILES_LINE (todo 15 removed it); (2) agentView - the todo 12 `preview` state beside the per-agent upload queues, lastDaily, fileTrash and pendingUploads; (3) showAgentView new-agent branch - the file/queue resets then resetPreview + capabilityPreview.touch/flush, and the existing-agent branch with w4's single detail GET (no extra defaults GET) plus the files and trash GETs; (4) the existing-agent branch tail - the per-agent queue prune, lastDaily, fileTrash and resetPreview(detail.fields). Everything else merged automatically (renderCapabilities, requestPreview, saveAgentEditor's resetPreview(body.fields), the tour wiring, web/agents.js, the declarations, the tests).
+Follow-up in this tree: test/unit/agent-web.test.ts "agent-ux todos 14-17 fix (gate review B1)" runs the real showAgentView, which now also calls capabilityPreview.stop() and resetPreview(); the test injects a stub controller and extracts the real resetPreview. No production code still names effectiveFields or defaultsSource (w4's own negative assertions check that).
+
+Checks on the merged tree (clean env: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8):
+- bunx tsc --noEmit -p . : exit 0, no output
+- bun test test/unit/*-web.test.ts test/unit/web-i18n-c.test.ts test/unit/agent-api.test.ts : 556 pass, 0 fail (32 files)
+- bun run heavy mutation -- bun run test:mutation agent-web : seed=1730530700 sample=24 candidates=436 killed=24/24 survivors=0 (.omo/evidence/mutation/2026-11-05T105157.272Z-agent-web-seed1730530700.json)
+- Aside desktop smoke (1440x900, Korean, isolated gateway from test/fixtures/inbox-server.ts, scratch driver /tmp/zgw-agent-ux-w3b-qa/qa.ts task w4-merge, heavy test slot): PASS - 9 checks, 5 captures (2026-11-05T10:55:11.198Z); task-w4-merge-qa.json. The create screen's box reads 설정을 읽을 수 없어 미리 볼 수 없습니다. for the nameless fresh text (the gateway refuses it: a direct POST /api/agents/preview with a name answers valid:true) and turns ready with two columns once name and description are typed; two files dropped wait as queued rows beside the ready box with zero uploads; 만들기 opens the new editor with a ready box, the three file areas (zone first under 올린 자료) and both rows done; reopening the editor from the list shows a ready box, both files under source/ and no leftover rows.
+- ~/.zigmini: no new file outside heavy-slots/, data/ and logs/ around the runs.
+Note: the captures also show w4's first-run tour popover (todo 23) over the lower dialog area - it auto-starts once per browser profile and the Aside tab had no zgw.tour.done mark; not a merge finding.
+
+## Captures (PNG files stay on disk, git-ignored)
+- task-w4-merge-desktop-1440-create-box.png
+- task-w4-merge-desktop-1440-create-queued.png
+- task-w4-merge-desktop-1440-editor-box.png
+- task-w4-merge-desktop-1440-editor-files.png
+- task-w4-merge-desktop-1440-reopened.png
+
+## CHECK results
+
+### w4-merge-desktop-1440-ko (ok=true, 7032 ms)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to Korean
+- [PASS] network spy installed in this tab
+- [PASS] create screen: the nameless fresh text is refused by the gateway, so the box shows the unavailable line instead of a guess - {"state":"unavailable","busy":"false","can":[],"cannot":[],"line":"설정을 읽을 수 없어 미리 볼 수 없습니다."}
+- [PASS] create screen: once the text has a name the box is the gateway's evaluation (ready, not busy, two columns, no line) - {"state":"ready","busy":"false","can":["read","write","history","ask"],"cannot":["shell","source","outside","works","others","web","skills"],"line":null}
+- [PASS] create screen: two queued rows beside a ready box after the edits, nothing uploaded yet - {"queued":[{"name":"resume.pdf","status":"queued","state":"만들기 뒤 올립니다","retry":false},{"name":"notes.md","status":"queued","state":"만들기 뒤 올립니다","retry":false}],"box":{"state":"ready","busy":"false","can":["read","write","history","ask"],"cannot":["shell","source","outside","works","others","web","skills"],"line":null}}
+- [PASS] the box asked the gateway (POST /api/agents/preview) for the text - {"previews":1}
+- [PASS] after 만들기: the new editor shows a ready box, the three file areas with the zone first under 올린 자료, and both rows done - {"id":"922a6358","box":{"state":"ready","busy":"false","can":["read","write","history","ask"],"cannot":["shell","source","outside","works","others","web","skills"],"line":null},"areas":[["pe-area-source","올린 자료","knowledge/source/",["source/notes.md","source/resume.pdf"]],["pe-area-outputs","결과물","knowledge/outputs/",[]],["pe-area-notes","기록","notes/, MEMORY.md",["MEMORY.md","notes/daily"]]]}
+- [PASS] reopened editor: ready box, both files listed under source/, no leftover upload rows - {"box":{"state":"ready","busy":"false","can":["read","write","history","ask"],"cannot":["shell","source","outside","works","others","web","skills"],"line":null},"listed":["source/notes.md","source/resume.pdf","MEMORY.md","notes/daily"]}

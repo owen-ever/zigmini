@@ -87,6 +87,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/reply-notifications.ts", anchor: 'applied.seq > this.store.lastSeq(source.conv, "session.rotated")', lines: 2 },
 	{ file: "src/reply-notifications.ts", anchor: 'const notification = this.settings().mode === "all-replies"', lines: 1 },
 	{ file: "src/transcript.ts", anchor: 'if (type === "agent.applied")', lines: 3 },
+	{ file: "src/hub.ts", anchor: "async openAgentSession(convId: string)", lines: 5 },
 ];
 
 export const GUARDS: readonly Guard<Modules>[] = [
@@ -593,6 +594,37 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			// When opening, then the native error propagates without an applied event.
 			await rejects(t.hub.commands(conv.id), /fixture_open_failed/);
 			strictEqual(t.store.lastSeq(conv.id, "agent.applied"), 0);
+		});
+	} },
+	{ name: "open:true 회전 뒤 에이전트 세션 열기", async run(m) {
+		await fixture(m, async t => {
+			// Given an open agent session whose definition was edited after it opened.
+			const id = t.files.create(definition("thinking: low"));
+			const conv = t.hub.createConversation("Coach", id);
+			await t.hub.commands(conv.id);
+			t.files.save(id, definition("thinking: high"));
+			const saved = await detail(t.api, id);
+			strictEqual(saved.stale, true);
+			const opens = () => t.rpc.calls.filter(call => call.type === "open_session");
+			const prompts = () => t.rpc.calls.filter(call => call.type === "prompt").length;
+			// When main asks first, then the agent rotates and asks for its next session at once.
+			strictEqual(await t.hub.openAgentSession("main"), false);
+			strictEqual(opens().length, 1, "main is never opened by an open request");
+			await t.hub.rotateSession(conv.id, "manual");
+			strictEqual(await t.hub.openAgentSession(conv.id), true);
+			// Then exactly one new native open carries the edit, with no user message, and stale clears.
+			strictEqual(opens().length, 2);
+			strictEqual(opens()[1]?.thinkingLevel, "high");
+			strictEqual(prompts(), 0);
+			const applied = t.store.eventsAfter(conv.id, t.store.lastSeq(conv.id, "session.rotated")).filter(event => event.type === "agent.applied");
+			strictEqual(applied.length, 1);
+			strictEqual((applied[0]?.data as { sha?: unknown }).sha, saved.definitionSha);
+			deepStrictEqual([(await detail(t.api, id)).stale, (await detail(t.api, id)).appliedSha], [false, saved.definitionSha]);
+			// And a refused open after another rotation propagates without recording anything applied.
+			t.rpc.rejectOpen();
+			await t.hub.rotateSession(conv.id, "manual");
+			await rejects(t.hub.openAgentSession(conv.id), /fixture_open_failed/);
+			strictEqual(t.store.eventsAfter(conv.id, t.store.lastSeq(conv.id, "session.rotated")).some(event => event.type === "agent.applied"), false);
 		});
 	} },
 ];

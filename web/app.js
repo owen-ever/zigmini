@@ -49,7 +49,7 @@ import { AUDIT_LINES, auditView, cleanRequest, cleanResultLine, formatBytes, gcV
 import {
 	advanceUpload, applyAgentApplied, applyAgentUpdate, capabilities, clearField, cloneRequest, createDraftAutosave, DEFAULTS_PATH, DELETE_HINT, deletableFile, deleteEnabled, deleteRequest, discardDraftRequest, downloadable, downloadPath, draftLoadRequest,
 	draftFileList, draftRequest, draftRows, DRAFTS_PATH, editorRows, editorState, fileDeleteRequest, fileRestoreRequest, fileTrashLabel, fileTrashPath, fileTrashRows, modifiedLabel, nextUpload, queuedUploadRows, retryUpload, turnEndRefreshes, UPLOAD_MAX_BYTES, uploadRows, uploadsAfterCreate, uploadStateLine,
-	effectiveFields, EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileAreas, fileRows, filesPath, headerView, lastDailyLine, mainConversations, newDraftId, shownConversation, AGENTS_PATH,
+	EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileAreas, fileRows, filesPath, headerView, lastDailyLine, mainConversations, newDraftId, PREVIEW_DELAY_MS, previewRequest, previewState, shownConversation, AGENTS_PATH,
 	restoreOutcome, restoreRequest, roleGuideItems, saveErrorLine, saveOutcome, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, TRASH_PATH, trashRows,
 	unchangedSource, uploadedLine, validateEditor, widgetValue,
 } from "./agents.js";
@@ -57,6 +57,7 @@ import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manua
 import { canRestoreHeld, completeDetail, createAllowedValues, createSecurityBaseline, createSecurityInbox, repoAllowed, repoScopeBlock } from "./security-inbox.js";
 import { getLanguage, isUiLanguage, onLanguageChange, registerStrings, setLanguage, t, UI_LANGUAGES } from "./i18n.js";
 import mainStrings from "./i18n/main.js";
+import { autoStartWanted, installTour } from "./tour.js";
 
 installTooltips(document, window);
 registerStrings(mainStrings);
@@ -4676,34 +4677,53 @@ const agentEls = {
 	toggle: $("toggle-agents"), el: $("agents"), close: $("agents-close"), title: $("agents-title"), status: $("agents-status"), body: $("agents-body"),
 	nav: { list: $("agents-nav-list"), defaults: $("agents-nav-defaults"), trash: $("agents-nav-trash") },
 };
-// `uploads` holds every agent's upload queue by id (the files picked for its source/ folder, agent-ux todo 14) and `uploading`
-// the ids whose runner is active: a queue keeps going out when another editor opens and a second editor's queue starts at
-// once (review fix B1); `lastDaily` is the open agent's newest daily note date from its detail (todo 15); `fileTrash` its deleted
-// files, `fileConfirm` the path whose in-row delete confirmation is open and `fileTrashOpen` the disclosure state (todo 16);
-// `pendingUploads` are the files picked on the create screen, kept in the browser until the agent exists (todo 18).
-const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], uploads: new Map(), uploading: new Set(), lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false, pendingUploads: [] };
+// `preview` is the can/cannot box's state (todo 12: the gateway's evaluation of the editor's text, its request sequence and
+// whether an answer is pending); `uploads` holds every agent's upload queue by id (the files picked for its source/ folder,
+// agent-ux todo 14) and `uploading` the ids whose runner is active: a queue keeps going out when another editor opens and a
+// second editor's queue starts at once (review fix B1); `lastDaily` is the open agent's newest daily note date from its detail
+// (todo 15); `fileTrash` its deleted files, `fileConfirm` the path whose in-row delete confirmation is open and `fileTrashOpen`
+// the disclosure state (todo 16); `pendingUploads` are the files picked on the create screen, kept in the browser until the
+// agent exists (todo 18).
+const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], preview: { status: "loading", fields: null, seq: 0, pending: false }, uploads: new Map(), uploading: new Set(), lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false, pendingUploads: [] };
 // The create screen's autosave (todo 11): one PUT per quiet period with the latest editor state, one request on the wire at a time.
 const draftAutosave = createDraftAutosave(saveDraft);
+// The capability preview (todo 12): the gateway evaluates the editor's current text; the same controller keeps one request on the wire and sends the latest state after it.
+const capabilityPreview = createDraftAutosave(requestPreview, { delayMs: PREVIEW_DELAY_MS });
 
-/** Every editor change lands here: the state is replaced and, for a new agent, the draft autosave is touched (todo 11). */
+/** Every editor change lands here: the state is replaced, a new agent's draft autosave is touched (todo 11), and the box asks the gateway again (todo 12). */
 function commitEditor(next) {
 	agentView.editor = next;
 	if (next.kind === "new" && next.draftId) draftAutosave.touch(next);
-	refreshCapabilities(next);
+	if (next.kind === "defaults") return;
+	agentView.preview = { ...agentView.preview, pending: true };
+	document.getElementById("pe-capabilities")?.setAttribute("aria-busy", "true");
+	capabilityPreview.touch(next);
 }
 
 /**
- * The can/cannot box at the top of an agent's editor (agent-ux todo 12): two columns computed from the values the gateway
- * applies (web/agents.js effectiveFields: package defaults, defaults.md, then this definition's own values; capabilities),
- * each line with its detail as the tooltip. Drawn again on every change.
+ * The can/cannot box at the top of an agent's editor (agent-ux todo 12): two columns from the gateway's own evaluation of
+ * the editor's current text (POST /api/agents/preview; web/agents.js capabilities), each line with its detail as the
+ * tooltip. Until the first answer it says it is checking; text the gateway refuses shows a line instead of a guess; while
+ * a newer answer is pending the last valid one stays, marked busy.
  */
-function renderCapabilities(state) {
+function renderCapabilities() {
+	const preview = agentView.preview;
 	const box = document.createElement("div");
 	box.className = "pe-capabilities";
 	box.id = "pe-capabilities";
 	box.setAttribute("role", "group");
 	box.setAttribute("aria-label", t("agents.cap.title"));
-	const result = capabilities(effectiveFields(state));
+	box.setAttribute("aria-busy", String(preview.pending || preview.status === "loading"));
+	box.dataset.state = preview.status;
+	if (preview.status !== "ready") {
+		const line = document.createElement("p");
+		line.className = "pe-cap-line";
+		line.id = "pe-cap-line";
+		line.textContent = t(preview.status === "loading" ? "agents.cap.loading" : "agents.cap.unavailable");
+		box.append(line);
+		return box;
+	}
+	const result = capabilities(preview.fields);
 	for (const [kind, items] of [["can", result.can], ["cannot", result.cannot]]) {
 		const column = document.createElement("section");
 		column.className = `pe-cap ${kind}`;
@@ -4727,9 +4747,36 @@ function renderCapabilities(state) {
 	return box;
 }
 
-function refreshCapabilities(state) {
-	if (state.kind === "defaults") return;
-	document.getElementById("pe-capabilities")?.replaceWith(renderCapabilities(state));
+function refreshCapabilities() {
+	document.getElementById("pe-capabilities")?.replaceWith(renderCapabilities());
+}
+
+/**
+ * POST the editor's text for the box. While the request is on the wire the box keeps its last valid answer, marked busy
+ * (marked here too, since the controller sends a queued state right after an answer cleared the mark). The answer is
+ * applied only while it is the newest request of the open editor: a later request, a view change or a save answer moves
+ * the sequence on and the older answer is dropped.
+ */
+async function requestPreview(state) {
+	const load = agentView.load;
+	const seq = ++agentView.preview.seq;
+	agentView.preview = { ...agentView.preview, pending: true };
+	document.getElementById("pe-capabilities")?.setAttribute("aria-busy", "true");
+	let answer = null;
+	try {
+		answer = await agentApi(previewRequest(state));
+	} catch {
+		answer = null;
+	}
+	if (load !== agentView.load || seq !== agentView.preview.seq) return;
+	agentView.preview = { ...previewState(agentView.preview, answer), seq, pending: false };
+	refreshCapabilities();
+}
+
+/** The box's state for a newly opened editor: the gateway's fields when a detail or save answer already holds them, else checking until the first request answers. */
+function resetPreview(fields = null) {
+	const seq = agentView.preview.seq + 1;
+	agentView.preview = fields ? { status: "ready", fields, seq, pending: false } : { status: "loading", fields: null, seq, pending: true };
 }
 
 /**
@@ -4954,8 +5001,9 @@ function openAgents(view = "list", target = null) {
 
 function closeAgents() {
 	if (!agentView.open) return;
-	// A change made less than the quiet period ago is saved now; the request outlives the dialog.
+	// A change made less than the quiet period ago is saved now; the request outlives the dialog. A pending preview is dropped.
 	draftAutosave.flush();
+	void capabilityPreview.stop();
 	agentView.open = false;
 	agentView.load += 1;
 	agentView.editor = null;
@@ -4970,6 +5018,7 @@ function closeAgents() {
 
 async function showAgentView(view, target = null, draft = null) {
 	draftAutosave.flush();
+	void capabilityPreview.stop();
 	agentView.view = view;
 	for (const [name, button] of Object.entries(agentEls.nav)) button.setAttribute("aria-current", String(name === view));
 	const load = ++agentView.load;
@@ -4993,18 +5042,23 @@ async function showAgentView(view, target = null, draft = null) {
 			const defaults = await agentApi({ method: "GET", path: DEFAULTS_PATH });
 			if (load !== agentView.load) return;
 			// A reopened draft brings its text and id (todo 11); a fresh create screen makes a new id. defaults.md rides along as the
-			// shared layer under the agent's own values, so the can/cannot box reads the layers the gateway merges (todo 12 fix).
-			agentView.editor = { ...editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId(), defaultsSource: defaults.source }, "new"), draftFiles: Array.isArray(draft?.files) ? draft.files : [] };
+			// gateway parsed it (`fields`), the shared layer under the agent's own values that the can/cannot box and the rows read (todo 12 fix 2).
+			agentView.editor = { ...editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId(), defaultsFields: defaults.fields }, "new"), draftFiles: Array.isArray(draft?.files) ? draft.files : [] };
 			agentView.files = [];
 			agentView.pendingUploads = [];
 			agentView.lastDaily = null;
 			agentView.fileTrash = [];
 			agentView.fileConfirm = null;
+			// The box asks the gateway at once for the fresh or reopened text (todo 12).
+			resetPreview();
+			capabilityPreview.touch(agentView.editor);
+			capabilityPreview.flush();
 		} else {
-			const [detail, defaults] = await Promise.all([agentApi({ method: "GET", path: `${AGENTS_PATH}/${encodeURIComponent(target)}` }), agentApi({ method: "GET", path: DEFAULTS_PATH })]);
+			const detail = await agentApi({ method: "GET", path: `${AGENTS_PATH}/${encodeURIComponent(target)}` });
 			const [files, trash] = await Promise.all([agentApi({ method: "GET", path: filesPath(target) }).catch(() => []), agentApi({ method: "GET", path: fileTrashPath(target) }).catch(() => [])]);
 			if (load !== agentView.load) return;
-			agentView.editor = editorState({ ...detail, defaultsSource: defaults.source }, "agent");
+			// The detail carries the parsed shared layer (`defaultsFields`) beside the merged fields, which are the gateway's evaluation of this untouched text (todo 12).
+			agentView.editor = editorState(detail, "agent");
 			agentView.files = fileRows(files);
 			// The agent's own queue stays (a run started in an earlier visit goes on, failed rows keep their 다시 시도); only the rows
 			// done by now are dropped - their files are in the list.
@@ -5012,6 +5066,7 @@ async function showAgentView(view, target = null, draft = null) {
 			agentView.lastDaily = typeof detail.lastDaily === "string" ? detail.lastDaily : null;
 			agentView.fileTrash = fileTrashRows(trash);
 			agentView.fileConfirm = null;
+			resetPreview(detail.fields);
 		}
 	} catch (error) {
 		if (load === agentView.load) showAgentStatus(error.message, "error");
@@ -5849,7 +5904,7 @@ function renderAgentEditor() {
 			fields.append(files);
 		}
 	}
-	if (!isDefaults) fields.append(renderCapabilities(editor));
+	if (!isDefaults) fields.append(renderCapabilities());
 	const rows = editorRows(editor);
 	for (let index = 0; index < rows.length; index += 1) {
 		const row = rows[index];
@@ -6256,7 +6311,10 @@ async function saveAgentEditor() {
 			return;
 		}
 		const outcome = saveOutcome(editor, body);
-		agentView.editor = editorState({ ...body, defaultsSource: editor.defaultsSource ?? undefined }, "agent");
+		agentView.editor = editorState(body, "agent");
+		// The save answer's merged fields are the gateway's evaluation of the saved text; a preview still on the wire is superseded.
+		void capabilityPreview.stop();
+		resetPreview(body.fields);
 		showAgentStatus(t(!outcome.changed ? "agents.saved.unchanged" : outcome.stale ? "agents.saved" : "agents.saved.next"), "ok");
 		renderAgentEditor();
 	} catch (error) {
@@ -6325,5 +6383,13 @@ function rerenderLanguage() {
 }
 
 onLanguageChange(rerenderLanguage);
+
+// Plan agent-ux todo 23: the first-run tour starts once per browser (localStorage zgw.tour.done); the settings button replays it.
+const tour = installTour(document, window, localStorage);
+$("tour-replay").onclick = () => {
+	closeSettings();
+	tour.start();
+};
+if (autoStartWanted(localStorage)) tour.start();
 
 connect();

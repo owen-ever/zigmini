@@ -1,0 +1,38 @@
+# task 23 mutation pair test/mutation/tour-web.test.ts <-> test/unit/tour-web.guards.ts
+# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy mutation -- bun run test:mutation tour-web
+
+## run 1 (first run): 15/16 killed
+MUTATION_SEED seed=1061175381 sample=16 candidates=63 excluded=1
+MUTATION_RESULT seed=1061175381 killed=15/16 ms=1187
+survivor: web/tour.js#number-shift#1#const last = name.codePointAt(name.length - 1) ?? 0;  (?? 0 -> ?? 1)
+closed by: removing the dead fallback (codePointAt of an empty name is undefined, which already fails the Hangul range test), and the guard now pins subjectName("", "ko") === "가".
+
+## final tree, every candidate (ZGW_MUTATION_COUNT=100): 62/62 killed
+MUTATION_SEED seed=1239903461 sample=62 candidates=62 excluded=1
+MUTATION_RESULT seed=1239903461 killed=62/62 ms=3759
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t23/.omo/evidence/mutation/2026-11-05T064021.570Z-tour-web-seed1239903461.json
+
+## final tree, fresh random seed, default sample of 16: 16/16 killed
+MUTATION_SEED seed=801143638 sample=16 candidates=62 excluded=1
+MUTATION_RESULT seed=801143638 killed=16/16 ms=894
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t23/.omo/evidence/mutation/2026-11-05T064022.604Z-tour-web-seed801143638.json
+
+## equivalent mutants (listed in the pair's EQUIVALENT table)
+web/tour.js#relational-flip#0#const hangul = last >= 0xac00 && last <= 0xd7a3;  -> U+AC00 (가) is the only code point the flip moves out of the range and it has no final consonant, so it takes 가 either way.
+
+## fix (gate review T23-B1, T23-B2): regions extended to keyAction, cycleIndex, prepareHits, releaseHits, focusCycle, placeOf, show and the keydown/keyup/focusin listeners; guards run installTour on test/fixtures/tour-dom.ts
+# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy mutation -- bun run test:mutation tour-web
+2026-11-05T070819.897Z-tour-web-seed402717166.json: seed=402717166 candidates=147 sampled=147 killed=136/147 survivors=11  (first fix run, ZGW_MUTATION_COUNT=400: 11 survivors in the new listeners/placeOf/focusCycle, closed by guards that pin preventScroll, the keyup guard terms, the Spacebar check, a hidden row outside the cycle and the skip path, and by rewriting placeOf as one expression)
+2026-11-05T071032.601Z-tour-web-seed1004968936.json: seed=1004968936 candidates=143 sampled=143 killed=143/143 survivors=0  (final tree, every candidate, ZGW_MUTATION_COUNT=400)
+2026-11-05T071045.783Z-tour-web-seed943167798.json: seed=943167798 candidates=143 sampled=16 killed=16/16 survivors=0  (final tree, fresh random seed, default sample of 16)
+equivalent list unchanged (1 entry).
+
+## fix T23-B3 (mode switch releases the old mode's marks): regions extended to hitMode, switchMode and paint; guards add disabled->enabled, enabled->disabled, rows-arrive and rows-vanish recovery per mode switch
+# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy mutation -- bun run test:mutation tour-web
+MUTATION_SEED seed=823588747 sample=153 candidates=153 excluded=1
+MUTATION_RESULT seed=823588747 killed=153/153 ms=15971
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t23/.omo/evidence/mutation/2026-11-05T102721.236Z-tour-web-seed823588747.json  (final tree, every candidate, ZGW_MUTATION_COUNT=400)
+MUTATION_SEED seed=797784309 sample=16 candidates=153 excluded=1
+MUTATION_RESULT seed=797784309 killed=16/16 ms=1272
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t23/.omo/evidence/mutation/2026-11-05T102750.342Z-tour-web-seed797784309.json  (final tree, fresh random seed, default sample of 16)
+equivalent list unchanged (1 entry).

@@ -501,15 +501,16 @@ export function splitSource(source) {
 export function editorState(detail, kind = "agent") {
 	const registry = editorFields(detail?.registry);
 	const { split, own, rawByKey, unparsed, unknownRaw } = parseEntries(detail?.source ?? "", registry);
-	// defaults.md as the gateway answers it (todo 12 fix): the shared layer under an agent's own values; the defaults editor edits that layer itself.
-	const defaultsSource = kind !== "defaults" && typeof detail?.defaultsSource === "string" ? detail.defaultsSource : null;
-	const defaults = defaultsSource === null ? {} : parseEntries(defaultsSource, registry).own;
+	// defaults.md as the gateway parsed it (todo 12 fix 2): `fields` of the defaults answer, `defaultsFields` of a detail. It is the shared
+	// layer under an agent's own values; the defaults editor edits that layer itself, so it has none above its own values. The text is
+	// never parsed here: this reader covers the block style the editor writes, the gateway's parser also flow style and anchors.
+	const defaults = kind !== "defaults" && isObject(detail?.defaultsFields) ? structuredClone(detail.defaultsFields) : {};
 	// The layers under this definition's own values, and for an existing agent what the gateway merged for it (its own values included).
 	const inherited = inheritedFields(registry, defaults);
 	const merged = kind === "agent" && isObject(detail?.fields) ? detail.fields : {};
 	return {
 		kind, registry, id: kind === "agent" ? detail?.id ?? null : null, name: kind === "agent" ? detail?.name ?? null : null,
-		defaultsSource, defaults,
+		defaults,
 		// Only a new agent has a draft (todo 11): the id the web made, or the id of the draft being reopened.
 		draftId: kind === "new" && typeof detail?.draftId === "string" ? detail.draftId : null,
 		// What the gateway holds now (todo 13): the merged sha the save answer is compared with, and the text an untouched editor composes.
@@ -595,19 +596,31 @@ export function editorRows(state) {
 	return rows;
 }
 
+export const PREVIEW_PATH = "/api/agents/preview";
+/** The box asks the gateway this long after the last change: shorter than the draft's quiet period, so the box follows typing. */
+export const PREVIEW_DELAY_MS = 300;
+
 /**
- * The values the gateway applies to this definition (agent-ux todo 12, gate review B3), built from the same layers as
- * src/agent/definition.ts mergeAgentDefinition: the registry's package defaults, then defaults.md (the shared layer the
- * state parsed from `defaultsSource`), then this definition's own values. A registry row with merge "keys" merges an
- * object per key; anything else replaces the value. A cleared override so falls back to the shared or package value.
+ * The can/cannot box's request (agent-ux todo 12): the editor's composed text, raw YAML included, for the gateway to
+ * evaluate exactly as a save would read it (its own parser and merge with the current defaults.md); nothing is written.
+ * The browser computes no permission itself: its reader covers only the block style the editor writes.
  */
-export function effectiveFields(state) {
-	const fields = inheritedFields(state.registry, state.defaults);
-	applyLayer(fields, state.own, state.registry);
-	return fields;
+export function previewRequest(state) {
+	return { method: "POST", path: PREVIEW_PATH, headers: { "content-type": "application/json" }, body: JSON.stringify({ source: composeSource(state) }) };
 }
 
-/** What a definition inherits before its own values: the registry's package defaults with defaults.md over them. */
+/**
+ * The box's state after the gateway answered: a valid answer brings the merged fields a save of that text would apply;
+ * text the gateway refuses gives `unavailable` (the box shows a line, never a guess); a failed request or an unreadable
+ * answer keeps the last valid fields, if any.
+ */
+export function previewState(last, answer) {
+	if (isObject(answer) && answer.valid === true && isObject(answer.fields)) return { status: "ready", fields: answer.fields };
+	if (isObject(answer) && answer.valid === false) return { status: "unavailable", fields: null };
+	return last.status === "ready" ? { status: "ready", fields: last.fields } : { status: "unavailable", fields: null };
+}
+
+/** What a definition inherits before its own values: the registry's package defaults with defaults.md over them (what the rows show). */
 function inheritedFields(registry, defaults) {
 	const fields = packageDefaults(registry);
 	applyLayer(fields, defaults, registry);
@@ -630,10 +643,11 @@ function applyLayer(fields, input, registry, prefix = []) {
 }
 
 /**
- * What the agent can and cannot do with the merged values (agent-ux todo 12), as the extension enforces it: the file
- * tools confined to knowledge/ with writes only under outputs/, notes/ and MEMORY.md (host/omo-bridge/agent-control.ts
- * BASE_TOOLS and the write scope), its own history search, confirmation questions, web research only with tools.web, the
- * checked skills, and the end-of-reply notification with notify. Each item carries a tooltip with the detail.
+ * What the agent can and cannot do with the merged fields the gateway answered (agent-ux todo 12), as the extension
+ * enforces it: the file tools confined to knowledge/ with writes only under outputs/, notes/ and MEMORY.md
+ * (host/omo-bridge/agent-control.ts BASE_TOOLS and the write scope), its own history search, confirmation questions, web
+ * research only with tools.web, the checked skills, and the end-of-reply notification with notify. Each item carries a
+ * tooltip with the detail.
  */
 export function capabilities(merged) {
 	const item = (key, text, tip) => ({ key, text, tip });
@@ -804,7 +818,8 @@ function cryptoRandom() {
 }
 
 /**
- * The create screen's autosave (agent-ux todo 11): a trailing debounce that also owns the request on the wire.
+ * The latest-state request of the create screen's autosave (agent-ux todo 11) and of the capability preview (todo 12): a
+ * trailing debounce that also owns the request on the wire.
  * `touch(state)` keeps the latest state and (re)starts the timer through the injected scheduler; when the timer fires,
  * `save` is called once with that state. A save that returns a promise holds the wire until it settles: a state whose
  * quiet period ends meanwhile waits and goes out after the answer (never two requests at once, so an older answer cannot
