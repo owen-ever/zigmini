@@ -47,8 +47,8 @@ import { createAppDownload } from "./app-download.js";
 import { setupNotificationSettings } from "./notifications.js";
 import { AUDIT_LINES, auditView, cleanRequest, cleanResultLine, formatBytes, gcView, HOUSEKEEPING_AUDIT_PATH, HOUSEKEEPING_CLEAN_PATH, HOUSEKEEPING_PATH, selectAllState, selectAllTarget } from "./gc.js";
 import {
-	advanceUpload, applyAgentApplied, applyAgentUpdate, capabilities, clearField, cloneRequest, createDraftAutosave, DEFAULTS_PATH, DELETE_HINT, deleteEnabled, deleteRequest, discardDraftRequest, draftLoadRequest,
-	draftRequest, draftRows, DRAFTS_PATH, editorRows, editorState, nextUpload, retryUpload, UPLOAD_MAX_BYTES, uploadRows, uploadStateLine,
+	advanceUpload, applyAgentApplied, applyAgentUpdate, capabilities, clearField, cloneRequest, createDraftAutosave, DEFAULTS_PATH, DELETE_HINT, deletableFile, deleteEnabled, deleteRequest, discardDraftRequest, draftLoadRequest,
+	draftRequest, draftRows, DRAFTS_PATH, editorRows, editorState, fileDeleteRequest, fileRestoreRequest, fileTrashLabel, fileTrashPath, fileTrashRows, nextUpload, retryUpload, UPLOAD_MAX_BYTES, uploadRows, uploadStateLine,
 	effectiveFields, EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileAreas, fileRows, filesPath, headerView, lastDailyLine, mainConversations, newDraftId, shownConversation, AGENTS_PATH,
 	restoreOutcome, restoreRequest, roleGuideItems, saveErrorLine, saveOutcome, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, TRASH_PATH, trashRows,
 	unchangedSource, uploadedLine, validateEditor, widgetValue,
@@ -4675,8 +4675,9 @@ const agentEls = {
 	nav: { list: $("agents-nav-list"), defaults: $("agents-nav-defaults"), trash: $("agents-nav-trash") },
 };
 // `uploads` is the queue of the files picked for the open editor's source/ folder (agent-ux todo 14), `uploading` whether its runner
-// is active; `lastDaily` is the open agent's newest daily note date from its detail (todo 15).
-const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], uploads: [], uploading: false, lastDaily: null };
+// is active; `lastDaily` is the open agent's newest daily note date from its detail (todo 15); `fileTrash` its deleted files,
+// `fileConfirm` the path whose in-row delete confirmation is open and `fileTrashOpen` the disclosure state (todo 16).
+const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], uploads: [], uploading: false, lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false };
 // The create screen's autosave (todo 11): one PUT per quiet period with the latest editor state, one request on the wire at a time.
 const draftAutosave = createDraftAutosave(saveDraft);
 
@@ -4991,14 +4992,18 @@ async function showAgentView(view, target = null, draft = null) {
 			agentView.files = [];
 			agentView.uploads = [];
 			agentView.lastDaily = null;
+			agentView.fileTrash = [];
+			agentView.fileConfirm = null;
 		} else {
 			const [detail, defaults] = await Promise.all([agentApi({ method: "GET", path: `${AGENTS_PATH}/${encodeURIComponent(target)}` }), agentApi({ method: "GET", path: DEFAULTS_PATH })]);
-			const files = await agentApi({ method: "GET", path: filesPath(target) }).catch(() => []);
+			const [files, trash] = await Promise.all([agentApi({ method: "GET", path: filesPath(target) }).catch(() => []), agentApi({ method: "GET", path: fileTrashPath(target) }).catch(() => [])]);
 			if (load !== agentView.load) return;
 			agentView.editor = editorState({ ...detail, defaultsSource: defaults.source }, "agent");
 			agentView.files = fileRows(files);
 			agentView.uploads = [];
 			agentView.lastDaily = typeof detail.lastDaily === "string" ? detail.lastDaily : null;
+			agentView.fileTrash = fileTrashRows(trash);
+			agentView.fileConfirm = null;
 		}
 	} catch (error) {
 		if (load === agentView.load) showAgentStatus(error.message, "error");
@@ -5419,21 +5424,50 @@ function renderAgentFiles(id) {
 	const blocks = document.createElement("div");
 	blocks.className = "pe-areas";
 	blocks.id = "pe-files";
-	const source = renderFileArea("source", "knowledge/source/", areas.source);
+	const source = renderFileArea("source", "knowledge/source/", areas.source, id);
 	source.insertBefore(renderUploadZone({ id: "pe-source-upload", label: t("agents.sourceFile.label"), rows: agentView.uploads, onFiles: (files) => void uploadAgentSources(id, files), onRetry: (key) => retryAgentUpload(id, key) }), source.lastElementChild);
-	const notes = renderFileArea("notes", "notes/, MEMORY.md", areas.notes);
+	const notes = renderFileArea("notes", "notes/, MEMORY.md", areas.notes, id);
 	const daily = document.createElement("p");
 	daily.className = "pe-last-daily";
 	daily.id = "pe-last-daily";
 	daily.append(peSpan("", lastDailyLine(agentView.lastDaily)), infoTipButton(t("agents.lastDaily.tip")));
 	notes.append(daily);
-	blocks.append(source, renderFileArea("outputs", "knowledge/outputs/", areas.outputs), notes);
-	section.append(blocks);
+	blocks.append(source, renderFileArea("outputs", "knowledge/outputs/", areas.outputs, id), notes);
+	section.append(blocks, renderFileTrash(id, agentView.fileTrash));
 	return section;
 }
 
-/** One block of the file section: the area's name, its path as a code tag, the info tooltip with the detail, and its rows. */
-function renderFileArea(area, path, rows) {
+/** The file section drawn again in place after a file action (the rest of the form, and what is typed in it, stays). */
+function redrawAgentFiles(id) {
+	document.getElementById("pe-files")?.closest(".pe-section")?.replaceWith(renderAgentFiles(id));
+}
+
+/** The file list and the deleted files read again after an action (todo 16); a failure keeps the lists as they were. */
+async function refreshKnowledge(id) {
+	const [files, trash] = await Promise.all([agentApi({ method: "GET", path: filesPath(id) }), agentApi({ method: "GET", path: fileTrashPath(id) })]);
+	if (agentView.editor?.id !== id) return;
+	agentView.files = fileRows(files);
+	agentView.fileTrash = fileTrashRows(trash);
+}
+
+function trashIcon() {
+	const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+	svg.setAttribute("viewBox", "0 0 16 16");
+	svg.setAttribute("width", "13");
+	svg.setAttribute("height", "13");
+	svg.setAttribute("aria-hidden", "true");
+	const glyph = document.createElementNS("http://www.w3.org/2000/svg", "path");
+	glyph.setAttribute("fill", "currentColor");
+	glyph.setAttribute("d", "M6 1h4l1 1.5h3V5H2V2.5h3L6 1zM3 6h10l-1 9H4L3 6z");
+	svg.append(glyph);
+	return svg;
+}
+
+/**
+ * One block of the file section: the area's name, its path as a code tag, the info tooltip with the detail, and its rows. A
+ * source/ or outputs/ file carries a 삭제 button (todo 16); pressing it opens the confirmation under that row.
+ */
+function renderFileArea(area, path, rows, id) {
 	const block = document.createElement("div");
 	block.className = `pe-area pe-area-${area}`;
 	block.id = `pe-area-${area}`;
@@ -5459,10 +5493,112 @@ function renderFileArea(area, path, rows) {
 		const name = peSpan(`pe-file-name ${file.type}`, `${"\u00a0\u00a0".repeat(file.depth)}${file.type === "directory" ? `${file.name}/` : file.name}`);
 		name.title = file.path;
 		li.append(name, peSpan("pe-file-size", file.label));
+		if (deletableFile(file)) {
+			const remove = peButton(t("agents.file.delete"), () => {
+				agentView.fileConfirm = agentView.fileConfirm === file.path ? null : file.path;
+				redrawAgentFiles(id);
+				document.querySelector(`.pe-file-confirm [data-act="${agentView.fileConfirm === null ? "delete-file" : "keep-file"}"]`)?.focus();
+			}, null, "text-btn danger pe-file-delete", "delete-file-open");
+			remove.prepend(trashIcon());
+			remove.setAttribute("aria-label", t("agents.file.delete.label", { name: file.name }));
+			remove.setAttribute("aria-expanded", String(agentView.fileConfirm === file.path));
+			li.append(remove);
+		}
 		list.append(li);
+		if (agentView.fileConfirm === file.path) list.append(renderFileConfirm(id, file));
 	}
 	block.append(head, list);
 	return block;
+}
+
+/** The in-row confirmation under a file (the inbox-dismiss box the agent delete uses): what the archive means, then 삭제 or 취소. */
+function renderFileConfirm(id, file) {
+	const li = document.createElement("li");
+	li.className = "pe-file-confirm-row";
+	const box = document.createElement("div");
+	box.className = "inbox-dismiss mode-cancel pe-file-confirm";
+	box.dataset.path = file.path;
+	const text = document.createElement("p");
+	text.className = "inbox-dismiss-text";
+	text.textContent = t("agents.file.delete.confirm");
+	const buttons = document.createElement("div");
+	buttons.className = "pe-actions";
+	const confirm = peButton(t("agents.file.delete"), () => void deleteKnowledgeFile(id, file.path), null, "text-btn danger", "delete-file");
+	confirm.setAttribute("aria-label", t("agents.file.delete.label", { name: file.name }));
+	const keep = peButton(t("common.cancel"), () => {
+		agentView.fileConfirm = null;
+		redrawAgentFiles(id);
+		document.querySelector(`.pe-file[data-path="${CSS.escape(file.path)}"] .pe-file-delete`)?.focus();
+	}, null, "text-btn", "keep-file");
+	buttons.append(confirm, keep);
+	box.append(text, buttons);
+	li.append(box);
+	return li;
+}
+
+/** The 삭제한 파일 disclosure under the blocks: the archived files of this agent with 되살리기, and what happens after 30 days. */
+function renderFileTrash(id, rows) {
+	const details = document.createElement("details");
+	details.className = "pe-guide pe-file-trash";
+	details.id = "pe-file-trash";
+	details.open = agentView.fileTrashOpen;
+	details.addEventListener("toggle", () => { agentView.fileTrashOpen = details.open; });
+	const summary = document.createElement("summary");
+	summary.textContent = fileTrashLabel(rows.length);
+	const note = document.createElement("p");
+	note.className = "pe-note";
+	note.textContent = t("agents.files.trash.note");
+	const list = document.createElement("ul");
+	list.className = "pe-files pe-file-trash-list";
+	list.id = "pe-file-trash-list";
+	if (rows.length === 0) {
+		const empty = document.createElement("li");
+		empty.className = "pe-empty";
+		empty.textContent = t("agents.files.trash.empty");
+		list.append(empty);
+	}
+	for (const row of rows) {
+		const li = document.createElement("li");
+		li.className = "pe-file pe-file-trash-row";
+		li.dataset.entry = row.entry;
+		const name = peSpan("pe-file-name", row.path);
+		name.title = row.path;
+		const when = peSpan("pe-file-size", row.deletedAt ? `${row.label}${t("agents.deletedAt", { time: new Date(row.deletedAt).toLocaleString(uiLocale()) })}` : row.label);
+		const restore = peButton(t("agents.file.restore"), () => void restoreKnowledgeFile(id, row.entry), null, "text-btn", "restore-file");
+		restore.setAttribute("aria-label", t("agents.file.restore.label", { name: row.name }));
+		li.append(name, when, restore);
+		list.append(li);
+	}
+	details.append(summary, note, list);
+	return details;
+}
+
+/** POST files/delete (todo 2): the file moves to this agent's archive; both lists are read again and the line says how to get it back. */
+async function deleteKnowledgeFile(id, path) {
+	const name = path.slice(path.lastIndexOf("/") + 1);
+	for (const button of document.querySelectorAll(".pe-file-confirm .text-btn")) button.disabled = true;
+	try {
+		await agentApi(fileDeleteRequest(id, path));
+		agentView.fileConfirm = null;
+		await refreshKnowledge(id);
+		showAgentStatus(t("agents.file.deleted", { name }), "ok");
+	} catch (error) {
+		showAgentStatus(error.message, "error");
+	}
+	if (agentView.editor?.id === id) redrawAgentFiles(id);
+}
+
+/** POST files/trash/<entry>/restore (todo 2): the file returns to its folder (under a new name when the old one is taken again). */
+async function restoreKnowledgeFile(id, entry) {
+	for (const button of document.querySelectorAll(".pe-file-trash-row .text-btn")) button.disabled = true;
+	try {
+		const result = await agentApi(fileRestoreRequest(id, entry));
+		await refreshKnowledge(id);
+		showAgentStatus(t("agents.file.restored", { path: typeof result?.path === "string" ? result.path : entry }), "ok");
+	} catch (error) {
+		showAgentStatus(error.message, "error");
+	}
+	if (agentView.editor?.id === id) redrawAgentFiles(id);
 }
 
 /**

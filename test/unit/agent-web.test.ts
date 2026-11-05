@@ -795,6 +795,56 @@ test("agent-ux todo 15 (bug 285): the file section is split by area with its kno
 	for (const selector of [".pe-area {", ".pe-area-head {", ".pe-area-path {", ".pe-last-daily {"]) expect(css).toContain(selector);
 });
 
+test("agent-ux todo 16: only source/ and outputs/ files can be deleted (into the 30-day archive), the requests target the todo 2 routes, archived rows carry their path and time, and app.js draws the in-row confirmation and the 삭제한 파일 list", () => {
+	const row = (path: string, type: "file" | "directory" = "file", area?: string) => agents.fileRows([{ path, type, size: 1, area }])[0]!;
+	expect(agents.deletableFile(row("source/a.txt"))).toBe(true);
+	expect(agents.deletableFile(row("outputs/r.md"))).toBe(true);
+	expect(agents.deletableFile(row("source/sub/deep.txt"))).toBe(true);
+	expect(agents.deletableFile(row("MEMORY.md"))).toBe(false);
+	expect(agents.deletableFile(row("notes/daily/2026-11-05.md"))).toBe(false);
+	expect(agents.deletableFile(row("source/sub", "directory"))).toBe(false);
+	expect(agents.deletableFile(row("source/x.lock"))).toBe(false);
+	expect(agents.deletableFile(row("other/x.txt"))).toBe(false);
+	expect(agents.fileDeleteRequest("abcdef01", "source/a b.txt")).toEqual({ method: "POST", path: "/api/agents/abcdef01/files/delete", headers: { "content-type": "application/json" }, body: JSON.stringify({ path: "source/a b.txt" }) });
+	expect(agents.fileTrashPath("abcdef01")).toBe("/api/agents/abcdef01/files/trash");
+	expect(agents.fileRestoreRequest("abcdef01", "2026-11-05T01:02:03.000Z-c291cmNlL2EgYi50eHQ")).toEqual({ method: "POST", path: "/api/agents/abcdef01/files/trash/2026-11-05T01%3A02%3A03.000Z-c291cmNlL2EgYi50eHQ/restore" });
+	const trash = agents.fileTrashRows([{ entry: "e2", path: "outputs/r.md", size: 2048, deletedAt: "2026-11-05T01:02:03.000Z" }, { entry: "e1", path: "source/a.txt", size: 7, deletedAt: "2026-11-04T00:00:00.000Z" }, { entry: 5 }, null]);
+	expect(trash).toEqual([
+		{ entry: "e2", path: "outputs/r.md", name: "r.md", area: "outputs", size: 2048, label: "2.0KB", deletedAt: "2026-11-05T01:02:03.000Z" },
+		{ entry: "e1", path: "source/a.txt", name: "a.txt", area: "source", size: 7, label: "7B", deletedAt: "2026-11-04T00:00:00.000Z" },
+	]);
+	expect(agents.fileTrashRows(undefined)).toEqual([]);
+	expect(agents.fileTrashLabel(0)).toBe("삭제한 파일 (0)");
+	expect(agents.fileTrashLabel(2)).toBe("삭제한 파일 (2)");
+	expect(agents.errorLine({ error: "file_not_deletable" }, 400)).toBe("이 파일은 삭제할 수 없습니다");
+	expect(agents.errorLine({ error: "file_not_found" }, 404)).toBe("파일을 찾지 못했습니다");
+	for (const key of ["agents.file.delete", "agents.file.delete.label", "agents.file.delete.confirm", "agents.file.deleted", "agents.file.restore", "agents.file.restore.label", "agents.file.restored", "agents.files.trash", "agents.files.trash.note", "agents.files.trash.empty", "agents.error.file_not_deletable", "agents.error.file_not_found", "agents.error.invalid_path"]) {
+		for (const language of ["ko", "en"] as const) expect(typeof agentStrings[language][key], `${language}:${key}`).toBe("string");
+	}
+	expect(agentStrings.ko["agents.file.delete.confirm"]).toBe("삭제한 파일은 30일 동안 '삭제한 파일'에서 되살릴 수 있습니다. 그 뒤에는 설정의 '정리'에서 휴지통으로 옮길 수 있습니다.");
+	expect(agentStrings.en["agents.file.delete.confirm"]).toBe("A deleted file can be restored from Deleted files for 30 days. After that, Settings › Cleanup can move it to the Trash.");
+	expect(agentStrings.ko["agents.files.trash"]).toBe("삭제한 파일 ({count})");
+	// app.js: a 삭제 text-btn danger on deletable rows only, the in-row confirmation (the inbox-dismiss box), the archive disclosure with 되살리기, both lists read again after each action, and no replace control anywhere.
+	const app = read("web/app.js");
+	const area = appFunction(app, "renderFileArea");
+	expect(area).toContain("if (deletableFile(file))");
+	expect(area).toContain('"text-btn danger pe-file-delete"');
+	expect(area).toContain("agentView.fileConfirm === file.path");
+	expect(appFunction(app, "renderFileConfirm")).toContain('box.className = "inbox-dismiss mode-cancel pe-file-confirm";');
+	expect(appFunction(app, "renderFileConfirm")).toContain('t("agents.file.delete.confirm")');
+	expect(appFunction(app, "deleteKnowledgeFile")).toContain("await agentApi(fileDeleteRequest(id, path));");
+	expect(appFunction(app, "deleteKnowledgeFile")).toContain("await refreshKnowledge(id);");
+	expect(appFunction(app, "restoreKnowledgeFile")).toContain("await agentApi(fileRestoreRequest(id, entry));");
+	expect(appFunction(app, "renderFileTrash")).toContain('details.className = "pe-guide pe-file-trash";');
+	expect(appFunction(app, "renderFileTrash")).toContain("fileTrashLabel(rows.length)");
+	expect(appFunction(app, "renderFileTrash")).toContain('"restore-file"');
+	expect(appFunction(app, "showAgentView")).toContain("agentApi({ method: \"GET\", path: fileTrashPath(target) }).catch(() => [])");
+	expect(appFunction(app, "renderAgentFiles")).toContain("renderFileTrash(id, agentView.fileTrash)");
+	expect(app).not.toMatch(/agents\.file\.replace|pe-file-replace/);
+	const css = read("web/style.css");
+	for (const selector of [".pe-file-delete {", ".pe-file-confirm {", ".pe-file-trash {", ".pe-file-trash-row {"]) expect(css).toContain(selector);
+});
+
 test("the gateway's command list for an agent conversation drops skills outside the allowlist and keeps the rest", () => {
 	const hub = read("src/hub.ts");
 	expect(hub).toContain("const visible = conv.agentId ? allowedAgentCommands(commands, this.agentSkills(conv.agentId)) : commands;");

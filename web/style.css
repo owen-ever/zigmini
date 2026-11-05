@@ -782,10 +782,25 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pe-area-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13px; font-weight: 600; }
 .pe-area-path { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 400; color: var(--muted); border: 1px solid #4e5058; border-radius: 4px; padding: 0 5px; }
 .pe-last-daily { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+/* agent-ux todo 16: the compact 삭제 .text-btn.danger (trash glyph + word) at the right of a source/ or outputs/ row, the in-row
+   confirmation (the inbox-dismiss box of the agent delete) under that row, and the 삭제한 파일 disclosure (the .pe-guide
+   box) whose rows add 되살리기. */
+.pe-file-delete { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; font-size: 12px; }
+.pe-file-confirm-row { list-style: none; padding: 2px 0 4px 8px; }
+.pe-file-confirm { display: flex; flex-direction: column; gap: 8px; }
+.pe-file-confirm .pe-actions .text-btn { padding: 4px 12px; }
+.pe-file-trash { margin-top: 4px; }
+.pe-file-trash summary { font-size: 13px; }
+.pe-file-trash .pe-note { margin: 2px 0 6px; }
+.pe-file-trash-list { margin-bottom: 6px; }
+.pe-file-trash-row { gap: 8px; }
+.pe-file-trash-row .text-btn { flex: none; padding: 2px 8px; font-size: 12px; }
 @media (max-width: 640px) {
 	.pe-upload-hint { display: none; }
 	.pe-upload-pick { flex: 1 1 100%; min-height: 44px; }
 	.pe-upload-retry { min-height: 44px; }
+	.pe-file { flex-wrap: wrap; }
+	.pe-file-delete, .pe-file-trash-row .text-btn { min-height: 44px; }
 }
 
 /* Bug 90: the page-drawn tooltip (web/tooltip.js). */

@@ -490,6 +490,26 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.lastDailyLine(""), "마지막 일일 기록: 아직 없음");
 		strictEqual(m.lastDailyLine("2026-01-02"), "마지막 일일 기록: 2026-01-02");
 	} },
+	{ name: "memory-and-notes-rows-get-no-delete-button-while-source-and-outputs-files-do", run: ({ agents: m }) => {
+		// agent-ux todo 16: delete is offered only for regular files under source/ and outputs/ (what the gateway accepts); MEMORY.md, notes/, folders and .lock files never.
+		const row = (path: string, type: "file" | "directory" = "file", area?: string) => m.fileRows([{ path, type, size: 1, area }])[0]!;
+		strictEqual(m.deletableFile(row("MEMORY.md")), false);
+		strictEqual(m.deletableFile(row("MEMORY.md", "file", "memory")), false);
+		strictEqual(m.deletableFile(row("notes/daily/2026-11-05.md")), false);
+		strictEqual(m.deletableFile(row("notes/x.md", "file", "notes")), false);
+		strictEqual(m.deletableFile(row("source/a.txt")), true);
+		strictEqual(m.deletableFile(row("outputs/r.md")), true);
+		strictEqual(m.deletableFile(row("outputs/r.md", "directory")), false);
+		strictEqual(m.deletableFile(row("source/.lock")), false);
+		strictEqual(m.deletableFile(row("source/a.lock")), false);
+		strictEqual(m.deletableFile(row("source", "directory")), false);
+		strictEqual(m.deletableFile(row("other/a.txt")), false);
+		strictEqual(m.deletableFile(row("sourcex/a.txt")), false);
+		deepStrictEqual(m.fileDeleteRequest("abcdef01", "source/a.txt"), { method: "POST", path: "/api/agents/abcdef01/files/delete", headers: { "content-type": "application/json" }, body: '{"path":"source/a.txt"}' });
+		deepStrictEqual(m.fileRestoreRequest("abcdef01", "a/b"), { method: "POST", path: "/api/agents/abcdef01/files/trash/a%2Fb/restore" });
+		deepStrictEqual(m.fileTrashRows([{ entry: "e", path: "source/a.txt", size: 1, deletedAt: "2026-11-05T00:00:00.000Z" }, { path: "x" }]).map((row) => [row.entry, row.name, row.area]), [["e", "a.txt", "source"]]);
+		strictEqual(m.fileTrashLabel(3), "삭제한 파일 (3)");
+	} },
 	{ name: "composed-source-keeps-untouched-entries-verbatim-and-re-emits-touched-or-dropped-ones", run: ({ agents: m }) => {
 		const state = m.editorState(DETAIL, "agent");
 		strictEqual(m.composeSource(state), SOURCE);
@@ -683,6 +703,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/agents.js", anchor: "export function fileRows" },
 	{ file: "web/agents.js", anchor: "export function fileAreas" },
 	{ file: "web/agents.js", anchor: "export function uploadedLine" },
+	{ file: "web/agents.js", anchor: "export function deletableFile" },
+	{ file: "web/agents.js", anchor: "export function fileTrashRows" },
 	{ file: "web/agents.js", anchor: "export function uploadRows" },
 	{ file: "web/agents.js", anchor: "export function nextUpload" },
 	{ file: "web/agents.js", anchor: "export function advanceUpload" },

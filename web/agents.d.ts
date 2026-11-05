@@ -176,6 +176,8 @@ export interface TrashRow { readonly entry: string; readonly id: string | null; 
 export type KnowledgeArea = "source" | "outputs" | "notes" | "memory" | "other";
 export interface FileRow { readonly path: string; readonly type: "file" | "directory"; readonly size: number; readonly depth: number; readonly name: string; readonly label: string; readonly source: boolean; readonly area: KnowledgeArea }
 export interface FileAreas { readonly source: FileRow[]; readonly outputs: FileRow[]; readonly notes: FileRow[] }
+/** A deleted knowledge file as the gateway archives it (agent-ux todo 16). */
+export interface FileTrashRow { readonly entry: string; readonly path: string; readonly name: string; readonly area: KnowledgeArea; readonly size: number; readonly label: string; readonly deletedAt: string | null }
 /** One accepted upload as the status line reports it: the picked name, the name the gateway saved, and its size. */
 export interface SavedUpload { readonly name: string; readonly savedName: string; readonly size: number }
 /** One queued upload (agent-ux todo 14): the picked file, its state, progress 0..1, the refusal code and sentence, and the name the gateway saved it under. */
@@ -302,5 +304,11 @@ export function speakerView(conv: ConversationRow | null | undefined, agents: re
 export function trashRows(entries: unknown): TrashRow[];
 export function fileRows(entries: unknown): FileRow[];
 export function fileAreas(rows: readonly FileRow[]): FileAreas;
+export function deletableFile(row: FileRow): boolean;
+export function fileDeleteRequest(id: string, path: string): ApiRequest;
+export function fileTrashPath(id: string): string;
+export function fileRestoreRequest(id: string, entry: string): ApiRequest;
+export function fileTrashRows(entries: unknown): FileTrashRow[];
+export function fileTrashLabel(count: number): string;
 export function uploadedLine(saved: readonly SavedUpload[]): string;
 export function lastDailyLine(lastDaily: string | null | undefined): string;

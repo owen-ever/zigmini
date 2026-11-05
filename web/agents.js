@@ -1036,6 +1036,9 @@ const ERROR_LINES = Object.freeze({
 	file_exists: "agents.error.file_exists",
 	exists: "agents.error.exists",
 	invalid_trash_entry: "agents.error.invalid_trash_entry",
+	file_not_deletable: "agents.error.file_not_deletable",
+	file_not_found: "agents.error.file_not_found",
+	invalid_path: "agents.error.invalid_path",
 	forbidden: "agents.error.forbidden",
 	method_not_allowed: "agents.error.method_not_allowed",
 });
@@ -1191,6 +1194,36 @@ export function uploadedLine(saved) {
 	const line = saved.length === 1 ? t("agents.uploaded.one", { name: saved[0].name }) : t("agents.uploaded.many", { count: saved.length });
 	const renamed = saved.filter((file) => file.savedName !== file.name).map((file) => t("agents.uploaded.renamed", { saved: file.savedName }));
 	return [line, ...renamed].join(" ");
+}
+
+/** Only a regular file under source/ or outputs/ can be deleted (what the gateway accepts, agent-ux todo 16); MEMORY.md, notes/, folders and lock files never. */
+export function deletableFile(row) {
+	return row.type === "file" && (row.area === "source" || row.area === "outputs") && row.path !== row.area && !row.name.endsWith(".lock");
+}
+
+export function fileDeleteRequest(id, path) {
+	return { method: "POST", path: `${filesPath(id)}/delete`, headers: { "content-type": "application/json" }, body: JSON.stringify({ path }) };
+}
+
+export function fileTrashPath(id) {
+	return `${filesPath(id)}/trash`;
+}
+
+export function fileRestoreRequest(id, entry) {
+	return { method: "POST", path: `${fileTrashPath(id)}/${encodeURIComponent(entry)}/restore` };
+}
+
+/** The deleted files of an agent as the gateway lists them (newest first): the archive entry, the original path, its size and when it was deleted. */
+export function fileTrashRows(entries) {
+	if (!Array.isArray(entries)) return [];
+	return entries.filter((e) => isObject(e) && typeof e.entry === "string" && typeof e.path === "string").map((e) => ({
+		entry: e.entry, path: e.path, name: e.path.slice(e.path.lastIndexOf("/") + 1), area: knowledgeArea(e.path, undefined),
+		size: typeof e.size === "number" ? e.size : 0, label: formatBytes(typeof e.size === "number" ? e.size : null), deletedAt: typeof e.deletedAt === "string" ? e.deletedAt : null,
+	}));
+}
+
+export function fileTrashLabel(count) {
+	return t("agents.files.trash", { count });
 }
 
 /** The 기록 block's last daily note line: the date of the newest notes/daily file the gateway found, or that there is none yet. */

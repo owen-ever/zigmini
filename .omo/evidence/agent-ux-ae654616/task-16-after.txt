@@ -1,0 +1,13 @@
+# agent-ux-ae654616 todo 16 - tests after the change
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/agent-web.test.ts test/unit/web-i18n-c.test.ts
+
+test/unit/web-i18n-c.test.ts:
+test/unit/agent-web.test.ts:
+(pass) agent-ux todo 16: only source/ and outputs/ files can be deleted (into the 30-day archive), the requests target the todo 2 routes, archived rows carry their path and time, and app.js draws the in-row confirmation and the 삭제한 파일 list [2.13ms]
+(pass) agent web guard: memory-and-notes-rows-get-no-delete-button-while-source-and-outputs-files-do [0.08ms]
+ 73 pass
+ 0 fail
+Ran 73 tests across 2 files. [80.00ms]
+
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bunx tsc --noEmit -p .
+# no output (clean)
