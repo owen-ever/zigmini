@@ -9,6 +9,7 @@ import * as agents from "../../web/agents.js";
 import { AGENT_FIELDS as GATEWAY_FIELDS, registryMetadata, type AgentField } from "../../src/agent/fields.ts";
 import { mergeAgentDefinition, parseAgentDefinition, AgentDefinitionError } from "../../src/agent/definition.ts";
 import { allowedAgentCommands } from "../../src/hub.ts";
+import { MEDIA_MAX_BYTES } from "../../src/media.ts";
 import * as profile from "../../web/profile.js";
 import { GUARDS } from "./agent-web.guards.ts";
 import { agentRow, FakeEl, systemRow } from "./profile-web.guards.ts";
@@ -679,6 +680,67 @@ test("knowledge file rows sort by path, label folders and sizes, and mark the so
 	expect(agents.fileRows(undefined)).toEqual([]);
 });
 
+test("agent-ux todo 14: the upload queue flags files over the gateway limit before any request, sends the rest one by one, and moves each row from waiting through uploading to done or failed with a retry", () => {
+	// The web checks MEDIA_MAX_BYTES itself (src/media.ts); the two constants must stay equal.
+	expect(agents.UPLOAD_MAX_BYTES).toBe(MEDIA_MAX_BYTES);
+	const files = [{ name: "a.pdf", size: 1200 }, { name: "big.zip", size: MEDIA_MAX_BYTES + 1 }, { name: "b.md", size: MEDIA_MAX_BYTES }, { name: "", size: 3 }];
+	const rows = agents.uploadRows(files);
+	expect(rows.map((row) => [row.name, row.size, row.status, row.progress])).toEqual([["a.pdf", 1200, "waiting", 0], ["big.zip", MEDIA_MAX_BYTES + 1, "failed", 0], ["b.md", MEDIA_MAX_BYTES, "waiting", 0], ["", 3, "failed", 0]]);
+	expect(rows[1]!.error).toBe("too_large");
+	expect(rows[1]!.errorLine).toBe("파일이 너무 큽니다 (최대 10MB)");
+	expect(rows[3]!.error).toBe("invalid_filename");
+	expect(new Set(rows.map((row) => row.key)).size).toBe(4);
+	expect(rows.every((row) => row.file === files[rows.indexOf(row)])).toBe(true);
+	// Only waiting rows are sent, in order; a failed row is never the next one.
+	expect(agents.nextUpload(rows)?.name).toBe("a.pdf");
+	const uploading = agents.advanceUpload(rows, rows[0]!.key, { status: "uploading", progress: 0.4 });
+	expect(uploading[0]).toMatchObject({ status: "uploading", progress: 0.4, name: "a.pdf" });
+	expect(rows[0]!.status).toBe("waiting");
+	expect(agents.nextUpload(uploading)?.name).toBe("b.md");
+	const done = agents.advanceUpload(uploading, rows[0]!.key, { status: "done", progress: 1, savedName: "a (2).pdf" });
+	expect(done[0]).toMatchObject({ status: "done", progress: 1, savedName: "a (2).pdf", error: null });
+	const failed = agents.advanceUpload(done, rows[2]!.key, { status: "failed", error: "network", errorLine: "x" });
+	expect(failed[2]).toMatchObject({ status: "failed", progress: 0, error: "network", errorLine: "x" });
+	expect(agents.nextUpload(failed)).toBeNull();
+	// Retry puts a failed row (a refused upload, not an oversized file) back in the queue with a fresh progress.
+	const retried = agents.retryUpload(failed, rows[2]!.key);
+	expect(retried[2]).toMatchObject({ status: "waiting", progress: 0, error: null, errorLine: null });
+	expect(agents.retryUpload(failed, rows[1]!.key)[1]!.status).toBe("failed");
+	expect(agents.nextUpload(retried)?.name).toBe("b.md");
+	expect(agents.advanceUpload(failed, "missing", { status: "done" })).toEqual(failed);
+	expect(agents.uploadSummary(failed)).toEqual({ total: 4, done: 1, failed: 3, waiting: 0, uploading: 0, active: false });
+	expect(agents.uploadSummary(uploading).active).toBe(true);
+	expect(agents.uploadRows(null)).toEqual([]);
+	expect(agents.uploadStateLine(rows[0]!)).toBe("대기");
+	expect(agents.uploadStateLine(uploading[0]!)).toBe("올리는 중 40%");
+	expect(agents.uploadStateLine(done[0]!)).toBe("완료");
+	expect(agents.uploadStateLine(rows[1]!)).toBe("실패: 파일이 너무 큽니다 (최대 10MB)");
+	// app.js: the zone is the styled button plus a hidden multiple file input, drag states, one XMLHttpRequest per file with upload progress, and the files section uses it.
+	const app = read("web/app.js");
+	const zone = appFunction(app, "renderUploadZone");
+	expect(zone).toContain('input.type = "file";');
+	expect(zone).toContain("input.multiple = ");
+	expect(zone).toContain("input.hidden = true;");
+	expect(zone).toContain('"dragenter"');
+	expect(zone).toContain('"dragleave"');
+	expect(zone).toContain('"drop"');
+	expect(zone).toContain('classList.toggle("dragging"');
+	expect(appFunction(app, "uploadWithProgress")).toContain("new XMLHttpRequest()");
+	expect(appFunction(app, "uploadWithProgress")).toContain("xhr.upload.onprogress");
+	expect(appFunction(app, "uploadAgentSources")).toContain("uploadRows(files)");
+	const runner = appFunction(app, "runAgentUploads");
+	expect(runner).toContain("for (let row = nextUpload(agentView.uploads); row && agentView.editor?.id === id; row = nextUpload(agentView.uploads))");
+	expect(runner).toContain("await uploadWithProgress(sourceUploadPath(id), row.file,");
+	expect(runner).toContain("if (agentView.uploading) return;");
+	expect(appFunction(app, "renderAgentFiles")).toContain("renderUploadZone({");
+	expect(appFunction(app, "renderAgentFiles")).not.toContain('input.type = "file"');
+	const css = read("web/style.css");
+	const block = css.slice(css.indexOf("/* agent-ux todo 14"), css.indexOf("/* Bug 90: the page-drawn tooltip"));
+	for (const selector of [".pe-upload-zone {", ".pe-upload-zone.dragging", ".pe-upload-rows {", ".pe-upload-bar {", ".pe-upload-fill {", ".pe-upload-state.failed", ".pe-upload-state.done"]) expect(block).toContain(selector);
+	expect(block).toContain("@media (max-width: 640px) {\n\t.pe-upload-hint { display: none; }");
+	expect(css.indexOf("/* agent-ux todo 14")).toBeLessThan(css.indexOf("/* Bug 90: the page-drawn tooltip"));
+});
+
 test("the gateway's command list for an agent conversation drops skills outside the allowlist and keeps the rest", () => {
 	const hub = read("src/hub.ts");
 	expect(hub).toContain("const visible = conv.agentId ? allowedAgentCommands(commands, this.agentSkills(conv.agentId)) : commands;");
@@ -727,7 +789,8 @@ test("app.js draws the screens from web/agents.js: sidebar group, header badge r
 	expect(app).toContain("if (conv !== state.current) return;\n\t\t\tslash.omo = list;");
 	expect(app).toContain("if (result.removedConv && result.removedConv === state.current) selectConversation(\"main\");");
 	expect(app).toContain("else if (result.restoredConv) selectConversation(result.restoredConv);");
-	expect(app).toContain('agentApi({ method: "POST", path: sourceUploadPath(id), body: form })');
+	// agent-ux todo 14: uploads go through XMLHttpRequest (progress), one file at a time, through the same source/ path.
+	expect(app).toContain("uploadWithProgress(sourceUploadPath(id), row.file,");
 	expect(app).toContain("void loadAgents();\n\t\t\tselectConversation(");
 	expect(app).toContain('editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId(), defaultsSource: defaults.source }, "new")');
 	expect(app).toContain("const result = widgetValue(row, raw);");

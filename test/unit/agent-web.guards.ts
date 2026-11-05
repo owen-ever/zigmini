@@ -449,6 +449,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.saveErrorLine({ code: "zzz", status: 400, message: "fallback" }, fields), "fallback");
 		strictEqual(m.saveErrorLine(new Error("boom"), fields), "boom");
 	} },
+	{ name: "files-over-the-upload-limit-are-failed-before-any-request-and-never-become-the-next-upload", run: ({ agents: m }) => {
+		// agent-ux todo 14: the web checks the gateway's MEDIA_MAX_BYTES first; such a row fails at once and nextUpload skips it.
+		const limit = m.UPLOAD_MAX_BYTES;
+		strictEqual(limit, 10 * 1024 * 1024);
+		const rows = m.uploadRows([{ name: "big.zip", size: limit + 1 }, { name: "edge.md", size: limit }, { name: "small.md", size: 1 }, { name: "zero.md", size: 0 }]);
+		deepStrictEqual(rows.map((row) => [row.status, row.error]), [["failed", "too_large"], ["waiting", null], ["waiting", null], ["failed", "missing_file"]]);
+		strictEqual(m.nextUpload(rows)?.name, "edge.md");
+		const sent = m.advanceUpload(m.advanceUpload(rows, rows[1]!.key, { status: "done", progress: 1 }), rows[2]!.key, { status: "done", progress: 1 });
+		strictEqual(m.nextUpload(sent), null);
+		strictEqual(m.retryUpload(sent, rows[0]!.key)[0]!.status, "failed");
+		strictEqual(m.retryUpload(sent, rows[3]!.key)[3]!.status, "failed");
+		const refused = m.advanceUpload(rows, rows[1]!.key, { status: "failed", error: "too_large", errorLine: "x" });
+		strictEqual(m.retryUpload(refused, rows[1]!.key)[1]!.status, "waiting");
+		deepStrictEqual(m.uploadSummary(rows), { total: 4, done: 0, failed: 2, waiting: 2, uploading: 0, active: true });
+		deepStrictEqual(m.uploadSummary(sent), { total: 4, done: 2, failed: 2, waiting: 0, uploading: 0, active: false });
+		const uploading = m.advanceUpload(rows, rows[1]!.key, { status: "uploading", progress: 0.5 });
+		strictEqual(m.uploadSummary(uploading).active, true);
+		strictEqual(m.nextUpload(uploading)?.name, "small.md");
+		strictEqual(m.uploadStateLine(uploading[1]!), "올리는 중 50%");
+		strictEqual(m.uploadStateLine(rows[0]!), "실패: 파일이 너무 큽니다 (최대 10MB)");
+	} },
 	{ name: "composed-source-keeps-untouched-entries-verbatim-and-re-emits-touched-or-dropped-ones", run: ({ agents: m }) => {
 		const state = m.editorState(DETAIL, "agent");
 		strictEqual(m.composeSource(state), SOURCE);
@@ -639,6 +660,11 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/agents.js", anchor: "export function shownConversation" },
 	{ file: "web/agents.js", anchor: "export function emitScalar" },
 	{ file: "web/agents.js", anchor: "export function trashRows" },
+	{ file: "web/agents.js", anchor: "export function uploadRows" },
+	{ file: "web/agents.js", anchor: "export function nextUpload" },
+	{ file: "web/agents.js", anchor: "export function advanceUpload" },
+	{ file: "web/agents.js", anchor: "export function retryUpload" },
+	{ file: "web/agents.js", anchor: "export function uploadSummary" },
 	{ file: "web/agents.js", anchor: "export function errorLine" },
 	{ file: "web/agents.js", anchor: "function parsePlain(raw)" },
 	{ file: "web/agents.js", anchor: "function stripComment(line)" },

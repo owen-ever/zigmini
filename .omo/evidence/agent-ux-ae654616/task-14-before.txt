@@ -1,0 +1,52 @@
+# agent-ux-ae654616 todo 14 - failing tests before the change (unchanged web/agents.js and web/app.js)
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/agent-web.test.ts
+
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-web.test.ts:
+680 | 	expect(agents.fileRows(undefined)).toEqual([]);
+681 | });
+682 | 
+683 | test("agent-ux todo 14: the upload queue flags files over the gateway limit before any request, sends the rest one by one, and moves each row from waiting through uploading to done or failed with a retry", () => {
+684 | 	// The web checks MEDIA_MAX_BYTES itself (src/media.ts); the two constants must stay equal.
+685 | 	expect(agents.UPLOAD_MAX_BYTES).toBe(MEDIA_MAX_BYTES);
+                                       ^
+error: expect(received).toBe(expected)
+
+Expected: 10485760
+Received: undefined
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-web.test.ts:685:34)
+(fail) agent-ux todo 14: the upload queue flags files over the gateway limit before any request, sends the rest one by one, and moves each row from waiting through uploading to done or failed with a retry [0.33ms]
+450 | 		strictEqual(m.saveErrorLine(new Error("boom"), fields), "boom");
+451 | 	} },
+452 | 	{ name: "files-over-the-upload-limit-are-failed-before-any-request-and-never-become-the-next-upload", run: ({ agents: m }) => {
+453 | 		// agent-ux todo 14: the web checks the gateway's MEDIA_MAX_BYTES first; such a row fails at once and nextUpload skips it.
+454 | 		const limit = m.UPLOAD_MAX_BYTES;
+455 | 		strictEqual(limit, 10 * 1024 * 1024);
+        ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ undefined
+- 10485760
+
+ generatedMessage: true,
+     actual: undefined,
+   expected: 10485760,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-web.guards.ts:455:3)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-web.test.ts:1101:92
+(fail) agent web guard: files-over-the-upload-limit-are-failed-before-any-request-and-never-become-the-next-upload [3.17ms]
+
+2 tests failed:
+(fail) agent-ux todo 14: the upload queue flags files over the gateway limit before any request, sends the rest one by one, and moves each row from waiting through uploading to done or failed with a retry [0.33ms]
+(fail) agent web guard: files-over-the-upload-limit-are-failed-before-any-request-and-never-become-the-next-upload [3.17ms]
+
+ 53 pass
+ 2 fail
+ 577 expect() calls
+Ran 55 tests across 1 file. [208.00ms]

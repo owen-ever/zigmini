@@ -915,6 +915,71 @@ export function restoreOutcome(status, body) {
 	return { kind: "error", message: errorLine(body, status) };
 }
 
+/** The gateway's upload limit (src/media.ts MEDIA_MAX_BYTES); the web refuses a larger file before any request (agent-ux todo 14). */
+export const UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
+
+let uploadKeys = 0;
+
+/**
+ * The upload queue of the files the user picked or dropped (agent-ux todo 14): one row per file with its progress and
+ * state. A file the gateway would refuse (over the limit, empty, or without a name) fails here at once and is never sent.
+ */
+export function uploadRows(files) {
+	if (!files || typeof files.length !== "number") return [];
+	return Array.from(files, (file) => {
+		const name = typeof file?.name === "string" ? file.name : "";
+		const size = typeof file?.size === "number" && Number.isFinite(file.size) ? file.size : 0;
+		const error = size > UPLOAD_MAX_BYTES ? "too_large" : size <= 0 ? "missing_file" : !name || name.startsWith(".") || /[/\\\0]/.test(name) ? "invalid_filename" : null;
+		uploadKeys += 1;
+		return { key: `u${uploadKeys}`, file, name, size, status: error ? "failed" : "waiting", progress: 0, error, errorLine: error ? uploadErrorLine(error) : null, savedName: null };
+	});
+}
+
+/** The sentence for a refused upload: the gateway's code, or the web's own size check with the limit. */
+export function uploadErrorLine(code) {
+	if (code === "too_large") return t("agents.upload.tooLarge", { max: formatBytes(UPLOAD_MAX_BYTES) });
+	const key = `agents.error.${code}`;
+	const line = t(key);
+	return line === key ? t("agents.error.rejected") : line;
+}
+
+/** The first row still waiting (uploads go one by one, in order); null when nothing waits. */
+export function nextUpload(rows) {
+	return rows.find((row) => row.status === "waiting") ?? null;
+}
+
+/** The rows with one row changed: a new state, its progress (0..1) and, when done, the name the gateway saved it under. */
+export function advanceUpload(rows, key, patch) {
+	return rows.map((row) => {
+		if (row.key !== key) return row;
+		const status = patch.status ?? row.status;
+		const progress = status === "done" ? 1 : status === "failed" || status === "waiting" ? 0 : typeof patch.progress === "number" ? Math.min(1, Math.max(0, patch.progress)) : row.progress;
+		const error = status === "failed" ? patch.error ?? row.error ?? "rejected" : null;
+		return { ...row, status, progress, error, errorLine: status === "failed" ? patch.errorLine ?? uploadErrorLine(error) : null, savedName: status === "done" ? patch.savedName ?? row.name : row.savedName };
+	});
+}
+
+/** A failed upload back in the queue; a file the web itself refused (too large, empty, bad name) stays failed, since sending it would fail the same way. */
+export function retryUpload(rows, key) {
+	return rows.map((row) => (row.key === key && row.status === "failed" && !(row.error === "too_large" && row.size > UPLOAD_MAX_BYTES) && row.error !== "missing_file" && row.error !== "invalid_filename"
+		? { ...row, status: "waiting", progress: 0, error: null, errorLine: null } : row));
+}
+
+export function uploadSummary(rows) {
+	const count = (status) => rows.filter((row) => row.status === status).length;
+	const uploading = count("uploading");
+	const waiting = count("waiting");
+	return { total: rows.length, done: count("done"), failed: count("failed"), waiting, uploading, active: uploading > 0 || waiting > 0 };
+}
+
+/** The state text of one row: 대기, 올리는 중 N%, 완료, or 실패 with its reason. */
+export function uploadStateLine(row) {
+	if (row.status === "uploading") return t("agents.upload.state.uploading", { percent: Math.round(row.progress * 100) });
+	if (row.status === "done") return t("agents.upload.state.done");
+	if (row.status === "failed") return t("agents.upload.state.failed", { reason: row.errorLine ?? uploadErrorLine(row.error) });
+	return t("agents.upload.state.waiting");
+}
+
 export function filesPath(id) {
 	return `${AGENTS_PATH}/${encodeURIComponent(id)}/files`;
 }

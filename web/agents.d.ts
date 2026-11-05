@@ -174,6 +174,21 @@ export interface HeaderView { readonly agent: boolean; readonly agentId: string 
 export interface SpeakerView { readonly agent: boolean; readonly agentId: string | null; readonly name: string; readonly icon: string | null; readonly iconUrl: string | null }
 export interface TrashRow { readonly entry: string; readonly id: string | null; readonly name: string; readonly description: string; readonly icon: string; readonly deletedAt: string | null }
 export interface FileRow { readonly path: string; readonly type: "file" | "directory"; readonly size: number; readonly depth: number; readonly name: string; readonly label: string; readonly source: boolean }
+/** One queued upload (agent-ux todo 14): the picked file, its state, progress 0..1, the refusal code and sentence, and the name the gateway saved it under. */
+export type UploadStatus = "waiting" | "uploading" | "done" | "failed";
+export interface UploadRow {
+	readonly key: string;
+	readonly file: unknown;
+	readonly name: string;
+	readonly size: number;
+	readonly status: UploadStatus;
+	readonly progress: number;
+	readonly error: string | null;
+	readonly errorLine: string | null;
+	readonly savedName: string | null;
+}
+export interface UploadPatch { readonly status?: UploadStatus; readonly progress?: number; readonly error?: string | null; readonly errorLine?: string | null; readonly savedName?: string | null }
+export interface UploadSummary { readonly total: number; readonly done: number; readonly failed: number; readonly waiting: number; readonly uploading: number; readonly active: boolean }
 export interface AgentUpdateResult<P, C> { readonly agents: readonly P[]; readonly conversations: readonly C[]; readonly removedConv: string | null; readonly restoredConv: string | null }
 
 export const AGENTS_PATH: string;
@@ -257,6 +272,14 @@ export type RestoreOutcome =
 	| { readonly kind: "conflict"; readonly id: string }
 	| { readonly kind: "error"; readonly message: string };
 export function restoreOutcome(status: number, body: unknown): RestoreOutcome;
+export const UPLOAD_MAX_BYTES: number;
+export function uploadRows(files: ArrayLike<{ readonly name?: unknown; readonly size?: unknown }> | null | undefined): UploadRow[];
+export function uploadErrorLine(code: string | null | undefined): string;
+export function nextUpload(rows: readonly UploadRow[]): UploadRow | null;
+export function advanceUpload(rows: readonly UploadRow[], key: string, patch: UploadPatch): UploadRow[];
+export function retryUpload(rows: readonly UploadRow[], key: string): UploadRow[];
+export function uploadSummary(rows: readonly UploadRow[]): UploadSummary;
+export function uploadStateLine(row: UploadRow): string;
 export function filesPath(id: string): string;
 export function sourceUploadPath(id: string): string;
 export function errorLine(body: unknown, status: number): string;

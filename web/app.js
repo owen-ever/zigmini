@@ -47,8 +47,8 @@ import { createAppDownload } from "./app-download.js";
 import { setupNotificationSettings } from "./notifications.js";
 import { AUDIT_LINES, auditView, cleanRequest, cleanResultLine, formatBytes, gcView, HOUSEKEEPING_AUDIT_PATH, HOUSEKEEPING_CLEAN_PATH, HOUSEKEEPING_PATH, selectAllState, selectAllTarget } from "./gc.js";
 import {
-	applyAgentApplied, applyAgentUpdate, capabilities, clearField, cloneRequest, createDraftAutosave, DEFAULTS_PATH, DELETE_HINT, deleteEnabled, deleteRequest, discardDraftRequest, draftLoadRequest,
-	draftRequest, draftRows, DRAFTS_PATH, editorRows, editorState,
+	advanceUpload, applyAgentApplied, applyAgentUpdate, capabilities, clearField, cloneRequest, createDraftAutosave, DEFAULTS_PATH, DELETE_HINT, deleteEnabled, deleteRequest, discardDraftRequest, draftLoadRequest,
+	draftRequest, draftRows, DRAFTS_PATH, editorRows, editorState, nextUpload, retryUpload, UPLOAD_MAX_BYTES, uploadRows, uploadStateLine,
 	effectiveFields, EMPTY_FILES_LINE, EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileRows, filesPath, headerView, mainConversations, newDraftId, shownConversation, AGENTS_PATH,
 	restoreOutcome, restoreRequest, roleGuideItems, saveErrorLine, saveOutcome, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, TRASH_PATH, trashRows,
 	unchangedSource, validateEditor, widgetValue,
@@ -4674,7 +4674,8 @@ const agentEls = {
 	toggle: $("toggle-agents"), el: $("agents"), close: $("agents-close"), title: $("agents-title"), status: $("agents-status"), body: $("agents-body"),
 	nav: { list: $("agents-nav-list"), defaults: $("agents-nav-defaults"), trash: $("agents-nav-trash") },
 };
-const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [] };
+// `uploads` is the queue of the files picked for the open editor's source/ folder (agent-ux todo 14), `uploading` whether its runner is active.
+const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], uploads: [], uploading: false };
 // The create screen's autosave (todo 11): one PUT per quiet period with the latest editor state, one request on the wire at a time.
 const draftAutosave = createDraftAutosave(saveDraft);
 
@@ -4987,12 +4988,14 @@ async function showAgentView(view, target = null, draft = null) {
 			// shared layer under the agent's own values, so the can/cannot box reads the layers the gateway merges (todo 12 fix).
 			agentView.editor = { ...editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId(), defaultsSource: defaults.source }, "new"), draftFiles: Array.isArray(draft?.files) ? draft.files : [] };
 			agentView.files = [];
+			agentView.uploads = [];
 		} else {
 			const [detail, defaults] = await Promise.all([agentApi({ method: "GET", path: `${AGENTS_PATH}/${encodeURIComponent(target)}` }), agentApi({ method: "GET", path: DEFAULTS_PATH })]);
 			const files = await agentApi({ method: "GET", path: filesPath(target) }).catch(() => []);
 			if (load !== agentView.load) return;
 			agentView.editor = editorState({ ...detail, defaultsSource: defaults.source }, "agent");
 			agentView.files = fileRows(files);
+			agentView.uploads = [];
 		}
 	} catch (error) {
 		if (load === agentView.load) showAgentStatus(error.message, "error");
@@ -5421,15 +5424,138 @@ function renderAgentFiles(id) {
 		li.append(name, peSpan("pe-file-size", file.label));
 		list.append(li);
 	}
-	const upload = document.createElement("div");
-	upload.className = "pe-upload";
-	const input = document.createElement("input");
-	input.type = "file";
-	input.id = "pe-source-file";
-	input.setAttribute("aria-label", t("agents.sourceFile.label"));
-	upload.append(input, peButton(t("agents.sourceUpload"), () => void uploadAgentSource(id, input), "pe-source-upload"));
+	const upload = renderUploadZone({ id: "pe-source-upload", label: t("agents.sourceFile.label"), rows: agentView.uploads, onFiles: (files) => void uploadAgentSources(id, files), onRetry: (key) => retryAgentUpload(id, key) });
 	section.append(list, upload);
 	return section;
+}
+
+/**
+ * The upload component (agent-ux todo 14): a dashed drop zone with the styled 파일 고르기 button over a hidden `multiple`
+ * file input (the browser's own control is never shown), a drag highlight, and one progress row per queued file (name,
+ * size, bar, state word with its icon, 다시 시도 on a refused upload). The caller keeps the queue (web/agents.js uploadRows)
+ * and gets the picked FileList in onFiles and a failed row's key in onRetry.
+ */
+function renderUploadZone({ id, label, onFiles, onRetry = null, rows = [], multiple = true }) {
+	const zone = document.createElement("div");
+	zone.className = "pe-upload-zone";
+	zone.id = id;
+	const input = document.createElement("input");
+	input.type = "file";
+	input.multiple = multiple;
+	input.hidden = true;
+	input.id = `${id}-input`;
+	input.setAttribute("aria-label", label);
+	input.addEventListener("change", () => {
+		if (input.files?.length) onFiles(input.files);
+		input.value = "";
+	});
+	const prompt = document.createElement("div");
+	prompt.className = "pe-upload-prompt";
+	const pick = peButton(t("agents.upload.pick"), () => input.click(), `${id}-pick`, "text-btn pe-upload-pick");
+	pick.setAttribute("data-tip-keep", "");
+	pick.setAttribute("data-tip", t("agents.upload.pick.tip", { max: formatBytes(UPLOAD_MAX_BYTES) }));
+	prompt.append(peSpan("pe-upload-hint", t("agents.upload.drop")), pick);
+	zone.append(input, prompt);
+	// Files dragged over the zone: the chat and the memo accept a drop the same way (dragover preventDefault, then drop);
+	// the zone also shows it. The depth counter keeps the highlight while the pointer crosses the zone's children.
+	const draggingFiles = (ev) => [...(ev.dataTransfer?.types ?? [])].includes("Files");
+	let depth = 0;
+	zone.addEventListener("dragenter", (ev) => {
+		if (!draggingFiles(ev)) return;
+		ev.preventDefault();
+		depth += 1;
+		zone.classList.toggle("dragging", true);
+	});
+	zone.addEventListener("dragover", (ev) => {
+		if (!draggingFiles(ev)) return;
+		ev.preventDefault();
+		zone.classList.toggle("dragging", true);
+	});
+	zone.addEventListener("dragleave", () => {
+		depth = Math.max(0, depth - 1);
+		if (depth === 0) zone.classList.toggle("dragging", false);
+	});
+	zone.addEventListener("drop", (ev) => {
+		if (!ev.dataTransfer?.files?.length) return;
+		ev.preventDefault();
+		depth = 0;
+		zone.classList.toggle("dragging", false);
+		onFiles(ev.dataTransfer.files);
+	});
+	zone.append(renderUploadRows(id, rows, onRetry));
+	return zone;
+}
+
+/** The queue rows of one zone: drawn by renderUploadZone and replaced in place while an upload runs (the form is not rebuilt). */
+function renderUploadRows(zoneId, rows, onRetry) {
+	const list = document.createElement("ul");
+	list.className = "pe-upload-rows";
+	list.id = `${zoneId}-rows`;
+	list.setAttribute("aria-label", t("agents.upload.rows.label"));
+	list.hidden = rows.length === 0;
+	for (const row of rows) {
+		const li = document.createElement("li");
+		li.className = `pe-upload-row ${row.status}`;
+		li.dataset.key = row.key;
+		const head = document.createElement("div");
+		head.className = "pe-upload-head";
+		const name = peSpan("pe-file-name", row.name);
+		name.title = row.name;
+		const state = peSpan(`pe-upload-state ${row.status}`, uploadStateLine(row));
+		state.setAttribute("role", "status");
+		head.append(name, peSpan("pe-file-size", formatBytes(row.size)), state);
+		// 다시 시도 only where a new request could succeed: a file the web itself refused stays failed (retryUpload says so).
+		if (onRetry && row.status === "failed" && retryUpload([row], row.key)[0].status === "waiting") {
+			const retry = peButton(t("agents.upload.retry"), () => onRetry(row.key), null, "text-btn pe-upload-retry", "retry");
+			retry.setAttribute("aria-label", t("agents.upload.retry.label", { name: row.name }));
+			head.append(retry);
+		}
+		const bar = document.createElement("div");
+		bar.className = "pe-upload-bar";
+		bar.setAttribute("role", "progressbar");
+		bar.setAttribute("aria-label", t("agents.upload.progress.label", { name: row.name }));
+		bar.setAttribute("aria-valuemin", "0");
+		bar.setAttribute("aria-valuemax", "100");
+		bar.setAttribute("aria-valuenow", String(Math.round(row.progress * 100)));
+		const fill = document.createElement("div");
+		fill.className = "pe-upload-fill";
+		fill.style.width = `${Math.round(row.progress * 100)}%`;
+		bar.append(fill);
+		li.append(head, bar);
+		list.append(li);
+	}
+	return list;
+}
+
+/** One zone's rows redrawn from the queue; nothing happens when the zone is not on the page any more. */
+function redrawUploadRows(zoneId, rows, onRetry) {
+	document.getElementById(`${zoneId}-rows`)?.replaceWith(renderUploadRows(zoneId, rows, onRetry));
+}
+
+/**
+ * POST one file as multipart through XMLHttpRequest (fetch cannot report upload progress). Resolves the gateway's JSON
+ * answer; a refusal rejects like agentApi (the UI line as the message, `code` and `status` on the error), a request that
+ * never got an answer with `network: true`.
+ */
+function uploadWithProgress(path, file, onProgress) {
+	return new Promise((resolve, reject) => {
+		const xhr = new XMLHttpRequest();
+		xhr.open("POST", path);
+		xhr.responseType = "json";
+		xhr.upload.onprogress = (ev) => {
+			if (ev.lengthComputable && ev.total > 0) onProgress(ev.loaded / ev.total);
+		};
+		xhr.onload = () => {
+			const body = xhr.response;
+			if (xhr.status >= 200 && xhr.status < 300) resolve(body);
+			else reject(Object.assign(new Error(errorLine(body, xhr.status)), { code: typeof body?.error === "string" ? body.error : null, field: null, status: xhr.status, network: false }));
+		};
+		xhr.onerror = () => reject(Object.assign(new Error(t("agents.upload.network")), { code: null, field: null, status: 0, network: true }));
+		xhr.onabort = xhr.onerror;
+		const form = new FormData();
+		form.append("file", file, file.name);
+		xhr.send(form);
+	});
 }
 
 function renderAgentEditor() {
@@ -5591,22 +5717,55 @@ async function deleteAgent(id, typed) {
 	}
 }
 
-async function uploadAgentSource(id, input) {
-	const file = input.files?.[0];
-	if (!file) {
-		showAgentStatus(t("agents.pickFile"), "error");
-		return;
-	}
-	const form = new FormData();
-	form.append("file", file, file.name);
+/**
+ * The files picked or dropped for an agent's source/ folder (agent-ux todo 14): they join the queue under the zone (a
+ * file over the gateway limit fails there at once and is never sent) and go out one by one, each row showing its
+ * progress. The file list is read again after the run and the status line says what was uploaded.
+ */
+async function uploadAgentSources(id, files) {
+	agentView.uploads = [...agentView.uploads, ...uploadRows(files)];
+	redrawUploadRows("pe-source-upload", agentView.uploads, (key) => retryAgentUpload(id, key));
+	await runAgentUploads(id);
+}
+
+function retryAgentUpload(id, key) {
+	agentView.uploads = retryUpload(agentView.uploads, key);
+	redrawUploadRows("pe-source-upload", agentView.uploads, (key) => retryAgentUpload(id, key));
+	void runAgentUploads(id);
+}
+
+function setAgentUpload(id, key, patch) {
+	agentView.uploads = advanceUpload(agentView.uploads, key, patch);
+	redrawUploadRows("pe-source-upload", agentView.uploads, (key) => retryAgentUpload(id, key));
+}
+
+/** Sends the waiting rows in order, one request at a time; a second call while one runs only leaves its rows in the queue. */
+async function runAgentUploads(id) {
+	if (agentView.uploading) return;
+	agentView.uploading = true;
+	const saved = [];
 	try {
-		const result = await agentApi({ method: "POST", path: sourceUploadPath(id), body: form });
+		for (let row = nextUpload(agentView.uploads); row && agentView.editor?.id === id; row = nextUpload(agentView.uploads)) {
+			setAgentUpload(id, row.key, { status: "uploading", progress: 0 });
+			try {
+				const result = await uploadWithProgress(sourceUploadPath(id), row.file, (progress) => setAgentUpload(id, row.key, { status: "uploading", progress }));
+				setAgentUpload(id, row.key, { status: "done", savedName: result.name });
+				saved.push({ name: row.name, savedName: result.name, size: result.size });
+			} catch (error) {
+				setAgentUpload(id, row.key, { status: "failed", error: error.code ?? (error.network ? "network" : "rejected"), errorLine: error.message });
+			}
+		}
+	} finally {
+		agentView.uploading = false;
+	}
+	if (agentView.editor?.id !== id) return;
+	try {
 		agentView.files = fileRows(await agentApi({ method: "GET", path: filesPath(id) }));
-		showAgentStatus(t("agents.uploaded", { name: result.name, size: formatBytes(result.size) }), "ok");
-		renderAgentEditor();
 	} catch (error) {
 		showAgentStatus(error.message, "error");
 	}
+	if (saved.length) showAgentStatus(saved.map((file) => t("agents.uploaded", { name: file.savedName, size: formatBytes(file.size) })).join(" \u00b7 "), "ok");
+	renderAgentEditor();
 }
 
 async function renderAgentTrash(load) {
