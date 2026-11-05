@@ -510,6 +510,23 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.fileTrashRows([{ entry: "e", path: "source/a.txt", size: 1, deletedAt: "2026-11-05T00:00:00.000Z" }, { path: "x" }]).map((row) => [row.entry, row.name, row.area]), [["e", "a.txt", "source"]]);
 		strictEqual(m.fileTrashLabel(3), "삭제한 파일 (3)");
 	} },
+	{ name: "queued-create-screen-files-are-never-the-next-upload-until-the-create-answer-carries-an-id", run: ({ agents: m }) => {
+		// agent-ux todo 18: zero upload requests before the definition exists - queued rows are not sent, and only a created id turns them into waiting rows.
+		const queued = m.queuedUploadRows([{ name: "a.pdf", size: 10 }, { name: "big.bin", size: m.UPLOAD_MAX_BYTES + 1 }, { name: "b.md", size: 1 }]);
+		deepStrictEqual(queued.map((row) => row.status), ["queued", "failed", "queued"]);
+		strictEqual(m.nextUpload(queued), null);
+		strictEqual(m.uploadSummary(queued).active, false);
+		deepStrictEqual(m.draftFileList(queued), [{ name: "a.pdf", size: 10 }, { name: "b.md", size: 1 }]);
+		for (const body of [null, undefined, {}, { error: "exists" }, { id: 7 }, { id: "" }, { name: "x" }]) strictEqual(m.uploadsAfterCreate(body, queued), null, JSON.stringify(body));
+		strictEqual(m.uploadsAfterCreate({ id: "abcdef01" }, []), null);
+		strictEqual(m.uploadsAfterCreate({ id: "abcdef01" }, queued.filter((row) => row.status === "failed")), null);
+		const started = m.uploadsAfterCreate({ id: "abcdef01" }, queued);
+		strictEqual(started?.id, "abcdef01");
+		deepStrictEqual(started?.rows.map((row) => row.status), ["waiting", "failed", "waiting"]);
+		strictEqual(m.nextUpload(started!.rows)?.name, "a.pdf");
+		deepStrictEqual(queued.map((row) => row.status), ["queued", "failed", "queued"]);
+		strictEqual(m.uploadStateLine(queued[0]!), "만들기 뒤 올립니다");
+	} },
 	{ name: "composed-source-keeps-untouched-entries-verbatim-and-re-emits-touched-or-dropped-ones", run: ({ agents: m }) => {
 		const state = m.editorState(DETAIL, "agent");
 		strictEqual(m.composeSource(state), SOURCE);
@@ -705,6 +722,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/agents.js", anchor: "export function uploadedLine" },
 	{ file: "web/agents.js", anchor: "export function deletableFile" },
 	{ file: "web/agents.js", anchor: "export function fileTrashRows" },
+	{ file: "web/agents.js", anchor: "export function queuedUploadRows" },
+	{ file: "web/agents.js", anchor: "export function draftFileList" },
+	{ file: "web/agents.js", anchor: "export function uploadsAfterCreate" },
 	{ file: "web/agents.js", anchor: "export function uploadRows" },
 	{ file: "web/agents.js", anchor: "export function nextUpload" },
 	{ file: "web/agents.js", anchor: "export function advanceUpload" },

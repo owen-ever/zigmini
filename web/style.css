@@ -757,7 +757,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pe-upload-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
 .pe-upload-state { flex: none; font-size: 12px; color: var(--muted); white-space: nowrap; }
 .pe-upload-state::before { font-weight: 700; margin-right: 4px; }
-.pe-upload-state.waiting::before { content: "\25CB"; }
+.pe-upload-state.waiting::before, .pe-upload-state.queued::before { content: "\25CB"; }
 .pe-upload-state.uploading { color: #a3acff; }
 .pe-upload-state.uploading::before { content: "\2191"; }
 .pe-upload-state.done { color: var(--ok); }

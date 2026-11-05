@@ -48,7 +48,7 @@ import { setupNotificationSettings } from "./notifications.js";
 import { AUDIT_LINES, auditView, cleanRequest, cleanResultLine, formatBytes, gcView, HOUSEKEEPING_AUDIT_PATH, HOUSEKEEPING_CLEAN_PATH, HOUSEKEEPING_PATH, selectAllState, selectAllTarget } from "./gc.js";
 import {
 	advanceUpload, applyAgentApplied, applyAgentUpdate, capabilities, clearField, cloneRequest, createDraftAutosave, DEFAULTS_PATH, DELETE_HINT, deletableFile, deleteEnabled, deleteRequest, discardDraftRequest, downloadable, downloadPath, draftLoadRequest,
-	draftRequest, draftRows, DRAFTS_PATH, editorRows, editorState, fileDeleteRequest, fileRestoreRequest, fileTrashLabel, fileTrashPath, fileTrashRows, modifiedLabel, nextUpload, retryUpload, turnEndRefreshes, UPLOAD_MAX_BYTES, uploadRows, uploadStateLine,
+	draftFileList, draftRequest, draftRows, DRAFTS_PATH, editorRows, editorState, fileDeleteRequest, fileRestoreRequest, fileTrashLabel, fileTrashPath, fileTrashRows, modifiedLabel, nextUpload, queuedUploadRows, retryUpload, turnEndRefreshes, UPLOAD_MAX_BYTES, uploadRows, uploadsAfterCreate, uploadStateLine,
 	effectiveFields, EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileAreas, fileRows, filesPath, headerView, lastDailyLine, mainConversations, newDraftId, shownConversation, AGENTS_PATH,
 	restoreOutcome, restoreRequest, roleGuideItems, saveErrorLine, saveOutcome, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, TRASH_PATH, trashRows,
 	unchangedSource, uploadedLine, validateEditor, widgetValue,
@@ -4678,8 +4678,9 @@ const agentEls = {
 };
 // `uploads` is the queue of the files picked for the open editor's source/ folder (agent-ux todo 14), `uploading` whether its runner
 // is active; `lastDaily` is the open agent's newest daily note date from its detail (todo 15); `fileTrash` its deleted files,
-// `fileConfirm` the path whose in-row delete confirmation is open and `fileTrashOpen` the disclosure state (todo 16).
-const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], uploads: [], uploading: false, lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false };
+// `fileConfirm` the path whose in-row delete confirmation is open and `fileTrashOpen` the disclosure state (todo 16);
+// `pendingUploads` are the files picked on the create screen, kept in the browser until the agent exists (todo 18).
+const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], uploads: [], uploading: false, lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false, pendingUploads: [] };
 // The create screen's autosave (todo 11): one PUT per quiet period with the latest editor state, one request on the wire at a time.
 const draftAutosave = createDraftAutosave(saveDraft);
 
@@ -4740,7 +4741,9 @@ async function saveDraft(state) {
 	const current = () => agentView.editor?.draftId === state.draftId;
 	if (current()) setDraftStatus(t("agents.draft.saving"), "");
 	try {
-		await agentApi(draftRequest(state, state.draftFiles ?? []));
+		// The draft lists the queued files by name and size (todo 18); a reopened draft keeps the names it had until new files are picked.
+		const files = agentView.pendingUploads.length > 0 ? draftFileList(agentView.pendingUploads) : state.draftFiles ?? [];
+		await agentApi(draftRequest(state, files));
 		if (current()) setDraftStatus(t("agents.draft.saved", { time: new Date().toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit" }) }), "ok");
 	} catch (error) {
 		if (!current()) return;
@@ -4993,6 +4996,7 @@ async function showAgentView(view, target = null, draft = null) {
 			agentView.editor = { ...editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId(), defaultsSource: defaults.source }, "new"), draftFiles: Array.isArray(draft?.files) ? draft.files : [] };
 			agentView.files = [];
 			agentView.uploads = [];
+			agentView.pendingUploads = [];
 			agentView.lastDaily = null;
 			agentView.fileTrash = [];
 			agentView.fileConfirm = null;
@@ -5439,6 +5443,22 @@ function renderAgentFiles(id) {
 	return section;
 }
 
+/**
+ * The create screen's 올린 자료 block (agent-ux todo 18): the same zone, but the picked files wait in the browser as queued
+ * rows (만들기 뒤 올립니다) until the create request answered; only their names and sizes go to the draft.
+ */
+function renderNewAgentFiles() {
+	const section = peSection(t("agents.area.source"), t("agents.newFiles.note"));
+	section.append(renderUploadZone({ id: "pe-new-upload", label: t("agents.sourceFile.label"), rows: agentView.pendingUploads, onFiles: queueNewAgentFiles }));
+	return section;
+}
+
+function queueNewAgentFiles(files) {
+	agentView.pendingUploads = [...agentView.pendingUploads, ...queuedUploadRows(files)];
+	redrawUploadRows("pe-new-upload", agentView.pendingUploads, null);
+	if (agentView.editor?.kind === "new" && agentView.editor.draftId) draftAutosave.touch(agentView.editor);
+}
+
 /** The file section drawn again in place after a file action (the rest of the form, and what is typed in it, stays). */
 function redrawAgentFiles(id) {
 	document.getElementById("pe-files")?.closest(".pe-section")?.replaceWith(renderAgentFiles(id));
@@ -5871,6 +5891,7 @@ function renderAgentEditor() {
 	form.append(fields, bodySection, rawSection);
 	const existing = editor.kind === "agent" && editor.id;
 	if (existing) form.append(renderAgentFiles(editor.id));
+	if (editor.kind === "new") form.append(renderNewAgentFiles());
 	let deleteBox = null;
 	let deleteInput = null;
 	const error = document.createElement("p");
@@ -6201,8 +6222,21 @@ async function saveAgentEditor() {
 		receiveAgentUpdate(body);
 		if (editor.kind === "new") {
 			agentView.drafts = agentView.drafts.filter((draft) => draft.id !== editor.draftId);
-			closeAgents();
+			// Files picked on the create screen (todo 18) go out only now, after the definition exists: the dialog moves to the
+			// new agent's editor, whose zone shows the queue's progress. Without queued files the dialog closes as before.
+			const queued = uploadsAfterCreate(body, agentView.pendingUploads);
 			systemLine(t("agents.created.line", { name: body.name }));
+			if (!queued) {
+				closeAgents();
+				return;
+			}
+			agentView.pendingUploads = [];
+			await showAgentView("editor", queued.id);
+			if (agentView.editor?.id !== queued.id) return;
+			agentView.uploads = queued.rows;
+			redrawUploadRows("pe-source-upload", agentView.uploads, (key) => retryAgentUpload(queued.id, key));
+			showAgentStatus(t("agents.created.uploading", { name: body.name, count: queued.rows.filter((row) => row.status === "waiting").length }), "ok");
+			void runAgentUploads(queued.id);
 			return;
 		}
 		const outcome = saveOutcome(editor, body);

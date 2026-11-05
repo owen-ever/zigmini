@@ -941,6 +941,26 @@ export function uploadErrorLine(code) {
 	return line === key ? t("agents.error.rejected") : line;
 }
 
+/**
+ * The create screen's queue (agent-ux todo 18): the same rows, but `queued` instead of `waiting`, so nextUpload never sends
+ * them - the definition does not exist yet. uploadsAfterCreate turns them into waiting rows once the gateway answered with an id.
+ */
+export function queuedUploadRows(files) {
+	return uploadRows(files).map((row) => (row.status === "waiting" ? { ...row, status: "queued" } : row));
+}
+
+/** What the draft keeps of the queue: names and sizes of the files that would be uploaded, never the files (todo 11, 18). */
+export function draftFileList(rows) {
+	return rows.filter((row) => row.status === "queued").map((row) => ({ name: row.name, size: row.size }));
+}
+
+/** After the create request: the new agent's id and the queue as waiting rows, or null when the answer carries no id or nothing is queued. */
+export function uploadsAfterCreate(body, rows) {
+	const id = isObject(body) && typeof body.id === "string" && body.id ? body.id : null;
+	if (id === null || !Array.isArray(rows) || !rows.some((row) => row.status === "queued")) return null;
+	return { id, rows: rows.map((row) => (row.status === "queued" ? { ...row, status: "waiting" } : row)) };
+}
+
 /** The first row still waiting (uploads go one by one, in order); null when nothing waits. */
 export function nextUpload(rows) {
 	return rows.find((row) => row.status === "waiting") ?? null;
@@ -970,8 +990,9 @@ export function uploadSummary(rows) {
 	return { total: rows.length, done: count("done"), failed: count("failed"), waiting, uploading, active: uploading > 0 || waiting > 0 };
 }
 
-/** The state text of one row: 대기, 올리는 중 N%, 완료, or 실패 with its reason. */
+/** The state text of one row: 대기, 만들기 뒤 올립니다, 올리는 중 N%, 완료, or 실패 with its reason. */
 export function uploadStateLine(row) {
+	if (row.status === "queued") return t("agents.upload.state.queued");
 	if (row.status === "uploading") return t("agents.upload.state.uploading", { percent: Math.round(row.progress * 100) });
 	if (row.status === "done") return t("agents.upload.state.done");
 	if (row.status === "failed") return t("agents.upload.state.failed", { reason: row.errorLine ?? uploadErrorLine(row.error) });

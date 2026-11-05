@@ -1,0 +1,36 @@
+# agent-ux-ae654616 todo 18 - failing tests before the change (web/agents.js and web/app.js as committed in todo 17)
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/agent-web.test.ts
+
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-web.test.ts:
+884 | 	for (const selector of [".pe-file-download {", ".pe-file-time {"]) expect(css).toContain(selector);
+885 | });
+886 | 
+887 | test("agent-ux todo 18: files picked on the create screen wait in the browser as queued rows, go to the draft as names and sizes only, and upload only after the create request answered with the new agent's id, in its editor", async () => {
+888 | 	const files = [{ name: "a.pdf", size: 10 }, { name: "big.bin", size: MEDIA_MAX_BYTES + 1 }, { name: "b.md", size: 20 }];
+889 | 	const queued = agents.queuedUploadRows(files);
+                             ^
+TypeError: agents.queuedUploadRows is not a function. (In 'agents.queuedUploadRows(files)', 'agents.queuedUploadRows' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-web.test.ts:889:24)
+(fail) agent-ux todo 18: files picked on the create screen wait in the browser as queued rows, go to the draft as names and sizes only, and upload only after the create request answered with the new agent's id, in its editor [0.41ms]
+510 | 		deepStrictEqual(m.fileTrashRows([{ entry: "e", path: "source/a.txt", size: 1, deletedAt: "2026-11-05T00:00:00.000Z" }, { path: "x" }]).map((row) => [row.entry, row.name, row.area]), [["e", "a.txt", "source"]]);
+511 | 		strictEqual(m.fileTrashLabel(3), "삭제한 파일 (3)");
+512 | 	} },
+513 | 	{ name: "queued-create-screen-files-are-never-the-next-upload-until-the-create-answer-carries-an-id", run: ({ agents: m }) => {
+514 | 		// agent-ux todo 18: zero upload requests before the definition exists - queued rows are not sent, and only a created id turns them into waiting rows.
+515 | 		const queued = m.queuedUploadRows([{ name: "a.pdf", size: 10 }, { name: "big.bin", size: m.UPLOAD_MAX_BYTES + 1 }, { name: "b.md", size: 1 }]);
+                         ^
+TypeError: m.queuedUploadRows is not a function. (In 'm.queuedUploadRows([{ name: "a.pdf", size: 10 }, { name: "big.bin", size: m.UPLOAD_MAX_BYTES + 1 }, { name: "b.md", size: 1 }])', 'm.queuedUploadRows' is undefined)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-web.guards.ts:515:20)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-web.test.ts:1307:92)
+(fail) agent web guard: queued-create-screen-files-are-never-the-next-upload-until-the-create-answer-carries-an-id [0.21ms]
+
+2 tests failed:
+(fail) agent-ux todo 18: files picked on the create screen wait in the browser as queued rows, go to the draft as names and sizes only, and upload only after the create request answered with the new agent's id, in its editor [0.41ms]
+(fail) agent web guard: queued-create-screen-files-are-never-the-next-upload-until-the-create-answer-carries-an-id [0.21ms]
+
+ 60 pass
+ 2 fail
+ 785 expect() calls
+Ran 62 tests across 1 file. [66.00ms]

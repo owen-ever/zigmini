@@ -181,7 +181,7 @@ export interface FileTrashRow { readonly entry: string; readonly path: string; r
 /** One accepted upload as the status line reports it: the picked name, the name the gateway saved, and its size. */
 export interface SavedUpload { readonly name: string; readonly savedName: string; readonly size: number }
 /** One queued upload (agent-ux todo 14): the picked file, its state, progress 0..1, the refusal code and sentence, and the name the gateway saved it under. */
-export type UploadStatus = "waiting" | "uploading" | "done" | "failed";
+export type UploadStatus = "queued" | "waiting" | "uploading" | "done" | "failed";
 export interface UploadRow {
 	readonly key: string;
 	readonly file: unknown;
@@ -280,6 +280,9 @@ export function restoreOutcome(status: number, body: unknown): RestoreOutcome;
 export const UPLOAD_MAX_BYTES: number;
 export function uploadRows(files: ArrayLike<{ readonly name?: unknown; readonly size?: unknown }> | null | undefined): UploadRow[];
 export function uploadErrorLine(code: string | null | undefined): string;
+export function queuedUploadRows(files: ArrayLike<{ readonly name?: unknown; readonly size?: unknown }> | null | undefined): UploadRow[];
+export function draftFileList(rows: readonly UploadRow[]): { readonly name: string; readonly size: number }[];
+export function uploadsAfterCreate(body: unknown, rows: readonly UploadRow[] | null | undefined): { readonly id: string; readonly rows: UploadRow[] } | null;
 export function nextUpload(rows: readonly UploadRow[]): UploadRow | null;
 export function advanceUpload(rows: readonly UploadRow[], key: string, patch: UploadPatch): UploadRow[];
 export function retryUpload(rows: readonly UploadRow[], key: string): UploadRow[];
