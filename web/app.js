@@ -47,7 +47,7 @@ import { createAppDownload } from "./app-download.js";
 import { setupNotificationSettings } from "./notifications.js";
 import { AUDIT_LINES, auditView, cleanRequest, cleanResultLine, formatBytes, gcView, HOUSEKEEPING_AUDIT_PATH, HOUSEKEEPING_CLEAN_PATH, HOUSEKEEPING_PATH, selectAllState, selectAllTarget } from "./gc.js";
 import {
-	advanceUpload, applyAgentApplied, applyAgentUpdate, capabilities, clearField, cloneRequest, createDraftAutosave, DEFAULTS_PATH, DELETE_HINT, deletableFile, deleteEnabled, deleteRequest, discardDraftRequest, downloadable, downloadPath, draftLoadRequest,
+	advanceUpload, applyAgentApplied, applyAgentUpdate, capabilities, clearField, cloneRequest, createDraftSaver, createPreviewRequester, DEFAULTS_PATH, DELETE_HINT, deletableFile, deleteEnabled, deleteRequest, discardDraftRequest, downloadable, downloadPath, draftLoadRequest,
 	draftFileList, draftRequest, draftRows, DRAFTS_PATH, editorRows, editorState, fileDeleteRequest, fileRestoreRequest, fileTrashLabel, fileTrashPath, fileTrashRows, modifiedLabel, nextUpload, queuedUploadRows, retryUpload, turnEndRefreshes, UPLOAD_MAX_BYTES, uploadRows, uploadsAfterCreate, uploadStateLine,
 	EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileAreas, fileRows, filesPath, headerView, lastDailyLine, mainConversations, newDraftId, PREVIEW_DELAY_MS, previewRequest, previewState, shownConversation, AGENTS_PATH,
 	restoreOutcome, restoreRequest, roleGuideItems, saveErrorLine, saveOutcome, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, TRASH_PATH, trashRows,
@@ -4685,10 +4685,12 @@ const agentEls = {
 // the disclosure state (todo 16). The files picked on a create screen live on that screen's editor state (`pendingUploads`,
 // todo 18 fix): the create request and the draft autosave take them from the state they were given, never from another screen.
 const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], preview: { status: "loading", fields: null, seq: 0, pending: false }, uploads: new Map(), uploading: new Set(), lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false };
-// The create screen's autosave (todo 11): one PUT per quiet period with the latest editor state, one request on the wire at a time.
-const draftAutosave = createDraftAutosave(saveDraft);
-// The capability preview (todo 12): the gateway evaluates the editor's current text; the same controller keeps one request on the wire and sends the latest state after it.
-const capabilityPreview = createDraftAutosave(requestPreview, { delayMs: PREVIEW_DELAY_MS });
+// The create screen's autosave (todo 11, 18): durable per draft id - one PUT per quiet period with the latest state of each draft, one
+// request per draft on the wire, and a state that became due is never dropped by closing or by another screen.
+const draftAutosave = createDraftSaver(saveDraft);
+// The capability preview (todo 12, 18): disposable and owned by the open editor - the gateway evaluates the editor's current text, one
+// request on the wire with the latest state after it; closing, opening another editor or a save answer discards what waits.
+const capabilityPreview = createPreviewRequester(requestPreview, { delayMs: PREVIEW_DELAY_MS });
 
 /**
  * Every editor change lands here: the state is replaced, a new agent's draft autosave is touched (todo 11), and the box asks
@@ -4759,12 +4761,12 @@ function refreshCapabilities() {
 /**
  * POST the editor's text for the box. While the request is on the wire the box keeps its last valid answer, marked busy
  * (marked here too, since the controller sends a queued state right after an answer cleared the mark). The answer is
- * applied only while it is the newest request of the open editor for its current text: a later request, an edit, a view
- * change or a save answer moves the sequence on and the older answer is dropped, the box staying busy for the request that
- * follows. A request that brought no answer leaves the box `failed` (todo 12 fix 4), never an older answer marked ready.
+ * applied only while it is the newest request of the editor that owns the preview, for its current text: a later request
+ * or an edit moves the sequence on, and closing, another editor or a save answer discards the preview and moves its owner
+ * token on (todo 18 fix 2) - the older answer is dropped, the box staying busy for the request that follows. A request
+ * that brought no answer leaves the box `failed` (todo 12 fix 4), never an older answer marked ready.
  */
-async function requestPreview(state) {
-	const load = agentView.load;
+async function requestPreview(state, token) {
 	const seq = ++agentView.preview.seq;
 	agentView.preview = { ...agentView.preview, pending: true };
 	document.getElementById("pe-capabilities")?.setAttribute("aria-busy", "true");
@@ -4774,7 +4776,7 @@ async function requestPreview(state) {
 	} catch {
 		answer = null;
 	}
-	if (load !== agentView.load || seq !== agentView.preview.seq) return;
+	if (!capabilityPreview.owns(token) || seq !== agentView.preview.seq) return;
 	agentView.preview = { ...previewState(answer), seq, pending: false };
 	refreshCapabilities();
 }
@@ -4786,7 +4788,7 @@ function resetPreview(fields = null) {
 }
 
 /**
- * PUT the draft (one request on the wire at a time, see createDraftAutosave). The status line under the create form says
+ * PUT the draft (one request per draft on the wire, see createDraftSaver). The status line under the create form says
  * when it was saved, or why not (editing goes on); it is written only while that draft is the open editor's, so an answer
  * for an earlier draft never shows as the newest save. A 409 draft_closed means the gateway archived the draft meanwhile
  * (it was created or discarded, maybe from another tab): the line says so, the text stays, and that id is not saved again.
@@ -5008,9 +5010,9 @@ function openAgents(view = "list", target = null) {
 
 function closeAgents() {
 	if (!agentView.open) return;
-	// A change made less than the quiet period ago is saved now; the request outlives the dialog. A pending preview is dropped.
+	// A change made less than the quiet period ago is saved now; the request outlives the dialog. The preview is discarded.
 	draftAutosave.flush();
-	void capabilityPreview.stop();
+	capabilityPreview.discard();
 	agentView.open = false;
 	agentView.load += 1;
 	agentView.editor = null;
@@ -5025,7 +5027,7 @@ function closeAgents() {
 
 async function showAgentView(view, target = null, draft = null) {
 	draftAutosave.flush();
-	void capabilityPreview.stop();
+	capabilityPreview.discard();
 	agentView.view = view;
 	for (const [name, button] of Object.entries(agentEls.nav)) button.setAttribute("aria-current", String(name === view));
 	const load = ++agentView.load;
@@ -6290,9 +6292,9 @@ async function saveAgentEditor() {
 	const save = document.getElementById("pe-save");
 	if (save) save.disabled = true;
 	try {
-		// A new agent: the autosave is stopped and its request on the wire (if any) awaited first, so no draft request can
-		// follow the create request that archives the draft; the gateway refuses a late one from another tab (draft_closed).
-		if (editor.kind === "new") await draftAutosave.stop();
+		// A new agent: what waits for this draft is saved and its wire awaited first, so no draft request can follow the create
+		// request that archives the draft; the gateway refuses a late one from another tab (draft_closed).
+		if (editor.kind === "new") await draftAutosave.settle(editor.draftId);
 		const body = await agentApi(saveRequest(editor));
 		if (editor.kind === "defaults") {
 			agentView.editor = editorState(body, "defaults");
@@ -6323,7 +6325,7 @@ async function saveAgentEditor() {
 		const outcome = saveOutcome(editor, body);
 		agentView.editor = editorState(body, "agent");
 		// The save answer's merged fields are the gateway's evaluation of the saved text; a preview still on the wire is superseded.
-		void capabilityPreview.stop();
+		capabilityPreview.discard();
 		resetPreview(body.fields);
 		showAgentStatus(t(!outcome.changed ? "agents.saved.unchanged" : outcome.stale ? "agents.saved" : "agents.saved.next"), "ok");
 		renderAgentEditor();

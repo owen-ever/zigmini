@@ -201,17 +201,18 @@ test("agent-ux todo 10: the allowed-skills row is a check list of the installed 
 	expect(read("web/style.css")).toContain(".pe-skill {");
 });
 
-test("agent-ux todo 11: the create screen autosaves a draft through a trailing debounce on an injected scheduler, the create request carries the draft id, and a draft reopens into the editor", () => {
+test("agent-ux todo 11: the create screen autosaves a draft through a trailing debounce on an injected scheduler, the create request carries the draft id, and a draft reopens into the editor", async () => {
 	// A fake scheduler: timers are queued and fired by the test, so call counts are exact without fake timers or sleeps.
 	const timers: { fn: () => void; ms: number; cleared: boolean }[] = [];
 	const saved: string[] = [];
-	const autosave = agents.createDraftAutosave<string>((state) => { saved.push(state); }, {
+	const draft = (text: string) => ({ draftId: "abcdefghijkl", text });
+	const autosave = agents.createDraftSaver<{ draftId: string; text: string }>((state) => { saved.push(state.text); }, {
 		delayMs: 1500, setTimer: (fn, ms) => { timers.push({ fn, ms, cleared: false }); return timers.length - 1; }, clearTimer: (handle) => { timers[handle as number]!.cleared = true; },
 	});
 	const fire = (index: number) => { const timer = timers[index]!; if (!timer.cleared) timer.fn(); };
-	autosave.touch("s1");
-	autosave.touch("s2");
-	autosave.touch("s3");
+	autosave.touch(draft("s1"));
+	autosave.touch(draft("s2"));
+	autosave.touch(draft("s3"));
 	expect(timers.map((timer) => [timer.ms, timer.cleared])).toEqual([[1500, true], [1500, true], [1500, false]]);
 	expect(saved).toEqual([]);
 	expect(autosave.pending).toBe(true);
@@ -222,18 +223,18 @@ test("agent-ux todo 11: the create screen autosaves a draft through a trailing d
 	expect(autosave.pending).toBe(false);
 	// flush saves a pending state at once and clears its timer; with nothing pending it does nothing.
 	expect(autosave.flush()).toBe(false);
-	autosave.touch("s4");
+	autosave.touch(draft("s4"));
 	expect(autosave.flush()).toBe(true);
 	expect(saved).toEqual(["s3", "s4"]);
 	expect(timers[3]!.cleared).toBe(true);
 	fire(3);
 	expect(saved).toEqual(["s3", "s4"]);
-	// stop drops a pending state without saving it.
-	autosave.touch("s5");
-	autosave.stop();
+	// settle(draftId) before the create request saves the pending state of that draft now; nothing is dropped (todo 18 fix 2).
+	autosave.touch(draft("s5"));
+	await autosave.settle("abcdefghijkl");
 	expect(autosave.pending).toBe(false);
 	fire(4);
-	expect(saved).toEqual(["s3", "s4"]);
+	expect(saved).toEqual(["s3", "s4", "s5"]);
 	expect(agents.DRAFT_DELAY_MS).toBe(1500);
 	// The draft id is made by the web: 12 lowercase letters or digits, from an injectable random source.
 	expect(agents.newDraftId(() => 0)).toBe("aaaaaaaaaaaa");
@@ -278,13 +279,13 @@ test("agent-ux todo 11: the create screen autosaves a draft through a trailing d
 	expect(appFunction(app, "peClearButton")).toContain("commitEditor(clearField(agentView.editor, name));");
 	expect(appFunction(app, "renderAgentEditor")).toContain('bodyArea.addEventListener("input", () => commitEditor(setBody(agentView.editor, bodyArea.value)));');
 	expect(appFunction(app, "renderAgentEditor")).toContain('rawArea.addEventListener("input", () => commitEditor(setUnknownRaw(agentView.editor, rawArea.value)));');
-	expect(app).toContain("const draftAutosave = createDraftAutosave(saveDraft);");
+	expect(app).toContain("const draftAutosave = createDraftSaver(saveDraft);");
 	// agent-ux todo 18: the queue's names and sizes go to the draft when files were picked; otherwise the reopened draft's own list.
 	expect(appFunction(app, "saveDraft")).toContain("const files = state.pendingUploads?.length ? draftFileList(state.pendingUploads) : state.draftFiles ?? [];");
 	expect(appFunction(app, "saveDraft")).toContain("agentApi(draftRequest(state, files))");
 	expect(appFunction(app, "renderAgentList")).toContain('t("agents.draft.open", { count: drafts.length })');
 	expect(appFunction(app, "showAgentView")).toContain('editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId(), defaultsFields: defaults.fields }, "new")');
-	expect(appFunction(app, "saveAgentEditor")).toContain("draftAutosave.stop();");
+	expect(appFunction(app, "saveAgentEditor")).toContain("await draftAutosave.settle(editor.draftId);");
 	expect(appFunction(app, "closeAgents")).toContain("draftAutosave.flush();");
 	expect(read("web/style.css")).toContain(".pe-draft-status {");
 });
@@ -293,16 +294,18 @@ test("agent-ux todo 11 fix (gate review B1, B2): one autosave request on the wir
 	// A fake scheduler and deferred answers give explicit reply ordering: no sleeps, no fake timers.
 	const timers: { fn: () => void; cleared: boolean }[] = [];
 	const fire = () => { for (const timer of timers.filter((timer) => !timer.cleared)) { timer.cleared = true; timer.fn(); } };
-	const wire: { state: string; resolve: () => void; reject: (error: Error) => void }[] = [];
-	const states = () => wire.map((request) => request.state);
-	const autosave = agents.createDraftAutosave<string>((state) => new Promise<void>((resolve, reject) => { wire.push({ state, resolve, reject }); }), {
+	type Draft = { draftId: string; text: string };
+	const draft = (text: string): Draft => ({ draftId: "abcdefghijkl", text });
+	const wire: { state: Draft; resolve: () => void; reject: (error: Error) => void }[] = [];
+	const states = () => wire.map((request) => request.state.text);
+	const autosave = agents.createDraftSaver<Draft>((state) => new Promise<void>((resolve, reject) => { wire.push({ state, resolve, reject }); }), {
 		delayMs: 1500, setTimer: (fn) => { timers.push({ fn, cleared: false }); return timers.length - 1; }, clearTimer: (handle) => { timers[handle as number]!.cleared = true; },
 	});
 	// B1: A goes out; B's quiet period ends while A is still on the wire, so B waits and goes out after A answered (the server ends with B).
-	autosave.touch("A");
+	autosave.touch(draft("A"));
 	fire();
 	expect(states()).toEqual(["A"]);
-	autosave.touch("B");
+	autosave.touch(draft("B"));
 	fire();
 	expect(states()).toEqual(["A"]);
 	expect(autosave.pending).toBe(true);
@@ -311,52 +314,54 @@ test("agent-ux todo 11 fix (gate review B1, B2): one autosave request on the wir
 	expect(states()).toEqual(["A", "B"]);
 	expect(autosave.pending).toBe(false);
 	// A refused answer frees the wire the same way.
-	autosave.touch("C");
+	autosave.touch(draft("C"));
 	fire();
 	expect(states()).toEqual(["A", "B"]);
 	wire[1]!.reject(new Error("413"));
 	await autosave.idle;
 	expect(states()).toEqual(["A", "B", "C"]);
-	// A change while a state waits behind the wire supersedes it and restarts the quiet period: only the newest goes out, after its own timer.
-	autosave.touch("D");
-	fire();
-	autosave.touch("E");
+	// A change while a state's quiet period is still running restarts it: only the newest goes out, after its own timer.
+	autosave.touch(draft("D"));
+	autosave.touch(draft("E"));
 	wire[2]!.resolve();
 	await autosave.idle;
 	expect(states()).toEqual(["A", "B", "C"]);
 	fire();
 	expect(states()).toEqual(["A", "B", "C", "E"]);
-	// flush while a request is on the wire queues the state behind it.
-	autosave.touch("F");
+	// flush while a request is on the wire makes the state due behind it.
+	autosave.touch(draft("F"));
 	expect(autosave.flush()).toBe(true);
 	expect(states()).toEqual(["A", "B", "C", "E"]);
 	wire[3]!.resolve();
 	await autosave.idle;
 	expect(states()).toEqual(["A", "B", "C", "E", "F"]);
-	// B2: stop() drops what waits and resolves only once the wire is clear; nothing goes out after it, and the controller works again afterwards.
-	autosave.touch("G");
+	// B2 (todo 18 fix 2): settle(draftId) before the create request makes the waiting state due and resolves only once that draft's wire is clear - G goes out after F, nothing is dropped, and the controller works again afterwards.
+	autosave.touch(draft("G"));
 	fire();
-	let stopped = false;
-	const stopping = autosave.stop().then(() => { stopped = true; });
-	expect(autosave.pending).toBe(false);
+	let settled = false;
+	const settling = autosave.settle("abcdefghijkl").then(() => { settled = true; });
+	expect(autosave.pending).toBe(true);
 	await Promise.resolve();
-	expect(stopped).toBe(false);
+	expect(settled).toBe(false);
 	wire[4]!.resolve();
-	await stopping;
-	expect(states()).toEqual(["A", "B", "C", "E", "F"]);
-	await autosave.stop();
-	autosave.touch("H");
-	fire();
-	expect(states()).toEqual(["A", "B", "C", "E", "F", "H"]);
+	await autosave.idle;
+	expect(states()).toEqual(["A", "B", "C", "E", "F", "G"]);
+	expect(settled).toBe(false);
 	wire[5]!.resolve();
+	await settling;
+	expect(autosave.pending).toBe(false);
+	autosave.touch(draft("H"));
+	fire();
+	expect(states()).toEqual(["A", "B", "C", "E", "F", "G", "H"]);
+	wire[6]!.resolve();
 	await autosave.idle;
 	// A save that answers at once (no promise) never holds the wire: the next state goes out as soon as its own timer fires.
 	const plain: string[] = [];
 	const plainTimers: (() => void)[] = [];
-	const sync = agents.createDraftAutosave<string>((state) => { plain.push(state); }, { delayMs: 1500, setTimer: (fn) => plainTimers.push(fn) - 1, clearTimer: () => {} });
-	sync.touch("x");
+	const sync = agents.createDraftSaver<Draft>((state) => { plain.push(state.text); }, { delayMs: 1500, setTimer: (fn) => plainTimers.push(fn) - 1, clearTimer: () => {} });
+	sync.touch(draft("x"));
 	plainTimers[0]!();
-	sync.touch("y");
+	sync.touch(draft("y"));
 	plainTimers[1]!();
 	expect(plain).toEqual(["x", "y"]);
 	expect(sync.pending).toBe(false);
@@ -411,16 +416,16 @@ test("agent-ux todo 11 fix (gate review B1, B2): one autosave request on the wir
 		editorState: agents.editorState, receiveAgentUpdate: () => {}, systemLine: () => {}, saveOutcome: agents.saveOutcome, renderAgentEditor: () => {}, saveErrorLine: agents.saveErrorLine,
 		document: { getElementById: () => null },
 		agentApi: async (request: { method: string; body?: string }) => { order.push(`${request.method} draftId=${JSON.parse(request.body ?? "{}").draftId}`); return { id: "abcdef01", name: "면접관", convId: "c1" }; },
-		draftAutosave: { stop: () => { order.push("stop"); return clear; } },
+		draftAutosave: { settle: (id: string) => { order.push(`settle ${id}`); return clear; } },
 		closeAgents: () => { order.push("close"); },
 		uploadsAfterCreate: agents.uploadsAfterCreate,
 	});
 	const creating = saveAgentEditor();
 	await Promise.resolve();
-	expect(order).toEqual(["stop"]);
+	expect(order).toEqual(["settle xxxxxxxxxxxx"]);
 	release();
 	await creating;
-	expect(order).toEqual(["stop", "POST draftId=xxxxxxxxxxxx", "close"]);
+	expect(order).toEqual(["settle xxxxxxxxxxxx", "POST draftId=xxxxxxxxxxxx", "close"]);
 	expect(createView.drafts.map((draft) => draft.id)).toEqual(["zzzzzzzzzzzz"]);
 });
 
@@ -461,7 +466,7 @@ test("agent-ux todo 12: the can/cannot box follows the merged values (web on/off
 	expect(mainStrings.ko["agents.cap.unavailable"]).toBe("설정을 읽을 수 없어 미리 볼 수 없습니다.");
 	// app.js: the box is drawn from the preview state; every change touches the preview controller (the draft autosave's scheduler); no permission is computed in the browser.
 	const app = read("web/app.js");
-	expect(app).toContain("const capabilityPreview = createDraftAutosave(requestPreview, { delayMs: PREVIEW_DELAY_MS });");
+	expect(app).toContain("const capabilityPreview = createPreviewRequester(requestPreview, { delayMs: PREVIEW_DELAY_MS });");
 	expect(appFunction(app, "commitEditor")).toContain("capabilityPreview.touch(next);");
 	const box = appFunction(app, "renderCapabilities");
 	expect(box).toContain("capabilities(preview.fields)");
@@ -626,16 +631,18 @@ test("agent-ux todo 12 fix 3: app.js applies a preview answer only while it is t
 	const agentApi = (req: { body: string }) => new Promise((resolve, reject) => { answers.set(JSON.parse(req.body).source, { resolve, reject }); });
 	const busy: string[] = [];
 	const document = { createElement: (tag: string) => new Node(tag), getElementById: (id: string) => (id === "pe-capabilities" ? { replaceWith: (box: Node) => boxes.push(box), setAttribute: (name: string, value: string) => busy.push(`${name}=${value}`) } : null) };
-	const fns = appFunctions<{ requestPreview: (state: unknown) => Promise<void>; renderCapabilities: () => Node; refreshCapabilities: () => void }>(app, ["requestPreview", "renderCapabilities", "refreshCapabilities"],
-		{ agentView, agentApi, document, t, capabilities: agents.capabilities, previewRequest: agents.previewRequest, previewState: agents.previewState });
+	// The owner token of the preview requester (todo 18 fix 2): an answer is applied only while its token is the current one.
+	let owner = 1;
+	const fns = appFunctions<{ requestPreview: (state: unknown, token: number) => Promise<void>; renderCapabilities: () => Node; refreshCapabilities: () => void }>(app, ["requestPreview", "renderCapabilities", "refreshCapabilities"],
+		{ agentView, agentApi, document, t, capabilities: agents.capabilities, previewRequest: agents.previewRequest, previewState: agents.previewState, capabilityPreview: { owns: (token: number) => token === owner } });
 	const state = (body: string) => agents.setBody(agents.editorState({ registry: REGISTRY, draftId: "abcdefghijkl" }, "new"), body);
 	const source = (body: string) => agents.composeSource(state(body));
 	const caps = (box: Node) => ({ busy: box.getAttribute("aria-busy"), state: box.dataset.state, line: box.find("pe-cap-line").map((node) => node.textContent), can: box.find("pe-cap can").flatMap((column) => column.children[1]!.children.map((li) => li.dataset.cap)) });
 	// Before the first answer the box says it is checking.
 	expect(caps(fns.renderCapabilities())).toEqual({ busy: "true", state: "loading", line: ["할 수 있는 일을 확인하는 중입니다…"], can: [] });
 	// Two requests in flight (the controller never lets this happen, but the sequence rule holds anyway): the older answer is dropped, the newer applied.
-	const first = fns.requestPreview(state("A\n"));
-	const second = fns.requestPreview(state("B\n"));
+	const first = fns.requestPreview(state("A\n"), owner);
+	const second = fns.requestPreview(state("B\n"), owner);
 	answers.get(source("A\n"))!.resolve({ valid: true, fields: { tools: { web: true } }, origins: {} });
 	await first;
 	expect([agentView.preview.status, agentView.preview.seq, boxes.length]).toEqual(["loading", 2, 0]);
@@ -645,7 +652,7 @@ test("agent-ux todo 12 fix 3: app.js applies a preview answer only while it is t
 	expect(caps(boxes[0]!)).toMatchObject({ busy: "false", state: "ready", line: [], can: ["read", "write", "history", "ask", "notify"] });
 	// While a newer request is on the wire the last valid answer stays, marked busy: the request marks it itself, since the controller sends a queued
 	// state right after an answer cleared the mark. A failed request shows the failed line (todo 12 fix 4, T12-D2): the text was not evaluated.
-	const third = fns.requestPreview(state("C\n"));
+	const third = fns.requestPreview(state("C\n"), owner);
 	expect([agentView.preview.pending, agentView.preview.fields, busy.at(-1)]).toEqual([true, { notify: true }, "aria-busy=true"]);
 	expect(caps(fns.renderCapabilities())).toMatchObject({ busy: "true", state: "ready", can: ["read", "write", "history", "ask", "notify"] });
 	answers.get(source("C\n"))!.reject(Object.assign(new Error("network down"), { network: true }));
@@ -653,13 +660,13 @@ test("agent-ux todo 12 fix 3: app.js applies a preview answer only while it is t
 	expect([agentView.preview.status, agentView.preview.fields, agentView.preview.pending, boxes.length]).toEqual(["failed", null, false, 2]);
 	expect(caps(boxes[1]!)).toEqual({ busy: "false", state: "failed", line: ["게이트웨이에 연결하지 못해 지금 설정을 미리 볼 수 없습니다. 다음 변경 때 다시 확인합니다."], can: [] });
 	// Text the gateway refuses shows the line instead of the old columns.
-	const fourth = fns.requestPreview(state("D\n"));
+	const fourth = fns.requestPreview(state("D\n"), owner);
 	answers.get(source("D\n"))!.resolve({ valid: false, error: "invalid_agent_definition", field: "frontmatter" });
 	await fourth;
 	expect(caps(boxes[2]!)).toEqual({ busy: "false", state: "unavailable", line: ["설정을 읽을 수 없어 미리 볼 수 없습니다."], can: [] });
-	// An answer for an editor that was closed or replaced meanwhile (the load moved on) changes nothing.
-	const fifth = fns.requestPreview(state("E\n"));
-	agentView.load += 1;
+	// An answer for an editor that was closed or replaced meanwhile (the preview was discarded, its owner token moved on) changes nothing.
+	const fifth = fns.requestPreview(state("E\n"), owner);
+	owner += 1;
 	answers.get(source("E\n"))!.resolve({ valid: true, fields: { tools: { web: true } }, origins: {} });
 	await fifth;
 	expect([agentView.preview.status, boxes.length]).toEqual(["unavailable", 3]);
@@ -692,8 +699,8 @@ test("agent-ux todo 12 fix 4 (gate review T12-D1, T12-D2): an edit invalidates t
 	const timers = new Map<number, () => void>();
 	let handles = 0;
 	const fire = () => { for (const [handle, fn] of [...timers]) { timers.delete(handle); fn(); } };
-	let controller: ReturnType<typeof agents.createDraftAutosave> | null = null;
-	const capabilityPreview = { touch: (state: unknown) => controller!.touch(state), flush: () => controller!.flush(), stop: () => controller!.stop(), get pending() { return controller!.pending; }, get idle() { return controller!.idle; } };
+	let controller: ReturnType<typeof agents.createPreviewRequester> | null = null;
+	const capabilityPreview = { touch: (state: unknown) => controller!.touch(state), flush: () => controller!.flush(), discard: () => controller!.discard(), owns: (token: number) => controller!.owns(token), get pending() { return controller!.pending; }, get idle() { return controller!.idle; } };
 	const boxes: Node[] = [];
 	const busy: string[] = [];
 	const agentView = { load: 1, open: true, view: "editor", editor: null as unknown, preview: { status: "loading", fields: null as Record<string, unknown> | null, seq: 0, pending: true } };
@@ -701,7 +708,7 @@ test("agent-ux todo 12 fix 4 (gate review T12-D1, T12-D2): an edit invalidates t
 	const fns = appFunctions<{ commitEditor: (state: unknown) => void; requestPreview: (state: unknown) => Promise<void>; renderCapabilities: () => Node; resetPreview: (fields?: unknown) => void }>(
 		app, ["commitEditor", "requestPreview", "renderCapabilities", "refreshCapabilities", "resetPreview"],
 		{ agentView, agentApi, document, t, capabilities: agents.capabilities, previewRequest: agents.previewRequest, previewState: agents.previewState, capabilityPreview, draftAutosave: { touch: () => {} } });
-	controller = agents.createDraftAutosave(fns.requestPreview, { delayMs: agents.PREVIEW_DELAY_MS, setTimer: (fn) => { handles += 1; timers.set(handles, fn); return handles; }, clearTimer: (handle) => { timers.delete(handle as number); } });
+	controller = agents.createPreviewRequester(fns.requestPreview, { delayMs: agents.PREVIEW_DELAY_MS, setTimer: (fn) => { handles += 1; timers.set(handles, fn); return handles; }, clearTimer: (handle) => { timers.delete(handle as number); } });
 	const caps = (box: Node) => ({ busy: box.getAttribute("aria-busy"), state: box.dataset.state, line: box.find("pe-cap-line").map((node) => node.textContent), can: box.find("pe-cap can").flatMap((column) => column.children[1]!.children.map((li) => li.dataset.cap)) });
 	const detail = { id: "abcdef01", name: "Race", source: "---\nname: Race\ndescription: Valid\ntools:\n  web: true\n---\nRole\n", registry: REGISTRY, fields: { name: "Race", description: "Valid", tools: { web: true } }, origins: { "tools.web": "agent" } as const };
 	const initial = agents.editorState(detail, "agent");
@@ -1159,7 +1166,7 @@ test("agent-ux todo 18: files picked on the create screen wait in the browser as
 		const { saveAgentEditor } = appFunctions<{ saveAgentEditor: () => Promise<void> }>(app, ["saveAgentEditor", "setUploadQueue"], {
 			agentView: view, validateEditor: agents.validateEditor, unchangedSource: agents.unchangedSource, showAgentStatus: (text: string, kind: string) => { order.push(`status:${kind}`); }, t, saveRequest: agents.saveRequest,
 			editorState: agents.editorState, receiveAgentUpdate: () => {}, systemLine: () => { order.push("line"); }, saveOutcome: agents.saveOutcome, renderAgentEditor: () => {}, saveErrorLine: agents.saveErrorLine,
-			document: { getElementById: () => null }, agentApi: async () => { order.push("POST"); return answer(); }, draftAutosave: { stop: async () => { order.push("stop"); } }, closeAgents: () => { order.push("close"); },
+			document: { getElementById: () => null }, agentApi: async () => { order.push("POST"); return answer(); }, draftAutosave: { settle: async () => { order.push("settle"); } }, closeAgents: () => { order.push("close"); },
 			uploadsAfterCreate: agents.uploadsAfterCreate, showAgentView: async (viewName: string, id: string) => { order.push(`view:${viewName}:${id}`); view.editor = { ...view.editor, kind: "agent", id }; }, runAgentUploads: (id: string) => { order.push(`run:${id}`); },
 			redrawUploadRows: () => { order.push("rows"); }, retryAgentUpload: () => {},
 		});
@@ -1167,11 +1174,11 @@ test("agent-ux todo 18: files picked on the create screen wait in the browser as
 		return { order, view };
 	};
 	const created = await run(async () => ({ id: "abcdef01", name: "면접관", convId: "c1" }));
-	expect(created.order).toEqual(["stop", "POST", "line", "view:editor:abcdef01", "rows", "status:ok", "run:abcdef01"]);
+	expect(created.order).toEqual(["settle", "POST", "line", "view:editor:abcdef01", "rows", "status:ok", "run:abcdef01"]);
 	expect(created.view.editor.kind).toBe("agent");
 	expect(created.view.uploads.get("abcdef01")?.map((row) => row.status)).toEqual(["waiting"]);
 	const refused = await run(async () => { throw Object.assign(new Error("정의가 올바르지 않습니다"), { code: "invalid_agent_definition", field: "name", status: 400, network: false }); });
-	expect(refused.order).toEqual(["stop", "POST", "status:error"]);
+	expect(refused.order).toEqual(["settle", "POST", "status:error"]);
 	expect(refused.view.editor.pendingUploads.map((row) => row.status)).toEqual(["queued"]);
 	expect(refused.view.uploads.size).toBe(0);
 	const css = read("web/style.css");
@@ -1206,7 +1213,7 @@ test("agent-ux todo 18 fix (gate review T18-B1): a create answer uploads only th
 			uploadWithProgress: async (path: string, file: File) => { sent.push({ path, name: file.name }); return { name: file.name, size: file.size }; },
 			advanceUpload: (rows: Parameters<typeof agents.advanceUpload>[0], key: string, patch: Parameters<typeof agents.advanceUpload>[2]) => { const next = agents.advanceUpload(rows, key, patch); if (patch.status === "done") uploaded.resolve(); return next; },
 			receiveAgentUpdate: () => {}, systemLine: (text: string) => { calls.push(`line ${text}`); }, showAgentStatus: (_text: string, kind: string) => { calls.push(`status:${kind}`); }, renderAgentEditor: () => { calls.push(`render ${screen()?.kind}:${screen()?.id ?? "-"}`); }, redrawUploadRows: () => {},
-			draftAutosave: { touch: () => {}, flush: () => {}, stop: async () => {} }, capabilityPreview: { stop: () => {}, touch: () => {}, flush: () => {} },
+			draftAutosave: { touch: () => {}, flush: () => {}, settle: async () => {} }, capabilityPreview: { discard: () => {}, touch: () => {}, flush: () => {} },
 		});
 	// Create screen A with its file; 만들기 sends the create request, which is held.
 	view.open = true;
@@ -1254,8 +1261,8 @@ test("agent-ux todo 18 fix (gate review T18-B2): a draft's autosave carries that
 	const timers = new Map<number, () => void>();
 	let handles = 0;
 	const fire = () => { for (const [handle, fn] of [...timers]) { timers.delete(handle); fn(); } };
-	let controller: ReturnType<typeof agents.createDraftAutosave> | null = null;
-	const draftAutosave = { touch: (state: unknown) => controller!.touch(state), flush: () => controller!.flush(), stop: () => controller!.stop(), get pending() { return controller!.pending; }, get idle() { return controller!.idle; } };
+	let controller: ReturnType<typeof agents.createDraftSaver> | null = null;
+	const draftAutosave = { touch: (state: unknown) => controller!.touch(state as { draftId: string }), flush: () => controller!.flush(), settle: (id: string) => controller!.settle(id), get pending() { return controller!.pending; }, get idle() { return controller!.idle; } };
 	type Screen = { draftId: string | null; pendingUploads: unknown[] };
 	const view = { open: true, view: "editor", editor: null as unknown, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], preview: { status: "loading", fields: null, seq: 0, pending: false }, uploads: new Map(), uploading: new Set(), lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false };
 	const screen = () => view.editor as Screen;
@@ -1264,9 +1271,9 @@ test("agent-ux todo 18 fix (gate review T18-B2): a draft's autosave carries that
 		app, ["saveDraft", "setDraftStatus", "closeAgents", "showAgentView", "queueNewAgentFiles", "resetPreview"], {
 			agentView: view, agentApi, agentEls: els, t, HTMLElement: class {}, document: { body: {}, contains: () => false, getElementById: () => null }, uiLocale: () => "ko",
 			draftRequest: agents.draftRequest, draftFileList: agents.draftFileList, queuedUploadRows: agents.queuedUploadRows, editorState: agents.editorState, newDraftId: agents.newDraftId, DEFAULTS_PATH: agents.DEFAULTS_PATH,
-			renderAgentEditor: () => {}, redrawUploadRows: () => {}, draftAutosave, capabilityPreview: { stop: () => {}, touch: () => {}, flush: () => {} },
+			renderAgentEditor: () => {}, redrawUploadRows: () => {}, draftAutosave, capabilityPreview: { discard: () => {}, touch: () => {}, flush: () => {} },
 		});
-	controller = agents.createDraftAutosave(fns.saveDraft, { delayMs: 1500, setTimer: (fn) => { handles += 1; timers.set(handles, fn); return handles; }, clearTimer: (handle) => { timers.delete(handle as number); } });
+	controller = agents.createDraftSaver(fns.saveDraft, { delayMs: 1500, setTimer: (fn) => { handles += 1; timers.set(handles, fn); return handles; }, clearTimer: (handle) => { timers.delete(handle as number); } });
 	const sentPuts = () => puts.map((request) => [request.id, request.files]);
 	// Draft A: first.txt is picked and saved at once (the PUT is held); second.txt is picked; closing flushes that latest state behind the wire.
 	await fns.showAgentView("editor", null);
@@ -1305,6 +1312,201 @@ test("agent-ux todo 18 fix (gate review T18-B2): a draft's autosave carries that
 	expect(appFunction(app, "queueNewAgentFiles")).toContain("draftAutosave.touch(agentView.editor)");
 });
 
+test("agent-ux todo 18 fix 2 (gate review T18-B2): the draft saver is durable per draft id - over quiet period pending / ended behind a pending PUT / flushed on close, for the same screen, a reopened draft and a new screen with another draft, every due state reaches the server in order and no touch of another draft drops it", async () => {
+	type Draft = { draftId: string; text: string };
+	const harness = () => {
+		const timers = new Map<number, () => void>();
+		let handles = 0;
+		const fire = () => { for (const [handle, fn] of [...timers]) { timers.delete(handle); fn(); } };
+		const wire: { draftId: string; text: string; resolve: () => void }[] = [];
+		let waiter: (() => void) | null = null;
+		const saver = agents.createDraftSaver<Draft>((state) => new Promise<void>((resolve) => { wire.push({ draftId: state.draftId, text: state.text, resolve }); waiter?.(); waiter = null; }), { delayMs: 1500, setTimer: (fn) => { handles += 1; timers.set(handles, fn); return handles; }, clearTimer: (handle) => { timers.delete(handle as number); } });
+		// The signal that the next request went out (a lane's wire may stay open on purpose while another lane is watched).
+		const next = () => new Promise<void>((resolve) => { waiter = resolve; });
+		return { saver, fire, wire, timers, next, sent: () => wire.map((request) => `${request.draftId}:${request.text}`) };
+	};
+	const A = (text: string): Draft => ({ draftId: "aaaaaaaaaaaa", text });
+	const B = (text: string): Draft => ({ draftId: "bbbbbbbbbbbb", text });
+	// 1 quiet period pending, same screen: the newest state goes out once, after its own quiet period.
+	{ const h = harness(); h.saver.touch(A("a1")); h.saver.touch(A("a2")); h.fire(); expect(h.sent()).toEqual(["aaaaaaaaaaaa:a2"]); }
+	// 2 quiet period pending, close (flush) and reopen the same draft: the flushed state goes out at once; the reopened draft's next state waits for its own quiet period and then for A's wire.
+	{ const h = harness(); h.saver.touch(A("a1")); expect(h.saver.flush()).toBe(true); h.saver.touch(A("a2")); h.fire(); expect(h.sent()).toEqual(["aaaaaaaaaaaa:a1"]); expect(h.saver.pending).toBe(true); h.wire[0]!.resolve(); await h.saver.idle; expect(h.sent()).toEqual(["aaaaaaaaaaaa:a1", "aaaaaaaaaaaa:a2"]); }
+	// 3 quiet period pending, close and a new screen with another draft: the flushed state is on A's wire; B's state goes out on B's own wire after its quiet period, without waiting for A.
+	{ const h = harness(); h.saver.touch(A("a1")); h.saver.flush(); h.saver.touch(B("b1")); h.fire(); expect(h.sent()).toEqual(["aaaaaaaaaaaa:a1", "bbbbbbbbbbbb:b1"]); h.wire[1]!.resolve(); h.wire[0]!.resolve(); await h.saver.idle; expect(h.saver.pending).toBe(false); }
+	// 4 quiet period ended behind a pending PUT, same screen: the due state waits and goes out after the answer (todo 11 B1).
+	{ const h = harness(); h.saver.touch(A("a1")); h.fire(); h.saver.touch(A("a2")); h.fire(); expect(h.sent()).toEqual(["aaaaaaaaaaaa:a1"]); expect(h.saver.pending).toBe(true); h.wire[0]!.resolve(); await h.saver.idle; expect(h.sent()).toEqual(["aaaaaaaaaaaa:a1", "aaaaaaaaaaaa:a2"]); expect(h.saver.pending).toBe(false); }
+	// 5 quiet period ended behind a pending PUT, close and a new screen with another draft (T18-B2, timer-expired variant): closing has nothing left to flush, B's touch does not drop A's due state, which goes out after A's answer; B's goes out after its own quiet period.
+	{ const h = harness(); h.saver.touch(A("a1")); h.fire(); h.saver.touch(A("a2")); h.fire(); expect(h.saver.flush()).toBe(false); h.saver.touch(B("b1")); expect(h.saver.pending).toBe(true); h.wire[0]!.resolve(); await h.saver.idle; expect(h.sent()).toEqual(["aaaaaaaaaaaa:a1", "aaaaaaaaaaaa:a2"]); h.fire(); expect(h.sent()).toEqual(["aaaaaaaaaaaa:a1", "aaaaaaaaaaaa:a2", "bbbbbbbbbbbb:b1"]); }
+	// 6 quiet period ended behind a pending PUT, close and reopen the same draft: the due state goes out first, the reopened draft's newer state after it, in order.
+	{ const h = harness(); h.saver.touch(A("a1")); h.fire(); h.saver.touch(A("a2")); h.fire(); h.saver.flush(); h.saver.touch(A("a3")); h.fire(); expect(h.sent()).toEqual(["aaaaaaaaaaaa:a1"]); h.wire[0]!.resolve(); await h.saver.idle; expect(h.sent()).toEqual(["aaaaaaaaaaaa:a1", "aaaaaaaaaaaa:a2"]); h.wire[1]!.resolve(); await h.saver.idle; expect(h.sent()).toEqual(["aaaaaaaaaaaa:a1", "aaaaaaaaaaaa:a2", "aaaaaaaaaaaa:a3"]); }
+	// 7 flushed on close behind a pending PUT, then a new screen with another draft touches (the original T18-B2): the flushed state goes out after A's answer, B's after its own quiet period.
+	{ const h = harness(); h.saver.touch(A("a1")); h.fire(); h.saver.touch(A("a2")); expect(h.saver.flush()).toBe(true); h.saver.touch(B("b1")); h.wire[0]!.resolve(); await h.saver.idle; expect(h.sent()).toEqual(["aaaaaaaaaaaa:a1", "aaaaaaaaaaaa:a2"]); h.fire(); expect(h.sent()).toEqual(["aaaaaaaaaaaa:a1", "aaaaaaaaaaaa:a2", "bbbbbbbbbbbb:b1"]); }
+	// 8 settle before the create request: the waiting state of that draft goes out and settle resolves only once its wire is clear; another draft's wire is left alone.
+	{
+		const h = harness();
+		h.saver.touch(A("a1")); h.fire(); h.saver.touch(A("a2")); h.saver.touch(B("b1")); h.fire();
+		let settled = false;
+		const settling = h.saver.settle("aaaaaaaaaaaa").then(() => { settled = true; });
+		expect(h.sent()).toEqual(["aaaaaaaaaaaa:a1", "bbbbbbbbbbbb:b1"]);
+		const sentA2 = h.next();
+		h.wire[0]!.resolve();
+		await sentA2;
+		expect(h.sent()).toEqual(["aaaaaaaaaaaa:a1", "bbbbbbbbbbbb:b1", "aaaaaaaaaaaa:a2"]);
+		await Promise.resolve();
+		expect(settled).toBe(false);
+		h.wire[2]!.resolve();
+		await settling;
+		// settle waited for A's wire only: B's request is still open.
+		expect(h.saver.pending).toBe(false);
+		await h.saver.settle("nobody");
+		h.wire[1]!.resolve();
+		await h.saver.idle;
+	}
+	// 9 a sync save never holds a wire: due states go out at once, in order.
+	{ const sent: string[] = []; const timers: (() => void)[] = []; const sync = agents.createDraftSaver<Draft>((state) => { sent.push(state.text); }, { delayMs: 1500, setTimer: (fn) => timers.push(fn) - 1, clearTimer: () => {} }); sync.touch(A("x")); timers[0]!(); sync.touch(B("y")); sync.flush(); expect(sent).toEqual(["x", "y"]); expect(sync.pending).toBe(false); }
+});
+
+test("agent-ux todo 18 fix 2 (gate review T18-B3): the preview requester is disposable and owned by one editor - over the same transitions, discarding (close, another editor, a save answer) drops what waits, a state flushed behind a pending request included, and moves the owner token on so an earlier request's answer is not the current editor's", async () => {
+	type Text = { text: string };
+	const harness = () => {
+		const timers = new Map<number, () => void>();
+		let handles = 0;
+		const fire = () => { for (const [handle, fn] of [...timers]) { timers.delete(handle); fn(); } };
+		const requests: { text: string; token: number; resolve: () => void }[] = [];
+		const preview = agents.createPreviewRequester<Text>((state, token) => new Promise<void>((resolve) => { requests.push({ text: state.text, token, resolve }); }), { delayMs: 300, setTimer: (fn) => { handles += 1; timers.set(handles, fn); return handles; }, clearTimer: (handle) => { timers.delete(handle as number); } });
+		return { preview, fire, requests, timers, sent: () => requests.map((request) => `${request.text}@${request.token}`) };
+	};
+	// 1 quiet period pending, same editor: the newest state goes out once, with the current owner's token.
+	{ const h = harness(); const token = h.preview.token; h.preview.touch({ text: "s1" }); h.preview.touch({ text: "s2" }); h.fire(); expect(h.sent()).toEqual([`s2@${token}`]); expect(h.preview.owns(token)).toBe(true); }
+	// 2 quiet period pending, close and reopen (discard, new owner): nothing of the closed editor goes out; the next editor's request carries the new token and the old token is not owned.
+	{ const h = harness(); const old = h.preview.token; h.preview.touch({ text: "s1" }); h.preview.discard(); expect(h.timers.size).toBe(0); h.fire(); expect(h.sent()).toEqual([]); expect(h.preview.owns(old)).toBe(false); h.preview.touch({ text: "s2" }); expect(h.preview.flush()).toBe(true); expect(h.sent()).toEqual([`s2@${old + 1}`]); expect(h.preview.owns(old + 1)).toBe(true); }
+	// 3 quiet period ended behind a pending request, same editor: the latest state goes out after the answer, same owner.
+	{ const h = harness(); const token = h.preview.token; h.preview.touch({ text: "s1" }); h.fire(); h.preview.touch({ text: "s2" }); h.fire(); expect(h.sent()).toEqual([`s1@${token}`]); expect(h.preview.pending).toBe(true); h.requests[0]!.resolve(); await h.preview.idle; expect(h.sent()).toEqual([`s1@${token}`, `s2@${token}`]); expect(h.preview.pending).toBe(false); }
+	// 4 quiet period ended behind a pending request, then another editor (T18-B3): the waiting state is discarded, the new editor's state goes out after the old answer with the new token, and the old request's token is no longer owned.
+	{ const h = harness(); const old = h.preview.token; h.preview.touch({ text: "s1" }); h.fire(); h.preview.touch({ text: "s2" }); h.fire(); h.preview.discard(); expect(h.preview.pending).toBe(false); h.preview.touch({ text: "c1" }); h.preview.flush(); expect(h.sent()).toEqual([`s1@${old}`]); h.requests[0]!.resolve(); await h.preview.idle; expect(h.sent()).toEqual([`s1@${old}`, `c1@${old + 1}`]); expect([h.preview.owns(old), h.preview.owns(old + 1)]).toEqual([false, true]); }
+	// 5 flushed on close behind a pending request, then discarded: the flushed state never goes out and nothing stays pending.
+	{ const h = harness(); h.preview.touch({ text: "s1" }); h.fire(); h.preview.touch({ text: "s2" }); expect(h.preview.flush()).toBe(true); h.preview.discard(); h.requests[0]!.resolve(); await h.preview.idle; expect(h.sent().length).toBe(1); expect(h.preview.pending).toBe(false); }
+	// 6 an existing agent's editor opens with the gateway's fields and asks nothing: the previous editor's request on the wire is not owned once it answers.
+	{ const h = harness(); const old = h.preview.token; h.preview.touch({ text: "s1" }); h.fire(); h.preview.discard(); h.requests[0]!.resolve(); await h.preview.idle; expect([h.sent().length, h.preview.owns(old), h.preview.pending]).toEqual([1, false, false]); }
+});
+
+test("agent-ux todo 18 fix 2 (gate review T18-B3, app): a preview flushed for draft B behind draft A's request is dropped when the dialog closes and agent C opens - C's box shows the gateway's fields for C, A's late answer is ignored, B's request never goes out and nothing stays pending", async () => {
+	registerStrings(mainStrings);
+	class Node {
+		readonly children: Node[] = [];
+		readonly attrs = new Map<string, string>();
+		readonly dataset: Record<string, string> = {};
+		className = ""; id = ""; textContent = ""; tabIndex = -1;
+		constructor(readonly tag: string) {}
+		setAttribute(name: string, value: string): void { this.attrs.set(name, String(value)); }
+		getAttribute(name: string): string | null { return this.attrs.get(name) ?? null; }
+		append(...nodes: Node[]): void { this.children.push(...nodes); }
+		find(className: string): Node[] { return this.children.flatMap((child) => [...(child.className === className ? [child] : []), ...child.find(className)]); }
+	}
+	const app = read("web/app.js");
+	const held: { source: string; resolve: (answer: unknown) => void }[] = [];
+	const detailC = { id: "c", name: "C", registry: REGISTRY, source: "---\nname: C\ndescription: c\ntools:\n  web: false\n---\n", fields: { name: "C", description: "c", tools: { web: false } }, origins: {} };
+	const agentApi = (request: { method: string; path: string; body?: string }) => {
+		if (request.method === "GET" && request.path === agents.DEFAULTS_PATH) return Promise.resolve({ registry: REGISTRY, fields: {}, source: "" });
+		if (request.method === "POST" && request.path === agents.PREVIEW_PATH) return new Promise((resolve) => { held.push({ source: JSON.parse(request.body ?? "{}").source, resolve }); });
+		if (request.method === "GET" && request.path === `${agents.AGENTS_PATH}/c`) return Promise.resolve(detailC);
+		if (request.method === "GET" && (request.path === agents.filesPath("c") || request.path === agents.fileTrashPath("c"))) return Promise.resolve([]);
+		throw new Error(`unexpected ${request.method} ${request.path}`);
+	};
+	const timers = new Map<number, () => void>();
+	let handles = 0;
+	let controller: ReturnType<typeof agents.createPreviewRequester> | null = null;
+	const capabilityPreview = { touch: (state: unknown) => controller!.touch(state), flush: () => controller!.flush(), discard: () => controller!.discard(), owns: (token: number) => controller!.owns(token), get pending() { return controller!.pending; }, get idle() { return controller!.idle; } };
+	const boxes: Node[] = [];
+	const view = { open: true, view: "editor", editor: null as unknown, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], preview: { status: "loading", fields: null as Record<string, unknown> | null, seq: 0, pending: false }, uploads: new Map(), uploading: new Set(), lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false };
+	const els = { el: { hidden: false }, body: { replaceChildren: () => {} }, toggle: { setAttribute: () => {}, focus: () => {} }, manage: { setAttribute: () => {} }, nav: {}, title: { focus: () => {} } };
+	const document = { createElement: (tag: string) => new Node(tag), body: {}, contains: () => false, getElementById: (id: string) => (id === "pe-capabilities" ? { replaceWith: (box: Node) => boxes.push(box), setAttribute: () => {} } : null) };
+	const fns = appFunctions<{ showAgentView: (view: string, target: string | null) => Promise<void>; closeAgents: () => void; requestPreview: (state: unknown, token: number) => Promise<void>; renderCapabilities: () => Node }>(
+		app, ["showAgentView", "closeAgents", "requestPreview", "resetPreview", "refreshCapabilities", "renderCapabilities"], {
+			agentView: view, agentApi, agentEls: els, document, t, HTMLElement: class {}, capabilityPreview, draftAutosave: { flush: () => {}, touch: () => {} },
+			capabilities: agents.capabilities, previewRequest: agents.previewRequest, previewState: agents.previewState, editorState: agents.editorState, newDraftId: agents.newDraftId, fileRows: agents.fileRows, fileTrashRows: agents.fileTrashRows, filesPath: agents.filesPath, fileTrashPath: agents.fileTrashPath, AGENTS_PATH: agents.AGENTS_PATH, DEFAULTS_PATH: agents.DEFAULTS_PATH,
+			renderAgentEditor: () => { boxes.push(fns.renderCapabilities()); }, showAgentStatus: () => {}, uploadQueue: () => [],
+		});
+	controller = agents.createPreviewRequester(fns.requestPreview, { delayMs: agents.PREVIEW_DELAY_MS, setTimer: (fn) => { handles += 1; timers.set(handles, fn); return handles; }, clearTimer: (handle) => { timers.delete(handle as number); } });
+	const caps = (box: Node) => ({ busy: box.getAttribute("aria-busy"), state: box.dataset.state, can: box.find("pe-cap can").flatMap((column) => column.children[1]!.children.map((li) => li.dataset.cap)) });
+	// Draft A opens and asks at once (held); draft B opens and its request waits behind A's; the dialog closes; agent C opens with web off.
+	await fns.showAgentView("editor", null);
+	expect(held.length).toBe(1);
+	await fns.showAgentView("editor", null);
+	expect([held.length, capabilityPreview.pending]).toEqual([1, true]);
+	fns.closeAgents();
+	expect(capabilityPreview.pending).toBe(false);
+	view.open = true;
+	await fns.showAgentView("editor", "c");
+	expect([view.preview.status, view.preview.fields, view.preview.pending]).toEqual(["ready", detailC.fields, false]);
+	expect(caps(boxes.at(-1)!)).toEqual({ busy: "false", state: "ready", can: ["read", "write", "history", "ask"] });
+	// A's late answer (web on) is not the current editor's: nothing is drawn, B's request never goes out, no timer or state waits.
+	const drawn = boxes.length;
+	held[0]!.resolve({ valid: true, fields: { name: "A", description: "a", tools: { web: true } }, origins: {} });
+	await capabilityPreview.idle;
+	expect([held.length, boxes.length, timers.size, capabilityPreview.pending]).toEqual([1, drawn, 0, false]);
+	expect([view.preview.status, view.preview.fields]).toEqual(["ready", detailC.fields]);
+	expect(caps(fns.renderCapabilities())).toEqual({ busy: "false", state: "ready", can: ["read", "write", "history", "ask"] });
+});
+
+test("agent-ux todo 18 fix 2 (gate review T18-B2, app): a draft whose second pick became due behind its first PUT keeps both files when the dialog closes and a new draft is picked on - the second PUT carries both names and sizes, the new draft saves under its own id, and the reopened draft lists both files", async () => {
+	const app = read("web/app.js");
+	const puts: { id: string; files: { name: string; size: number }[]; resolve: () => void }[] = [];
+	const agentApi = (request: { method: string; path: string; body?: string }) => {
+		if (request.method === "GET" && request.path === agents.DEFAULTS_PATH) return Promise.resolve({ registry: REGISTRY, fields: {}, source: "" });
+		if (request.method === "PUT" && request.path.startsWith(`${agents.DRAFTS_PATH}/`)) return new Promise<void>((resolve) => { puts.push({ id: request.path.slice(agents.DRAFTS_PATH.length + 1), files: JSON.parse(request.body ?? "{}").files, resolve }); });
+		throw new Error(`unexpected ${request.method} ${request.path}`);
+	};
+	const timers = new Map<number, () => void>();
+	let handles = 0;
+	const fire = () => { for (const [handle, fn] of [...timers]) { timers.delete(handle); fn(); } };
+	let controller: ReturnType<typeof agents.createDraftSaver> | null = null;
+	const draftAutosave = { touch: (state: unknown) => controller!.touch(state as { draftId: string }), flush: () => controller!.flush(), settle: (id: string) => controller!.settle(id), get pending() { return controller!.pending; }, get idle() { return controller!.idle; } };
+	type Screen = { draftId: string | null; draftFiles: { name: string; size: number }[]; pendingUploads: unknown[] };
+	const view = { open: true, view: "editor", editor: null as unknown, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], preview: { status: "loading", fields: null, seq: 0, pending: false }, uploads: new Map(), uploading: new Set(), lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false };
+	const screen = () => view.editor as Screen;
+	const els = { el: { hidden: false }, body: { replaceChildren: () => {} }, toggle: { setAttribute: () => {}, focus: () => {} }, manage: { setAttribute: () => {} }, nav: {}, title: { focus: () => {} } };
+	const fns = appFunctions<{ saveDraft: (state: unknown) => Promise<void>; closeAgents: () => void; showAgentView: (view: string, target: string | null, draft?: unknown) => Promise<void>; queueNewAgentFiles: (files: File[]) => void }>(
+		app, ["saveDraft", "setDraftStatus", "closeAgents", "showAgentView", "queueNewAgentFiles", "resetPreview"], {
+			agentView: view, agentApi, agentEls: els, t, HTMLElement: class {}, document: { body: {}, contains: () => false, getElementById: () => null }, uiLocale: () => "ko",
+			draftRequest: agents.draftRequest, draftFileList: agents.draftFileList, queuedUploadRows: agents.queuedUploadRows, editorState: agents.editorState, newDraftId: agents.newDraftId, DEFAULTS_PATH: agents.DEFAULTS_PATH,
+			renderAgentEditor: () => {}, redrawUploadRows: () => {}, draftAutosave, capabilityPreview: { discard: () => {}, touch: () => {}, flush: () => {} },
+		});
+	controller = agents.createDraftSaver(fns.saveDraft, { delayMs: 1500, setTimer: (fn) => { handles += 1; timers.set(handles, fn); return handles; }, clearTimer: (handle) => { timers.delete(handle as number); } });
+	const sentPuts = () => puts.map((request) => [request.id, request.files]);
+	// Draft A: first.txt picked and its quiet period ends (PUT held); second.txt picked and its quiet period ends too, behind the wire.
+	await fns.showAgentView("editor", null);
+	const idA = screen().draftId as string;
+	view.editor = agents.setField(view.editor as ReturnType<typeof agents.editorState>, "name", "Draft A");
+	fns.queueNewAgentFiles([new File(["aaaaa"], "first.txt")]);
+	fire();
+	expect(sentPuts()).toEqual([[idA, [{ name: "first.txt", size: 5 }]]]);
+	fns.queueNewAgentFiles([new File(["bbbbbb"], "second.txt")]);
+	fire();
+	expect([sentPuts().length, draftAutosave.pending]).toEqual([1, true]);
+	// The dialog closes (nothing left to flush) and a new draft B gets its own file.
+	fns.closeAgents();
+	view.open = true;
+	await fns.showAgentView("editor", null);
+	const idB = screen().draftId as string;
+	fns.queueNewAgentFiles([new File(["ccc"], "B-only.txt")]);
+	// A's first answer: A's due state goes out next with both files; then B's after its own quiet period, under B's id.
+	puts[0]!.resolve();
+	await draftAutosave.idle;
+	expect(sentPuts()).toEqual([[idA, [{ name: "first.txt", size: 5 }]], [idA, [{ name: "first.txt", size: 5 }, { name: "second.txt", size: 6 }]]]);
+	puts[1]!.resolve();
+	await draftAutosave.idle;
+	fire();
+	expect(sentPuts()).toEqual([[idA, [{ name: "first.txt", size: 5 }]], [idA, [{ name: "first.txt", size: 5 }, { name: "second.txt", size: 6 }]], [idB, [{ name: "B-only.txt", size: 3 }]]]);
+	puts[2]!.resolve();
+	await draftAutosave.idle;
+	expect(draftAutosave.pending).toBe(false);
+	// Reopening A from what the gateway last persisted lists both files to pick again.
+	const persisted = puts.filter((request) => request.id === idA).at(-1)!;
+	await fns.showAgentView("editor", null, { id: idA, source: "---\nname: Draft A\n---\n", files: persisted.files });
+	expect([screen().draftId, screen().draftFiles, screen().pendingUploads]).toEqual([idA, [{ name: "first.txt", size: 5 }, { name: "second.txt", size: 6 }], []]);
+});
+
 test("agent-ux todos 14-17 fix (gate review B1): upload queues are per agent - a file picked in a second editor goes out while the first agent's upload is still in flight, the first queue runs to its end behind the open editor without touching its zone, and a file list that answers after the editor changed never lands in another editor", async () => {
 	const app = read("web/app.js");
 	const detail = (id: string, name: string) => ({ id, name, registry: REGISTRY, source: `---\nname: ${name}\n---\n`, fields: { name }, origins: {}, convId: `c-${id}` });
@@ -1335,7 +1537,7 @@ test("agent-ux todos 14-17 fix (gate review B1): upload queues are per agent - a
 	const { uploadAgentSources, showAgentView, uploadQueue } = appFunctions<{ uploadAgentSources: (id: string, files: File[]) => Promise<void>; showAgentView: (view: string, target: string) => Promise<void>; uploadQueue: (id: string) => { name: string; status: string }[] }>(
 		app, ["uploadAgentSources", "retryAgentUpload", "setAgentUpload", "runAgentUploads", "uploadQueue", "setUploadQueue", "showAgentView", "resetPreview"], {
 			// The capability preview (todo 12) is not under test here: its controller is a stub and its reset runs over the view.
-			capabilityPreview: { stop: () => {}, touch: () => {}, flush: () => {} },
+			capabilityPreview: { discard: () => {}, touch: () => {}, flush: () => {} },
 			agentView: view, agentApi, uploadWithProgress, t, uploadRows: agents.uploadRows, nextUpload: agents.nextUpload, advanceUpload: agents.advanceUpload, retryUpload: agents.retryUpload, uploadedLine: agents.uploadedLine,
 			sourceUploadPath: agents.sourceUploadPath, filesPath: agents.filesPath, fileTrashPath: agents.fileTrashPath, fileRows: agents.fileRows, fileTrashRows: agents.fileTrashRows, editorState: agents.editorState, AGENTS_PATH: agents.AGENTS_PATH, DEFAULTS_PATH: agents.DEFAULTS_PATH,
 			redrawUploadRows: (_zone: string, rows: { name: string; status: string }[]) => { calls.push(`${editorId()} rows ${rows.map((row) => `${row.name}=${row.status}`).join(",")}`); },
