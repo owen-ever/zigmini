@@ -1126,6 +1126,24 @@ test("agent-ux todo 17: outputs/ and source/ files carry a download link to the 
 	for (const selector of [".pe-file-download {", ".pe-file-time {"]) expect(css).toContain(selector);
 });
 
+test("F3 V1: on a phone a knowledge file row gives the whole first line to the name, so even a short name stays whole, and the time, size and buttons wrap under it", () => {
+	const css = read("web/style.css");
+	const start = css.lastIndexOf("@media (max-width: 640px)", css.indexOf(".pe-file { flex-wrap: wrap; }"));
+	expect(start).toBeGreaterThan(-1);
+	const phone = css.slice(start, css.indexOf("\n}", start));
+	expect(phone).toContain(".pe-file { flex-wrap: wrap; }");
+	// The name's own line: without a full basis the name keeps flex: 1's 0 basis and a 9-character name is cut (F3 V1).
+	expect(phone).toContain(".pe-file .pe-file-name { flex-basis: 100%; }");
+	// The size ends the wrapped line's text, so the 내려받기 and 삭제 buttons stay at the row's right edge.
+	expect(phone).toContain(".pe-file .pe-file-size { margin-right: auto; }");
+	// Only the saved rows wrap: the upload progress rows (.pe-upload-head, same spans) showed whole names already.
+	expect(phone).not.toMatch(/\n\t\.pe-file-(name|size) \{/);
+	expect(appFunction(read("web/app.js"), "renderUploadRows")).toContain('head.className = "pe-upload-head";');
+	// A name too long for the line still ellipsizes, and the full path stays on the row for aria-description (bug 161).
+	expect(css).toMatch(/\.pe-file-name \{[^}]*text-overflow: ellipsis;[^}]*\}/);
+	expect(appFunction(read("web/app.js"), "renderFileArea")).toContain("name.title = file.path;");
+});
+
 test("agent-ux todo 18: files picked on the create screen wait in the browser as queued rows, go to the draft as names and sizes only, and upload only after the create request answered with the new agent's id, in its editor", async () => {
 	const files = [{ name: "a.pdf", size: 10 }, { name: "big.bin", size: MEDIA_MAX_BYTES + 1 }, { name: "b.md", size: 20 }];
 	const queued = agents.queuedUploadRows(files);

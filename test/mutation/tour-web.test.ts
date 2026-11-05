@@ -6,7 +6,8 @@ import { enumerateMutants, NUMBER_SHIFT, RELATIONAL_FLIP, sampleMutants, type Mu
 import { MUTATION_REGIONS } from "../unit/tour-web.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
-// This run materializes the module, its i18n runtime, and its dictionary in a temporary tree.
+// This run materializes the module, its i18n runtime, its dictionary and web/tooltip.js (the tour marks the page quiet
+// through TIP_QUIET_ATTR, F3 V2) in a temporary tree.
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/tour-web.guards.ts") };
 
@@ -27,6 +28,7 @@ async function runWebMutant(mutant: Mutant): Promise<MutantResult> {
 		mkdirSync(join(dir, "i18n"), { recursive: true });
 		writeFileSync(join(dir, "i18n.js"), readFileSync(join(ROOT, "web/i18n.js")));
 		writeFileSync(join(dir, "i18n/tour.js"), readFileSync(join(ROOT, "web/i18n/tour.js")));
+		writeFileSync(join(dir, "tooltip.js"), readFileSync(join(ROOT, "web/tooltip.js")));
 		return { ...mutant, ...await runGuardsInChild(SPEC, dir) };
 	} finally {
 		rmSync(dir, { recursive: true, force: true });

@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as web from "../../web/tooltip.js";
+import { FakeEvent, tourPage } from "../fixtures/tour-dom.ts";
 import { GUARDS } from "./tooltip-web.guards.ts";
 
 // Bug 90: the web draws its own tooltip instead of relying on the browser's title tooltip.
@@ -54,6 +55,35 @@ test("the 정리 list has no tooltip: no overflow mark, the full path stays as a
 		const start = app.indexOf(`function ${name}(`);
 		expect(app.slice(start, app.indexOf("\n}", start)).match(/setAttribute\("data-tip-keep", ""\)/g)).toHaveLength(uses);
 	}
+});
+
+test("F3 V2: while the page carries the tour's quiet mark no tip is drawn, and hovering draws one again once the mark is gone", () => {
+	const page = tourPage();
+	for (const el of [page.toggleInbox, page.toggleAgents]) {
+		el.setAttribute("data-tip-keep", "");
+		el.setAttribute("data-tip", `${el.id} tip`);
+	}
+	web.installTooltips(page.doc as unknown as Document, page.win as unknown as Window & typeof globalThis);
+	const tip = () => page.doc.querySelector(`#${web.TIP_ID}`)!;
+	const hover = (el: { id: string }) => {
+		page.doc.dispatch(el as never, new FakeEvent("pointerover"));
+		page.win.flush();
+	};
+	hover(page.toggleInbox);
+	expect([tip().hidden, tip().textContent, page.toggleInbox.getAttribute("aria-describedby")]).toEqual([false, "toggle-inbox tip", web.TIP_ID]);
+	page.doc.body.setAttribute(web.TIP_QUIET_ATTR, "");
+	hover(page.toggleAgents);
+	expect([tip().hidden, page.toggleAgents.getAttribute("aria-describedby"), page.toggleInbox.getAttribute("aria-describedby")]).toEqual([true, null, null]);
+	hover(page.toggleInbox);
+	expect(tip().hidden).toBe(true);
+	page.doc.body.removeAttribute(web.TIP_QUIET_ATTR);
+	hover(page.toggleAgents);
+	expect([tip().hidden, tip().textContent]).toEqual([false, "toggle-agents tip"]);
+});
+
+test("web/tooltip.d.ts declares every export of web/tooltip.js", () => {
+	const types = read("web/tooltip.d.ts");
+	for (const name of Object.keys(web)) expect(types).toMatch(new RegExp(`export (?:const|function) ${name}\\b`));
 });
 
 test("the stylesheet draws the tooltip above every layer and hides it until shown", () => {

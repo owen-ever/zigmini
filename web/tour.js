@@ -1,5 +1,6 @@
 import { getLanguage, onLanguageChange, registerStrings, t } from "./i18n.js";
 import strings from "./i18n/tour.js";
+import { TIP_QUIET_ATTR } from "./tooltip.js";
 
 registerStrings(strings);
 
@@ -8,8 +9,10 @@ registerStrings(strings);
 // go on: typing in the composer (nothing is sent), a click on a sidebar row, a header button or "+ 에이전트". Only the
 // 새 세션 step ends with a 다음 button, because the real click would start a new engine session. Esc skips the rest.
 // A target behind a dialog, or the sidebar a phone never shows, is revealed first (dialogs closed, the sidebar opened
-// as a drawer) and the page is put back when the step ends; a target that does not exist is skipped. The tour starts once
-// per browser (localStorage zgw.tour.done=1, no server record) and again from the settings button 안내 투어 다시 보기.
+// as a drawer) and the page is put back when the step ends; a target that does not exist is skipped. While the tour
+// runs it marks the body (F3 V2), so the page draws no hover or focus tip over the bubble (web/tooltip.js).
+// The tour starts once per browser (localStorage zgw.tour.done=1, no server record) and again from the settings
+// button 안내 투어 다시 보기.
 // The decisions (progress, done flag, hole and bubble geometry, advance mode) are pure functions below; installTour
 // binds them to the page.
 
@@ -350,6 +353,7 @@ export function installTour(doc, win, storage) {
 		if (!state) return;
 		writeTourDone(storage);
 		root.hidden = true;
+		doc.body.removeAttribute(TIP_QUIET_ATTR);
 		step = null;
 		state = null;
 		if (frame) win.cancelAnimationFrame(frame);
@@ -384,6 +388,7 @@ export function installTour(doc, win, storage) {
 		if (!state) returnFocus = doc.activeElement;
 		restore();
 		state = startState();
+		doc.body.setAttribute(TIP_QUIET_ATTR, "");
 		show();
 	};
 
