@@ -303,14 +303,18 @@ export function installTour(doc, win, storage) {
 	const hitMode = () => advanceMode(step, [...doc.querySelectorAll(step.hit ?? step.target)].some((el) => !el.disabled));
 	const sentence = () => t(`tour.step.${step.id}`, { name: subjectName(agentName()) });
 
+	/** A step whose element became usable or unusable changes mode: every mark of the old mode goes before the new one is drawn. */
+	const switchMode = (wanted) => {
+		releaseHits();
+		mode = wanted;
+		render();
+		if (!focusCycle().includes(doc.activeElement)) focusCycle()[0].focus({ preventScroll: true });
+	};
+
 	const paint = () => {
 		frame = 0;
-		if (!step) return;
-		if (mode !== step.advance && hitMode() !== mode) {
-			mode = hitMode();
-			render();
-			return;
-		}
+		const wanted = hitMode();
+		if (wanted !== mode) return switchMode(wanted);
 		if (text.textContent !== sentence()) text.textContent = sentence();
 		prepareHits();
 		const hole = holeBox(visibleBoxes(doc, step.target), view());

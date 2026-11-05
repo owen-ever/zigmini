@@ -22,8 +22,9 @@ class FakeStorage {
 }
 
 /** The installed controller on the fixture page, with the readers the keyboard guards need. */
-function runTour(m: Modules, options: { phone?: boolean } = {}) {
+function runTour(m: Modules, options: { phone?: boolean; disabledInput?: boolean } = {}) {
 	const page = tourPage(options);
+	if (options.disabledInput) page.input.disabled = true;
 	const tour = m.installTour(page.doc as unknown as Document, page.win as unknown as Window & typeof globalThis, page.storage);
 	tour.start();
 	const query = (selector: string) => page.doc.querySelector(selector);
@@ -125,6 +126,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(run.count(), "1/7");
 		strictEqual(run.active(), run.input);
 		deepStrictEqual(run.doc.lastFocusOptions, { preventScroll: true });
+		strictEqual(run.query("#zgw-tour .tour-shield")!.hidden, true);
 		deepStrictEqual(ids(run.cycle()), ["text-btn tour-skip", "input"]);
 		deepStrictEqual(run.doc.lastFocusOptions, { preventScroll: true });
 		const enter = run.key(run.input, "Enter");
@@ -233,6 +235,65 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		run.key(run.toggleInbox, "Enter");
 		deepStrictEqual([run.count(), run.toggleInbox.getAttribute("aria-expanded"), run.inbox.hidden, run.active()], ["5/7", "false", true, run.toggleAgents]);
 	} },
+	{ name: "T23-B3 composer disabled then enabled: the step starts as 다음 with the composer inert, and once the composer is enabled the mark goes, 다음 goes, the composer is focused and typing goes on", run: (m) => {
+		const run = runTour(m, { disabledInput: true });
+		deepStrictEqual([run.count(), run.next().hidden, run.query("#zgw-tour .tour-shield")!.hidden, run.input.hasAttribute("inert"), run.input.hasAttribute("data-tour-inert"), run.active(), ids(run.cycle())],
+			["1/7", false, false, true, true, run.next(), ["text-btn tour-skip", "text-btn tour-next"]]);
+		run.input.disabled = false;
+		run.win.mutate(run.input);
+		run.win.flush();
+		deepStrictEqual([run.next().hidden, run.input.hasAttribute("inert"), run.input.hasAttribute("data-tour-inert"), run.active(), run.doc.lastFocusOptions, ids(run.cycle())],
+			[true, false, false, run.input, { preventScroll: true }, ["text-btn tour-skip", "input"]]);
+		typeText(run.doc, run.input, "ㄱ");
+		run.win.flush();
+		deepStrictEqual([run.count(), run.sent()], ["2/7", []]);
+	} },
+	{ name: "T23-B3 composer enabled then disabled: 다음 appears with the focus, Enter on it goes on and the mark is released; the sentence follows the agent's name while the step is shown", run: (m) => {
+		const run = runTour(m);
+		run.query(".agent-name")!.text = "지민";
+		run.win.mutate(run.query(".agent-name")!);
+		run.win.flush();
+		const renamed = run.query("#zgw-tour .tour-text")!.textContent;
+		deepStrictEqual([renamed.includes("지민"), renamed.includes("Zig")], [true, false]);
+		run.input.disabled = true;
+		run.win.mutate(run.input);
+		run.win.flush();
+		deepStrictEqual([run.count(), run.next().hidden, run.query("#zgw-tour .tour-shield")!.hidden, run.input.hasAttribute("data-tour-inert"), run.active(), ids(run.cycle())],
+			["1/7", false, false, true, run.next(), ["text-btn tour-skip", "text-btn tour-next"]]);
+		run.key(run.next(), "Enter");
+		deepStrictEqual([run.count(), run.input.hasAttribute("inert"), run.input.hasAttribute("data-tour-inert")], ["2/7", false, false]);
+	} },
+	{ name: "T23-B3 sidebar step: rows that arrive late turn 다음 into the row click with the lists freed, rows that vanish turn it back into 다음 with the lists inert, and a target without a size does not break the paint", run: (m) => {
+		const late = runTour(m);
+		for (const row of late.rows()) row.remove();
+		late.toStep(2);
+		const lists = () => [late.query("#conv-list")!, late.query("#agent-group")!].map((el) => el.hasAttribute("inert") && el.hasAttribute("data-tour-inert"));
+		deepStrictEqual([late.count(), late.next().hidden, lists(), late.active()], ["2/7", false, [true, true], late.next()]);
+		const row = late.doc.createElement("li");
+		row.rect = { left: 8, top: 64, right: 504, bottom: 96 };
+		row.text = "main";
+		late.query("#conv-list")!.append(row);
+		late.win.mutate(row);
+		late.win.flush();
+		deepStrictEqual([late.next().hidden, lists(), row.getAttribute("tabindex"), row.hasAttribute("data-tour-focus"), late.active()], [true, [false, false], "0", true, row]);
+		late.key(row, "Enter");
+		strictEqual(late.count(), "3/7");
+		const gone = runTour(m);
+		gone.toStep(2);
+		for (const old of gone.rows()) old.remove();
+		gone.win.mutate(gone.query("#conv-list")!);
+		gone.win.flush();
+		deepStrictEqual([gone.count(), gone.next().hidden, gone.query("#conv-list")!.hasAttribute("inert"), gone.active()], ["2/7", false, true, gone.next()]);
+		const list = gone.query("#conv-list")!;
+		const keep = list.rect;
+		list.rect = null;
+		gone.query("#agent-group")!.rect = null;
+		gone.win.mutate(list);
+		gone.win.flush();
+		list.rect = keep;
+		gone.key(gone.next(), "Enter");
+		deepStrictEqual([gone.count(), list.hasAttribute("inert")], ["3/7", false]);
+	} },
 	{ name: "the step label counts from one of seven", run: (m) => {
 		deepStrictEqual([m.stepLabel(0), m.stepLabel(6), m.stepLabel(1, 3)], ["1/7", "7/7", "2/3"]);
 	} },
@@ -295,6 +356,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/tour.js", anchor: "const releaseHits = () => {" },
 	{ file: "web/tour.js", anchor: "const focusCycle = () => {" },
 	{ file: "web/tour.js", anchor: "const placeOf = (el) => {" },
+	{ file: "web/tour.js", anchor: "const hitMode = () =>", lines: 1 },
+	{ file: "web/tour.js", anchor: "const switchMode = (wanted) => {" },
+	{ file: "web/tour.js", anchor: "const paint = () => {" },
 	{ file: "web/tour.js", anchor: "const show = () => {" },
 	{ file: "web/tour.js", anchor: 'doc.addEventListener("keydown", (event) => {' },
 	{ file: "web/tour.js", anchor: 'doc.addEventListener("keyup", (event) => {' },

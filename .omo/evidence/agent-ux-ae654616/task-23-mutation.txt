@@ -26,3 +26,13 @@ web/tour.js#relational-flip#0#const hangul = last >= 0xac00 && last <= 0xd7a3;  
 2026-11-05T071032.601Z-tour-web-seed1004968936.json: seed=1004968936 candidates=143 sampled=143 killed=143/143 survivors=0  (final tree, every candidate, ZGW_MUTATION_COUNT=400)
 2026-11-05T071045.783Z-tour-web-seed943167798.json: seed=943167798 candidates=143 sampled=16 killed=16/16 survivors=0  (final tree, fresh random seed, default sample of 16)
 equivalent list unchanged (1 entry).
+
+## fix T23-B3 (mode switch releases the old mode's marks): regions extended to hitMode, switchMode and paint; guards add disabled->enabled, enabled->disabled, rows-arrive and rows-vanish recovery per mode switch
+# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy mutation -- bun run test:mutation tour-web
+MUTATION_SEED seed=823588747 sample=153 candidates=153 excluded=1
+MUTATION_RESULT seed=823588747 killed=153/153 ms=15971
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t23/.omo/evidence/mutation/2026-11-05T102721.236Z-tour-web-seed823588747.json  (final tree, every candidate, ZGW_MUTATION_COUNT=400)
+MUTATION_SEED seed=797784309 sample=16 candidates=153 excluded=1
+MUTATION_RESULT seed=797784309 killed=16/16 ms=1272
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t23/.omo/evidence/mutation/2026-11-05T102750.342Z-tour-web-seed797784309.json  (final tree, fresh random seed, default sample of 16)
+equivalent list unchanged (1 entry).
