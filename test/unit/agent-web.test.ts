@@ -98,7 +98,12 @@ test("agent-ux todo 8: the editor hides the schema row with or without the serve
 	expect(agentStrings.en["agents.field.tools.forbidden.help"]).toBe("Why it is prohibited: shell and code execution bypass the knowledge folder path checks. This agent cannot run commands, install programs, or read or write files outside its knowledge folder.");
 	// app.js draws every toggle as the settings switch (role=switch, aria-checked) and the forbidden rows as switches that cannot be turned on, described by the visible reason.
 	const app = read("web/app.js");
-	expect(app).not.toContain('input.type = "checkbox";');
+	// The on/off rows and the prohibited rows never use a checkbox; the only checkboxes are the multi-select skills list (todo 10).
+	const toggleBranch = appFunction(app, "renderEditorRow").split("renderSkillsControl(")[0]!;
+	expect(toggleBranch).not.toContain('input.type = "checkbox";');
+	expect(appFunction(app, "renderForbiddenRow")).not.toContain("checkbox");
+	expect(app.split('input.type = "checkbox";').length - 1).toBe(1);
+	expect(appFunction(app, "renderSkillsControl")).toContain('input.type = "checkbox";');
 	expect(app).toContain('input.setAttribute("role", "switch");\n\t\trenderSwitch(input, row.value === true);');
 	expect(app).toContain("if (row.kind === \"forbidden\") {");
 	expect(app).toContain('toggle.setAttribute("aria-disabled", "true");\n\ttoggle.disabled = true;');
@@ -146,6 +151,52 @@ test("agent-ux todo 9: the role instruction guide names scope, tasks, limits and
 	expect(app).toContain('if (!isDefaults) bodySection.append(renderRoleGuide(editor.kind === "new"));');
 	expect(app).toContain('if (!isDefaults) bodyArea.placeholder = t("agents.roleInstructions.placeholder");');
 	expect(read("web/style.css")).toContain(".pe-guide {");
+});
+
+test("agent-ux todo 10: the allowed-skills row is a check list of the installed skills (GET /api/commands source skill, prefix removed, sorted); saved names that are not installed stay checked and marked; a failed list keeps the saved values read-only", () => {
+	const commands = [
+		{ name: "skill:ulw-research", description: "Deep research", source: "skill" },
+		{ name: "skill:browser", description: "", source: "skill" },
+		{ name: "plain", description: "plain skill", source: "skill" },
+		{ name: "skill:browser", description: "duplicate", source: "skill" },
+		{ name: "compact", description: "", source: "extension" },
+		{ name: "tpl", description: "", source: "prompt" },
+	];
+	const loaded = agents.skillOptions(commands, ["zzz-removed", "plain", "skill:browser"]);
+	expect(loaded.loaded).toBe(true);
+	expect(loaded.options.map((o) => [o.name, o.checked, o.installed])).toEqual([["zzz-removed", true, false], ["browser", true, true], ["plain", true, true], ["ulw-research", false, true]]);
+	expect(loaded.options.map((o) => o.description)).toEqual(["", "", "plain skill", "Deep research"]);
+	expect(agents.skillOptions([], [])).toEqual({ loaded: true, options: [] });
+	expect(agents.skillOptions(commands, null).options.map((o) => [o.name, o.checked])).toEqual([["browser", false], ["plain", false], ["ulw-research", false]]);
+	// The saved value is kept while the list cannot be loaded (503 from the gateway): every saved name, checked, installed unknown.
+	const failed = agents.skillOptions(null, ["plain", "zzz-removed", " ", "plain"]);
+	expect(failed).toEqual({ loaded: false, options: [{ name: "plain", checked: true, installed: null, description: "" }, { name: "zzz-removed", checked: true, installed: null, description: "" }] });
+	expect(agents.skillOptions(undefined, undefined)).toEqual({ loaded: false, options: [] });
+	// Checking emits the names as an array; the widget value is the de-duplicated, trimmed list in the order given.
+	const field = agents.editorFields(REGISTRY).find((f) => f.name === "skills")!;
+	expect(agents.widgetValue(field, ["plain", " zzz-removed ", "plain", ""])).toEqual({ value: ["plain", "zzz-removed"] });
+	expect(agents.widgetValue(field, [])).toEqual({ value: [] });
+	// Saving after a toggle keeps a not-installed name the user left checked.
+	const state = agents.setField(agents.editorState({ registry: REGISTRY }, "new"), "skills", agents.widgetValue(field, ["zzz-removed", "browser"]).value);
+	expect(frontmatter(agents.composeSource(state))).toContain("skills: [zzz-removed, browser]");
+	expect(mergeAgentDefinition(parseAgentDefinition(agents.composeSource(agents.setField(agents.setField(state, "name", "x"), "description", "d")))).fields.skills).toEqual(["zzz-removed", "browser"]);
+	// The help text and the list's own texts exist in both languages; no free-text input is left for skills.
+	for (const language of ["ko", "en"] as const) {
+		for (const key of ["agents.skills.loading", "agents.skills.loadFailed", "agents.skills.retry", "agents.skills.notInstalled", "agents.skills.search", "agents.skills.none", "agents.skills.keep"]) expect(typeof mainStrings[language][key]).toBe("string");
+	}
+	expect(agentStrings.ko["agents.field.skills.help"]).toBe("이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다.");
+	const app = read("web/app.js");
+	const row = appFunction(app, "renderEditorRow");
+	expect(row).toContain('} else if (row.widget === "skills") {');
+	expect(row).toContain("input = renderSkillsControl(row, apply, id);");
+	expect(row).not.toContain('row.widget === "textarea" || row.widget === "skills"');
+	const control = appFunction(app, "renderSkillsControl");
+	expect(control).toContain("skillOptions(agentView.skills.commands, row.value)");
+	expect(control).toContain('input.type = "checkbox";');
+	expect(control).toContain("options.length > 10");
+	expect(control).toContain('t("agents.skills.retry")');
+	expect(appFunction(app, "loadSkillCommands")).toContain('path: "/api/commands?conv=main"');
+	expect(read("web/style.css")).toContain(".pe-skill {");
 });
 
 test("the YAML subset reader returns what the gateway's YAML writes for registry-shaped definitions", () => {

@@ -184,6 +184,14 @@ export function editorState(detail: Partial<AgentDetail> | Partial<AgentDefaults
 export function packageDefaults(registry: readonly AgentFieldMeta[]): Record<string, unknown>;
 export function editorRows(state: EditorState): EditorRow[];
 export function widgetValue(field: WidgetSpec, input: unknown): { value?: unknown; error?: string };
+/** One row of the allowed-skills check list (agent-ux todo 10); `installed` is null while the list could not be loaded. */
+export interface SkillOption {
+	readonly name: string;
+	readonly checked: boolean;
+	readonly installed: boolean | null;
+	readonly description: string;
+}
+export function skillOptions(commands: unknown, saved: unknown): { readonly loaded: boolean; readonly options: SkillOption[] };
 export function setField(state: EditorState, name: string, value: unknown): EditorState;
 export function clearField(state: EditorState, name: string): EditorState;
 export function setBody(state: EditorState, body: string): EditorState;

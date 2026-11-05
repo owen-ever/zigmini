@@ -502,6 +502,16 @@ const STRINGS = [
 		"시스템 프롬프트 끝에 붙습니다. 역할, 말투, 해야 할 일과 하지 말아야 할 일을 적습니다."],
 	// agent-ux todo 9: the how-to-write guide above the body (its four items are in web/i18n/agents.js) and the example placeholder.
 	["agents.roleGuide.title", "How to write role instructions", "역할 지시문 쓰는 법"],
+	// agent-ux todo 10: the allowed-skills check list (its rows come from web/agents.js skillOptions).
+	["agents.skills.loading", "Loading the installed skills…", "설치된 스킬 목록을 불러오는 중입니다…"],
+	["agents.skills.loadFailed", "The skill list could not be loaded.", "스킬 목록을 불러오지 못했습니다."],
+	["agents.skills.retry", "Try again", "다시 시도"],
+	["agents.skills.keep", "The saved values below are kept as they are when you save.", "아래의 저장된 값은 저장할 때 그대로 유지됩니다."],
+	["agents.skills.notInstalled", "not installed", "설치되지 않음"],
+	["agents.skills.notInstalled.tip", "This skill is in the saved value but is not installed in the engine. Saving keeps it; uncheck it to remove it.", "저장된 값에는 있지만 엔진에 설치되지 않은 스킬입니다. 저장하면 그대로 남고, 체크를 풀면 빠집니다."],
+	["agents.skills.search", "Search skills", "스킬 검색"],
+	["agents.skills.none", "No skills are installed.", "설치된 스킬이 없습니다."],
+	["agents.skills.noMatch", "No skill matches.", "일치하는 스킬이 없습니다."],
 	["agents.roleInstructions.placeholder",
 		"Scope: act as the interviewer of the company the user applies to and run mock interviews.\nTasks: ask one question, rate the answer, then save the result to outputs/interview-result.md.\nNot to do: never invent facts that are not in the résumé.\nForm of address: call the user \"candidate\".",
 		"담당 범위: 지원 회사의 면접관 역할로 모의 면접을 진행합니다.\n할 일: 질문 하나 → 답변 평가 → 결과를 outputs/면접-결과.md에 저장합니다.\n하지 않을 일: 이력서에 없는 사실을 지어내지 않습니다.\n호칭: 사용자를 지원자님이라고 부르세요."],

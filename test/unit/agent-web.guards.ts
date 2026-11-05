@@ -237,6 +237,29 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(rows.filter((r) => r.kind === "forbidden").length, 2);
 		strictEqual(rows.some((r) => r.kind === "field" && (r.name === "tools.bash" || r.name === "tools.eval")), false);
 	} },
+	{ name: "saved-skills-that-are-not-installed-stay-checked-and-marked-and-a-failed-list-keeps-the-saved-values", run: ({ agents: m }) => {
+		// agent-ux todo 10: the check list comes from the installed skill commands; a saved name outside it is kept at the top.
+		const commands = [{ name: "skill:b", description: "B", source: "skill" }, { name: "a", description: "", source: "skill" }, { name: "skill:a", description: "dup", source: "skill" }, { name: "x", description: "", source: "extension" }];
+		const loaded = m.skillOptions(commands, ["zzz", "skill:b", "zzz"]);
+		strictEqual(loaded.loaded, true);
+		deepStrictEqual(loaded.options, [
+			{ name: "zzz", checked: true, installed: false, description: "" },
+			{ name: "a", checked: false, installed: true, description: "" },
+			{ name: "b", checked: true, installed: true, description: "B" },
+		]);
+		deepStrictEqual(m.skillOptions(commands, []).options.map((o) => o.checked), [false, false]);
+		deepStrictEqual(m.skillOptions([], ["only"]), { loaded: true, options: [{ name: "only", checked: true, installed: false, description: "" }] });
+		deepStrictEqual(m.skillOptions(null, ["a", " ", "a"]), { loaded: false, options: [{ name: "a", checked: true, installed: null, description: "" }] });
+		deepStrictEqual(m.skillOptions(undefined, null), { loaded: false, options: [] });
+		deepStrictEqual(m.skillOptions([{ name: "skill:a", source: "skill" }], ["skill:a"]).options, [{ name: "a", checked: true, installed: true, description: "" }]);
+		// The widget keeps an array as the de-duplicated trimmed list, in order; the composed source carries the not-installed name.
+		const field = m.editorFields(REGISTRY).find((f) => f.name === "skills");
+		if (!field) throw new Error("skills field missing");
+		deepStrictEqual(m.widgetValue(field, ["zzz", " b ", "zzz", ""]), { value: ["zzz", "b"] });
+		deepStrictEqual(m.widgetValue(field, []), { value: [] });
+		const state = m.setField(m.editorState(DETAIL, "agent"), "skills", ["zzz", "b"]);
+		ok(m.composeSource(state).includes("skills: [zzz, b]\n"));
+	} },
 	{ name: "composed-source-keeps-untouched-entries-verbatim-and-re-emits-touched-or-dropped-ones", run: ({ agents: m }) => {
 		const state = m.editorState(DETAIL, "agent");
 		strictEqual(m.composeSource(state), SOURCE);
@@ -410,6 +433,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/agents.js", anchor: "export function composeSource" },
 	{ file: "web/agents.js", anchor: "export function validateEditor" },
 	{ file: "web/agents.js", anchor: "export function widgetValue" },
+	{ file: "web/agents.js", anchor: "export function skillOptions" },
 	{ file: "web/agents.js", anchor: "export function splitSource" },
 	{ file: "web/agents.js", anchor: "export function mainConversations" },
 	{ file: "web/agents.js", anchor: "function agentConversations" },

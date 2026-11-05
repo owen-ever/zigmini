@@ -49,7 +49,7 @@ import { AUDIT_LINES, auditView, cleanRequest, cleanResultLine, formatBytes, gcV
 import {
 	applyAgentApplied, applyAgentUpdate, clearField, cloneRequest, DEFAULTS_PATH, DELETE_HINT, deleteEnabled, deleteRequest, editorRows, editorState,
 	EMPTY_FILES_LINE, EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileRows, filesPath, headerView, mainConversations, shownConversation, AGENTS_PATH,
-	restoreRequest, roleGuideItems, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, sourceUploadPath, speakerView, STALE_TITLE, TRASH_PATH, trashRows, validateEditor, widgetValue,
+	restoreRequest, roleGuideItems, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, TRASH_PATH, trashRows, validateEditor, widgetValue,
 } from "./agents.js";
 import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
 import { canRestoreHeld, completeDetail, createAllowedValues, createSecurityBaseline, createSecurityInbox, repoAllowed, repoScopeBlock } from "./security-inbox.js";
@@ -4672,7 +4672,7 @@ const agentEls = {
 	toggle: $("toggle-agents"), el: $("agents"), close: $("agents-close"), title: $("agents-title"), status: $("agents-status"), body: $("agents-body"),
 	nav: { list: $("agents-nav-list"), defaults: $("agents-nav-defaults"), trash: $("agents-nav-trash") },
 };
-const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0 };
+const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null } };
 
 async function agentApi(request) {
 	const res = await fetch(request.path, { method: request.method, headers: request.headers, body: request.body });
@@ -4825,6 +4825,7 @@ function closeAgents() {
 	agentView.open = false;
 	agentView.load += 1;
 	agentView.editor = null;
+	agentView.skills = { status: "idle", commands: null };
 	agentEls.el.hidden = true;
 	agentEls.body.replaceChildren();
 	for (const button of [agentEls.toggle, agentEls.manage]) button.setAttribute("aria-expanded", "false");
@@ -4974,7 +4975,14 @@ function renderEditorRow(row) {
 		input.value = typeof row.value === "string" ? row.value : "";
 		input.addEventListener("change", () => apply(input.value));
 		line.append(input);
-	} else if (row.widget === "textarea" || row.widget === "skills") {
+	} else if (row.widget === "skills") {
+		// The check list is a group named by the row label, not a labelable control (todo 10).
+		label.removeAttribute("for");
+		label.id = `${id}-label`;
+		input = renderSkillsControl(row, apply, id);
+		input.setAttribute("aria-labelledby", label.id);
+		line.append(input);
+	} else if (row.widget === "textarea") {
 		input = document.createElement("textarea");
 		input.className = "pe-textarea";
 		input.id = id;
@@ -5006,6 +5014,104 @@ function renderEditorRow(row) {
 	control.append(line, error);
 	wrap.append(label, control);
 	return wrap;
+}
+
+/** The installed skill commands for the check list (todo 10), fetched once per open dialog; a failure keeps the saved values. */
+function loadSkillCommands() {
+	if (agentView.skills.status === "loading") return;
+	agentView.skills = { status: "loading", commands: null };
+	agentApi({ method: "GET", path: "/api/commands?conv=main" })
+		.then((list) => { agentView.skills = { status: "ready", commands: Array.isArray(list) ? list : [] }; })
+		.catch(() => { agentView.skills = { status: "failed", commands: null }; })
+		.finally(() => refreshSkillRows());
+}
+
+/** The open editor's skills row drawn again from the loaded (or failed) list; the editor state is untouched. */
+function refreshSkillRows() {
+	if (!agentView.open || !agentView.editor) return;
+	for (const wrap of document.querySelectorAll('#pe-form .pe-row[data-field="skills"]')) {
+		const row = editorRows(agentView.editor).find((r) => r.kind === "field" && r.name === "skills");
+		if (row) wrap.replaceWith(renderEditorRow(row));
+	}
+}
+
+/**
+ * The allowed-skills check list (agent-ux todo 10): the installed skills from GET /api/commands?conv=main, one checkbox
+ * each (its description as the tooltip); a saved name that is not installed stays checked at the top with a tag; a
+ * search box appears over ten rows. While the list loads or could not be loaded, the saved names are shown read-only
+ * with a retry button, and saving keeps the value either way.
+ */
+function renderSkillsControl(row, apply, id) {
+	const box = document.createElement("div");
+	box.className = "pe-skills";
+	box.id = id;
+	box.setAttribute("role", "group");
+	if (agentView.skills.status === "idle") loadSkillCommands();
+	const { status } = agentView.skills;
+	const { loaded, options } = skillOptions(agentView.skills.commands, row.value);
+	if (!loaded) {
+		const line = document.createElement("p");
+		line.className = "pe-skills-status";
+		line.setAttribute("role", "status");
+		line.append(peSpan("", t(status === "failed" ? "agents.skills.loadFailed" : "agents.skills.loading")));
+		if (status === "failed") line.append(peButton(t("agents.skills.retry"), () => loadSkillCommands(), `${id}-retry`), peSpan("", t("agents.skills.keep")));
+		box.append(line);
+	}
+	const list = document.createElement("div");
+	list.className = "pe-skill-list";
+	const noMatch = document.createElement("p");
+	noMatch.className = "pe-skills-empty";
+	noMatch.textContent = t(loaded && options.length === 0 ? "agents.skills.none" : "agents.skills.noMatch");
+	noMatch.hidden = !(loaded && options.length === 0);
+	if (loaded && options.length > 10) {
+		const search = document.createElement("input");
+		search.type = "search";
+		search.className = "pe-input pe-skill-search";
+		search.id = `${id}-search`;
+		search.placeholder = t("agents.skills.search");
+		search.setAttribute("aria-label", t("agents.skills.search"));
+		search.addEventListener("input", () => {
+			const query = search.value.trim().toLowerCase();
+			let shownRows = 0;
+			for (const item of list.querySelectorAll(".pe-skill")) {
+				const hit = !query || item.dataset.name.includes(query);
+				item.hidden = !hit;
+				if (hit) shownRows += 1;
+			}
+			noMatch.hidden = shownRows > 0;
+		});
+		box.append(search);
+	}
+	const checked = new Set(options.filter((option) => option.checked).map((option) => option.name));
+	for (const option of options) {
+		const item = document.createElement("label");
+		item.className = `pe-skill${option.installed === false ? " missing" : ""}`;
+		item.dataset.name = option.name.toLowerCase();
+		const input = document.createElement("input");
+		input.type = "checkbox";
+		input.value = option.name;
+		input.checked = option.checked;
+		input.disabled = !loaded;
+		input.addEventListener("change", () => {
+			if (input.checked) checked.add(option.name);
+			else checked.delete(option.name);
+			apply(options.filter((candidate) => checked.has(candidate.name)).map((candidate) => candidate.name));
+		});
+		item.append(input, peSpan("pe-skill-name", option.name));
+		if (option.installed === false) {
+			const tag = peSpan("pe-skill-missing", t("agents.skills.notInstalled"));
+			tag.title = t("agents.skills.notInstalled.tip");
+			item.append(tag);
+		}
+		if (option.description) {
+			item.title = option.description;
+			item.append(peSpan("pe-skill-desc", option.description));
+		}
+		list.append(item);
+	}
+	list.append(noMatch);
+	box.append(list);
+	return box;
 }
 
 /**

@@ -584,8 +584,9 @@ export function widgetValue(field, input) {
 		return { value: number };
 	}
 	if (field.widget === "skills") {
-		const items = [...new Set(text.split(/[\n,]+/).map((item) => item.trim()).filter(Boolean))];
-		return { value: items };
+		// The check list (todo 10) gives the checked names as an array; a text value is still read as a comma or line list.
+		const names = Array.isArray(input) ? input.map((item) => String(item)) : text.split(/[\n,]+/);
+		return { value: [...new Set(names.map((item) => item.trim()).filter(Boolean))] };
 	}
 	if (field.widget === "select") {
 		if (text === "") return { value: undefined };
@@ -593,6 +594,28 @@ export function widgetValue(field, input) {
 	}
 	if (field.required) return { value: text };
 	return { value: text.trim() === "" ? undefined : text };
+}
+
+/**
+ * The allowed-skills check list (agent-ux todo 10). `commands` is GET /api/commands?conv=main: its `source: "skill"` rows
+ * (the `skill:` prefix removed, duplicates dropped, sorted) are the installed skills, checked when the saved value names
+ * them (in either form, as the gateway's allowedAgentCommands matches). A saved name that is not installed stays first,
+ * checked and `installed: false`, so saving keeps it and the user can still uncheck it. A `commands` that is not a list
+ * (the gateway answered 503 or the request failed) gives `loaded: false` and only the saved names, `installed: null`.
+ */
+export function skillOptions(commands, saved) {
+	const bare = (name) => String(name).replace(/^skill:/, "").trim();
+	const savedNames = [...new Set((Array.isArray(saved) ? saved : []).filter((name) => typeof name === "string").map(bare).filter(Boolean))];
+	if (!Array.isArray(commands)) return { loaded: false, options: savedNames.map((name) => ({ name, checked: true, installed: null, description: "" })) };
+	const installed = new Map();
+	for (const command of commands) {
+		if (!isObject(command) || command.source !== "skill" || typeof command.name !== "string") continue;
+		const name = bare(command.name);
+		if (name && !installed.has(name)) installed.set(name, typeof command.description === "string" ? command.description : "");
+	}
+	const missing = savedNames.filter((name) => !installed.has(name)).map((name) => ({ name, checked: true, installed: false, description: "" }));
+	const listed = [...installed].sort(([a], [b]) => a.localeCompare(b)).map(([name, description]) => ({ name, checked: savedNames.includes(name), installed: true, description }));
+	return { loaded: true, options: [...missing, ...listed] };
 }
 
 /** A new state with the field set (`undefined` removes the override and empties parents); never changes `state`. */

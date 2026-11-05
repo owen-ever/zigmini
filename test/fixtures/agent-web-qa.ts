@@ -104,8 +104,9 @@ const desktopCreateAndChat = (webUrl: string) => `${common(webUrl, 1280, 900)}
 	await visible("#pe-field-tools-web");
 	await click("#pe-field-tools-web");
 	check("web research switch turns on (role=switch, aria-checked)", (await page.evaluate("(() => { const el = document.getElementById('pe-field-tools-web'); return el.getAttribute('role') + ':' + el.getAttribute('aria-checked'); })()")) === "switch:true");
-	await visible("#pe-field-skills");
-	await fill("#pe-field-skills", "ulw-research");
+	// agent-ux todo 10: the allowed skills are a check list of the installed skills (one checkbox per skill, no text input).
+	await visible("#pe-field-skills .pe-skill input[value='ulw-research']:not(:disabled)", 60000);
+	await page.locator("#pe-field-skills .pe-skill input[value='ulw-research']").first().check();
 	await fill("#pe-body", "너는 지원 회사의 면접관이다. 질문 주제에 따라 CTO, 개발팀장 등 역할을 바꾸고, 매 질문 앞에 현재 역할을 적는다.");
 	await blur();
 	const originTexts = await page.evaluate("[...document.querySelectorAll('.pe-origin')].map((el) => el.textContent)");
