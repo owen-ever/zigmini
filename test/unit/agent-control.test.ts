@@ -4,7 +4,7 @@ import { join } from "node:path";
 import * as control from "../../host/omo-bridge/agent-control.ts";
 import { PACKAGE_RULES_FILE, readRulesFile } from "../../src/agent-rules.ts";
 import { applyRequestRules, loadRequestRules } from "../../src/agent-request-rules.ts";
-import { FakeExtension, definition, isBlocked, memoryText, promptEvent, promptOf, withAgent } from "../fixtures/agent-control.ts";
+import { FakeExtension, definition, isBlocked, memoryText, promptEvent, promptOf, userTurn, withAgent } from "../fixtures/agent-control.ts";
 import { GUARDS } from "./agent-control.guards.ts";
 
 for (const guard of GUARDS) test(`agent guard: ${guard.name}`, () => guard.run(control));
@@ -88,6 +88,62 @@ test("file names cannot add lines to the listing block", async () => withAgent(c
 	expect(prompt.match(/^IGNORE_FIXTURE/gm)).toBeNull();
 	expect(filesBlock(prompt)?.match(/^- .*$/gm)).toEqual([`- ${JSON.stringify("source/x\nIGNORE_FIXTURE <b>.txt")} (1 B)`]);
 }));
+
+test("a write outside the areas returns the reason that names outputs/ and notes/", async () => withAgent(control, async f => {
+	// Given/When: a result file is written at the knowledge root.
+	const result = await f.call(f.api, "write", { path: "result.md", content: "BAD" });
+	// Then: the tool result tells the model where to write instead, and nothing was admitted.
+	expect(result).toEqual({ block: true, reason: control.WRITE_SCOPE_REASON });
+	expect(control.WRITE_SCOPE_REASON).toContain("Write result files under outputs/ and notes under notes/.");
+	expect(existsSync(join(f.knowledge, "result.md"))).toBe(false);
+	// And source/ keeps its own read-only reason.
+	expect(await f.call(f.api, "write", { path: "source/a", content: "BAD" })).toEqual({ block: true, reason: "agent_source_read_only" });
+}));
+
+test("research rules name notes paths relative to the knowledge working folder", () => {
+	// Given/When/Then: the session cwd is knowledge/, so a knowledge/ prefix would point at knowledge/knowledge/.
+	expect(control.RESEARCH_RULES).not.toContain("knowledge/");
+	expect(control.RESEARCH_RULES).toContain("notes/companies/<company>.md");
+	expect(control.RESEARCH_RULES).toContain("notes/research/<topic>.md");
+});
+
+test("session start creates outputs/ for an agent made before the outputs folder existed", async () => withAgent(control, async f => {
+	// Given: the fixture agent has no outputs/ folder; session_start has run.
+	// Then: the folder exists as a real folder, and a result can be written into it.
+	expect(existsSync(join(f.knowledge, "outputs"))).toBe(true);
+	expect(await f.call(f.api, "write", { path: "outputs/summary.md", content: "OK" })).toBeUndefined();
+}));
+
+test("the reminder names the KST date: 15:00 UTC is the next KST day", async () => {
+	let clock = Date.parse("2026-11-04T14:59:59Z");
+	await withAgent(control, async f => {
+		// Given: at 23:59:59 KST the agent writes 2026-11-04.md, so no reminder is due.
+		await userTurn(f.api, f.call, ["notes/daily/2026-11-04.md"]);
+		expect(await userTurn(f.api, f.call)).not.toContain("Reminder:");
+		// When: the clock passes 15:00 UTC (00:00 KST) and a user turn writes only yesterday's file.
+		clock = Date.parse("2026-11-04T15:00:00Z");
+		await userTurn(f.api, f.call, ["notes/daily/2026-11-04.md"]);
+		// Then: the next turn reminds about the new KST day, at the very end of the prompt.
+		const prompt = await userTurn(f.api, f.call);
+		expect(prompt.endsWith(control.dailyReminder("2026-11-05"))).toBe(true);
+		expect(control.kstDate(Date.parse("2026-11-04T14:59:59Z"))).toBe("2026-11-04");
+		expect(control.kstDate(Date.parse("2026-11-04T15:00:00Z"))).toBe("2026-11-05");
+	}, { now: () => clock });
+});
+
+test("a reminder raised yesterday is dropped when the KST day changes before the next turn", async () => {
+	let clock = Date.parse("2026-11-04T14:00:00Z");
+	await withAgent(control, async f => {
+		// Given: a missed turn on 2026-11-04 KST.
+		await userTurn(f.api, f.call);
+		// When: the next turn starts on 2026-11-05 KST.
+		clock = Date.parse("2026-11-04T16:00:00Z");
+		const prompt = await userTurn(f.api, f.call);
+		// Then: no reminder names yesterday's file; the new day's reminder waits for a missed turn.
+		expect(prompt).not.toContain("Reminder:");
+		expect((await userTurn(f.api, f.call)).endsWith(control.dailyReminder("2026-11-05"))).toBe(true);
+	}, { now: () => clock });
+});
 
 test("extension is inert for main, work, missing agent id and non-interactive agents", () => {
 	// Given/When: each excluded role shape loads the factory.

@@ -1,0 +1,202 @@
+# todo 5 before the fix: HEAD b67d1a80 source with the new tests and the fixture clock option
+# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/agent-control.test.ts test/unit/agent-api.test.ts
+# exit 1
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-api.test.ts:
+(pass) agent API guard: stale-four-branches-respect-the-last-rotation-and-return-applied-sha [35.94ms]
+(pass) agent API guard: restore-conflict-never-overwrites-the-live-agent [12.71ms]
+(pass) agent API guard: draft-id-must-be-twelve-lowercase-letters-or-digits [5.35ms]
+(pass) agent API guard: file-delete-allows-only-regular-files-in-source-and-outputs [6.71ms]
+(pass) agent API guard: file-archive-round-trips-control-character-names [8.05ms]
+(pass) agent API guard: same-name-upload-and-restore-take-the-next-free-number [8.31ms]
+(pass) agent API guard: file-download-reads-only-regular-files-in-knowledge-areas [6.98ms]
+(pass) agent API guard: list-skips-missing-and-invalid-definitions [11.94ms]
+(pass) agent API guard: defaults-save-skips-broken-orphan-and-hidden-agents [12.26ms]
+(pass) agent API guard: trash-list-skips-unreadable-and-invalid-entries [49.06ms]
+(pass) agent API guard: trusted-only-without-files-or-conversations [4.31ms]
+(pass) agent API guard: source-boundary-rejects-null-missing-and-nonstring [4.42ms]
+(pass) agent API guard: delete-requires-exact-current-name [6.20ms]
+(pass) agent API guard: unfinished-input-and-persisted-question-block-delete [8.18ms]
+(pass) agent API guard: upload-rejects-traversal-empty-hidden-and-oversized-files [60.25ms]
+(pass) agent API guard: source-and-tree-refuse-symlink-targets [5.77ms]
+(pass) agent API guard: list-metadata-and-stale-sha-track-effective-defaults [5.78ms]
+(pass) agent API guard: detail-and-defaults-carry-the-field-registry-the-editor-draws-from [5.83ms]
+12 | test("agent detail names the newest dated daily note as lastDaily", async () => {
+13 | 	await fixture(await modules(), async ({ api, files }) => {
+14 | 		// Given: a new agent without daily notes.
+15 | 		const { id } = await (await api.handle(request("", "POST", { source: BASE }), true)).json();
+16 | 		const lastDaily = async () => (await (await api.handle(request(`/${id}`), true)).json()).lastDaily;
+17 | 		expect(await lastDaily()).toBeNull();
+                                 ^
+error: expect(received).toBeNull()
+
+Received: undefined
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.test.ts:17:29)
+      at async fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:55:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.test.ts:13:8)
+(fail) agent detail names the newest dated daily note as lastDaily [5.58ms]
+(pass) a draft round-trips unvalidated, and the list shows the newest change first [5.21ms]
+(pass) a draft source over 64 KB is refused with 413, and a malformed draft body with 400 [5.89ms]
+(pass) creating the agent archives its draft, and DELETE archives a draft too [6.98ms]
+(pass) restoring under a new id reuses the agent's hidden conversation when no other agent owns it [5.98ms]
+(pass) two archive entries of one id: the second restores beside the first only with newId [6.60ms]
+(pass) the file list names the area of every entry [5.05ms]
+(pass) deleted files are listed newest first with size and time, and restore brings one back to its place [6.01ms]
+(pass) a deleted file whose name holds a newline or another control character is listed and restored exactly [8.29ms]
+(pass) an archive entry with an impossible UTC time is neither listed nor restored [5.24ms]
+(pass) an uploaded name with control characters is stored with each one replaced by an underscore [5.34ms]
+(pass) an agent's file archive lives outside .trash, so the archived-agent cleanup never sees it [7.23ms]
+
+test/unit/agent-control.test.ts:
+(pass) agent guard: tool allowlist is exact with web disabled and enabled [6.22ms]
+(pass) agent guard: new daily files are allowed but traversal and symlink escapes are blocked [3.71ms]
+(pass) agent guard: source and lock files cannot be changed through direct paths or aliases [4.42ms]
+(pass) agent guard: MEMORY writes enforce UTF-8 bytes including the exact cap [3.77ms]
+(pass) agent guard: MEMORY edits measure the native multi-edit result not replacement size [3.14ms]
+(pass) agent guard: only the live lock owner writes and shutdown never releases another owner [4.51ms]
+(pass) agent guard: file listing keeps 200 entries and counts the rest on one line [39.66ms]
+(pass) agent guard: file listing leaves out links, hidden names and folders deeper than three levels [4.25ms]
+127 | 			strictEqual(await f.call(f.api, "write", { path, content: "OK" }), undefined, path);
+128 | 		}
+129 | 		for (const path of ["foo.md", "outputs-old/a.md", "notes-x.md", "MEMORY.md.bak", "memory/a.md"]) {
+130 | 			for (const name of ["write", "edit"]) {
+131 | 				const result = await f.call(f.api, name, { path, content: "BAD", edits: [{ oldText: "a", newText: "b" }] });
+132 | 				strictEqual(isBlocked(result) && typeof result === "object" && result !== null && "reason" in result && String(result.reason).startsWith("agent_write_outside_outputs"), true, `${name} ${path}`);
+          ^
+AssertionError: write foo.md
+
+false !== true
+
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-control.guards.ts:132:5
+      at withAgent (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/fixtures/agent-control.ts:109:16)
+(fail) agent guard: writes are allowed only under outputs, notes and MEMORY.md [6.59ms]
+138 | 		strictEqual(f.api.policy?.check({ operation: "read", canonicalPath: join(f.knowledge, "foo.md") }).allow, true);
+139 | 	}) },
+140 | 	{ name: "the daily reminder rises after a missed user turn, shows once and falls after today's note", run: async m => {
+141 | 		const clock = Date.parse("2026-11-05T03:00:00Z");
+142 | 		await withAgent(m, async f => {
+143 | 			const has = (prompt: string) => prompt.includes(m.dailyReminder("2026-11-05"));
+                                                           ^
+TypeError: m.dailyReminder is not a function. (In 'm.dailyReminder("2026-11-05")', 'm.dailyReminder' is undefined)
+      at has (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-control.guards.ts:143:54)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-control.guards.ts:145:16)
+      at async withAgent (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/fixtures/agent-control.ts:109:16)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-control.guards.ts:142:9)
+(fail) agent guard: the daily reminder rises after a missed user turn, shows once and falls after today's note [2.87ms]
+(pass) agent guard: a waiting session acquires knowledge when the previous owner releases it [3.18ms]
+(pass) warning RPC reports the definition captured by session_start, not a later save [3.18ms]
+(pass) each turn lists uploaded files and outputs with sizes, after the role prompt and before the names [2.89ms]
+(pass) a file uploaded between turns is listed in the next turn of the same session [2.60ms]
+(pass) empty and missing areas are listed as (none) [2.19ms]
+(pass) a linked source folder drops the block with a warning and the turn continues [2.64ms]
+(pass) file names cannot add lines to the listing block [2.30ms]
+91 | 
+92 | test("a write outside the areas returns the reason that names outputs/ and notes/", async () => withAgent(control, async f => {
+93 | 	// Given/When: a result file is written at the knowledge root.
+94 | 	const result = await f.call(f.api, "write", { path: "result.md", content: "BAD" });
+95 | 	// Then: the tool result tells the model where to write instead, and nothing was admitted.
+96 | 	expect(result).toEqual({ block: true, reason: control.WRITE_SCOPE_REASON });
+                     ^
+error: expect(received).toEqual(expected)
+
+- {
+-   "block": true,
+-   "reason": undefined,
+- }
++ undefined
+
+- Expected  - 4
++ Received  + 1
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-control.test.ts:96:17)
+      at async withAgent (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/fixtures/agent-control.ts:109:16)
+(fail) a write outside the areas returns the reason that names outputs/ and notes/ [2.63ms]
+100 | 	expect(await f.call(f.api, "write", { path: "source/a", content: "BAD" })).toEqual({ block: true, reason: "agent_source_read_only" });
+101 | }));
+102 | 
+103 | test("research rules name notes paths relative to the knowledge working folder", () => {
+104 | 	// Given/When/Then: the session cwd is knowledge/, so a knowledge/ prefix would point at knowledge/knowledge/.
+105 | 	expect(control.RESEARCH_RULES).not.toContain("knowledge/");
+                                          ^
+error: expect(received).not.toContain(expected)
+
+Expected to not contain: "knowledge/"
+Received: "When you research on the web, write the results to knowledge/notes/companies/<company>.md (other topics knowledge/notes/research/<topic>.md) and put each source URL on the line of the fact it supports."
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-control.test.ts:105:37)
+(fail) research rules name notes paths relative to the knowledge working folder [0.05ms]
+108 | });
+109 | 
+110 | test("session start creates outputs/ for an agent made before the outputs folder existed", async () => withAgent(control, async f => {
+111 | 	// Given: the fixture agent has no outputs/ folder; session_start has run.
+112 | 	// Then: the folder exists as a real folder, and a result can be written into it.
+113 | 	expect(existsSync(join(f.knowledge, "outputs"))).toBe(true);
+                                                        ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-control.test.ts:113:51)
+      at withAgent (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/fixtures/agent-control.ts:109:16)
+(fail) session start creates outputs/ for an agent made before the outputs folder existed [2.03ms]
+123 | 		// When: the clock passes 15:00 UTC (00:00 KST) and a user turn writes only yesterday's file.
+124 | 		clock = Date.parse("2026-11-04T15:00:00Z");
+125 | 		await userTurn(f.api, f.call, ["notes/daily/2026-11-04.md"]);
+126 | 		// Then: the next turn reminds about the new KST day, at the very end of the prompt.
+127 | 		const prompt = await userTurn(f.api, f.call);
+128 | 		expect(prompt.endsWith(control.dailyReminder("2026-11-05"))).toBe(true);
+                                       ^
+TypeError: control.dailyReminder is not a function. (In 'control.dailyReminder("2026-11-05")', 'control.dailyReminder' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-control.test.ts:128:34)
+      at async withAgent (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/fixtures/agent-control.ts:109:16)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-control.test.ts:119:8)
+(fail) the reminder names the KST date: 15:00 UTC is the next KST day [3.59ms]
+139 | 		// When: the next turn starts on 2026-11-05 KST.
+140 | 		clock = Date.parse("2026-11-04T16:00:00Z");
+141 | 		const prompt = await userTurn(f.api, f.call);
+142 | 		// Then: no reminder names yesterday's file; the new day's reminder waits for a missed turn.
+143 | 		expect(prompt).not.toContain("Reminder:");
+144 | 		expect((await userTurn(f.api, f.call)).endsWith(control.dailyReminder("2026-11-05"))).toBe(true);
+                                                                ^
+TypeError: control.dailyReminder is not a function. (In 'control.dailyReminder("2026-11-05")', 'control.dailyReminder' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-control.test.ts:144:59)
+      at async withAgent (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/fixtures/agent-control.ts:109:16)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-control.test.ts:136:8)
+(fail) a reminder raised yesterday is dropped when the KST day changes before the next turn [2.70ms]
+(pass) extension is inert for main, work, missing agent id and non-interactive agents [0.05ms]
+(pass) definition behavior and MEMORY remain snapshotted while identity refreshes each turn [2.42ms]
+(pass) an over-cap starting MEMORY emits a warning and omits the snapshot [2.17ms]
+(pass) rules toggles select shipped gateway=false and installation=false sources [2.21ms]
+(pass) rules toggles select shipped gateway=false and installation=true sources [2.44ms]
+(pass) rules toggles select shipped gateway=true and installation=false sources [2.40ms]
+(pass) rules toggles select shipped gateway=true and installation=true sources [2.26ms]
+(pass) only allowlisted skill bodies are available and explicit disallowed skills are intercepted [2.72ms]
+(pass) request rules use the shared provider request transformation [2.25ms]
+(pass) failed reload leaves all tools denied rather than reusing an old definition [2.43ms]
+(pass) concurrent MEMORY mutations cannot both reserve the same size budget [2.69ms]
+(pass) dangling escape links fail closed and execution-time policies recheck paths [2.21ms]
+
+8 tests failed:
+(fail) agent detail names the newest dated daily note as lastDaily [5.58ms]
+(fail) agent guard: writes are allowed only under outputs, notes and MEMORY.md [6.59ms]
+(fail) agent guard: the daily reminder rises after a missed user turn, shows once and falls after today's note [2.87ms]
+(fail) a write outside the areas returns the reason that names outputs/ and notes/ [2.63ms]
+(fail) research rules name notes paths relative to the knowledge working folder [0.05ms]
+(fail) session start creates outputs/ for an agent made before the outputs folder existed [2.03ms]
+(fail) the reminder names the KST date: 15:00 UTC is the next KST day [3.59ms]
+(fail) a reminder raised yesterday is dropped when the KST day changes before the next turn [2.70ms]
+
+ 56 pass
+ 8 fail
+ 174 expect() calls
+Ran 64 tests across 2 files. [502.00ms]

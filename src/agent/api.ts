@@ -112,7 +112,21 @@ export class AgentApi {
 	private detail(id: string) {
 		const definition = this.files.read(id);
 		return { ...this.summary(id, definition), source: serializeAgentDefinition(definition),
-			...mergeAgentDefinition(definition, this.files.readDefaults()), registry: registryMetadata() };
+			...mergeAgentDefinition(definition, this.files.readDefaults()), registry: registryMetadata(), lastDaily: this.lastDaily(id) };
+	}
+
+	/** The date of the newest notes/daily/YYYY-MM-DD.md, or null; a linked folder or note does not count. */
+	private lastDaily(id: string): string | null {
+		let folder: string;
+		try {
+			folder = this.path([id, "knowledge", "notes", "daily"]);
+		} catch (error) {
+			if (error instanceof AgentApiError) return null;
+			throw error;
+		}
+		if (!existsSync(folder)) return null;
+		const dates = readdirSync(folder).filter((name) => /^\d{4}-\d{2}-\d{2}\.md$/.test(name) && lstatSync(join(folder, name)).isFile()).sort();
+		return dates.at(-1)?.slice(0, 10) ?? null;
 	}
 
 	private defaults() {

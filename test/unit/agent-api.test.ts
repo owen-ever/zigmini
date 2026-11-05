@@ -9,6 +9,22 @@ for (const guard of GUARDS) test(`agent API guard: ${guard.name}`, async () => {
 
 const modules = () => load(join(import.meta.dir, "../../src"));
 
+test("agent detail names the newest dated daily note as lastDaily", async () => {
+	await fixture(await modules(), async ({ api, files }) => {
+		// Given: a new agent without daily notes.
+		const { id } = await (await api.handle(request("", "POST", { source: BASE }), true)).json();
+		const lastDaily = async () => (await (await api.handle(request(`/${id}`), true)).json()).lastDaily;
+		expect(await lastDaily()).toBeNull();
+		// When: dated notes sit beside names that are not a YYYY-MM-DD.md note and a folder with a date name.
+		const daily = join(files.root, id, "knowledge/notes/daily");
+		mkdirSync(daily, { recursive: true });
+		for (const name of ["2026-11-03.md", "2026-11-04.md", "today.md", "2026-11-09.txt", "2026-11-08.md.bak"]) writeFileSync(join(daily, name), "x");
+		mkdirSync(join(daily, "2026-12-01.md"));
+		// Then: lastDaily is the newest dated note file.
+		expect(await lastDaily()).toBe("2026-11-04");
+	});
+});
+
 test("a draft round-trips unvalidated, and the list shows the newest change first", async () => {
 	await fixture(await modules(), async ({ api }) => {
 		// Given two drafts; the first is saved again last, with a half-typed definition.
