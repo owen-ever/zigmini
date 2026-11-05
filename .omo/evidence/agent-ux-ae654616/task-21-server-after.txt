@@ -1,0 +1,99 @@
+# task 21 server - AFTER the fix
+
+$ env -i ... bun run typecheck
+EXIT=0
+$ tsc --noEmit
+$ env -i ... bun test test/unit/agent-session.test.ts
+(pass) broken-definition-refuses-open-and-broadcasts-one-durable-error [10.96ms]
+(pass) missing-definition-on-recovery-never-falls-back-to-main [9.65ms]
+(pass) live-edit-and-reattach-preserve-applied-sha-without-model-switch [8.69ms]
+(pass) rotation-applies-latest-defaults-on-the-next-session [10.46ms]
+(pass) notifications-default-off-and-live-definition-edits-do-not-backfill [9.28ms]
+(pass) unapplied-or-pre-rotation-policy-never-enables-agent-notifications [6.93ms]
+(pass) failed-native-open-never-records-definition-as-applied [7.38ms]
+(pass) open:true 회전 뒤 에이전트 세션 열기 [10.82ms]
+
+ 38 pass
+ 0 fail
+Ran 38 tests across 1 file. [393.00ms]
+$ env -i ... bun run heavy test -- bun test test/contract/agent-session.contract.test.ts
+$ bun host/heavy-slot.ts run test -- bun test test/contract/agent-session.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/agent-session.contract.test.ts:
+STALE_HTTP {"status":"HTTP/1.1 200 OK","definitionSha":"85f76fc56ce7803d914d1ee9cf90df23ae67c50bc0507ff83b6c7b70717c9200","appliedSha":null,"stale":true,"staleReason":"unknown"}
+STALE_RACE {"change":"model","openModel":"fake-1","openThinking":"low","applied":{"sha":null,"mixed":true,"at":"2026-11-05T06:01:48.843Z","notify":false}}
+AGENT_SESSION_QA cleanup=gateway-exited,rpc-stopped,sockets-closed,temp-home-removed
+✓ stale QA 3/model: save inside open_session records a mixed snapshot [70.31ms]
+STALE_HTTP {"status":"HTTP/1.1 200 OK","definitionSha":"c4f5477aab0c22376c501acc41efdcefc95da2aeab453c65b096321f6e192510","appliedSha":null,"stale":true,"staleReason":"unknown"}
+STALE_RACE {"change":"thinking","openModel":"fake-1","openThinking":"low","applied":{"sha":null,"mixed":true,"at":"2026-11-05T06:01:48.912Z","notify":false}}
+AGENT_SESSION_QA cleanup=gateway-exited,rpc-stopped,sockets-closed,temp-home-removed
+✓ stale QA 3/thinking: save inside open_session records a mixed snapshot [67.53ms]
+STALE_HTTP {"status":"HTTP/1.1 200 OK","definitionSha":"8cc5a20a9555b01ed4de1b8d0deae91ad29b524a910aa17ed558c8864ec4b03a","appliedSha":"dbd1c521db51ad4d5e96142f79eff5f37ca8b957e76e634c8ce9c7cff19cdb3b","stale":true}
+STALE_RPC_FAILURE {"mode":"known","appliedRecords":1,"stale":true,"appliedSha":"dbd1c521db51ad4d5e96142f79eff5f37ca8b957e76e634c8ce9c7cff19cdb3b"}
+AGENT_SESSION_QA cleanup=gateway-exited,rpc-stopped,sockets-closed,temp-home-removed
+✓ stale QA RPC failure: known session [114.32ms]
+STALE_HTTP {"status":"HTTP/1.1 200 OK","definitionSha":"dbd1c521db51ad4d5e96142f79eff5f37ca8b957e76e634c8ce9c7cff19cdb3b","appliedSha":null,"stale":true,"staleReason":"unknown"}
+STALE_RPC_FAILURE {"mode":"unknown","appliedRecords":0,"stale":true,"appliedSha":null}
+AGENT_SESSION_QA cleanup=gateway-exited,rpc-stopped,sockets-closed,temp-home-removed
+✓ stale QA RPC failure: unknown session [114.46ms]
+STALE_HTTP {"status":"HTTP/1.1 200 OK","definitionSha":"dbd1c521db51ad4d5e96142f79eff5f37ca8b957e76e634c8ce9c7cff19cdb3b","appliedSha":"dbd1c521db51ad4d5e96142f79eff5f37ca8b957e76e634c8ce9c7cff19cdb3b","stale":false}
+STALE_RPC_FAILURE {"mode":"fresh","appliedRecords":1,"stale":false,"appliedSha":"dbd1c521db51ad4d5e96142f79eff5f37ca8b957e76e634c8ce9c7cff19cdb3b"}
+AGENT_SESSION_QA cleanup=gateway-exited,rpc-stopped,sockets-closed,temp-home-removed
+✓ stale QA RPC failure: fresh session [70.63ms]
+STALE_HTTP {"status":"HTTP/1.1 200 OK","definitionSha":"8cc5a20a9555b01ed4de1b8d0deae91ad29b524a910aa17ed558c8864ec4b03a","appliedSha":"dbd1c521db51ad4d5e96142f79eff5f37ca8b957e76e634c8ce9c7cff19cdb3b","stale":true}
+STALE_REATTACH gatewayRestart=true attached=true saved=B applied=A
+AGENT_SESSION_QA cleanup=gateway-exited,rpc-stopped,sockets-closed,temp-home-removed
+✓ stale QA 2: gateway restart reattaches A then a save of B remains stale [116.70ms]
+AGENT_SESSION_QA happy=first-web-input,knowledge-cwd,agent-context,fake-model-2,thinking-high,applied-sha,stale-after-edit
+AGENT_SESSION_QA cleanup=gateway-exited,rpc-stopped,sockets-closed,temp-home-removed
+✓ first web message opens the knowledge cwd with merged fake model and agent context [62.77ms]
+STALE_HTTP {"status":"HTTP/1.1 200 OK","definitionSha":"8cc5a20a9555b01ed4de1b8d0deae91ad29b524a910aa17ed558c8864ec4b03a","appliedSha":"dbd1c521db51ad4d5e96142f79eff5f37ca8b957e76e634c8ce9c7cff19cdb3b","stale":true}
+STALE_HTTP {"status":"HTTP/1.1 200 OK","definitionSha":"8cc5a20a9555b01ed4de1b8d0deae91ad29b524a910aa17ed558c8864ec4b03a","appliedSha":"8cc5a20a9555b01ed4de1b8d0deae91ad29b524a910aa17ed558c8864ec4b03a","stale":false}
+AGENT_OPEN_QA {"case":"open-true","newOpenSession":1,"prompts":0,"appliedEvents":2,"appliedShaMatchesSaved":true,"stale":false}
+AGENT_SESSION_QA cleanup=gateway-exited,rpc-stopped,sockets-closed,temp-home-removed
+✓ rotation with open:true opens the agent's next session at once and applies the saved definition [78.93ms]
+AGENT_OPEN_QA {"case":"no-early-open","malformed":"invalid_open","openAbsentNewOpenSession":0,"mainOpenTrueNewOpenSession":0}
+AGENT_SESSION_QA cleanup=gateway-exited,rpc-stopped,sockets-closed,temp-home-removed
+✓ rotation without open, main with open:true and a malformed open never open a session early [63.42ms]
+AGENT_OPEN_QA {"case":"open-failed","error":"agent_open_failed","rotated":true}
+AGENT_SESSION_QA cleanup=gateway-exited,rpc-stopped,sockets-closed,temp-home-removed
+✓ rotation with open:true reports agent_open_failed when the next session cannot open [61.08ms]
+AGENT_SESSION_QA cleanup=gateway-exited,rpc-stopped,sockets-closed,temp-home-removed
+✓ broken definition publishes a durable web error without opening any native session [60.43ms]
+AGENT_SESSION_QA failure=deleted-agent-on-restart,error-in-web-history,no-open,no-main-fallback
+AGENT_SESSION_QA cleanup=gateway-exited,rpc-stopped,sockets-closed,temp-home-removed
+✓ deleted agent definition on gateway restart records an error and never silently opens main [106.06ms]
+AGENT_SESSION_QA notifications=default-off,opt-in-delivered,main-unchanged
+AGENT_SESSION_QA cleanup=gateway-exited,rpc-stopped,sockets-closed,temp-home-removed
+✓ notify is off by default while opted-in agent and main replies reach the approved phone [70.59ms]
+
+ 13 pass
+ 0 fail
+ 113 expect() calls
+Ran 13 tests across 1 file. [1067.00ms]
+$ env -i ... bun test test/unit/rotate-main.test.ts test/unit/agent-web.test.ts
+
+ 64 pass
+ 0 fail
+ 272 expect() calls
+Ran 64 tests across 2 files. [410.00ms]
+EXIT=0
+
+$ env -i ... bun run heavy mutation -- bun run test:mutation agent-session
+$ bun host/heavy-slot.ts run mutation -- bun run test:mutation agent-session
+$ bun scripts/mutation-run.ts agent-session
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=21589
+bun test v1.4.2 (744846f84)
+
+test/mutation/agent-session.test.ts:
+MUTATION_SEED seed=1678945388 sample=16 candidates=73 excluded=1
+MUTATION_CONTROL ms=454 limit=10000
+AGENT_SESSION_MUTATION_JSON {"seed":1678945388,"killed":16,"survived":0,"excluded":{"src/reply-notifications.ts#relational-flip#0#applied.seq > this.store.lastSeq(source.conv, \"session.rotated\") &&":"agent.applied and session.rotated cannot share an event sequence"},"results":[{"id":"src/hub.ts#logical-flip#0#? previous !== undefined && \"notify\" in previous && previous.notify === true","file":"src/hub.ts","line":3074,"operator":"logical-flip","before":"\t\t\t\t\t\t\t? previous !== undefined && \"notify\" in previous && previous.notify === true","after":"\t\t\t\t\t\t\t? previous !== undefined || \"notify\" in previous && previous.notify === true","killedBy":"reattach-mixed-snapshot-preserves-the-live-notification-policy: Expected values to be strictly deep-equal:","verdict":"killed","ms":234},{"id":"src/hub.ts#logical-flip#1#if (previous && \"sha\" in previous && previous.sha !== appliedSha) snapshot = { sha: null, mixed: true };","file":"src/hub.ts","line":3052,"operator":"logical-flip","before":"\t\t\t\t\t\t\tif (previous && \"sha\" in previous && previous.sha !== appliedSha) snapshot = { sha: null, mixed: true };","after":"\t\t\t\t\t\t\tif (previous && \"sha\" in previous || previous.sha !== appliedSha) snapshot = { sha: null, mixed: true };","killedBy":"stale-4-5-new-conversation-and-unrecorded-live-attachment: undefined is not an object (evaluating 'previous.sha')","verdict":"killed","ms":139},{"id":"src/hub.ts#logical-flip#0#if (loaded.sha !== appliedSha && conv.agentId) {","file":"src/hub.ts","line":3056,"operator":"logical-flip","before":"\t\t\t\t\t\t\tif (loaded.sha !== appliedSha && conv.agentId) {","after":"\t\t\t\t\t\t\tif (loaded.sha !== appliedSha || conv.agentId) {","killedBy":"resumed-definition-save-after-extension-read-uses-the-matching-snapshot: Expected values to be strictly deep-equal:","verdict":"killed","ms":323},{"id":"src/hub.ts#equality-flip#0#if (typeof result?.appliedSha === \"string\") appliedSha = result.appliedSha;","file":"src/hub.ts","line":3031,"operator":"equality-flip","before":"\t\t\t\t\t\tif (typeof result?.appliedSha === \"string\") appliedSha = result.appliedSha;","after":"\t\t\t\t\t\tif (typeof result?.appliedSha !== \"string\") appliedSha = result.appliedSha;","killedBy":"late-definition-report-from-old-generation-cannot-clear-replacement-stale-success: Expected values to be strictly deep-equal:","verdict":"killed","ms":81},{"id":"src/hub.ts#logical-flip#0#if (previous && \"sha\" in previous && previous.sha !== appliedSha) snapshot = { sha: null, mixed: true };","file":"src/hub.ts","line":3052,"operator":"logical-flip","before":"\t\t\t\t\t\t\tif (previous && \"sha\" in previous && previous.sha !== appliedSha) snapshot = { sha: null, mixed: true };","after":"\t\t\t\t\t\t\tif (previous || \"sha\" in previous && previous.sha !== appliedSha) snapshot = { sha: null, mixed: true };","killedBy":"stale-4-5-new-conversation-and-unrecorded-live-attachment: previous is not an Object. (evaluating '\"sha\" in previous')","verdict":"killed","ms":138},{"id":"src/hub.ts#statement-deletion#0#this.emit(conv.id, \"agent.applied\", { ...snapshot, at: new Date(this.now()).toISOString(), notify });","file":"src/hub.ts","line":3076,"operator":"statement-deletion","before":"\t\t\t\t\t\tthis.emit(conv.id, \"agent.applied\", { ...snapshot, at: new Date(this.now()).toISOString(), notify });","after":"","killedBy":"stale-3-model-save-during-open-cannot-claim-one-definition: false == true","verdict":"killed","ms":128},{"id":"src/hub.ts#equality-flip#1#snapshot = appliedSha === undefined || appliedSha === agent.sha","file":"src/hub.ts","line":3046,"operator":"equality-flip","before":"\t\t\t\t\t\tsnapshot = appliedSha === undefined || appliedSha === agent.sha","after":"\t\t\t\t\t\tsnapshot = appliedSha === undefined || appliedSha !== agent.sha","killedBy":"late-definition-report-from-old-generation-cannot-clear-replacement-stale-success: Expected values to be strictly deep-equal:","verdict":"killed","ms":77},{"id":"src/reply-notifications.ts#equality-flip#1#const notification = this.settings().mode === \"all-replies\" && agentNotify && text !== null ? {","file":"src/reply-notifications.ts","line":76,"operator":"equality-flip","before":"\t\t\tconst notification = this.settings().mode === \"all-replies\" && agentNotify && text !== null ? {","after":"\t\t\tconst notification = this.settings().mode === \"all-replies\" && agentNotify && text === null ? {","killedBy":"notifications-default-off-and-live-definition-edits-do-not-backfill: Expected values to be strictly equal:","verdict":"killed","ms":348},{"id":"src/hub.ts#logical-flip#1#} else if (!previous || !(\"sha\" in previous) || previous.sha !== appliedSha) {","file":"src/hub.ts","line":3053,"operator":"logical-flip","before":"\t\t\t\t\t\t} else if (!previous || !(\"sha\" in previous) || previous.sha !== appliedSha) {","after":"\t\t\t\t\t\t} else if (!previous || !(\"sha\" in previous) && previous.sha !== appliedSha) {","killedBy":"stale-11-12-resumed-session-compares-stored-controls-model: Expected values to be strictly deep-equal:","verdict":"killed","ms":194},{"id":"src/reply-notifications.ts#logical-flip#2#typeof applied.data === \"object\" && applied.data !== null && \"notify\" in applied.data && applied.data.notify === true);","file":"src/reply-notifications.ts","line":72,"operator":"logical-flip","before":"\t\t\ttypeof applied.data === \"object\" && applied.data !== null && \"notify\" in applied.data && applied.data.notify === true);","after":"\t\t\ttypeof applied.data === \"object\" && applied.data !== null && \"notify\" in applied.data || applied.data.notify === true);","killedBy":"notifications-default-off-and-live-definition-edits-do-not-backfill: Expected values to be strictly equal:","verdict":"killed","ms":481},{"id":"src/hub.ts#equality-flip#0#const notify = data.attached === true","file":"src/hub.ts","line":3073,"operator":"equality-flip","before":"\t\t\t\t\t\tconst notify = data.attached === true","after":"\t\t\t\t\t\tconst notify = data.attached !== true","killedBy":"reattach-mixed-snapshot-preserves-the-live-notification-policy: Expected values to be strictly deep-equal:","verdict":"killed","ms":364},{"id":"src/hub.ts#boolean-flip#0#: agent.fields.notify === true;","file":"src/hub.ts","line":3075,"operator":"boolean-flip","before":"\t\t\t\t\t\t\t: agent.fields.notify === true;","after":"\t\t\t\t\t\t\t: agent.fields.notify === false;","killedBy":"reattach-mixed-snapshot-preserves-the-live-notification-policy: Expected values to be strictly deep-equal:","verdict":"killed","ms":211},{"id":"src/hub.ts#logical-flip#0#const previous = typeof last === \"object\" && last !== null ? last : undefined;","file":"src/hub.ts","line":3042,"operator":"logical-flip","before":"\t\t\t\t\tconst previous = typeof last === \"object\" && last !== null ? last : undefined;","after":"\t\t\t\t\tconst previous = typeof last === \"object\" || last !== null ? last : undefined;","killedBy":"stale-11-12-resumed-session-compares-stored-controls-malformed: previous is not an Object. (evaluating '\"sha\" in previous')","verdict":"killed","ms":892},{"id":"src/reply-notifications.ts#logical-flip#1#const notification = this.settings().mode === \"all-replies\" && agentNotify && text !== null ? {","file":"src/reply-notifications.ts","line":76,"operator":"logical-flip","before":"\t\t\tconst notification = this.settings().mode === \"all-replies\" && agentNotify && text !== null ? {","after":"\t\t\tconst notification = this.settings().mode === \"all-replies\" && agentNotify || text !== null ? {","killedBy":"notifications-default-off-and-live-definition-edits-do-not-backfill: Expected values to be strictly equal:","verdict":"killed","ms":485},{"id":"src/hub.ts#equality-flip#0#if (data.attached !== true) {","file":"src/hub.ts","line":3078,"operator":"equality-flip","before":"\t\t\t\t\tif (data.attached !== true) {","after":"\t\t\t\t\tif (data.attached === true) {","killedBy":"reattach-reads-applied-sha-without-replaying-startup-warnings: Expected values to be strictly equal:","verdict":"killed","ms":224},{"id":"src/hub.ts#equality-flip#0#.filter(event => event.type === \"agent.applied\").at(-1)?.data;","file":"src/hub.ts","line":3041,"operator":"equality-flip","before":"\t\t\t\t\t\t.filter(event => event.type === \"agent.applied\").at(-1)?.data;","after":"\t\t\t\t\t\t.filter(event => event.type !== \"agent.applied\").at(-1)?.data;","killedBy":"stale-9-reattach-same-sha-is-idempotent-and-different-sha-is-mixed: Expected values to be strictly deep-equal:","verdict":"killed","ms":203}]}
+(pass) agent session guards kill a fresh seeded sample [5643.56ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [5.65s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=6

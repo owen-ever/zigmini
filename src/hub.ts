@@ -1380,6 +1380,17 @@ export class Hub {
 	}
 
 	/**
+	 * Opens an agent conversation's next session now, after a rotation that asked for it, so a saved definition is applied
+	 * without a user message (ensureSession records agent.applied). Main never opens here: its rotation behaviour is unchanged.
+	 */
+	async openAgentSession(convId: string): Promise<boolean> {
+		const conv = this.store.getConversation(convId);
+		if (!conv || conv.agentId === null) return false;
+		await this.ensureSession(conv);
+		return true;
+	}
+
+	/**
 	 * Moves the conversation to a fresh omo session file. The chat history stays; the old session file stays on disk,
 	 * and the next prompt carries a short note with the recent exchange (the handoff) so the new session has context.
 	 */
