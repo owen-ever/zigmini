@@ -427,7 +427,7 @@ Your next move: 고정밀 검토 통과 뒤 `/ulw-execute agent-ux-ae654616 --wo
   Commit: Y | feat(agent): apply an edited definition now and open the new session at once
   Recommended task executor category: unspecified-high - 프로토콜·게이트웨이 회전 경로와 웹 표시를 함께 바꿈.
 
-- [ ] 22. 되살리기 충돌 안내와 "새 ID로 되살리기"(F22)
+- [x] 22. 되살리기 충돌 안내와 "새 ID로 되살리기"(F22)
   What to do / Must NOT do: 보관함에서 409 `exists` → 그 행 아래 안내 상자: "같은 ID({id})의 에이전트가 이미 있어 그대로 되살릴 수 없습니다. 같은 에이전트를 두 번 지운 뒤 하나를 되살린 경우에 생깁니다. 새 ID로 되살리면 둘 다 남습니다." 버튼 [새 ID로 되살리기] [취소]. 누르면 `{newId:true}`로 재요청 → 성공 문구 "새 ID로 되살렸습니다: {name}". Must NOT: 기존 에이전트 덮어쓰기 선택지.
   Closes: GAP-22
   Parallelization: Wave 4 | Blocked by: 7 | Blocks: 23
