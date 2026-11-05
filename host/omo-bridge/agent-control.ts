@@ -68,8 +68,15 @@ function size(bytes: number): string {
 	if (bytes < 1024) return `${bytes} B`;
 	return bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
-/** A name with a line break or angle bracket is quoted, so it cannot add lines or close the block. */
-function shown(path: string): string { return /[\u0000-\u001f\u007f<>]/.test(path) ? JSON.stringify(path) : path; }
+/**
+ * A path with a control character, a line separator (U+0085, U+2028, U+2029) or an angle bracket is shown as a JSON string
+ * with those characters escaped. Folder names join into one path, so a tag can be made across "/"; escaping the whole
+ * path means no listed line can add a line or hold the block's tags, and JSON.parse gives back the real path.
+ */
+function shown(path: string): string {
+	if (!/[\u0000-\u001f\u007f-\u009f\u2028\u2029<>]/.test(path)) return path;
+	return JSON.stringify(path).replace(/[\u007f-\u009f\u2028\u2029<>]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+}
 /** Regular files of one area, sorted, without hidden names or links. The area itself must be a real folder. */
 function listArea(root: string, area: string): { lines: string[]; more: number } {
 	const top = join(root, area);
