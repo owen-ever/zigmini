@@ -483,6 +483,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(await preview({ source: "---\ntools: [\n---\n" }), { status: 200, body: { valid: false, error: "invalid_agent_definition", field: "frontmatter" } });
 			deepStrictEqual((await preview({ source: "---\nname: X\ndescription: d\ntools:\n  web: 1\n---\n" })).body, { valid: false, error: "invalid_agent_definition", field: "tools.web" });
 			deepStrictEqual([(await preview({})).status, (await preview({ source: 7 })).status, (await preview({ source: "x".repeat(65536) })).status, (await preview({ source: "x".repeat(65537) })).status, (await api.handle(request("/preview"), true)).status], [400, 400, 200, 413, 405]);
+			// A body that is no object or has no text is refused for its missing text, not as a broken request (exhaustive mutation run, seed 540021290).
+			for (const body of [null, {}, { source: 7 }]) deepStrictEqual(await preview(body), { status: 400, body: { error: "source_required" } }, JSON.stringify(body));
 			// A body announced over the JSON allowance (4 x 64 KB + 64 KB) is refused before it is read, like a draft's.
 			const announced = (length: number) => new Request("http://fixture.invalid/api/agents/preview", { method: "POST", headers: { "content-type": "application/json", "content-length": String(length) }, body: JSON.stringify({ source }) });
 			deepStrictEqual([(await api.handle(announced(327681), true)).status, (await api.handle(announced(327680), true)).status], [413, 200]);

@@ -341,6 +341,49 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		timers[4]!.fn();
 		deepStrictEqual(saved, ["b", "c", "d", "z"]);
 	} },
+	{ name: "draft-saver-keeps-each-draft-in-order-when-a-finished-draft-is-touched-again-and-under-a-reentrant-save", run: async ({ agents: m }) => {
+		// Todo 21 gate review (GATE_EQ_ORDER, GATE_EQ_REENTRANT): a draft whose saves all finished keeps its own order when it is
+		// touched again after another draft, and a save callback that touches and flushes its own draft while its request is
+		// out never lets a third state pass the second one on the wire.
+		type Draft = { draftId: string; text: string };
+		const A = (text: string): Draft => ({ draftId: "aaaaaaaaaaaa", text });
+		const B = (text: string): Draft => ({ draftId: "bbbbbbbbbbbb", text });
+		const scheduler = () => {
+			const timers = new Map<number, () => void>();
+			let next = 0;
+			return { delayMs: 1500, setTimer: (fn: () => void) => { timers.set(++next, fn); return next; }, clearTimer: (handle: unknown) => { timers.delete(handle as number); } };
+		};
+		const saved: string[] = [];
+		const order = m.createDraftSaver<Draft>((state) => { saved.push(`${state.draftId[0]}:${state.text}`); }, scheduler());
+		order.touch(A("1"));
+		order.flush();
+		order.touch(B("1"));
+		order.touch(A("2"));
+		order.flush();
+		deepStrictEqual([saved.filter((entry) => entry.startsWith("a")), saved.filter((entry) => entry.startsWith("b")), saved.length], [["a:1", "a:2"], ["b:1"], 3]);
+		deepStrictEqual([order.pending, order.latest("aaaaaaaaaaaa")?.text], [false, "2"]);
+		const held = Promise.withResolvers<void>();
+		const sent: string[] = [];
+		let saver: ReturnType<typeof m.createDraftSaver<Draft>> | null = null;
+		saver = m.createDraftSaver<Draft>((state) => {
+			sent.push(state.text);
+			if (state.text === "1") {
+				saver!.touch(A("2"));
+				saver!.flush();
+				return undefined;
+			}
+			return state.text === "2" ? held.promise : undefined;
+		}, scheduler());
+		saver.touch(A("1"));
+		saver.flush();
+		saver.touch(A("3"));
+		saver.flush();
+		deepStrictEqual([sent, saver.pending], [["1", "2"], true]);
+		held.resolve();
+		await saver.idle;
+		await saver.settle("aaaaaaaaaaaa");
+		deepStrictEqual([sent, saver.pending], [["1", "2", "3"], false]);
+	} },
 	{ name: "draft-saver-keeps-one-request-per-draft-on-the-wire-and-never-drops-a-due-state", run: async ({ agents: m }) => {
 		// agent-ux todo 11 fix (B1/B2) and todo 18 fix 2 (T18-B2): deferred answers give the ordering; one request per draft on the wire; a due state
 		// (its quiet period ended, or flushed) goes out in order whatever is touched afterwards; settle(draftId) resolves only once that draft's wire is clear.
@@ -697,6 +740,32 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.uploadedLine([]), "");
 		strictEqual(m.lastDailyLine(""), "마지막 일일 기록: 아직 없음");
 		strictEqual(m.lastDailyLine("2026-01-02"), "마지막 일일 기록: 2026-01-02");
+	} },
+	{ name: "a-file-row-carries-the-gateway-size-and-modified-time-and-shows-no-time-when-none-was-sent", run: ({ agents: m }) => {
+		// Exhaustive mutation run (agent-ux int, seed 2046983961): the row keeps the entry's own size and modified time; a missing
+		// or non-number size is 0 and a missing or non-string time is none, so the screen shows no time for it.
+		const [sent, bare] = m.fileRows([
+			{ path: "source/a.txt", type: "file", size: 2048, modifiedAt: "2026-11-05T01:02:00.000Z", area: "source" },
+			{ path: "source/b.txt", type: "file", size: "12", modifiedAt: 1730768520000, area: "source" },
+		]);
+		deepStrictEqual([sent!.size, sent!.label, bare!.size], [2048, "2.0KB", 0]);
+		strictEqual(m.modifiedLabel(sent!.modifiedAt, "en-US"), new Date("2026-11-05T01:02:00.000Z").toLocaleString("en-US", { dateStyle: "short", timeStyle: "short" }));
+		strictEqual(m.modifiedLabel(bare!.modifiedAt, "en-US"), "");
+		strictEqual(m.modifiedLabel(m.fileRows([{ path: "source/c.txt", type: "file", size: 1 }])[0]!.modifiedAt, "en-US"), "");
+	} },
+	{ name: "a-failed-or-requeued-upload-shows-an-empty-bar-even-when-it-had-progress", run: ({ agents: m }) => {
+		// Exhaustive mutation run (agent-ux int, seed 2046983961): failing or putting back an upload half way drops its bar to 0,
+		// whatever progress the patch or the row carried; an uploading row follows the patch's progress.
+		const rows = m.uploadRows([{ name: "a.md", size: 3 }]);
+		const key = rows[0]!.key;
+		const half = m.advanceUpload(rows, key, { status: "uploading", progress: 0.5 });
+		strictEqual(half[0]!.progress, 0.5);
+		deepStrictEqual([
+			m.advanceUpload(half, key, { status: "failed", error: "rejected" })[0]!.progress,
+			m.advanceUpload(half, key, { status: "failed", error: "rejected", progress: 0.7 })[0]!.progress,
+			m.advanceUpload(half, key, { status: "waiting" })[0]!.progress,
+			m.advanceUpload(half, key, { status: "waiting", progress: 0.7 })[0]!.progress,
+		], [0, 0, 0, 0]);
 	} },
 	{ name: "memory-and-notes-rows-get-no-delete-button-while-source-and-outputs-files-do", run: ({ agents: m }) => {
 		// agent-ux todo 16: delete is offered only for regular files under source/ and outputs/ (what the gateway accepts); MEMORY.md, notes/, folders and .lock files never.

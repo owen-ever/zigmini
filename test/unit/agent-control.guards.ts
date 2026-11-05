@@ -84,6 +84,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(isBlocked(await f.call(f.api, "edit", { path: "MEMORY.md", edits: [{ oldText: "ab", newText: "1234" }, { oldText: "cd", newText: "456" }] })), true);
 		strictEqual(readFileSync(join(f.knowledge, "MEMORY.md"), "utf8"), "ab cd");
 	}, { extra: "memory: { maxBytes: 7 }", memory: "ab cd" }) },
+	{ name: "a MEMORY write stays reserved until its own tool result and another call's result does not release it", run: m => withAgent(m, async f => {
+		// Exhaustive mutation run (agent-ux int, seed 1426774442): one MEMORY write at a time; only the reserved call's result frees it.
+		const write = (toolCallId: string) => f.api.emit("tool_call", { toolName: "write", input: { path: "MEMORY.md", content: "x" }, toolCallId });
+		strictEqual(await write("memory-1"), undefined);
+		await f.api.emit("tool_result", { toolCallId: "other", isError: false });
+		deepStrictEqual(await write("memory-2"), { block: true, reason: "agent_memory_busy" });
+		await f.api.emit("tool_result", { toolCallId: "memory-1", isError: false });
+		strictEqual(await write("memory-3"), undefined);
+	}) },
 	{ name: "only the live lock owner writes and shutdown never releases another owner", run: m => withAgent(m, async f => {
 		// Given: two interactive sessions in the same live process.
 		const other = await f.start("session-b");

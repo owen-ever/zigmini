@@ -15,6 +15,13 @@ const OPERATORS: readonly MutationOperator[] = [RELATIONAL_FLIP, NUMBER_SHIFT,
 const EQUIVALENT: Record<string, string> = {
 	"src/housekeeping/collectors/docker-image.ts#logical-flip#0#return m && unit ? Math.round(Number(m[1]) * unit) : null;":
 		"parseDockerSize: unit is truthy exactly when m matched (every [kMGT]?B suffix is a UNITS key, none is 0) and null when m is null, so m || unit and m && unit pick the same branch for every input",
+	// Exhaustive run (agent-ux int, seed 1073815448).
+	"src/housekeeping/collectors/agent-drafts.ts#statement-deletion#0#if (text === null) return null;":
+		"updatedAt: without the early return JSON.parse(null) reads the string \"null\" and gives null, value?.updatedAt is undefined and the function returns null, the same answer for every input",
+	"src/housekeeping/collectors/agent-drafts.ts#statement-deletion#0#return null;":
+		"updatedAt: without the catch's return, value stays undefined after a JSON error, value?.updatedAt is undefined and the function returns null, the same answer for every input",
+	"src/agent/files.ts#number-shift#0#if (!match?.[1] || !match[2]) return null;":
+		"parseAgentFileTrashName: groups 1 (the fixed-width time) and 2 (one or more path characters) are both mandatory and never empty, so for a match both !match[1] and !match[2] are false and for no match both !match?.[1] and !match?.[2] are true; the test is the same for every entry",
 };
 
 test("housekeeping collector guard tests kill a seeded sample of collector mutants", async () => {

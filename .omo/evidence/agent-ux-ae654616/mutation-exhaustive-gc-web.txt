@@ -1,0 +1,25 @@
+# Exhaustive mutation pass for pair gc-web (agent-ux int follow-up 1). ZGW_MUTATION_SLICE=1/1 runs every candidate with one seed.
+## run 1 (before the new guards), exhaustive
+# command: cd ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int && env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 ZGW_MUTATION_SLICE=1/1 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1700 bun run test:mutation agent-api agent-control agent-files agent-session gc-web housekeeping-collectors profile-prompt tour-web
+MUTATION_SEED seed=1199606939 sample=42 candidates=42 excluded=0
+MUTATION_RESULT seed=1199606939 killed=42/42 ms=2495
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int/.omo/evidence/mutation/2026-11-05T124159.113Z-gc-web-seed1199606939.json
+(pass) Improvement 142 guard tests kill a seeded sample of code mutants of the 전체 선택 decisions in web/gc.js [2497.87ms]
+## run 2 (after the new guards and EQUIVALENT entries), exhaustive, all nine pairs
+# command: cd ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int && env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 ZGW_MUTATION_SLICE=1/1 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1700 bun run test:mutation agent-api agent-control agent-files agent-session agent-web gc-web housekeeping-collectors profile-prompt tour-web
+MUTATION_SEED seed=427703223 sample=42 candidates=42 excluded=0
+MUTATION_RESULT seed=427703223 killed=42/42 ms=2412
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int/.omo/evidence/mutation/2026-11-05T124625.495Z-gc-web-seed427703223.json
+(pass) Improvement 142 guard tests kill a seeded sample of code mutants of the 전체 선택 decisions in web/gc.js [2413.14ms]
+## fresh-seed sampled runs (two, all nine pairs)
+# command: cd ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int && env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1700 bun run test:mutation agent-api agent-control agent-files agent-session agent-web gc-web housekeeping-collectors profile-prompt tour-web
+MUTATION_SEED seed=1040303820 sample=16 candidates=42 excluded=0
+MUTATION_RESULT seed=1040303820 killed=16/16 ms=981
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int/.omo/evidence/mutation/2026-11-05T124756.660Z-gc-web-seed1040303820.json
+(pass) Improvement 142 guard tests kill a seeded sample of code mutants of the 전체 선택 decisions in web/gc.js [982.32ms]
+MUTATION_SEED seed=331302421 sample=16 candidates=42 excluded=0
+MUTATION_RESULT seed=331302421 killed=16/16 ms=963
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int/.omo/evidence/mutation/2026-11-05T124820.844Z-gc-web-seed331302421.json
+(pass) Improvement 142 guard tests kill a seeded sample of code mutants of the 전체 선택 decisions in web/gc.js [964.92ms]
+## EQUIVALENT changes in this follow-up
+none

@@ -1,0 +1,25 @@
+# Exhaustive mutation pass for pair profile-prompt (agent-ux int follow-up 1). ZGW_MUTATION_SLICE=1/1 runs every candidate with one seed.
+## run 1 (before the new guards), exhaustive
+# command: cd ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int && env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 ZGW_MUTATION_SLICE=1/1 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1700 bun run test:mutation agent-api agent-control agent-files agent-session gc-web housekeeping-collectors profile-prompt tour-web
+MUTATION_SEED seed=779389193 sample=39 candidates=39 excluded=10
+MUTATION_RESULT seed=779389193 killed=39/39 ms=4372
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int/.omo/evidence/mutation/2026-11-05T124239.861Z-profile-prompt-seed779389193.json
+(pass) bug 265 profile prompt guards kill a fresh seeded sample of code mutants [4373.21ms]
+## run 2 (after the new guards and EQUIVALENT entries), exhaustive, all nine pairs
+# command: cd ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int && env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 ZGW_MUTATION_SLICE=1/1 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1700 bun run test:mutation agent-api agent-control agent-files agent-session agent-web gc-web housekeeping-collectors profile-prompt tour-web
+MUTATION_SEED seed=96276220 sample=39 candidates=39 excluded=10
+MUTATION_RESULT seed=96276220 killed=39/39 ms=4069
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int/.omo/evidence/mutation/2026-11-05T124704.214Z-profile-prompt-seed96276220.json
+(pass) bug 265 profile prompt guards kill a fresh seeded sample of code mutants [4070.91ms]
+## fresh-seed sampled runs (two, all nine pairs)
+# command: cd ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int && env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1700 bun run test:mutation agent-api agent-control agent-files agent-session agent-web gc-web housekeeping-collectors profile-prompt tour-web
+MUTATION_SEED seed=798479870 sample=16 candidates=39 excluded=10
+MUTATION_RESULT seed=798479870 killed=16/16 ms=1784
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int/.omo/evidence/mutation/2026-11-05T124800.783Z-profile-prompt-seed798479870.json
+(pass) bug 265 profile prompt guards kill a fresh seeded sample of code mutants [1785.64ms]
+MUTATION_SEED seed=1705093647 sample=16 candidates=39 excluded=10
+MUTATION_RESULT seed=1705093647 killed=16/16 ms=1744
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int/.omo/evidence/mutation/2026-11-05T124824.901Z-profile-prompt-seed1705093647.json
+(pass) bug 265 profile prompt guards kill a fresh seeded sample of code mutants [1745.91ms]
+## EQUIVALENT changes in this follow-up
+none
