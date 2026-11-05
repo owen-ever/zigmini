@@ -407,7 +407,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			delayMs: 300, setTimer: (fn, ms) => { strictEqual(ms, 300); timers.push({ fn, cleared: false }); return timers.length - 1; }, clearTimer: (handle) => { timers[handle as number]!.cleared = true; },
 		});
 		const first = preview.token;
-		strictEqual(preview.owns(first), true);
+		// A fresh requester waits for nothing (mutation seed 1441147002) and owns its first token.
+		deepStrictEqual([preview.pending, preview.owns(first), preview.flush()], [false, true, false]);
 		preview.touch({ text: "s1" });
 		preview.touch({ text: "s2" });
 		strictEqual(preview.pending, true);
@@ -547,6 +548,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.nextUpload(uploading)?.name, "small.md");
 		strictEqual(m.uploadStateLine(uploading[1]!), "올리는 중 50%");
 		strictEqual(m.uploadStateLine(rows[0]!), "실패: 파일이 너무 큽니다 (최대 10MB)");
+		// A dotfile name, a name with a path separator or NUL, and an empty name are each invalid on their own (mutation seed 293920913).
+		deepStrictEqual(m.uploadRows([{ name: ".hidden", size: 1 }, { name: "a/b.txt", size: 1 }, { name: "a\\b.txt", size: 1 }, { name: "", size: 1 }, { name: "fine.txt", size: 1 }]).map((row) => row.error), ["invalid_filename", "invalid_filename", "invalid_filename", "invalid_filename", null]);
+		// A done row carries the name the gateway saved it under (the picked name when the gateway kept it); other patches leave it (mutation seed 308709225).
+		strictEqual(m.advanceUpload(rows, rows[1]!.key, { status: "done", progress: 1, savedName: "edge (2).md" })[1]!.savedName, "edge (2).md");
+		strictEqual(m.advanceUpload(rows, rows[1]!.key, { status: "done", progress: 1 })[1]!.savedName, "edge.md");
+		strictEqual(m.advanceUpload(rows, rows[1]!.key, { status: "uploading", progress: 0.5, savedName: "x" })[1]!.savedName, null);
 		// No pick at all (a cancelled dialog hands null, an input without files has none) is an empty queue, never a throw (mutation seed 1656805509).
 		for (const none of [null, undefined, {}, { length: "3" }]) deepStrictEqual(m.uploadRows(none as never), [], JSON.stringify(none));
 		// A size that is not a finite number counts as no size: the row fails as missing, never as too large or as waiting (mutation seed 930567574).

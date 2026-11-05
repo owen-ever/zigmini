@@ -1,0 +1,20 @@
+# agent-ux-ae654616 - agent-web mutation pair after the todo 18 fix 3 (openDraft settles the draft's lane before the GET)
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1200 bun run test:mutation agent-web
+# Each new random seed that left a survivor was followed by a closing change and a replay of the same seed (ZGW_MUTATION_SEED); the last fresh seed is clean.
+
+2026-11-05T120811.686Z seed=2003835063 sample=24 candidates=457 killed=23/24 survivors=1 -> web/agents.js#equality-flip#3#if (lane.latest === null && lane.handle === null && lane.inflight === null && lane.due.length === 0) lanes.delete(lane.id);
+2026-11-05T120857.056Z seed=2003835063 sample=24 candidates=450 killed=24/24 survivors=0
+2026-11-05T120858.790Z seed=1441147002 sample=24 candidates=450 killed=23/24 survivors=1 -> web/agents.js#boolean-flip#0#let queued = false;
+2026-11-05T120923.456Z seed=1441147002 sample=24 candidates=450 killed=24/24 survivors=0
+2026-11-05T120925.215Z seed=308709225 sample=24 candidates=450 killed=23/24 survivors=1 -> web/agents.js#equality-flip#1#return { ...row, status, progress, error, errorLine: status === "failed" ? patch.errorLine ?? uploadErrorLine(error) : null, savedName: status === "done" ? patch.savedName ?? row.name : row.savedName };
+2026-11-05T120954.118Z seed=308709225 sample=24 candidates=450 killed=24/24 survivors=0
+2026-11-05T120955.800Z seed=293920913 sample=24 candidates=450 killed=23/24 survivors=1 -> web/agents.js#logical-flip#1#const error = size > UPLOAD_MAX_BYTES ? "too_large" : size <= 0 ? "missing_file" : !name || name.startsWith(".") || /[/\\\0]/.test(name) ? "invalid_filename" : null;
+2026-11-05T121020.997Z seed=293920913 sample=24 candidates=450 killed=24/24 survivors=0
+2026-11-05T121022.709Z seed=630393425 sample=24 candidates=450 killed=24/24 survivors=0
+
+Closings (no EQUIVALENT entry added):
+- seed 2003835063: createDraftSaver's lane pruning condition - unobservable housekeeping (a clean lane and a fresh one behave the same); the pruning was removed from web/agents.js, so the branch no longer exists (candidates 457 -> 450).
+- seed 1441147002: createPreviewRequester's initial queued=false - the guard now checks a fresh requester reports pending=false, owns its first token and has nothing to flush.
+- seed 308709225: advanceUpload's savedName on a done row - the todo 14 guard now checks the saved name of a done row (gateway's or the picked one) and that other patches leave it null.
+- seed 293920913: uploadRows' invalid_filename rule - the todo 14 guard now checks a dotfile, a path separator (/ and \) and an empty name are each invalid on their own.
+Excluded (equivalent) mutants: none.
