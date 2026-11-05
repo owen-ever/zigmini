@@ -1156,6 +1156,15 @@ export function reconcileAgents(event, agents) {
 	return event?.type === "error" && event.data?.message === "agent_open_failed";
 }
 
+/**
+ * T21W-B2: the one ordering rule of the agent list. Every write (a list answer, agent.updated, a save answer,
+ * agent.applied) moves the list's stamp on; a list answer may land only when the stamp is still the one its request
+ * was sent at, so it never overwrites a newer write.
+ */
+export function freshListAnswer(sentStamp, stampNow) {
+	return sentStamp === stampNow;
+}
+
 const APPLY_LINES = Object.freeze({
 	applied: "agents.apply.done",
 	mismatch: "agents.apply.mismatch",

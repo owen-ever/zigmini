@@ -568,6 +568,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.reconcileAgents({ type: "error", conv: "c1", data: { message: "x", code: "turn_running" } }, agentsNow), false);
 		strictEqual(m.reconcileAgents({ type: "notice", conv: "c1", data: { message: "agent_open_failed" } }, agentsNow), false);
 		strictEqual(m.reconcileAgents(undefined, agentsNow), false);
+		// T21W-B2: a list answer lands only at the stamp its request was sent at.
+		strictEqual(m.freshListAnswer(4, 4), true);
+		strictEqual(m.freshListAnswer(3, 4), false);
+		strictEqual(m.freshListAnswer(5, 4), false);
 		// The header new-session button opens at once only in an agent conversation whose definition changed.
 		deepStrictEqual(m.rotateRequest("c1", m.headerView(CONVS[1], [{ ...AGENT, stale: true }])), { type: "conversation.rotate", conv: "c1", open: true });
 		deepStrictEqual(m.rotateRequest("c1", m.headerView(CONVS[1], [AGENT])), { type: "conversation.rotate", conv: "c1" });
@@ -599,6 +603,37 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.saveErrorLine({ code: "too_large", status: 413, message: "m" }, fields), "정의가 너무 커서 저장하지 못했습니다.");
 		strictEqual(m.saveErrorLine({ code: "zzz", status: 400, message: "fallback" }, fields), "fallback");
 		strictEqual(m.saveErrorLine(new Error("boom"), fields), "boom");
+	} },
+	{ name: "a-draft-retouched-while-its-request-is-on-the-wire-keeps-its-lane-and-its-one-request-at-a-time", run: async ({ agents: m }) => {
+		// Mutation seed 1062417859: a lane whose request ends while a newer state waits for its quiet period stays (pending), and the newer
+		// state replaces the waiting one in the same lane - one timer, one request - instead of a second lane racing the first.
+		type Draft = { draftId: string; text: string };
+		const A = (text: string): Draft => ({ draftId: "aaaaaaaaaaaa", text });
+		const timers: { fn: () => void; cleared: boolean }[] = [];
+		const fire = () => { for (const timer of timers.filter((timer) => !timer.cleared)) { timer.cleared = true; timer.fn(); } };
+		const wire: { state: Draft; resolve: () => void }[] = [];
+		const saver = m.createDraftSaver<Draft>((state) => new Promise<void>((resolve) => { wire.push({ state, resolve }); }), {
+			delayMs: 1500, setTimer: (fn) => { timers.push({ fn, cleared: false }); return timers.length - 1; }, clearTimer: (handle) => { timers[handle as number]!.cleared = true; },
+		});
+		saver.touch(A("1"));
+		fire();
+		saver.touch(A("2"));
+		wire[0]!.resolve();
+		await saver.idle;
+		strictEqual(saver.pending, true);
+		saver.touch(A("3"));
+		fire();
+		deepStrictEqual(wire.map((request) => request.state.text), ["1", "3"]);
+	} },
+	{ name: "upload-rows-keep-the-saved-name-only-when-done-and-an-error-line-only-when-failed", run: ({ agents: m }) => {
+		// Mutation seed 1062417859: savedName and errorLine follow the row's status.
+		const rows = m.uploadRows([{ name: "a.md", size: 3 }]);
+		const key = rows[0]!.key;
+		const uploading = m.advanceUpload(rows, key, { status: "uploading", progress: 0.5, savedName: "x.md", errorLine: "x" })[0]!;
+		deepStrictEqual([uploading.savedName, uploading.errorLine, uploading.error], [null, null, null]);
+		deepStrictEqual([m.advanceUpload(rows, key, { status: "done", savedName: "a (2).md" })[0]!.savedName, m.advanceUpload(rows, key, { status: "done" })[0]!.savedName], ["a (2).md", "a.md"]);
+		const failed = m.advanceUpload(rows, key, { status: "failed", error: "too_large", errorLine: "too big", savedName: "x.md" })[0]!;
+		deepStrictEqual([failed.errorLine, failed.savedName, m.advanceUpload(rows, key, { status: "failed", error: "rejected" })[0]!.errorLine === null], ["too big", null, false]);
 	} },
 	{ name: "files-over-the-upload-limit-are-failed-before-any-request-and-never-become-the-next-upload", run: ({ agents: m }) => {
 		// agent-ux todo 14: the web checks the gateway's MEDIA_MAX_BYTES first; such a row fails at once and nextUpload skips it.
@@ -881,6 +916,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/agents.js", anchor: "export function applyWatch" },
 	{ file: "web/agents.js", anchor: "export function applyLine" },
 	{ file: "web/agents.js", anchor: "export function reconcileAgents" },
+	{ file: "web/agents.js", anchor: "export function freshListAnswer" },
 	{ file: "web/agents.js", anchor: "export function splitSource" },
 	{ file: "web/agents.js", anchor: "export function mainConversations" },
 	{ file: "web/agents.js", anchor: "function agentConversations" },
