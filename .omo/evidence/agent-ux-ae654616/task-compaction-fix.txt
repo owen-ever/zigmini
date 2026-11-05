@@ -1,0 +1,123 @@
+Compaction contract scope correction, 2026-11-05
+
+Scope
+- Assigned worktree: ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-tcomp
+- Branch: feat/agent-ux-ae654616-tcomp; starting HEAD: 8aba9ada.
+- Test and fake HTTP model only. No product changes, pushes, merges, production
+  requests, paid model calls, or production database access.
+- CHANGELOG.md and docs/patch-notes-next.md remain orchestrator-owned.
+
+CONFIRMED mechanism and change
+- test/fixtures/fake-model.ts:384-385,426-429: "write a note" requests a root
+  note by default; the new explicit "write a note under notes/" request writes
+  notes/zgw-note.txt. Existing fixture callers keep the default root path.
+- host/omo-bridge/agent-control.ts:114-116,206-213,320-331: the write policy
+  permits MEMORY.md, notes/ and outputs/ and rejects other root files with
+  agent_write_outside_outputs. This policy is intentional, not a product bug.
+- test/contract/agent-compaction.contract.test.ts:187-195: the lock owner now
+  first attempts the forbidden root write. The contract checks no file exists,
+  a write tool error occurred, and its result contains the write-scope code.
+- test/contract/agent-compaction.contract.test.ts:196-206: a second session
+  attempts the allowed notes/ path while the old writer owns the lock; the
+  write fails, and closing the contender preserves the old lock.
+- test/contract/agent-compaction.contract.test.ts:207-214: rotation removes
+  the lock, the replacement acquires it with a different session id, and its
+  real native write tool creates notes/zgw-note.txt with the expected content.
+- src/hub.ts:1473-1494: rotation awaits close_session and confirms absence
+  with list_sessions before finishing retirement.
+- host/omo-bridge/agent-control.ts:139-154,284: session_shutdown synchronously
+  invokes owner-checked claimLock(..., true); a busy .lock.claim returns false.
+- The contract asserts lock absence immediately after await rotateSession.
+  It has no separate file-removal subscription. All five requested runs passed
+  that assertion. The condition requiring further lock investigation did not
+  occur; no waits, sleeps, limits, or shutdown logic were changed.
+
+GUESS / unresolved historical observation
+- Prior intermittent lock failure may involve shutdown/claim contention, as
+  described in diag-compaction-g.txt. These runs did not reproduce it and do
+  not establish its cause or prove that it cannot recur. The scope correction
+  is not claimed as a fix for that separate historical signature.
+
+Before-fix reproduction
+Command (focused only, unchanged source):
+  cd ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-tcomp
+  uptime
+  env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" \
+    SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 \
+    bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 600 \
+    bun test test/contract/agent-compaction.contract.test.ts -t 'agent \(g\)'
+Observed uptime: 20:57 up 46 days, 23:30, 4 users.
+Observed load averages: 6.28 8.54 9.44.
+Result: exit 1; 0 pass, 8 filtered out, 1 fail, 6 expect() calls; 5.53s.
+(g): 5510.44ms, ENOENT at agent-compaction.contract.test.ts:207:10 reading
+knowledge/zgw-note.txt. The line-202 lock absence assertion passed.
+Cleanup receipt:
+AGENT_COMPACTION_CLEANUP hub-disconnected,store-closed,http-stopped,native-processes-drained,temp-root-removed
+
+After-fix verification
+Each run used a separate heavy test slot, clean environment, and the exact
+bounded command below. date -u and uptime ran immediately before each run.
+Each foreground invocation was awaited until exit before starting the next;
+no command remained running between invocations or at delivery.
+  cd ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-tcomp
+  date -u
+  uptime
+  env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" \
+    SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 \
+    bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 600 \
+    bun test test/contract/agent-compaction.contract.test.ts
+Runtime: bun test v1.4.2 (744846f84).
+
+Run  UTC start             Uptime             Load 1/5/15        File sec  Exit Pass Fail Expects
+1    2026-11-05T11:58:39Z   46 days,23:31       7.74/8.53/9.36     43.60     0    9    0    82
+2    2026-11-05T11:59:29Z   46 days,23:32       7.48/8.31/9.23     41.45     0    9    0    82
+3    2026-11-05T12:00:17Z   46 days,23:33       11.92/9.44/9.60    42.28     0    9    0    82
+4    2026-11-05T12:01:07Z   46 days,23:34       19.12/12.17/10.62  43.07     0    9    0    82
+5    2026-11-05T12:01:56Z   46 days,23:34       14.11/11.83/10.58  43.49     0    9    0    82
+All uptime outputs reported 4 users.
+
+Observed case durations, milliseconds; every cell is PASS:
+Case            Run 1     Run 2     Run 3     Run 4     Run 5
+a               6076.84   4832.14   5048.58   5214.49   4785.63
+b               4635.99   4836.44   4925.86   4601.76   4709.09
+c               4756.04   4723.12   4869.24   4956.86   4668.62
+d               5229.12   4798.26   5242.85   4972.11   5290.21
+e-size          5153.26   5014.19   5157.83   5190.50   5375.10
+e-compactions   5100.60   5049.45   5153.84   5245.83   5297.84
+f               4839.46   4830.01   4558.22   4849.02   4961.21
+g               5202.43   4741.03   4706.61   5425.62   5751.99
+h               2586.70   2600.98   2594.08   2592.11   2633.66
+
+Each run emitted nine copies of:
+AGENT_COMPACTION_CLEANUP hub-disconnected,store-closed,http-stopped,native-processes-drained,temp-root-removed
+The existing fixture owns process drain and temp-root removal
+(test/contract/harness.ts:245-279); no separate test processes or temp roots
+were started outside that fixture. Its cleanup implementation was not changed.
+Each run also emitted:
+AGENT_COMPACTION_QA overflow native-compaction=1 gateway-prompts=1 message-user-events=1 rotation=0
+Case d intentionally emitted two compaction_failed diagnostics per run and
+passed its consecutive-failure retirement assertions; these are not run failures.
+
+Typecheck:
+  env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" \
+    SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun run typecheck
+  Output: $ tsc --noEmit
+  Exit: 0.
+LSP could not initialize: installed TypeScript 7.0.2 provides no tsserver.js.
+The repository typecheck above passed; no LSP success is claimed.
+git diff --check: exit 0.
+
+QA and adversarial coverage
+- Real isolated native sessions plus fake HTTP provider: five full contract runs.
+- Write-scope refusal and competing writer: (g) passed in every run.
+- Cancel/restart/stale snapshot: (d), (e), (f) passed in every run.
+- Provider overflow and invalid compaction summary: (c), (d) passed in every run.
+- Oversized memory: (h) passed in every run.
+- Malformed input/prompt injection: n/a; no parser or prompt policy change.
+- Browser/mobile: n/a; no UI change.
+- New test cases: 0; existing (g) extended with assertions. Product code and
+  mutation guards unchanged; final mutation gate remains orchestrator-owned.
+- Full test:all/security gate: not run here; no dev integration requested.
+- Production-home before/after inventory: not run; no such evidence is claimed.
+  Tests use the existing harness's isolated temp home and local fixture ports.
+- Untracked node_modules symlink pre-existed and is left unstaged.
