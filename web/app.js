@@ -4841,8 +4841,14 @@ async function refreshDrafts(load) {
 	}
 }
 
+/**
+ * Reopens a draft from the list (todo 11). What this page still owes that draft lands first - a state due behind its wire
+ * included - so the GET answers the latest persisted state and the reopened editor never saves an older file list over a
+ * newer one (todo 18 fix 3). settle never drops a due state and resolves once the draft's wire is clear, whatever the answers.
+ */
 async function openDraft(id) {
 	try {
+		await draftAutosave.settle(id);
 		const draft = await agentApi(draftLoadRequest(id));
 		await showAgentView("editor", null, draft);
 	} catch (error) {

@@ -1508,6 +1508,77 @@ test("agent-ux todo 18 fix 2 (gate review T18-B2, app): a draft whose second pic
 	expect([screen().draftId, screen().draftFiles, screen().pendingUploads]).toEqual([idA, [{ name: "first.txt", size: 5 }, { name: "second.txt", size: 6 }], []]);
 });
 
+test("agent-ux todo 18 fix 3 (gate review T18-B4): reopening the same draft while its saves are still out waits for that draft's lane to land before the GET, so the reopened editor starts from the latest persisted file list and a later edit never saves an older list over it - whether the second pick's quiet period was still running, had ended behind the first PUT, or was flushed by closing", async () => {
+	for (const branch of ["pending", "expired", "flushed"] as const) {
+		const app = read("web/app.js");
+		// A persisted-store transport: a PUT lands only when the test delivers it; a GET answers what has landed by then.
+		const store = new Map<string, { source: string; files: { name: string; size: number }[] }>();
+		const idA = "aaaaaaaaaaaa";
+		store.set(idA, { source: "---\nname: Draft A\n---\n", files: [{ name: "first.txt", size: 5 }] });
+		const puts: { files: { name: string; size: number }[]; deliver: () => void }[] = [];
+		const gets: { name: string; size: number }[][] = [];
+		let nextPut = Promise.withResolvers<void>();
+		const agentApi = (request: { method: string; path: string; body?: string }) => {
+			if (request.method === "GET" && request.path === agents.DEFAULTS_PATH) return Promise.resolve({ registry: REGISTRY, fields: {}, source: "" });
+			if (request.method === "GET" && request.path === `${agents.DRAFTS_PATH}/${idA}`) { const row = store.get(idA)!; gets.push(row.files); return Promise.resolve({ id: idA, kind: "new", source: row.source, files: row.files, updatedAt: "" }); }
+			if (request.method === "PUT" && request.path === `${agents.DRAFTS_PATH}/${idA}`) {
+				const body = JSON.parse(request.body ?? "{}") as { source: string; files: { name: string; size: number }[] };
+				return new Promise<void>((resolve) => { puts.push({ files: body.files, deliver: () => { store.set(idA, { source: body.source, files: body.files }); resolve(); } }); nextPut.resolve(); nextPut = Promise.withResolvers<void>(); });
+			}
+			throw new Error(`unexpected ${request.method} ${request.path}`);
+		};
+		const timers = new Map<number, () => void>();
+		let handles = 0;
+		const fire = () => { for (const [handle, fn] of [...timers]) { timers.delete(handle); fn(); } };
+		let controller: ReturnType<typeof agents.createDraftSaver> | null = null;
+		const draftAutosave = { touch: (state: unknown) => controller!.touch(state as { draftId: string }), flush: () => controller!.flush(), settle: (id: string) => controller!.settle(id), get pending() { return controller!.pending; }, get idle() { return controller!.idle; } };
+		type Screen = { draftId: string | null; draftFiles: { name: string; size: number }[]; pendingUploads: unknown[]; kind: string };
+		const view = { open: true, view: "editor", editor: null as unknown, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], preview: { status: "loading", fields: null, seq: 0, pending: false }, uploads: new Map(), uploading: new Set(), lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false };
+		const screen = () => view.editor as Screen;
+		const els = { el: { hidden: false }, body: { replaceChildren: () => {} }, toggle: { setAttribute: () => {}, focus: () => {} }, manage: { setAttribute: () => {} }, nav: {}, title: { focus: () => {} } };
+		const fns = appFunctions<{ openDraft: (id: string) => Promise<void>; saveDraft: (state: unknown) => Promise<void>; closeAgents: () => void; commitEditor: (state: unknown) => void; queueNewAgentFiles: (files: File[]) => void }>(
+			app, ["openDraft", "saveDraft", "setDraftStatus", "closeAgents", "showAgentView", "commitEditor", "queueNewAgentFiles", "resetPreview"], {
+				agentView: view, agentApi, agentEls: els, t, HTMLElement: class {}, document: { body: {}, contains: () => false, getElementById: () => null }, uiLocale: () => "ko",
+				draftRequest: agents.draftRequest, draftLoadRequest: agents.draftLoadRequest, draftFileList: agents.draftFileList, queuedUploadRows: agents.queuedUploadRows, editorState: agents.editorState, newDraftId: agents.newDraftId, DEFAULTS_PATH: agents.DEFAULTS_PATH,
+				renderAgentEditor: () => {}, redrawUploadRows: () => {}, showAgentStatus: () => {}, draftAutosave, capabilityPreview: { discard: () => {}, touch: () => {}, flush: () => {} },
+			});
+		controller = agents.createDraftSaver(fns.saveDraft, { delayMs: 1500, setTimer: (fn) => { handles += 1; timers.set(handles, fn); return handles; }, clearTimer: (handle) => { timers.delete(handle as number); } });
+		const files = () => puts.map((request) => request.files.map((file) => file.name).join("+"));
+		// The draft is opened the real way, first.txt picked and saved (held); the role text is edited and second.txt picked.
+		await fns.openDraft(idA);
+		expect([screen().draftId, screen().draftFiles.map((file) => file.name)]).toEqual([idA, ["first.txt"]]);
+		fns.queueNewAgentFiles([new File(["aaaaa"], "first.txt")]);
+		fire();
+		expect(files()).toEqual(["first.txt"]);
+		fns.commitEditor(agents.setBody(view.editor as ReturnType<typeof agents.editorState>, "role\n"));
+		fns.queueNewAgentFiles([new File(["bbbbbb"], "second.txt")]);
+		if (branch === "expired") fire();
+		if (branch === "flushed") expect(draftAutosave.flush()).toBe(true);
+		// The dialog closes and the same draft is reopened while the first PUT is still out: the reopen waits, no GET goes before the lane landed.
+		fns.closeAgents();
+		view.open = true;
+		const getsBefore = gets.length;
+		const reopening = fns.openDraft(idA);
+		await Promise.resolve();
+		expect([branch, gets.length]).toEqual([branch, getsBefore]);
+		const second = nextPut.promise;
+		puts[0]!.deliver();
+		await second;
+		expect(files()).toEqual(["first.txt", "first.txt+second.txt"]);
+		expect([branch, gets.length]).toEqual([branch, getsBefore]);
+		puts[1]!.deliver();
+		await reopening;
+		// The reopened editor starts from the latest persisted list, and an unrelated edit afterwards saves that list, not the older one.
+		expect([branch, gets.length, screen().draftId, screen().draftFiles.map((file) => file.name), screen().pendingUploads]).toEqual([branch, getsBefore + 1, idA, ["first.txt", "second.txt"], []]);
+		fns.commitEditor(agents.setBody(view.editor as ReturnType<typeof agents.editorState>, "NEW EDIT\n"));
+		fire();
+		expect(files()).toEqual(["first.txt", "first.txt+second.txt", "first.txt+second.txt"]);
+		puts[2]!.deliver();
+		await draftAutosave.idle;
+		expect([branch, draftAutosave.pending, timers.size, store.get(idA)!.files.map((file) => file.name), store.get(idA)!.source]).toEqual([branch, false, 0, ["first.txt", "second.txt"], expect.stringContaining("NEW EDIT")]);
+	}
+});
+
 test("agent-ux todos 14-17 fix (gate review B1): upload queues are per agent - a file picked in a second editor goes out while the first agent's upload is still in flight, the first queue runs to its end behind the open editor without touching its zone, and a file list that answers after the editor changed never lands in another editor", async () => {
 	const app = read("web/app.js");
 	const detail = (id: string, name: string) => ({ id, name, registry: REGISTRY, source: `---\nname: ${name}\n---\n`, fields: { name }, origins: {}, convId: `c-${id}` });

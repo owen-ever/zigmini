@@ -829,25 +829,21 @@ export function createDraftSaver(save, { delayMs = DRAFT_DELAY_MS, setTimer = (f
 	const laneOf = (id) => {
 		let lane = lanes.get(id);
 		if (!lane) {
-			lane = { id, latest: null, handle: null, due: [], inflight: null };
+			lane = { latest: null, handle: null, due: [], inflight: null };
 			lanes.set(id, lane);
 		}
 		return lane;
 	};
-	const prune = (lane) => {
-		if (lane.latest === null && lane.handle === null && lane.inflight === null && lane.due.length === 0) lanes.delete(lane.id);
-	};
+	// A lane stays in the map once made (a handful of small objects per session): a clean lane and a fresh one behave the same.
 	const send = (lane, state) => {
 		const result = save(state);
 		if (typeof result?.then !== "function") {
 			if (lane.due.length > 0) send(lane, lane.due.shift());
-			else prune(lane);
 			return;
 		}
 		lane.inflight = Promise.resolve(result).then(() => undefined, () => undefined).then(() => {
 			lane.inflight = null;
 			if (lane.due.length > 0) send(lane, lane.due.shift());
-			else prune(lane);
 		});
 	};
 	const fire = (lane) => {
