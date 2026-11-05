@@ -1,0 +1,19 @@
+# agent-ux-ae654616 todo 11 fix - contract test of the server rule (409 draft_closed) over HTTP against an isolated gateway
+# command (from the worktree): env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 900 bun test test/contract/agent-api.contract.test.ts
+# exit 0
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "900" bun test test/contract/agent-api.contract.test.ts
+(pass) trusted HTTP lifecycle creates, edits, clones, closes, hides and restores the same conversation [78.28ms]
+(pass) agent session opens when startup warnings response is rejected [59.95ms]
+(pass) agent session opens when startup warnings response is missing [61.31ms]
+(pass) agent session opens when startup warnings response is non-array [56.33ms]
+(pass) agent session opens when startup warnings response is null [65.56ms]
+(pass) delete with a mismatched current name returns 400 without hiding the conversation [63.14ms]
+(pass) delete during a running turn returns 409 and preserves the agent [64.45ms]
+(pass) delete with an open native question returns 409 even without user input [66.33ms]
+(pass) native close refusal preserves visibility and the source folder [67.24ms]
+(pass) deletion admission rejects concurrent input, mutation and duplicate deletion [62.41ms]
+(pass) upload rejects raw multipart path traversal and the app port denies even an enrolled device [61.35ms]
+(pass) a draft archived by its create request stays closed to a late autosave over HTTP [66.53ms]
+ 12 pass
+ 0 fail
+Ran 12 tests across 1 file. [786.00ms]

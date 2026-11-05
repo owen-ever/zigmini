@@ -1,0 +1,36 @@
+# agent-ux-ae654616 todo 12 fix (gate review B3) - screen QA of the visible change (the box reads the gateway's layers)
+
+Surface: isolated gateway from test/fixtures/inbox-server.ts (temp home under $TMPDIR, free ports, fake model), web UI opened at http://127.0.0.1:<free port> in the Aside browser through `aside repl` (browser order 1), one own tab, closed after the step. The production web UI (port 8700) was not touched.
+Driver: scratch script /tmp/zgw-agent-ux-w3-qa/qa.ts (not committed), run from the worktree as:
+  env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 600 bun /tmp/zgw-agent-ux-w3-qa/qa.ts .omo/evidence/agent-ux-ae654616 12
+Theme: dark (the web app's only theme). Language: Korean. Viewport: desktop 1440x900 (one capture).
+Scenario: PUT /api/agents/defaults with tools.web true, notify true, skills [ast-grep]; open the create screen (R4: the box lists web research, the shared skill and the notification); switch web research off (own value wins, web moves to cannot at once); clear the override (R5: back to the shared value); create the agent and open its editor (detail and defaults fetched together: same box); compare with the gateway's list.
+Result: PASS - 1 step, 8 checks, 1 capture. New files under ~/.zigmini during the run (excluding heavy-slots, data, logs): 0.
+First run of this step (before the row half of the fix) failed its switch-off check: the create screen's switch still showed the package default (off) while defaults.md turned web on, so a click set an own true; the fix now makes the rows read the same layers (an untouched field of an existing agent keeps the gateway's merged value and origin).
+
+## Captures (PNG files stay on disk, git-ignored)
+- task-12-fix-desktop-1440-new-shared-defaults.png: desktop 1440x900, Korean: the create screen's box with 웹 조사, 허용 스킬 1개: ast-grep and 답이 끝나면 앱 알림 under 할 수 있는 일; the skills list shows ast-grep checked from the shared layer.
+
+## CHECK results
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to Korean
+- [PASS] shared defaults saved with web, notify and one skill - 200
+- [PASS] create screen (R4): the box counts web research, the shared skill and the notification from defaults.md - {"can":["read","write","history","ask","web","skills","notify"],"cannot":["shell","source","outside","works","others"],"skills":"허용 스킬 1개: ast-grep"}
+- [PASS] switching web research off in this definition moves it to cannot at once (own value over the shared one) - {"can":["read","write","history","ask","skills","notify"],"cannot":["shell","source","outside","works","others","web"],"skills":"허용 스킬 1개: ast-grep"}
+- [PASS] clearing the override (R5) falls back to the shared defaults: web research is back under can - {"can":["read","write","history","ask","web","skills","notify"],"cannot":["shell","source","outside","works","others"],"skills":"허용 스킬 1개: ast-grep"}
+- [PASS] an existing agent's editor (detail + defaults fetched together) shows the same effective values - {"can":["read","write","history","ask","web","skills","notify"],"cannot":["shell","source","outside","works","others"],"skills":"허용 스킬 1개: ast-grep"}
+- [PASS] the gateway's own merged definition agrees: web true, notify true, one skill - [{"id":"fa057e65","name":"면접관","description":"모의 면접 진행","icon":null,"convId":"cmw35g88z4","definitionSha":"9de9001f65196337675bd8f601009f0aac8345f247bdb808cdf9eaff1580a3c1","appliedSha":null,"stale":false}]
+
+## Driver output
+AGENT_UX_QA_READY {"webUrl":"http://127.0.0.1:51203"}
+QA_STEP t12fix-desktop-1440-shared-defaults ok=true shots=1 checks=8
+QA_CHECK t12fix-desktop-1440-shared-defaults {"name":"viewport","pass":true,"detail":{"requested":[1440,900],"viewport":"set","size":[1440,900]}}
+QA_CHECK t12fix-desktop-1440-shared-defaults {"name":"ui language set to Korean","pass":true}
+QA_CHECK t12fix-desktop-1440-shared-defaults {"name":"shared defaults saved with web, notify and one skill","pass":true,"detail":200}
+QA_CHECK t12fix-desktop-1440-shared-defaults {"name":"create screen (R4): the box counts web research, the shared skill and the notification from defaults.md","pass":true,"detail":{"can":["read","write","history","ask","web","skills","notify"],"cannot":["shell","source","outside","works","others"],"skills":"허용 스킬 1개: ast-grep"}}
+QA_CHECK t12fix-desktop-1440-shared-defaults {"name":"switching web research off in this definition moves it to cannot at once (own value over the shared one)","pass":true,"detail":{"can":["read","write","history","ask","skills","notify"],"cannot":["shell","source","outside","works","others","web"],"skills":"허용 스킬 1개: ast-grep"}}
+QA_CHECK t12fix-desktop-1440-shared-defaults {"name":"clearing the override (R5) falls back to the shared defaults: web research is back under can","pass":true,"detail":{"can":["read","write","history","ask","web","skills","notify"],"cannot":["shell","source","outside","works","others"],"skills":"허용 스킬 1개: ast-grep"}}
+QA_CHECK t12fix-desktop-1440-shared-defaults {"name":"an existing agent's editor (detail + defaults fetched together) shows the same effective values","pass":true,"detail":{"can":["read","write","history","ask","web","skills","notify"],"cannot":["shell","source","outside","works","others"],"skills":"허용 스킬 1개: ast-grep"}}
+QA_CHECK t12fix-desktop-1440-shared-defaults {"name":"the gateway's own merged definition agrees: web true, notify true, one skill","pass":true,"detail":[{"id":"fa057e65","name":"면접관","description":"모의 면접 진행","icon":null,"convId":"cmw35g88z4","definitionSha":"9de9001f65196337675bd8f601009f0aac8345f247bdb808cdf9eaff1580a3c1","appliedSha":null,"stale":false}]}
+AGENT_UX_QA_RESULT pass=true steps=t12fix-desktop-1440-shared-defaults:true
+AGENT_UX_QA_STOPPED

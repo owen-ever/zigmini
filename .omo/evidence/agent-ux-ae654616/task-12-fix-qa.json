@@ -1,0 +1,159 @@
+{
+  "task": "agent-ux-ae654616 todo 11 fix screen QA (the draft_closed line)",
+  "engine": "Aside CLI repl (browser order 1)",
+  "theme": "dark (the web app's only theme)",
+  "widths": {
+    "desktop": [
+      1440,
+      900
+    ]
+  },
+  "pass": true,
+  "steps": [
+    {
+      "name": "t12fix-desktop-1440-shared-defaults",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "shared defaults saved with web, notify and one skill",
+          "pass": true,
+          "detail": 200
+        },
+        {
+          "name": "create screen (R4): the box counts web research, the shared skill and the notification from defaults.md",
+          "pass": true,
+          "detail": {
+            "can": [
+              "read",
+              "write",
+              "history",
+              "ask",
+              "web",
+              "skills",
+              "notify"
+            ],
+            "cannot": [
+              "shell",
+              "source",
+              "outside",
+              "works",
+              "others"
+            ],
+            "skills": "허용 스킬 1개: ast-grep"
+          }
+        },
+        {
+          "name": "switching web research off in this definition moves it to cannot at once (own value over the shared one)",
+          "pass": true,
+          "detail": {
+            "can": [
+              "read",
+              "write",
+              "history",
+              "ask",
+              "skills",
+              "notify"
+            ],
+            "cannot": [
+              "shell",
+              "source",
+              "outside",
+              "works",
+              "others",
+              "web"
+            ],
+            "skills": "허용 스킬 1개: ast-grep"
+          }
+        },
+        {
+          "name": "clearing the override (R5) falls back to the shared defaults: web research is back under can",
+          "pass": true,
+          "detail": {
+            "can": [
+              "read",
+              "write",
+              "history",
+              "ask",
+              "web",
+              "skills",
+              "notify"
+            ],
+            "cannot": [
+              "shell",
+              "source",
+              "outside",
+              "works",
+              "others"
+            ],
+            "skills": "허용 스킬 1개: ast-grep"
+          }
+        },
+        {
+          "name": "an existing agent's editor (detail + defaults fetched together) shows the same effective values",
+          "pass": true,
+          "detail": {
+            "can": [
+              "read",
+              "write",
+              "history",
+              "ask",
+              "web",
+              "skills",
+              "notify"
+            ],
+            "cannot": [
+              "shell",
+              "source",
+              "outside",
+              "works",
+              "others"
+            ],
+            "skills": "허용 스킬 1개: ast-grep"
+          }
+        },
+        {
+          "name": "the gateway's own merged definition agrees: web true, notify true, one skill",
+          "pass": true,
+          "detail": [
+            {
+              "id": "fa057e65",
+              "name": "면접관",
+              "description": "모의 면접 진행",
+              "icon": null,
+              "convId": "cmw35g88z4",
+              "definitionSha": "9de9001f65196337675bd8f601009f0aac8345f247bdb808cdf9eaff1580a3c1",
+              "appliedSha": null,
+              "stale": false
+            }
+          ]
+        }
+      ],
+      "shots": [
+        "task-12-fix-desktop-1440-new-shared-defaults.png"
+      ],
+      "error": null,
+      "ms": 3511,
+      "tab": "http://127.0.0.1:51203"
+    }
+  ],
+  "at": "2026-11-05T06:13:19.616Z"
+}

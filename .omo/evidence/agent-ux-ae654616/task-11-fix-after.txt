@@ -1,0 +1,16 @@
+# agent-ux-ae654616 todo 11 fix (gate review B1, B2) - the same tests after the fix
+# commands (from the worktree): env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bunx tsc --noEmit -p . (exit 0); same env, bun test test/unit/agent-web.test.ts test/unit/agent-api.test.ts (exit 0)
+
+(pass) agent API guard: draft-id-must-be-twelve-lowercase-letters-or-digits [5.58ms]
+(pass) agent API guard: an-archived-draft-id-refuses-later-saves-while-a-fresh-id-is-created [6.61ms]
+(pass) a draft round-trips unvalidated, and the list shows the newest change first [4.54ms]
+(pass) a draft source over 64 KB is refused with 413, and a malformed draft body with 400 [4.21ms]
+(pass) creating the agent archives its draft, and DELETE archives a draft too [6.98ms]
+(pass) an archived draft id is closed: a late PUT is refused with 409 draft_closed and recreates nothing [5.97ms]
+(pass) agent-ux todo 11: the create screen autosaves a draft through a trailing debounce on an injected scheduler, the create request carries the draft id, and a draft reopens into the editor [1.83ms]
+(pass) agent-ux todo 11 fix (gate review B1, B2): one autosave request on the wire and the latest state after it, a stale answer leaves the status line alone, creation waits for the wire before its request, and a closed draft is said so without losing the text [4.86ms]
+(pass) agent web guard: the-create-request-carries-the-draft-id-and-no-other-save-does [0.19ms]
+(pass) agent web guard: autosave-keeps-one-request-on-the-wire-and-sends-the-latest-state-after-it [0.14ms]
+ 84 pass
+ 0 fail
+Ran 84 tests across 2 files. [285.00ms]

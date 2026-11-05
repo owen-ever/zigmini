@@ -46,10 +46,13 @@ test("the 정리 list has no tooltip: no overflow mark, the full path stays as a
 	expect(app).not.toContain("tipOverflow");
 	expect(row).not.toContain("dataset.tip");
 	expect(row).toContain("name.title = row.title");
-	// app.js marks only the info icons of the per-tool formal rows (infoTipButton) to keep a tip.
-	expect(app.match(/data-tip-keep/g)).toHaveLength(1);
-	const start = app.indexOf("function infoTipButton(");
-	expect(app.slice(start, app.indexOf("\n}", start))).toContain('setAttribute("data-tip-keep", "")');
+	// app.js keeps a visible tip only at these spots: the info icons of the per-tool formal rows (infoTipButton) and, in the
+	// agent editor (agent-ux todos 10 and 12), the can/cannot lines, the skill rows' descriptions and the not-installed tag.
+	expect(app.match(/data-tip-keep/g)).toHaveLength(4);
+	for (const [name, uses] of [["infoTipButton", 1], ["renderCapabilities", 1], ["renderSkillsControl", 2]] as const) {
+		const start = app.indexOf(`function ${name}(`);
+		expect(app.slice(start, app.indexOf("\n}", start)).match(/setAttribute\("data-tip-keep", ""\)/g)).toHaveLength(uses);
+	}
 });
 
 test("the stylesheet draws the tooltip above every layer and hides it until shown", () => {

@@ -1,0 +1,371 @@
+{
+  "task": "agent-ux-ae654616 todo 11 fix screen QA (the draft_closed line)",
+  "engine": "Aside CLI repl (browser order 1)",
+  "theme": "dark (the web app's only theme)",
+  "widths": {
+    "desktop": [
+      1440,
+      900
+    ]
+  },
+  "pass": true,
+  "steps": [
+    {
+      "name": "t12fix2-desktop-1440-flow-and-anchored",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "R6: a flow-style defaults.md is accepted by the gateway and answered with its parsed layer",
+          "pass": true,
+          "detail": {
+            "source": "---\n{tools: {web: true}, notify: true, skills: [ast-grep]}\n---\n",
+            "fields": {
+              "tools": {
+                "web": true
+              },
+              "notify": true,
+              "skills": [
+                "ast-grep"
+              ]
+            },
+            "registry": [
+              {
+                "name": "schema",
+                "type": "integer",
+                "default": 1,
+                "required": false,
+                "merge": "replace",
+                "applies": "gateway",
+                "widget": "number",
+                "forbidden": false,
+                "hidden": true
+              },
+              {
+                "name": "name",
+                "type": "string",
+                "required": true,
+                "merge": "replace",
+                "applies": "gateway",
+                "widget": "text",
+                "forbidden": false
+              },
+              {
+                "name": "description",
+                "type": "string",
+                "required": true,
+                "merge": "replace",
+                "applies": "gateway",
+                "widget": "textarea",
+                "forbidden": false
+              },
+              {
+                "name": "icon",
+                "type": "string",
+                "required": false,
+                "merge": "replace",
+                "applies": "gateway",
+                "widget": "text",
+                "forbidden": false
+              },
+              {
+                "name": "model",
+                "type": "object",
+                "required": false,
+                "merge": "keys",
+                "applies": "extension",
+                "widget": "model",
+                "forbidden": false
+              },
+              {
+                "name": "model.provider",
+                "type": "string",
+                "required": false,
+                "merge": "replace",
+                "applies": "extension",
+                "widget": "text",
+                "forbidden": false
+              },
+              {
+                "name": "model.modelId",
+                "type": "string",
+                "required": false,
+                "merge": "replace",
+                "applies": "extension",
+                "widget": "text",
+                "forbidden": false
+              },
+              {
+                "name": "thinking",
+                "type": "string",
+                "required": false,
+                "merge": "replace",
+                "applies": "extension",
+                "widget": "select",
+                "forbidden": false
+              },
+              {
+                "name": "skills",
+                "type": "strings",
+                "default": [],
+                "required": false,
+                "merge": "replace",
+                "applies": "extension",
+                "widget": "skills",
+                "forbidden": false
+              },
+              {
+                "name": "tools",
+                "type": "object",
+                "default": {},
+                "required": false,
+                "merge": "keys",
+                "applies": "extension",
+                "widget": "group",
+                "forbidden": false
+              },
+              {
+                "name": "tools.web",
+                "type": "boolean",
+                "default": false,
+                "required": false,
+                "merge": "replace",
+                "applies": "extension",
+                "widget": "toggle",
+                "forbidden": false
+              },
+              {
+                "name": "tools.bash",
+                "type": "boolean",
+                "required": false,
+                "merge": "replace",
+                "applies": "extension",
+                "widget": "toggle",
+                "forbidden": true
+              },
+              {
+                "name": "tools.eval",
+                "type": "boolean",
+                "required": false,
+                "merge": "replace",
+                "applies": "extension",
+                "widget": "toggle",
+                "forbidden": true
+              },
+              {
+                "name": "notify",
+                "type": "boolean",
+                "default": false,
+                "required": false,
+                "merge": "replace",
+                "applies": "gateway",
+                "widget": "toggle",
+                "forbidden": false
+              },
+              {
+                "name": "rules",
+                "type": "object",
+                "default": {},
+                "required": false,
+                "merge": "keys",
+                "applies": "extension",
+                "widget": "group",
+                "forbidden": false
+              },
+              {
+                "name": "rules.gateway",
+                "type": "boolean",
+                "default": true,
+                "required": false,
+                "merge": "replace",
+                "applies": "extension",
+                "widget": "toggle",
+                "forbidden": false
+              },
+              {
+                "name": "rules.install",
+                "type": "boolean",
+                "default": true,
+                "required": false,
+                "merge": "replace",
+                "applies": "extension",
+                "widget": "toggle",
+                "forbidden": false
+              },
+              {
+                "name": "memory",
+                "type": "object",
+                "default": {},
+                "required": false,
+                "merge": "keys",
+                "applies": "extension",
+                "widget": "group",
+                "forbidden": false
+              },
+              {
+                "name": "memory.maxBytes",
+                "type": "integer",
+                "default": 8192,
+                "required": false,
+                "merge": "replace",
+                "applies": "extension",
+                "widget": "number",
+                "forbidden": false
+              }
+            ]
+          }
+        },
+        {
+          "name": "R6 create screen: the box counts web research, the shared skill and the notification from the flow-style defaults",
+          "pass": true,
+          "detail": {
+            "can": [
+              "read",
+              "write",
+              "history",
+              "ask",
+              "web",
+              "skills",
+              "notify"
+            ],
+            "cannot": [
+              "shell",
+              "source",
+              "outside",
+              "works",
+              "others"
+            ],
+            "skills": "허용 스킬 1개: ast-grep"
+          }
+        },
+        {
+          "name": "R6 create screen: the web research row is on with origin 공통",
+          "pass": true,
+          "detail": {
+            "checked": "true",
+            "origin": "공통",
+            "unparsed": false
+          }
+        },
+        {
+          "name": "R7: an anchored definition is accepted by the gateway (201)",
+          "pass": true,
+          "detail": 201
+        },
+        {
+          "name": "R7 existing editor: the box reads the gateway's merge (web, skill, notification) although the reader keeps the anchored entries verbatim",
+          "pass": true,
+          "detail": {
+            "anchored": {
+              "can": [
+                "read",
+                "write",
+                "history",
+                "ask",
+                "web",
+                "skills",
+                "notify"
+              ],
+              "cannot": [
+                "shell",
+                "source",
+                "outside",
+                "works",
+                "others"
+              ],
+              "skills": "허용 스킬 1개: ast-grep"
+            },
+            "anchoredRow": {
+              "checked": "true",
+              "origin": "에이전트",
+              "unparsed": true
+            }
+          }
+        },
+        {
+          "name": "the gateway's own merged definition agrees with the box: tools.web true, notify true, skills [ast-grep], and the detail carries defaultsFields",
+          "pass": true,
+          "detail": {
+            "fields": {
+              "schema": 1,
+              "skills": [
+                "ast-grep"
+              ],
+              "tools": {
+                "web": true
+              },
+              "notify": true,
+              "rules": {
+                "gateway": true,
+                "install": true
+              },
+              "memory": {
+                "maxBytes": 8192
+              },
+              "name": "앵커",
+              "description": "앵커 정의"
+            },
+            "defaultsFields": {
+              "tools": {
+                "web": true
+              },
+              "notify": true,
+              "skills": [
+                "ast-grep"
+              ]
+            }
+          }
+        },
+        {
+          "name": "touching the anchored key follows the editor: web research moves to cannot, the untouched anchored skill and notification stay",
+          "pass": true,
+          "detail": {
+            "can": [
+              "read",
+              "write",
+              "history",
+              "ask",
+              "skills",
+              "notify"
+            ],
+            "cannot": [
+              "shell",
+              "source",
+              "outside",
+              "works",
+              "others",
+              "web"
+            ],
+            "skills": "허용 스킬 1개: ast-grep"
+          }
+        }
+      ],
+      "shots": [
+        "task-12-fix2-desktop-1440-flow-defaults-new.png",
+        "task-12-fix2-desktop-1440-anchored-agent.png"
+      ],
+      "error": null,
+      "ms": 3710,
+      "tab": "http://127.0.0.1:52021"
+    }
+  ],
+  "at": "2026-11-05T06:46:37.748Z"
+}

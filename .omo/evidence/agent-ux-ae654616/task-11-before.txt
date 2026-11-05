@@ -1,0 +1,103 @@
+# agent-ux-ae654616 todo 11 - tests on the unchanged code (before the fix)
+# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/agent-web.test.ts
+# new: agent-web.test.ts (1 test: debounce on an injected scheduler, draft requests, create request with draftId, reopen), agent-web.guards.ts (1 guard: the-create-request-carries-the-draft-id-and-no-other-save-does)
+
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-web.test.ts:
+(pass) editor fields come from the registry the gateway sends: a new registry row renders as a widget without a web change [1.48ms]
+(pass) agent-ux todo 8: the editor hides the schema row with or without the server's hidden flag, keeps schema in the saved source, names the rule switches and explains the prohibited tools [1.86ms]
+(pass) agent-ux todo 9: the role instruction guide names scope, tasks, limits and the form of address in both languages, the new body is empty behind the template placeholder, and app.js draws the guide above the body [0.68ms]
+(pass) agent-ux todo 10: the allowed-skills row is a check list of the installed skills (GET /api/commands source skill, prefix removed, sorted); saved names that are not installed stay checked and marked; a failed list keeps the saved values read-only [1.16ms]
+201 | 
+202 | test("agent-ux todo 11: the create screen autosaves a draft through a trailing debounce on an injected scheduler, the create request carries the draft id, and a draft reopens into the editor", () => {
+203 | 	// A fake scheduler: timers are queued and fired by the test, so call counts are exact without fake timers or sleeps.
+204 | 	const timers: { fn: () => void; ms: number; cleared: boolean }[] = [];
+205 | 	const saved: unknown[] = [];
+206 | 	const autosave = agents.createDraftAutosave((state) => { saved.push(state); }, {
+                               ^
+TypeError: agents.createDraftAutosave is not a function. (In 'agents.createDraftAutosave((state) => {
+    saved.push(state);
+  }, {
+    delayMs: 1500,
+    setTimer: (fn, ms) => {
+      timers.push({ fn, ms, cleared: !1 });
+      return timers.length - 1;
+    },
+    clearTimer: (handle) => {
+      timers[handle].cleared = !0;
+    }
+  })', 'agents.createDraftAutosave' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/test/unit/agent-web.test.ts:206:26)
+(fail) agent-ux todo 11: the create screen autosaves a draft through a trailing debounce on an injected scheduler, the create request carries the draft id, and a draft reopens into the editor [0.25ms]
+(pass) the YAML subset reader returns what the gateway's YAML writes for registry-shaped definitions [0.56ms]
+(pass) a hand-written definition splits into entries, round-trips byte for byte when untouched, and saves what the gateway accepts after edits [0.21ms]
+(pass) a known entry the reader cannot parse is kept verbatim until the user changes that field [0.11ms]
+(pass) a new agent composes a definition the gateway accepts and merges with its registry defaults [0.30ms]
+(pass) the defaults editor hides name and description, labels its own values 공통, and saves what the gateway accepts as defaults [0.15ms]
+(pass) requests carry the agent id, the trash entry and the typed name the gateway compares [0.07ms]
+(pass) knowledge file rows sort by path, label folders and sizes, and mark the source/ tree [0.11ms]
+(pass) the gateway's command list for an agent conversation drops skills outside the allowlist and keeps the rest [0.19ms]
+(pass) the page has the main row above the agent group, the header controls and the 에이전트 dialog [0.39ms]
+(pass) app.js draws the screens from web/agents.js: sidebar group, header badge rotating the session, dialog, events and the per-conversation slash list [0.85ms]
+(pass) the registry's thinking options are the engine's levels and the origin labels name the three sources [0.08ms]
+(pass) setField never changes the previous state and clearing a nested override removes its emptied parent [0.04ms]
+(pass) agent-ux todo 19 (bug 284): an agent conversation's bubbles, reference labels and sidebar profile carry the agent's name and icon; main keeps Zig [0.54ms]
+(pass) agent-ux todo 19 fix (bug 284): agent metadata that arrives after the transcript, or changed on a reconnect refresh, repaints the open conversation's rows and reference labels [1.12ms]
+(pass) agent web guard: delete-button-needs-the-exact-current-name [0.05ms]
+(pass) agent web guard: agent-updated-hidden-removes-the-agent-and-its-conversation [0.13ms]
+(pass) agent web guard: agent-updated-summary-upserts-and-brings-a-missing-conversation-back [0.05ms]
+(pass) agent web guard: agent-applied-sha-keeps-the-stale-badge-only-while-the-definition-differs [0.03ms]
+(pass) agent web guard: sidebar-items-are-the-agent-conversations-with-active-running-pending-and-stale [0.09ms]
+(pass) agent web guard: header-view-names-the-agent-with-its-icon-and-badge-and-nothing-for-main [0.02ms]
+(pass) agent web guard: agent-conversation-speaker-is-the-agent-with-its-text-icon-while-main-keeps-its-own-name-and-picture [0.04ms]
+(pass) agent web guard: editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values [0.26ms]
+(pass) agent web guard: editor-rows-follow-the-registry-the-gateway-sent-so-a-new-registry-row-renders-without-a-web-change [0.34ms]
+(pass) agent web guard: hidden-registry-rows-are-left-out-while-forbidden-rows-are-drawn-read-only-with-their-reason [0.30ms]
+(pass) agent web guard: saved-skills-that-are-not-installed-stay-checked-and-marked-and-a-failed-list-keeps-the-saved-values [0.12ms]
+261 | 		ok(m.composeSource(state).includes("skills: [zzz, b]\n"));
+262 | 	} },
+263 | 	{ name: "the-create-request-carries-the-draft-id-and-no-other-save-does", run: ({ agents: m }) => {
+264 | 		// agent-ux todo 11: POST /api/agents with draftId makes the gateway archive the draft; PUT of an agent or the defaults never sends one.
+265 | 		const fresh = m.editorState({ registry: REGISTRY, draftId: "abcdefghijkl" }, "new");
+266 | 		strictEqual(fresh.draftId, "abcdefghijkl");
+        ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ undefined
+- 'abcdefghijkl'
+
+ generatedMessage: true,
+     actual: undefined,
+   expected: "abcdefghijkl",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/test/unit/agent-web.guards.ts:266:3)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/test/unit/agent-web.test.ts:557:92
+(fail) agent web guard: the-create-request-carries-the-draft-id-and-no-other-save-does [3.03ms]
+(pass) agent web guard: composed-source-keeps-untouched-entries-verbatim-and-re-emits-touched-or-dropped-ones [0.10ms]
+(pass) agent web guard: validation-reports-required-fields-lengths-ranges-the-model-pair-and-forbidden-tools [1.43ms]
+(pass) agent web guard: widget-values-coerce-numbers-skills-selects-and-clear-an-empty-optional-text [0.21ms]
+(pass) agent web guard: split-source-separates-the-preamble-the-top-level-entries-and-the-body [0.06ms]
+(pass) agent web guard: main-conversations-exclude-agent-conversations [0.02ms]
+(pass) agent web guard: main-list-hides-conversations-that-are-neither-main-nor-an-agent [0.03ms]
+(pass) agent web guard: sidebar-lists-one-conversation-per-agent [0.04ms]
+(pass) agent web guard: shown-conversation-opens-main-for-a-hidden-conversation [0.03ms]
+(pass) agent web guard: emit-scalar-quotes-what-yaml-would-read-as-another-type-or-structure [0.03ms]
+(pass) agent web guard: trash-rows-carry-the-agent-id-and-deletion-time-from-the-entry-name [0.06ms]
+(pass) agent web guard: error-lines-name-the-field-and-fall-back-to-the-code-or-the-status [0.04ms]
+(pass) agent web guard: agent-command-lists-keep-allowlisted-skills-and-every-other-source [0.08ms]
+(pass) agent web guard: parse-yaml-reads-the-frontmatter-subset-and-refuses-what-it-does-not-know [0.29ms]
+
+2 tests failed:
+(fail) agent-ux todo 11: the create screen autosaves a draft through a trailing debounce on an injected scheduler, the create request carries the draft id, and a draft reopens into the editor [0.25ms]
+(fail) agent web guard: the-create-request-carries-the-draft-id-and-no-other-save-does [3.03ms]
+
+ 42 pass
+ 2 fail
+ 289 expect() calls
+Ran 44 tests across 1 file. [48.00ms]
+EXIT=1

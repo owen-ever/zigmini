@@ -1,0 +1,18 @@
+# agent-ux-ae654616 wave 2 - full unit suite after the todo commits (before the tooltip test update)
+# command: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit
+# result: 3802 pass, 2 fail of 3804 in 224 files.
+#  - test/unit/tooltip-web.test.ts "the 정리 list has no tooltip": pinned data-tip-keep to one use; todo 12 added the agent editor's visible tooltips -> assertion updated to the four named spots in the next commit (passes).
+#  - test/unit/decisions-web.test.ts "an explicit unloaded canonical card shows Loading despite historical resolution": ReferenceError botRow is not defined in the extracted renderApproval; botRow is unchanged between the wave-2 base ee9fb19d and HEAD and no commit of this lane touches it (git log -S botRow ee9fb19d..HEAD empty): pre-existing from the todo 19 lane (bug 284 bubble rendering), reported to the orchestrator, not changed here.
+
+test/unit/decisions-web.test.ts:
+ReferenceError: botRow is not defined
+(fail) an explicit unloaded canonical card shows Loading despite historical resolution [1.21ms]
+test/unit/tooltip-web.test.ts:
+Expected length: 1
+Received length: 4
+(fail) the 정리 list has no tooltip: no overflow mark, the full path stays as a title for aria-description [0.37ms]
+(fail) an explicit unloaded canonical card shows Loading despite historical resolution [1.21ms]
+(fail) the 정리 list has no tooltip: no overflow mark, the full path stays as a title for aria-description [0.37ms]
+ 3802 pass
+ 2 fail
+Ran 3804 tests across 224 files. [306.67s]
