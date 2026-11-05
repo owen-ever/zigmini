@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { startInboxServer, connectInboxSocket } from "./inbox-server.ts";
 
@@ -22,22 +22,23 @@ function check(name: string, pass: boolean, detail?: unknown) {
 	checks.push(row);
 	console.log(`CHECK ${JSON.stringify(row)}`);
 }
-function productionSnapshot() {
-	const home = join(process.env.HOME ?? "", ".zigmini");
+function productionSnapshot(home = join(process.env.HOME ?? "", ".zigmini")) {
 	const paths: string[] = [];
+	const agentMtimes: Record<string, number> = {};
 	const agents = existsSync(join(home, "agents")) ? readdirSync(join(home, "agents")).sort() : [];
 	function walk(dir: string, prefix = "") {
 		if (!existsSync(dir)) return;
 		for (const item of readdirSync(dir, { withFileTypes: true })) {
 			const path = prefix + item.name;
-			// Excluded roots are never opened, including data/. Record production agent ids separately.
-			if (!prefix && ["heavy-slots", "data", "logs", "agents"].includes(item.name)) continue;
+			// Inventory names and metadata only. Never open excluded roots or follow symlinks.
+			if (!prefix && ["heavy-slots", "data", "logs"].includes(item.name)) continue;
 			paths.push(path);
+			if (path === "agents" || path.startsWith("agents/")) agentMtimes[path] = lstatSync(join(dir, item.name)).mtimeMs;
 			if (item.isDirectory()) walk(join(dir, item.name), `${path}/`);
 		}
 	}
 	walk(home);
-	return { paths: paths.sort(), agents };
+	return { paths: paths.sort(), agents, agentMtimes };
 }
 async function trash(root: string) {
 	if (!root.startsWith("/private/var/") && !root.startsWith("/var/") && !root.startsWith("/tmp/")) throw new Error("non_temporary_cleanup_root");
@@ -102,7 +103,7 @@ try {
   console.log("SNAPSHOT "+(await snapshot(owned)).tree);
   await visible("#composer");
   check("viewport ${label}",JSON.stringify(await evaluate("[innerWidth,innerHeight]"))===JSON.stringify([${width},${height}]));
-  check("tour suppressed ${label}",await evaluate("localStorage.getItem('zgw.tour.done')==='1' && !document.querySelector('.tour-overlay')"));
+  check("tour suppressed ${label}",await evaluate("localStorage.getItem('zgw.tour.done')==='1' && (()=>{const root=document.querySelector('#zgw-tour');return !root || root.hidden || getComputedStyle(root).display==='none' || getComputedStyle(root).visibility==='hidden';})()"));
   await visible("#toggle-agents");
   await click("#toggle-agents"); await visible("#pe-new"); await click("#pe-new"); await visible("#pe-form");
   await fill("#pe-field-name",NAME); await fill("#pe-field-description","합성 자료 정리 시험");
@@ -239,14 +240,30 @@ try {
 	writeFileSync(join(evidence,"native-events.json"),clean(JSON.stringify(server.rpcEvents,null,2))+"\n");
 	writeFileSync(join(evidence,"native-commands.json"),clean(JSON.stringify(server.rpcCommands,null,2))+"\n");
 	probe.stop(true);
+	// Capture test-created ids and paths before stopping moves the isolated home to Trash.
+	const isolated = productionSnapshot(server.harness.home);
 	try { await observer.close(); }
 	finally { await server.stop(); }
 	const after=productionSnapshot();
 	writeFileSync(join(evidence,"production-after.json"),JSON.stringify(after,null,2)+"\n");
-	const added=after.paths.filter(path=>!before.paths.includes(path));
+	const added=after.paths.filter(path=>!before.paths.includes(path) && !path.startsWith("agents/"));
 	const addedAgents=after.agents.filter(id=>!before.agents.includes(id));
+	const agentChanges=[...new Set([...Object.keys(before.agentMtimes),...Object.keys(after.agentMtimes)])]
+		.filter(path=>before.agentMtimes[path]!==after.agentMtimes[path])
+		.map(path=>({path,beforeMtimeMs:before.agentMtimes[path] ?? null,afterMtimeMs:after.agentMtimes[path] ?? null}));
+	const testAgentChanges=agentChanges.filter(row=>isolated.paths.includes(row.path)
+		|| row.path.split("/").some(part=>isolated.agents.includes(part)));
+	const existingAgentChanges=agentChanges.filter(row=>before.agents.includes(row.path.split("/")[1] ?? "")
+		&& !testAgentChanges.includes(row));
+	writeFileSync(join(evidence,"production-agent-changes.json"),JSON.stringify({
+		agentChanges,existingAgentChanges,testAgentChanges,addedAgents,
+		// mtimes alone cannot identify a writer. Do not silently allow unverified production activity.
+		provenance:existingAgentChanges.length ? "unverified; requires production-writer evidence" : "no existing-agent changes",
+	},null,2)+"\n");
 	check("no production files created",added.length===0,{added});
-	check("no test agent in production",addedAgents.length===0,{before:before.agents,after:after.agents});
+	check("no test agent in production",addedAgents.length===0 && testAgentChanges.length===0,
+		{before:before.agents,after:after.agents,testAgentChanges});
+	check("production agent changes have verified provenance",existingAgentChanges.length===0,{existingAgentChanges});
 	writeFileSync(join(evidence,"report.json"),clean(JSON.stringify({task:26,engine:"Aside CLI repl (rank 1)",checks,shots,cleanup,
 		adversarial:{mutation:"Separate scratch-code mutation run",malformed:"N/A: fixed synthetic inputs",promptInjection:"N/A: no untrusted instructions",cancelResume:"N/A: one uninterrupted request",staleState:"Saved/applied SHA and fresh-session checks",dirtyWorktree:"Explicit path staging only",hungCommands:"Bounded REPL and event waits",flakyTests:"MutationObserver and protocol signals; no sleeps",misleadingSuccess:"Strict CHECKs, PNG dimensions and nonzero exit",interruptions:"N/A: no interruption requested"},
 		pass:checks.every(row=>row.pass)},null,2))+"\n");
