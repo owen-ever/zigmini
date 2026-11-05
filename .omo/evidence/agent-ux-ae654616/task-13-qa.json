@@ -1,0 +1,290 @@
+{
+  "task": "agent-ux-ae654616 todo 13 screen QA",
+  "engine": "Aside CLI repl (browser order 1)",
+  "theme": "dark (the web app's only theme)",
+  "widths": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "pass": true,
+  "steps": [
+    {
+      "name": "t13-desktop-1440-ko",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "PUT spy installed in this tab",
+          "pass": true
+        },
+        {
+          "name": "saving an untouched editor sends no request and says 바뀐 정의가 없습니다.",
+          "pass": true,
+          "detail": {
+            "text": "바뀐 정의가 없습니다.",
+            "cls": "agents-status ok"
+          }
+        },
+        {
+          "name": "a comment-only change is sent (1 PUT) and the unchanged merged sha still says 바뀐 정의가 없습니다.",
+          "pass": true,
+          "detail": {
+            "text": "바뀐 정의가 없습니다.",
+            "cls": "agents-status ok"
+          }
+        },
+        {
+          "name": "a real change with no open session says 저장했습니다. 다음 세션부터 적용됩니다.",
+          "pass": true,
+          "detail": {
+            "text": "저장했습니다. 다음 세션부터 적용됩니다.",
+            "cls": "agents-status ok"
+          }
+        },
+        {
+          "name": "with an open session the line says the session keeps the previous definition",
+          "pass": true,
+          "detail": {
+            "text": "저장했습니다. 열린 세션은 이전 정의를 씁니다.",
+            "cls": "agents-status ok"
+          }
+        },
+        {
+          "name": "the conversation header shows the definition-changed badge after that save",
+          "pass": true
+        },
+        {
+          "name": "PUT spy installed again",
+          "pass": true
+        },
+        {
+          "name": "400 invalid_agent_definition names the field by its label; the typed value stays; the save button is enabled again",
+          "pass": true,
+          "detail": {
+            "text": "셸 (금지) 값이 올바르지 않습니다.",
+            "cls": "agents-status error"
+          }
+        },
+        {
+          "name": "409 agent_busy on save says the agent is being deleted (not the delete path's line)",
+          "pass": true,
+          "detail": {
+            "text": "에이전트를 지우는 중이라 저장하지 못했습니다. 잠시 뒤 다시 저장하세요.",
+            "cls": "agents-status error"
+          }
+        },
+        {
+          "name": "413 too_large on save",
+          "pass": true,
+          "detail": {
+            "text": "정의가 너무 커서 저장하지 못했습니다.",
+            "cls": "agents-status error"
+          }
+        },
+        {
+          "name": "a request that never reaches the gateway says so and that the text is kept",
+          "pass": true,
+          "detail": {
+            "text": "게이트웨이에 연결하지 못했습니다. 쓴 내용은 그대로 있습니다.",
+            "cls": "agents-status error"
+          }
+        },
+        {
+          "name": "after the refusals the same editor saves normally with its kept value",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "task-13-desktop-1440-unchanged-save.png",
+        "task-13-desktop-1440-saved-open-session.png",
+        "task-13-desktop-1440-save-error-field.png"
+      ],
+      "error": null,
+      "ms": 8230
+    },
+    {
+      "name": "t13-desktop-1440-en",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to English",
+          "pass": true
+        },
+        {
+          "name": "PUT spy installed in this tab",
+          "pass": true
+        },
+        {
+          "name": "English unchanged line with no request",
+          "pass": true
+        },
+        {
+          "name": "English field sentence",
+          "pass": true,
+          "detail": {
+            "text": "The value of Shell (prohibited) is not valid.",
+            "cls": "agents-status error"
+          }
+        },
+        {
+          "name": "English saved line follows the session state (open session: previous definition; none: next session)",
+          "pass": true,
+          "detail": {
+            "status": {
+              "text": "Saved. Open sessions use the previous definition.",
+              "cls": "agents-status ok"
+            },
+            "stale": true
+          }
+        },
+        {
+          "name": "ui language switched back to Korean",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "task-13-desktop-1440-save-error-en.png"
+      ],
+      "error": null,
+      "ms": 3184
+    },
+    {
+      "name": "t13-mobile-390-ko",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844
+            ],
+            "viewport": "set",
+            "size": [
+              390,
+              844
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "sidebar hidden on the phone width",
+          "pass": true
+        },
+        {
+          "name": "PUT spy installed in this tab",
+          "pass": true
+        },
+        {
+          "name": "phone: unchanged save says so without a request",
+          "pass": true
+        },
+        {
+          "name": "phone: the status line is visible inside the viewport",
+          "pass": true,
+          "detail": {
+            "shown": true,
+            "right": 390,
+            "viewport": 390
+          }
+        },
+        {
+          "name": "phone: the network sentence shows and the input is kept",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "task-13-mobile-390-unchanged-save.png",
+        "task-13-mobile-390-save-network-error.png"
+      ],
+      "error": null,
+      "ms": 2193
+    },
+    {
+      "name": "t13-desktop-1440-gateway-off",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "gateway stopped: saving says 게이트웨이에 연결하지 못했습니다. 쓴 내용은 그대로 있습니다. and the typed value stays",
+          "pass": true,
+          "detail": {
+            "text": "게이트웨이에 연결하지 못했습니다. 쓴 내용은 그대로 있습니다.",
+            "cls": "agents-status error"
+          }
+        },
+        {
+          "name": "after the gateway is back the same editor saves the kept value",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "task-13-desktop-1440-gateway-off-save.png"
+      ],
+      "error": null,
+      "ms": 3333
+    }
+  ],
+  "at": "2026-11-05T05:26:35.079Z"
+}

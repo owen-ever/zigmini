@@ -1,4 +1,4 @@
-import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
+import { deepStrictEqual, notStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type * as Agents from "../../web/agents.js";
@@ -237,6 +237,124 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(rows.filter((r) => r.kind === "forbidden").length, 2);
 		strictEqual(rows.some((r) => r.kind === "field" && (r.name === "tools.bash" || r.name === "tools.eval")), false);
 	} },
+	{ name: "saved-skills-that-are-not-installed-stay-checked-and-marked-and-a-failed-list-keeps-the-saved-values", run: ({ agents: m }) => {
+		// agent-ux todo 10: the check list comes from the installed skill commands; a saved name outside it is kept at the top.
+		const commands = [{ name: "skill:b", description: "B", source: "skill" }, { name: "a", description: "", source: "skill" }, { name: "skill:a", description: "dup", source: "skill" }, { name: "x", description: "", source: "extension" }];
+		const loaded = m.skillOptions(commands, ["zzz", "skill:b", "zzz"]);
+		strictEqual(loaded.loaded, true);
+		deepStrictEqual(loaded.options, [
+			{ name: "zzz", checked: true, installed: false, description: "" },
+			{ name: "a", checked: false, installed: true, description: "" },
+			{ name: "b", checked: true, installed: true, description: "B" },
+		]);
+		deepStrictEqual(m.skillOptions(commands, []).options.map((o) => o.checked), [false, false]);
+		deepStrictEqual(m.skillOptions([], ["only"]), { loaded: true, options: [{ name: "only", checked: true, installed: false, description: "" }] });
+		deepStrictEqual(m.skillOptions(null, ["a", " ", "a"]), { loaded: false, options: [{ name: "a", checked: true, installed: null, description: "" }] });
+		deepStrictEqual(m.skillOptions(undefined, null), { loaded: false, options: [] });
+		deepStrictEqual(m.skillOptions([{ name: "skill:a", source: "skill" }], ["skill:a"]).options, [{ name: "a", checked: true, installed: true, description: "" }]);
+		// The widget keeps an array as the de-duplicated trimmed list, in order; the composed source carries the not-installed name.
+		const field = m.editorFields(REGISTRY).find((f) => f.name === "skills");
+		if (!field) throw new Error("skills field missing");
+		deepStrictEqual(m.widgetValue(field, ["zzz", " b ", "zzz", ""]), { value: ["zzz", "b"] });
+		deepStrictEqual(m.widgetValue(field, []), { value: [] });
+		const state = m.setField(m.editorState(DETAIL, "agent"), "skills", ["zzz", "b"]);
+		ok(m.composeSource(state).includes("skills: [zzz, b]\n"));
+	} },
+	{ name: "the-create-request-carries-the-draft-id-and-no-other-save-does", run: ({ agents: m }) => {
+		// agent-ux todo 11: POST /api/agents with draftId makes the gateway archive the draft; PUT of an agent or the defaults never sends one.
+		const fresh = m.editorState({ registry: REGISTRY, draftId: "abcdefghijkl" }, "new");
+		strictEqual(fresh.draftId, "abcdefghijkl");
+		const named = m.setField(m.setField(fresh, "name", "면접관"), "description", "d");
+		const request = m.saveRequest(named);
+		deepStrictEqual([request.method, request.path], ["POST", "/api/agents"]);
+		deepStrictEqual(JSON.parse(request.body ?? "{}"), { source: m.composeSource(named), draftId: "abcdefghijkl" });
+		deepStrictEqual(Object.keys(JSON.parse(m.saveRequest(m.editorState({ registry: REGISTRY }, "new")).body ?? "{}")), ["source"]);
+		strictEqual(m.editorState({ registry: REGISTRY }, "new").draftId, null);
+		strictEqual(m.editorState({ registry: REGISTRY, draftId: 12 } as never, "new").draftId, null);
+		strictEqual(m.editorState({ ...DETAIL, draftId: "abcdefghijkl" } as never, "agent").draftId, null);
+		const agentState = m.editorState(DETAIL, "agent");
+		deepStrictEqual(m.saveRequest(agentState), { method: "PUT", path: "/api/agents/abcdef01", headers: { "content-type": "application/json" }, body: JSON.stringify({ source: m.composeSource(agentState) }) });
+		const defaultsState = m.editorState({ source: "---\n---\n", registry: REGISTRY, draftId: "abcdefghijkl" } as never, "defaults");
+		deepStrictEqual(m.saveRequest(defaultsState), { method: "PUT", path: "/api/agents/defaults", headers: { "content-type": "application/json" }, body: JSON.stringify({ source: m.composeSource(defaultsState) }) });
+		// The list rows keep a string id only; a missing or empty name is null and a missing time is "" (gateway order kept).
+		deepStrictEqual(m.draftRows([{ id: "abcdefghijkl", name: null, updatedAt: "2026-11-05T03:12:00.000Z" }, { id: 7, name: "x", updatedAt: "t" }, { id: "mnopqrstuvwx", name: "면접관", updatedAt: 3 }, { id: "zzzzzzzzzzzz", name: "" }, null]), [
+			{ id: "abcdefghijkl", name: null, updatedAt: "2026-11-05T03:12:00.000Z" }, { id: "mnopqrstuvwx", name: "면접관", updatedAt: "" }, { id: "zzzzzzzzzzzz", name: null, updatedAt: "" },
+		]);
+		deepStrictEqual(m.draftRows(null), []);
+		deepStrictEqual(m.draftRows({ id: "abcdefghijkl" }), []);
+		deepStrictEqual(m.draftLoadRequest("abcdefghijkl"), { method: "GET", path: "/api/agents/drafts/abcdefghijkl" });
+		deepStrictEqual(m.discardDraftRequest("abcdefghijkl"), { method: "DELETE", path: "/api/agents/drafts/abcdefghijkl" });
+		// The autosave request is a PUT of the composed source with the file names and sizes, never validated here.
+		const put = m.draftRequest(fresh, [{ name: "a.pdf", size: 3 }]);
+		deepStrictEqual([put.method, put.path], ["PUT", "/api/agents/drafts/abcdefghijkl"]);
+		deepStrictEqual(JSON.parse(put.body ?? "{}"), { source: m.composeSource(fresh), kind: "new", files: [{ name: "a.pdf", size: 3 }] });
+		// The debounce fires once per quiet period with the latest state, and only when its own timer fires.
+		const timers: { fn: () => void; cleared: boolean }[] = [];
+		const saved: string[] = [];
+		const autosave = m.createDraftAutosave<string>((state) => { saved.push(state); }, { delayMs: 1500, setTimer: (fn, ms) => { strictEqual(ms, 1500); timers.push({ fn, cleared: false }); return timers.length - 1; }, clearTimer: (handle) => { timers[handle as number]!.cleared = true; } });
+		autosave.touch("a");
+		autosave.touch("b");
+		strictEqual(autosave.pending, true);
+		deepStrictEqual(timers.map((timer) => timer.cleared), [true, false]);
+		if (!timers[0]!.cleared) timers[0]!.fn();
+		timers[1]!.fn();
+		deepStrictEqual(saved, ["b"]);
+		strictEqual(autosave.pending, false);
+		strictEqual(autosave.flush(), false);
+		autosave.touch("c");
+		strictEqual(autosave.flush(), true);
+		strictEqual(timers[2]!.cleared, true);
+		autosave.touch("d");
+		autosave.stop();
+		strictEqual(timers[3]!.cleared, true);
+		deepStrictEqual(saved, ["b", "c"]);
+	} },
+	{ name: "web-research-moves-between-can-and-cannot-with-the-switch-and-no-skills-is-said-so", run: ({ agents: m }) => {
+		// agent-ux todo 12: the box is computed from the merged values; web off lists web research under cannot.
+		const keys = (merged: Record<string, unknown>) => { const result = m.capabilities(merged); return [result.can.map((item) => item.key), result.cannot.map((item) => item.key)]; };
+		deepStrictEqual(keys({ tools: { web: false }, notify: false, skills: [] }), [["read", "write", "history", "ask"], ["shell", "source", "outside", "works", "others", "web", "skills"]]);
+		deepStrictEqual(keys({ tools: { web: true }, notify: true, skills: ["a"] }), [["read", "write", "history", "ask", "web", "skills", "notify"], ["shell", "source", "outside", "works", "others"]]);
+		deepStrictEqual(keys({ tools: { web: "true" }, notify: 1, skills: "a" }), keys({}));
+		deepStrictEqual(keys({ tools: { web: true }, notify: false, skills: [" ", 7] }), [["read", "write", "history", "ask", "web"], ["shell", "source", "outside", "works", "others", "skills"]]);
+		strictEqual(m.capabilities({ skills: ["a", "b", "c"] }).can.find((item) => item.key === "skills")?.text, "허용 스킬 3개: a, b, c");
+		strictEqual(m.capabilities({ skills: [] }).cannot.find((item) => item.key === "skills")?.text, "스킬 사용 (허용 스킬 없음)");
+		strictEqual(m.capabilities({ tools: { web: false } }).cannot.find((item) => item.key === "web")?.tip, "도구 › 웹 리서치 스위치를 켜면 할 수 있습니다.");
+		ok([...m.capabilities({}).can, ...m.capabilities({}).cannot].every((item) => item.text.length > 0 && item.tip.length > 0));
+		// The merged values are the editor's own values over the inherited ones.
+		const state = m.editorState(DETAIL, "agent");
+		deepStrictEqual(m.mergedFields(state).tools, { web: true });
+		deepStrictEqual(m.mergedFields(m.setField(state, "tools.web", false)).tools, { web: false });
+		deepStrictEqual(m.mergedFields(m.clearField(state, "tools.web")).tools, { web: true });
+		deepStrictEqual(m.mergedFields(state).skills, ["ulw-research"]);
+		strictEqual(m.mergedFields(state).notify, false);
+		strictEqual("name" in m.mergedFields(m.editorState({ source: "---\n---\n", registry: REGISTRY }, "defaults")), false);
+	} },
+	{ name: "an-unchanged-source-is-not-saved-and-the-answered-sha-decides-whether-the-definition-changed", run: ({ agents: m }) => {
+		// agent-ux todo 13 (bug 285): no request when the composed text equals the server text; the sha pair decides the message.
+		const state = m.editorState({ ...DETAIL, definitionSha: "sha-1" }, "agent");
+		strictEqual(state.serverSource, SOURCE);
+		strictEqual(state.definitionSha, "sha-1");
+		strictEqual(m.unchangedSource(state), true);
+		strictEqual(m.unchangedSource(m.setField(state, "tools.web", false)), false);
+		strictEqual(m.unchangedSource(m.setUnknownRaw(state, "custom: changed\n")), false);
+		strictEqual(m.unchangedSource(m.setBody(state, "x")), false);
+		strictEqual(m.unchangedSource(m.editorState({ registry: REGISTRY }, "new")), false);
+		strictEqual(m.unchangedSource({ ...state, serverSource: null }), false);
+		deepStrictEqual(m.saveOutcome(state, { definitionSha: "sha-1", stale: true }), { changed: false, stale: true });
+		deepStrictEqual(m.saveOutcome(state, { definitionSha: "sha-2", stale: true }), { changed: true, stale: true });
+		deepStrictEqual(m.saveOutcome(state, { definitionSha: "sha-2" }), { changed: true, stale: false });
+		deepStrictEqual(m.saveOutcome({ ...state, definitionSha: null }, { definitionSha: "sha-1" }), { changed: true, stale: false });
+		// The save-specific sentences: the agent_busy save line differs from the delete line; the field label names the invalid value.
+		const fields = m.editorFields(REGISTRY);
+		strictEqual(m.saveErrorLine({ code: "agent_busy", status: 409 }, fields), "에이전트를 지우는 중이라 저장하지 못했습니다. 잠시 뒤 다시 저장하세요.");
+		notStrictEqual(m.saveErrorLine({ code: "agent_busy", status: 409 }, fields), m.errorLine({ error: "agent_busy" }, 409));
+		strictEqual(m.saveErrorLine({ code: "invalid_agent_definition", field: "tools.bash", status: 400 }, fields), "셸 (금지) 값이 올바르지 않습니다.");
+		strictEqual(m.saveErrorLine({ code: "invalid_agent_definition", field: "zzz", status: 400 }, fields), "zzz 값이 올바르지 않습니다.");
+		strictEqual(m.saveErrorLine({ network: true, message: "x" }, fields), "게이트웨이에 연결하지 못했습니다. 쓴 내용은 그대로 있습니다.");
+		strictEqual(m.saveErrorLine({ code: "too_large", status: 413, message: "m" }, fields), "정의가 너무 커서 저장하지 못했습니다.");
+		strictEqual(m.saveErrorLine({ code: "zzz", status: 400, message: "fallback" }, fields), "fallback");
+		strictEqual(m.saveErrorLine(new Error("boom"), fields), "boom");
+	} },
 	{ name: "composed-source-keeps-untouched-entries-verbatim-and-re-emits-touched-or-dropped-ones", run: ({ agents: m }) => {
 		const state = m.editorState(DETAIL, "agent");
 		strictEqual(m.composeSource(state), SOURCE);
@@ -410,6 +528,15 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/agents.js", anchor: "export function composeSource" },
 	{ file: "web/agents.js", anchor: "export function validateEditor" },
 	{ file: "web/agents.js", anchor: "export function widgetValue" },
+	{ file: "web/agents.js", anchor: "export function skillOptions" },
+	{ file: "web/agents.js", anchor: "export function saveRequest" },
+	{ file: "web/agents.js", anchor: "export function createDraftAutosave" },
+	{ file: "web/agents.js", anchor: "export function draftRows" },
+	{ file: "web/agents.js", anchor: "export function mergedFields" },
+	{ file: "web/agents.js", anchor: "export function capabilities" },
+	{ file: "web/agents.js", anchor: "export function unchangedSource" },
+	{ file: "web/agents.js", anchor: "export function saveOutcome" },
+	{ file: "web/agents.js", anchor: "export function saveErrorLine" },
 	{ file: "web/agents.js", anchor: "export function splitSource" },
 	{ file: "web/agents.js", anchor: "export function mainConversations" },
 	{ file: "web/agents.js", anchor: "function agentConversations" },

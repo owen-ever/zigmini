@@ -1,0 +1,326 @@
+{
+  "task": "agent-ux-ae654616 todo 11 screen QA",
+  "engine": "Aside CLI repl (browser order 1)",
+  "theme": "dark (the web app's only theme)",
+  "widths": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "pass": true,
+  "steps": [
+    {
+      "name": "t11-desktop-1440-ko",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "no draft on the gateway yet",
+          "pass": true
+        },
+        {
+          "name": "a fresh create screen shows the draft note and an empty status line",
+          "pass": true,
+          "detail": {
+            "text": "",
+            "cls": "pe-draft-status",
+            "shown": false
+          }
+        },
+        {
+          "name": "1.5 s after the last change the status line reads 임시 저장됨 · <time>",
+          "pass": true,
+          "detail": {
+            "text": "임시 저장됨 · 오후 2:10",
+            "cls": "pe-draft-status ok",
+            "shown": true
+          }
+        },
+        {
+          "name": "the gateway holds one draft named after the typed name",
+          "pass": true,
+          "detail": [
+            {
+              "id": "8g3cc00wx0b4",
+              "name": "면접관 초안",
+              "updatedAt": "2026-11-05T05:10:00.404Z"
+            }
+          ]
+        },
+        {
+          "name": "the draft source is the editor text as typed (unvalidated, with the body)",
+          "pass": true,
+          "detail": "---\nname: 면접관 초안\ndescription: 모의 면접 진행\n---\n담당 범위: 모의 면접"
+        },
+        {
+          "name": "PUT of the draft patched to 413 in this tab",
+          "pass": true
+        },
+        {
+          "name": "413: the status line warns, names the reason and says the text is kept; the body keeps what was typed",
+          "pass": true,
+          "detail": {
+            "text": "임시 저장하지 못했습니다: 파일이 너무 큽니다. 쓴 내용은 그대로 있습니다.",
+            "cls": "pe-draft-status warn",
+            "shown": true
+          }
+        },
+        {
+          "name": "fetch restored in this tab",
+          "pass": true
+        },
+        {
+          "name": "after the gateway answers again the next change is saved",
+          "pass": true,
+          "detail": "---\nname: 면접관 초안\ndescription: 모의 면접 진행\n---\n담당 범위: 모의 면접\n할 일: 질문 → 평가\n하지 않을 일: 지어내기"
+        },
+        {
+          "name": "a second draft with two picked files saved through the API",
+          "pass": true,
+          "detail": 200
+        },
+        {
+          "name": "the list screen offers 만들던 내용 불러오기 (2); the panel lists both drafts newest first with name and saved time",
+          "pass": true,
+          "detail": {
+            "button": "만들던 내용 불러오기 (2)",
+            "expanded": "true",
+            "listHidden": false,
+            "rows": [
+              {
+                "id": "bbbbbbbbbbb2",
+                "name": "자료 정리",
+                "sub": "저장 2026. 11. 5. 오후 2:10:04",
+                "confirmHidden": true
+              },
+              {
+                "id": "8g3cc00wx0b4",
+                "name": "면접관 초안",
+                "sub": "저장 2026. 11. 5. 오후 2:10:04",
+                "confirmHidden": true
+              }
+            ]
+          }
+        },
+        {
+          "name": "reopening the draft with files says which files to pick again and restores its name",
+          "pass": true,
+          "detail": "이전에 고른 파일: a.pdf, b.docx — 다시 골라 주세요."
+        }
+      ],
+      "shots": [
+        "task-11-desktop-1440-new-editor-draft-saved.png",
+        "task-11-desktop-1440-new-editor-draft-413.png",
+        "task-11-desktop-1440-list-drafts.png",
+        "task-11-desktop-1440-reopened-draft-files.png"
+      ],
+      "error": null,
+      "ms": 9518
+    },
+    {
+      "name": "t11-mobile-390-ko",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844
+            ],
+            "viewport": "set",
+            "size": [
+              390,
+              844
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "sidebar hidden on the phone width",
+          "pass": true
+        },
+        {
+          "name": "phone: the drafts panel opens with the drafts saved from the other tab",
+          "pass": true,
+          "detail": {
+            "button": "만들던 내용 불러오기 (2)",
+            "expanded": "true",
+            "listHidden": false,
+            "rows": [
+              {
+                "id": "bbbbbbbbbbb2",
+                "name": "자료 정리",
+                "sub": "저장 2026. 11. 5. 오후 2:10:04",
+                "confirmHidden": true
+              },
+              {
+                "id": "8g3cc00wx0b4",
+                "name": "면접관 초안",
+                "sub": "저장 2026. 11. 5. 오후 2:10:04",
+                "confirmHidden": true
+              }
+            ]
+          }
+        },
+        {
+          "name": "phone: no horizontal overflow with the drafts panel",
+          "pass": true
+        },
+        {
+          "name": "phone: 불러오기 restores the name, description and body typed in the desktop tab",
+          "pass": true,
+          "detail": {
+            "name": "면접관 초안",
+            "description": "모의 면접 진행",
+            "body": "담당 범위: 모의 면접\n할 일: 질문 → 평가\n하지 않을 일: 지어내기",
+            "status": "만들던 내용을 불러왔습니다. 쓰는 동안 계속 임시 저장됩니다."
+          }
+        },
+        {
+          "name": "phone: editing the reopened draft saves under the same id",
+          "pass": true,
+          "detail": "---\nname: 면접관 초안\ndescription: 모의 면접 진행 (폰)\n---\n담당 범위: 모의 면접\n할 일: 질문 → 평가\n하지 않을 일: 지어내기"
+        },
+        {
+          "name": "만들기 archives the draft on the gateway (the create request carried its id); the other draft stays",
+          "pass": true,
+          "detail": [
+            {
+              "id": "bbbbbbbbbbb2",
+              "name": "자료 정리",
+              "updatedAt": "2026-11-05T05:10:04.376Z"
+            }
+          ]
+        },
+        {
+          "name": "the agent was created from the draft",
+          "pass": true,
+          "detail": [
+            {
+              "id": "6b115555",
+              "name": "면접관 초안",
+              "description": "모의 면접 진행 (폰)",
+              "icon": null,
+              "convId": "cmw3370pa4",
+              "definitionSha": "1eff29bf61dedf138d3dc246f1f693a0ace3845dd87a674e9ee1895b1ce44966",
+              "appliedSha": null,
+              "stale": false
+            }
+          ]
+        },
+        {
+          "name": "버리기 opens an in-row confirmation first",
+          "pass": true,
+          "detail": {
+            "id": "bbbbbbbbbbb2",
+            "name": "자료 정리",
+            "sub": "저장 2026. 11. 5. 오후 2:10:04",
+            "confirmHidden": false
+          }
+        },
+        {
+          "name": "취소 keeps the draft and hides the confirmation",
+          "pass": true
+        },
+        {
+          "name": "confirming 버리기 deletes the draft: no button is left and the gateway lists none",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "task-11-mobile-390-list-drafts.png",
+        "task-11-mobile-390-reopened-draft.png",
+        "task-11-mobile-390-discard-confirm.png",
+        "task-11-mobile-390-after-discard.png"
+      ],
+      "error": null,
+      "ms": 6228
+    },
+    {
+      "name": "t11-desktop-1440-en",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to English",
+          "pass": true
+        },
+        {
+          "name": "English status line: Draft saved · <time>",
+          "pass": true,
+          "detail": {
+            "text": "Draft saved · 2:10 PM",
+            "cls": "pe-draft-status ok",
+            "shown": true
+          }
+        },
+        {
+          "name": "English list row: name, Saved <time>, Reopen and Discard",
+          "pass": true,
+          "detail": {
+            "id": "c3lvgot334kl",
+            "name": "Draft EN",
+            "sub": "Saved 11/5/2026, 2:10:15 PM",
+            "confirmHidden": true
+          }
+        },
+        {
+          "name": "English discard status and an empty list afterwards",
+          "pass": true
+        },
+        {
+          "name": "ui language switched back to Korean",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "task-11-desktop-1440-list-drafts-en.png"
+      ],
+      "error": null,
+      "ms": 4699
+    }
+  ],
+  "at": "2026-11-05T05:10:16.644Z"
+}

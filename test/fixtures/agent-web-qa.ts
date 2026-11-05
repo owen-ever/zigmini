@@ -104,8 +104,9 @@ const desktopCreateAndChat = (webUrl: string) => `${common(webUrl, 1280, 900)}
 	await visible("#pe-field-tools-web");
 	await click("#pe-field-tools-web");
 	check("web research switch turns on (role=switch, aria-checked)", (await page.evaluate("(() => { const el = document.getElementById('pe-field-tools-web'); return el.getAttribute('role') + ':' + el.getAttribute('aria-checked'); })()")) === "switch:true");
-	await visible("#pe-field-skills");
-	await fill("#pe-field-skills", "ulw-research");
+	// agent-ux todo 10: the allowed skills are a check list of the installed skills (one checkbox per skill, no text input).
+	await visible("#pe-field-skills .pe-skill input[value='ulw-research']:not(:disabled)", 60000);
+	await page.locator("#pe-field-skills .pe-skill input[value='ulw-research']").first().check();
 	await fill("#pe-body", "너는 지원 회사의 면접관이다. 질문 주제에 따라 CTO, 개발팀장 등 역할을 바꾸고, 매 질문 앞에 현재 역할을 적는다.");
 	await blur();
 	const originTexts = await page.evaluate("[...document.querySelectorAll('.pe-origin')].map((el) => el.textContent)");
@@ -144,7 +145,8 @@ const desktopEditStaleRotate = (webUrl: string) => `${common(webUrl, 1280, 900)}
 	await visible("#pe-save");
 	await click("#pe-save");
 	await visible("#agents-status.ok");
-	check("save reports the next-session rule", (await text("#agents-status")).includes("새 세션부터"));
+	// agent-ux todo 13: the save line says the open session keeps the previous definition (this agent has an open session).
+	check("save reports that the open session keeps the previous definition", (await text("#agents-status")).includes("열린 세션은 이전 정의를"));
 	await shot("05-desktop-editor-saved");
 	await click("#agents-close");
 	await visible("#agent-stale");

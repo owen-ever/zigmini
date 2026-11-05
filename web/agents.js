@@ -13,6 +13,9 @@ registerStrings(strings);
 export const AGENTS_PATH = "/api/agents";
 export const DEFAULTS_PATH = "/api/agents/defaults";
 export const TRASH_PATH = "/api/agents/trash";
+export const DRAFTS_PATH = "/api/agents/drafts";
+/** The quiet period after the last change before the create screen saves its draft (agent-ux todo 11). */
+export const DRAFT_DELAY_MS = 1500;
 export const AGENT_MAX_BYTES = 32768;
 export const DESCRIPTION_MAX = 120;
 export const MEMORY_MAX_BYTES = 32768;
@@ -25,7 +28,6 @@ export let DELETE_HINT = t("agents.delete.hint");
 export let EMPTY_AGENTS_LINE = t("agents.empty.list");
 export let EMPTY_TRASH_LINE = t("agents.empty.trash");
 export let EMPTY_FILES_LINE = t("agents.empty.files");
-export let NEW_AGENT_BODY = t("agents.new.body");
 
 function originLabels() {
 	return Object.freeze({ package: t("agents.origin.package"), defaults: t("agents.origin.defaults"), agent: t("agents.origin.agent"), none: t("agents.origin.none") });
@@ -40,8 +42,16 @@ onLanguageChange(() => {
 	EMPTY_AGENTS_LINE = t("agents.empty.list");
 	EMPTY_TRASH_LINE = t("agents.empty.trash");
 	EMPTY_FILES_LINE = t("agents.empty.files");
-	NEW_AGENT_BODY = t("agents.new.body");
 });
+
+/**
+ * The four headings a role instruction should cover (agent-ux todo 9), in the UI language: the scope, the tasks (with
+ * the outputs/ folder), what not to do, and the form of address (which overrides the profile nickname rule when set).
+ * app.js draws them as the guide above the body; the body's placeholder is an example with the same headings.
+ */
+export function roleGuideItems() {
+	return ["scope", "tasks", "limits", "address"].map((key) => ({ key, label: t(`agents.roleGuide.${key}`), text: t(`agents.roleGuide.${key}.text`) }));
+}
 
 /**
  * The editor's labels and hints by registry field name. The field list itself (names, types, widgets, defaults, forbidden
@@ -513,9 +523,14 @@ export function editorState(detail, kind = "agent") {
 	const inherited = kind === "agent" && isObject(detail?.fields) ? detail.fields : packageDefaults(registry);
 	return {
 		kind, registry, id: kind === "agent" ? detail?.id ?? null : null, name: kind === "agent" ? detail?.name ?? null : null,
+		// Only a new agent has a draft (todo 11): the id the web made, or the id of the draft being reopened.
+		draftId: kind === "new" && typeof detail?.draftId === "string" ? detail.draftId : null,
+		// What the gateway holds now (todo 13): the merged sha the save answer is compared with, and the text an untouched editor composes.
+		definitionSha: kind === "agent" && typeof detail?.definitionSha === "string" ? detail.definitionSha : null,
+		serverSource: kind !== "new" && typeof detail?.source === "string" ? detail.source : null,
 		convId: kind === "agent" ? detail?.convId ?? null : null, stale: kind === "agent" && detail?.stale === true,
 		own, rawByKey, touched: new Set(), unparsed, unknownRaw, unknownTouched: false, preamble: split.preamble,
-		body: split.ok ? split.body : kind === "new" ? NEW_AGENT_BODY : split.body, bodyTouched: false,
+		body: split.body, bodyTouched: false,
 		inherited, origins: kind === "agent" && isObject(detail?.origins) ? detail.origins : {}, dirty: false,
 	};
 }
@@ -565,6 +580,48 @@ export function editorRows(state) {
 	return rows;
 }
 
+/** The values the editor shows, as nested fields: this definition's own values over the inherited ones (what capabilities() reads). */
+export function mergedFields(state) {
+	const merged = {};
+	for (const row of editorRows(state)) {
+		if (row.kind === "field" && row.value !== null && row.value !== undefined) setPath(merged, row.name.split("."), structuredClone(row.value));
+	}
+	return merged;
+}
+
+/**
+ * What the agent can and cannot do with the merged values (agent-ux todo 12), as the extension enforces it: the file
+ * tools confined to knowledge/ with writes only under outputs/, notes/ and MEMORY.md (host/omo-bridge/agent-control.ts
+ * BASE_TOOLS and the write scope), its own history search, confirmation questions, web research only with tools.web, the
+ * checked skills, and the end-of-reply notification with notify. Each item carries a tooltip with the detail.
+ */
+export function capabilities(merged) {
+	const item = (key, text, tip) => ({ key, text, tip });
+	const web = fieldAt(merged, "tools.web") === true;
+	const notify = fieldAt(merged, "notify") === true;
+	const skills = fieldAt(merged, "skills");
+	const names = Array.isArray(skills) ? skills.filter((name) => typeof name === "string" && name.trim()).map((name) => name.trim()) : [];
+	const can = [
+		item("read", t("agents.cap.read"), t("agents.cap.read.tip")),
+		item("write", t("agents.cap.write"), t("agents.cap.write.tip")),
+		item("history", t("agents.cap.history"), t("agents.cap.history.tip")),
+		item("ask", t("agents.cap.ask"), t("agents.cap.ask.tip")),
+	];
+	const cannot = [
+		item("shell", t("agents.cap.shell"), t("agents.cap.shell.tip")),
+		item("source", t("agents.cap.source"), t("agents.cap.source.tip")),
+		item("outside", t("agents.cap.outside"), t("agents.cap.outside.tip")),
+		item("works", t("agents.cap.works"), t("agents.cap.works.tip")),
+		item("others", t("agents.cap.others"), t("agents.cap.others.tip")),
+	];
+	if (web) can.push(item("web", t("agents.cap.web"), t("agents.cap.web.on.tip")));
+	else cannot.push(item("web", t("agents.cap.web"), t("agents.cap.web.off.tip")));
+	if (names.length > 0) can.push(item("skills", t("agents.cap.skills", { count: names.length, names: names.join(", ") }), t("agents.cap.skills.tip")));
+	else cannot.push(item("skills", t("agents.cap.skills.none"), t("agents.cap.skills.tip")));
+	if (notify) can.push(item("notify", t("agents.cap.notify"), t("agents.cap.notify.tip")));
+	return { can, cannot };
+}
+
 /** The value a widget's input means for its field; `undefined` clears an optional override; `{ error }` refuses it. */
 export function widgetValue(field, input) {
 	if (field.widget === "toggle") return { value: Boolean(input) };
@@ -577,8 +634,9 @@ export function widgetValue(field, input) {
 		return { value: number };
 	}
 	if (field.widget === "skills") {
-		const items = [...new Set(text.split(/[\n,]+/).map((item) => item.trim()).filter(Boolean))];
-		return { value: items };
+		// The check list (todo 10) gives the checked names as an array; a text value is still read as a comma or line list.
+		const names = Array.isArray(input) ? input.map((item) => String(item)) : text.split(/[\n,]+/);
+		return { value: [...new Set(names.map((item) => item.trim()).filter(Boolean))] };
 	}
 	if (field.widget === "select") {
 		if (text === "") return { value: undefined };
@@ -586,6 +644,28 @@ export function widgetValue(field, input) {
 	}
 	if (field.required) return { value: text };
 	return { value: text.trim() === "" ? undefined : text };
+}
+
+/**
+ * The allowed-skills check list (agent-ux todo 10). `commands` is GET /api/commands?conv=main: its `source: "skill"` rows
+ * (the `skill:` prefix removed, duplicates dropped, sorted) are the installed skills, checked when the saved value names
+ * them (in either form, as the gateway's allowedAgentCommands matches). A saved name that is not installed stays first,
+ * checked and `installed: false`, so saving keeps it and the user can still uncheck it. A `commands` that is not a list
+ * (the gateway answered 503 or the request failed) gives `loaded: false` and only the saved names, `installed: null`.
+ */
+export function skillOptions(commands, saved) {
+	const bare = (name) => String(name).replace(/^skill:/, "").trim();
+	const savedNames = [...new Set((Array.isArray(saved) ? saved : []).filter((name) => typeof name === "string").map(bare).filter(Boolean))];
+	if (!Array.isArray(commands)) return { loaded: false, options: savedNames.map((name) => ({ name, checked: true, installed: null, description: "" })) };
+	const installed = new Map();
+	for (const command of commands) {
+		if (!isObject(command) || command.source !== "skill" || typeof command.name !== "string") continue;
+		const name = bare(command.name);
+		if (name && !installed.has(name)) installed.set(name, typeof command.description === "string" ? command.description : "");
+	}
+	const missing = savedNames.filter((name) => !installed.has(name)).map((name) => ({ name, checked: true, installed: false, description: "" }));
+	const listed = [...installed].sort(([a], [b]) => a.localeCompare(b)).map(([name, description]) => ({ name, checked: savedNames.includes(name), installed: true, description }));
+	return { loaded: true, options: [...missing, ...listed] };
 }
 
 /** A new state with the field set (`undefined` removes the override and empties parents); never changes `state`. */
@@ -656,13 +736,85 @@ export function validateEditor(state) {
 	return errors;
 }
 
-/** The request that saves the editor: POST for a new agent, PUT for an existing one or the defaults. */
+/**
+ * The request that saves the editor: POST for a new agent (with its draft id, so the gateway archives the draft), PUT
+ * for an existing one or the defaults.
+ */
 export function saveRequest(state) {
-	const body = JSON.stringify({ source: composeSource(state) });
 	const headers = { "content-type": "application/json" };
-	if (state.kind === "defaults") return { method: "PUT", path: DEFAULTS_PATH, headers, body };
-	if (state.kind === "new" || !state.id) return { method: "POST", path: AGENTS_PATH, headers, body };
-	return { method: "PUT", path: `${AGENTS_PATH}/${encodeURIComponent(state.id)}`, headers, body };
+	if (state.kind === "defaults") return { method: "PUT", path: DEFAULTS_PATH, headers, body: JSON.stringify({ source: composeSource(state) }) };
+	if (state.kind === "new" || !state.id) {
+		const body = JSON.stringify(typeof state.draftId === "string" && state.draftId ? { source: composeSource(state), draftId: state.draftId } : { source: composeSource(state) });
+		return { method: "POST", path: AGENTS_PATH, headers, body };
+	}
+	return { method: "PUT", path: `${AGENTS_PATH}/${encodeURIComponent(state.id)}`, headers, body: JSON.stringify({ source: composeSource(state) }) };
+}
+
+const DRAFT_ID_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
+
+/** A draft id the web makes (agent-ux todo 11): 12 lowercase letters or digits; the random source is injectable for tests. */
+export function newDraftId(random = cryptoRandom) {
+	let id = "";
+	for (let i = 0; i < 12; i += 1) id += DRAFT_ID_ALPHABET[Math.min(DRAFT_ID_ALPHABET.length - 1, Math.floor(random() * DRAFT_ID_ALPHABET.length))];
+	return id;
+}
+
+function cryptoRandom() {
+	return crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+}
+
+/**
+ * The create screen's autosave (agent-ux todo 11): a trailing debounce. `touch(state)` keeps the latest state and
+ * (re)starts the timer through the injected scheduler; when the timer fires, `save` is called once with that state.
+ * `flush()` saves a pending state at once; `stop()` drops it. The scheduler is injected so tests count calls exactly.
+ */
+export function createDraftAutosave(save, { delayMs = DRAFT_DELAY_MS, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (handle) => clearTimeout(handle) } = {}) {
+	let handle = null;
+	let latest = null;
+	const fire = () => {
+		handle = null;
+		const state = latest;
+		latest = null;
+		if (state !== null) save(state);
+	};
+	return {
+		touch(state) {
+			latest = state;
+			if (handle !== null) clearTimer(handle);
+			handle = setTimer(fire, delayMs);
+		},
+		flush() {
+			if (handle === null) return false;
+			clearTimer(handle);
+			fire();
+			return true;
+		},
+		stop() {
+			if (handle !== null) clearTimer(handle);
+			handle = null;
+			latest = null;
+		},
+		get pending() { return handle !== null; },
+	};
+}
+
+/** The autosave request: the composed source as typed (the gateway does not validate it) with the picked files' names and sizes. */
+export function draftRequest(state, files = []) {
+	return { method: "PUT", path: `${DRAFTS_PATH}/${encodeURIComponent(state.draftId)}`, headers: { "content-type": "application/json" }, body: JSON.stringify({ source: composeSource(state), kind: "new", files }) };
+}
+
+/** GET /api/agents/drafts rows as the gateway sends them (newest first); a half-typed draft without a name has null. */
+export function draftRows(list) {
+	if (!Array.isArray(list)) return [];
+	return list.filter((row) => isObject(row) && typeof row.id === "string").map((row) => ({ id: row.id, name: typeof row.name === "string" && row.name ? row.name : null, updatedAt: typeof row.updatedAt === "string" ? row.updatedAt : "" }));
+}
+
+export function draftLoadRequest(id) {
+	return { method: "GET", path: `${DRAFTS_PATH}/${encodeURIComponent(id)}` };
+}
+
+export function discardDraftRequest(id) {
+	return { method: "DELETE", path: `${DRAFTS_PATH}/${encodeURIComponent(id)}` };
 }
 
 /** The delete button works only when the typed name is exactly the agent's current name (the gateway checks the same). */
@@ -700,6 +852,43 @@ export function filesPath(id) {
 
 export function sourceUploadPath(id) {
 	return `${AGENTS_PATH}/${encodeURIComponent(id)}/source`;
+}
+
+/** The editor composes exactly the gateway's text (nothing was changed), so there is nothing to save (todo 13, bug 285). */
+export function unchangedSource(state) {
+	return typeof state.serverSource === "string" && composeSource(state) === state.serverSource;
+}
+
+/** What a save did: the merged sha the gateway answered against the sha before, and whether an open session now lags. */
+export function saveOutcome(state, body) {
+	const sha = typeof body?.definitionSha === "string" ? body.definitionSha : null;
+	return { changed: sha === null || sha !== state.definitionSha, stale: body?.stale === true };
+}
+
+const SAVE_ERROR_LINES = Object.freeze({
+	agent_busy: "agents.error.save.agent_busy",
+	exists: "agents.error.save.exists",
+	file_exists: "agents.error.save.file_exists",
+	too_large: "agents.error.save.too_large",
+	invalid_filename: "agents.error.save.invalid_filename",
+	file_not_deletable: "agents.error.save.file_not_deletable",
+});
+
+/**
+ * The sentence for a failed save (todo 13): the gateway's code (app.js agentApi puts `code`, `field`, `status` and
+ * `network` on the thrown error) becomes what happened and what to do; an invalid definition names the field by its
+ * editor label; a request that never reached the gateway says the text is kept. Other errors keep their message.
+ */
+export function saveErrorLine(error, fields = []) {
+	if (error?.network === true) return t("agents.error.save.network");
+	const code = typeof error?.code === "string" ? error.code : null;
+	if (code === "invalid_agent_definition") {
+		const field = typeof error.field === "string" && error.field ? error.field : null;
+		if (field === null) return t("agents.error.invalid_agent_definition");
+		return t("agents.error.save.invalid_field", { label: fields.find((row) => row.name === field)?.label ?? field });
+	}
+	if (code !== null && Object.hasOwn(SAVE_ERROR_LINES, code)) return t(SAVE_ERROR_LINES[code]);
+	return typeof error?.message === "string" ? error.message : String(error);
 }
 
 const ERROR_LINES = Object.freeze({

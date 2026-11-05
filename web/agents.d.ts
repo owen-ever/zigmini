@@ -64,6 +64,13 @@ export interface AgentDefaults {
 	readonly registry: readonly AgentFieldMeta[];
 }
 
+/** What the create screen opens from: the defaults registry, and for a reopened draft its text and id (agent-ux todo 11). */
+export interface NewAgentInput {
+	readonly registry: readonly AgentFieldMeta[];
+	readonly source?: string;
+	readonly draftId?: string;
+}
+
 export interface ConversationRow {
 	readonly id: string;
 	readonly title: string;
@@ -86,6 +93,14 @@ export interface EditorState {
 	readonly name: string | null;
 	readonly convId: string | null;
 	readonly stale: boolean;
+	/** A new agent's draft id (todo 11); null for an existing agent and the defaults. */
+	readonly draftId: string | null;
+	/** The files a reopened draft had picked (names and sizes only); app.js shows them as "pick again". */
+	readonly draftFiles?: readonly { readonly name: string; readonly size: number }[];
+	/** The merged sha the gateway holds (an existing agent), compared with the save answer (todo 13). */
+	readonly definitionSha: string | null;
+	/** The gateway's text as sent; an untouched editor composes it byte for byte, so there is nothing to save. */
+	readonly serverSource: string | null;
 	readonly own: Record<string, unknown>;
 	readonly rawByKey: Readonly<Record<string, string>>;
 	readonly touched: ReadonlySet<string>;
@@ -126,7 +141,7 @@ export type EditorRow =
 /** What widgetValue() reads from a registry row or an editor field row. */
 export type WidgetSpec = Pick<AgentFieldRow, "widget" | "required" | "label"> & Partial<Pick<AgentFieldRow, "options" | "min" | "max">>;
 export interface EditorError { readonly name: string; readonly message: string }
-export interface ApiRequest { readonly method: "GET" | "POST" | "PUT"; readonly path: string; readonly headers?: Readonly<Record<string, string>>; readonly body?: string }
+export interface ApiRequest { readonly method: "GET" | "POST" | "PUT" | "DELETE"; readonly path: string; readonly headers?: Readonly<Record<string, string>>; readonly body?: string }
 
 export interface SidebarItem {
 	readonly convId: string;
@@ -157,6 +172,8 @@ export interface AgentUpdateResult<P, C> { readonly agents: readonly P[]; readon
 export const AGENTS_PATH: string;
 export const DEFAULTS_PATH: string;
 export const TRASH_PATH: string;
+export const DRAFTS_PATH: string;
+export const DRAFT_DELAY_MS: number;
 export const AGENT_MAX_BYTES: number;
 export const DESCRIPTION_MAX: number;
 export const MEMORY_MAX_BYTES: number;
@@ -169,9 +186,10 @@ export const DELETE_HINT: string;
 export const EMPTY_AGENTS_LINE: string;
 export const EMPTY_TRASH_LINE: string;
 export const EMPTY_FILES_LINE: string;
-export const NEW_AGENT_BODY: string;
 export const FIELD_PRESENTATION: Readonly<Record<string, FieldPresentation>>;
 
+/** The role-instruction guide's four headings in the UI language (agent-ux todo 9). */
+export function roleGuideItems(): { readonly key: "scope" | "tasks" | "limits" | "address"; readonly label: string; readonly text: string }[];
 export function fieldAt(fields: unknown, name: string): unknown;
 export function editorFields(registry: readonly AgentFieldMeta[] | null | undefined): AgentFieldRow[];
 export function topLevelKeys(registry: readonly AgentFieldMeta[]): string[];
@@ -179,10 +197,22 @@ export function parseYaml(text: string): unknown;
 export function emitScalar(value: unknown): string;
 export function emitEntry(key: string, value: unknown): string;
 export function splitSource(source: string): SourceSplit;
-export function editorState(detail: Partial<AgentDetail> | Partial<AgentDefaults> | null | undefined, kind?: EditorKind): EditorState;
+export function editorState(detail: Partial<AgentDetail> | Partial<AgentDefaults> | Partial<NewAgentInput> | null | undefined, kind?: EditorKind): EditorState;
 export function packageDefaults(registry: readonly AgentFieldMeta[]): Record<string, unknown>;
 export function editorRows(state: EditorState): EditorRow[];
 export function widgetValue(field: WidgetSpec, input: unknown): { value?: unknown; error?: string };
+export function mergedFields(state: EditorState): Record<string, unknown>;
+/** One line of the can/cannot box (agent-ux todo 12); `tip` is the tooltip detail. */
+export interface CapabilityItem { readonly key: string; readonly text: string; readonly tip: string }
+export function capabilities(merged: Record<string, unknown>): { readonly can: CapabilityItem[]; readonly cannot: CapabilityItem[] };
+/** One row of the allowed-skills check list (agent-ux todo 10); `installed` is null while the list could not be loaded. */
+export interface SkillOption {
+	readonly name: string;
+	readonly checked: boolean;
+	readonly installed: boolean | null;
+	readonly description: string;
+}
+export function skillOptions(commands: unknown, saved: unknown): { readonly loaded: boolean; readonly options: SkillOption[] };
 export function setField(state: EditorState, name: string, value: unknown): EditorState;
 export function clearField(state: EditorState, name: string): EditorState;
 export function setBody(state: EditorState, body: string): EditorState;
@@ -190,6 +220,20 @@ export function setUnknownRaw(state: EditorState, unknownRaw: string): EditorSta
 export function composeSource(state: EditorState): string;
 export function validateEditor(state: EditorState): EditorError[];
 export function saveRequest(state: EditorState): ApiRequest;
+/** The create screen's draft autosave (agent-ux todo 11): a trailing debounce on an injectable scheduler. */
+export interface DraftAutosave<S = EditorState> {
+	touch(state: S): void;
+	flush(): boolean;
+	stop(): void;
+	readonly pending: boolean;
+}
+export function createDraftAutosave<S = EditorState>(save: (state: S) => void, options?: { readonly delayMs?: number; readonly setTimer?: (fn: () => void, ms: number) => unknown; readonly clearTimer?: (handle: unknown) => void }): DraftAutosave<S>;
+export function newDraftId(random?: () => number): string;
+export function draftRequest(state: EditorState, files?: readonly { readonly name: string; readonly size: number }[]): ApiRequest;
+export interface DraftRow { readonly id: string; readonly name: string | null; readonly updatedAt: string }
+export function draftRows(list: unknown): DraftRow[];
+export function draftLoadRequest(id: string): ApiRequest;
+export function discardDraftRequest(id: string): ApiRequest;
 export function deleteEnabled(typed: string, name: string | null | undefined): boolean;
 export function deleteRequest(id: string, name: string): ApiRequest;
 export function cloneRequest(id: string): ApiRequest;
@@ -202,6 +246,11 @@ export function restoreOutcome(status: number, body: unknown): RestoreOutcome;
 export function filesPath(id: string): string;
 export function sourceUploadPath(id: string): string;
 export function errorLine(body: unknown, status: number): string;
+export function unchangedSource(state: EditorState): boolean;
+export function saveOutcome(state: EditorState, body: unknown): { readonly changed: boolean; readonly stale: boolean };
+/** The error app.js agentApi throws: the gateway's code and field, the HTTP status, or `network` when nothing answered. */
+export interface RequestFailure { readonly code?: string | null; readonly field?: string | null; readonly status?: number; readonly network?: boolean; readonly message?: string }
+export function saveErrorLine(error: RequestFailure | Error | unknown, fields?: readonly { readonly name: string; readonly label: string }[]): string;
 export function applyAgentUpdate<P extends { id: string; convId?: string }, C extends ConversationRow>(agents: readonly P[], conversations: readonly C[], data: unknown, now?: number): AgentUpdateResult<P | AgentSummary, C | ConversationRow>;
 export function applyAgentApplied<P extends { convId: string; definitionSha: string; stale: boolean }>(agents: readonly P[], convId: string, data: unknown): P[];
 export function mainConversations<C extends ConversationRow>(conversations: readonly C[]): C[];

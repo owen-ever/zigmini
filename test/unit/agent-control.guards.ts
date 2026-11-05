@@ -1,5 +1,5 @@
 import { deepStrictEqual, strictEqual } from "node:assert/strict";
-import { existsSync, linkSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, linkSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type * as Control from "../../host/omo-bridge/agent-control.ts";
@@ -23,6 +23,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "host/omo-bridge/agent-control.ts", anchor: "if (write && path === dailyPath(", lines: 1 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: 'pi.on("tool_result"' },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: "return blocked(WRITE_DOTDOT_REASON)", lines: 1 },
+	// agent-ux todo 9: the agent's nickname line is the agent variant (its role instructions may set another form of address).
+	{ file: "host/omo-bridge/agent-control.ts", anchor: "return { systemPrompt: [base, prompt, selected, files, agentNamePrompt(agentName), agentNicknamePrompt(", lines: 1 },
+	{ file: "src/profile-prompt.ts", anchor: "export function agentNicknamePrompt" },
 ];
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "tool allowlist is exact with web disabled and enabled", run: m => withAgent(m, async f => {
@@ -195,6 +198,25 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(existsSync(join(f.knowledge, "notes/dotdot.md")), false);
 		strictEqual(await f.call(f.api, "read", { path: "outputs/../notes/x.md" }), undefined);
 		strictEqual(await f.call(f.api, "write", { path: "outputs/a..b.md", content: "OK" }), undefined);
+	}) },
+	{ name: "a missing area folder lists as (none) and keeps the files block instead of failing the listing", run: m => withAgent(m, async f => {
+		// Given: an agent whose source/ folder is gone (an old agent, or one emptied by hand); outputs/ exists.
+		rmSync(join(f.knowledge, "source"), { recursive: true, force: true });
+		writeFileSync(join(f.knowledge, "outputs/r.md"), "RESULT");
+		// When: the turn's prompt is composed.
+		const prompt = promptOf(await f.api.emit("before_agent_start", promptEvent()));
+		// Then: the block is there with (none) for source/, outputs/ listed, and no knowledge_listing_failed warning.
+		strictEqual(prompt.includes("<agent-files>\nFiles the user uploaded (source/, read-only):\n(none)\nOutputs (outputs/, write result files here):\n- outputs/r.md (6 B)"), true);
+		strictEqual(f.api.emitted.some((event) => typeof event.data === "object" && event.data !== null && "code" in event.data && event.data.code === "knowledge_listing_failed"), false);
+		strictEqual(f.api.notices.some((notice) => notice.message.includes("knowledge_listing_failed")), false);
+	}) },
+	{ name: "the agent prompt ends with the nickname line that yields to the role instructions, not main's rules sentence", run: m => withAgent(m, async f => {
+		// agent-ux todo 9. Given: the fixture gateway profile nickname PROFILE_FIXTURE. When: the first turn's prompt is composed.
+		const prompt = promptOf(await f.api.emit("before_agent_start", promptEvent()));
+		// Then: the agent variant closes the prompt (after the role instructions and the agent's name) and main's sentence is absent.
+		strictEqual(prompt.endsWith('The user\'s gateway profile nickname is "PROFILE_FIXTURE". Address the user by it unless your role instructions above set another form of address.'), true);
+		strictEqual(prompt.includes("as the rules say"), false);
+		strictEqual(prompt.indexOf("ROLE_FIXTURE") < prompt.indexOf("unless your role instructions"), true);
 	}) },
 	{ name: "a waiting session acquires knowledge when the previous owner releases it", run: m => withAgent(m, async f => {
 		// Given: session-b started while session-a owned the knowledge lock.

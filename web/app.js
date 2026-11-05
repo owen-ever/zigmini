@@ -47,9 +47,11 @@ import { createAppDownload } from "./app-download.js";
 import { setupNotificationSettings } from "./notifications.js";
 import { AUDIT_LINES, auditView, cleanRequest, cleanResultLine, formatBytes, gcView, HOUSEKEEPING_AUDIT_PATH, HOUSEKEEPING_CLEAN_PATH, HOUSEKEEPING_PATH, selectAllState, selectAllTarget } from "./gc.js";
 import {
-	applyAgentApplied, applyAgentUpdate, clearField, cloneRequest, DEFAULTS_PATH, DELETE_HINT, deleteEnabled, deleteRequest, editorRows, editorState,
-	EMPTY_FILES_LINE, EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileRows, filesPath, headerView, mainConversations, shownConversation, AGENTS_PATH,
-	restoreOutcome, restoreRequest, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, sourceUploadPath, speakerView, STALE_TITLE, TRASH_PATH, trashRows, validateEditor, widgetValue,
+	applyAgentApplied, applyAgentUpdate, capabilities, clearField, cloneRequest, createDraftAutosave, DEFAULTS_PATH, DELETE_HINT, deleteEnabled, deleteRequest, discardDraftRequest, draftLoadRequest,
+	draftRequest, draftRows, DRAFTS_PATH, editorRows, editorState,
+	EMPTY_FILES_LINE, EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileRows, filesPath, headerView, mainConversations, mergedFields, newDraftId, shownConversation, AGENTS_PATH,
+	restoreOutcome, restoreRequest, roleGuideItems, saveErrorLine, saveOutcome, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, TRASH_PATH, trashRows,
+	unchangedSource, validateEditor, widgetValue,
 } from "./agents.js";
 import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
 import { canRestoreHeld, completeDetail, createAllowedValues, createSecurityBaseline, createSecurityInbox, repoAllowed, repoScopeBlock } from "./security-inbox.js";
@@ -4672,12 +4674,120 @@ const agentEls = {
 	toggle: $("toggle-agents"), el: $("agents"), close: $("agents-close"), title: $("agents-title"), status: $("agents-status"), body: $("agents-body"),
 	nav: { list: $("agents-nav-list"), defaults: $("agents-nav-defaults"), trash: $("agents-nav-trash") },
 };
-const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0 };
+const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [] };
+// The create screen's autosave (todo 11): one PUT per quiet period with the latest editor state.
+const draftAutosave = createDraftAutosave((state) => void saveDraft(state));
 
+/** Every editor change lands here: the state is replaced and, for a new agent, the draft autosave is touched (todo 11). */
+function commitEditor(next) {
+	agentView.editor = next;
+	if (next.kind === "new" && next.draftId) draftAutosave.touch(next);
+	refreshCapabilities(next);
+}
+
+/**
+ * The can/cannot box at the top of an agent's editor (agent-ux todo 12): two columns computed from the merged values
+ * (web/agents.js capabilities), each line with its detail as the tooltip. Drawn again on every change.
+ */
+function renderCapabilities(state) {
+	const box = document.createElement("div");
+	box.className = "pe-capabilities";
+	box.id = "pe-capabilities";
+	box.setAttribute("role", "group");
+	box.setAttribute("aria-label", t("agents.cap.title"));
+	const result = capabilities(mergedFields(state));
+	for (const [kind, items] of [["can", result.can], ["cannot", result.cannot]]) {
+		const column = document.createElement("section");
+		column.className = `pe-cap ${kind}`;
+		const heading = document.createElement("h4");
+		heading.className = "pe-cap-title";
+		heading.textContent = t(`agents.cap.${kind}`);
+		const list = document.createElement("ul");
+		for (const item of items) {
+			const li = document.createElement("li");
+			li.dataset.cap = item.key;
+			li.textContent = item.text;
+			// The page tooltip (web/tooltip.js, bug 90): shown on hover and on focus, so the line is focusable.
+			li.tabIndex = 0;
+			li.setAttribute("data-tip-keep", "");
+			li.setAttribute("data-tip", item.tip);
+			list.append(li);
+		}
+		column.append(heading, list);
+		box.append(column);
+	}
+	return box;
+}
+
+function refreshCapabilities(state) {
+	if (state.kind === "defaults") return;
+	document.getElementById("pe-capabilities")?.replaceWith(renderCapabilities(state));
+}
+
+/** PUT the draft; the status line under the create form says when it was saved, or why not (editing goes on). */
+async function saveDraft(state) {
+	setDraftStatus(t("agents.draft.saving"), "");
+	try {
+		await agentApi(draftRequest(state, state.draftFiles ?? []));
+		setDraftStatus(t("agents.draft.saved", { time: new Date().toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit" }) }), "ok");
+	} catch (error) {
+		setDraftStatus(t("agents.draft.failed", { reason: error.message }), "warn");
+	}
+}
+
+function setDraftStatus(text, kind) {
+	const line = document.getElementById("pe-draft-status");
+	if (!line) return;
+	line.textContent = text;
+	line.className = `pe-draft-status${kind ? ` ${kind}` : ""}`;
+}
+
+/** GET /api/agents/drafts for the list screen's reopen button (todo 11); a failure leaves the cached rows. */
+async function refreshDrafts(load) {
+	try {
+		const rows = draftRows(await agentApi({ method: "GET", path: DRAFTS_PATH }));
+		if (load !== agentView.load) return;
+		agentView.drafts = rows;
+		if (agentView.view === "list") renderAgentList();
+	} catch (error) {
+		console.warn("agent drafts:", error);
+	}
+}
+
+async function openDraft(id) {
+	try {
+		const draft = await agentApi(draftLoadRequest(id));
+		await showAgentView("editor", null, draft);
+	} catch (error) {
+		showAgentStatus(error.message, "error");
+	}
+}
+
+async function discardDraft(id) {
+	try {
+		await agentApi(discardDraftRequest(id));
+		agentView.drafts = agentView.drafts.filter((draft) => draft.id !== id);
+		showAgentStatus(t("agents.draft.discarded"), "ok");
+		renderAgentList();
+	} catch (error) {
+		showAgentStatus(error.message, "error");
+	}
+}
+
+/**
+ * One agent API request. A refusal throws the Korean/English line with the gateway's `code`, `field` and `status` on
+ * the error (saveErrorLine turns them into save-specific sentences, todo 13); a request that never got an answer
+ * throws with `network: true`.
+ */
 async function agentApi(request) {
-	const res = await fetch(request.path, { method: request.method, headers: request.headers, body: request.body });
+	let res;
+	try {
+		res = await fetch(request.path, { method: request.method, headers: request.headers, body: request.body });
+	} catch (error) {
+		throw Object.assign(new Error(error instanceof Error ? error.message : String(error)), { code: null, field: null, status: 0, network: true });
+	}
 	const body = await res.json().catch(() => null);
-	if (!res.ok) throw new Error(errorLine(body, res.status));
+	if (!res.ok) throw Object.assign(new Error(errorLine(body, res.status)), { code: typeof body?.error === "string" ? body.error : null, field: typeof body?.field === "string" ? body.field : null, status: res.status, network: false });
 	return body;
 }
 
@@ -4822,9 +4932,12 @@ function openAgents(view = "list", target = null) {
 
 function closeAgents() {
 	if (!agentView.open) return;
+	// A change made less than the quiet period ago is saved now; the request outlives the dialog.
+	draftAutosave.flush();
 	agentView.open = false;
 	agentView.load += 1;
 	agentView.editor = null;
+	agentView.skills = { status: "idle", commands: null };
 	agentEls.el.hidden = true;
 	agentEls.body.replaceChildren();
 	for (const button of [agentEls.toggle, agentEls.manage]) button.setAttribute("aria-expanded", "false");
@@ -4833,13 +4946,15 @@ function closeAgents() {
 	(back instanceof HTMLElement && back !== document.body && document.contains(back) ? back : agentEls.toggle).focus();
 }
 
-async function showAgentView(view, target = null) {
+async function showAgentView(view, target = null, draft = null) {
+	draftAutosave.flush();
 	agentView.view = view;
 	for (const [name, button] of Object.entries(agentEls.nav)) button.setAttribute("aria-current", String(name === view));
 	const load = ++agentView.load;
 	agentEls.body.replaceChildren();
 	if (view === "list") {
 		renderAgentList();
+		void refreshDrafts(load);
 		return;
 	}
 	if (view === "trash") {
@@ -4855,7 +4970,8 @@ async function showAgentView(view, target = null) {
 			// The field registry rides on the defaults answer; a new agent has no detail to take it from yet.
 			const defaults = await agentApi({ method: "GET", path: DEFAULTS_PATH });
 			if (load !== agentView.load) return;
-			agentView.editor = editorState({ registry: defaults.registry }, "new");
+			// A reopened draft brings its text and id (todo 11); a fresh create screen makes a new id.
+			agentView.editor = { ...editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId() }, "new"), draftFiles: Array.isArray(draft?.files) ? draft.files : [] };
 			agentView.files = [];
 		} else {
 			const detail = await agentApi({ method: "GET", path: `${AGENTS_PATH}/${encodeURIComponent(target)}` });
@@ -4877,6 +4993,19 @@ function renderAgentList() {
 	const actions = document.createElement("div");
 	actions.className = "pe-actions";
 	actions.append(peButton(t("side.newAgent"), () => openAgents("editor", null), "pe-new", "text-btn primary"));
+	// Drafts of the create screen (todo 11): a button beside + 에이전트 opens their list.
+	const drafts = agentView.drafts;
+	const draftList = renderDraftList(drafts);
+	draftList.hidden = true;
+	if (drafts.length > 0) {
+		const open = peButton(t("agents.draft.open", { count: drafts.length }), () => {
+			draftList.hidden = !draftList.hidden;
+			open.setAttribute("aria-expanded", String(!draftList.hidden));
+		}, "pe-drafts-open");
+		open.setAttribute("aria-expanded", "false");
+		open.setAttribute("aria-controls", "pe-draft-list");
+		actions.append(open);
+	}
 	const list = document.createElement("ul");
 	list.className = "pe-list";
 	list.id = "pe-agent-list";
@@ -4913,8 +5042,51 @@ function renderAgentList() {
 		li.append(peSpan("agent-icon", item.icon), main, rowActions);
 		list.append(li);
 	}
-	section.append(actions, list);
+	section.append(actions, draftList, list);
 	agentEls.body.replaceChildren(section);
+}
+
+/** The create screen's drafts (todo 11): name or 이름 없음, when it was saved, reopen, and discard with an in-row confirmation. */
+function renderDraftList(drafts) {
+	const list = document.createElement("ul");
+	list.className = "pe-list pe-draft-list";
+	list.id = "pe-draft-list";
+	for (const draft of drafts) {
+		const li = document.createElement("li");
+		li.className = "pe-list-row";
+		li.dataset.draft = draft.id;
+		const main = document.createElement("div");
+		main.className = "pe-list-main";
+		const name = document.createElement("div");
+		name.className = "pe-list-name";
+		name.textContent = draft.name ?? t("agents.draft.unnamed");
+		const sub = document.createElement("div");
+		sub.className = "pe-list-sub";
+		sub.textContent = draft.updatedAt ? t("agents.draft.savedAt", { time: new Date(draft.updatedAt).toLocaleString(uiLocale()) }) : "";
+		main.append(name, sub);
+		const confirmBox = document.createElement("div");
+		confirmBox.className = "inbox-dismiss mode-cancel pe-draft-discard";
+		confirmBox.hidden = true;
+		const text = document.createElement("p");
+		text.className = "inbox-dismiss-text";
+		text.textContent = t("agents.draft.discard.confirm");
+		const buttons = document.createElement("div");
+		buttons.className = "pe-actions";
+		buttons.append(
+			peButton(t("agents.draft.discard"), () => void discardDraft(draft.id), undefined, "text-btn danger", "discard-confirm"),
+			peButton(t("common.cancel"), () => { confirmBox.hidden = true; }, undefined, "text-btn", "discard-cancel"),
+		);
+		confirmBox.append(text, buttons);
+		const rowActions = document.createElement("div");
+		rowActions.className = "pe-list-actions";
+		rowActions.append(
+			peButton(t("agents.draft.load"), () => void openDraft(draft.id), undefined, "text-btn primary", "load"),
+			peButton(t("agents.draft.discard"), () => { confirmBox.hidden = !confirmBox.hidden; }, undefined, "text-btn", "discard"),
+		);
+		li.append(peSpan("agent-icon", "✎"), main, rowActions, confirmBox);
+		list.append(li);
+	}
+	return list;
 }
 
 function renderEditorRow(row) {
@@ -4949,7 +5121,7 @@ function renderEditorRow(row) {
 		}
 		error.textContent = "";
 		input.removeAttribute("aria-invalid");
-		agentView.editor = setField(agentView.editor, row.name, result.value);
+		commitEditor(setField(agentView.editor, row.name, result.value));
 		refreshEditorRow(wrap, row.name);
 	};
 	if (row.widget === "toggle") {
@@ -4974,13 +5146,21 @@ function renderEditorRow(row) {
 		input.value = typeof row.value === "string" ? row.value : "";
 		input.addEventListener("change", () => apply(input.value));
 		line.append(input);
-	} else if (row.widget === "textarea" || row.widget === "skills") {
+	} else if (row.widget === "skills") {
+		// The check list is a group named by the row label, not a labelable control (todo 10).
+		label.removeAttribute("for");
+		label.id = `${id}-label`;
+		input = renderSkillsControl(row, apply, id);
+		input.setAttribute("aria-labelledby", label.id);
+		line.append(input);
+	} else if (row.widget === "textarea") {
 		input = document.createElement("textarea");
 		input.className = "pe-textarea";
 		input.id = id;
 		input.rows = 2;
 		input.value = Array.isArray(row.value) ? row.value.join(", ") : typeof row.value === "string" ? row.value : "";
-		input.addEventListener("change", () => apply(input.value));
+		// Text is committed as it is typed so the draft autosave (todo 11) sees it; a number waits for change (its validation).
+		input.addEventListener("input", () => apply(input.value));
 		line.append(input);
 	} else {
 		input = document.createElement("input");
@@ -4990,7 +5170,7 @@ function renderEditorRow(row) {
 		if (row.min !== undefined) input.min = String(row.min);
 		if (row.max !== undefined) input.max = String(row.max);
 		input.value = row.value === null || row.value === undefined ? "" : String(row.value);
-		input.addEventListener("change", () => apply(input.value));
+		input.addEventListener(row.widget === "number" ? "change" : "input", () => apply(input.value));
 		line.append(input);
 	}
 	if (row.required) input.required = true;
@@ -5006,6 +5186,107 @@ function renderEditorRow(row) {
 	control.append(line, error);
 	wrap.append(label, control);
 	return wrap;
+}
+
+/** The installed skill commands for the check list (todo 10), fetched once per open dialog; a failure keeps the saved values. */
+function loadSkillCommands() {
+	if (agentView.skills.status === "loading") return;
+	agentView.skills = { status: "loading", commands: null };
+	agentApi({ method: "GET", path: "/api/commands?conv=main" })
+		.then((list) => { agentView.skills = { status: "ready", commands: Array.isArray(list) ? list : [] }; })
+		.catch(() => { agentView.skills = { status: "failed", commands: null }; })
+		.finally(() => refreshSkillRows());
+}
+
+/** The open editor's skills row drawn again from the loaded (or failed) list; the editor state is untouched. */
+function refreshSkillRows() {
+	if (!agentView.open || !agentView.editor) return;
+	for (const wrap of document.querySelectorAll('#pe-form .pe-row[data-field="skills"]')) {
+		const row = editorRows(agentView.editor).find((r) => r.kind === "field" && r.name === "skills");
+		if (row) wrap.replaceWith(renderEditorRow(row));
+	}
+}
+
+/**
+ * The allowed-skills check list (agent-ux todo 10): the installed skills from GET /api/commands?conv=main, one checkbox
+ * each (its description as the tooltip); a saved name that is not installed stays checked at the top with a tag; a
+ * search box appears over ten rows. While the list loads or could not be loaded, the saved names are shown read-only
+ * with a retry button, and saving keeps the value either way.
+ */
+function renderSkillsControl(row, apply, id) {
+	const box = document.createElement("div");
+	box.className = "pe-skills";
+	box.id = id;
+	box.setAttribute("role", "group");
+	if (agentView.skills.status === "idle") loadSkillCommands();
+	const { status } = agentView.skills;
+	const { loaded, options } = skillOptions(agentView.skills.commands, row.value);
+	if (!loaded) {
+		const line = document.createElement("p");
+		line.className = "pe-skills-status";
+		line.setAttribute("role", "status");
+		line.append(peSpan("", t(status === "failed" ? "agents.skills.loadFailed" : "agents.skills.loading")));
+		if (status === "failed") line.append(peButton(t("agents.skills.retry"), () => loadSkillCommands(), `${id}-retry`), peSpan("", t("agents.skills.keep")));
+		box.append(line);
+	}
+	const list = document.createElement("div");
+	list.className = "pe-skill-list";
+	const noMatch = document.createElement("p");
+	noMatch.className = "pe-skills-empty";
+	noMatch.textContent = t(loaded && options.length === 0 ? "agents.skills.none" : "agents.skills.noMatch");
+	noMatch.hidden = !(loaded && options.length === 0);
+	if (loaded && options.length > 10) {
+		const search = document.createElement("input");
+		search.type = "search";
+		search.className = "pe-input pe-skill-search";
+		search.id = `${id}-search`;
+		search.placeholder = t("agents.skills.search");
+		search.setAttribute("aria-label", t("agents.skills.search"));
+		search.addEventListener("input", () => {
+			const query = search.value.trim().toLowerCase();
+			let shownRows = 0;
+			for (const item of list.querySelectorAll(".pe-skill")) {
+				const hit = !query || item.dataset.name.includes(query);
+				item.hidden = !hit;
+				if (hit) shownRows += 1;
+			}
+			noMatch.hidden = shownRows > 0;
+		});
+		box.append(search);
+	}
+	const checked = new Set(options.filter((option) => option.checked).map((option) => option.name));
+	for (const option of options) {
+		const item = document.createElement("label");
+		item.className = `pe-skill${option.installed === false ? " missing" : ""}`;
+		item.dataset.name = option.name.toLowerCase();
+		const input = document.createElement("input");
+		input.type = "checkbox";
+		input.value = option.name;
+		input.checked = option.checked;
+		input.disabled = !loaded;
+		input.addEventListener("change", () => {
+			if (input.checked) checked.add(option.name);
+			else checked.delete(option.name);
+			apply(options.filter((candidate) => checked.has(candidate.name)).map((candidate) => candidate.name));
+		});
+		item.append(input, peSpan("pe-skill-name", option.name));
+		if (option.installed === false) {
+			const tag = peSpan("pe-skill-missing", t("agents.skills.notInstalled"));
+			tag.setAttribute("data-tip-keep", "");
+			tag.setAttribute("data-tip", t("agents.skills.notInstalled.tip"));
+			item.append(tag);
+		}
+		if (option.description) {
+			// The full description is the row's page tooltip (web/tooltip.js); the line shows it clipped.
+			item.setAttribute("data-tip-keep", "");
+			item.setAttribute("data-tip", option.description);
+			item.append(peSpan("pe-skill-desc", option.description));
+		}
+		list.append(item);
+	}
+	list.append(noMatch);
+	box.append(list);
+	return box;
 }
 
 /**
@@ -5054,7 +5335,7 @@ function renderForbiddenRow(row, helpId, drawHelp) {
 
 function peClearButton(wrap, name, id) {
 	const clear = peButton(t("agents.clearOverride"), () => {
-		agentView.editor = clearField(agentView.editor, name);
+		commitEditor(clearField(agentView.editor, name));
 		const row = editorRows(agentView.editor).find((r) => r.kind === "field" && r.name === name);
 		if (row) wrap.replaceWith(renderEditorRow(row));
 	}, `${id}-clear`, "pe-clear");
@@ -5081,6 +5362,30 @@ function refreshEditorRow(wrap, name) {
 	if (toggleText) toggleText.textContent = t(row.value === true ? "common.onShort" : "common.offShort");
 	const select = wrap.querySelector("select.pe-select");
 	if (select?.options[0]) select.options[0].textContent = t(row.own ? "agents.clearOption" : "agents.inheritOption");
+}
+
+/**
+ * The how-to-write box above the role instructions (agent-ux todo 9): a native disclosure with the four headings the body
+ * should cover (web/agents.js roleGuideItems), open while creating an agent and folded in an existing agent's editor.
+ */
+function renderRoleGuide(open) {
+	const guide = document.createElement("details");
+	guide.className = "pe-guide";
+	guide.id = "pe-role-guide";
+	guide.open = open;
+	const summary = document.createElement("summary");
+	summary.textContent = t("agents.roleGuide.title");
+	const list = document.createElement("ul");
+	for (const item of roleGuideItems()) {
+		const li = document.createElement("li");
+		li.dataset.item = item.key;
+		const label = document.createElement("b");
+		label.textContent = item.label;
+		li.append(label, `: ${item.text}`);
+		list.append(li);
+	}
+	guide.append(summary, list);
+	return guide;
 }
 
 function renderAgentFiles(id) {
@@ -5128,6 +5433,27 @@ function renderAgentEditor() {
 	const isDefaults = editor.kind === "defaults";
 	const fields = peSection(isDefaults ? t("agents.defaultsSection") : editor.kind === "new" ? t("agents.new") : t("agents.settingsFor", { name: editor.name ?? "" }),
 		t(isDefaults ? "agents.defaults.note" : "agents.editor.note"));
+	if (editor.kind === "new") {
+		// The draft line (todo 11): what the autosave did last; a reopened draft lists the files it had picked.
+		const note = document.createElement("p");
+		note.className = "pe-note";
+		note.textContent = t("agents.draft.note");
+		const status = document.createElement("p");
+		status.className = "pe-draft-status";
+		status.id = "pe-draft-status";
+		status.setAttribute("role", "status");
+		// A redraw keeps the last line; a reopened draft (it has text already) says so; a fresh screen says nothing yet.
+		status.textContent = document.getElementById("pe-draft-status")?.textContent ?? (Object.keys(editor.own).length > 0 || editor.body ? t("agents.draft.loaded") : "");
+		fields.append(note, status);
+		if (editor.draftFiles?.length) {
+			const files = document.createElement("p");
+			files.className = "pe-note pe-draft-files";
+			files.id = "pe-draft-files";
+			files.textContent = t("agents.draft.files", { names: editor.draftFiles.map((file) => file.name).join(", ") });
+			fields.append(files);
+		}
+	}
+	if (!isDefaults) fields.append(renderCapabilities(editor));
 	const rows = editorRows(editor);
 	for (let index = 0; index < rows.length; index += 1) {
 		const row = rows[index];
@@ -5150,14 +5476,14 @@ function renderAgentEditor() {
 	}
 	const instructionsKey = isDefaults ? "agents.sharedInstructions" : "agents.roleInstructions";
 	const bodySection = peSection(t(instructionsKey), t(`${instructionsKey}.note`));
+	if (!isDefaults) bodySection.append(renderRoleGuide(editor.kind === "new"));
 	const bodyArea = document.createElement("textarea");
 	bodyArea.className = "pe-textarea pe-body";
 	bodyArea.id = "pe-body";
 	bodyArea.value = editor.body;
+	if (!isDefaults) bodyArea.placeholder = t("agents.roleInstructions.placeholder");
 	bodyArea.setAttribute("aria-label", t(instructionsKey));
-	bodyArea.addEventListener("change", () => {
-		agentView.editor = setBody(agentView.editor, bodyArea.value);
-	});
+	bodyArea.addEventListener("input", () => commitEditor(setBody(agentView.editor, bodyArea.value)));
 	bodySection.append(bodyArea);
 	const rawSection = peSection(t("agents.rawSection"), t("agents.raw.note"));
 	const rawArea = document.createElement("textarea");
@@ -5166,9 +5492,7 @@ function renderAgentEditor() {
 	rawArea.value = editor.unknownRaw;
 	rawArea.spellcheck = false;
 	rawArea.setAttribute("aria-label", t("agents.raw.label"));
-	rawArea.addEventListener("change", () => {
-		agentView.editor = setUnknownRaw(agentView.editor, rawArea.value);
-	});
+	rawArea.addEventListener("input", () => commitEditor(setUnknownRaw(agentView.editor, rawArea.value)));
 	rawSection.append(rawArea);
 	form.append(fields, bodySection, rawSection);
 	const existing = editor.kind === "agent" && editor.id;
@@ -5228,44 +5552,6 @@ function renderAgentEditor() {
 	}
 	agentEls.body.replaceChildren(form);
 	if (focused) document.getElementById(focused)?.focus();
-}
-
-async function saveAgentEditor() {
-	const editor = agentView.editor;
-	if (!editor) return;
-	const errors = validateEditor(editor);
-	const errorEl = document.getElementById("pe-form-error");
-	if (errors.length) {
-		if (errorEl) errorEl.textContent = errors.map((e) => e.message).join(" · ");
-		showAgentStatus(t("agents.notSaved"), "error");
-		return;
-	}
-	if (errorEl) errorEl.textContent = "";
-	const save = document.getElementById("pe-save");
-	if (save) save.disabled = true;
-	try {
-		const body = await agentApi(saveRequest(editor));
-		if (editor.kind === "defaults") {
-			agentView.editor = editorState(body, "defaults");
-			showAgentStatus(t("agents.defaultsSaved"), "ok");
-			renderAgentEditor();
-			return;
-		}
-		receiveAgentUpdate(body);
-		if (editor.kind === "new") {
-			closeAgents();
-			systemLine(t("agents.created.line", { name: body.name }));
-			return;
-		}
-		agentView.editor = editorState(body, "agent");
-		showAgentStatus(t("agents.saved"), "ok");
-		renderAgentEditor();
-	} catch (error) {
-		showAgentStatus(error.message, "error");
-	} finally {
-		const button = document.getElementById("pe-save");
-		if (button) button.disabled = false;
-	}
 }
 
 async function cloneAgent(id) {
@@ -5470,6 +5756,58 @@ agentEls.el.addEventListener("keydown", (ev) => {
 	}
 });
 void loadAgents();
+
+/**
+ * Save the open editor (todo 13, bug 285). An unchanged text is not sent. After a save, the merged sha the gateway
+ * answered decides the line: unchanged, or saved while an open session keeps the previous definition (the gateway
+ * accepts a save while the agent is answering; the stale state then shows in the conversation header), or saved for
+ * the next session. A refusal becomes a sentence and the editor keeps its state.
+ */
+async function saveAgentEditor() {
+	const editor = agentView.editor;
+	if (!editor) return;
+	const errors = validateEditor(editor);
+	const errorEl = document.getElementById("pe-form-error");
+	if (errors.length) {
+		if (errorEl) errorEl.textContent = errors.map((e) => e.message).join(" \u00b7 ");
+		showAgentStatus(t("agents.notSaved"), "error");
+		return;
+	}
+	if (errorEl) errorEl.textContent = "";
+	if (unchangedSource(editor)) {
+		showAgentStatus(t("agents.saved.unchanged"), "ok");
+		return;
+	}
+	const save = document.getElementById("pe-save");
+	if (save) save.disabled = true;
+	try {
+		const body = await agentApi(saveRequest(editor));
+		if (editor.kind === "defaults") {
+			agentView.editor = editorState(body, "defaults");
+			showAgentStatus(t("agents.defaultsSaved"), "ok");
+			renderAgentEditor();
+			return;
+		}
+		receiveAgentUpdate(body);
+		if (editor.kind === "new") {
+			// The gateway archived the draft with the create request; a pending autosave must not bring it back.
+			draftAutosave.stop();
+			agentView.drafts = agentView.drafts.filter((draft) => draft.id !== editor.draftId);
+			closeAgents();
+			systemLine(t("agents.created.line", { name: body.name }));
+			return;
+		}
+		const outcome = saveOutcome(editor, body);
+		agentView.editor = editorState(body, "agent");
+		showAgentStatus(t(!outcome.changed ? "agents.saved.unchanged" : outcome.stale ? "agents.saved" : "agents.saved.next"), "ok");
+		renderAgentEditor();
+	} catch (error) {
+		showAgentStatus(saveErrorLine(error, editor.registry), "error");
+	} finally {
+		const button = document.getElementById("pe-save");
+		if (button) button.disabled = false;
+	}
+}
 
 /** The open agent dialog redrawn from its state: the list, the archive (fetched again) or the editor (unsaved edits kept). */
 function rerenderAgentDialog() {

@@ -98,13 +98,284 @@ test("agent-ux todo 8: the editor hides the schema row with or without the serve
 	expect(agentStrings.en["agents.field.tools.forbidden.help"]).toBe("Why it is prohibited: shell and code execution bypass the knowledge folder path checks. This agent cannot run commands, install programs, or read or write files outside its knowledge folder.");
 	// app.js draws every toggle as the settings switch (role=switch, aria-checked) and the forbidden rows as switches that cannot be turned on, described by the visible reason.
 	const app = read("web/app.js");
-	expect(app).not.toContain('input.type = "checkbox";');
+	// The on/off rows and the prohibited rows never use a checkbox; the only checkboxes are the multi-select skills list (todo 10).
+	const toggleBranch = appFunction(app, "renderEditorRow").split("renderSkillsControl(")[0]!;
+	expect(toggleBranch).not.toContain('input.type = "checkbox";');
+	expect(appFunction(app, "renderForbiddenRow")).not.toContain("checkbox");
+	expect(app.split('input.type = "checkbox";').length - 1).toBe(1);
+	expect(appFunction(app, "renderSkillsControl")).toContain('input.type = "checkbox";');
 	expect(app).toContain('input.setAttribute("role", "switch");\n\t\trenderSwitch(input, row.value === true);');
 	expect(app).toContain("if (row.kind === \"forbidden\") {");
 	expect(app).toContain('toggle.setAttribute("aria-disabled", "true");\n\ttoggle.disabled = true;');
 	expect(app).toContain('toggle.setAttribute("aria-describedby", helpId);');
 	expect(app).toContain('help.className = "pe-help";');
 	expect(read("web/style.css")).toContain(".pe-note, .pe-help {");
+});
+
+test("agent-ux todo 9: the role instruction guide names scope, tasks, limits and the form of address in both languages, the new body is empty behind the template placeholder, and app.js draws the guide above the body", () => {
+	const items = (language: "ko" | "en") => { setLanguage(language); try { return agents.roleGuideItems(); } finally { setLanguage("ko"); } };
+	expect(items("ko").map((item) => item.label)).toEqual(["담당 범위", "할 일", "하지 않을 일", "호칭"]);
+	expect(items("en").map((item) => item.label)).toEqual(["Scope", "Tasks", "Not to do", "Form of address"]);
+	expect(items("ko").map((item) => item.text)).toEqual([
+		"이 에이전트가 맡는 일", "순서·형식·결과물 위치(outputs/)", "금지 사항",
+		"사용자를 부르는 방식을 바꾸려면 '사용자를 ○○라고 부르세요'처럼 적습니다. 적지 않으면 프로필 닉네임 규칙을 따릅니다.",
+	]);
+	for (const language of ["ko", "en"] as const) {
+		const rows = items(language);
+		expect(rows.map((row) => row.key)).toEqual(["scope", "tasks", "limits", "address"]);
+		expect(rows[1]!.text).toContain("outputs/");
+		expect(rows[3]!.text).toContain("○○");
+		for (const row of rows) expect(row.text.trim().length).toBeGreaterThan(0);
+		// The placeholder is an example with the same four headings, one per line.
+		const placeholder = mainStrings[language]["agents.roleInstructions.placeholder"] ?? "";
+		expect(placeholder.split("\n")).toHaveLength(4);
+		for (const [index, row] of rows.entries()) expect(placeholder.split("\n")[index]!.startsWith(`${row.label}:`)).toBe(true);
+		expect(typeof mainStrings[language]["agents.roleGuide.title"]).toBe("string");
+	}
+	// The old prefilled body text is gone from the dictionary and from the editor state.
+	expect("agents.new.body" in agentStrings.ko).toBe(false);
+	expect("NEW_AGENT_BODY" in agents).toBe(false);
+	const fresh = agents.editorState({ registry: REGISTRY }, "new");
+	expect(fresh.body).toBe("");
+	const named = agents.setField(agents.setField(fresh, "name", "면접관"), "description", "d");
+	expect(JSON.parse(agents.saveRequest(named).body!).source).toBe("---\nname: 면접관\ndescription: d\n---\n");
+	expect(agents.validateEditor(named)).toEqual([]);
+	// app.js: the guide is a native disclosure above the body, open while creating and closed in an existing agent's editor; the defaults editor has neither.
+	const app = read("web/app.js");
+	const guide = appFunction(app, "renderRoleGuide");
+	expect(guide).toContain('document.createElement("details")');
+	expect(guide).toContain('document.createElement("summary")');
+	expect(guide).toContain("for (const item of roleGuideItems())");
+	expect(guide).toContain('guide.id = "pe-role-guide";');
+	expect(guide).toContain("guide.open = open;");
+	expect(app).toContain('if (!isDefaults) bodySection.append(renderRoleGuide(editor.kind === "new"));');
+	expect(app).toContain('if (!isDefaults) bodyArea.placeholder = t("agents.roleInstructions.placeholder");');
+	expect(read("web/style.css")).toContain(".pe-guide {");
+});
+
+test("agent-ux todo 10: the allowed-skills row is a check list of the installed skills (GET /api/commands source skill, prefix removed, sorted); saved names that are not installed stay checked and marked; a failed list keeps the saved values read-only", () => {
+	const commands = [
+		{ name: "skill:ulw-research", description: "Deep research", source: "skill" },
+		{ name: "skill:browser", description: "", source: "skill" },
+		{ name: "plain", description: "plain skill", source: "skill" },
+		{ name: "skill:browser", description: "duplicate", source: "skill" },
+		{ name: "compact", description: "", source: "extension" },
+		{ name: "tpl", description: "", source: "prompt" },
+	];
+	const loaded = agents.skillOptions(commands, ["zzz-removed", "plain", "skill:browser"]);
+	expect(loaded.loaded).toBe(true);
+	expect(loaded.options.map((o) => [o.name, o.checked, o.installed])).toEqual([["zzz-removed", true, false], ["browser", true, true], ["plain", true, true], ["ulw-research", false, true]]);
+	expect(loaded.options.map((o) => o.description)).toEqual(["", "", "plain skill", "Deep research"]);
+	expect(agents.skillOptions([], [])).toEqual({ loaded: true, options: [] });
+	expect(agents.skillOptions(commands, null).options.map((o) => [o.name, o.checked])).toEqual([["browser", false], ["plain", false], ["ulw-research", false]]);
+	// The saved value is kept while the list cannot be loaded (503 from the gateway): every saved name, checked, installed unknown.
+	const failed = agents.skillOptions(null, ["plain", "zzz-removed", " ", "plain"]);
+	expect(failed).toEqual({ loaded: false, options: [{ name: "plain", checked: true, installed: null, description: "" }, { name: "zzz-removed", checked: true, installed: null, description: "" }] });
+	expect(agents.skillOptions(undefined, undefined)).toEqual({ loaded: false, options: [] });
+	// Checking emits the names as an array; the widget value is the de-duplicated, trimmed list in the order given.
+	const field = agents.editorFields(REGISTRY).find((f) => f.name === "skills")!;
+	expect(agents.widgetValue(field, ["plain", " zzz-removed ", "plain", ""])).toEqual({ value: ["plain", "zzz-removed"] });
+	expect(agents.widgetValue(field, [])).toEqual({ value: [] });
+	// Saving after a toggle keeps a not-installed name the user left checked.
+	const state = agents.setField(agents.editorState({ registry: REGISTRY }, "new"), "skills", agents.widgetValue(field, ["zzz-removed", "browser"]).value);
+	expect(frontmatter(agents.composeSource(state))).toContain("skills: [zzz-removed, browser]");
+	expect(mergeAgentDefinition(parseAgentDefinition(agents.composeSource(agents.setField(agents.setField(state, "name", "x"), "description", "d")))).fields.skills).toEqual(["zzz-removed", "browser"]);
+	// The help text and the list's own texts exist in both languages; no free-text input is left for skills.
+	for (const language of ["ko", "en"] as const) {
+		for (const key of ["agents.skills.loading", "agents.skills.loadFailed", "agents.skills.retry", "agents.skills.notInstalled", "agents.skills.search", "agents.skills.none", "agents.skills.keep"]) expect(typeof mainStrings[language][key]).toBe("string");
+	}
+	expect(agentStrings.ko["agents.field.skills.help"]).toBe("이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다.");
+	const app = read("web/app.js");
+	const row = appFunction(app, "renderEditorRow");
+	expect(row).toContain('} else if (row.widget === "skills") {');
+	expect(row).toContain("input = renderSkillsControl(row, apply, id);");
+	expect(row).not.toContain('row.widget === "textarea" || row.widget === "skills"');
+	const control = appFunction(app, "renderSkillsControl");
+	expect(control).toContain("skillOptions(agentView.skills.commands, row.value)");
+	expect(control).toContain('input.type = "checkbox";');
+	expect(control).toContain("options.length > 10");
+	expect(control).toContain('t("agents.skills.retry")');
+	expect(appFunction(app, "loadSkillCommands")).toContain('path: "/api/commands?conv=main"');
+	expect(read("web/style.css")).toContain(".pe-skill {");
+});
+
+test("agent-ux todo 11: the create screen autosaves a draft through a trailing debounce on an injected scheduler, the create request carries the draft id, and a draft reopens into the editor", () => {
+	// A fake scheduler: timers are queued and fired by the test, so call counts are exact without fake timers or sleeps.
+	const timers: { fn: () => void; ms: number; cleared: boolean }[] = [];
+	const saved: string[] = [];
+	const autosave = agents.createDraftAutosave<string>((state) => { saved.push(state); }, {
+		delayMs: 1500, setTimer: (fn, ms) => { timers.push({ fn, ms, cleared: false }); return timers.length - 1; }, clearTimer: (handle) => { timers[handle as number]!.cleared = true; },
+	});
+	const fire = (index: number) => { const timer = timers[index]!; if (!timer.cleared) timer.fn(); };
+	autosave.touch("s1");
+	autosave.touch("s2");
+	autosave.touch("s3");
+	expect(timers.map((timer) => [timer.ms, timer.cleared])).toEqual([[1500, true], [1500, true], [1500, false]]);
+	expect(saved).toEqual([]);
+	expect(autosave.pending).toBe(true);
+	fire(0); fire(1);
+	expect(saved).toEqual([]);
+	fire(2);
+	expect(saved).toEqual(["s3"]);
+	expect(autosave.pending).toBe(false);
+	// flush saves a pending state at once and clears its timer; with nothing pending it does nothing.
+	expect(autosave.flush()).toBe(false);
+	autosave.touch("s4");
+	expect(autosave.flush()).toBe(true);
+	expect(saved).toEqual(["s3", "s4"]);
+	expect(timers[3]!.cleared).toBe(true);
+	fire(3);
+	expect(saved).toEqual(["s3", "s4"]);
+	// stop drops a pending state without saving it.
+	autosave.touch("s5");
+	autosave.stop();
+	expect(autosave.pending).toBe(false);
+	fire(4);
+	expect(saved).toEqual(["s3", "s4"]);
+	expect(agents.DRAFT_DELAY_MS).toBe(1500);
+	// The draft id is made by the web: 12 lowercase letters or digits, from an injectable random source.
+	expect(agents.newDraftId(() => 0)).toBe("aaaaaaaaaaaa");
+	expect(agents.newDraftId(() => 0.999999)).toBe("999999999999");
+	expect(agents.newDraftId()).toMatch(/^[a-z0-9]{12}$/);
+	expect(agents.newDraftId()).not.toBe(agents.newDraftId());
+	// A new editor carries its draft id; the autosave request is PUT /api/agents/drafts/<id> with the composed source.
+	let state = agents.editorState({ registry: REGISTRY, draftId: "abcdefghijkl" }, "new");
+	expect(state.draftId).toBe("abcdefghijkl");
+	state = agents.setField(agents.setField(state, "name", "면접관"), "description", "모의 면접");
+	const put = agents.draftRequest(state, [{ name: "a.pdf", size: 10 }]);
+	expect([put.method, put.path]).toEqual(["PUT", "/api/agents/drafts/abcdefghijkl"]);
+	expect(JSON.parse(put.body!)).toEqual({ source: agents.composeSource(state), kind: "new", files: [{ name: "a.pdf", size: 10 }] });
+	// The create request carries the draft id so the gateway archives the draft; other saves never do.
+	expect(JSON.parse(agents.saveRequest(state).body!)).toEqual({ source: agents.composeSource(state), draftId: "abcdefghijkl" });
+	expect("draftId" in JSON.parse(agents.saveRequest(agents.editorState({ registry: REGISTRY }, "new")).body!)).toBe(false);
+	expect(agents.editorState({ registry: REGISTRY }, "new").draftId).toBe(null);
+	const existing = agents.editorState({ id: "abcdef01", name: "x", source: "---\nname: x\ndescription: d\n---\n", registry: REGISTRY, fields: {}, origins: {}, draftId: "abcdefghijkl" } as never, "agent");
+	expect(existing.draftId).toBe(null);
+	expect("draftId" in JSON.parse(agents.saveRequest(existing).body!)).toBe(false);
+	// A saved draft reopens: the half-typed source becomes the editor's own values, body and raw text, under the same id.
+	const reopened = agents.editorState({ registry: REGISTRY, source: "---\nname: 면접관\ncustom: kept\n---\n담당 범위: 모의 면접\n", draftId: "abcdefghijkl" }, "new");
+	expect([reopened.own.name, reopened.body, reopened.unknownRaw, reopened.draftId]).toEqual(["면접관", "담당 범위: 모의 면접\n", "custom: kept\n", "abcdefghijkl"]);
+	expect(agents.composeSource(reopened)).toBe("---\nname: 면접관\ncustom: kept\n---\n담당 범위: 모의 메접\n".replace("모의 메접", "모의 면접"));
+	// The list rows: newest first as the gateway sends them, an unnamed draft has a null name, and the requests to reopen or discard.
+	expect(agents.draftRows([{ id: "abcdefghijkl", name: null, updatedAt: "2026-11-05T03:12:00.000Z" }, { id: "mnopqrstuvwx", name: "면접관", updatedAt: "2026-11-05T02:00:00.000Z" }, { id: 7 }])).toEqual([
+		{ id: "abcdefghijkl", name: null, updatedAt: "2026-11-05T03:12:00.000Z" }, { id: "mnopqrstuvwx", name: "면접관", updatedAt: "2026-11-05T02:00:00.000Z" },
+	]);
+	expect(agents.draftRows(null)).toEqual([]);
+	expect(agents.draftLoadRequest("abcdefghijkl")).toEqual({ method: "GET", path: "/api/agents/drafts/abcdefghijkl" });
+	expect(agents.discardDraftRequest("abcdefghijkl")).toEqual({ method: "DELETE", path: "/api/agents/drafts/abcdefghijkl" });
+	for (const language of ["ko", "en"] as const) {
+		for (const key of ["agents.draft.saved", "agents.draft.saving", "agents.draft.failed", "agents.draft.open", "agents.draft.unnamed", "agents.draft.savedAt", "agents.draft.load", "agents.draft.discard", "agents.draft.discard.confirm", "agents.draft.discarded", "agents.draft.loaded", "agents.draft.files", "agents.draft.note"]) expect(typeof mainStrings[language][key]).toBe("string");
+	}
+	expect(mainStrings.ko["agents.draft.saved"]).toBe("임시 저장됨 · {time}");
+	expect(mainStrings.ko["agents.draft.files"]).toBe("이전에 고른 파일: {names} — 다시 골라 주세요.");
+	// app.js: every editor change goes through commitEditor, which touches the autosave only for a new agent; the list offers the drafts.
+	const app = read("web/app.js");
+	const commit = appFunction(app, "commitEditor");
+	expect(commit).toContain('if (next.kind === "new" && next.draftId) draftAutosave.touch(next);');
+	expect(appFunction(app, "renderEditorRow")).toContain("commitEditor(setField(agentView.editor, row.name, result.value));");
+	expect(appFunction(app, "peClearButton")).toContain("commitEditor(clearField(agentView.editor, name));");
+	expect(appFunction(app, "renderAgentEditor")).toContain('bodyArea.addEventListener("input", () => commitEditor(setBody(agentView.editor, bodyArea.value)));');
+	expect(appFunction(app, "renderAgentEditor")).toContain('rawArea.addEventListener("input", () => commitEditor(setUnknownRaw(agentView.editor, rawArea.value)));');
+	expect(app).toContain("const draftAutosave = createDraftAutosave((state) => void saveDraft(state));");
+	expect(appFunction(app, "saveDraft")).toContain("agentApi(draftRequest(state, state.draftFiles ?? []))");
+	expect(appFunction(app, "renderAgentList")).toContain('t("agents.draft.open", { count: drafts.length })');
+	expect(appFunction(app, "showAgentView")).toContain('editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId() }, "new")');
+	expect(appFunction(app, "saveAgentEditor")).toContain("draftAutosave.stop();");
+	expect(appFunction(app, "closeAgents")).toContain("draftAutosave.flush();");
+	expect(read("web/style.css")).toContain(".pe-draft-status {");
+});
+
+test("agent-ux todo 12: the can/cannot box follows the merged values (web on/off x notify on/off), counts the allowed skills, and app.js draws it under the note and refreshes it on every change", () => {
+	const keys = (merged: Record<string, unknown>) => { const result = agents.capabilities(merged); return { can: result.can.map((item) => item.key), cannot: result.cannot.map((item) => item.key) }; };
+	expect(keys({ tools: { web: true }, notify: true, skills: ["a", "b"] })).toEqual({ can: ["read", "write", "history", "ask", "web", "skills", "notify"], cannot: ["shell", "source", "outside", "works", "others"] });
+	expect(keys({ tools: { web: true }, notify: false, skills: ["a"] })).toEqual({ can: ["read", "write", "history", "ask", "web", "skills"], cannot: ["shell", "source", "outside", "works", "others"] });
+	expect(keys({ tools: { web: false }, notify: true, skills: ["a"] })).toEqual({ can: ["read", "write", "history", "ask", "skills", "notify"], cannot: ["shell", "source", "outside", "works", "others", "web"] });
+	expect(keys({ tools: { web: false }, notify: false, skills: [] })).toEqual({ can: ["read", "write", "history", "ask"], cannot: ["shell", "source", "outside", "works", "others", "web", "skills"] });
+	expect(keys({})).toEqual(keys({ tools: { web: false }, notify: false, skills: [] }));
+	// Texts: the skill count and names, the no-skills line, and a tooltip on every item, in both languages.
+	const two = agents.capabilities({ tools: { web: true }, notify: true, skills: ["ulw-research", "browser"] });
+	expect(two.can.find((item) => item.key === "skills")?.text).toBe("허용 스킬 2개: ulw-research, browser");
+	expect(agents.capabilities({ skills: [] }).cannot.find((item) => item.key === "skills")?.text).toBe("스킬 사용 (허용 스킬 없음)");
+	expect(two.can.find((item) => item.key === "write")?.text).toBe("outputs/·notes/·MEMORY.md 쓰기");
+	expect(two.cannot.find((item) => item.key === "shell")?.text).toBe("셸·코드 실행");
+	for (const item of [...two.can, ...two.cannot]) { expect(item.text.trim().length).toBeGreaterThan(0); expect(item.tip.trim().length).toBeGreaterThan(0); }
+	setLanguage("en");
+	try {
+		const en = agents.capabilities({ tools: { web: false }, notify: false, skills: [] });
+		expect(en.can.map((item) => item.text)).toEqual(["Read files in its knowledge folder", "Write to outputs/, notes/ and MEMORY.md", "Search its own conversation history", "Ask you a confirmation question"]);
+		expect(en.cannot.map((item) => item.text)).toEqual(["Shell or code execution", "Change files in source/", "Files outside its knowledge folder", "Manage gateway work", "See other agents' or main's conversations", "Web research (web_search, webfetch)", "Skills (no allowed skills)"]);
+	} finally { setLanguage("ko"); }
+	// The merged values come from the editor state: own values over inherited ones, in the registry's nested shape.
+	const detail = { id: "abcdef01", name: "면접관", source: "---\nname: 면접관\ndescription: d\ntools:\n  web: false\n---\n", registry: REGISTRY, fields: { name: "면접관", description: "d", skills: ["a"], tools: { web: true }, notify: true, rules: { gateway: true, install: false }, memory: { maxBytes: 8192 } }, origins: { "tools.web": "agent", skills: "defaults", notify: "defaults" } };
+	const state = agents.editorState(detail, "agent");
+	expect(agents.mergedFields(state)).toMatchObject({ name: "면접관", tools: { web: false }, notify: true, skills: ["a"] });
+	expect(keys(agents.mergedFields(state)).cannot).toContain("web");
+	expect(keys(agents.mergedFields(agents.setField(state, "tools.web", true))).can).toContain("web");
+	expect(keys(agents.mergedFields(agents.setField(state, "skills", []))).cannot).toContain("skills");
+	expect(agents.mergedFields(agents.editorState({ registry: REGISTRY }, "new"))).toMatchObject({ tools: { web: false }, notify: false, skills: [] });
+	for (const language of ["ko", "en"] as const) for (const key of ["agents.cap.title", "agents.cap.can", "agents.cap.cannot"]) expect(typeof mainStrings[language][key]).toBe("string");
+	const app = read("web/app.js");
+	const box = appFunction(app, "renderCapabilities");
+	expect(box).toContain("capabilities(mergedFields(state))");
+	expect(box).toContain('box.id = "pe-capabilities";');
+	expect(box).toContain('li.setAttribute("data-tip-keep", "");\n\t\t\tli.setAttribute("data-tip", item.tip);');
+	expect(appFunction(app, "commitEditor")).toContain("refreshCapabilities(next);");
+	expect(appFunction(app, "renderAgentEditor")).toContain("if (!isDefaults) fields.append(renderCapabilities(editor));");
+	expect(read("web/style.css")).toContain(".pe-capabilities {");
+});
+
+test("agent-ux todo 13 (bug 285): an unchanged source is not sent, an unchanged merged sha says so, a changed sha says the open session keeps the old definition, and save errors become sentences while the editor keeps its state", () => {
+	const detail = { id: "abcdef01", name: "면접관", source: "---\nname: 면접관\ndescription: d\n---\nbody\n", registry: REGISTRY, fields: { name: "면접관", description: "d" }, origins: {}, definitionSha: "sha-1", sha: "sha-1", stale: false };
+	const state = agents.editorState(detail, "agent");
+	expect([state.definitionSha, state.serverSource]).toEqual(["sha-1", detail.source]);
+	// The untouched editor composes the server's text byte for byte: no request, the unchanged line.
+	expect(agents.unchangedSource(state)).toBe(true);
+	expect(agents.unchangedSource(agents.setField(state, "description", "e"))).toBe(false);
+	expect(agents.unchangedSource(agents.setBody(state, "body\n"))).toBe(true);
+	expect(agents.unchangedSource(agents.setBody(state, "other\n"))).toBe(false);
+	expect(agents.unchangedSource(agents.editorState({ registry: REGISTRY }, "new"))).toBe(false);
+	expect(agents.unchangedSource(agents.editorState({ source: "---\n---\n", registry: REGISTRY }, "defaults"))).toBe(true);
+	// The outcome of a save compares the sha before with the sha the gateway answered.
+	expect(agents.saveOutcome(state, { definitionSha: "sha-1", stale: false })).toEqual({ changed: false, stale: false });
+	expect(agents.saveOutcome(state, { definitionSha: "sha-2", stale: true })).toEqual({ changed: true, stale: true });
+	expect(agents.saveOutcome(state, { definitionSha: "sha-2", stale: false })).toEqual({ changed: true, stale: false });
+	expect(agents.saveOutcome(state, {})).toEqual({ changed: true, stale: false });
+	// Save errors: a code becomes a sentence; the invalid field is named by its label; a network failure says the text is kept.
+	const fields = agents.editorFields(REGISTRY);
+	expect(agents.saveErrorLine({ code: "agent_busy", status: 409 }, fields)).toBe("에이전트를 지우는 중이라 저장하지 못했습니다. 잠시 뒤 다시 저장하세요.");
+	expect(agents.saveErrorLine({ code: "invalid_agent_definition", field: "tools.bash", status: 400 }, fields)).toBe("셸 (금지) 값이 올바르지 않습니다.");
+	expect(agents.saveErrorLine({ code: "invalid_agent_definition", field: "memory.maxBytes", status: 400 }, fields)).toBe("MEMORY.md 상한 (바이트) 값이 올바르지 않습니다.");
+	expect(agents.saveErrorLine({ code: "invalid_agent_definition", field: "zzz", status: 400 }, fields)).toBe("zzz 값이 올바르지 않습니다.");
+	expect(agents.saveErrorLine({ code: "invalid_agent_definition", status: 400 }, fields)).toBe("정의가 올바르지 않습니다");
+	expect(agents.saveErrorLine({ code: "exists", status: 409 }, fields)).toBe("같은 ID의 에이전트가 이미 있습니다.");
+	expect(agents.saveErrorLine({ code: "file_exists", status: 409 }, fields)).toBe("같은 이름의 파일이 이미 있습니다.");
+	expect(agents.saveErrorLine({ code: "too_large", status: 413 }, fields)).toBe("정의가 너무 커서 저장하지 못했습니다.");
+	expect(agents.saveErrorLine({ code: "invalid_filename", status: 400 }, fields)).toBe("이 파일 이름은 쓸 수 없습니다.");
+	expect(agents.saveErrorLine({ code: "file_not_deletable", status: 400 }, fields)).toBe("이 파일은 삭제할 수 없습니다.");
+	expect(agents.saveErrorLine({ network: true, message: "fetch failed" }, fields)).toBe("게이트웨이에 연결하지 못했습니다. 쓴 내용은 그대로 있습니다.");
+	expect(agents.saveErrorLine({ code: "zzz", status: 400, message: "요청이 거절됐습니다 (zzz)" }, fields)).toBe("요청이 거절됐습니다 (zzz)");
+	expect(agents.saveErrorLine(new Error("boom"), fields)).toBe("boom");
+	// The delete path's agent_busy line is untouched (web/agents.js errorLine).
+	expect(agents.errorLine({ error: "agent_busy" }, 409)).toBe("진행 중인 턴이나 열린 질문이 있어 지금은 할 수 없습니다. 끝난 뒤 다시 시도하세요");
+	for (const language of ["ko", "en"] as const) {
+		for (const key of ["agents.error.save.agent_busy", "agents.error.save.invalid_field", "agents.error.save.exists", "agents.error.save.file_exists", "agents.error.save.too_large", "agents.error.save.invalid_filename", "agents.error.save.file_not_deletable", "agents.error.save.network"]) expect(typeof agentStrings[language][key]).toBe("string");
+		for (const key of ["agents.saved", "agents.saved.unchanged", "agents.saved.next"]) expect(typeof mainStrings[language][key]).toBe("string");
+	}
+	expect(mainStrings.ko["agents.saved.unchanged"]).toBe("바뀐 정의가 없습니다.");
+	expect(mainStrings.ko["agents.saved"]).toBe("저장했습니다. 열린 세션은 이전 정의를 씁니다.");
+	// app.js: agentApi carries the code, field, status and network flag; saveAgentEditor skips an unchanged source, maps the outcome, and never touches the editor state on failure.
+	const app = read("web/app.js");
+	const apiFn = appFunction(app, "agentApi");
+	expect(apiFn).toContain("Object.assign(new Error(errorLine(body, res.status)), { code: typeof body?.error === \"string\" ? body.error : null, field: typeof body?.field === \"string\" ? body.field : null, status: res.status, network: false })");
+	expect(apiFn).toContain("network: true");
+	const saveFn = appFunction(app, "saveAgentEditor");
+	expect(saveFn).toContain('if (unchangedSource(editor)) {\n\t\tshowAgentStatus(t("agents.saved.unchanged"), "ok");\n\t\treturn;\n\t}');
+	expect(saveFn).toContain("const outcome = saveOutcome(editor, body);");
+	expect(saveFn).toContain('showAgentStatus(t(!outcome.changed ? "agents.saved.unchanged" : outcome.stale ? "agents.saved" : "agents.saved.next"), "ok");');
+	const failure = saveFn.split("} catch (error) {")[1] ?? "";
+	expect(failure).toContain('showAgentStatus(saveErrorLine(error, editor.registry), "error");');
+	expect(failure).not.toContain("agentView.editor");
+	expect(failure).not.toContain("commitEditor(");
 });
 
 test("the YAML subset reader returns what the gateway's YAML writes for registry-shaped definitions", () => {
@@ -157,7 +428,8 @@ test("a known entry the reader cannot parse is kept verbatim until the user chan
 
 test("a new agent composes a definition the gateway accepts and merges with its registry defaults", () => {
 	let state = agents.editorState({ registry: REGISTRY }, "new");
-	expect(state.body).toBe(agents.NEW_AGENT_BODY);
+	// agent-ux todo 9: a new agent's body starts empty; the four-heading template is the textarea's placeholder, never a value.
+	expect(state.body).toBe("");
 	expect(agents.validateEditor(state).map((e) => e.name)).toEqual(["name", "description"]);
 	state = agents.setField(state, "name", "면접관");
 	state = agents.setField(state, "description", "공고 회사의 면접관 역할로 모의 면접");
@@ -260,7 +532,7 @@ test("app.js draws the screens from web/agents.js: sidebar group, header badge r
 	expect(app).toContain("else if (result.restoredConv) selectConversation(result.restoredConv);");
 	expect(app).toContain('agentApi({ method: "POST", path: sourceUploadPath(id), body: form })');
 	expect(app).toContain("void loadAgents();\n\t\t\tselectConversation(");
-	expect(app).toContain('agentView.editor = editorState({ registry: defaults.registry }, "new");');
+	expect(app).toContain('editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId() }, "new")');
 	expect(app).toContain("const result = widgetValue(row, raw);");
 	const css = read("web/style.css");
 	for (const selector of [".agent-group {", ".agent-list li .agent-run {", ".agent-head {", ".agent-stale {", ".agents-card {", ".pe-row {", ".pe-origin {", ".pe-delete {", ".pe-files {"]) expect(css).toContain(selector);
