@@ -199,6 +199,92 @@ test("agent-ux todo 10: the allowed-skills row is a check list of the installed 
 	expect(read("web/style.css")).toContain(".pe-skill {");
 });
 
+test("agent-ux todo 11: the create screen autosaves a draft through a trailing debounce on an injected scheduler, the create request carries the draft id, and a draft reopens into the editor", () => {
+	// A fake scheduler: timers are queued and fired by the test, so call counts are exact without fake timers or sleeps.
+	const timers: { fn: () => void; ms: number; cleared: boolean }[] = [];
+	const saved: string[] = [];
+	const autosave = agents.createDraftAutosave<string>((state) => { saved.push(state); }, {
+		delayMs: 1500, setTimer: (fn, ms) => { timers.push({ fn, ms, cleared: false }); return timers.length - 1; }, clearTimer: (handle) => { timers[handle as number]!.cleared = true; },
+	});
+	const fire = (index: number) => { const timer = timers[index]!; if (!timer.cleared) timer.fn(); };
+	autosave.touch("s1");
+	autosave.touch("s2");
+	autosave.touch("s3");
+	expect(timers.map((timer) => [timer.ms, timer.cleared])).toEqual([[1500, true], [1500, true], [1500, false]]);
+	expect(saved).toEqual([]);
+	expect(autosave.pending).toBe(true);
+	fire(0); fire(1);
+	expect(saved).toEqual([]);
+	fire(2);
+	expect(saved).toEqual(["s3"]);
+	expect(autosave.pending).toBe(false);
+	// flush saves a pending state at once and clears its timer; with nothing pending it does nothing.
+	expect(autosave.flush()).toBe(false);
+	autosave.touch("s4");
+	expect(autosave.flush()).toBe(true);
+	expect(saved).toEqual(["s3", "s4"]);
+	expect(timers[3]!.cleared).toBe(true);
+	fire(3);
+	expect(saved).toEqual(["s3", "s4"]);
+	// stop drops a pending state without saving it.
+	autosave.touch("s5");
+	autosave.stop();
+	expect(autosave.pending).toBe(false);
+	fire(4);
+	expect(saved).toEqual(["s3", "s4"]);
+	expect(agents.DRAFT_DELAY_MS).toBe(1500);
+	// The draft id is made by the web: 12 lowercase letters or digits, from an injectable random source.
+	expect(agents.newDraftId(() => 0)).toBe("aaaaaaaaaaaa");
+	expect(agents.newDraftId(() => 0.999999)).toBe("999999999999");
+	expect(agents.newDraftId()).toMatch(/^[a-z0-9]{12}$/);
+	expect(agents.newDraftId()).not.toBe(agents.newDraftId());
+	// A new editor carries its draft id; the autosave request is PUT /api/agents/drafts/<id> with the composed source.
+	let state = agents.editorState({ registry: REGISTRY, draftId: "abcdefghijkl" }, "new");
+	expect(state.draftId).toBe("abcdefghijkl");
+	state = agents.setField(agents.setField(state, "name", "면접관"), "description", "모의 면접");
+	const put = agents.draftRequest(state, [{ name: "a.pdf", size: 10 }]);
+	expect([put.method, put.path]).toEqual(["PUT", "/api/agents/drafts/abcdefghijkl"]);
+	expect(JSON.parse(put.body!)).toEqual({ source: agents.composeSource(state), kind: "new", files: [{ name: "a.pdf", size: 10 }] });
+	// The create request carries the draft id so the gateway archives the draft; other saves never do.
+	expect(JSON.parse(agents.saveRequest(state).body!)).toEqual({ source: agents.composeSource(state), draftId: "abcdefghijkl" });
+	expect("draftId" in JSON.parse(agents.saveRequest(agents.editorState({ registry: REGISTRY }, "new")).body!)).toBe(false);
+	expect(agents.editorState({ registry: REGISTRY }, "new").draftId).toBe(null);
+	const existing = agents.editorState({ id: "abcdef01", name: "x", source: "---\nname: x\ndescription: d\n---\n", registry: REGISTRY, fields: {}, origins: {}, draftId: "abcdefghijkl" } as never, "agent");
+	expect(existing.draftId).toBe(null);
+	expect("draftId" in JSON.parse(agents.saveRequest(existing).body!)).toBe(false);
+	// A saved draft reopens: the half-typed source becomes the editor's own values, body and raw text, under the same id.
+	const reopened = agents.editorState({ registry: REGISTRY, source: "---\nname: 면접관\ncustom: kept\n---\n담당 범위: 모의 면접\n", draftId: "abcdefghijkl" }, "new");
+	expect([reopened.own.name, reopened.body, reopened.unknownRaw, reopened.draftId]).toEqual(["면접관", "담당 범위: 모의 면접\n", "custom: kept\n", "abcdefghijkl"]);
+	expect(agents.composeSource(reopened)).toBe("---\nname: 면접관\ncustom: kept\n---\n담당 범위: 모의 메접\n".replace("모의 메접", "모의 면접"));
+	// The list rows: newest first as the gateway sends them, an unnamed draft has a null name, and the requests to reopen or discard.
+	expect(agents.draftRows([{ id: "abcdefghijkl", name: null, updatedAt: "2026-11-05T03:12:00.000Z" }, { id: "mnopqrstuvwx", name: "면접관", updatedAt: "2026-11-05T02:00:00.000Z" }, { id: 7 }])).toEqual([
+		{ id: "abcdefghijkl", name: null, updatedAt: "2026-11-05T03:12:00.000Z" }, { id: "mnopqrstuvwx", name: "면접관", updatedAt: "2026-11-05T02:00:00.000Z" },
+	]);
+	expect(agents.draftRows(null)).toEqual([]);
+	expect(agents.draftLoadRequest("abcdefghijkl")).toEqual({ method: "GET", path: "/api/agents/drafts/abcdefghijkl" });
+	expect(agents.discardDraftRequest("abcdefghijkl")).toEqual({ method: "DELETE", path: "/api/agents/drafts/abcdefghijkl" });
+	for (const language of ["ko", "en"] as const) {
+		for (const key of ["agents.draft.saved", "agents.draft.saving", "agents.draft.failed", "agents.draft.open", "agents.draft.unnamed", "agents.draft.savedAt", "agents.draft.load", "agents.draft.discard", "agents.draft.discard.confirm", "agents.draft.discarded", "agents.draft.loaded", "agents.draft.files", "agents.draft.note"]) expect(typeof mainStrings[language][key]).toBe("string");
+	}
+	expect(mainStrings.ko["agents.draft.saved"]).toBe("임시 저장됨 · {time}");
+	expect(mainStrings.ko["agents.draft.files"]).toBe("이전에 고른 파일: {names} — 다시 골라 주세요.");
+	// app.js: every editor change goes through commitEditor, which touches the autosave only for a new agent; the list offers the drafts.
+	const app = read("web/app.js");
+	const commit = appFunction(app, "commitEditor");
+	expect(commit).toContain('if (next.kind === "new" && next.draftId) draftAutosave.touch(next);');
+	expect(appFunction(app, "renderEditorRow")).toContain("commitEditor(setField(agentView.editor, row.name, result.value));");
+	expect(appFunction(app, "peClearButton")).toContain("commitEditor(clearField(agentView.editor, name));");
+	expect(appFunction(app, "renderAgentEditor")).toContain('bodyArea.addEventListener("input", () => commitEditor(setBody(agentView.editor, bodyArea.value)));');
+	expect(appFunction(app, "renderAgentEditor")).toContain('rawArea.addEventListener("input", () => commitEditor(setUnknownRaw(agentView.editor, rawArea.value)));');
+	expect(app).toContain("const draftAutosave = createDraftAutosave((state) => void saveDraft(state));");
+	expect(appFunction(app, "saveDraft")).toContain("agentApi(draftRequest(state, state.draftFiles ?? []))");
+	expect(appFunction(app, "renderAgentList")).toContain('t("agents.draft.open", { count: drafts.length })');
+	expect(appFunction(app, "showAgentView")).toContain('editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId() }, "new")');
+	expect(appFunction(app, "saveAgentEditor")).toContain("draftAutosave.stop();");
+	expect(appFunction(app, "closeAgents")).toContain("draftAutosave.flush();");
+	expect(read("web/style.css")).toContain(".pe-draft-status {");
+});
+
 test("the YAML subset reader returns what the gateway's YAML writes for registry-shaped definitions", () => {
 	const shapes = [
 		{ schema: 1, name: "면접관", description: "공고 회사의 면접관 역할", icon: "🎯", model: { provider: "anthropic", modelId: "claude-sonnet-x" }, thinking: "medium", skills: ["ulw-research", "a b"], tools: { web: true }, notify: false, rules: { gateway: true, install: false }, memory: { maxBytes: 8192 }, extra: { nested: [1, 2, { x: "y: z" }] }, weird: "true", num: "123", empty: "", quoted: 'he said "hi" #not comment', list: [], obj: {} },
@@ -353,7 +439,7 @@ test("app.js draws the screens from web/agents.js: sidebar group, header badge r
 	expect(app).toContain("else if (result.restoredConv) selectConversation(result.restoredConv);");
 	expect(app).toContain('agentApi({ method: "POST", path: sourceUploadPath(id), body: form })');
 	expect(app).toContain("void loadAgents();\n\t\t\tselectConversation(");
-	expect(app).toContain('agentView.editor = editorState({ registry: defaults.registry }, "new");');
+	expect(app).toContain('editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId() }, "new")');
 	expect(app).toContain("const result = widgetValue(row, raw);");
 	const css = read("web/style.css");
 	for (const selector of [".agent-group {", ".agent-list li .agent-run {", ".agent-head {", ".agent-stale {", ".agents-card {", ".pe-row {", ".pe-origin {", ".pe-delete {", ".pe-files {"]) expect(css).toContain(selector);

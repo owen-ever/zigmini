@@ -64,6 +64,13 @@ export interface AgentDefaults {
 	readonly registry: readonly AgentFieldMeta[];
 }
 
+/** What the create screen opens from: the defaults registry, and for a reopened draft its text and id (agent-ux todo 11). */
+export interface NewAgentInput {
+	readonly registry: readonly AgentFieldMeta[];
+	readonly source?: string;
+	readonly draftId?: string;
+}
+
 export interface ConversationRow {
 	readonly id: string;
 	readonly title: string;
@@ -86,6 +93,10 @@ export interface EditorState {
 	readonly name: string | null;
 	readonly convId: string | null;
 	readonly stale: boolean;
+	/** A new agent's draft id (todo 11); null for an existing agent and the defaults. */
+	readonly draftId: string | null;
+	/** The files a reopened draft had picked (names and sizes only); app.js shows them as "pick again". */
+	readonly draftFiles?: readonly { readonly name: string; readonly size: number }[];
 	readonly own: Record<string, unknown>;
 	readonly rawByKey: Readonly<Record<string, string>>;
 	readonly touched: ReadonlySet<string>;
@@ -126,7 +137,7 @@ export type EditorRow =
 /** What widgetValue() reads from a registry row or an editor field row. */
 export type WidgetSpec = Pick<AgentFieldRow, "widget" | "required" | "label"> & Partial<Pick<AgentFieldRow, "options" | "min" | "max">>;
 export interface EditorError { readonly name: string; readonly message: string }
-export interface ApiRequest { readonly method: "GET" | "POST" | "PUT"; readonly path: string; readonly headers?: Readonly<Record<string, string>>; readonly body?: string }
+export interface ApiRequest { readonly method: "GET" | "POST" | "PUT" | "DELETE"; readonly path: string; readonly headers?: Readonly<Record<string, string>>; readonly body?: string }
 
 export interface SidebarItem {
 	readonly convId: string;
@@ -157,6 +168,8 @@ export interface AgentUpdateResult<P, C> { readonly agents: readonly P[]; readon
 export const AGENTS_PATH: string;
 export const DEFAULTS_PATH: string;
 export const TRASH_PATH: string;
+export const DRAFTS_PATH: string;
+export const DRAFT_DELAY_MS: number;
 export const AGENT_MAX_BYTES: number;
 export const DESCRIPTION_MAX: number;
 export const MEMORY_MAX_BYTES: number;
@@ -180,7 +193,7 @@ export function parseYaml(text: string): unknown;
 export function emitScalar(value: unknown): string;
 export function emitEntry(key: string, value: unknown): string;
 export function splitSource(source: string): SourceSplit;
-export function editorState(detail: Partial<AgentDetail> | Partial<AgentDefaults> | null | undefined, kind?: EditorKind): EditorState;
+export function editorState(detail: Partial<AgentDetail> | Partial<AgentDefaults> | Partial<NewAgentInput> | null | undefined, kind?: EditorKind): EditorState;
 export function packageDefaults(registry: readonly AgentFieldMeta[]): Record<string, unknown>;
 export function editorRows(state: EditorState): EditorRow[];
 export function widgetValue(field: WidgetSpec, input: unknown): { value?: unknown; error?: string };
@@ -199,6 +212,20 @@ export function setUnknownRaw(state: EditorState, unknownRaw: string): EditorSta
 export function composeSource(state: EditorState): string;
 export function validateEditor(state: EditorState): EditorError[];
 export function saveRequest(state: EditorState): ApiRequest;
+/** The create screen's draft autosave (agent-ux todo 11): a trailing debounce on an injectable scheduler. */
+export interface DraftAutosave<S = EditorState> {
+	touch(state: S): void;
+	flush(): boolean;
+	stop(): void;
+	readonly pending: boolean;
+}
+export function createDraftAutosave<S = EditorState>(save: (state: S) => void, options?: { readonly delayMs?: number; readonly setTimer?: (fn: () => void, ms: number) => unknown; readonly clearTimer?: (handle: unknown) => void }): DraftAutosave<S>;
+export function newDraftId(random?: () => number): string;
+export function draftRequest(state: EditorState, files?: readonly { readonly name: string; readonly size: number }[]): ApiRequest;
+export interface DraftRow { readonly id: string; readonly name: string | null; readonly updatedAt: string }
+export function draftRows(list: unknown): DraftRow[];
+export function draftLoadRequest(id: string): ApiRequest;
+export function discardDraftRequest(id: string): ApiRequest;
 export function deleteEnabled(typed: string, name: string | null | undefined): boolean;
 export function deleteRequest(id: string, name: string): ApiRequest;
 export function cloneRequest(id: string): ApiRequest;

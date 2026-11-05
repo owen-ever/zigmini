@@ -1,0 +1,59 @@
+# agent-ux-ae654616 todo 11 - screen QA (feat(web): autosave agent drafts and reopen them)
+
+Surface: isolated gateway from test/fixtures/inbox-server.ts (temp home under $TMPDIR, free ports, fake model), web UI opened at http://127.0.0.1:<free port> in the Aside browser through `aside repl` (browser order 1), one tab per step, closed after each step.
+Driver: scratch script /tmp/zgw-agent-ux-w2-qa/qa.ts (not committed; same step/CHECK/SHOT pattern as test/fixtures/agent-web-qa.ts), run as `env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 840 bun /tmp/zgw-agent-ux-w2-qa/qa.ts 11 .omo/evidence/agent-ux-ae654616` from the worktree.
+Theme: dark - the web app has one theme (web/style.css :root only, no prefers-color-scheme). Viewports: desktop 1440x900 and mobile 390x844. Languages: Korean steps plus one English step (PUT /api/settings/language on the isolated gateway).
+Flow: tab 1 (desktop) types and closes; tab 2 (mobile width) reopens the draft, edits it (saved under the same id), creates the agent (POST carried draftId, the gateway archived the draft) and discards the other draft through the in-row confirmation. 413 scenario: the gateway's PUT /api/agents/drafts/<id> answers 413 for a 64 KB+ source; here fetch is patched in my own tab to answer 413 for that PUT only; the patch is removed afterwards.
+~/.zigmini: no new file outside heavy-slots/, data/ and logs/ before vs after the run (find -newer marker: 0).
+Result: PASS - 3 steps, 32 checks, 9 captures (2026-11-05T05:10:16.644Z).
+
+## Captures (PNG files stay on disk, git-ignored)
+- task-11-desktop-1440-new-editor-draft-saved.png: desktop 1440x900, Korean: create screen after typing name, description and body; the status line reads 임시 저장됨 · 오후 h:mm and GET /api/agents/drafts lists the draft
+- task-11-desktop-1440-new-editor-draft-413.png: desktop 1440x900, Korean: PUT of the draft answered 413 (fetch patched in my own tab): warn-colored line 임시 저장하지 못했습니다: … 쓴 내용은 그대로 있습니다; the typed body is still there
+- task-11-desktop-1440-list-drafts.png: desktop 1440x900, Korean: list screen with 만들던 내용 불러오기 (2) beside + 에이전트 and the opened panel: name (or 이름 없음), 저장 <time>, 불러오기, 버리기
+- task-11-desktop-1440-reopened-draft-files.png: desktop 1440x900, Korean: a draft that had picked files (put through the API) reopened: 이전에 고른 파일: a.pdf, b.docx — 다시 골라 주세요 and the reopened status line
+- task-11-mobile-390-list-drafts.png: mobile 390x844, Korean: a new tab at phone width; the drafts panel lists the drafts saved from the desktop tab, no horizontal overflow
+- task-11-mobile-390-reopened-draft.png: mobile 390x844, Korean: 불러오기 restored the name, description and body typed in the desktop tab
+- task-11-mobile-390-discard-confirm.png: mobile 390x844, Korean: 버리기 opened the in-row confirmation (danger 버리기 + 취소) under the draft row; the agent created from the other draft is listed below
+- task-11-mobile-390-after-discard.png: mobile 390x844, Korean: after confirming 버리기: no reopen button, status 임시 저장을 버렸습니다
+- task-11-desktop-1440-list-drafts-en.png: desktop 1440x900, English: Reopen a draft (1), Saved <time>, Reopen / Discard
+
+## CHECK results
+
+### t11-desktop-1440-ko (ok=true, 9518 ms)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to Korean
+- [PASS] no draft on the gateway yet
+- [PASS] a fresh create screen shows the draft note and an empty status line - {"text":"","cls":"pe-draft-status","shown":false}
+- [PASS] 1.5 s after the last change the status line reads 임시 저장됨 · <time> - {"text":"임시 저장됨 · 오후 2:10","cls":"pe-draft-status ok","shown":true}
+- [PASS] the gateway holds one draft named after the typed name - [{"id":"8g3cc00wx0b4","name":"면접관 초안","updatedAt":"2026-11-05T05:10:00.404Z"}]
+- [PASS] the draft source is the editor text as typed (unvalidated, with the body) - "---\nname: 면접관 초안\ndescription: 모의 면접 진행\n---\n담당 범위: 모의 면접"
+- [PASS] PUT of the draft patched to 413 in this tab
+- [PASS] 413: the status line warns, names the reason and says the text is kept; the body keeps what was typed - {"text":"임시 저장하지 못했습니다: 파일이 너무 큽니다. 쓴 내용은 그대로 있습니다.","cls":"pe-draft-status warn","shown":true}
+- [PASS] fetch restored in this tab
+- [PASS] after the gateway answers again the next change is saved - "---\nname: 면접관 초안\ndescription: 모의 면접 진행\n---\n담당 범위: 모의 면접\n할 일: 질문 → 평가\n하지 않을 일: 지어내기"
+- [PASS] a second draft with two picked files saved through the API - 200
+- [PASS] the list screen offers 만들던 내용 불러오기 (2); the panel lists both drafts newest first with name and saved time - {"button":"만들던 내용 불러오기 (2)","expanded":"true","listHidden":false,"rows":[{"id":"bbbbbbbbbbb2","name":"자료 정리","sub":"저장 2026. 11. 5. 오후 2:10:04","confirmHidden":true},{"id":"8g3cc00wx0b4","name":"면접관 초안","sub":"저장 2026. 11. 5. 오후 2:10:04","confirmHidden":true}]}
+- [PASS] reopening the draft with files says which files to pick again and restores its name - "이전에 고른 파일: a.pdf, b.docx — 다시 골라 주세요."
+
+### t11-mobile-390-ko (ok=true, 6228 ms)
+- [PASS] viewport - {"requested":[390,844],"viewport":"set","size":[390,844]}
+- [PASS] ui language set to Korean
+- [PASS] sidebar hidden on the phone width
+- [PASS] phone: the drafts panel opens with the drafts saved from the other tab - {"button":"만들던 내용 불러오기 (2)","expanded":"true","listHidden":false,"rows":[{"id":"bbbbbbbbbbb2","name":"자료 정리","sub":"저장 2026. 11. 5. 오후 2:10:04","confirmHidden":true},{"id":"8g3cc00wx0b4","name":"면접관 초안","sub":"저장 2026. 11. 5. 오후 2:10:04","confirmHidden":true}]}
+- [PASS] phone: no horizontal overflow with the drafts panel
+- [PASS] phone: 불러오기 restores the name, description and body typed in the desktop tab - {"name":"면접관 초안","description":"모의 면접 진행","body":"담당 범위: 모의 면접\n할 일: 질문 → 평가\n하지 않을 일: 지어내기","status":"만들던 내용을 불러왔습니다. 쓰는 동안 계속 임시 저장됩니다."}
+- [PASS] phone: editing the reopened draft saves under the same id - "---\nname: 면접관 초안\ndescription: 모의 면접 진행 (폰)\n---\n담당 범위: 모의 면접\n할 일: 질문 → 평가\n하지 않을 일: 지어내기"
+- [PASS] 만들기 archives the draft on the gateway (the create request carried its id); the other draft stays - [{"id":"bbbbbbbbbbb2","name":"자료 정리","updatedAt":"2026-11-05T05:10:04.376Z"}]
+- [PASS] the agent was created from the draft - [{"id":"6b115555","name":"면접관 초안","description":"모의 면접 진행 (폰)","icon":null,"convId":"cmw3370pa4","definitionSha":"1eff29bf61dedf138d3dc246f1f693a0ace3845dd87a674e9ee1895b1ce44966","appliedSha":null,"stale":false}]
+- [PASS] 버리기 opens an in-row confirmation first - {"id":"bbbbbbbbbbb2","name":"자료 정리","sub":"저장 2026. 11. 5. 오후 2:10:04","confirmHidden":false}
+- [PASS] 취소 keeps the draft and hides the confirmation
+- [PASS] confirming 버리기 deletes the draft: no button is left and the gateway lists none
+
+### t11-desktop-1440-en (ok=true, 4699 ms)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to English
+- [PASS] English status line: Draft saved · <time> - {"text":"Draft saved · 2:10 PM","cls":"pe-draft-status ok","shown":true}
+- [PASS] English list row: name, Saved <time>, Reopen and Discard - {"id":"c3lvgot334kl","name":"Draft EN","sub":"Saved 11/5/2026, 2:10:15 PM","confirmHidden":true}
+- [PASS] English discard status and an empty list afterwards
+- [PASS] ui language switched back to Korean

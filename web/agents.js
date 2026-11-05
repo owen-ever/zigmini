@@ -13,6 +13,9 @@ registerStrings(strings);
 export const AGENTS_PATH = "/api/agents";
 export const DEFAULTS_PATH = "/api/agents/defaults";
 export const TRASH_PATH = "/api/agents/trash";
+export const DRAFTS_PATH = "/api/agents/drafts";
+/** The quiet period after the last change before the create screen saves its draft (agent-ux todo 11). */
+export const DRAFT_DELAY_MS = 1500;
 export const AGENT_MAX_BYTES = 32768;
 export const DESCRIPTION_MAX = 120;
 export const MEMORY_MAX_BYTES = 32768;
@@ -520,6 +523,8 @@ export function editorState(detail, kind = "agent") {
 	const inherited = kind === "agent" && isObject(detail?.fields) ? detail.fields : packageDefaults(registry);
 	return {
 		kind, registry, id: kind === "agent" ? detail?.id ?? null : null, name: kind === "agent" ? detail?.name ?? null : null,
+		// Only a new agent has a draft (todo 11): the id the web made, or the id of the draft being reopened.
+		draftId: kind === "new" && typeof detail?.draftId === "string" ? detail.draftId : null,
 		convId: kind === "agent" ? detail?.convId ?? null : null, stale: kind === "agent" && detail?.stale === true,
 		own, rawByKey, touched: new Set(), unparsed, unknownRaw, unknownTouched: false, preamble: split.preamble,
 		body: split.body, bodyTouched: false,
@@ -686,13 +691,85 @@ export function validateEditor(state) {
 	return errors;
 }
 
-/** The request that saves the editor: POST for a new agent, PUT for an existing one or the defaults. */
+/**
+ * The request that saves the editor: POST for a new agent (with its draft id, so the gateway archives the draft), PUT
+ * for an existing one or the defaults.
+ */
 export function saveRequest(state) {
-	const body = JSON.stringify({ source: composeSource(state) });
 	const headers = { "content-type": "application/json" };
-	if (state.kind === "defaults") return { method: "PUT", path: DEFAULTS_PATH, headers, body };
-	if (state.kind === "new" || !state.id) return { method: "POST", path: AGENTS_PATH, headers, body };
-	return { method: "PUT", path: `${AGENTS_PATH}/${encodeURIComponent(state.id)}`, headers, body };
+	if (state.kind === "defaults") return { method: "PUT", path: DEFAULTS_PATH, headers, body: JSON.stringify({ source: composeSource(state) }) };
+	if (state.kind === "new" || !state.id) {
+		const body = JSON.stringify(typeof state.draftId === "string" && state.draftId ? { source: composeSource(state), draftId: state.draftId } : { source: composeSource(state) });
+		return { method: "POST", path: AGENTS_PATH, headers, body };
+	}
+	return { method: "PUT", path: `${AGENTS_PATH}/${encodeURIComponent(state.id)}`, headers, body: JSON.stringify({ source: composeSource(state) }) };
+}
+
+const DRAFT_ID_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
+
+/** A draft id the web makes (agent-ux todo 11): 12 lowercase letters or digits; the random source is injectable for tests. */
+export function newDraftId(random = cryptoRandom) {
+	let id = "";
+	for (let i = 0; i < 12; i += 1) id += DRAFT_ID_ALPHABET[Math.min(DRAFT_ID_ALPHABET.length - 1, Math.floor(random() * DRAFT_ID_ALPHABET.length))];
+	return id;
+}
+
+function cryptoRandom() {
+	return crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+}
+
+/**
+ * The create screen's autosave (agent-ux todo 11): a trailing debounce. `touch(state)` keeps the latest state and
+ * (re)starts the timer through the injected scheduler; when the timer fires, `save` is called once with that state.
+ * `flush()` saves a pending state at once; `stop()` drops it. The scheduler is injected so tests count calls exactly.
+ */
+export function createDraftAutosave(save, { delayMs = DRAFT_DELAY_MS, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (handle) => clearTimeout(handle) } = {}) {
+	let handle = null;
+	let latest = null;
+	const fire = () => {
+		handle = null;
+		const state = latest;
+		latest = null;
+		if (state !== null) save(state);
+	};
+	return {
+		touch(state) {
+			latest = state;
+			if (handle !== null) clearTimer(handle);
+			handle = setTimer(fire, delayMs);
+		},
+		flush() {
+			if (handle === null) return false;
+			clearTimer(handle);
+			fire();
+			return true;
+		},
+		stop() {
+			if (handle !== null) clearTimer(handle);
+			handle = null;
+			latest = null;
+		},
+		get pending() { return handle !== null; },
+	};
+}
+
+/** The autosave request: the composed source as typed (the gateway does not validate it) with the picked files' names and sizes. */
+export function draftRequest(state, files = []) {
+	return { method: "PUT", path: `${DRAFTS_PATH}/${encodeURIComponent(state.draftId)}`, headers: { "content-type": "application/json" }, body: JSON.stringify({ source: composeSource(state), kind: "new", files }) };
+}
+
+/** GET /api/agents/drafts rows as the gateway sends them (newest first); a half-typed draft without a name has null. */
+export function draftRows(list) {
+	if (!Array.isArray(list)) return [];
+	return list.filter((row) => isObject(row) && typeof row.id === "string").map((row) => ({ id: row.id, name: typeof row.name === "string" && row.name ? row.name : null, updatedAt: typeof row.updatedAt === "string" ? row.updatedAt : "" }));
+}
+
+export function draftLoadRequest(id) {
+	return { method: "GET", path: `${DRAFTS_PATH}/${encodeURIComponent(id)}` };
+}
+
+export function discardDraftRequest(id) {
+	return { method: "DELETE", path: `${DRAFTS_PATH}/${encodeURIComponent(id)}` };
 }
 
 /** The delete button works only when the typed name is exactly the agent's current name (the gateway checks the same). */

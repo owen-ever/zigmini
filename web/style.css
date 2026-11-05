@@ -680,6 +680,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pe-skill-search { flex: none; width: 100%; }
 .pe-skills-empty { margin: 0; padding: 8px; font-size: 12px; color: var(--muted); }
 .pe-skills-empty[hidden] { display: none; }
+/* agent-ux todo 11: the create screen's draft status line and the list screen's drafts. */
+.pe-draft-status { margin: 0; font-size: 12px; color: var(--muted); }
+.pe-draft-status:empty { display: none; }
+.pe-draft-status.ok { color: var(--ok); }
+.pe-draft-status.warn { color: var(--warn); }
+.pe-draft-list[hidden] { display: none; }
+.pe-draft-list .pe-list-row { flex-wrap: wrap; }
+.pe-draft-discard { flex: 1 1 100%; display: flex; flex-direction: column; gap: 8px; }
+.pe-draft-discard[hidden] { display: none; }
 .pe-origin { flex: none; font-size: 11px; color: var(--muted); border: 1px solid #4e5058; border-radius: 4px; padding: 0 5px; white-space: nowrap; }
 .pe-origin.agent, .pe-origin.defaults { color: #a3acff; border-color: #5865f2; }
 .pe-clear { background: none; border: 0; padding: 2px 4px; border-radius: 4px; color: #00a8fc; font-size: 12px; }

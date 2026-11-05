@@ -502,6 +502,20 @@ const STRINGS = [
 		"시스템 프롬프트 끝에 붙습니다. 역할, 말투, 해야 할 일과 하지 말아야 할 일을 적습니다."],
 	// agent-ux todo 9: the how-to-write guide above the body (its four items are in web/i18n/agents.js) and the example placeholder.
 	["agents.roleGuide.title", "How to write role instructions", "역할 지시문 쓰는 법"],
+	// agent-ux todo 11: the create screen's draft autosave and the list screen's drafts.
+	["agents.draft.note", "Saved on the gateway as a draft while you type. Reopen it from the list, also from another device.", "쓰는 동안 게이트웨이에 임시 저장됩니다. 목록에서 다시 불러올 수 있고, 다른 기기에서도 됩니다."],
+	["agents.draft.saving", "Saving the draft…", "임시 저장 중…"],
+	["agents.draft.saved", "Draft saved · {time}", "임시 저장됨 · {time}"],
+	["agents.draft.failed", "The draft could not be saved: {reason}. What you typed is still here.", "임시 저장하지 못했습니다: {reason}. 쓴 내용은 그대로 있습니다."],
+	["agents.draft.loaded", "Draft reopened. It keeps saving while you type.", "만들던 내용을 불러왔습니다. 쓰는 동안 계속 임시 저장됩니다."],
+	["agents.draft.files", "Files picked before: {names} — pick them again.", "이전에 고른 파일: {names} — 다시 골라 주세요."],
+	["agents.draft.open", "Reopen a draft ({count})", "만들던 내용 불러오기 ({count})"],
+	["agents.draft.unnamed", "Unnamed", "이름 없음"],
+	["agents.draft.savedAt", "Saved {time}", "저장 {time}"],
+	["agents.draft.load", "Reopen", "불러오기"],
+	["agents.draft.discard", "Discard", "버리기"],
+	["agents.draft.discard.confirm", "Discard this draft? It cannot be reopened afterwards.", "이 임시 저장을 버릴까요? 버린 뒤에는 다시 불러올 수 없습니다."],
+	["agents.draft.discarded", "The draft was discarded", "임시 저장을 버렸습니다"],
 	// agent-ux todo 10: the allowed-skills check list (its rows come from web/agents.js skillOptions).
 	["agents.skills.loading", "Loading the installed skills…", "설치된 스킬 목록을 불러오는 중입니다…"],
 	["agents.skills.loadFailed", "The skill list could not be loaded.", "스킬 목록을 불러오지 못했습니다."],

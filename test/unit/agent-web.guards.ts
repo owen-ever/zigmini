@@ -260,6 +260,45 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const state = m.setField(m.editorState(DETAIL, "agent"), "skills", ["zzz", "b"]);
 		ok(m.composeSource(state).includes("skills: [zzz, b]\n"));
 	} },
+	{ name: "the-create-request-carries-the-draft-id-and-no-other-save-does", run: ({ agents: m }) => {
+		// agent-ux todo 11: POST /api/agents with draftId makes the gateway archive the draft; PUT of an agent or the defaults never sends one.
+		const fresh = m.editorState({ registry: REGISTRY, draftId: "abcdefghijkl" }, "new");
+		strictEqual(fresh.draftId, "abcdefghijkl");
+		const named = m.setField(m.setField(fresh, "name", "면접관"), "description", "d");
+		const request = m.saveRequest(named);
+		deepStrictEqual([request.method, request.path], ["POST", "/api/agents"]);
+		deepStrictEqual(JSON.parse(request.body ?? "{}"), { source: m.composeSource(named), draftId: "abcdefghijkl" });
+		deepStrictEqual(Object.keys(JSON.parse(m.saveRequest(m.editorState({ registry: REGISTRY }, "new")).body ?? "{}")), ["source"]);
+		strictEqual(m.editorState({ registry: REGISTRY }, "new").draftId, null);
+		strictEqual(m.editorState({ registry: REGISTRY, draftId: 12 } as never, "new").draftId, null);
+		strictEqual(m.editorState({ ...DETAIL, draftId: "abcdefghijkl" } as never, "agent").draftId, null);
+		deepStrictEqual(Object.keys(JSON.parse(m.saveRequest(m.editorState(DETAIL, "agent")).body ?? "{}")), ["source"]);
+		deepStrictEqual(Object.keys(JSON.parse(m.saveRequest(m.editorState({ source: "---\n---\n", registry: REGISTRY, draftId: "abcdefghijkl" } as never, "defaults")).body ?? "{}")), ["source"]);
+		// The autosave request is a PUT of the composed source with the file names and sizes, never validated here.
+		const put = m.draftRequest(fresh, [{ name: "a.pdf", size: 3 }]);
+		deepStrictEqual([put.method, put.path], ["PUT", "/api/agents/drafts/abcdefghijkl"]);
+		deepStrictEqual(JSON.parse(put.body ?? "{}"), { source: m.composeSource(fresh), kind: "new", files: [{ name: "a.pdf", size: 3 }] });
+		// The debounce fires once per quiet period with the latest state, and only when its own timer fires.
+		const timers: { fn: () => void; cleared: boolean }[] = [];
+		const saved: string[] = [];
+		const autosave = m.createDraftAutosave<string>((state) => { saved.push(state); }, { delayMs: 1500, setTimer: (fn, ms) => { strictEqual(ms, 1500); timers.push({ fn, cleared: false }); return timers.length - 1; }, clearTimer: (handle) => { timers[handle as number]!.cleared = true; } });
+		autosave.touch("a");
+		autosave.touch("b");
+		strictEqual(autosave.pending, true);
+		deepStrictEqual(timers.map((timer) => timer.cleared), [true, false]);
+		if (!timers[0]!.cleared) timers[0]!.fn();
+		timers[1]!.fn();
+		deepStrictEqual(saved, ["b"]);
+		strictEqual(autosave.pending, false);
+		strictEqual(autosave.flush(), false);
+		autosave.touch("c");
+		strictEqual(autosave.flush(), true);
+		strictEqual(timers[2]!.cleared, true);
+		autosave.touch("d");
+		autosave.stop();
+		strictEqual(timers[3]!.cleared, true);
+		deepStrictEqual(saved, ["b", "c"]);
+	} },
 	{ name: "composed-source-keeps-untouched-entries-verbatim-and-re-emits-touched-or-dropped-ones", run: ({ agents: m }) => {
 		const state = m.editorState(DETAIL, "agent");
 		strictEqual(m.composeSource(state), SOURCE);
@@ -434,6 +473,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/agents.js", anchor: "export function validateEditor" },
 	{ file: "web/agents.js", anchor: "export function widgetValue" },
 	{ file: "web/agents.js", anchor: "export function skillOptions" },
+	{ file: "web/agents.js", anchor: "export function saveRequest" },
+	{ file: "web/agents.js", anchor: "export function createDraftAutosave" },
+	{ file: "web/agents.js", anchor: "export function draftRows" },
 	{ file: "web/agents.js", anchor: "export function splitSource" },
 	{ file: "web/agents.js", anchor: "export function mainConversations" },
 	{ file: "web/agents.js", anchor: "function agentConversations" },
