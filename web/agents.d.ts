@@ -91,6 +91,10 @@ export interface EditorState {
 	readonly registry: readonly AgentFieldRow[];
 	readonly id: string | null;
 	readonly name: string | null;
+	/** defaults.md as the gateway answers it (null for the defaults editor and when it was not supplied); a save answer is reopened with the same text. */
+	readonly defaultsSource: string | null;
+	/** The shared layer parsed from `defaultsSource`: what defaults.md sets, under this definition's own values (effectiveFields). */
+	readonly defaults: Readonly<Record<string, unknown>>;
 	readonly convId: string | null;
 	readonly stale: boolean;
 	/** A new agent's draft id (todo 11); null for an existing agent and the defaults. */
@@ -110,7 +114,10 @@ export interface EditorState {
 	readonly preamble: string;
 	readonly body: string;
 	readonly bodyTouched: boolean;
+	/** The layers under the own values: the registry's package defaults with defaults.md over them. */
 	readonly inherited: Readonly<Record<string, unknown>>;
+	/** What the gateway merged for an existing agent (its own values included); {} for the other kinds. */
+	readonly merged: Readonly<Record<string, unknown>>;
 	readonly origins: Readonly<Record<string, string>>;
 	readonly dirty: boolean;
 }
@@ -197,11 +204,14 @@ export function parseYaml(text: string): unknown;
 export function emitScalar(value: unknown): string;
 export function emitEntry(key: string, value: unknown): string;
 export function splitSource(source: string): SourceSplit;
-export function editorState(detail: Partial<AgentDetail> | Partial<AgentDefaults> | Partial<NewAgentInput> | null | undefined, kind?: EditorKind): EditorState;
+/** What the editor opens from: a gateway answer or the create screen's input, plus defaults.md's text as the shared layer under an agent's own values. */
+export type EditorInput = (Partial<AgentDetail> | Partial<AgentDefaults> | Partial<NewAgentInput>) & { readonly defaultsSource?: string };
+export function editorState(detail: EditorInput | null | undefined, kind?: EditorKind): EditorState;
 export function packageDefaults(registry: readonly AgentFieldMeta[]): Record<string, unknown>;
 export function editorRows(state: EditorState): EditorRow[];
 export function widgetValue(field: WidgetSpec, input: unknown): { value?: unknown; error?: string };
-export function mergedFields(state: EditorState): Record<string, unknown>;
+/** The values the gateway applies to the definition: package defaults, then defaults.md, then the editor's own values, merged as mergeAgentDefinition merges them. */
+export function effectiveFields(state: EditorState): Record<string, unknown>;
 /** One line of the can/cannot box (agent-ux todo 12); `tip` is the tooltip detail. */
 export interface CapabilityItem { readonly key: string; readonly text: string; readonly tip: string }
 export function capabilities(merged: Record<string, unknown>): { readonly can: CapabilityItem[]; readonly cannot: CapabilityItem[] };

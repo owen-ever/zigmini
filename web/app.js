@@ -49,7 +49,7 @@ import { AUDIT_LINES, auditView, cleanRequest, cleanResultLine, formatBytes, gcV
 import {
 	applyAgentApplied, applyAgentUpdate, capabilities, clearField, cloneRequest, createDraftAutosave, DEFAULTS_PATH, DELETE_HINT, deleteEnabled, deleteRequest, discardDraftRequest, draftLoadRequest,
 	draftRequest, draftRows, DRAFTS_PATH, editorRows, editorState,
-	EMPTY_FILES_LINE, EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileRows, filesPath, headerView, mainConversations, mergedFields, newDraftId, shownConversation, AGENTS_PATH,
+	effectiveFields, EMPTY_FILES_LINE, EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileRows, filesPath, headerView, mainConversations, newDraftId, shownConversation, AGENTS_PATH,
 	restoreOutcome, restoreRequest, roleGuideItems, saveErrorLine, saveOutcome, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, TRASH_PATH, trashRows,
 	unchangedSource, validateEditor, widgetValue,
 } from "./agents.js";
@@ -4686,8 +4686,9 @@ function commitEditor(next) {
 }
 
 /**
- * The can/cannot box at the top of an agent's editor (agent-ux todo 12): two columns computed from the merged values
- * (web/agents.js capabilities), each line with its detail as the tooltip. Drawn again on every change.
+ * The can/cannot box at the top of an agent's editor (agent-ux todo 12): two columns computed from the values the gateway
+ * applies (web/agents.js effectiveFields: package defaults, defaults.md, then this definition's own values; capabilities),
+ * each line with its detail as the tooltip. Drawn again on every change.
  */
 function renderCapabilities(state) {
 	const box = document.createElement("div");
@@ -4695,7 +4696,7 @@ function renderCapabilities(state) {
 	box.id = "pe-capabilities";
 	box.setAttribute("role", "group");
 	box.setAttribute("aria-label", t("agents.cap.title"));
-	const result = capabilities(mergedFields(state));
+	const result = capabilities(effectiveFields(state));
 	for (const [kind, items] of [["can", result.can], ["cannot", result.cannot]]) {
 		const column = document.createElement("section");
 		column.className = `pe-cap ${kind}`;
@@ -4982,14 +4983,15 @@ async function showAgentView(view, target = null, draft = null) {
 			// The field registry rides on the defaults answer; a new agent has no detail to take it from yet.
 			const defaults = await agentApi({ method: "GET", path: DEFAULTS_PATH });
 			if (load !== agentView.load) return;
-			// A reopened draft brings its text and id (todo 11); a fresh create screen makes a new id.
-			agentView.editor = { ...editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId() }, "new"), draftFiles: Array.isArray(draft?.files) ? draft.files : [] };
+			// A reopened draft brings its text and id (todo 11); a fresh create screen makes a new id. defaults.md rides along as the
+			// shared layer under the agent's own values, so the can/cannot box reads the layers the gateway merges (todo 12 fix).
+			agentView.editor = { ...editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId(), defaultsSource: defaults.source }, "new"), draftFiles: Array.isArray(draft?.files) ? draft.files : [] };
 			agentView.files = [];
 		} else {
-			const detail = await agentApi({ method: "GET", path: `${AGENTS_PATH}/${encodeURIComponent(target)}` });
+			const [detail, defaults] = await Promise.all([agentApi({ method: "GET", path: `${AGENTS_PATH}/${encodeURIComponent(target)}` }), agentApi({ method: "GET", path: DEFAULTS_PATH })]);
 			const files = await agentApi({ method: "GET", path: filesPath(target) }).catch(() => []);
 			if (load !== agentView.load) return;
-			agentView.editor = editorState(detail, "agent");
+			agentView.editor = editorState({ ...detail, defaultsSource: defaults.source }, "agent");
 			agentView.files = fileRows(files);
 		}
 	} catch (error) {
@@ -5811,7 +5813,7 @@ async function saveAgentEditor() {
 			return;
 		}
 		const outcome = saveOutcome(editor, body);
-		agentView.editor = editorState(body, "agent");
+		agentView.editor = editorState({ ...body, defaultsSource: editor.defaultsSource ?? undefined }, "agent");
 		showAgentStatus(t(!outcome.changed ? "agents.saved.unchanged" : outcome.stale ? "agents.saved" : "agents.saved.next"), "ok");
 		renderAgentEditor();
 	} catch (error) {

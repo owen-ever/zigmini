@@ -501,8 +501,32 @@ export function splitSource(source) {
  * `registry` decides which frontmatter keys are fields and which stay raw YAML.
  */
 export function editorState(detail, kind = "agent") {
-	const split = splitSource(detail?.source ?? "");
 	const registry = editorFields(detail?.registry);
+	const { split, own, rawByKey, unparsed, unknownRaw } = parseEntries(detail?.source ?? "", registry);
+	// defaults.md as the gateway answers it (todo 12 fix): the shared layer under an agent's own values; the defaults editor edits that layer itself.
+	const defaultsSource = kind !== "defaults" && typeof detail?.defaultsSource === "string" ? detail.defaultsSource : null;
+	const defaults = defaultsSource === null ? {} : parseEntries(defaultsSource, registry).own;
+	// The layers under this definition's own values, and for an existing agent what the gateway merged for it (its own values included).
+	const inherited = inheritedFields(registry, defaults);
+	const merged = kind === "agent" && isObject(detail?.fields) ? detail.fields : {};
+	return {
+		kind, registry, id: kind === "agent" ? detail?.id ?? null : null, name: kind === "agent" ? detail?.name ?? null : null,
+		defaultsSource, defaults,
+		// Only a new agent has a draft (todo 11): the id the web made, or the id of the draft being reopened.
+		draftId: kind === "new" && typeof detail?.draftId === "string" ? detail.draftId : null,
+		// What the gateway holds now (todo 13): the merged sha the save answer is compared with, and the text an untouched editor composes.
+		definitionSha: kind === "agent" && typeof detail?.definitionSha === "string" ? detail.definitionSha : null,
+		serverSource: kind !== "new" && typeof detail?.source === "string" ? detail.source : null,
+		convId: kind === "agent" ? detail?.convId ?? null : null, stale: kind === "agent" && detail?.stale === true,
+		own, rawByKey, touched: new Set(), unparsed, unknownRaw, unknownTouched: false, preamble: split.preamble,
+		body: split.body, bodyTouched: false,
+		inherited, merged, origins: kind === "agent" && isObject(detail?.origins) ? detail.origins : {}, dirty: false,
+	};
+}
+
+/** A definition text split by its known top-level entries: `own` holds what the reader could parse, `unparsed` the keys it could not, `unknownRaw` the rest. */
+function parseEntries(source, registry) {
+	const split = splitSource(source);
 	const known = topLevelKeys(registry);
 	const own = {};
 	const rawByKey = {};
@@ -520,19 +544,7 @@ export function editorState(detail, kind = "agent") {
 			}
 		} else unknownRaw += entry.raw;
 	}
-	const inherited = kind === "agent" && isObject(detail?.fields) ? detail.fields : packageDefaults(registry);
-	return {
-		kind, registry, id: kind === "agent" ? detail?.id ?? null : null, name: kind === "agent" ? detail?.name ?? null : null,
-		// Only a new agent has a draft (todo 11): the id the web made, or the id of the draft being reopened.
-		draftId: kind === "new" && typeof detail?.draftId === "string" ? detail.draftId : null,
-		// What the gateway holds now (todo 13): the merged sha the save answer is compared with, and the text an untouched editor composes.
-		definitionSha: kind === "agent" && typeof detail?.definitionSha === "string" ? detail.definitionSha : null,
-		serverSource: kind !== "new" && typeof detail?.source === "string" ? detail.source : null,
-		convId: kind === "agent" ? detail?.convId ?? null : null, stale: kind === "agent" && detail?.stale === true,
-		own, rawByKey, touched: new Set(), unparsed, unknownRaw, unknownTouched: false, preamble: split.preamble,
-		body: split.body, bodyTouched: false,
-		inherited, origins: kind === "agent" && isObject(detail?.origins) ? detail.origins : {}, dirty: false,
-	};
+	return { split, own, rawByKey, unparsed, unknownRaw };
 }
 
 /** The registry's package defaults as nested fields (the values every agent has before defaults.md and agent.md). */
@@ -563,11 +575,16 @@ export function editorRows(state) {
 		}
 		const ownValue = fieldAt(state.own, field.name);
 		const own = ownValue !== undefined;
-		const inheritedValue = state.kind === "agent" ? fieldAt(state.inherited, field.name) : field.default;
+		// An untouched field of an existing agent shows what the gateway merged for it and the origin it named (exact even for
+		// text the reader cannot parse). A touched field, and every field while creating, shows the layers under the own values
+		// (package defaults, then defaults.md), so a cleared override falls back to the shared or package value (gate review B3).
+		const fromServer = state.kind === "agent" && !own && !state.touched.has(top);
+		const inheritedValue = state.kind === "defaults" ? field.default : fieldAt(fromServer ? state.merged : state.inherited, field.name);
 		const value = own ? ownValue : inheritedValue;
 		let origin;
 		if (own) origin = state.kind === "defaults" ? "defaults" : "agent";
-		else if (state.kind === "agent") origin = state.origins[field.name] ?? (value === undefined ? "none" : "package");
+		else if (fromServer) origin = state.origins[field.name] ?? (value === undefined ? "none" : "package");
+		else if (fieldAt(state.defaults, field.name) !== undefined) origin = "defaults";
 		else origin = field.default === undefined ? "none" : "package";
 		rows.push({
 			kind: "field", name: field.name, label: field.label, help: field.help, widget: field.widget, type: field.type, required: field.required,
@@ -580,13 +597,38 @@ export function editorRows(state) {
 	return rows;
 }
 
-/** The values the editor shows, as nested fields: this definition's own values over the inherited ones (what capabilities() reads). */
-export function mergedFields(state) {
-	const merged = {};
-	for (const row of editorRows(state)) {
-		if (row.kind === "field" && row.value !== null && row.value !== undefined) setPath(merged, row.name.split("."), structuredClone(row.value));
+/**
+ * The values the gateway applies to this definition (agent-ux todo 12, gate review B3), built from the same layers as
+ * src/agent/definition.ts mergeAgentDefinition: the registry's package defaults, then defaults.md (the shared layer the
+ * state parsed from `defaultsSource`), then this definition's own values. A registry row with merge "keys" merges an
+ * object per key; anything else replaces the value. A cleared override so falls back to the shared or package value.
+ */
+export function effectiveFields(state) {
+	const fields = inheritedFields(state.registry, state.defaults);
+	applyLayer(fields, state.own, state.registry);
+	return fields;
+}
+
+/** What a definition inherits before its own values: the registry's package defaults with defaults.md over them. */
+function inheritedFields(registry, defaults) {
+	const fields = packageDefaults(registry);
+	applyLayer(fields, defaults, registry);
+	return fields;
+}
+
+/** One definition layer over `fields`, as the gateway applies it: a registry row with merge "keys" merges an object per key; anything else replaces the value. */
+function applyLayer(fields, input, registry, prefix = []) {
+	for (const [key, value] of Object.entries(input)) {
+		const path = [...prefix, key];
+		const field = registry.find((row) => row.name === path.join("."));
+		if (field?.merge === "keys") {
+			if (isObject(value)) {
+				applyLayer(fields, value, registry, path);
+				continue;
+			}
+		}
+		setPath(fields, path, structuredClone(value));
 	}
-	return merged;
 }
 
 /**
