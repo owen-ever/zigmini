@@ -230,3 +230,34 @@ docs/manual.md: ok From a new agent to its outputs
 docs/manual.ko.md: ok 요청 흐름
 docs/manual.ko.md: ok 기본 에이전트, 에이전트, 작업 세션
 docs/manual.ko.md: ok 새 에이전트에서 결과물까지
+
+
+# fix round (review T25-B1/B2/B3)
+## rerun after doc fixes
+$ env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test <same 8 files>
+ 196 pass
+ 0 fail
+Ran 196 tests across 8 files. [92.95s]
+EXIT=$?
+## diagram parse (web/diagram.js parseDiagram)
+docs/manual.md: ok Request flow
+docs/manual.md: ok Default agent, agents and work sessions
+docs/manual.md: ok From a new agent to its outputs
+docs/manual.ko.md: ok 요청 흐름
+docs/manual.ko.md: ok 기본 에이전트, 에이전트, 작업 세션
+docs/manual.ko.md: ok 새 에이전트에서 결과물까지
+## rendered manual captures (T25-B3)
+Runner: scratch script outside the repo (moved to Trash after use), run as `env -i ... bun run heavy test -- bun <script>`.
+Gateway: isolated startInboxServer fixture (temp HOME, ephemeral web port 59295, never 8700), stopped after the run (STOPPED).
+Browser: Aside CLI `aside repl` (browser order 1), one own tab per language, opened at the isolated URL and closed in finally; no other tab touched; viewport set to 1440x900 (screenshots are 2880x1800 at device scale 2).
+Steps: PUT /api/settings/language {en|ko} -> open tab -> localStorage zgw.tour.done=1, reload -> Settings -> Manual -> scroll the figure titled with the new diagram into view -> screenshot.
+Result: en language=200 exit=0 shot=true nodes=4 tour hidden; ko language=200 exit=0 shot=true nodes=4 tour hidden.
+Captures:
+- .omo/evidence/agent-ux-ae654616/task-25-diagram-en.png (diagram "From a new agent to its outputs", 4 nodes, English manual)
+- .omo/evidence/agent-ux-ae654616/task-25-diagram-ko.png (diagram "새 에이전트에서 결과물까지", 4 nodes, Korean manual)
+  pixelWidth: 2880
+  pixelHeight: 1800
+  pixelWidth: 2880
+  pixelHeight: 1800
+
+Note: .gitignore:48 (.omo/**/*.png) excludes PNG evidence from git, so both captures stay on disk in the t25 worktree at the paths above (the same as the e2e captures); this text record is committed.
