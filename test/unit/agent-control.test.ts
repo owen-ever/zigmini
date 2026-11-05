@@ -131,16 +131,33 @@ test("the reminder names the KST date: 15:00 UTC is the next KST day", async () 
 	let clock = Date.parse("2026-11-04T14:59:59Z");
 	await withAgent(control, async f => {
 		// Given: at 23:59:59 KST the agent writes 2026-11-04.md, so no reminder is due.
-		await userTurn(f.api, f.call, ["notes/daily/2026-11-04.md"]);
-		expect(await userTurn(f.api, f.call)).not.toContain("Reminder:");
+		await userTurn(f.api, ["notes/daily/2026-11-04.md"]);
+		expect(await userTurn(f.api)).not.toContain("Reminder:");
 		// When: the clock passes 15:00 UTC (00:00 KST) and a user turn writes only yesterday's file.
 		clock = Date.parse("2026-11-04T15:00:00Z");
-		await userTurn(f.api, f.call, ["notes/daily/2026-11-04.md"]);
+		await userTurn(f.api, ["notes/daily/2026-11-04.md"]);
 		// Then: the next turn reminds about the new KST day, at the very end of the prompt.
-		const prompt = await userTurn(f.api, f.call);
+		const prompt = await userTurn(f.api);
 		expect(prompt.endsWith(control.dailyReminder("2026-11-05"))).toBe(true);
 		expect(control.kstDate(Date.parse("2026-11-04T14:59:59Z"))).toBe("2026-11-04");
 		expect(control.kstDate(Date.parse("2026-11-04T15:00:00Z"))).toBe("2026-11-05");
+	}, { now: () => clock });
+});
+
+test("a daily write refused after admission (no tool_result) does not count, and a later real write does", async () => {
+	const clock = Date.parse("2026-11-05T03:00:00Z");
+	await withAgent(control, async f => {
+		// Given: a user turn whose admitted daily write a later hook refuses, so no tool_result arrives.
+		await f.api.emit("input", { text: "hello" });
+		await f.api.emit("before_agent_start", promptEvent());
+		expect(await f.api.emit("tool_call", { toolName: "write", toolCallId: "refused", input: { path: "notes/daily/2026-11-05.md", content: "FACT" } })).toBeUndefined();
+		await f.api.emit("agent_end");
+		// When/Then: the next turn reminds; a result for the old call id after the turn ended does not count either.
+		await f.api.emit("tool_result", { toolCallId: "refused", isError: false });
+		expect((await userTurn(f.api, ["notes/daily/2026-11-05.md"])).endsWith(control.dailyReminder("2026-11-05"))).toBe(true);
+		// And the real write in that turn stops the reminder.
+		expect(existsSync(join(f.knowledge, "notes/daily/2026-11-05.md"))).toBe(true);
+		expect(await userTurn(f.api)).not.toContain("Reminder:");
 	}, { now: () => clock });
 });
 
@@ -148,13 +165,13 @@ test("a reminder raised yesterday is dropped when the KST day changes before the
 	let clock = Date.parse("2026-11-04T14:00:00Z");
 	await withAgent(control, async f => {
 		// Given: a missed turn on 2026-11-04 KST.
-		await userTurn(f.api, f.call);
+		await userTurn(f.api);
 		// When: the next turn starts on 2026-11-05 KST.
 		clock = Date.parse("2026-11-04T16:00:00Z");
-		const prompt = await userTurn(f.api, f.call);
+		const prompt = await userTurn(f.api);
 		// Then: no reminder names yesterday's file; the new day's reminder waits for a missed turn.
 		expect(prompt).not.toContain("Reminder:");
-		expect((await userTurn(f.api, f.call)).endsWith(control.dailyReminder("2026-11-05"))).toBe(true);
+		expect((await userTurn(f.api)).endsWith(control.dailyReminder("2026-11-05"))).toBe(true);
 	}, { now: () => clock });
 });
 

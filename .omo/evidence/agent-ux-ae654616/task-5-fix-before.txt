@@ -1,0 +1,149 @@
+# review B1 and B3 fix, before: HEAD 43d8963e source with the new regressions, guards and native contract test
+# command 1: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/agent-control.test.ts
+# exit 1
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-control.test.ts:
+(pass) agent guard: tool allowlist is exact with web disabled and enabled [6.98ms]
+(pass) agent guard: new daily files are allowed but traversal and symlink escapes are blocked [4.20ms]
+(pass) agent guard: source and lock files cannot be changed through direct paths or aliases [4.61ms]
+(pass) agent guard: MEMORY writes enforce UTF-8 bytes including the exact cap [4.73ms]
+(pass) agent guard: MEMORY edits measure the native multi-edit result not replacement size [4.05ms]
+(pass) agent guard: only the live lock owner writes and shutdown never releases another owner [5.71ms]
+(pass) agent guard: file listing keeps 200 entries and counts the rest on one line [98.94ms]
+(pass) agent guard: file listing leaves out links, hidden names and folders deeper than three levels [5.50ms]
+(pass) agent guard: writes are allowed only under outputs, notes and MEMORY.md [6.12ms]
+179 | 			const input = { path: "notes/daily/2026-11-05.md", edits: [{ oldText: "absent", newText: "new" }] };
+180 | 			strictEqual(await f.api.emit("tool_call", { toolName: "edit", toolCallId: "failed", input }), undefined);
+181 | 			await f.api.emit("tool_result", { toolCallId: "failed", isError: true });
+182 | 			await f.api.emit("agent_end");
+183 | 			// Then: the failure does not count as today's note, so the next turn reminds.
+184 | 			strictEqual(promptOf(await f.api.emit("before_agent_start", promptEvent())).includes(m.dailyReminder("2026-11-05")), true);
+         ^
+AssertionError: Expected values to be strictly equal:
+
+false !== true
+
+ generatedMessage: true,
+     actual: false,
+   expected: true,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-control.guards.ts:184:4
+      at withAgent (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/fixtures/agent-control.ts:109:16)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-control.guards.ts:175:9
+(fail) agent guard: the daily reminder rises after a missed user turn, shows once and falls after today's note [16.48ms]
+186 | 	} },
+187 | 	{ name: "write and edit refuse .. segments before the path is normalised", run: m => withAgent(m, async f => {
+188 | 		// Given/When: mutating calls whose .. segments would normalise to an allowed area or stay inside knowledge.
+189 | 		for (const path of ["outputs/../notes/dotdot.md", "../knowledge/outputs/reenter.md", "notes/daily/../x.md", "outputs/a/..", "outputs\\..\\notes\\x.md"]) {
+190 | 			for (const name of ["write", "edit"]) {
+191 | 				deepStrictEqual(await f.call(f.api, name, { path, content: "BAD", edits: [{ oldText: "a", newText: "b" }] }), { block: true, reason: m.WRITE_DOTDOT_REASON }, `${name} ${path}`);
+          ^
+AssertionError: write outputs/../notes/dotdot.md
++ actual - expected
+
++ undefined
+- {
+-   block: true,
+-   reason: undefined
+- }
+
+ generatedMessage: false,
+     actual: undefined,
+   expected: {
+  block: true,
+  reason: undefined,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-control.guards.ts:191:5
+      at withAgent (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/fixtures/agent-control.ts:109:16)
+(fail) agent guard: write and edit refuse .. segments before the path is normalised [4.66ms]
+(pass) agent guard: a waiting session acquires knowledge when the previous owner releases it [3.85ms]
+(pass) warning RPC reports the definition captured by session_start, not a later save [4.00ms]
+(pass) each turn lists uploaded files and outputs with sizes, after the role prompt and before the names [3.77ms]
+(pass) a file uploaded between turns is listed in the next turn of the same session [3.96ms]
+(pass) empty and missing areas are listed as (none) [3.02ms]
+(pass) a linked source folder drops the block with a warning and the turn continues [3.33ms]
+(pass) file paths cannot add lines or tags to the listing block, including tags made across folder names [3.59ms]
+(pass) a write outside the areas returns the reason that names outputs/ and notes/ [2.95ms]
+(pass) research rules name notes paths relative to the knowledge working folder [0.02ms]
+(pass) session start creates outputs/ for an agent made before the outputs folder existed [2.94ms]
+(pass) the reminder names the KST date: 15:00 UTC is the next KST day [4.41ms]
+152 | 		await f.api.emit("before_agent_start", promptEvent());
+153 | 		expect(await f.api.emit("tool_call", { toolName: "write", toolCallId: "refused", input: { path: "notes/daily/2026-11-05.md", content: "FACT" } })).toBeUndefined();
+154 | 		await f.api.emit("agent_end");
+155 | 		// When/Then: the next turn reminds; a result for the old call id after the turn ended does not count either.
+156 | 		await f.api.emit("tool_result", { toolCallId: "refused", isError: false });
+157 | 		expect((await userTurn(f.api, ["notes/daily/2026-11-05.md"])).endsWith(control.dailyReminder("2026-11-05"))).toBe(true);
+                                                                                                                     ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-control.test.ts:157:112)
+      at async withAgent (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/fixtures/agent-control.ts:109:16)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-control.test.ts:149:8)
+(fail) a daily write refused after admission (no tool_result) does not count, and a later real write does [4.33ms]
+(pass) a reminder raised yesterday is dropped when the KST day changes before the next turn [3.26ms]
+(pass) extension is inert for main, work, missing agent id and non-interactive agents [0.09ms]
+(pass) definition behavior and MEMORY remain snapshotted while identity refreshes each turn [3.48ms]
+(pass) an over-cap starting MEMORY emits a warning and omits the snapshot [3.31ms]
+(pass) rules toggles select shipped gateway=false and installation=false sources [3.84ms]
+(pass) rules toggles select shipped gateway=false and installation=true sources [3.37ms]
+(pass) rules toggles select shipped gateway=true and installation=false sources [3.31ms]
+(pass) rules toggles select shipped gateway=true and installation=true sources [3.33ms]
+(pass) only allowlisted skill bodies are available and explicit disallowed skills are intercepted [3.87ms]
+(pass) request rules use the shared provider request transformation [3.31ms]
+(pass) failed reload leaves all tools denied rather than reusing an old definition [3.07ms]
+(pass) concurrent MEMORY mutations cannot both reserve the same size budget [3.50ms]
+(pass) dangling escape links fail closed and execution-time policies recheck paths [2.83ms]
+
+3 tests failed:
+(fail) agent guard: the daily reminder rises after a missed user turn, shows once and falls after today's note [16.48ms]
+(fail) agent guard: write and edit refuse .. segments before the path is normalised [4.66ms]
+(fail) a daily write refused after admission (no tool_result) does not count, and a later real write does [4.33ms]
+
+ 33 pass
+ 3 fail
+ 89 expect() calls
+Ran 36 tests across 1 file. [264.00ms]
+
+# command 2: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test test/contract/agent-control-native.contract.test.ts
+# exit 1
+$ bun host/heavy-slot.ts run test -- bun test test/contract/agent-control-native.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/agent-control-native.contract.test.ts:
+AGENT_QA happy=notes/daily/2026-10-30.md:written failure=knowledge/x->~:blocked native-write=executed
+AGENT_QA cleanup=fixture-server-stopped,temp-home-removed,lock-released
+(pass) QA real native write creates the daily note while the home symlink is denied before I/O [499.25ms]
+45 | 		await f.api.emit("agent_end");
+46 | 		// Then: the note does not exist and the next turn reminds.
+47 | 		expect(failure).toContain("ENOENT");
+48 | 		expect(existsSync(daily)).toBe(false);
+49 | 		await f.api.emit("input", { text: "hello" });
+50 | 		expect(promptOf(await f.api.emit("before_agent_start", promptEvent())).endsWith(control.dailyReminder("2026-11-05"))).toBe(true);
+                                                                                                                             ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/contract/agent-control-native.contract.test.ts:50:121)
+      at async withAgent (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/fixtures/agent-control.ts:109:16)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/contract/agent-control-native.contract.test.ts:33:8)
+(fail) QA a failed native daily edit keeps the reminder and a real native write clears it [5.63ms]
+(pass) MEMORY's BOM, CRLF, fuzzy and multi-edit output use the pinned native byte count [5.97ms]
+
+ 2 pass
+ 1 fail
+ 12 expect() calls
+Ran 3 tests across 1 file. [525.00ms]
+error: script "heavy" exited with code 1

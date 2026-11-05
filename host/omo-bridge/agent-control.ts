@@ -15,7 +15,7 @@ type Skill = { readonly name: string; readonly filePath: string };
 type Start = { readonly systemPrompt: string; readonly systemPromptOptions: { readonly skills?: readonly Skill[] } };
 type Events = {
 	session_start: unknown; session_shutdown: unknown; before_agent_start: Start;
-	before_provider_request: ProviderRequestEvent; tool_call: ToolCall; tool_result: { readonly toolCallId: string };
+	before_provider_request: ProviderRequestEvent; tool_call: ToolCall; tool_result: { readonly toolCallId: string; readonly isError: boolean };
 	input: { readonly text: string }; agent_end: unknown; session_abort: unknown;
 };
 interface ExtensionApi {
@@ -48,6 +48,7 @@ const DAILY_RULES = "Record each day's facts, results and decisions chronologica
 export const RESEARCH_RULES = "When you research on the web, write the results to notes/companies/<company>.md " +
 	"(other topics notes/research/<topic>.md) and put each source URL on the line of the fact it supports.";
 export const WRITE_SCOPE_REASON = "agent_write_outside_outputs: Write result files under outputs/ and notes under notes/.";
+export const WRITE_DOTDOT_REASON = "agent_path_dotdot: A write path must not contain a .. segment; name the file under outputs/ or notes/ directly.";
 /** The KST calendar date (YYYY-MM-DD) of a time; daily notes are named by it. */
 export function kstDate(ms: number): string { return new Date(ms + 9 * 60 * 60 * 1000).toISOString().slice(0, 10); }
 export function dailyReminder(date: string): string {
@@ -187,6 +188,8 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	let appliedSha: string | null = null;
 	// Daily-note reminder: the dates this session wrote, whether the current turn has user input, and a pending reminder date.
 	const dailyWritten = new Set<string>();
+	// Admitted writes of today's note, by tool call id, until the tool reports the outcome.
+	const dailyCalls = new Map<string, string>();
 	let userInput = false;
 	let remind: string | undefined;
 	// session_start precedes the gateway's open_session attachment. Read this snapshot after binding the owner.
@@ -221,6 +224,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		appliedSha = null;
 		startupWarnings = [];
 		dailyWritten.clear();
+		dailyCalls.clear();
 		userInput = false;
 		remind = undefined;
 		ui = ctx.ui;
@@ -315,17 +319,19 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		if (!["read", "write", "edit"].includes(event.toolName)) return;
 		try {
 			if (typeof event.input.path !== "string" || event.input.path === "") return blocked("agent_path_required");
+			const write = event.toolName !== "read";
+			// Judge the argument as given: resolve() would remove a .. segment before the area checks see it.
+			if (write && event.input.path.split(/[\\/]/).includes("..")) return blocked(WRITE_DOTDOT_REASON);
 			const expanded = event.input.path.replace(/^~(?=\/|$)/, homedir());
 			const lexical = resolve(root, expanded);
 			const path = agentPath(lexical);
-			const write = event.toolName !== "read";
 			const reason = pathDenial(lexical, write, false) ?? pathDenial(path, write);
 			if (reason) return blocked(reason);
 			if (write && existsSync(path) && lstatSync(path).nlink > 1) return blocked("agent_linked_file_read_only");
 			// Canonicalize the actual argument too; do not leave a checked symlink for the native tool to follow.
 			event.input.path = path;
 			const today = kstDate(now());
-			if (write && path === dailyPath(root, today)) { dailyWritten.add(today); remind = undefined; }
+			if (write && path === dailyPath(root, today)) dailyCalls.set(event.toolCallId, today);
 			if (!write || path !== agentPath(join(root, "MEMORY.md"))) return;
 			if (memoryCall !== undefined) return blocked("agent_memory_busy");
 			memoryCall = event.toolCallId;
@@ -352,10 +358,18 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			return blocked(error instanceof Error ? error.message : "agent_path_unavailable");
 		}
 	});
-	pi.on("tool_result", (event) => { if (memoryCall === event.toolCallId) memoryCall = undefined; });
+	pi.on("tool_result", (event) => {
+		if (memoryCall === event.toolCallId) memoryCall = undefined;
+		const date = dailyCalls.get(event.toolCallId);
+		dailyCalls.delete(event.toolCallId);
+		// Only a write the tool reports as done counts as today's note; a failed write keeps the reminder.
+		if (date !== undefined && event.isError === false) { dailyWritten.add(date); remind = undefined; }
+	});
 	// A later hook/permission can refuse a call without a tool_result. Its turn end also releases the reservation.
 	pi.on("agent_end", () => {
 		memoryCall = undefined;
+		// A call refused after admission has no tool_result; it never counts, also not by a late result.
+		dailyCalls.clear();
 		// A user turn that ends without a write to today's note raises the reminder for the next turn.
 		const today = kstDate(now());
 		if (userInput && !dailyWritten.has(today)) remind = today;

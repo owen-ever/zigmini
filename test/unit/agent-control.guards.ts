@@ -21,6 +21,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "host/omo-bridge/agent-control.ts", anchor: 'pi.on("agent_end"' },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: "const reminder = remind === kstDate(", lines: 2 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: "if (write && path === dailyPath(", lines: 1 },
+	{ file: "host/omo-bridge/agent-control.ts", anchor: 'pi.on("tool_result"' },
+	{ file: "host/omo-bridge/agent-control.ts", anchor: "return blocked(WRITE_DOTDOT_REASON)", lines: 1 },
 ];
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "tool allowlist is exact with web disabled and enabled", run: m => withAgent(m, async f => {
@@ -153,24 +155,47 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await withAgent(m, async f => {
 			const has = (prompt: string) => prompt.includes(m.dailyReminder("2026-11-05"));
 			// Given: a user turn that writes no daily note.
-			strictEqual(has(await userTurn(f.api, f.call)), false);
+			strictEqual(has(await userTurn(f.api)), false);
 			// When/Then: the next turn carries the reminder once, and the turn after it does not.
-			strictEqual(has(await userTurn(f.api, f.call, ["notes/daily/2026-11-05.md"])), true);
-			strictEqual(has(await userTurn(f.api, f.call)), false);
-			strictEqual(has(await userTurn(f.api, f.call)), false);
+			strictEqual(has(await userTurn(f.api, ["notes/daily/2026-11-05.md"])), true);
+			strictEqual(has(await userTurn(f.api)), false);
+			strictEqual(has(await userTurn(f.api)), false);
 		}, { now: () => clock });
 		await withAgent(m, async f => {
 			const has = (prompt: string) => prompt.includes("Reminder:");
 			// Given: a turn without user input, then a turn that writes a wrongly named note.
-			await userTurn(f.api, f.call, [], false);
-			strictEqual(has(await userTurn(f.api, f.call, ["notes/daily/today.md"])), false);
+			await userTurn(f.api, [], false);
+			strictEqual(has(await userTurn(f.api, ["notes/daily/today.md"])), false);
 			// Then: only the user turn without today's note raises the reminder.
-			strictEqual(has(await userTurn(f.api, f.call)), true);
+			strictEqual(has(await userTurn(f.api)), true);
 			// And turns without user input after it never raise it again.
-			await userTurn(f.api, f.call, [], false);
-			strictEqual(has(await userTurn(f.api, f.call, [], false)), false);
+			await userTurn(f.api, [], false);
+			strictEqual(has(await userTurn(f.api, [], false)), false);
+		}, { now: () => clock });
+		await withAgent(m, async f => {
+			// Given: a user turn whose admitted edit of today's note then fails in the tool.
+			await f.api.emit("input", { text: "hello" });
+			await f.api.emit("before_agent_start", promptEvent());
+			const input = { path: "notes/daily/2026-11-05.md", edits: [{ oldText: "absent", newText: "new" }] };
+			strictEqual(await f.api.emit("tool_call", { toolName: "edit", toolCallId: "failed", input }), undefined);
+			await f.api.emit("tool_result", { toolCallId: "failed", isError: true });
+			await f.api.emit("agent_end");
+			// Then: the failure does not count as today's note, so the next turn reminds.
+			strictEqual(promptOf(await f.api.emit("before_agent_start", promptEvent())).includes(m.dailyReminder("2026-11-05")), true);
 		}, { now: () => clock });
 	} },
+	{ name: "write and edit refuse .. segments before the path is normalised", run: m => withAgent(m, async f => {
+		// Given/When: mutating calls whose .. segments would normalise to an allowed area or stay inside knowledge.
+		for (const path of ["outputs/../notes/dotdot.md", "../knowledge/outputs/reenter.md", "notes/daily/../x.md", "outputs/a/..", "outputs\\..\\notes\\x.md"]) {
+			for (const name of ["write", "edit"]) {
+				deepStrictEqual(await f.call(f.api, name, { path, content: "BAD", edits: [{ oldText: "a", newText: "b" }] }), { block: true, reason: m.WRITE_DOTDOT_REASON }, `${name} ${path}`);
+			}
+		}
+		// Then: nothing was admitted; a read keeps normalising, and a name that only contains dots is not a segment.
+		strictEqual(existsSync(join(f.knowledge, "notes/dotdot.md")), false);
+		strictEqual(await f.call(f.api, "read", { path: "outputs/../notes/x.md" }), undefined);
+		strictEqual(await f.call(f.api, "write", { path: "outputs/a..b.md", content: "OK" }), undefined);
+	}) },
 	{ name: "a waiting session acquires knowledge when the previous owner releases it", run: m => withAgent(m, async f => {
 		// Given: session-b started while session-a owned the knowledge lock.
 		const next = await f.start("session-b");

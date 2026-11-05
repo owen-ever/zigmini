@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { engine } from "../../src/engine/index.ts";
 import { runtimeHome } from "../../src/runtime/paths.ts";
 import { mergeAgentDefinition, parseAgentDefinition } from "../../src/agent/definition.ts";
@@ -103,7 +103,7 @@ export async function withAgent<T>(m: typeof Control, run: (fixture: {
 		const call = async (api: FakeExtension, toolName: string, input: Record<string, unknown>) => {
 			const toolCallId = `call-${++sequence}`;
 			const result = await api.emit("tool_call", { toolName, input, toolCallId });
-			await api.emit("tool_result", { toolCallId });
+			await api.emit("tool_result", { toolCallId, isError: false });
 			return result;
 		};
 		return await run({ home, knowledge, api: await start(), requests, settings, start, call });
@@ -125,12 +125,23 @@ export function promptOf(value: unknown): string {
 export function isBlocked(value: unknown): boolean {
 	return typeof value === "object" && value !== null && "block" in value && value.block === true;
 }
-/** One user turn as the engine runs it: input, prompt, the given writes, then agent_end. Returns the prompt. */
-export async function userTurn(api: FakeExtension, call: (api: FakeExtension, name: string, input: Record<string, unknown>) => Promise<unknown>,
-	writes: readonly string[] = [], input = true): Promise<string> {
+let turnCall = 0;
+/**
+ * One user turn as the engine runs it: input, prompt, the given writes, then agent_end. Returns the prompt.
+ * Each admitted write is really written to the path the extension admitted before its successful tool_result.
+ */
+export async function userTurn(api: FakeExtension, writes: readonly string[] = [], input = true): Promise<string> {
 	if (input) await api.emit("input", { text: "hello" });
 	const prompt = promptOf(await api.emit("before_agent_start", promptEvent()));
-	for (const path of writes) if (isBlocked(await call(api, "write", { path, content: "FACT" }))) throw new Error(`fixture_write_blocked:${path}`);
+	for (const path of writes) {
+		const toolCallId = `turn-${++turnCall}`;
+		const args: Record<string, unknown> = { path, content: "FACT" };
+		if (isBlocked(await api.emit("tool_call", { toolName: "write", toolCallId, input: args }))) throw new Error(`fixture_write_blocked:${path}`);
+		if (typeof args.path !== "string") throw new Error("fixture_write_path_missing");
+		mkdirSync(dirname(args.path), { recursive: true });
+		writeFileSync(args.path, "FACT");
+		await api.emit("tool_result", { toolCallId, isError: false });
+	}
 	await api.emit("agent_end");
 	return prompt;
 }
