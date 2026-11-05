@@ -395,8 +395,10 @@
 - **원인(확인됨):** 작업 세션이 필수 질문을 기다리는 동안(`waiting_human`) 엔진은 새 지시를 받아도 `queued`로만 둡니다. 세션 기록에서 13:40:16 KST의 `pending_input_transition` 뒤 `rpc_client_message_admission`이 `queued`입니다. 같은 입력의 `pending_input_transition`과 `running` 승격은 질문이 닫힌 14:19:35 KST에야 기록됩니다.
 - **원인(추정):** 작업이 자유 답변을 받은 뒤 같은 결정을 다시 묻는 새 질문을 올렸습니다. 그래서 사용자 화면에 같은 제목의 질문이 두 개로 보였습니다.
 - **영향 범위:** 필수 질문을 연 작업 세션 전체입니다. 작업이 사용자 지시를 받지 못하고 멈춥니다. 작업 감시와 상태 화면에는 "대기 중"으로만 보여, main과 사용자는 지시가 막힌 것을 알 수 없습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** 작업 세션 기록 `~/.zigmini-gateway/omo-agent/sessions/zgw-work-1d34a741….jsonl`의 `ask-user:question`(headers "검토 계속", 2026-10-31T04:08:18Z, 04:19:01Z, 04:30:32Z, 04:32:18Z), `session-lifecycle`(`waiting_human` since 04:32:18Z, `running` 05:19:35Z), `pending_input_transition`(04:40:16Z, 05:19:35Z)과 `rpc_client_message_admission`(`queued` 04:40:16Z, `running` 05:19:35Z) 항목입니다. 결정 5f7b3dd9 기록(`GET /api/decisions/<id>`)은 main이 조회했습니다. 이 기록 작업은 운영 API를 조회하지 않았습니다.
+- **재현과 재확인(확인됨, 2026-11-05 KST):** 엔진 5.1.51-zgw.4에서 3번 실행해 3번 모두 재현됐습니다. 무작위 버그가 아닙니다. 게이트웨이도 작업 지시를 steer로 보내고(`src/work.ts` transmit), `queued` 답을 받아도 질문 대기를 그대로 두었습니다(버그 45 설계). 운영자가 main 채팅에서 답을 받은 것은 다른 경로입니다. 작업 질문은 main을 멈추지 않습니다.
+- **수정:** 운영자 결정(2026-11-05, "이 방식으로 수정")대로 고쳤습니다. main 지시(감시자 상태 요청 제외)가 작업 턴 뒤에 `queued`로 쌓이면, 게이트웨이가 그 턴이 기다리는 필수 질문의 대기를 빈 답과 안내문(`WORK_QUESTION_RELEASED`)으로 풉니다. 지시는 바로 작업에 들어갑니다. 질문은 확인함에 남고(결정 상태 closed / `instruction_released`), 새 지시로 상황 변경(context_changed)이 되지 않습니다. 답은 나중에 후속 지시로 작업에 갑니다. 안내문은 작업에게 답에 걸린 일을 하지 말고 같은 질문을 다시 하지 말라고 말합니다. 같은 결정을 다시 묻는 문제(추정 원인)는 코드를 바꾸지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 작업 7a3c99fa / 미정 / 수정 완료·배포 대기.
+- **근거:** 재현·재확인·변이 실행 증거 `.omo/evidence/bug-236/`. 작업 세션 기록 `~/.zigmini-gateway/omo-agent/sessions/zgw-work-1d34a741….jsonl`의 `ask-user:question`(headers "검토 계속", 2026-10-31T04:08:18Z, 04:19:01Z, 04:30:32Z, 04:32:18Z), `session-lifecycle`(`waiting_human` since 04:32:18Z, `running` 05:19:35Z), `pending_input_transition`(04:40:16Z, 05:19:35Z)과 `rpc_client_message_admission`(`queued` 04:40:16Z, `running` 05:19:35Z) 항목입니다. 결정 5f7b3dd9 기록(`GET /api/decisions/<id>`)은 main이 조회했습니다. 이 기록 작업은 운영 API를 조회하지 않았습니다.
 
 ### 258. runtime 권한 만료 시험이 `work_http_409`로 실패함
 

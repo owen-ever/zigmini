@@ -1,0 +1,51 @@
+$ bun host/heavy-slot.ts run mutation -- bun run test:mutation work-question-release
+$ bun scripts/mutation-run.ts work-question-release
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=7976
+bun test v1.4.2 (744846f84)
+
+test/mutation/work-question-release.test.ts:
+MUTATION_SEED seed=896723378 sample=12 candidates=36 excluded=0
+MUTATION_CONTROL ms=81 limit=10000
+MUTANT {"file":"src/store.ts","line":1927,"operator":"logical-flip","before":"if (blockedQuestion(decision) || releasedWorkQuestion(decision)) return null;","after":"if (blockedQuestion(decision) && releasedWorkQuestion(decision)) return null;","killedBy":"a newer instruction leaves a released work question answerable, while it makes an optional one stale: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/decisions.ts","line":398,"operator":"negation-removal","before":"if (decision.workId === null || !blockedQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;","after":"if (decision.workId === null || blockedQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;","killedBy":"a live required work question is released into an open inbox item, once: Expected values to be strictly equal:"}
+MUTANT {"file":"src/decisions.ts","line":398,"operator":"statement-deletion","before":"if (decision.workId === null || !blockedQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;","after":"","killedBy":"a live required work question is released into an open inbox item, once: a released question is not released again"}
+MUTANT {"file":"src/store.ts","line":373,"operator":"equality-flip","before":"decision.bindingState === \"closed\" && decision.reason === INSTRUCTION_RELEASED;","after":"decision.bindingState !== \"closed\" && decision.reason === INSTRUCTION_RELEASED;","killedBy":"a newer instruction leaves a released work question answerable, while it makes an optional one stale: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/decisions.ts","line":398,"operator":"equality-flip","before":"if (decision.workId === null || !blockedQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;","after":"if (decision.workId === null || !blockedQuestion(decision) || decision.status === \"pending\" || decision.submissionId !== null) return false;","killedBy":"a live required work question is released into an open inbox item, once: Expected values to be strictly equal:"}
+MUTANT {"file":"src/decisions.ts","line":398,"operator":"logical-flip","before":"if (decision.workId === null || !blockedQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;","after":"if (decision.workId === null || !blockedQuestion(decision) && decision.status !== \"pending\" || decision.submissionId !== null) return false;","killedBy":"a live required work question is released into an open inbox item, once: a released question is not released again"}
+MUTANT {"file":"src/store.ts","line":372,"operator":"logical-flip","before":"return decision.workId !== null && decision.method === \"question\" && !decision.permission &&","after":"return decision.workId !== null && decision.method === \"question\" || !decision.permission &&","killedBy":"a newer instruction leaves a released work question answerable, while it makes an optional one stale: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":1927,"operator":"statement-deletion","before":"if (blockedQuestion(decision) || releasedWorkQuestion(decision)) return null;","after":"","killedBy":"a newer instruction leaves a released work question answerable, while it makes an optional one stale: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/decisions.ts","line":314,"operator":"literal-swap","before":"const released = (decision.bindingState === \"closed\" && decision.reason === \"main_released\") || releasedWorkQuestion(decision);","after":"const released = (decision.bindingState === \"pending\" && decision.reason === \"main_released\") || releasedWorkQuestion(decision);","killedBy":null}
+MUTANT {"file":"src/decisions.ts","line":401,"operator":"boolean-flip","before":"return true;","after":"return false;","killedBy":"a live required work question is released into an open inbox item, once: Expected values to be strictly equal:"}
+MUTANT {"file":"src/decisions.ts","line":314,"operator":"equality-flip","before":"const released = (decision.bindingState === \"closed\" && decision.reason === \"main_released\") || releasedWorkQuestion(decision);","after":"const released = (decision.bindingState !== \"closed\" && decision.reason === \"main_released\") || releasedWorkQuestion(decision);","killedBy":null}
+MUTANT {"file":"src/store.ts","line":373,"operator":"equality-flip","before":"decision.bindingState === \"closed\" && decision.reason === INSTRUCTION_RELEASED;","after":"decision.bindingState === \"closed\" && decision.reason !== INSTRUCTION_RELEASED;","killedBy":"a newer instruction leaves a released work question answerable, while it makes an optional one stale: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=896723378 killed=10/12 ms=1182
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/bug-236-7a3c99fa/.omo/evidence/bug-236/2026-11-05T002739.414Z-work-question-release-seed896723378.json
+34 | 	mkdirSync(dir, { recursive: true });
+35 | 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-work-question-release-seed${seed}.json`);
+36 | 	writeFileSync(file, `${JSON.stringify({ target: "work question release code (bug 236)", seed, count, candidates: candidates.length,
+37 | 		excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
+38 | 	console.log(`MUTATION_EVIDENCE ${file}`);
+39 | 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
+                                                       ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "src/decisions.ts#literal-swap#0#const released = (decision.bindingState === "closed" && decision.reason === "main_released") || releasedWorkQuestion(decision);",
++   "src/decisions.ts#equality-flip#0#const released = (decision.bindingState === "closed" && decision.reason === "main_released") || releasedWorkQuestion(decision);",
++ ]
+
+- Expected  - 1
++ Received  + 4
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/bug-236-7a3c99fa/test/mutation/work-question-release.test.ts:39:51)
+(fail) work question release guards (bug 236) kill a seeded sample of code mutants of the release code [1183.10ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [1190.00ms]
+MUTATION_FILE_FAILED file=work-question-release.test.ts seed=896723378
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=1
+error: script "test:mutation" exited with code 1
+error: script "heavy" exited with code 1

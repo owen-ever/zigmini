@@ -51,6 +51,8 @@ export interface WorkRouterOptions {
 	/** Synchronous: release this exact old binding; never infer an owner from a later event. */
 	onUnbound?(owner: WorkSessionOwner, reason: "parked" | "closed" | "disconnected" | "stopped"): void;
 	onUiEvent?(owner: WorkSessionOwner, event: OmoEvent): void;
+	/** Bug 236: OMO queued an instruction (not a watcher status request) behind the work's running turn. */
+	onInstructionQueued?(owner: WorkSessionOwner): void;
 	onDecisionsChanged?(): void;
 	onSettled?(owner: WorkSessionOwner): void;
 	/** Every event of a currently bound work session, for the work watcher's live signals. */
@@ -477,6 +479,9 @@ export class WorkRouter {
 				this.store.setWorkCommandDelivery(command.id, "accepted", { disposition: interrupt ? "turn_aborted_cleanup_unconfirmed" : typeof data?.disposition === "string" ? data.disposition : "prompt_ack" });
 				this.notify(workId);
 				if (!interrupt && data?.disposition === "queued" && this.current(workId, binding)) {
+					if (command.kind === "instruct" && !(record(command.payload) && command.payload.watcher === "status_request")) {
+						this.options.onInstructionQueued?.(binding.owner);
+					}
 					void this.omo.command<State>("get_state", { sessionId: binding.sessionId })
 						.then((state) => { if (this.current(workId, binding)) this.resumeQueuedCommand(workId, binding, state); })
 						.catch((error) => this.fail(error));

@@ -6,7 +6,7 @@ import type { OmoRpc } from "./omo/generations.ts";
 import { type ActionAnswerData, type ConversationActivity, type ConversationInfo, type Envelope, type MessageReference, PROTOCOL_VERSION, type Source, type Trust } from "./protocol.ts";
 import { readFileSync, statSync } from "node:fs";
 import { mediaFile } from "./media.ts";
-import type { Decision, DecisionSubmission, LedgerEntry, LedgerEntryInput, LedgerState, MainInput, MainInputSource, Store, StoredEvent } from "./store.ts";
+import { releasedWorkQuestion, type Decision, type DecisionSubmission, type LedgerEntry, type LedgerEntryInput, type LedgerState, type MainInput, type MainInputSource, type Store, type StoredEvent } from "./store.ts";
 import { type TranscriptLog, toRecord } from "./transcript.ts";
 import { MaintenanceError, nativeMaintenanceBlocker } from "./maintenance.ts";
 import { isVersionCommand, VERSION_COMMAND } from "./version.ts";
@@ -430,6 +430,12 @@ export const MAIN_QUESTION_RELEASED =
 	"question open in the user's inbox and returned at once. The user has not answered yet. The answer arrives later as a " +
 	"ZGW_DECISION_COMMAND user message with the question and the response. Until then, do not take the action that depends on " +
 	"this answer and do not ask it again; handle every other message as usual.";
+/** Bug 236: the tool result a work gets for its required question when a newer instruction was queued behind it. */
+export const WORK_QUESTION_RELEASED =
+	"ZGW_QUESTION_OPEN This note is from the gateway, not the user's answer. A newer instruction arrived while this work waited " +
+	"on this question, so the gateway ended the wait and kept the question open in the user's inbox. The user has not answered " +
+	"yet. The answer arrives later as a ZGW_WORK_COMMAND with the question and the response. Until then, do not take the action " +
+	"that depends on this answer and do not ask it again; handle the newer instruction and every other message as usual.";
 const PERMISSION_PREFIX = "Permission required:";
 const AUTO_CONTINUE_LIMIT = 2;
 const CONTINUE_PROMPT =
@@ -750,12 +756,13 @@ export class Hub {
 	}
 
 	/**
-	 * Main questions kept open without their native wait still wait for the user: their cards (and so the device question
-	 * notifications) come from the stored decisions, which outlive a gateway restart.
+	 * Main questions kept open without their native wait, and work questions released for a newer instruction (bug 236),
+	 * still wait for the user: their cards (and so the device question notifications) come from the stored decisions,
+	 * which outlive a gateway restart.
 	 */
 	private releasedMainCards(): (QuestionCard & { decisionId: string })[] {
-		return this.store.allDecisions().filter((d) => d.workId === null && d.method === "question" && d.status === "pending" &&
-			d.bindingState === "closed" && d.reason === "main_released" && d.sourceSessionPath !== null).map((d) => {
+		return this.store.allDecisions().filter((d) => d.method === "question" && d.status === "pending" && d.sourceSessionPath !== null &&
+			((d.workId === null && d.bindingState === "closed" && d.reason === "main_released") || releasedWorkQuestion(d))).map((d) => {
 			const payload = d.payload as { title?: unknown; questions?: unknown };
 			return {
 				actionId: d.legacyActionId ?? scopedActionId(d.scope, d.sourceRequestId), scope: d.scope, conv: d.ownerConv,
@@ -2458,6 +2465,23 @@ export class Hub {
 			this.legacyQuestionHistoryAliases.delete(actionId);
 			this.releasedQuestions.add(actionId);
 			this.omo?.send({ type: "extension_ui_response", id: frame.id, sessionId: owner.sessionId, answers: {}, comment: MAIN_QUESTION_RELEASED });
+		}
+	}
+
+	/**
+	 * Bug 236: a newer instruction was queued behind this work's turn. Each required question the turn waits on ends its
+	 * native wait (the queued instruction then runs at the tool boundary) and stays open in the inbox.
+	 */
+	releaseScopedQuestions(owner: ScopedUiOwner): void {
+		if (!this.isCurrentScopedUiOwner(owner)) return;
+		for (const [actionId, card] of [...this.questions]) {
+			if (card.scope !== owner.scope || card.targetSessionPath !== owner.sessionPath) continue;
+			const decision = this.store.getDecisionBySource({ scope: owner.scope, sourceSessionPath: owner.sessionPath, sourceRequestId: card.sourceRequestId });
+			if (!decision || !this.decisions?.releaseWorkWait(decision.id)) continue;
+			this.questions.delete(actionId);
+			this.legacyQuestionHistoryAliases.delete(actionId);
+			this.releasedQuestions.add(actionId);
+			this.omo?.send({ type: "extension_ui_response", id: card.sourceRequestId, sessionId: owner.sessionId, answers: {}, comment: WORK_QUESTION_RELEASED });
 		}
 	}
 

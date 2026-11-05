@@ -417,6 +417,7 @@ Open it from the inbox icon in the header. The top shows counts for "확인 필�
 - Pick an answer and send it.
 - 삭제 removes the item after a confirm step. For a question still waiting, the button reads 질문 취소하고 삭제 (cancel question and delete).
 - 원문 보기 jumps to the question card in chat.
+- When a work waits on a required question and main sends it a new instruction, the work handles the new instruction at once. The question stays in the inbox, and the step that depends on it waits for your answer.
 - While disconnected, the list is the last one received. Answers can be sent after reconnecting.
 
 ### 4.4 Work status screen

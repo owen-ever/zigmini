@@ -353,11 +353,24 @@ export interface DecisionClaim {
 /**
  * A required question (no idle deadline) that its owner's turn, main's or a work's, is blocked on. Input queued behind
  * that turn (main chat, or a work instruction sent as a steer) cannot reach the owner before the answer, so it does not
- * change the question's context, and a recheck must not be queued there either.
+ * change the question's context, and a recheck must not be queued there either. Bug 236: a queued work instruction ends
+ * the wait instead (releasedWorkQuestion).
  */
 export function blockedQuestion(decision: Pick<Decision, "method" | "permission" | "bindingState" | "deadlineAt">): boolean {
 	return decision.method === "question" && !decision.permission &&
 		decision.bindingState === "live" && decision.deadlineAt === null;
+}
+
+/**
+ * Bug 236 (operator decision 2026-11-05): a work's required question whose native wait the gateway ended because a newer
+ * instruction was queued behind it. The question stays open in the inbox, takes its answer as a follow-up command, and a
+ * newer instruction does not change its context: the step that depends on the answer still waits for it.
+ */
+export const INSTRUCTION_RELEASED = "instruction_released";
+
+export function releasedWorkQuestion(decision: Pick<Decision, "workId" | "method" | "permission" | "bindingState" | "reason">): boolean {
+	return decision.workId !== null && decision.method === "question" && !decision.permission &&
+		decision.bindingState === "closed" && decision.reason === INSTRUCTION_RELEASED;
 }
 
 /** blockedQuestion owned by main. */
@@ -445,7 +458,7 @@ export function replacementQuestionPayload(payload: Record<string, unknown>): Re
  * async_wait_closed (a waitForAnswer false question whose native wait ended) and recheck_incomplete (a recheck turn
  * ended without a replacement; the question stands as asked). A permission is never resumed (submitDecision, info).
  */
-export const RESUMABLE_CLOSED: ReadonlySet<string> = new Set(["report_only", "main_released", "async_wait_closed", "recheck_incomplete"]);
+export const RESUMABLE_CLOSED: ReadonlySet<string> = new Set(["report_only", "main_released", INSTRUCTION_RELEASED, "async_wait_closed", "recheck_incomplete"]);
 
 /** Checks structural completeness, not the semantic appropriateness of a historical answer. */
 function completeDecisionAnswer(method: DecisionMethod, payload: unknown, response: unknown): boolean {
@@ -1911,7 +1924,7 @@ export class Store {
 			if (!work) return "owner_unknown";
 			if (terminalWork(work.status)) return `work_${work.status}`;
 			if (decision.sourceSessionPath !== work.sessionPath || decision.sourceCommandSeq === null) return "owner_unknown";
-			if (blockedQuestion(decision)) return null;
+			if (blockedQuestion(decision) || releasedWorkQuestion(decision)) return null;
 			const newer = this.listWorkCommands(work.id).some((command) =>
 				command.kind === "instruct" && command.seq > decision.sourceCommandSeq! &&
 				(!object(command.payload) || !Object.hasOwn(command.payload, "decision_operation")));

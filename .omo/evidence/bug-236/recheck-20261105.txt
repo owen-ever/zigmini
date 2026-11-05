@@ -1,0 +1,12 @@
+# Bug 236 recheck, 2026-11-05 KST (operator asked for at least 3 rechecks)
+# dev at check: origin/dev 0e7a7656 (only bug 166 Android change since a8e5baf8; no gateway change for 236)
+# A. engine-level repro (scratch contract test, real engine 5.1.51-zgw.4 = ~/.zigmini/omo/current, fake model), 3 runs
+{"engine":"5.1.51-zgw.4","run":1,"exit":0,"disposition":"queued","isStreaming":true,"userMsgBeforeAnswer":false,"userEventsWhileWaiting":"0","afterAnswer":"{\"type\":\"message_start\"}"}
+{"engine":"5.1.51-zgw.4","run":2,"exit":0,"disposition":"queued","isStreaming":true,"userMsgBeforeAnswer":false,"userEventsWhileWaiting":"0","afterAnswer":"{\"type\":\"message_start\"}"}
+{"engine":"5.1.51-zgw.4","run":3,"exit":0,"disposition":"queued","isStreaming":true,"userMsgBeforeAnswer":false,"userEventsWhileWaiting":"0","afterAnswer":"{\"type\":\"message_start\"}"}
+# B. gateway path (test/contract/blocked-work-question.contract.test.ts, real Hub/WorkRouter/Store/DecisionService, fixture wire), 3 runs
+{"run":1,"exit":0,"line":"{\"decision\":\"f19cbe08-2214-4be4-ae78-db17991608c3\",\"status\":\"pending\",\"reason\":null,\"allowed\":[\"answer\"]}","summary":"3 pass 0 fail"}
+{"run":2,"exit":0,"line":"{\"decision\":\"bfe479a0-99b9-4523-84fd-39f741a771bf\",\"status\":\"pending\",\"reason\":null,\"allowed\":[\"answer\"]}","summary":"3 pass 0 fail"}
+{"run":3,"exit":0,"line":"{\"decision\":\"e6a34da8-d7cc-44fd-835c-90e715a78f92\",\"status\":\"pending\",\"reason\":null,\"allowed\":[\"answer\"]}","summary":"3 pass 0 fail"}
+# C. this work session (work 7a3c99fa): required question toolu_01Cnh1o8 asked 2026-11-04T16:42:30.938Z; engine wrote deadline-stop {kind: inactivity, limitMs: 3600000, elapsedMs: 3794279} at 17:42:30.933Z; tool result "Tool execution aborted" at 17:42:30.981Z.
+#    No main instruction was sent while that question was open, so this session did not exercise bug 236. The question disappeared because of the engine turn inactivity deadline (default turn_inactivity_ms 3600000, senpi dist/core/turn-deadline.js), not because of a fix.
