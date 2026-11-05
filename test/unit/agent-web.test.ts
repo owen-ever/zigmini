@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setLanguage } from "../../web/i18n.js";
 import mainStrings from "../../web/i18n/main.js";
+import agentStrings from "../../web/i18n/agents.js";
 import * as agents from "../../web/agents.js";
 import { AGENT_FIELDS as GATEWAY_FIELDS, registryMetadata, type AgentField } from "../../src/agent/fields.ts";
 import { mergeAgentDefinition, parseAgentDefinition, AgentDefinitionError } from "../../src/agent/definition.ts";
@@ -33,7 +34,9 @@ test("editor fields come from the registry the gateway sends: a new registry row
 	const source = "---\nname: 면접관\ndescription: d\nlimits:\n  turns: 3\n---\nbody\n";
 	const state = agents.editorState({ id: "abcdef01", name: "면접관", source, registry, fields: { name: "면접관", description: "d", greeting: "안녕", limits: { turns: 3 } }, origins: { name: "agent", description: "agent", limits: "agent", "limits.turns": "agent" } }, "agent");
 	const rows = agents.editorRows(state);
-	expect(rows.map((r) => r.name)).toEqual(registry.filter((f) => !f.forbidden).map((f) => f.name));
+	// Every registry row but the hidden schema row is drawn; a forbidden row is drawn read-only (agent-ux todo 8).
+	expect(rows.map((r) => r.name)).toEqual(registry.filter((f) => f.name !== "schema").map((f) => f.name));
+	expect(rows.find((r) => r.name === "limits.raw")).toEqual({ kind: "forbidden", name: "limits.raw", label: "limits.raw", help: "" });
 	expect(rows.find((r) => r.name === "greeting")).toEqual({ kind: "field", name: "greeting", label: "greeting", help: "", widget: "text", type: "string", required: false, value: "안녕", own: false, origin: "package", originLabel: "패키지 기본값", clearable: false, unparsed: false });
 	expect(rows.find((r) => r.name === "limits")).toEqual({ kind: "group", name: "limits", label: "limits", help: "" });
 	expect(rows.find((r) => r.name === "limits.turns")).toMatchObject({ kind: "field", widget: "number", value: 3, own: true, origin: "agent", clearable: true });
@@ -50,10 +53,54 @@ test("editor fields come from the registry the gateway sends: a new registry row
 	const plain = agents.editorState({ id: "abcdef01", name: "면접관", source, registry: REGISTRY, fields: {}, origins: {} }, "agent");
 	expect(plain.unknownRaw).toBe("limits:\n  turns: 3\n");
 	expect(agents.editorRows(plain).some((r) => r.name === "limits" || r.name === "limits.turns")).toBe(false);
-	// Every production row has a Korean label; the forbidden rows are sent marked and never drawn.
+	// Every production row has a Korean label; the forbidden rows are sent marked and drawn as read-only rows.
 	for (const field of agents.editorFields(REGISTRY)) expect(field.label).not.toBe(field.name);
 	expect(REGISTRY.filter((f) => f.forbidden).map((f) => f.name)).toEqual(["tools.bash", "tools.eval"]);
-	expect(agents.editorRows(plain).some((r) => r.name === "tools.bash" || r.name === "tools.eval")).toBe(false);
+	expect(agents.editorRows(plain).filter((r) => r.name === "tools.bash" || r.name === "tools.eval").map((r) => r.kind)).toEqual(["forbidden", "forbidden"]);
+});
+
+test("agent-ux todo 8: the editor hides the schema row with or without the server's hidden flag, keeps schema in the saved source, names the rule switches and explains the prohibited tools", () => {
+	const source = "---\nschema: 1\nname: 면접관\ndescription: d\n---\nbody\n";
+	const detail = { id: "abcdef01", name: "면접관", source, fields: { schema: 1, name: "면접관", description: "d" }, origins: { name: "agent", description: "agent", schema: "agent" } };
+	// An old gateway answer: the registry carries no `hidden` flag at all.
+	const plain = agents.editorState({ ...detail, registry: REGISTRY }, "agent");
+	expect(REGISTRY.some((f) => "hidden" in f)).toBe(false);
+	expect(agents.editorRows(plain).some((r) => r.name === "schema")).toBe(false);
+	// A gateway that marks the row hidden (server todo 1), and a registry row of its own marked hidden.
+	const flagged = registryMetadata().map((f) => (f.name === "schema" ? { ...f, hidden: true } : f));
+	expect(agents.editorRows(agents.editorState({ ...detail, registry: flagged }, "agent")).some((r) => r.name === "schema")).toBe(false);
+	const extra = [...registryMetadata(), { name: "internal", type: "string" as const, default: "x", required: false, merge: "replace" as const, applies: "gateway" as const, widget: "text" as const, forbidden: false, hidden: true }];
+	expect(agents.editorRows(agents.editorState({ ...detail, registry: extra }, "agent")).some((r) => r.name === "internal")).toBe(false);
+	expect(agents.editorRows(agents.editorState({ registry: extra }, "new")).some((r) => r.name === "internal" || r.name === "schema")).toBe(false);
+	expect(agents.editorRows(agents.editorState({ source: "---\n---\n", registry: extra }, "defaults")).some((r) => r.name === "internal" || r.name === "schema")).toBe(false);
+	// The hidden row stays in the saved source, untouched and after another field changed; the value is still validated.
+	expect(agents.composeSource(plain)).toBe(source);
+	expect(agents.composeSource(agents.setField(plain, "name", "면접관 2"))).toBe("---\nschema: 1\nname: 면접관 2\ndescription: d\n---\nbody\n");
+	expect(agents.validateEditor(agents.setField(plain, "schema", 2)).map((e) => e.name)).toEqual(["schema"]);
+	// The prohibited tools are read-only rows in registry order, each with the visible reason; they never reach the source.
+	const rows = agents.editorRows(plain);
+	const names = rows.map((r) => r.name);
+	expect(names.indexOf("tools.bash")).toBe(names.indexOf("tools.web") + 1);
+	expect(names.indexOf("tools.eval")).toBe(names.indexOf("tools.bash") + 1);
+	const reason = "금지 이유: 셸과 코드 실행은 지식 폴더 경로 검사를 우회합니다. 이 에이전트는 명령 실행, 프로그램 설치, 지식 폴더 밖 파일 읽기·쓰기를 할 수 없습니다.";
+	expect(rows.find((r) => r.name === "tools.bash")).toEqual({ kind: "forbidden", name: "tools.bash", label: "셸 (금지)", help: reason });
+	expect(rows.find((r) => r.name === "tools.eval")).toEqual({ kind: "forbidden", name: "tools.eval", label: "코드 실행 (금지)", help: reason });
+	expect(agents.composeSource(plain)).not.toMatch(/bash|eval/);
+	expect(agents.validateEditor(agents.setField(plain, "tools.bash", true)).map((e) => e.name)).toEqual(["tools.bash"]);
+	// The rule switch names and the prohibited-tool reason, in both languages.
+	expect([agentStrings.ko["agents.field.rules.gateway.label"], agentStrings.ko["agents.field.rules.install.label"]]).toEqual(["공통 규칙", "오버라이드 규칙"]);
+	expect([agentStrings.en["agents.field.rules.gateway.label"], agentStrings.en["agents.field.rules.install.label"]]).toEqual(["Shared rules", "Override rules"]);
+	expect(agentStrings.ko["agents.field.tools.forbidden.help"]).toBe(reason);
+	expect(agentStrings.en["agents.field.tools.forbidden.help"]).toBe("Why it is prohibited: shell and code execution bypass the knowledge folder path checks. This agent cannot run commands, install programs, or read or write files outside its knowledge folder.");
+	// app.js draws every toggle as the settings switch (role=switch, aria-checked) and the forbidden rows as switches that cannot be turned on, described by the visible reason.
+	const app = read("web/app.js");
+	expect(app).not.toContain('input.type = "checkbox";');
+	expect(app).toContain('input.setAttribute("role", "switch");\n\t\trenderSwitch(input, row.value === true);');
+	expect(app).toContain("if (row.kind === \"forbidden\") {");
+	expect(app).toContain('toggle.setAttribute("aria-disabled", "true");\n\ttoggle.disabled = true;');
+	expect(app).toContain('toggle.setAttribute("aria-describedby", helpId);');
+	expect(app).toContain('help.className = "pe-help";');
+	expect(read("web/style.css")).toContain(".pe-note, .pe-help {");
 });
 
 test("the YAML subset reader returns what the gateway's YAML writes for registry-shaped definitions", () => {

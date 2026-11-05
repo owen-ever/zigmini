@@ -4885,14 +4885,17 @@ function renderEditorRow(row) {
 		refreshEditorRow(wrap, row.name);
 	};
 	if (row.widget === "toggle") {
-		const toggle = document.createElement("label");
+		// The settings switch (role=switch, aria-checked), not a checkbox; the label's `for` names it.
+		const toggle = document.createElement("div");
 		toggle.className = "pe-toggle";
-		input = document.createElement("input");
-		input.type = "checkbox";
+		input = document.createElement("button");
+		input.type = "button";
+		input.className = "switch";
 		input.id = id;
-		input.checked = row.value === true;
+		input.setAttribute("role", "switch");
+		renderSwitch(input, row.value === true);
 		toggle.append(input, peSpan("", t(row.value === true ? "common.onShort" : "common.offShort")));
-		input.addEventListener("change", () => apply(input.checked));
+		input.addEventListener("click", () => apply(input.getAttribute("aria-checked") !== "true"));
 		line.append(toggle);
 	} else if (row.widget === "select") {
 		input = document.createElement("select");
@@ -4937,6 +4940,50 @@ function renderEditorRow(row) {
 	return wrap;
 }
 
+/**
+ * A prohibited field (agent-ux todo 8): its label, a switch that stays off and cannot be turned on, and the reason as
+ * visible text the switch is described by. Prohibited rows that share one reason share one paragraph: [helpId] names
+ * it and [drawHelp] says whether this row draws it (the last row of the run does). Nothing here touches the editor state,
+ * so the saved source never carries a value for the field.
+ */
+function renderForbiddenRow(row, helpId, drawHelp) {
+	const wrap = document.createElement("div");
+	wrap.className = "pe-row pe-forbidden";
+	wrap.dataset.field = row.name;
+	const id = `pe-field-${row.name.replaceAll(".", "-")}`;
+	const label = document.createElement("label");
+	label.className = "pe-label";
+	label.htmlFor = id;
+	label.textContent = row.label;
+	const control = document.createElement("div");
+	control.className = "pe-control";
+	const line = document.createElement("div");
+	line.className = "pe-control-line";
+	const holder = document.createElement("div");
+	holder.className = "pe-toggle";
+	const toggle = document.createElement("button");
+	toggle.type = "button";
+	toggle.className = "switch";
+	toggle.id = id;
+	toggle.setAttribute("role", "switch");
+	toggle.setAttribute("aria-checked", "false");
+	toggle.setAttribute("aria-disabled", "true");
+	toggle.disabled = true;
+	toggle.setAttribute("aria-describedby", helpId);
+	holder.append(toggle, peSpan("", t("common.offShort")));
+	line.append(holder);
+	control.append(line);
+	if (drawHelp) {
+		const help = document.createElement("p");
+		help.className = "pe-help";
+		help.id = helpId;
+		help.textContent = row.help;
+		control.append(help);
+	}
+	wrap.append(label, control);
+	return wrap;
+}
+
 function peClearButton(wrap, name, id) {
 	const clear = peButton(t("agents.clearOverride"), () => {
 		agentView.editor = clearField(agentView.editor, name);
@@ -4960,6 +5007,8 @@ function refreshEditorRow(wrap, name) {
 	const clear = wrap.querySelector(".pe-clear");
 	if (row.clearable && !clear && origin) origin.after(peClearButton(wrap, name, `pe-field-${name.replaceAll(".", "-")}`));
 	else if (!row.clearable && clear) clear.remove();
+	const toggleSwitch = wrap.querySelector(".pe-toggle .switch");
+	if (toggleSwitch) renderSwitch(toggleSwitch, row.value === true);
 	const toggleText = wrap.querySelector(".pe-toggle span");
 	if (toggleText) toggleText.textContent = t(row.value === true ? "common.onShort" : "common.offShort");
 	const select = wrap.querySelector("select.pe-select");
@@ -5011,13 +5060,22 @@ function renderAgentEditor() {
 	const isDefaults = editor.kind === "defaults";
 	const fields = peSection(isDefaults ? t("agents.defaultsSection") : editor.kind === "new" ? t("agents.new") : t("agents.settingsFor", { name: editor.name ?? "" }),
 		t(isDefaults ? "agents.defaults.note" : "agents.editor.note"));
-	for (const row of editorRows(editor)) {
+	const rows = editorRows(editor);
+	for (let index = 0; index < rows.length; index += 1) {
+		const row = rows[index];
 		if (row.kind === "group") {
 			const group = document.createElement("div");
 			group.className = "section-label pe-group";
 			group.append(peSpan("", row.label));
 			if (row.help) group.append(peSpan("pe-group-help", row.help));
 			fields.append(group);
+			continue;
+		}
+		if (row.kind === "forbidden") {
+			// Consecutive prohibited rows with one reason share one paragraph, drawn under the last of them.
+			let last = index;
+			while (rows[last + 1]?.kind === "forbidden" && rows[last + 1].help === row.help) last += 1;
+			fields.append(renderForbiddenRow(row, `pe-field-${rows[last].name.replaceAll(".", "-")}-help`, last === index));
 			continue;
 		}
 		fields.append(renderEditorRow(row));

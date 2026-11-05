@@ -47,10 +47,12 @@ onLanguageChange(() => {
  * The editor's labels and hints by registry field name. The field list itself (names, types, widgets, defaults, forbidden
  * rows) is the gateway's registry (src/agent/fields.ts), sent as `registry` in every GET /api/agents/:id and
  * /api/agents/defaults answer; editorFields() joins the two. A gateway row without an entry here renders with its name
- * as the label, so a new registry row needs no web change.
+ * as the label, so a new registry row needs no web change. `hidden: true` keeps a row out of the editor while its value
+ * stays in the saved source: the schema version is hidden here as well as by the gateway's flag, so an older gateway's
+ * registry without the flag hides it too (agent-ux todo 8).
  */
 export const FIELD_PRESENTATION = Object.freeze({
-	schema: { label: "agents.field.schema.label", help: "agents.field.schema.help" },
+	schema: { label: "agents.field.schema.label", help: "agents.field.schema.help", hidden: true },
 	name: { label: "agents.field.name.label", help: "agents.field.name.help" },
 	description: { label: "agents.field.description.label", help: "agents.field.description.help" },
 	icon: { label: "agents.field.icon.label", help: "agents.field.icon.help" },
@@ -59,7 +61,7 @@ export const FIELD_PRESENTATION = Object.freeze({
 	thinking: { label: "agents.field.thinking.label", options: THINKING_LEVELS },
 	skills: { label: "agents.field.skills.label", help: "agents.field.skills.help" },
 	tools: { label: "agents.field.tools.label" }, "tools.web": { label: "agents.field.tools.web.label" },
-	"tools.bash": { label: "agents.field.tools.bash.label" }, "tools.eval": { label: "agents.field.tools.eval.label" },
+	"tools.bash": { label: "agents.field.tools.bash.label", help: "agents.field.tools.forbidden.help" }, "tools.eval": { label: "agents.field.tools.eval.label", help: "agents.field.tools.forbidden.help" },
 	notify: { label: "agents.field.notify.label" }, rules: { label: "agents.field.rules.label" },
 	"rules.gateway": { label: "agents.field.rules.gateway.label" }, "rules.install": { label: "agents.field.rules.install.label" },
 	memory: { label: "agents.field.memory.label" },
@@ -525,11 +527,19 @@ export function packageDefaults(registry) {
 	return fields;
 }
 
-/** The rows the editor draws, in the gateway's registry order: a `group` row before its children and a `field` row per leaf. */
+/**
+ * The rows the editor draws, in the gateway's registry order: a `group` row before its children and a `field` row per
+ * leaf. A hidden row is left out (its value stays in the source). A forbidden row is a read-only `forbidden` row: the
+ * editor shows it switched off with the reason in `help` and never writes a value for it.
+ */
 export function editorRows(state) {
 	const rows = [];
 	for (const field of state.registry) {
-		if (field.forbidden) continue;
+		if (field.hidden === true) continue;
+		if (field.forbidden) {
+			rows.push({ kind: "forbidden", name: field.name, label: field.label, help: field.help });
+			continue;
+		}
 		if (state.kind === "defaults" && field.required) continue;
 		const top = field.name.split(".")[0];
 		if (field.widget === "group" || field.widget === "model") {

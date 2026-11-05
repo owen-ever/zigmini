@@ -13,12 +13,15 @@ export interface AgentFieldMeta {
 	readonly applies: "gateway" | "extension";
 	readonly widget: FieldWidget;
 	readonly forbidden: boolean;
+	/** Kept out of the editor (the value stays in the source); sent by newer gateways, set by the web's presentation for schema. */
+	readonly hidden?: boolean;
 }
 
 /** The editor's labels and hints for one registry field name. */
 export interface FieldPresentation {
 	readonly label: string;
 	readonly help?: string;
+	readonly hidden?: boolean;
 	readonly options?: readonly string[];
 	readonly min?: number;
 	readonly max?: number;
@@ -99,6 +102,8 @@ export interface EditorState {
 
 export type EditorRow =
 	| { readonly kind: "group"; readonly name: string; readonly label: string; readonly help: string }
+	/** A prohibited field: drawn as a switch that cannot be turned on, with the reason in `help`; never written to the source. */
+	| { readonly kind: "forbidden"; readonly name: string; readonly label: string; readonly help: string }
 	| {
 		readonly kind: "field";
 		readonly name: string;

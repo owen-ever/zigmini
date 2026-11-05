@@ -1,0 +1,85 @@
+# agent-ux todo 8 - tests on unchanged web code (expected to fail before the fix)
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/agent-web.test.ts (run in the worktree)
+# commit before the fix: a3cc2c9d
+
+[exit 0]
+    'icon',
+    'model',
+    'model.provider',
+...
+    'tools.web',
+-   'tools.bash',
+-   'tools.eval',
+    'notify',
+    'rules',
+    'rules.gateway',
+    'rules.install',
+    'memory',
+...
+    'limits.turns',
+-   'limits.raw'
+  ]
+
+ generatedMessage: true,
+     actual: [
+  "schema", "name", "description", "icon", "model", "model.provider", "model.modelId", "thinking",
+  "skills", "tools", "tools.web", "notify", "rules", "rules.gateway", "rules.install", "memory", "memory.maxBytes",
+  "greeting", "limits", "limits.turns"
+],
+   expected: [
+  "name", "description", "icon", "model", "model.provider", "model.modelId", "thinking", "skills",
+  "tools", "tools.web", "tools.bash", "tools.eval", "notify", "rules", "rules.gateway", "rules.install",
+  "memory", "memory.maxBytes", "greeting", "limits", "limits.turns", "limits.raw"
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-web/test/unit/agent-web.guards.ts:168:3)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-web/test/unit/agent-web.test.ts:287:92
+(fail) agent web guard: editor-rows-follow-the-registry-the-gateway-sent-so-a-new-registry-row-renders-without-a-web-change [3.57ms]
+192 | 		// agent-ux todo 8: schema is hidden by the web's own presentation, so an old gateway answer without `hidden` hides it too.
+193 | 		const source = "---\nschema: 1\nname: 면접관\ndescription: d\n---\nbody\n";
+194 | 		const detail = { ...DETAIL, source, fields: { schema: 1, name: "면접관", description: "d" }, origins: { name: "agent", description: "agent", schema: "agent" } };
+195 | 		const plain = m.editorState(detail, "agent");
+196 | 		const rows = m.editorRows(plain);
+197 | 		strictEqual(rows.some((r) => r.name === "schema"), false);
+        ^
+AssertionError: Expected values to be strictly equal:
+
+true !== false
+
+ generatedMessage: true,
+     actual: true,
+   expected: false,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-web/test/unit/agent-web.guards.ts:197:3)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-web/test/unit/agent-web.test.ts:287:92
+(fail) agent web guard: hidden-registry-rows-are-left-out-while-forbidden-rows-are-drawn-read-only-with-their-reason [0.23ms]
+(pass) agent web guard: composed-source-keeps-untouched-entries-verbatim-and-re-emits-touched-or-dropped-ones [0.11ms]
+(pass) agent web guard: validation-reports-required-fields-lengths-ranges-the-model-pair-and-forbidden-tools [0.45ms]
+(pass) agent web guard: widget-values-coerce-numbers-skills-selects-and-clear-an-empty-optional-text [0.24ms]
+(pass) agent web guard: split-source-separates-the-preamble-the-top-level-entries-and-the-body [0.05ms]
+(pass) agent web guard: main-conversations-exclude-agent-conversations [0.02ms]
+(pass) agent web guard: main-list-hides-conversations-that-are-neither-main-nor-an-agent [0.02ms]
+(pass) agent web guard: sidebar-lists-one-conversation-per-agent [0.03ms]
+(pass) agent web guard: shown-conversation-opens-main-for-a-hidden-conversation [0.04ms]
+(pass) agent web guard: emit-scalar-quotes-what-yaml-would-read-as-another-type-or-structure [0.04ms]
+(pass) agent web guard: trash-rows-carry-the-agent-id-and-deletion-time-from-the-entry-name [0.08ms]
+(pass) agent web guard: error-lines-name-the-field-and-fall-back-to-the-code-or-the-status [0.03ms]
+(pass) agent web guard: agent-command-lists-keep-allowlisted-skills-and-every-other-source [0.10ms]
+(pass) agent web guard: parse-yaml-reads-the-frontmatter-subset-and-refuses-what-it-does-not-know [0.30ms]
+
+4 tests failed:
+(fail) editor fields come from the registry the gateway sends: a new registry row renders as a widget without a web change [1.29ms]
+(fail) agent-ux todo 8: the editor hides the schema row with or without the server's hidden flag, keeps schema in the saved source, names the rule switches and explains the prohibited tools [0.23ms]
+(fail) agent web guard: editor-rows-follow-the-registry-the-gateway-sent-so-a-new-registry-row-renders-without-a-web-change [3.57ms]
+(fail) agent web guard: hidden-registry-rows-are-left-out-while-forbidden-rows-are-drawn-read-only-with-their-reason [0.23ms]
+
+ 32 pass
+ 4 fail
+ 118 expect() calls
+Ran 36 tests across 1 file. [44.00ms]

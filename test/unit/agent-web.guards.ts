@@ -125,7 +125,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(field("notify").origin, "package");
 		strictEqual(field("icon").origin, "none");
 		strictEqual(field("icon").value, null);
-		strictEqual(rows.some((r) => r.name === "tools.bash" || r.name === "tools.eval"), false);
+		strictEqual(rows.some((r) => r.kind === "field" && (r.name === "tools.bash" || r.name === "tools.eval")), false);
 		strictEqual(rows.filter((r) => r.kind === "group").map((r) => r.name).join(","), "model,tools,rules,memory");
 		deepStrictEqual([field("memory.maxBytes").min, field("memory.maxBytes").max, "min" in field("name"), "max" in field("name")], [0, 32768, false, false]);
 		deepStrictEqual(field("thinking").options, m.THINKING_LEVELS);
@@ -165,7 +165,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const state = m.editorState({ ...DETAIL, source, registry, fields: { ...DETAIL.fields, greeting: "안녕", limits: { turns: 3 } }, origins: { name: "agent", description: "agent", limits: "agent", "limits.turns": "agent" } }, "agent");
 		strictEqual(state.unknownRaw, "");
 		const rows = m.editorRows(state);
-		deepStrictEqual(rows.map((r) => r.name), registry.filter((f) => !f.forbidden).map((f) => f.name));
+		deepStrictEqual(rows.map((r) => r.name), registry.filter((f) => f.name !== "schema").map((f) => f.name));
+		deepStrictEqual(rows.find((r) => r.name === "limits.raw"), { kind: "forbidden", name: "limits.raw", label: "limits.raw", help: "" });
 		deepStrictEqual(rows.find((r) => r.name === "greeting"), { kind: "field", name: "greeting", label: "greeting", help: "", widget: "text", type: "string", required: false, value: "안녕", own: false, origin: "package", originLabel: "패키지 기본값", clearable: false, unparsed: false });
 		deepStrictEqual(rows.find((r) => r.name === "limits"), { kind: "group", name: "limits", label: "limits", help: "" });
 		const turns = rows.find((r) => r.name === "limits.turns");
@@ -186,6 +187,36 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const required = registryMetadata([...AGENT_FIELDS, { ...added[0]!, name: "title", default: undefined, required: true }]);
 		strictEqual(m.editorRows(m.editorState({ registry: required }, "new")).some((r) => r.name === "title"), true);
 		strictEqual(m.editorRows(m.editorState({ source: "---\n---\n", registry: required }, "defaults")).some((r) => r.name === "title"), false);
+	} },
+	{ name: "hidden-registry-rows-are-left-out-while-forbidden-rows-are-drawn-read-only-with-their-reason", run: ({ agents: m }) => {
+		// agent-ux todo 8: schema is hidden by the web's own presentation, so an old gateway answer without `hidden` hides it too.
+		const source = "---\nschema: 1\nname: 면접관\ndescription: d\n---\nbody\n";
+		const detail = { ...DETAIL, source, fields: { schema: 1, name: "면접관", description: "d" }, origins: { name: "agent", description: "agent", schema: "agent" } };
+		const plain = m.editorState(detail, "agent");
+		const rows = m.editorRows(plain);
+		strictEqual(rows.some((r) => r.name === "schema"), false);
+		strictEqual(rows.filter((r) => r.name === "name").length, 1);
+		// A row the gateway marks hidden is left out of every editor; `hidden: false` draws it.
+		const extra = (hidden: boolean) => [...REGISTRY, { name: "internal", type: "string" as const, default: "x", required: false, merge: "replace" as const, applies: "gateway" as const, widget: "text" as const, forbidden: false, hidden }];
+		strictEqual(m.editorRows(m.editorState({ ...detail, registry: extra(true) }, "agent")).some((r) => r.name === "internal"), false);
+		strictEqual(m.editorRows(m.editorState({ registry: extra(true) }, "new")).some((r) => r.name === "internal"), false);
+		strictEqual(m.editorRows(m.editorState({ source: "---\n---\n", registry: extra(true) }, "defaults")).some((r) => r.name === "internal"), false);
+		strictEqual(m.editorRows(m.editorState({ ...detail, registry: extra(false) }, "agent")).some((r) => r.kind === "field" && r.name === "internal"), true);
+		// The hidden value survives saving, untouched and after another edit.
+		strictEqual(m.composeSource(plain), source);
+		strictEqual(m.composeSource(m.setField(plain, "description", "e")), "---\nschema: 1\nname: 면접관\ndescription: e\n---\nbody\n");
+		// The prohibited tools are read-only rows right after tools.web, with the visible reason, in every editor kind.
+		const reason = "금지 이유: 셸과 코드 실행은 지식 폴더 경로 검사를 우회합니다. 이 에이전트는 명령 실행, 프로그램 설치, 지식 폴더 밖 파일 읽기·쓰기를 할 수 없습니다.";
+		const names = rows.map((r) => r.name);
+		strictEqual(names.indexOf("tools.bash"), names.indexOf("tools.web") + 1);
+		strictEqual(names.indexOf("tools.eval"), names.indexOf("tools.bash") + 1);
+		deepStrictEqual(rows.find((r) => r.name === "tools.bash"), { kind: "forbidden", name: "tools.bash", label: "셸 (금지)", help: reason });
+		deepStrictEqual(rows.find((r) => r.name === "tools.eval"), { kind: "forbidden", name: "tools.eval", label: "코드 실행 (금지)", help: reason });
+		for (const state of [m.editorState({ registry: REGISTRY }, "new"), m.editorState({ source: "---\n---\n", registry: REGISTRY }, "defaults")]) {
+			deepStrictEqual(m.editorRows(state).filter((r) => r.kind === "forbidden").map((r) => r.name), ["tools.bash", "tools.eval"]);
+		}
+		strictEqual(rows.filter((r) => r.kind === "forbidden").length, 2);
+		strictEqual(rows.some((r) => r.kind === "field" && (r.name === "tools.bash" || r.name === "tools.eval")), false);
 	} },
 	{ name: "composed-source-keeps-untouched-entries-verbatim-and-re-emits-touched-or-dropped-ones", run: ({ agents: m }) => {
 		const state = m.editorState(DETAIL, "agent");
