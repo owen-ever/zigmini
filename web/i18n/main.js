@@ -453,6 +453,11 @@ const STRINGS = [
 	["settings.gc.failedHttp", "Cleanup failed: HTTP {status}", "정리 실패: HTTP {status}"],
 	["settings.gc.failed", "Cleanup failed: {error}", "정리 실패: {error}"],
 
+	// Settings: the guided tour section (the tour's own texts are in web/i18n/tour.js)
+	["settings.tour.title", "Guided tour", "안내 투어"],
+	["settings.tour.note", "Walks through the main parts of the app again in seven steps.", "앱의 주요 기능을 7단계로 다시 안내합니다."],
+	["settings.tour.replay", "Show the tour again", "안내 투어 다시 보기"],
+
 	// Manual dialog (the texts of web/manual.js are in web/i18n/manual.js)
 	["manual.title", "Manual", "매뉴얼"],
 	["manual.open.tip", "User manual: screens, shortcuts, features", "사용자 매뉴얼: 화면, 단축키, 기능"],

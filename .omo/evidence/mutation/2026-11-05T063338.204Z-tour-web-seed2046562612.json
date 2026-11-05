@@ -1,0 +1,189 @@
+{
+  "target": "agent-ux todo 23 web/tour.js first-run tour",
+  "seed": 2046562612,
+  "count": 16,
+  "candidates": 62,
+  "excluded": {
+    "web/tour.js#relational-flip#0#const hangul = last >= 0xac00 && last <= 0xd7a3;": "U+AC00 (가) is the only code point the flip moves out of the Hangul range, and it has no final consonant, so it takes 가 either way"
+  },
+  "ms": 910,
+  "results": [
+    {
+      "id": "web/tour.js#equality-flip#0#return `${name}${hangul && (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;",
+      "file": "web/tour.js",
+      "line": 91,
+      "operator": "equality-flip",
+      "before": "\treturn `${name}${hangul && (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;",
+      "after": "\treturn `${name}${hangul && (last - 0xac00) % 28 === 0 ? \"이\" : \"가\"}`;",
+      "killedBy": "the agent's name takes 이 after a final consonant and 가 otherwise in Korean, and stays bare in English: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/tour.js#logical-flip#0#const boxes = rects.filter((box) => box.right > box.left && box.bottom > box.top);",
+      "file": "web/tour.js",
+      "line": 96,
+      "operator": "logical-flip",
+      "before": "\tconst boxes = rects.filter((box) => box.right > box.left && box.bottom > box.top);",
+      "after": "\tconst boxes = rects.filter((box) => box.right > box.left || box.bottom > box.top);",
+      "killedBy": "the hole is the padded union of the sized target boxes, clamped to the screen: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "web/tour.js#number-shift#0#export const BUBBLE_GAP = 12;",
+      "file": "web/tour.js",
+      "line": 19,
+      "operator": "number-shift",
+      "before": "export const BUBBLE_GAP = 12;",
+      "after": "export const BUBBLE_GAP = 13;",
+      "killedBy": "the bubble sits below the hole, centred with the gap; above when below does not fit; clamped inside the screen: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "web/tour.js#number-shift#0#top: { left: 0, top: 0, right: view.width, bottom: hole.top },",
+      "file": "web/tour.js",
+      "line": 109,
+      "operator": "number-shift",
+      "before": "\t\ttop: { left: 0, top: 0, right: view.width, bottom: hole.top },",
+      "after": "\t\ttop: { left: 1, top: 0, right: view.width, bottom: hole.top },",
+      "killedBy": "the four shades leave only the hole open: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "web/tour.js#number-shift#0#return t(\"tour.count\", { n: at + 1, total: count });",
+      "file": "web/tour.js",
+      "line": 74,
+      "operator": "number-shift",
+      "before": "\treturn t(\"tour.count\", { n: at + 1, total: count });",
+      "after": "\treturn t(\"tour.count\", { n: at + 2, total: count });",
+      "killedBy": "the step label counts from one of seven: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/tour.js#number-shift#0#export const BUBBLE_MARGIN = 8;",
+      "file": "web/tour.js",
+      "line": 20,
+      "operator": "number-shift",
+      "before": "export const BUBBLE_MARGIN = 8;",
+      "after": "export const BUBBLE_MARGIN = 9;",
+      "killedBy": "the bubble sits below the hole, centred with the gap; above when below does not fit; clamped inside the screen: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/tour.js#negation-removal#0#return step.advance !== \"next\" && !hasHit ? \"next\" : step.advance;",
+      "file": "web/tour.js",
+      "line": 79,
+      "operator": "negation-removal",
+      "before": "\treturn step.advance !== \"next\" && !hasHit ? \"next\" : step.advance;",
+      "after": "\treturn step.advance !== \"next\" && hasHit ? \"next\" : step.advance;",
+      "killedBy": "a click or input step without a usable element falls back to 다음; a 다음 step stays 다음: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/tour.js#number-shift#0#const last = name.codePointAt(name.length - 1);",
+      "file": "web/tour.js",
+      "line": 89,
+      "operator": "number-shift",
+      "before": "\tconst last = name.codePointAt(name.length - 1);",
+      "after": "\tconst last = name.codePointAt(name.length - 2);",
+      "killedBy": "the agent's name takes 이 after a final consonant and 가 otherwise in Korean, and stays bare in English: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/tour.js#negation-removal#0#return !readTourDone(storage);",
+      "file": "web/tour.js",
+      "line": 57,
+      "operator": "negation-removal",
+      "before": "\treturn !readTourDone(storage);",
+      "after": "\treturn readTourDone(storage);",
+      "killedBy": "완료 뒤 자동 시작 안 함: the done flag written at the end stops the automatic start in this browser: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/tour.js#number-shift#0#export const HOLE_PAD = 6;",
+      "file": "web/tour.js",
+      "line": 18,
+      "operator": "number-shift",
+      "before": "export const HOLE_PAD = 6;",
+      "after": "export const HOLE_PAD = 7;",
+      "killedBy": "the hole is the padded union of the sized target boxes, clamped to the screen: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "web/tour.js#relational-flip#0#if (above >= BUBBLE_MARGIN) return { left, top: above, side: \"above\" };",
+      "file": "web/tour.js",
+      "line": 122,
+      "operator": "relational-flip",
+      "before": "\tif (above >= BUBBLE_MARGIN) return { left, top: above, side: \"above\" };",
+      "after": "\tif (above > BUBBLE_MARGIN) return { left, top: above, side: \"above\" };",
+      "killedBy": "the bubble sits below the hole, centred with the gap; above when below does not fit; clamped inside the screen: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "web/tour.js#relational-flip#1#const boxes = rects.filter((box) => box.right > box.left && box.bottom > box.top);",
+      "file": "web/tour.js",
+      "line": 96,
+      "operator": "relational-flip",
+      "before": "\tconst boxes = rects.filter((box) => box.right > box.left && box.bottom > box.top);",
+      "after": "\tconst boxes = rects.filter((box) => box.right > box.left && box.bottom >= box.top);",
+      "killedBy": "the hole is the padded union of the sized target boxes, clamped to the screen: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/tour.js#relational-flip#0#if (next >= count) return { at: count, done: true, reason: \"finished\" };",
+      "file": "web/tour.js",
+      "line": 69,
+      "operator": "relational-flip",
+      "before": "\tif (next >= count) return { at: count, done: true, reason: \"finished\" };",
+      "after": "\tif (next > count) return { at: count, done: true, reason: \"finished\" };",
+      "killedBy": "advance walks the seven steps and finishes after the last; skip ends where it is; an ended tour does not move: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/tour.js#statement-deletion#0#if (below + size.height <= view.height - BUBBLE_MARGIN) return { left, top: below, side: \"below\" };",
+      "file": "web/tour.js",
+      "line": 121,
+      "operator": "statement-deletion",
+      "before": "\tif (below + size.height <= view.height - BUBBLE_MARGIN) return { left, top: below, side: \"below\" };",
+      "after": "",
+      "killedBy": "the bubble sits below the hole, centred with the gap; above when below does not fit; clamped inside the screen: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/tour.js#statement-deletion#0#return { at: 0, done: false, reason: \"running\" };",
+      "file": "web/tour.js",
+      "line": 61,
+      "operator": "statement-deletion",
+      "before": "\treturn { at: 0, done: false, reason: \"running\" };",
+      "after": "",
+      "killedBy": "advance walks the seven steps and finishes after the last; skip ends where it is; an ended tour does not move: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/tour.js#boolean-flip#0#return { at: 0, done: false, reason: \"running\" };",
+      "file": "web/tour.js",
+      "line": 61,
+      "operator": "boolean-flip",
+      "before": "\treturn { at: 0, done: false, reason: \"running\" };",
+      "after": "\treturn { at: 0, done: true, reason: \"running\" };",
+      "killedBy": "advance walks the seven steps and finishes after the last; skip ends where it is; an ended tour does not move: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    }
+  ],
+  "survivors": []
+}

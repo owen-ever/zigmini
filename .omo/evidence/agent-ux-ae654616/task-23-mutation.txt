@@ -1,0 +1,21 @@
+# task 23 mutation pair test/mutation/tour-web.test.ts <-> test/unit/tour-web.guards.ts
+# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy mutation -- bun run test:mutation tour-web
+
+## run 1 (first run): 15/16 killed
+MUTATION_SEED seed=1061175381 sample=16 candidates=63 excluded=1
+MUTATION_RESULT seed=1061175381 killed=15/16 ms=1187
+survivor: web/tour.js#number-shift#1#const last = name.codePointAt(name.length - 1) ?? 0;  (?? 0 -> ?? 1)
+closed by: removing the dead fallback (codePointAt of an empty name is undefined, which already fails the Hangul range test), and the guard now pins subjectName("", "ko") === "가".
+
+## final tree, every candidate (ZGW_MUTATION_COUNT=100): 62/62 killed
+MUTATION_SEED seed=1239903461 sample=62 candidates=62 excluded=1
+MUTATION_RESULT seed=1239903461 killed=62/62 ms=3759
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t23/.omo/evidence/mutation/2026-11-05T064021.570Z-tour-web-seed1239903461.json
+
+## final tree, fresh random seed, default sample of 16: 16/16 killed
+MUTATION_SEED seed=801143638 sample=16 candidates=62 excluded=1
+MUTATION_RESULT seed=801143638 killed=16/16 ms=894
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t23/.omo/evidence/mutation/2026-11-05T064022.604Z-tour-web-seed801143638.json
+
+## equivalent mutants (listed in the pair's EQUIVALENT table)
+web/tour.js#relational-flip#0#const hangul = last >= 0xac00 && last <= 0xd7a3;  -> U+AC00 (가) is the only code point the flip moves out of the range and it has no final consonant, so it takes 가 either way.
