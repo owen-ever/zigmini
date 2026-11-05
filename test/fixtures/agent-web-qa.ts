@@ -150,19 +150,27 @@ const desktopEditStaleRotate = (webUrl: string) => `${common(webUrl, 1280, 900)}
 	await shot("05-desktop-editor-saved");
 	await click("#agents-close");
 	await visible("#agent-stale");
-	check("stale badge after editing an agent with an open session", (await text("#agent-stale")).includes("새 세션부터 적용"));
-	await shot("06-desktop-stale-badge");
+	// agent-ux todo 20 (bug 283): the notice is a status text (not a button) with an explanation visible without a mouse;
+	// the new-session button is highlighted, says it applies the change, and asks before rotating.
+	const notice = await page.evaluate("(() => { const el = document.getElementById('agent-stale'); const hint = document.querySelector('.agent-stale-hint:not(.short)'); const button = document.getElementById('rotate-session'); return { tag: el.tagName, role: el.getAttribute('role'), text: document.getElementById('agent-stale-text').textContent, hintShown: Boolean(hint) && hint.getClientRects().length > 0, hint: hint?.textContent ?? '', attention: button.classList.contains('attention'), label: button.textContent, ariaLabel: button.getAttribute('aria-label') }; })()");
+	check("definition status after editing an agent with an open session: a status text, its visible explanation and the highlighted new-session button",
+		notice.tag === "SPAN" && notice.role === "status" && notice.text === "정의가 바뀌었습니다" && notice.hintShown && notice.hint === "새 세션 버튼을 누르면 바뀐 정의가 적용됩니다" && notice.attention && notice.label === "새 세션으로 적용" && notice.ariaLabel === "새 세션으로 적용", notice);
+	await shot("06-desktop-stale-status");
 	const threadBefore = await text("#conv-thread");
-	await click("#agent-stale");
+	// The button asks first; the step answers yes and keeps the question it was asked.
+	await page.evaluate("(() => { window.__zgwConfirm = null; window.confirm = (message) => { window.__zgwConfirm = message; return true; }; return true; })()");
+	await click("#rotate-session");
+	const confirmText = await page.evaluate("window.__zgwConfirm");
+	check("new-session button asks to apply the changed definition", confirmText === "새 세션을 열어 바뀐 정의를 적용할까요? 화면 기록은 남습니다.", confirmText);
 	await hidden("#session-transition", 60000);
-	// The badge sends conversation.rotate. Plan todo 7 (same wave) teaches the agent-role extension zgw.continuity_readiness;
+	// The button sends conversation.rotate. Plan todo 7 (same wave) teaches the agent-role extension zgw.continuity_readiness;
 	// on a tree without it the gateway refuses the rotation and says so in the chat. Either outcome proves the request
 	// reached the gateway; only a successful rotation can go on to the new session and the cleared badge.
 	const refusal = "[...document.querySelectorAll('.system.error')].some((el) => el.textContent.includes('zgw.continuity_readiness'))";
 	await until("rotation outcome", "(document.querySelector('#conv-thread')?.textContent ?? '') !== " + q(threadBefore) + " || " + refusal, 30000);
 	const rotated = (await text("#conv-thread")) !== threadBefore;
 	const refused = await page.evaluate(refusal);
-	check("새 세션 badge sent conversation.rotate to the gateway", rotated || refused, { rotated, refused });
+	check("새 세션으로 적용 sent conversation.rotate to the gateway", rotated || refused, { rotated, refused });
 	if (rotated) {
 		await fill("#input", "새 세션 확인");
 		await click("#send");
@@ -172,8 +180,9 @@ const desktopEditStaleRotate = (webUrl: string) => `${common(webUrl, 1280, 900)}
 	}
 	const serverView = await page.evaluate("fetch('/api/agents').then((res) => res.json()).then((rows) => rows.map((row) => ({ name: row.name, stale: row.stale, sha: String(row.definitionSha).slice(0, 12) })))");
 	const badgeHidden = await isHidden("#agent-stale");
-	check("server and badge agree on stale after the rotation attempt", Array.isArray(serverView) && serverView.length === 1 && serverView[0].stale === !rotated && badgeHidden === rotated,
-		{ serverView, badgeHidden, rotated, refused, note: rotated ? "the new session applied the edited definition and the badge cleared" : "rotation refused on this tree: the agent-role readiness RPC arrives with plan todo 7" });
+	const buttonNormal = await page.evaluate("(() => { const button = document.getElementById('rotate-session'); return !button.classList.contains('attention') && button.textContent === '새 세션'; })()");
+	check("server, status and new-session button agree on stale after the rotation attempt", Array.isArray(serverView) && serverView.length === 1 && serverView[0].stale === !rotated && badgeHidden === rotated && buttonNormal === rotated,
+		{ serverView, badgeHidden, buttonNormal, rotated, refused, note: rotated ? "the new session applied the edited definition; the status cleared and the button is plain again" : "rotation refused on this tree: the agent-role readiness RPC arrives with plan todo 7" });
 	await shot(rotated ? "07-desktop-stale-cleared" : "07-desktop-rotate-refused-before-todo7");
 	// Manual compaction needs history outside the default keepRecentTokens suffix. The fake model's short
 	// replies alone never reach that boundary. Send real turns; do not inject a compaction event or edit the session.
@@ -265,7 +274,9 @@ const mobile = (webUrl: string) => `${common(webUrl, 390, 844)}
 ${finish}`;
 
 const server = await startInboxServer({});
-console.log(`AGENT_QA_READY ${JSON.stringify({ webUrl: server.webUrl })}`);
+// The checks compare the Korean texts; since improvement 251 a fresh home comes up in English, so the UI language is set first.
+const language = await fetch(`${server.webUrl}/api/settings/language`, { method: "PUT", body: JSON.stringify({ language: "ko" }), headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(10_000) });
+console.log(`AGENT_QA_READY ${JSON.stringify({ webUrl: server.webUrl, language: language.status })}`);
 const results: StepResult[] = [];
 try {
 	results.push(await runStep("desktop-create-chat", desktopCreateAndChat(server.webUrl)));

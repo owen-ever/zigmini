@@ -9,6 +9,7 @@
 	--accent: #5865f2;
 	--ok: #23a55a;
 	--warn: #f0b232;
+	--warn-soft: rgba(240, 178, 50, 0.16);
 	--danger: #da373c;
 	--border: #1f2023;
 	--side-w: 512px;
@@ -169,6 +170,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .msg-text th { background: #2b2d31; }
 .msg-text hr { border: 0; border-top: 1px solid #4e5058; }
 .text-btn.armed { background: var(--warn); color: #111; }
+/* Bug 283: the new-session button carries the action while the open agent's definition changed: warning border and fill, ↻ before the label. */
+.text-btn.attention { box-shadow: inset 0 0 0 1px var(--warn); background: var(--warn-soft); color: var(--warn); font-weight: 600; }
+.text-btn.attention::before { content: "\21BB"; margin-right: 4px; }
+.text-btn.attention:hover { background: var(--warn); color: #111; }
 .msg-text.streaming::after { content: "▍"; color: var(--muted); }
 .msg-text:empty:not(.streaming) { display: none; }
 .thinking { margin: 2px 0 6px; border-left: 3px solid #5c5f66; padding: 2px 0 2px 10px; color: var(--muted); font-size: 13px; }
@@ -345,7 +350,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .inbox-item-head { display: flex; align-items: center; gap: 8px; }
 .inbox-work { flex: 1; min-width: 0; font-size: 12px; font-weight: 700; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .inbox-chip { flex: none; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; }
-.chip-pending { background: rgba(240, 178, 50, 0.16); color: var(--warn); }
+.chip-pending { background: var(--warn-soft); color: var(--warn); }
 .chip-needs_review { background: rgba(218, 55, 60, 0.18); color: #f38b8d; }
 .chip-submitted { background: rgba(88, 101, 242, 0.22); color: #a3acff; }
 .inbox-question { font-weight: 600; line-height: 1.4; white-space: pre-wrap; }
@@ -618,14 +623,19 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .agent-list li.stale .agent-stale-dot { display: inline; }
 .agent-list li .dot { margin-left: 0; }
 .agent-list li.agent-empty, .agent-list li.agent-empty:hover { padding: 4px 8px 6px; font-size: 12px; color: var(--muted); background: none; cursor: default; }
-.agent-stale:focus-visible, .pe-clear:focus-visible, .pe-list-row:focus-visible { outline: 2px solid #a3acff; outline-offset: 2px; }
+.pe-clear:focus-visible, .pe-list-row:focus-visible { outline: 2px solid #a3acff; outline-offset: 2px; }
 .agent-head { display: flex; align-items: center; gap: 8px; min-width: 0; flex: none; }
 .agent-head[hidden] { display: none; }
 .agent-head-icon { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--bg-input); font-size: 14px; line-height: 1; }
 .agent-head-name { min-width: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-.agent-stale { flex: none; border: 1px solid var(--warn); border-radius: 10px; background: rgba(240, 178, 50, 0.16); color: var(--warn); font: inherit; font-size: 12px; font-weight: 600; padding: 2px 8px; white-space: nowrap; }
-.agent-stale:hover { background: var(--warn); color: #111; }
-.agent-stale[hidden] { display: none; }
+/* The small "definition changed" pill of a list row (the agents dialog). It is not a control, so it has no hover state. */
+.agent-stale { flex: none; border: 1px solid var(--warn); border-radius: 10px; background: var(--warn-soft); color: var(--warn); font: inherit; font-size: 12px; font-weight: 600; padding: 2px 8px; white-space: nowrap; }
+/* Bug 283: the header's definition notice is a status text, not a button: the state line and, under it, an explanation visible without a mouse (a short form on phones). */
+.agent-stale-status { display: flex; flex-direction: column; min-width: 0; color: var(--warn); font-size: 12px; font-weight: 600; line-height: 1.3; white-space: nowrap; }
+.agent-stale-status[hidden] { display: none; }
+.agent-stale-icon { margin-right: 4px; }
+.agent-stale-hint { color: var(--muted); font-size: 11px; font-weight: 400; }
+.agent-stale-hint.short { display: none; }
 .agents-card { width: min(100%, 640px); height: min(100%, 860px); }
 .agents-head { gap: 8px; }
 .agents-nav { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -736,8 +746,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 	/* An agent conversation's header: the avatar and the agent block share the first row, the action buttons wrap below. */
 	.chat-head:has(.agent-head:not([hidden])) { flex-wrap: wrap; }
 	.agent-head { flex: 1 1 calc(100% - 44px); flex-wrap: wrap; }
+	/* The definition notice shares one line with its short explanation (bug 283). */
+	.agent-stale-status { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 6px; }
+	.agent-stale-hint { display: none; }
+	.agent-stale-hint.short { display: inline; }
 	.pe-label { padding-top: 0; }
-	.agents-body .text-btn, .agent-stale, .pe-clear { min-height: 44px; }
+	.agents-body .text-btn, .pe-clear { min-height: 44px; }
 	.pe-skill { min-height: 44px; }
 	.pe-capabilities { grid-template-columns: 1fr; }
 	.pe-list-row { flex-wrap: wrap; }

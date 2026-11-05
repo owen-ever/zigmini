@@ -50,7 +50,7 @@ import {
 	applyAgentApplied, applyAgentUpdate, capabilities, clearField, cloneRequest, createDraftAutosave, DEFAULTS_PATH, DELETE_HINT, deleteEnabled, deleteRequest, discardDraftRequest, draftLoadRequest,
 	draftRequest, draftRows, DRAFTS_PATH, editorRows, editorState,
 	EMPTY_FILES_LINE, EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileRows, filesPath, headerView, mainConversations, newDraftId, PREVIEW_DELAY_MS, previewRequest, previewState, shownConversation, AGENTS_PATH,
-	restoreOutcome, restoreRequest, roleGuideItems, saveErrorLine, saveOutcome, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, TRASH_PATH, trashRows,
+	restoreOutcome, restoreRequest, roleGuideItems, saveErrorLine, saveOutcome, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, staleNotice, TRASH_PATH, trashRows,
 	unchangedSource, validateEditor, widgetValue,
 } from "./agents.js";
 import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
@@ -2355,8 +2355,9 @@ els.input.addEventListener("input", (ev) => {
 els.input.addEventListener("blur", closeSlashMenu);
 slash.el.addEventListener("pointerdown", (ev) => ev.preventDefault());
 $("interrupt").onclick = () => send({ type: "input.interrupt", conv: state.current, data: {} });
+// Bug 283: while the open agent's definition changed, the question says that the new session applies it.
 $("rotate-session").onclick = () => {
-	if (!confirm(t("head.newSession.confirm"))) return;
+	if (!confirm(t(staleNotice(headerView(currentConversation(), agentState.list)).confirmKey))) return;
 	send({ type: "conversation.rotate", conv: state.current });
 };
 function toggleDevPanel() {
@@ -4671,7 +4672,7 @@ manualEls.el.addEventListener("keydown", (ev) => {
 // agentState itself sits beside `state` near the top: the profile and bubble speaker read it from the first paint.
 const agentEls = {
 	list: $("agent-list"), manage: $("agent-manage"),
-	head: $("agent-head"), headIcon: $("agent-head-icon"), headName: $("agent-head-name"), stale: $("agent-stale"),
+	head: $("agent-head"), headIcon: $("agent-head-icon"), headName: $("agent-head-name"), stale: $("agent-stale"), staleText: $("agent-stale-text"), rotate: $("rotate-session"),
 	toggle: $("toggle-agents"), el: $("agents"), close: $("agents-close"), title: $("agents-title"), status: $("agents-status"), body: $("agents-body"),
 	nav: { list: $("agents-nav-list"), defaults: $("agents-nav-defaults"), trash: $("agents-nav-trash") },
 };
@@ -4931,15 +4932,21 @@ function renderAgentGroup() {
 	}
 }
 
+/** The header's agent block and the new-session button: while the definition changed, the status says so and the button is the way to apply it (bug 283). */
 function renderAgentHeader() {
 	const view = headerView(currentConversation(), agentState.list);
+	const notice = staleNotice(view);
+	agentEls.rotate.classList.toggle("attention", notice.attention);
+	agentEls.rotate.textContent = t(notice.labelKey);
+	agentEls.rotate.setAttribute("aria-label", t(notice.labelKey));
 	agentEls.head.hidden = !view.agent;
 	if (!view.agent) return;
 	agentEls.headIcon.textContent = view.icon;
 	agentEls.headName.textContent = view.name;
 	agentEls.headName.title = view.name;
-	agentEls.stale.hidden = !view.stale;
+	agentEls.stale.hidden = !notice.shown;
 	agentEls.stale.title = STALE_TITLE;
+	if (notice.shown) agentEls.staleText.textContent = t(notice.textKey);
 }
 
 function receiveAgentUpdate(data) {
@@ -5796,7 +5803,6 @@ function restoreConflictBox(entry) {
 
 agentEls.manage.onclick = () => (agentView.open ? closeAgents() : openAgents("list"));
 agentEls.toggle.onclick = () => (agentView.open ? closeAgents() : openAgents("list"));
-agentEls.stale.onclick = () => send({ type: "conversation.rotate", conv: state.current });
 agentEls.close.onclick = closeAgents;
 for (const [view, button] of Object.entries(agentEls.nav)) button.onclick = () => openAgents(view);
 agentEls.el.addEventListener("click", (ev) => {

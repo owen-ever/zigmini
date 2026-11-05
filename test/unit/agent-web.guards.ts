@@ -104,10 +104,28 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.sidebarItems(CONVS, [], view("main"))[0]!.name, "면접관");
 	} },
 	{ name: "header-view-names-the-agent-with-its-icon-and-badge-and-nothing-for-main", run: ({ agents: m }) => {
-		deepStrictEqual(m.headerView(CONVS[1], [{ ...AGENT, stale: true, icon: "🎯" }]), { agent: true, agentId: "abcdef01", name: "면접관", icon: "🎯", stale: true });
-		deepStrictEqual(m.headerView(CONVS[1], [AGENT]), { agent: true, agentId: "abcdef01", name: "면접관", icon: "면", stale: false });
-		deepStrictEqual(m.headerView(CONVS[0], [AGENT]), { agent: false, icon: "", name: "", stale: false, agentId: null });
+		deepStrictEqual(m.headerView(CONVS[1], [{ ...AGENT, stale: true, icon: "🎯" }]), { agent: true, agentId: "abcdef01", name: "면접관", icon: "🎯", stale: true, staleReason: null });
+		deepStrictEqual(m.headerView(CONVS[1], [AGENT]), { agent: true, agentId: "abcdef01", name: "면접관", icon: "면", stale: false, staleReason: null });
+		deepStrictEqual(m.headerView(CONVS[0], [AGENT]), { agent: false, icon: "", name: "", stale: false, staleReason: null, agentId: null });
 		strictEqual(m.headerView(null, [AGENT]).agent, false);
+	} },
+	{ name: "stale-definition-is-a-status-text-and-the-new-session-button-applies-it", run: ({ agents: m }) => {
+		// Bug 283 (agent-ux todo 20): the header says the state; the new-session button carries the action and asks with its own question.
+		const normal = { shown: false, textKey: null, attention: false, labelKey: "head.newSession", confirmKey: "head.newSession.confirm" };
+		const apply = { shown: true, textKey: "agent.stale.changed", attention: true, labelKey: "head.newSession.apply", confirmKey: "head.newSession.confirm.apply" };
+		deepStrictEqual(m.staleNotice(m.headerView(CONVS[1], [{ ...AGENT, stale: true }])), apply);
+		deepStrictEqual(m.staleNotice(m.headerView(CONVS[1], [{ ...AGENT, stale: true, staleReason: "unknown" }])), { ...apply, textKey: "agent.stale.unknown" });
+		deepStrictEqual(m.staleNotice(m.headerView(CONVS[1], [AGENT])), normal);
+		deepStrictEqual(m.staleNotice(m.headerView(CONVS[1], [{ ...AGENT, stale: false, staleReason: "unknown" }])), normal);
+		deepStrictEqual(m.staleNotice(m.headerView(CONVS[0], [{ ...AGENT, stale: true }])), normal);
+		deepStrictEqual(m.staleNotice(m.headerView(null, [{ ...AGENT, stale: true }])), normal);
+		// The header carries the reason only while stale and only the one the gateway names; an applied sha ends the unknown state.
+		strictEqual(m.headerView(CONVS[1], [{ ...AGENT, stale: true, staleReason: "unknown" }]).staleReason, "unknown");
+		strictEqual(m.headerView(CONVS[1], [{ ...AGENT, stale: true, staleReason: "other" }]).staleReason, null);
+		strictEqual(m.headerView(CONVS[1], [{ ...AGENT, stale: false, staleReason: "unknown" }]).staleReason, null);
+		const applied = m.applyAgentApplied([{ ...AGENT, stale: true, staleReason: "unknown" }, { ...AGENT, id: "other", convId: "c2", stale: true, staleReason: "unknown" }], "c1", { sha: "sha-9" });
+		deepStrictEqual([applied[0]!.stale, "staleReason" in applied[0]!, applied[1]!.staleReason], [true, false, "unknown"]);
+		strictEqual("staleReason" in m.applyAgentApplied([{ ...AGENT, stale: true, staleReason: "unknown" }], "c1", { sha: "sha-1" })[0]!, false);
 	} },
 	{ name: "agent-conversation-speaker-is-the-agent-with-its-text-icon-while-main-keeps-its-own-name-and-picture", run: ({ agents: m }) => {
 		// bug 284: bubbles, reference labels and the sidebar profile follow the open conversation's speaker.
@@ -630,6 +648,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/agents.js", anchor: "export function applyAgentApplied" },
 	{ file: "web/agents.js", anchor: "export function sidebarItems" },
 	{ file: "web/agents.js", anchor: "export function headerView" },
+	{ file: "web/agents.js", anchor: "export function staleNotice" },
 	{ file: "web/agents.js", anchor: "export function speakerView" },
 	{ file: "web/agents.js", anchor: "export function editorFields" },
 	{ file: "web/agents.js", anchor: "export function topLevelKeys" },

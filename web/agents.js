@@ -22,7 +22,6 @@ export const MEMORY_MAX_BYTES = 32768;
 export const THINKING_LEVELS = Object.freeze(["off", "minimal", "low", "medium", "high", "xhigh", "max"]);
 export let ORIGIN_LABELS = originLabels();
 export const DEFAULT_ICON = "◎";
-export let STALE_LABEL = t("agents.stale.label");
 export let STALE_TITLE = t("agents.stale.title");
 export let DELETE_HINT = t("agents.delete.hint");
 export let EMPTY_AGENTS_LINE = t("agents.empty.list");
@@ -36,7 +35,6 @@ function originLabels() {
 // The exported texts follow the UI language (app.js reads them at render time).
 onLanguageChange(() => {
 	ORIGIN_LABELS = originLabels();
-	STALE_LABEL = t("agents.stale.label");
 	STALE_TITLE = t("agents.stale.title");
 	DELETE_HINT = t("agents.delete.hint");
 	EMPTY_AGENTS_LINE = t("agents.empty.list");
@@ -1023,11 +1021,18 @@ export function applyAgentUpdate(agents, conversations, data, now = Date.now()) 
 	return { agents: next, conversations: convs, removedConv: null, restoredConv };
 }
 
-/** `agent.applied` of a conversation: the new session carries `sha`; the badge stays only while the definition differs. */
+/**
+ * `agent.applied` of a conversation: the new session carries `sha`; the notice stays only while the definition differs.
+ * A known sha also ends an `unknown` applied state the list was loaded with (bug 283).
+ */
 export function applyAgentApplied(agents, convId, data) {
 	const sha = typeof data?.sha === "string" ? data.sha : null;
 	if (!sha) return agents;
-	return agents.map((p) => (p.convId === convId ? { ...p, stale: p.definitionSha !== sha } : p));
+	return agents.map((p) => {
+		if (p.convId !== convId) return p;
+		const { staleReason: _reason, ...known } = p;
+		return { ...known, stale: p.definitionSha !== sha };
+	});
 }
 
 /**
@@ -1074,15 +1079,32 @@ export function sidebarItems(conversations, agents, view) {
 	return items;
 }
 
-/** The chat header for the open conversation: the agent name and its stale badge, or nothing for main. */
+/**
+ * The chat header for the open conversation: the agent name and its definition state, or nothing for main. `staleReason`
+ * is "unknown" while the gateway could not learn which definition the open session applied (todo 3), else null.
+ */
 export function headerView(conv, agents) {
-	if (!conv?.agentId) return { agent: false, icon: "", name: "", stale: false, agentId: null };
+	if (!conv?.agentId) return { agent: false, icon: "", name: "", stale: false, staleReason: null, agentId: null };
 	const agent = agents.find((p) => p.id === conv.agentId) ?? null;
 	const name = agent?.name ?? conv.title;
+	const stale = agent?.stale === true;
 	return {
 		agent: true, agentId: conv.agentId, name,
 		icon: typeof agent?.icon === "string" && agent.icon.trim() ? agent.icon.trim() : agentInitial(name),
-		stale: agent?.stale === true,
+		stale, staleReason: stale && agent.staleReason === "unknown" ? "unknown" : null,
+	};
+}
+
+/**
+ * Bug 283: the header only says the definition state; the new-session button carries the action. For [view] this is the
+ * status line to show (a key of web/i18n/main.js, drawn in the UI language by app.js), whether the button is highlighted,
+ * and the keys of its label and of the question it asks before `conversation.rotate`.
+ */
+export function staleNotice(view) {
+	if (!view.stale) return { shown: false, textKey: null, attention: false, labelKey: "head.newSession", confirmKey: "head.newSession.confirm" };
+	return {
+		shown: true, textKey: view.staleReason === "unknown" ? "agent.stale.unknown" : "agent.stale.changed",
+		attention: true, labelKey: "head.newSession.apply", confirmKey: "head.newSession.confirm.apply",
 	};
 }
 

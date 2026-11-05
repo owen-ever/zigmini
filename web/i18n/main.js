@@ -86,6 +86,9 @@ const STRINGS = [
 	["head.loginNotice", "Sign in to your model account", "모델 계정에 로그인하세요"],
 	["head.updateNotice.tip", "Open Update in Settings", "설정의 업데이트 열기"],
 	["head.newSession", "New session", "새 세션"],
+	// Bug 283: while the open agent's definition changed, the same button is the way to apply it and says so.
+	["head.newSession.apply", "Apply with new session", "새 세션으로 적용"],
+	["head.newSession.confirm.apply", "Open a new session to apply the changed definition? The transcript on screen stays.", "새 세션을 열어 바뀐 정의를 적용할까요? 화면 기록은 남습니다."],
 	["head.newSession.tip", "Starts a new engine session for this conversation. The transcript on screen stays.", "이 대화의 엔진 세션을 새로 시작합니다. 화면의 기록은 그대로 남습니다."],
 	["head.newSession.confirm", "Start a new engine session for this conversation?\nThe transcript on screen stays, and part of the recent conversation is handed to the new session.",
 		"이 대화의 엔진 세션을 새로 시작할까요?\n화면의 기록은 그대로 남고, 최근 대화 일부를 새 세션에 넘겨 줍니다."],
@@ -465,7 +468,11 @@ const STRINGS = [
 	["manual.loading", "Loading the manual.", "매뉴얼을 불러오는 중입니다."],
 
 	// Agents (sidebar, header and dialog)
-	["agent.staleBadge", "Definition changed · applies from the next session", "정의 바뀜 · 새 세션부터 적용"],
+	// Bug 283: the header's definition notice is a status text with a visible explanation (the short form on phones).
+	["agent.stale.changed", "The definition changed", "정의가 바뀌었습니다"],
+	["agent.stale.unknown", "Cannot confirm whether the definition was applied", "정의 적용 여부를 확인할 수 없습니다"],
+	["agent.stale.hint", "Press New session to apply the changed definition", "새 세션 버튼을 누르면 바뀐 정의가 적용됩니다"],
+	["agent.stale.hint.short", "Apply with New session", "새 세션 버튼으로 적용됩니다"],
 	["agent.stale", "Definition changed", "정의 바뀜"],
 	["agent.answering", "Answering", "답하는 중"],
 	["agent.definitionError", "Error: the agent definition could not be read, so no session was opened. Check the definition in Edit.",

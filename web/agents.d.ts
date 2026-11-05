@@ -45,6 +45,8 @@ export interface AgentSummary {
 	readonly convId: string;
 	readonly definitionSha: string;
 	readonly stale: boolean;
+	/** "unknown" while the gateway could not learn which definition the open session applied (todo 3); the state is then stale. Other values are not a known state. */
+	readonly staleReason?: string;
 }
 
 /** GET /api/agents/:id: the summary with the definition text, the merged result, the parsed shared layer and the field registry. */
@@ -171,7 +173,15 @@ export interface SidebarView {
 	readonly pending: ReadonlyMap<string, number>;
 }
 
-export interface HeaderView { readonly agent: boolean; readonly agentId: string | null; readonly icon: string; readonly name: string; readonly stale: boolean }
+export interface HeaderView { readonly agent: boolean; readonly agentId: string | null; readonly icon: string; readonly name: string; readonly stale: boolean; readonly staleReason: "unknown" | null }
+/** Bug 283: the header's definition status line and the new-session button's state; the texts are keys of web/i18n/main.js. */
+export interface StaleNotice {
+	readonly shown: boolean;
+	readonly textKey: "agent.stale.changed" | "agent.stale.unknown" | null;
+	readonly attention: boolean;
+	readonly labelKey: "head.newSession" | "head.newSession.apply";
+	readonly confirmKey: "head.newSession.confirm" | "head.newSession.confirm.apply";
+}
 /** The speaker of a conversation's bot rows and sidebar profile: a text `icon` for an agent, an `iconUrl` picture for main. */
 export interface SpeakerView { readonly agent: boolean; readonly agentId: string | null; readonly name: string; readonly icon: string | null; readonly iconUrl: string | null }
 export interface TrashRow { readonly entry: string; readonly id: string | null; readonly name: string; readonly description: string; readonly icon: string; readonly deletedAt: string | null }
@@ -189,7 +199,6 @@ export const MEMORY_MAX_BYTES: number;
 export const THINKING_LEVELS: readonly string[];
 export const ORIGIN_LABELS: Readonly<Record<FieldOrigin, string>>;
 export const DEFAULT_ICON: string;
-export const STALE_LABEL: string;
 export const STALE_TITLE: string;
 export const DELETE_HINT: string;
 export const EMPTY_AGENTS_LINE: string;
@@ -274,12 +283,13 @@ export function saveOutcome(state: EditorState, body: unknown): { readonly chang
 export interface RequestFailure { readonly code?: string | null; readonly field?: string | null; readonly status?: number; readonly network?: boolean; readonly message?: string }
 export function saveErrorLine(error: RequestFailure | Error | unknown, fields?: readonly { readonly name: string; readonly label: string }[]): string;
 export function applyAgentUpdate<P extends { id: string; convId?: string }, C extends ConversationRow>(agents: readonly P[], conversations: readonly C[], data: unknown, now?: number): AgentUpdateResult<P | AgentSummary, C | ConversationRow>;
-export function applyAgentApplied<P extends { convId: string; definitionSha: string; stale: boolean }>(agents: readonly P[], convId: string, data: unknown): P[];
+export function applyAgentApplied<P extends { convId: string; definitionSha: string; stale: boolean; staleReason?: string }>(agents: readonly P[], convId: string, data: unknown): Array<Omit<P, "staleReason"> & { readonly staleReason?: string }>;
 export function mainConversations<C extends ConversationRow>(conversations: readonly C[]): C[];
 export function shownConversation(conversations: readonly ConversationRow[], id: string): string;
 export function agentInitial(name: unknown): string;
 export function sidebarItems(conversations: readonly ConversationRow[], agents: readonly Partial<AgentSummary>[], view: SidebarView): SidebarItem[];
 export function headerView(conv: ConversationRow | null | undefined, agents: readonly Partial<AgentSummary>[]): HeaderView;
+export function staleNotice(view: Pick<HeaderView, "stale" | "staleReason">): StaleNotice;
 export function speakerView(conv: ConversationRow | null | undefined, agents: readonly Partial<AgentSummary>[], main: { readonly name: string; readonly iconUrl?: string | null }): SpeakerView;
 export function trashRows(entries: unknown): TrashRow[];
 export function fileRows(entries: unknown): FileRow[];

@@ -1,7 +1,7 @@
 export default {
 	en: {
 		"agents.origin.package": "Package default", "agents.origin.defaults": "Shared defaults", "agents.origin.agent": "Agent", "agents.origin.none": "No value",
-		"agents.stale.label": "Definition changed · applies to new sessions", "agents.stale.title": "The definition changed. Open sessions still use the previous definition. Select to start a new session with the updated definition.",
+		"agents.stale.title": "The definition changed. The open session still uses the previous definition. Press New session to apply the changed definition.",
 		"agents.delete.hint": "Enter the agent name exactly to delete it. The conversation will be hidden; the definition and knowledge stay in the archive for 30 days.",
 		"agents.empty.list": "No agents yet", "agents.empty.trash": "The archive is empty", "agents.empty.files": "No knowledge files",
 		"agents.roleGuide.scope": "Scope", "agents.roleGuide.scope.text": "what this agent is responsible for",
@@ -45,7 +45,7 @@ export default {
 	},
 	ko: {
 		"agents.origin.package": "패키지 기본값", "agents.origin.defaults": "공통", "agents.origin.agent": "에이전트", "agents.origin.none": "값 없음",
-		"agents.stale.label": "정의 변경 · 새 세션부터 적용", "agents.stale.title": "정의가 바뀌었습니다. 열린 세션은 이전 정의를 씁니다. 선택하면 새 세션을 시작해 바뀐 정의를 적용합니다.",
+		"agents.stale.title": "정의가 바뀌었습니다. 열린 세션은 이전 정의를 씁니다. 새 세션 버튼을 누르면 바뀐 정의가 적용됩니다.",
 		"agents.delete.hint": "삭제하려면 에이전트 이름을 정확히 입력하세요. 대화는 숨기고 정의와 지식은 보관함에 30일 동안 둡니다.",
 		"agents.empty.list": "아직 에이전트가 없습니다", "agents.empty.trash": "보관함이 비었습니다", "agents.empty.files": "지식 파일이 없습니다",
 		"agents.roleGuide.scope": "담당 범위", "agents.roleGuide.scope.text": "이 에이전트가 맡는 일",

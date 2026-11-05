@@ -850,7 +850,7 @@ test("the page has the main row above the agent group, the header controls and t
 	expect(html.indexOf('id="conv-list"')).toBeLessThan(html.indexOf('id="agent-group"'));
 });
 
-test("app.js draws the screens from web/agents.js: sidebar group, header badge rotating the session, dialog, events and the per-conversation slash list", () => {
+test("app.js draws the screens from web/agents.js: sidebar group, header status and new-session button, dialog, events and the per-conversation slash list", () => {
 	const app = read("web/app.js");
 	expect(app).toContain('from "./agents.js"');
 	expect(app).toContain("for (const c of mainConversations(state.conversations))");
@@ -861,7 +861,9 @@ test("app.js draws the screens from web/agents.js: sidebar group, header badge r
 	expect(app).toContain("renderAgentHeader();\n\trenderConversations();");
 	expect(app).toContain('case "agent.updated":\n\t\t\treceiveAgentUpdate(e.data);');
 	expect(app).toContain('case "agent.applied":\n\t\t\tagentState.list = applyAgentApplied(agentState.list, e.conv, e.data);');
-	expect(app).toContain('agentEls.stale.onclick = () => send({ type: "conversation.rotate", conv: state.current });');
+	// Bug 283 (agent-ux todo 20): the header status has no click handler; the new-session button rotates after its own question.
+	expect(app).not.toContain("agentEls.stale.onclick");
+	expect(app).toContain('$("rotate-session").onclick = () => {\n\tif (!confirm(t(staleNotice(headerView(currentConversation(), agentState.list)).confirmKey))) return;\n\tsend({ type: "conversation.rotate", conv: state.current });\n};');
 	expect(app).toContain("confirm.disabled = !deleteEnabled(deleteInput.value, editor.name);");
 	expect(app).toContain("resetSlashCommands();\n\t}\n\tstate.current = id;");
 	expect(app).toContain("if (conv !== state.current) return;\n\t\t\tslash.omo = list;");
@@ -874,7 +876,89 @@ test("app.js draws the screens from web/agents.js: sidebar group, header badge r
 	const css = read("web/style.css");
 	for (const selector of [".agent-group {", ".agent-list li .agent-run {", ".agent-head {", ".agent-stale {", ".agents-card {", ".pe-row {", ".pe-origin {", ".pe-delete {", ".pe-files {"]) expect(css).toContain(selector);
 	expect(css).toContain("@media (max-width: 640px) {\n\t.agent-head-name { max-width: 120px; }\n\t.pe-row { grid-template-columns: 1fr; }");
-	expect(css).toContain(".agents-body .text-btn, .agent-stale, .pe-clear { min-height: 44px; }");
+	expect(css).toContain(".agents-body .text-btn, .pe-clear { min-height: 44px; }");
+});
+
+class HeaderNode {
+	hidden = false;
+	textContent = "";
+	title = "";
+	readonly classes = new Set<string>();
+	readonly attrs = new Map<string, string>();
+	readonly classList = {
+		toggle: (name: string, force: boolean): boolean => {
+			if (force) this.classes.add(name);
+			else this.classes.delete(name);
+			return force;
+		},
+	};
+	setAttribute(name: string, value: string): void { this.attrs.set(name, value); }
+	getAttribute(name: string): string | null { return this.attrs.get(name) ?? null; }
+}
+
+test("agent-ux todo 20 (bug 283): the header's definition notice is a status text with a visible explanation, and the new-session button carries the action while the definition changed", () => {
+	const html = read("web/index.html");
+	const app = read("web/app.js");
+	const css = read("web/style.css");
+	registerStrings(mainStrings);
+	// The notice is a status text, not a button: the warning icon, the state line and an explanation visible without a mouse (a short form on phones).
+	expect(html).toContain('<span class="agent-stale-status" id="agent-stale" role="status" hidden>');
+	expect(html).not.toContain('<button type="button" class="agent-stale"');
+	expect(html).toContain('<span class="agent-stale-icon" aria-hidden="true">⚠</span><span class="agent-stale-text" id="agent-stale-text" data-i18n="agent.stale.changed">');
+	expect(html).toContain('<span class="agent-stale-hint" data-i18n="agent.stale.hint">');
+	expect(html).toContain('<span class="agent-stale-hint short" data-i18n="agent.stale.hint.short">');
+	expect(html).toContain('<button class="text-btn" id="rotate-session" data-tip-keep data-i18n="head.newSession" data-i18n-tip="head.newSession.tip">');
+	// The view model: stale -> the state text and the highlighted button with its own question; an unknown applied state names itself; false and main -> the normal button.
+	const conv = { id: "c1", title: "면접관", threadId: null, createdAt: "2026-10-30T00:00:00.000Z", agentId: "abcdef01" };
+	const agent = { id: "abcdef01", name: "면접관", description: "모의 면접", icon: null, convId: "c1", definitionSha: "sha-1", stale: false };
+	const normal: agents.StaleNotice = { shown: false, textKey: null, attention: false, labelKey: "head.newSession", confirmKey: "head.newSession.confirm" };
+	const apply: agents.StaleNotice = { shown: true, textKey: "agent.stale.changed", attention: true, labelKey: "head.newSession.apply", confirmKey: "head.newSession.confirm.apply" };
+	expect(agents.staleNotice(agents.headerView(conv, [{ ...agent, stale: true }]))).toEqual(apply);
+	expect(agents.staleNotice(agents.headerView(conv, [{ ...agent, stale: true, staleReason: "unknown" }]))).toEqual({ ...apply, textKey: "agent.stale.unknown" });
+	expect(agents.staleNotice(agents.headerView(conv, [agent]))).toEqual(normal);
+	expect(agents.staleNotice(agents.headerView({ ...conv, id: "main", agentId: null }, [{ ...agent, stale: true }]))).toEqual(normal);
+	expect(agents.headerView(conv, [{ ...agent, stale: true, staleReason: "unknown" }]).staleReason).toBe("unknown");
+	expect(agents.headerView(conv, [{ ...agent, stale: false, staleReason: "unknown" }]).staleReason).toBeNull();
+	// The texts (Korean; English has the same keys) and the removed unused label.
+	expect([t("agent.stale.changed"), t("agent.stale.unknown"), t("agent.stale.hint"), t("agent.stale.hint.short")])
+		.toEqual(["정의가 바뀌었습니다", "정의 적용 여부를 확인할 수 없습니다", "새 세션 버튼을 누르면 바뀐 정의가 적용됩니다", "새 세션 버튼으로 적용됩니다"]);
+	expect([t("head.newSession"), t("head.newSession.apply"), t("head.newSession.confirm.apply")])
+		.toEqual(["새 세션", "새 세션으로 적용", "새 세션을 열어 바뀐 정의를 적용할까요? 화면 기록은 남습니다."]);
+	for (const key of ["agent.stale.changed", "agent.stale.unknown", "agent.stale.hint", "agent.stale.hint.short", "head.newSession.apply", "head.newSession.confirm.apply"]) expect(mainStrings.en[key]).toBeTruthy();
+	expect(mainStrings.ko["agent.staleBadge"]).toBeUndefined();
+	expect(agentStrings.ko["agents.stale.label"]).toBeUndefined();
+	expect("STALE_LABEL" in agents).toBe(false);
+	// renderAgentHeader draws it over the real elements' interface: the status, its text, and the button's class, label and aria-label.
+	const agentEls = { head: new HeaderNode(), headIcon: new HeaderNode(), headName: new HeaderNode(), stale: new HeaderNode(), staleText: new HeaderNode(), rotate: new HeaderNode() };
+	const agentState = { list: [] as unknown[], loaded: true };
+	let current: unknown = conv;
+	const fns = appFunctions<{ renderAgentHeader(): void }>(app, ["renderAgentHeader"], {
+		headerView: agents.headerView, staleNotice: agents.staleNotice, t, STALE_TITLE: agents.STALE_TITLE, currentConversation: () => current, agentState, agentEls,
+	});
+	const painted = () => [agentEls.head.hidden, agentEls.stale.hidden, agentEls.staleText.textContent, agentEls.rotate.classes.has("attention"), agentEls.rotate.textContent, agentEls.rotate.getAttribute("aria-label")];
+	agentState.list = [{ ...agent, stale: true }];
+	fns.renderAgentHeader();
+	expect(painted()).toEqual([false, false, "정의가 바뀌었습니다", true, "새 세션으로 적용", "새 세션으로 적용"]);
+	expect([agentEls.headName.textContent, agentEls.headIcon.textContent, agentEls.stale.title]).toEqual(["면접관", "면", agents.STALE_TITLE]);
+	agentState.list = [{ ...agent, stale: true, staleReason: "unknown" }];
+	fns.renderAgentHeader();
+	expect(painted()).toEqual([false, false, "정의 적용 여부를 확인할 수 없습니다", true, "새 세션으로 적용", "새 세션으로 적용"]);
+	agentState.list = [agent];
+	fns.renderAgentHeader();
+	expect(painted()).toEqual([false, true, "정의 적용 여부를 확인할 수 없습니다", false, "새 세션", "새 세션"]);
+	agentState.list = [{ ...agent, stale: true }];
+	current = { ...conv, id: "main", agentId: null };
+	fns.renderAgentHeader();
+	expect(painted()).toEqual([true, true, "정의 적용 여부를 확인할 수 없습니다", false, "새 세션", "새 세션"]);
+	// The stylesheet: the highlighted button (warning border and fill, ↻) and the explanation's phone form.
+	expect(css).toContain(".text-btn.attention { box-shadow: inset 0 0 0 1px var(--warn); background: var(--warn-soft); color: var(--warn); font-weight: 600; }");
+	expect(css).toContain('.text-btn.attention::before { content: "\\21BB"; margin-right: 4px; }');
+	expect(css).toContain(".agent-stale-status { display: flex; flex-direction: column;");
+	expect(css).toContain(".agent-stale-hint.short { display: none; }");
+	expect(css).toMatch(/@media \(max-width: 640px\) \{[\s\S]*\n\t\.agent-stale-status \{ flex-direction: row;[^\n]*\n\t\.agent-stale-hint \{ display: none; \}\n\t\.agent-stale-hint\.short \{ display: inline; \}\n/);
+	// The list rows of the agents dialog keep their small pill (.agent-stale); nothing with that class is a control any more.
+	expect(css).not.toContain(".agent-stale:hover");
+	expect(css).not.toContain(".agent-stale:focus-visible");
 });
 
 test("the registry's thinking options are the engine's levels and the origin labels name the three sources", () => {
