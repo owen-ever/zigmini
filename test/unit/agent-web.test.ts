@@ -62,9 +62,10 @@ test("editor fields come from the registry the gateway sends: a new registry row
 test("agent-ux todo 8: the editor hides the schema row with or without the server's hidden flag, keeps schema in the saved source, names the rule switches and explains the prohibited tools", () => {
 	const source = "---\nschema: 1\nname: 면접관\ndescription: d\n---\nbody\n";
 	const detail = { id: "abcdef01", name: "면접관", source, fields: { schema: 1, name: "면접관", description: "d" }, origins: { name: "agent", description: "agent", schema: "agent" } };
-	// An old gateway answer: the registry carries no `hidden` flag at all.
-	const plain = agents.editorState({ ...detail, registry: REGISTRY }, "agent");
-	expect(REGISTRY.some((f) => "hidden" in f)).toBe(false);
+	// An old gateway answer: the registry carries no `hidden` flag at all (explicit fixture metadata, whatever the current registry sends).
+	const oldServerRegistry = registryMetadata().map((f) => { const { hidden: _hidden, ...rest } = f as AgentField & { hidden?: boolean }; return rest; });
+	expect(oldServerRegistry.some((f) => "hidden" in f)).toBe(false);
+	const plain = agents.editorState({ ...detail, registry: oldServerRegistry }, "agent");
 	expect(agents.editorRows(plain).some((r) => r.name === "schema")).toBe(false);
 	// A gateway that marks the row hidden (server todo 1), and a registry row of its own marked hidden.
 	const flagged = registryMetadata().map((f) => (f.name === "schema" ? { ...f, hidden: true } : f));

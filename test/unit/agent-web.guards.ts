@@ -203,8 +203,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "hidden-registry-rows-are-left-out-while-forbidden-rows-are-drawn-read-only-with-their-reason", run: ({ agents: m }) => {
 		// agent-ux todo 8: schema is hidden by the web's own presentation, so an old gateway answer without `hidden` hides it too.
+		// The old-server registry is explicit fixture metadata: the current registry with any `hidden` flag stripped.
+		const oldServerRegistry = REGISTRY.map((f) => { const { hidden: _hidden, ...rest } = f as AgentField & { hidden?: boolean }; return rest; });
+		strictEqual(oldServerRegistry.some((f) => "hidden" in f), false);
 		const source = "---\nschema: 1\nname: 면접관\ndescription: d\n---\nbody\n";
-		const detail = { ...DETAIL, source, fields: { schema: 1, name: "면접관", description: "d" }, origins: { name: "agent", description: "agent", schema: "agent" } };
+		const detail = { ...DETAIL, registry: oldServerRegistry, source, fields: { schema: 1, name: "면접관", description: "d" }, origins: { name: "agent", description: "agent", schema: "agent" } };
 		const plain = m.editorState(detail, "agent");
 		const rows = m.editorRows(plain);
 		strictEqual(rows.some((r) => r.name === "schema"), false);
