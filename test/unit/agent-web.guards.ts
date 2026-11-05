@@ -106,6 +106,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.headerView(CONVS[0], [AGENT]), { agent: false, icon: "", name: "", stale: false, agentId: null });
 		strictEqual(m.headerView(null, [AGENT]).agent, false);
 	} },
+	{ name: "agent-conversation-speaker-is-the-agent-with-its-text-icon-while-main-keeps-its-own-name-and-picture", run: ({ agents: m }) => {
+		// bug 284: bubbles, reference labels and the sidebar profile follow the open conversation's speaker.
+		const main = { name: "지그", iconUrl: "/api/profile/icon?v=1" };
+		deepStrictEqual(m.speakerView(CONVS[1], [{ ...AGENT, icon: "🎯" }], main), { agent: true, agentId: "abcdef01", name: "면접관", icon: "🎯", iconUrl: null });
+		deepStrictEqual(m.speakerView(CONVS[1], [AGENT], main), { agent: true, agentId: "abcdef01", name: "면접관", icon: "면", iconUrl: null });
+		deepStrictEqual(m.speakerView(CONVS[1], [{ ...AGENT, icon: " " }], main).icon, "면");
+		deepStrictEqual(m.speakerView(CONVS[1], [], main), { agent: true, agentId: "abcdef01", name: "면접관", icon: "면", iconUrl: null });
+		deepStrictEqual(m.speakerView(CONVS[0], [AGENT], main), { agent: false, agentId: null, name: "지그", icon: null, iconUrl: "/api/profile/icon?v=1" });
+		deepStrictEqual(m.speakerView(null, [AGENT], main), { agent: false, agentId: null, name: "지그", icon: null, iconUrl: "/api/profile/icon?v=1" });
+		deepStrictEqual(m.speakerView(undefined, [AGENT], { name: "Zig" }), { agent: false, agentId: null, name: "Zig", icon: null, iconUrl: null });
+		strictEqual(m.speakerView(CONVS[1], [{ ...AGENT, name: "면접관 2" }], main).name, "면접관 2");
+		strictEqual(m.speakerView(CONVS[0], [{ ...AGENT, name: "면접관 2" }], main).name, "지그");
+	} },
 	{ name: "editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values", run: ({ agents: m }) => {
 		const rows = m.editorRows(m.editorState(DETAIL, "agent"));
 		const field = (name: string) => {
@@ -384,6 +397,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/agents.js", anchor: "export function applyAgentApplied" },
 	{ file: "web/agents.js", anchor: "export function sidebarItems" },
 	{ file: "web/agents.js", anchor: "export function headerView" },
+	{ file: "web/agents.js", anchor: "export function speakerView" },
 	{ file: "web/agents.js", anchor: "export function editorFields" },
 	{ file: "web/agents.js", anchor: "export function topLevelKeys" },
 	{ file: "web/agents.js", anchor: "export function editorRows" },

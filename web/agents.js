@@ -800,6 +800,16 @@ export function headerView(conv, agents) {
 	};
 }
 
+/**
+ * Who speaks in [conv] (bug 284): an agent conversation's bubbles, reference labels and sidebar profile carry the agent's
+ * name and text icon (its emoji, else the name's first letter); main keeps [main]'s name and icon picture.
+ */
+export function speakerView(conv, agents, main) {
+	const view = headerView(conv, agents);
+	if (!view.agent) return { agent: false, agentId: null, name: main.name, icon: null, iconUrl: main.iconUrl ?? null };
+	return { agent: true, agentId: view.agentId, name: view.name, icon: view.icon, iconUrl: null };
+}
+
 /** 보관함 rows: the entry name carries the agent id and the UTC time it was deleted. */
 export function trashRows(entries) {
 	if (!Array.isArray(entries)) return [];

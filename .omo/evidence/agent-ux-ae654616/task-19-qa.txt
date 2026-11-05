@@ -1,0 +1,57 @@
+# agent-ux-ae654616 todo 19 (bug 284) - screen QA (fix(web): show the agent's name and icon in its conversation)
+
+Surface: isolated gateway from test/fixtures/inbox-server.ts (temp home under $TMPDIR, free ports, fake model replying "Hello from the fake model"), web UI in the Aside browser through `aside repl` (browser order 1), one tab per step, closed after each step.
+Driver: scratch script /tmp/zgw-agent-ux-qa/qa.ts (not committed; same step/CHECK/SHOT pattern as test/fixtures/agent-web-qa.ts), run as `env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 900 bun /tmp/zgw-agent-ux-qa/qa.ts 19 .omo/evidence/agent-ux-ae654616` from the worktree.
+Theme: dark - the web app has one theme (web/style.css :root only). Language: Korean (PUT /api/settings/language on the isolated gateway). Main's stored name on this gateway is "Zig" (bug 271: the main name is stored, not translated), so the main checks compare against GET /api/profile agentName.
+Result: PASS - 2 steps, 20 checks, 7 captures (2026-11-05T04:00:59.540Z).
+
+## Captures (PNG files stay on disk, git-ignored)
+- task-19-desktop-1440-main-chat.png: desktop 1440x900, Korean: main conversation after one fake-model turn; bot bubble named after main (stored name "Zig") with the picture avatar; sidebar profile Zig / 기본 에이전트 with the picture
+- task-19-desktop-1440-agent-chat.png: desktop 1440x900, Korean: agent 면접관 (icon 🎯) conversation; bot bubble named 면접관 with the 🎯 text avatar; sidebar profile 면접관 / 에이전트 with 🎯; the user's bubble keeps the nickname
+- task-19-desktop-1440-back-to-main.png: desktop 1440x900, Korean: back in main; bubbles and profile are main's name with the picture again
+- task-19-desktop-1440-agent-no-icon.png: desktop 1440x900, Korean: agent 분석가 without an icon; bubble, profile, header and list use the first letter 분
+- task-19-desktop-1440-agent-renamed.png: desktop 1440x900, Korean: after double-clicking the profile (opens this agent's editor) and renaming to 분석가 2; the open conversation's bubbles, header and profile follow
+- task-19-mobile-390-main-chat.png: mobile 390x844, Korean: main conversation history; bubbles named after main with the picture
+- task-19-mobile-390-agent-chat.png: mobile 390x844, Korean: agent conversation opened from the 에이전트 dialog; bubbles carry the agent's name and text icon; no horizontal overflow
+
+## CHECK results
+
+### t19-desktop-1440-ko (ok=true, 6421 ms)
+- [PASS] viewport - {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [PASS] ui language set to Korean
+- [PASS] main's stored name read from /api/profile (bug 271: not translated) - "Zig"
+- [PASS] main: sidebar profile shows main's name with the picture, 기본 에이전트 and the name-edit tip - {"name":"Zig","sub":"기본 에이전트","avatarText":"","avatarImg":"zigmini-profile.svg","title":"더블클릭해서 기본 에이전트 이름 바꾸기"}
+- [PASS] main: bot bubbles are named after main with the picture avatar - [{"name":"Zig","avatarText":"","avatarImg":"zigmini-profile.svg"}]
+- [PASS] agent conversation: sidebar profile shows 면접관, the 🎯 text icon, 에이전트 and the settings tip - {"name":"면접관","sub":"에이전트","avatarText":"🎯","avatarImg":null,"title":"더블클릭해서 이 에이전트 설정 열기"}
+- [PASS] agent conversation: bot bubbles are named 면접관 with the 🎯 avatar, no picture - [{"name":"면접관","avatarText":"🎯","avatarImg":null}]
+- [PASS] agent conversation: the user's own bubble keeps the nickname - {"name":"Me","avatar":"나"}
+- [PASS] header still names the agent
+- [PASS] back in main: bubbles and profile are main's name with the picture again - {"backRows":[{"name":"Zig","avatarText":"","avatarImg":"zigmini-profile.svg"}],"backProfile":{"name":"Zig","sub":"기본 에이전트","avatarText":"","avatarImg":"zigmini-profile.svg","title":"더블클릭해서 기본 에이전트 이름 바꾸기"}}
+- [PASS] agent without an icon: bubbles and profile use the name's first letter 분 - {"letterRows":[{"name":"분석가","avatarText":"분","avatarImg":null}],"letterProfile":{"name":"분석가","sub":"에이전트","avatarText":"분","avatarImg":null,"title":"더블클릭해서 이 에이전트 설정 열기"}}
+- [PASS] double-clicking the profile in an agent conversation opens that agent's editor, not main's name editor - "분석가"
+- [PASS] renaming the agent repaints its open conversation's bubbles and the profile - {"name":"분석가 2","sub":"에이전트","avatarText":"분","avatarImg":null,"title":"더블클릭해서 이 에이전트 설정 열기"}
+- [PASS] main's own name was not changed by any of this - {"nickname":"나","agentName":"Zig","agentIcon":null}
+
+### t19-mobile-390-ko (ok=true, 1486 ms)
+- [PASS] viewport - {"requested":[390,844],"viewport":"set","size":[390,844]}
+- [PASS] ui language set to Korean
+- [PASS] sidebar hidden on the phone width
+- [PASS] phone main: bubbles are main's name with the picture - {"mainRows":[{"name":"Zig","avatarText":"","avatarImg":"zigmini-profile.svg"}],"MAIN_NAME":"Zig"}
+- [PASS] phone agent conversation: bubbles carry the agent's name and text icon - {"agentRows":[{"name":"면접관","avatarText":"🎯","avatarImg":null}],"headName":"면접관"}
+- [PASS] no horizontal overflow on the phone
+
+## Adversarial classes
+- malformed input: n/a for this change (no new input is parsed; the icon field is validated by the gateway as before).
+- prompt injection: n/a (the model text is rendered by the unchanged markdown path; only the row's name and avatar changed).
+- cancel/resume: switching main -> agent -> main re-renders bubbles and profile from the open conversation (CHECK "back in main"); on the phone the agent history reloads with the agent's name (mobile step).
+- stale state: an agent renamed while its conversation is open repaints the drawn rows, header and profile (CHECK "renaming the agent repaints"); main's name is untouched (CHECK "main's own name was not changed").
+- dirty worktree: n/a (no git operation in the QA).
+- hung commands: the run is bounded by perl alarm 900 s inside the heavy test slot; the gateway stopped on its own (AGENT_UX_QA_STOPPED).
+- flaky tests: no fixed sleeps; every wait is a MutationObserver `until` with a bound (90 s for a fake-model reply).
+- misleading success output: each CHECK carries its detail; the first run failed only on two driver assumptions (a literal "지그" for main's stored name, and reading `title` after the page tooltip moved it to aria-description, bug 161); the driver was corrected, no check was loosened.
+- repeated interruptions: n/a.
+
+## Cleanup
+- Gateway, fake model and harness stopped by server.stop() (AGENT_UX_QA_STOPPED); pgrep for zgw-inbox-server|fake-model.ts|omo-bridge empty afterwards.
+- No $TMPDIR/zgw-inbox-server-* root newer than the run marker (the fixture removes its own root).
+- ~/.zigmini: find -newer marker (excluding heavy-slots/, data/, logs/) lists only the heavy-slots directory itself; the test-1/total-1 slots present afterwards belong to another lane's live unit run (PID 69904, scripts/test-split.ts unit), not to this QA.

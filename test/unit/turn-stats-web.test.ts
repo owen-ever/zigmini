@@ -30,7 +30,7 @@ test("the actual final and stats renderer keeps answer and reference payloads un
 		{
 			turnStats: tracker, renderSeq: null, hist: { newest: 0 }, sink: null, agentName: "Agent",
 			state: { liveItems: new Map() },
-			messageRow: () => { const body = new Body(); bodies.push(body); return body; },
+			botRow: () => { const body = new Body(); bodies.push(body); return body; },
 			textBlock: (_body: Body, text: string) => texts.push(text),
 			referenceSource,
 			markReferenceable: (_row: unknown, source: unknown) => references.push(source),
@@ -55,7 +55,7 @@ test("the actual renderer binds statistics received before an older final page",
 		`${appFunction("renderEvent")}; renderEvent`,
 		{
 			turnStats: tracker, renderSeq: null, hist: { newest: 99 }, sink: {}, agentName: "Agent",
-			state: { liveItems: new Map() }, messageRow: () => body, textBlock: () => {},
+			state: { liveItems: new Map() }, botRow: () => body, textBlock: () => {},
 			referenceSource: () => null,
 		},
 	);

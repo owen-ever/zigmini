@@ -49,7 +49,7 @@ import { AUDIT_LINES, auditView, cleanRequest, cleanResultLine, formatBytes, gcV
 import {
 	applyAgentApplied, applyAgentUpdate, clearField, cloneRequest, DEFAULTS_PATH, DELETE_HINT, deleteEnabled, deleteRequest, editorRows, editorState,
 	EMPTY_FILES_LINE, EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileRows, filesPath, headerView, mainConversations, shownConversation, AGENTS_PATH,
-	restoreRequest, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, sourceUploadPath, STALE_TITLE, TRASH_PATH, trashRows, validateEditor, widgetValue,
+	restoreRequest, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, sourceUploadPath, speakerView, STALE_TITLE, TRASH_PATH, trashRows, validateEditor, widgetValue,
 } from "./agents.js";
 import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
 import { canRestoreHeld, completeDetail, createAllowedValues, createSecurityBaseline, createSecurityInbox, repoAllowed, repoScopeBlock } from "./security-inbox.js";
@@ -140,6 +140,8 @@ const state = {
 	sessionTransitions: new Set(),
 	ws: null,
 };
+// The agents the gateway lists (GET /api/agents, agent.updated); the sidebar group, header, profile and bubble speaker read it.
+const agentState = { list: [], loaded: false };
 // Work activity the gateway reports per conversation (snapshot + activity.updated). It drives the avatar only;
 // state.running stays the sole input of #interrupt, and history pages never write here.
 const activity = createActivity();
@@ -182,9 +184,20 @@ function bubbleIconUrl() {
 	return agentIconUrl(agentIcon);
 }
 
-/** The reference labels: the agent's references carry the agent's current name. */
+/** Who speaks in the open conversation (bug 284): the agent's name and text icon, or main's name and icon picture. */
+function speaker() {
+	return speakerView(currentConversation(), agentState.list, { name: agentName, iconUrl: bubbleIconUrl() });
+}
+
+/** A bot row of the open conversation, named and pictured after its speaker. */
+function botRow(extra) {
+	const view = speaker();
+	return messageRow({ who: view.name, icon: view.icon, bot: true, ...extra });
+}
+
+/** The reference labels: the speaker's references carry the speaker's current name. */
 function roleLabels() {
-	return { ...ROLE_LABELS, assistant: agentName };
+	return { ...ROLE_LABELS, assistant: speaker().name };
 }
 
 function receiveProfile(data) {
@@ -229,11 +242,13 @@ function applyNickname() {
 
 function applyAgentIcon() {
 	const url = agentIconUrl(agentIcon);
-	for (const img of document.querySelectorAll("#agent-profile .agent-avatar img, #head-avatar, #status-back img")) {
+	for (const img of document.querySelectorAll("#head-avatar, #status-back img")) {
 		img.src = url;
 		img.classList.toggle("custom-icon", Boolean(agentIcon));
 	}
-	iconAgentRows(document.querySelectorAll(".msg:not(.mine)"), bubbleIconUrl());
+	// The rows drawn belong to the open conversation: main's follow main's icon, an agent's keep its own text icon (bug 284).
+	if (!speaker().agent) iconAgentRows(document.querySelectorAll(".msg:not(.mine)"), bubbleIconUrl());
+	renderAgentProfile();
 	hubEffects?.setIcon(url);
 }
 
@@ -249,14 +264,36 @@ async function changeAgentIcon(method, body) {
 }
 
 function applyAgentName() {
-	const nameEl = document.querySelector("#agent-profile .agent-name");
-	if (!nameEl.querySelector("input")) nameEl.textContent = agentName;
-	nameEl.title = agentName;
-	// The agent's bubbles and reference labels already drawn follow the name, like the user's rows in applyNickname.
-	nameAgentRows(document.querySelectorAll(".msg:not(.mine)"), agentName);
-	for (const label of document.querySelectorAll('[data-role="assistant"]')) label.textContent = agentName;
+	// Main's bubbles and reference labels already drawn follow the name, like the user's rows in applyNickname; an
+	// agent conversation's rows keep the agent's own name (bug 284).
+	if (!speaker().agent) {
+		nameAgentRows(document.querySelectorAll(".msg:not(.mine)"), agentName);
+		for (const label of document.querySelectorAll('[data-role="assistant"]')) label.textContent = agentName;
+	}
+	renderAgentProfile();
 	statusParts.agentName = agentName;
 	renderWorkStatusAll();
+}
+
+/**
+ * The sidebar profile (bug 284): main's name, icon picture and "Default agent" in main; the agent's name, text icon
+ * and "Agent" in an agent conversation, where a double-click opens that agent's settings instead of editing main.
+ */
+function renderAgentProfile() {
+	const view = speaker();
+	const profile = document.querySelector("#agent-profile");
+	const nameEl = profile.querySelector(".agent-name");
+	if (!nameEl.querySelector("input")) nameEl.textContent = view.name;
+	nameEl.title = view.name;
+	const avatar = profile.querySelector(".agent-avatar");
+	renderAgentAvatar(avatar, view.iconUrl, view.icon);
+	avatar.querySelector("img")?.classList.toggle("custom-icon", Boolean(agentIcon));
+	const sub = profile.querySelector(".me-sub");
+	sub.dataset.i18n = view.agent ? "profile.agentConversation" : "profile.agent";
+	sub.textContent = t(sub.dataset.i18n);
+	profile.dataset.i18nAttr = `title:${view.agent ? "profile.editAgent.tip" : "profile.editAgentName.tip"}`;
+	avatar.dataset.i18nAttr = `title:${view.agent ? "profile.editAgent.tip" : "profile.editAgentIcon.tip"}`;
+	for (const el of [profile, avatar]) el.title = t(el.dataset.i18nAttr.slice("title:".length));
 }
 
 document.querySelector("#owner-profile").addEventListener("dblclick", () => {
@@ -270,6 +307,11 @@ document.querySelector("#owner-profile").addEventListener("dblclick", () => {
 
 document.querySelector("#agent-profile .agent-avatar").addEventListener("dblclick", (event) => {
 	event.stopPropagation();
+	const view = speaker();
+	if (view.agent) {
+		openAgents("editor", view.agentId);
+		return;
+	}
 	editAgentIcon(document.querySelector(".sidebar-foot"), agentIconUrl(agentIcon), {
 		onSave: (png) => changeAgentIcon("PUT", png),
 		onReset: () => changeAgentIcon("DELETE"),
@@ -277,6 +319,11 @@ document.querySelector("#agent-profile .agent-avatar").addEventListener("dblclic
 });
 
 document.querySelector("#agent-profile").addEventListener("dblclick", () => {
+	const view = speaker();
+	if (view.agent) {
+		openAgents("editor", view.agentId);
+		return;
+	}
 	editNickname(document.querySelector("#agent-profile .agent-name"), agentName, (value) => {
 		agentName = writeAgentName(localStorage, value);
 		queueMicrotask(applyAgentName);
@@ -576,12 +623,13 @@ nav.next.ondblclick = () => {
 	els.messages.scrollTo({ top: els.messages.scrollHeight, behavior: "smooth" });
 };
 
-function messageRow({ who, bot, ts, tag }) {
+/** `icon`: a custom agent's text icon for its bot rows (bug 284); main's rows take the icon picture. */
+function messageRow({ who, bot, ts, tag, icon = null }) {
 	const row = document.createElement("div");
 	row.className = bot ? "msg" : "msg mine";
 	const avatar = document.createElement("div");
 	avatar.className = `avatar ${bot ? "bot-avatar" : "me-avatar"}`;
-	if (bot) renderAgentAvatar(avatar, bubbleIconUrl());
+	if (bot) renderAgentAvatar(avatar, bubbleIconUrl(), icon);
 	else avatar.textContent = nicknameInitial(nickname);
 	const body = document.createElement("div");
 	body.className = "msg-body";
@@ -654,7 +702,7 @@ function ensureLiveItem(itemId, ts, fromThinking = false) {
 		liveOut = true;
 		let body;
 		try {
-			body = messageRow({ who: agentName, bot: true, ts });
+			body = botRow({ ts });
 		} finally {
 			liveOut = false;
 		}
@@ -900,7 +948,7 @@ function renderApproval(req, resolved, ts) {
 	const explicitId = typeof req.decisionId === "string" ? req.decisionId : null;
 	if (explicitId) card.dataset.decisionId = explicitId;
 	cardRequests.set(card, req);
-	const body = messageRow({ who: agentName, bot: true, ts: req.createdAt ? new Date(req.createdAt).toISOString() : ts, tag: req.permission ? "approval.permissionRequest" : "approval.question" });
+	const body = botRow({ ts: req.createdAt ? new Date(req.createdAt).toISOString() : ts, tag: req.permission ? "approval.permissionRequest" : "approval.question" });
 	body.appendChild(card);
 	const decision = decisionForCard(inbox.state, req);
 	if (decision) {
@@ -1051,7 +1099,7 @@ function renderEvent(e, fromHistory = false) {
 		}
 		case "message.precomment": {
 			// Main's one-line notice before longer work: its own lighter, smaller message, never merged into the answer.
-			const body = messageRow({ who: agentName, bot: true, ts: e.ts, tag: "chat.tag.notice" });
+			const body = botRow({ ts: e.ts, tag: "chat.tag.notice" });
 			body.parentElement.classList.add("precomment");
 			textBlock(body, e.data.text ?? "");
 			break;
@@ -1084,7 +1132,7 @@ function renderEvent(e, fromHistory = false) {
 				const row = body.parentElement;
 				if (row.parentNode) placeRow(row.parentNode, row, renderSeq ?? hist.newest);
 			} else {
-				body = messageRow({ who: agentName, bot: true, ts: e.ts });
+				body = botRow({ ts: e.ts });
 				textBlock(body, e.data.text);
 			}
 			const source = referenceSource(e);
@@ -1236,6 +1284,7 @@ function selectConversation(requested, resume = false) {
 	els.thread.textContent = conv?.threadId ? `thread ${conv.threadId}` : "";
 	renderAgentHeader();
 	renderConversations();
+	renderAgentProfile();
 	renderInterrupt();
 	renderActivity();
 	renderSessionTransition();
@@ -4616,7 +4665,7 @@ manualEls.el.addEventListener("keydown", (ev) => {
 
 // 에이전트 (agent-sessions todo 10, design D5): web/agents.js decides; this block draws the sidebar group above 대화, the
 // header's name and stale badge, and the 에이전트 dialog (목록, editor, 공통 기본값, 보관함) over /api/agents.
-const agentState = { list: [], loaded: false };
+// agentState itself sits beside `state` near the top: the profile and bubble speaker read it from the first paint.
 const agentEls = {
 	list: $("agent-list"), manage: $("agent-manage"),
 	head: $("agent-head"), headIcon: $("agent-head-icon"), headName: $("agent-head-name"), stale: $("agent-stale"),
@@ -4640,6 +4689,7 @@ async function loadAgents() {
 		agentState.loaded = true;
 		renderAgentGroup();
 		renderAgentHeader();
+		renderAgentProfile();
 		if (agentView.open && agentView.view === "list") renderAgentList();
 	} catch (error) {
 		console.warn("agents load:", error);
@@ -4731,8 +4781,20 @@ function receiveAgentUpdate(data) {
 	else {
 		renderConversations();
 		renderAgentHeader();
+		repaintSpeaker(data?.id);
 	}
 	if (agentView.open && agentView.view === "list") renderAgentList();
+}
+
+/** After agent [agentId] changed (name or icon): its open conversation's rows and reference labels follow, and the sidebar profile is redrawn (bug 284). */
+function repaintSpeaker(agentId) {
+	const view = speaker();
+	if (view.agent && view.agentId === agentId) {
+		nameAgentRows(document.querySelectorAll(".msg:not(.mine)"), view.name);
+		iconAgentRows(document.querySelectorAll(".msg:not(.mine)"), null, view.icon);
+		for (const label of document.querySelectorAll('[data-role="assistant"]')) label.textContent = view.name;
+	}
+	renderAgentProfile();
 }
 
 function showAgentStatus(text, kind = "") {

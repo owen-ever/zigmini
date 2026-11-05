@@ -1,0 +1,118 @@
+# agent-ux todo 19 (bug 284) - tests on the web code before the fix (expected to fail)
+# tree: commit 2c9df490 (todo 8) exported with git archive, plus this todo's test files copied in
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/agent-web.test.ts test/unit/profile-web.test.ts
+# exit code: 1 (bun test exits 1 when a test fails)
+
+bun test v1.4.2 (744846f84)
+
+test/unit/profile-web.test.ts:
+(pass) the profile nickname survives a reload in the browser's storage and falls back to the default when blank [0.12ms]
+(pass) improvement 87 guard: without-an-icon-the-avatar-is-the-default-zig-picture-not-a-letter [0.11ms]
+(pass) improvement 87 guard: removing-the-icon-swaps-the-same-image-back-to-the-default-picture [0.02ms]
+(pass) improvement 87 guard: an-icon-becomes-one-image-with-the-icon-source-and-an-empty-alt [0.01ms]
+(pass) improvement 87 guard: the-same-icon-keeps-the-image-and-a-new-icon-swaps-its-source-in-place [0.02ms]
+115 | 	{ name: "an-agent-text-icon-replaces-the-picture-and-a-picture-replaces-the-text", run: (m) => {
+116 | 		// bug 284: a custom agent's avatar is its emoji or first letter; main's rows keep the picture.
+117 | 		const avatar = new FakeEl("div");
+118 | 		m.renderAgentAvatar(avatar, ICON_A);
+119 | 		m.renderAgentAvatar(avatar, ICON_A, "🎯");
+120 | 		strictEqual(avatar.children.length, 0);
+        ^
+AssertionError: Expected values to be strictly equal:
+
+1 !== 0
+
+      at innerFail (node:assert:50:32)
+      at strictEqual (node:assert:181:14)
+      at run (/private/tmp/zgw-agent-ux-qa/before-t19/test/unit/profile-web.guards.ts:120:3)
+(fail) improvement 87 guard: an-agent-text-icon-replaces-the-picture-and-a-picture-replaces-the-text [3.06ms]
+(pass) improvement 87 guard: agent-rows-take-the-new-name-and-a-row-without-one-is-left-alone [0.04ms]
+(pass) improvement 87 guard: agent-rows-redraw-their-avatars-for-the-icon-and-back-to-the-default-picture [0.04ms]
+(pass) a profile.updated with a new agent name and icon changes the agent bubbles already drawn and leaves the rest of the list alone [0.07ms]
+(pass) the agent bubble's default picture is the same default Zig icon the sidebar, header and status button show
+52 | 
+53 | test("app.js draws every bot bubble with the open conversation's speaker (main: agentName and the agent avatar) and re-applies a profile change to main's rows only", async () => {
+54 | 	const app = await Bun.file(new URL("../../web/app.js", import.meta.url)).text();
+55 | 	expect(app).not.toContain('who: "zigmini"');
+56 | 	// bug 284: the four bot-row callers go through botRow, which names and pictures the row after speaker().
+57 | 	expect(app.match(/messageRow\(\{ who: agentName, bot: true/g)).toBeNull();
+                                                                     ^
+error: expect(received).toBeNull()
+
+Received: [ "messageRow({ who: agentName, bot: true", "messageRow({ who: agentName, bot: true",
+  "messageRow({ who: agentName, bot: true", "messageRow({ who: agentName, bot: true"
+]
+
+      at <anonymous> (/private/tmp/zgw-agent-ux-qa/before-t19/test/unit/profile-web.test.ts:57:65)
+(fail) app.js draws every bot bubble with the open conversation's speaker (main: agentName and the agent avatar) and re-applies a profile change to main's rows only [0.60ms]
+(pass) reference quotes name the agent's messages with the agent's current name and mark each label with its role [0.18ms]
+
+test/unit/agent-web.test.ts:
+(pass) editor fields come from the registry the gateway sends: a new registry row renders as a widget without a web change [1.42ms]
+(pass) agent-ux todo 8: the editor hides the schema row with or without the server's hidden flag, keeps schema in the saved source, names the rule switches and explains the prohibited tools [1.00ms]
+(pass) the YAML subset reader returns what the gateway's YAML writes for registry-shaped definitions [0.71ms]
+(pass) a hand-written definition splits into entries, round-trips byte for byte when untouched, and saves what the gateway accepts after edits [0.23ms]
+(pass) a known entry the reader cannot parse is kept verbatim until the user changes that field [0.13ms]
+(pass) a new agent composes a definition the gateway accepts and merges with its registry defaults [0.52ms]
+(pass) the defaults editor hides name and description, labels its own values 공통, and saves what the gateway accepts as defaults [0.15ms]
+(pass) requests carry the agent id, the trash entry and the typed name the gateway compares [0.08ms]
+(pass) knowledge file rows sort by path, label folders and sizes, and mark the source/ tree [0.29ms]
+(pass) the gateway's command list for an agent conversation drops skills outside the allowlist and keeps the rest [0.21ms]
+(pass) the page has the main row above the agent group, the header controls and the 에이전트 dialog [0.18ms]
+(pass) app.js draws the screens from web/agents.js: sidebar group, header badge rotating the session, dialog, events and the per-conversation slash list [0.90ms]
+(pass) the registry's thinking options are the engine's levels and the origin labels name the three sources [0.10ms]
+(pass) setField never changes the previous state and clearing a nested override removes its emptied parent [0.05ms]
+289 | 	const agent = { id: "abcdef01", name: "면접관", description: "d", icon: "🎯", convId: "c1", definitionSha: "s", stale: false };
+290 | 	const convs = [
+291 | 		{ id: "main", title: "main", threadId: null, createdAt: "", agentId: null },
+292 | 		{ id: "c1", title: "면접관", threadId: null, createdAt: "", agentId: "abcdef01" },
+293 | 	];
+294 | 	expect(agents.speakerView(convs[1], [agent], main)).toEqual({ agent: true, agentId: "abcdef01", name: "면접관", icon: "🎯", iconUrl: null });
+                     ^
+TypeError: agents.speakerView is not a function. (In 'agents.speakerView(convs[1], [agent], main)', 'agents.speakerView' is undefined)
+      at <anonymous> (/private/tmp/zgw-agent-ux-qa/before-t19/test/unit/agent-web.test.ts:294:16)
+(fail) agent-ux todo 19 (bug 284): an agent conversation's bubbles, reference labels and sidebar profile carry the agent's name and icon; main keeps Zig [0.13ms]
+(pass) agent web guard: delete-button-needs-the-exact-current-name [0.04ms]
+(pass) agent web guard: agent-updated-hidden-removes-the-agent-and-its-conversation [0.17ms]
+(pass) agent web guard: agent-updated-summary-upserts-and-brings-a-missing-conversation-back [0.05ms]
+(pass) agent web guard: agent-applied-sha-keeps-the-stale-badge-only-while-the-definition-differs [0.03ms]
+(pass) agent web guard: sidebar-items-are-the-agent-conversations-with-active-running-pending-and-stale [0.11ms]
+(pass) agent web guard: header-view-names-the-agent-with-its-icon-and-badge-and-nothing-for-main [0.03ms]
+107 | 		strictEqual(m.headerView(null, [AGENT]).agent, false);
+108 | 	} },
+109 | 	{ name: "agent-conversation-speaker-is-the-agent-with-its-text-icon-while-main-keeps-its-own-name-and-picture", run: ({ agents: m }) => {
+110 | 		// bug 284: bubbles, reference labels and the sidebar profile follow the open conversation's speaker.
+111 | 		const main = { name: "지그", iconUrl: "/api/profile/icon?v=1" };
+112 | 		deepStrictEqual(m.speakerView(CONVS[1], [{ ...AGENT, icon: "🎯" }], main), { agent: true, agentId: "abcdef01", name: "면접관", icon: "🎯", iconUrl: null });
+                          ^
+TypeError: m.speakerView is not a function. (In 'm.speakerView(CONVS[1], [{ ...AGENT, icon: "\uD83C\uDFAF" }], main)', 'm.speakerView' is undefined)
+      at run (/private/tmp/zgw-agent-ux-qa/before-t19/test/unit/agent-web.guards.ts:112:21)
+      at <anonymous> (/private/tmp/zgw-agent-ux-qa/before-t19/test/unit/agent-web.test.ts:318:92)
+(fail) agent web guard: agent-conversation-speaker-is-the-agent-with-its-text-icon-while-main-keeps-its-own-name-and-picture [0.09ms]
+(pass) agent web guard: editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values [0.27ms]
+(pass) agent web guard: editor-rows-follow-the-registry-the-gateway-sent-so-a-new-registry-row-renders-without-a-web-change [0.31ms]
+(pass) agent web guard: hidden-registry-rows-are-left-out-while-forbidden-rows-are-drawn-read-only-with-their-reason [0.26ms]
+(pass) agent web guard: composed-source-keeps-untouched-entries-verbatim-and-re-emits-touched-or-dropped-ones [0.06ms]
+(pass) agent web guard: validation-reports-required-fields-lengths-ranges-the-model-pair-and-forbidden-tools [0.29ms]
+(pass) agent web guard: widget-values-coerce-numbers-skills-selects-and-clear-an-empty-optional-text [0.17ms]
+(pass) agent web guard: split-source-separates-the-preamble-the-top-level-entries-and-the-body [0.05ms]
+(pass) agent web guard: main-conversations-exclude-agent-conversations [0.02ms]
+(pass) agent web guard: main-list-hides-conversations-that-are-neither-main-nor-an-agent [0.02ms]
+(pass) agent web guard: sidebar-lists-one-conversation-per-agent [0.03ms]
+(pass) agent web guard: shown-conversation-opens-main-for-a-hidden-conversation [0.03ms]
+(pass) agent web guard: emit-scalar-quotes-what-yaml-would-read-as-another-type-or-structure [0.03ms]
+(pass) agent web guard: trash-rows-carry-the-agent-id-and-deletion-time-from-the-entry-name [0.05ms]
+(pass) agent web guard: error-lines-name-the-field-and-fall-back-to-the-code-or-the-status [0.03ms]
+(pass) agent web guard: agent-command-lists-keep-allowlisted-skills-and-every-other-source [0.07ms]
+(pass) agent web guard: parse-yaml-reads-the-frontmatter-subset-and-refuses-what-it-does-not-know [0.24ms]
+
+4 tests failed:
+(fail) improvement 87 guard: an-agent-text-icon-replaces-the-picture-and-a-picture-replaces-the-text [3.06ms]
+(fail) app.js draws every bot bubble with the open conversation's speaker (main: agentName and the agent avatar) and re-applies a profile change to main's rows only [0.60ms]
+(fail) agent-ux todo 19 (bug 284): an agent conversation's bubbles, reference labels and sidebar profile carry the agent's name and icon; main keeps Zig [0.13ms]
+(fail) agent web guard: agent-conversation-speaker-is-the-agent-with-its-text-icon-while-main-keeps-its-own-name-and-picture [0.09ms]
+
+ 46 pass
+ 4 fail
+ 196 expect() calls
+Ran 50 tests across 2 files. [33.00ms]

@@ -60,6 +60,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .me-name { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .agent-avatar { background: var(--bg-input); overflow: hidden; }
 .agent-avatar img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.bot-avatar, .agent-avatar { font-size: 18px; line-height: 1; }
 .me { user-select: none; }
 .me-name-input { width: 100%; min-width: 0; box-sizing: border-box; font: inherit; color: var(--text); background: var(--bg-input); border: 1px solid var(--accent); border-radius: 4px; padding: 1px 6px; outline: none; }
 .me-name-input[aria-invalid="true"] { border-color: var(--danger); }

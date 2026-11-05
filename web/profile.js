@@ -83,10 +83,15 @@ export function writeAgentName(storage, value) {
 export const DEFAULT_AGENT_AVATAR = "zigmini-profile.svg";
 
 /**
- * Draws the agent's chat avatar into [avatar]: the gateway icon image at [iconUrl] when there is one, else the default
- * Zig picture. An image already showing that source is kept as it is (no reload); a different source replaces it.
+ * Draws the agent's chat avatar into [avatar]: a custom agent's text icon [iconText] (its emoji or first letter, bug 284)
+ * when there is one, else the gateway icon image at [iconUrl], else the default Zig picture. An image already showing
+ * that source is kept as it is (no reload); a different source replaces it; a text icon replaces the image and back.
  */
-export function renderAgentAvatar(avatar, iconUrl) {
+export function renderAgentAvatar(avatar, iconUrl, iconText = null) {
+	if (iconText) {
+		if (avatar.textContent !== iconText) avatar.textContent = iconText;
+		return;
+	}
 	const src = iconUrl || DEFAULT_AGENT_AVATAR;
 	let img = avatar.querySelector("img");
 	if (!img) {
@@ -108,11 +113,11 @@ export function nameAgentRows(rows, agentName) {
 	}
 }
 
-/** Redraws the avatar of the agent's rows already drawn ([rows]) for the icon at [iconUrl] (null: the default picture). */
-export function iconAgentRows(rows, iconUrl) {
+/** Redraws the avatar of the agent's rows already drawn ([rows]): the text icon [iconText] when given, else the icon at [iconUrl] (null: the default picture). */
+export function iconAgentRows(rows, iconUrl, iconText = null) {
 	for (const row of rows) {
 		const avatar = row.querySelector(".bot-avatar");
-		if (avatar) renderAgentAvatar(avatar, iconUrl);
+		if (avatar) renderAgentAvatar(avatar, iconUrl, iconText);
 	}
 }
 

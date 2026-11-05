@@ -284,4 +284,35 @@ test("setField never changes the previous state and clearing a nested override r
 	expect(agents.setField(state, "model.modelId", "x").own).toEqual({ model: { modelId: "x" } });
 });
 
+test("agent-ux todo 19 (bug 284): an agent conversation's bubbles, reference labels and sidebar profile carry the agent's name and icon; main keeps Zig", () => {
+	const main = { name: "지그", iconUrl: "zigmini-profile.svg" };
+	const agent = { id: "abcdef01", name: "면접관", description: "d", icon: "🎯", convId: "c1", definitionSha: "s", stale: false };
+	const convs = [
+		{ id: "main", title: "main", threadId: null, createdAt: "", agentId: null },
+		{ id: "c1", title: "면접관", threadId: null, createdAt: "", agentId: "abcdef01" },
+	];
+	expect(agents.speakerView(convs[1], [agent], main)).toEqual({ agent: true, agentId: "abcdef01", name: "면접관", icon: "🎯", iconUrl: null });
+	expect(agents.speakerView(convs[1], [{ ...agent, icon: null }], main)).toEqual({ agent: true, agentId: "abcdef01", name: "면접관", icon: "면", iconUrl: null });
+	expect(agents.speakerView(convs[0], [agent], main)).toEqual({ agent: false, agentId: null, name: "지그", icon: null, iconUrl: "zigmini-profile.svg" });
+	expect(agents.speakerView(null, [agent], main)).toEqual({ agent: false, agentId: null, name: "지그", icon: null, iconUrl: "zigmini-profile.svg" });
+	// app.js: every bot row is named and pictured after the open conversation's speaker; main's profile edits stay main-only.
+	const app = read("web/app.js");
+	expect(app).not.toMatch(/who: agentName\b/);
+	expect(app.match(/\bbotRow\(\{/g)).toHaveLength(4);
+	expect(app).toContain("return messageRow({ who: view.name, icon: view.icon, bot: true, ...extra });");
+	expect(app).toContain("if (bot) renderAgentAvatar(avatar, bubbleIconUrl(), icon);");
+	expect(app).toContain("return speakerView(currentConversation(), agentState.list, { name: agentName, iconUrl: bubbleIconUrl() });");
+	expect(app).toContain("return { ...ROLE_LABELS, assistant: speaker().name };");
+	expect(app).toContain("renderAgentHeader();\n\trenderConversations();\n\trenderAgentProfile();");
+	expect(app).toContain('sub.dataset.i18n = view.agent ? "profile.agentConversation" : "profile.agent";');
+	expect(app).toContain("renderAgentAvatar(avatar, view.iconUrl, view.icon);");
+	expect(app.match(/if \(view\.agent\) \{\n\t\topenAgents\("editor", view\.agentId\);\n\t\treturn;\n\t\}/g)).toHaveLength(2);
+	expect(app).toContain("if (!speaker().agent) {\n\t\tnameAgentRows(document.querySelectorAll(\".msg:not(.mine)\"), agentName);");
+	expect(app).toContain('if (!speaker().agent) iconAgentRows(document.querySelectorAll(".msg:not(.mine)"), bubbleIconUrl());');
+	expect(app).toContain("iconAgentRows(document.querySelectorAll(\".msg:not(.mine)\"), null, view.icon);");
+	expect([mainStrings.en["profile.agentConversation"], mainStrings.ko["profile.agentConversation"]]).toEqual(["Agent", "에이전트"]);
+	expect([mainStrings.en["profile.editAgent.tip"], mainStrings.ko["profile.editAgent.tip"]]).toEqual(["Double-click to open this agent's settings", "더블클릭해서 이 에이전트 설정 열기"]);
+	expect(read("web/style.css")).toContain(".bot-avatar, .agent-avatar { font-size: 18px; line-height: 1; }");
+});
+
 for (const guard of GUARDS) test(`agent web guard: ${guard.name}`, async () => await guard.run(modules));
