@@ -1,0 +1,11 @@
+$ bun host/heavy-slot.ts run test -- bun "test/fixtures/agent-draft295-qa.ts" ".omo/evidence/bug295-be54878e/browser-2"
+SURFACE HTTP ["curl","-i","--silent","--show-error","--max-time","15","--request","PUT","--header","content-type: application/json","--data-binary","{\"language\":\"ko\"}","http://127.0.0.1:59612/api/settings/language"]
+SURFACE HTTP ["curl","-i","--silent","--show-error","--max-time","15","--request","PUT","--header","content-type: application/json","--data-binary","{\"kind\":\"new\",\"source\":\"---\\nname: Draft 295 desktop\\ndescription: Isolated regression fixture\\n---\\nOLD DRAFT BODY\\n\",\"files\":[{\"name\":\"old.txt\",\"size\":3}]}","http://127.0.0.1:59612/api/agents/drafts/draft295desk"]
+SURFACE HTTP ["curl","-i","--silent","--show-error","--max-time","15","--request","GET","http://127.0.0.1:59612/api/agents/drafts/draft295desk"]
+SURFACE browser desktop 1440x900: aside repl <desktop.repl.js contents>
+OWNED_ASIDE {"pid":98574,"label":"desktop"}
+SURFACE HTTP ["curl","-i","--silent","--show-error","--max-time","15","--request","GET","http://127.0.0.1:59612/api/agents/drafts/draft295desk"]
+CLEANUP_ROOT /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-9ZbuOD
+CLEANUP_ROOT /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-7bw8Iv
+DRAFT295_QA {"pass":false,"failure":"viewport_failed:desktop","evidence":"~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-2"}
+error: script "heavy" exited with code 1

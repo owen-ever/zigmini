@@ -1,0 +1,57 @@
+$ bun host/heavy-slot.ts run test -- bun test test/unit/agent-draft-reopen.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-draft-reopen.test.ts:
+87 | 			// When reopening encounters the rejected pending save (or its already settled failure).
+88 | 			const reopening = fns.openDraft(id);
+89 | 			if (!rejectBeforeOpen) held.reject(new Error("network disconnected"));
+90 | 			await reopening;
+91 | 			// Then local data is visible, not replaced by GET; the next real edit persists that data.
+92 | 			strictEqual(editor().body, "UNSAVED IMPORTANT TEXT\n");
+        ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ 'Role\n'
+- 'UNSAVED IMPORTANT TEXT\n'
+
+ generatedMessage: true,
+     actual: "Role\n",
+   expected: "UNSAVED IMPORTANT TEXT\n",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/test/unit/agent-draft-reopen.guards.ts:92:4
+      at fixture (~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/test/unit/agent-api.guards.ts:64:9)
+      at rejectedReopen (~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/test/unit/agent-draft-reopen.guards.ts:18:8)
+(fail) bug 295: rejected pending reopen preserves text and file metadata through the next real save [34.11ms]
+87 | 			// When reopening encounters the rejected pending save (or its already settled failure).
+88 | 			const reopening = fns.openDraft(id);
+89 | 			if (!rejectBeforeOpen) held.reject(new Error("network disconnected"));
+90 | 			await reopening;
+91 | 			// Then local data is visible, not replaced by GET; the next real edit persists that data.
+92 | 			strictEqual(editor().body, "UNSAVED IMPORTANT TEXT\n");
+        ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ 'Role\n'
+- 'UNSAVED IMPORTANT TEXT\n'
+
+ generatedMessage: true,
+     actual: "Role\n",
+   expected: "UNSAVED IMPORTANT TEXT\n",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/test/unit/agent-draft-reopen.guards.ts:92:4
+      at fixture (~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/test/unit/agent-api.guards.ts:64:9)
+      at rejectedReopen (~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/test/unit/agent-draft-reopen.guards.ts:18:8)
+(fail) bug 295: reopening after a save already failed preserves local data through the next real save [7.84ms]
+
+ 0 pass
+ 2 fail
+Ran 2 tests across 1 file. [59.00ms]
+error: script "heavy" exited with code 1

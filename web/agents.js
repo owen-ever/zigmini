@@ -825,8 +825,8 @@ function cryptoRandom() {
  * it ends the state is due. A due state is never dropped: it goes out at once, or behind the lane's request on the wire,
  * in order, whatever is touched afterwards for any draft (one request per draft on the wire, so an older answer never
  * lands after a newer one; a lane's own newer state waits for its own quiet period). `flush()` makes every waiting
- * state due at once (the dialog closes); `settle(draftId)` does that for one draft and resolves once its wire is clear
- * (the create request follows); `latest(draftId)` is the newest state this page holds for a draft; `pending` says whether any
+ * state due at once (the dialog closes); `settle(draftId)` does that for one draft and resolves once its wire is clear,
+ * returning false when the last save returned false or rejected; `latest(draftId)` is the newest state this page holds for a draft; `pending` says whether any
  * state still waits; `idle` resolves once every wire is clear.
  */
 export function createDraftSaver(save, { delayMs = DRAFT_DELAY_MS, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (handle) => clearTimeout(handle) } = {}) {
@@ -834,7 +834,7 @@ export function createDraftSaver(save, { delayMs = DRAFT_DELAY_MS, setTimer = (f
 	const laneOf = (id) => {
 		let lane = lanes.get(id);
 		if (!lane) {
-			lane = { latest: null, handle: null, due: [], inflight: null, last: null };
+			lane = { latest: null, handle: null, due: [], inflight: null, last: null, saved: true };
 			lanes.set(id, lane);
 		}
 		return lane;
@@ -843,10 +843,11 @@ export function createDraftSaver(save, { delayMs = DRAFT_DELAY_MS, setTimer = (f
 	const send = (lane, state) => {
 		const result = save(state);
 		if (typeof result?.then !== "function") {
+			lane.saved = result !== false;
 			if (lane.due.length > 0) send(lane, lane.due.shift());
 			return;
 		}
-		lane.inflight = Promise.resolve(result).then(() => undefined, () => undefined).then(() => {
+		lane.inflight = Promise.resolve(result).then((saved) => { lane.saved = saved !== false; }, () => { lane.saved = false; }).then(() => {
 			lane.inflight = null;
 			if (lane.due.length > 0) send(lane, lane.due.shift());
 		});
@@ -879,12 +880,13 @@ export function createDraftSaver(save, { delayMs = DRAFT_DELAY_MS, setTimer = (f
 		},
 		async settle(draftId) {
 			const lane = lanes.get(draftId);
-			if (!lane) return;
+			if (!lane) return true;
 			if (lane.handle !== null) {
 				clearTimer(lane.handle);
 				fire(lane);
 			}
 			while (lane.inflight !== null) await lane.inflight;
+			return lane.saved;
 		},
 		/** The newest state this page holds for a draft (waiting, due or sent), or null: what a reopen falls back to when the wire does not answer. */
 		latest(draftId) { return lanes.get(draftId)?.last ?? null; },

@@ -1,0 +1,8 @@
+["curl","-i","--silent","--show-error","--max-time","15","--request","GET","http://127.0.0.1:59767/api/agents/drafts/draft295desk"]
+exit=0
+HTTP/1.1 200 OK
+Content-Type: application/json
+Date: Thu, 05 Nov 2026 16:01:37 GMT
+Content-Length: 243
+
+{"id":"draft295desk","name":"Draft 295 desktop","source":"---\nname: Draft 295 desktop\ndescription: Isolated regression fixture\n---\nOLD DRAFT BODY\n","kind":"new","files":[{"name":"old.txt","size":3}],"updatedAt":"2026-11-05T16:01:36.027Z"}
