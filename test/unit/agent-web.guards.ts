@@ -271,6 +271,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([request.method, request.path], ["POST", "/api/agents"]);
 		deepStrictEqual(JSON.parse(request.body ?? "{}"), { source: m.composeSource(named), draftId: "abcdefghijkl" });
 		deepStrictEqual(Object.keys(JSON.parse(m.saveRequest(m.editorState({ registry: REGISTRY }, "new")).body ?? "{}")), ["source"]);
+		// Only a non-empty string id is sent; a create keeps POST whatever the kind says when there is no id, and never PUTs a new agent that carries one.
+		deepStrictEqual(Object.keys(JSON.parse(m.saveRequest({ ...named, draftId: "" }).body ?? "{}")), ["source"]);
+		deepStrictEqual(Object.keys(JSON.parse(m.saveRequest({ ...named, draftId: 12 } as never).body ?? "{}")), ["source"]);
+		strictEqual(m.saveRequest({ ...named, id: "abcdef01" }).method, "POST");
+		strictEqual(m.saveRequest({ ...m.editorState(DETAIL, "agent"), id: null }).method, "POST");
 		strictEqual(m.editorState({ registry: REGISTRY }, "new").draftId, null);
 		strictEqual(m.editorState({ registry: REGISTRY, draftId: 12 } as never, "new").draftId, null);
 		strictEqual(m.editorState({ ...DETAIL, draftId: "abcdefghijkl" } as never, "agent").draftId, null);
@@ -320,6 +325,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const autosave = m.createDraftAutosave<string>((state) => new Promise<void>((resolve, reject) => { wire.push({ state, resolve, reject }); }), {
 			delayMs: 1500, setTimer: (fn) => { timers.push({ fn, cleared: false }); return timers.length - 1; }, clearTimer: (handle) => { timers[handle as number]!.cleared = true; },
 		});
+		strictEqual(autosave.pending, false);
 		autosave.touch("A");
 		fire();
 		autosave.touch("B");
@@ -410,6 +416,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(rowOf(m.clearField(sharedAgent, "tools.web"), "tools.web"), [true, "defaults", "공통"]);
 		deepStrictEqual(rowOf(m.clearField(state, "tools.web"), "tools.web"), [false, "package", "패키지 기본값"]);
 		deepStrictEqual(rowOf(state, "skills"), [["ulw-research"], "defaults", "공통"]);
+		// An untouched field of an existing agent keeps what the gateway merged and the origin it named, even without the defaults text.
+		const serverSays = m.editorState({ ...DETAIL, defaultsSource: undefined, fields: { ...DETAIL.fields, notify: true }, origins: { ...DETAIL.origins, notify: "defaults" } as Record<string, "agent" | "defaults" | "package"> }, "agent");
+		deepStrictEqual(rowOf(serverSays, "notify"), [true, "defaults", "공통"]);
+		deepStrictEqual(rowOf(m.setField(serverSays, "tools.web", false), "notify"), [true, "defaults", "공통"]);
+		deepStrictEqual(rowOf(m.setField(serverSays, "notify", false), "notify"), [false, "agent", "에이전트"]);
 	} },
 	{ name: "an-unchanged-source-is-not-saved-and-the-answered-sha-decides-whether-the-definition-changed", run: ({ agents: m }) => {
 		// agent-ux todo 13 (bug 285): no request when the composed text equals the server text; the sha pair decides the message.
@@ -432,6 +443,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		notStrictEqual(m.saveErrorLine({ code: "agent_busy", status: 409 }, fields), m.errorLine({ error: "agent_busy" }, 409));
 		strictEqual(m.saveErrorLine({ code: "invalid_agent_definition", field: "tools.bash", status: 400 }, fields), "셸 (금지) 값이 올바르지 않습니다.");
 		strictEqual(m.saveErrorLine({ code: "invalid_agent_definition", field: "zzz", status: 400 }, fields), "zzz 값이 올바르지 않습니다.");
+		for (const field of [undefined, null, "", 7]) strictEqual(m.saveErrorLine({ code: "invalid_agent_definition", field, status: 400 } as never, fields), "정의가 올바르지 않습니다", String(field));
 		strictEqual(m.saveErrorLine({ network: true, message: "x" }, fields), "게이트웨이에 연결하지 못했습니다. 쓴 내용은 그대로 있습니다.");
 		strictEqual(m.saveErrorLine({ code: "too_large", status: 413, message: "m" }, fields), "정의가 너무 커서 저장하지 못했습니다.");
 		strictEqual(m.saveErrorLine({ code: "zzz", status: 400, message: "fallback" }, fields), "fallback");
