@@ -4690,12 +4690,16 @@ const draftAutosave = createDraftAutosave(saveDraft);
 // The capability preview (todo 12): the gateway evaluates the editor's current text; the same controller keeps one request on the wire and sends the latest state after it.
 const capabilityPreview = createDraftAutosave(requestPreview, { delayMs: PREVIEW_DELAY_MS });
 
-/** Every editor change lands here: the state is replaced, a new agent's draft autosave is touched (todo 11), and the box asks the gateway again (todo 12). */
+/**
+ * Every editor change lands here: the state is replaced, a new agent's draft autosave is touched (todo 11), and the box asks
+ * the gateway again (todo 12). The edit moves the preview sequence on (todo 12 fix 4): an answer still on the wire belongs to
+ * older text and is dropped when it lands, and the box stays busy until the answer for this text arrives.
+ */
 function commitEditor(next) {
 	agentView.editor = next;
 	if (next.kind === "new" && next.draftId) draftAutosave.touch(next);
 	if (next.kind === "defaults") return;
-	agentView.preview = { ...agentView.preview, pending: true };
+	agentView.preview = { ...agentView.preview, seq: agentView.preview.seq + 1, pending: true };
 	document.getElementById("pe-capabilities")?.setAttribute("aria-busy", "true");
 	capabilityPreview.touch(next);
 }
@@ -4703,8 +4707,9 @@ function commitEditor(next) {
 /**
  * The can/cannot box at the top of an agent's editor (agent-ux todo 12): two columns from the gateway's own evaluation of
  * the editor's current text (POST /api/agents/preview; web/agents.js capabilities), each line with its detail as the
- * tooltip. Until the first answer it says it is checking; text the gateway refuses shows a line instead of a guess; while
- * a newer answer is pending the last valid one stays, marked busy.
+ * tooltip. Until the first answer it says it is checking; text the gateway refuses shows a line instead of a guess, and so
+ * does a request that brought no answer (the gateway could not be reached); while a newer answer is pending the last valid
+ * one stays, marked busy.
  */
 function renderCapabilities() {
 	const preview = agentView.preview;
@@ -4719,7 +4724,7 @@ function renderCapabilities() {
 		const line = document.createElement("p");
 		line.className = "pe-cap-line";
 		line.id = "pe-cap-line";
-		line.textContent = t(preview.status === "loading" ? "agents.cap.loading" : "agents.cap.unavailable");
+		line.textContent = t(preview.status === "loading" ? "agents.cap.loading" : preview.status === "failed" ? "agents.cap.failed" : "agents.cap.unavailable");
 		box.append(line);
 		return box;
 	}
@@ -4754,8 +4759,9 @@ function refreshCapabilities() {
 /**
  * POST the editor's text for the box. While the request is on the wire the box keeps its last valid answer, marked busy
  * (marked here too, since the controller sends a queued state right after an answer cleared the mark). The answer is
- * applied only while it is the newest request of the open editor: a later request, a view change or a save answer moves
- * the sequence on and the older answer is dropped.
+ * applied only while it is the newest request of the open editor for its current text: a later request, an edit, a view
+ * change or a save answer moves the sequence on and the older answer is dropped, the box staying busy for the request that
+ * follows. A request that brought no answer leaves the box `failed` (todo 12 fix 4), never an older answer marked ready.
  */
 async function requestPreview(state) {
 	const load = agentView.load;
@@ -4769,7 +4775,7 @@ async function requestPreview(state) {
 		answer = null;
 	}
 	if (load !== agentView.load || seq !== agentView.preview.seq) return;
-	agentView.preview = { ...previewState(agentView.preview, answer), seq, pending: false };
+	agentView.preview = { ...previewState(answer), seq, pending: false };
 	refreshCapabilities();
 }
 

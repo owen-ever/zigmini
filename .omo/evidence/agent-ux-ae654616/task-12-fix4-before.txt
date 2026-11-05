@@ -1,0 +1,118 @@
+# agent-ux-ae654616 todo 12 fix 4 (gate review T12-D1, T12-D2) - failing tests before the change (web/app.js and web/agents.js as merged in ff72bbdc)
+# New: test/unit/agent-web.test.ts "agent-ux todo 12 fix 4 (gate review T12-D1, T12-D2)" runs the real commitEditor/requestPreview/renderCapabilities over the real createDraftAutosave controller with an injected scheduler and held answers (no timers).
+# Updated to the new contract: the fix 3 test's failed-request expectation (an older answer must not be shown as ready), the previewState calls (one argument, `failed` for a failed or unreadable answer) and the agent-web guard "capabilities" block.
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/agent-web.test.ts
+# exit code: 1
+
+
+449 | 	const req = agents.previewRequest(state);
+450 | 	expect([req.method, req.path, req.headers]).toEqual(["POST", "/api/agents/preview", { "content-type": "application/json" }]);
+451 | 	expect(JSON.parse(req.body!)).toEqual({ source: agents.composeSource(state) });
+452 | 	expect(agents.composeSource(state)).toContain("skills: [a]\n");
+453 | 	const ready = { status: "ready" as const, fields: { tools: { web: true } } };
+454 | 	expect(agents.previewState({ valid: true, fields: { tools: { web: true } }, origins: {} })).toEqual(ready);
+                                                                                                   ^
+error: expect(received).toEqual(expected)
+
+-   "fields": {
+-     "tools": {
+-       "web": true,
+-     },
+-   },
+-   "status": "ready",
++   "fields": null,
++   "status": "unavailable",
+
+- Expected  - 6
++ Received  + 2
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-web.test.ts:454:94)
+(fail) agent-ux todo 12: the can/cannot box follows the merged values (web on/off x notify on/off), counts the allowed skills, and app.js draws it under the note and refreshes it on every change [3.60ms]
+560 | 		const probe = files.create("---\nschema: 1\nname: Probe\ndescription: Valid\n---\nRole\n");
+561 | 		hub.createConversation("Probe", probe);
+562 | 		const typed = agents.setUnknownRaw(agents.editorState(await detailOf(probe), "agent"), "tools: {web: true}\nnotify: true\nskills: [research]\n");
+563 | 		expect(agents.validateEditor(typed)).toEqual([]);
+564 | 		const typedShown = await shown(typed);
+565 | 		expect(typedShown.status).toBe("ready");
+                                  ^
+error: expect(received).toBe(expected)
+
+Expected: "ready"
+Received: "unavailable"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-web.test.ts:565:29)
+      at async fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-api.guards.ts:62:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-web.test.ts:554:8)
+(fail) agent-ux todo 12 fix 3 (gate review T12-C1, C2, C3): the box shows the gateway's own evaluation of the editor's current text, so raw YAML edits, a merge key after web off and clear, and a reopened anchored draft agree with what saving the same text answers [43.25ms]
+647 | 	const third = fns.requestPreview(state("C\n"));
+648 | 	expect([agentView.preview.pending, agentView.preview.fields, busy.at(-1)]).toEqual([true, { notify: true }, "aria-busy=true"]);
+649 | 	expect(caps(fns.renderCapabilities())).toMatchObject({ busy: "true", state: "ready", can: ["read", "write", "history", "ask", "notify"] });
+650 | 	answers.get(source("C\n"))!.reject(Object.assign(new Error("network down"), { network: true }));
+651 | 	await third;
+652 | 	expect([agentView.preview.status, agentView.preview.fields, agentView.preview.pending, boxes.length]).toEqual(["failed", null, false, 2]);
+                                                                                                             ^
+error: expect(received).toEqual(expected)
+
+-   "failed",
+-   null,
++   "ready",
++   {
++     "notify": true,
++   },
+
+- Expected  - 2
++ Received  + 4
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-web.test.ts:652:104)
+(fail) agent-ux todo 12 fix 3: app.js applies a preview answer only while it is the newest request of the open editor, keeps the last valid answer while a newer one is pending or a request failed, and draws loading, ready and unavailable [2.52ms]
+720 | 	expect([timers.size, capabilityPreview.pending]).toEqual([1, true]);
+721 | 	const drawn = boxes.length;
+722 | 	answers.get(src(off))!.resolve({ valid: true, fields: { ...detail.fields, tools: { web: false } }, origins: {} });
+723 | 	await capabilityPreview.idle;
+724 | 	// The off answer belongs to older text: it is dropped, the box keeps the last valid columns marked busy, and the latest edit still waits in the controller.
+725 | 	expect([agentView.preview.status, agentView.preview.pending, boxes.length, capabilityPreview.pending]).toEqual(["ready", true, drawn, true]);
+                                                                                                              ^
+error: expect(received).toEqual(expected)
+
+-   true,
+-   0,
++   false,
++   1,
+
+- Expected  - 2
++ Received  + 2
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-web.test.ts:725:105)
+(fail) agent-ux todo 12 fix 4 (gate review T12-D1, T12-D2): an edit invalidates the answer still on the wire and the box stays busy until the current text is evaluated, and a failed request shows the failed line instead of an older answer marked ready [2.18ms]
+390 | 		const typed = m.setUnknownRaw(state, "skills: [a]\n");
+391 | 		deepStrictEqual(m.previewRequest(typed), { method: "POST", path: "/api/agents/preview", headers: { "content-type": "application/json" }, body: JSON.stringify({ source: m.composeSource(typed) }) });
+392 | 		ok(m.composeSource(typed).includes("skills: [a]\n"));
+393 | 		deepStrictEqual(JSON.parse(m.previewRequest(m.setField(state, "tools.web", false)).body ?? "{}"), { source: m.composeSource(m.setField(state, "tools.web", false)) });
+394 | 		const ready = { status: "ready" as const, fields: { tools: { web: true } } };
+395 | 		deepStrictEqual(m.previewState({ valid: true, fields: { tools: { web: true } }, origins: {} }), ready);
+        ^
++ actual - expected
+
++   fields: null,
++   status: 'unavailable'
+-   fields: {
+-     tools: {
+-       web: true
+-     }
+-   },
+-   status: 'ready'
+
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-web.guards.ts:395:3)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-web.test.ts:1637:92
+(fail) agent web guard: web-research-moves-between-can-and-cannot-with-the-switch-and-no-skills-is-said-so [3.24ms]
+
+(fail) agent-ux todo 12: the can/cannot box follows the merged values (web on/off x notify on/off), counts the allowed skills, and app.js draws it under the note and refreshes it on every change [3.60ms]
+(fail) agent-ux todo 12 fix 3 (gate review T12-C1, C2, C3): the box shows the gateway's own evaluation of the editor's current text, so raw YAML edits, a merge key after web off and clear, and a reopened anchored draft agree with what saving the same text answers [43.25ms]
+(fail) agent-ux todo 12 fix 3: app.js applies a preview answer only while it is the newest request of the open editor, keeps the last valid answer while a newer one is pending or a request failed, and draws loading, ready and unavailable [2.52ms]
+(fail) agent-ux todo 12 fix 4 (gate review T12-D1, T12-D2): an edit invalidates the answer still on the wire and the box stays busy until the current text is evaluated, and a failed request shows the failed line instead of an older answer marked ready [2.18ms]
+(fail) agent web guard: web-research-moves-between-can-and-cannot-with-the-switch-and-no-skills-is-said-so [3.24ms]
+
+ 62 pass
+ 5 fail
+Ran 67 tests across 1 file. [237.00ms]
+

@@ -392,15 +392,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(m.composeSource(typed).includes("skills: [a]\n"));
 		deepStrictEqual(JSON.parse(m.previewRequest(m.setField(state, "tools.web", false)).body ?? "{}"), { source: m.composeSource(m.setField(state, "tools.web", false)) });
 		const ready = { status: "ready" as const, fields: { tools: { web: true } } };
-		deepStrictEqual(m.previewState({ status: "loading", fields: null }, { valid: true, fields: { tools: { web: true } }, origins: {} }), ready);
-		deepStrictEqual(m.previewState(ready, { valid: true, fields: { notify: true } }), { status: "ready", fields: { notify: true } });
-		deepStrictEqual(m.previewState(ready, { valid: false, error: "invalid_agent_definition", field: "frontmatter" }), { status: "unavailable", fields: null });
-		deepStrictEqual(m.previewState({ status: "loading", fields: null }, { valid: false }), { status: "unavailable", fields: null });
-		for (const answer of [null, undefined, "x", 7, { valid: "true", fields: {} }, { valid: true }, { valid: true, fields: [] }, { valid: true, fields: "x" }, {}]) {
-			deepStrictEqual(m.previewState(ready, answer), ready);
-			deepStrictEqual(m.previewState({ status: "loading", fields: null }, answer), { status: "unavailable", fields: null });
-			deepStrictEqual(m.previewState({ status: "unavailable", fields: null }, answer), { status: "unavailable", fields: null });
-		}
+		deepStrictEqual(m.previewState({ valid: true, fields: { tools: { web: true } }, origins: {} }), ready);
+		deepStrictEqual(m.previewState({ valid: true, fields: { notify: true } }), { status: "ready", fields: { notify: true } });
+		deepStrictEqual(m.previewState({ valid: false, error: "invalid_agent_definition", field: "frontmatter" }), { status: "unavailable", fields: null });
+		deepStrictEqual(m.previewState({ valid: false }), { status: "unavailable", fields: null });
+		// A failed request or an unreadable answer is `failed` with no fields (todo 12 fix 4, T12-D2): the current text was not evaluated, so no older answer is kept as if it were.
+		for (const answer of [null, undefined, "x", 7, { valid: "true", fields: {} }, { valid: true }, { valid: true, fields: [] }, { valid: true, fields: "x" }, {}]) deepStrictEqual(m.previewState(answer), { status: "failed", fields: null }, JSON.stringify(answer));
 		deepStrictEqual([m.PREVIEW_PATH, m.PREVIEW_DELAY_MS], ["/api/agents/preview", 300]);
 		// The rows read the gateway's layers (gate review B3, T12-B1): defaults.md as the gateway parsed it under the own values; a cleared override's row falls back;
 		// an untouched field of an existing agent keeps what the gateway merged and named.
@@ -486,6 +483,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.uploadStateLine(rows[0]!), "실패: 파일이 너무 큽니다 (최대 10MB)");
 		// No pick at all (a cancelled dialog hands null, an input without files has none) is an empty queue, never a throw (mutation seed 1656805509).
 		for (const none of [null, undefined, {}, { length: "3" }]) deepStrictEqual(m.uploadRows(none as never), [], JSON.stringify(none));
+		// A size that is not a finite number counts as no size: the row fails as missing, never as too large or as waiting (mutation seed 930567574).
+		deepStrictEqual(m.uploadRows([{ name: "inf.bin", size: Number.POSITIVE_INFINITY }, { name: "nan.bin", size: Number.NaN }, { name: "text.bin", size: "12" }]).map((row) => [row.size, row.error]), [[0, "missing_file"], [0, "missing_file"], [0, "missing_file"]]);
 	} },
 	{ name: "file-rows-are-split-by-area-with-the-top-folders-as-headings-and-other-paths-left-out", run: ({ agents: m }) => {
 		// agent-ux todo 15: source/ and outputs/ files under their headings, MEMORY.md and notes/ under 기록, depth counted under the folder.
@@ -525,6 +524,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.fileDeleteRequest("abcdef01", "source/a.txt"), { method: "POST", path: "/api/agents/abcdef01/files/delete", headers: { "content-type": "application/json" }, body: '{"path":"source/a.txt"}' });
 		deepStrictEqual(m.fileRestoreRequest("abcdef01", "a/b"), { method: "POST", path: "/api/agents/abcdef01/files/trash/a%2Fb/restore" });
 		deepStrictEqual(m.fileTrashRows([{ entry: "e", path: "source/a.txt", size: 1, deletedAt: "2026-11-05T00:00:00.000Z" }, { path: "x" }]).map((row) => [row.entry, row.name, row.area]), [["e", "a.txt", "source"]]);
+		// The archived row's size is the entry's number, and 0 when the entry carries none or a non-number (mutation seed 930567574).
+		deepStrictEqual(m.fileTrashRows([{ entry: "e", path: "source/a.txt", size: 5 }, { entry: "f", path: "outputs/b.md", size: "5" }, { entry: "g", path: "outputs/c.md" }]).map((row) => [row.size, row.label]), [[5, "5B"], [0, "크기 알 수 없음"], [0, "크기 알 수 없음"]]);
 		strictEqual(m.fileTrashLabel(3), "삭제한 파일 (3)");
 	} },
 	{ name: "queued-create-screen-files-are-never-the-next-upload-until-the-create-answer-carries-an-id", run: ({ agents: m }) => {

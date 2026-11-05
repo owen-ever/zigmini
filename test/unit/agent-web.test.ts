@@ -451,15 +451,12 @@ test("agent-ux todo 12: the can/cannot box follows the merged values (web on/off
 	expect(JSON.parse(req.body!)).toEqual({ source: agents.composeSource(state) });
 	expect(agents.composeSource(state)).toContain("skills: [a]\n");
 	const ready = { status: "ready" as const, fields: { tools: { web: true } } };
-	expect(agents.previewState({ status: "loading", fields: null }, { valid: true, fields: { tools: { web: true } }, origins: {} })).toEqual(ready);
-	expect(agents.previewState(ready, { valid: false, error: "invalid_agent_definition", field: "frontmatter" })).toEqual({ status: "unavailable", fields: null });
-	for (const answer of [null, undefined, "x", { valid: "true", fields: {} }, { valid: true }, { valid: true, fields: "x" }]) {
-		expect(agents.previewState(ready, answer)).toEqual(ready);
-		expect(agents.previewState({ status: "loading", fields: null }, answer)).toEqual({ status: "unavailable", fields: null });
-		expect(agents.previewState({ status: "unavailable", fields: null }, answer)).toEqual({ status: "unavailable", fields: null });
-	}
+	expect(agents.previewState({ valid: true, fields: { tools: { web: true } }, origins: {} })).toEqual(ready);
+	expect(agents.previewState({ valid: false, error: "invalid_agent_definition", field: "frontmatter" })).toEqual({ status: "unavailable", fields: null });
+	// A failed request or an unreadable answer (todo 12 fix 4, T12-D2): the current text was not evaluated, so the state says so and carries no older fields.
+	for (const answer of [null, undefined, "x", { valid: "true", fields: {} }, { valid: true }, { valid: true, fields: "x" }]) expect(agents.previewState(answer)).toEqual({ status: "failed", fields: null });
 	expect([agents.PREVIEW_PATH, agents.PREVIEW_DELAY_MS]).toEqual(["/api/agents/preview", 300]);
-	for (const language of ["ko", "en"] as const) for (const key of ["agents.cap.title", "agents.cap.can", "agents.cap.cannot", "agents.cap.loading", "agents.cap.unavailable"]) expect(typeof mainStrings[language][key]).toBe("string");
+	for (const language of ["ko", "en"] as const) for (const key of ["agents.cap.title", "agents.cap.can", "agents.cap.cannot", "agents.cap.loading", "agents.cap.unavailable", "agents.cap.failed"]) expect(typeof mainStrings[language][key]).toBe("string");
 	expect(mainStrings.ko["agents.cap.unavailable"]).toBe("설정을 읽을 수 없어 미리 볼 수 없습니다.");
 	// app.js: the box is drawn from the preview state; every change touches the preview controller (the draft autosave's scheduler); no permission is computed in the browser.
 	const app = read("web/app.js");
@@ -469,7 +466,7 @@ test("agent-ux todo 12: the can/cannot box follows the merged values (web on/off
 	expect(box).toContain("capabilities(preview.fields)");
 	expect(box).toContain('box.id = "pe-capabilities";');
 	expect(box).toContain('li.setAttribute("data-tip-keep", "");\n\t\t\tli.setAttribute("data-tip", item.tip);');
-	expect(box).toContain('t(preview.status === "loading" ? "agents.cap.loading" : "agents.cap.unavailable")');
+	expect(box).toContain('t(preview.status === "loading" ? "agents.cap.loading" : preview.status === "failed" ? "agents.cap.failed" : "agents.cap.unavailable")');
 	expect(appFunction(app, "renderAgentEditor")).toContain("if (!isDefaults) fields.append(renderCapabilities());");
 	for (const text of ["effectiveFields", "mergedFields"]) { expect(app).not.toContain(text); expect(read("web/agents.js")).not.toContain(text); }
 	expect(read("web/style.css")).toContain(".pe-capabilities {");
@@ -558,7 +555,7 @@ test("agent-ux todo 12 fix 3 (gate review T12-C1, C2, C3): the box shows the gat
 		const json = { "content-type": "application/json" };
 		const send = async (req: { method: string; path: string; headers?: Record<string, string>; body?: string }) => { const res = await api.handle(new Request(`http://fixture.invalid${req.path}`, { method: req.method, headers: req.headers, body: req.body }), true); return { status: res.status, body: await res.json() }; };
 		const detailOf = async (id: string) => (await send({ method: "GET", path: `/api/agents/${id}` })).body;
-		const shown = async (state: State) => agents.previewState({ status: "loading", fields: null }, (await send(agents.previewRequest(state))).body);
+		const shown = async (state: State) => agents.previewState((await send(agents.previewRequest(state))).body);
 		// C1: raw YAML typed into the other-settings box of an existing agent reaches the preview, which equals what saving that text answers.
 		const probe = files.create("---\nschema: 1\nname: Probe\ndescription: Valid\n---\nRole\n");
 		hub.createConversation("Probe", probe);
@@ -646,13 +643,14 @@ test("agent-ux todo 12 fix 3: app.js applies a preview answer only while it is t
 	expect([agentView.preview.status, agentView.preview.fields, agentView.preview.pending, boxes.length]).toEqual(["ready", { notify: true }, false, 1]);
 	expect(caps(boxes[0]!)).toMatchObject({ busy: "false", state: "ready", line: [], can: ["read", "write", "history", "ask", "notify"] });
 	// While a newer request is on the wire the last valid answer stays, marked busy: the request marks it itself, since the controller sends a queued
-	// state right after an answer cleared the mark. A failed request keeps the last valid answer too.
+	// state right after an answer cleared the mark. A failed request shows the failed line (todo 12 fix 4, T12-D2): the text was not evaluated.
 	const third = fns.requestPreview(state("C\n"));
 	expect([agentView.preview.pending, agentView.preview.fields, busy.at(-1)]).toEqual([true, { notify: true }, "aria-busy=true"]);
 	expect(caps(fns.renderCapabilities())).toMatchObject({ busy: "true", state: "ready", can: ["read", "write", "history", "ask", "notify"] });
 	answers.get(source("C\n"))!.reject(Object.assign(new Error("network down"), { network: true }));
 	await third;
-	expect([agentView.preview.status, agentView.preview.fields, agentView.preview.pending, boxes.length]).toEqual(["ready", { notify: true }, false, 2]);
+	expect([agentView.preview.status, agentView.preview.fields, agentView.preview.pending, boxes.length]).toEqual(["failed", null, false, 2]);
+	expect(caps(boxes[1]!)).toEqual({ busy: "false", state: "failed", line: ["게이트웨이에 연결하지 못해 지금 설정을 미리 볼 수 없습니다. 다음 변경 때 다시 확인합니다."], can: [] });
 	// Text the gateway refuses shows the line instead of the old columns.
 	const fourth = fns.requestPreview(state("D\n"));
 	answers.get(source("D\n"))!.resolve({ valid: false, error: "invalid_agent_definition", field: "frontmatter" });
@@ -664,6 +662,96 @@ test("agent-ux todo 12 fix 3: app.js applies a preview answer only while it is t
 	answers.get(source("E\n"))!.resolve({ valid: true, fields: { tools: { web: true } }, origins: {} });
 	await fifth;
 	expect([agentView.preview.status, boxes.length]).toEqual(["unavailable", 3]);
+});
+
+test("agent-ux todo 12 fix 4 (gate review T12-D1, T12-D2): an edit invalidates the answer still on the wire and the box stays busy until the current text is evaluated, and a failed request shows the failed line instead of an older answer marked ready", async () => {
+	registerStrings(mainStrings);
+	class Node {
+		readonly children: Node[] = [];
+		readonly attrs = new Map<string, string>();
+		readonly dataset: Record<string, string> = {};
+		className = ""; id = ""; textContent = ""; tabIndex = -1;
+		constructor(readonly tag: string) {}
+		setAttribute(name: string, value: string): void { this.attrs.set(name, String(value)); }
+		getAttribute(name: string): string | null { return this.attrs.get(name) ?? null; }
+		append(...nodes: Node[]): void { this.children.push(...nodes); }
+		find(className: string): Node[] { return this.children.flatMap((child) => [...(child.className === className ? [child] : []), ...child.find(className)]); }
+	}
+	const app = read("web/app.js");
+	// Every request is held until the test answers it; `sent` is the signal that the next request went out.
+	const answers = new Map<string, { resolve: (value: unknown) => void; reject: (error: unknown) => void }>();
+	let sent = Promise.withResolvers<string>();
+	const agentApi = (req: { body: string }) => new Promise((resolve, reject) => {
+		const source = JSON.parse(req.body).source as string;
+		answers.set(source, { resolve, reject });
+		sent.resolve(source);
+		sent = Promise.withResolvers<string>();
+	});
+	// The real controller over an injected scheduler: a quiet period ends only when the test fires its timer.
+	const timers = new Map<number, () => void>();
+	let handles = 0;
+	const fire = () => { for (const [handle, fn] of [...timers]) { timers.delete(handle); fn(); } };
+	let controller: ReturnType<typeof agents.createDraftAutosave> | null = null;
+	const capabilityPreview = { touch: (state: unknown) => controller!.touch(state), flush: () => controller!.flush(), stop: () => controller!.stop(), get pending() { return controller!.pending; }, get idle() { return controller!.idle; } };
+	const boxes: Node[] = [];
+	const busy: string[] = [];
+	const agentView = { load: 1, open: true, view: "editor", editor: null as unknown, preview: { status: "loading", fields: null as Record<string, unknown> | null, seq: 0, pending: true } };
+	const document = { createElement: (tag: string) => new Node(tag), getElementById: (id: string) => (id === "pe-capabilities" ? { replaceWith: (box: Node) => boxes.push(box), setAttribute: (name: string, value: string) => busy.push(`${name}=${value}`) } : null) };
+	const fns = appFunctions<{ commitEditor: (state: unknown) => void; requestPreview: (state: unknown) => Promise<void>; renderCapabilities: () => Node; resetPreview: (fields?: unknown) => void }>(
+		app, ["commitEditor", "requestPreview", "renderCapabilities", "refreshCapabilities", "resetPreview"],
+		{ agentView, agentApi, document, t, capabilities: agents.capabilities, previewRequest: agents.previewRequest, previewState: agents.previewState, capabilityPreview, draftAutosave: { touch: () => {} } });
+	controller = agents.createDraftAutosave(fns.requestPreview, { delayMs: agents.PREVIEW_DELAY_MS, setTimer: (fn) => { handles += 1; timers.set(handles, fn); return handles; }, clearTimer: (handle) => { timers.delete(handle as number); } });
+	const caps = (box: Node) => ({ busy: box.getAttribute("aria-busy"), state: box.dataset.state, line: box.find("pe-cap-line").map((node) => node.textContent), can: box.find("pe-cap can").flatMap((column) => column.children[1]!.children.map((li) => li.dataset.cap)) });
+	const detail = { id: "abcdef01", name: "Race", source: "---\nname: Race\ndescription: Valid\ntools:\n  web: true\n---\nRole\n", registry: REGISTRY, fields: { name: "Race", description: "Valid", tools: { web: true } }, origins: { "tools.web": "agent" } as const };
+	const initial = agents.editorState(detail, "agent");
+	agentView.editor = initial;
+	fns.resetPreview(detail.fields);
+	expect(caps(fns.renderCapabilities())).toMatchObject({ busy: "false", state: "ready", can: ["read", "write", "history", "ask", "web"] });
+	const off = agents.setField(initial, "tools.web", false);
+	const on = agents.setField(off, "tools.web", true);
+	const src = (state: unknown) => agents.composeSource(state as ReturnType<typeof agents.editorState>);
+	// D1: web off goes out at once (flush); while its answer is held, web is turned back on and that edit's quiet period has not ended.
+	let next = sent.promise;
+	fns.commitEditor(off);
+	expect([agentView.preview.pending, busy.at(-1)]).toEqual([true, "aria-busy=true"]);
+	expect(capabilityPreview.flush()).toBe(true);
+	expect(await next).toBe(src(off));
+	fns.commitEditor(on);
+	expect([timers.size, capabilityPreview.pending]).toEqual([1, true]);
+	const drawn = boxes.length;
+	answers.get(src(off))!.resolve({ valid: true, fields: { ...detail.fields, tools: { web: false } }, origins: {} });
+	await capabilityPreview.idle;
+	// The off answer belongs to older text: it is dropped, the box keeps the last valid columns marked busy, and the latest edit still waits in the controller.
+	expect([agentView.preview.status, agentView.preview.pending, boxes.length, capabilityPreview.pending]).toEqual(["ready", true, drawn, true]);
+	expect(caps(fns.renderCapabilities())).toMatchObject({ busy: "true", state: "ready", can: ["read", "write", "history", "ask", "web"] });
+	// The latest edit's quiet period ends: its request goes out and its answer is the one the box shows.
+	next = sent.promise;
+	fire();
+	expect(await next).toBe(src(on));
+	answers.get(src(on))!.resolve({ valid: true, fields: { ...detail.fields, tools: { web: true } }, origins: {} });
+	await capabilityPreview.idle;
+	expect([agentView.preview.status, agentView.preview.pending, capabilityPreview.pending, boxes.length]).toEqual(["ready", false, false, drawn + 1]);
+	expect(caps(boxes.at(-1)!)).toMatchObject({ busy: "false", state: "ready", can: ["read", "write", "history", "ask", "web"] });
+	// D2: web off again and the request fails on the wire: the box says the gateway could not be reached - never the old columns as if they were current.
+	next = sent.promise;
+	fns.commitEditor(off);
+	capabilityPreview.flush();
+	expect(await next).toBe(src(off));
+	answers.get(src(off))!.reject(Object.assign(new TypeError("network down"), { network: true }));
+	await capabilityPreview.idle;
+	expect([agentView.preview.status, agentView.preview.fields, agentView.preview.pending, capabilityPreview.pending]).toEqual(["failed", null, false, false]);
+	expect(caps(boxes.at(-1)!)).toEqual({ busy: "false", state: "failed", line: ["게이트웨이에 연결하지 못해 지금 설정을 미리 볼 수 없습니다. 다음 변경 때 다시 확인합니다."], can: [] });
+	expect(typeof mainStrings.en["agents.cap.failed"]).toBe("string");
+	// The next change asks again and the box recovers from the gateway's answer.
+	next = sent.promise;
+	fns.commitEditor(on);
+	capabilityPreview.flush();
+	expect(await next).toBe(src(on));
+	answers.get(src(on))!.resolve({ valid: true, fields: { ...detail.fields, tools: { web: true } }, origins: {} });
+	await capabilityPreview.idle;
+	expect(caps(boxes.at(-1)!)).toMatchObject({ busy: "false", state: "ready", can: ["read", "write", "history", "ask", "web"] });
+	// app.js: every edit moves the preview sequence on, so no answer for older text can pass the check that applies an answer.
+	expect(appFunction(app, "commitEditor")).toContain("seq: agentView.preview.seq + 1");
 });
 
 test("agent-ux todo 13 (bug 285): an unchanged source is not sent, an unchanged merged sha says so, a changed sha says the open session keeps the old definition, and save errors become sentences while the editor keeps its state", () => {

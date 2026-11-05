@@ -612,12 +612,12 @@ export function previewRequest(state) {
 /**
  * The box's state after the gateway answered: a valid answer brings the merged fields a save of that text would apply;
  * text the gateway refuses gives `unavailable` (the box shows a line, never a guess); a failed request or an unreadable
- * answer keeps the last valid fields, if any.
+ * answer gives `failed` - the current text was not evaluated, so no older answer is shown as if it were (todo 12 fix 4).
  */
-export function previewState(last, answer) {
+export function previewState(answer) {
 	if (isObject(answer) && answer.valid === true && isObject(answer.fields)) return { status: "ready", fields: answer.fields };
 	if (isObject(answer) && answer.valid === false) return { status: "unavailable", fields: null };
-	return last.status === "ready" ? { status: "ready", fields: last.fields } : { status: "unavailable", fields: null };
+	return { status: "failed", fields: null };
 }
 
 /** What a definition inherits before its own values: the registry's package defaults with defaults.md over them (what the rows show). */
