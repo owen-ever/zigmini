@@ -21,6 +21,7 @@ export interface Modules {
 	readonly reconcile: typeof import("../../src/housekeeping/collectors/reconcile-work.ts");
 	readonly fileTrash: typeof import("../../src/housekeeping/collectors/agent-file-trash.ts");
 	readonly drafts: typeof import("../../src/housekeeping/collectors/agent-drafts.ts");
+	readonly files: typeof import("../../src/agent/files.ts");
 }
 
 const C = "src/housekeeping/collectors";
@@ -138,6 +139,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				{ name: "a.json", type: "file", mtimeMs: NOW }, { name: "b.json", type: "file", mtimeMs: NOW - 90 * DAY },
 				{ name: "c.json", type: "file", mtimeMs: NOW - 31 * DAY }, { name: "d.json", type: "file", mtimeMs: NOW - 29 * DAY },
 				{ name: "e.json", type: "file", mtimeMs: NOW - 40 * DAY }, { name: "f.json", type: "file", mtimeMs: NOW },
+				{ name: "h.json", type: "file", mtimeMs: NOW - 29 * DAY },
 				{ name: "old.txt", type: "file", mtimeMs: 0 }, { name: "dir.json", type: "dir", mtimeMs: 0 },
 			],
 			[archived]: [{ name: "2026-01-01T00:00:00.000Z-g.json", type: "file", mtimeMs: NOW }],
@@ -145,7 +147,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const texts: Record<string, string> = {
 			[`${drafts}/a.json`]: JSON.stringify({ updatedAt: ago(31) }), [`${drafts}/b.json`]: JSON.stringify({ updatedAt: ago(29) }),
 			[`${drafts}/d.json`]: "{not json", [`${drafts}/e.json`]: JSON.stringify({ updatedAt: "later" }),
-			[`${drafts}/f.json`]: JSON.stringify({ updatedAt: ago(30) }), [`${archived}/2026-01-01T00:00:00.000Z-g.json`]: JSON.stringify({ updatedAt: ago(45) }),
+			[`${drafts}/f.json`]: JSON.stringify({ updatedAt: ago(30) }), [`${drafts}/h.json`]: JSON.stringify({ id: "h" }), [`${archived}/2026-01-01T00:00:00.000Z-g.json`]: JSON.stringify({ updatedAt: ago(45) }),
 		};
 		const g = gcDeps({ list: (path) => lists[path] ?? null, readText: (path) => texts[path] ?? null });
 		const c = m.drafts.agentDrafts;
@@ -183,6 +185,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				{ name: `${at(40)}-source%2Flink`, type: "link", mtimeMs: 0 },
 			],
 		};
+		// The store writes the name the collector reads: % and / escaped, the path recovered exactly.
+		const written = m.files.agentFileTrashName("outputs/50% done/r.md", at(31));
+		strictEqual(written, `${at(31)}-outputs%2F50%25 done%2Fr.md`);
+		deepStrictEqual(m.files.parseAgentFileTrashName(written), { deletedAt: NOW - 31 * DAY, path: "outputs/50% done/r.md" });
 		const g = gcDeps({ list: (path) => lists[path] ?? null });
 		const c = m.fileTrash.agentFileTrash;
 		const ctx: GcContext = { roots: ROOTS, deps: g.deps };
@@ -489,4 +495,5 @@ export const load = async (src: string, _root: string): Promise<Modules> => ({
 	reconcile: await import(join(src, "housekeeping/collectors/reconcile-work.ts")),
 	fileTrash: await import(join(src, "housekeeping/collectors/agent-file-trash.ts")),
 	drafts: await import(join(src, "housekeeping/collectors/agent-drafts.ts")),
+	files: await import(join(src, "agent/files.ts")),
 });

@@ -1,5 +1,5 @@
-import { deepStrictEqual, strictEqual } from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { deepStrictEqual, notStrictEqual, strictEqual } from "node:assert/strict";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -31,6 +31,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/agent/api.ts", anchor: 'if (!file.name || file.name.startsWith', lines: 1 },
 	{ file: "src/agent/api.ts", anchor: 'if (lstatSync(path).isSymbolicLink())', lines: 1 },
 	{ file: "src/agent/api.ts", anchor: "function draftId(" },
+	{ file: "src/agent/api.ts", anchor: "private restoreAs(" },
+	{ file: "src/agent/files.ts", anchor: "restoreAs(entry: string)" },
 	{ file: "src/agent/api.ts", anchor: "function knowledgeArea(" },
 	{ file: "src/agent/api.ts", anchor: "function numbered(" },
 	{ file: "src/agent/api.ts", anchor: 'if ((target.area !== "source" && target.area !== "outputs")', lines: 2 },
@@ -78,7 +80,69 @@ export function upload(id: string, name: string, bytes: number | string = "input
 
 export const DRAFT = { source: "---\nname: Draft A\n", kind: "new", files: [{ name: "a.txt", size: 5 }] };
 
+/** A second archive entry of `id`, made on disk: the API alone never archives the same id twice. */
+export function secondArchive(root: string, id: string, name: string): string {
+	const entry = `${id}-2026-01-02T03:04:05.006Z`;
+	mkdirSync(join(root, ".trash", entry, "knowledge/source"), { recursive: true });
+	writeFileSync(join(root, ".trash", entry, "agent.md"), `---\nname: ${name}\ndescription: Practice\n---\nRole\n`);
+	writeFileSync(join(root, ".trash", entry, "knowledge/MEMORY.md"), name);
+	return entry;
+}
+
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "restore-conflict-never-overwrites-the-live-agent", async run(m) {
+		await fixture(m, async ({ api, files, hub, store }) => {
+			// Given a restored agent and a second archive entry with the same id.
+			const id = files.create(BASE);
+			const conv = hub.createConversation("Interviewer", id);
+			writeFileSync(join(files.root, id, "knowledge/MEMORY.md"), "live");
+			const { entry } = (await (await api.handle(request(`/${id}/delete`, "POST", { name: "Interviewer" }), true)).json()) as { entry: string };
+			const second = secondArchive(files.root, id, "Second");
+			strictEqual((await api.handle(request(`/trash/${encodeURIComponent(entry)}/restore`, "POST"), true)).status, 200);
+			const restore = (body?: unknown) => api.handle(request(`/trash/${encodeURIComponent(second)}/restore`, "POST", body), true);
+			// When the second entry is restored without, or with a non-boolean, newId.
+			const conflict = await restore();
+			deepStrictEqual([conflict.status, await conflict.json()], [409, { error: "exists", id }]);
+			for (const body of [{ newId: "x" }, { newId: 1 }, { newId: null }, []]) strictEqual((await restore(body)).status, 400, JSON.stringify(body));
+			strictEqual((await restore({ newId: false })).status, 409);
+			// Then the live agent and its folder are untouched and the entry is still archived.
+			strictEqual(files.read(id).fields.name, "Interviewer");
+			strictEqual(readFileSync(join(files.root, id, "knowledge/MEMORY.md"), "utf8"), "live");
+			strictEqual(existsSync(join(files.root, ".trash", second, "agent.md")), true);
+			// And newId: true restores it beside the live agent under a fresh id with its own visible conversation.
+			const moved = await restore({ newId: true });
+			strictEqual(moved.status, 200);
+			const detail = (await moved.json()) as { id: string; convId: string; name: string };
+			notStrictEqual(detail.id, id);
+			strictEqual(/^[a-f0-9]{8}$/.test(detail.id), true);
+			notStrictEqual(detail.convId, conv.id);
+			deepStrictEqual([detail.name, readFileSync(join(files.root, detail.id, "knowledge/MEMORY.md"), "utf8")], ["Second", "Second"]);
+			strictEqual(readFileSync(join(files.root, id, "knowledge/MEMORY.md"), "utf8"), "live");
+			deepStrictEqual(store.listConversations(false).filter((row) => row.agentId !== null).map((row) => [row.id, row.agentId]), [[conv.id, id], [detail.convId, detail.id]]);
+			strictEqual(existsSync(join(files.root, ".trash", second)), false);
+			// And an archive entry that is a plain file, not a folder, is refused without creating an agent.
+			const plain = `${id}-2026-01-03T00:00:00.000Z`;
+			writeFileSync(join(files.root, ".trash", plain), "not a folder");
+			strictEqual((await api.handle(request(`/trash/${encodeURIComponent(plain)}/restore`, "POST", { newId: true }), true)).status, 400);
+			deepStrictEqual(files.list().map((row) => row.id).sort(), [id, detail.id].sort());
+			strictEqual(existsSync(join(files.root, ".trash", plain)), true);
+			// And a folder whose name has no archive time is not an archive entry.
+			const untimed = `${id}-not-a-time`;
+			mkdirSync(join(files.root, ".trash", untimed));
+			writeFileSync(join(files.root, ".trash", untimed, "agent.md"), BASE);
+			strictEqual((await api.handle(request(`/trash/${encodeURIComponent(untimed)}/restore`, "POST", { newId: true }), true)).status, 400);
+			strictEqual(existsSync(join(files.root, ".trash", untimed, "agent.md")), true);
+			deepStrictEqual(files.list().map((row) => row.id).sort(), [id, detail.id].sort());
+			// And an agent whose own id is taken comes back with its hidden conversation bound to the new id.
+			const gone = files.create(BASE);
+			const hidden = hub.createConversation("Interviewer", gone);
+			const archived = (await (await api.handle(request(`/${gone}/delete`, "POST", { name: "Interviewer" }), true)).json()) as { entry: string };
+			mkdirSync(join(files.root, gone));
+			const rebound = (await (await api.handle(request(`/trash/${encodeURIComponent(archived.entry)}/restore`, "POST", { newId: true }), true)).json()) as { id: string; convId: string };
+			strictEqual(rebound.convId, hidden.id);
+			strictEqual(store.listConversations(false).find((row) => row.id === hidden.id)?.agentId, rebound.id);
+		});
+	} },
 	{ name: "draft-id-must-be-twelve-lowercase-letters-or-digits", async run(m) {
 		await fixture(m, async ({ api, files }) => {
 			// Given ids that are not exactly twelve lowercase letters or digits.
@@ -91,6 +155,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			}
 			for (const draftId of ["../x", 12, "ABCDEFGHIJKL"]) strictEqual((await api.handle(request("", "POST", { source: BASE, draftId }), true)).status, 400, String(draftId));
 			deepStrictEqual(files.list(), []);
+			strictEqual(existsSync(join(files.root, ".drafts")), false);
+			// And a valid id with a body that is not a new-agent draft is refused too.
+			for (const body of [null, { ...DRAFT, source: 1 }, { ...DRAFT, kind: "agent" }, { ...DRAFT, files: {} }]) {
+				const response = await api.handle(request("/drafts/abc123def456", "PUT", body), true);
+				deepStrictEqual([response.status, await response.json()], [400, { error: "invalid_draft" }], JSON.stringify(body));
+			}
 			strictEqual(existsSync(join(files.root, ".drafts")), false);
 			// Then a valid id is stored as exactly one file named after it.
 			strictEqual((await api.handle(request("/drafts/abc123def456", "PUT", DRAFT), true)).status, 200);
@@ -139,6 +209,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(restored.status, 200);
 			deepStrictEqual(await restored.json(), { path: "source/a (4).txt" });
 			deepStrictEqual(readdirSync(join(files.root, id, "knowledge/source")).sort(), ["a (2).txt", "a (3).txt", "a (4).txt", "a.txt", "notes", "notes (2)", "t.tar (2).gz", "t.tar.gz"]);
+			// And a name that starts with a dot has no extension: the number goes at the end.
+			writeFileSync(join(files.root, id, "knowledge/outputs/.env"), "first");
+			const dotted = (await (await api.handle(removeFile(id, "outputs/.env"), true)).json()) as { entry: string };
+			writeFileSync(join(files.root, id, "knowledge/outputs/.env"), "second");
+			const back = await api.handle(request(`/${id}/files/trash/${encodeURIComponent(dotted.entry)}/restore`, "POST"), true);
+			deepStrictEqual(await back.json(), { path: "outputs/.env (2)" });
 		});
 	} },
 	{ name: "file-download-reads-only-regular-files-in-knowledge-areas", async run(m) {

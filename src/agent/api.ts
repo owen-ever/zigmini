@@ -291,6 +291,23 @@ export class AgentApi {
 		return entries;
 	}
 
+	/**
+	 * Restores an archive entry beside a live agent of the same id. The entry's own conversation comes back only while it is
+	 * still hidden (its agent is gone); a conversation that a live agent shows stays with it, and a new one is opened.
+	 */
+	private restoreAs(entry: string, oldId: string): Response {
+		const visible = this.store.listConversations(false);
+		const hidden = this.store.listConversations(true).find((row) => row.agentId === oldId && !visible.some((shown) => shown.id === row.id));
+		const id = this.files.restoreAs(entry);
+		if (hidden) {
+			this.store.setConversationAgent(hidden.id, id);
+			this.store.setConversationHidden(hidden.id, false);
+		} else {
+			this.hub.createConversation(String(this.files.read(id).fields.name), id);
+		}
+		return this.changed(id);
+	}
+
 	private changed(id: string) {
 		const detail = this.detail(id);
 		this.hub.agentUpdated(this.summary(id, this.files.read(id)));
@@ -346,8 +363,17 @@ export class AgentApi {
 				const entry = decodeURIComponent(restore[1]);
 				const id = /^([a-f0-9]{8})-/.exec(entry)?.[1];
 				if (!id) throw new AgentApiError(400, "invalid_trash_entry");
+				const text = await req.text();
+				const body: unknown = text.trim() ? JSON.parse(text) : {};
+				if (!object(body) || (body.newId !== undefined && typeof body.newId !== "boolean")) throw new AgentApiError(400, "invalid_request");
+				if (body.newId === true) return this.restoreAs(entry, id);
 				const conv = this.conversation(id, false);
-				this.files.restore(entry);
+				try {
+					this.files.restore(entry);
+				} catch (error) {
+					if (error instanceof AgentFileError && error.code === "exists") return Response.json({ error: "exists", id }, { status: 409 });
+					throw error;
+				}
 				this.store.setConversationHidden(conv.id, false);
 				return this.changed(id);
 			}

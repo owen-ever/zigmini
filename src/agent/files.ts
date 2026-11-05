@@ -222,4 +222,15 @@ export class AgentFileStore {
 		renameSync(this.checked(join(".trash", entry)), target);
 		return id;
 	}
+
+	/** Restores an archive entry under a fresh id, for an entry whose own id is taken; never touches the live folder. */
+	restoreAs(entry: string): string {
+		if (!/^[a-f0-9]{8}-\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(entry)) throw new AgentFileError("id", "Invalid trash entry");
+		const source = this.checked(join(".trash", entry));
+		if (!lstatSync(source).isDirectory()) throw new AgentFileError("path", "Trash entry is not a folder");
+		let id = randomUUID().slice(0, 8);
+		while (existsSync(this.folder(id))) id = randomUUID().slice(0, 8);
+		renameSync(source, this.folder(id));
+		return id;
+	}
 }

@@ -1257,6 +1257,11 @@ export class Store {
 		this.db.query("UPDATE conversations SET hidden = ? WHERE id = ?").run(Number(hidden), id);
 	}
 
+	/** Binds a conversation to another agent id: an archived agent restored under a new id keeps its history. */
+	setConversationAgent(id: string, agentId: string): void {
+		this.db.query("UPDATE conversations SET agent_id = ? WHERE id = ?").run(agentId, id);
+	}
+
 	setThread(convId: string, threadId: string): void {
 		this.db.query("UPDATE conversations SET thread_id = ? WHERE id = ?").run(threadId, convId);
 	}

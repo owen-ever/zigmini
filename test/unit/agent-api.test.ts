@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { BASE, DRAFT, fixture, GUARDS, load, removeFile, request, upload } from "./agent-api.guards.ts";
+import { BASE, DRAFT, fixture, GUARDS, load, removeFile, request, secondArchive, upload } from "./agent-api.guards.ts";
 
 for (const guard of GUARDS) test(`agent API guard: ${guard.name}`, async () => {
 	await guard.run(await load(join(import.meta.dir, "../../src")));
@@ -59,6 +59,49 @@ test("creating the agent archives its draft, and DELETE archives a draft too", a
 		// And creating with an id that has no draft still creates the agent.
 		expect((await api.handle(request("", "POST", { source: BASE, draftId: "cccccccccccc" }), true)).status).toBe(201);
 		expect(files.list()).toHaveLength(2);
+	});
+});
+
+test("restoring under a new id reuses the agent's hidden conversation when no other agent owns it", async () => {
+	await fixture(await modules(), async ({ api, files, hub, store }) => {
+		// Given a deleted agent whose id folder is taken again on disk, while its conversation stays hidden.
+		const id = files.create(BASE);
+		const conv = hub.createConversation("Interviewer", id);
+		store.appendEvent(conv.id, "message.user", { text: "kept history" });
+		const { entry }: { entry: string } = await (await api.handle(request(`/${id}/delete`, "POST", { name: "Interviewer" }), true)).json();
+		mkdirSync(join(files.root, id));
+		const conflict = await api.handle(request(`/trash/${encodeURIComponent(entry)}/restore`, "POST"), true);
+		expect([conflict.status, await conflict.json()]).toEqual([409, { error: "exists", id }]);
+		// When it is restored under a new id.
+		const moved = await api.handle(request(`/trash/${encodeURIComponent(entry)}/restore`, "POST", { newId: true }), true);
+		expect(moved.status).toBe(200);
+		const detail: { id: string; convId: string } = await moved.json();
+		// Then the same conversation, with its history, is visible again and bound to the new id; the taken folder stays.
+		expect(detail.convId).toBe(conv.id);
+		expect(store.listConversations(false).find((row) => row.id === conv.id)?.agentId).toBe(detail.id);
+		expect(store.eventsAfter(conv.id, 0).some((event) => event.type === "message.user")).toBe(true);
+		expect(readdirSync(join(files.root, id))).toEqual([]);
+		expect(files.read(detail.id).fields.name).toBe("Interviewer");
+		expect((await api.handle(request(`/${detail.id}`), true)).status).toBe(200);
+	});
+});
+
+test("two archive entries of one id: the second restores beside the first only with newId", async () => {
+	await fixture(await modules(), async ({ api, files, hub }) => {
+		// Given an archived agent and a second entry of the same id written on disk.
+		const id = files.create(BASE);
+		hub.createConversation("Interviewer", id);
+		const { entry }: { entry: string } = await (await api.handle(request(`/${id}/delete`, "POST", { name: "Interviewer" }), true)).json();
+		const second = secondArchive(files.root, id, "Second");
+		// When both are restored, the first normally and the second after a 409.
+		expect((await api.handle(request(`/trash/${encodeURIComponent(entry)}/restore`, "POST"), true)).status).toBe(200);
+		expect((await api.handle(request(`/trash/${encodeURIComponent(second)}/restore`, "POST"), true)).status).toBe(409);
+		expect((await api.handle(request(`/trash/${encodeURIComponent(second)}/restore`, "POST", { newId: true }), true)).status).toBe(200);
+		// Then both agents are listed with their own names and the archive is empty.
+		const rows: { id: string; name: string }[] = await (await api.handle(request(), true)).json();
+		expect(rows.map((row) => row.name).sort()).toEqual(["Interviewer", "Second"]);
+		expect(rows.some((row) => row.id === id)).toBe(true);
+		expect(await (await api.handle(request("/trash"), true)).json()).toEqual([]);
 	});
 });
 
