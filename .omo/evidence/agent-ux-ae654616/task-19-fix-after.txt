@@ -1,0 +1,22 @@
+# agent-ux todo 19 fix (bug 284, review attempt 1) - regression test after the fix
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/agent-web.test.ts (run in the worktree)
+# exit code: 0
+# also green: bunx tsc --noEmit -p . ; the 13-file web unit set (see below)
+
+(pass) agent web guard: shown-conversation-opens-main-for-a-hidden-conversation [0.03ms]
+(pass) agent web guard: emit-scalar-quotes-what-yaml-would-read-as-another-type-or-structure [0.02ms]
+(pass) agent web guard: trash-rows-carry-the-agent-id-and-deletion-time-from-the-entry-name [0.07ms]
+(pass) agent web guard: error-lines-name-the-field-and-fall-back-to-the-code-or-the-status [0.04ms]
+(pass) agent web guard: agent-command-lists-keep-allowlisted-skills-and-every-other-source [0.11ms]
+(pass) agent web guard: parse-yaml-reads-the-frontmatter-subset-and-refuses-what-it-does-not-know [0.30ms]
+
+ 39 pass
+ 0 fail
+ 209 expect() calls
+Ran 39 tests across 1 file. [31.00ms]
+
+# web unit set:
+[exit 0]
+ 192 pass
+ 0 fail
+Ran 192 tests across 13 files. [2.95s]

@@ -1,0 +1,246 @@
+{
+  "task": "agent-ux-ae654616 todo 19 screen QA",
+  "engine": "Aside CLI repl (browser order 1)",
+  "theme": "dark (the web app's only theme)",
+  "widths": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "pass": true,
+  "steps": [
+    {
+      "name": "t19-desktop-1440-ko",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "main's stored name read from /api/profile (bug 271: not translated)",
+          "pass": true,
+          "detail": "Zig"
+        },
+        {
+          "name": "main: sidebar profile shows main's name with the picture, 기본 에이전트 and the name-edit tip",
+          "pass": true,
+          "detail": {
+            "name": "Zig",
+            "sub": "기본 에이전트",
+            "avatarText": "",
+            "avatarImg": "zigmini-profile.svg",
+            "title": "더블클릭해서 기본 에이전트 이름 바꾸기"
+          }
+        },
+        {
+          "name": "main: bot bubbles are named after main with the picture avatar",
+          "pass": true,
+          "detail": [
+            {
+              "name": "Zig",
+              "avatarText": "",
+              "avatarImg": "zigmini-profile.svg"
+            }
+          ]
+        },
+        {
+          "name": "agent conversation: sidebar profile shows 면접관, the 🎯 text icon, 에이전트 and the settings tip",
+          "pass": true,
+          "detail": {
+            "name": "면접관",
+            "sub": "에이전트",
+            "avatarText": "🎯",
+            "avatarImg": null,
+            "title": "더블클릭해서 이 에이전트 설정 열기"
+          }
+        },
+        {
+          "name": "agent conversation: bot bubbles are named 면접관 with the 🎯 avatar, no picture",
+          "pass": true,
+          "detail": [
+            {
+              "name": "면접관",
+              "avatarText": "🎯",
+              "avatarImg": null
+            }
+          ]
+        },
+        {
+          "name": "agent conversation: the user's own bubble keeps the nickname",
+          "pass": true,
+          "detail": {
+            "name": "Me",
+            "avatar": "나"
+          }
+        },
+        {
+          "name": "header still names the agent",
+          "pass": true
+        },
+        {
+          "name": "back in main: bubbles and profile are main's name with the picture again",
+          "pass": true,
+          "detail": {
+            "backRows": [
+              {
+                "name": "Zig",
+                "avatarText": "",
+                "avatarImg": "zigmini-profile.svg"
+              }
+            ],
+            "backProfile": {
+              "name": "Zig",
+              "sub": "기본 에이전트",
+              "avatarText": "",
+              "avatarImg": "zigmini-profile.svg",
+              "title": "더블클릭해서 기본 에이전트 이름 바꾸기"
+            }
+          }
+        },
+        {
+          "name": "agent without an icon: bubbles and profile use the name's first letter 분",
+          "pass": true,
+          "detail": {
+            "letterRows": [
+              {
+                "name": "분석가",
+                "avatarText": "분",
+                "avatarImg": null
+              }
+            ],
+            "letterProfile": {
+              "name": "분석가",
+              "sub": "에이전트",
+              "avatarText": "분",
+              "avatarImg": null,
+              "title": "더블클릭해서 이 에이전트 설정 열기"
+            }
+          }
+        },
+        {
+          "name": "double-clicking the profile in an agent conversation opens that agent's editor, not main's name editor",
+          "pass": true,
+          "detail": "분석가"
+        },
+        {
+          "name": "renaming the agent repaints its open conversation's bubbles and the profile",
+          "pass": true,
+          "detail": {
+            "name": "분석가 2",
+            "sub": "에이전트",
+            "avatarText": "분",
+            "avatarImg": null,
+            "title": "더블클릭해서 이 에이전트 설정 열기"
+          }
+        },
+        {
+          "name": "main's own name was not changed by any of this",
+          "pass": true,
+          "detail": {
+            "nickname": "나",
+            "agentName": "Zig",
+            "agentIcon": null
+          }
+        }
+      ],
+      "shots": [
+        "task-19-desktop-1440-main-chat.png",
+        "task-19-desktop-1440-agent-chat.png",
+        "task-19-desktop-1440-back-to-main.png",
+        "task-19-desktop-1440-agent-no-icon.png",
+        "task-19-desktop-1440-agent-renamed.png"
+      ],
+      "error": null,
+      "ms": 6421
+    },
+    {
+      "name": "t19-mobile-390-ko",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844
+            ],
+            "viewport": "set",
+            "size": [
+              390,
+              844
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "sidebar hidden on the phone width",
+          "pass": true
+        },
+        {
+          "name": "phone main: bubbles are main's name with the picture",
+          "pass": true,
+          "detail": {
+            "mainRows": [
+              {
+                "name": "Zig",
+                "avatarText": "",
+                "avatarImg": "zigmini-profile.svg"
+              }
+            ],
+            "MAIN_NAME": "Zig"
+          }
+        },
+        {
+          "name": "phone agent conversation: bubbles carry the agent's name and text icon",
+          "pass": true,
+          "detail": {
+            "agentRows": [
+              {
+                "name": "면접관",
+                "avatarText": "🎯",
+                "avatarImg": null
+              }
+            ],
+            "headName": "면접관"
+          }
+        },
+        {
+          "name": "no horizontal overflow on the phone",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "task-19-mobile-390-main-chat.png",
+        "task-19-mobile-390-agent-chat.png"
+      ],
+      "error": null,
+      "ms": 1486
+    }
+  ],
+  "at": "2026-11-05T04:00:59.540Z"
+}

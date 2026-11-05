@@ -94,12 +94,16 @@ const desktopCreateAndChat = (webUrl: string) => `${common(webUrl, 1280, 900)}
 	await click("#pe-new");
 	await visible("#pe-form");
 	check("new editor shows name, description, toggles and body", (await count("#pe-field-name")) === 1 && (await count("#pe-field-description")) === 1 && (await count("#pe-field-tools-web")) === 1 && (await count("#pe-body")) === 1);
-	check("forbidden tools are not offered", (await count("#pe-field-tools-bash")) === 0 && (await count("#pe-field-tools-eval")) === 0);
+	// agent-ux todo 8: the prohibited tools are read-only switch rows with a visible reason; the schema row is not drawn.
+	const forbiddenRows = await page.evaluate("['pe-field-tools-bash', 'pe-field-tools-eval'].map((id) => { const el = document.getElementById(id); const help = el && document.getElementById(el.getAttribute('aria-describedby') ?? ''); return el ? { count: document.querySelectorAll('#' + id).length, role: el.getAttribute('role'), checked: el.getAttribute('aria-checked'), ariaDisabled: el.getAttribute('aria-disabled'), disabled: el.disabled, helpShown: Boolean(help) && help.getClientRects().length > 0 && help.textContent.includes('금지 이유') } : null; })");
+	check("forbidden tools are offered as one read-only switch each that cannot be turned on, with the visible reason", forbiddenRows.every((row) => row && row.count === 1 && row.role === "switch" && row.checked === "false" && row.ariaDisabled === "true" && row.disabled && row.helpShown), forbiddenRows);
+	check("schema row is not drawn", (await count("#pe-field-schema")) === 0 && (await count("[data-field='schema']")) === 0);
 	await fill("#pe-field-name", "면접관");
 	await fill("#pe-field-description", "공고 회사의 면접관 역할로 내 이력서 기반 모의 면접을 진행");
 	await blur();
 	await visible("#pe-field-tools-web");
-	await page.locator("#pe-field-tools-web").first().check();
+	await click("#pe-field-tools-web");
+	check("web research switch turns on (role=switch, aria-checked)", (await page.evaluate("(() => { const el = document.getElementById('pe-field-tools-web'); return el.getAttribute('role') + ':' + el.getAttribute('aria-checked'); })()")) === "switch:true");
 	await visible("#pe-field-skills");
 	await fill("#pe-field-skills", "ulw-research");
 	await fill("#pe-body", "너는 지원 회사의 면접관이다. 질문 주제에 따라 CTO, 개발팀장 등 역할을 바꾸고, 매 질문 앞에 현재 역할을 적는다.");
@@ -111,6 +115,8 @@ const desktopCreateAndChat = (webUrl: string) => `${common(webUrl, 1280, 900)}
 	await visible("#agent-head");
 	await visible("#agent-head-name");
 	check("header names the agent", (await text("#agent-head-name")) === "면접관" && (await page.evaluate("document.getElementById('agent-head-name').getBoundingClientRect().width")) > 20);
+	const savedSource = await page.evaluate("fetch('/api/agents').then((res) => res.json()).then((list) => fetch('/api/agents/' + encodeURIComponent(list[0].id)).then((res) => res.json())).then((detail) => detail.source)");
+	check("saved source carries the web switch and no bash or eval value", typeof savedSource === "string" && savedSource.includes("web: true") && !/\\b(bash|eval)\\b/.test(savedSource), savedSource);
 	check("sidebar lists the agent", (await count("#agent-list li[data-conv]")) === 1 && (await text("#agent-list .agent-conv-name")) === "면접관");
 	check("conversation list no longer shows the agent", !(await text("#conv-list")).includes("면접관"));
 	await shot("03-desktop-agent-conversation");

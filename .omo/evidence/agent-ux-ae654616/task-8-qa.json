@@ -1,0 +1,305 @@
+{
+  "task": "agent-ux-ae654616 todo 8 screen QA",
+  "engine": "Aside CLI repl (browser order 1)",
+  "theme": "dark (the web app's only theme)",
+  "widths": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "pass": true,
+  "steps": [
+    {
+      "name": "t8-desktop-1440-ko",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "this gateway's registry has no hidden flag on schema (old-server scenario)",
+          "pass": true,
+          "detail": {
+            "name": "schema",
+            "type": "integer",
+            "default": 1,
+            "required": false,
+            "merge": "replace",
+            "applies": "gateway",
+            "widget": "number",
+            "forbidden": false
+          }
+        },
+        {
+          "name": "schema row is not drawn",
+          "pass": true
+        },
+        {
+          "name": "the first drawn row is the name",
+          "pass": true
+        },
+        {
+          "name": "rule switches read 공통 규칙 / 오버라이드 규칙 and the prohibited rows keep their labels",
+          "pass": true,
+          "detail": [
+            "공통 규칙",
+            "오버라이드 규칙",
+            "셸 (금지)",
+            "코드 실행 (금지)"
+          ]
+        },
+        {
+          "name": "prohibited tools: one read-only switch each, off, aria-disabled, described by the visible reason",
+          "pass": true,
+          "detail": [
+            {
+              "count": 1,
+              "role": "switch",
+              "checked": "false",
+              "ariaDisabled": "true",
+              "disabled": true,
+              "helpId": "pe-field-tools-eval-help",
+              "helpShown": true,
+              "helpText": "금지 이유: 셸과 코드 실행은 지식 폴더 경로 검사를 우회합니다. 이 에이전트는 명령 실행, 프로그램 설치, 지식 폴더 밖 파일 읽기·쓰기를 할 수 없습니다."
+            },
+            {
+              "count": 1,
+              "role": "switch",
+              "checked": "false",
+              "ariaDisabled": "true",
+              "disabled": true,
+              "helpId": "pe-field-tools-eval-help",
+              "helpShown": true,
+              "helpText": "금지 이유: 셸과 코드 실행은 지식 폴더 경로 검사를 우회합니다. 이 에이전트는 명령 실행, 프로그램 설치, 지식 폴더 밖 파일 읽기·쓰기를 할 수 없습니다."
+            }
+          ]
+        },
+        {
+          "name": "the reason paragraph is drawn once and shared by both switches",
+          "pass": true
+        },
+        {
+          "name": "every toggle is a role=switch with aria-checked; no checkbox is left",
+          "pass": true,
+          "detail": [
+            "pe-field-tools-web:false:enabled",
+            "pe-field-tools-bash:false:disabled",
+            "pe-field-tools-eval:false:disabled",
+            "pe-field-notify:false:enabled",
+            "pe-field-rules-gateway:true:enabled",
+            "pe-field-rules-install:true:enabled"
+          ]
+        },
+        {
+          "name": "web research switch turns on: aria-checked true, 켬, origin 에이전트",
+          "pass": true,
+          "detail": "true:켬:에이전트"
+        },
+        {
+          "name": "clicking a row label toggles its switch",
+          "pass": true
+        },
+        {
+          "name": "a prohibited switch stays off when clicked",
+          "pass": true
+        },
+        {
+          "name": "saved source has web: true and notify: true and no bash or eval value",
+          "pass": true,
+          "detail": "---\nname: 면접관\ndescription: 모의 면접 진행\ntools:\n  web: true\nnotify: true\n---\n너는 이 에이전트의 역할을 맡는다. 역할과 말투, 해야 할 일과 하지 말아야 할 일을 여기에 적는다.\n"
+        },
+        {
+          "name": "definition with schema: 1 saved through the API",
+          "pass": true,
+          "detail": 200
+        },
+        {
+          "name": "the existing agent's editor hides schema and keeps the prohibited rows read-only",
+          "pass": true
+        },
+        {
+          "name": "saving from the editor keeps schema: 1 in the source",
+          "pass": true,
+          "detail": "---\nschema: 1\nname: 면접관\ndescription: 모의 면접 진행 2\ntools:\n  web: true\nnotify: true\n---\n너는 이 에이전트의 역할을 맡는다. 역할과 말투, 해야 할 일과 하지 말아야 할 일을 여기에 적는다.\n"
+        }
+      ],
+      "shots": [
+        "task-8-desktop-1440-new-editor-top.png",
+        "task-8-desktop-1440-new-editor-tools.png",
+        "task-8-desktop-1440-new-editor-switched.png",
+        "task-8-desktop-1440-edit-editor.png",
+        "task-8-desktop-1440-edit-saved.png"
+      ],
+      "error": null,
+      "ms": 4525
+    },
+    {
+      "name": "t8-desktop-1440-en",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to English",
+          "pass": true
+        },
+        {
+          "name": "English labels: Shared rules / Override rules, Shell (prohibited) / Code execution (prohibited)",
+          "pass": true,
+          "detail": [
+            "Shared rules",
+            "Override rules",
+            "Shell (prohibited)",
+            "Code execution (prohibited)"
+          ]
+        },
+        {
+          "name": "English reason under the prohibited rows",
+          "pass": true,
+          "detail": "Why it is prohibited: shell and code execution bypass the knowledge folder path checks. This agent cannot run commands, install programs, or read or write files outside its knowledge folder."
+        },
+        {
+          "name": "schema row is not drawn in English either",
+          "pass": true
+        },
+        {
+          "name": "ui language switched back to Korean",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "task-8-desktop-1440-new-editor-en-tools.png"
+      ],
+      "error": null,
+      "ms": 1601
+    },
+    {
+      "name": "t8-mobile-390-ko",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844
+            ],
+            "viewport": "set",
+            "size": [
+              390,
+              844
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "sidebar hidden on the phone width",
+          "pass": true
+        },
+        {
+          "name": "editor does not overflow the phone width",
+          "pass": true
+        },
+        {
+          "name": "schema row is not drawn",
+          "pass": true
+        },
+        {
+          "name": "prohibited tools are read-only switches with the visible reason on the phone",
+          "pass": true,
+          "detail": [
+            {
+              "count": 1,
+              "role": "switch",
+              "checked": "false",
+              "ariaDisabled": "true",
+              "disabled": true,
+              "helpId": "pe-field-tools-eval-help",
+              "helpShown": true,
+              "helpText": "금지 이유: 셸과 코드 실행은 지식 폴더 경로 검사를 우회합니다. 이 에이전트는 명령 실행, 프로그램 설치, 지식 폴더 밖 파일 읽기·쓰기를 할 수 없습니다."
+            },
+            {
+              "count": 1,
+              "role": "switch",
+              "checked": "false",
+              "ariaDisabled": "true",
+              "disabled": true,
+              "helpId": "pe-field-tools-eval-help",
+              "helpShown": true,
+              "helpText": "금지 이유: 셸과 코드 실행은 지식 폴더 경로 검사를 우회합니다. 이 에이전트는 명령 실행, 프로그램 설치, 지식 폴더 밖 파일 읽기·쓰기를 할 수 없습니다."
+            }
+          ]
+        },
+        {
+          "name": "rows stack label above control on the phone",
+          "pass": true,
+          "detail": 1
+        },
+        {
+          "name": "switch keeps the enlarged touch target on the phone",
+          "pass": true,
+          "detail": {
+            "height": 20,
+            "width": 36,
+            "afterInset": "-12px -4px"
+          }
+        },
+        {
+          "name": "override rules switch toggles on the phone",
+          "pass": true
+        },
+        {
+          "name": "override rules switch state and text agree after the tap",
+          "pass": true,
+          "detail": "false:끔"
+        }
+      ],
+      "shots": [
+        "task-8-mobile-390-new-editor-top.png",
+        "task-8-mobile-390-new-editor-tools.png",
+        "task-8-mobile-390-new-editor-rules.png"
+      ],
+      "error": null,
+      "ms": 1872
+    }
+  ],
+  "at": "2026-11-05T03:48:20.154Z"
+}

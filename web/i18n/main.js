@@ -58,6 +58,8 @@ const STRINGS = [
 	["profile.editNickname.tip", "Double-click to change your nickname", "더블클릭해서 닉네임 바꾸기"],
 	["profile.editAgentName.tip", "Double-click to change the default agent's name", "더블클릭해서 기본 에이전트 이름 바꾸기"],
 	["profile.editAgentIcon.tip", "Double-click to change the default agent's icon", "더블클릭해서 기본 에이전트 아이콘 바꾸기"],
+	["profile.agentConversation", "Agent", "에이전트"],
+	["profile.editAgent.tip", "Double-click to open this agent's settings", "더블클릭해서 이 에이전트 설정 열기"],
 	["profile.agentName", "Default agent name", "기본 에이전트 이름"],
 	["profile.agentName.tooLong", "The default agent's name is too long: up to {hangul} Korean characters or {ascii} Latin letters. The name was not changed.",
 		"기본 에이전트 이름이 너무 깁니다. 한글은 {hangul}자, 영문은 {ascii}자까지 쓸 수 있습니다. 이름을 바꾸지 않았습니다."],
