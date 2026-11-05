@@ -4984,14 +4984,15 @@ async function showAgentView(view, target = null, draft = null) {
 			const defaults = await agentApi({ method: "GET", path: DEFAULTS_PATH });
 			if (load !== agentView.load) return;
 			// A reopened draft brings its text and id (todo 11); a fresh create screen makes a new id. defaults.md rides along as the
-			// shared layer under the agent's own values, so the can/cannot box reads the layers the gateway merges (todo 12 fix).
-			agentView.editor = { ...editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId(), defaultsSource: defaults.source }, "new"), draftFiles: Array.isArray(draft?.files) ? draft.files : [] };
+			// gateway parsed it (`fields`), the shared layer under the agent's own values that the can/cannot box and the rows read (todo 12 fix 2).
+			agentView.editor = { ...editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId(), defaultsFields: defaults.fields }, "new"), draftFiles: Array.isArray(draft?.files) ? draft.files : [] };
 			agentView.files = [];
 		} else {
-			const [detail, defaults] = await Promise.all([agentApi({ method: "GET", path: `${AGENTS_PATH}/${encodeURIComponent(target)}` }), agentApi({ method: "GET", path: DEFAULTS_PATH })]);
+			const detail = await agentApi({ method: "GET", path: `${AGENTS_PATH}/${encodeURIComponent(target)}` });
 			const files = await agentApi({ method: "GET", path: filesPath(target) }).catch(() => []);
 			if (load !== agentView.load) return;
-			agentView.editor = editorState({ ...detail, defaultsSource: defaults.source }, "agent");
+			// The detail carries the parsed shared layer (`defaultsFields`) beside the merged fields (todo 12 fix 2).
+			agentView.editor = editorState(detail, "agent");
 			agentView.files = fileRows(files);
 		}
 	} catch (error) {
@@ -5813,7 +5814,7 @@ async function saveAgentEditor() {
 			return;
 		}
 		const outcome = saveOutcome(editor, body);
-		agentView.editor = editorState({ ...body, defaultsSource: editor.defaultsSource ?? undefined }, "agent");
+		agentView.editor = editorState(body, "agent");
 		showAgentStatus(t(!outcome.changed ? "agents.saved.unchanged" : outcome.stale ? "agents.saved" : "agents.saved.next"), "ok");
 		renderAgentEditor();
 	} catch (error) {

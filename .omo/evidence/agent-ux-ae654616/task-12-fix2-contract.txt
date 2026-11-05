@@ -1,0 +1,17 @@
+# agent-ux-ae654616 todo 12 fix 2 - agent API contract (real isolated gateway over HTTP), heavy test slot
+# command (clean env -i ...): bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 900 bun test test/contract/agent-api.contract.test.ts -> exit 0 (2 s)
+(pass) trusted HTTP lifecycle creates, edits, clones, closes, hides and restores the same conversation [80.45ms]
+(pass) agent session opens when startup warnings response is rejected [306.59ms]
+(pass) agent session opens when startup warnings response is missing [88.35ms]
+(pass) agent session opens when startup warnings response is non-array [72.14ms]
+(pass) agent session opens when startup warnings response is null [439.21ms]
+(pass) delete with a mismatched current name returns 400 without hiding the conversation [126.94ms]
+(pass) delete during a running turn returns 409 and preserves the agent [81.72ms]
+(pass) delete with an open native question returns 409 even without user input [77.43ms]
+(pass) native close refusal preserves visibility and the source folder [70.45ms]
+(pass) deletion admission rejects concurrent input, mutation and duplicate deletion [68.50ms]
+(pass) upload rejects raw multipart path traversal and the app port denies even an enrolled device [60.64ms]
+(pass) a draft archived by its create request stays closed to a late autosave over HTTP [63.37ms]
+ 12 pass
+ 0 fail
+Ran 12 tests across 1 file. [1.55s]

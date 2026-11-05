@@ -100,6 +100,30 @@ test("an archived draft id is closed: a late PUT is refused with 409 draft_close
 	});
 });
 
+test("the defaults answer carries the shared layer as the gateway parsed it, and every agent detail carries it as defaultsFields (todo 12 fix 2)", async () => {
+	await fixture(await modules(), async ({ api }) => {
+		// Given no defaults.md yet: the layer is empty in the defaults answer and in a detail.
+		expect(await (await api.handle(request("/defaults"), true)).json()).toMatchObject({ fields: {} });
+		const { id } = await (await api.handle(request("", "POST", { source: BASE }), true)).json();
+		expect((await (await api.handle(request(`/${id}`), true)).json()).defaultsFields).toEqual({});
+		// When defaults.md is written in flow style, then with anchors (both accepted by the gateway's parser, neither read by the browser's).
+		const expected = { tools: { web: true }, notify: true, skills: ["research"] };
+		for (const source of ["---\n{tools: {web: true}, notify: true, skills: [research]}\n---\n", "---\nskills: &s [research]\ntools: &t {web: true}\nnotify: &n true\n---\nShared\n"]) {
+			const saved = await (await api.handle(request("/defaults", "PUT", { source }), true)).json();
+			// Then the PUT and GET answers carry the parsed layer beside the text, and a detail carries the same layer its merge applied.
+			expect([saved.source, saved.fields]).toEqual([source, expected]);
+			expect(await (await api.handle(request("/defaults"), true)).json()).toMatchObject({ source, fields: expected });
+			const detail = await (await api.handle(request(`/${id}`), true)).json();
+			expect(detail.defaultsFields).toEqual(expected);
+			expect(detail.fields).toMatchObject(expected);
+			expect(detail.origins).toMatchObject({ "tools.web": "defaults", notify: "defaults", skills: "defaults" });
+		}
+		// And the create and save answers carry it too.
+		expect((await (await api.handle(request("", "POST", { source: BASE.replace("Interviewer", "Second") }), true)).json()).defaultsFields).toEqual(expected);
+		expect((await (await api.handle(request(`/${id}`, "PUT", { source: BASE.replace("Interviewer", "Coach") }), true)).json()).defaultsFields).toEqual(expected);
+	});
+});
+
 test("restoring under a new id reuses the agent's hidden conversation when no other agent owns it", async () => {
 	await fixture(await modules(), async ({ api, files, hub, store }) => {
 		// Given a deleted agent whose id folder is taken again on disk, while its conversation stays hidden.

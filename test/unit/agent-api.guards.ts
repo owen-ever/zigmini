@@ -40,6 +40,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/agent/api.ts", anchor: "function numbered(" },
 	{ file: "src/agent/api.ts", anchor: 'if ((target.area !== "source" && target.area !== "outputs")', lines: 2 },
 	{ file: "src/agent/api.ts", anchor: 'if (target.area === "other")', lines: 2 },
+	{ file: "src/agent/api.ts", anchor: "private defaults(" },
+	{ file: "src/agent/api.ts", anchor: "private detail(" },
 ];
 
 export async function fixture(m: Modules, run: (t: {
@@ -461,6 +463,26 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const rows: { stale: boolean; definitionSha: string }[] = await (await api.handle(request(), true)).json();
 			strictEqual(rows[0]?.stale, true);
 			deepStrictEqual(Object.keys(rows[0] ?? {}).sort(), ["appliedSha", "convId", "definitionSha", "description", "icon", "id", "name", "stale"]);
+		});
+	} },
+	{ name: "defaults-and-detail-answers-carry-the-parsed-shared-layer-the-merge-applies", async run(m) {
+		await fixture(m, async ({ api, files, hub }) => {
+			// Given an agent and no defaults.md: the layer is {} in the defaults answer and in the detail.
+			const id = files.create(BASE);
+			hub.createConversation("Interviewer", id);
+			const defaults = async () => (await (await api.handle(request("/defaults"), true)).json()) as { source: string; fields: unknown };
+			const detail = async () => (await (await api.handle(request(`/${id}`), true)).json()) as { fields: Record<string, unknown>; defaultsFields: unknown };
+			deepStrictEqual((await defaults()).fields, {});
+			deepStrictEqual((await detail()).defaultsFields, {});
+			// When defaults.md is flow-style YAML (one top-level flow map the browser's entry reader cannot split), then the answers carry what the gateway parsed: the layer its merge applied.
+			const source = "---\n{tools: {web: true}, notify: true, skills: [research]}\n---\n";
+			const expected = { tools: { web: true }, notify: true, skills: ["research"] };
+			const saved = (await (await api.handle(request("/defaults", "PUT", { source }), true)).json()) as { source: string; fields: unknown };
+			deepStrictEqual([saved.source, saved.fields], [source, expected]);
+			deepStrictEqual((await defaults()).fields, expected);
+			const after = await detail();
+			deepStrictEqual(after.defaultsFields, expected);
+			deepStrictEqual([after.fields.notify, after.fields.skills, (after.fields.tools as { web: boolean }).web], [true, ["research"], true]);
 		});
 	} },
 	{ name: "detail-and-defaults-carry-the-field-registry-the-editor-draws-from", async run(m) {

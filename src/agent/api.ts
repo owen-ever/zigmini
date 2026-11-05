@@ -108,11 +108,15 @@ export class AgentApi {
 		};
 	}
 
-	/** The definition text, the merged result and the field registry the editor draws its widgets from. */
+	/**
+	 * The definition text, the merged result, the shared layer as this gateway parsed it (`defaultsFields`: what the merge applied
+	 * under the agent's own values, which the editor reads instead of parsing defaults.md itself) and the field registry.
+	 */
 	private detail(id: string) {
 		const definition = this.files.read(id);
+		const defaults = this.files.readDefaults();
 		return { ...this.summary(id, definition), source: serializeAgentDefinition(definition),
-			...mergeAgentDefinition(definition, this.files.readDefaults()), registry: registryMetadata(), lastDaily: this.lastDaily(id) };
+			...mergeAgentDefinition(definition, defaults), defaultsFields: defaults?.fields ?? {}, registry: registryMetadata(), lastDaily: this.lastDaily(id) };
 	}
 
 	/** The date of the newest notes/daily/YYYY-MM-DD.md, or null; a linked folder or note does not count. */
@@ -129,8 +133,10 @@ export class AgentApi {
 		return dates.at(-1)?.slice(0, 10) ?? null;
 	}
 
+	/** defaults.md as text (what the defaults editor edits) and as this gateway parsed it (`fields`: the layer the create screen reads under a new agent's values). */
 	private defaults() {
-		return { source: this.files.readDefaults()?.source ?? "---\n{}\n---\n", registry: registryMetadata() };
+		const defaults = this.files.readDefaults();
+		return { source: defaults?.source ?? "---\n{}\n---\n", fields: defaults?.fields ?? {}, registry: registryMetadata() };
 	}
 
 	private list() {

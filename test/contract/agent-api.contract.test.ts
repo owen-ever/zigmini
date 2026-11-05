@@ -80,6 +80,10 @@ test("trusted HTTP lifecycle creates, edits, clones, closes, hides and restores 
 		expect((await saved.json()).name).toBe("Coach");
 		expect((await t.api("/defaults", "PUT", { source: "---\nnotify: true\n---\n" })).status).toBe(200);
 		expect((await (await t.api("/defaults")).json()).source).toContain("notify: true");
+		// The defaults answer and the detail carry the layer as the gateway parsed it, flow style included (todo 12 fix 2).
+		const flow = "---\n{notify: true}\n---\n";
+		expect(await (await t.api("/defaults", "PUT", { source: flow })).json()).toMatchObject({ source: flow, fields: { notify: true } });
+		expect((await (await t.api(`/${created.id}`)).json()).defaultsFields).toEqual({ notify: true });
 		const form = new FormData();
 		form.append("file", new File(["document"], "reference.txt"));
 		const uploaded = await fetch(`${t.base}/api/agents/${created.id}/source`, { method: "POST", body: form, signal: AbortSignal.timeout(5000) });

@@ -503,15 +503,16 @@ export function splitSource(source) {
 export function editorState(detail, kind = "agent") {
 	const registry = editorFields(detail?.registry);
 	const { split, own, rawByKey, unparsed, unknownRaw } = parseEntries(detail?.source ?? "", registry);
-	// defaults.md as the gateway answers it (todo 12 fix): the shared layer under an agent's own values; the defaults editor edits that layer itself.
-	const defaultsSource = kind !== "defaults" && typeof detail?.defaultsSource === "string" ? detail.defaultsSource : null;
-	const defaults = defaultsSource === null ? {} : parseEntries(defaultsSource, registry).own;
+	// defaults.md as the gateway parsed it (todo 12 fix 2): `fields` of the defaults answer, `defaultsFields` of a detail. It is the shared
+	// layer under an agent's own values; the defaults editor edits that layer itself, so it has none above its own values. The text is
+	// never parsed here: this reader covers the block style the editor writes, the gateway's parser also flow style and anchors.
+	const defaults = kind !== "defaults" && isObject(detail?.defaultsFields) ? structuredClone(detail.defaultsFields) : {};
 	// The layers under this definition's own values, and for an existing agent what the gateway merged for it (its own values included).
 	const inherited = inheritedFields(registry, defaults);
 	const merged = kind === "agent" && isObject(detail?.fields) ? detail.fields : {};
 	return {
 		kind, registry, id: kind === "agent" ? detail?.id ?? null : null, name: kind === "agent" ? detail?.name ?? null : null,
-		defaultsSource, defaults,
+		defaults,
 		// Only a new agent has a draft (todo 11): the id the web made, or the id of the draft being reopened.
 		draftId: kind === "new" && typeof detail?.draftId === "string" ? detail.draftId : null,
 		// What the gateway holds now (todo 13): the merged sha the save answer is compared with, and the text an untouched editor composes.
@@ -598,14 +599,21 @@ export function editorRows(state) {
 }
 
 /**
- * The values the gateway applies to this definition (agent-ux todo 12, gate review B3), built from the same layers as
- * src/agent/definition.ts mergeAgentDefinition: the registry's package defaults, then defaults.md (the shared layer the
- * state parsed from `defaultsSource`), then this definition's own values. A registry row with merge "keys" merges an
- * object per key; anything else replaces the value. A cleared override so falls back to the shared or package value.
+ * The values the gateway applies to this definition (agent-ux todo 12, gate reviews B3 and T12-B1), from the same layers as
+ * src/agent/definition.ts mergeAgentDefinition: the registry's package defaults, then defaults.md as the gateway parsed it,
+ * then this definition's own values. A registry row with merge "keys" merges an object per key; anything else replaces the
+ * value, so a cleared override falls back to the shared or package value. An untouched key of an existing agent is what the
+ * gateway merged for it (`merged`, empty for the other editor kinds): exact for text this reader keeps verbatim (anchors, a
+ * flow-style frontmatter), and the key is saved verbatim too. A touched key is re-emitted from the editor's value, so its
+ * layers are what the gateway will merge.
  */
 export function effectiveFields(state) {
 	const fields = inheritedFields(state.registry, state.defaults);
 	applyLayer(fields, state.own, state.registry);
+	for (const key of topLevelKeys(state.registry)) {
+		if (state.touched.has(key) || !Object.hasOwn(state.merged, key)) continue;
+		fields[key] = structuredClone(state.merged[key]);
+	}
 	return fields;
 }
 

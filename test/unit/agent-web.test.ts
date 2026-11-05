@@ -279,7 +279,7 @@ test("agent-ux todo 11: the create screen autosaves a draft through a trailing d
 	expect(app).toContain("const draftAutosave = createDraftAutosave(saveDraft);");
 	expect(appFunction(app, "saveDraft")).toContain("agentApi(draftRequest(state, state.draftFiles ?? []))");
 	expect(appFunction(app, "renderAgentList")).toContain('t("agents.draft.open", { count: drafts.length })');
-	expect(appFunction(app, "showAgentView")).toContain('editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId(), defaultsSource: defaults.source }, "new")');
+	expect(appFunction(app, "showAgentView")).toContain('editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId(), defaultsFields: defaults.fields }, "new")');
 	expect(appFunction(app, "saveAgentEditor")).toContain("draftAutosave.stop();");
 	expect(appFunction(app, "closeAgents")).toContain("draftAutosave.flush();");
 	expect(read("web/style.css")).toContain(".pe-draft-status {");
@@ -438,8 +438,8 @@ test("agent-ux todo 12: the can/cannot box follows the merged values (web on/off
 		expect(en.cannot.map((item) => item.text)).toEqual(["Shell or code execution", "Change files in source/", "Files outside its knowledge folder", "Manage gateway work", "See other agents' or main's conversations", "Web research (web_search, webfetch)", "Skills (no allowed skills)"]);
 	} finally { setLanguage("ko"); }
 	// The effective values are the gateway's layers (gate review B3): package defaults, then defaults.md, then this definition's own values.
-	const defaultsSource = "---\nskills: [a]\nnotify: true\n---\n";
-	const detail = { id: "abcdef01", name: "면접관", source: "---\nname: 면접관\ndescription: d\ntools:\n  web: false\n---\n", registry: REGISTRY, fields: { name: "면접관", description: "d", skills: ["a"], tools: { web: false }, notify: true, rules: { gateway: true, install: true }, memory: { maxBytes: 8192 } }, origins: { "tools.web": "agent", skills: "defaults", notify: "defaults" }, defaultsSource };
+	const defaultsFields = { skills: ["a"], notify: true };
+	const detail = { id: "abcdef01", name: "면접관", source: "---\nname: 면접관\ndescription: d\ntools:\n  web: false\n---\n", registry: REGISTRY, fields: { name: "면접관", description: "d", skills: ["a"], tools: { web: false }, notify: true, rules: { gateway: true, install: true }, memory: { maxBytes: 8192 } }, origins: { "tools.web": "agent", skills: "defaults", notify: "defaults" }, defaultsFields };
 	const state = agents.editorState(detail, "agent");
 	expect(agents.effectiveFields(state)).toMatchObject({ name: "면접관", tools: { web: false }, notify: true, skills: ["a"] });
 	expect(keys(agents.effectiveFields(state)).cannot).toContain("web");
@@ -463,34 +463,42 @@ test("agent-ux todo 12 fix (gate review B3): the box reads the values the gatewa
 	const serverFields = (state: State, defaultsSource?: string) =>
 		mergeAgentDefinition(parseAgentDefinition(agents.composeSource(state)), defaultsSource === undefined ? undefined : parseAgentDefinition(defaultsSource, "defaults")).fields;
 	const named = (state: State) => agents.setField(agents.setField(state, "name", "면접관"), "description", "d");
+	// The shared layer reaches the editor as the gateway parsed it (`fields` of the defaults answer, `defaultsFields` of a detail), never as text it parses itself.
+	const layer = (source: string) => parseAgentDefinition(source, "defaults").fields;
 	// R4 - default on, agent unset: a new agent under a defaults.md with web, notify and a skill has them.
 	const shared = "---\ntools:\n  web: true\nnotify: true\nskills: [research]\n---\nShared\n";
-	const fresh = named(agents.editorState({ registry: REGISTRY, defaultsSource: shared }, "new"));
+	const fresh = named(agents.editorState({ registry: REGISTRY, defaultsFields: layer(shared) }, "new"));
 	expect(agents.effectiveFields(fresh)).toEqual(serverFields(fresh, shared));
 	expect(keys(agents.effectiveFields(fresh))).toEqual({ can: ["read", "write", "history", "ask", "web", "skills", "notify"], cannot: ["shell", "source", "outside", "works", "others"] });
 	// Default off (or unset), agent on: the own value wins.
 	const plain = "---\nnotify: false\n---\n";
-	const own = agents.setField(named(agents.editorState({ registry: REGISTRY, defaultsSource: plain }, "new")), "tools.web", true);
+	const own = agents.setField(named(agents.editorState({ registry: REGISTRY, defaultsFields: layer(plain) }, "new")), "tools.web", true);
 	expect(agents.effectiveFields(own)).toEqual(serverFields(own, plain));
 	expect(keys(agents.effectiveFields(own)).can).toContain("web");
 	expect(keys(agents.effectiveFields(own)).can).not.toContain("notify");
 	// R5 - cleared override: an existing agent with its own web: true, cleared, falls back to defaults.md (silent on web here), so to the package default.
-	const detail = { id: "abcdef01", name: "면접관", source: "---\nname: 면접관\ndescription: d\ntools:\n  web: true\n---\n", registry: REGISTRY, fields: { name: "면접관", description: "d", skills: [], tools: { web: true }, notify: false, rules: { gateway: true, install: true }, memory: { maxBytes: 8192 } }, origins: { name: "agent", description: "agent", tools: "agent", "tools.web": "agent" } as const, defaultsSource: plain };
+	// The detail is built as the gateway answers it: the merged fields and origins of this text under the given defaults, plus the parsed layer.
+	const agentSource = "---\nname: 면접관\ndescription: d\ntools:\n  web: true\n---\n";
+	const detailUnder = (defaults?: string) => {
+		const merged = mergeAgentDefinition(parseAgentDefinition(agentSource), defaults === undefined ? undefined : parseAgentDefinition(defaults, "defaults"));
+		return { id: "abcdef01", name: "면접관", source: agentSource, registry: REGISTRY, fields: merged.fields, origins: merged.origins, defaultsFields: defaults === undefined ? undefined : layer(defaults) };
+	};
+	const detail = detailUnder(plain);
 	const agent = agents.editorState(detail, "agent");
 	expect(keys(agents.effectiveFields(agent)).can).toContain("web");
 	const cleared = agents.clearField(agent, "tools.web");
 	expect(agents.effectiveFields(cleared)).toEqual(serverFields(cleared, plain));
 	expect(keys(agents.effectiveFields(cleared)).cannot).toContain("web");
 	// With a defaults.md that turns web on, the cleared override falls back to on; with no defaults text at all, to the package default.
-	const sharedAgent = agents.clearField(agents.editorState({ ...detail, defaultsSource: shared }, "agent"), "tools.web");
+	const sharedAgent = agents.clearField(agents.editorState(detailUnder(shared), "agent"), "tools.web");
 	expect(agents.effectiveFields(sharedAgent)).toEqual(serverFields(sharedAgent, shared));
 	expect(keys(agents.effectiveFields(sharedAgent)).can).toContain("web");
-	const noDefaults = agents.clearField(agents.editorState({ ...detail, defaultsSource: undefined }, "agent"), "tools.web");
+	const noDefaults = agents.clearField(agents.editorState(detailUnder(), "agent"), "tools.web");
 	expect(agents.effectiveFields(noDefaults)).toEqual(serverFields(noDefaults));
 	expect(keys(agents.effectiveFields(noDefaults)).cannot).toContain("web");
 	// A keyed object (registry merge "keys") merges per key like the gateway; a list replaces whole.
 	const keyed = "---\nrules:\n  install: false\nmemory:\n  maxBytes: 4096\nskills: [a, b]\n---\n";
-	const partial = agents.setField(named(agents.editorState({ registry: REGISTRY, defaultsSource: keyed }, "new")), "rules.gateway", false);
+	const partial = agents.setField(named(agents.editorState({ registry: REGISTRY, defaultsFields: layer(keyed) }, "new")), "rules.gateway", false);
 	expect(agents.effectiveFields(partial)).toEqual(serverFields(partial, keyed));
 	expect(agents.effectiveFields(partial)).toMatchObject({ rules: { gateway: false, install: false }, memory: { maxBytes: 4096 }, skills: ["a", "b"] });
 	const replaced = agents.setField(partial, "skills", ["c"]);
@@ -504,21 +512,91 @@ test("agent-ux todo 12 fix (gate review B3): the box reads the values the gatewa
 	expect([row(agents.setField(fresh, "tools.web", false), "tools.web").value, row(agents.setField(fresh, "tools.web", false), "tools.web").origin]).toEqual([false, "agent"]);
 	expect([row(cleared, "tools.web").value, row(cleared, "tools.web").origin]).toEqual([false, "package"]);
 	expect([row(sharedAgent, "tools.web").value, row(sharedAgent, "tools.web").origin]).toEqual([true, "defaults"]);
-	expect([row(agent, "notify").value, row(agent, "notify").origin]).toEqual([false, "package"]);
-	const serverSays = agents.editorState({ ...detail, defaultsSource: undefined, fields: { ...detail.fields, notify: true }, origins: { ...detail.origins, notify: "defaults" } }, "agent");
+	expect([row(agent, "notify").value, row(agent, "notify").origin]).toEqual([false, "defaults"]);
+	const serverSays = agents.editorState({ ...detail, defaultsFields: undefined, fields: { ...detail.fields, notify: true }, origins: { ...detail.origins, notify: "defaults" } }, "agent");
 	expect([row(serverSays, "notify").value, row(serverSays, "notify").origin]).toEqual([true, "defaults"]);
-	// The state carries the parsed shared layer and its text (a save answer is reopened with the same text); the defaults editor has no layer above its own values.
-	expect([fresh.defaults, fresh.defaultsSource]).toEqual([{ tools: { web: true }, notify: true, skills: ["research"] }, shared]);
+	// The state carries the shared layer as the gateway parsed it; the defaults editor has no layer above its own values.
+	expect(fresh.defaults).toEqual({ tools: { web: true }, notify: true, skills: ["research"] });
 	expect(agents.editorState({ source: shared, registry: REGISTRY }, "defaults").defaults).toEqual({});
-	expect(agents.editorState({ source: shared, registry: REGISTRY, defaultsSource: shared }, "defaults").defaultsSource).toBe(null);
-	// app.js: the box is computed from the effective values; both editor kinds pass the defaults text, and a save answer keeps it.
+	expect(agents.editorState({ source: shared, registry: REGISTRY, defaultsFields: layer(shared) }, "defaults").defaults).toEqual({});
+	// app.js: the box is computed from the effective values; both editors open from the gateway's answers, and a save answer carries its own layer.
 	const app = read("web/app.js");
 	expect(appFunction(app, "renderCapabilities")).toContain("capabilities(effectiveFields(state))");
 	const show = appFunction(app, "showAgentView");
-	expect(show).toContain('editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId(), defaultsSource: defaults.source }, "new")');
-	expect(show).toContain('editorState({ ...detail, defaultsSource: defaults.source }, "agent")');
-	expect(appFunction(app, "saveAgentEditor")).toContain('editorState({ ...body, defaultsSource: editor.defaultsSource ?? undefined }, "agent")');
+	expect(show).toContain('editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId(), defaultsFields: defaults.fields }, "new")');
+	expect(show).toContain('agentView.editor = editorState(detail, "agent");');
+	expect(appFunction(app, "saveAgentEditor")).toContain('agentView.editor = editorState(body, "agent");');
 	expect(app).not.toContain("mergedFields");
+});
+
+test("agent-ux todo 12 fix 2 (gate review T12-B1): the shared layer is the gateway's own parse of defaults.md and an untouched key of an existing agent is what the gateway merged, so flow-style and anchored YAML the browser's reader cannot read still count in the box and the rows", () => {
+	const keys = (merged: Record<string, unknown>) => { const result = agents.capabilities(merged); return { can: result.can.map((item) => item.key), cannot: result.cannot.map((item) => item.key) }; };
+	type State = ReturnType<typeof agents.editorState>;
+	const layer = (source: string) => parseAgentDefinition(source, "defaults").fields;
+	const serverFields = (state: State, defaults?: string) =>
+		mergeAgentDefinition(parseAgentDefinition(agents.composeSource(state)), defaults === undefined ? undefined : parseAgentDefinition(defaults, "defaults")).fields;
+	// The detail as the gateway answers it for `source` under `defaults`: the merged fields and origins, and the parsed shared layer.
+	const detailOf = (source: string, defaults?: string) => {
+		const merged = mergeAgentDefinition(parseAgentDefinition(source), defaults === undefined ? undefined : parseAgentDefinition(defaults, "defaults"));
+		return { id: "abcdef01", name: String(merged.fields.name), source, registry: REGISTRY, fields: merged.fields, origins: merged.origins, definitionSha: merged.sha, sha: merged.sha, defaultsFields: defaults === undefined ? {} : layer(defaults) };
+	};
+	const row = (state: State, name: string) => { const found = agents.editorRows(state).find((r) => r.kind === "field" && r.name === name); if (!found || found.kind !== "field") throw new Error(`row ${name} missing`); return found; };
+	const named = (state: State) => agents.setField(agents.setField(state, "name", "면접관"), "description", "d");
+	// R6 - a flow-style defaults.md: the browser's entry reader finds no top-level key in it (it stays raw text), while the gateway reads three values.
+	const flow = "---\n{tools: {web: true}, notify: true, skills: [research]}\n---\n";
+	expect(agents.editorState({ source: flow, registry: REGISTRY }, "defaults").unknownRaw).toBe("{tools: {web: true}, notify: true, skills: [research]}\n");
+	expect(layer(flow)).toEqual({ tools: { web: true }, notify: true, skills: ["research"] });
+	const fresh = named(agents.editorState({ registry: REGISTRY, defaultsFields: layer(flow) }, "new"));
+	expect(fresh.defaults).toEqual(layer(flow));
+	expect(agents.effectiveFields(fresh)).toEqual(serverFields(fresh, flow));
+	expect(keys(agents.effectiveFields(fresh))).toEqual({ can: ["read", "write", "history", "ask", "web", "skills", "notify"], cannot: ["shell", "source", "outside", "works", "others"] });
+	expect([row(fresh, "tools.web").value, row(fresh, "tools.web").origin, row(fresh, "skills").value, row(fresh, "skills").origin]).toEqual([true, "defaults", ["research"], "defaults"]);
+	// The existing editor of an agent made under those defaults reads the same values; its own switch then wins, and clearing it falls back to the flow-style shared value.
+	const existing = agents.editorState(detailOf("---\nname: 면접관\ndescription: d\n---\nRole\n", flow), "agent");
+	expect(agents.effectiveFields(existing)).toEqual(serverFields(existing, flow));
+	expect(keys(agents.effectiveFields(existing)).can).toEqual(expect.arrayContaining(["web", "skills", "notify"]));
+	expect([row(existing, "tools.web").value, row(existing, "tools.web").origin]).toEqual([true, "defaults"]);
+	const off = agents.setField(existing, "tools.web", false);
+	expect(agents.effectiveFields(off)).toEqual(serverFields(off, flow));
+	expect(keys(agents.effectiveFields(off)).cannot).toContain("web");
+	const back = agents.clearField(off, "tools.web");
+	expect(agents.effectiveFields(back)).toEqual(serverFields(back, flow));
+	expect([keys(agents.effectiveFields(back)).can.includes("web"), row(back, "tools.web").value, row(back, "tools.web").origin]).toEqual([true, true, "defaults"]);
+	// R7 - anchored values in an existing agent's own text: the reader keeps them verbatim (unparsed) and the gateway merged them; the box reads the merge.
+	const anchored = "---\nname: Anchored\ndescription: Valid definition\nskills: &skills [research]\ntools: &tools {web: true}\nnotify: &notify true\n---\nRole\n";
+	const anchoredState = agents.editorState(detailOf(anchored), "agent");
+	expect([...anchoredState.unparsed].sort()).toEqual(["notify", "skills", "tools"]);
+	expect(agents.composeSource(anchoredState)).toBe(anchored);
+	expect(agents.effectiveFields(anchoredState)).toEqual(serverFields(anchoredState));
+	expect(keys(agents.effectiveFields(anchoredState))).toEqual({ can: ["read", "write", "history", "ask", "web", "skills", "notify"], cannot: ["shell", "source", "outside", "works", "others"] });
+	expect([row(anchoredState, "tools.web").value, row(anchoredState, "tools.web").unparsed]).toEqual([true, true]);
+	// Touching one of them re-emits that key from the editor's value: the box follows what will be saved (the gateway's merge of the composed text), the untouched anchors stay.
+	const anchoredOff = agents.setField(anchoredState, "tools.web", false);
+	expect(agents.effectiveFields(anchoredOff)).toEqual(serverFields(anchoredOff));
+	expect(keys(agents.effectiveFields(anchoredOff))).toEqual({ can: ["read", "write", "history", "ask", "skills", "notify"], cannot: ["shell", "source", "outside", "works", "others", "web"] });
+	const anchoredQuiet = agents.setField(anchoredState, "notify", false);
+	expect(agents.effectiveFields(anchoredQuiet)).toEqual(serverFields(anchoredQuiet));
+	expect(keys(agents.effectiveFields(anchoredQuiet)).can).not.toContain("notify");
+	// A whole-frontmatter flow map in an agent's own text is kept raw the same way and read from the merge.
+	const flowAgent = "---\n{name: Flow, description: d, tools: {web: true}, notify: true}\n---\nRole\n";
+	const flowState = agents.editorState(detailOf(flowAgent), "agent");
+	expect(flowState.unknownRaw).toBe("{name: Flow, description: d, tools: {web: true}, notify: true}\n");
+	expect(agents.effectiveFields(flowState)).toEqual(serverFields(flowState));
+	expect(keys(agents.effectiveFields(flowState)).can).toEqual(expect.arrayContaining(["web", "notify"]));
+	// Only an object is a layer: no `defaultsFields`, a text or any other shape means no shared values; defaults.md text is never parsed here.
+	expect(agents.editorState({ registry: REGISTRY }, "new").defaults).toEqual({});
+	expect(agents.editorState({ registry: REGISTRY, defaultsFields: flow } as never, "new").defaults).toEqual({});
+	expect(agents.editorState({ registry: REGISTRY, defaultsFields: ["research"] } as never, "new").defaults).toEqual({});
+	expect(agents.editorState({ registry: REGISTRY, defaultsSource: flow } as never, "new").defaults).toEqual({});
+	expect("defaultsSource" in agents.editorState({ registry: REGISTRY }, "new")).toBe(false);
+	// app.js: the create screen takes the defaults answer's `fields`, an existing agent's editor and a save answer take the detail's `defaultsFields`; no defaults text is passed anywhere.
+	const app = read("web/app.js");
+	const show = appFunction(app, "showAgentView");
+	expect(show).toContain('editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId(), defaultsFields: defaults.fields }, "new")');
+	expect(show).toContain('agentView.editor = editorState(detail, "agent");');
+	expect(appFunction(app, "saveAgentEditor")).toContain('agentView.editor = editorState(body, "agent");');
+	expect(app).not.toContain("defaultsSource");
+	expect(read("web/agents.js")).not.toContain("defaultsSource");
 });
 
 test("agent-ux todo 13 (bug 285): an unchanged source is not sent, an unchanged merged sha says so, a changed sha says the open session keeps the old definition, and save errors become sentences while the editor keeps its state", () => {
@@ -729,7 +807,7 @@ test("app.js draws the screens from web/agents.js: sidebar group, header badge r
 	expect(app).toContain("else if (result.restoredConv) selectConversation(result.restoredConv);");
 	expect(app).toContain('agentApi({ method: "POST", path: sourceUploadPath(id), body: form })');
 	expect(app).toContain("void loadAgents();\n\t\t\tselectConversation(");
-	expect(app).toContain('editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId(), defaultsSource: defaults.source }, "new")');
+	expect(app).toContain('editorState({ registry: defaults.registry, source: draft?.source, draftId: draft?.id ?? newDraftId(), defaultsFields: defaults.fields }, "new")');
 	expect(app).toContain("const result = widgetValue(row, raw);");
 	const css = read("web/style.css");
 	for (const selector of [".agent-group {", ".agent-list li .agent-run {", ".agent-head {", ".agent-stale {", ".agents-card {", ".pe-row {", ".pe-origin {", ".pe-delete {", ".pe-files {"]) expect(css).toContain(selector);
