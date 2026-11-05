@@ -1,0 +1,91 @@
+{
+  "status": "CONFIRMED",
+  "evidence": "fixture.log T1_CLEANUP and T1_CLEANUP_REJECTION",
+  "cases": [
+    {
+      "home": "/private/tmp/zgw-collab-t1-final2.AOOVcE/zgw-contract-collaboration-aW9lKr",
+      "gatewayPid": 68220,
+      "gatewayExited": true,
+      "toolPids": [
+        68221
+      ],
+      "toolProcessesExited": true,
+      "ports": [
+        59036,
+        59037,
+        59038
+      ],
+      "ownedProcessScan": {
+        "root": "/private/tmp/zgw-collab-t1-final2.AOOVcE/zgw-contract-collaboration-aW9lKr",
+        "remaining": [],
+        "stopped": []
+      },
+      "socketsClosed": true,
+      "listenersClosed": true,
+      "rootTrashed": true
+    },
+    {
+      "home": "/private/tmp/zgw-collab-t1-final2.AOOVcE/zgw-contract-collaboration-QjoIny",
+      "gatewayPid": 68230,
+      "gatewayExited": true,
+      "toolPids": [],
+      "toolProcessesExited": true,
+      "ports": [
+        59050,
+        59051,
+        59052
+      ],
+      "ownedProcessScan": {
+        "root": "/private/tmp/zgw-collab-t1-final2.AOOVcE/zgw-contract-collaboration-QjoIny",
+        "remaining": [],
+        "stopped": []
+      },
+      "socketsClosed": true,
+      "listenersClosed": true,
+      "rootTrashed": true
+    },
+    {
+      "home": "/private/tmp/zgw-collab-t1-final2.AOOVcE/zgw-contract-collaboration-l6QI2l",
+      "gatewayPid": 68239,
+      "gatewayExited": true,
+      "toolPids": [],
+      "toolProcessesExited": true,
+      "ports": [
+        59063,
+        59064,
+        59065
+      ],
+      "ownedProcessScan": {
+        "root": "/private/tmp/zgw-collab-t1-final2.AOOVcE/zgw-contract-collaboration-l6QI2l",
+        "remaining": [],
+        "stopped": []
+      },
+      "socketsClosed": true,
+      "listenersClosed": true,
+      "rootTrashed": true
+    }
+  ],
+  "outerCaches": {
+    "paths": [
+      "/tmp/zgw-collab-t1-red.crKMNX",
+      "/tmp/zgw-collab-t1-green.g2BnRf",
+      "/tmp/zgw-collab-t1-type.lfTcld",
+      "/tmp/zgw-collab-t1-contract.ngHyjA",
+      "/tmp/zgw-collab-t1-final.8XwnDg",
+      "/tmp/zgw-collab-t1-mutation.PX9KkA",
+      "/tmp/zgw-collab-t1-mutation2.uKUNQV",
+      "/tmp/zgw-collab-t1-mutation3.4g8MGF",
+      "/tmp/zgw-collab-t1-final2.AOOVcE"
+    ],
+    "operation": "macOS Finder Trash; no permanent deletion",
+    "exit": 0,
+    "output": "TRASHED_OWNED_CACHE_ROOTS=9"
+  },
+  "remainingOwnedProcesses": [],
+  "remainingOwnedListeners": [],
+  "remainingOwnedTempRoots": [],
+  "productionDataOpened": false,
+  "productionServicesChanged": false,
+  "nodeModules": "Untracked local setup symlink only; not staged; target not modified",
+  "monitors": "All T1 command monitors delivered exit; the accidental SUBSCRIBED-only monitor also exited0 and supplied no test evidence."
+}
