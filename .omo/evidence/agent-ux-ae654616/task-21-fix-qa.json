@@ -1,0 +1,103 @@
+{
+  "task": "agent-ux-ae654616 todo 21 fix T21W-B1 screen QA",
+  "engine": "Aside CLI repl (browser order 1)",
+  "widths": {
+    "desktop": [
+      1440,
+      900
+    ]
+  },
+  "pass": true,
+  "record": {
+    "language": 200,
+    "openB": 200,
+    "headerRotation": "not seen: Error: second rotation did not complete within 10000ms",
+    "engine": {
+      "opensBefore": 1,
+      "opensAfterApply": 5,
+      "applyOpenAttempts": 4
+    }
+  },
+  "step": {
+    "name": "t21fix-desktop-1440-open-failed",
+    "ok": true,
+    "checks": [
+      {
+        "name": "viewport",
+        "pass": true,
+        "detail": {
+          "requested": [
+            1440,
+            900
+          ],
+          "viewport": "set",
+          "size": [
+            1440,
+            900
+          ]
+        }
+      },
+      {
+        "name": "before: the changed save makes the header stale and offers 지금 적용",
+        "pass": true,
+        "detail": {
+          "staleShown": true,
+          "attention": true,
+          "label": "새 세션으로 적용",
+          "ariaLabel": "새 세션으로 적용"
+        }
+      },
+      {
+        "name": "after agent_open_failed: the failure line stays (error), the button is gone, and the header is plain like the gateway's stale:false",
+        "pass": true,
+        "detail": {
+          "status": {
+            "text": "새 세션을 열지 못했습니다. 다음 메시지를 보낼 때 바뀐 정의로 열립니다.",
+            "cls": "agents-status error"
+          },
+          "header": {
+            "staleShown": false,
+            "attention": false,
+            "label": "새 세션",
+            "ariaLabel": "새 세션"
+          },
+          "server": [
+            {
+              "stale": false,
+              "appliedSha": null
+            }
+          ]
+        }
+      },
+      {
+        "name": "the next header click sends a plain conversation.rotate (no open:true) for the agent conversation",
+        "pass": true,
+        "detail": [
+          {
+            "type": "conversation.rotate",
+            "conv": "cmw3il3wj4"
+          }
+        ]
+      },
+      {
+        "name": "the next header click asks the plain new-session question",
+        "pass": true,
+        "detail": [
+          "새 세션을 열어 바뀐 정의를 적용할까요? 화면 기록은 남습니다.",
+          "이 대화의 엔진 세션을 새로 시작할까요?\n화면의 기록은 그대로 남고, 최근 대화 일부를 새 세션에 넘겨 줍니다."
+        ]
+      }
+    ],
+    "shots": [
+      "task-21-fix-desktop-1440-open-failed.png",
+      "task-21-fix-desktop-1440-after-header-click.png"
+    ],
+    "tabs": [
+      "http://127.0.0.1:63165"
+    ],
+    "trees": [],
+    "error": null,
+    "ms": 3488
+  },
+  "at": "2026-11-05T12:21:11.322Z"
+}

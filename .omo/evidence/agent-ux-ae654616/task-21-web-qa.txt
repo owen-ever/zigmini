@@ -78,3 +78,17 @@ Not captured: 적용을 확인하지 못했습니다 (30 s without an answer) - 
 - PASS open-failed: the status line says it in the error style; button is gone
 
 Cleanup: gateway exited, engine double stopped, temp home removed (driver finally); every Aside tab closed in its step.
+
+## Fix T21W-B1 (gate review) - failure case after the change (2026-11-05T12:21:11.322Z)
+Same surface and browser as above (isolated gateway + startSessionRpc, Aside CLI repl, own tab closed in the step). Driver: scratch /tmp/zgw-agent-ux-qa/qa21fix.ts (not committed).
+Result: PASS - 1 step, 5 checks:
+- PASS viewport
+- PASS before: the changed save makes the header stale and offers 지금 적용
+- PASS after agent_open_failed: the failure line stays (error), the button is gone, and the header is plain like the gateway's stale:false
+- PASS the next header click sends a plain conversation.rotate (no open:true) for the agent conversation
+- PASS the next header click asks the plain new-session question
+Captures:
+- task-21-fix-desktop-1440-open-failed.png: desktop 1440x900 - after 지금 적용 with the engine refusing the open: the editor keeps 새 세션을 열지 못했습니다. 다음 메시지를 보낼 때 바뀐 정의로 열립니다. (error), the button is gone, and the header button behind the dialog is the plain 새 세션 (the gateway answers stale:false, appliedSha:null).
+- task-21-fix-desktop-1440-after-header-click.png: after the next header click (plain question, plain conversation.rotate frame recorded from the page's WebSocket).
+Engine observations (not gates): {"opensBefore":1,"opensAfterApply":5,"applyOpenAttempts":4}; header rotation event: not seen: Error: second rotation did not complete within 10000ms. With rejectOpen every open is refused, including the page's own command-discovery opens, so open counts do not measure this flow; the decisive evidence is the recorded outgoing frame {type:"conversation.rotate", conv} without open.
+Earlier runs of this driver (same code): run 1 failed in the driver's own barrier (it opened main, which the refusing engine never answers); run 2 gated on the open count and a second session.rotated, both unsound under rejectOpen. UI checks passed in all three runs.

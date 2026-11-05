@@ -560,6 +560,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			"새 세션에 적용했습니다", "새 세션을 열었지만 저장한 정의와 다릅니다. 다시 저장한 뒤 적용하세요.", "새 세션을 열지 못했습니다. 다음 메시지를 보낼 때 바뀐 정의로 열립니다.",
 			"답하는 중이라 지금 적용하지 못했습니다. 답이 끝난 뒤 다시 누르세요.", "적용을 확인하지 못했습니다", "적용을 확인하지 못했습니다",
 		]);
+		// T21W-B1: the page asks the gateway again after an agent conversation's rotation, any agent.applied and a failed open only.
+		const agentsNow = [{ ...AGENT, stale: true }];
+		strictEqual(m.reconcileAgents({ type: "session.rotated", conv: "c1", data: {} }, agentsNow), true);
+		strictEqual(m.reconcileAgents({ type: "agent.applied", conv: "c9", data: {} }, agentsNow), true);
+		strictEqual(m.reconcileAgents({ type: "error", conv: "c1", data: { message: "agent_open_failed" } }, agentsNow), true);
+		strictEqual(m.reconcileAgents({ type: "session.rotated", conv: "main", data: {} }, agentsNow), false);
+		strictEqual(m.reconcileAgents({ type: "error", conv: "c1", data: { message: "x", code: "turn_running" } }, agentsNow), false);
+		strictEqual(m.reconcileAgents({ type: "notice", conv: "c1", data: { message: "agent_open_failed" } }, agentsNow), false);
+		strictEqual(m.reconcileAgents(undefined, agentsNow), false);
+		// T21W-B2: a list answer lands only at the stamp its request was sent at.
+		strictEqual(m.freshListAnswer(4, 4), true);
+		strictEqual(m.freshListAnswer(3, 4), false);
+		strictEqual(m.freshListAnswer(5, 4), false);
 		// The header new-session button opens at once only in an agent conversation whose definition changed.
 		deepStrictEqual(m.rotateRequest("c1", m.headerView(CONVS[1], [{ ...AGENT, stale: true }])), { type: "conversation.rotate", conv: "c1", open: true });
 		deepStrictEqual(m.rotateRequest("c1", m.headerView(CONVS[1], [AGENT])), { type: "conversation.rotate", conv: "c1" });
@@ -591,6 +604,37 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.saveErrorLine({ code: "too_large", status: 413, message: "m" }, fields), "정의가 너무 커서 저장하지 못했습니다.");
 		strictEqual(m.saveErrorLine({ code: "zzz", status: 400, message: "fallback" }, fields), "fallback");
 		strictEqual(m.saveErrorLine(new Error("boom"), fields), "boom");
+	} },
+	{ name: "a-draft-retouched-while-its-request-is-on-the-wire-keeps-its-lane-and-its-one-request-at-a-time", run: async ({ agents: m }) => {
+		// Mutation seed 1062417859: a lane whose request ends while a newer state waits for its quiet period stays (pending), and the newer
+		// state replaces the waiting one in the same lane - one timer, one request - instead of a second lane racing the first.
+		type Draft = { draftId: string; text: string };
+		const A = (text: string): Draft => ({ draftId: "aaaaaaaaaaaa", text });
+		const timers: { fn: () => void; cleared: boolean }[] = [];
+		const fire = () => { for (const timer of timers.filter((timer) => !timer.cleared)) { timer.cleared = true; timer.fn(); } };
+		const wire: { state: Draft; resolve: () => void }[] = [];
+		const saver = m.createDraftSaver<Draft>((state) => new Promise<void>((resolve) => { wire.push({ state, resolve }); }), {
+			delayMs: 1500, setTimer: (fn) => { timers.push({ fn, cleared: false }); return timers.length - 1; }, clearTimer: (handle) => { timers[handle as number]!.cleared = true; },
+		});
+		saver.touch(A("1"));
+		fire();
+		saver.touch(A("2"));
+		wire[0]!.resolve();
+		await saver.idle;
+		strictEqual(saver.pending, true);
+		saver.touch(A("3"));
+		fire();
+		deepStrictEqual(wire.map((request) => request.state.text), ["1", "3"]);
+	} },
+	{ name: "upload-rows-keep-the-saved-name-only-when-done-and-an-error-line-only-when-failed", run: ({ agents: m }) => {
+		// Mutation seed 1062417859: savedName and errorLine follow the row's status.
+		const rows = m.uploadRows([{ name: "a.md", size: 3 }]);
+		const key = rows[0]!.key;
+		const uploading = m.advanceUpload(rows, key, { status: "uploading", progress: 0.5, savedName: "x.md", errorLine: "x" })[0]!;
+		deepStrictEqual([uploading.savedName, uploading.errorLine, uploading.error], [null, null, null]);
+		deepStrictEqual([m.advanceUpload(rows, key, { status: "done", savedName: "a (2).md" })[0]!.savedName, m.advanceUpload(rows, key, { status: "done" })[0]!.savedName], ["a (2).md", "a.md"]);
+		const failed = m.advanceUpload(rows, key, { status: "failed", error: "too_large", errorLine: "too big", savedName: "x.md" })[0]!;
+		deepStrictEqual([failed.errorLine, failed.savedName, m.advanceUpload(rows, key, { status: "failed", error: "rejected" })[0]!.errorLine === null], ["too big", null, false]);
 	} },
 	{ name: "files-over-the-upload-limit-are-failed-before-any-request-and-never-become-the-next-upload", run: ({ agents: m }) => {
 		// agent-ux todo 14: the web checks the gateway's MEDIA_MAX_BYTES first; such a row fails at once and nextUpload skips it.
@@ -878,6 +922,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/agents.js", anchor: "export function rotateRequest" },
 	{ file: "web/agents.js", anchor: "export function applyWatch" },
 	{ file: "web/agents.js", anchor: "export function applyLine" },
+	{ file: "web/agents.js", anchor: "export function reconcileAgents" },
+	{ file: "web/agents.js", anchor: "export function freshListAnswer" },
 	{ file: "web/agents.js", anchor: "export function splitSource" },
 	{ file: "web/agents.js", anchor: "export function mainConversations" },
 	{ file: "web/agents.js", anchor: "function agentConversations" },

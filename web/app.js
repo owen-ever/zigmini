@@ -47,7 +47,7 @@ import { createAppDownload } from "./app-download.js";
 import { setupNotificationSettings } from "./notifications.js";
 import { AUDIT_LINES, auditView, cleanRequest, cleanResultLine, formatBytes, gcView, HOUSEKEEPING_AUDIT_PATH, HOUSEKEEPING_CLEAN_PATH, HOUSEKEEPING_PATH, selectAllState, selectAllTarget } from "./gc.js";
 import {
-	advanceUpload, applyAgentApplied, applyAgentUpdate, APPLY_WAIT_MS, applyLine, applyNowShown, applyNowTarget, applyWatch, capabilities, clearField, cloneRequest, createDraftSaver, createPreviewRequester, DEFAULTS_PATH, DELETE_HINT, deletableFile, deleteEnabled, deleteRequest, discardDraftRequest, downloadable, downloadPath, draftLoadRequest,
+	advanceUpload, applyAgentApplied, freshListAnswer, reconcileAgents, applyAgentUpdate, APPLY_WAIT_MS, applyLine, applyNowShown, applyNowTarget, applyWatch, capabilities, clearField, cloneRequest, createDraftSaver, createPreviewRequester, DEFAULTS_PATH, DELETE_HINT, deletableFile, deleteEnabled, deleteRequest, discardDraftRequest, downloadable, downloadPath, draftLoadRequest,
 	draftFileList, draftRequest, draftRows, DRAFTS_PATH, editorRows, editorState, fileDeleteRequest, fileRestoreRequest, fileTrashLabel, fileTrashPath, fileTrashRows, modifiedLabel, nextUpload, queuedUploadRows, retryUpload, turnEndRefreshes, UPLOAD_MAX_BYTES, uploadRows, uploadsAfterCreate, uploadStateLine,
 	EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileAreas, fileRows, filesPath, headerView, lastDailyLine, mainConversations, newDraftId, PREVIEW_DELAY_MS, previewRequest, previewState, shownConversation, AGENTS_PATH,
 	restoreOutcome, restoreRequest, roleGuideItems, rotateRequest, saveErrorLine, saveOutcome, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, staleNotice, TRASH_PATH, trashRows,
@@ -144,7 +144,8 @@ const state = {
 	ws: null,
 };
 // The agents the gateway lists (GET /api/agents, agent.updated); the sidebar group, header, profile and bubble speaker read it.
-const agentState = { list: [], loaded: false };
+// `writes` stamps every write to the list (writeAgents); a list answer lands only at the stamp it was sent at (T21W-B2).
+const agentState = { list: [], loaded: false, writes: 0 };
 // Listeners of "지금 적용" requests that wait for their rotation and the new session's agent.applied (agent-ux todo 21).
 const applyWaits = new Set();
 // Work activity the gateway reports per conversation (snapshot + activity.updated). It drives the avatar only;
@@ -1415,6 +1416,7 @@ function onServerEvent(e, generation, statusGeneration) {
 	if (e.type !== "security-check.held") devLog("in", e);
 	// "지금 적용" requests waiting for their rotation see every event first (agent-ux todo 21).
 	for (const wait of applyWaits) wait(e);
+	if (reconcileAgents(e, agentState.list)) void loadAgents();
 	if (e.seq && e.conv === state.current && hist.conv === e.conv && hist.seen.has(e.seq)) return;
 	switch (e.type) {
 		case "state.snapshot":
@@ -1476,10 +1478,7 @@ function onServerEvent(e, generation, statusGeneration) {
 			receiveAgentUpdate(e.data);
 			return;
 		case "agent.applied":
-			agentState.list = applyAgentApplied(agentState.list, e.conv, e.data);
-			renderAgentHeader();
-			renderAgentGroup();
-			renderApplyNow();
+			receiveAgentApplied(e.conv, e.data);
 			break;
 		case "action.request":
 			state.pendingByConv.set(e.conv, (state.pendingByConv.get(e.conv) ?? 0) + 1);
@@ -4884,14 +4883,30 @@ async function agentApi(request) {
 	return body;
 }
 
-async function loadAgents() {
+/** The only writer of the agent list: every write moves its stamp on (T21W-B2). */
+function writeAgents(list) {
+	agentState.writes += 1;
+	agentState.list = list;
+}
+
+/**
+ * Reads the gateway's agent list. The answer lands only when nothing was written to the list after the request went
+ * out (freshListAnswer); an overtaken answer is dropped and asked once more, and that answer follows the same rule.
+ */
+async function loadAgents(again = true) {
+	const sent = agentState.writes;
 	try {
 		const list = await agentApi({ method: "GET", path: AGENTS_PATH });
 		if (!Array.isArray(list)) return;
-		agentState.list = list;
+		if (!freshListAnswer(sent, agentState.writes)) {
+			if (again) await loadAgents(false);
+			return;
+		}
+		writeAgents(list);
 		agentState.loaded = true;
 		renderAgentGroup();
 		renderAgentHeader();
+		renderApplyNow();
 		// The list may arrive after the transcript was painted (first load) or changed while this page was offline
 		// (reconnect): the open conversation's rows, reference labels and profile follow it (bug 284).
 		repaintSpeaker();
@@ -4983,9 +4998,17 @@ function renderAgentHeader() {
 	if (notice.shown) agentEls.staleText.textContent = t(notice.textKey);
 }
 
+/** agent.applied of a conversation: the list follows the new session's sha (a write, so an older list answer cannot undo it). */
+function receiveAgentApplied(conv, data) {
+	writeAgents(applyAgentApplied(agentState.list, conv, data));
+	renderAgentHeader();
+	renderAgentGroup();
+	renderApplyNow();
+}
+
 function receiveAgentUpdate(data) {
 	const result = applyAgentUpdate(agentState.list, state.conversations, data);
-	agentState.list = result.agents;
+	writeAgents(result.agents);
 	state.conversations = result.conversations;
 	if (result.removedConv && result.removedConv === state.current) selectConversation("main");
 	else if (result.restoredConv) selectConversation(result.restoredConv);
@@ -5055,6 +5078,8 @@ async function applyAgentNow() {
 	agentEls.applyNow.disabled = true;
 	const result = await watchApply(target);
 	agentEls.applyNow.disabled = false;
+	// Whatever the outcome (a timeout included), the header and the button follow the gateway's agent state (T21W-B1).
+	void loadAgents();
 	// Only a turn that held the rotation leaves the button to press again once the answer ends.
 	showAgentStatus(applyLine(result), result === "applied" ? "ok" : "error", result === "turn_running" ? target : null);
 }

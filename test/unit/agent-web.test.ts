@@ -1717,7 +1717,8 @@ test("app.js draws the screens from web/agents.js: sidebar group, header status 
 	expect(app).toContain("renderAgentGroup();\n\tfor (const c of mainConversations");
 	expect(app).toContain("renderAgentHeader();\n\trenderConversations();");
 	expect(app).toContain('case "agent.updated":\n\t\t\treceiveAgentUpdate(e.data);');
-	expect(app).toContain('case "agent.applied":\n\t\t\tagentState.list = applyAgentApplied(agentState.list, e.conv, e.data);');
+	expect(app).toContain('case "agent.applied":\n\t\t\treceiveAgentApplied(e.conv, e.data);');
+	expect(appFunction(app, "receiveAgentApplied")).toContain("writeAgents(applyAgentApplied(agentState.list, conv, data));");
 	// Bug 283 (agent-ux todo 20): the header status has no click handler; the new-session button rotates after its own question.
 	expect(app).not.toContain("agentEls.stale.onclick");
 	expect(app).toContain('$("rotate-session").onclick = rotateCurrentSession;');
@@ -1877,8 +1878,8 @@ test("agent-ux todo 21: 지금 적용 is offered only after a save that changed 
 	const app = read("web/app.js");
 	const html = read("web/index.html");
 	expect(html).toContain('<button type="button" class="text-btn attention agents-apply-now" id="agents-apply-now" data-i18n="agents.apply.now" hidden>Apply now</button>');
-	expect(app).toContain("for (const wait of applyWaits) wait(e);\n\tif (e.seq && e.conv === state.current");
-	expect(app).toContain('case "agent.applied":\n\t\t\tagentState.list = applyAgentApplied(agentState.list, e.conv, e.data);\n\t\t\trenderAgentHeader();\n\t\t\trenderAgentGroup();\n\t\t\trenderApplyNow();');
+	expect(app).toContain("for (const wait of applyWaits) wait(e);\n\tif (reconcileAgents(e, agentState.list)) void loadAgents();\n\tif (e.seq && e.conv === state.current");
+	expect(appFunction(app, "receiveAgentApplied")).toContain("renderAgentHeader();\n\trenderAgentGroup();\n\trenderApplyNow();");
 	const saveFn = appFunction(app, "saveAgentEditor");
 	expect(saveFn).toContain('showAgentStatus(t(!outcome.changed ? "agents.saved.unchanged" : outcome.stale ? "agents.saved" : "agents.saved.next"), "ok", applyNowTarget(outcome, body));');
 	const sent: Record<string, unknown>[] = [];
@@ -1892,10 +1893,11 @@ test("agent-ux todo 21: 지금 적용 is offered only after a save that changed 
 	const agentView = { applyNow: null as unknown };
 	const agentState = { list: [agent] as unknown[] };
 	const state = { current: "c1" };
+	let reloads = 0;
 	let current: unknown = conv;
 	const fns = appFunctions<{ showAgentStatus(text: string, kind?: string, apply?: unknown): void; renderApplyNow(): void; applyAgentNow(): Promise<void>; rotateCurrentSession(): void }>(
 		app, ["showAgentStatus", "renderApplyNow", "watchApply", "applyAgentNow", "rotateCurrentSession"], {
-			agentEls: { status, applyNow: button }, agentView, agentState, applyWaits, state, t, currentConversation: () => current,
+			agentEls: { status, applyNow: button }, agentView, agentState, applyWaits, state, t, currentConversation: () => current, loadAgents: () => { reloads += 1; return Promise.resolve(); },
 			confirm: (message: string) => { asked.push(message); return answer; },
 			send: (message: Record<string, unknown>) => { sent.push(message); reply(message); return true; },
 			setTimeout: (fn: () => void) => { timers.push(fn); return timers.length; }, clearTimeout: () => {},
@@ -1924,6 +1926,8 @@ test("agent-ux todo 21: 지금 적용 is offered only after a save that changed 
 	await fns.applyAgentNow();
 	expect(sent).toEqual([{ type: "conversation.rotate", conv: "c1", open: true }]);
 	expect([status.textContent, status.className, button.hidden, applyWaits.size]).toEqual(["새 세션에 적용했습니다", "agents-status ok", true, 0]);
+	// Whatever the outcome, the page reads the gateway's agent list once the attempt settles (T21W-B1).
+	expect(reloads).toBe(1);
 	// Each failure is said in the status line; only turn_running keeps the button to press again.
 	const failures: [() => void, string, boolean][] = [
 		[() => { deliver(rotated); deliver({ type: "agent.applied", conv: "c1", data: { sha: null, mixed: true } }); }, "새 세션을 열었지만 저장한 정의와 다릅니다. 다시 저장한 뒤 적용하세요.", true],
@@ -1952,6 +1956,205 @@ test("agent-ux todo 21: 지금 적용 is offered only after a save that changed 
 	fns.rotateCurrentSession();
 	expect(sent).toEqual([{ type: "conversation.rotate", conv: "c1", open: true }, { type: "conversation.rotate", conv: "main" }, { type: "conversation.rotate", conv: "c1" }]);
 	expect(asked).toEqual(["새 세션을 열어 바뀐 정의를 적용할까요? 화면 기록은 남습니다.", t("head.newSession.confirm"), t("head.newSession.confirm"), t("head.newSession.confirm")]);
+});
+
+test("agent-ux todo 21 fix (gate review T21W-B1): after an apply or a header rotation settles the page reloads the gateway's agent list, so after agent_open_failed the header is plain, the next click sends a plain rotate and the failure line stays", async () => {
+	registerStrings(mainStrings);
+	const app = read("web/app.js");
+	const conv = { id: "c1", title: "면접관", threadId: null, createdAt: "2026-10-30T00:00:00.000Z", agentId: "abcdef01" };
+	const stale = { id: "abcdef01", name: "면접관", icon: null, convId: "c1", definitionSha: "sha-2", stale: true };
+	const target = { agentId: "abcdef01", convId: "c1", sha: "sha-2" };
+	// Which events make the page ask the gateway again: an agent conversation's rotation, any agent.applied and a failed open; main's rotation and other events do not.
+	const list = [stale];
+	expect(agents.reconcileAgents({ type: "session.rotated", conv: "c1", data: {} }, list)).toBe(true);
+	expect(agents.reconcileAgents({ type: "agent.applied", conv: "c1", data: { sha: "sha-2" } }, list)).toBe(true);
+	expect(agents.reconcileAgents({ type: "error", conv: "c1", data: { message: "agent_open_failed" } }, list)).toBe(true);
+	expect(agents.reconcileAgents({ type: "session.rotated", conv: "main", data: {} }, list)).toBe(false);
+	expect(agents.reconcileAgents({ type: "error", conv: "c1", data: { message: "held", code: "turn_running" } }, list)).toBe(false);
+	expect(agents.reconcileAgents({ type: "notice", conv: "c1", data: { message: "agent_open_failed" } }, list)).toBe(false);
+	expect(agents.reconcileAgents(null, list)).toBe(false);
+	// app.js: every live event passes the reconciliation after the apply listeners.
+	expect(app).toContain("for (const wait of applyWaits) wait(e);\n\tif (reconcileAgents(e, agentState.list)) void loadAgents();");
+	// The real functions over a gateway whose GET /api/agents answers are held and released in a chosen order.
+	const answers: { resolve: (value: unknown) => void }[] = [];
+	let requests = 0;
+	let landed = 0;
+	const signals: { ready: () => boolean; resolve: () => void }[] = [];
+	const notify = () => { for (const signal of signals.filter((s) => s.ready())) { signals.splice(signals.indexOf(signal), 1); signal.resolve(); } };
+	// Exact signals, subscribed before the action: the nth list request reached the fake gateway; the nth list answer was drawn.
+	const until = (ready: () => boolean) => new Promise<void>((resolve) => { if (ready()) resolve(); else signals.push({ ready, resolve }); });
+	const agentApi = (request: { method: string; path: string }) => {
+		if (request.method !== "GET" || request.path !== agents.AGENTS_PATH) throw new Error(`unexpected ${request.method} ${request.path}`);
+		return new Promise((resolve) => { answers.push({ resolve }); requests += 1; notify(); });
+	};
+	const agentEls = { head: new HeaderNode(), headIcon: new HeaderNode(), headName: new HeaderNode(), stale: new HeaderNode(), staleText: new HeaderNode(), rotate: new HeaderNode(), status: { textContent: "", className: "" }, applyNow: { hidden: true, disabled: false } };
+	const agentState: { list: { convId?: string }[]; loaded: boolean; writes: number } = { list: [stale], loaded: true, writes: 0 };
+	const agentView = { open: true, view: "editor", applyNow: null as unknown };
+	const applyWaits = new Set<(event: unknown) => void>();
+	const sent: Record<string, unknown>[] = [];
+	let reply: () => void = () => {};
+	const fns = appFunctions<{ loadAgents(): Promise<void>; showAgentStatus(text: string, kind?: string, apply?: unknown): void; applyAgentNow(): Promise<void>; rotateCurrentSession(): void; renderAgentHeader(): void }>(
+		app, ["writeAgents", "loadAgents", "renderAgentHeader", "showAgentStatus", "renderApplyNow", "watchApply", "applyAgentNow", "rotateCurrentSession"], {
+			agentApi, agentEls, agentState, agentView, applyWaits, AGENTS_PATH: agents.AGENTS_PATH, t, STALE_TITLE: agents.STALE_TITLE, state: { current: "c1" }, console,
+			currentConversation: () => conv, confirm: () => true, send: (message: Record<string, unknown>) => { sent.push(message); reply(); return true; },
+			setTimeout: () => 1, clearTimeout: () => {}, renderAgentGroup: () => { landed += 1; notify(); }, repaintSpeaker: () => {}, renderAgentList: () => {},
+			headerView: agents.headerView, staleNotice: agents.staleNotice, rotateRequest: agents.rotateRequest, applyNowShown: agents.applyNowShown,
+			applyWatch: agents.applyWatch, applyLine: agents.applyLine, APPLY_WAIT_MS: agents.APPLY_WAIT_MS, freshListAnswer: agents.freshListAnswer,
+		});
+	// What onServerEvent does with each live event: the apply listeners first, then the reconciliation.
+	const deliver = (event: { type: string; conv: string; data: unknown }) => {
+		for (const wait of applyWaits) wait(event);
+		if (agents.reconcileAgents(event, agentState.list)) void fns.loadAgents();
+	};
+	const header = () => [agentEls.stale.hidden, agentEls.rotate.classes.has("attention"), agentEls.rotate.textContent];
+	fns.renderAgentHeader();
+	expect(header()).toEqual([false, true, "새 세션으로 적용"]);
+	// 지금 적용: the rotation stands, the open fails. The failure line is said; the gateway's list (stale:false, no session) is loaded and drawn.
+	fns.showAgentStatus("저장했습니다. 열린 세션은 이전 정의를 씁니다.", "ok", target);
+	reply = () => { deliver({ type: "session.rotated", conv: "c1", data: {} }); deliver({ type: "error", conv: "c1", data: { message: "agent_open_failed" } }); };
+	await fns.applyAgentNow();
+	expect(agentEls.status.textContent).toBe("새 세션을 열지 못했습니다. 다음 메시지를 보낼 때 바뀐 정의로 열립니다.");
+	expect(answers.length).toBeGreaterThanOrEqual(1);
+	// All requests went out at the same list stamp: the first answer to arrive lands, and the others, now older than that write, are dropped (each asked once more) - an older answer cannot win.
+	const first = answers.length;
+	let drawn = until(() => landed === 1);
+	answers.at(-1)!.resolve([{ ...stale, stale: false, appliedSha: null }]);
+	await drawn;
+	const asked = until(() => requests === first + first - 1);
+	for (const old of answers.slice(0, first - 1)) old.resolve([stale]);
+	await asked;
+	expect(landed).toBe(1);
+	expect(header()).toEqual([true, false, "새 세션"]);
+	expect(agentEls.status.textContent).toBe("새 세션을 열지 못했습니다. 다음 메시지를 보낼 때 바뀐 정의로 열립니다.");
+	expect(agentEls.applyNow.hidden).toBe(true);
+	// The next header click follows the gateway: a plain rotate.
+	sent.length = 0;
+	reply = () => {};
+	fns.rotateCurrentSession();
+	expect(sent).toEqual([{ type: "conversation.rotate", conv: "c1" }]);
+	// A mismatched applied sha stays unsuccessful: the gateway still reports stale (unknown), and the header keeps the apply action.
+	answers.length = 0;
+	agentState.list = [stale];
+	fns.showAgentStatus("저장했습니다. 열린 세션은 이전 정의를 씁니다.", "ok", target);
+	reply = () => { deliver({ type: "session.rotated", conv: "c1", data: {} }); deliver({ type: "agent.applied", conv: "c1", data: { sha: null, mixed: true } }); };
+	sent.length = 0;
+	await fns.applyAgentNow();
+	const sentNow = answers.length;
+	drawn = until(() => landed === 2);
+	const reasked = until(() => requests === first + first - 1 + sentNow + sentNow - 1);
+	for (const answer of answers.slice(0, sentNow)) answer.resolve([{ ...stale, stale: true, staleReason: "unknown" }]);
+	await Promise.all([drawn, reasked]);
+	expect(agentEls.status.textContent).toBe("새 세션을 열었지만 저장한 정의와 다릅니다. 다시 저장한 뒤 적용하세요.");
+	expect(header()).toEqual([false, true, "새 세션으로 적용"]);
+	// A plain header rotation of an agent conversation also reloads the list.
+	answers.length = 0;
+	deliver({ type: "session.rotated", conv: "c1", data: {} });
+	expect(answers.length).toBe(1);
+	drawn = until(() => landed === 3);
+	answers[0]!.resolve([{ ...stale, stale: false }]);
+	await drawn;
+	expect(header()).toEqual([true, false, "새 세션"]);
+});
+
+test("agent-ux todo 21 fix 2 (gate review T21W-B2): one ordering rule for every writer of the agent list - a list answer lands only when no agent.updated, save answer or agent.applied was written after its request went out, else it is asked once more", async () => {
+	registerStrings(mainStrings);
+	const app = read("web/app.js");
+	// The rule itself: an answer is fresh only for the stamp it was sent at.
+	expect([agents.freshListAnswer(3, 3), agents.freshListAnswer(2, 3), agents.freshListAnswer(4, 3)]).toEqual([true, false, false]);
+	// Every writer goes through writeAgents; the save handler feeds its answer through receiveAgentUpdate; agent.applied through receiveAgentApplied.
+	expect(app.match(/agentState\.list = /g)?.length).toBe(1);
+	expect(appFunction(app, "writeAgents")).toContain("agentState.writes += 1;\n\tagentState.list = list;");
+	expect(appFunction(app, "saveAgentEditor")).toContain("receiveAgentUpdate(body);");
+	expect(app).toContain('case "agent.applied":\n\t\t\treceiveAgentApplied(e.conv, e.data);');
+	const conv = { id: "c1", title: "면접관", threadId: null, createdAt: "2026-10-30T00:00:00.000Z", agentId: "abcdef01" };
+	const B = { id: "abcdef01", name: "면접관", icon: null, convId: "c1", definitionSha: "sha-b", appliedSha: "sha-b", stale: false };
+	const C = { ...B, name: "면접관 C", definitionSha: "sha-c", stale: true };
+	type Answer = { resolve: (value: unknown) => void };
+	const setup = (initial: unknown[]) => {
+		const answers: Answer[] = [];
+		const waiting: { count: number; resolve: () => void }[] = [];
+		// Resolves once the fake gateway has received its nth list request (subscribed before the action that sends it).
+		const requested = (count: number) => new Promise<void>((resolve) => {
+			if (answers.length >= count) resolve();
+			else waiting.push({ count, resolve });
+		});
+		const sent: Record<string, unknown>[] = [];
+		const agentEls = { head: new HeaderNode(), headIcon: new HeaderNode(), headName: new HeaderNode(), stale: new HeaderNode(), staleText: new HeaderNode(), rotate: new HeaderNode(), status: { textContent: "", className: "" }, applyNow: { hidden: true, disabled: false } };
+		const agentState = { list: initial, loaded: true, writes: 0 };
+		const state = { current: "c1", conversations: [conv] };
+		const fns = appFunctions<{ loadAgents(): Promise<void>; receiveAgentUpdate(data: unknown): void; receiveAgentApplied(conv: string, data: unknown): void; showAgentStatus(text: string, kind?: string, apply?: unknown): void; rotateCurrentSession(): void }>(
+			app, ["writeAgents", "loadAgents", "receiveAgentUpdate", "receiveAgentApplied", "renderAgentHeader", "showAgentStatus", "renderApplyNow", "rotateCurrentSession"], {
+				agentApi: (request: { method: string; path: string }) => {
+					if (request.method !== "GET" || request.path !== agents.AGENTS_PATH) throw new Error(`unexpected ${request.method} ${request.path}`);
+					return new Promise((resolve) => {
+						answers.push({ resolve });
+						for (const wait of waiting.filter((w) => answers.length >= w.count)) wait.resolve();
+					});
+				},
+				agentEls, agentState, agentView: { open: false, view: "editor", applyNow: null }, state, AGENTS_PATH: agents.AGENTS_PATH, t, STALE_TITLE: agents.STALE_TITLE, console,
+				currentConversation: () => conv, confirm: () => true, send: (message: Record<string, unknown>) => { sent.push(message); return true; },
+				renderAgentGroup: () => {}, repaintSpeaker: () => {}, renderAgentList: () => {}, renderConversations: () => {}, selectConversation: () => {},
+				headerView: agents.headerView, staleNotice: agents.staleNotice, rotateRequest: agents.rotateRequest, applyNowShown: agents.applyNowShown,
+				applyAgentUpdate: agents.applyAgentUpdate, applyAgentApplied: agents.applyAgentApplied, freshListAnswer: agents.freshListAnswer,
+			});
+		const header = () => ({ stale: !agentEls.stale.hidden, attention: agentEls.rotate.classes.has("attention"), applyNow: !agentEls.applyNow.hidden });
+		return { answers, requested, sent, agentState, fns, header };
+	};
+	const name = (list: unknown[]) => (list[0] as { name: string; stale: boolean });
+	const writers: [string, (fns: ReturnType<typeof setup>["fns"]) => void, { name: string; stale: boolean }][] = [
+		["agent.updated / save answer", (fns) => fns.receiveAgentUpdate(C), { name: "면접관 C", stale: true }],
+		["agent.applied", (fns) => fns.receiveAgentApplied("c1", { sha: "sha-x" }), { name: "면접관", stale: true }],
+	];
+	for (const [label, write, written] of writers) {
+		// Writer, then GET sent, then GET answers: the answer is newer and lands.
+		let t1 = setup([B]);
+		write(t1.fns);
+		let load = t1.fns.loadAgents();
+		t1.answers[0]!.resolve([{ ...B, name: "from GET" }]);
+		await load;
+		expect([label, name(t1.agentState.list).name, t1.answers.length]).toEqual([label, "from GET", 1]);
+		// GET sent, then writer, then GET answers: the older answer is dropped and asked once more; that answer lands.
+		t1 = setup([B]);
+		load = t1.fns.loadAgents();
+		write(t1.fns);
+		const retried = t1.requested(2);
+		t1.answers[0]!.resolve([B]);
+		await retried;
+		expect([label, name(t1.agentState.list).name, name(t1.agentState.list).stale]).toEqual([label, written.name, written.stale]);
+		t1.answers[1]!.resolve([{ ...B, name: "fresh GET", stale: true }]);
+		await load;
+		expect([label, name(t1.agentState.list).name, t1.answers.length]).toEqual([label, "fresh GET", 2]);
+		// GET sent, GET answers, then writer: the answer lands, the writer after it wins.
+		t1 = setup([B]);
+		load = t1.fns.loadAgents();
+		t1.answers[0]!.resolve([{ ...B, name: "from GET" }]);
+		await load;
+		expect(name(t1.agentState.list).name).toBe("from GET");
+		write(t1.fns);
+		expect([label, name(t1.agentState.list).stale, t1.answers.length]).toEqual([label, written.stale, 1]);
+	}
+	// The re-request is asked once: overtaken again, it is dropped and nothing more is asked.
+	const again = setup([B]);
+	const againLoad = again.fns.loadAgents();
+	again.fns.receiveAgentUpdate(C);
+	const againRetried = again.requested(2);
+	again.answers[0]!.resolve([B]);
+	await againRetried;
+	again.fns.receiveAgentUpdate({ ...C, name: "면접관 D" });
+	again.answers[1]!.resolve([B]);
+	await againLoad;
+	expect([name(again.agentState.list).name, again.answers.length]).toEqual(["면접관 D", 2]);
+	// The review's sequence: the post-apply GET is held, C is saved (stale), then the old GET answers with B.
+	const review = setup([B]);
+	void review.fns.loadAgents();
+	review.fns.receiveAgentUpdate(C);
+	review.fns.showAgentStatus("저장했습니다. 열린 세션은 이전 정의를 씁니다.", "ok", agents.applyNowTarget({ changed: true, stale: true }, C));
+	const reviewRetried = review.requested(2);
+	review.answers[0]!.resolve([B]);
+	await reviewRetried;
+	expect(review.header()).toEqual({ stale: true, attention: true, applyNow: true });
+	review.fns.rotateCurrentSession();
+	expect(review.sent).toEqual([{ type: "conversation.rotate", conv: "c1", open: true }]);
 });
 
 test("the registry's thinking options are the engine's levels and the origin labels name the three sources", () => {
@@ -2012,7 +2215,7 @@ test("agent-ux todo 19 fix (bug 284): agent metadata that arrives after the tran
 		{ id: "c1", title: "면접관", threadId: null, createdAt: "", agentId: "abcdef01" },
 	];
 	const state = { conversations, current: "c1" };
-	const agentState: { list: unknown[]; loaded: boolean } = { list: [], loaded: false };
+	const agentState: { list: unknown[]; loaded: boolean; writes: number } = { list: [], loaded: false, writes: 0 };
 	let answer: Record<string, unknown>[] = [];
 	const calls = { group: 0, header: 0, profile: 0, list: 0 };
 	const rows = [agentRow("면접관"), systemRow("안내"), agentRow("면접관")];
@@ -2021,10 +2224,10 @@ test("agent-ux todo 19 fix (bug 284): agent metadata that arrives after the tran
 	label.textContent = "면접관";
 	const document = { querySelectorAll: (selector: string) => (selector === ".msg:not(.mine)" ? rows : selector === '[data-role="assistant"]' ? [label] : []) };
 	// The real loadAgents, repaintSpeaker, speaker and currentConversation of app.js over the real speakerView and row painters; the DOM is the painted rows above.
-	const fns = appFunctions<{ loadAgents: () => Promise<void>; speaker: () => agents.SpeakerView }>(app, ["loadAgents", "repaintSpeaker", "speaker", "currentConversation"], {
+	const fns = appFunctions<{ loadAgents: () => Promise<void>; speaker: () => agents.SpeakerView }>(app, ["writeAgents", "loadAgents", "repaintSpeaker", "speaker", "currentConversation"], {
 		agentApi: async () => answer, AGENTS_PATH: "/api/agents", agentState, state, agentName: "지그", bubbleIconUrl: () => "zigmini-profile.svg",
 		speakerView: agents.speakerView, nameAgentRows: profile.nameAgentRows, iconAgentRows: profile.iconAgentRows, document,
-		renderAgentGroup: () => calls.group++, renderAgentHeader: () => calls.header++, renderAgentProfile: () => calls.profile++, renderAgentList: () => calls.list++,
+		renderAgentGroup: () => calls.group++, renderAgentHeader: () => calls.header++, renderAgentProfile: () => calls.profile++, renderAgentList: () => calls.list++, renderApplyNow: () => {}, freshListAnswer: agents.freshListAnswer,
 		agentView: { open: false, view: "list" }, console: { warn: () => {} },
 	});
 	const painted = () => rows.map((row) => (row.querySelector(".msg-name.bot") ? `${row.querySelector(".msg-name.bot")!.textContent}/${row.querySelector(".bot-avatar")!.textContent}` : row.textContent));

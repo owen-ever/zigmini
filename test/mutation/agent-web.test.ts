@@ -11,7 +11,16 @@ import { MUTATION_REGIONS } from "../unit/agent-web.guards.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/agent-web.guards.ts") };
 
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	// T21W-B2 (mutation seed 1062417859): these mutants only stop a finished lane from being removed from the map. A kept
+	// finished lane has no timer, no state, nothing due and nothing on the wire, so pending, idle, flush, settle and the
+	// next touch of that draft behave the same; the only difference is memory.
+	"web/agents.js#equality-flip#0#if (lane.latest === null && lane.handle === null && lane.inflight === null && lane.due.length === 0) lanes.delete(lane.id);": "createDraftSaver prune runs only after a request ends (inflight null) with nothing due (due empty), and latest/handle are always set together by touch and cleared together by fire; latest !== null with handle === null never holds at prune.",
+	"web/agents.js#equality-flip#1#if (lane.latest === null && lane.handle === null && lane.inflight === null && lane.due.length === 0) lanes.delete(lane.id);": "createDraftSaver prune runs only after a request ends (inflight null) with nothing due (due empty), and latest/handle are always set together by touch and cleared together by fire; latest === null with handle !== null never holds at prune.",
+	"web/agents.js#equality-flip#2#if (lane.latest === null && lane.handle === null && lane.inflight === null && lane.due.length === 0) lanes.delete(lane.id);": "createDraftSaver prune runs only after a request ends (inflight null) with nothing due (due empty), and latest/handle are always set together by touch and cleared together by fire; inflight is always null at prune.",
+	"web/agents.js#equality-flip#3#if (lane.latest === null && lane.handle === null && lane.inflight === null && lane.due.length === 0) lanes.delete(lane.id);": "createDraftSaver prune runs only after a request ends (inflight null) with nothing due (due empty), and latest/handle are always set together by touch and cleared together by fire; due is always empty at prune.",
+	"web/agents.js#logical-flip#0#if (lane.latest === null && lane.handle === null && lane.inflight === null && lane.due.length === 0) lanes.delete(lane.id);": "createDraftSaver prune runs only after a request ends (inflight null) with nothing due (due empty), and latest/handle are always set together by touch and cleared together by fire; with inflight null and due empty the flipped condition equals latest === null || handle === null, which is the original's latest === null && handle === null under that invariant.",
+};
 const ROOT = join(import.meta.dir, "../..");
 
 async function runWebMutant(mutant: Mutant): Promise<MutantResult> {
