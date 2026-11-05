@@ -16,6 +16,8 @@ export const TRASH_PATH = "/api/agents/trash";
 export const DRAFTS_PATH = "/api/agents/drafts";
 /** The quiet period after the last change before the create screen saves its draft (agent-ux todo 11). */
 export const DRAFT_DELAY_MS = 1500;
+/** How long a draft reopen waits for that draft's saves still on the wire before it opens from the newest local state (todo 18 fix 4). */
+export const DRAFT_REOPEN_WAIT_MS = 10_000;
 export const AGENT_MAX_BYTES = 32768;
 export const DESCRIPTION_MAX = 120;
 export const MEMORY_MAX_BYTES = 32768;
@@ -822,14 +824,15 @@ function cryptoRandom() {
  * in order, whatever is touched afterwards for any draft (one request per draft on the wire, so an older answer never
  * lands after a newer one; a lane's own newer state waits for its own quiet period). `flush()` makes every waiting
  * state due at once (the dialog closes); `settle(draftId)` does that for one draft and resolves once its wire is clear
- * (the create request follows); `pending` says whether any state still waits; `idle` resolves once every wire is clear.
+ * (the create request follows); `latest(draftId)` is the newest state this page holds for a draft; `pending` says whether any
+ * state still waits; `idle` resolves once every wire is clear.
  */
 export function createDraftSaver(save, { delayMs = DRAFT_DELAY_MS, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (handle) => clearTimeout(handle) } = {}) {
 	const lanes = new Map();
 	const laneOf = (id) => {
 		let lane = lanes.get(id);
 		if (!lane) {
-			lane = { latest: null, handle: null, due: [], inflight: null };
+			lane = { latest: null, handle: null, due: [], inflight: null, last: null };
 			lanes.set(id, lane);
 		}
 		return lane;
@@ -858,6 +861,7 @@ export function createDraftSaver(save, { delayMs = DRAFT_DELAY_MS, setTimer = (f
 		touch(state) {
 			const lane = laneOf(state.draftId);
 			lane.latest = state;
+			lane.last = state;
 			if (lane.handle !== null) clearTimer(lane.handle);
 			lane.handle = setTimer(() => fire(lane), delayMs);
 		},
@@ -880,6 +884,8 @@ export function createDraftSaver(save, { delayMs = DRAFT_DELAY_MS, setTimer = (f
 			}
 			while (lane.inflight !== null) await lane.inflight;
 		},
+		/** The newest state this page holds for a draft (waiting, due or sent), or null: what a reopen falls back to when the wire does not answer. */
+		latest(draftId) { return lanes.get(draftId)?.last ?? null; },
 		get pending() { return [...lanes.values()].some((lane) => lane.handle !== null || lane.due.length > 0); },
 		get idle() { return Promise.all([...lanes.values()].map((lane) => lane.inflight ?? Promise.resolve())).then(() => undefined); },
 	};
