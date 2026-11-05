@@ -5343,7 +5343,9 @@ async function renderAgentTrash(load) {
 		main.append(name, sub);
 		const rowActions = document.createElement("div");
 		rowActions.className = "pe-list-actions";
-		rowActions.append(peButton(t("agents.restore"), () => void restoreAgent(row.entry), undefined, "text-btn primary", "restore"));
+		const restore = peButton(t("agents.restore"), () => restoreAgent(row.entry), undefined, "text-btn primary", "restore");
+		restore.disabled = restoreInFlight.has(row.entry);
+		rowActions.append(restore);
 		li.append(peSpan("agent-icon", row.icon), main, rowActions);
 		list.append(li);
 	}
@@ -5352,11 +5354,23 @@ async function renderAgentTrash(load) {
 }
 
 /**
+ * Archive entries with a restore in flight: entry -> the token of the request that owns it (gate review T22-B1). One
+ * request per entry at a time, plain or under a new id: the row's 되살리기 and the notice's retry are locked while it
+ * runs (a row or notice drawn meanwhile comes up locked too), and a reply whose request no longer owns the entry is
+ * dropped, so a late refusal can never overwrite a completed restore.
+ */
+const restoreInFlight = new Map();
+
+/**
  * A restore from the archive (plan todo 22). The gateway's 409 `exists` means the entry's id is live again (the agent
  * was deleted twice and one copy restored): a notice under the row explains it and offers the same restore with
  * `{ newId: true }`, which keeps both. There is no overwrite choice.
  */
 async function restoreAgent(entry, newId = false) {
+	if (restoreInFlight.has(entry)) return;
+	const token = {};
+	restoreInFlight.set(entry, token);
+	lockRestore(entry, true);
 	const request = restoreRequest(entry, { newId });
 	let outcome;
 	try {
@@ -5365,6 +5379,9 @@ async function restoreAgent(entry, newId = false) {
 	} catch (error) {
 		outcome = { kind: "error", message: error.message };
 	}
+	if (restoreInFlight.get(entry) !== token) return;
+	restoreInFlight.delete(entry);
+	lockRestore(entry, false);
 	if (outcome.kind === "restored") {
 		receiveAgentUpdate(outcome.detail);
 		showAgentStatus(t(newId ? "agents.restored.newId" : "agents.restored", { name: outcome.detail.name }), "ok");
@@ -5374,9 +5391,20 @@ async function restoreAgent(entry, newId = false) {
 	else showAgentStatus(outcome.message, "error");
 }
 
+/** The row's 되살리기 and the notice's retry of one entry, as drawn now, locked while its request runs. */
+function lockRestore(entry, locked) {
+	for (const button of [archiveRow(entry)?.querySelector('[data-act="restore"]'), restoreConflictBox(entry)?.querySelector('[data-act="restore-new-id"]')]) {
+		if (button) button.disabled = locked;
+	}
+}
+
+function archiveRow(entry) {
+	return [...document.querySelectorAll("#pe-trash-list li[data-entry]")].find((li) => li.dataset.entry === entry) ?? null;
+}
+
 /** The notice under an archive row after a 409 `exists`: the cause, [새 ID로 되살리기] and [취소]. A second 409 replaces it. */
 function showRestoreConflict(entry, id) {
-	const row = [...document.querySelectorAll("#pe-trash-list li[data-entry]")].find((li) => li.dataset.entry === entry);
+	const row = archiveRow(entry);
 	if (!row) {
 		showAgentStatus(t("agents.restore.conflict", { id }), "error");
 		return;
@@ -5393,11 +5421,8 @@ function showRestoreConflict(entry, id) {
 	error.className = "pe-error";
 	const buttons = document.createElement("div");
 	buttons.className = "pe-actions";
-	// Locked while its request runs: a second click would restore twice or report a 404 over the success line.
-	const retry = peButton(t("agents.restore.newId"), () => {
-		retry.disabled = true;
-		return restoreAgent(entry, true).finally(() => { retry.disabled = false; });
-	}, undefined, "text-btn primary", "restore-new-id");
+	const retry = peButton(t("agents.restore.newId"), () => restoreAgent(entry, true), undefined, "text-btn primary", "restore-new-id");
+	retry.disabled = restoreInFlight.has(entry);
 	buttons.append(retry, peButton(t("common.cancel"), () => box.remove(), undefined, "text-btn", "restore-cancel"));
 	box.append(text, error, buttons);
 	row.after(box);

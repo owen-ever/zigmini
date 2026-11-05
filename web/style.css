@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pe-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .pe-actions .pe-spacer { flex: 1; }
 .pe-actions .text-btn.primary { background: var(--accent); color: #fff; }
-.pe-actions .text-btn.primary:disabled, .pe-actions .text-btn.danger:disabled, .pe-actions .text-btn:disabled { opacity: 0.5; cursor: default; }
+.pe-actions .text-btn.primary:disabled, .pe-actions .text-btn.danger:disabled, .pe-actions .text-btn:disabled, .pe-list-actions .text-btn:disabled { opacity: 0.5; cursor: default; }
 .text-btn.danger { background: var(--danger); color: #fff; }
 .pe-delete { display: flex; flex-direction: column; gap: 8px; }
 .pe-delete[hidden] { display: none; }

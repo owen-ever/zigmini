@@ -67,3 +67,8 @@ Result: PASS - 2 steps, 28 checks, 8 captures (2026-11-05T04:57:05.423Z).
 - Aside tabs: one per step, opened on the isolated URL http://127.0.0.1:60639 only and closed in the step's finally; a read-only listBrowserTabs() afterwards found 0 tabs on that URL (ISOLATED_TABS_LEFT 0 of 21 open tabs).
 - ~/.zigmini top-level entries before and after the runs: unchanged (diff empty).
 - The scratch folder /tmp/zgw-agent-ux-qa-t22 (driver and run logs) is kept because this file cites it.
+
+## Amendment after the gate review (T22-B1, fix commit "fix(web): ignore stale restore replies after the conflict notice is replaced")
+- The claim above that a double click cannot report a 404 over the success line held only for the same button: replacing the notice while its retry was pending (another 409 from the row's 되살리기) gave a fresh enabled button, and a second retry's late 404 could overwrite the success line.
+- Fixed in the archive section of web/app.js: a per-entry in-flight map owns the restore from request to reply (one request per entry, plain or under a new id); the row's 되살리기 and the notice's retry are locked meanwhile, a row or notice drawn meanwhile comes up locked, and a reply whose request no longer owns the entry is dropped. Regression: test/unit/agent-web.test.ts "a restore owns its archive entry until the reply ..." with explicit reply ordering and no timers (task-22-fix-before.txt / task-22-fix-after.txt).
+- The visible notice did not change, so the browser run above was not repeated; the only visible difference is that a row's 되살리기 dims (web/style.css `.pe-list-actions .text-btn:disabled`) while that entry's restore is in flight.
