@@ -1,0 +1,132 @@
+$ bun host/heavy-slot.ts run mutation -- bun run test:mutation tour-web agent-web tooltip-web
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+슬롯 대기: mutation (사용 중: 39349, 44373)
+$ bun scripts/mutation-run.ts tour-web agent-web tooltip-web
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=63004
+bun test v1.4.2 (744846f84)
+
+test/mutation/agent-web.test.ts:
+MUTATION_SEED seed=318412078 sample=24 candidates=521 excluded=0
+MUTATION_CONTROL ms=68 limit=10000
+MUTANT {"file":"web/agents.js","line":1417,"operator":"logical-flip","before":"const under = (area) => rows.filter((row) => row.area === area && row.path !== area).map((row) => ({ ...row, depth: row.depth - 1 }));","after":"const under = (area) => rows.filter((row) => row.area === area || row.path !== area).map((row) => ({ ...row, depth: row.depth - 1 }));","killedBy":"file-rows-are-split-by-area-with-the-top-folders-as-headings-and-other-paths-left-out: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/agents.js","line":1204,"operator":"equality-flip","before":"if (field === null) return t(\"agents.error.invalid_agent_definition\");","after":"if (field !== null) return t(\"agents.error.invalid_agent_definition\");","killedBy":"an-unchanged-source-is-not-saved-and-the-answered-sha-decides-whether-the-definition-changed: Expected values to be strictly equal:"}
+MUTANT {"file":"web/agents.js","line":1317,"operator":"statement-deletion","before":"return items;","after":"","killedBy":"sidebar-items-are-the-agent-conversations-with-active-running-pending-and-stale: undefined is not an object (evaluating 'items.length')"}
+MUTANT {"file":"web/agents.js","line":592,"operator":"negation-removal","before":"unparsed: state.unparsed.has(top) && !state.touched.has(top),","after":"unparsed: state.unparsed.has(top) && state.touched.has(top),","killedBy":"editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values: Expected values to be strictly equal:"}
+MUTANT {"file":"web/agents.js","line":146,"operator":"logical-flip","before":"else if (ch === \"#\" && (i === 0 || /\\s/.test(line[i - 1]))) return line.slice(0, i).trimEnd();","after":"else if (ch === \"#\" && (i === 0 && /\\s/.test(line[i - 1]))) return line.slice(0, i).trimEnd();","killedBy":"parse-yaml-reads-the-frontmatter-subset-and-refuses-what-it-does-not-know: text after quote"}
+MUTANT {"file":"web/agents.js","line":1207,"operator":"statement-deletion","before":"if (code !== null && Object.hasOwn(SAVE_ERROR_LINES, code)) return t(SAVE_ERROR_LINES[code]);","after":"","killedBy":"an-unchanged-source-is-not-saved-and-the-answered-sha-decides-whether-the-definition-changed: Expected values to be strictly equal:"}
+MUTANT {"file":"web/agents.js","line":1431,"operator":"equality-flip","before":"return row.type === \"file\" && (row.area === \"source\" || row.area === \"outputs\") && row.path !== row.area && !row.name.endsWith(\".lock\");","after":"return row.type === \"file\" && (row.area === \"source\" || row.area === \"outputs\") && row.path === row.area && !row.name.endsWith(\".lock\");","killedBy":"memory-and-notes-rows-get-no-delete-button-while-source-and-outputs-files-do: Expected values to be strictly equal:"}
+MUTANT {"file":"web/agents.js","line":620,"operator":"logical-flip","before":"if (isObject(answer) && answer.valid === true && isObject(answer.fields)) return { status: \"ready\", fields: answer.fields };","after":"if (isObject(answer) || answer.valid === true && isObject(answer.fields)) return { status: \"ready\", fields: answer.fields };","killedBy":"web-research-moves-between-can-and-cannot-with-the-switch-and-no-skills-is-said-so: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/agents.js","line":699,"operator":"statement-deletion","before":"if (field.options && !field.options.includes(text)) return { error: t(\"agents.error.option\", { label: field.label, options: field.options.join(\", \") }) };","after":"","killedBy":"widget-values-coerce-numbers-skills-selects-and-clear-an-empty-optional-text: undefined == true"}
+MUTANT {"file":"web/agents.js","line":1129,"operator":"boolean-flip","before":"if (view.agent && view.stale) return { type: \"conversation.rotate\", conv: convId, open: true };","after":"if (view.agent && view.stale) return { type: \"conversation.rotate\", conv: convId, open: false };","killedBy":"지금 적용 성공은 회전 뒤 applied sha가 저장 sha와 같을 때만: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/agents.js","line":936,"operator":"equality-flip","before":"if (handle !== null) clearTimer(handle);","after":"if (handle === null) clearTimer(handle);","killedBy":"preview-requester-is-owned-by-one-editor-and-discard-drops-what-waits: undefined is not an object (evaluating 'timers[handle].cleared = !0')"}
+MUTANT {"file":"web/agents.js","line":1118,"operator":"equality-flip","before":"if (typeof body?.id !== \"string\" || typeof body.convId !== \"string\" || typeof body.definitionSha !== \"string\") return null;","after":"if (typeof body?.id === \"string\" || typeof body.convId !== \"string\" || typeof body.definitionSha !== \"string\") return null;","killedBy":"unchanged 저장엔 지금 적용 없음: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/agents.js","line":1148,"operator":"equality-flip","before":"if (event.type === \"error\" && event.data?.code === \"turn_running\") return \"turn_running\";","after":"if (event.type !== \"error\" && event.data?.code === \"turn_running\") return \"turn_running\";","killedBy":"지금 적용 성공은 회전 뒤 applied sha가 저장 sha와 같을 때만: Expected values to be strictly equal:"}
+MUTANT {"file":"web/agents.js","line":622,"operator":"statement-deletion","before":"return { status: \"failed\", fields: null };","after":"","killedBy":"web-research-moves-between-can-and-cannot-with-the-switch-and-no-skills-is-said-so: null"}
+MUTANT {"file":"web/agents.js","line":792,"operator":"statement-deletion","before":"return errors;","after":"","killedBy":"editor-rows-follow-the-registry-the-gateway-sent-so-a-new-registry-row-renders-without-a-web-change: undefined is not an object (evaluating 'm.validateEditor(m.setField(state, \"limits.raw\", !0)).map')"}
+MUTANT {"file":"web/agents.js","line":1312,"operator":"equality-flip","before":"icon: typeof agent?.icon === \"string\" && agent.icon.trim() ? agent.icon.trim() : agentInitial(name),","after":"icon: typeof agent?.icon !== \"string\" && agent.icon.trim() ? agent.icon.trim() : agentInitial(name),","killedBy":"sidebar-items-are-the-agent-conversations-with-active-running-pending-and-stale: null is not an object (evaluating 'agent.icon.trim')"}
+MUTANT {"file":"web/agents.js","line":1040,"operator":"statement-deletion","before":"return uploadRows(files).map((row) => (row.status === \"waiting\" ? { ...row, status: \"queued\" } : row));","after":"","killedBy":"queued-create-screen-files-are-never-the-next-upload-until-the-create-answer-carries-an-id: undefined is not an object (evaluating 'queued.map')"}
+MUTANT {"file":"web/agents.js","line":438,"operator":"logical-flip","before":"if (text === \"\" || PLAIN_UNSAFE.test(text) || PLAIN_RESERVED.test(text) || PLAIN_NUMERIC.test(text)) return JSON.stringify(text);","after":"if (text === \"\" || PLAIN_UNSAFE.test(text) && PLAIN_RESERVED.test(text) || PLAIN_NUMERIC.test(text)) return JSON.stringify(text);","killedBy":"emit-scalar-quotes-what-yaml-would-read-as-another-type-or-structure: Expected values to be strictly equal:"}
+MUTANT {"file":"web/agents.js","line":783,"operator":"equality-flip","before":"if (own.thinking !== undefined && !THINKING_LEVELS.includes(own.thinking)) errors.push({ name: \"thinking\", message: t(\"agents.validation.thinking\", { levels: THINKING_LEVELS.join(\", \") }) });","after":"if (own.thinking === undefined && !THINKING_LEVELS.includes(own.thinking)) errors.push({ name: \"thinking\", message: t(\"agents.validation.thinking\", { levels: THINKING_LEVELS.join(\", \") }) });","killedBy":"editor-rows-follow-the-registry-the-gateway-sent-so-a-new-registry-row-renders-without-a-web-change: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/agents.js","line":690,"operator":"statement-deletion","before":"return { value: number };","after":"","killedBy":"editor-rows-follow-the-registry-the-gateway-sent-so-a-new-registry-row-renders-without-a-web-change: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/agents.js","line":806,"operator":"statement-deletion","before":"return { method: \"PUT\", path: `${AGENTS_PATH}/${encodeURIComponent(state.id)}`, headers, body: JSON.stringify({ source: composeSource(state) }) };","after":"","killedBy":"the-create-request-carries-the-draft-id-and-no-other-save-does: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/agents.js","line":1057,"operator":"statement-deletion","before":"return rows.find((row) => row.status === \"waiting\") ?? null;","after":"","killedBy":"files-over-the-upload-limit-are-failed-before-any-request-and-never-become-the-next-upload: Expected values to be strictly equal:"}
+MUTANT {"file":"web/agents.js","line":1355,"operator":"boolean-flip","before":"if (!view.agent) return { agent: false, agentId: null, name: main.name, icon: null, iconUrl: main.iconUrl ?? null };","after":"if (!view.agent) return { agent: true, agentId: null, name: main.name, icon: null, iconUrl: main.iconUrl ?? null };","killedBy":"agent-conversation-speaker-is-the-agent-with-its-text-icon-while-main-keeps-its-own-name-and-picture: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/agents.js","line":1426,"operator":"statement-deletion","before":"return [line, ...renamed].join(\" \");","after":"","killedBy":"file-rows-are-split-by-area-with-the-top-folders-as-headings-and-other-paths-left-out: Expected values to be strictly equal:"}
+MUTATION_RESULT seed=318412078 killed=24/24 ms=2876
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-f3fix/.omo/evidence/mutation/2026-11-05T132557.632Z-agent-web-seed318412078.json
+(pass) agent web guard tests kill a seeded sample of code mutants of web/agents.js and the hub's agent command filter [2888.50ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [2.90s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/tooltip-web.test.ts:
+MUTATION_SEED seed=358838879 sample=16 candidates=18 excluded=0
+MUTATION_CONTROL ms=75 limit=10000
+MUTANT {"file":"web/tooltip.js","line":55,"operator":"logical-flip","before":"return (list ?? \"\").split(/\\s+/).filter((part) => part && part !== id).join(\" \");","after":"return (list ?? \"\").split(/\\s+/).filter((part) => part || part !== id).join(\" \");","killedBy":"aria-describedby gains and loses only the tooltip id: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tooltip.js","line":22,"operator":"statement-deletion","before":"if (!fitsBelow && above >= TIP_MARGIN) return { left, top: above, side: \"above\" };","after":"","killedBy":"a tooltip that does not fit below goes above, and stays below when neither side fits: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tooltip.js","line":46,"operator":"statement-deletion","before":"return body.hasAttribute(TIP_QUIET_ATTR);","after":"","killedBy":"F3 V2: the mark the first-run tour writes on the page silences every tip, whatever the element carries: Expected values to be strictly equal:"}
+MUTANT {"file":"web/tooltip.js","line":9,"operator":"number-shift","before":"export const TIP_GAP = 6;","after":"export const TIP_GAP = 7;","killedBy":"a tooltip sits below its anchor, centered, with the gap: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tooltip.js","line":22,"operator":"relational-flip","before":"if (!fitsBelow && above >= TIP_MARGIN) return { left, top: above, side: \"above\" };","after":"if (!fitsBelow && above > TIP_MARGIN) return { left, top: above, side: \"above\" };","killedBy":"a tooltip that does not fit below goes above, and stays below when neither side fits: Expected values to be strictly equal:"}
+MUTANT {"file":"web/tooltip.js","line":18,"operator":"number-shift","before":"const left = Math.max(TIP_MARGIN, Math.min((anchor.left + anchor.right) / 2 - tip.width / 2, view.width - tip.width - TIP_MARGIN));","after":"const left = Math.max(TIP_MARGIN, Math.min((anchor.left + anchor.right) / 2 - tip.width / 3, view.width - tip.width - TIP_MARGIN));","killedBy":"a tooltip sits below its anchor, centered, with the gap: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tooltip.js","line":22,"operator":"negation-removal","before":"if (!fitsBelow && above >= TIP_MARGIN) return { left, top: above, side: \"above\" };","after":"if (fitsBelow && above >= TIP_MARGIN) return { left, top: above, side: \"above\" };","killedBy":"a tooltip sits below its anchor, centered, with the gap: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tooltip.js","line":55,"operator":"equality-flip","before":"return (list ?? \"\").split(/\\s+/).filter((part) => part && part !== id).join(\" \");","after":"return (list ?? \"\").split(/\\s+/).filter((part) => part && part === id).join(\" \");","killedBy":"aria-describedby gains and loses only the tooltip id: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tooltip.js","line":21,"operator":"relational-flip","before":"const fitsBelow = below + tip.height <= view.height - TIP_MARGIN;","after":"const fitsBelow = below + tip.height < view.height - TIP_MARGIN;","killedBy":"a tooltip that does not fit below goes above, and stays below when neither side fits: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tooltip.js","line":28,"operator":"negation-removal","before":"if (!el.hasAttribute(\"title\")) return;","after":"if (el.hasAttribute(\"title\")) return;","killedBy":"a kept element's title moves to data-tip so the browser's own tooltip never doubles: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tooltip.js","line":24,"operator":"statement-deletion","before":"return { left, top, side: \"below\" };","after":"","killedBy":"a tooltip sits below its anchor, centered, with the gap: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tooltip.js","line":18,"operator":"number-shift","before":"const left = Math.max(TIP_MARGIN, Math.min((anchor.left + anchor.right) / 2 - tip.width / 2, view.width - tip.width - TIP_MARGIN));","after":"const left = Math.max(TIP_MARGIN, Math.min((anchor.left + anchor.right) / 3 - tip.width / 2, view.width - tip.width - TIP_MARGIN));","killedBy":"a tooltip sits below its anchor, centered, with the gap: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tooltip.js","line":51,"operator":"statement-deletion","before":"return ids.includes(id) ? ids.join(\" \") : [...ids, id].join(\" \");","after":"","killedBy":"aria-describedby gains and loses only the tooltip id: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tooltip.js","line":37,"operator":"logical-flip","before":"return el.hasAttribute(\"data-tip-keep\") ? el.getAttribute(\"data-tip\") || \"\" : \"\";","after":"return el.hasAttribute(\"data-tip-keep\") ? el.getAttribute(\"data-tip\") && \"\" : \"\";","killedBy":"only a kept element shows its tip text: Expected values to be strictly equal:"}
+MUTANT {"file":"web/tooltip.js","line":22,"operator":"logical-flip","before":"if (!fitsBelow && above >= TIP_MARGIN) return { left, top: above, side: \"above\" };","after":"if (!fitsBelow || above >= TIP_MARGIN) return { left, top: above, side: \"above\" };","killedBy":"a tooltip sits below its anchor, centered, with the gap: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tooltip.js","line":37,"operator":"statement-deletion","before":"return el.hasAttribute(\"data-tip-keep\") ? el.getAttribute(\"data-tip\") || \"\" : \"\";","after":"","killedBy":"any other title leaves no tip at all and stays only as aria-description (bug 161): Expected values to be strictly equal:"}
+MUTATION_RESULT seed=358838879 killed=16/16 ms=1691
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-f3fix/.omo/evidence/mutation/2026-11-05T132559.423Z-tooltip-web-seed358838879.json
+(pass) Bug 90 and 161 guard tests kill a seeded sample of code mutants of web/tooltip.js [1698.55ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [1.71s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/tour-web.test.ts:
+MUTATION_SEED seed=2019379315 sample=16 candidates=153 excluded=1
+MUTATION_CONTROL ms=186 limit=10000
+MUTANT {"file":"web/tour.js","line":431,"operator":"equality-flip","before":"if (!state || mode !== \"next\" || !(event.target instanceof win.Element) || !event.target.closest(step.target)) return;","after":"if (!state || mode === \"next\" || !(event.target instanceof win.Element) || !event.target.closest(step.target)) return;","killedBy":"the 새 세션 step: the real button is inert and outside the cycle, 다음 has the focus, Shift+Tab lands on 건너뛰기, the button cannot take the focus, Enter or Space aimed at it never rotates, Enter on 다음 goes on and the mark is removed: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tour.js","line":259,"operator":"equality-flip","before":"if (mode === \"click\") {","after":"if (mode !== \"click\") {","killedBy":"the sidebar step: the rows get a tab stop and make up the cycle with 건너뛰기, the first row has the focus, Enter or Space on a row does its click and goes on, and the tab stops are gone afterwards: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tour.js","line":96,"operator":"equality-flip","before":"if (key === \"Tab\") return \"tab\";","after":"if (key !== \"Tab\") return \"tab\";","killedBy":"a key does one thing: Esc skips, Tab cycles, Enter or Space on the shielded element is swallowed, Enter in the composer is swallowed unless Shift, Enter or Space on a row clicks it, anything else is the page's: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tour.js","line":305,"operator":"negation-removal","before":"const hitMode = () => advanceMode(step, [...doc.querySelectorAll(step.hit ?? step.target)].some((el) => !el.disabled));","after":"const hitMode = () => advanceMode(step, [...doc.querySelectorAll(step.hit ?? step.target)].some((el) => el.disabled));","killedBy":"the composer step: the textarea has the focus, the cycle is the textarea and 건너뛰기, Enter sends nothing and stays, typing goes on: Expected \"actual\" to be reference-equal to \"expected\":"}
+MUTANT {"file":"web/tour.js","line":32,"operator":"boolean-flip","before":"Object.freeze({ id: \"sidebar\", target: \"#conv-list, #agent-group\", hit: \"#conv-list li, #agent-list li[data-conv]\", advance: \"click\", drawer: true }),","after":"Object.freeze({ id: \"sidebar\", target: \"#conv-list, #agent-group\", hit: \"#conv-list li, #agent-list li[data-conv]\", advance: \"click\", drawer: false }),","killedBy":"the seven steps keep the operator's order, each with its real element and the way it ends: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tour.js","line":94,"operator":"boolean-flip","before":"export function keyAction(mode, key, place, shift = false) {","after":"export function keyAction(mode, key, place, shift = true) {","killedBy":"a key does one thing: Esc skips, Tab cycles, Enter or Space on the shielded element is swallowed, Enter in the composer is swallowed unless Shift, Enter or Space on a row clicks it, anything else is the page's: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tour.js","line":107,"operator":"number-shift","before":"if (at < 0) return shift ? length - 1 : 0;","after":"if (at < 0) return shift ? length - 1 : 1;","killedBy":"the focus cycle wraps both ways and a focus outside it enters at the first or last stop: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tour.js","line":97,"operator":"equality-flip","before":"const activation = key === \"Enter\" || key === \" \" || key === \"Spacebar\";","after":"const activation = key === \"Enter\" || key === \" \" || key !== \"Spacebar\";","killedBy":"a key does one thing: Esc skips, Tab cycles, Enter or Space on the shielded element is swallowed, Enter in the composer is swallowed unless Shift, Enter or Space on a row clicks it, anything else is the page's: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tour.js","line":432,"operator":"equality-flip","before":"if (event.key === \"Enter\" || event.key === \" \" || event.key === \"Spacebar\") {","after":"if (event.key === \"Enter\" || event.key === \" \" || event.key !== \"Spacebar\") {","killedBy":"the 새 세션 step: the real button is inert and outside the cycle, 다음 has the focus, Shift+Tab lands on 건너뛰기, the button cannot take the focus, Enter or Space aimed at it never rotates, Enter on 다음 goes on and the mark is removed: Expected values to be strictly equal:"}
+MUTANT {"file":"web/tour.js","line":293,"operator":"negation-removal","before":"if (!next.hidden) list.push(next);","after":"if (next.hidden) list.push(next);","killedBy":"the composer step: the textarea has the focus, the cycle is the textarea and 건너뛰기, Enter sends nothing and stays, typing goes on: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tour.js","line":71,"operator":"boolean-flip","before":"if (next >= count) return { at: count, done: true, reason: \"finished\" };","after":"if (next >= count) return { at: count, done: false, reason: \"finished\" };","killedBy":"advance walks the seven steps and finishes after the last; skip ends where it is; an ended tour does not move: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tour.js","line":292,"operator":"logical-flip","before":"const list = mode === \"next\" ? [] : hits().filter((el) => !el.disabled && el.matches(FOCUSABLE) && shown(el));","after":"const list = mode === \"next\" ? [] : hits().filter((el) => !el.disabled || el.matches(FOCUSABLE) && shown(el));","killedBy":"the sidebar step: the rows get a tab stop and make up the cycle with 건너뛰기, the first row has the focus, Enter or Space on a row does its click and goes on, and the tab stops are gone afterwards: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tour.js","line":376,"operator":"number-shift","before":"focusCycle()[0].focus({ preventScroll: true });","after":"focusCycle()[1].focus({ preventScroll: true });","killedBy":"the composer step: the textarea has the focus, the cycle is the textarea and 건너뛰기, Enter sends nothing and stays, typing goes on: Expected \"actual\" to be reference-equal to \"expected\":"}
+MUTANT {"file":"web/tour.js","line":124,"operator":"number-shift","before":"left: Math.max(0, Math.min(...boxes.map((box) => box.left)) - pad),","after":"left: Math.max(1, Math.min(...boxes.map((box) => box.left)) - pad),","killedBy":"the hole is the padded union of the sized target boxes, clamped to the screen: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tour.js","line":113,"operator":"equality-flip","before":"if (lang !== \"ko\") return name;","after":"if (lang === \"ko\") return name;","killedBy":"the agent's name takes 이 after a final consonant and 가 otherwise in Korean, and stays bare in English: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/tour.js","line":431,"operator":"logical-flip","before":"if (!state || mode !== \"next\" || !(event.target instanceof win.Element) || !event.target.closest(step.target)) return;","after":"if (!state || mode !== \"next\" || !(event.target instanceof win.Element) && !event.target.closest(step.target)) return;","killedBy":"the 새 세션 step: the real button is inert and outside the cycle, 다음 has the focus, Shift+Tab lands on 건너뛰기, the button cannot take the focus, Enter or Space aimed at it never rotates, Enter on 다음 goes on and the mark is removed: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=2019379315 killed=16/16 ms=2533
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-f3fix/.omo/evidence/mutation/2026-11-05T132602.117Z-tour-web-seed2019379315.json
+(pass) agent-ux todo 23 guard tests kill a seeded sample of code mutants of the first-run tour decisions in web/tour.js [2538.84ms]
+
+ 1 pass
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [2.55s]
+MUTATION_RUN files=3 passed=3 failed=0 timedOut=0 notRun=0 seconds=8

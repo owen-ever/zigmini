@@ -337,6 +337,24 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.placeBubble({ left: 390, top: 50, right: 400, bottom: 70 }, { width: 120, height: 20 }, VIEW).left, 272);
 		deepStrictEqual(m.placeBubble({ left: 0, top: 0, right: 10, bottom: 10 }, { width: 50, height: 400 }, VIEW).top, 8);
 	} },
+	{ name: "F3 V2: a running tour marks the page quiet, so the highlighted button's own tip is never drawn over the bubble, and the mark goes when the tour ends or is skipped", run: (m) => {
+		const run = runTour(m);
+		strictEqual(run.doc.body.hasAttribute("data-tip-quiet"), true);
+		run.toStep(4);
+		deepStrictEqual([run.count(), run.doc.body.hasAttribute("data-tip-quiet")], ["4/7", true]);
+		run.key(run.active(), "Escape");
+		deepStrictEqual([run.tour.active(), run.doc.body.hasAttribute("data-tip-quiet")], [false, false]);
+		const whole = runTour(m);
+		whole.toStep(7);
+		deepStrictEqual([whole.count(), whole.doc.body.hasAttribute("data-tip-quiet")], ["7/7", true]);
+		whole.toggleSettings.click();
+		whole.win.flush();
+		deepStrictEqual([whole.tour.active(), whole.doc.body.hasAttribute("data-tip-quiet")], [false, false]);
+		const replayed = runTour(m);
+		replayed.key(replayed.active(), "Escape");
+		replayed.tour.start();
+		strictEqual(replayed.doc.body.hasAttribute("data-tip-quiet"), true);
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

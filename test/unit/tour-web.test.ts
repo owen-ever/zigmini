@@ -114,6 +114,15 @@ test("gate review T23-B1/T23-B2: the whole tour can be walked with Tab and Enter
 	expect(page.doc.querySelectorAll("[data-tour-focus], [data-tour-inert], [inert]")).toEqual([]);
 });
 
+test("F3 V2: the tour marks the page quiet and the stylesheet keeps every page tooltip out of sight while that mark is there", () => {
+	const tour = read("web/tour.js");
+	expect(tour).toMatch(/^import \{ TIP_QUIET_ATTR \} from "\.\/tooltip\.js";$/m);
+	expect(tour).toContain('doc.body.setAttribute(TIP_QUIET_ATTR, "");');
+	expect(tour).toContain("doc.body.removeAttribute(TIP_QUIET_ATTR);");
+	expect(css).toContain("body[data-tip-quiet] .zgw-tip { display: none; }");
+	expect(css.indexOf("body[data-tip-quiet] .zgw-tip")).toBeGreaterThan(css.indexOf(".tour {"));
+});
+
 test("web/tour.d.ts declares every export of web/tour.js", () => {
 	const types = read("web/tour.d.ts");
 	for (const name of Object.keys(web)) expect(types).toMatch(new RegExp(`export (?:const|function) ${name}\\b`));

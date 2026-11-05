@@ -823,6 +823,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 	.pe-upload-pick { flex: 1 1 100%; min-height: 44px; }
 	.pe-upload-retry { min-height: 44px; }
 	.pe-file { flex-wrap: wrap; }
+	/* F3 V1: a saved row (올린 자료, 결과물, 삭제한 파일) gives its first line to the name alone - with the flex: 1 basis of 0
+	   even alpha.txt was cut to alpha.t... - and wraps the time, size and buttons under it, the buttons at the right edge.
+	   A name longer than the line still ellipsizes and keeps its full path on the row (title, read as aria-description).
+	   The upload progress rows (.pe-upload-head), whose names were never cut, keep their one-line shape. */
+	.pe-file .pe-file-name { flex-basis: 100%; }
+	.pe-file .pe-file-size { margin-right: auto; }
 	.pe-file-delete, .pe-file-download, .pe-file-trash-row .text-btn { min-height: 44px; }
 }
 
@@ -906,6 +912,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tour-next { background: var(--accent); color: #fff; }
 .tour-next:hover { background: var(--accent); filter: brightness(1.15); }
 .tour-bubble .text-btn:focus-visible { outline: 2px solid #a3acff; outline-offset: 2px; }
+/* F3 V2: the tour marks the body while it runs, so no page tooltip of the highlighted element (확인함 at step 4) is drawn
+   over the bubble. web/tooltip.js draws none while the mark is there; this rule hides one already on screen. */
+body[data-tip-quiet] .zgw-tip { display: none; }
 @media (max-width: 640px) {
 	.tour-bubble .text-btn { min-height: 44px; }
 	.app.tour-drawer .sidebar { display: flex; position: fixed; top: 0; left: 0; z-index: 9400; width: min(320px, 85vw); max-height: 60dvh; border-right: 1px solid var(--border); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); }

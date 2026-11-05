@@ -1,0 +1,189 @@
+{
+  "target": "agent-ux todo 23 web/tour.js first-run tour",
+  "seed": 1973972630,
+  "count": 16,
+  "candidates": 153,
+  "excluded": {
+    "web/tour.js#relational-flip#0#const hangul = last >= 0xac00 && last <= 0xd7a3;": "U+AC00 (가) is the only code point the flip moves out of the Hangul range, and it has no final consonant, so it takes 가 either way"
+  },
+  "ms": 2765,
+  "results": [
+    {
+      "id": "web/tour.js#equality-flip#1#if (event.key === \"Enter\" || event.key === \" \" || event.key === \"Spacebar\") {",
+      "file": "web/tour.js",
+      "line": 433,
+      "operator": "equality-flip",
+      "before": "\t\tif (event.key === \"Enter\" || event.key === \" \" || event.key === \"Spacebar\") {",
+      "after": "\t\tif (event.key === \"Enter\" || event.key !== \" \" || event.key === \"Spacebar\") {",
+      "killedBy": "the 새 세션 step: the real button is inert and outside the cycle, 다음 has the focus, Shift+Tab lands on 건너뛰기, the button cannot take the focus, Enter or Space aimed at it never rotates, Enter on 다음 goes on and the mark is removed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/tour.js#equality-flip#0#if (wanted !== mode) return switchMode(wanted);",
+      "file": "web/tour.js",
+      "line": 320,
+      "operator": "equality-flip",
+      "before": "\t\tif (wanted !== mode) return switchMode(wanted);",
+      "after": "\t\tif (wanted === mode) return switchMode(wanted);",
+      "killedBy": "the composer step: the textarea has the focus, the cycle is the textarea and 건너뛰기, Enter sends nothing and stays, typing goes on: Maximum call stack size exceeded.",
+      "verdict": "killed",
+      "ms": 1728
+    },
+    {
+      "id": "web/tour.js#number-shift#0#export const BUBBLE_MARGIN = 8;",
+      "file": "web/tour.js",
+      "line": 23,
+      "operator": "number-shift",
+      "before": "export const BUBBLE_MARGIN = 8;",
+      "after": "export const BUBBLE_MARGIN = 9;",
+      "killedBy": "the bubble sits below the hole, centred with the gap; above when below does not fit; clamped inside the screen: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "web/tour.js#number-shift#0#const left = Math.max(BUBBLE_MARGIN, Math.min((hole.left + hole.right) / 2 - size.width / 2, view.width - size.width - BUBBLE_MARGIN));",
+      "file": "web/tour.js",
+      "line": 144,
+      "operator": "number-shift",
+      "before": "\tconst left = Math.max(BUBBLE_MARGIN, Math.min((hole.left + hole.right) / 2 - size.width / 2, view.width - size.width - BUBBLE_MARGIN));",
+      "after": "\tconst left = Math.max(BUBBLE_MARGIN, Math.min((hole.left + hole.right) / 3 - size.width / 2, view.width - size.width - BUBBLE_MARGIN));",
+      "killedBy": "the bubble sits below the hole, centred with the gap; above when below does not fit; clamped inside the screen: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "web/tour.js#equality-flip#0#: mode === \"click\" && el.closest(\"[data-tour-focus]\") ? \"row\"",
+      "file": "web/tour.js",
+      "line": 302,
+      "operator": "equality-flip",
+      "before": "\t\t\t: mode === \"click\" && el.closest(\"[data-tour-focus]\") ? \"row\"",
+      "after": "\t\t\t: mode !== \"click\" && el.closest(\"[data-tour-focus]\") ? \"row\"",
+      "killedBy": "the sidebar step: the rows get a tab stop and make up the cycle with 건너뛰기, the first row has the focus, Enter or Space on a row does its click and goes on, and the tab stops are gone afterwards: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/tour.js#number-shift#0#top: { left: 0, top: 0, right: view.width, bottom: hole.top },",
+      "file": "web/tour.js",
+      "line": 135,
+      "operator": "number-shift",
+      "before": "\t\ttop: { left: 0, top: 0, right: view.width, bottom: hole.top },",
+      "after": "\t\ttop: { left: 1, top: 0, right: view.width, bottom: hole.top },",
+      "killedBy": "the four shades leave only the hole open: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "web/tour.js#equality-flip#1#return mode === \"input\" ? \"tour.hint.input\" : mode === \"next\" ? \"tour.hint.next\" : \"tour.hint.click\";",
+      "file": "web/tour.js",
+      "line": 86,
+      "operator": "equality-flip",
+      "before": "\treturn mode === \"input\" ? \"tour.hint.input\" : mode === \"next\" ? \"tour.hint.next\" : \"tour.hint.click\";",
+      "after": "\treturn mode === \"input\" ? \"tour.hint.input\" : mode !== \"next\" ? \"tour.hint.next\" : \"tour.hint.click\";",
+      "killedBy": "a click or input step without a usable element falls back to 다음; a 다음 step stays 다음: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "web/tour.js#equality-flip#0#return mode === \"next\" && el.closest(step.target) ? \"shielded\"",
+      "file": "web/tour.js",
+      "line": 300,
+      "operator": "equality-flip",
+      "before": "\t\treturn mode === \"next\" && el.closest(step.target) ? \"shielded\"",
+      "after": "\t\treturn mode !== \"next\" && el.closest(step.target) ? \"shielded\"",
+      "killedBy": "the composer step: the textarea has the focus, the cycle is the textarea and 건너뛰기, Enter sends nothing and stays, typing goes on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "web/tour.js#return-change#0#if (boxes.length === 0) return null;",
+      "file": "web/tour.js",
+      "line": 123,
+      "operator": "return-change",
+      "before": "\tif (boxes.length === 0) return null;",
+      "after": "\tif (boxes.length === 0) return \"context_changed\";",
+      "killedBy": "the hole is the padded union of the sized target boxes, clamped to the screen: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "web/tour.js#number-shift#1#top: { left: 0, top: 0, right: view.width, bottom: hole.top },",
+      "file": "web/tour.js",
+      "line": 135,
+      "operator": "number-shift",
+      "before": "\t\ttop: { left: 0, top: 0, right: view.width, bottom: hole.top },",
+      "after": "\t\ttop: { left: 0, top: 1, right: view.width, bottom: hole.top },",
+      "killedBy": "the four shades leave only the hole open: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "web/tour.js#statement-deletion#0#return { left, top: Math.max(BUBBLE_MARGIN, Math.min(below, view.height - size.height - BUBBLE_MARGIN)), side: \"below\" };",
+      "file": "web/tour.js",
+      "line": 149,
+      "operator": "statement-deletion",
+      "before": "\treturn { left, top: Math.max(BUBBLE_MARGIN, Math.min(below, view.height - size.height - BUBBLE_MARGIN)), side: \"below\" };",
+      "after": "",
+      "killedBy": "the bubble sits below the hole, centred with the gap; above when below does not fit; clamped inside the screen: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "web/tour.js#number-shift#0#return { at: 0, done: false, reason: \"running\" };",
+      "file": "web/tour.js",
+      "line": 64,
+      "operator": "number-shift",
+      "before": "\treturn { at: 0, done: false, reason: \"running\" };",
+      "after": "\treturn { at: 1, done: false, reason: \"running\" };",
+      "killedBy": "advance walks the seven steps and finishes after the last; skip ends where it is; an ended tour does not move: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/tour.js#number-shift#1#const left = Math.max(BUBBLE_MARGIN, Math.min((hole.left + hole.right) / 2 - size.width / 2, view.width - size.width - BUBBLE_MARGIN));",
+      "file": "web/tour.js",
+      "line": 144,
+      "operator": "number-shift",
+      "before": "\tconst left = Math.max(BUBBLE_MARGIN, Math.min((hole.left + hole.right) / 2 - size.width / 2, view.width - size.width - BUBBLE_MARGIN));",
+      "after": "\tconst left = Math.max(BUBBLE_MARGIN, Math.min((hole.left + hole.right) / 2 - size.width / 3, view.width - size.width - BUBBLE_MARGIN));",
+      "killedBy": "the bubble sits below the hole, centred with the gap; above when below does not fit; clamped inside the screen: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "web/tour.js#number-shift#2#if (at < 0) return shift ? length - 1 : 0;",
+      "file": "web/tour.js",
+      "line": 108,
+      "operator": "number-shift",
+      "before": "\tif (at < 0) return shift ? length - 1 : 0;",
+      "after": "\tif (at < 0) return shift ? length - 1 : 1;",
+      "killedBy": "the focus cycle wraps both ways and a focus outside it enters at the first or last stop: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/tour.js#logical-flip#0#if (el.disabled || el.matches(FOCUSABLE)) continue;",
+      "file": "web/tour.js",
+      "line": 262,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (el.disabled || el.matches(FOCUSABLE)) continue;",
+      "after": "\t\t\t\tif (el.disabled && el.matches(FOCUSABLE)) continue;",
+      "killedBy": "the header steps: each real button is the first stop of its cycle with no added attributes, Enter on it does the click and goes on, and the settings click ends the tour with the done flag and frees the keys: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/tour.js#statement-deletion#0#return mode === \"input\" ? \"tour.hint.input\" : mode === \"next\" ? \"tour.hint.next\" : \"tour.hint.click\";",
+      "file": "web/tour.js",
+      "line": 86,
+      "operator": "statement-deletion",
+      "before": "\treturn mode === \"input\" ? \"tour.hint.input\" : mode === \"next\" ? \"tour.hint.next\" : \"tour.hint.click\";",
+      "after": "",
+      "killedBy": "a click or input step without a usable element falls back to 다음; a 다음 step stays 다음: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 33
+    }
+  ],
+  "survivors": []
+}
