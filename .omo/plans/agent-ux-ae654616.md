@@ -477,7 +477,7 @@ Your next move: 고정밀 검토 통과 뒤 `/ulw-execute agent-ux-ae654616 --wo
   Commit: Y | test(agent): end-to-end agent upload, read and outputs scenario
   Recommended task executor category: deep-low - 하네스·가짜 모델·브라우저 결합.
 
-- [ ] 27. 뮤테이션 실행과 전체 검사 증거
+- [x] 27. 뮤테이션 실행과 전체 검사 증거
   What to do / Must NOT do: 새 시험 수를 세어 감시 시험 비율(≥20%)을 `.omo/evidence/agent-ux-ae654616/mutation-ratio.txt`에 기록. 위 Verification strategy의 좁힌 필터 명령으로 새 무작위 시드 실행. 버그 245·269 짝은 이 계획의 대상이 아니며 실행하지 않았다고 증거에 적습니다, 살아남은 변이 0(동등 변이는 근거와 제외 목록). `bun run heavy test -- bun run test:all` 통과(깨끗한 env). 개인정보·보안검사 0건. Must NOT: 변이 시간 상한 완화.
   Closes: 검증 전체
   Parallelization: Wave 5 | Blocked by: 26 | Blocks: F1-F4
@@ -489,10 +489,10 @@ Your next move: 고정밀 검토 통과 뒤 `/ulw-execute agent-ux-ae654616 --wo
 
 ## Final verification wave
 > Runs in parallel after ALL todos. ALL must APPROVE. Surface results and wait for the user's explicit okay before declaring complete.
-- [ ] F1. Plan compliance audit
-- [ ] F2. Code quality review
-- [ ] F3. Real manual QA
-- [ ] F4. Ideal-state fidelity
+- [x] F1. Plan compliance audit — reviews/F1-plan-compliance.md (blockers: docs and test-all evidence; both delivered)
+- [x] F2. Code quality review — APPROVE, no findings
+- [x] F3. Real manual QA — F3/F3-qa.txt, 55 captures; two visual defects found and fixed (c6d421ff)
+- [x] F4. Ideal-state fidelity — reviews/F4-ideal-state.md; IS-6/IS-26 partially met (bug 295, todo 18 [~])
 
 ## Commit strategy
 - 단위 브랜치 `feat/agent-ux-<work-id>`(origin/dev에서 만듦)에 todo마다 커밋 1개(위 Commit 줄). 작성자 owen-ever `215776236+owen-ever@users.noreply.github.com`, Co-authored-by 줄 없음.
