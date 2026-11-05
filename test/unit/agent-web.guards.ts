@@ -299,6 +299,26 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(timers[3]!.cleared, true);
 		deepStrictEqual(saved, ["b", "c"]);
 	} },
+	{ name: "web-research-moves-between-can-and-cannot-with-the-switch-and-no-skills-is-said-so", run: ({ agents: m }) => {
+		// agent-ux todo 12: the box is computed from the merged values; web off lists web research under cannot.
+		const keys = (merged: Record<string, unknown>) => { const result = m.capabilities(merged); return [result.can.map((item) => item.key), result.cannot.map((item) => item.key)]; };
+		deepStrictEqual(keys({ tools: { web: false }, notify: false, skills: [] }), [["read", "write", "history", "ask"], ["shell", "source", "outside", "works", "others", "web", "skills"]]);
+		deepStrictEqual(keys({ tools: { web: true }, notify: true, skills: ["a"] }), [["read", "write", "history", "ask", "web", "skills", "notify"], ["shell", "source", "outside", "works", "others"]]);
+		deepStrictEqual(keys({ tools: { web: "true" }, notify: 1, skills: "a" }), keys({}));
+		deepStrictEqual(keys({ tools: { web: true }, notify: false, skills: [" ", 7] }), [["read", "write", "history", "ask", "web"], ["shell", "source", "outside", "works", "others", "skills"]]);
+		strictEqual(m.capabilities({ skills: ["a", "b", "c"] }).can.find((item) => item.key === "skills")?.text, "허용 스킬 3개: a, b, c");
+		strictEqual(m.capabilities({ skills: [] }).cannot.find((item) => item.key === "skills")?.text, "스킬 사용 (허용 스킬 없음)");
+		strictEqual(m.capabilities({ tools: { web: false } }).cannot.find((item) => item.key === "web")?.tip, "도구 › 웹 리서치 스위치를 켜면 할 수 있습니다.");
+		ok([...m.capabilities({}).can, ...m.capabilities({}).cannot].every((item) => item.text.length > 0 && item.tip.length > 0));
+		// The merged values are the editor's own values over the inherited ones.
+		const state = m.editorState(DETAIL, "agent");
+		deepStrictEqual(m.mergedFields(state).tools, { web: true });
+		deepStrictEqual(m.mergedFields(m.setField(state, "tools.web", false)).tools, { web: false });
+		deepStrictEqual(m.mergedFields(m.clearField(state, "tools.web")).tools, { web: true });
+		deepStrictEqual(m.mergedFields(state).skills, ["ulw-research"]);
+		strictEqual(m.mergedFields(state).notify, false);
+		strictEqual("name" in m.mergedFields(m.editorState({ source: "---\n---\n", registry: REGISTRY }, "defaults")), false);
+	} },
 	{ name: "composed-source-keeps-untouched-entries-verbatim-and-re-emits-touched-or-dropped-ones", run: ({ agents: m }) => {
 		const state = m.editorState(DETAIL, "agent");
 		strictEqual(m.composeSource(state), SOURCE);
@@ -476,6 +496,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/agents.js", anchor: "export function saveRequest" },
 	{ file: "web/agents.js", anchor: "export function createDraftAutosave" },
 	{ file: "web/agents.js", anchor: "export function draftRows" },
+	{ file: "web/agents.js", anchor: "export function mergedFields" },
+	{ file: "web/agents.js", anchor: "export function capabilities" },
 	{ file: "web/agents.js", anchor: "export function splitSource" },
 	{ file: "web/agents.js", anchor: "export function mainConversations" },
 	{ file: "web/agents.js", anchor: "function agentConversations" },

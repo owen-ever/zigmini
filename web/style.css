@@ -689,6 +689,17 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pe-draft-list .pe-list-row { flex-wrap: wrap; }
 .pe-draft-discard { flex: 1 1 100%; display: flex; flex-direction: column; gap: 8px; }
 .pe-draft-discard[hidden] { display: none; }
+/* agent-ux todo 12: the can/cannot box above the fields; two columns, one on the phone. */
+.pe-capabilities { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-card); }
+.pe-cap { min-width: 0; }
+.pe-cap-title { margin: 0 0 4px; font-size: 12px; font-weight: 700; text-transform: uppercase; }
+.pe-cap.can .pe-cap-title { color: var(--ok); }
+.pe-cap.cannot .pe-cap-title { color: var(--danger); }
+.pe-cap ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.pe-cap li { display: flex; gap: 6px; font-size: 12px; line-height: 1.5; color: var(--text); cursor: default; }
+.pe-cap li::before { flex: none; font-weight: 700; }
+.pe-cap.can li::before { content: "\2713"; color: var(--ok); }
+.pe-cap.cannot li::before { content: "\2715"; color: var(--danger); }
 .pe-origin { flex: none; font-size: 11px; color: var(--muted); border: 1px solid #4e5058; border-radius: 4px; padding: 0 5px; white-space: nowrap; }
 .pe-origin.agent, .pe-origin.defaults { color: #a3acff; border-color: #5865f2; }
 .pe-clear { background: none; border: 0; padding: 2px 4px; border-radius: 4px; color: #00a8fc; font-size: 12px; }
@@ -727,6 +738,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 	.pe-label { padding-top: 0; }
 	.agents-body .text-btn, .agent-stale, .pe-clear { min-height: 44px; }
 	.pe-skill { min-height: 44px; }
+	.pe-capabilities { grid-template-columns: 1fr; }
 	.pe-list-row { flex-wrap: wrap; }
 	.pe-list-actions { width: 100%; justify-content: flex-start; }
 }

@@ -502,6 +502,10 @@ const STRINGS = [
 		"시스템 프롬프트 끝에 붙습니다. 역할, 말투, 해야 할 일과 하지 말아야 할 일을 적습니다."],
 	// agent-ux todo 9: the how-to-write guide above the body (its four items are in web/i18n/agents.js) and the example placeholder.
 	["agents.roleGuide.title", "How to write role instructions", "역할 지시문 쓰는 법"],
+	// agent-ux todo 12: the can/cannot box above the fields (its items are in web/i18n/agents.js).
+	["agents.cap.title", "What this agent can and cannot do", "할 수 있는 일과 없는 일"],
+	["agents.cap.can", "Can", "할 수 있는 일"],
+	["agents.cap.cannot", "Cannot", "할 수 없는 일"],
 	// agent-ux todo 11: the create screen's draft autosave and the list screen's drafts.
 	["agents.draft.note", "Saved on the gateway as a draft while you type. Reopen it from the list, also from another device.", "쓰는 동안 게이트웨이에 임시 저장됩니다. 목록에서 다시 불러올 수 있고, 다른 기기에서도 됩니다."],
 	["agents.draft.saving", "Saving the draft…", "임시 저장 중…"],

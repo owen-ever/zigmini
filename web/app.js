@@ -47,9 +47,9 @@ import { createAppDownload } from "./app-download.js";
 import { setupNotificationSettings } from "./notifications.js";
 import { AUDIT_LINES, auditView, cleanRequest, cleanResultLine, formatBytes, gcView, HOUSEKEEPING_AUDIT_PATH, HOUSEKEEPING_CLEAN_PATH, HOUSEKEEPING_PATH, selectAllState, selectAllTarget } from "./gc.js";
 import {
-	applyAgentApplied, applyAgentUpdate, clearField, cloneRequest, createDraftAutosave, DEFAULTS_PATH, DELETE_HINT, deleteEnabled, deleteRequest, discardDraftRequest, draftLoadRequest,
+	applyAgentApplied, applyAgentUpdate, capabilities, clearField, cloneRequest, createDraftAutosave, DEFAULTS_PATH, DELETE_HINT, deleteEnabled, deleteRequest, discardDraftRequest, draftLoadRequest,
 	draftRequest, draftRows, DRAFTS_PATH, editorRows, editorState,
-	EMPTY_FILES_LINE, EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileRows, filesPath, headerView, mainConversations, newDraftId, shownConversation, AGENTS_PATH,
+	EMPTY_FILES_LINE, EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileRows, filesPath, headerView, mainConversations, mergedFields, newDraftId, shownConversation, AGENTS_PATH,
 	restoreRequest, roleGuideItems, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, TRASH_PATH, trashRows, validateEditor, widgetValue,
 } from "./agents.js";
 import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
@@ -4681,6 +4681,46 @@ const draftAutosave = createDraftAutosave((state) => void saveDraft(state));
 function commitEditor(next) {
 	agentView.editor = next;
 	if (next.kind === "new" && next.draftId) draftAutosave.touch(next);
+	refreshCapabilities(next);
+}
+
+/**
+ * The can/cannot box at the top of an agent's editor (agent-ux todo 12): two columns computed from the merged values
+ * (web/agents.js capabilities), each line with its detail as the tooltip. Drawn again on every change.
+ */
+function renderCapabilities(state) {
+	const box = document.createElement("div");
+	box.className = "pe-capabilities";
+	box.id = "pe-capabilities";
+	box.setAttribute("role", "group");
+	box.setAttribute("aria-label", t("agents.cap.title"));
+	const result = capabilities(mergedFields(state));
+	for (const [kind, items] of [["can", result.can], ["cannot", result.cannot]]) {
+		const column = document.createElement("section");
+		column.className = `pe-cap ${kind}`;
+		const heading = document.createElement("h4");
+		heading.className = "pe-cap-title";
+		heading.textContent = t(`agents.cap.${kind}`);
+		const list = document.createElement("ul");
+		for (const item of items) {
+			const li = document.createElement("li");
+			li.dataset.cap = item.key;
+			li.textContent = item.text;
+			// The page tooltip (web/tooltip.js, bug 90): shown on hover and on focus, so the line is focusable.
+			li.tabIndex = 0;
+			li.setAttribute("data-tip-keep", "");
+			li.setAttribute("data-tip", item.tip);
+			list.append(li);
+		}
+		column.append(heading, list);
+		box.append(column);
+	}
+	return box;
+}
+
+function refreshCapabilities(state) {
+	if (state.kind === "defaults") return;
+	document.getElementById("pe-capabilities")?.replaceWith(renderCapabilities(state));
 }
 
 /** PUT the draft; the status line under the create form says when it was saved, or why not (editing goes on). */
@@ -5221,11 +5261,14 @@ function renderSkillsControl(row, apply, id) {
 		item.append(input, peSpan("pe-skill-name", option.name));
 		if (option.installed === false) {
 			const tag = peSpan("pe-skill-missing", t("agents.skills.notInstalled"));
-			tag.title = t("agents.skills.notInstalled.tip");
+			tag.setAttribute("data-tip-keep", "");
+			tag.setAttribute("data-tip", t("agents.skills.notInstalled.tip"));
 			item.append(tag);
 		}
 		if (option.description) {
-			item.title = option.description;
+			// The full description is the row's page tooltip (web/tooltip.js); the line shows it clipped.
+			item.setAttribute("data-tip-keep", "");
+			item.setAttribute("data-tip", option.description);
 			item.append(peSpan("pe-skill-desc", option.description));
 		}
 		list.append(item);
@@ -5399,6 +5442,7 @@ function renderAgentEditor() {
 			fields.append(files);
 		}
 	}
+	if (!isDefaults) fields.append(renderCapabilities(editor));
 	const rows = editorRows(editor);
 	for (let index = 0; index < rows.length; index += 1) {
 		const row = rows[index];

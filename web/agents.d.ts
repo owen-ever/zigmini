@@ -197,6 +197,10 @@ export function editorState(detail: Partial<AgentDetail> | Partial<AgentDefaults
 export function packageDefaults(registry: readonly AgentFieldMeta[]): Record<string, unknown>;
 export function editorRows(state: EditorState): EditorRow[];
 export function widgetValue(field: WidgetSpec, input: unknown): { value?: unknown; error?: string };
+export function mergedFields(state: EditorState): Record<string, unknown>;
+/** One line of the can/cannot box (agent-ux todo 12); `tip` is the tooltip detail. */
+export interface CapabilityItem { readonly key: string; readonly text: string; readonly tip: string }
+export function capabilities(merged: Record<string, unknown>): { readonly can: CapabilityItem[]; readonly cannot: CapabilityItem[] };
 /** One row of the allowed-skills check list (agent-ux todo 10); `installed` is null while the list could not be loaded. */
 export interface SkillOption {
 	readonly name: string;

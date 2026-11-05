@@ -285,6 +285,45 @@ test("agent-ux todo 11: the create screen autosaves a draft through a trailing d
 	expect(read("web/style.css")).toContain(".pe-draft-status {");
 });
 
+test("agent-ux todo 12: the can/cannot box follows the merged values (web on/off x notify on/off), counts the allowed skills, and app.js draws it under the note and refreshes it on every change", () => {
+	const keys = (merged: Record<string, unknown>) => { const result = agents.capabilities(merged); return { can: result.can.map((item) => item.key), cannot: result.cannot.map((item) => item.key) }; };
+	expect(keys({ tools: { web: true }, notify: true, skills: ["a", "b"] })).toEqual({ can: ["read", "write", "history", "ask", "web", "skills", "notify"], cannot: ["shell", "source", "outside", "works", "others"] });
+	expect(keys({ tools: { web: true }, notify: false, skills: ["a"] })).toEqual({ can: ["read", "write", "history", "ask", "web", "skills"], cannot: ["shell", "source", "outside", "works", "others"] });
+	expect(keys({ tools: { web: false }, notify: true, skills: ["a"] })).toEqual({ can: ["read", "write", "history", "ask", "skills", "notify"], cannot: ["shell", "source", "outside", "works", "others", "web"] });
+	expect(keys({ tools: { web: false }, notify: false, skills: [] })).toEqual({ can: ["read", "write", "history", "ask"], cannot: ["shell", "source", "outside", "works", "others", "web", "skills"] });
+	expect(keys({})).toEqual(keys({ tools: { web: false }, notify: false, skills: [] }));
+	// Texts: the skill count and names, the no-skills line, and a tooltip on every item, in both languages.
+	const two = agents.capabilities({ tools: { web: true }, notify: true, skills: ["ulw-research", "browser"] });
+	expect(two.can.find((item) => item.key === "skills")?.text).toBe("허용 스킬 2개: ulw-research, browser");
+	expect(agents.capabilities({ skills: [] }).cannot.find((item) => item.key === "skills")?.text).toBe("스킬 사용 (허용 스킬 없음)");
+	expect(two.can.find((item) => item.key === "write")?.text).toBe("outputs/·notes/·MEMORY.md 쓰기");
+	expect(two.cannot.find((item) => item.key === "shell")?.text).toBe("셸·코드 실행");
+	for (const item of [...two.can, ...two.cannot]) { expect(item.text.trim().length).toBeGreaterThan(0); expect(item.tip.trim().length).toBeGreaterThan(0); }
+	setLanguage("en");
+	try {
+		const en = agents.capabilities({ tools: { web: false }, notify: false, skills: [] });
+		expect(en.can.map((item) => item.text)).toEqual(["Read files in its knowledge folder", "Write to outputs/, notes/ and MEMORY.md", "Search its own conversation history", "Ask you a confirmation question"]);
+		expect(en.cannot.map((item) => item.text)).toEqual(["Shell or code execution", "Change files in source/", "Files outside its knowledge folder", "Manage gateway work", "See other agents' or main's conversations", "Web research (web_search, webfetch)", "Skills (no allowed skills)"]);
+	} finally { setLanguage("ko"); }
+	// The merged values come from the editor state: own values over inherited ones, in the registry's nested shape.
+	const detail = { id: "abcdef01", name: "면접관", source: "---\nname: 면접관\ndescription: d\ntools:\n  web: false\n---\n", registry: REGISTRY, fields: { name: "면접관", description: "d", skills: ["a"], tools: { web: true }, notify: true, rules: { gateway: true, install: false }, memory: { maxBytes: 8192 } }, origins: { "tools.web": "agent", skills: "defaults", notify: "defaults" } };
+	const state = agents.editorState(detail, "agent");
+	expect(agents.mergedFields(state)).toMatchObject({ name: "면접관", tools: { web: false }, notify: true, skills: ["a"] });
+	expect(keys(agents.mergedFields(state)).cannot).toContain("web");
+	expect(keys(agents.mergedFields(agents.setField(state, "tools.web", true))).can).toContain("web");
+	expect(keys(agents.mergedFields(agents.setField(state, "skills", []))).cannot).toContain("skills");
+	expect(agents.mergedFields(agents.editorState({ registry: REGISTRY }, "new"))).toMatchObject({ tools: { web: false }, notify: false, skills: [] });
+	for (const language of ["ko", "en"] as const) for (const key of ["agents.cap.title", "agents.cap.can", "agents.cap.cannot"]) expect(typeof mainStrings[language][key]).toBe("string");
+	const app = read("web/app.js");
+	const box = appFunction(app, "renderCapabilities");
+	expect(box).toContain("capabilities(mergedFields(state))");
+	expect(box).toContain('box.id = "pe-capabilities";');
+	expect(box).toContain('li.setAttribute("data-tip-keep", "");\n\t\t\tli.setAttribute("data-tip", item.tip);');
+	expect(appFunction(app, "commitEditor")).toContain("refreshCapabilities(next);");
+	expect(appFunction(app, "renderAgentEditor")).toContain("if (!isDefaults) fields.append(renderCapabilities(editor));");
+	expect(read("web/style.css")).toContain(".pe-capabilities {");
+});
+
 test("the YAML subset reader returns what the gateway's YAML writes for registry-shaped definitions", () => {
 	const shapes = [
 		{ schema: 1, name: "면접관", description: "공고 회사의 면접관 역할", icon: "🎯", model: { provider: "anthropic", modelId: "claude-sonnet-x" }, thinking: "medium", skills: ["ulw-research", "a b"], tools: { web: true }, notify: false, rules: { gateway: true, install: false }, memory: { maxBytes: 8192 }, extra: { nested: [1, 2, { x: "y: z" }] }, weird: "true", num: "123", empty: "", quoted: 'he said "hi" #not comment', list: [], obj: {} },

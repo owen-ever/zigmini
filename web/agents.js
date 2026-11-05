@@ -577,6 +577,48 @@ export function editorRows(state) {
 	return rows;
 }
 
+/** The values the editor shows, as nested fields: this definition's own values over the inherited ones (what capabilities() reads). */
+export function mergedFields(state) {
+	const merged = {};
+	for (const row of editorRows(state)) {
+		if (row.kind === "field" && row.value !== null && row.value !== undefined) setPath(merged, row.name.split("."), structuredClone(row.value));
+	}
+	return merged;
+}
+
+/**
+ * What the agent can and cannot do with the merged values (agent-ux todo 12), as the extension enforces it: the file
+ * tools confined to knowledge/ with writes only under outputs/, notes/ and MEMORY.md (host/omo-bridge/agent-control.ts
+ * BASE_TOOLS and the write scope), its own history search, confirmation questions, web research only with tools.web, the
+ * checked skills, and the end-of-reply notification with notify. Each item carries a tooltip with the detail.
+ */
+export function capabilities(merged) {
+	const item = (key, text, tip) => ({ key, text, tip });
+	const web = fieldAt(merged, "tools.web") === true;
+	const notify = fieldAt(merged, "notify") === true;
+	const skills = fieldAt(merged, "skills");
+	const names = Array.isArray(skills) ? skills.filter((name) => typeof name === "string" && name.trim()).map((name) => name.trim()) : [];
+	const can = [
+		item("read", t("agents.cap.read"), t("agents.cap.read.tip")),
+		item("write", t("agents.cap.write"), t("agents.cap.write.tip")),
+		item("history", t("agents.cap.history"), t("agents.cap.history.tip")),
+		item("ask", t("agents.cap.ask"), t("agents.cap.ask.tip")),
+	];
+	const cannot = [
+		item("shell", t("agents.cap.shell"), t("agents.cap.shell.tip")),
+		item("source", t("agents.cap.source"), t("agents.cap.source.tip")),
+		item("outside", t("agents.cap.outside"), t("agents.cap.outside.tip")),
+		item("works", t("agents.cap.works"), t("agents.cap.works.tip")),
+		item("others", t("agents.cap.others"), t("agents.cap.others.tip")),
+	];
+	if (web) can.push(item("web", t("agents.cap.web"), t("agents.cap.web.on.tip")));
+	else cannot.push(item("web", t("agents.cap.web"), t("agents.cap.web.off.tip")));
+	if (names.length > 0) can.push(item("skills", t("agents.cap.skills", { count: names.length, names: names.join(", ") }), t("agents.cap.skills.tip")));
+	else cannot.push(item("skills", t("agents.cap.skills.none"), t("agents.cap.skills.tip")));
+	if (notify) can.push(item("notify", t("agents.cap.notify"), t("agents.cap.notify.tip")));
+	return { can, cannot };
+}
+
 /** The value a widget's input means for its field; `undefined` clears an optional override; `{ error }` refuses it. */
 export function widgetValue(field, input) {
 	if (field.widget === "toggle") return { value: Boolean(input) };
