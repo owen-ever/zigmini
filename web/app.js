@@ -4811,13 +4811,14 @@ async function saveDraft(state) {
 		await agentApi(draftRequest(state, files));
 		if (current()) setDraftStatus(t("agents.draft.saved", { time: new Date().toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit" }) }), "ok");
 	} catch (error) {
-		if (!current()) return;
+		if (!current()) return false;
 		if (error.code === "draft_closed") {
 			agentView.editor = { ...agentView.editor, draftId: null };
 			setDraftStatus(error.message, "warn");
-			return;
+			return false;
 		}
 		setDraftStatus(t("agents.draft.failed", { reason: error.message }), "warn");
+		return false;
 	}
 }
 
@@ -4845,7 +4846,8 @@ async function refreshDrafts(load) {
  * included - so the GET answers the latest persisted state and the reopened editor never saves an older file list over a
  * newer one (todo 18 fix 3); the list says it is waiting. The wait is bounded (todo 18 fix 4): a save that never answers
  * must not block the list, so after DRAFT_REOPEN_WAIT_MS the draft opens from the newest state this page holds, with a
- * note, and the autosave goes on behind it. A reopen whose navigation token is no longer current (the user opened another
+ * note, and the autosave goes on behind it. A failed save also recovers the local state, with retry guidance instead of a stale GET.
+ * A reopen whose navigation token is no longer current (the user opened another
  * editor, the list or closed the dialog meanwhile) does nothing.
  */
 async function openDraft(id) {
@@ -4853,14 +4855,16 @@ async function openDraft(id) {
 	try {
 		showAgentStatus(t("agents.draft.waiting"));
 		let bound = null;
-		const settled = await Promise.race([draftAutosave.settle(id).then(() => true), new Promise((resolve) => { bound = setTimeout(() => resolve(false), DRAFT_REOPEN_WAIT_MS); })]);
+		const saved = await Promise.race([draftAutosave.settle(id), new Promise((resolve) => { bound = setTimeout(() => resolve(null), DRAFT_REOPEN_WAIT_MS); })]);
 		if (bound !== null) clearTimeout(bound);
 		if (load !== agentView.load) return;
-		const local = settled ? null : draftAutosave.latest(id);
+		const local = saved === false || saved === null ? draftAutosave.latest(id) : null;
 		const draft = local ? { id, source: composeSource(local), files: local.pendingUploads?.length ? draftFileList(local.pendingUploads) : local.draftFiles ?? [] } : await agentApi(draftLoadRequest(id));
 		if (load !== agentView.load) return;
 		await showAgentView("editor", null, draft);
-		showAgentStatus(local ? t("agents.draft.unsettled") : "", local ? "warn" : "");
+		if (agentView.load !== load + 1) return;
+		showAgentStatus(local && saved === null ? t("agents.draft.unsettled") : "", local && saved === null ? "warn" : "");
+		if (local && saved === false) setDraftStatus(t("agents.draft.recovered"), "warn");
 	} catch (error) {
 		if (load === agentView.load) showAgentStatus(error.message, "error");
 	}

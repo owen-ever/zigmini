@@ -1,0 +1,87 @@
+[
+  {
+    "id": "g3468567e-62e6-4371-9d8e-e3094537bad5:1",
+    "type": "zgw_transport_info"
+  },
+  {
+    "id": "g3468567e-62e6-4371-9d8e-e3094537bad5:2",
+    "type": "get_protocol_info"
+  },
+  {
+    "id": "g3468567e-62e6-4371-9d8e-e3094537bad5:3",
+    "type": "set_client_info",
+    "width": 100,
+    "capabilities": [
+      "question",
+      "extension_events"
+    ]
+  },
+  {
+    "id": "g3468567e-62e6-4371-9d8e-e3094537bad5:4",
+    "type": "list_sessions",
+    "include_workers": true
+  },
+  {
+    "id": "g3468567e-62e6-4371-9d8e-e3094537bad5:5",
+    "type": "zgw_transport_resume"
+  },
+  {
+    "id": "g3468567e-62e6-4371-9d8e-e3094537bad5:6",
+    "type": "open_session",
+    "sessionPath": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-fH6WCy/gateway/omo-agent/sessions/zgw-main.jsonl",
+    "cwd": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-fH6WCy/work",
+    "permissionPreset": "read-only",
+    "retain_on_disconnect": true,
+    "kind": "interactive",
+    "promptSurface": "app",
+    "context": {
+      "zgw_conv": "main",
+      "zgw_role": "main"
+    }
+  },
+  {
+    "id": "g3468567e-62e6-4371-9d8e-e3094537bad5:7",
+    "type": "get_commands",
+    "sessionId": "rpc-1"
+  },
+  {
+    "id": "g3468567e-62e6-4371-9d8e-e3094537bad5:8",
+    "type": "get_available_models",
+    "sessionId": "rpc-1"
+  },
+  {
+    "id": "g3468567e-62e6-4371-9d8e-e3094537bad5:9",
+    "type": "get_state",
+    "sessionId": "rpc-1"
+  },
+  {
+    "id": "g3468567e-62e6-4371-9d8e-e3094537bad5:10",
+    "type": "get_commands",
+    "sessionId": "rpc-1"
+  },
+  {
+    "id": "g3468567e-62e6-4371-9d8e-e3094537bad5:11",
+    "type": "get_commands",
+    "sessionId": "rpc-1"
+  },
+  {
+    "id": "g3468567e-62e6-4371-9d8e-e3094537bad5:12",
+    "type": "get_available_models",
+    "sessionId": "rpc-1"
+  },
+  {
+    "id": "g3468567e-62e6-4371-9d8e-e3094537bad5:13",
+    "type": "get_state",
+    "sessionId": "rpc-1"
+  },
+  {
+    "id": "g3468567e-62e6-4371-9d8e-e3094537bad5:14",
+    "type": "get_commands",
+    "sessionId": "rpc-1"
+  },
+  {
+    "id": "g3468567e-62e6-4371-9d8e-e3094537bad5:15",
+    "type": "get_commands",
+    "sessionId": "rpc-1"
+  }
+]

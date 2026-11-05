@@ -1,0 +1,8 @@
+{
+  "cleanup": [
+    "Trash /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-fvsAU5; exit=0",
+    "Trash /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-T3yubX; exit=0",
+    "Isolated server.stop() completed."
+  ],
+  "failure": "http_failed:desktop-seed:0:400"
+}

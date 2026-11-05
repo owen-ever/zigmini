@@ -1,0 +1,8 @@
+["curl","-i","--silent","--show-error","--max-time","15","--request","GET","http://127.0.0.1:59817/api/agents/drafts/draft295mob0"]
+exit=0
+HTTP/1.1 200 OK
+Content-Type: application/json
+Date: Thu, 05 Nov 2026 16:04:32 GMT
+Content-Length: 252
+
+{"id":"draft295mob0","name":"Draft 295 mobile","source":"---\nname: Draft 295 mobile\ndescription: Isolated regression fixture\n---\nNEW UNSAVED BODY\nNEXT EDIT","kind":"new","files":[{"name":"new.txt","size":8}],"updatedAt":"2026-11-05T16:04:30.538Z"}

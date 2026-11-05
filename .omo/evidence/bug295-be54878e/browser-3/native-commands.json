@@ -1,0 +1,62 @@
+[
+  {
+    "id": "gd4b483ae-1723-490c-a980-4880f26c8bf6:1",
+    "type": "zgw_transport_info"
+  },
+  {
+    "id": "gd4b483ae-1723-490c-a980-4880f26c8bf6:2",
+    "type": "get_protocol_info"
+  },
+  {
+    "id": "gd4b483ae-1723-490c-a980-4880f26c8bf6:3",
+    "type": "set_client_info",
+    "width": 100,
+    "capabilities": [
+      "question",
+      "extension_events"
+    ]
+  },
+  {
+    "id": "gd4b483ae-1723-490c-a980-4880f26c8bf6:4",
+    "type": "list_sessions",
+    "include_workers": true
+  },
+  {
+    "id": "gd4b483ae-1723-490c-a980-4880f26c8bf6:5",
+    "type": "zgw_transport_resume"
+  },
+  {
+    "id": "gd4b483ae-1723-490c-a980-4880f26c8bf6:6",
+    "type": "open_session",
+    "sessionPath": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-mdSlX0/gateway/omo-agent/sessions/zgw-main.jsonl",
+    "cwd": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-mdSlX0/work",
+    "permissionPreset": "read-only",
+    "retain_on_disconnect": true,
+    "kind": "interactive",
+    "promptSurface": "app",
+    "context": {
+      "zgw_conv": "main",
+      "zgw_role": "main"
+    }
+  },
+  {
+    "id": "gd4b483ae-1723-490c-a980-4880f26c8bf6:7",
+    "type": "get_commands",
+    "sessionId": "rpc-1"
+  },
+  {
+    "id": "gd4b483ae-1723-490c-a980-4880f26c8bf6:8",
+    "type": "get_available_models",
+    "sessionId": "rpc-1"
+  },
+  {
+    "id": "gd4b483ae-1723-490c-a980-4880f26c8bf6:9",
+    "type": "get_state",
+    "sessionId": "rpc-1"
+  },
+  {
+    "id": "gd4b483ae-1723-490c-a980-4880f26c8bf6:10",
+    "type": "get_commands",
+    "sessionId": "rpc-1"
+  }
+]

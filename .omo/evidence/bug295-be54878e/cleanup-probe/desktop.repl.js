@@ -1,0 +1,1 @@
+await (async()=>{await openTab("http://127.0.0.1:59767/api/health?draft295=draft295desk");await page.emulate({viewport:{width:390,height:844}});console.log("INTERRUPTION_PROBE_OWNED_TAB "+JSON.stringify({targetId:page.targetId}));})()

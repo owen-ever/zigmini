@@ -278,8 +278,8 @@ export interface DraftSaver<S extends { readonly draftId: string | null } = Edit
 	touch(state: S): void;
 	/** Makes every waiting state due at once (the dialog closes); true when one was waiting. */
 	flush(): boolean;
-	/** Makes the waiting state of that draft due and resolves once its wire is clear (the create request follows). */
-	settle(draftId: string | null): Promise<void>;
+	/** Drains that draft's waiting writes; false means its last write failed, not that it is still pending. */
+	settle(draftId: string | null): Promise<boolean>;
 	/** The newest state this page holds for that draft (waiting, due or sent), or null. */
 	latest(draftId: string | null): S | null;
 	/** A state waits for its timer or for its draft's wire. */
@@ -287,7 +287,7 @@ export interface DraftSaver<S extends { readonly draftId: string | null } = Edit
 	/** Resolves once every request on the wire has answered; nothing is dropped. */
 	readonly idle: Promise<void>;
 }
-export function createDraftSaver<S extends { readonly draftId: string | null } = EditorState>(save: (state: S) => void | Promise<unknown>, options?: DebounceOptions): DraftSaver<S>;
+export function createDraftSaver<S extends { readonly draftId: string | null } = EditorState>(save: (state: S) => void | boolean | Promise<unknown>, options?: DebounceOptions): DraftSaver<S>;
 /**
  * The can/cannot box's preview requests (agent-ux todo 12, 18): disposable, owned by one editor at a time. `request` gets the owner
  * token of the moment it goes out; `discard()` drops what waits and moves the token on, so an earlier owner's answer is not applied.

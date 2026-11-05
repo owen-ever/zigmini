@@ -1,0 +1,10 @@
+{
+  "cleanup": [
+    "desktop: independent tab cleanup completed",
+    "mobile: independent tab cleanup completed",
+    "Trash /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-toWiOp; exit=0",
+    "Trash /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-R9rXrb; exit=0",
+    "Isolated server.stop() completed."
+  ],
+  "failure": null
+}
