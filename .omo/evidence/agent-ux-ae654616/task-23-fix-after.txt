@@ -1,0 +1,46 @@
+# task 23 fix (gate review T23-B1, T23-B2) after: the keyboard tests on the fixed tree (web/tour.js, test/fixtures/tour-dom.ts, guards)
+# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/tour-web.test.ts
+# exit: 0
+
+bun test v1.4.2 (744846f84)
+
+test/unit/tour-web.test.ts:
+(pass) tour-web guard: 완료 뒤 자동 시작 안 함: the done flag written at the end stops the automatic start in this browser [0.24ms]
+(pass) tour-web guard: the seven steps keep the operator's order, each with its real element and the way it ends [0.08ms]
+(pass) tour-web guard: the dialogs close outermost first, each by its own close control [0.04ms]
+(pass) tour-web guard: advance walks the seven steps and finishes after the last; skip ends where it is; an ended tour does not move [0.09ms]
+(pass) tour-web guard: a click or input step without a usable element falls back to 다음; a 다음 step stays 다음 [0.03ms]
+(pass) tour-web guard: a key does one thing: Esc skips, Tab cycles, Enter or Space on the shielded element is swallowed, Enter in the composer is swallowed unless Shift, Enter or Space on a row clicks it, anything else is the page's [0.05ms]
+(pass) tour-web guard: the focus cycle wraps both ways and a focus outside it enters at the first or last stop [0.04ms]
+(pass) tour-web guard: the composer step: the textarea has the focus, the cycle is the textarea and 건너뛰기, Enter sends nothing and stays, typing goes on [4.75ms]
+(pass) tour-web guard: the sidebar step: the rows get a tab stop and make up the cycle with 건너뛰기, the first row has the focus, Enter or Space on a row does its click and goes on, and the tab stops are gone afterwards [6.46ms]
+(pass) tour-web guard: the 새 세션 step: the real button is inert and outside the cycle, 다음 has the focus, Shift+Tab lands on 건너뛰기, the button cannot take the focus, Enter or Space aimed at it never rotates, Enter on 다음 goes on and the mark is removed [2.50ms]
+(pass) tour-web guard: the header steps: each real button is the first stop of its cycle with no added attributes, Enter on it does the click and goes on, and the settings click ends the tour with the done flag and frees the keys [4.13ms]
+(pass) tour-web guard: Esc skips from any step, also with nothing focused, and removes every tab stop and inert mark the tour added [6.22ms]
+(pass) tour-web guard: a step whose element is missing is skipped on the keyboard path too [3.47ms]
+(pass) tour-web guard: on the phone the sidebar step opens the drawer so the rows are shown and focusable, the drawer closes after the row's click, and the full-screen inbox is closed before the agents button is framed [4.68ms]
+(pass) tour-web guard: the step label counts from one of seven [1.09ms]
+(pass) tour-web guard: the agent's name takes 이 after a final consonant and 가 otherwise in Korean, and stays bare in English [0.65ms]
+(pass) tour-web guard: the composer sentence takes the agent's name with exactly one particle in Korean and bare in English [23.43ms]
+(pass) tour-web guard: the hole is the padded union of the sized target boxes, clamped to the screen [0.65ms]
+(pass) tour-web guard: the four shades leave only the hole open [0.52ms]
+(pass) tour-web guard: the bubble sits below the hole, centred with the gap; above when below does not fit; clamped inside the screen [44.80ms]
+(pass) every target of the seven steps is an element of index.html, except + 에이전트, which app.js draws into the agents dialog [37.74ms]
+(pass) the settings dialog holds 안내 투어 다시 보기, and app.js installs the tour once, starts it once at boot only without the done flag, and replays it from that button [33.59ms]
+(pass) the stylesheet draws the tour above every dialog and below the page tooltip, and shows the sidebar drawer only at phone widths [0.83ms]
+(pass) gate review T23-B1/T23-B2: the whole tour can be walked with Tab and Enter only, every step's cycle holds its real elements before 건너뛰기, and the 새 세션 step never rotates from the keyboard [8.09ms]
+(pass) web/tour.d.ts declares every export of web/tour.js [1.69ms]
+(pass) the tour dictionary has the same keys, no blank text and the same placeholders in English and Korean [3.04ms]
+
+ 26 pass
+ 0 fail
+ 111 expect() calls
+Ran 26 tests across 1 file. [232.00ms]
+
+# all web unit tests: env -i ... bun test test/unit/*-web.test.ts test/unit/web-i18n-c.test.ts test/unit/ui-language.test.ts test/unit/settings-text.test.ts test/unit/misc-text.test.ts
+# exit: 0
+ 525 pass
+ 0 fail
+Ran 525 tests across 34 files. [1146.00ms]
+
+# typecheck: env -i ... bunx tsc --noEmit -p .  -> exit 0

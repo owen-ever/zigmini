@@ -55,6 +55,7 @@ import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manua
 import { canRestoreHeld, completeDetail, createAllowedValues, createSecurityBaseline, createSecurityInbox, repoAllowed, repoScopeBlock } from "./security-inbox.js";
 import { getLanguage, isUiLanguage, onLanguageChange, registerStrings, setLanguage, t, UI_LANGUAGES } from "./i18n.js";
 import mainStrings from "./i18n/main.js";
+import { autoStartWanted, installTour } from "./tour.js";
 
 installTooltips(document, window);
 registerStrings(mainStrings);
@@ -5529,5 +5530,13 @@ function rerenderLanguage() {
 }
 
 onLanguageChange(rerenderLanguage);
+
+// Plan agent-ux todo 23: the first-run tour starts once per browser (localStorage zgw.tour.done); the settings button replays it.
+const tour = installTour(document, window, localStorage);
+$("tour-replay").onclick = () => {
+	closeSettings();
+	tour.start();
+};
+if (autoStartWanted(localStorage)) tour.start();
 
 connect();
