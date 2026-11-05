@@ -506,6 +506,8 @@ const STRINGS = [
 	["agents.cap.title", "What this agent can and cannot do", "할 수 있는 일과 없는 일"],
 	["agents.cap.can", "Can", "할 수 있는 일"],
 	["agents.cap.cannot", "Cannot", "할 수 없는 일"],
+	["agents.cap.loading", "Checking what this agent can do…", "할 수 있는 일을 확인하는 중입니다…"],
+	["agents.cap.unavailable", "The settings cannot be read, so there is no preview.", "설정을 읽을 수 없어 미리 볼 수 없습니다."],
 	// agent-ux todo 11: the create screen's draft autosave and the list screen's drafts.
 	["agents.draft.note", "Saved on the gateway as a draft while you type. Reopen it from the list, also from another device.", "쓰는 동안 게이트웨이에 임시 저장됩니다. 목록에서 다시 불러올 수 있고, 다른 기기에서도 됩니다."],
 	["agents.draft.saving", "Saving the draft…", "임시 저장 중…"],

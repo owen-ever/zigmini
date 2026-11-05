@@ -42,6 +42,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/agent/api.ts", anchor: 'if (target.area === "other")', lines: 2 },
 	{ file: "src/agent/api.ts", anchor: "private defaults(" },
 	{ file: "src/agent/api.ts", anchor: "private detail(" },
+	{ file: "src/agent/api.ts", anchor: "function previewSource(" },
+	{ file: "src/agent/api.ts", anchor: "private preview(" },
+	{ file: "src/agent/api.ts", anchor: 'if (path === "/api/agents/preview")', lines: 5 },
 ];
 
 export async function fixture(m: Modules, run: (t: {
@@ -463,6 +466,28 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const rows: { stale: boolean; definitionSha: string }[] = await (await api.handle(request(), true)).json();
 			strictEqual(rows[0]?.stale, true);
 			deepStrictEqual(Object.keys(rows[0] ?? {}).sort(), ["appliedSha", "convId", "definitionSha", "description", "icon", "id", "name", "stale"]);
+		});
+	} },
+	{ name: "preview-evaluates-the-text-as-a-save-reads-it-back-and-writes-nothing", async run(m) {
+		await fixture(m, async ({ api, files }) => {
+			const preview = async (body: unknown) => { const res = await api.handle(request("/preview", "POST", body), true); return { status: res.status, body: (await res.json()) as Record<string, unknown> }; };
+			// Given a flow-style defaults.md and an anchored text: the preview is the create answer of the same text (the gateway's parse and merge), and writes no file.
+			strictEqual((await api.handle(request("/defaults", "PUT", { source: "---\n{notify: true, skills: [research]}\n---\n" }), true)).status, 200);
+			const source = "---\nname: Anchored\ndescription: d\ntools: &t {web: true}\n---\nRole\n";
+			const shown = await preview({ source });
+			deepStrictEqual(files.list(), []);
+			const created = (await (await api.handle(request("", "POST", { source }), true)).json()) as { id: string; fields: Record<string, unknown>; origins: unknown };
+			deepStrictEqual(shown, { status: 200, body: { valid: true, fields: created.fields, origins: created.origins } });
+			deepStrictEqual([created.fields.notify, created.fields.skills, (created.fields.tools as { web: boolean }).web], [true, ["research"], true]);
+			// Text a save refuses answers valid: false with the save's field code; a body without a text and an oversized text are refused as requests; nothing else was written.
+			deepStrictEqual(await preview({ source: "---\ntools: [\n---\n" }), { status: 200, body: { valid: false, error: "invalid_agent_definition", field: "frontmatter" } });
+			deepStrictEqual((await preview({ source: "---\nname: X\ndescription: d\ntools:\n  web: 1\n---\n" })).body, { valid: false, error: "invalid_agent_definition", field: "tools.web" });
+			deepStrictEqual([(await preview({})).status, (await preview({ source: 7 })).status, (await preview({ source: "x".repeat(65536) })).status, (await preview({ source: "x".repeat(65537) })).status, (await api.handle(request("/preview"), true)).status], [400, 400, 200, 413, 405]);
+			// A body announced over the JSON allowance (4 x 64 KB + 64 KB) is refused before it is read, like a draft's.
+			const announced = (length: number) => new Request("http://fixture.invalid/api/agents/preview", { method: "POST", headers: { "content-type": "application/json", "content-length": String(length) }, body: JSON.stringify({ source }) });
+			deepStrictEqual([(await api.handle(announced(327681), true)).status, (await api.handle(announced(327680), true)).status], [413, 200]);
+			deepStrictEqual(files.list().map((row) => row.id), [created.id]);
+			strictEqual(existsSync(join(files.root, ".drafts")), false);
 		});
 	} },
 	{ name: "defaults-and-detail-answers-carry-the-parsed-shared-layer-the-merge-applies", async run(m) {

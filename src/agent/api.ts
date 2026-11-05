@@ -80,6 +80,13 @@ async function source(req: Request): Promise<string> {
 	return value.source;
 }
 
+/** The text the editor holds, for POST /api/agents/preview: a text up to the draft size; a save's own limit is reported in the answer. */
+function previewSource(value: unknown): string {
+	if (!object(value) || typeof value.source !== "string") throw new AgentApiError(400, "source_required");
+	if (Buffer.byteLength(value.source) > DRAFT_MAX_BYTES) throw new AgentApiError(413, "too_large");
+	return value.source;
+}
+
 /** Only metadata leaves list endpoints; definition text is returned by the detail endpoint. */
 export class AgentApi {
 	private readonly deleting = new Set<string>();
@@ -131,6 +138,21 @@ export class AgentApi {
 		if (!existsSync(folder)) return null;
 		const dates = readdirSync(folder).filter((name) => /^\d{4}-\d{2}-\d{2}\.md$/.test(name) && lstatSync(join(folder, name)).isFile()).sort();
 		return dates.at(-1)?.slice(0, 10) ?? null;
+	}
+
+	/**
+	 * The editor's current text evaluated exactly as a save reads it back (agent-ux todo 12): schema 1 filled in, parsed and
+	 * validated by this gateway's parser, merged with the current defaults.md; nothing is written. Text a save would refuse
+	 * answers `valid: false` with the save's field-level code, so the editor shows no guess for it.
+	 */
+	private preview(source: string) {
+		try {
+			const merged = mergeAgentDefinition(this.files.parse(source), this.files.readDefaults());
+			return { valid: true, fields: merged.fields, origins: merged.origins };
+		} catch (error) {
+			if (error instanceof AgentDefinitionError) return { valid: false, error: "invalid_agent_definition", field: error.field };
+			throw error;
+		}
 	}
 
 	/** defaults.md as text (what the defaults editor edits) and as this gateway parsed it (`fields`: the layer the create screen reads under a new agent's values). */
@@ -361,6 +383,11 @@ export class AgentApi {
 				this.hub.createConversation(String(definition.fields.name), id);
 				if (fromDraft !== null) this.archiveDraft(fromDraft);
 				return new Response((await this.changed(id)).body, { status: 201, headers: { "Content-Type": "application/json" } });
+			}
+			if (path === "/api/agents/preview") {
+				if (req.method !== "POST") throw new AgentApiError(405, "method_not_allowed");
+				if (Number(req.headers.get("content-length")) > DRAFT_MAX_BYTES * 4 + 65536) throw new AgentApiError(413, "too_large");
+				return Response.json(this.preview(previewSource(await req.json())));
 			}
 			if (path === "/api/agents/drafts") {
 				if (req.method !== "GET") throw new AgentApiError(405, "method_not_allowed");

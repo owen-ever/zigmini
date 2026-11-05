@@ -692,6 +692,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* agent-ux todo 12: the can/cannot box above the fields; two columns, one on the phone. */
 .pe-capabilities { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-card); }
 .pe-cap { min-width: 0; }
+.pe-cap-line { grid-column: 1 / -1; margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
 .pe-cap-title { margin: 0 0 4px; font-size: 12px; font-weight: 700; text-transform: uppercase; }
 .pe-cap.can .pe-cap-title { color: var(--ok); }
 .pe-cap.cannot .pe-cap-title { color: var(--danger); }

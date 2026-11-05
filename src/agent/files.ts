@@ -167,6 +167,11 @@ export class AgentFileStore {
 		this.saveFile(join(this.folder(id), "agent.md"), withSchema(source));
 	}
 
+	/** `source` as a save of it reads back (schema 1 filled in, parsed and validated); nothing is written. */
+	parse(source: string): AgentDefinition {
+		return parseAgentDefinition(withSchema(source));
+	}
+
 	readDefaults(): AgentDefinition | undefined {
 		const file = this.checked("defaults.md");
 		return existsSync(file) ? parseAgentDefinition(readFileSync(file, "utf8"), "defaults") : undefined;

@@ -124,6 +124,48 @@ test("the defaults answer carries the shared layer as the gateway parsed it, and
 	});
 });
 
+test("POST /api/agents/preview evaluates the editor's text exactly as a save reads it back, with the current defaults.md, and writes nothing (todo 12 fix 3)", async () => {
+	await fixture(await modules(), async ({ api, files, hub }) => {
+		const preview = async (body: unknown) => { const res = await api.handle(request("/preview", "POST", body), true); return { status: res.status, body: await res.json() }; };
+		const flow = "---\n{name: Flow, description: d, tools: {web: true}, notify: true, skills: [research]}\n---\nRole\n";
+		const anchored = "---\nname: Anchored\ndescription: d\nskills: &s [research]\ntools: &t {web: true}\nnotify: &n true\n---\nRole\n";
+		const mergeKey = "---\nname: Keyed\ndescription: d\ntools:\n  <<:\n    web: true\n---\nRole\n";
+		// Given texts only the gateway's parser reads fully (a flow-style frontmatter, anchors, a YAML merge key).
+		for (const source of [flow, anchored, mergeKey]) {
+			// When the text is previewed, then nothing is written, and the answer is what creating the same text answers (the save's own parse and merge, schema 1 included).
+			const before = files.list().length;
+			const shown = await preview({ source });
+			expect(files.list()).toHaveLength(before);
+			expect([shown.status, shown.body.valid]).toEqual([200, true]);
+			const created = await (await api.handle(request("", "POST", { source }), true)).json();
+			expect(shown.body).toEqual({ valid: true, fields: created.fields, origins: created.origins });
+			expect(shown.body.fields).toMatchObject({ schema: 1, tools: { web: true } });
+		}
+		// And defaults.md sits under the text as it does for a save: a text without tools takes the shared value, an own value wins, a text that dropped its override falls back.
+		expect((await api.handle(request("/defaults", "PUT", { source: "---\n{tools: {web: true}, notify: true, skills: [shared]}\n---\n" }), true)).status).toBe(200);
+		const plain = "---\nname: Plain\ndescription: d\n---\nRole\n";
+		expect((await preview({ source: plain })).body).toMatchObject({ valid: true, fields: { tools: { web: true }, notify: true, skills: ["shared"] }, origins: { "tools.web": "defaults", notify: "defaults", skills: "defaults" } });
+		expect((await preview({ source: plain.replace("---\nRole", "tools:\n  web: false\n---\nRole") })).body).toMatchObject({ valid: true, fields: { tools: { web: false }, notify: true }, origins: { "tools.web": "agent" } });
+		const id = files.create(plain.replace("---\nRole", "tools:\n  web: false\n---\nRole"));
+		hub.createConversation("Plain", id);
+		const saved = await (await api.handle(request(`/${id}`, "PUT", { source: plain }), true)).json();
+		expect((await preview({ source: plain })).body.fields).toEqual(saved.fields);
+		// Text a save would refuse answers valid: false with the save's field-level code (unreadable YAML, a wrong value, an oversized text), and still writes nothing.
+		const agentsBefore = files.list().map((row) => row.id).sort();
+		expect((await preview({ source: "---\ntools: [\n---\n" })).body).toEqual({ valid: false, error: "invalid_agent_definition", field: "frontmatter" });
+		expect((await preview({ source: "---\nname: X\ndescription: d\ntools:\n  web: 1\n---\n" })).body).toEqual({ valid: false, error: "invalid_agent_definition", field: "tools.web" });
+		expect((await preview({ source: `---\nname: X\ndescription: d\n---\n${"x".repeat(40000)}` })).body).toEqual({ valid: false, error: "invalid_agent_definition", field: "file" });
+		expect(files.list().map((row) => row.id).sort()).toEqual(agentsBefore);
+		expect(existsSync(join(files.root, ".drafts"))).toBe(false);
+		// A request that is not a text is refused like the other agent APIs: no source 400, a text over 64 KB 413, another method 405.
+		for (const body of [{}, { source: 7 }, null]) expect((await preview(body)).status).toBe(400);
+		expect([(await preview({ source: "x".repeat(65536) })).status, (await preview({ source: "x".repeat(65537) })).status]).toEqual([200, 413]);
+		const announced = (length: number) => new Request("http://fixture.invalid/api/agents/preview", { method: "POST", headers: { "content-type": "application/json", "content-length": String(length) }, body: JSON.stringify({ source: plain }) });
+		expect([(await api.handle(announced(327681), true)).status, (await api.handle(announced(327680), true)).status]).toEqual([413, 200]);
+		expect((await api.handle(request("/preview"), true)).status).toBe(405);
+	});
+});
+
 test("restoring under a new id reuses the agent's hidden conversation when no other agent owns it", async () => {
 	await fixture(await modules(), async ({ api, files, hub, store }) => {
 		// Given a deleted agent whose id folder is taken again on disk, while its conversation stays hidden.

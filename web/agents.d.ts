@@ -212,8 +212,14 @@ export function editorState(detail: EditorInput | null | undefined, kind?: Edito
 export function packageDefaults(registry: readonly AgentFieldMeta[]): Record<string, unknown>;
 export function editorRows(state: EditorState): EditorRow[];
 export function widgetValue(field: WidgetSpec, input: unknown): { value?: unknown; error?: string };
-/** The values the gateway applies to the definition: package defaults, then defaults.md as the gateway parsed it, then the editor's own values, merged as mergeAgentDefinition merges them; an untouched key of an existing agent is the gateway's merge of it. */
-export function effectiveFields(state: EditorState): Record<string, unknown>;
+export const PREVIEW_PATH: string;
+export const PREVIEW_DELAY_MS: number;
+/** The can/cannot box's state (agent-ux todo 12): the merged fields the gateway answered for the editor's current text, or why there are none. */
+export interface PreviewState { readonly status: "loading" | "ready" | "unavailable"; readonly fields: Readonly<Record<string, unknown>> | null }
+/** POST /api/agents/preview with the editor's composed text; the gateway evaluates it as a save would and writes nothing. */
+export function previewRequest(state: EditorState): ApiRequest;
+/** The box's state after an answer: ready with the gateway's fields, unavailable for refused text, else the last valid fields if any. */
+export function previewState(last: PreviewState, answer: unknown): PreviewState;
 /** One line of the can/cannot box (agent-ux todo 12); `tip` is the tooltip detail. */
 export interface CapabilityItem { readonly key: string; readonly text: string; readonly tip: string }
 export function capabilities(merged: Record<string, unknown>): { readonly can: CapabilityItem[]; readonly cannot: CapabilityItem[] };

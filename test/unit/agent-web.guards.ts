@@ -385,70 +385,57 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.capabilities({ skills: [] }).cannot.find((item) => item.key === "skills")?.text, "스킬 사용 (허용 스킬 없음)");
 		strictEqual(m.capabilities({ tools: { web: false } }).cannot.find((item) => item.key === "web")?.tip, "도구 › 웹 리서치 스위치를 켜면 할 수 있습니다.");
 		ok([...m.capabilities({}).can, ...m.capabilities({}).cannot].every((item) => item.text.length > 0 && item.tip.length > 0));
-		// The effective values are the gateway's layers (gate review B3): package defaults, then defaults.md, then this definition's own values.
+		// The box's request (todo 12 fix 3) is the composed text for POST /api/agents/preview, raw YAML included; its state follows the gateway's answer, never a guess.
 		const state = m.editorState(DETAIL, "agent");
-		deepStrictEqual(m.effectiveFields(state).tools, { web: true });
-		deepStrictEqual(m.effectiveFields(m.setField(state, "tools.web", false)).tools, { web: false });
-		// A cleared override falls back to defaults.md (silent on web here), so to the package default: off.
-		deepStrictEqual(m.effectiveFields(m.clearField(state, "tools.web")).tools, { web: false });
-		deepStrictEqual(m.effectiveFields(state).skills, ["ulw-research"]);
-		strictEqual(m.effectiveFields(state).notify, false);
-		deepStrictEqual(m.effectiveFields(state).rules, { gateway: true, install: false });
-		// Shared defaults count while creating (default on, agent unset); an own value wins over them (default off, agent on); a cleared override falls back to them.
+		const typed = m.setUnknownRaw(state, "skills: [a]\n");
+		deepStrictEqual(m.previewRequest(typed), { method: "POST", path: "/api/agents/preview", headers: { "content-type": "application/json" }, body: JSON.stringify({ source: m.composeSource(typed) }) });
+		ok(m.composeSource(typed).includes("skills: [a]\n"));
+		deepStrictEqual(JSON.parse(m.previewRequest(m.setField(state, "tools.web", false)).body ?? "{}"), { source: m.composeSource(m.setField(state, "tools.web", false)) });
+		const ready = { status: "ready" as const, fields: { tools: { web: true } } };
+		deepStrictEqual(m.previewState({ status: "loading", fields: null }, { valid: true, fields: { tools: { web: true } }, origins: {} }), ready);
+		deepStrictEqual(m.previewState(ready, { valid: true, fields: { notify: true } }), { status: "ready", fields: { notify: true } });
+		deepStrictEqual(m.previewState(ready, { valid: false, error: "invalid_agent_definition", field: "frontmatter" }), { status: "unavailable", fields: null });
+		deepStrictEqual(m.previewState({ status: "loading", fields: null }, { valid: false }), { status: "unavailable", fields: null });
+		for (const answer of [null, undefined, "x", 7, { valid: "true", fields: {} }, { valid: true }, { valid: true, fields: [] }, { valid: true, fields: "x" }, {}]) {
+			deepStrictEqual(m.previewState(ready, answer), ready);
+			deepStrictEqual(m.previewState({ status: "loading", fields: null }, answer), { status: "unavailable", fields: null });
+			deepStrictEqual(m.previewState({ status: "unavailable", fields: null }, answer), { status: "unavailable", fields: null });
+		}
+		deepStrictEqual([m.PREVIEW_PATH, m.PREVIEW_DELAY_MS], ["/api/agents/preview", 300]);
+		// The rows read the gateway's layers (gate review B3, T12-B1): defaults.md as the gateway parsed it under the own values; a cleared override's row falls back;
+		// an untouched field of an existing agent keeps what the gateway merged and named.
 		const SHARED = "---\ntools:\n  web: true\nnotify: true\nskills: [research]\n---\n";
 		const shared = parseAgentDefinition(SHARED, "defaults").fields;
 		deepStrictEqual(shared, { tools: { web: true }, notify: true, skills: ["research"] });
 		const fresh = m.editorState({ registry: REGISTRY, defaultsFields: shared }, "new");
-		deepStrictEqual(keys(m.effectiveFields(fresh)), [["read", "write", "history", "ask", "web", "skills", "notify"], ["shell", "source", "outside", "works", "others"]]);
-		deepStrictEqual(m.effectiveFields(m.setField(fresh, "tools.web", false)).tools, { web: false });
-		deepStrictEqual(m.effectiveFields(m.clearField(m.setField(fresh, "tools.web", false), "tools.web")).tools, { web: true });
-		// An existing agent's detail as the gateway answers it: the merged fields and origins of its text under SHARED, plus the parsed layer.
 		const sharedSource = "---\nname: 면접관\ndescription: d\ntools:\n  web: false\n---\n";
 		const sharedMerge = mergeAgentDefinition(parseAgentDefinition(sharedSource), parseAgentDefinition(SHARED, "defaults"));
 		const sharedAgent = m.editorState({ ...DETAIL, source: sharedSource, fields: sharedMerge.fields, origins: sharedMerge.origins, defaultsFields: shared }, "agent");
-		deepStrictEqual(m.effectiveFields(sharedAgent).tools, { web: false });
-		deepStrictEqual(m.effectiveFields(m.clearField(sharedAgent, "tools.web")).tools, { web: true });
-		// Keyed objects merge per key as on the gateway; lists replace whole; the defaults editor has no layer above its own values.
-		const keyed = m.editorState({ registry: REGISTRY, defaultsFields: { rules: { install: false }, skills: ["a", "b"] } }, "new");
-		deepStrictEqual(m.effectiveFields(m.setField(keyed, "rules.gateway", false)).rules, { gateway: false, install: false });
-		deepStrictEqual(m.effectiveFields(m.setField(keyed, "skills", ["c"])).skills, ["c"]);
-		deepStrictEqual(m.effectiveFields(keyed).skills, ["a", "b"]);
 		deepStrictEqual(m.editorState({ source: "---\ntools:\n  web: true\n---\n", registry: REGISTRY, defaultsFields: shared }, "defaults").defaults, {});
-		strictEqual("name" in m.effectiveFields(m.editorState({ source: "---\n---\n", registry: REGISTRY }, "defaults")), false);
-		// The rows read the same layers: the create screen shows defaults.md's value with origin 공통, and a cleared override's row falls back.
 		const rowOf = (state: ReturnType<typeof m.editorState>, name: string) => { const row = m.editorRows(state).find((r) => r.kind === "field" && r.name === name); return row && row.kind === "field" ? [row.value, row.origin, row.originLabel] : null; };
 		deepStrictEqual(rowOf(fresh, "tools.web"), [true, "defaults", "공통"]);
 		deepStrictEqual(rowOf(fresh, "rules.gateway"), [true, "package", "패키지 기본값"]);
+		// A keyed object in defaults.md (registry merge "keys") lays over the package value per key, so the other key's package value stays in its row; a list replaces whole.
+		const keyed = m.editorState({ registry: REGISTRY, defaultsFields: { rules: { install: false }, skills: ["a", "b"] } }, "new");
+		deepStrictEqual([rowOf(keyed, "rules.gateway"), rowOf(keyed, "rules.install"), rowOf(keyed, "skills")], [[true, "package", "패키지 기본값"], [false, "defaults", "공통"], [["a", "b"], "defaults", "공통"]]);
+		deepStrictEqual(rowOf(sharedAgent, "tools.web"), [false, "agent", "에이전트"]);
 		deepStrictEqual(rowOf(m.clearField(sharedAgent, "tools.web"), "tools.web"), [true, "defaults", "공통"]);
 		deepStrictEqual(rowOf(m.clearField(state, "tools.web"), "tools.web"), [false, "package", "패키지 기본값"]);
 		deepStrictEqual(rowOf(state, "skills"), [["ulw-research"], "defaults", "공통"]);
-		// An untouched field of an existing agent keeps what the gateway merged and the origin it named, even without the defaults text.
 		const serverSays = m.editorState({ ...DETAIL, defaultsFields: undefined, fields: { ...DETAIL.fields, notify: true }, origins: { ...DETAIL.origins, notify: "defaults" } as Record<string, "agent" | "defaults" | "package"> }, "agent");
 		deepStrictEqual(rowOf(serverSays, "notify"), [true, "defaults", "공통"]);
 		deepStrictEqual(rowOf(m.setField(serverSays, "tools.web", false), "notify"), [true, "defaults", "공통"]);
 		deepStrictEqual(rowOf(m.setField(serverSays, "notify", false), "notify"), [false, "agent", "에이전트"]);
-		// T12-B1: the layer is the gateway's parse (flow-style text here, which the reader keeps raw), and an untouched key of an existing agent is the gateway's merge
-		// (anchored text here, which the reader keeps unparsed); a touched key follows the layers; the merge is read for existing agents only.
-		const serverMerge = (state: ReturnType<typeof m.editorState>, defaults?: string) => mergeAgentDefinition(parseAgentDefinition(m.composeSource(state)), defaults === undefined ? undefined : parseAgentDefinition(defaults, "defaults")).fields;
 		const FLOW = "---\n{tools: {web: true}, notify: true, skills: [research]}\n---\n";
 		const flowFresh = m.setField(m.setField(m.editorState({ registry: REGISTRY, defaultsFields: parseAgentDefinition(FLOW, "defaults").fields }, "new"), "name", "n"), "description", "d");
-		deepStrictEqual(m.effectiveFields(flowFresh), serverMerge(flowFresh, FLOW));
-		deepStrictEqual(keys(m.effectiveFields(flowFresh)), [["read", "write", "history", "ask", "web", "skills", "notify"], ["shell", "source", "outside", "works", "others"]]);
 		deepStrictEqual(rowOf(flowFresh, "tools.web"), [true, "defaults", "공통"]);
 		deepStrictEqual(m.editorState({ registry: REGISTRY, defaultsFields: FLOW } as never, "new").defaults, {});
 		const ANCHORED = "---\nname: Anchored\ndescription: Valid definition\nskills: &skills [research]\ntools: &tools {web: true}\nnotify: &notify true\n---\nRole\n";
 		const anchoredMerge = mergeAgentDefinition(parseAgentDefinition(ANCHORED));
 		const anchored = m.editorState({ id: "abcdef02", name: "Anchored", source: ANCHORED, registry: REGISTRY, fields: anchoredMerge.fields, origins: anchoredMerge.origins, defaultsFields: {} }, "agent");
 		deepStrictEqual([...anchored.unparsed].sort(), ["notify", "skills", "tools"]);
-		deepStrictEqual(m.effectiveFields(anchored), serverMerge(anchored));
-		deepStrictEqual(m.effectiveFields(anchored).tools, { web: true });
-		deepStrictEqual(m.effectiveFields(m.setField(anchored, "tools.web", false)), serverMerge(m.setField(anchored, "tools.web", false)));
-		deepStrictEqual(m.effectiveFields(m.setField(anchored, "tools.web", false)).tools, { web: false });
-		strictEqual(m.effectiveFields(m.setField(anchored, "notify", false)).notify, false);
-		deepStrictEqual(m.effectiveFields(m.setField(anchored, "notify", false)).skills, ["research"]);
-		strictEqual("icon" in m.effectiveFields(anchored), false);
-		strictEqual(m.effectiveFields(m.setField(anchored, "icon", "🎯")).icon, "🎯");
-		deepStrictEqual(m.effectiveFields(m.editorState({ registry: REGISTRY, fields: { tools: { web: true } } } as never, "new")).tools, { web: false });
+		deepStrictEqual(rowOf(anchored, "tools.web"), [true, "agent", "에이전트"]);
+		strictEqual(m.composeSource(anchored), ANCHORED);
 	} },
 	{ name: "an-unchanged-source-is-not-saved-and-the-answered-sha-decides-whether-the-definition-changed", run: ({ agents: m }) => {
 		// agent-ux todo 13 (bug 285): no request when the composed text equals the server text; the sha pair decides the message.
@@ -654,7 +641,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/agents.js", anchor: "export function saveRequest" },
 	{ file: "web/agents.js", anchor: "export function createDraftAutosave" },
 	{ file: "web/agents.js", anchor: "export function draftRows" },
-	{ file: "web/agents.js", anchor: "export function effectiveFields" },
+	{ file: "web/agents.js", anchor: "export function previewRequest" },
+	{ file: "web/agents.js", anchor: "export function previewState" },
 	{ file: "web/agents.js", anchor: "function inheritedFields(" },
 	{ file: "web/agents.js", anchor: "function applyLayer(" },
 	{ file: "web/agents.js", anchor: "export function capabilities" },
