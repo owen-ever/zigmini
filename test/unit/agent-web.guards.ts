@@ -281,7 +281,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const state = m.setField(m.editorState(DETAIL, "agent"), "skills", ["zzz", "b"]);
 		ok(m.composeSource(state).includes("skills: [zzz, b]\n"));
 	} },
-	{ name: "the-create-request-carries-the-draft-id-and-no-other-save-does", run: ({ agents: m }) => {
+	{ name: "the-create-request-carries-the-draft-id-and-no-other-save-does", run: async ({ agents: m }) => {
 		// agent-ux todo 11: POST /api/agents with draftId makes the gateway archive the draft; PUT of an agent or the defaults never sends one.
 		const fresh = m.editorState({ registry: REGISTRY, draftId: "abcdefghijkl" }, "new");
 		strictEqual(fresh.draftId, "abcdefghijkl");
@@ -317,9 +317,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// The debounce fires once per quiet period with the latest state, and only when its own timer fires.
 		const timers: { fn: () => void; cleared: boolean }[] = [];
 		const saved: string[] = [];
-		const autosave = m.createDraftAutosave<string>((state) => { saved.push(state); }, { delayMs: 1500, setTimer: (fn, ms) => { strictEqual(ms, 1500); timers.push({ fn, cleared: false }); return timers.length - 1; }, clearTimer: (handle) => { timers[handle as number]!.cleared = true; } });
-		autosave.touch("a");
-		autosave.touch("b");
+		const draft = (text: string) => ({ draftId: "abcdefghijkl", text });
+		const autosave = m.createDraftSaver<{ draftId: string; text: string }>((state) => { saved.push(state.text); }, { delayMs: 1500, setTimer: (fn, ms) => { strictEqual(ms, 1500); timers.push({ fn, cleared: false }); return timers.length - 1; }, clearTimer: (handle) => { timers[handle as number]!.cleared = true; } });
+		autosave.touch(draft("a"));
+		autosave.touch(draft("b"));
 		strictEqual(autosave.pending, true);
 		deepStrictEqual(timers.map((timer) => timer.cleared), [true, false]);
 		if (!timers[0]!.cleared) timers[0]!.fn();
@@ -327,91 +328,135 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(saved, ["b"]);
 		strictEqual(autosave.pending, false);
 		strictEqual(autosave.flush(), false);
-		autosave.touch("c");
+		autosave.touch(draft("c"));
 		strictEqual(autosave.flush(), true);
 		strictEqual(timers[2]!.cleared, true);
-		autosave.touch("d");
-		autosave.stop();
-		strictEqual(timers[3]!.cleared, true);
-		deepStrictEqual(saved, ["b", "c"]);
+		// settle(draftId) saves what waits for that draft now (todo 18 fix 2); another draft's timer keeps running.
+		autosave.touch(draft("d"));
+		autosave.touch({ draftId: "zzzzzzzzzzzz", text: "z" });
+		await autosave.settle("abcdefghijkl");
+		// a: cleared by b's touch; b: fired; c: cleared by flush; d: cleared by settle; z: still running.
+		deepStrictEqual(timers.map((timer) => timer.cleared), [true, false, true, true, false]);
+		deepStrictEqual(saved, ["b", "c", "d"]);
+		timers[4]!.fn();
+		deepStrictEqual(saved, ["b", "c", "d", "z"]);
 	} },
-	{ name: "autosave-keeps-one-request-on-the-wire-and-sends-the-latest-state-after-it", run: async ({ agents: m }) => {
-		// agent-ux todo 11 fix (gate review B1/B2): deferred answers give the ordering; stop() resolves only once the wire is clear.
+	{ name: "draft-saver-keeps-one-request-per-draft-on-the-wire-and-never-drops-a-due-state", run: async ({ agents: m }) => {
+		// agent-ux todo 11 fix (B1/B2) and todo 18 fix 2 (T18-B2): deferred answers give the ordering; one request per draft on the wire; a due state
+		// (its quiet period ended, or flushed) goes out in order whatever is touched afterwards; settle(draftId) resolves only once that draft's wire is clear.
+		type Draft = { draftId: string; text: string };
+		const A = (text: string): Draft => ({ draftId: "aaaaaaaaaaaa", text });
+		const B = (text: string): Draft => ({ draftId: "bbbbbbbbbbbb", text });
 		const timers: { fn: () => void; cleared: boolean }[] = [];
 		const fire = () => { for (const timer of timers.filter((timer) => !timer.cleared)) { timer.cleared = true; timer.fn(); } };
-		const wire: { state: string; resolve: () => void; reject: (error: Error) => void }[] = [];
-		const states = () => wire.map((request) => request.state);
-		const autosave = m.createDraftAutosave<string>((state) => new Promise<void>((resolve, reject) => { wire.push({ state, resolve, reject }); }), {
+		const wire: { state: Draft; resolve: () => void; reject: (error: Error) => void }[] = [];
+		const states = () => wire.map((request) => `${request.state.draftId[0]}:${request.state.text}`);
+		const saver = m.createDraftSaver<Draft>((state) => new Promise<void>((resolve, reject) => { wire.push({ state, resolve, reject }); }), {
 			delayMs: 1500, setTimer: (fn) => { timers.push({ fn, cleared: false }); return timers.length - 1; }, clearTimer: (handle) => { timers[handle as number]!.cleared = true; },
 		});
-		strictEqual(autosave.pending, false);
-		autosave.touch("A");
+		strictEqual(saver.pending, false);
+		saver.touch(A("1"));
 		fire();
-		autosave.touch("B");
+		saver.touch(A("2"));
 		fire();
-		deepStrictEqual(states(), ["A"]);
-		strictEqual(autosave.pending, true);
+		deepStrictEqual(states(), ["a:1"]);
+		strictEqual(saver.pending, true);
 		wire[0]!.resolve();
-		await autosave.idle;
-		deepStrictEqual(states(), ["A", "B"]);
-		strictEqual(autosave.pending, false);
+		await saver.idle;
+		deepStrictEqual(states(), ["a:1", "a:2"]);
+		strictEqual(saver.pending, false);
 		wire[1]!.reject(new Error("refused"));
-		await autosave.idle;
-		autosave.touch("C");
+		await saver.idle;
+		// A change while the quiet period runs restarts it: only the newest goes out, after its own timer.
+		saver.touch(A("3"));
+		saver.touch(A("4"));
 		fire();
-		autosave.touch("D");
+		deepStrictEqual(states(), ["a:1", "a:2", "a:4"]);
+		// Two due states behind the wire go out in order; another draft's touch and timer do not drop them and run on their own wire.
+		saver.touch(A("5"));
+		fire();
+		saver.touch(A("6"));
+		strictEqual(saver.flush(), true);
+		saver.touch(B("1"));
+		strictEqual(saver.pending, true);
 		wire[2]!.resolve();
-		await autosave.idle;
-		deepStrictEqual(states(), ["A", "B", "C"]);
-		fire();
-		deepStrictEqual(states(), ["A", "B", "C", "D"]);
-		autosave.touch("E");
-		fire();
-		let stopped = false;
-		const stopping = autosave.stop().then(() => { stopped = true; });
-		strictEqual(autosave.pending, false);
-		await Promise.resolve();
-		strictEqual(stopped, false);
+		await saver.idle;
+		deepStrictEqual(states(), ["a:1", "a:2", "a:4", "a:5"]);
 		wire[3]!.resolve();
-		await stopping;
-		deepStrictEqual(states(), ["A", "B", "C", "D"]);
-		autosave.touch("F");
+		await saver.idle;
+		deepStrictEqual(states(), ["a:1", "a:2", "a:4", "a:5", "a:6"]);
 		fire();
-		deepStrictEqual(states(), ["A", "B", "C", "D", "F"]);
+		deepStrictEqual(states(), ["a:1", "a:2", "a:4", "a:5", "a:6", "b:1"]);
 		wire[4]!.resolve();
-		await autosave.idle;
-		autosave.touch("G");
-		fire();
-		autosave.touch("H");
-		strictEqual(autosave.flush(), true);
-		deepStrictEqual(states(), ["A", "B", "C", "D", "F", "G"]);
 		wire[5]!.resolve();
-		await autosave.idle;
-		deepStrictEqual(states(), ["A", "B", "C", "D", "F", "G", "H"]);
+		await saver.idle;
+		strictEqual(saver.pending, false);
+		// settle(draftId): the waiting state of that draft goes out now and settle resolves once its wire is clear; an unknown id resolves at once.
+		saver.touch(A("7"));
+		let settled = false;
+		const settling = saver.settle("aaaaaaaaaaaa").then(() => { settled = true; });
+		deepStrictEqual(states(), ["a:1", "a:2", "a:4", "a:5", "a:6", "b:1", "a:7"]);
+		await Promise.resolve();
+		strictEqual(settled, false);
 		wire[6]!.resolve();
-		await autosave.idle;
-		// A state flushed while a request is on the wire goes out after it even when another state is touched meanwhile (todo 18 fix, T18-B2):
-		// the screen that flushed it is gone, and the next screen's state is its own and waits for its own quiet period.
-		autosave.touch("I");
+		await settling;
+		strictEqual(saver.pending, false);
+		await saver.settle("nobody");
+		// A sync save never holds a wire: due states go out at once, in order.
+		const sent: string[] = [];
+		const plainTimers: (() => void)[] = [];
+		const sync = m.createDraftSaver<Draft>((state) => { sent.push(state.text); }, { delayMs: 1500, setTimer: (fn) => plainTimers.push(fn) - 1, clearTimer: () => {} });
+		sync.touch(A("x"));
+		plainTimers[0]!();
+		sync.touch(B("y"));
+		strictEqual(sync.flush(), true);
+		deepStrictEqual(sent, ["x", "y"]);
+		strictEqual(sync.pending, false);
+	} },
+	{ name: "preview-requester-is-owned-by-one-editor-and-discard-drops-what-waits", run: async ({ agents: m }) => {
+		// agent-ux todo 18 fix 2 (T18-B3): one request on the wire, the latest state after it; discard() drops waiting and flushed states and moves the
+		// owner token on, so the caller can ignore an answer of an earlier owner; the next editor's request carries the new token.
+		type Text = { text: string };
+		const timers: { fn: () => void; cleared: boolean }[] = [];
+		const fire = () => { for (const timer of timers.filter((timer) => !timer.cleared)) { timer.cleared = true; timer.fn(); } };
+		const requests: { text: string; token: number; resolve: () => void }[] = [];
+		const sent = () => requests.map((request) => `${request.text}@${request.token}`);
+		const preview = m.createPreviewRequester<Text>((state, token) => new Promise<void>((resolve) => { requests.push({ text: state.text, token, resolve }); }), {
+			delayMs: 300, setTimer: (fn, ms) => { strictEqual(ms, 300); timers.push({ fn, cleared: false }); return timers.length - 1; }, clearTimer: (handle) => { timers[handle as number]!.cleared = true; },
+		});
+		const first = preview.token;
+		strictEqual(preview.owns(first), true);
+		preview.touch({ text: "s1" });
+		preview.touch({ text: "s2" });
+		strictEqual(preview.pending, true);
 		fire();
-		autosave.touch("J");
-		strictEqual(autosave.flush(), true);
-		autosave.touch("K");
-		strictEqual(autosave.pending, true);
-		wire[7]!.resolve();
-		await autosave.idle;
-		deepStrictEqual(states(), ["A", "B", "C", "D", "F", "G", "H", "I", "J"]);
-		wire[8]!.resolve();
-		await autosave.idle;
-		deepStrictEqual(states(), ["A", "B", "C", "D", "F", "G", "H", "I", "J"]);
+		deepStrictEqual(sent(), [`s2@${first}`]);
+		preview.touch({ text: "s3" });
 		fire();
-		deepStrictEqual(states(), ["A", "B", "C", "D", "F", "G", "H", "I", "J", "K"]);
-		wire[9]!.resolve();
-		await autosave.idle;
-		strictEqual(autosave.pending, false);
-		wire[6]!.resolve();
-		await autosave.idle;
-		strictEqual(autosave.pending, false);
+		strictEqual(preview.pending, true);
+		requests[0]!.resolve();
+		await preview.idle;
+		deepStrictEqual(sent(), [`s2@${first}`, `s3@${first}`]);
+		strictEqual(preview.pending, false);
+		// Discard while a request is on the wire and a flushed state waits behind it: the flushed state never goes out, the token moves on.
+		preview.touch({ text: "s4" });
+		strictEqual(preview.flush(), true);
+		preview.discard();
+		strictEqual(preview.pending, false);
+		deepStrictEqual([preview.owns(first), preview.owns(first + 1), preview.token], [false, true, first + 1]);
+		preview.touch({ text: "c1" });
+		strictEqual(preview.flush(), true);
+		requests[1]!.resolve();
+		await preview.idle;
+		deepStrictEqual(sent(), [`s2@${first}`, `s3@${first}`, `c1@${first + 1}`]);
+		// Discard with a timer running clears it; flush with nothing waiting does nothing.
+		preview.touch({ text: "c2" });
+		preview.discard();
+		strictEqual(timers.at(-1)!.cleared, true);
+		strictEqual(preview.flush(), false);
+		requests[2]!.resolve();
+		await preview.idle;
+		deepStrictEqual([sent().length, preview.pending, preview.token], [3, false, first + 2]);
 	} },
 	{ name: "web-research-moves-between-can-and-cannot-with-the-switch-and-no-skills-is-said-so", run: ({ agents: m }) => {
 		// agent-ux todo 12: the box is computed from the merged values; web off lists web research under cannot.
@@ -538,6 +583,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(areas.outputs.map((row) => row.path), ["outputs/r.md"]);
 		deepStrictEqual(areas.notes.map((row) => `${row.path}@${row.depth}`), ["MEMORY.md@0", "notes/daily@0", "notes/daily/d.md@1"]);
 		deepStrictEqual(rows.map((row) => row.area), ["memory", "notes", "notes", "notes", "other", "outputs", "outputs", "source", "source", "source", "source", "other"]);
+		// The source/ tree flag covers the folder itself and what is under it, not a sibling whose name starts the same (mutation seed 1723176833).
+		deepStrictEqual(rows.filter((row) => row.source).map((row) => row.path), ["source", "source/a.txt", "source/c.txt", "source/sub/b.txt"]);
 		// A folder row is labelled as a folder and a file row with its size (mutation seed 436458976).
 		deepStrictEqual(rows.filter((row) => row.path === "source" || row.path === "source/a.txt").map((row) => [row.type, row.label]), [["directory", "폴더"], ["file", "1B"]]);
 		deepStrictEqual(m.fileAreas([]), { source: [], outputs: [], notes: [] });
@@ -762,7 +809,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/agents.js", anchor: "export function widgetValue" },
 	{ file: "web/agents.js", anchor: "export function skillOptions" },
 	{ file: "web/agents.js", anchor: "export function saveRequest" },
-	{ file: "web/agents.js", anchor: "export function createDraftAutosave" },
+	{ file: "web/agents.js", anchor: "export function createDraftSaver" },
+	{ file: "web/agents.js", anchor: "export function createPreviewRequester" },
 	{ file: "web/agents.js", anchor: "export function draftRows" },
 	{ file: "web/agents.js", anchor: "export function previewRequest" },
 	{ file: "web/agents.js", anchor: "export function previewState" },

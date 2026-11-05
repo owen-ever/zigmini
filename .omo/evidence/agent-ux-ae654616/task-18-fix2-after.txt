@@ -1,0 +1,29 @@
+# agent-ux-ae654616 todo 18 fix 2 (gate review T18-B2 timer-expired variant, T18-B3) - tests after the change
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/*-web.test.ts test/unit/web-i18n-c.test.ts test/unit/agent-api.test.ts
+# exit code: 0 (tour-web.test.ts is among test/unit/*-web.test.ts)
+
+(pass) POST /api/agents/preview evaluates the editor's text exactly as a save reads it back, with the current defaults.md, and writes nothing (todo 12 fix 3) [26.41ms]
+(pass) agent-ux todo 11: the create screen autosaves a draft through a trailing debounce on an injected scheduler, the create request carries the draft id, and a draft reopens into the editor [2.49ms]
+(pass) agent-ux todo 11 fix (gate review B1, B2): one autosave request on the wire and the latest state after it, a stale answer leaves the status line alone, creation waits for the wire before its request, and a closed draft is said so without losing the text [4.19ms]
+(pass) agent-ux todo 12 fix 3 (gate review T12-C1, C2, C3): the box shows the gateway's own evaluation of the editor's current text, so raw YAML edits, a merge key after web off and clear, and a reopened anchored draft agree with what saving the same text answers [14.34ms]
+(pass) agent-ux todo 12 fix 3: app.js applies a preview answer only while it is the newest request of the open editor, keeps the last valid answer while a newer one is pending or a request failed, and draws loading, ready and unavailable [1.51ms]
+(pass) agent-ux todo 12 fix 4 (gate review T12-D1, T12-D2): an edit invalidates the answer still on the wire and the box stays busy until the current text is evaluated, and a failed request shows the failed line instead of an older answer marked ready [1.75ms]
+(pass) agent-ux todo 18: files picked on the create screen wait in the browser as queued rows, go to the draft as names and sizes only, and upload only after the create request answered with the new agent's id, in its editor [2.40ms]
+(pass) agent-ux todo 18 fix (gate review T18-B1): a create answer uploads only the files its own create screen captured - a screen closed and reopened with another file while the request was out keeps its queue, stays the open screen, and never has its file sent to the created agent [2.56ms]
+(pass) agent-ux todo 18 fix (gate review T18-B2): a draft's autosave carries that draft's own file names and sizes - the state flushed by closing goes out after the request on the wire with both of its files although a new create screen was opened and touched meanwhile, and that screen saves only under its own draft id [1.93ms]
+(pass) agent-ux todo 18 fix 2 (gate review T18-B2): the draft saver is durable per draft id - over quiet period pending / ended behind a pending PUT / flushed on close, for the same screen, a reopened draft and a new screen with another draft, every due state reaches the server in order and no touch of another draft drops it [0.55ms]
+(pass) agent-ux todo 18 fix 2 (gate review T18-B3): the preview requester is disposable and owned by one editor - over the same transitions, discarding (close, another editor, a save answer) drops what waits, a state flushed behind a pending request included, and moves the owner token on so an earlier request's answer is not the current editor's [0.22ms]
+(pass) agent-ux todo 18 fix 2 (gate review T18-B3, app): a preview flushed for draft B behind draft A's request is dropped when the dialog closes and agent C opens - C's box shows the gateway's fields for C, A's late answer is ignored, B's request never goes out and nothing stays pending [2.02ms]
+(pass) agent-ux todo 18 fix 2 (gate review T18-B2, app): a draft whose second pick became due behind its first PUT keeps both files when the dialog closes and a new draft is picked on - the second PUT carries both names and sizes, the new draft saves under its own id, and the reopened draft lists both files [1.60ms]
+(pass) agent web guard: the-create-request-carries-the-draft-id-and-no-other-save-does [0.37ms]
+(pass) agent web guard: draft-saver-keeps-one-request-per-draft-on-the-wire-and-never-drops-a-due-state [0.21ms]
+(pass) agent web guard: preview-requester-is-owned-by-one-editor-and-discard-drops-what-waits [0.12ms]
+ 564 pass
+ 0 fail
+ 4179 expect() calls
+Ran 564 tests across 32 files. [853.00ms]
+
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bunx tsc --noEmit -p .
+# no output (clean), exit 0
+
+# Change: web/agents.js createDraftAutosave is replaced by two named factories. createDraftSaver (durable, one lane per draft id): a state whose quiet period ended or that was flushed is due and goes out in order behind that draft's request on the wire, whatever is touched afterwards for any draft; flush() makes every waiting state due (closing), settle(draftId) does so for one draft and resolves once its wire is clear (before the create request). createPreviewRequester (disposable, one owner): request(state, token) carries the owner token; discard() drops what waits (a state flushed behind the wire included) and moves the token on. web/app.js: draftAutosave = createDraftSaver(saveDraft) with settle(editor.draftId) before a create; capabilityPreview = createPreviewRequester(requestPreview, ...) discarded by closeAgents, showAgentView and a save answer; requestPreview(state, token) applies an answer only while capabilityPreview.owns(token) and the edit sequence is unchanged. web/agents.d.ts declares DraftSaver, PreviewRequester and DebounceOptions.

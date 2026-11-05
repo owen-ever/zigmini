@@ -267,18 +267,40 @@ export function setUnknownRaw(state: EditorState, unknownRaw: string): EditorSta
 export function composeSource(state: EditorState): string;
 export function validateEditor(state: EditorState): EditorError[];
 export function saveRequest(state: EditorState): ApiRequest;
-/** The create screen's draft autosave (agent-ux todo 11): a trailing debounce on an injectable scheduler that keeps one request on the wire. */
-export interface DraftAutosave<S = EditorState> {
+/** An injectable scheduler, so tests count timer calls exactly. */
+export interface DebounceOptions { readonly delayMs?: number; readonly setTimer?: (fn: () => void, ms: number) => unknown; readonly clearTimer?: (handle: unknown) => void }
+/**
+ * The create screen's draft autosave (agent-ux todo 11, 18): durable, one lane per draft id. A state whose quiet period ended, or
+ * that was flushed, is due and always reaches the server, in order, behind that draft's request on the wire.
+ */
+export interface DraftSaver<S extends { readonly draftId: string | null } = EditorState> {
 	touch(state: S): void;
+	/** Makes every waiting state due at once (the dialog closes); true when one was waiting. */
 	flush(): boolean;
-	/** Drops the pending state and its timer; resolves once the save on the wire (if any) has answered. */
-	stop(): Promise<void>;
-	/** A state waits for its timer or for the wire. */
+	/** Makes the waiting state of that draft due and resolves once its wire is clear (the create request follows). */
+	settle(draftId: string | null): Promise<void>;
+	/** A state waits for its timer or for its draft's wire. */
 	readonly pending: boolean;
-	/** Resolves once the save on the wire (if any) has answered; nothing is dropped. */
+	/** Resolves once every request on the wire has answered; nothing is dropped. */
 	readonly idle: Promise<void>;
 }
-export function createDraftAutosave<S = EditorState>(save: (state: S) => void | Promise<unknown>, options?: { readonly delayMs?: number; readonly setTimer?: (fn: () => void, ms: number) => unknown; readonly clearTimer?: (handle: unknown) => void }): DraftAutosave<S>;
+export function createDraftSaver<S extends { readonly draftId: string | null } = EditorState>(save: (state: S) => void | Promise<unknown>, options?: DebounceOptions): DraftSaver<S>;
+/**
+ * The can/cannot box's preview requests (agent-ux todo 12, 18): disposable, owned by one editor at a time. `request` gets the owner
+ * token of the moment it goes out; `discard()` drops what waits and moves the token on, so an earlier owner's answer is not applied.
+ */
+export interface PreviewRequester<S = EditorState> {
+	touch(state: S): void;
+	flush(): boolean;
+	discard(): void;
+	owns(token: number): boolean;
+	readonly token: number;
+	/** A state waits for its timer or for the wire. */
+	readonly pending: boolean;
+	/** Resolves once the request on the wire (if any) has answered. */
+	readonly idle: Promise<void>;
+}
+export function createPreviewRequester<S = EditorState>(request: (state: S, token: number) => void | Promise<unknown>, options?: DebounceOptions): PreviewRequester<S>;
 export function newDraftId(random?: () => number): string;
 export function draftRequest(state: EditorState, files?: readonly { readonly name: string; readonly size: number }[]): ApiRequest;
 export interface DraftRow { readonly id: string; readonly name: string | null; readonly updatedAt: string }

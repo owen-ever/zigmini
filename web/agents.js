@@ -816,31 +816,97 @@ function cryptoRandom() {
 }
 
 /**
- * The latest-state request of the create screen's autosave (agent-ux todo 11) and of the capability preview (todo 12): a
- * trailing debounce that also owns the request on the wire.
- * `touch(state)` keeps the latest state and (re)starts the timer through the injected scheduler; when the timer fires,
- * `save` is called once with that state. A save that returns a promise holds the wire until it settles: a state whose
- * quiet period ends meanwhile waits and goes out after the answer (never two requests at once, so an older answer cannot
- * land after a newer one), and a change meanwhile supersedes it and restarts the quiet period. `flush()` saves a pending
- * state at once, or behind the wire: a flushed state goes out whatever is touched afterwards (the screen that owned it is
- * closing, and a later screen's states are its own - todo 18 fix). `stop()` drops what waits and resolves once the wire is
- * clear; `idle` resolves the same way without dropping anything. The scheduler is injected so tests count calls exactly.
+ * The create screen's draft autosave (agent-ux todo 11, 18): durable, one lane per draft id. `touch(state)` keeps the
+ * latest state of the lane of `state.draftId` and (re)starts that lane's quiet period through the injected scheduler; when
+ * it ends the state is due. A due state is never dropped: it goes out at once, or behind the lane's request on the wire,
+ * in order, whatever is touched afterwards for any draft (one request per draft on the wire, so an older answer never
+ * lands after a newer one; a lane's own newer state waits for its own quiet period). `flush()` makes every waiting
+ * state due at once (the dialog closes); `settle(draftId)` does that for one draft and resolves once its wire is clear
+ * (the create request follows); `pending` says whether any state still waits; `idle` resolves once every wire is clear.
  */
-export function createDraftAutosave(save, { delayMs = DRAFT_DELAY_MS, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (handle) => clearTimeout(handle) } = {}) {
+export function createDraftSaver(save, { delayMs = DRAFT_DELAY_MS, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (handle) => clearTimeout(handle) } = {}) {
+	const lanes = new Map();
+	const laneOf = (id) => {
+		let lane = lanes.get(id);
+		if (!lane) {
+			lane = { id, latest: null, handle: null, due: [], inflight: null };
+			lanes.set(id, lane);
+		}
+		return lane;
+	};
+	const prune = (lane) => {
+		if (lane.latest === null && lane.handle === null && lane.inflight === null && lane.due.length === 0) lanes.delete(lane.id);
+	};
+	const send = (lane, state) => {
+		const result = save(state);
+		if (typeof result?.then !== "function") {
+			if (lane.due.length > 0) send(lane, lane.due.shift());
+			else prune(lane);
+			return;
+		}
+		lane.inflight = Promise.resolve(result).then(() => undefined, () => undefined).then(() => {
+			lane.inflight = null;
+			if (lane.due.length > 0) send(lane, lane.due.shift());
+			else prune(lane);
+		});
+	};
+	const fire = (lane) => {
+		lane.handle = null;
+		if (lane.latest === null) return;
+		const state = lane.latest;
+		lane.latest = null;
+		if (lane.inflight !== null) lane.due.push(state);
+		else send(lane, state);
+	};
+	return {
+		touch(state) {
+			const lane = laneOf(state.draftId);
+			lane.latest = state;
+			if (lane.handle !== null) clearTimer(lane.handle);
+			lane.handle = setTimer(() => fire(lane), delayMs);
+		},
+		flush() {
+			let any = false;
+			for (const lane of [...lanes.values()]) {
+				if (lane.handle === null) continue;
+				clearTimer(lane.handle);
+				any = true;
+				fire(lane);
+			}
+			return any;
+		},
+		async settle(draftId) {
+			const lane = lanes.get(draftId);
+			if (!lane) return;
+			if (lane.handle !== null) {
+				clearTimer(lane.handle);
+				fire(lane);
+			}
+			while (lane.inflight !== null) await lane.inflight;
+		},
+		get pending() { return [...lanes.values()].some((lane) => lane.handle !== null || lane.due.length > 0); },
+		get idle() { return Promise.all([...lanes.values()].map((lane) => lane.inflight ?? Promise.resolve())).then(() => undefined); },
+	};
+}
+
+/**
+ * The can/cannot box's preview requests (agent-ux todo 12, 18): disposable, owned by one editor at a time. `touch(state)`
+ * restarts the quiet period for the current owner and `flush()` asks at once; one request on the wire, the latest state
+ * after it. `request(state, token)` gets the owner token of the moment it goes out; `discard()` (the editor closes,
+ * changes or is replaced) drops what waits - a state flushed behind the wire included - and moves the token on, so the
+ * caller ignores the answer of an earlier owner (`owns(token)` is false) and nothing of a gone editor is ever drawn.
+ */
+export function createPreviewRequester(request, { delayMs = DRAFT_DELAY_MS, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (handle) => clearTimeout(handle) } = {}) {
+	let owner = 1;
 	let handle = null;
 	let latest = null;
 	let queued = false;
 	let inflight = null;
-	const flushed = [];
 	const send = (state) => {
-		const result = save(state);
+		const result = request(state, owner);
 		if (typeof result?.then !== "function") return;
 		inflight = Promise.resolve(result).then(() => undefined, () => undefined).then(() => {
 			inflight = null;
-			if (flushed.length > 0) {
-				send(flushed.shift());
-				return;
-			}
 			if (!queued) return;
 			queued = false;
 			const next = latest;
@@ -869,22 +935,19 @@ export function createDraftAutosave(save, { delayMs = DRAFT_DELAY_MS, setTimer =
 		flush() {
 			if (handle === null) return false;
 			clearTimer(handle);
-			handle = null;
-			const state = latest;
-			latest = null;
-			queued = false;
-			if (inflight !== null) flushed.push(state);
-			else send(state);
+			fire();
 			return true;
 		},
-		stop() {
+		discard() {
 			if (handle !== null) clearTimer(handle);
 			handle = null;
 			latest = null;
 			queued = false;
-			return inflight ?? Promise.resolve();
+			owner += 1;
 		},
-		get pending() { return handle !== null || queued || flushed.length > 0; },
+		owns(token) { return token === owner; },
+		get token() { return owner; },
+		get pending() { return handle !== null || queued; },
 		get idle() { return inflight ?? Promise.resolve(); },
 	};
 }
