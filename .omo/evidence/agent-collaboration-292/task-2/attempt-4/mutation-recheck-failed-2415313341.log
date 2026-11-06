@@ -1,0 +1,43 @@
+$ bun host/heavy-slot.ts run mutation -- env "ZIGMINI_HOME=/tmp/zgw-t2-a4.EoNlGT/home" "ZGW_HOME=/tmp/zgw-t2-a4.EoNlGT/home" "ZGW_MUTATION_TMP_BASE=/tmp/zgw-t2-a4.EoNlGT" "ZGW_MUTATION_SEED=2415313341" perl -e "alarm shift; exec @ARGV" "600" bun run test:mutation agent-collaboration-store
+$ bun scripts/mutation-run.ts agent-collaboration-store
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=72616
+bun test v1.4.2 (744846f84)
+
+test/mutation/agent-collaboration-store.test.ts:
+MUTATION_SEED {"seed":2415313341,"candidates":18,"sampled":38,"mandatoryCaps":2,"mandatoryRepairs":24,"excluded":[]}
+MUTATION_CONTROL ms=615 limit=20000
+T2_MUTANT {"id":"decision-current-unchecked","file":"src/store.ts","line":1327,"operator":"contract-condition-removal","before":"\t\t\t\t!isDeepStrictEqual(this.agentBinding(activation.targetConv), activation.binding) ||","after":"\t\t\t\tfalse ||","guard":"ownership reply decision rejects steer","killedBy":"ownership reply decision rejects steer without reopening any request: Missing expected exception.","verdict":"killed","ms":69}
+T2_MUTANT {"id":"cancel-misses-steered-read","file":"src/store.ts","line":1399,"operator":"contract-condition-removal","before":"\t\t\t\t\t\tAND json_extract(h.data,'$.continuation.state')<>'released'","after":"\t\t\t\t\t\tAND json_extract(h.data,'$.continuation.state')='dispatched'","guard":"ownership steered read-only execution","killedBy":"ownership steered read-only execution still needs its own exact settlement: Expected values to be strictly equal:","verdict":"killed","ms":70}
+T2_MUTANT {"id":"queued-hold-no-longer-blocks","file":"src/store.ts","line":1318,"operator":"contract-condition-removal","before":"\t\t\t\tAND json_extract(h.data,'$.state') IN ('pending','allowed') AND json_extract(h.data,'$.continuation.state')<>'released')) LIMIT 1`).get(requestId, exceptDecisionId) !== null;","after":"\t\t\t\tAND json_extract(h.data,'$.state') IN ('pending','allowed') AND json_extract(h.data,'$.continuation.state')='dispatched')) LIMIT 1`).get(requestId, exceptDecisionId) !== null;","guard":"ownership allowed queued hold still blocks","killedBy":"ownership allowed queued hold still blocks a parent stage before read delivery: Missing expected exception.","verdict":"killed","ms":69}
+T2_MUTANT {"id":"unknown-uses-child","file":"src/store.ts","line":1295,"operator":"contract-condition-removal","before":"\t\t\t\tconst request = execution;","after":"\t\t\t\tconst request = this.getAgentRequest(activation.requestId);","guard":"ownership unknown reply","killedBy":"ownership unknown reply updates only its current parent and exact evidence resumes it: Expected values to be strictly equal:","verdict":"killed","ms":69}
+T2_MUTANT {"id":"read-loses-original-owner","file":"src/store.ts","line":1478,"operator":"contract-condition-removal","before":"\t\tconst activationId = hold ? hold.readScope.activationId : binding.activationId;","after":"\t\tconst activationId = binding.activationId;","guard":"ownership held release fences parent cancellation","killedBy":"ownership held release fences parent cancellation even after read-only binding dispatch: Missing expected exception.","verdict":"killed","ms":69}
+T2_MUTANT {"id":"decision-uses-child","file":"src/store.ts","line":1325,"operator":"contract-condition-removal","before":"\t\t\tconst request = activation ? this.agentExecutionRequest(activation) : null;","after":"\t\t\tconst request = activation ? this.getAgentRequest(activation.requestId) : null;","guard":"B4 reply decision","killedBy":"B4 reply decision blocks the parent while preserving the completed child: decision_link_conflict","verdict":"killed","ms":67}
+T2_MUTANT {"id":"parentless-reopens-child","file":"src/store.ts","line":940,"operator":"contract-condition-removal","before":"\t\t\tcase \"reply\": return correlated.parentId === null ? null : this.getAgentRequest(correlated.parentId);","after":"\t\t\tcase \"reply\": return correlated;","guard":"ownership parentless main reply","killedBy":"ownership parentless main reply handles a result without reopening it or creating a root: request_blocked","verdict":"killed","ms":64}
+T2_MUTANT {"id":"decision-session-unchecked","file":"src/store.ts","line":1328,"operator":"contract-condition-removal","before":"\t\t\t\tthis.getConversation(activation.targetConv)?.threadId !== activation.binding.sessionPath ||","after":"\t\t\t\tfalse ||","guard":"ownership reply decision rejects session","killedBy":"ownership reply decision rejects session without reopening any request: Missing expected exception.","verdict":"killed","ms":67}
+T2_MUTANT {"id":"cancel-misses-reply","file":"src/store.ts","line":1388,"operator":"contract-condition-removal","before":"\t\t\t\t\tWHERE a.state NOT IN ('queued','rejected') AND a.quiesced=0 AND (a.request_id=? OR r.parent_id=?)`).all(child.id, child.id)","after":"\t\t\t\t\tWHERE a.state NOT IN ('queued','rejected') AND a.quiesced=0 AND (a.request_id=? OR r.id=?)`).all(child.id, child.id)","guard":"B3 parent cancellation","killedBy":"B3 parent cancellation waits for its consumed child reply settlement: Expected values to be strictly equal:","verdict":"killed","ms":69}
+T2_MUTANT {"id":"queued-read-ignores-cancel","file":"src/store.ts","line":1484,"operator":"contract-condition-removal","before":"\t\tif (execution && (execution.state === \"cancel_requested\" || execution.state === \"cancelled\")) throw new CollaborationStoreError(\"read_cancelled\");","after":"\t\tif (execution && (false)) throw new CollaborationStoreError(\"read_cancelled\");","guard":"ownership cancelled parent prevents queued","killedBy":"ownership cancelled parent prevents queued read-only dispatch despite the completed grant: Expected values to be strictly deep-equal:","verdict":"killed","ms":70}
+T2_MUTANT {"id":"cancelled-release","file":"src/store.ts","line":1468,"operator":"contract-condition-removal","before":"\t\tif (!request || request.state === \"cancel_requested\" || request.state === \"cancelled\") throw new CollaborationStoreError(\"read_cancelled\");","after":"\t\tif (!request || request.state === \"cancel_requested\" || false) throw new CollaborationStoreError(\"read_cancelled\");","guard":"B1 cancelled request","killedBy":null,"verdict":"survived","ms":68}
+ 95 | 		const regression = repairs.find(item => item.id === mutant.id);
+ 96 | 		if (!regression) throw new TypeError("repair_mutation_missing");
+ 97 | 		const result = await runMutant(mutant, { ...spec, only: regression.guard });
+ 98 | 		results.push(result);
+ 99 | 		console.log("T2_MUTANT", JSON.stringify(result));
+100 | 		expect(result.verdict).toBe("killed");
+                               ^
+error: expect(received).toBe(expected)
+
+Expected: "killed"
+Received: "survived"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc/test/mutation/agent-collaboration-store.test.ts:100:26)
+(fail) Store guards kill bounded fresh-seed source mutations including count and depth caps [4461.23ms]
+
+ 0 pass
+ 1 fail
+ 21 expect() calls
+Ran 1 test across 1 file. [4.48s]
+MUTATION_FILE_FAILED file=agent-collaboration-store.test.ts seed=unknown
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=5
+error: script "test:mutation" exited with code 1
+error: script "heavy" exited with code 1
+

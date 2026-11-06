@@ -1,0 +1,62 @@
+{
+  "attempt": 5,
+  "command_seq": 12,
+  "status": "completed",
+  "owned_root": "/tmp/zgw-t2-a5.HbUahq",
+  "canonical_root": "/private/tmp/zgw-t2-a5.HbUahq",
+  "inode": 333812275,
+  "open_handles": {
+    "command": "lsof -nP +D /tmp/zgw-t2-a5.HbUahq",
+    "exit_code": 1,
+    "output_empty": true
+  },
+  "writer_pids": [
+    33400,
+    33401,
+    33402,
+    33403,
+    33404,
+    33405
+  ],
+  "writer_ps": {
+    "exit_code": 1,
+    "output_empty": true
+  },
+  "writer_closed_receipts": 6,
+  "db_close_receipts": {
+    "red": 2,
+    "green_total": null,
+    "explanation": "world.close finally is unchanged; full green unit output was not archived, so no total close count is claimed"
+  },
+  "monitors": [
+    {
+      "id": "mon_EGGGTJWERJAF0WC9",
+      "status": "exited_1",
+      "exit_code": 1
+    },
+    {
+      "id": "mon_RD09RE2SS5Y7JNA7",
+      "status": "completed",
+      "exit_code": 0
+    },
+    {
+      "id": "mon_NFA6MCAJRGJ33H5G",
+      "status": "completed",
+      "exit_code": 0
+    }
+  ],
+  "trash": {
+    "method": "Finder delete exact canonical alias",
+    "exit_code": 0,
+    "destination": "~/.Trash/zgw-t2-a5.HbUahq",
+    "post_move_requery": false
+  },
+  "services_started": false,
+  "browsers_started": false,
+  "production_db_opened": false,
+  "production_api_called": false,
+  "production_home_equality_scan_performed": false,
+  "heavy_slots": "Existing heavy runner, clean env; test and mutation sequential; no slot-limit changes",
+  "supervisor_cleanup": "Existing mutation supervisor and removeTemp contract reused unchanged",
+  "prior_attempt_resources_touched": false
+}

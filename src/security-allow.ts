@@ -37,13 +37,77 @@ export interface SecurityIntent {
 }
 export type SecurityReceipt =
 	| { readonly kind: "message"; readonly conv: string; readonly messageSeq: number }
-	| { readonly kind: "answer"; readonly decisionId: string; readonly submissionId: string };
-export interface SecurityHoldRecord {
+	| { readonly kind: "answer"; readonly decisionId: string; readonly submissionId: string }
+	| ArtifactReviewReceipt | ArtifactReleaseReceipt;
+export interface MessageSecurityHoldRecord {
 	readonly state: HeldState;
 	readonly key: string | null;
 	readonly intent: SecurityIntent | null;
 	readonly dispatchReserved: boolean;
 	readonly receipt: SecurityReceipt | null;
+}
+export type SecurityHoldRecord = MessageSecurityHoldRecord | ArtifactSecurityHold;
+export interface ArtifactReadBinding {
+	readonly inputId: string;
+	readonly activationId: string | null;
+	readonly managedBindingDigest: string;
+}
+export interface ArtifactReviewReceipt {
+	readonly kind: "collaboration_artifact_review";
+	readonly holdId: string;
+	readonly decisionId: string;
+	readonly revision: number;
+	readonly submissionId: string;
+	readonly scopeDigest: string;
+	readonly reviewState: "allowed" | "denied" | "cancelled";
+	readonly resource: { readonly requestId: string; readonly artifactId: string; readonly resultId: string };
+	readonly effect: "review_recorded";
+	readonly contentReleased: false;
+}
+export interface ArtifactReleaseReceipt {
+	readonly kind: "collaboration_artifact";
+	readonly readOperationId: string;
+	readonly holdId: string;
+	readonly requestId: string;
+	readonly artifactId: string;
+	readonly grantRevision: number;
+	readonly representationSha256: string;
+	readonly scopeDigest: string;
+	readonly continuationId: string | null;
+	readonly boundScopeDigest: string | null;
+	readonly releaseState: "claimed" | "released" | "unknown";
+}
+export interface ArtifactSecurityHold {
+	readonly id: string;
+	readonly decisionId: string;
+	readonly revision: number;
+	readonly source: "collaboration_artifact";
+	readonly purpose: "collaboration_artifact_review";
+	readonly state: "pending" | "allowed" | "denied" | "cancelled" | "invalidated";
+	readonly resourceRef: { readonly kind: "collaboration_artifact"; readonly requestId: string; readonly artifactId: string; readonly resultId: string; readonly originalSha256: string };
+	readonly representation: {
+		readonly sha256: string; readonly revision: number; readonly view: "text" | "pages";
+		readonly range: { readonly start: number; readonly end: number }; readonly coverageDigest: string; readonly scanRevision: string;
+	};
+	readonly readScope: ArtifactReadBinding & {
+		readonly artifactGrantId: string; readonly grantRevision: number; readonly granteeConv: string;
+		readonly lifecycleEpoch: number; readonly recipientAuthorityEpoch?: number;
+	};
+	readonly scopeDigest: string;
+	readonly readOperationId: string;
+	readonly ownerPrincipalRef: string;
+	readonly answerSubmissionId: string | null;
+	readonly reviewReceipt: { readonly decisionRevision: number; readonly choice: "allow" | "deny" | "cancel" } | null;
+	readonly readArguments: { readonly requestId: string; readonly artifactId: string; readonly view: "text" | "pages"; readonly cursor?: string; readonly limit?: number };
+	readonly continuation: {
+		readonly id: string; readonly originInputSeq: number; readonly originOwnerInputRevision: number;
+		readonly settledReceipt: (ArtifactReadBinding & { readonly settlementId: string }) | null;
+		readonly state: "unrequested" | "queued" | "dispatched" | "released" | "cancelled" | "invalidated" | "unknown";
+		readonly resumeSubmissionId: string | null; readonly reviewedScopeDigest: string | null;
+		readonly targetBinding: ArtifactReadBinding | null; readonly boundScopeDigest: string | null;
+		readonly dispatchReceiptId: string | null; readonly releaseReceiptId: string | null;
+	};
+	readonly invalidationReason: string | null;
 }
 export class SecurityRuntimeError extends Error {
 	constructor(

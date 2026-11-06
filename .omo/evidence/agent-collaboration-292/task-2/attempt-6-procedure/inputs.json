@@ -1,0 +1,187 @@
+{
+  "attempt": 6,
+  "command_seq": 12,
+  "checkpoint_started_at": "2026-11-05T15:21:16.654Z",
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6.1-sol"
+  },
+  "head": "2ee7792c3480abfc0bbfb033ee36734f94f212f1",
+  "branch": "feat/collaboration292-wave1-5b22e7fc",
+  "store_blob": "e997b98389f541828d4c5add637e360463ce2b4e",
+  "approved_hash_checks": [
+    {
+      "path": "src/agent/collaboration-types.ts",
+      "expected": "4d27722d16394c2d94663b75c8ddac643ebf4d12dfb1ad1b413b3ec78b9085d2",
+      "actual": "4d27722d16394c2d94663b75c8ddac643ebf4d12dfb1ad1b413b3ec78b9085d2",
+      "matches": true
+    },
+    {
+      "path": "src/store.ts",
+      "expected": "f49e3ae750c956be45383a48ce4d15a251758a5df62e9b860efc450aafdca6e0",
+      "actual": "f49e3ae750c956be45383a48ce4d15a251758a5df62e9b860efc450aafdca6e0",
+      "matches": true
+    },
+    {
+      "path": "src/protocol.ts",
+      "expected": "56b17d73a35c03ea139085d30e15bb1fced1601e4329bf2f2940c00c71edc4ac",
+      "actual": "56b17d73a35c03ea139085d30e15bb1fced1601e4329bf2f2940c00c71edc4ac",
+      "matches": true
+    },
+    {
+      "path": "src/security-allow.ts",
+      "expected": "5818721d9d1d0b63712f0632dbe72bc3f1e10b31db7fef7e4806a28fe2ced1f7",
+      "actual": "5818721d9d1d0b63712f0632dbe72bc3f1e10b31db7fef7e4806a28fe2ced1f7",
+      "matches": true
+    },
+    {
+      "path": "src/security-check.ts",
+      "expected": "226f6755bc04bc115cb5bfd629eef87062f30834e0c5c9f792dd7ab3b645ae7b",
+      "actual": "226f6755bc04bc115cb5bfd629eef87062f30834e0c5c9f792dd7ab3b645ae7b",
+      "matches": true
+    },
+    {
+      "path": "src/decisions.ts",
+      "expected": "f1a2560910dad8de12aa55acfbf881f7a70ac84322a1dc9aff044960cf9c0f42",
+      "actual": "f1a2560910dad8de12aa55acfbf881f7a70ac84322a1dc9aff044960cf9c0f42",
+      "matches": true
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-store-read-ownership.ts",
+      "expected": "0298943e2925390b44e79faa1072f936db3a0b50e1b98ffa01239f472342f125",
+      "actual": "0298943e2925390b44e79faa1072f936db3a0b50e1b98ffa01239f472342f125",
+      "matches": true
+    },
+    {
+      "path": "test/mutation/agent-collaboration-store.test.ts",
+      "expected": "ee2947d0f1de4a4a969aea17ad97df560a2bc90c2edf0ad74bb3ddab8fc2f5e8",
+      "actual": "ee2947d0f1de4a4a969aea17ad97df560a2bc90c2edf0ad74bb3ddab8fc2f5e8",
+      "matches": true
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-store-continuation.ts",
+      "expected": "92e3b9ee2dae5bedfc9432895ea0d6b676693427f21e712c2a38f1a01c3e609b",
+      "actual": "92e3b9ee2dae5bedfc9432895ea0d6b676693427f21e712c2a38f1a01c3e609b",
+      "matches": true
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-store-ownership.ts",
+      "expected": "a1238a8e3aa0fc34809f29cb09562dc77e5fc8f146fea2770668fa0ec782240e",
+      "actual": "a1238a8e3aa0fc34809f29cb09562dc77e5fc8f146fea2770668fa0ec782240e",
+      "matches": true
+    },
+    {
+      "path": "test/unit/agent-collaboration-store.guards.ts",
+      "expected": "fd72ba4fba4f0ebaf31ba05f0fb8208914631e667d590632cc892c9420dc657b",
+      "actual": "fd72ba4fba4f0ebaf31ba05f0fb8208914631e667d590632cc892c9420dc657b",
+      "matches": true
+    }
+  ],
+  "execution_inputs": [
+    {
+      "path": "src/agent/collaboration-types.ts",
+      "sha256": "4d27722d16394c2d94663b75c8ddac643ebf4d12dfb1ad1b413b3ec78b9085d2"
+    },
+    {
+      "path": "src/store.ts",
+      "sha256": "f49e3ae750c956be45383a48ce4d15a251758a5df62e9b860efc450aafdca6e0"
+    },
+    {
+      "path": "src/protocol.ts",
+      "sha256": "56b17d73a35c03ea139085d30e15bb1fced1601e4329bf2f2940c00c71edc4ac"
+    },
+    {
+      "path": "src/security-allow.ts",
+      "sha256": "5818721d9d1d0b63712f0632dbe72bc3f1e10b31db7fef7e4806a28fe2ced1f7"
+    },
+    {
+      "path": "src/security-check.ts",
+      "sha256": "226f6755bc04bc115cb5bfd629eef87062f30834e0c5c9f792dd7ab3b645ae7b"
+    },
+    {
+      "path": "src/decisions.ts",
+      "sha256": "f1a2560910dad8de12aa55acfbf881f7a70ac84322a1dc9aff044960cf9c0f42"
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-store-adversarial.ts",
+      "sha256": "e1d40be0f36655dd765324f5a5f5bc38a3156f9d95cc8101198afae85c5893c2"
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-store-artifacts.ts",
+      "sha256": "f299ce10f2b78a99c9f8f77086db9dcf7778d7b320bda89aaaf438bddab7a163"
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-store-boundaries.ts",
+      "sha256": "cdd16239628ef3c2cc989ec3b95d7222381b1709b2740db600267549a7ba4e6a"
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-store-continuation.ts",
+      "sha256": "92e3b9ee2dae5bedfc9432895ea0d6b676693427f21e712c2a38f1a01c3e609b"
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-store-core.ts",
+      "sha256": "3321ba6a2b569a29c6e1e050d56bf6f279f8bc96751dcc685d16070a0bfad371"
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-store-ownership.ts",
+      "sha256": "a1238a8e3aa0fc34809f29cb09562dc77e5fc8f146fea2770668fa0ec782240e"
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-store-races.ts",
+      "sha256": "5b52489ef23cda7aa4ca2778108e13b8b4039441225ab0fe99bd956afcfd3346"
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-store-read-ownership.ts",
+      "sha256": "0298943e2925390b44e79faa1072f936db3a0b50e1b98ffa01239f472342f125"
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-store-repairs.ts",
+      "sha256": "17ef5f3f571f15f7b1aa533cb8013a0f4a9e2d25c53cc96c8cb0a8ca27c8c04a"
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-store-transfers.ts",
+      "sha256": "96be9c1291756a70c0653957b13ef6dbaffe92ce00c5abf4e09ed567abc7f432"
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-store-writer.ts",
+      "sha256": "4c476f10cfd6bc93f17fe4e0371492bb1d3a2d1a0929cf1e3c1f1d838a282172"
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-store.ts",
+      "sha256": "07eb11ee9807e67f4a7d297eac907b51a868bf132e3f02367f79a30fb8fde0ad"
+    },
+    {
+      "path": "test/unit/agent-collaboration-store.guards.ts",
+      "sha256": "fd72ba4fba4f0ebaf31ba05f0fb8208914631e667d590632cc892c9420dc657b"
+    },
+    {
+      "path": "test/unit/agent-collaboration-store.test.ts",
+      "sha256": "3120d2792db388b575d1456526e5dcb899b98d396f8a113060a54e80fd10b546"
+    },
+    {
+      "path": "test/mutation/agent-collaboration-store.test.ts",
+      "sha256": "ee2947d0f1de4a4a969aea17ad97df560a2bc90c2edf0ad74bb3ddab8fc2f5e8"
+    },
+    {
+      "path": "test/fixtures/mutation.ts",
+      "sha256": "61899bccd3c65bbe93e17bad02a55889328d3c88ace3ca57341a1bc83e5a0e78"
+    },
+    {
+      "path": "test/fixtures/mutation-child.ts",
+      "sha256": "e65dcfdd4f19d07a594fe9d84ab937e00acf07f9323a3d97ef0a15d5fd5b67e5"
+    },
+    {
+      "path": "scripts/mutation-run.ts",
+      "sha256": "31d0b8b43f3fc31f9af1661038e61afdf73314e162824846c1e11d7105c0e0de"
+    },
+    {
+      "path": "host/heavy-slot.ts",
+      "sha256": "f351923becbb5d050104ff9cd07d73187ef3314c97eff2fba5c9a81684b3e383"
+    },
+    {
+      "path": "package.json",
+      "sha256": "ee6b36fc47c2def331d0d5bdb6e528c3297a0d5af0eec6bf590125bb1407d0d7"
+    }
+  ],
+  "scope": "Procedure correction only; no product/test changes; prior raw artifacts preserved"
+}

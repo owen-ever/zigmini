@@ -1093,12 +1093,15 @@
 
 ### 292. 에이전트 협업 기능의 기반과 검증 접점 준비
 
-- **증상:** 에이전트 간 작업 전달과 결과 공유를 지원하는 협업 기능이 아직 없습니다.
-- **원인(확인됨):** 협업 Store/router/API, 도구와 identity 계약은 구현되지 않았습니다. 기존 UX 접점만 확인되었으며, 협업 쓰기는 아직 연결되지 않았습니다.
-- **영향 범위:** 에이전트 간 협업 기능을 사용할 수 없습니다.
-- **고치는 방향(진행 중):** T1에서 확인된 UX 기준선과 필요한 capability를 검증하고, 실제 격리 fixture로 준비 접점을 시험했습니다. 이 증분은 시험·준비 작업이며 협업 동작을 구현하지 않습니다. 후속 단계에서 제품 계약과 실행 경로를 구현합니다.
-- **담당 / 예정 버전 / 상태:** agent-collaboration-292 / 미정 / 수정 중.
-- **근거:** `.omo/evidence/agent-collaboration-292/task-1/DoneClaim.md`, `baseline.json`, `fixture.log`, `cleanup.json`, `commands.json`; T1 기준 SHA `1bffaf35f943a911d27ce7fc2e18887b58bd4f55`.
+- **증상:** child reply로 재개한 부모의 취소가 현재 reply 정산 전에 확정되고, 질문은 완료 child를 다시 waiting_owner로 바꾸며, 정상 부모 stage는 transfer_scope_changed로 거절됐습니다. 같은 혼용이 unknown 전달과 결과 읽기·hold에도 남아 있었습니다.
+- **원인(확인됨):** immutable child correlation인 activation.requestId를 현재 실행 request로 사용하는 소비자가 섞여 있었습니다. grant의 파일 귀속과 현재 실행의 귀속도 구별되지 않았습니다. 수정 전 실제 Store 전이로 B3/B4/B5 및 관련 읽기 실패를 재현했습니다.
+- **B6 추가 수리(확인됨):** content delivery가 released라는 이유로 dispatched fresh read를 취소 정산 조회에서 제외했습니다. 실제 release·fresh settle 0에서 조기 cancelled를 재현한 뒤 해당 필터 한 줄만 제거했습니다. 이제 잘못된 binding·원 read receipt·미정산 증거로는 취소를 끝낼 수 없고 정확한 fresh settle 뒤에만 cancelled가 됩니다. 이미 fresh settle이 있으면 즉시 취소되며 완료 child/result와 새 owner binding은 보존됩니다.
+- **영향 범위:** 현재 T2 Store의 접수·질문·stage·결과·취소·reader/hold 저장 경계입니다. 완료 child의 result와 원 상관 ID는 보존합니다. 기존 B1 취소 grant fence와 B2 부모 prepare→commit 정상·부정 회귀도 유지합니다.
+- **수정 내용:** 작은 공통 실행 귀속 해석을 기존 소비부에 적용했습니다. 부모가 소유한 reply/reader/stage와 read-only continuation의 실제 정산 전에는 cancel_requested를 유지합니다. 질문·stage·permission link는 정확한 부모/request/activation/input을 사용하고, 결과 준비와 게시의 binding/revision/epoch 검사를 유지합니다. read-only fresh binding도 원 부모의 취소·질문을 우회하지 못합니다. 원 read settlement는 보존하고 기존 events에 정확한 fresh settlement를 기록합니다. parent 없는 main 결과 알림은 원 요청을 다시 열거나 새 협업 root를 만들지 않습니다.
+- **현재 범위와 한계:** Store 수리이며 전체 협업 완료가 아닙니다. 293 첨부 export/document reader, 294 권한 provider, 공통 managed-call, Hub/API/UI, 실제 봉인 bytes/PDF/OCR/native/HTTP/provider 연결은 후속 담당 범위입니다. bug295는 다음 정상 통합에서 대조하며 이번에 병합하지 않았습니다. DB schema migration과 배포는 없습니다.
+- **검증(구현자 로컬, attempt5/command12):** B6 수정 전 1 pass / 1 fail로 실제 조기 cancelled를 재현했습니다. 수정 뒤 직접 Store 66 pass / 0 fail과 tsc --noEmit을 통과했습니다. fresh seed1269161140의 실제 source mutation40개는 모두 killed, survivor/exclusion/timeout0입니다. B6 두 회귀는 실제 delivery 필터 복원 및 fresh settlement 무시 변이를 각각 검출했습니다. 실제 감시 비율은 전체33/67(49.25%), 기존 추가분21/25(84%), 이번 B6 추가분2/2(100%)입니다. B1-B5/E1과 기존 변경 없는 외부 소비 회귀242개의 증거를 재사용하고 attempt4와 과거 실패를 보존했습니다. green.log는 관측 발췌와 터미널 화면이며 full raw unit log가 아닙니다. LSP는 설치 문제로 미사용이며 독립 T2 승인이나 전체 test:all 결과로 확대하지 않습니다.
+- **담당 / 예정 버전 / 상태:** agent-collaboration-292 T2 / 미정 / Store 수정·로컬 검증·지정 문서·자체 자원 정리 완료, 독립 검증 및 후속 연결 대기.
+- **근거:** .omo/evidence/agent-collaboration-292/task-2/DoneClaim.md의 B6 접점표와 같은 task-2의 attempt-5/{red.log,green.log,mutation.log,mutation.json,state.json,commands.json,cleanup.json}. B1-B5/E1의 독립 확인과 B6 최초 판정은 attempt-4/verification.md에 그대로 있습니다. 기존 소비자 전체 대조는 attempt-4/DoneClaim-before-B6.md를 재사용하며 attempt1-4와 모든 실패 기록을 보존했습니다.
 
 
 ### 249. 작업 상태창에서 쉬는 중·포그라운드·백그라운드 구분 (백그라운드는 머리 위 번개 파티클만 깜빡임)

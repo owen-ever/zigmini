@@ -116,7 +116,7 @@ export interface DecisionInfo {
 	readonly submissionMode: "answer" | "resume" | null;
 	readonly answer: unknown;
 	readonly commandId: string | null;
-	readonly answerRoute: "live_response" | "follow_up_command" | null;
+	readonly answerRoute: "live_response" | "follow_up_command" | "collaboration_stage" | null;
 	readonly supersededBy: string | null;
 	readonly reason: string | null;
 	readonly createdAt: string;

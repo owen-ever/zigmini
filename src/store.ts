@@ -6,7 +6,8 @@ import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import type { ConversationInfo, DecisionAnswerRequest, NotificationMode, ReplyNotification } from "./protocol.ts";
 import type { NativeTurnStats } from "./turn-stats.ts";
-import { SecurityRuntimeError, securityDecision, type AllowedValue, type HeldState, type SecurityApprover, type SecurityHoldRecord, type SecurityIntent, type SecurityReceipt } from "./security-allow.ts";
+import { SecurityRuntimeError, securityDecision, type AllowedValue, type HeldState, type SecurityApprover, type MessageSecurityHoldRecord as SecurityHoldRecord, type SecurityIntent, type SecurityReceipt, type ArtifactSecurityHold, type ArtifactReviewReceipt, type ArtifactReleaseReceipt, type ArtifactReadBinding } from "./security-allow.ts";
+import { CollaborationStoreError, collaborationDigest, agentRequestTerminal, collaborationNever, collaborationStageDecision, type CollaborationBinding, type CollaborationGate, type CollaborationTarget, type AgentRequestInput, type AgentRequest, type AgentActivation, type AgentReceipt, type AgentDelivery, type AgentResultInput, type AgentResult, type AgentArtifact, type AgentArtifactStage, type AgentStageInput, type ArtifactGrant, type CollaborationPermissionOutcome, type CollaborationIntent } from "./agent/collaboration-types.ts";
 import { findPrivate, normalizeTerm, PUBLIC_ACCOUNT } from "./security/terms.ts";
 
 export interface SecurityBaselineTerm {
@@ -263,7 +264,7 @@ function terminalWork(status: WorkStatus): boolean {
 export type DecisionMethod = "select" | "confirm" | "input" | "editor" | "question" | "unknown";
 export type DecisionBinding = "live" | "expired" | "closed" | "unknown";
 export type DecisionStatus = "pending" | "submitted" | "delivered" | "needs_review" | "closed";
-export type DecisionRoute = "live_response" | "follow_up_command";
+export type DecisionRoute = "live_response" | "follow_up_command" | "collaboration_stage";
 
 export interface Decision {
 	readonly id: string;
@@ -491,6 +492,7 @@ function completeDecisionAnswer(method: DecisionMethod, payload: unknown, respon
 	}
 }
 
+// allow: SIZE_OK - this existing Store owns the shared SQLite writer; T2 explicitly owns only its scoped transaction hunks.
 export class Store {
 	private readonly db: Database;
 	private readonly securityReceiptListeners = new Set<() => void>();
@@ -504,6 +506,7 @@ export class Store {
 		// and a stalled disk stalls the gateway). WAL + NORMAL cannot corrupt the database; a power cut may drop
 		// only the last few commits. This also matches the macOS default.
 		this.db.exec("PRAGMA synchronous = NORMAL;");
+		this.db.exec("PRAGMA busy_timeout = 5000;");
 		this.db.exec(`
 			CREATE TABLE IF NOT EXISTS conversations (
 				id TEXT PRIMARY KEY,
@@ -703,10 +706,1120 @@ export class Store {
 				id TEXT PRIMARY KEY, source_key TEXT UNIQUE, intent_submission TEXT UNIQUE, data TEXT NOT NULL
 			);
 		`);
+		try {
+			this.db.transaction(() => {
+				const schema = this.db.query<{ sql: string }, []>("SELECT sql FROM sqlite_master WHERE type='table' AND name='decisions'").get();
+				if (schema && !schema.sql.includes("'collaboration_stage'")) {
+					const indexes = this.db.query<{ sql: string }, []>("SELECT sql FROM sqlite_master WHERE type='index' AND tbl_name='decisions' AND sql IS NOT NULL").all();
+					this.db.exec("ALTER TABLE decisions RENAME TO collaboration_legacy_decisions");
+					this.db.exec(schema.sql.replace("'live_response','follow_up_command'", "'live_response','follow_up_command','collaboration_stage'"));
+					this.db.exec("INSERT INTO decisions SELECT * FROM collaboration_legacy_decisions; DROP TABLE collaboration_legacy_decisions");
+					for (const index of indexes) this.db.exec(index.sql);
+				}
+				// JSON is the typed record; generated columns cannot drift from its relational keys or revisions.
+				this.db.exec(`
+					CREATE TABLE IF NOT EXISTS agent_lifecycle (agent_id TEXT PRIMARY KEY, epoch INTEGER NOT NULL CHECK(epoch > 0));
+					CREATE TABLE IF NOT EXISTS agent_requests (
+						id TEXT PRIMARY KEY, data TEXT NOT NULL CHECK(json_valid(data)),
+						root_id TEXT GENERATED ALWAYS AS (json_extract(data,'$.rootId')) STORED NOT NULL REFERENCES agent_requests(id),
+						parent_id TEXT GENERATED ALWAYS AS (json_extract(data,'$.parentId')) STORED REFERENCES agent_requests(id),
+						requester_conv TEXT GENERATED ALWAYS AS (json_extract(data,'$.requesterConv')) STORED NOT NULL,
+						requester_agent TEXT GENERATED ALWAYS AS (json_extract(data,'$.requesterAgent')) STORED,
+						target_conv TEXT GENERATED ALWAYS AS (json_extract(data,'$.targetConv')) STORED NOT NULL,
+						target_agent TEXT GENERATED ALWAYS AS (json_extract(data,'$.targetAgent')) STORED NOT NULL,
+						kind TEXT GENERATED ALWAYS AS (json_extract(data,'$.kind')) STORED CHECK(kind IN ('task','question')),
+						payload_json TEXT GENERATED ALWAYS AS (json_extract(data,'$.payload')) STORED NOT NULL,
+						payload_sha TEXT GENERATED ALWAYS AS (json_extract(data,'$.payloadSha')) STORED NOT NULL,
+						submission_key TEXT GENERATED ALWAYS AS (json_extract(data,'$.submissionKey')) STORED NOT NULL UNIQUE,
+						fingerprint TEXT GENERATED ALWAYS AS (json_extract(data,'$.fingerprint')) STORED NOT NULL,
+						state TEXT GENERATED ALWAYS AS (json_extract(data,'$.state')) STORED NOT NULL CHECK(state IN ('queued','running','waiting_peer','waiting_owner','result_preparing','completed','failed','interrupted','cancel_requested','cancelled','unresolved_delivery','version_conflict')),
+						revision INTEGER GENERATED ALWAYS AS (json_extract(data,'$.revision')) STORED NOT NULL CHECK(revision > 0),
+						created_at TEXT GENERATED ALWAYS AS (json_extract(data,'$.createdAt')) STORED NOT NULL,
+						result_id TEXT GENERATED ALWAYS AS (json_extract(data,'$.resultId')) STORED,
+						cancel_reason TEXT GENERATED ALWAYS AS (json_extract(data,'$.cancelReason')) STORED,
+						CHECK(id = json_extract(data,'$.id'))
+					);
+					CREATE INDEX IF NOT EXISTS agent_requests_target ON agent_requests(target_conv,state,created_at);
+					CREATE INDEX IF NOT EXISTS agent_requests_tree ON agent_requests(root_id,parent_id);
+					CREATE UNIQUE INDEX IF NOT EXISTS agent_requests_child ON agent_requests(parent_id) WHERE parent_id IS NOT NULL AND state NOT IN ('completed','failed','cancelled');
+					CREATE TABLE IF NOT EXISTS agent_activations (
+						id TEXT PRIMARY KEY, data TEXT NOT NULL CHECK(json_valid(data)),
+						request_id TEXT GENERATED ALWAYS AS (json_extract(data,'$.requestId')) STORED NOT NULL REFERENCES agent_requests(id),
+						direction TEXT GENERATED ALWAYS AS (json_extract(data,'$.direction')) STORED NOT NULL CHECK(direction IN ('request','reply','owner_answer')),
+						ordinal INTEGER GENERATED ALWAYS AS (json_extract(data,'$.ordinal')) STORED NOT NULL,
+						input_id TEXT GENERATED ALWAYS AS (json_extract(data,'$.inputId')) STORED NOT NULL UNIQUE,
+						input_seq INTEGER GENERATED ALWAYS AS (json_extract(data,'$.inputSeq')) STORED REFERENCES events(seq),
+						target_conv TEXT GENERATED ALWAYS AS (json_extract(data,'$.targetConv')) STORED NOT NULL,
+						session_path TEXT GENERATED ALWAYS AS (json_extract(data,'$.binding.sessionPath')) STORED,
+						durable_session_id TEXT GENERATED ALWAYS AS (json_extract(data,'$.binding.durableSessionId')) STORED,
+						gateway_generation TEXT GENERATED ALWAYS AS (json_extract(data,'$.binding.gatewayGeneration')) STORED,
+						definition_sha TEXT GENERATED ALWAYS AS (json_extract(data,'$.binding.definitionSha')) STORED,
+						state TEXT GENERATED ALWAYS AS (json_extract(data,'$.state')) STORED NOT NULL CHECK(state IN ('queued','attempted','acknowledged','consumed','rejected','unknown')),
+						revision INTEGER GENERATED ALWAYS AS (json_extract(data,'$.revision')) STORED NOT NULL CHECK(revision > 0),
+						consumed_entry TEXT GENERATED ALWAYS AS (json_extract(data,'$.consumedEntry')) STORED,
+						quiesced INTEGER GENERATED ALWAYS AS (json_extract(data,'$.quiesced')) STORED NOT NULL,
+						UNIQUE(request_id,direction,ordinal), CHECK(id = json_extract(data,'$.id'))
+					);
+					CREATE TABLE IF NOT EXISTS agent_results (
+						id TEXT PRIMARY KEY, data TEXT NOT NULL CHECK(json_valid(data)),
+						request_id TEXT GENERATED ALWAYS AS (json_extract(data,'$.requestId')) STORED NOT NULL UNIQUE REFERENCES agent_requests(id),
+						activation_id TEXT GENERATED ALWAYS AS (json_extract(data,'$.activationId')) STORED NOT NULL REFERENCES agent_activations(id),
+						submission_key TEXT GENERATED ALWAYS AS (json_extract(data,'$.submissionKey')) STORED NOT NULL UNIQUE,
+						payload_sha TEXT GENERATED ALWAYS AS (json_extract(data,'$.payloadSha')) STORED NOT NULL,
+						text TEXT GENERATED ALWAYS AS (json_extract(data,'$.text')) STORED NOT NULL,
+						outcome TEXT GENERATED ALWAYS AS (json_extract(data,'$.outcome')) STORED CHECK(outcome IN ('completed','failed')),
+						manifest_json TEXT GENERATED ALWAYS AS (json_extract(data,'$.manifest')) STORED NOT NULL,
+						committed_at TEXT GENERATED ALWAYS AS (json_extract(data,'$.committedAt')) STORED NOT NULL
+					);
+					CREATE TABLE IF NOT EXISTS agent_artifacts (
+						id TEXT PRIMARY KEY, data TEXT NOT NULL CHECK(json_valid(data)),
+						producer_conv TEXT GENERATED ALWAYS AS (json_extract(data,'$.producerConv')) STORED NOT NULL,
+						request_id TEXT GENERATED ALWAYS AS (json_extract(data,'$.requestId')) STORED REFERENCES agent_requests(id),
+						sha256 TEXT GENERATED ALWAYS AS (json_extract(data,'$.sha256')) STORED NOT NULL,
+						bytes INTEGER GENERATED ALWAYS AS (json_extract(data,'$.bytes')) STORED NOT NULL CHECK(bytes BETWEEN 0 AND 10485760),
+						media_type TEXT GENERATED ALWAYS AS (json_extract(data,'$.mediaType')) STORED NOT NULL,
+						original_name TEXT GENERATED ALWAYS AS (json_extract(data,'$.originalName')) STORED NOT NULL,
+						sealed_name TEXT GENERATED ALWAYS AS (json_extract(data,'$.sealedName')) STORED NOT NULL,
+						state TEXT GENERATED ALWAYS AS (json_extract(data,'$.state')) STORED CHECK(state IN ('staged','committed','trashed')),
+						lifecycle_epoch INTEGER GENERATED ALWAYS AS (json_extract(data,'$.lifecycleEpoch')) STORED NOT NULL,
+						storage_class TEXT GENERATED ALWAYS AS (json_extract(data,'$.storageClass')) STORED CHECK(storage_class IN ('source_copy','scoped_document')),
+						stage_operation_key TEXT GENERATED ALWAYS AS (json_extract(data,'$.stageOperationKey')) STORED NOT NULL UNIQUE,
+						stage_payload_sha TEXT GENERATED ALWAYS AS (json_extract(data,'$.stagePayloadSha')) STORED NOT NULL,
+						provenance_json TEXT GENERATED ALWAYS AS (json_extract(data,'$.provenance')) STORED NOT NULL
+					);
+					CREATE TABLE IF NOT EXISTS agent_artifact_grants (
+						grant_id TEXT PRIMARY KEY, data TEXT NOT NULL CHECK(json_valid(data)),
+						artifact_id TEXT GENERATED ALWAYS AS (json_extract(data,'$.artifactId')) STORED NOT NULL REFERENCES agent_artifacts(id),
+						grantee_conv TEXT GENERATED ALWAYS AS (json_extract(data,'$.granteeConv')) STORED NOT NULL,
+						request_id TEXT GENERATED ALWAYS AS (json_extract(data,'$.requestId')) STORED NOT NULL REFERENCES agent_requests(id),
+						permission TEXT GENERATED ALWAYS AS (json_extract(data,'$.permission')) STORED CHECK(permission IN ('read','transfer')),
+						revoked INTEGER GENERATED ALWAYS AS (json_extract(data,'$.revoked')) STORED NOT NULL CHECK(revoked IN (0,1)),
+						revision INTEGER GENERATED ALWAYS AS (json_extract(data,'$.revision')) STORED NOT NULL CHECK(revision > 0),
+						grantee_lifecycle_epoch INTEGER GENERATED ALWAYS AS (json_extract(data,'$.granteeLifecycleEpoch')) STORED NOT NULL,
+						recipient_authority_epoch INTEGER GENERATED ALWAYS AS (json_extract(data,'$.recipientAuthorityEpoch')) STORED,
+						UNIQUE(artifact_id,grantee_conv,request_id,permission)
+					);
+					CREATE TABLE IF NOT EXISTS agent_artifact_stages (
+						transfer_id TEXT PRIMARY KEY, data TEXT NOT NULL CHECK(json_valid(data)),
+						operation_key TEXT GENERATED ALWAYS AS (json_extract(data,'$.operationKey')) STORED NOT NULL UNIQUE,
+						payload_sha TEXT GENERATED ALWAYS AS (json_extract(data,'$.payloadSha')) STORED NOT NULL,
+						source_ref_json TEXT GENERATED ALWAYS AS (json_extract(data,'$.source')) STORED NOT NULL,
+						target_ref_json TEXT GENERATED ALWAYS AS (json_extract(data,'$.target')) STORED NOT NULL,
+						scope_digest TEXT GENERATED ALWAYS AS (json_extract(data,'$.scopeDigest')) STORED NOT NULL,
+						owner_principal_ref TEXT GENERATED ALWAYS AS (json_extract(data,'$.ownerPrincipalRef')) STORED NOT NULL,
+						source_input_id TEXT GENERATED ALWAYS AS (json_extract(data,'$.sourceBinding.inputId')) STORED NOT NULL,
+						source_activation_id TEXT GENERATED ALWAYS AS (json_extract(data,'$.sourceBinding.activationId')) STORED,
+						origin_request_id TEXT GENERATED ALWAYS AS (json_extract(data,'$.originRequestId')) STORED REFERENCES agent_requests(id),
+						decision_id TEXT GENERATED ALWAYS AS (json_extract(data,'$.decisionId')) STORED UNIQUE REFERENCES decisions(id),
+						decision_revision INTEGER GENERATED ALWAYS AS (json_extract(data,'$.decisionRevision')) STORED,
+						continuation_id TEXT GENERATED ALWAYS AS (json_extract(data,'$.continuationId')) STORED NOT NULL UNIQUE,
+						state TEXT GENERATED ALWAYS AS (json_extract(data,'$.state')) STORED CHECK(state IN ('awaiting_transfer_authority','ready','staging','staged','denied','cancelled','invalidated','unknown')),
+						revision INTEGER GENERATED ALWAYS AS (json_extract(data,'$.revision')) STORED NOT NULL CHECK(revision > 0),
+						artifact_id TEXT GENERATED ALWAYS AS (json_extract(data,'$.artifactId')) STORED UNIQUE REFERENCES agent_artifacts(id),
+						authority_ref TEXT GENERATED ALWAYS AS (json_extract(data,'$.authority')) STORED,
+						export_receipt TEXT GENERATED ALWAYS AS (json_extract(data,'$.exportReceipt')) STORED,
+						error_code TEXT GENERATED ALWAYS AS (json_extract(data,'$.errorCode')) STORED
+					);
+					CREATE TABLE IF NOT EXISTS agent_question_links (
+						decision_id TEXT PRIMARY KEY REFERENCES decisions(id), request_id TEXT REFERENCES agent_requests(id),
+						activation_id TEXT REFERENCES agent_activations(id), transfer_id TEXT REFERENCES agent_artifact_stages(transfer_id),
+						read_operation_id TEXT, origin_input_seq INTEGER REFERENCES events(seq)
+					);
+					CREATE UNIQUE INDEX IF NOT EXISTS agent_collaboration_operation ON events(json_extract(data,'$.key')) WHERE type='agent.collaboration.operation';
+				`);
+			}).immediate();
+		} catch (error) {
+			this.db.close();
+			throw error;
+		}
+		this.db.exec("PRAGMA foreign_keys = ON;");
 		for (const suffix of ["", "-wal", "-shm"]) {
 			const path = join(dataDir, `gateway.sqlite${suffix}`);
 			if (existsSync(path)) chmodSync(path, 0o600);
 		}
+	}
+
+	ensureAgentLifecycle(agentId: string): number {
+		this.db.query("INSERT OR IGNORE INTO agent_lifecycle VALUES (?, 1)").run(agentId);
+		const row = this.db.query<{ epoch: number }, [string]>("SELECT epoch FROM agent_lifecycle WHERE agent_id=?").get(agentId);
+		if (!row) throw new CollaborationStoreError("agent_not_found", 404);
+		return row.epoch;
+	}
+
+	advanceAgentLifecycle(agentId: string, expectedEpoch: number): number {
+		if (this.db.query("UPDATE agent_lifecycle SET epoch=epoch+1 WHERE agent_id=? AND epoch=?").run(agentId, expectedEpoch).changes !== 1) {
+			throw new CollaborationStoreError("lifecycle_conflict");
+		}
+		return expectedEpoch + 1;
+	}
+
+	/** The Hub records its current binding, not a model-supplied identity. No session is opened here. */
+	recordAgentBinding(binding: CollaborationBinding): void {
+		this.db.transaction(() => {
+			const current = this.agentBinding(binding.convId);
+			const conv = this.getConversation(binding.convId);
+			if (!conv || conv.threadId !== binding.sessionPath || (conv.agentId ?? null) !== binding.agentId ||
+				(current && current.ownerInputRevision > binding.ownerInputRevision)) throw new CollaborationStoreError("binding_conflict");
+			if (binding.agentId !== null && this.ensureAgentLifecycle(binding.agentId) !== binding.lifecycleEpoch) throw new CollaborationStoreError("lifecycle_conflict");
+			if (current && isDeepStrictEqual(current, binding)) return;
+			if (current) {
+				for (const row of this.db.query<{ data: string }, [string]>("SELECT data FROM security_holds WHERE json_extract(data,'$.source')='collaboration_artifact' AND json_extract(data,'$.readScope.granteeConv')=?").all(binding.convId)) {
+					const hold: ArtifactSecurityHold = JSON.parse(row.data);
+					const intendedRead = binding.readContinuationId === hold.continuation.id && hold.continuation.state === "queued" &&
+						binding.ownerInputRevision === hold.continuation.originOwnerInputRevision;
+					if (!intendedRead && hold.continuation.releaseReceiptId === null && hold.state !== "invalidated") {
+						this.writeArtifactHold({ ...hold, revision: hold.revision + 1, state: "invalidated", invalidationReason: "binding_changed",
+							continuation: { ...hold.continuation, state: "invalidated" } });
+					}
+				}
+				for (const row of this.db.query<{ data: string }, [string]>("SELECT data FROM agent_artifact_stages WHERE json_extract(data,'$.sourceBinding.convId')=? AND state IN ('awaiting_transfer_authority','ready','staging','staged')").all(binding.convId)) {
+					const stage: AgentArtifactStage = JSON.parse(row.data);
+					if (stage.artifactId && this.agentArtifact(stage.artifactId)?.requestId !== null) continue;
+					this.db.query("UPDATE agent_artifact_stages SET data=? WHERE transfer_id=?").run(JSON.stringify({ ...stage,
+						state: stage.state === "staging" ? "unknown" : "invalidated", revision: stage.revision + 1, errorCode: "binding_changed" }), stage.transferId);
+				}
+			}
+			this.appendEvent(binding.convId, "agent.collaboration.binding", binding);
+		}).immediate();
+	}
+
+	agentBinding(conv: string): CollaborationBinding | null {
+		const row = this.db.query<{ data: string }, [string]>("SELECT data FROM events WHERE conv=? AND type='agent.collaboration.binding' ORDER BY seq DESC LIMIT 1").get(conv);
+		return row ? JSON.parse(row.data) : null;
+	}
+
+	private assertAgentBinding(binding: CollaborationBinding): void {
+		if (!isDeepStrictEqual(this.agentBinding(binding.convId), binding) || this.getConversation(binding.convId)?.threadId !== binding.sessionPath) throw new CollaborationStoreError("binding_conflict");
+		if (binding.agentId !== null && this.ensureAgentLifecycle(binding.agentId) !== binding.lifecycleEpoch) throw new CollaborationStoreError("lifecycle_conflict");
+	}
+
+	private agentTarget(agentId: string): CollaborationTarget {
+		const conv = this.db.query<{ id: string }, [string]>("SELECT id FROM conversations WHERE agent_id=? AND hidden=0").get(agentId);
+		if (!conv) throw new CollaborationStoreError("agent_not_found", 404);
+		return { agentId, convId: conv.id, lifecycleEpoch: this.ensureAgentLifecycle(agentId) };
+	}
+
+	private checkAgentAccess(gate: CollaborationGate, binding: CollaborationBinding, target: CollaborationTarget): number | undefined {
+		this.assertAgentBinding(binding);
+		if (!isDeepStrictEqual(this.agentTarget(target.agentId), target)) throw new CollaborationStoreError("lifecycle_conflict");
+		gate.assertAccess(this.db, binding, target);
+		switch (gate.mode) {
+			case "standalone": return undefined;
+			case "authority": {
+				for (const actor of [target, ...(binding.agentId === null ? [] : [{ ...binding, agentId: binding.agentId }])]) {
+					const access = gate.access(this.db, actor.agentId);
+					if (access.accessState !== "open") throw new CollaborationStoreError("agent_access_blocked", 403);
+					if (access.lifecycleEpoch !== actor.lifecycleEpoch) throw new CollaborationStoreError("lifecycle_conflict");
+				}
+				return gate.access(this.db, target.agentId).authorityEpoch;
+			}
+			default: return collaborationNever(gate);
+		}
+	}
+
+	getAgentRequest(id: string): AgentRequest | null {
+		const row = this.db.query<{ data: string }, [string]>("SELECT data FROM agent_requests WHERE id=?").get(id);
+		return row ? JSON.parse(row.data) : null;
+	}
+
+	getAgentActivation(id: string): AgentActivation | null {
+		const row = this.db.query<{ data: string }, [string]>("SELECT data FROM agent_activations WHERE id=?").get(id);
+		return row ? JSON.parse(row.data) : null;
+	}
+
+	agentActivations(requestId: string): AgentActivation[] {
+		return this.db.query<{ data: string }, [string]>("SELECT data FROM agent_activations WHERE request_id=? ORDER BY ordinal").all(requestId).map(row => JSON.parse(row.data));
+	}
+
+	/** Delivery correlation stays on the child; a reply executes only its parent, never that completed child. */
+	private agentExecutionRequest(activation: AgentActivation): AgentRequest | null {
+		const correlated = this.getAgentRequest(activation.requestId);
+		if (!correlated) throw new CollaborationStoreError("request_not_found", 404);
+		switch (activation.direction) {
+			case "request": case "owner_answer": return correlated;
+			case "reply": return correlated.parentId === null ? null : this.getAgentRequest(correlated.parentId);
+			default: return collaborationNever(activation.direction);
+		}
+	}
+
+	private agentOperation<T>(key: string, payload: unknown): T | null {
+		const row = this.db.query<{ data: string }, [string]>("SELECT data FROM events WHERE type='agent.collaboration.operation' AND json_extract(data,'$.key')=?").get(key);
+		if (!row) return null;
+		const operation: { payloadSha: string; receipt: T } = JSON.parse(row.data);
+		if (operation.payloadSha !== collaborationDigest(payload)) throw new CollaborationStoreError("submission_conflict");
+		return operation.receipt;
+	}
+
+	private saveAgentOperation<T>(conv: string, operation: { readonly key: string; readonly payload: unknown; readonly receipt: T }): T {
+		this.appendEvent(conv, "agent.collaboration.operation", { key: operation.key, payloadSha: collaborationDigest(operation.payload), receipt: operation.receipt });
+		return operation.receipt;
+	}
+
+	private writeAgentRequest(request: AgentRequest, expectedRevision: number): AgentRequest {
+		if (this.db.query("UPDATE agent_requests SET data=? WHERE id=? AND revision=?").run(JSON.stringify(request), request.id, expectedRevision).changes !== 1) throw new CollaborationStoreError("request_revision_conflict");
+		this.appendEvent(request.requesterConv, "agent.collaboration.status", { requestId: request.id, state: request.state, revision: request.revision });
+		return request;
+	}
+
+	private writeAgentActivation(activation: AgentActivation, expectedRevision: number): AgentActivation {
+		if (this.db.query("UPDATE agent_activations SET data=? WHERE id=? AND revision=?").run(JSON.stringify(activation), activation.id, expectedRevision).changes !== 1) throw new CollaborationStoreError("activation_revision_conflict");
+		return activation;
+	}
+
+	private newAgentActivation(request: AgentRequest, direction: AgentActivation["direction"], messageSeq: number): AgentActivation {
+		const id = crypto.randomUUID();
+		const targetConv = direction === "reply" ? request.requesterConv : request.targetConv;
+		const ordinal = this.db.query<{ n: number }, [string, string]>("SELECT COALESCE(max(ordinal),0)+1 n FROM agent_activations WHERE request_id=? AND direction=?").get(request.id, direction)?.n ?? 1;
+		const intent: CollaborationIntent = { origin: "agent_collaboration", requestId: request.id, activationId: id, direction, messageSeq };
+		const input = this.appendEvent(targetConv, "agent.collaboration.input", intent);
+		const activation: AgentActivation = { id, requestId: request.id, direction, ordinal, inputId: crypto.randomUUID(), inputSeq: input.seq, targetConv, binding: null, state: "queued", revision: 1, consumedEntry: null, quiesced: false };
+		this.db.query("INSERT INTO agent_activations(id,data) VALUES (?,?)").run(id, JSON.stringify(activation));
+		return activation;
+	}
+
+	acceptAgentRequest(input: AgentRequestInput, binding: CollaborationBinding, gate: CollaborationGate): AgentReceipt {
+		return this.db.transaction(() => {
+			if (binding.readContinuationId !== undefined) throw new CollaborationStoreError("read_only_continuation", 403);
+			if (!input.toolCallId || !input.text.trim() || !["task", "question"].includes(input.kind) ||
+				new Set(input.files).size !== input.files.length) throw new CollaborationStoreError("invalid_request", 400);
+			if (Buffer.byteLength(input.text) > 65536 || input.files.length > 10) throw new CollaborationStoreError("request_too_large", 413);
+			const key = JSON.stringify([binding.durableSessionId, input.toolCallId, "request"]);
+			const payload = { ...input, text: input.text.trim(), files: [...input.files].sort() };
+			const operationPayload = { payload, source: binding.convId, activationId: binding.activationId };
+			const prior = this.agentOperation<AgentReceipt>(key, operationPayload);
+			if (prior) return prior;
+			const target = this.agentTarget(input.targetAgentId);
+			const authorityEpoch = this.checkAgentAccess(gate, binding, target);
+			if (binding.agentId !== null && input.kind !== "question") throw new CollaborationStoreError("agent_question_only", 403);
+			if (binding.agentId === target.agentId) throw new CollaborationStoreError("cycle_detected");
+			let parent: AgentRequest | null = null;
+			if (binding.activationId !== null) {
+				const active = this.getAgentActivation(binding.activationId);
+				if (!active || active.state !== "consumed" || !isDeepStrictEqual(active.binding, binding)) throw new CollaborationStoreError("parent_conflict");
+				parent = this.agentExecutionRequest(active);
+				if (!parent || parent.targetConv !== binding.convId || binding.lifecycleEpoch !== parent.targetLifecycleEpoch ||
+					!["running", "waiting_peer"].includes(parent.state) || this.agentRequestBlocked(parent.id)) throw new CollaborationStoreError("parent_conflict");
+				const ancestors = this.db.query<{ requester_agent: string | null; target_agent: string }, [string]>(`
+					WITH RECURSIVE ancestry AS (SELECT * FROM agent_requests WHERE id=? UNION ALL SELECT p.* FROM agent_requests p JOIN ancestry c ON c.parent_id=p.id)
+					SELECT requester_agent,target_agent FROM ancestry`).all(parent.id);
+				if (ancestors.some(row => row.requester_agent === target.agentId || row.target_agent === target.agentId)) throw new CollaborationStoreError("cycle_detected");
+			}
+			const id = crypto.randomUUID();
+			const rootId = parent?.rootId ?? id;
+			const artifacts = input.files.map(artifactId => this.agentArtifact(artifactId));
+			if (artifacts.some(artifact => artifact === null)) throw new CollaborationStoreError("artifact_not_found", 404);
+			const digests = artifacts.map(artifact => artifact?.sha256).sort();
+			const fingerprint = collaborationDigest([rootId, target.agentId, input.kind, input.text.normalize("NFC").replace(/\r\n/g, "\n").trim(), digests]);
+			const duplicateRow = this.db.query<{ data: string }, [string]>("SELECT data FROM agent_requests WHERE fingerprint=? ORDER BY created_at DESC LIMIT 1").get(fingerprint);
+			if (duplicateRow) {
+				const duplicate: AgentRequest = JSON.parse(duplicateRow.data);
+				if (duplicate.state !== "failed" && duplicate.state !== "cancelled") return this.saveAgentOperation(binding.convId, { key, payload: operationPayload, receipt: { requestId: duplicate.id, state: duplicate.state, revision: duplicate.revision } });
+				if (binding.agentId !== null || input.retryOf !== duplicate.id) throw new CollaborationStoreError("semantic_retry_required");
+			}
+			if (input.retryOf) {
+				const original = this.getAgentRequest(input.retryOf);
+				if (binding.agentId !== null || !original || !["failed", "cancelled"].includes(original.state) || original.requesterConv !== binding.convId) throw new CollaborationStoreError("invalid_retry");
+			}
+			if (parent && this.db.query("SELECT id FROM agent_requests WHERE parent_id=? AND state NOT IN ('completed','failed','cancelled')").get(parent.id)) throw new CollaborationStoreError("unfinished_child");
+			const request: AgentRequest = { id, rootId, parentId: parent?.id ?? null, requesterConv: binding.convId, requesterAgent: binding.agentId, targetConv: target.convId, targetAgent: target.agentId,
+				requesterLifecycleEpoch: binding.lifecycleEpoch, targetLifecycleEpoch: target.lifecycleEpoch,
+				...(authorityEpoch === undefined ? {} : { recipientAuthorityEpoch: authorityEpoch }),
+				...(gate.mode === "authority" && binding.agentId !== null ? { requesterAuthorityEpoch: gate.access(this.db, binding.agentId).authorityEpoch } : {}),
+				kind: input.kind, payload, payloadSha: collaborationDigest({ payload, parentId: parent?.id ?? null, rootId, digests }), submissionKey: key, fingerprint, state: "queued", revision: 1, createdAt: new Date().toISOString(), resultId: null, cancelReason: null };
+			for (const artifact of artifacts) {
+				if (!artifact || artifact.state !== "staged" || artifact.requestId !== null || artifact.producerConv !== binding.convId) throw new CollaborationStoreError("artifact_already_bound");
+				const stage = this.agentStageByOperation(artifact.stageOperationKey);
+				if (!stage || stage.state !== "staged" || stage.artifactId !== artifact.id || stage.target.convId !== target.convId || artifact.sha256 !== this.stageDigest(stage)) throw new CollaborationStoreError("transfer_scope_changed");
+				this.assertAgentStage(stage, gate);
+			}
+			this.db.query("INSERT INTO agent_requests(id,data) VALUES (?,?)").run(id, JSON.stringify(request));
+			for (const artifact of artifacts) {
+				if (!artifact) throw new CollaborationStoreError("artifact_not_found", 404);
+				const committed: AgentArtifact = { ...artifact, requestId: id, state: "committed", provenance: { ...artifact.provenance, requestId: id, rootId } };
+				this.db.query("UPDATE agent_artifacts SET data=? WHERE id=? AND request_id IS NULL").run(JSON.stringify(committed), artifact.id);
+				this.createAgentGrant(committed, { convId: target.convId, lifecycleEpoch: target.lifecycleEpoch, authorityEpoch });
+			}
+			const data = { requestId: id, rootId, direction: "request", text: payload.text, files: input.files, trust: "delegated", actor: { kind: binding.agentId === null ? "main" : "agent", id: binding.agentId } };
+			this.appendEvent(binding.convId, "message.collaboration", { ...data, outgoing: true });
+			const message = this.appendEvent(target.convId, "message.collaboration", { ...data, outgoing: false });
+			this.newAgentActivation(request, "request", message.seq);
+			if (parent) this.writeAgentRequest({ ...parent, state: "waiting_peer", revision: parent.revision + 1 }, parent.revision);
+			return this.saveAgentOperation(binding.convId, { key, payload: operationPayload, receipt: { requestId: id, state: request.state, revision: request.revision } });
+		}).immediate();
+	}
+
+	agentArtifact(id: string): AgentArtifact | null {
+		const row = this.db.query<{ data: string }, [string]>("SELECT data FROM agent_artifacts WHERE id=?").get(id);
+		return row ? JSON.parse(row.data) : null;
+	}
+
+	agentGrant(id: string): ArtifactGrant | null {
+		const row = this.db.query<{ data: string }, [string]>("SELECT data FROM agent_artifact_grants WHERE grant_id=?").get(id);
+		return row ? JSON.parse(row.data) : null;
+	}
+
+	agentStage(transferId: string): AgentArtifactStage | null {
+		const row = this.db.query<{ data: string }, [string]>("SELECT data FROM agent_artifact_stages WHERE transfer_id=?").get(transferId);
+		return row ? JSON.parse(row.data) : null;
+	}
+
+	private agentStageByOperation(operationKey: string): AgentArtifactStage | null {
+		const row = this.db.query<{ data: string }, [string]>("SELECT data FROM agent_artifact_stages WHERE operation_key=?").get(operationKey);
+		return row ? JSON.parse(row.data) : null;
+	}
+
+	private stageDigest(stage: AgentArtifactStage): string {
+		switch (stage.source.kind) {
+			case "agent_path": case "artifact": return stage.source.sha256;
+			case "attachment": return stage.source.origin.originalSha256;
+			default: return collaborationNever(stage.source);
+		}
+	}
+
+	private assertAgentStage(stage: AgentArtifactStage, gate: CollaborationGate): void {
+		const targetEpoch = this.checkAgentAccess(gate, stage.sourceBinding, stage.target);
+		if (stage.targetAuthorityEpoch !== targetEpoch || (gate.mode === "authority" && stage.sourceBinding.agentId !== null &&
+			stage.sourceAuthorityEpoch !== gate.access(this.db, stage.sourceBinding.agentId).authorityEpoch)) throw new CollaborationStoreError("authority_epoch_mismatch");
+		if (stage.originRequestId !== null) {
+			const request = this.getAgentRequest(stage.originRequestId);
+			if (!request || agentRequestTerminal(request.state) || request.state === "cancel_requested" ||
+				this.agentRequestBlocked(request.id, stage.decisionId ?? "")) throw new CollaborationStoreError("transfer_scope_changed");
+		}
+		if (stage.sourceBinding.activationId !== null) {
+			const activation = this.getAgentActivation(stage.sourceBinding.activationId);
+			if (!activation || activation.state !== "consumed" || !isDeepStrictEqual(activation.binding, stage.sourceBinding) ||
+				this.agentExecutionRequest(activation)?.id !== (stage.originRequestId ?? undefined)) throw new CollaborationStoreError("transfer_scope_changed");
+		}
+		switch (stage.source.kind) {
+			case "agent_path": return;
+			case "attachment":
+				if (!gate.assertSelectedExportEligible) throw new CollaborationStoreError("attachment_eligibility_unavailable", 503);
+				gate.assertSelectedExportEligible(this.db, stage.source.origin);
+				break;
+			case "artifact": {
+				const grant = this.agentGrant(stage.source.grantId);
+				const artifact = this.agentArtifact(stage.source.artifactId);
+				if (!grant || grant.revoked || !artifact || artifact.state === "trashed") throw new CollaborationStoreError("source_revoked", 410);
+				if (grant.requestId !== stage.source.requestId || grant.artifactId !== artifact.id || grant.revision !== stage.source.grantRevision ||
+					grant.granteeConv !== stage.sourceBinding.convId || grant.granteeLifecycleEpoch !== stage.sourceBinding.lifecycleEpoch ||
+					artifact.sha256 !== stage.source.sha256) throw new CollaborationStoreError("transfer_scope_changed");
+				if (gate.mode === "authority" && stage.sourceBinding.agentId !== null &&
+					grant.recipientAuthorityEpoch !== gate.access(this.db, stage.sourceBinding.agentId).authorityEpoch) throw new CollaborationStoreError("authority_epoch_mismatch");
+				break;
+			}
+			default: return collaborationNever(stage.source);
+		}
+		if (stage.state === "awaiting_transfer_authority") return;
+		if (!stage.authority || stage.authority.scopeDigest !== stage.scopeDigest) throw new CollaborationStoreError("transfer_authority_required", 403);
+		switch (stage.authority.kind) {
+			case "owner_decision": {
+				const decision = this.getDecision(stage.authority.decisionId);
+				if (!decision || decision.revision !== stage.authority.decisionRevision || decision.submissionId !== stage.authority.submissionId ||
+					stage.authority.transferId !== stage.transferId || decision.status !== "delivered") throw new CollaborationStoreError("transfer_scope_changed");
+				break;
+			}
+			case "tool_policy":
+				if (gate.mode !== "authority" || !gate.assertTransferAuthority) throw new CollaborationStoreError("transfer_authority_unavailable", 503);
+				gate.assertTransferAuthority(this.db, stage);
+				break;
+			default: return collaborationNever(stage.authority);
+		}
+	}
+
+	beginAgentStage(input: AgentStageInput, binding: CollaborationBinding, gate: CollaborationGate): AgentArtifactStage {
+		return this.db.transaction(() => {
+			if (binding.readContinuationId !== undefined) throw new CollaborationStoreError("read_only_continuation", 403);
+			const payloadSha = collaborationDigest({ input, binding });
+			const existing = this.agentStageByOperation(input.operationKey);
+			if (existing) {
+				if (existing.payloadSha !== payloadSha) throw new CollaborationStoreError("submission_conflict");
+				return existing;
+			}
+			const targetAuthorityEpoch = this.checkAgentAccess(gate, binding, input.target);
+			const transferId = input.transferId ?? crypto.randomUUID();
+			const scopeDigest = collaborationDigest({ source: input.source, target: input.target, binding, operationKey: input.operationKey, transferId, purpose: "collaboration_attachment_transfer" });
+			const needsAuthority = input.source.kind !== "agent_path" && input.authority === null;
+			const decision = needsAuthority ? this.createDecision({
+				ownerConv: binding.convId, scope: `conv:${binding.convId}`, sourceSessionPath: null, sourceRequestId: transferId,
+				method: "confirm", required: true, bindingState: "closed",
+				payload: { kind: "collaboration-transfer", purpose: "collaboration_attachment_transfer", transferId, scopeDigest },
+			}) : null;
+			const origin = binding.activationId === null ? null : this.getAgentActivation(binding.activationId);
+			const originRequest = origin === null ? null : this.agentExecutionRequest(origin);
+			const stage: AgentArtifactStage = { ...input, transferId, payloadSha, scopeDigest, sourceBinding: binding, originRequestId: originRequest?.id ?? null,
+				...(targetAuthorityEpoch === undefined ? {} : { targetAuthorityEpoch }),
+				...(gate.mode === "authority" && binding.agentId !== null ? { sourceAuthorityEpoch: gate.access(this.db, binding.agentId).authorityEpoch } : {}),
+				decisionId: decision?.id ?? null, decisionRevision: decision?.revision ?? null, continuationId: crypto.randomUUID(),
+				state: needsAuthority ? "awaiting_transfer_authority" : "ready", revision: 1, artifactId: null, exportReceipt: null, errorCode: null };
+			this.assertAgentStage(stage, gate);
+			this.db.query("INSERT INTO agent_artifact_stages(transfer_id,data) VALUES (?,?)").run(transferId, JSON.stringify(stage));
+			if (decision) this.db.query("INSERT INTO agent_question_links(decision_id,request_id,activation_id,transfer_id) VALUES (?,?,?,?)").run(decision.id, stage.originRequestId, binding.activationId, transferId);
+			return stage;
+		}).immediate();
+	}
+
+	answerAgentStage(input: { readonly transferId: string; readonly expectedRevision: number; readonly submissionId: string; readonly scopeDigest: string; readonly choice: "allow" | "deny" | "cancel"; readonly ownerPrincipalRef: string }, gate: CollaborationGate): AgentArtifactStage {
+		return this.db.transaction(() => {
+			const stage = this.agentStage(input.transferId);
+			if (!stage || !stage.decisionId) throw new CollaborationStoreError("stage_not_found", 404);
+			if (stage.ownerPrincipalRef !== input.ownerPrincipalRef) throw new CollaborationStoreError("owner_mismatch", 403);
+			const key = JSON.stringify(["stage-answer", input.ownerPrincipalRef, input.submissionId]);
+			const prior = this.agentOperation<AgentArtifactStage>(key, input);
+			if (prior) return prior;
+			const decision = this.getDecision(stage.decisionId);
+			if (!decision || decision.revision !== input.expectedRevision || decision.submissionId !== null ||
+				stage.state !== "awaiting_transfer_authority" || stage.scopeDigest !== input.scopeDigest) throw new CollaborationStoreError("transfer_scope_changed");
+			this.checkAgentAccess(gate, stage.sourceBinding, stage.target);
+			let state: AgentArtifactStage["state"];
+			switch (input.choice) {
+				case "allow": state = "ready"; break;
+				case "deny": state = "denied"; break;
+				case "cancel": state = "cancelled"; break;
+				default: return collaborationNever(input.choice);
+			}
+			const decisionRevision = decision.revision + 1;
+			const next: AgentArtifactStage = { ...stage, state, revision: stage.revision + 1, decisionRevision,
+				authority: input.choice === "allow" ? { kind: "owner_decision", decisionId: decision.id, decisionRevision, submissionId: input.submissionId, scopeDigest: stage.scopeDigest, transferId: stage.transferId } : null,
+				errorCode: input.choice === "allow" ? null : input.choice === "deny" ? "transfer_denied" : "transfer_cancelled" };
+			this.db.query("UPDATE decisions SET revision=?,submission_id=?,submission_revision=?,submission_mode='answer',answer=?,answer_route='collaboration_stage',status=?,updated_at=? WHERE id=?")
+				.run(decisionRevision, input.submissionId, input.expectedRevision, JSON.stringify({ collaborationTransfer: { choice: input.choice, transferId: stage.transferId, scopeDigest: stage.scopeDigest } }), input.choice === "allow" ? "delivered" : "closed", new Date().toISOString(), decision.id);
+			if (input.choice === "allow") {
+				this.assertAgentStage(next, gate);
+				const intent: CollaborationIntent = { origin: "collaboration_stage", transferId: stage.transferId, continuationId: stage.continuationId };
+				this.appendEvent(stage.sourceBinding.convId, "agent.collaboration.input", intent);
+			}
+			this.db.query("UPDATE agent_artifact_stages SET data=? WHERE transfer_id=? AND revision=?").run(JSON.stringify(next), stage.transferId, stage.revision);
+			this.appendEvent(stage.sourceBinding.convId, "decision.operation", { decisionId: decision.id, request: { expectedRevision: input.expectedRevision, submissionId: input.submissionId, mode: "answer", response: { collaborationTransfer: { choice: input.choice, transferId: stage.transferId, scopeDigest: stage.scopeDigest } } }, targetScope: decision.scope, commandId: null, mainInputSeq: null });
+			return this.saveAgentOperation(stage.sourceBinding.convId, { key, payload: input, receipt: next });
+		}).immediate();
+	}
+
+	claimAgentStage(transferId: string, expectedRevision: number, gate: CollaborationGate): AgentArtifactStage {
+		return this.db.transaction(() => {
+			const stage = this.agentStage(transferId);
+			if (!stage || stage.revision !== expectedRevision || stage.state !== "ready") throw new CollaborationStoreError("stage_conflict");
+			this.assertAgentStage(stage, gate);
+			const next: AgentArtifactStage = { ...stage, revision: stage.revision + 1, state: "staging" };
+			this.db.query("UPDATE agent_artifact_stages SET data=? WHERE transfer_id=? AND revision=?").run(JSON.stringify(next), transferId, expectedRevision);
+			return next;
+		}).immediate();
+	}
+
+	sealAgentStage(input: { readonly transferId: string; readonly expectedRevision: number; readonly sha256: string; readonly bytes: number; readonly mediaType: string; readonly name: string; readonly sealedName: string }, gate: CollaborationGate): AgentArtifact {
+		return this.db.transaction(() => {
+			const stage = this.agentStage(input.transferId);
+			if (!stage || stage.state !== "staging" || stage.revision !== input.expectedRevision) throw new CollaborationStoreError("stage_conflict");
+			this.assertAgentStage(stage, gate);
+			if (!/^[a-f0-9]{64}$/.test(input.sha256) || input.sha256 !== this.stageDigest(stage) ||
+				!Number.isSafeInteger(input.bytes) || input.bytes < 0 || input.bytes > 10485760) throw new CollaborationStoreError("artifact_digest_conflict");
+			const sourceArtifact = stage.source.kind === "artifact" ? this.agentArtifact(stage.source.artifactId) : null;
+			const artifact: AgentArtifact = { id: crypto.randomUUID(), producerConv: stage.sourceBinding.convId, requestId: null, sha256: input.sha256, bytes: input.bytes,
+				mediaType: input.mediaType, originalName: input.name, sealedName: input.sealedName, state: "staged", lifecycleEpoch: stage.sourceBinding.lifecycleEpoch,
+				storageClass: stage.source.kind === "agent_path" ? "source_copy" : "scoped_document", stageOperationKey: stage.operationKey, stagePayloadSha: stage.payloadSha,
+				provenance: { transferId: stage.transferId, transferAuthorityRef: stage.authority, targetAgentId: stage.target.agentId, targetConvId: stage.target.convId, targetLifecycleEpoch: stage.target.lifecycleEpoch,
+					sourceInputId: stage.sourceBinding.inputId, sourceActivationId: stage.sourceBinding.activationId, requestId: null, rootId: null,
+					...(stage.source.kind === "attachment" ? { originAttachment: stage.source.origin } : {}),
+					...(sourceArtifact && stage.source.kind === "artifact" ? { ...sourceArtifact.provenance.originAttachment ? { originAttachment: sourceArtifact.provenance.originAttachment } : {},
+						sourceArtifactId: sourceArtifact.id, sourceArtifactGrantRevision: stage.source.grantRevision,
+						...(sourceArtifact.provenance.transferId ? { parentTransferId: sourceArtifact.provenance.transferId } : {}) } : {}),
+				} };
+			this.db.query("INSERT INTO agent_artifacts(id,data) VALUES (?,?)").run(artifact.id, JSON.stringify(artifact));
+			const next: AgentArtifactStage = { ...stage, state: "staged", revision: stage.revision + 1, artifactId: artifact.id, exportReceipt: stage.source.kind === "attachment" ? stage.source.origin : null };
+			this.db.query("UPDATE agent_artifact_stages SET data=? WHERE transfer_id=? AND revision=?").run(JSON.stringify(next), stage.transferId, stage.revision);
+			return artifact;
+		}).immediate();
+	}
+
+	private createAgentGrant(artifact: AgentArtifact, recipient: { readonly convId: string; readonly lifecycleEpoch: number; readonly authorityEpoch: number | undefined }): ArtifactGrant {
+		if (artifact.requestId === null) throw new CollaborationStoreError("artifact_unbound");
+		const grant: ArtifactGrant = { grantId: crypto.randomUUID(), artifactId: artifact.id, requestId: artifact.requestId, granteeConv: recipient.convId,
+			permission: "read", revoked: false, revision: 1, granteeLifecycleEpoch: recipient.lifecycleEpoch,
+			...(recipient.authorityEpoch === undefined ? {} : { recipientAuthorityEpoch: recipient.authorityEpoch }) };
+		this.db.query("INSERT INTO agent_artifact_grants(grant_id,data) VALUES (?,?)").run(grant.grantId, JSON.stringify(grant));
+		return grant;
+	}
+
+	claimAgentActivation(input: { readonly activationId: string; readonly expectedRevision: number; readonly requestRevision: number }, binding: CollaborationBinding, gate: CollaborationGate): AgentActivation {
+		return this.db.transaction(() => {
+			const activation = this.getAgentActivation(input.activationId);
+			const request = activation ? this.getAgentRequest(activation.requestId) : null;
+			if (!activation || !request || activation.state !== "queued" || activation.revision !== input.expectedRevision || request.revision !== input.requestRevision) throw new CollaborationStoreError("activation_revision_conflict");
+			this.assertAgentBinding(binding);
+			if (binding.convId !== activation.targetConv || binding.activationId !== activation.id || binding.inputId !== activation.inputId) throw new CollaborationStoreError("binding_conflict");
+			const expectedEpoch = activation.direction === "reply" ? request.requesterLifecycleEpoch : request.targetLifecycleEpoch;
+			if (binding.lifecycleEpoch !== expectedEpoch) throw new CollaborationStoreError("lifecycle_conflict");
+			if (gate.mode === "authority" && binding.agentId !== null) {
+				const epoch = activation.direction === "reply" ? request.requesterAuthorityEpoch : request.recipientAuthorityEpoch;
+				if (gate.access(this.db, binding.agentId).authorityEpoch !== epoch) throw new CollaborationStoreError("authority_epoch_mismatch");
+			}
+			if (request.state === "cancel_requested" || request.state === "cancelled" || this.agentRequestBlocked(request.id)) throw new CollaborationStoreError("request_blocked");
+			if (activation.direction === "request" && request.state !== "queued") throw new CollaborationStoreError("request_blocked");
+			const execution = this.agentExecutionRequest(activation);
+			if (execution && (agentRequestTerminal(execution.state) || execution.state === "cancel_requested" ||
+				this.agentRequestBlocked(execution.id))) throw new CollaborationStoreError("request_blocked");
+			const target = this.agentTarget(request.targetAgent);
+			this.checkAgentAccess(gate, binding, target);
+			if (activation.direction === "request") for (const artifactId of request.payload.files) {
+				const grant = this.agentArtifactGrant(artifactId, binding.convId, request.id);
+				if (!grant) throw new CollaborationStoreError("artifact_forbidden", 403);
+				this.assertArtifactGrant(grant, binding, gate);
+			}
+			if (this.db.query("SELECT id FROM agent_activations WHERE target_conv=? AND id<>? AND state IN ('attempted','acknowledged','consumed','unknown') AND quiesced=0").get(binding.convId, activation.id)) throw new CollaborationStoreError("conversation_busy");
+			const next = this.writeAgentActivation({ ...activation, binding, state: "attempted", revision: activation.revision + 1 }, activation.revision);
+			if (activation.direction === "request") this.writeAgentRequest({ ...request, state: "running", revision: request.revision + 1 }, request.revision);
+			return next;
+		}).immediate();
+	}
+
+	recordAgentActivationEvidence(input: { readonly activationId: string; readonly expectedRevision: number; readonly state: Exclude<AgentDelivery, "queued" | "attempted">; readonly consumedEntry?: string }, binding: CollaborationBinding): AgentActivation {
+		return this.db.transaction(() => {
+			const activation = this.getAgentActivation(input.activationId);
+			if (!activation || !isDeepStrictEqual(activation.binding, binding)) throw new CollaborationStoreError("binding_conflict");
+			if (activation.state === "consumed") return activation;
+			if (activation.revision !== input.expectedRevision || activation.state === "queued" || activation.state === "rejected") throw new CollaborationStoreError("activation_revision_conflict");
+			if (input.state === "consumed" && !input.consumedEntry) throw new CollaborationStoreError("consumption_evidence_required", 400);
+			if (input.state === "unknown" && activation.state === "acknowledged") return activation;
+			const next = this.writeAgentActivation({ ...activation, state: input.state, consumedEntry: input.consumedEntry ?? activation.consumedEntry, revision: activation.revision + 1 }, activation.revision);
+			const execution = this.agentExecutionRequest(activation);
+			const current = isDeepStrictEqual(this.agentBinding(binding.convId), binding) &&
+				this.getConversation(binding.convId)?.threadId === binding.sessionPath &&
+				(binding.agentId === null || this.ensureAgentLifecycle(binding.agentId) === binding.lifecycleEpoch);
+			if (input.state === "consumed") {
+				const resumed = execution;
+				if (resumed && ["unresolved_delivery", "waiting_peer", "waiting_owner"].includes(resumed.state) &&
+					!this.agentRequestBlocked(resumed.id) && current) {
+					this.writeAgentRequest({ ...resumed, state: "running", revision: resumed.revision + 1 }, resumed.revision);
+				}
+			}
+			if (input.state === "unknown") {
+				const request = execution;
+				if (request && current && !agentRequestTerminal(request.state) && request.state !== "cancel_requested") this.writeAgentRequest({ ...request, state: "unresolved_delivery", revision: request.revision + 1 }, request.revision);
+			}
+			return next;
+		}).immediate();
+	}
+
+	settleAgentActivation(input: { readonly activationId: string; readonly expectedRevision: number; readonly settlementId: string; readonly ownedInFlight: number; readonly reconciled: boolean }, binding: CollaborationBinding): AgentActivation {
+		return this.db.transaction(() => {
+			const activation = this.getAgentActivation(input.activationId);
+			if (!activation || !isDeepStrictEqual(activation.binding, binding) || activation.revision !== input.expectedRevision ||
+				!input.settlementId || !input.reconciled || input.ownedInFlight !== 0) throw new CollaborationStoreError("settlement_conflict");
+			if (activation.quiesced) return activation;
+			this.appendEvent(binding.convId, "agent.collaboration.settled", { ...input, binding });
+			return this.writeAgentActivation({ ...activation, quiesced: true, revision: activation.revision + 1 }, activation.revision);
+		}).immediate();
+	}
+
+	private agentRequestBlocked(requestId: string, exceptDecisionId = ""): boolean {
+		return this.db.query(`WITH RECURSIVE ancestry AS (SELECT id,parent_id FROM agent_requests WHERE id=? UNION ALL SELECT p.id,p.parent_id FROM agent_requests p JOIN ancestry c ON p.id=c.parent_id)
+			SELECT d.id FROM agent_question_links l JOIN decisions d ON d.id=l.decision_id JOIN ancestry a ON a.id=l.request_id
+			WHERE d.id<>? AND (d.status IN ('pending','submitted','needs_review') OR EXISTS (
+				SELECT 1 FROM security_holds h WHERE h.id=d.id AND json_extract(h.data,'$.source')='collaboration_artifact'
+				AND json_extract(h.data,'$.state') IN ('pending','allowed') AND json_extract(h.data,'$.continuation.state')<>'released')) LIMIT 1`).get(requestId, exceptDecisionId) !== null;
+	}
+
+	linkAgentDecision(decisionId: string, activationId: string): void {
+		this.db.transaction(() => {
+			const activation = this.getAgentActivation(activationId);
+			const decision = this.getDecision(decisionId);
+			const request = activation ? this.agentExecutionRequest(activation) : null;
+			if (!activation || !activation.binding || !decision || decision.ownerConv !== activation.targetConv || activation.state !== "consumed" ||
+				!isDeepStrictEqual(this.agentBinding(activation.targetConv), activation.binding) ||
+				this.getConversation(activation.targetConv)?.threadId !== activation.binding.sessionPath ||
+				(activation.binding.agentId !== null && this.ensureAgentLifecycle(activation.binding.agentId) !== activation.binding.lifecycleEpoch) ||
+				(request && (request.targetConv !== activation.targetConv || agentRequestTerminal(request.state) || request.state === "cancel_requested"))) throw new CollaborationStoreError("decision_link_conflict");
+			this.db.query("INSERT INTO agent_question_links(decision_id,request_id,activation_id,origin_input_seq) VALUES (?,?,?,?)").run(decisionId, request?.id ?? null, activation.id, activation.inputSeq);
+			if (request) this.writeAgentRequest({ ...request, state: "waiting_owner", revision: request.revision + 1 }, request.revision);
+		}).immediate();
+	}
+
+	commitAgentResult(input: AgentResultInput, binding: CollaborationBinding, gate: CollaborationGate): AgentResult {
+		return this.db.transaction(() => {
+			if (binding.readContinuationId !== undefined) throw new CollaborationStoreError("read_only_continuation", 403);
+			const key = JSON.stringify([binding.durableSessionId, input.toolCallId, "result"]);
+			const prior = this.agentOperation<AgentResult>(key, { input, binding });
+			if (prior) return prior;
+			const request = this.getAgentRequest(input.requestId);
+			const activation = binding.activationId === null ? null : this.getAgentActivation(binding.activationId);
+			if (!request || !activation || this.agentExecutionRequest(activation)?.id !== request.id || request.targetConv !== binding.convId ||
+				!isDeepStrictEqual(activation.binding, binding)) throw new CollaborationStoreError("result_binding_conflict");
+			this.checkAgentAccess(gate, binding, this.agentTarget(request.targetAgent));
+			if (binding.lifecycleEpoch !== request.targetLifecycleEpoch) throw new CollaborationStoreError("lifecycle_conflict");
+			if (request.revision !== input.expectedRevision || request.resultId !== null || !["running", "result_preparing"].includes(request.state) ||
+				activation.state !== "consumed" || !activation.quiesced || this.agentRequestBlocked(request.id) ||
+				this.db.query("SELECT id FROM agent_requests WHERE parent_id=? AND state NOT IN ('completed','failed','cancelled')").get(request.id)) throw new CollaborationStoreError("result_conflict");
+			if (Buffer.byteLength(input.text) > 65536 || input.artifacts.length > 10) throw new CollaborationStoreError("result_too_large", 413);
+			const resultId = crypto.randomUUID();
+			const manifest = input.artifacts.map(id => {
+				const artifact = this.agentArtifact(id);
+				if (!artifact || artifact.producerConv !== binding.convId || artifact.requestId !== request.id || artifact.provenance.producedBy?.activationId !== activation.id || artifact.state !== "staged") throw new CollaborationStoreError("result_artifact_conflict");
+				const committed: AgentArtifact = { ...artifact, state: "committed", resultId };
+				this.db.query("UPDATE agent_artifacts SET data=? WHERE id=?").run(JSON.stringify(committed), artifact.id);
+				const recipient = this.getConversation(request.requesterConv);
+				if (!recipient) throw new CollaborationStoreError("requester_not_found", 404);
+				this.createAgentGrant(committed, { convId: request.requesterConv, lifecycleEpoch: recipient.agentId ? this.ensureAgentLifecycle(recipient.agentId) : 1,
+					authorityEpoch: gate.mode === "authority" && recipient.agentId ? gate.access(this.db, recipient.agentId).authorityEpoch : undefined });
+				return committed;
+			});
+			const result: AgentResult = { id: resultId, requestId: request.id, activationId: activation.id, submissionKey: key, payloadSha: collaborationDigest(input), text: input.text, outcome: input.outcome, manifest, committedAt: new Date().toISOString() };
+			this.db.query("INSERT INTO agent_results(id,data) VALUES (?,?)").run(result.id, JSON.stringify(result));
+			const completed = this.writeAgentRequest({ ...request, state: input.outcome, revision: request.revision + 1, resultId: result.id }, request.revision);
+			const message = this.appendEvent(request.requesterConv, "message.collaboration", { requestId: request.id, rootId: request.rootId, resultId: result.id, direction: "reply", trust: "delegated", text: input.text, manifest });
+			this.appendEvent(request.targetConv, "message.collaboration", { requestId: request.id, resultId: result.id, direction: "reply", outgoing: true, trust: "delegated" });
+			const parent = request.parentId === null ? null : this.getAgentRequest(request.parentId);
+			if (!parent || (!agentRequestTerminal(parent.state) && parent.state !== "cancel_requested")) this.newAgentActivation(completed, "reply", message.seq);
+			return this.saveAgentOperation(binding.convId, { key, payload: { input, binding }, receipt: result });
+		}).immediate();
+	}
+
+	cancelAgentRequest(input: { readonly requestId: string; readonly expectedRevision: number; readonly reason: string }, binding: CollaborationBinding): AgentReceipt {
+		return this.db.transaction(() => {
+			this.assertAgentBinding(binding);
+			const request = this.getAgentRequest(input.requestId);
+			if (!request) throw new CollaborationStoreError("request_not_found", 404);
+			if (request.requesterConv !== binding.convId) throw new CollaborationStoreError("cancel_forbidden", 403);
+			if (request.revision !== input.expectedRevision || agentRequestTerminal(request.state)) throw new CollaborationStoreError("request_revision_conflict");
+			const rows = this.db.query<{ data: string }, [string]>(`WITH RECURSIVE tree AS (SELECT * FROM agent_requests WHERE id=? UNION ALL SELECT c.* FROM agent_requests c JOIN tree p ON c.parent_id=p.id) SELECT data FROM tree`).all(request.id);
+			let receipt: AgentReceipt = { requestId: request.id, state: request.state, revision: request.revision };
+			for (const row of rows.reverse()) {
+				const child: AgentRequest = JSON.parse(row.data);
+				if (agentRequestTerminal(child.state)) continue;
+				const active = this.db.query<{ data: string }, [string, string]>(`SELECT a.data FROM agent_activations a JOIN agent_requests r ON r.id=a.request_id
+					WHERE a.state NOT IN ('queued','rejected') AND a.quiesced=0 AND (a.request_id=? OR r.parent_id=?)`).all(child.id, child.id)
+					.some(row => { const activation: AgentActivation = JSON.parse(row.data); return this.agentExecutionRequest(activation)?.id === child.id; }) ||
+					this.db.query<{ data: string }, []>(`SELECT r.data FROM events r WHERE r.type='agent.collaboration.reader'
+						AND NOT EXISTS (SELECT 1 FROM events s WHERE s.type='agent.collaboration.reader.settled' AND json_extract(s.data,'$.readId')=json_extract(r.data,'$.readId'))`).all()
+						.some(row => {
+							const reader: { grant: ArtifactGrant; binding: CollaborationBinding } = JSON.parse(row.data);
+							const activation = reader.binding.activationId === null ? null : this.getAgentActivation(reader.binding.activationId);
+							return (activation === null ? reader.grant.requestId : this.agentExecutionRequest(activation)?.id) === child.id;
+						}) ||
+					this.db.query(`SELECT h.id FROM security_holds h JOIN agent_question_links l ON l.decision_id=h.id WHERE l.request_id=?
+						AND json_extract(h.data,'$.source')='collaboration_artifact' AND json_extract(h.data,'$.continuation.dispatchReceiptId') IS NOT NULL
+						AND NOT EXISTS (SELECT 1 FROM events e WHERE e.type='agent.collaboration.read.settled' AND json_extract(e.data,'$.holdId')=h.id)`).get(child.id) !== null ||
+					this.db.query("SELECT transfer_id FROM agent_artifact_stages WHERE origin_request_id=? AND state IN ('staging','unknown')").get(child.id) !== null;
+				const unsettledChild = this.db.query("SELECT id FROM agent_requests WHERE parent_id=? AND state NOT IN ('completed','failed','cancelled')").get(child.id);
+				const next = this.writeAgentRequest({ ...child, state: active || unsettledChild ? "cancel_requested" : "cancelled", revision: child.revision + 1, cancelReason: input.reason }, child.revision);
+				if (child.id === request.id) receipt = { requestId: child.id, state: next.state, revision: next.revision };
+			}
+			return receipt;
+		}).immediate();
+	}
+
+	listAgentRequests(conv: string, cursor?: string): { readonly requests: readonly AgentRequest[]; readonly nextCursor: string | null } {
+		let after: { createdAt: string; id: string } | null = null;
+		if (cursor !== undefined) {
+			let value: unknown;
+			try { value = JSON.parse(Buffer.from(cursor, "base64url").toString()); }
+			catch (error) {
+				if (error instanceof SyntaxError) throw new CollaborationStoreError("invalid_request_cursor", 400);
+				throw error;
+			}
+			if (!object(value) || typeof value.createdAt !== "string" || typeof value.id !== "string") throw new CollaborationStoreError("invalid_request_cursor", 400);
+			after = { createdAt: value.createdAt, id: value.id };
+		}
+		const rows = this.db.query<{ data: string; id: string; created_at: string }, [string, string, string, string, string, string]>("SELECT data,id,created_at FROM agent_requests WHERE (requester_conv=? OR target_conv=?) AND (?='' OR created_at<? OR (created_at=? AND id<?)) ORDER BY created_at DESC,id DESC LIMIT 51").all(conv, conv, after?.createdAt ?? "", after?.createdAt ?? "", after?.createdAt ?? "", after?.id ?? "");
+		const page = rows.slice(0, 50);
+		const last = page.at(-1);
+		return { requests: page.map(row => JSON.parse(row.data)), nextCursor: rows.length > 50 && last ? Buffer.from(JSON.stringify({ createdAt: last.created_at, id: last.id })).toString("base64url") : null };
+	}
+
+	prepareAgentResult(input: { readonly requestId: string; readonly expectedRevision: number; readonly files: readonly { readonly sha256: string; readonly bytes: number; readonly mediaType: string; readonly name: string; readonly sealedName: string }[] }, binding: CollaborationBinding): AgentArtifact[] {
+		return this.db.transaction(() => {
+			if (binding.readContinuationId !== undefined) throw new CollaborationStoreError("read_only_continuation", 403);
+			this.assertAgentBinding(binding);
+			const request = this.getAgentRequest(input.requestId);
+			const activation = binding.activationId === null ? null : this.getAgentActivation(binding.activationId);
+			if (!request || !activation || request.targetConv !== binding.convId || this.agentExecutionRequest(activation)?.id !== request.id ||
+				!isDeepStrictEqual(activation.binding, binding) || binding.lifecycleEpoch !== request.targetLifecycleEpoch ||
+				activation.state !== "consumed" || request.state !== "running" || request.revision !== input.expectedRevision || this.agentRequestBlocked(request.id)) throw new CollaborationStoreError("result_conflict");
+			if (input.files.length > 10) throw new CollaborationStoreError("result_too_large", 413);
+			const scoped = this.db.query("SELECT id FROM agent_artifacts WHERE request_id=? AND storage_class='scoped_document'").get(request.id) !== null;
+			const artifacts = input.files.map((file, ordinal): AgentArtifact => {
+				if (!/^[a-f0-9]{64}$/.test(file.sha256) || !Number.isSafeInteger(file.bytes) || file.bytes < 0 || file.bytes > 10485760 || !file.sealedName) throw new CollaborationStoreError("invalid_artifact", 400);
+				const artifact: AgentArtifact = { id: crypto.randomUUID(), producerConv: binding.convId, requestId: request.id, sha256: file.sha256, bytes: file.bytes, mediaType: file.mediaType,
+					originalName: file.name, sealedName: file.sealedName, state: "staged", lifecycleEpoch: binding.lifecycleEpoch, storageClass: scoped ? "scoped_document" : "source_copy",
+					stageOperationKey: JSON.stringify(["result", activation.id, ordinal]), stagePayloadSha: collaborationDigest(file),
+					provenance: { transferId: null, transferAuthorityRef: null, targetAgentId: request.requesterAgent ?? "main", targetConvId: request.requesterConv,
+						targetLifecycleEpoch: request.requesterAgent ? this.ensureAgentLifecycle(request.requesterAgent) : 1,
+						sourceInputId: binding.inputId, sourceActivationId: activation.id, requestId: request.id, rootId: request.rootId,
+						producedBy: { requestId: request.id, activationId: activation.id, producerConv: binding.convId }, inputArtifactIds: request.payload.files } };
+				this.db.query("INSERT INTO agent_artifacts(id,data) VALUES (?,?)").run(artifact.id, JSON.stringify(artifact));
+				return artifact;
+			});
+			this.writeAgentRequest({ ...request, state: "result_preparing", revision: request.revision + 1 }, request.revision);
+			return artifacts;
+		}).immediate();
+	}
+
+	agentArtifactGrant(artifactId: string, conv: string, requestId: string): ArtifactGrant | null {
+		const row = this.db.query<{ data: string }, [string, string, string]>("SELECT data FROM agent_artifact_grants WHERE artifact_id=? AND grantee_conv=? AND request_id=? AND permission='read'").get(artifactId, conv, requestId);
+		return row ? JSON.parse(row.data) : null;
+	}
+
+	private assertArtifactGrant(grant: ArtifactGrant, binding: CollaborationBinding, gate: CollaborationGate): AgentArtifact {
+		this.assertAgentBinding(binding);
+		const artifact = this.agentArtifact(grant.artifactId);
+		const current = this.agentGrant(grant.grantId);
+		if (!artifact || artifact.state === "trashed" || !current || current.revoked) throw new CollaborationStoreError("artifact_revoked", 410);
+		if (!isDeepStrictEqual(current, grant) || grant.granteeConv !== binding.convId || grant.granteeLifecycleEpoch !== binding.lifecycleEpoch || artifact.requestId !== grant.requestId) throw new CollaborationStoreError("artifact_review_stale");
+		const request = this.getAgentRequest(grant.requestId);
+		if (!request || request.state === "cancel_requested" || request.state === "cancelled") throw new CollaborationStoreError("read_cancelled");
+		if (gate.mode === "authority" && binding.agentId !== null) {
+			const access = gate.access(this.db, binding.agentId);
+			if (access.accessState === "blocked") throw new CollaborationStoreError("agent_access_blocked", 403);
+			if (access.authorityEpoch !== grant.recipientAuthorityEpoch || access.lifecycleEpoch !== binding.lifecycleEpoch) throw new CollaborationStoreError("authority_epoch_mismatch");
+		}
+		return artifact;
+	}
+
+	private assertAgentReadExecution(binding: CollaborationBinding, hold?: ArtifactSecurityHold): AgentRequest | null {
+		const activationId = hold ? hold.readScope.activationId : binding.activationId;
+		if (activationId === null) return null;
+		const activation = this.getAgentActivation(activationId);
+		if (!activation || activation.state !== "consumed" ||
+			(!hold?.continuation.targetBinding && !isDeepStrictEqual(activation.binding, binding))) throw new CollaborationStoreError("binding_conflict");
+		const execution = this.agentExecutionRequest(activation);
+		if (execution && (execution.state === "cancel_requested" || execution.state === "cancelled")) throw new CollaborationStoreError("read_cancelled");
+		if (execution && (execution.targetConv !== binding.convId || execution.targetLifecycleEpoch !== binding.lifecycleEpoch)) throw new CollaborationStoreError("binding_conflict");
+		if (execution && (agentRequestTerminal(execution.state) || this.agentRequestBlocked(execution.id, hold?.decisionId ?? ""))) throw new CollaborationStoreError("request_blocked");
+		return execution;
+	}
+
+	beginAgentArtifactRead(input: { readonly requestId: string; readonly artifactId: string; readonly readOperationId: string }, binding: CollaborationBinding, gate: CollaborationGate): { readonly readId: string; readonly grant: ArtifactGrant } {
+		return this.db.transaction(() => {
+			if (binding.readContinuationId !== undefined) throw new CollaborationStoreError("read_only_continuation", 403);
+			const key = JSON.stringify(["artifact-read", input.readOperationId]);
+			const prior = this.agentOperation<{ readId: string; grant: ArtifactGrant }>(key, { input, binding });
+			if (prior) throw new CollaborationStoreError("read_already_started");
+			const grant = this.agentArtifactGrant(input.artifactId, binding.convId, input.requestId);
+			if (!grant) throw new CollaborationStoreError("artifact_forbidden", 403);
+			this.assertArtifactGrant(grant, binding, gate);
+			this.assertAgentReadExecution(binding);
+			const receipt = { readId: input.readOperationId, grant };
+			this.appendEvent(binding.convId, "agent.collaboration.reader", { readId: input.readOperationId, grant, binding });
+			return this.saveAgentOperation(binding.convId, { key, payload: { input, binding }, receipt });
+		}).immediate();
+	}
+
+	settleAgentArtifactReader(readId: string, evidence: { readonly helperStopped: boolean; readonly leaseReleased: boolean }): void {
+		this.db.transaction(() => {
+			if (!evidence.helperStopped || !evidence.leaseReleased) throw new CollaborationStoreError("reader_not_settled");
+			const row = this.db.query<{ conv: string }, [string]>("SELECT conv FROM events WHERE type='agent.collaboration.reader' AND json_extract(data,'$.readId')=?").get(readId);
+			if (!row) throw new CollaborationStoreError("read_not_found", 404);
+			if (this.db.query("SELECT seq FROM events WHERE type='agent.collaboration.reader.settled' AND json_extract(data,'$.readId')=?").get(readId)) return;
+			this.appendEvent(row.conv, "agent.collaboration.reader.settled", { readId, ...evidence });
+		}).immediate();
+	}
+
+	claimAgentArtifactReadRelease(readId: string, binding: CollaborationBinding, gate: CollaborationGate): { readonly readId: string; readonly grantRevision: number; readonly artifactId: string; readonly sha256: string; readonly releaseSeq: number } {
+		return this.db.transaction(() => {
+			const row = this.db.query<{ data: string }, [string]>("SELECT data FROM events WHERE type='agent.collaboration.reader' AND json_extract(data,'$.readId')=?").get(readId);
+			if (!row) throw new CollaborationStoreError("read_not_found", 404);
+			const reader: { grant: ArtifactGrant; binding: CollaborationBinding } = JSON.parse(row.data);
+			if (!isDeepStrictEqual(reader.binding, binding)) throw new CollaborationStoreError("binding_conflict");
+			if (this.db.query("SELECT id FROM security_holds WHERE json_extract(data,'$.readOperationId')=?").get(readId)) throw new CollaborationStoreError("artifact_review_required", 403);
+			if (this.db.query("SELECT seq FROM events WHERE type='agent.collaboration.release' AND json_extract(data,'$.readOperationId')=?").get(readId)) throw new CollaborationStoreError("read_already_released");
+			const artifact = this.assertArtifactGrant(reader.grant, binding, gate);
+			this.assertAgentReadExecution(binding);
+			const event = this.appendEvent(binding.convId, "agent.collaboration.release", { kind: "collaboration_artifact", readOperationId: readId, artifactId: artifact.id,
+				requestId: reader.grant.requestId, grantRevision: reader.grant.revision, sha256: artifact.sha256, releaseState: "claimed" });
+			return { readId, grantRevision: reader.grant.revision, artifactId: artifact.id, sha256: artifact.sha256, releaseSeq: event.seq };
+		}).immediate();
+	}
+
+	private agentReaders(grantId: string): { readId: string; state: "stop_requested" | "release_preceded_revoke" | "unknown" }[] {
+		return this.db.query<{ readId: string }, [string]>(`SELECT json_extract(r.data,'$.readId') readId FROM events r WHERE r.type='agent.collaboration.reader' AND json_extract(r.data,'$.grant.grantId')=?
+			AND NOT EXISTS (SELECT 1 FROM events s WHERE s.type='agent.collaboration.reader.settled' AND json_extract(s.data,'$.readId')=json_extract(r.data,'$.readId'))`).all(grantId).map(row => {
+			const release = this.db.query("SELECT seq FROM events WHERE type='agent.collaboration.release' AND json_extract(data,'$.readOperationId')=?").get(row.readId);
+			return { readId: row.readId, state: release ? "release_preceded_revoke" : "stop_requested" };
+		});
+	}
+
+	revokeAgentArtifactGrant(input: { readonly requestId: string; readonly artifactId: string; readonly grantId: string; readonly expectedRevision: number; readonly operationId: string; readonly ownerPrincipalRef: string; readonly granteeConv: string }) {
+		return this.db.transaction(() => {
+			const key = JSON.stringify(["grant-revoke", input.ownerPrincipalRef, input.operationId]);
+			type Receipt = { operationId: string; requestId: string; artifactId: string; grantId: string; previousRevision: number; revision: number; state: "revoked"; changed: boolean; requestState: string; activeReaders: ReturnType<Store["agentReaders"]>; affectedTransfers: { transferId: string; state: string }[] };
+			const prior = this.agentOperation<Receipt>(key, input);
+			if (prior) return prior;
+			const grant = this.agentGrant(input.grantId);
+			const artifact = this.agentArtifact(input.artifactId);
+			const request = this.getAgentRequest(input.requestId);
+			if (!grant || !artifact || !request || grant.artifactId !== artifact.id || grant.requestId !== request.id || artifact.requestId !== request.id) throw new CollaborationStoreError("grant_not_found", 404);
+			if (grant.granteeConv !== input.granteeConv || !input.ownerPrincipalRef) throw new CollaborationStoreError("grant_owner_mismatch", 403);
+			if (artifact.state === "trashed") throw new CollaborationStoreError("artifact_revoked", 410);
+			if (grant.revision !== input.expectedRevision) throw new CollaborationStoreError("grant_revision_conflict");
+			const next = grant.revoked ? grant : { ...grant, revoked: true, revision: grant.revision + 1 };
+			this.db.query("UPDATE agent_artifact_grants SET data=? WHERE grant_id=? AND revision=?").run(JSON.stringify(next), grant.grantId, grant.revision);
+			const affectedTransfers: Receipt["affectedTransfers"] = [];
+			for (const row of this.db.query<{ data: string }, [string]>("SELECT data FROM agent_artifact_stages WHERE json_extract(data,'$.source.grantId')=? AND state IN ('awaiting_transfer_authority','ready','staging','staged','unknown')").all(grant.grantId)) {
+				const stage: AgentArtifactStage = JSON.parse(row.data);
+				if (stage.artifactId && this.agentArtifact(stage.artifactId)?.requestId !== null) continue;
+				const stopped: AgentArtifactStage = { ...stage, state: stage.state === "staging" || stage.state === "unknown" ? "unknown" : "invalidated", revision: stage.revision + 1, errorCode: "source_revoked" };
+				this.db.query("UPDATE agent_artifact_stages SET data=? WHERE transfer_id=?").run(JSON.stringify(stopped), stage.transferId);
+				affectedTransfers.push({ transferId: stage.transferId, state: stopped.state });
+			}
+			for (const row of this.db.query<{ data: string }, [string]>("SELECT data FROM security_holds WHERE json_extract(data,'$.source')='collaboration_artifact' AND json_extract(data,'$.readScope.artifactGrantId')=?").all(grant.grantId)) {
+				const hold: ArtifactSecurityHold = JSON.parse(row.data);
+				if (hold.continuation.releaseReceiptId === null) this.writeArtifactHold({ ...hold, state: "invalidated", revision: hold.revision + 1, invalidationReason: "grant_revoked",
+					continuation: { ...hold.continuation, state: "invalidated" } });
+			}
+			return this.saveAgentOperation(input.granteeConv, { key, payload: input, receipt: { operationId: input.operationId, requestId: request.id, artifactId: artifact.id, grantId: grant.grantId,
+				previousRevision: grant.revision, revision: next.revision, state: "revoked" as const, changed: !grant.revoked, requestState: request.state, activeReaders: this.agentReaders(grant.grantId), affectedTransfers } });
+		}).immediate();
+	}
+
+	artifactSecurityHold(id: string): ArtifactSecurityHold | null {
+		const row = this.db.query<{ data: string }, [string]>("SELECT data FROM security_holds WHERE id=? AND json_extract(data,'$.source')='collaboration_artifact'").get(id);
+		return row ? JSON.parse(row.data) : null;
+	}
+
+	private writeArtifactHold(hold: ArtifactSecurityHold): ArtifactSecurityHold {
+		this.db.query("UPDATE security_holds SET data=?,intent_submission=? WHERE id=?").run(JSON.stringify(hold), hold.answerSubmissionId, hold.id);
+		this.db.query("UPDATE decisions SET revision=?,status=?,updated_at=? WHERE id=?").run(hold.revision,
+			hold.state === "pending" ? "pending" : hold.state === "allowed" ? "delivered" : "closed", new Date().toISOString(), hold.decisionId);
+		return hold;
+	}
+
+	createArtifactSecurityHold(input: { readonly readOperationId: string; readonly representation: ArtifactSecurityHold["representation"]; readonly originInputSeq: number; readonly ownerPrincipalRef: string; readonly readArguments: ArtifactSecurityHold["readArguments"] }, binding: CollaborationBinding, gate: CollaborationGate): ArtifactSecurityHold {
+		return this.db.transaction(() => {
+			const readerRow = this.db.query<{ data: string }, [string]>("SELECT data FROM events WHERE type='agent.collaboration.reader' AND json_extract(data,'$.readId')=?").get(input.readOperationId);
+			if (!readerRow) throw new CollaborationStoreError("read_not_found", 404);
+			const reader: { grant: ArtifactGrant; binding: CollaborationBinding } = JSON.parse(readerRow.data);
+			if (!isDeepStrictEqual(reader.binding, binding)) throw new CollaborationStoreError("binding_conflict");
+			const artifact = this.assertArtifactGrant(reader.grant, binding, gate);
+			const request = artifact.requestId === null ? null : this.getAgentRequest(artifact.requestId);
+			if (!request?.resultId || artifact.resultId !== request.resultId || this.getEvent(input.originInputSeq)?.conv !== binding.convId ||
+				input.readArguments.requestId !== request.id || input.readArguments.artifactId !== artifact.id) throw new CollaborationStoreError("artifact_review_stale");
+			const resourceRef = { kind: "collaboration_artifact" as const, requestId: request.id, artifactId: artifact.id, resultId: request.resultId, originalSha256: artifact.sha256 };
+			const readScope: ArtifactSecurityHold["readScope"] = { artifactGrantId: reader.grant.grantId, grantRevision: reader.grant.revision, granteeConv: binding.convId, lifecycleEpoch: binding.lifecycleEpoch,
+				inputId: binding.inputId, activationId: binding.activationId, managedBindingDigest: collaborationDigest(binding),
+				...(reader.grant.recipientAuthorityEpoch === undefined ? {} : { recipientAuthorityEpoch: reader.grant.recipientAuthorityEpoch }) };
+			const scopeDigest = collaborationDigest([resourceRef, input.representation, readScope, "collaboration_artifact_review"]);
+			const prior = this.db.query<{ data: string }, [string]>("SELECT data FROM security_holds WHERE source_key=?").get(`artifact:${scopeDigest}`);
+			if (prior) return JSON.parse(prior.data);
+			const dependent = this.assertAgentReadExecution(binding);
+			const id = crypto.randomUUID();
+			const hold: ArtifactSecurityHold = { id, decisionId: id, revision: 1, source: "collaboration_artifact", purpose: "collaboration_artifact_review", state: "pending", resourceRef,
+				representation: input.representation, readScope, scopeDigest, readOperationId: input.readOperationId, ownerPrincipalRef: input.ownerPrincipalRef,
+				answerSubmissionId: null, reviewReceipt: null, readArguments: input.readArguments, invalidationReason: null,
+				continuation: { id: crypto.randomUUID(), originInputSeq: input.originInputSeq, originOwnerInputRevision: binding.ownerInputRevision, settledReceipt: null, state: "unrequested",
+					resumeSubmissionId: null, reviewedScopeDigest: null, targetBinding: null, boundScopeDigest: null, dispatchReceiptId: null, releaseReceiptId: null } };
+			this.db.query("INSERT INTO security_holds(id,source_key,data) VALUES (?,?,?)").run(id, `artifact:${scopeDigest}`, JSON.stringify(hold));
+			const now = new Date().toISOString();
+			this.insertDecision({ id, revision: 1, ownerConv: binding.convId, scope: `security:${binding.convId}`, workId: null, sourceSessionPath: null, sourceRequestId: id, sourceCommandSeq: null, legacyActionId: null,
+				method: "confirm", permission: false, required: false, payload: { kind: "security-check", purpose: "collaboration_artifact_review", holdId: id, scopeDigest }, bindingState: "closed", deadlineAt: null,
+				status: "pending", submissionId: null, submissionRevision: null, submissionMode: null, answer: null, commandId: null, answerRoute: null, supersededBy: null, reason: null, createdAt: now, updatedAt: now });
+			if (binding.activationId !== null) {
+				const activation = this.getAgentActivation(binding.activationId);
+				if (!activation) throw new CollaborationStoreError("binding_conflict");
+				this.db.query("INSERT INTO agent_question_links(decision_id,request_id,activation_id,read_operation_id,origin_input_seq) VALUES (?,?,?,?,?)").run(id, dependent?.id ?? null, activation.id, input.readOperationId, input.originInputSeq);
+				if (dependent && !agentRequestTerminal(dependent.state)) this.writeAgentRequest({ ...dependent, state: "waiting_owner", revision: dependent.revision + 1 }, dependent.revision);
+			}
+			return hold;
+		}).immediate();
+	}
+
+	private assertArtifactHold(hold: ArtifactSecurityHold, binding: CollaborationBinding, gate: CollaborationGate): void {
+		const grant = this.agentGrant(hold.readScope.artifactGrantId);
+		if (!grant || grant.revoked) throw new CollaborationStoreError("artifact_revoked", 410);
+		const artifact = this.assertArtifactGrant(grant, binding, gate);
+		if (grant.revision !== hold.readScope.grantRevision || artifact.sha256 !== hold.resourceRef.originalSha256 ||
+			binding.ownerInputRevision !== hold.continuation.originOwnerInputRevision || hold.state === "invalidated" ||
+			hold.continuation.state === "invalidated" || hold.continuation.state === "cancelled") throw new CollaborationStoreError("artifact_review_stale");
+		const actual: ArtifactReadBinding = { inputId: binding.inputId, activationId: binding.activationId, managedBindingDigest: collaborationDigest(binding) };
+		const expected = hold.continuation.targetBinding ?? { inputId: hold.readScope.inputId, activationId: hold.readScope.activationId, managedBindingDigest: hold.readScope.managedBindingDigest };
+		if (!isDeepStrictEqual(actual, expected)) throw new CollaborationStoreError("artifact_review_stale");
+	}
+
+	reviewArtifactHold(input: { readonly holdId: string; readonly expectedRevision: number; readonly submissionId: string; readonly scopeDigest: string; readonly choice: "allow" | "deny" | "cancel"; readonly ownerPrincipalRef: string }, binding: CollaborationBinding, gate: CollaborationGate): ArtifactReviewReceipt {
+		return this.db.transaction(() => {
+			const hold = this.artifactSecurityHold(input.holdId);
+			if (!hold) throw new CollaborationStoreError("hold_not_found", 404);
+			if (hold.ownerPrincipalRef !== input.ownerPrincipalRef) throw new CollaborationStoreError("owner_mismatch", 403);
+			const key = JSON.stringify(["artifact-review", input.submissionId]);
+			const prior = this.agentOperation<ArtifactReviewReceipt>(key, input);
+			if (prior) return prior;
+			if (hold.revision !== input.expectedRevision || hold.state !== "pending" || hold.scopeDigest !== input.scopeDigest) throw new CollaborationStoreError("artifact_review_conflict");
+			this.assertArtifactHold(hold, binding, gate);
+			let state: ArtifactReviewReceipt["reviewState"];
+			switch (input.choice) {
+				case "allow": state = "allowed"; break;
+				case "deny": state = "denied"; break;
+				case "cancel": state = "cancelled"; break;
+				default: return collaborationNever(input.choice);
+			}
+			const revision = hold.revision + 1;
+			this.writeArtifactHold({ ...hold, state, revision, answerSubmissionId: input.submissionId, reviewReceipt: { decisionRevision: revision, choice: input.choice } });
+			const receipt: ArtifactReviewReceipt = { kind: "collaboration_artifact_review", holdId: hold.id, decisionId: hold.decisionId, revision, submissionId: input.submissionId,
+				scopeDigest: hold.scopeDigest, reviewState: state, resource: { requestId: hold.resourceRef.requestId, artifactId: hold.resourceRef.artifactId, resultId: hold.resourceRef.resultId }, effect: "review_recorded", contentReleased: false };
+			return this.saveAgentOperation(binding.convId, { key, payload: input, receipt });
+		}).immediate();
+	}
+
+	settleArtifactRead(holdId: string, evidence: { readonly settlementId: string; readonly ownedInFlight: number; readonly reconciled: boolean }, binding: CollaborationBinding): ArtifactSecurityHold {
+		return this.db.transaction(() => {
+			const hold = this.artifactSecurityHold(holdId);
+			if (hold && hold.continuation.targetBinding !== null) {
+				const actual: ArtifactReadBinding = { inputId: binding.inputId, activationId: binding.activationId, managedBindingDigest: collaborationDigest(binding) };
+				if (!evidence.settlementId || evidence.ownedInFlight !== 0 || !evidence.reconciled || binding.readContinuationId !== hold.continuation.id ||
+					!isDeepStrictEqual(actual, hold.continuation.targetBinding)) throw new CollaborationStoreError("artifact_read_not_settled");
+				// Settlement reconciles this exact dispatched input even after owner steer; it grants no release.
+				if (!this.db.query("SELECT seq FROM events WHERE type='agent.collaboration.read.settled' AND json_extract(data,'$.holdId')=?").get(holdId)) {
+					this.appendEvent(binding.convId, "agent.collaboration.read.settled", { holdId, ...evidence, binding: actual });
+				}
+				return hold;
+			}
+			if (!hold || !evidence.settlementId || evidence.ownedInFlight !== 0 || !evidence.reconciled ||
+				hold.readScope.inputId !== binding.inputId || hold.readScope.activationId !== binding.activationId || hold.readScope.managedBindingDigest !== collaborationDigest(binding)) throw new CollaborationStoreError("artifact_read_not_settled");
+			this.assertAgentBinding(binding);
+			if (hold.continuation.settledReceipt !== null) return hold;
+			return this.writeArtifactHold({ ...hold, revision: hold.revision + 1, continuation: { ...hold.continuation, settledReceipt: { inputId: binding.inputId, activationId: binding.activationId, managedBindingDigest: collaborationDigest(binding), settlementId: evidence.settlementId } } });
+		}).immediate();
+	}
+
+	resumeArtifactRead(input: { readonly holdId: string; readonly expectedRevision: number; readonly resumeSubmissionId: string; readonly readOperationId: string; readonly scopeDigest: string; readonly ownerPrincipalRef: string }, binding: CollaborationBinding, gate: CollaborationGate) {
+		return this.db.transaction(() => {
+			const hold = this.artifactSecurityHold(input.holdId);
+			if (!hold) throw new CollaborationStoreError("hold_not_found", 404);
+			if (hold.ownerPrincipalRef !== input.ownerPrincipalRef || binding.convId !== hold.readScope.granteeConv) throw new CollaborationStoreError("owner_mismatch", 403);
+			type Receipt = { holdId: string; readOperationId: string; continuationId: string; revision: number; resumeSubmissionId: string; scopeDigest: string; resumeState: ArtifactSecurityHold["continuation"]["state"]; contentReleased: false };
+			const key = JSON.stringify(["artifact-resume", input.resumeSubmissionId]);
+			const prior = this.agentOperation<Receipt>(key, input);
+			if (prior) return { ...prior, resumeState: hold.continuation.state };
+			if (hold.revision !== input.expectedRevision || hold.scopeDigest !== input.scopeDigest || hold.readOperationId !== input.readOperationId || hold.continuation.resumeSubmissionId !== null) throw new CollaborationStoreError("artifact_resume_conflict");
+			switch (hold.state) {
+				case "pending": throw new CollaborationStoreError("document_review_pending");
+				case "denied": throw new CollaborationStoreError("document_review_denied", 403);
+				case "cancelled": throw new CollaborationStoreError("document_review_cancelled");
+				case "invalidated": throw new CollaborationStoreError("artifact_review_stale");
+				case "allowed": break;
+				default: return collaborationNever(hold.state);
+			}
+			this.assertArtifactHold(hold, binding, gate);
+			if (!hold.continuation.settledReceipt) throw new CollaborationStoreError("artifact_read_not_settled");
+			this.assertAgentReadExecution(binding, hold);
+			const released = hold.continuation.releaseReceiptId !== null;
+			if (!released && hold.continuation.state !== "unrequested") throw new CollaborationStoreError("artifact_resume_conflict");
+			const next = this.writeArtifactHold({ ...hold, revision: hold.revision + 1, continuation: { ...hold.continuation,
+				state: released ? hold.continuation.state : "queued", resumeSubmissionId: input.resumeSubmissionId, reviewedScopeDigest: hold.scopeDigest } });
+			if (!released) {
+				const intent: CollaborationIntent = { origin: "collaboration_artifact_read", holdId: hold.id, readOperationId: hold.readOperationId, continuationId: hold.continuation.id, reviewedScopeDigest: hold.scopeDigest };
+				this.appendEvent(binding.convId, "agent.collaboration.input", intent);
+			}
+			const receipt: Receipt = { holdId: hold.id, readOperationId: hold.readOperationId, continuationId: hold.continuation.id, revision: next.revision, resumeSubmissionId: input.resumeSubmissionId, scopeDigest: hold.scopeDigest, resumeState: next.continuation.state, contentReleased: false };
+			return this.saveAgentOperation(binding.convId, { key, payload: input, receipt });
+		}).immediate();
+	}
+
+	dispatchArtifactRead(holdId: string, binding: CollaborationBinding, gate: CollaborationGate): ArtifactSecurityHold {
+		return this.db.transaction(() => {
+			const hold = this.artifactSecurityHold(holdId);
+			if (!hold || hold.state !== "allowed" || hold.continuation.state !== "queued" || !hold.continuation.settledReceipt || hold.continuation.targetBinding !== null) throw new CollaborationStoreError("artifact_resume_conflict");
+			this.assertArtifactHold(hold, binding, gate);
+			this.assertAgentReadExecution(binding, hold);
+			if (binding.activationId !== null) {
+				const active = this.getAgentActivation(binding.activationId);
+				if (!active?.quiesced) throw new CollaborationStoreError("request_blocked");
+			}
+			const fresh: CollaborationBinding = { ...binding, inputId: crypto.randomUUID(), activationId: null, readContinuationId: hold.continuation.id };
+			const targetBinding: ArtifactReadBinding = { inputId: fresh.inputId, activationId: fresh.activationId, managedBindingDigest: collaborationDigest(fresh) };
+			const dispatch = this.appendEvent(binding.convId, "agent.collaboration.read.dispatch", { holdId, readOperationId: hold.readOperationId, continuationId: hold.continuation.id, targetBinding });
+			this.recordAgentBinding(fresh);
+			return this.writeArtifactHold({ ...hold, revision: hold.revision + 1, continuation: { ...hold.continuation, state: "dispatched", targetBinding,
+				boundScopeDigest: collaborationDigest([hold.scopeDigest, hold.continuation.id, targetBinding]), dispatchReceiptId: String(dispatch.seq) } });
+		}).immediate();
+	}
+
+	claimArtifactRelease(input: { readonly holdId: string; readonly expectedRevision: number; readonly representation: ArtifactSecurityHold["representation"] }, binding: CollaborationBinding, gate: CollaborationGate): ArtifactReleaseReceipt {
+		return this.db.transaction(() => {
+			const hold = this.artifactSecurityHold(input.holdId);
+			if (!hold || hold.revision !== input.expectedRevision || hold.state !== "allowed" || hold.continuation.releaseReceiptId !== null ||
+				!isDeepStrictEqual(input.representation, hold.representation) || !["unrequested", "dispatched"].includes(hold.continuation.state)) throw new CollaborationStoreError("artifact_review_stale");
+			if (this.db.query("SELECT seq FROM events WHERE type='agent.collaboration.read.settled' AND json_extract(data,'$.holdId')=?").get(hold.id)) throw new CollaborationStoreError("artifact_read_not_settled");
+			this.assertArtifactHold(hold, binding, gate);
+			this.assertAgentReadExecution(binding, hold);
+			if (hold.continuation.targetBinding === null && hold.continuation.settledReceipt !== null) throw new CollaborationStoreError("artifact_resume_required");
+			const receipt: ArtifactReleaseReceipt = { kind: "collaboration_artifact", readOperationId: hold.readOperationId, holdId: hold.id, requestId: hold.resourceRef.requestId, artifactId: hold.resourceRef.artifactId,
+				grantRevision: hold.readScope.grantRevision, representationSha256: hold.representation.sha256, scopeDigest: hold.scopeDigest,
+				continuationId: hold.continuation.targetBinding === null ? null : hold.continuation.id, boundScopeDigest: hold.continuation.boundScopeDigest, releaseState: "claimed" };
+			const event = this.appendEvent(binding.convId, "agent.collaboration.release", receipt);
+			this.writeArtifactHold({ ...hold, revision: hold.revision + 1, continuation: { ...hold.continuation, releaseReceiptId: String(event.seq) } });
+			return receipt;
+		}).immediate();
+	}
+
+	recordArtifactDelivery(input: { readonly holdId: string; readonly dispatchReceiptId: string | null; readonly releaseReceiptId: string | null; readonly state: "released" | "unknown" }, binding: ArtifactReadBinding): ArtifactSecurityHold {
+		return this.db.transaction(() => {
+			const hold = this.artifactSecurityHold(input.holdId);
+			if (!hold || hold.continuation.dispatchReceiptId !== input.dispatchReceiptId || hold.continuation.releaseReceiptId !== input.releaseReceiptId ||
+				!isDeepStrictEqual(hold.continuation.targetBinding ?? { inputId: hold.readScope.inputId, activationId: hold.readScope.activationId, managedBindingDigest: hold.readScope.managedBindingDigest }, binding)) throw new CollaborationStoreError("artifact_delivery_conflict");
+			if (hold.continuation.state === "released" || hold.continuation.state === "invalidated" || hold.continuation.state === "cancelled") return hold;
+			if (input.state === "released" && input.releaseReceiptId === null) throw new CollaborationStoreError("artifact_delivery_conflict");
+			if (input.dispatchReceiptId === null && input.releaseReceiptId === null) throw new CollaborationStoreError("artifact_delivery_conflict");
+			this.appendEvent(hold.readScope.granteeConv, "agent.collaboration.release.evidence", { ...input, binding });
+			return this.writeArtifactHold({ ...hold, revision: hold.revision + 1, continuation: { ...hold.continuation, state: input.state } });
+		}).immediate();
+	}
+
+	markAgentStageUnknown(transferId: string, expectedRevision: number): AgentArtifactStage {
+		return this.db.transaction(() => {
+			const stage = this.agentStage(transferId);
+			if (!stage || stage.state !== "staging" || stage.revision !== expectedRevision) throw new CollaborationStoreError("stage_conflict");
+			const next: AgentArtifactStage = { ...stage, state: "unknown", revision: stage.revision + 1, errorCode: "export_unknown" };
+			this.db.query("UPDATE agent_artifact_stages SET data=? WHERE transfer_id=? AND revision=?").run(JSON.stringify(next), transferId, expectedRevision);
+			return next;
+		}).immediate();
+	}
+
+	trashAgentArtifact(artifactId: string): AgentArtifact {
+		return this.db.transaction(() => {
+			const artifact = this.agentArtifact(artifactId);
+			if (!artifact) throw new CollaborationStoreError("artifact_not_found", 404);
+			if (artifact.state === "trashed") return artifact;
+			const request = artifact.requestId === null ? null : this.getAgentRequest(artifact.requestId);
+			if (request && (!agentRequestTerminal(request.state) || this.agentActivations(request.id).some(a => a.state === "unknown" ||
+				(a.state !== "queued" && a.state !== "rejected" && !a.quiesced)))) throw new CollaborationStoreError("artifact_busy");
+			for (const row of this.db.query<{ data: string }, [string]>("SELECT data FROM agent_artifact_grants WHERE artifact_id=?").all(artifactId)) {
+				const grant: ArtifactGrant = JSON.parse(row.data);
+				if (!grant.revoked || this.agentReaders(grant.grantId).length > 0) throw new CollaborationStoreError("artifact_busy");
+			}
+			if (this.db.query("SELECT transfer_id FROM agent_artifact_stages WHERE (artifact_id=? OR json_extract(data,'$.source.artifactId')=?) AND state IN ('awaiting_transfer_authority','ready','staging','unknown')").get(artifactId, artifactId)) throw new CollaborationStoreError("artifact_busy");
+			if (this.db.query("SELECT id FROM security_holds WHERE json_extract(data,'$.resourceRef.artifactId')=? AND json_extract(data,'$.continuation.state') IN ('queued','dispatched','unknown')").get(artifactId)) throw new CollaborationStoreError("artifact_busy");
+			const tombstone: AgentArtifact = { ...artifact, state: "trashed" };
+			this.db.query("UPDATE agent_artifacts SET data=? WHERE id=?").run(JSON.stringify(tombstone), artifactId);
+			return tombstone;
+		}).immediate();
+	}
+
+	acceptCollaborationPermissionOutcome(outcome: CollaborationPermissionOutcome, binding: CollaborationBinding, gate: CollaborationGate) {
+		return this.db.transaction(() => {
+			const key = JSON.stringify(["permission", outcome.decisionId, outcome.decisionRevision, outcome.continuationId]);
+			type Receipt = { readonly decisionId: string; readonly continuationId: string; readonly inputSeq: number };
+			const prior = this.agentOperation<Receipt>(key, outcome);
+			if (prior) return prior;
+			if (gate.mode !== "authority" || binding.agentId === null) throw new CollaborationStoreError("authority_adapter_required", 503);
+			if (!gate.permissionOutcome || !isDeepStrictEqual(gate.permissionOutcome(this.db, outcome.decisionId), outcome)) throw new CollaborationStoreError("permission_outcome_conflict");
+			this.assertAgentBinding(binding);
+			const decision = this.getDecision(outcome.decisionId);
+			const activation = this.getAgentActivation(outcome.blockedActivationId);
+			const request = this.getAgentRequest(outcome.collaborationRequestId);
+			const link = this.db.query<{ request_id: string; activation_id: string; origin_input_seq: number }, [string]>("SELECT request_id,activation_id,origin_input_seq FROM agent_question_links WHERE decision_id=?").get(outcome.decisionId);
+			const access = gate.access(this.db, binding.agentId);
+			if (!decision || decision.revision !== outcome.decisionRevision || decision.submissionId === null ||
+				!["delivered", "closed"].includes(decision.status) || !decision.permission ||
+				!activation || !request || !link || this.agentExecutionRequest(activation)?.id !== request.id || link.request_id !== request.id || link.activation_id !== activation.id ||
+				link.origin_input_seq !== outcome.originInputSeq || activation.inputSeq !== outcome.originInputSeq ||
+				!isDeepStrictEqual(activation.binding, binding) || activation.state !== "consumed" ||
+				binding.lifecycleEpoch !== outcome.lifecycleEpoch || access.lifecycleEpoch !== outcome.lifecycleEpoch ||
+				access.authorityEpoch !== outcome.authorityEpoch || access.policyRevision !== outcome.policyRevision) throw new CollaborationStoreError("permission_outcome_conflict");
+			if (access.accessState !== "open") throw new CollaborationStoreError("agent_access_blocked", 403);
+			if (agentRequestTerminal(request.state) || request.state === "cancel_requested" || this.agentRequestBlocked(request.id)) throw new CollaborationStoreError("request_blocked");
+			// The provider supplies the actual stored typed outcome; its correlation is not a grant or a model restart.
+			const intent: CollaborationIntent = { origin: "agent_tool_permission", outcome };
+			const input = this.appendEvent(binding.convId, "agent.collaboration.input", intent);
+			return this.saveAgentOperation(binding.convId, { key, payload: outcome, receipt: { decisionId: decision.id, continuationId: outcome.continuationId, inputSeq: input.seq } });
+		}).immediate();
 	}
 
 	securityAllowedValues(): { revision: number; values: AllowedValue[] } {
@@ -778,16 +1891,16 @@ export class Store {
 	}
 
 	securityHolds(): SecurityHoldRecord[] {
-		return this.db.query<{ data: string }, []>("SELECT data FROM security_holds ORDER BY rowid").all().map((row) => JSON.parse(row.data));
+		return this.db.query<{ data: string }, []>("SELECT data FROM security_holds WHERE json_extract(data, '$.state.source') IN ('message','answer') ORDER BY rowid").all().map((row) => JSON.parse(row.data));
 	}
 
 	securityHold(id: string): SecurityHoldRecord | null {
-		const row = this.db.query<{ data: string }, [string]>("SELECT data FROM security_holds WHERE id = ?").get(id);
+		const row = this.db.query<{ data: string }, [string]>("SELECT data FROM security_holds WHERE id = ? AND json_extract(data, '$.state.source') IN ('message','answer')").get(id);
 		return row ? JSON.parse(row.data) : null;
 	}
 
 	securityHoldByKey(key: string): SecurityHoldRecord | null {
-		const row = this.db.query<{ data: string }, [string]>("SELECT data FROM security_holds WHERE source_key = ?").get(key);
+		const row = this.db.query<{ data: string }, [string]>("SELECT data FROM security_holds WHERE source_key = ? AND json_extract(data, '$.state.source') IN ('message','answer')").get(key);
 		return row ? JSON.parse(row.data) : null;
 	}
 
@@ -884,6 +1997,7 @@ export class Store {
 	}
 
 	securityReceipt(ref: SecurityReceipt): "sent" | "unconfirmed" | null {
+		if (ref.kind === "collaboration_artifact" || ref.kind === "collaboration_artifact_review") return null;
 		if (ref.kind === "answer") {
 			const decision = this.getDecision(ref.decisionId);
 			if (decision?.submissionId !== ref.submissionId) return null;
@@ -1956,6 +3070,7 @@ export class Store {
 		const result = this.db.transaction((): DecisionClaim | DecisionStoreError => {
 			let decision = this.getDecision(id);
 			if (!decision) throw new DecisionStoreError("decision_not_found");
+			if (collaborationStageDecision(decision)) throw new CollaborationStoreError("collaboration_stage_endpoint_required", 403);
 			if (securityDecision(decision)) throw new DecisionStoreError("security_endpoint_required");
 			if (!Number.isSafeInteger(request.expectedRevision) || request.expectedRevision < 1 ||
 				!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(request.submissionId)) {
@@ -2425,6 +3540,7 @@ export class Store {
 	private decisionAtRevision(id: string, revision: number): Decision {
 		const decision = this.getDecision(id);
 		if (!decision) throw new DecisionStoreError("decision_not_found");
+		if (collaborationStageDecision(decision)) throw new CollaborationStoreError("collaboration_stage_endpoint_required", 403);
 		if (decision.revision !== revision) throw new DecisionStoreError("decision_conflict", decision);
 		return decision;
 	}
@@ -2534,6 +3650,7 @@ export class Store {
 		return this.db.transaction(() => {
 			const d = this.getDecision(id);
 			if (!d) throw new DecisionStoreError("decision_not_found");
+			if (collaborationStageDecision(d) || securityDecision(d)) throw new CollaborationStoreError("purpose_endpoint_required", 403);
 			const prior = this.db.query<{ id: string }, [string]>("SELECT id FROM decisions WHERE submission_id = ?").get(request.submissionId);
 			if (prior) {
 				if (prior.id !== id || d.submissionRevision !== request.expectedRevision || d.submissionMode !== request.mode || !isDeepStrictEqual(d.answer, request.response)) {
@@ -2607,6 +3724,7 @@ export class Store {
 		return this.db.transaction((): DecisionDismissal => {
 			const d = this.getDecision(id);
 			if (!d) throw new DecisionStoreError("decision_not_found");
+			if (collaborationStageDecision(d)) throw new CollaborationStoreError("collaboration_stage_endpoint_required", 403);
 			if (securityDecision(d)) throw new DecisionStoreError("security_endpoint_required");
 			if (d.revision !== expectedRevision || d.status === "delivered" || d.status === "closed" || d.status === "submitted") {
 				throw new DecisionStoreError("decision_conflict", d);

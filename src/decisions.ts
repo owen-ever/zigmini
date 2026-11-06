@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { decisionContext } from "./decision-context.ts";
 import { SecurityCheckError, type MessageGuard } from "./security-check.ts";
 import { securityDecision, SecurityRuntimeError } from "./security-allow.ts";
+import { collaborationStageDecision } from "./agent/collaboration-types.ts";
 import type { OmoEvent } from "./omo/client.ts";
 import { say, type Text } from "./server-text.ts";
 import type { ActionAnswerData, DecisionAnswerRequest, DecisionInfo, DecisionsPageData, DecisionUpdatedData } from "./protocol.ts";
@@ -165,6 +166,7 @@ export class DecisionService {
 	}
 
 	info(decision: Decision): DecisionInfo {
+		if (collaborationStageDecision(decision)) return { ...decision, work: null, allowedActions: [] };
 		if (securityDecision(decision)) {
 			const security = this.store.securityHold(decision.id)?.state;
 			return { ...decision, work: null, allowedActions: [], ...(security ? { security } : {}) };
@@ -549,7 +551,7 @@ export class DecisionService {
 			this.store.reconcileDecisionReceipts();
 			const now = Date.now();
 			for (let decision of this.store.allDecisions()) {
-				if (securityDecision(decision)) continue;
+				if (securityDecision(decision) || collaborationStageDecision(decision)) continue;
 				if (!unresolved(decision)) continue;
 				const context = this.store.decisionContextReason(decision);
 				if (context === "work_failed" || context === "work_cancelled") {
@@ -577,7 +579,7 @@ export class DecisionService {
 				}
 			}
 			for (const decision of this.store.allDecisions()) {
-				if (securityDecision(decision)) continue;
+				if (securityDecision(decision) || collaborationStageDecision(decision)) continue;
 				if (decision.method === "question" && decision.status === "pending" && decision.bindingState === "live") {
 					this.store.reconcileReissuedQuestion(decision.id, this.ports.liveBinding(decision));
 				}
@@ -588,7 +590,7 @@ export class DecisionService {
 				const previous = this.known.get(decision.id);
 				this.known.set(decision.id, decision);
 				if (!previous || previous.revision < decision.revision) {
-					if (!securityDecision(decision) && previous && previous.status !== decision.status && !unresolved(decision)) {
+					if (!securityDecision(decision) && !collaborationStageDecision(decision) && previous && previous.status !== decision.status && !unresolved(decision)) {
 						const answer = record(decision.answer) ? decision.answer : {};
 						const kind = decision.method === "question" ? "question" : decision.method === "confirm" ? "confirm" : "value";
 						const dismissedText = decision.status === "closed" && Object.hasOwn(DISMISSED_REASONS, decision.reason ?? "") ? DISMISSED_REASONS[decision.reason ?? ""] : undefined;
@@ -610,7 +612,7 @@ export class DecisionService {
 				}
 				const times: number[] = [];
 				if (unresolved(decision) && decision.bindingState === "live" && decision.deadlineAt !== null) times.push(decision.deadlineAt);
-				if (!securityDecision(decision) && decision.status === "submitted") {
+				if (!securityDecision(decision) && !collaborationStageDecision(decision) && decision.status === "submitted") {
 					const operation = this.store.latestDecisionOperation(decision.id);
 					times.push(Date.parse(operation?.ts ?? decision.updatedAt) + this.receiptMs);
 				}
@@ -656,7 +658,7 @@ export class DecisionService {
 			}
 			if (!route[2] && req.method === "GET") {
 				const decision = this.required(id);
-				if (!securityDecision(decision) && unresolved(decision)) {
+				if (!securityDecision(decision) && !collaborationStageDecision(decision) && unresolved(decision)) {
 					let timer: ReturnType<typeof setTimeout> | undefined;
 					try {
 						await Promise.race([

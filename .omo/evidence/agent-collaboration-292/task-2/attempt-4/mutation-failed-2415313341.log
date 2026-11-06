@@ -1,0 +1,32 @@
+$ bun host/heavy-slot.ts run mutation -- env "ZIGMINI_HOME=/tmp/zgw-t2-a4.EoNlGT/home" "ZGW_HOME=/tmp/zgw-t2-a4.EoNlGT/home" "ZGW_MUTATION_TMP_BASE=/tmp/zgw-t2-a4.EoNlGT" perl -e "alarm shift; exec @ARGV" "600" bun run test:mutation agent-collaboration-store
+$ bun scripts/mutation-run.ts agent-collaboration-store
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=71109
+bun test v1.4.2 (744846f84)
+
+test/mutation/agent-collaboration-store.test.ts:
+MUTATION_SEED {"seed":2415313341,"candidates":18,"sampled":36,"mandatoryCaps":2,"mandatoryRepairs":22,"excluded":[]}
+MUTATION_CONTROL ms=524 limit=20000
+88 | 	for (const mutant of sampleMutants(repairs, seed, repairs.length)) {
+89 | 		const regression = repairs.find(item => item.id === mutant.id);
+90 | 		if (!regression) throw new TypeError("repair_mutation_missing");
+91 | 		const result = await runMutant(mutant, { ...spec, only: regression.guard });
+92 | 		results.push(result);
+93 | 		expect(result.verdict).toBe("killed");
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: "killed"
+Received: "survived"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc/test/mutation/agent-collaboration-store.test.ts:93:26)
+(fail) Store guards kill bounded fresh-seed source mutations including count and depth caps [3562.59ms]
+
+ 0 pass
+ 1 fail
+ 9 expect() calls
+Ran 1 test across 1 file. [3.58s]
+MUTATION_FILE_FAILED file=agent-collaboration-store.test.ts seed=unknown
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=4
+error: script "test:mutation" exited with code 1
+error: script "heavy" exited with code 1
+
