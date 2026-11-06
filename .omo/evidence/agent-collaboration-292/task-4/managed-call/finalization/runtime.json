@@ -1,0 +1,19 @@
+{
+  "observedUtc": "2026-11-06T04:26:58.151Z",
+  "status": "start-receipt-only",
+  "provider": "chatgpt-subscription",
+  "model": "gpt-6-astra",
+  "accountLabel": "unknown",
+  "runtime": "Bun 1.4.2; macOS arm64",
+  "worktree": "~/Developer/zigmini-gateway-wt/collaboration292-managed-call-5b22e7fc",
+  "branch": "feat/collaboration292-managed-call-5b22e7fc",
+  "base": "e52ed56c4e35b0df9db20bc988f86622ea90bf18",
+  "upstream": "not configured; rev-parse @{upstream} exited 128",
+  "initialTrackedAndStagedDiffs": "empty",
+  "unrelatedUntracked": ["node_modules"],
+  "writeTool": "direct native FREEFORM functions.apply_patch",
+  "authorization": "command18 designated one-writer finalizer; docs and finalization evidence only",
+  "sourceTestsConfigVersionsEdited": false,
+  "authPinDefaultResetLoginModelProbe": false,
+  "redelegation": false
+}

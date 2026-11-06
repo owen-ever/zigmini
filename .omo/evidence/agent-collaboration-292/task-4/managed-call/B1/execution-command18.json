@@ -1,0 +1,111 @@
+{
+  "command": 18,
+  "scope": "B1 native test setup early-spawn cleanup only",
+  "status": "ready-for-independent-review",
+  "runtimeReceipt": "runtime-command18.json",
+  "runtime": "Bun 1.4.2 (744846f84), macOS arm64",
+  "candidate": "~/.zigmini/omo/5.1.51-zgw.4/node_modules/.bin/omo",
+  "workingDirectory": "~/Developer/zigmini-gateway-wt/collaboration292-managed-call-5b22e7fc",
+  "commandTemplate": "cd \"$HOME/Developer/zigmini-gateway-wt/collaboration292-managed-call-5b22e7fc\" && root=$(mktemp -d /tmp/zgw-managed-b1-command18-XXXXXX) && printf \"OWNED_OUTER_ROOT=%s\\n\" \"$root\" && mkdir -p \"$root/home\" \"$root/tmp\" \"$root/cache\" \"$root/node\" \"$root/bun\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" LANG=en_US.UTF-8 TMPDIR=\"$root/tmp\" XDG_CACHE_HOME=\"$root/cache\" NODE_COMPILE_CACHE=\"$root/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"$root/bun\" ZGW_OMO_BIN=\"$HOME/.zigmini/omo/5.1.51-zgw.4/node_modules/.bin/omo\" env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bash \"$HOME/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh\" env HOME=\"$root/home\" perl -e 'alarm shift; exec @ARGV' 300 <check>",
+  "executionPolicy": {
+    "heavyKind": "test",
+    "concurrencyOwnedByThisExecutor": 1,
+    "commandTimeoutSeconds": 300,
+    "monitorDeadlineSeconds": 360,
+    "prePostResources": "Actual disk, fseventsd, individual Node/Bun >=100MiB, memory pressure and swap in each log",
+    "isolation": "Shared slot acquired with original HOME; check HOME, TMPDIR and caches use a fresh owned root",
+    "model": "Real installed SDK with existing scripted offline provider; no paid test inference"
+  },
+  "runs": [
+    {
+      "name": "early-spawn-red",
+      "check": "bun .omo/evidence/agent-collaboration-292/task-4/managed-call/B1/early-spawn-proof.ts",
+      "sourceSha256": "4675f7a9f24998f3bc4d1c1bede28f59724e34ec6f7efedd6e2d9a7c79c8e576",
+      "startedUtc": "2026-11-06T04:15:19Z",
+      "finishedUtc": "2026-11-06T04:15:20Z",
+      "exit": 1,
+      "expectedFailure": true,
+      "spawnEnoent": true,
+      "leakedRoots": ["zgw-managed-call.fZcyT1"],
+      "outerRoot": "/tmp/zgw-managed-b1-command18-zj4CLS",
+      "monitor": "mon_22NHYF3E9BJSEZVG",
+      "handle": "bash_1",
+      "log": "early-spawn-red-command18.log"
+    },
+    {
+      "name": "typecheck",
+      "check": "bun run typecheck",
+      "sourceSha256": "2fd9702837786447e9e1558bdbc64ea42ee3887c0740780c46d1f1d1f5ed6679",
+      "startedUtc": "2026-11-06T04:16:22Z",
+      "finishedUtc": "2026-11-06T04:16:23Z",
+      "exit": 0,
+      "runsOnFinalInput": 1,
+      "outerRoot": "/tmp/zgw-managed-b1-command18-oLBbD3",
+      "monitor": "mon_K39A4AEHF093G4EX",
+      "handle": "bash_2",
+      "log": "typecheck-command18.log"
+    },
+    {
+      "name": "early-spawn-green",
+      "check": "bun .omo/evidence/agent-collaboration-292/task-4/managed-call/B1/early-spawn-proof.ts",
+      "sourceSha256": "2fd9702837786447e9e1558bdbc64ea42ee3887c0740780c46d1f1d1f5ed6679",
+      "startedUtc": "2026-11-06T04:16:35Z",
+      "finishedUtc": "2026-11-06T04:16:35Z",
+      "exit": 0,
+      "innerTestExit": 1,
+      "spawnEnoent": true,
+      "leakedRoots": [],
+      "outerRoot": "/tmp/zgw-managed-b1-command18-lwtviZ",
+      "monitor": "mon_K0PPYV5NKE2FFFCV",
+      "handle": "bash_3",
+      "log": "early-spawn-green-command18.log"
+    },
+    {
+      "name": "native",
+      "check": "bun test test/contract/agent-collaboration-managed-call.test.ts",
+      "sourceSha256": "2fd9702837786447e9e1558bdbc64ea42ee3887c0740780c46d1f1d1f5ed6679",
+      "startedUtc": "2026-11-06T04:17:08Z",
+      "finishedUtc": "2026-11-06T04:17:11Z",
+      "exit": 0,
+      "pass": 1,
+      "fail": 0,
+      "runsOnFinalInput": 1,
+      "sessionsDisposed": 2,
+      "providerStarts": 2,
+      "networkAttempts": 0,
+      "foreignRejected": true,
+      "retiredErrorName": "StaleExtensionContextError",
+      "modelSecretExposure": false,
+      "productionProvisioning": "not connected",
+      "outerRoot": "/tmp/zgw-managed-b1-command18-uNlAFo",
+      "monitor": "mon_7A05Q60HSC52C74J",
+      "handle": "bash_4",
+      "log": "native-command18.log"
+    }
+  ],
+  "sourceFiles": {
+    "test/contract/agent-collaboration-managed-call.test.ts": "2fd9702837786447e9e1558bdbc64ea42ee3887c0740780c46d1f1d1f5ed6679",
+    "test/fixtures/managed-call-native.ts": "c9eb4f56ed92940d5305ef4f1554b708f136fc3a7899bfe98baa83da42a26b53",
+    "src/agent/managed-call.ts": "8e04d1f16aedd0b59fe1ff1ef9a9bffa57078ab8973f4196465e7500810eccc8",
+    "host/omo-bridge/managed-call.ts": "a79e36370ae77600ee6999188f9128af22b63ee822d4cbffa42f03b2a90e0e6c",
+    "test/unit/managed-call.guards.ts": "640f2e35309d30ccbc679a6f7f61651c735645436becbcef2f48552b3f30fcef",
+    "test/unit/managed-call.test.ts": "cc74687883345555cf21525f0f08586ac9695308f1805e4cb565cd89699c34c1",
+    "test/mutation/managed-call.test.ts": "7ed87f404f63e0c9ddc12a2bcb8bae8c2d697e0d3db0b0a4fc9d563a818a44b9"
+  },
+  "proofFiles": {
+    "early-spawn-preload.ts": "6a3cb2eee64c55e17fcfbd8331431a81ebf05b396be74168486eb09a5c05f4b3",
+    "early-spawn-proof.ts": "0ce960da89afe309485bfc07c89cd0b5776891246cfaf68f111c220e6bb384b3"
+  },
+  "sourceComparison": "Final contract matches the source inspected during typecheck; the other six source hashes match command16. No source edits followed these runs.",
+  "logComparison": "typecheck, early-spawn-green and native logs match captured tool output after HOME redaction, blank-line normalization and ASCII pass-marker conversion",
+  "cleanup": "cleanup-command18.json",
+  "reusedWithoutRerun": ["helper unit32", "mutation10 seed3118504138"],
+  "notRun": ["T2", "unrelated tests", "production managed-call wiring"],
+  "limitations": [
+    "TypeScript LSP cannot initialize because installed TypeScript 7.0.2 has no tsserver.js; bun run typecheck passed",
+    "JSON LSP biome is not installed; no dependencies or settings were changed",
+    "The evidence-only proof scripts execute under Bun and are outside the repository tsconfig include",
+    "Selected subscription account label is unknown; this run does not establish account recovery",
+    "No independent reviewer approval is claimed"
+  ]
+}

@@ -1,0 +1,196 @@
+{
+  "status": "checks-complete; owned-roots-trashed",
+  "base": "e52ed56c4e35b0df9db20bc988f86622ea90bf18",
+  "baseTree": "6a148f6ac476b62bbdc510dcd068e9a2cf052664",
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6-astra"
+  },
+  "provenance": {
+    ".omo/plans/agent-collaboration-292.md": "49c01ba0ee02eca2578914f4fe149bb29d9f8ec804176318da5873bcdaa43c3a",
+    ".omo/plans/agent-collaboration-292-contract.md": "9af1b014e008e867227cd25310cb6c83d6bd67ef08925ca2a4228795d222c4ae",
+    ".omo/evidence/agent-collaboration-292/interfaces/proposal-command3.approved.md": "1cfefd5f40a93f8e2a234ba87f0a9cb60bb4ae49a7cd0b5996e399a8d1dcc0de",
+    ".omo/ulw-execute/resource-observed.sh": "c322bcce69fae1b787aa15e579731dfe63eaa69bd7190613ba0c6649de144248"
+  },
+  "sourceFiles": {
+    "src/agent/managed-call.ts": {
+      "sha256": "8e04d1f16aedd0b59fe1ff1ef9a9bffa57078ab8973f4196465e7500810eccc8",
+      "pureLOC": 131
+    },
+    "host/omo-bridge/managed-call.ts": {
+      "sha256": "a79e36370ae77600ee6999188f9128af22b63ee822d4cbffa42f03b2a90e0e6c",
+      "pureLOC": 42
+    },
+    "test/unit/managed-call.guards.ts": {
+      "sha256": "640f2e35309d30ccbc679a6f7f61651c735645436becbcef2f48552b3f30fcef",
+      "pureLOC": 167
+    },
+    "test/unit/managed-call.test.ts": {
+      "sha256": "cc74687883345555cf21525f0f08586ac9695308f1805e4cb565cd89699c34c1",
+      "pureLOC": 5
+    },
+    "test/fixtures/managed-call-native.ts": {
+      "sha256": "c9eb4f56ed92940d5305ef4f1554b708f136fc3a7899bfe98baa83da42a26b53",
+      "pureLOC": 176
+    },
+    "test/contract/agent-collaboration-managed-call.test.ts": {
+      "sha256": "7b505e52c7e61f4b9b7a33a3b4c34f2d0446126be0411ff4650654adb3ccb7f9",
+      "pureLOC": 11
+    },
+    "test/mutation/managed-call.test.ts": {
+      "sha256": "7ed87f404f63e0c9ddc12a2bcb8bae8c2d697e0d3db0b0a4fc9d563a818a44b9",
+      "pureLOC": 62
+    }
+  },
+  "runs": [
+    {
+      "label": "unit",
+      "command": "set -o pipefail; (cd \"$HOME/Developer/zigmini-gateway-wt/collaboration292-managed-call-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-managed-call.aIX53y' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-managed-call.aIX53y/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-managed-call.aIX53y/bun' XDG_CACHE_HOME='/tmp/zgw-managed-call.aIX53y/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-managed-call.aIX53y/home' ZGW_HOME='/tmp/zgw-managed-call.aIX53y/home'  bash \"$HOME/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh\" perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/managed-call.test.ts) 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g'",
+      "root": "/tmp/zgw-managed-call.aIX53y",
+      "monitor": {
+        "monitor_id": "mon_7B5QDJ129K32KZEE",
+        "bash_id": "bash_3",
+        "monitor": true
+      },
+      "raw": "unit-initial.log",
+      "status": "status: completed exit_code: 0",
+      "actualPreAndPost": true,
+      "wrapperPid": 68455
+    },
+    {
+      "label": "native-1",
+      "command": "set -o pipefail; (cd \"$HOME/Developer/zigmini-gateway-wt/collaboration292-managed-call-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-managed-call.eJyXIt' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-managed-call.eJyXIt/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-managed-call.eJyXIt/bun' XDG_CACHE_HOME='/tmp/zgw-managed-call.eJyXIt/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-managed-call.eJyXIt/home' ZGW_HOME='/tmp/zgw-managed-call.eJyXIt/home' HOME='/tmp/zgw-managed-call.eJyXIt/user' PI_CODING_AGENT_DIR='/tmp/zgw-managed-call.eJyXIt/agent' OMO_CODING_AGENT_DIR='/tmp/zgw-managed-call.eJyXIt/agent' SENPI_CODING_AGENT_DIR='/tmp/zgw-managed-call.eJyXIt/agent' SENPI_TEST_AGENT_DIR_GUARD=1 ZGW_MANAGED_NATIVE_DIST='~/.zigmini/omo/5.1.51-zgw.4/node_modules/@code-yeongyu/senpi/dist' bash \"$HOME/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh\" perl -e 'alarm shift; exec @ARGV' 300 bun test test/contract/agent-collaboration-managed-call.test.ts) 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g'",
+      "root": "/tmp/zgw-managed-call.eJyXIt",
+      "monitor": {
+        "monitor_id": "mon_0FQ44M1VNFJ503JV",
+        "bash_id": "bash_4",
+        "monitor": true
+      },
+      "raw": "native-initial.log",
+      "status": "status: completed exit_code: 0",
+      "actualPreAndPost": true,
+      "wrapperPid": 68811
+    },
+    {
+      "label": "typecheck-1",
+      "command": "set -o pipefail; (cd \"$HOME/Developer/zigmini-gateway-wt/collaboration292-managed-call-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-managed-call.sKEmCo' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-managed-call.sKEmCo/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-managed-call.sKEmCo/bun' XDG_CACHE_HOME='/tmp/zgw-managed-call.sKEmCo/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-managed-call.sKEmCo/home' ZGW_HOME='/tmp/zgw-managed-call.sKEmCo/home'  bash \"$HOME/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh\" perl -e 'alarm shift; exec @ARGV' 300 bun run typecheck) 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g'",
+      "root": "/tmp/zgw-managed-call.sKEmCo",
+      "monitor": {
+        "monitor_id": "mon_9F7K9YZCGT0R3MH0",
+        "bash_id": "bash_5",
+        "monitor": true
+      },
+      "raw": "typecheck-failure.log",
+      "status": "status: exited_1 exit_code: 1",
+      "actualPreAndPost": true,
+      "wrapperPid": 69222
+    },
+    {
+      "label": "mutation-1",
+      "command": "set -o pipefail; (cd \"$HOME/Developer/zigmini-gateway-wt/collaboration292-managed-call-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-managed-call.KURqlA' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-managed-call.KURqlA/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-managed-call.KURqlA/bun' XDG_CACHE_HOME='/tmp/zgw-managed-call.KURqlA/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- env ZIGMINI_HOME='/tmp/zgw-managed-call.KURqlA/home' ZGW_HOME='/tmp/zgw-managed-call.KURqlA/home' ZGW_MUTATION_TOTAL_S=240 ZGW_MUTATION_FILE_S=210 ZGW_MUTATION_TMP_BASE='/tmp/zgw-managed-call.KURqlA' bash \"$HOME/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh\" perl -e 'alarm shift; exec @ARGV' 300 bun run test:mutation managed-call) 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g'",
+      "root": "/tmp/zgw-managed-call.KURqlA",
+      "monitor": {
+        "monitor_id": "mon_7JP509HDQZWPR72H",
+        "bash_id": "bash_6",
+        "monitor": true
+      },
+      "raw": "mutation-initial.log",
+      "status": "status: completed exit_code: 0",
+      "actualPreAndPost": true,
+      "wrapperPid": 69246
+    },
+    {
+      "label": "unit-final",
+      "command": "set -o pipefail; (cd \"$HOME/Developer/zigmini-gateway-wt/collaboration292-managed-call-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-managed-call.sH6j36' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-managed-call.sH6j36/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-managed-call.sH6j36/bun' XDG_CACHE_HOME='/tmp/zgw-managed-call.sH6j36/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-managed-call.sH6j36/home' ZGW_HOME='/tmp/zgw-managed-call.sH6j36/home'  bash \"$HOME/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh\" perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/managed-call.test.ts) 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g'",
+      "root": "/tmp/zgw-managed-call.sH6j36",
+      "monitor": {
+        "monitor_id": "mon_608C9GJENNJK0W14",
+        "bash_id": "bash_7",
+        "monitor": true
+      },
+      "raw": "unit.log",
+      "status": "status: completed exit_code: 0",
+      "actualPreAndPost": true,
+      "wrapperPid": 69588
+    },
+    {
+      "label": "typecheck-final",
+      "command": "set -o pipefail; (cd \"$HOME/Developer/zigmini-gateway-wt/collaboration292-managed-call-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-managed-call.zgybnq' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-managed-call.zgybnq/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-managed-call.zgybnq/bun' XDG_CACHE_HOME='/tmp/zgw-managed-call.zgybnq/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-managed-call.zgybnq/home' ZGW_HOME='/tmp/zgw-managed-call.zgybnq/home'  bash \"$HOME/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh\" perl -e 'alarm shift; exec @ARGV' 300 bun run typecheck) 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g'",
+      "root": "/tmp/zgw-managed-call.zgybnq",
+      "monitor": {
+        "monitor_id": "mon_H8Q1S7K2DV90YRMS",
+        "bash_id": "bash_8",
+        "monitor": true
+      },
+      "raw": "typecheck-before-retirement.log",
+      "status": "status: completed exit_code: 0",
+      "actualPreAndPost": true,
+      "wrapperPid": 69640
+    },
+    {
+      "label": "native-final",
+      "command": "set -o pipefail; (cd \"$HOME/Developer/zigmini-gateway-wt/collaboration292-managed-call-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-managed-call.mDFYNx' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-managed-call.mDFYNx/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-managed-call.mDFYNx/bun' XDG_CACHE_HOME='/tmp/zgw-managed-call.mDFYNx/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-managed-call.mDFYNx/home' ZGW_HOME='/tmp/zgw-managed-call.mDFYNx/home' HOME='/tmp/zgw-managed-call.mDFYNx/user' PI_CODING_AGENT_DIR='/tmp/zgw-managed-call.mDFYNx/agent' OMO_CODING_AGENT_DIR='/tmp/zgw-managed-call.mDFYNx/agent' SENPI_CODING_AGENT_DIR='/tmp/zgw-managed-call.mDFYNx/agent' SENPI_TEST_AGENT_DIR_GUARD=1 ZGW_MANAGED_NATIVE_DIST='~/.zigmini/omo/5.1.51-zgw.4/node_modules/@code-yeongyu/senpi/dist' bash \"$HOME/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh\" perl -e 'alarm shift; exec @ARGV' 300 bun test test/contract/agent-collaboration-managed-call.test.ts) 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g'",
+      "root": "/tmp/zgw-managed-call.mDFYNx",
+      "monitor": {
+        "monitor_id": "mon_PM46NG41ZHTFB4DB",
+        "bash_id": "bash_9",
+        "monitor": true
+      },
+      "raw": "native-before-retirement.log",
+      "status": "status: completed exit_code: 0",
+      "actualPreAndPost": true,
+      "wrapperPid": 69684
+    },
+    {
+      "label": "mutation-final",
+      "command": "set -o pipefail; (cd \"$HOME/Developer/zigmini-gateway-wt/collaboration292-managed-call-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-managed-call.WDcgX1' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-managed-call.WDcgX1/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-managed-call.WDcgX1/bun' XDG_CACHE_HOME='/tmp/zgw-managed-call.WDcgX1/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- env ZIGMINI_HOME='/tmp/zgw-managed-call.WDcgX1/home' ZGW_HOME='/tmp/zgw-managed-call.WDcgX1/home' ZGW_MUTATION_TOTAL_S=240 ZGW_MUTATION_FILE_S=210 ZGW_MUTATION_TMP_BASE='/tmp/zgw-managed-call.WDcgX1' bash \"$HOME/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh\" perl -e 'alarm shift; exec @ARGV' 300 bun run test:mutation managed-call) 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g'",
+      "root": "/tmp/zgw-managed-call.WDcgX1",
+      "monitor": {
+        "monitor_id": "mon_P1VTFCJBP0HHZXKP",
+        "bash_id": "bash_10",
+        "monitor": true
+      },
+      "raw": "mutation.log",
+      "status": "status: completed exit_code: 0",
+      "actualPreAndPost": true,
+      "wrapperPid": 69713
+    },
+    {
+      "label": "native-typed-final",
+      "command": "set -o pipefail; (cd \"$HOME/Developer/zigmini-gateway-wt/collaboration292-managed-call-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-managed-call.6DBQSC' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-managed-call.6DBQSC/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-managed-call.6DBQSC/bun' XDG_CACHE_HOME='/tmp/zgw-managed-call.6DBQSC/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-managed-call.6DBQSC/home' ZGW_HOME='/tmp/zgw-managed-call.6DBQSC/home' HOME='/tmp/zgw-managed-call.6DBQSC/user' PI_CODING_AGENT_DIR='/tmp/zgw-managed-call.6DBQSC/agent' OMO_CODING_AGENT_DIR='/tmp/zgw-managed-call.6DBQSC/agent' SENPI_CODING_AGENT_DIR='/tmp/zgw-managed-call.6DBQSC/agent' SENPI_TEST_AGENT_DIR_GUARD=1 ZGW_MANAGED_NATIVE_DIST='~/.zigmini/omo/5.1.51-zgw.4/node_modules/@code-yeongyu/senpi/dist' bash \"$HOME/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh\" perl -e 'alarm shift; exec @ARGV' 300 bun test test/contract/agent-collaboration-managed-call.test.ts) 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g'",
+      "root": "/tmp/zgw-managed-call.6DBQSC",
+      "monitor": {
+        "monitor_id": "mon_VM9TZDSCGQH6HP3E",
+        "bash_id": "bash_11",
+        "monitor": true
+      },
+      "raw": "native.log",
+      "status": "status: completed exit_code: 0",
+      "actualPreAndPost": true,
+      "wrapperPid": 70050
+    },
+    {
+      "label": "typecheck-typed-final",
+      "command": "set -o pipefail; (cd \"$HOME/Developer/zigmini-gateway-wt/collaboration292-managed-call-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-managed-call.XaI3k8' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-managed-call.XaI3k8/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-managed-call.XaI3k8/bun' XDG_CACHE_HOME='/tmp/zgw-managed-call.XaI3k8/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-managed-call.XaI3k8/home' ZGW_HOME='/tmp/zgw-managed-call.XaI3k8/home'  bash \"$HOME/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh\" perl -e 'alarm shift; exec @ARGV' 300 bun run typecheck) 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g'",
+      "root": "/tmp/zgw-managed-call.XaI3k8",
+      "monitor": {
+        "monitor_id": "mon_XDFRXRDDW2SN8WDP",
+        "bash_id": "bash_12",
+        "monitor": true
+      },
+      "raw": "typecheck.log",
+      "status": "status: completed exit_code: 0",
+      "actualPreAndPost": true,
+      "wrapperPid": 70085
+    }
+  ],
+  "selected": {
+    "unit": "unit.log:32 pass / 0 fail",
+    "native": "native.log:1 pass / 0 fail",
+    "typecheck": "typecheck.log:exit 0",
+    "mutation": "mutation.log:10 killed / 0 survivors / 0 timeouts / 0 exclusions; 10/33 watchers"
+  },
+  "lsp": "Unavailable: installed TypeScript 7.0.2 has no tsserver.js; actual tsc --noEmit passed. No dependency/config change.",
+  "historical": "execution-partial.json records a former pending state; this receipt supersedes it. Initial evidence is preserved, not counted as final.",
+  "productionHome": "No production-home before/after file inventory was performed. Commands isolate ZIGMINI_HOME/ZGW_HOME; native also isolates HOME and native agent dirs. Shared heavy-slot custody is the only intended production-home write."
+}

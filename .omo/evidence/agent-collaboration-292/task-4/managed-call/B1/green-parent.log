@@ -1,0 +1,51 @@
+status: completed exit_code: 0
+$ bun host/heavy-slot.ts run test -- bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" perl -e "alarm shift; exec @ARGV" "300" bun test test/contract/agent-collaboration-managed-call.test.ts
+
+RESOURCE_PRE
+2026-11-06T03:54:15Z
+SHELL_PID=81457 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 51%
+vm.swapusage: total = 6144.00M  used = 4984.19M  free = 1159.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 325267004 110922460    75% 5677874 1109224600    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 325267004 110922460    75% 5677874 1109224600    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 388672   1.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2202896  63.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 176640  37.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   4160   0.6 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 412320   2.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+bun test v1.4.2 (744846f84)
+
+test/contract/agent-collaboration-managed-call.test.ts:
+bun test v1.4.2 (744846f84)
+MANAGED_NATIVE_CLEANUP sessions=2 disposed=true roots=outer-command-owned
+MANAGED_NATIVE_JSON {"sdk":"5.1.51-zgw.4","sdkSha256":"9e0a6d73d5bc29b3320b80b154d1fdd17b3bcd034583053811121e370e6199f3","runnerSha256":"aacef7f1f8ddf081e9b09c9724557647b78e043f9cb1b283f1629769bdbfd621","durableSessionId":"01a1aefe-33ec-7bbf-919e-6c6de8ebcfed","inputId":"01a1aefe-33ec-7bbf-919e-6c6de8ebcfed:1","toolCallId":"0229bdc0-d54c-4d08-b251-7d679e64ab3c","sessionIncarnation":"09a4c77d-2fcd-4266-8a21-468c16934dd6","logicalCallId":"d4db8c82-de88-4e53-a7e9-08058dd174bb","identitySources":{"session":"native sessionManager","input":"native input event","tool":"scripted provider -> native registered execute","incarnation":"trusted fixture bind","logical":"trusted fixture operation","epochs":"trusted fixture host"},"providerStarts":2,"networkAttempts":0,"foreignRejected":true,"retiredErrorName":"StaleExtensionContextError","retiredError":"This extension ctx is stale after session replacement or reload. Do not use a captured pi or command ctx after ctx.newSession(), ctx.fork(), ctx.switchSession(), or ctx.reload(). For newSession, fork, and switchSession, move post-replacement work into withSession and use the ctx passed to withSession. For reload, do not use the old ctx after await ctx.reload().","productionProvisioning":"not connected","modelSecretExposure":false}
+
+MANAGED_NATIVE_OWNED_ROOT_CLEANUP /private/tmp/zgw-managed-b1-Qutl9R/zgw-managed-call.pZORuk
+(pass) actual installed native context signs only its trusted current instance [2948.17ms]
+
+ 1 pass
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [2.96s]
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-06T03:54:18Z
+SHELL_PID=81457 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 50%
+vm.swapusage: total = 6144.00M  used = 4984.19M  free = 1159.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 325323148 110866316    75% 5682508 1108663160    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 325323148 110866316    75% 5682508 1108663160    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 351328   2.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1949696   6.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 139856   0.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   6880  66.6 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 393808   1.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun

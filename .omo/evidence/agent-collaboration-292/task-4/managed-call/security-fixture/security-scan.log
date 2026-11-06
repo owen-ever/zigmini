@@ -1,0 +1,51 @@
+status: completed exit_code: 0
+command: ./bin/zigmini scan . --json
+proposedTree: 69e0dbc64dad3069b274aafbba73332efc54b11a
+stagedPaths: 50
+monitor: mon_2ZRA5C5GX0GWH53W
+handle: bash_6
+commandTimeoutSeconds: 300
+monitorDeadlineSeconds: 360
+resource wrapper: ~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh
+environment: unit.log의 clean outer environment와 소유 TMPDIR/cache를 사용합니다. 실제 HOME으로 기본 baseline을 읽습니다.
+shared slot: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test
+baseline overrides: none
+runtime-home overrides: none
+port override: none
+bound: perl -e 'alarm shift; exec @ARGV' 300
+
+RESOURCE_PRE
+2026-11-06T04:49:05Z
+SHELL_PID=6599 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 48%
+vm.swapusage: total = 6144.00M  used = 4856.19M  free = 1287.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 326864932 109325532    75% 5757140 1093255320    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 326864932 109325532    75% 5757140 1093255320    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 683216  21.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1693648  17.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 156176   2.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   4496   1.9 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 580176   5.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+{"type":"summary","status":"complete","didScan":true,"source":"baseline","revision":4,"freshness":"verified","counts":{"total":0,"byRule":{}},"allowedRepo":0,"hashes":16}
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-06T04:50:47Z
+SHELL_PID=6599 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 46%
+vm.swapusage: total = 6144.00M  used = 4832.19M  free = 1311.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 2
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 326960748 109229716    75% 5757525 1092297160    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 326960748 109229716    75% 5757525 1092297160    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 520800   1.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1753344  16.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 142432   0.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   3712   5.6 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 525888   3.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun

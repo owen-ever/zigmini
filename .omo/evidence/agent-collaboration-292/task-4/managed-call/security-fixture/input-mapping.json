@@ -1,0 +1,73 @@
+{
+  "scope": "test/unit/managed-call.guards.ts:138 synthetic authorization envelope expression only",
+  "base": "e52ed56c4e35b0df9db20bc988f86622ea90bf18",
+  "branch": "feat/collaboration292-managed-call-5b22e7fc",
+  "priorManifest": "../finalization/security-blocker.json",
+  "priorFailedScan": "../finalization/security-scan.log",
+  "priorManifestPreserved": true,
+  "priorProposedTree": "f3688c9e5d2d68a8123d03f2e1afca77af3916f9",
+  "initialStagedCount": 46,
+  "initialPathSetSha256": "c20b2873f9aeaf25036956ebda89f63c3371d3a1078712f76bc229cfc543d2d6",
+  "initialIndexManifestSha256": "bf01c253a1889566824f6a0d35a59d5b26693308067a011aaa2aa839bb98ea4a",
+  "initialOther45IndexManifestSha256": "ea631f45edf5cf63534f0b305b116b3dff16024c737d2ddb0f6d49053463fa4f",
+  "indexHashFormat": "git ls-files --stage for sorted declared paths; LF-separated, final LF",
+  "initialObservation": {
+    "utc": "2026-11-06T04:45:31Z",
+    "monitor": "mon_63TJ6PAA8SX22E8S",
+    "handle": "bash_2",
+    "exit": 0,
+    "runtime": "Bun 1.4.2; Darwin arm64",
+    "firstBroadIndexOutput": "bash_1 exited 0 but its 7522-line output lost the leading portion; not used as full manifest evidence; scoped hash collection replaced it"
+  },
+  "changedInput": {
+    "path": "test/unit/managed-call.guards.ts",
+    "line": 138,
+    "beforeSha256": "640f2e35309d30ccbc679a6f7f61651c735645436becbcef2f48552b3f30fcef",
+    "afterSha256": "b172c848f814e8f3d9f9370187fb058d8373fd32866f95c3023378810ee10c3c",
+    "pureLOC": 167,
+    "expression": "[\"Bearer\", \"synthetic\"].join(\" \")",
+    "valueConstruction": "Two unchanged words joined by exactly one U+0020; equals the previous 16-character synthetic value. The constructed credential-shaped text is not logged.",
+    "runtimeEqualityChecked": true,
+    "envelopeKeysUnchanged": ["authorization"],
+    "malformedArrayInputsUnchanged": 9,
+    "assertionUnchanged": "ManagedCallError invalid_proof",
+    "newCases": 0,
+    "newSourceMutations": 0
+  },
+  "unchangedSourceSha256": {
+    "src/agent/managed-call.ts": "8e04d1f16aedd0b59fe1ff1ef9a9bffa57078ab8973f4196465e7500810eccc8",
+    "host/omo-bridge/managed-call.ts": "a79e36370ae77600ee6999188f9128af22b63ee822d4cbffa42f03b2a90e0e6c",
+    "test/unit/managed-call.test.ts": "cc74687883345555cf21525f0f08586ac9695308f1805e4cb565cd89699c34c1",
+    "test/contract/agent-collaboration-managed-call.test.ts": "2fd9702837786447e9e1558bdbc64ea42ee3887c0740780c46d1f1d1f5ed6679",
+    "test/fixtures/managed-call-native.ts": "c9eb4f56ed92940d5305ef4f1554b708f136fc3a7899bfe98baa83da42a26b53",
+    "test/mutation/managed-call.test.ts": "7ed87f404f63e0c9ddc12a2bcb8bae8c2d697e0d3db0b0a4fc9d563a818a44b9"
+  },
+  "rerun": {
+    "unit": {"command": "bun test test/unit/managed-call.test.ts", "runs": 1, "pass": 32, "fail": 0, "exit": 0, "log": "unit.log"},
+    "type": {"command": "bun run typecheck", "runs": 1, "exit": 0, "log": "typecheck.log"}
+  },
+  "reused": {
+    "native": {
+      "source": "../B1/execution-command18.json",
+      "log": "../B1/native-command18.log",
+      "pass": 1,
+      "fail": 0,
+      "exit": 0,
+      "reason": "The contract, native fixture and both product modules retain the B1 command18 hashes; native input does not use the changed unit guard."
+    },
+    "mutation": {
+      "source": "../execution.json",
+      "results": "../mutation.json",
+      "log": "../mutation.log",
+      "seed": 3118504138,
+      "killed": 10,
+      "survivors": 0,
+      "reason": "Both mutated modules and mutation driver are unchanged. Guard source bytes differ only in an exactly runtime-equivalent literal construction; the guard inputs and assertions consumed by the same mutants remain identical."
+    }
+  },
+  "diagnosticLimitation": "Automatic LSP initialize failed because workspace TypeScript 7.0.2 provides no tsserver.js. No dependency changes; explicit tsc --noEmit passed.",
+  "modelProbeAuthPinDefaultReset": false,
+  "modelSelection": "No model or account was queried or changed; historical runtime receipts are not treated as this process's identity.",
+  "redelegation": false,
+  "productionWiringOrFullT4Claim": false
+}
