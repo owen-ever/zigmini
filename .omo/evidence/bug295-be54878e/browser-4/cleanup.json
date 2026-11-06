@@ -1,0 +1,8 @@
+{
+  "cleanup": [
+    "Trash /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-fH6WCy; exit=0",
+    "Trash /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-pHbWJ9; exit=0",
+    "Isolated server.stop() completed."
+  ],
+  "failure": null
+}

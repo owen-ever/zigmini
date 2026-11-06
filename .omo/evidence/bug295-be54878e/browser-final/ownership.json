@@ -1,0 +1,10 @@
+{
+  "fixturePid": 2117,
+  "gatewayPid": 2129,
+  "webUrl": "http://127.0.0.1:59817",
+  "appUrl": "http://127.0.0.1:59818",
+  "dataDir": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-R9rXrb/data",
+  "home": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-toWiOp/gateway",
+  "bridgeSocket": "ws://127.0.0.1:59820",
+  "fakeModelUrl": "http://127.0.0.1:59819"
+}

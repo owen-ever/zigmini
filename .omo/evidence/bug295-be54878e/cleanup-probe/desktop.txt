@@ -1,0 +1,5 @@
+aside PID=985; exit=0; viewport=1440x900
+✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:59767/api/health?draft295=draft295desk)
+INTERRUPTION_PROBE_OWNED_TAB {"targetId":"EE665849F920860F54AED90E5230E62A"}
+[2m[ok | 1365ms][0m
+

@@ -1,0 +1,52 @@
+$ bun host/heavy-slot.ts run mutation -- bun run test:mutation agent-draft-reopen
+$ bun scripts/mutation-run.ts agent-draft-reopen
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=95094
+bun test v1.4.2 (744846f84)
+
+test/mutation/agent-draft-reopen.test.ts:
+MUTATION_SEED seed=389664468 sample=13 candidates=13 excluded=0
+MUTATION_CONTROL ms=77 limit=10000
+MUTANT {"id":"web/app.js#logical-flip#0#const local = saved === false || saved === null ? draftAutosave.latest(id) : null;","file":"web/app.js","line":4862,"operator":"logical-flip","before":"\t\tconst local = saved === false || saved === null ? draftAutosave.latest(id) : null;","after":"\t\tconst local = saved === false && saved === null ? draftAutosave.latest(id) : null;","killedBy":"bug 295: rejected pending reopen preserves text and file metadata through the next real save: Expected values to be strictly equal:","verdict":"killed","ms":64}
+MUTANT {"id":"web/agents.js#boolean-flip#0#lane.inflight = Promise.resolve(result).then((saved) => { lane.saved = saved !== false; }, () => { lane.saved = false; }).then(() => {","file":"web/agents.js","line":850,"operator":"boolean-flip","before":"\t\tlane.inflight = Promise.resolve(result).then((saved) => { lane.saved = saved !== false; }, () => { lane.saved = false; }).then(() => {","after":"\t\tlane.inflight = Promise.resolve(result).then((saved) => { lane.saved = saved !== true; }, () => { lane.saved = false; }).then(() => {","killedBy":"bug 295: rejected pending reopen preserves text and file metadata through the next real save: Expected values to be strictly equal:","verdict":"killed","ms":61}
+MUTANT {"id":"web/agents.js#equality-flip#0#lane.inflight = Promise.resolve(result).then((saved) => { lane.saved = saved !== false; }, () => { lane.saved = false; }).then(() => {","file":"web/agents.js","line":850,"operator":"equality-flip","before":"\t\tlane.inflight = Promise.resolve(result).then((saved) => { lane.saved = saved !== false; }, () => { lane.saved = false; }).then(() => {","after":"\t\tlane.inflight = Promise.resolve(result).then((saved) => { lane.saved = saved === false; }, () => { lane.saved = false; }).then(() => {","killedBy":"bug 295: rejected pending reopen preserves text and file metadata through the next real save: Expected values to be strictly equal:","verdict":"killed","ms":58}
+MUTANT {"id":"web/app.js#boolean-flip#0#const local = saved === false || saved === null ? draftAutosave.latest(id) : null;","file":"web/app.js","line":4862,"operator":"boolean-flip","before":"\t\tconst local = saved === false || saved === null ? draftAutosave.latest(id) : null;","after":"\t\tconst local = saved === true || saved === null ? draftAutosave.latest(id) : null;","killedBy":"bug 295: rejected pending reopen preserves text and file metadata through the next real save: Expected values to be strictly equal:","verdict":"killed","ms":76}
+MUTANT {"id":"web/app.js#logical-flip#0#if (local && saved === false) setDraftStatus(t(\"agents.draft.recovered\"), \"warn\");","file":"web/app.js","line":4867,"operator":"logical-flip","before":"\t\tif (local && saved === false) setDraftStatus(t(\"agents.draft.recovered\"), \"warn\");","after":"\t\tif (local || saved === false) setDraftStatus(t(\"agents.draft.recovered\"), \"warn\");","killedBy":null,"verdict":"survived","ms":74}
+MUTANT {"id":"web/app.js#statement-deletion#0#return true;","file":"web/app.js","line":4813,"operator":"statement-deletion","before":"\t\treturn true;","after":"","killedBy":null,"verdict":"survived","ms":73}
+MUTANT {"id":"web/agents.js#statement-deletion#0#return lane.saved;","file":"web/agents.js","line":889,"operator":"statement-deletion","before":"\t\t\treturn lane.saved;","after":"","killedBy":"bug 295: rejected pending reopen preserves text and file metadata through the next real save: Expected values to be strictly equal:","verdict":"killed","ms":62}
+MUTANT {"id":"web/app.js#equality-flip#1#const local = saved === false || saved === null ? draftAutosave.latest(id) : null;","file":"web/app.js","line":4862,"operator":"equality-flip","before":"\t\tconst local = saved === false || saved === null ? draftAutosave.latest(id) : null;","after":"\t\tconst local = saved === false || saved !== null ? draftAutosave.latest(id) : null;","killedBy":"bug 295: rejected pending reopen preserves text and file metadata through the next real save: Expected values to be strictly equal:","verdict":"killed","ms":56}
+MUTANT {"id":"web/app.js#boolean-flip#0#if (local && saved === false) setDraftStatus(t(\"agents.draft.recovered\"), \"warn\");","file":"web/app.js","line":4867,"operator":"boolean-flip","before":"\t\tif (local && saved === false) setDraftStatus(t(\"agents.draft.recovered\"), \"warn\");","after":"\t\tif (local && saved === true) setDraftStatus(t(\"agents.draft.recovered\"), \"warn\");","killedBy":"bug 295: rejected pending reopen preserves text and file metadata through the next real save: Expected values to be strictly equal:","verdict":"killed","ms":53}
+MUTANT {"id":"web/app.js#boolean-flip#0#return true;","file":"web/app.js","line":4813,"operator":"boolean-flip","before":"\t\treturn true;","after":"\t\treturn false;","killedBy":"bug 295: rejected pending reopen preserves text and file metadata through the next real save: Expected values to be strictly equal:","verdict":"killed","ms":55}
+MUTANT {"id":"web/app.js#equality-flip#0#if (local && saved === false) setDraftStatus(t(\"agents.draft.recovered\"), \"warn\");","file":"web/app.js","line":4867,"operator":"equality-flip","before":"\t\tif (local && saved === false) setDraftStatus(t(\"agents.draft.recovered\"), \"warn\");","after":"\t\tif (local && saved !== false) setDraftStatus(t(\"agents.draft.recovered\"), \"warn\");","killedBy":"bug 295: rejected pending reopen preserves text and file metadata through the next real save: Expected values to be strictly equal:","verdict":"killed","ms":52}
+MUTANT {"id":"web/agents.js#boolean-flip#1#lane.inflight = Promise.resolve(result).then((saved) => { lane.saved = saved !== false; }, () => { lane.saved = false; }).then(() => {","file":"web/agents.js","line":850,"operator":"boolean-flip","before":"\t\tlane.inflight = Promise.resolve(result).then((saved) => { lane.saved = saved !== false; }, () => { lane.saved = false; }).then(() => {","after":"\t\tlane.inflight = Promise.resolve(result).then((saved) => { lane.saved = saved !== false; }, () => { lane.saved = true; }).then(() => {","killedBy":null,"verdict":"survived","ms":62}
+MUTANT {"id":"web/app.js#equality-flip#0#const local = saved === false || saved === null ? draftAutosave.latest(id) : null;","file":"web/app.js","line":4862,"operator":"equality-flip","before":"\t\tconst local = saved === false || saved === null ? draftAutosave.latest(id) : null;","after":"\t\tconst local = saved !== false || saved === null ? draftAutosave.latest(id) : null;","killedBy":"bug 295: rejected pending reopen preserves text and file metadata through the next real save: Expected values to be strictly equal:","verdict":"killed","ms":52}
+MUTATION_RESULT seed=389664468 killed=10/13
+29 | 	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
+30 | 	mkdirSync(dir, { recursive: true });
+31 | 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-agent-draft-reopen-seed${seed}.json`);
+32 | 	writeFileSync(file, `${JSON.stringify({ seed, candidates: candidates.length, results, survivors }, null, 2)}\n`);
+33 | 	console.log(`MUTATION_RESULT seed=${seed} killed=${results.length - survivors.length}/${results.length}`);
+34 | 	expect(survivors).toEqual([]);
+                        ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "web/app.js#logical-flip#0#if (local && saved === false) setDraftStatus(t("agents.draft.recovered"), "warn");",
++   "web/app.js#statement-deletion#0#return true;",
++   "web/agents.js#boolean-flip#1#lane.inflight = Promise.resolve(result).then((saved) => { lane.saved = saved !== false; }, () => { lane.saved = false; }).then(() => {",
++ ]
+
+- Expected  - 1
++ Received  + 5
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/test/mutation/agent-draft-reopen.test.ts:34:20)
+(fail) draft reopen guards detect code mutations in persistence outcomes and local recovery [1446.00ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [1456.00ms]
+MUTATION_FILE_FAILED file=agent-draft-reopen.test.ts seed=389664468
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=2
+error: script "test:mutation" exited with code 1
+error: script "heavy" exited with code 1

@@ -1,0 +1,30 @@
+{
+  "raw": "CLEANUP_PRE\n2026-11-06T01:48:35Z\n333917914 /tmp/zgw-combined-t2.TiFRMc\nLSOF_EXIT=1\nSLOT_PID_FILES\nOWNED_WRITER_PIDS\nWRITER_PS_EXIT=1\nSCOPED_WHITESPACE_EXIT=0",
+  "trash_raw": "MOVE_OWNED_ROOT_TO_TRASH=/tmp/zgw-combined-t2.TiFRMc\nTRASH_EXIT=0",
+  "root": "/tmp/zgw-combined-t2.TiFRMc",
+  "inode": 333917914,
+  "open_handles": 0,
+  "lsof_exit": 1,
+  "writer_pids": [
+    48390,
+    48391,
+    48392,
+    48393,
+    48394,
+    48395
+  ],
+  "writer_ps_exit": 1,
+  "slot_pid_files": 0,
+  "trash_exit": 0,
+  "all_runs_terminal": true,
+  "node_modules": {
+    "created_local_link": true,
+    "target": "~/Developer/zigmini-gateway/node_modules",
+    "target_modified": false,
+    "staged": false,
+    "preserved_for_parent": true
+  },
+  "production_home_equality": "not performed; no data file opened",
+  "services_started": [],
+  "tabs_created": []
+}

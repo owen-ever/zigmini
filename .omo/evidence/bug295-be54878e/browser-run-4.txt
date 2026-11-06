@@ -1,0 +1,15 @@
+$ bun host/heavy-slot.ts run test -- bun "test/fixtures/agent-draft295-qa.ts" ".omo/evidence/bug295-be54878e/browser-4"
+SURFACE HTTP ["curl","-i","--silent","--show-error","--max-time","15","--request","PUT","--header","content-type: application/json","--data-binary","{\"language\":\"ko\"}","http://127.0.0.1:59695/api/settings/language"]
+SURFACE HTTP ["curl","-i","--silent","--show-error","--max-time","15","--request","PUT","--header","content-type: application/json","--data-binary","{\"kind\":\"new\",\"source\":\"---\\nname: Draft 295 desktop\\ndescription: Isolated regression fixture\\n---\\nOLD DRAFT BODY\\n\",\"files\":[{\"name\":\"old.txt\",\"size\":3}]}","http://127.0.0.1:59695/api/agents/drafts/draft295desk"]
+SURFACE HTTP ["curl","-i","--silent","--show-error","--max-time","15","--request","GET","http://127.0.0.1:59695/api/agents/drafts/draft295desk"]
+SURFACE browser desktop 1440x900: aside repl <desktop.repl.js contents>
+OWNED_ASIDE {"pid":99291,"label":"desktop"}
+SURFACE HTTP ["curl","-i","--silent","--show-error","--max-time","15","--request","GET","http://127.0.0.1:59695/api/agents/drafts/draft295desk"]
+SURFACE HTTP ["curl","-i","--silent","--show-error","--max-time","15","--request","PUT","--header","content-type: application/json","--data-binary","{\"kind\":\"new\",\"source\":\"---\\nname: Draft 295 mobile\\ndescription: Isolated regression fixture\\n---\\nOLD DRAFT BODY\\n\",\"files\":[{\"name\":\"old.txt\",\"size\":3}]}","http://127.0.0.1:59695/api/agents/drafts/draft295mob0"]
+SURFACE HTTP ["curl","-i","--silent","--show-error","--max-time","15","--request","GET","http://127.0.0.1:59695/api/agents/drafts/draft295mob0"]
+SURFACE browser mobile 390x844: aside repl <mobile.repl.js contents>
+OWNED_ASIDE {"pid":99315,"label":"mobile"}
+SURFACE HTTP ["curl","-i","--silent","--show-error","--max-time","15","--request","GET","http://127.0.0.1:59695/api/agents/drafts/draft295mob0"]
+CLEANUP_ROOT /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-fH6WCy
+CLEANUP_ROOT /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-pHbWJ9
+DRAFT295_QA {"pass":true,"failure":null,"evidence":"~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4"}

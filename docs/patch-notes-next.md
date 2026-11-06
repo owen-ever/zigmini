@@ -309,9 +309,10 @@
 - **증상:** 웹 에이전트 만들기 화면에서 임시 저장(PUT `/api/agents/drafts/<id>`)이 기다리는 중에 창을 닫고 "만들던 내용 불러오기"로 같은 임시 저장을 다시 엽니다. 그 저장이 거절되면 화면은 실패를 알리지 않고 게이트웨이에 남은 예전 본문과 파일 목록을 보여 줍니다. 그 뒤 편집하면 브라우저에 남아 있던 최신 내용을 예전 내용으로 덮어 씀니다.
 - **원인(확인됨, 독립 검토 재현):** 다시 열기는 그 임시 저장의 요청이 끝나기를 기다리지만(`settle`), 요청이 끝난 것을 저장에 성공한 것으로 봅니다(`web/app.js:4848-4855`, `web/agents.js:846-850,881-889`, feat/agent-ux-ae654616-w3b f71588b5).
 - **영향 범위:** 임시 저장이 거절될 때(예: 게이트웨이 오류, 용량 초과)만 생깁니다. 만든 에이전트 정의와 기존 에이전트 편집에는 영향이 없습니다.
-- **고치는 방향(제안):** 저장이 거절되면 다시 열 때 브라우저의 최신 내용을 열고 "저장하지 못했습니다" 안내를 남깁니다. 요청 완료와 저장 성공을 나눠 다룹니다.
-- **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 18 다섯 번째 검토) / 미정 / 미착수.
+- **수정 내용:** 요청 종료와 저장 성공을 나눠 기록합니다. 실패한 초안은 같은 페이지에 남은 최신 본문과 파일 이름·크기로 다시 열고, 상태 줄에 저장 실패와 다시 저장하는 방법을 표시합니다. 다음 편집은 복구한 내용을 저장합니다. 페이지 새로고침이나 다른 기기로의 미저장 내용 복구는 보장하지 않습니다.
+- **담당 / 예정 버전 / 상태:** 작업 bug295-be54878e(발견: 작업 agent-ux-ae654616, 할 일 18 다섯 번째 검토) / 미정 / 수정 완료·배포 대기.
 - **근거:** 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-t18-attempt-5-gate-review.md`(재현 FAILED_PENDING_SAVE_REOPEN).
+- **후속 근거:** `.omo/evidence/bug295-be54878e/verification.md`, `final-review.md`, `browser-final/report.json`, `test-all-2-exit.txt`, `test/unit/agent-draft-reopen.guards.ts`. 데스크톱·모바일의 실패 복구와 다음 편집의 실제 저장, 독립 최종 검토, 전체 필수 검사가 통과했습니다. 이전 계획의 할 일 18 `[~]`와 IS-6·IS-26 미충족은 이번 별도 증거로 해결을 확인했으며, 이전 검토 원문은 보존합니다.
 
 ### CI 수정 논의 (2026-11-04)
 
@@ -1098,9 +1099,10 @@
 - **B6 추가 수리(확인됨):** content delivery가 released라는 이유로 dispatched fresh read를 취소 정산 조회에서 제외했습니다. 실제 release·fresh settle 0에서 조기 cancelled를 재현한 뒤 해당 필터 한 줄만 제거했습니다. 이제 잘못된 binding·원 read receipt·미정산 증거로는 취소를 끝낼 수 없고 정확한 fresh settle 뒤에만 cancelled가 됩니다. 이미 fresh settle이 있으면 즉시 취소되며 완료 child/result와 새 owner binding은 보존됩니다.
 - **영향 범위:** 현재 T2 Store의 접수·질문·stage·결과·취소·reader/hold 저장 경계입니다. 완료 child의 result와 원 상관 ID는 보존합니다. 기존 B1 취소 grant fence와 B2 부모 prepare→commit 정상·부정 회귀도 유지합니다.
 - **수정 내용:** 작은 공통 실행 귀속 해석을 기존 소비부에 적용했습니다. 부모가 소유한 reply/reader/stage와 read-only continuation의 실제 정산 전에는 cancel_requested를 유지합니다. 질문·stage·permission link는 정확한 부모/request/activation/input을 사용하고, 결과 준비와 게시의 binding/revision/epoch 검사를 유지합니다. read-only fresh binding도 원 부모의 취소·질문을 우회하지 못합니다. 원 read settlement는 보존하고 기존 events에 정확한 fresh settlement를 기록합니다. parent 없는 main 결과 알림은 원 요청을 다시 열거나 새 협업 root를 만들지 않습니다.
-- **현재 범위와 한계:** Store 수리이며 전체 협업 완료가 아닙니다. 293 첨부 export/document reader, 294 권한 provider, 공통 managed-call, Hub/API/UI, 실제 봉인 bytes/PDF/OCR/native/HTTP/provider 연결은 후속 담당 범위입니다. bug295는 다음 정상 통합에서 대조하며 이번에 병합하지 않았습니다. DB schema migration과 배포는 없습니다.
+- **현재 범위와 한계:** Store 수리이며 전체 협업 완료가 아닙니다. 293 첨부 export/document reader, 294 권한 provider, 공통 managed-call, Hub/API/UI, 실제 봉인 bytes/PDF/OCR/native/HTTP/provider 연결은 후속 담당 범위입니다. 현재 기능 브랜치의 결합 입력에는 bug295 dev가 포함되며 결합 검증 결과는 `.omo/evidence/agent-collaboration-292/combined-after-T2/verification.json`에 기록합니다. 전체 T2 증분은 기존 데이터를 보존하면서 협업 저장 테이블과 decision route schema를 확장했습니다. B6 수리 자체에는 추가 DB schema migration이 없으며 배포하지 않았습니다.
 - **검증(구현자 로컬, attempt5/command12):** B6 수정 전 1 pass / 1 fail로 실제 조기 cancelled를 재현했습니다. 수정 뒤 직접 Store 66 pass / 0 fail과 tsc --noEmit을 통과했습니다. fresh seed1269161140의 실제 source mutation40개는 모두 killed, survivor/exclusion/timeout0입니다. B6 두 회귀는 실제 delivery 필터 복원 및 fresh settlement 무시 변이를 각각 검출했습니다. 실제 감시 비율은 전체33/67(49.25%), 기존 추가분21/25(84%), 이번 B6 추가분2/2(100%)입니다. B1-B5/E1과 기존 변경 없는 외부 소비 회귀242개의 증거를 재사용하고 attempt4와 과거 실패를 보존했습니다. green.log는 관측 발췌와 터미널 화면이며 full raw unit log가 아닙니다. LSP는 설치 문제로 미사용이며 독립 T2 승인이나 전체 test:all 결과로 확대하지 않습니다.
-- **담당 / 예정 버전 / 상태:** agent-collaboration-292 T2 / 미정 / Store 수정·로컬 검증·지정 문서·자체 자원 정리 완료, 독립 검증 및 후속 연결 대기.
+- **담당 / 예정 버전 / 상태:** agent-collaboration-292 T2 / 미정 / Store 구현·독립 확인·로컬 커밋 완료, 전체 협업의 후속 연결 대기.
+- **T2 최종 확인:** 독립 판정은 APPROVE/confirmed, 차단 0입니다. attempt6은 전후 자원 관측을 포함해 Store 66건·타입 검사·seed 2403944928의 변이 40개 검출/생존 0과 최종 120파일 기본 보안검사 종료 0/발견 0을 기록합니다. 실제 커밋은 `2d2afe7982f4a0330c55122601ca2008baeae889`이며 `task-2/finalization.json`이 최종 영수증입니다. 이후 bug295 결합 입력의 관련 197건·타입·보안검사는 통과했습니다. 그 결합 실행에서 빠진 디스크·개별 프로세스 관측은 `combined-after-T2/resource-observation-deviation.json`에 남겼으며 전체 절차 준수로 확대하지 않습니다. command13은 이 누락을 면제하지 않고 즉시 같은 결합 입력의 최소 197건과 타입 검사를 완전한 전후 자원 관측으로 다시 확인했습니다. 원래 누락 기록은 보존하며 최종 제안 파일 검사와 정리 결과는 `combined-after-T2/command13/closure.json`에 따로 기록합니다.
 - **근거:** .omo/evidence/agent-collaboration-292/task-2/DoneClaim.md의 B6 접점표와 같은 task-2의 attempt-5/{red.log,green.log,mutation.log,mutation.json,state.json,commands.json,cleanup.json}. B1-B5/E1의 독립 확인과 B6 최초 판정은 attempt-4/verification.md에 그대로 있습니다. 기존 소비자 전체 대조는 attempt-4/DoneClaim-before-B6.md를 재사용하며 attempt1-4와 모든 실패 기록을 보존했습니다.
 
 

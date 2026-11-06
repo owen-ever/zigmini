@@ -1,0 +1,9 @@
+["curl","-i","--silent","--show-error","--max-time","15","--request","PUT","--header","content-type: application/json","--data-binary","{\"language\":\"ko\"}","http://127.0.0.1:59584/api/settings/language"]
+exit=0
+HTTP/1.1 200 OK
+Cache-Control: no-store
+Content-Type: application/json;charset=utf-8
+Date: Thu, 05 Nov 2026 15:51:30 GMT
+Content-Length: 17
+
+{"language":"ko"}
