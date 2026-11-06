@@ -1094,6 +1094,8 @@
 
 ### 292. 에이전트 협업 기능의 기반과 검증 접점 준비
 
+- **T3 로컬 구성요소(확인됨, 독립 승인·통합 대기):** no-follow descriptor 기반의 일관된 bytes 봉인과 비덮어쓰기 게시, ordinary 사본 독립성, scoped 결과의 직접 입력·실제 release·소비된 child 계보, stage 재검사와 결과 준비 이후 release fence를 확인했습니다. 기존 업로드·출처·Trash 동작을 유지합니다. Store focused 53건·타입 검사·seed2787013236 변이 8개 검출과 아래 플랫폼 검증을 재사용합니다. OMO native snapshot, cold lifecycle lease, 실제 293/294 provider, T8 settle 연결은 미완료이며 부모 T3 체크박스는 OPEN입니다. 근거: `.omo/evidence/agent-collaboration-292/task-3/verification-independent-command18.md`, 같은 폴더의 `platform/verification-independent-command18.md`와 `command18-interfaces.md`. 기존 리뷰의 환경 관측 한계는 역사로 보존하고 `platform/command-envelope-proof.json`의 실제 외곽 명령 증거로 보완합니다.
+- **T3 플랫폼 회귀(확인됨, 수정 완료·통합 대기):** Darwin 전용 top-level dlopen의 Ubuntu API/artifacts import 실패를 실제 재현하고 Linux/glibc syscall 선택만 수정했습니다. descriptor/no-follow·배타 원자 게시를 유지하며 Ubuntu와 macOS 영향 시험 각 76건, 타입 검사, 새 시드 변이 9개 검출/생존 0을 확인했습니다. 전체 T3/E2E 완료는 아닙니다. 근거: `.omo/evidence/agent-collaboration-292/task-3/platform/DoneClaim.md`.
 - **증상:** child reply로 재개한 부모의 취소가 현재 reply 정산 전에 확정되고, 질문은 완료 child를 다시 waiting_owner로 바꾸며, 정상 부모 stage는 transfer_scope_changed로 거절됐습니다. 같은 혼용이 unknown 전달과 결과 읽기·hold에도 남아 있었습니다.
 - **원인(확인됨):** immutable child correlation인 activation.requestId를 현재 실행 request로 사용하는 소비자가 섞여 있었습니다. grant의 파일 귀속과 현재 실행의 귀속도 구별되지 않았습니다. 수정 전 실제 Store 전이로 B3/B4/B5 및 관련 읽기 실패를 재현했습니다.
 - **B6 추가 수리(확인됨):** content delivery가 released라는 이유로 dispatched fresh read를 취소 정산 조회에서 제외했습니다. 실제 release·fresh settle 0에서 조기 cancelled를 재현한 뒤 해당 필터 한 줄만 제거했습니다. 이제 잘못된 binding·원 read receipt·미정산 증거로는 취소를 끝낼 수 없고 정확한 fresh settle 뒤에만 cancelled가 됩니다. 이미 fresh settle이 있으면 즉시 취소되며 완료 child/result와 새 owner binding은 보존됩니다.

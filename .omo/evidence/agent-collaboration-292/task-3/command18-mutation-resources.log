@@ -1,0 +1,51 @@
+Monitor mon_Z1AH54SDVW50TBVB completed exit_code=0.
+OWNED_ROOT=/tmp/zgw-t3-c18mutready.wVFhIa
+Command: bun run test:mutation agent-collaboration-lineage
+
+RESOURCE_PRE
+2026-11-06T04:30:06Z
+SHELL_PID=96703 SLOT_KIND=mutation
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 50%
+vm.swapusage: total = 6144.00M  used = 4896.19M  free = 1247.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 325653460 110536004    75% 5688805 1105360040    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 325653460 110536004    75% 5688805 1105360040    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 714928  13.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1943296   6.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 148432   1.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   5184   0.9 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 433472   1.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+94917 94913 180688   0.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+$ bun scripts/mutation-run.ts agent-collaboration-lineage
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=96713
+bun test v1.4.2 (744846f84)
+MUTATION_SEED seed=2787013236
+Exact created mutants, results and watcher accounting: command18-mutation.json
+(pass) lineage guards kill bounded seeded changes to actual Store source [1958.89ms]
+1 pass
+0 fail
+17 expect() calls
+Ran 1 test across 1 file. [1.97s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=2
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-06T04:30:08Z
+SHELL_PID=96703 SLOT_KIND=mutation
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 50%
+vm.swapusage: total = 6144.00M  used = 4896.19M  free = 1247.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 325667884 110521580    75% 5689002 1105215800    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 325667884 110521580    75% 5689002 1105215800    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 716128   1.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1944480   5.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 151248  11.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   5952  13.3 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 433424   0.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+94917 94913 180672   0.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun

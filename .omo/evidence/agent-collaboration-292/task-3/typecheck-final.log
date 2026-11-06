@@ -1,0 +1,38 @@
+$ bun host/heavy-slot.ts run test -- env "ZIGMINI_HOME=/tmp/zgw-t3-types3.saGGOc/home" "ZGW_HOME=/tmp/zgw-t3-types3.saGGOc/home" bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" perl -e "alarm shift; exec @ARGV" "300" bun run typecheck
+
+RESOURCE_PRE
+2026-11-06T03:22:51Z
+SHELL_PID=73179 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 54%
+vm.swapusage: total = 6144.00M  used = 5064.19M  free = 1079.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 322046876 114142588    74% 5587551 1141425880    0%   /System/Volumes/Data
+/dev/disk3s5   482797652 322046876 114142588    74% 5587551 1141425880    0%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 557328  25.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39336     1 102608  11.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2386528  19.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 175376   5.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   3888   0.8 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 582976   2.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+$ tsc --noEmit
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-06T03:22:52Z
+SHELL_PID=73179 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 51%
+vm.swapusage: total = 6144.00M  used = 5064.19M  free = 1079.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 322061888 114127576    74% 5587679 1141275760    0%   /System/Volumes/Data
+/dev/disk3s5   482797652 322061888 114127576    74% 5587679 1141275760    0%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 534016   8.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2112928   5.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 150784   2.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   3824   7.1 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 526400   0.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun

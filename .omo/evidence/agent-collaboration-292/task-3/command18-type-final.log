@@ -1,0 +1,84 @@
+CONFIRMED: mutation-fixture-only anchor correction required a final type input check.
+The first final-type invocation was blocked before tsc. Its resource gate was not bypassed.
+
+=== mon_YPJNKWT05Z811B66 exited_90 exit_code=90 ===
+OWNED_ROOT=/tmp/zgw-t3-c18typefinal.QaLxlu
+Command: bun run typecheck
+RESOURCE_PRE
+2026-11-06T04:31:02Z
+SHELL_PID=96951 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 42%
+vm.swapusage: total = 6144.00M  used = 4896.19M  free = 1247.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 2
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 325661708 110527756    75% 5689023 1105277560    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 325661708 110527756    75% 5689023 1105277560    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 561136  18.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1316976   9.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 123408   1.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   4176   1.3 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 313696   0.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+94917 94913 140832   0.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+RESOURCE_BLOCK pressure=2
+RESOURCE_POST
+2026-11-06T04:31:02Z
+SHELL_PID=96951 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 42%
+vm.swapusage: total = 6144.00M  used = 4896.19M  free = 1247.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 2
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 325661708 110527756    75% 5689023 1105277560    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 325661708 110527756    75% 5689023 1105277560    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 561136  18.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1300112   9.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 121520   1.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   4176   1.3 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 313696   0.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+94917 94913 140832   0.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+error: script "heavy" exited with code 90
+
+=== mon_QXD3BYWSZ5J889D3 completed exit_code=0 ===
+T3_TYPE_PRESSURE_READY
+OWNED_ROOT=/tmp/zgw-t3-c18typeready.SARcQq
+Command: bun run typecheck
+Resource condition subscription waited for pressure1 before taking the clean heavy test slot.
+RESOURCE_PRE
+2026-11-06T04:32:08Z
+SHELL_PID=97309 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 50%
+vm.swapusage: total = 6144.00M  used = 4896.19M  free = 1247.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 325660636 110528828    75% 5689096 1105288280    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 325660636 110528828    75% 5689096 1105288280    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 799696  18.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2070896  20.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 158752   0.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   5792   1.1 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 757952  11.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+94917 94913 165552   0.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+$ tsc --noEmit
+WORK_EXIT=0
+RESOURCE_POST
+2026-11-06T04:32:09Z
+SHELL_PID=97309 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 51%
+vm.swapusage: total = 6144.00M  used = 4896.19M  free = 1247.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 325660660 110528804    75% 5689100 1105288040    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 325660660 110528804    75% 5689100 1105288040    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 803792  16.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2071808   5.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 160304   0.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   5792   1.1 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 757952   4.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+94917 94913 165552   0.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun

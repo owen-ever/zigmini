@@ -1,0 +1,68 @@
+{
+  "status": "confirmed",
+  "toolSourceRoot": "~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a1af2d/sessions/st_01a1af2d/2026-11-06T04-45-43.931Z_93835074-f985-4ba4-ba32-8f4b50154afd-artifacts",
+  "localSourceRoot": ".omo/evidence/agent-collaboration-292/task-3/platform",
+  "copyPathsRelativeTo": ".omo/evidence/agent-collaboration-292/task-3/platform",
+  "method": "Direct native FREEFORM apply_patch after complete read. No rerun, regenerated output, session transcript or authentication data.",
+  "transformation": "Only home prefix replaced with ~. Preserve final LF from tool-owned file; historical raw-index string hashes omit that LF.",
+  "excludedNonCommandOutput": {
+    "linux-after": "Source lines 1-5: todo state before bash_output.text.",
+    "macos": "Source line 148: separate pureLoc/unchangedSafetyBody result.",
+    "mutation": "Source lines 73-82: separate monitor-start response."
+  },
+  "files": [
+    {
+      "sourceKind": "tool-owned",
+      "source": "eval-de3282b0-9aa1-47c5-8b58-f3172c9ed2da.log",
+      "sourceSha256": "bcc6a08ecd6046a4604d5f62161f411fca7b88f01c93cf83309ad07f9f4476db",
+      "sourceLines": [1, 652],
+      "copy": "raw/linux-before.log",
+      "copySha256": "28b5b29942fdbe4ba0ea3e998ce5173718b9ddd26999fbf362d585f9de4e96f0",
+      "copyBytes": 36113
+    },
+    {
+      "sourceKind": "tool-owned",
+      "source": "eval-632cf6bf-6636-4d16-95bf-71ba4bdf8de3.log",
+      "sourceSha256": "fc20f6883bdc33ef5aa48bd87ee4bf5ea4d69597b9edc02031d1422a12a71108",
+      "sourceLines": [6, 155],
+      "copy": "raw/linux-after.log",
+      "copySha256": "196388af6139980806524f8afe67cb3d5bc5a36b0cc698cefb39a0396fd8d397",
+      "copyBytes": 13499
+    },
+    {
+      "sourceKind": "tool-owned",
+      "source": "eval-f0f29dca-3d6a-4b5b-aa8c-27e1e360fd7c.log",
+      "sourceSha256": "8aeac8dcb7515cd953987f3af178cc010ca16c4da90e6b0295f1e243500a6bb2",
+      "sourceLines": [1, 147],
+      "copy": "raw/macos.log",
+      "copySha256": "089de51aacdf4ca510ff8838e9051a4daf96d736c9122fad4c3009049ac576db",
+      "copyBytes": 12988
+    },
+    {
+      "sourceKind": "tool-owned",
+      "source": "eval-1f7fd27e-d699-4bc1-a290-cd8f2b93ede1.log",
+      "sourceSha256": "c037effd7921267efafbb106fd8ca04e2f103428f431f006074278ba9f0a72d8",
+      "sourceLines": [1, 72],
+      "copy": "raw/mutation.log",
+      "copySha256": "2c11a7ebdcce947b48ac1c0e56aeca501d18f316570139950a605b1f070eb0ed",
+      "copyBytes": 15781
+    },
+    {
+      "sourceKind": "existing-local-preservation",
+      "source": "typecheck.log",
+      "sourceSha256": "487aa83884bd53a9efe8252bd42dbbc735fd0a1e0e5d534faa1724531c1b6623",
+      "copy": "raw/typecheck.log",
+      "copySha256": "487aa83884bd53a9efe8252bd42dbbc735fd0a1e0e5d534faa1724531c1b6623",
+      "copyBytes": 2652
+    },
+    {
+      "sourceKind": "existing-local-preservation",
+      "source": "cleanup-resources.log",
+      "sourceSha256": "b0d9641a4f4059dc05cc805e9a20a90438721d505d77ab769215aeb0f5c67424",
+      "copy": "raw/cleanup-resources.log",
+      "copySha256": "b0d9641a4f4059dc05cc805e9a20a90438721d505d77ab769215aeb0f5c67424",
+      "copyBytes": 5406,
+      "existingRedaction": "USER column was already redacted in the source; preserved unchanged."
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+$ bun host/heavy-slot.ts run test -- env "ZIGMINI_HOME=/tmp/zgw-t3-red.kZW50X/home" "ZGW_HOME=/tmp/zgw-t3-red.kZW50X/home" bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" perl -e "alarm shift; exec @ARGV" "300" bun test test/unit/agent-collaboration-artifacts.test.ts
+
+RESOURCE_PRE
+2026-11-06T03:01:55Z
+SHELL_PID=68604 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 56%
+vm.swapusage: total = 6144.00M  used = 5136.19M  free = 1007.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 321196760 114992704    74% 5561526 1149927040    0%   /System/Volumes/Data
+/dev/disk3s5   482797652 321196760 114992704    74% 5561526 1149927040    0%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 786960  14.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2098832  19.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 185680   6.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   5552   0.3 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-collaboration-artifacts.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+error: Cannot find module '~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/src/agent/file-core.ts' from '~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/test/unit/agent-collaboration-artifacts.guards.ts'
+-------------------------------
+
+
+ 0 pass
+ 1 fail
+ 1 error
+Ran 1 test across 1 file. [12.00ms]
+WORK_EXIT=1
+
+RESOURCE_POST
+2026-11-06T03:01:55Z
+SHELL_PID=68604 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 56%
+vm.swapusage: total = 6144.00M  used = 5136.19M  free = 1007.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 321196844 114992620    74% 5561535 1149926200    0%   /System/Volumes/Data
+/dev/disk3s5   482797652 321196844 114992620    74% 5561535 1149926200    0%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 787216  35.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2099168  19.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 185872   4.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   5552   1.7 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+error: script "heavy" exited with code 1

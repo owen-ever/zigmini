@@ -1,0 +1,912 @@
+{
+  "status": "closed-before-origin-repair",
+  "manifest": {
+    "status": "local-byte-evidence-only",
+    "base": "e52ed56c4e35b0df9db20bc988f86622ea90bf18",
+    "baseTree": "6a148f6ac476b62bbdc510dcd068e9a2cf052664",
+    "implementationCommit": null,
+    "inputs": [
+      {
+        "path": "src/agent/artifacts.ts",
+        "blob": "fc162ae015f37f2c03a35adb8d6eb7596dda226d",
+        "sha256": "5b087231ee95f246ecccee45f87a05536775278291d73c36f9247a4f994f9a78",
+        "pureLoc": 143
+      },
+      {
+        "path": "src/agent/file-core.ts",
+        "blob": "14701d5f13f19aba2567c45ae689fcf82635c8ce",
+        "sha256": "d461364a341a60e9b95e3d9b2b949df7c936031367a6ba19c3162d29a6c080ce",
+        "pureLoc": 179
+      },
+      {
+        "path": "src/agent/api.ts",
+        "blob": "e6e31ccba0c9bebdee013dcb9726038db8ffbbb4",
+        "sha256": "74f9adb58e0e993b0f5ba24ce99bd9d0ba30afb858d5eb1fbefe47cb4e5c5c40",
+        "pureLoc": 442
+      },
+      {
+        "path": "test/unit/agent-collaboration-artifacts.test.ts",
+        "blob": "ad539286b42be5e55bc7453ce3410191a752e544",
+        "sha256": "7668da415800f00e812d37bea94c1a1120fbf65b58646cd343bfc32d5a17ab74",
+        "pureLoc": 6
+      },
+      {
+        "path": "test/unit/agent-collaboration-artifacts.guards.ts",
+        "blob": "9c9855f78d4beb94a3c0c47815e4318d5eeb5376",
+        "sha256": "729ff581c28cee93001fdbf28c5a18ac687ff8444f3aa7acc2c8bd71b2339d83",
+        "pureLoc": 146
+      },
+      {
+        "path": "test/unit/agent-collaboration-artifacts-boundaries.guards.ts",
+        "blob": "03865d51086f3d8983b1827b939ea3c9c62d01de",
+        "sha256": "25c528e26c8af05802dc063c76316cd50eb679c346ffd8ae62ceace886c4aa4a",
+        "pureLoc": 225
+      },
+      {
+        "path": "test/mutation/agent-collaboration-artifacts.test.ts",
+        "blob": "19bc0c57e8cc588789394c991b83c8dd6a30d278",
+        "sha256": "c60eaa984f06893dd0e25e9209c980393819bcf20b88f53bf33d6972f3ce02b6",
+        "pureLoc": 51
+      }
+    ],
+    "unitLog": "unit-verified.log",
+    "sealedStageReceipt": {
+      "id": "8821db71-7e04-49f4-a790-6e37c33ae33c",
+      "producerConv": "main",
+      "requestId": null,
+      "sha256": "2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8",
+      "bytes": 9,
+      "mediaType": "text/plain",
+      "originalName": "보고서.txt",
+      "sealedName": "ddbd16b0-1a83-4aa7-8265-5d2f42ccd598",
+      "state": "staged",
+      "lifecycleEpoch": 1,
+      "storageClass": "source_copy",
+      "stageOperationKey": "d709fd3a-9918-4ee7-af37-12e7fcb5e441",
+      "stagePayloadSha": "0362cc907ea80f6d859236260a1905154ee4ceea6731578fd5c5d66227c2616f",
+      "provenance": {
+        "transferId": "c4c77e09-3e8b-4e33-9d32-cf99f1c88381",
+        "transferAuthorityRef": null,
+        "targetAgentId": "A",
+        "targetConvId": "A",
+        "targetLifecycleEpoch": 1,
+        "sourceInputId": "owner:main",
+        "sourceActivationId": null,
+        "requestId": null,
+        "rootId": null
+      }
+    },
+    "materializedCopies": [
+      {
+        "artifactId": "8821db71-7e04-49f4-a790-6e37c33ae33c",
+        "requestId": "c330175b-b8b5-46b2-b482-672a8ce7ca9c",
+        "path": "source/c330175b--보고서.txt",
+        "name": "c330175b--보고서.txt",
+        "sha256": "2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8",
+        "bytes": 9,
+        "origin": "collaboration-copy"
+      },
+      {
+        "artifactId": "8821db71-7e04-49f4-a790-6e37c33ae33c",
+        "requestId": "c330175b-b8b5-46b2-b482-672a8ce7ca9c",
+        "path": "source/c330175b--보고서 (2).txt",
+        "name": "c330175b--보고서 (2).txt",
+        "sha256": "2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8",
+        "bytes": 9,
+        "origin": "collaboration-copy"
+      }
+    ],
+    "independentFilesystemReadback": {
+      "sha256": "2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8",
+      "bytes": 9,
+      "nlink": 1,
+      "mode": 256,
+      "modeOctal": "0400",
+      "observedBeforeCleanup": true,
+      "source": "/tmp/zgw-t3-checked.AOzlM6/collaboration-store-CgPVdL/agents/.collaboration/artifacts/ddbd16b0-1a83-4aa7-8265-5d2f42ccd598"
+    },
+    "fixturePorts": [
+      "293 export eligibility ledger",
+      "trusted byte provider",
+      "294 access view fixture"
+    ],
+    "nativeSnapshotEvidence": false,
+    "wholeFeatureClaim": false
+  },
+  "execution": {
+    "status": "named-local-checks-passed-cleanup-pending",
+    "runtime": {
+      "provider": "chatgpt-subscription",
+      "model": "gpt-6-astra"
+    },
+    "wrapper": {
+      "path": "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh",
+      "sha256": "c322bcce69fae1b787aa15e579731dfe63eaa69bd7190613ba0c6649de144248"
+    },
+    "checks": {
+      "unit": {
+        "log": "unit-verified.log",
+        "pass": 22,
+        "fail": 0,
+        "exit": 0
+      },
+      "regression": {
+        "log": "regression-final.log",
+        "pass": 53,
+        "fail": 0,
+        "exit": 0
+      },
+      "type": {
+        "log": "typecheck-final.log",
+        "exit": 0
+      },
+      "mutation": {
+        "log": "mutation.log",
+        "seed": 3729315827,
+        "killed": 8,
+        "survivors": 0,
+        "watchers": 7,
+        "denominator": 23,
+        "ratio": 0.30434782608695654,
+        "exclusions": []
+      }
+    },
+    "runs": [
+      {
+        "log": "red.log",
+        "root": "/tmp/zgw-t3-red.kZW50X",
+        "command": "set -o pipefail; cd \"~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-t3-red.kZW50X' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-t3-red.kZW50X/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-t3-red.kZW50X/bun' XDG_CACHE_HOME='/tmp/zgw-t3-red.kZW50X/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-t3-red.kZW50X/home' ZGW_HOME='/tmp/zgw-t3-red.kZW50X/home' bash '~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh' perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-artifacts.test.ts 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g' | tee '~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/.omo/evidence/agent-collaboration-292/task-3/red.log'",
+        "monitor": "mon_DYYJBTW09X3V1WBH",
+        "exit": 1,
+        "closed": true,
+        "observations": [
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          },
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          }
+        ],
+        "workExit": "1"
+      },
+      {
+        "log": "core-green.log",
+        "root": "/tmp/zgw-t3-core.Ez2WQn",
+        "command": "set -o pipefail; cd \"~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-t3-core.Ez2WQn' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-t3-core.Ez2WQn/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-t3-core.Ez2WQn/bun' XDG_CACHE_HOME='/tmp/zgw-t3-core.Ez2WQn/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-t3-core.Ez2WQn/home' ZGW_HOME='/tmp/zgw-t3-core.Ez2WQn/home' bash '~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh' perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-artifacts.test.ts 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g' | tee '~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/.omo/evidence/agent-collaboration-292/task-3/core-green.log'",
+        "monitor": "mon_ZGE3FN2QKRBXMA9E",
+        "exit": 1,
+        "closed": true,
+        "observations": [
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          },
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          }
+        ],
+        "workExit": "1"
+      },
+      {
+        "log": "unit-attempt1.log",
+        "root": "/tmp/zgw-t3-unit.DhjPHw",
+        "command": "set -o pipefail; cd \"~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-t3-unit.DhjPHw' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-t3-unit.DhjPHw/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-t3-unit.DhjPHw/bun' XDG_CACHE_HOME='/tmp/zgw-t3-unit.DhjPHw/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-t3-unit.DhjPHw/home' ZGW_HOME='/tmp/zgw-t3-unit.DhjPHw/home' bash '~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh' perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-artifacts.test.ts 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g' | tee '~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/.omo/evidence/agent-collaboration-292/task-3/unit-attempt1.log'",
+        "monitor": "mon_FT2WZ1NB2YK4ZX2G",
+        "exit": 1,
+        "closed": true,
+        "observations": [
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          },
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          }
+        ],
+        "workExit": "1"
+      },
+      {
+        "log": "unit-attempt2.log",
+        "root": "/tmp/zgw-t3-unit2.BTkajP",
+        "command": "set -o pipefail; cd \"~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-t3-unit2.BTkajP' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-t3-unit2.BTkajP/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-t3-unit2.BTkajP/bun' XDG_CACHE_HOME='/tmp/zgw-t3-unit2.BTkajP/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-t3-unit2.BTkajP/home' ZGW_HOME='/tmp/zgw-t3-unit2.BTkajP/home' bash '~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh' perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-artifacts.test.ts 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g' | tee '~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/.omo/evidence/agent-collaboration-292/task-3/unit-attempt2.log'",
+        "monitor": "mon_YX6HE4X5M41ZZW66",
+        "exit": 0,
+        "closed": true,
+        "observations": [
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          },
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          }
+        ],
+        "workExit": "0"
+      },
+      {
+        "log": "unit-attempt3.log",
+        "root": "/tmp/zgw-t3-unit3.kc0THs",
+        "command": "set -o pipefail; cd \"~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-t3-unit3.kc0THs' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-t3-unit3.kc0THs/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-t3-unit3.kc0THs/bun' XDG_CACHE_HOME='/tmp/zgw-t3-unit3.kc0THs/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-t3-unit3.kc0THs/home' ZGW_HOME='/tmp/zgw-t3-unit3.kc0THs/home' bash '~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh' perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-artifacts.test.ts 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g' | tee '~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/.omo/evidence/agent-collaboration-292/task-3/unit-attempt3.log'",
+        "monitor": "mon_7CBCNRFA6PNYSVFS",
+        "exit": 0,
+        "closed": true,
+        "observations": [
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          },
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          }
+        ],
+        "workExit": "0"
+      },
+      {
+        "log": "unit.log",
+        "root": "/tmp/zgw-t3-finalunit.ZBmOAE",
+        "command": "set -o pipefail; cd \"~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-t3-finalunit.ZBmOAE' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-t3-finalunit.ZBmOAE/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-t3-finalunit.ZBmOAE/bun' XDG_CACHE_HOME='/tmp/zgw-t3-finalunit.ZBmOAE/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-t3-finalunit.ZBmOAE/home' ZGW_HOME='/tmp/zgw-t3-finalunit.ZBmOAE/home' bash '~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh' perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-artifacts.test.ts 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g' | tee '~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/.omo/evidence/agent-collaboration-292/task-3/unit.log'",
+        "monitor": "mon_EVF2SNPJFJ92R860",
+        "exit": 0,
+        "closed": true,
+        "observations": [
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          },
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          }
+        ],
+        "workExit": "0"
+      },
+      {
+        "log": "regression.log",
+        "root": "/tmp/zgw-t3-regression.Q96inx",
+        "command": "set -o pipefail; cd \"~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-t3-regression.Q96inx' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-t3-regression.Q96inx/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-t3-regression.Q96inx/bun' XDG_CACHE_HOME='/tmp/zgw-t3-regression.Q96inx/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-t3-regression.Q96inx/home' ZGW_HOME='/tmp/zgw-t3-regression.Q96inx/home' bash '~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh' perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-api.test.ts test/unit/agent-files.test.ts 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g' | tee '~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/.omo/evidence/agent-collaboration-292/task-3/regression.log'",
+        "monitor": "mon_B09YFJGTHB237MRZ",
+        "exit": 1,
+        "closed": true,
+        "observations": [
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          },
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          }
+        ],
+        "workExit": "1"
+      },
+      {
+        "log": "typecheck-attempt1.log",
+        "root": "/tmp/zgw-t3-types.280Krj",
+        "command": "set -o pipefail; cd \"~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-t3-types.280Krj' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-t3-types.280Krj/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-t3-types.280Krj/bun' XDG_CACHE_HOME='/tmp/zgw-t3-types.280Krj/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-t3-types.280Krj/home' ZGW_HOME='/tmp/zgw-t3-types.280Krj/home' bash '~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh' perl -e 'alarm shift; exec @ARGV' 300 bun run typecheck 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g' | tee '~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/.omo/evidence/agent-collaboration-292/task-3/typecheck-attempt1.log'",
+        "monitor": "mon_3DEN4TCT5KKD5NQT",
+        "exit": 0,
+        "closed": true,
+        "observations": [
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          },
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          }
+        ],
+        "workExit": "0"
+      },
+      {
+        "log": "mutation-attempt1.log",
+        "root": "/tmp/zgw-t3-mutation.iYPn77",
+        "command": "set -o pipefail; cd \"~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-t3-mutation.iYPn77' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-t3-mutation.iYPn77/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-t3-mutation.iYPn77/bun' XDG_CACHE_HOME='/tmp/zgw-t3-mutation.iYPn77/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- env ZIGMINI_HOME='/tmp/zgw-t3-mutation.iYPn77/home' ZGW_HOME='/tmp/zgw-t3-mutation.iYPn77/home' ZGW_MUTATION_TMP_BASE='/tmp/zgw-t3-mutation.iYPn77' ZGW_MUTATION_FILE_S=270 ZGW_MUTATION_TOTAL_S=290 bash '~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh' perl -e 'alarm shift; exec @ARGV' 300 bun run test:mutation agent-collaboration-artifacts 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g' | tee '~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/.omo/evidence/agent-collaboration-292/task-3/mutation-attempt1.log'",
+        "monitor": "mon_Y3WHFAPN92BJQN46",
+        "exit": 1,
+        "closed": true,
+        "observations": [
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          },
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          }
+        ],
+        "workExit": "1"
+      },
+      {
+        "log": "regression-final.log",
+        "root": "/tmp/zgw-t3-regression2.lJhWiP",
+        "command": "set -o pipefail; cd \"~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-t3-regression2.lJhWiP' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-t3-regression2.lJhWiP/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-t3-regression2.lJhWiP/bun' XDG_CACHE_HOME='/tmp/zgw-t3-regression2.lJhWiP/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-t3-regression2.lJhWiP/home' ZGW_HOME='/tmp/zgw-t3-regression2.lJhWiP/home' bash '~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh' perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-api.test.ts test/unit/agent-files.test.ts 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g' | tee '~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/.omo/evidence/agent-collaboration-292/task-3/regression-final.log'",
+        "monitor": "mon_R590P7JFWBJAYZDR",
+        "exit": 0,
+        "closed": true,
+        "observations": [
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          },
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          }
+        ],
+        "workExit": "0"
+      },
+      {
+        "log": "unit-final.log",
+        "root": "/tmp/zgw-t3-verify.ZKyvUa",
+        "command": "set -o pipefail; cd \"~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-t3-verify.ZKyvUa' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-t3-verify.ZKyvUa/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-t3-verify.ZKyvUa/bun' XDG_CACHE_HOME='/tmp/zgw-t3-verify.ZKyvUa/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-t3-verify.ZKyvUa/home' ZGW_HOME='/tmp/zgw-t3-verify.ZKyvUa/home' bash '~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh' perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-artifacts.test.ts 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g' | tee '~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/.omo/evidence/agent-collaboration-292/task-3/unit-final.log'",
+        "monitor": "mon_9DQ46Q6Q6MTQXXSY",
+        "exit": 0,
+        "closed": true,
+        "observations": [
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          },
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          }
+        ],
+        "workExit": "0"
+      },
+      {
+        "log": "typecheck.log",
+        "root": "/tmp/zgw-t3-types2.NMHDuP",
+        "command": "set -o pipefail; cd \"~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-t3-types2.NMHDuP' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-t3-types2.NMHDuP/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-t3-types2.NMHDuP/bun' XDG_CACHE_HOME='/tmp/zgw-t3-types2.NMHDuP/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-t3-types2.NMHDuP/home' ZGW_HOME='/tmp/zgw-t3-types2.NMHDuP/home' bash '~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh' perl -e 'alarm shift; exec @ARGV' 300 bun run typecheck 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g' | tee '~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/.omo/evidence/agent-collaboration-292/task-3/typecheck.log'",
+        "monitor": "mon_KJ8GX9A557RA3BKR",
+        "exit": 1,
+        "closed": true,
+        "observations": [
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          },
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          }
+        ],
+        "workExit": "1"
+      },
+      {
+        "log": "typecheck-final.log",
+        "root": "/tmp/zgw-t3-types3.saGGOc",
+        "command": "set -o pipefail; cd \"~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-t3-types3.saGGOc' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-t3-types3.saGGOc/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-t3-types3.saGGOc/bun' XDG_CACHE_HOME='/tmp/zgw-t3-types3.saGGOc/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-t3-types3.saGGOc/home' ZGW_HOME='/tmp/zgw-t3-types3.saGGOc/home' bash '~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh' perl -e 'alarm shift; exec @ARGV' 300 bun run typecheck 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g' | tee '~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/.omo/evidence/agent-collaboration-292/task-3/typecheck-final.log'",
+        "monitor": "mon_TW3TRPCATRV57XEP",
+        "exit": 0,
+        "closed": true,
+        "observations": [
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          },
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          }
+        ],
+        "workExit": "0"
+      },
+      {
+        "log": "mutation.log",
+        "root": "/tmp/zgw-t3-mutation2.ovrYue",
+        "command": "set -o pipefail; cd \"~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-t3-mutation2.ovrYue' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-t3-mutation2.ovrYue/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-t3-mutation2.ovrYue/bun' XDG_CACHE_HOME='/tmp/zgw-t3-mutation2.ovrYue/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- env ZIGMINI_HOME='/tmp/zgw-t3-mutation2.ovrYue/home' ZGW_HOME='/tmp/zgw-t3-mutation2.ovrYue/home' ZGW_MUTATION_TMP_BASE='/tmp/zgw-t3-mutation2.ovrYue' ZGW_MUTATION_FILE_S=270 ZGW_MUTATION_TOTAL_S=290 bash '~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh' perl -e 'alarm shift; exec @ARGV' 300 bun run test:mutation agent-collaboration-artifacts 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g' | tee '~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/.omo/evidence/agent-collaboration-292/task-3/mutation.log'",
+        "monitor": "mon_4JFK7RWPXX8RJWBW",
+        "exit": 0,
+        "closed": true,
+        "observations": [
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          },
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          }
+        ],
+        "workExit": "0"
+      },
+      {
+        "log": "unit-verified.log",
+        "root": "/tmp/zgw-t3-checked.AOzlM6",
+        "command": "set -o pipefail; cd \"~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-t3-checked.AOzlM6' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-t3-checked.AOzlM6/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-t3-checked.AOzlM6/bun' XDG_CACHE_HOME='/tmp/zgw-t3-checked.AOzlM6/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-t3-checked.AOzlM6/home' ZGW_HOME='/tmp/zgw-t3-checked.AOzlM6/home' bash '~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh' perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-artifacts.test.ts 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g' | tee '~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/.omo/evidence/agent-collaboration-292/task-3/unit-verified.log'",
+        "monitor": "mon_8G3BTYJBFC3WQWP0",
+        "exit": 0,
+        "closed": true,
+        "observations": [
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          },
+          {
+            "present": true,
+            "memory": true,
+            "swap": true,
+            "pressure": true,
+            "disk": true,
+            "fseventsd": true,
+            "individualNodeBun": true
+          }
+        ],
+        "workExit": "0"
+      }
+    ],
+    "commandDisplay": "Home prefixes are redacted as ~. Expand them before executing shell strings.",
+    "failuresPreserved": [
+      "red.log: missing implementation module",
+      "core-green.log: despite its filename this is a failed O_NOFOLLOW_ANY attempt",
+      "unit-attempt1.log: native all-path flag failure",
+      "regression.log: occupied symlink incorrectly received a suffix; fixed without weakening the test",
+      "typecheck.log: two native fixture typing errors; fixed without casts",
+      "mutation-attempt1.log: seed447838326 hardlink pre-read check survived; real forbidden-read observation added"
+    ],
+    "limits": {
+      "testAndTypeSeconds": 300,
+      "mutationFileSeconds": 270,
+      "mutationTotalSeconds": 290,
+      "mutationSamples": 8
+    },
+    "notRun": [
+      "test:all",
+      "native SDK snapshot/write integration",
+      "cold lifecycle lease integration",
+      "real293/294 providers",
+      "browser",
+      "whole-feature E2E",
+      "independent code review"
+    ]
+  },
+  "cleanup": {
+    "status": "complete",
+    "probe": "cleanup-probe.log",
+    "probeMonitor": "mon_1MCYJQX2A3J4Z2MF",
+    "openFileProbeExitByRoot": 1,
+    "ownedShellPsExit": 1,
+    "ownedShellPids": [
+      "68604",
+      "69343",
+      "69615",
+      "69910",
+      "70875",
+      "71217",
+      "71228",
+      "71454",
+      "71739",
+      "71750",
+      "72735",
+      "72750",
+      "73179",
+      "73190",
+      "73497"
+    ],
+    "roots": [
+      {
+        "root": "/tmp/zgw-t3-red.kZW50X",
+        "canonical": "/private/tmp/zgw-t3-red.kZW50X",
+        "inode": 334027507
+      },
+      {
+        "root": "/tmp/zgw-t3-core.Ez2WQn",
+        "canonical": "/private/tmp/zgw-t3-core.Ez2WQn",
+        "inode": 334034261
+      },
+      {
+        "root": "/tmp/zgw-t3-unit.DhjPHw",
+        "canonical": "/private/tmp/zgw-t3-unit.DhjPHw",
+        "inode": 334044509
+      },
+      {
+        "root": "/tmp/zgw-t3-unit2.BTkajP",
+        "canonical": "/private/tmp/zgw-t3-unit2.BTkajP",
+        "inode": 334050176
+      },
+      {
+        "root": "/tmp/zgw-t3-unit3.kc0THs",
+        "canonical": "/private/tmp/zgw-t3-unit3.kc0THs",
+        "inode": 334058747
+      },
+      {
+        "root": "/tmp/zgw-t3-finalunit.ZBmOAE",
+        "canonical": "/private/tmp/zgw-t3-finalunit.ZBmOAE",
+        "inode": 334060149
+      },
+      {
+        "root": "/tmp/zgw-t3-regression.Q96inx",
+        "canonical": "/private/tmp/zgw-t3-regression.Q96inx",
+        "inode": 334060156
+      },
+      {
+        "root": "/tmp/zgw-t3-types.280Krj",
+        "canonical": "/private/tmp/zgw-t3-types.280Krj",
+        "inode": 334062373
+      },
+      {
+        "root": "/tmp/zgw-t3-mutation.iYPn77",
+        "canonical": "/private/tmp/zgw-t3-mutation.iYPn77",
+        "inode": 334063569
+      },
+      {
+        "root": "/tmp/zgw-t3-regression2.lJhWiP",
+        "canonical": "/private/tmp/zgw-t3-regression2.lJhWiP",
+        "inode": 334063577
+      },
+      {
+        "root": "/tmp/zgw-t3-verify.ZKyvUa",
+        "canonical": "/private/tmp/zgw-t3-verify.ZKyvUa",
+        "inode": 334073864
+      },
+      {
+        "root": "/tmp/zgw-t3-types2.NMHDuP",
+        "canonical": "/private/tmp/zgw-t3-types2.NMHDuP",
+        "inode": 334073872
+      },
+      {
+        "root": "/tmp/zgw-t3-types3.saGGOc",
+        "canonical": "/private/tmp/zgw-t3-types3.saGGOc",
+        "inode": 334076171
+      },
+      {
+        "root": "/tmp/zgw-t3-mutation2.ovrYue",
+        "canonical": "/private/tmp/zgw-t3-mutation2.ovrYue",
+        "inode": 334076178
+      },
+      {
+        "root": "/tmp/zgw-t3-checked.AOzlM6",
+        "canonical": "/private/tmp/zgw-t3-checked.AOzlM6",
+        "inode": 334079959
+      }
+    ],
+    "trash": {
+      "command": "set -o pipefail; (/usr/bin/trash '/private/tmp/zgw-t3-red.kZW50X' '/private/tmp/zgw-t3-core.Ez2WQn' '/private/tmp/zgw-t3-unit.DhjPHw' '/private/tmp/zgw-t3-unit2.BTkajP' '/private/tmp/zgw-t3-unit3.kc0THs' '/private/tmp/zgw-t3-finalunit.ZBmOAE' '/private/tmp/zgw-t3-regression.Q96inx' '/private/tmp/zgw-t3-types.280Krj' '/private/tmp/zgw-t3-mutation.iYPn77' '/private/tmp/zgw-t3-regression2.lJhWiP' '/private/tmp/zgw-t3-verify.ZKyvUa' '/private/tmp/zgw-t3-types2.NMHDuP' '/private/tmp/zgw-t3-types3.saGGOc' '/private/tmp/zgw-t3-mutation2.ovrYue' '/private/tmp/zgw-t3-checked.AOzlM6'; code=$?; printf 'TRASH_EXIT=%s\\n' \"$code\"; exit \"$code\") 2>&1 | tee '~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/.omo/evidence/agent-collaboration-292/task-3/cleanup-trash.log'",
+      "monitor": "mon_NSMJ2CEEMZTMBSDM",
+      "exit": 0,
+      "log": "cleanup-trash.log"
+    },
+    "runMonitors": [
+      {
+        "monitor": "mon_DYYJBTW09X3V1WBH",
+        "exit": 1,
+        "closed": true
+      },
+      {
+        "monitor": "mon_ZGE3FN2QKRBXMA9E",
+        "exit": 1,
+        "closed": true
+      },
+      {
+        "monitor": "mon_FT2WZ1NB2YK4ZX2G",
+        "exit": 1,
+        "closed": true
+      },
+      {
+        "monitor": "mon_YX6HE4X5M41ZZW66",
+        "exit": 0,
+        "closed": true
+      },
+      {
+        "monitor": "mon_7CBCNRFA6PNYSVFS",
+        "exit": 0,
+        "closed": true
+      },
+      {
+        "monitor": "mon_EVF2SNPJFJ92R860",
+        "exit": 0,
+        "closed": true
+      },
+      {
+        "monitor": "mon_B09YFJGTHB237MRZ",
+        "exit": 1,
+        "closed": true
+      },
+      {
+        "monitor": "mon_3DEN4TCT5KKD5NQT",
+        "exit": 0,
+        "closed": true
+      },
+      {
+        "monitor": "mon_Y3WHFAPN92BJQN46",
+        "exit": 1,
+        "closed": true
+      },
+      {
+        "monitor": "mon_R590P7JFWBJAYZDR",
+        "exit": 0,
+        "closed": true
+      },
+      {
+        "monitor": "mon_9DQ46Q6Q6MTQXXSY",
+        "exit": 0,
+        "closed": true
+      },
+      {
+        "monitor": "mon_KJ8GX9A557RA3BKR",
+        "exit": 1,
+        "closed": true
+      },
+      {
+        "monitor": "mon_TW3TRPCATRV57XEP",
+        "exit": 0,
+        "closed": true
+      },
+      {
+        "monitor": "mon_4JFK7RWPXX8RJWBW",
+        "exit": 0,
+        "closed": true
+      },
+      {
+        "monitor": "mon_8G3BTYJBFC3WQWP0",
+        "exit": 0,
+        "closed": true
+      }
+    ],
+    "servicesStarted": [],
+    "browserTabs": [],
+    "nodeModules": "local untracked link to parent node_modules; target unchanged",
+    "postTrashContentInspection": false,
+    "productionApiCalls": 0,
+    "productionDbOpens": 0
+  },
+  "mutation": {
+    "seed": 3729315827,
+    "results": [
+      {
+        "id": "hardlink-check",
+        "file": "src/agent/file-core.ts",
+        "line": 137,
+        "operator": "boundary-regression",
+        "before": "\t\t\t\tif (!before.isFile() || before.nlink !== 1n) throw new AgentContentError(\"not_single_regular_file\");",
+        "after": "\t\t\t\tif (!before.isFile() || false) throw new AgentContentError(\"not_single_regular_file\");",
+        "killedBy": "artifact file core refuses linked files and linked ancestors: Expected values to be strictly equal:",
+        "verdict": "killed",
+        "ms": 128
+      },
+      {
+        "id": "collision-number",
+        "file": "src/agent/file-core.ts",
+        "line": 58,
+        "operator": "boundary-regression",
+        "before": "\tif (ordinal === 1) return name;",
+        "after": "\tif (ordinal <= 2) return name;",
+        "killedBy": "sealed bytes survive caller mutation and exclusive name collisions: Expected values to be strictly deep-equal:",
+        "verdict": "killed",
+        "ms": 85
+      },
+      {
+        "id": "exact-file-limit",
+        "file": "src/agent/file-core.ts",
+        "line": 157,
+        "operator": "boundary-regression",
+        "before": "\t\tif (input.bytes.byteLength > MEDIA_MAX_BYTES) throw new AgentContentError(\"too_large\", 413);",
+        "after": "\t\tif (input.bytes.byteLength >= MEDIA_MAX_BYTES) throw new AgentContentError(\"too_large\", 413);",
+        "killedBy": "artifact file core enforces ten MiB and rejects traversal: too_large",
+        "verdict": "killed",
+        "ms": 62
+      },
+      {
+        "id": "scoped-copy",
+        "file": "src/agent/artifacts.ts",
+        "line": 145,
+        "operator": "boundary-regression",
+        "before": "\t\tif (artifact.storageClass === \"scoped_document\") return null;",
+        "after": "\t\tif (false) return null;",
+        "killedBy": "scoped stage waits for authority and never creates a source copy: Expected values to be strictly equal:",
+        "verdict": "killed",
+        "ms": 85
+      },
+      {
+        "id": "operation-count",
+        "file": "src/agent/artifacts.ts",
+        "line": 107,
+        "operator": "boundary-regression",
+        "before": "\t\tif (input.length > 10 || input.reduce((sum, file) => sum + file.bytes.byteLength, 0) > 100 * 1024 * 1024) throw new CollaborationStoreError(\"result_too_large\", 413);",
+        "after": "\t\tif (input.length > 11 || input.reduce((sum, file) => sum + file.bytes.byteLength, 0) > 100 * 1024 * 1024) throw new CollaborationStoreError(\"result_too_large\", 413);",
+        "killedBy": "result rejects operation limits before publishing any file: Expected values to be strictly equal:",
+        "verdict": "killed",
+        "ms": 86
+      },
+      {
+        "id": "read-digest",
+        "file": "src/agent/artifacts.ts",
+        "line": 41,
+        "operator": "boundary-regression",
+        "before": "\t\tif (bytes.byteLength !== artifact.bytes || digest(bytes) !== artifact.sha256) throw new CollaborationStoreError(\"artifact_digest_conflict\");",
+        "after": "\t\tif (bytes.byteLength !== artifact.bytes || false) throw new CollaborationStoreError(\"artifact_digest_conflict\");",
+        "killedBy": "tampered sealed bytes fail digest readback before release: Missing expected exception.",
+        "verdict": "killed",
+        "ms": 81
+      },
+      {
+        "id": "symlink-check",
+        "file": "src/agent/file-core.ts",
+        "line": 93,
+        "operator": "boundary-regression",
+        "before": "\t\tconst fd = native.openat(parent, component(name), flags | constants.O_NOFOLLOW, 0o600);",
+        "after": "\t\tconst fd = native.openat(parent, component(name), flags, 0o600);",
+        "killedBy": "artifact file core refuses linked files and linked ancestors: Missing expected exception (AgentContentError).",
+        "verdict": "killed",
+        "ms": 69
+      },
+      {
+        "id": "digest-before-seal",
+        "file": "src/agent/artifacts.ts",
+        "line": 94,
+        "operator": "boundary-regression",
+        "before": "\t\t\tif (digest(bytes) !== expected || (expectedBytes !== undefined && bytes.byteLength !== expectedBytes)) throw new CollaborationStoreError(\"artifact_digest_conflict\");",
+        "after": "\t\t\tif (false || (expectedBytes !== undefined && bytes.byteLength !== expectedBytes)) throw new CollaborationStoreError(\"artifact_digest_conflict\");",
+        "killedBy": "stage digest mismatch leaves no accepted artifact and is not replayed: Expected values to be strictly equal:",
+        "verdict": "killed",
+        "ms": 79
+      }
+    ],
+    "survivors": [],
+    "equivalent": [],
+    "watchers": [
+      "sealed bytes survive caller mutation and exclusive name collisions",
+      "artifact file core refuses linked files and linked ancestors",
+      "artifact file core enforces ten MiB and rejects traversal",
+      "stage digest mismatch leaves no accepted artifact and is not replayed",
+      "scoped stage waits for authority and never creates a source copy",
+      "result rejects operation limits before publishing any file",
+      "tampered sealed bytes fail digest readback before release"
+    ],
+    "denominator": 23,
+    "ratio": 0.30434782608695654
+  }
+}
