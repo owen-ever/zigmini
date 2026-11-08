@@ -1,0 +1,105 @@
+{
+  "status": "FROZEN_FOR_COMBINED_AUDIT",
+  "fullT5": "NOT_READY",
+  "worktree": "~/Developer/zigmini-gateway-wt/collaboration292-api-5b22e7fc",
+  "base": "04a712d2981edb75434cdec0369a099ced67f24b",
+  "inputManifest": {
+    "path": "../../combined/command22-inputs.sha256",
+    "sha256": "e8d7ddff14b9d94cd31516c928bef2af9128605543e234f3fb9304eaf2daef4c",
+    "rowCount": 39,
+    "rule": "Read all39 SHA/path rows from the immutable base manifest, then replace only the five rows below with after. Other34 rows retain their exact hash.",
+    "matchedBeforeRepair": 39,
+    "matchedAfterAllValidation": 39,
+    "unchanged": 34
+  },
+  "changed": [
+    {
+      "path": "src/agent/collaboration-session.ts",
+      "before": "c4483b2e1d214d6ca6ce1207897fd69a975c9c5b48426895840902e4bfbc2570",
+      "after": "3be6b06067fff9c0f54133695c6fb5d992a1ca015f870d4a1d2ffd37e10cde2c",
+      "delta": "type-only explicit never callable annotation",
+      "emittedJavaScriptEqual": true
+    },
+    {
+      "path": "src/agent/collaboration.ts",
+      "before": "b6771f8c0d1b140e2787f8273db1f710fe9cba1a1cd118998371cf9ecb7f0cc7",
+      "after": "de59e6812f53acdb57f9109bf3aca13302fd06de9b2f40650b62718195d66eed",
+      "delta": "copy exact granted bytes into an ArrayBuffer-backed Uint8Array Response body",
+      "emittedJavaScriptEqual": false
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-api.ts",
+      "before": "48b423facd050289565196d19817a33683e8cbed3a6402e279c45861dd22bc20",
+      "after": "77b3de9fcd3125b1065c7718f105e26644f6ea0a14fe9a140a54d10b68f83fd5",
+      "delta": "type-only string identifier parameter with unchanged UUID default",
+      "emittedJavaScriptEqual": true
+    },
+    {
+      "path": "host/omo-bridge/agent-collaboration-files.ts",
+      "before": "f5bd8b455dea67297ec80a67de6b1daed6c57a11a39a982ede8d8b7d26e170ac",
+      "after": "28e5a349ff3c8144007070e8aac79b1bddb197a48bf8b239b6d3fcf3df95ced7",
+      "delta": "type-only actual read-options contract; write/edit requirements retained",
+      "emittedJavaScriptEqual": true
+    },
+    {
+      "path": "test/unit/agent-collaboration-files.guards.ts",
+      "before": "46f5e6a76182f94068039d60b03f385c0f40baa5921e04d8d996fd304a859bf5",
+      "after": "8b3506bc35ea34cd3baa2c16b602375270a02be3ad1d44185fc688b684a4928b",
+      "delta": "kind/options correlated fixture factory; same executable read/write/edit and abort/revoke behavior",
+      "emittedJavaScriptEqual": false
+    }
+  ],
+  "typeErasureComparison": "Bun1.4.2 Transpiler loader=ts,target=bun; complete before/after JS equality for the three type-only files. Reconstructed host before source first matched its immutable hash.",
+  "unchangedExtendedFixture": {
+    "path": "test/fixtures/agent-control.ts",
+    "sha256": "b8bc86a9b88f7790b9dcccc94ad9f50b436be6d9a2bf79ae619352b358d45edb",
+    "reason": "Actual SDK declaration correction resolves its diagnostic without callsite edits."
+  },
+  "receipts": {
+    "plan.md": "0f2015184936b5ca639211d217099e1c5efc28935a97d972c8d21a3925451a60",
+    "semantic-deltas.md": "5d1fb21f5052850b3c1d013d2bab9242e9862b39bd3e5fa7e34ed4fd29abb80a",
+    "results.json": "4c2f08bfab56c05cb40f3b6e76025a3fe2a2c5069bc71ccdffb7594bbbd3879a",
+    "resources.log": "907ead949cdf427be5a7211fdc031b3e8d45fc2c51844fb067361e965545a8db",
+    "cleanup.json": "a1fdd882a86bab6a8980525722f7ca6b01831d7a119e9d546c944efb69f5e394",
+    "typecheck.raw.log": "6d54975f0ced2c42f86ec3eb09064365033ec68e4f6572e210e2693533225986",
+    "mutation-assertions.log": "2cdcfb80bcbb8f73450d0e4dab5bb98c6c584afb5615bb2f8dce5f5ddd1f4630",
+    "mutation.json": "b6f390073596318862f76e6f6b9112e42a9731428eba7fc34fa4424790678498"
+  },
+  "preservedPriorEvidence": {
+    "pathBase": "../..",
+    "matched": 29,
+    "sha256": {
+      "combined/command22-verification.json": "ae21cb188c7fe54fbc0ad7817288c7a1932930a3e4253b8a1c68f94bb0b0c978",
+      "combined/resource-observation.raw.txt": "5c633ee08ad1cc74361523ee56fc93dc5a302cadd2859f3fb84c1d0b825e9088",
+      "combined/command22-typecheck.raw.log": "c996215b55e846b63aed730f6ae169351c936e8b643230701f5e613d3cc2276e",
+      "combined/command22-plan.json": "aec72b3f27960da11870cdd0497a93dffdef447ea3a1624dfb2cde4665898940",
+      "combined/cleanup.json": "865d2d28cfad06f00b32305e051dd142b9f0485c21345cb4fe54ef791e4f8239",
+      "combined/command22-cleanup.json": "019194d06b5c789f498815b7b64159ba8b6344f8402d645536035dba95fd5504",
+      "combined/verification.json": "413a2b8124e3034bc5009835314599862d5d662ce530810ff30378e5cf649f8c",
+      "combined/observed-inputs.sha256": "17e6a075d5783de75b71138af0707f96bd0b101bb11eb3fcc6f0ffcc002269e7",
+      "combined/command22-commands.txt": "f11f86b976c9fae3b33ff80ad2f93e30daabb3dd18403cf6b1dbc2191a3af347",
+      "combined/command22-endpoint.raw.log": "73fb3c34889b8dd786e2f5953ec4cb6356839b0567ae1c1ba1f9b81cbe846722",
+      "combined/command22-inputs.sha256": "e8d7ddff14b9d94cd31516c928bef2af9128605543e234f3fb9304eaf2daef4c",
+      "api/inputs-before-final-check.json": "0e0a68c42da583d8329cc1bc46903e568f4e28529e9da5a299d0bf2fb0a8cba1",
+      "api/input-receipt-design.md": "361ae02f2619fa1bf11917b4dcc5685de6d61458f01405522fc4c0770d304050",
+      "api/resources-final.log": "a78c1b0cab15160fe9a37629b5779422928dd127ff741e512ba6dc643892c68f",
+      "api/DoneClaim.md": "58789cbdc55fedd95d642e83a1ab21fe524ad04b02ab101715a4604e96b12c1a",
+      "api/provider-command22.md": "f15c1f60c2e789740ed4e8442d3c8a15eedf204c35b7a73e90fc800176b5456a",
+      "api/mutation-final.json": "7d7f7b6868732a0281f810e1b35f85377eae3888b99527799ca481550b304d3c",
+      "api/execution.md": "c17d55b8bb1b9158461efb7714343749b819bdfa395e659a93eac2146090e9dc",
+      "api/interfaces.md": "aef759887bbcee15bde42db2ccea13aa0502b582ceb4a373a339675e54c8528c",
+      "api/provider-required.md": "49f4449dcd1b671a64dda605132b8e6e50832dcd7fc5a3f5f2cfd7d70588837c",
+      "api/native-final.json": "c868da45d315644ab1114e0205a06b080a4a8d2d4bac18d4a6b6d8f2ce6f6669",
+      "api/verification-plan.md": "1e7a55337fa932ef7d440ce0b446a7b607a72a7db04990b41e6b7a4bd23cebcc",
+      "api/source-final.json": "dcddb4a0dce70f0b984b65f4a527fb309c33db52ce31d4aa7499dbed1e3ff362",
+      "list/2026-11-08T145500.816Z-agent-list-tool-seed398620781.json": "46166d54336a9ea529a6b3565c6f462aa1b45a352f08524f22475ac6c2c9c6d0",
+      "list/DoneClaim.md": "cdc5e7b81840779d24546d7c0a438044e15fb7926f4594046b27e70ac5cd1c80",
+      "list/ready-for-combined.json": "4442a9989152192ff65a25b2e30fbb76c3b5fec347bfc2782948e2c4248821d5",
+      "list/2026-11-08T152642.463Z-agent-list-tool-seed160535676.json": "25fd1b383cee0765113c6b186c5ab1682e58ac3b94c4b7c2f30d5063b24a4b04",
+      "list/inputs.json": "b5c7b7d4c09cdc94d54416b26761b7490b356837c9924b0f37ba46881946c79e",
+      "list/2026-11-08T150156.783Z-agent-list-tool-seed1560391480.json": "7b342b609aa4afc3824dae79b62b1875caf9d2142e9bcb6623c10964e6e61bde"
+    }
+  },
+  "claimPublication": "DoneClaim.md is created LAST, after all validation and cleanup and this manifest. No source/test/evidence edits after that claim.",
+  "noCommit": true
+}

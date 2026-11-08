@@ -305,6 +305,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	});
 	pi.on("session_shutdown", () => { collaboration?.revoke(); if (root && sessionId) claimLock(root, sessionId, true); ready = false; });
 	pi.on("agent_settled", () => { collaboration?.settle(); });
+	pi.on("session_abort", () => { collaboration?.revoke(); });
 	const requestRules = loadRequestRules();
 	pi.on("before_provider_request", (event) => applyRequestRules(event, requestRules));
 	let profile: PromptProfile = { nickname: undefined, agentName: "" };

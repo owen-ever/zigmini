@@ -1,4 +1,4 @@
-import { createSecretKey, randomBytes } from "node:crypto";
+import { createHash, createSecretKey, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { collaborationDigest, type CollaborationBinding } from "../../src/agent/collaboration-types.ts";
@@ -16,7 +16,8 @@ export type SnapshotError = "invalid_snapshot" | "snapshot_conflict" | "binding_
 export type SnapshotResult = { readonly ok: true; readonly snapshotKey: string; readonly requestId: string; readonly bindingDigest: string; readonly files: readonly SealedOutput[] } |
 	{ readonly ok: false; readonly error: SnapshotError };
 export interface SnapshotPort { snapshot(requestId: string, paths: readonly string[]): Promise<SnapshotResult> }
-export interface CollaborationInvocation extends ManagedCallRequest { readonly proof: ManagedCallProof; readonly signal?: AbortSignal }
+export interface CollaborationInvocation extends ManagedCallRequest { readonly proof: ManagedCallProof; readonly signal?: AbortSignal; readonly contentType?: string }
+export type StageFile = { readonly bytes: Uint8Array; readonly path: string; readonly name: string; readonly mediaType: string };
 export interface CollaborationTool {
 	readonly name: string; readonly label: string; readonly description: string; readonly parameters: unknown;
 	readonly serverPinned?: boolean;
@@ -32,6 +33,7 @@ type Bound = {
 	readonly identity: ManagedCallIdentity; readonly binding: CollaborationBinding;
 	readonly requestId: string | null; readonly rootId: string | null; readonly secret: ReturnType<typeof createSecretKey>;
 	readonly read: Readonly<Record<string, unknown>> | null;
+	readonly inputEvidence: "native_event" | "client_entry";
 };
 export class CollaborationExtensionError extends Error {
 	constructor(readonly code: string) { super(code); this.name = "CollaborationExtensionError"; }
@@ -91,8 +93,15 @@ async function transport(call: CollaborationInvocation): Promise<unknown> {
 	const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();
 	const base = process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`;
 	const response = await fetch(new URL(call.route, base), { method: call.method, redirect: "error",
-		headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "x-zgw-managed-proof": JSON.stringify(call.proof) },
-		body: Buffer.from(call.body), signal: call.signal ? AbortSignal.any([call.signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000) });
+		headers: { authorization: `Bearer ${token}`, "content-type": call.contentType ?? "application/json", "x-zgw-managed-proof": JSON.stringify(call.proof) },
+		...(call.method === "GET" ? {} : { body: Buffer.from(call.body) }),
+		signal: call.signal ? AbortSignal.any([call.signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000) });
+	if (response.ok && call.method === "GET") {
+		const bytes = Buffer.from(await response.arrayBuffer());
+		return { artifactId: response.headers.get("x-zgw-artifact-id"), requestId: response.headers.get("x-zgw-request-id"),
+			bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex"),
+			preview: bytes.subarray(0, 32768).toString("utf8"), truncated: bytes.length > 32768 };
+	}
 	const result: unknown = await response.json();
 	if (!response.ok) fail(`collaboration_http_${response.status}`);
 	return result;
@@ -119,11 +128,16 @@ export function registerAgentCollaboration(api: CollaborationApi, send: (call: C
 	}
 	return control;
 }
+// allow: SIZE_OK - T5 may only extend HTTP/path-stage consumption here; moving the T4 capability lifecycle is outside its ownership.
 /** State changes retire the exact captured capability, including calls already waiting in a file queue. */
 export class CollaborationControl {
+	private stageFile: ((path: string, ctx: unknown, signal: AbortSignal | undefined) => Promise<StageFile>) | undefined;
+	installStage(handler: (path: string, ctx: unknown, signal: AbortSignal | undefined) => Promise<StageFile>): void { this.stageFile = handler; }
 	private runtime: Native | undefined;
 	private bound: Bound | undefined;
 	private consumed = false;
+	private consumedEntry: string | undefined;
+	private readonly retiredClientInputs = new Set<string>();
 	private retiredPeer = false;
 	private snapshotHandler: ((data: unknown) => Promise<SnapshotResult>) | undefined;
 	private fileActivity = () => 0;
@@ -142,12 +156,16 @@ export class CollaborationControl {
 		return { ...this.snapshot, ownedInFlight: this.fileActivity(), model: model && { provider: model.provider, modelId: model.id },
 			thinking: ctx && "thinkingLevel" in ctx ? ctx.thinkingLevel : undefined };
 	}
-	identity() { return this.bound ? { ...this.bound.identity, appliedSha: this.snapshot.definitionSha, snapshotFingerprint: this.snapshot.fingerprint, consumed: this.consumed, ownedInFlight: this.fileActivity() } : null; }
+	identity() { return this.bound ? { ...this.bound.identity, appliedSha: this.snapshot.definitionSha, snapshotFingerprint: this.snapshot.fingerprint,
+		consumed: this.consumed, inputEntryId: this.consumedEntry, ownedInFlight: this.fileActivity() } : null; }
 	bind(data: unknown) {
 		const runtime = this.runtime;
 		if (!runtime || !record(data) || !record(data.binding) || !text(data.secret) || !/^[a-f0-9]{64}$/.test(data.secret) ||
 			!(data.requestId === null || text(data.requestId)) || !(data.rootId === null || text(data.rootId))) return fail("invalid_binding");
 		const identity = parseManagedCallIdentity(data.identity);
+		if (data.inputEvidence !== undefined && data.inputEvidence !== "client_entry") return fail("invalid_binding");
+		if (data.inputEvidence === "client_entry" && (this.retiredClientInputs.has(identity.inputId) ||
+			this.bound?.identity.inputId === identity.inputId)) return fail("binding_conflict");
 		const b = data.binding;
 		if (identity.role !== this.role || identity.sessionPath !== runtime.sessionManager.getSessionFile() ||
 			identity.durableSessionId !== runtime.sessionManager.getSessionId()) return fail("native_context_mismatch");
@@ -167,14 +185,19 @@ export class CollaborationControl {
 		this.revoke();
 		this.retiredPeer = false;
 		this.bound = Object.freeze({ identity, binding, requestId: data.requestId, rootId: data.rootId,
-			read: record(data.read) ? Object.freeze(structuredClone(data.read)) : null, secret: createSecretKey(Buffer.from(data.secret, "hex")) });
+			read: record(data.read) ? Object.freeze(structuredClone(data.read)) : null, secret: createSecretKey(Buffer.from(data.secret, "hex")),
+			inputEvidence: data.inputEvidence === "client_entry" ? "client_entry" : "native_event" });
 		return this.identity();
 	}
 	input(event: unknown): boolean {
+		if (this.bound?.inputEvidence === "client_entry" && !this.consumed) return false;
 		if (record(event) && this.bound && event.inputId === this.bound.identity.inputId) { this.consumed = true; return true; }
 		this.revoke(); this.retiredPeer = false; return false;
 	}
-	revoke(): void { this.retiredPeer = this.isPeer(); this.bound = undefined; this.consumed = false; this.frozen = undefined; }
+	revoke(): void {
+		if (this.bound?.inputEvidence === "client_entry") this.retiredClientInputs.add(this.bound.identity.inputId);
+		this.retiredPeer = this.isPeer(); this.bound = undefined; this.consumed = false; this.consumedEntry = undefined; this.frozen = undefined;
+	}
 	settle(): void { this.revoke(); }
 	capture() {
 		const bound = this.bound;
@@ -205,10 +228,39 @@ export class CollaborationControl {
 		if (captured.binding.readContinuationId) return fail("read_only_continuation");
 		return captured;
 	}
+	private clientInvocation(ctx: Native, id: string, operation: Operation): string | undefined {
+		const bound = this.bound;
+		if (bound?.inputEvidence !== "client_entry") return undefined;
+		const manager = ctx.sessionManager;
+		if (manager !== this.runtime?.sessionManager || !("getLeafId" in manager) || typeof manager.getLeafId !== "function") return fail("native_context_mismatch");
+		let cursor: unknown = manager.getLeafId(), logical: string | undefined;
+		const seen = new Set<string>(), entries = new Map(manager.getEntries().filter(record).map(entry => [entry.id, entry]));
+		while (text(cursor) && !seen.has(cursor)) {
+			seen.add(cursor);
+			const entry = entries.get(cursor);
+			if (!entry || !text(entry.id)) break;
+			const message = entry.message;
+			if (entry.type === "message" && record(message)) {
+				if (message.role === "user") {
+					if (!logical || message.clientInputId !== bound.identity.inputId) return fail("native_input_mismatch");
+					this.consumed = true; this.consumedEntry = entry.id;
+					return logical;
+				}
+				if (message.role === "assistant" && Array.isArray(message.content)) {
+					const ordinal = message.content.findIndex((part: unknown) => record(part) && part.type === "toolCall" &&
+						part.id === id && part.name === `zgw_agent_${operation}`);
+					if (ordinal >= 0 && logical === undefined) logical = JSON.stringify([bound.identity.durableSessionId, entry.id, ordinal]);
+				}
+			}
+			cursor = entry.parentId;
+		}
+		return fail("native_invocation_missing");
+	}
 	async execute(call: { readonly id: string; readonly params: Record<string, unknown>; readonly signal: AbortSignal | undefined; readonly ctx: unknown; readonly operation: Operation }): Promise<unknown> {
 		payload(call.operation, call.params);
-		const capture = this.capture();
 		const ctx = native(call.ctx);
+		const clientLogical = this.clientInvocation(ctx, call.id, call.operation);
+		const capture = this.capture();
 		if (call.signal?.aborted || ctx.sessionManager !== this.runtime?.sessionManager) return fail("native_context_mismatch");
 		if (capture.binding.readContinuationId && !(call.operation === "files" && isDeepStrictEqual(call.params, capture.read))) return fail("read_only_continuation");
 		const operationKey = JSON.stringify([capture.identity.durableSessionId, call.id, call.operation]);
@@ -217,8 +269,8 @@ export class CollaborationControl {
 		if (call.operation === "request" && ((this.role === "agent" && (call.params.kind !== "question" || call.params.retryOf !== undefined)) ||
 			call.params.agentId === capture.identity.agentId || (capture.identity.activationId !== null && capture.requestId === null))) return fail("request_forbidden");
 		if (call.operation === "result" && (capture.requestId === null || call.params.requestId !== capture.requestId)) return fail("binding_conflict");
-		let logical: string | undefined;
-		for (const entry of ctx.sessionManager.getEntries()) {
+		let logical = clientLogical;
+		for (const entry of clientLogical ? [] : ctx.sessionManager.getEntries()) {
 			if (!record(entry) || !text(entry.id) || entry.type !== "message" || !record(entry.message) || entry.message.role !== "assistant" || !Array.isArray(entry.message.content)) continue;
 			const ordinal = entry.message.content.findIndex((item: unknown) => record(item) && item.type === "toolCall" && item.id === call.id && item.name === `zgw_agent_${call.operation}`);
 			if (ordinal >= 0) logical = JSON.stringify([capture.identity.durableSessionId, entry.id, ordinal]);
@@ -226,10 +278,30 @@ export class CollaborationControl {
 		if (!logical) return fail("native_invocation_missing");
 		const identity = parseManagedCallIdentity({ ...capture.identity, toolCallId: call.id, logicalCallId: logical });
 		const operation = call.operation === "files" ? `files.${call.params.operation}` : call.operation;
-		if (operation === "files.stage" && call.params.path !== undefined) return fail("collaboration_files_not_ready");
-		const body = new TextEncoder().encode(JSON.stringify({ operation, sourceSessionPath: identity.sessionPath, toolCallId: call.id,
-			payload: call.params, context: { requestId: capture.requestId, rootId: capture.rootId, binding: capture.binding } }));
-		const request = { method: "POST", route: "/internal/agent-collaboration", operation, body };
+		let staged: StageFile | undefined;
+		if (operation === "files.stage" && typeof call.params.path === "string") {
+			if (!this.stageFile) return fail("collaboration_files_not_ready");
+			staged = await this.stageFile(call.params.path, ctx, call.signal);
+			capture.assertCurrent();
+		}
+		const envelope = JSON.stringify({ operation, sourceSessionPath: identity.sessionPath, toolCallId: call.id,
+			payload: staged ? { ...call.params, path: staged.path } : call.params,
+			context: { requestId: capture.requestId, rootId: capture.rootId, binding: capture.binding } });
+		let body = new TextEncoder().encode(envelope), route = "/internal/agent-collaboration", contentType = "application/json";
+		if (staged) {
+			const form = new FormData();
+			form.set("metadata", envelope); form.set("file", new Blob([Buffer.from(staged.bytes)], { type: staged.mediaType }), staged.name);
+			const encoded = new Request("http://localhost/", { method: "POST", body: form });
+			contentType = encoded.headers.get("content-type") ?? fail("invalid_payload");
+			body = new Uint8Array(await encoded.arrayBuffer());
+			route += "/files";
+		}
+		let method = "POST";
+		if (operation === "files.read" && call.params.view === undefined && typeof call.params.artifactId === "string" && typeof call.params.requestId === "string") {
+			method = "GET"; body = new Uint8Array();
+			route = `/internal/agent-collaboration/artifacts/${encodeURIComponent(call.params.artifactId)}?requestId=${encodeURIComponent(call.params.requestId)}`;
+		}
+		const request = { method, route, operation, body };
 		const proof = buildManagedCallProof({ native: ctx, nativeInstance: ctx.sessionManager, identity, secret: capture.secret,
 			currentIdentity: () => { capture.assertCurrent(); return identity; } }, { ...request, nonce: randomBytes(32).toString("hex") });
 		if (call.operation === "result") this.frozen = { operationKey, payloadSha: collaborationDigest(call.params),
@@ -237,7 +309,7 @@ export class CollaborationControl {
 		const abort = () => { if (this.bound?.binding === capture.binding) this.revoke(); };
 		call.signal?.addEventListener("abort", abort, { once: true });
 		try {
-			const result = await this.send({ ...request, proof, ...(call.signal ? { signal: call.signal } : {}) });
+			const result = await this.send({ ...request, proof, contentType, ...(call.signal ? { signal: call.signal } : {}) });
 			capture.assertCurrent();
 			return { content: [{ type: "text", text: JSON.stringify(result) }], details: result };
 		} finally { call.signal?.removeEventListener("abort", abort); }

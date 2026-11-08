@@ -23,6 +23,7 @@ import { messageTimestamp, nativeTurnStarted, nativeTurnStats } from "./turn-sta
 import { join } from "node:path";
 import { mergeAgentDefinition, AgentDefinitionError, type MergedAgentDefinition } from "./agent/definition.ts";
 import { AgentFileStore } from "./agent/files.ts";
+import type { CollaborationLifecycle } from "./agent/collaboration-session.ts";
 import { type Language, say, serverLanguage, type Text, textIn } from "./server-text.ts";
 
 class AgentSessionError extends Error {
@@ -478,6 +479,9 @@ export function modelOptions(models: OmoModel[]): ModelChoice[] {
 }
 
 export class Hub {
+	private collaboration: CollaborationLifecycle | undefined;
+	private readonly collaborationGeneration = crypto.randomUUID();
+	private readonly collaborationIncarnations = new Map<string, string>();
 	private readonly runtime = new Map<string, ConvRuntime>();
 	private readonly deletingAgents = new Set<string>();
 	private readonly sessionToConv = new Map<string, string>();
@@ -525,6 +529,39 @@ export class Hub {
 
 	attachOmo(omo: OmoRpc): void {
 		this.omo = omo;
+	}
+
+	attachCollaboration(lifecycle: CollaborationLifecycle): void { this.collaboration = lifecycle; }
+
+	/** A lease of an already-open native session; HTTP callers cannot open or select another conversation. */
+	collaborationSession(convId: string) {
+		const conv = this.store.listConversations(false).find(row => row.id === convId), rt = this.runtime.get(convId);
+		const incarnation = this.collaborationIncarnations.get(convId);
+		if (!conv || !conv.threadId || !rt?.sessionId || !rt.durableId || !incarnation ||
+			this.omoStatus !== "ready" || rt.rotating || this.maintenanceId || this.deletingAgents.has(convId)) return null;
+		const sessionId = rt.sessionId, durableId = rt.durableId, generation = this.generation;
+		const ownerInputRevision = this.store.lastSeq(convId, "message.user");
+		const current = () => this.omoStatus === "ready" && generation === this.generation && !rt.rotating &&
+			!this.maintenanceId && rt.sessionId === sessionId && rt.durableId === durableId &&
+			this.collaborationIncarnations.get(convId) === incarnation &&
+			this.sessionToConv.get(sessionId) === convId && this.store.getConversation(convId)?.threadId === conv.threadId &&
+			this.store.listConversations(false).some(row => row.id === convId && row.createdAt === conv.createdAt && row.agentId === conv.agentId) &&
+			!this.deletingAgents.has(convId) && this.store.lastSeq(convId, "message.user") === ownerInputRevision;
+		return { sessionId, durableId, sessionPath: conv.threadId, agentId: conv.agentId ?? null, incarnation,
+			generation: `${this.collaborationGeneration}:${generation}`, ownerInputRevision,
+			convEpoch: Date.parse(conv.createdAt), current,
+			rpc: (type: string, params: Record<string, unknown> = {}): Promise<unknown> =>
+				this.requireOmo().command(type, { ...params, sessionId }) };
+	}
+
+	/** Publish only the committed queued records; T6 owns subsequent dispatch and consumption. */
+	collaborationQueued(requestId: string, cursors: ReadonlyMap<string, number>): void {
+		for (const [conv, cursor] of cursors) for (const event of this.store.eventsAfter(conv, cursor)) {
+			if (event.type === "message.collaboration" || event.type === "agent.collaboration.status") {
+				const data = event.data;
+				if (typeof data === "object" && data !== null && "requestId" in data && data.requestId === requestId) this.publishStored(event);
+			}
+		}
 	}
 
 	/** Explicit mode activation snapshots every existing main source before admitting new occurrences. */
@@ -937,6 +974,8 @@ export class Hub {
 		// A connection change is an observation too: a ledger read issued before it is never shared after it.
 		this.eventCount += 1;
 		if (status !== "ready") {
+			this.collaboration?.retire();
+			this.collaborationIncarnations.clear();
 			this.generation += 1;
 			for (const recovery of this.closeRecoveries.values()) {
 				if (recovery.timer !== undefined) this.clearCloseTimer(recovery.timer);
@@ -1151,6 +1190,7 @@ export class Hub {
 	}
 
 	private async injectWorkUpdates(convId: string, generation: number): Promise<void> {
+		this.collaboration?.retire(convId);
 		const conv = this.store.getConversation(convId);
 		if (!conv) return;
 		const { sessionId } = await this.ensureSession(conv);
@@ -1994,6 +2034,8 @@ export class Hub {
 				} : {}),
 			});
 			if (admitted) this.store.appendEvent(convId, "main.user.dispatched", { message_seq: reference, input_seq: input?.seq });
+			if (!nativeCommand && rt.clientInputIdentity) await this.collaboration?.bind(convId, inputId);
+			else this.collaboration?.retire(convId);
 			const receipt = await this.requireOmo().command<{ disposition?: string }>("prompt", params);
 			if (input && generation === this.generation && this.omoStatus === "ready" && rt.sessionId === sessionId) {
 				this.store.ackMainInput(input);
@@ -2330,6 +2372,7 @@ export class Hub {
 				return;
 			}
 			case "agent_settled": {
+				this.collaboration?.retire(conv);
 				rt.running = false;
 				rt.statsTurnId = null;
 				rt.statsMessageIndex = 0;
@@ -2351,6 +2394,8 @@ export class Hub {
 				return;
 			case "session_closed":
 			case "session_parked":
+				this.collaboration?.retire(conv);
+				this.collaborationIncarnations.delete(conv);
 				this.sessionToConv.delete(sessionId);
 				this.releaseScopedUiOwner(owner);
 				rt.sessionId = null;
@@ -3011,6 +3056,7 @@ export class Hub {
 				if (generation !== this.generation || this.omoStatus !== "ready") throw new Error("stale_open_session");
 				rt.sessionId = data.sessionId;
 				rt.durableId = typeof data.state?.sessionId === "string" ? data.state.sessionId : null;
+				this.collaborationIncarnations.set(conv.id, crypto.randomUUID());
 				rt.clientInputIdentity = data.state?.clientInputIdentity === true;
 				rt.atomicQueuedResume = data.state?.atomicQueuedResume === true;
 				this.sessionToConv.set(data.sessionId, conv.id);

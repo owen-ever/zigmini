@@ -1,0 +1,130 @@
+T5 FINAL OWNED EXECUTIONS
+Worktree: ~/Developer/zigmini-gateway-wt/collaboration292-api-5b22e7fc
+Wrapper: ~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh
+
+Actual command shape (each R was a fresh mktemp root):
+env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$R" LANG=en_US.UTF-8 NODE_COMPILE_CACHE="$R/node" BUN_RUNTIME_TRANSPILER_CACHE_PATH="$R/bun" env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy KIND -- bash WRAPPER perl -e 'alarm shift; exec @ARGV' 210 env HOME="$R" ZIGMINI_HOME="$R/runtime" ZGW_HOME="$R/runtime" ZGW_OMO_BIN="$HOME/.zigmini/omo/5.1.51-zgw.4/node_modules/.bin/omo" COMMAND
+
+NATIVE: mon_Y66T1YQWXC4ED709
+KIND=test
+COMMAND=bun test test/unit/agent-collaboration-api.test.ts test/contract/agent-collaboration-api.contract.test.ts
+RESOURCE_PRE
+2026-11-08T16:06:36Z
+SHELL_PID=22608 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 67%
+vm.swapusage: total = 3072.00M  used = 2050.56M  free = 1021.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 396297504  43039052    91% 7001222 430390520    2%   /System/Volumes/Data
+/dev/disk3s5   482797652 396297504  43039052    91% 7001222 430390520    2%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 627680 34.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 817664 4.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2425936 17.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486 1 204000 0.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958 1 6560 0.1 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+API_NATIVE_ROOT_TO_TRASH /private/tmp/zgw-t5-api-release-final.wr7BXd/zgw-contract-7adoIp
+32 pass
+0 fail
+WORK_EXIT=0
+RESOURCE_POST
+2026-11-08T16:06:45Z
+SHELL_PID=22608 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 64%
+vm.swapusage: total = 3072.00M  used = 2050.56M  free = 1021.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 396445568  42890988    91% 7011284 428909880    2%   /System/Volumes/Data
+/dev/disk3s5   482797652 396445568  42890988    91% 7011284 428909880    2%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 533760 1.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 746624 3.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1875808 24.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486 1 137216 0.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958 1 8448 61.4 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+OWNED_ROOT_TO_TRASH=/tmp/zgw-t5-api-release-final.wr7BXd
+TRASH_EXIT=0 TEST_EXIT=0
+
+REGRESSION: mon_Y9TPKD3XDHR6WNSD
+KIND=test
+COMMAND=bun test test/unit/agent-collaboration-extension.test.ts test/unit/agent-control.test.ts
+RESOURCE_PRE
+2026-11-08T15:49:09Z
+SHELL_PID=17121 SLOT_KIND=test
+System-wide memory free percentage: 48%
+vm.swapusage: total = 3072.00M  used = 2066.56M  free = 1005.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+/dev/disk3s5   482797652 395212776 44122776 90% 6982695 441227760 2% /System/Volumes/Data
+PID PPID RSS_KB CPU COMM
+17451 17448 415424 2.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 485936 0.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1427376 8.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486 1 111584 0.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958 1 6288 3.7 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+64 pass
+0 fail
+WORK_EXIT=0
+RESOURCE_POST
+2026-11-08T15:49:09Z
+SHELL_PID=17121 SLOT_KIND=test
+System-wide memory free percentage: 48%
+vm.swapusage: total = 3072.00M  used = 2066.56M  free = 1005.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+/dev/disk3s5   482797652 395226720 44108832 90% 6982845 441088320 2% /System/Volumes/Data
+PID PPID RSS_KB CPU COMM
+17451 17448 415568 2.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 485936 1.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1429040 7.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486 1 111584 0.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958 1 7200 35.6 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+OWNED_ROOT_TO_TRASH=/tmp/zgw-t5-api-control-regression.X2JCuv
+TRASH_EXIT=0 TEST_EXIT=0
+
+MUTATION: mon_Q9GB0VAXQQ9P6029
+KIND=mutation
+COMMAND=bun run test:mutation agent-collaboration-api
+RESOURCE_PRE
+2026-11-08T16:06:45Z
+SHELL_PID=22729 SLOT_KIND=mutation
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 64%
+vm.swapusage: total = 3072.00M  used = 2050.56M  free = 1021.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+/dev/disk3s5   482797652 396445700 42890856 91% 7011285 428908560 2% /System/Volumes/Data
+PID PPID RSS_KB CPU COMM
+17451 17448 533840 4.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 750336 3.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1876320 9.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486 1 137216 0.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958 1 8480 20.2 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+seed=111960831 created=10 killed=10 survivors=0 watchers=10 newCases=44
+API_MUTATION_ROOT_TO_TRASH /tmp/zgw-mutant-run-sbAqCM/api-mutants-tkXhn3
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=2
+WORK_EXIT=0
+RESOURCE_POST
+2026-11-08T16:06:47Z
+SHELL_PID=22729 SLOT_KIND=mutation
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 64%
+vm.swapusage: total = 3072.00M  used = 2050.56M  free = 1021.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+/dev/disk3s5   482797652 396474036 42862520 91% 7013904 428625200 2% /System/Volumes/Data
+PID PPID RSS_KB CPU COMM
+17451 17448 535776 12.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 771664 2.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1879008 4.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486 1 137216 0.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958 1 8480 8.7 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+OWNED_ROOT_TO_TRASH=/tmp/zgw-t5-api-release-mutation.RmYN5q
+TRASH_EXIT=0 TEST_EXIT=0
+
+Cleanup:
+- Native harness awaited owned sessions/processes and its owned-process cleanup before its root Trash.
+- API servers stopped in finally. Store connections and SDK queues were drained/closed.
+- Dedicated mutation source roots were moved to Trash in the mutation test finally.
+- Existing mutation-run supervisor retained its own standard wrapper cleanup.
+- All owned command/pressure monitors ended; no child tasks were spawned.
+- Existing node_modules link and all other lanes' processes, roots and monitors were preserved.
+- No production DB/service/API, browser, install, git commit/merge/push or version action ran.

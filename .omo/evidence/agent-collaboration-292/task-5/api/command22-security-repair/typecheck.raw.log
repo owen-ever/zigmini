@@ -1,0 +1,41 @@
+status: completed exit_code: 0
+OWNED_ROOT=/tmp/zgw-t5-api-c22-security-type.6Pz9dS
+$ bun host/heavy-slot.ts run test -- bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" perl -e "alarm shift; exec @ARGV" "210" env "HOME=/tmp/zgw-t5-api-c22-security-type.6Pz9dS" "ZIGMINI_HOME=/tmp/zgw-t5-api-c22-security-type.6Pz9dS/runtime" "ZGW_HOME=/tmp/zgw-t5-api-c22-security-type.6Pz9dS/runtime" "ZGW_OMO_BIN=~/.zigmini/omo/5.1.51-zgw.4/node_modules/.bin/omo" bun run typecheck
+
+RESOURCE_PRE
+2026-11-08T18:02:08Z
+SHELL_PID=79251 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 66%
+vm.swapusage: total = 3072.00M  used = 1978.56M  free = 1093.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 427261716  12074840    98% 7314243 120748400    6%   /System/Volumes/Data
+/dev/disk3s5   482797652 427261716  12074840    98% 7314243 120748400    6%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 1162560  36.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 658240   3.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 3035952  19.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 179856   0.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   7744   0.9 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+$ tsc --noEmit
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-08T18:02:08Z
+SHELL_PID=79251 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 65%
+vm.swapusage: total = 3072.00M  used = 1978.56M  free = 1093.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 427278992  12057564    98% 7315045 120575640    6%   /System/Volumes/Data
+/dev/disk3s5   482797652 427278992  12057564    98% 7315045 120575640    6%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 1163888   9.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 658240   2.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 3036512   8.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 179904   0.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   7856  11.6 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+OWNED_ROOT_TO_TRASH=/tmp/zgw-t5-api-c22-security-type.6Pz9dS
+TRASH_EXIT=0 TEST_EXIT=0

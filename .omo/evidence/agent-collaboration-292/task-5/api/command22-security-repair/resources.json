@@ -1,0 +1,71 @@
+{
+  "source": "Actual resource-observed.sh PRE/POST fields and successful existing cleanup routines.",
+  "procedure": {
+    "outer": "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$R\" LANG=en_US.UTF-8 NODE_COMPILE_CACHE=\"$R/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"$R/bun\"",
+    "heavy": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy <test|mutation>",
+    "wrapper": "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh",
+    "inner": "perl -e 'alarm shift; exec @ARGV' 210 env HOME=\"$R\" ZIGMINI_HOME=\"$R/runtime\" ZGW_HOME=\"$R/runtime\" ZGW_OMO_BIN=\"$HOME/.zigmini/omo/5.1.51-zgw.4/node_modules/.bin/omo\" <command>",
+    "realUserAndLognamePreserved": true,
+    "persistentObservation": true,
+    "workAlarmAfterSlotSeconds": 210,
+    "restoredMonitorDoesNotRepeatCommand": true
+  },
+  "common": {
+    "systemBytes": 25769803776,
+    "pageSize": 16384,
+    "pressureEverySnapshot": 1,
+    "swapMiB": {"total":3072,"used":1978.56,"free":1093.44,"encrypted":true},
+    "diskDevice": "/dev/disk3s5",
+    "diskTargets": [".","/tmp"],
+    "diskMount": "/System/Volumes/Data",
+    "diskColumns": ["1024-blocks","used","available","capacityPercent","iused","ifree","inodePercent"],
+    "processColumns": ["pid","ppid","rssKiB","cpuPercent","kind"],
+    "processFilter": "fseventsd and individual node/bun >=100MiB",
+    "processCommands": {
+      "bun": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun",
+      "fseventsd": "/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd"
+    }
+  },
+  "typecheck": {
+    "monitor": "mon_PMXHE80XVZWVVR1C",
+    "slotKind": "test",
+    "shellPid": 79251,
+    "pre": {"at":"2026-11-08T18:02:08Z","memoryFreePercent":66,"disk":[482797652,427261716,12074840,98,7314243,120748400,6],"processes":[[17451,17448,1162560,36.5,"bun"],[18457,18454,658240,3.2,"bun"],[39337,39336,3035952,19.7,"bun"],[39486,1,179856,0.5,"bun"],[56958,1,7744,0.9,"fseventsd"]]},
+    "post": {"at":"2026-11-08T18:02:08Z","memoryFreePercent":65,"disk":[482797652,427278992,12057564,98,7315045,120575640,6],"processes":[[17451,17448,1163888,9.6,"bun"],[18457,18454,658240,2.3,"bun"],[39337,39336,3036512,8.9,"bun"],[39486,1,179904,0.6,"bun"],[56958,1,7856,11.6,"fseventsd"]]},
+    "observedCommand": "$ tsc --noEmit",
+    "workExit": 0,
+    "root": "/tmp/zgw-t5-api-c22-security-type.6Pz9dS",
+    "trashExit": 0
+  },
+  "api": {
+    "monitor": "mon_QW802JT6CPH4AB33",
+    "slotKind": "test",
+    "shellPid": 79265,
+    "pre": {"at":"2026-11-08T18:02:08Z","memoryFreePercent":66,"disk":[482797652,427261756,12074800,98,7314254,120748000,6],"processes":[[17451,17448,1162560,36.5,"bun"],[18457,18454,658240,3.2,"bun"],[39337,39336,3035968,19.7,"bun"],[39486,1,179856,0.5,"bun"],[56958,1,7744,0.9,"fseventsd"]]},
+    "post": {"at":"2026-11-08T18:02:16Z","memoryFreePercent":65,"disk":[482797652,427447156,11889396,98,7327081,118893960,6],"processes":[[17451,17448,911120,2.3,"bun"],[18457,18454,624528,2.7,"bun"],[39337,39336,2835008,5.1,"bun"],[39486,1,153088,0.1,"bun"],[56958,1,8816,59.7,"fseventsd"]]},
+    "workExit": 0,
+    "root": "/tmp/zgw-t5-api-c22-security-api.kSvItN",
+    "nativeRootTrashed": "/private/tmp/zgw-t5-api-c22-security-api.kSvItN/zgw-contract-WPnCdM",
+    "trashExit": 0
+  },
+  "mutation": {
+    "monitor": "mon_T3PRG7YFPCBJPCXN",
+    "slotKind": "mutation",
+    "shellPid": 79299,
+    "pre": {"at":"2026-11-08T18:02:09Z","memoryFreePercent":65,"disk":[482797652,427284036,12052520,98,7315442,120525200,6],"processes":[[17451,17448,1163840,5.1,"bun"],[18457,18454,658240,5.9,"bun"],[39337,39336,3036512,3.9,"bun"],[39486,1,179904,0.2,"bun"],[56958,1,8064,11.5,"fseventsd"]]},
+    "post": {"at":"2026-11-08T18:02:10Z","memoryFreePercent":65,"disk":[482797652,427326668,12009884,98,7318758,120098840,6],"processes":[[17451,17448,1163856,1.7,"bun"],[18457,18454,658240,0.8,"bun"],[39337,39336,3036512,8.4,"bun"],[39486,1,179904,0.2,"bun"],[56958,1,8576,8.1,"fseventsd"],[79322,79320,432912,300.5,"bun"]]},
+    "workExit": 0,
+    "root": "/tmp/zgw-t5-api-c22-security-mutation.TFJvJi",
+    "mutantRootTrashed": "/tmp/zgw-mutant-run-jmwnwn/api-mutants-eHmg43",
+    "trashExit": 0
+  },
+  "cleanup": {
+    "allOwnedMonitorsEnded": true,
+    "nativeHarness": "Existing finally awaited owned session/process cleanup and stopped owned HTTP servers/Store before root Trash.",
+    "mutation": "Existing test finally trashed its mutant root; existing supervisor performed its normal wrapper cleanup.",
+    "nodeModulesPreserved": true,
+    "otherProcessesOrRootsTouched": false,
+    "historicalOriginalPreserved": true,
+    "newAgentsOrProductionAccess": false
+  }
+}

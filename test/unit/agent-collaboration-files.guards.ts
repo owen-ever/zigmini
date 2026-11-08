@@ -22,21 +22,27 @@ async function fileFixture(m: typeof Extension, run: (f: {
 		writeFileSync(join(cwd, "source/input.txt"), "SOURCE");
 		const beforeWrite = { run: async () => {} }, readGate = { run: async () => {} };
 		const tools = new Map<string, Extension.CollaborationTool>();
-		const definition = (kind: "read" | "write" | "edit", options?: Parameters<NativeFileSdk["createReadToolDefinition"]>[1]): Extension.CollaborationTool => ({
-			name: kind, label: kind, description: "unit operations", parameters: {},
+		const definition = (input:
+			{ readonly kind: "read"; readonly options?: Parameters<NativeFileSdk["createReadToolDefinition"]>[1] } |
+			{ readonly kind: "write" | "edit"; readonly options?: Parameters<NativeFileSdk["createWriteToolDefinition"]>[1] }): Extension.CollaborationTool => ({
+			name: input.kind, label: input.kind, description: "unit operations", parameters: {},
 			async execute(_id, params, signal, _update, ctx) {
-				const ops = options?.operations;
-				if (!ops || !m.record(ctx) || typeof ctx.cwd !== "string" || typeof params.path !== "string") throw new Error("fixture_native_operations_missing");
+				if (!input.options?.operations || !m.record(ctx) || typeof ctx.cwd !== "string" || typeof params.path !== "string") throw new Error("fixture_native_operations_missing");
 				const path = resolve(ctx.cwd, params.path);
-				switch (kind) {
-					case "write":
+				switch (input.kind) {
+					case "write": {
+						const ops = input.options.operations;
 						if (typeof params.content !== "string") throw new Error("fixture_content_missing");
 						await beforeWrite.run(); await ops.writeFile(path, params.content); return params.content;
-					case "edit":
+					}
+					case "edit": {
+						const ops = input.options.operations;
 						await ops.access(path);
 						const original = await ops.readFile(path);
 						await beforeWrite.run(); await ops.writeFile(path, original.toString().replace("OLD", "NEW")); return "edited";
-					case "read":
+					}
+					case "read": {
+						const ops = input.options.operations;
 						// Mirror the real native read's early abort rejection while its helper is still pending.
 						return new Promise((resolveRead, rejectRead) => {
 							const abort = () => rejectRead(new Error("native_abort"));
@@ -47,14 +53,15 @@ async function fileFixture(m: typeof Extension, run: (f: {
 								finally { signal?.removeEventListener("abort", abort); }
 							})();
 						});
+					}
 				}
 			},
 		});
 		const sdk: NativeFileSdk = {
-			createReadToolDefinition: (_cwd, options) => definition("read", options),
-			createWriteToolDefinition: (_cwd, options) => definition("write", options),
-			createEditToolDefinition: (_cwd, options) => definition("edit", options),
-			createReadOnlyTools: (_cwd, options) => [definition("read", options?.read)],
+			createReadToolDefinition: (_cwd, options) => definition({ kind: "read", options }),
+			createWriteToolDefinition: (_cwd, options) => definition({ kind: "write", options }),
+			createEditToolDefinition: (_cwd, options) => definition({ kind: "edit", options }),
+			createReadOnlyTools: (_cwd, options) => [definition({ kind: "read", options: options?.read })],
 			withFileMutationQueue: async (_path, operation) => operation(),
 		};
 		const snapshots = new m.CollaborationSnapshots({ root, control: f.control, queue: sdk.withFileMutationQueue, assertKnowledgeLock() {} });

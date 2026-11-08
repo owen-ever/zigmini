@@ -84,6 +84,7 @@ import { systemWorktreeDeps } from "./housekeeping/collectors/worktree.ts";
 import { systemDockerRun } from "./housekeeping/collectors/docker-image.ts";
 import { mergeAgentDefinition, parseAgentDefinition, AgentDefinitionError } from "./agent/definition.ts";
 import { AgentApi } from "./agent/api.ts";
+import { AgentCollaboration } from "./agent/collaboration.ts";
 import { AgentFileStore } from "./agent/files.ts";
 import { agentList } from "./agent/list.ts";
 
@@ -256,6 +257,7 @@ const workStatus = new WorkStatusFeed(store, hub, watcher, (data) => publish({
 let syncQuestionNotifications: () => void = () => {};
 
 const omoToken = readFileSync(config.omoTokenFile, "utf8").trim();
+const agentCollaboration = new AgentCollaboration({ hub, store, files: agentFiles }, omoToken);
 // Stable for this gateway database, never implicitly shared with RPC observers. Each runtime slot has its own.
 function requesterId(slot: RuntimeSlot): string {
 	const key = slot === "a" ? "omo.requesterConnectionId" : `omo.requesterConnectionId.${slot}`;
@@ -659,6 +661,9 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		return agentApi.handle(req, trusted);
 	}
 	if (url.pathname === "/internal/maintenance") return maintenance.handle(req, trusted);
+	if (url.pathname === "/internal/agent-collaboration" || url.pathname.startsWith("/internal/agent-collaboration/")) {
+		return agentCollaboration.handle(req, trusted);
+	}
 	if (url.pathname === "/internal/runtime") return runtimeApi(req, trusted);
 	if (url.pathname === "/internal/work") return hub.admitWorkRequest(() => work.handleHttp(req, trusted, omoToken));
 	if (url.pathname === "/internal/agent-list") {

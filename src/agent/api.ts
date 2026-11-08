@@ -223,6 +223,20 @@ export class AgentApi {
 	 */
 	private async fileAction(req: Request, id: string, action: string, entryPart: string | undefined): Promise<Response> {
 		if (action === "download" && req.method === "GET") {
+			const query = new URL(req.url).searchParams, artifactId = query.get("artifactId");
+			if (artifactId !== null) {
+				if (!artifactId || query.has("path") || !query.get("requestId")) throw new AgentApiError(400, "invalid_artifact_selector");
+				const requestId = query.get("requestId") ?? "";
+				const conv = this.conversation(id), request = this.store.getAgentRequest(requestId);
+				const artifact = this.store.agentArtifact(artifactId);
+				if (!request || !artifact || artifact.requestId !== requestId) throw new AgentApiError(404, "artifact_not_found");
+				if (request.requesterConv !== conv.id && request.targetConv !== conv.id) throw new AgentApiError(403, "request_forbidden");
+				const grant = this.store.agentArtifactGrant(artifactId, conv.id, requestId);
+				if (!grant) throw new AgentApiError(403, "artifact_forbidden");
+				if (grant.revoked || artifact.state === "trashed") throw new AgentApiError(410, "artifact_revoked");
+				// T3's readGranted requires a live native binding. An owner download must not fabricate one.
+				return Response.json({ error: "capability_unavailable", capability: "owner_artifact_release" }, { status: 503 });
+			}
 			const target = this.knowledge(id, new URL(req.url).searchParams.get("path"));
 			if (target.area === "other") throw new AgentApiError(400, "file_not_readable");
 			this.regularFile(target.file, "not_a_file");

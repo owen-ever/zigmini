@@ -1,0 +1,45 @@
+{
+  "status": "frozen_partial_for_combined_verification",
+  "fullT5": "NOT_READY_owner_principal_and_joint_ports_open",
+  "base": "04a712d2981edb75434cdec0369a099ced67f24b",
+  "baseTree": "9f5e9f68731538b9f7a05f9f182947e9caaa49bc",
+  "provider": "chatgpt-subscription",
+  "model": "gpt-6-astra",
+  "sources": {
+    "src/agent/collaboration.ts": "b6771f8c0d1b140e2787f8273db1f710fe9cba1a1cd118998371cf9ecb7f0cc7",
+    "src/agent/collaboration-session.ts": "c4483b2e1d214d6ca6ce1207897fd69a975c9c5b48426895840902e4bfbc2570",
+    "src/hub.ts": "ae21ded3f3c0b86741121239651bbcf080c54cb338f10bfde67f292a05329270",
+    "src/main.ts": "ae8e27e21d32051188ce6f564aab01fa50b4c6e77248467c17d627597a17e84b",
+    "src/agent/api.ts": "3e9b8d06584a4cf7c2e1203b2de157fb029250c44c08f135dccb820e8c01a85d",
+    "host/omo-bridge/agent-control.ts": "cc7f2299f697a9af3da03026b6c333be4a2eb13a8892f073e22400d76d3c908f",
+    "host/omo-bridge/agent-collaboration.ts": "8541e9a884ac4392f0df83deb141b78a6a66ee742506b61293472cf7e16e4dac",
+    "host/omo-bridge/agent-collaboration-files.ts": "f5bd8b455dea67297ec80a67de6b1daed6c57a11a39a982ede8d8b7d26e170ac",
+    "test/unit/agent-collaboration-api.test.ts": "9caca2f812799d062c7637e4bd7d770cafae36d1cdc9521d978e25e3ec21fa3c",
+    "test/unit/agent-collaboration-api.guards.ts": "d000b33ab51e55fbb4bab72f5258a3eeab1da3417b39fc2f467aa3a2ef175c74",
+    "test/contract/agent-collaboration-api.contract.test.ts": "f592ee3e86def6743ec3aa357813bf0e6afcc8f42b06e5ef12d75b63b4a17a2a",
+    "test/fixtures/agent-collaboration-api.ts": "48b423facd050289565196d19817a33683e8cbed3a6402e279c45861dd22bc20",
+    "test/fixtures/agent-collaboration-api-peer.ts": "2b0adc0ee6fbcea25ce1c177f773282758609f7e49c6b03668a691c4a0f3ed38",
+    "test/fixtures/agent-collaboration-api-model.ts": "8d8fa51aad4b64886500384dbf29c8ba7106daa2a24e1ad20f3e73acedb48888",
+    "test/fixtures/agent-collaboration-api-native.ts": "8d5835e1ce5beb74bebf17ebbbbf592ca7dfe7014d68371ea92d48e07b023ef7",
+    "test/mutation/agent-collaboration-api.test.ts": "6ea400ab907619fc7e88fd253678d8a704c977776d60c295dbe0b0228308bd00"
+  },
+  "unchangedProviders": {
+    "src/agent/managed-call.ts": "8e04d1f16aedd0b59fe1ff1ef9a9bffa57078ab8973f4196465e7500810eccc8",
+    "host/omo-bridge/managed-call.ts": "a79e36370ae77600ee6999188f9128af22b63ee822d4cbffa42f03b2a90e0e6c",
+    "src/agent/collaboration-types.ts": "4d27722d16394c2d94663b75c8ddac643ebf4d12dfb1ad1b413b3ec78b9085d2",
+    "src/agent/file-core.ts": "080c706386bf13e6ad375bb4c0e8416082a4270300dcecd253512227a789c8ad",
+    "src/agent/artifacts.ts": "40c3dcd26594d93559bad992ffb3a921f48be6031b1b719ab7c07d3b4d75356f",
+    "src/store.ts": "49b3b9084b7bbd3385fa93f0cd5c37a2d7f08f25456ed2c6e04a148224403b8d"
+  },
+  "sdk": {
+    "root": "~/.zigmini/omo/5.1.51-zgw.4/node_modules/@code-yeongyu/senpi/dist",
+    "files": {
+      "core/agent-session.js": "81b8c282c4cbeb376f9294599cacf2ab3fd25bdcb8e054e5e52b52e398e38656",
+      "core/extensions/runner.js": "aacef7f1f8ddf081e9b09c9724557647b78e043f9cb1b283f1629769bdbfd621",
+      "core/session-manager.d.ts": "507f87e594e98b5ca304a23ce2a2a960e90372ca2ab798d6b0f6193c9e47fc2f",
+      "modes/rpc/get-entries-command.js": "ca71fbe58992249487c459ebe4dd5240db1e638506fed3d31e561d721e2dff5d",
+      "modes/rpc/rpc-session-state.js": "3ed1046c3a2d7a7641fb6d7d5a533edf97743e7649c3d3ce097f255720603102",
+      "core/tools/read.js": "d00c6f038075e776fa41d9e85812cc75066d9d2a919c0945084677a2d0e2f399"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "task": "T5 verify-combined-api",
+  "status": "CONFIRMED",
+  "ownedHeavyCommands": [],
+  "ownedBackgroundProcesses": [],
+  "ownedServersSocketsBrowsers": [],
+  "ownedTemporaryRoots": [],
+  "trashOperations": [],
+  "reason": "생산자 고정 선행조건이 없어 시험 런타임과 임시 root를 만들지 않았다. 읽기 전용 단기 shell은 각 tool 결과에서 종료됐다.",
+  "productionHomeInspection": "운영 data 디렉터리 및 DB를 열지 않았다. 시험을 시작하지 않아 시험 전후 운영 홈 파일 비교도 수행하지 않았다.",
+  "sharedDependencyLink": {
+    "path": "~/Developer/zigmini-gateway-wt/collaboration292-api-5b22e7fc/node_modules",
+    "target": "~/Developer/zigmini-gateway/node_modules",
+    "action": "보존"
+  },
+  "otherLaneResources": "종료·삭제·변경하지 않았다.",
+  "authoredFiles": ["verification.json", "observed-inputs.sha256", "resource-observation.raw.txt", "cleanup.json"],
+  "observationFailures": [
+    {
+      "command": "첫 resource 관측의 ps/awk 필터",
+      "exit": 2,
+      "output": "awk: illegal primary in regular expression (^| at",
+      "resolution": "다음 읽기 전용 명령에서 command 열의 /(node|bun)$/ 필터로 수정했다. raw evidence에 두 결과를 보존했다."
+    },
+    {
+      "command": "추가 제공자 shasum",
+      "exit": 1,
+      "output": "shasum: host/omo-bridge/control.ts: No such file or directory",
+      "resolution": "없는 경로를 manifest에 넣지 않았다. 기존 agent-control.ts와 task-control.ts 해시는 별도 성공 관측에 포함돼 있다."
+    }
+  ],
+  "limits": "새 package 설치, dependency link 삭제, source/test/docs 편집, commit/merge/push, 운영 접근을 수행하지 않았다."
+}

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, type GuardSpec, type MutantResult, NUMBER_SHIFT, RELATIONAL_FLIP, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { enumerateMutants, type GuardSpec, type MutantResult, NUMBER_SHIFT, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, type MutationOperator } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS } from "../unit/agent-list-tool.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
@@ -10,12 +10,22 @@ const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/agent-list-tool
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {};
+const AGENT_ID_SWAP: MutationOperator = {
+	name: "agent-id-source-swap",
+	pattern: /\{ id, name:/g,
+	replace: () => "{ id: conv.id, name:",
+};
+const CONVERSATION_ID_SWAP: MutationOperator = {
+	name: "conversation-id-source-swap",
+	pattern: /convId: conv\.id/g,
+	replace: () => "convId: id",
+};
 
 test("agent list guard tests kill a seeded sample of code mutants of the main agent list", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 12);
 	const budgetMs = 60_000;
-	const candidates = enumerateMutants(MUTATION_REGIONS, [RELATIONAL_FLIP, NUMBER_SHIFT]).filter((mutant) => !(mutant.id in EQUIVALENT));
+	const candidates = enumerateMutants(MUTATION_REGIONS, [RELATIONAL_FLIP, NUMBER_SHIFT, AGENT_ID_SWAP, CONVERSATION_ID_SWAP]).filter((mutant) => !(mutant.id in EQUIVALENT));
 	const sample = sampleMutants(candidates, seed, count);
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length}`);
 	const first = sample[0];

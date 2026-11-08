@@ -1,0 +1,126 @@
+ORIGINAL EXECUTION EVIDENCE EXPORT ONLY
+No command, test, typecheck, mutation, timeout or cleanup was replayed.
+Home paths are normalized to ~. Task-ledger/conversation text preceding tool-result excerpts is omitted.
+Repeated identical terminal lines use explicit LOSSLESS_RLE to avoid duplicating the same line dozens of times.
+This is preserved terminal text, not a byte-for-byte PTY escape/control-stream export.
+
+SOURCE_SESSION_FILE=~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a1bba6/sessions/st_01a1bba6/2026-11-08T14-52-35.881Z_3dc8ce78-8235-4d3c-9d12-9b0c86510d5d.jsonl
+SOURCE_SESSION_HEADER_ID=01a1bba5-9f8d-7b70-b714-31895bf8cf4c
+SOURCE_SESSION_HEADER_LINE=1
+SOURCE_SESSION_HEADER_TIMESTAMP=2026-11-08T14:52:36.109Z
+The line/event references below refer to this append-only original session file.
+
+[S1 ORIGINAL WRAPPER DEFINITION]
+Source line129; event ab78fd5f; 2026-11-08T15:01:05.478Z
+Tool call call_l0BGPUHYdRSiJdEsLDedIhlr|fc_04f6bf352bad6c21016af08ead6d8487d0a649d2285a5b6f5a
+Exact runT5 definition excerpt from the original eval arguments.code:
+const runT5 = (name,kind,cmd) => `cd ~/Developer/zigmini-gateway-wt/collaboration292-api-5b22e7fc && R=$(mktemp -d /tmp/zgw-t5-api-${name}.XXXXXX) && printf 'OWNED_ROOT=%s\n' "$R" && env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$R" LANG=en_US.UTF-8 NODE_COMPILE_CACHE="$R/node" BUN_RUNTIME_TRANSPILER_CACHE_PATH="$R/bun" env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy ${kind} -- bash ~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh perl -e 'alarm shift; exec @ARGV' 210 env HOME="$R" ZIGMINI_HOME="$R/runtime" ZGW_HOME="$R/runtime" ZGW_OMO_BIN="$HOME/.zigmini/omo/5.1.51-zgw.4/node_modules/.bin/omo" ${cmd}; rc=$?; printf 'OWNED_ROOT_TO_TRASH=%s\n' "$R"; /usr/bin/trash "$R"; tc=$?; printf 'TRASH_EXIT=%s TEST_EXIT=%s\n' "$tc" "$rc"; exit "$rc"`;
+
+[S2 ORIGINAL 260000-MS REGISTRATION]
+Source line910; event fc754779; 2026-11-08T16:44:01.715Z
+Tool call call_YneuMxUxZcZd3MIiVXLrgTNl|fc_04f6bf352bad6c21016af0a6d148f487d0bf7416200645a939
+Exact monitor-call excerpt from original eval arguments.code; preceding todo output excluded:
+const c22TypeWatch=await tool.monitor({description:'Command22 타입 수리 전체 tsc',command:runT5('c22-typecheck','test','bun run typecheck'),filter:'RESOURCE_|error|WORK_EXIT|TRASH_EXIT|OWNED_ROOT|Found',timeout_ms:260000});print(c22TypeWatch.text);
+Source line914; event ea29babe; 2026-11-08T16:44:01.768Z; matching toolCallId above:
+Monitor started with ID: mon_6E3F0GKBRERXRP92
+Original persistent c22TypeWatch.details:
+{"monitor_id":"mon_6E3F0GKBRERXRP92","bash_id":"bash_29","monitor":true}
+Source line912; event cb707018; 2026-11-08T16:44:01.761Z; work-custody item:
+{"id":"mon_6E3F0GKBRERXRP92","description":"Command22 타입 수리 전체 tsc","startedAtMs":1794156241760}
+Source line918; event db25149f; 2026-11-08T16:44:03.765Z; queued original notification:
+<system-reminder>Monitor event(Command22 타입 수리 전체 tsc): OWNED_ROOT=/tmp/zgw-t5-api-c22-typecheck.zvyHbj</system-reminder>
+Its original details.monitors[0] maps this description to id=bash_29, eventCount=1, kinds=["line"].
+Delivered at source line922; event3d489450; 2026-11-08T16:44:10.148Z.
+
+[S3 COMPLETE PRESERVED TERMINAL TEXT: LOSSLESS_RLE]
+Read-only archive access: tool.bash_output({bash_id:'bash_29',view:'screen'}).
+Recovered tool-result source line1103; event f259ddeb; 2026-11-08T17:13:46.915Z
+Tool call call_RhjIaNi8PotuYeDXDYN3S6i2|fc_04f6bf352bad6c21016af0adca46e087d086b84b027d21fef5
+This is the existing terminated terminal, not a fresh process. The original root and bash_29 mapping match S2.
+Terminal soft wraps below are retained. Home normalization does not reflow them.
+Encoding: concatenate the six literal lines between BEGIN_LITERAL and END_LITERAL, then26 copies of REPEAT_LINE, separated by LF, with no trailing LF.
+Decoded row count=32 (one tool-status row plus31 terminal rows).
+Decoded normalized SHA256=b20b5555f261f97244a1ac182294317f007a023d05a95a5d17871e4ebaa43288
+BEGIN_LITERAL
+status: timed_out exit_code: 1
+OWNED_ROOT=/tmp/zgw-t5-api-c22-typecheck.zvyHbj
+$ bun host/heavy-slot.ts run test -- bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.
+omo/ulw-execute/resource-observed.sh" perl -e "alarm shift; exec @ARGV" "210" env "HOME=/tmp/zgw-t5-api-c22-typecheck.zv
+yHbj" "ZIGMINI_HOME=/tmp/zgw-t5-api-c22-typecheck.zvyHbj/runtime" "ZGW_HOME=/tmp/zgw-t5-api-c22-typecheck.zvyHbj/runtime
+" "ZGW_OMO_BIN=~/.zigmini/omo/5.1.51-zgw.4/node_modules/.bin/omo" bun run typecheck
+END_LITERAL
+REPEAT_COUNT=26
+REPEAT_LINE=슬롯 대기: test (사용 중: 35250, 35944)
+END_LOSSLESS_RLE
+
+[S4 ORIGINAL OUTPUT CURSOR READS]
+Source line938; event9f506efb; 2026-11-08T16:45:34.957Z
+Tool call call_oRfC4RmOh7yjKodnOBoxnXhG|fc_04f6bf352bad6c21016af0a72ebc8087d08924b787669ad1e3
+Original arguments:
+{"bash_id":"mon_6E3F0GKBRERXRP92","filter":"슬롯|RESOURCE_|error|WORK_EXIT|TRASH_EXIT|status:"}
+Source line939; event724de299; 2026-11-08T16:45:34.960Z; original result encoded losslessly:
+STATUS_LINE=status: running
+REPEAT_COUNT=10
+REPEAT_LINE=슬롯 대기: test (사용 중: 35250, 35944)
+The filter was applied to this first read; it excluded the root/command header. S3 recovers that header.
+
+Source line1003; event315168d5; 2026-11-08T16:48:57.469Z
+Tool call call_JuHsrBCfIU8NwU1lXrMbjTRR|fc_04f6bf352bad6c21016af0a7f8d8b487d089957ba1ead887a3
+Original eval stores the unfiltered tool response:
+c22Logs[name]=(await tool.bash_output({bash_id:id})).text;
+Here name=typecheckAdmission, id=mon_6E3F0GKBRERXRP92.
+Original persistent c22Logs.typecheckAdmission is preserved. Source line1004/event b7efc4f5 at2026-11-08T16:48:57.491Z also prints its status/slot lines.
+Complete stored tail encoded losslessly:
+STATUS_LINE=status: timed_out exit_code: 1
+REPEAT_COUNT=16
+REPEAT_LINE=슬롯 대기: test (사용 중: 35250, 35944)
+First10 plus final16 slot lines equal the26 lines in the complete archived terminal S3.
+
+[S5 ORIGINAL DEADLINE TERMINATION EVENT]
+Source line979; event98a4acec; 2026-11-08T16:48:23.850Z; queued original monitor notification:
+<system-reminder>Monitor event(Command22 타입 수리 전체 tsc): watcher killed at deadline (timed_out)</system-reminder>
+Original details:
+{"monitors":[{"id":"bash_29","description":"Command22 타입 수리 전체 tsc","eventCount":1,"kinds":["summary"]}]}
+Ticket=4e41cf55-60a7-472c-aa9d-6fb42dc14f16
+Source line997; event97ce4f2b; 2026-11-08T16:48:28.775Z; delivered custom_message repeats that exact deadline notification.
+Source line998; evented7344fe; 2026-11-08T16:48:28.776Z marks that ticket consumed with transcriptEntryId=97ce4f2b.
+Reported terminal status is timed_out/exit_code1. This is not a compiler exit code.
+
+[S6 ORIGINAL ROOT OBSERVATION AND TRASH]
+Source line1009; eventd71bf024; 2026-11-08T16:49:39.482Z
+Tool call call_OXJaC14RpWkK4I9zIE8qkm4o|fc_04f6bf352bad6c21016af0a822e8a487d0b28a431891bcafc0
+Original tool.bash command argument, not executed during recovery:
+R=/tmp/zgw-t5-api-c22-typecheck.zvyHbj; if [ -d "$R" ]; then /usr/sbin/lsof -t +D "$R"; open=$?; printf 'OWNED_OPEN_FILES_EXIT=%s\n' "$open"; [ "$open" -eq 1 ] || exit 93; printf 'OWNED_ROOT_TO_TRASH=%s\n' "$R"; /usr/bin/trash "$R"; rc=$?; printf 'TRASH_EXIT=%s\n' "$rc"; exit "$rc"; else printf 'OWNED_ROOT_ALREADY_ABSENT=%s\n' "$R"; fi
+Source line1012; event4c1380b2; 2026-11-08T16:49:39.490Z records that this eval queued/detached for the existing kernel.
+Source line1022; evente3515e24; 2026-11-08T16:49:39.695Z records the original completed-cell notification, with this output:
+OWNED_OPEN_FILES_EXIT=1
+OWNED_ROOT_TO_TRASH=/tmp/zgw-t5-api-c22-typecheck.zvyHbj
+TRASH_EXIT=0
+Source line1024; event7c4efcd0; 2026-11-08T16:50:00.585Z delivers that completion for the exact call ID above.
+Original persistent c22AdmissionCleanup.details={"status":"completed"}; hasError=false.
+No additional lsof, Trash, process probe or cleanup was run during recovery.
+
+[S7 ORIGINAL LATER OBSERVATION SUBSCRIPTION]
+Source line1026; event7be7ee29; 2026-11-08T16:50:09.432Z
+Tool call call_rpRskM4k7Dtgo9FrFgmju6z3|fc_04f6bf352bad6c21016af0a83f5bf087d08b4d2a1c2e589738
+Exact monitor-call excerpt from original eval arguments.code:
+const c22TypeFinalWatch=await tool.monitor({description:'Command22 실제 전체 타입 검사',command:runT5('c22-typecheck-final','test','bun run typecheck'),filter:'RESOURCE_|error|WORK_EXIT|TRASH_EXIT|OWNED_ROOT|Found',timeout_ms:3600000});print(c22TypeFinalWatch.text);
+Source line1030; event6d27bc86; 2026-11-08T16:50:09.472Z; matching tool result:
+Monitor started with ID: mon_S9XJWGSQQ6NQK011
+Original persistent c22TypeFinalWatch.details:
+{"monitor_id":"mon_S9XJWGSQQ6NQK011","bash_id":"bash_34","monitor":true}
+Source line1028; event159a7d5c; 2026-11-08T16:50:09.465Z records startedAtMs=1794156609464.
+Both original registrations call the same S1 runT5 wrapper, whose work alarm is210.
+Existing immutable command22-type-repair/typecheck.raw.log confirms the later expanded command:
+$ bun host/heavy-slot.ts run test -- bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" perl -e "alarm shift; exec @ARGV" "210" env "HOME=/tmp/zgw-t5-api-c22-typecheck-final.B4t9Yz" "ZIGMINI_HOME=/tmp/zgw-t5-api-c22-typecheck-final.B4t9Yz/runtime" "ZGW_HOME=/tmp/zgw-t5-api-c22-typecheck-final.B4t9Yz/runtime" "ZGW_OMO_BIN=~/.zigmini/omo/5.1.51-zgw.4/node_modules/.bin/omo" bun run typecheck
+Its original PRE=2026-11-08T16:50:09Z, POST=2026-11-08T16:50:10Z, "$ tsc --noEmit", WORK_EXIT=0 and TRASH_EXIT=0 are already audited; that file was not rewritten.
+
+[S8 OUTPUT COVERAGE AND LIMITS]
+S3 contains the root, the expanded heavy-wrapper command, all26 preserved slot-wait lines, and reported termination status.
+In that complete preserved text: RESOURCE_PRE absent; RESOURCE_POST absent; standalone "$ tsc --noEmit" absent; WORK_EXIT absent; TEST_EXIT absent.
+"bun run typecheck" is present only inside the printed planned command; it is not a compiler-start output.
+S4 independently preserves the original running10/timed-out16 output-cursor observations.
+The inference of no compiler start relies on those original records and wrapper ordering, not on a missing handle.
+Unrecovered: byte-for-byte PTY control/escape stream, separate stdout/stderr channels, exact Unix termination signal/native shell exit code, and per-slot-line timestamps.
+These are not invented. The reported watcher exit_code1 is preserved without reclassifying it as a tsc result.
+Only the two new recovery export files are authored; prior product/test/evidence files remain untouched.

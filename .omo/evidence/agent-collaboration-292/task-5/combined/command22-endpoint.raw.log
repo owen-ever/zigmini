@@ -1,0 +1,57 @@
+# monitor mon_J40VD97FSK264TVN. 홈 경로만 ~로 정규화했다.
+status: completed exit_code: 0
+COMMAND22_ROOT=/tmp/zgw-t5-combined-c22-endpoint.kTvRIs
+$ bun host/heavy-slot.ts run test -- bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" perl -e "alarm shift; exec @ARGV" "210" env "HOME=/tmp/zgw-t5-combined-c22-endpoint.kTvRIs/home" "ZIGMINI_HOME=/tmp/zgw-t5-combined-c22-endpoint.kTvRIs/runtime" "ZGW_HOME=/tmp/zgw-t5-combined-c22-endpoint.kTvRIs/runtime" "XDG_CACHE_HOME=/tmp/zgw-t5-combined-c22-endpoint.kTvRIs/cache" bun test test/contract/agent-list-tool.contract.test.ts
+슬롯 대기: test (사용 중: 30535, 31667)
+슬롯 대기: test (사용 중: 30535, 31667)
+슬롯 대기: test (사용 중: 30535, 31667)
+슬롯 대기: test (사용 중: 30535, 31667)
+
+RESOURCE_PRE
+2026-11-08T16:31:05Z
+SHELL_PID=32955 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 58%
+vm.swapusage: total = 3072.00M  used = 1986.56M  free = 1085.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 403782420  35554136    92% 7081161 355541360    2%   /System/Volumes/Data
+/dev/disk3s5   482797652 403782420  35554136    92% 7081161 355541360    2%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 699776   3.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 888800   1.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2099296   5.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 163456   1.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   7232   1.8 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+bun test v1.4.2 (744846f84)
+
+test/contract/agent-list-tool.contract.test.ts:
+✓ main's agent list endpoint lists two agents, drops a trashed one and never returns knowledge text [160.40ms]
+
+ 1 pass
+ 0 fail
+ 17 expect() calls
+Ran 1 test across 1 file. [174.00ms]
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-08T16:31:05Z
+SHELL_PID=32955 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 58%
+vm.swapusage: total = 3072.00M  used = 1986.56M  free = 1085.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 403787756  35548800    92% 7081343 355488000    2%   /System/Volumes/Data
+/dev/disk3s5   482797652 403787756  35548800    92% 7081343 355488000    2%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 699760   2.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 888944   1.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2099296   3.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 163456   1.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   7232   3.6 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+COMMAND22_CHILD_EXIT=0
+OWNED_OPEN_FILES_EXIT=1
+OWNED_ROOT_TO_TRASH=/tmp/zgw-t5-combined-c22-endpoint.kTvRIs
+TRASH_EXIT=0
+COMMAND22_RUN_COMPLETE endpoint exit=0

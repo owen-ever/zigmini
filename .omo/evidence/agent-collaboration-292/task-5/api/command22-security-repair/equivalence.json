@@ -1,0 +1,43 @@
+{
+  "status": "CONFIRMED",
+  "acceptedRepositoryForm": "test/unit/managed-call.guards.ts:138",
+  "expressionDelta": "A single authorization string literal becomes a two-element literal array joined by one ASCII space. Values are not printed in this receipt.",
+  "deterministicProcedure": [
+    "Capture each original source before editing and parse the original authorization JSON string literal.",
+    "Parse the new expression's literal array and join its elements with the literal separator.",
+    "Compare the two UTF-8 byte arrays directly; also compare their SHA256.",
+    "Replace only the new expression with JSON.stringify of its evaluated string; require exact equality with the entire original source.",
+    "Confirm the original headers are identical and their token component matches the unchanged local ingress constructor argument."
+  ],
+  "sourceDelta": [
+    {
+      "path": "test/fixtures/agent-collaboration-api.ts",
+      "line": 49,
+      "beforeSha256": "77b3de9fcd3125b1065c7718f105e26644f6ea0a14fe9a140a54d10b68f83fd5",
+      "afterSha256": "6561e1c31a5604d52e8f859c2710fcbee6190678e7b6a2ce78cbadacde9380d8",
+      "expressionReplacements": 1,
+      "outsideExpressionUnchanged": true,
+      "byteLengthBeforeAndAfter": 17,
+      "bytesSha256BeforeAndAfter": "09b0a2d6ba0b9a5b442eff7b68ddfff01ccf1264599f7daddabc42017c1cf7c3",
+      "byteEquality": true
+    },
+    {
+      "path": "test/unit/agent-collaboration-api.guards.ts",
+      "line": 37,
+      "beforeSha256": "d000b33ab51e55fbb4bab72f5258a3eeab1da3417b39fc2f467aa3a2ef175c74",
+      "afterSha256": "131be4ed8f6118a33fcfb9e0a2140755494313d76dbcd5fcdfc620d8a0937706",
+      "expressionReplacements": 1,
+      "outsideExpressionUnchanged": true,
+      "byteLengthBeforeAndAfter": 17,
+      "bytesSha256BeforeAndAfter": "09b0a2d6ba0b9a5b442eff7b68ddfff01ccf1264599f7daddabc42017c1cf7c3",
+      "byteEquality": true
+    }
+  ],
+  "constructorTokenUnchangedAndMatched": true,
+  "proofNonceAndAssertionsUnchanged": true,
+  "nonceReused403Preserved": true,
+  "newTests": 0,
+  "scope": "Only the two parent-confirmed synthetic test headers. No production credential, production code or security policy modification.",
+  "historicalMetadataMapping": "../../combined/verification.repository-mapping.json",
+  "canonicalScanRerun": false
+}

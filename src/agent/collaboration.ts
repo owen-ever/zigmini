@@ -1,0 +1,231 @@
+import { createHash } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
+import type { Hub } from "../hub.ts";
+import { maintenanceAuth } from "../maintenance.ts";
+import { OmoCommandError } from "../omo/client.ts";
+import type { Store } from "../store.ts";
+import { AgentArtifacts } from "./artifacts.ts";
+import { AgentContentError, AgentContentFiles } from "./file-core.ts";
+import type { AgentFileStore } from "./files.ts";
+import { mergeAgentDefinition } from "./definition.ts";
+import { ManagedCallError } from "./managed-call.ts";
+import { CollaborationStoreError, collaborationNever, type AgentArtifact, type CollaborationGate } from "./collaboration-types.ts";
+import { CollaborationSessions, collaborationRecord as record, collaborationText as text } from "./collaboration-session.ts";
+
+const invalid = (): never => { throw new CollaborationStoreError("invalid_payload", 400); };
+function keys(value: unknown, allowed: readonly string[]): Record<string, unknown> {
+	if (!record(value) || Object.keys(value).some(key => !allowed.includes(key))) return invalid();
+	return value;
+}
+function string(value: unknown): string { return text(value) ? value : invalid(); }
+function strings(value: unknown): readonly string[] {
+	if (value === undefined) return [];
+	if (!Array.isArray(value) || !value.every(text) || new Set(value).size !== value.length) return invalid();
+	if (value.length > 10) throw new CollaborationStoreError("request_too_large", 413);
+	return value;
+}
+function integer(value: unknown): number { return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : invalid(); }
+type Payload =
+	| { readonly operation: "request"; readonly agentId: string; readonly kind: "task" | "question"; readonly text: string; readonly files: readonly string[]; readonly retryOf?: string }
+	| { readonly operation: "requests"; readonly requestId?: string }
+	| { readonly operation: "cancel"; readonly requestId: string; readonly expectedRevision: number; readonly reason: string }
+	| { readonly operation: "result"; readonly requestId: string; readonly status: "completed" | "failed"; readonly text: string; readonly outputs: readonly string[] }
+	| { readonly operation: "files.stage"; readonly agentId: string; readonly source: { readonly kind: "path"; readonly path: string } | { readonly kind: "attachment"; readonly id: string } | { readonly kind: "artifact"; readonly requestId: string; readonly id: string } }
+	| { readonly operation: "files.list"; readonly requestId: string }
+	| { readonly operation: "files.read"; readonly requestId: string; readonly artifactId: string; readonly view?: "text" | "pages"; readonly cursor?: string; readonly limit?: number };
+function parse(operation: unknown, value: unknown): Payload {
+	switch (operation) {
+		case "request": {
+			const p = keys(value, ["agentId", "kind", "text", "files", "retryOf"]);
+			if (p.kind !== "task" && p.kind !== "question") return invalid();
+			return { operation, agentId: string(p.agentId), kind: p.kind, text: string(p.text), files: strings(p.files),
+				...(p.retryOf === undefined ? {} : { retryOf: string(p.retryOf) }) };
+		}
+		case "requests": {
+			const p = keys(value, ["requestId"]);
+			return { operation, ...(p.requestId === undefined ? {} : { requestId: string(p.requestId) }) };
+		}
+		case "cancel": {
+			const p = keys(value, ["requestId", "expectedRevision", "reason"]);
+			return { operation, requestId: string(p.requestId), expectedRevision: integer(p.expectedRevision), reason: string(p.reason) };
+		}
+		case "result": {
+			const p = keys(value, ["requestId", "status", "text", "outputs"]);
+			if (p.status !== "completed" && p.status !== "failed") return invalid();
+			return { operation, requestId: string(p.requestId), status: p.status, text: string(p.text), outputs: strings(p.outputs) };
+		}
+		case "files.stage": {
+			const p = keys(value, ["operation", "agentId", "path", "attachmentId", "scopedArtifact"]);
+			if (p.operation !== "stage" || ["path", "attachmentId", "scopedArtifact"].filter(k => p[k] !== undefined).length !== 1) return invalid();
+			const agentId = string(p.agentId);
+			if (p.path !== undefined) return { operation, agentId, source: { kind: "path", path: string(p.path) } };
+			if (p.attachmentId !== undefined) return { operation, agentId, source: { kind: "attachment", id: string(p.attachmentId) } };
+			const s = keys(p.scopedArtifact, ["requestId", "artifactId"]);
+			return { operation, agentId, source: { kind: "artifact", requestId: string(s.requestId), id: string(s.artifactId) } };
+		}
+		case "files.list": {
+			const p = keys(value, ["operation", "requestId"]);
+			if (p.operation !== "list") return invalid();
+			return { operation, requestId: string(p.requestId) };
+		}
+		case "files.read": {
+			const p = keys(value, ["operation", "requestId", "artifactId", "view", "cursor", "limit"]);
+			if (p.operation !== "read" || (p.view !== undefined && p.view !== "text" && p.view !== "pages")) return invalid();
+			const limit = p.limit === undefined ? undefined : integer(p.limit);
+			if (limit === 0 || (p.view === undefined && (p.cursor !== undefined || limit !== undefined))) return invalid();
+			return { operation, requestId: string(p.requestId), artifactId: string(p.artifactId),
+				...(p.view === undefined ? {} : { view: p.view }), ...(p.cursor === undefined ? {} : { cursor: string(p.cursor) }),
+				...(limit === undefined ? {} : { limit }) };
+		}
+		default: return invalid();
+	}
+}
+const metadata = (a: AgentArtifact) => ({ artifactId: a.id, requestId: a.requestId, sha256: a.sha256, bytes: a.bytes,
+	name: a.originalName, mediaType: a.mediaType, storageClass: a.storageClass, state: a.state });
+const unavailable = (capability: string) => Response.json({ error: "capability_unavailable", capability }, { status: 503 });
+
+/** HTTP boundary only. Hub owns execution; Store owns admission, lineage, grants and state transitions. */
+export class AgentCollaboration {
+	private readonly sessions: CollaborationSessions;
+	constructor(private readonly host: { readonly hub: Hub; readonly store: Store; readonly files: AgentFileStore }, private readonly token: string) {
+		this.sessions = new CollaborationSessions(host.hub, host.store);
+		host.hub.attachCollaboration({ bind: (conv, input) => this.sessions.bind(conv, input), retire: conv => this.sessions.retire(conv) });
+	}
+	async handle(req: Request, trusted: boolean): Promise<Response> {
+		const denied = maintenanceAuth(req, trusted, this.token);
+		if (denied) return denied;
+		return this.host.hub.admitWorkRequest(() => this.dispatch(req));
+	}
+	private async dispatch(req: Request): Promise<Response> {
+		try {
+			const url = new URL(req.url), download = url.pathname.match(/^\/internal\/agent-collaboration\/artifacts\/([^/]+)$/);
+			const upload = url.pathname === "/internal/agent-collaboration/files";
+			if (download ? req.method !== "GET" : req.method !== "POST") return invalid();
+			if (!download && !upload && url.pathname !== "/internal/agent-collaboration") return Response.json({ error: "not_found" }, { status: 404 });
+			if (!download && url.search) return invalid();
+			const chunks: Uint8Array[] = [];
+			let length = 0;
+			if (req.body) for await (const chunk of req.body) {
+				length += chunk.length;
+				if (length > (upload ? 11 * 1024 * 1024 : 512 * 1024)) throw new CollaborationStoreError("body_too_large", 413);
+				chunks.push(chunk);
+			}
+			const body = Buffer.concat(chunks);
+			let envelope: Record<string, unknown>, file: File | undefined;
+			if (download) {
+				if ([...url.searchParams.keys()].some(k => k !== "requestId") || url.searchParams.getAll("requestId").length !== 1) return invalid();
+				envelope = { operation: "files.read", payload: { operation: "read", requestId: url.searchParams.get("requestId"), artifactId: download[1] } };
+			} else if (upload) {
+				const form = await new Request(req.url, { method: "POST", headers: req.headers, body }).formData();
+				if ([...form.keys()].length !== 2 || !(form.get("file") instanceof File) || typeof form.get("metadata") !== "string") return invalid();
+				const part = form.get("file"), description = form.get("metadata");
+				if (!(part instanceof File) || typeof description !== "string") return invalid();
+				file = part;
+				envelope = keys(JSON.parse(description), ["operation", "payload", "sourceSessionPath", "toolCallId", "context"]);
+			} else envelope = keys(await new Response(body).json(), ["operation", "payload", "sourceSessionPath", "toolCallId", "context"]);
+			const payload = parse(envelope.operation, envelope.payload);
+			if ("text" in payload && Buffer.byteLength(payload.text) > 65536) throw new CollaborationStoreError("request_too_large", 413);
+			if (upload && payload.operation !== "files.stage") return invalid();
+			const proof: unknown = JSON.parse(req.headers.get("x-zgw-managed-proof") ?? "null");
+			const uploaded = file ? Buffer.from(await file.arrayBuffer()) : undefined;
+			const logicalPayload = { ...(payload.operation === "request" ? { ...payload, text: payload.text.trim(), files: [...payload.files].sort() } : payload),
+				...(uploaded ? { fileSha256: createHash("sha256").update(uploaded).digest("hex") } : {}) };
+			const call = await this.sessions.authenticate({ method: req.method, route: url.pathname + url.search, operation: payload.operation, body, proof, logicalPayload });
+			if (!download && (envelope.sourceSessionPath !== call.binding.sessionPath || envelope.toolCallId !== call.verified.toolCallId ||
+				!isDeepStrictEqual(envelope.context, { requestId: null, rootId: null, binding: call.binding }))) return invalid();
+			call.assertCurrent();
+			const { store, files, hub } = this.host;
+			const gate: CollaborationGate = { mode: "standalone", assertAccess: (_tx, source, target) => {
+				call.assertCurrent();
+				if (source.agentId !== null) {
+					const fields = mergeAgentDefinition(files.read(source.agentId), files.readDefaults()).fields;
+					const collaboration = fields.collaboration;
+					if (!record(collaboration) || !Array.isArray(collaboration.targets) || !collaboration.targets.includes(target.agentId)) {
+						throw new CollaborationStoreError("target_forbidden");
+					}
+				}
+				return undefined;
+			} };
+			switch (payload.operation) {
+				case "request": {
+					const cursors = new Map(store.listConversations().map(c => [c.id, store.recentEvents(c.id, 1).at(-1)?.seq ?? 0]));
+					const before = new Set(store.eventsAfter(call.binding.convId, 0).flatMap(event =>
+						event.type === "message.collaboration" && record(event.data) && text(event.data.requestId) ? [event.data.requestId] : []));
+					const receipt = store.acceptAgentRequest({ toolCallId: call.verified.toolCallId, targetAgentId: payload.agentId,
+						kind: payload.kind, text: payload.text, files: payload.files, ...(payload.retryOf ? { retryOf: payload.retryOf } : {}) }, call.binding, gate);
+					hub.collaborationQueued(receipt.requestId, cursors);
+					return Response.json(receipt, { status: before.has(receipt.requestId) ? 200 : 202 });
+				}
+				case "requests": {
+					if (payload.requestId) return Response.json(this.participant(payload.requestId, call.binding.convId));
+					const page = store.listAgentRequests(call.binding.convId);
+					return Response.json({ requests: page.requests.map(r => this.participant(r.id, call.binding.convId)), nextCursor: page.nextCursor });
+				}
+				case "cancel": return Response.json(store.cancelAgentRequest(payload, call.binding));
+				case "result": {
+					const request = store.getAgentRequest(payload.requestId);
+					if (!request) throw new CollaborationStoreError("request_not_found", 404);
+					if (request.targetConv !== call.binding.convId || call.binding.activationId === null) throw new CollaborationStoreError("result_forbidden", 403);
+					return unavailable("collaboration_result_intent");
+				}
+				case "files.stage": {
+					switch (payload.source.kind) {
+						case "attachment": return unavailable("attachment_export_metadata");
+						case "artifact": return unavailable("collaboration_transfer_authority");
+						case "path": break;
+						default: return collaborationNever(payload.source);
+					}
+					if (!file || !uploaded) return invalid();
+					if (file.size > 10 * 1024 * 1024) throw new CollaborationStoreError("file_too_large", 413);
+					const bytes = uploaded;
+					call.assertCurrent();
+					const target = store.listConversations(false).find(c => c.agentId === payload.agentId);
+					if (!target) throw new CollaborationStoreError("agent_not_found", 404);
+					const stage = store.beginAgentStage({ operationKey: call.operationKey,
+						source: { kind: "agent_path", path: payload.source.path, sha256: createHash("sha256").update(bytes).digest("hex") },
+						target: { agentId: payload.agentId, convId: target.id, lifecycleEpoch: store.ensureAgentLifecycle(payload.agentId) },
+						ownerPrincipalRef: "", authority: null }, call.binding, gate);
+					using core = new AgentContentFiles(files.root);
+					const artifact = await new AgentArtifacts(core, store, gate).stage(stage.transferId, async () => ({ bytes, name: file.name, mediaType: file.type || "application/octet-stream" }));
+					call.assertCurrent();
+					return Response.json({ ...metadata(artifact), transferId: stage.transferId }, { status: stage.state === "staged" ? 200 : 202 });
+				}
+				case "files.list": {
+					const request = store.getAgentRequest(payload.requestId);
+					this.participant(payload.requestId, call.binding.convId);
+					return Response.json({ files: (request?.payload.files ?? []).flatMap(id => {
+						const a = store.agentArtifact(id), grant = store.agentArtifactGrant(id, call.binding.convId, payload.requestId);
+						return a && grant && !grant.revoked ? [metadata(a)] : [];
+					}) });
+				}
+				case "files.read": {
+					this.participant(payload.requestId, call.binding.convId);
+					if (payload.view) return unavailable("document_representations");
+					using core = new AgentContentFiles(files.root);
+					call.assertCurrent();
+					const bytes = new AgentArtifacts(core, store, gate).readGranted({ ...payload, readOperationId: call.operationId }, call.binding);
+					call.assertCurrent();
+					if (download) return new Response(new Uint8Array(bytes), { headers: { "content-type": "application/octet-stream",
+						"x-zgw-artifact-id": payload.artifactId, "x-zgw-request-id": payload.requestId } });
+					return Response.json({ artifactId: payload.artifactId, requestId: payload.requestId,
+						sha256: createHash("sha256").update(bytes).digest("hex"), bytes: bytes.length,
+						preview: bytes.subarray(0, 32768).toString("utf8"), truncated: bytes.length > 32768 });
+				}
+				default: return collaborationNever(payload);
+			}
+		} catch (error) {
+			if (error instanceof ManagedCallError) return Response.json({ error: error.code }, { status: 403 });
+			if (error instanceof OmoCommandError) return Response.json({ error: "collaboration_native_unavailable" }, { status: 503 });
+			if (error instanceof CollaborationStoreError || error instanceof AgentContentError) return Response.json({ error: error.code }, { status: error.status });
+			if (error instanceof SyntaxError || error instanceof TypeError) return Response.json({ error: "invalid_payload" }, { status: 400 });
+			throw error;
+		}
+	}
+	private participant(id: string, conv: string) {
+		const request = this.host.store.getAgentRequest(id);
+		if (!request) throw new CollaborationStoreError("request_not_found", 404);
+		if (request.requesterConv !== conv && request.targetConv !== conv) throw new CollaborationStoreError("request_forbidden", 403);
+		return { requestId: request.id, rootId: request.rootId, parentId: request.parentId, kind: request.kind,
+			state: request.state, revision: request.revision, resultId: request.resultId, text: request.payload.text, files: request.payload.files };
+	}
+}

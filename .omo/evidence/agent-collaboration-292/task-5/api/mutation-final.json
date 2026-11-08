@@ -1,0 +1,30 @@
+{
+  "monitor": "mon_Q9GB0VAXQQ9P6029",
+  "pre": "2026-11-08T16:06:45Z",
+  "post": "2026-11-08T16:06:47Z",
+  "command": "bun run test:mutation agent-collaboration-api",
+  "sourceManifest": "source-final.json",
+  "seed": 111960831,
+  "created": 10,
+  "killed": 10,
+  "survivors": 0,
+  "equivalent": 0,
+  "watchers": 10,
+  "newCases": 44,
+  "caseAccounting": "31 unit cases + 12 native scenarios + 1 mutation case",
+  "exit": 0,
+  "trashExit": 0,
+  "results": [
+    {"file":"src/agent/collaboration-session.ts","line":123,"operator":"api-0-1","before":"if (session.nonces.has(nonce)) return false;","after":"if (session.nonces.size < 0) return false;","control":0,"killed":true,"assertion":{"expected":403,"received":200}},
+    {"file":"src/agent/collaboration-session.ts","line":88,"operator":"api-1-1","before":"if (!this.listed(listed, session.lease) || !collaborationRecord(native) ||","after":"if (listed === undefined || !collaborationRecord(native) ||","control":0,"killed":true,"assertion":{"expected":403,"received":202}},
+    {"file":"src/agent/collaboration-session.ts","line":34,"operator":"api-2-0","before":"if (this.sessions.get(session.binding.convId) !== session || !session.lease.current() ||","after":"if (this.sessions.get(session.binding.convId) !== session || false ||","control":0,"killed":true,"assertion":{"expected":403,"received":202}},
+    {"file":"src/agent/collaboration.ts","line":143,"operator":"api-3-1","before":"if (!record(collaboration) || !Array.isArray(collaboration.targets) || !collaboration.targets.includes(target.agentId)) {","after":"if (!record(collaboration) || !Array.isArray(collaboration.targets) || collaboration.targets.length < 0) {","control":0,"killed":true,"assertion":{"expected":409,"received":202}},
+    {"file":"src/agent/collaboration.ts","line":17,"operator":"api-4-1","before":"if (!record(value) || Object.keys(value).some(key => !allowed.includes(key))) return invalid();","after":"if (!record(value) || Object.keys(value).length < 0) return invalid();","control":0,"killed":true,"assertion":{"expected":400,"received":403}},
+    {"file":"src/agent/collaboration.ts","line":227,"operator":"api-5-0","before":"if (request.requesterConv !== conv && request.targetConv !== conv) throw new CollaborationStoreError(\"request_forbidden\", 403);","after":"if (false) throw new CollaborationStoreError(\"request_forbidden\", 403);","control":0,"killed":true,"assertion":{"expected":403,"received":200}},
+    {"file":"src/agent/collaboration-session.ts","line":104,"operator":"api-6-1","before":"anchored = message.clientInputId === session.identity.inputId && native.inputEntryId === entry.id;","after":"anchored = message.clientInputId === session.identity.inputId && entry.id.length > 0;","control":0,"killed":true,"assertion":{"expected":403,"received":202}},
+    {"file":"src/agent/collaboration-session.ts","line":134,"operator":"api-7-1","before":"if (prior && collaborationRecord(prior.data) && prior.data.payloadSha !== payloadSha) throw new CollaborationStoreError(\"submission_conflict\");","after":"if (prior && collaborationRecord(prior.data) && payloadSha.length === 0) throw new CollaborationStoreError(\"submission_conflict\");","control":0,"killed":true,"assertion":{"expected":409,"received":202}},
+    {"file":"src/agent/collaboration-session.ts","line":133,"operator":"api-8-1","before":"if (wire && (!collaborationRecord(wire.data) || wire.data.logicalCallId !== logical)) throw new CollaborationStoreError(\"logical_call_unknown\");","after":"if (wire && (!collaborationRecord(wire.data) || logical.length === 0)) throw new CollaborationStoreError(\"logical_call_unknown\");","control":0,"killed":true,"assertion":{"expected":409,"received":200}},
+    {"file":"src/agent/collaboration.ts","line":206,"operator":"api-9-1","before":"const bytes = new AgentArtifacts(core, store, gate).readGranted({ ...payload, readOperationId: call.operationId }, call.binding);","after":"const bytes = new AgentArtifacts(core, store, gate).readGranted({ ...payload, readOperationId: `fresh-${crypto.randomUUID()}` }, call.binding);","control":0,"killed":true,"assertion":{"expected":409,"received":200}}
+  ],
+  "notes": "Source lines are preserved without indentation. Every kill was expect(received).toBe(expected), not an import, compiler, crash or timeout failure."
+}

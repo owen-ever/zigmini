@@ -12,11 +12,17 @@ type FileOperations = {
 };
 export type FilePolicy = (request: { readonly operation: string; readonly canonicalPath: string }) => Promise<{ allow: true } | { allow: false; reason: string }>;
 type FileOptions = { readonly operations?: FileOperations; readonly filesystemPolicy?: FilePolicy };
+type ReadOptions = {
+	readonly operations?: Pick<FileOperations, "access" | "readFile"> & {
+		readonly detectImageMimeType?: (path: string) => Promise<string | null | undefined>;
+	};
+	readonly filesystemPolicy?: FilePolicy;
+};
 export interface NativeFileSdk {
-	createReadToolDefinition(cwd: string, options?: FileOptions): CollaborationTool;
+	createReadToolDefinition(cwd: string, options?: ReadOptions): CollaborationTool;
 	createWriteToolDefinition(cwd: string, options?: FileOptions): CollaborationTool;
 	createEditToolDefinition(cwd: string, options?: FileOptions): CollaborationTool;
-	createReadOnlyTools(cwd: string, options?: { readonly read?: FileOptions }): readonly CollaborationTool[];
+	createReadOnlyTools(cwd: string, options?: { readonly read?: ReadOptions }): readonly CollaborationTool[];
 	withFileMutationQueue<T>(path: string, action: () => Promise<T>): Promise<T>;
 }
 
@@ -73,6 +79,7 @@ function errorCode(error: unknown): SnapshotError {
 	throw error;
 }
 
+// allow: SIZE_OK - T5 path-stage reuses this T4-owned SDK queue and policy closure; unrelated snapshot/writer extraction is forbidden.
 /** Actual T3 bytes and immutable receipts. SDK writer installation remains the caller's separate obligation. */
 export class CollaborationSnapshots {
 	private readonly running = new Map<string, { readonly payload: string; readonly promise: Promise<SnapshotResult> }>();
@@ -97,7 +104,52 @@ export class CollaborationSnapshots {
 	}
 	install(api: CollaborationApi, input: { readonly sdk: NativeFileSdk; readonly cwd: string; readonly policy?: FilePolicy }): void {
 		const { sdk, cwd, policy } = input;
-		const read = (root: string, options?: FileOptions): CollaborationTool => {
+		this.runtime.control.installStage(async (path, ctx, signal) => {
+			const captured = this.runtime.control.captureNative(ctx);
+			captured.assertWritable();
+			if (path.includes("\0") || path.split(/[\\/]/).some(part => part === ".." || part === ".collaboration" || part === ".file-trash" || part === ".trash")) return fail("path_forbidden");
+			const logical = relative(cwd, resolve(cwd, path)), parts = logical.split("/");
+			if (captured.binding.agentId !== null && (!parts.every(segment) || !["source", "outputs"].includes(parts[0] ?? ""))) return fail("path_forbidden");
+			const privateRoot = captured.binding.activationId !== null && parts[0] === "outputs" ? this.outputRoot() : undefined;
+			if (captured.binding.activationId !== null && parts[0] === "outputs" && !privateRoot) return fail("path_forbidden");
+			const nativeCwd = privateRoot ?? cwd, target = resolve(nativeCwd, captured.binding.agentId === null ? path : logical);
+			const fence = () => {
+				captured.assertWritable();
+				if (signal?.aborted) return fail("binding_conflict");
+				if (captured.binding.agentId !== null) this.runtime.assertKnowledgeLock();
+			};
+			// The same native reader/policy admits the path. Capture its actual bytes, not its truncated display.
+			return this.track(async () => {
+				const supplied = await sdk.withFileMutationQueue(target, async () => {
+					fence();
+					using core = new AgentContentFiles(dirname(target));
+					let bytes: Buffer | undefined;
+					const load = (actual: string): Buffer => {
+						fence(); if (actual !== target) return fail("path_forbidden");
+						bytes ??= core.read([target.slice(dirname(target).length + 1)]);
+						return bytes;
+					};
+					const reader = sdk.createReadOnlyTools(nativeCwd, { read: {
+						...(policy ? { filesystemPolicy: async (request: Parameters<FilePolicy>[0]) => {
+							fence();
+							if (request.canonicalPath !== target) return { allow: false as const, reason: "path_forbidden" };
+							return policy({ ...request, canonicalPath: privateRoot ? resolve(cwd, logical) : request.canonicalPath });
+						} } : {}),
+						operations: { access: async actual => { load(actual); }, readFile: async actual => load(actual),
+							detectImageMimeType: async actual => sniffImage(load(actual))?.type },
+					} }).find(tool => tool.name === "read");
+					if (!reader) throw new CollaborationExtensionError("native_read_definition_missing");
+					await reader.execute("collaboration-stage", { path: target }, undefined, undefined, ctx);
+					fence();
+					if (!bytes) return fail("file_not_found");
+					return bytes;
+				});
+				fence();
+				return { bytes: supplied, path: captured.binding.agentId === null ? path : logical,
+					name: target.slice(dirname(target).length + 1), mediaType: sniffImage(supplied)?.type ?? "application/octet-stream" };
+			});
+		});
+		const read = (root: string, options?: ReadOptions): CollaborationTool => {
 			// The public composed factory preserves the SDK's selectedReadFolder default as well as its native reader.
 			const tool = sdk.createReadOnlyTools(root, { read: options }).find(tool => tool.name === "read");
 			if (!tool) throw new CollaborationExtensionError("native_read_definition_missing");

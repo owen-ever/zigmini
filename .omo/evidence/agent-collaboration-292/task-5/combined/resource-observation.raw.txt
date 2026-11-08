@@ -1,0 +1,29 @@
+OBSERVATION_ONLY_NO_HEAVY_COMMAND
+2026-11-08T15:16:21Z
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 41%
+vm.swapusage: total = 3072.00M  used = 2082.56M  free = 989.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 2
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 382975204  56361372    88% 6833833 563613720    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 382975204  56361372    88% 6833833 563613720    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+awk: illegal primary in regular expression (^| at 
+ source line number 1
+ context is
+	$0 ~ /fseventsd/ || ($3 >= 102400 && $0 ~ >>>  /(^|/ <<<
+
+Command exited with code 2
+
+PROCESS_OBSERVATION_CORRECTED
+2026-11-08T15:16:27Z
+17451 17448 264368   4.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 227968   0.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 575568   4.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+52179 52177 517408   0.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+52256 52240 232224   0.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+52271 52262 221376   0.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   5152   0.8 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+
+CONFIRMED: 위 수치는 읽기 전용 관측이다. heavy PRE/POST나 시험 성공 증거가 아니다.
+CONFIRMED: 이 세션은 위 프로세스를 생성하거나 종료하지 않았다.

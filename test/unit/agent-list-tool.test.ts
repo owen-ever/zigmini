@@ -28,7 +28,7 @@ const server = Bun.serve({
 	hostname: "127.0.0.1", port: 0,
 	fetch(req) {
 		seen.push({ path: new URL(req.url).pathname, authorization: req.headers.get("authorization") });
-		return Response.json([{ name: "Interviewer", description: "Practice", link: "/#conv=c1" }]);
+		return Response.json([{ id: "aaaaaaaa", name: "Interviewer", description: "Practice", convId: "c1", link: "/#conv=c1" }]);
 	},
 });
 const dir = mkdtempSync(join(tmpdir(), "zgw-agent-list-"));
@@ -58,5 +58,5 @@ test("execute reads the trusted internal endpoint with the bearer token and retu
 	const tool = tools("interactive", { zgw_role: "main", zgw_conv: "main" }).find((entry) => entry.name === "zgw_agent_list");
 	const result = await tool!.execute("call-1", {});
 	expect(seen).toEqual([{ path: "/internal/agent-list", authorization: LIST_AUTH }]);
-	expect(JSON.parse(result.content[0]!.text)).toEqual([{ name: "Interviewer", description: "Practice", link: "/#conv=c1" }]);
+	expect(JSON.parse(result.content[0]!.text)).toEqual([{ id: "aaaaaaaa", name: "Interviewer", description: "Practice", convId: "c1", link: "/#conv=c1" }]);
 });
