@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "status": "NO_COMMIT_SECURITY_FINDING",
+  "launch": {
+    "owner": "tool.monitor command managed PTY",
+    "registration": "Monitor started with ID: mon_A0HZT45W7QY05H64",
+    "terminal": "bash_14",
+    "command": "cd \"$HOME/Developer/zigmini-gateway-wt/collaboration292-admission-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$HOME/.bun/bin:$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"${SHELL:-/bin/bash}\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 GIT_MASTER=1 env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bash \"$HOME/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh\" perl -e 'alarm shift; exec @ARGV' 600 zigmini scan \"$PWD\" --scope all --json",
+    "monitorDeadlineMs": 1800000,
+    "scannerAlarmSeconds": 600
+  },
+  "proposedTree": "06c429cdc0ca079f2df01eff5ca14299dd87e140",
+  "scope": "all",
+  "exit": 1,
+  "summary": {
+    "type": "summary",
+    "status": "complete",
+    "didScan": true,
+    "source": "baseline",
+    "revision": 4,
+    "freshness": "verified",
+    "counts": {
+      "total": 1,
+      "byRule": {
+        "high-entropy-assignment": 1
+      }
+    },
+    "allowedRepo": 0,
+    "hashes": 16
+  },
+  "findings": [
+    {
+      "type": "finding",
+      "rule": "high-entropy-assignment",
+      "file": ".omo/evidence/agent-collaboration-292/task-6/producer/command22-r1-handoff.json",
+      "line": 13
+    }
+  ],
+  "fullOriginalOutput": true,
+  "resourcePre": true,
+  "resourcePost": true,
+  "raw": ".omo/evidence/agent-collaboration-292/task-6/finalization/scan-command22-retry.raw.log",
+  "firstFailurePreserved": true,
+  "oldFailureSignalSender": "UNKNOWN",
+  "sourceRepair": false,
+  "rerunAfterFinding": false,
+  "commitAllowed": false,
+  "receiptLocalOnlyUnscanned": true
+}

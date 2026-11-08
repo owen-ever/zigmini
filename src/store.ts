@@ -36,7 +36,24 @@ export interface StoredEvent {
 
 export type MainInputSource =
 	| { origin: "user"; input_ref: { message_seq: number } }
-	| { origin: "work_update"; input_ref: { update_ids: string[]; notification_id: string } };
+	| { origin: "work_update"; input_ref: { update_ids: string[]; notification_id: string } }
+	| { readonly origin: "agent_collaboration"; readonly input_ref: {
+		readonly request_id: string; readonly activation_id: string; readonly direction: AgentActivation["direction"]; readonly message_seq: number } }
+	| { readonly origin: "agent_tool_permission"; readonly input_ref: CollaborationPermissionOutcome & { readonly activation_id: string } }
+	| { readonly origin: "collaboration_artifact_read"; readonly input_ref: {
+		readonly holdId: string; readonly readOperationId: string; readonly continuationId: string; readonly reviewedScopeDigest: string } };
+
+/** Preserve the discriminant when projecting a persisted input to a turn source. */
+export function mainInputSource(input: MainInputSource): MainInputSource {
+	switch (input.origin) {
+		case "user": return { origin: input.origin, input_ref: input.input_ref };
+		case "work_update": return { origin: input.origin, input_ref: input.input_ref };
+		case "agent_collaboration": return { origin: input.origin, input_ref: input.input_ref };
+		case "agent_tool_permission": return { origin: input.origin, input_ref: input.input_ref };
+		case "collaboration_artifact_read": return { origin: input.origin, input_ref: input.input_ref };
+		default: return collaborationNever(input);
+	}
+}
 
 export type MainInput = MainInputSource & {
 	session_path: string;
@@ -45,6 +62,7 @@ export type MainInput = MainInputSource & {
 	input_id?: string;
 	wire_message?: string;
 	native_identity?: boolean;
+	readonly authored_binding?: CollaborationBinding;
 };
 
 export interface MainTurn {
@@ -863,6 +881,13 @@ export class Store {
 			if (binding.agentId !== null && this.ensureAgentLifecycle(binding.agentId) !== binding.lifecycleEpoch) throw new CollaborationStoreError("lifecycle_conflict");
 			if (current && isDeepStrictEqual(current, binding)) return;
 			if (current) {
+				if (current.activationId !== null && binding.activationId === null && binding.ownerInputRevision > current.ownerInputRevision) {
+					const activation = this.getAgentActivation(current.activationId);
+					const request = activation && this.agentExecutionRequest(activation);
+					if (request && !agentRequestTerminal(request.state) && request.state !== "cancel_requested") {
+						this.writeAgentRequest({ ...request, state: "interrupted", revision: request.revision + 1 }, request.revision);
+					}
+				}
 				for (const row of this.db.query<{ data: string }, [string]>("SELECT data FROM security_holds WHERE json_extract(data,'$.source')='collaboration_artifact' AND json_extract(data,'$.readScope.granteeConv')=?").all(binding.convId)) {
 					const hold: ArtifactSecurityHold = JSON.parse(row.data);
 					const intendedRead = binding.readContinuationId === hold.continuation.id && hold.continuation.state === "queued" &&
@@ -931,6 +956,73 @@ export class Store {
 		return this.db.query<{ data: string }, [string]>("SELECT data FROM agent_activations WHERE request_id=? ORDER BY ordinal").all(requestId).map(row => JSON.parse(row.data));
 	}
 
+	/** Durable FIFO, excluding only requests whose own dependency is blocked. */
+	nextAgentInput(conv: string): { readonly activation: AgentActivation; readonly request: AgentRequest } | null {
+		const rows = this.db.query<{ data: string }, [string]>(
+			"SELECT data FROM agent_activations WHERE target_conv=? AND state='queued' ORDER BY json_extract(data,'$.inputSeq'),id").all(conv);
+		for (const row of rows) {
+			const activation: AgentActivation = JSON.parse(row.data);
+			const request = this.getAgentRequest(activation.requestId);
+			const execution = this.agentExecutionRequest(activation);
+			if (!request || request.state === "cancel_requested" || request.state === "cancelled" ||
+				this.agentRequestBlocked(request.id) || (activation.direction === "request" && request.state !== "queued") ||
+				(execution && (agentRequestTerminal(execution.state) || execution.state === "cancel_requested" || this.agentRequestBlocked(execution.id)))) continue;
+			return { activation, request };
+		}
+		return null;
+	}
+
+	/** A definite pre-dispatch denial is not unknown delivery and must not block independent FIFO work. */
+	rejectQueuedAgentInput(activationId: string, code: string): void {
+		this.db.transaction(() => {
+			const activation = this.getAgentActivation(activationId);
+			if (!activation || activation.state !== "queued") return;
+			this.writeAgentActivation({ ...activation, state: "rejected", quiesced: true, revision: activation.revision + 1 }, activation.revision);
+			const request = this.agentExecutionRequest(activation);
+			if (request && !agentRequestTerminal(request.state) && request.state !== "cancel_requested") {
+				this.writeAgentRequest({ ...request, state: "interrupted", revision: request.revision + 1 }, request.revision);
+			}
+			this.appendEvent(activation.targetConv, "agent.collaboration.rejected", { activationId, code });
+		}).immediate();
+	}
+
+	/** The binding, claim and common input journal cross one writer boundary before the RPC write. */
+	admitAgentInput(input: { readonly activationId: string; readonly activationRevision: number; readonly requestRevision: number;
+		readonly previousBinding: CollaborationBinding | null; readonly wireMessage: string; readonly nativeIdentity: boolean }, binding: CollaborationBinding, gate: CollaborationGate): StoredEvent {
+		return this.db.transaction(() => {
+			const next = this.nextAgentInput(binding.convId);
+			if (!next || next.activation.id !== input.activationId || next.activation.revision !== input.activationRevision ||
+				next.request.revision !== input.requestRevision) throw new CollaborationStoreError("activation_revision_conflict");
+			if (!isDeepStrictEqual(this.agentBinding(binding.convId), input.previousBinding)) throw new CollaborationStoreError("binding_conflict");
+			if (this.lastSeq(binding.convId, "message.user") !== binding.ownerInputRevision ||
+				this.pendingMainUsers(binding.convId).length > 0 || this.mainTurn(binding.convId)) throw new CollaborationStoreError("conversation_busy");
+			const queued = this.getEvent(next.activation.inputSeq);
+			if (!queued) throw new CollaborationStoreError("input_source_missing");
+			const intent: CollaborationIntent = JSON.parse(JSON.stringify(queued.data));
+			if (intent.origin === "agent_tool_permission") {
+				const original = this.getAgentActivation(intent.outcome.blockedActivationId)?.binding;
+				if (!original || original.ownerInputRevision !== binding.ownerInputRevision) throw new CollaborationStoreError("permission_outcome_conflict");
+				this.assertCollaborationPermission(intent.outcome, original, gate);
+			}
+			this.recordAgentBinding(binding);
+			const activation = this.claimAgentActivation({ activationId: next.activation.id, expectedRevision: input.activationRevision,
+				requestRevision: input.requestRevision }, binding, gate);
+			let source: MainInputSource;
+			switch (intent.origin) {
+				case "agent_collaboration": source = { origin: intent.origin, input_ref: { request_id: intent.requestId,
+					activation_id: activation.id, direction: intent.direction, message_seq: intent.messageSeq } }; break;
+				case "agent_tool_permission": source = { origin: intent.origin, input_ref: { ...intent.outcome, activation_id: activation.id } }; break;
+				case "collaboration_artifact_read": case "collaboration_stage": throw new CollaborationStoreError("input_source_mismatch");
+				default: return collaborationNever(intent);
+			}
+			const journal = this.appendEvent(binding.convId, "main.input", { ...source, session_path: binding.sessionPath,
+				handoff: null, input_id: activation.inputId, wire_message: input.wireMessage, native_identity: input.nativeIdentity });
+			this.appendEvent(binding.convId, "agent.collaboration.admitted", { activationId: activation.id, intentSeq: activation.inputSeq, inputSeq: journal.seq });
+			this.writeAgentActivation({ ...activation, inputSeq: journal.seq, revision: activation.revision + 1 }, activation.revision);
+			return journal;
+		}).immediate();
+	}
+
 	/** Delivery correlation stays on the child; a reply executes only its parent, never that completed child. */
 	private agentExecutionRequest(activation: AgentActivation): AgentRequest | null {
 		const correlated = this.getAgentRequest(activation.requestId);
@@ -966,12 +1058,12 @@ export class Store {
 		return activation;
 	}
 
-	private newAgentActivation(request: AgentRequest, direction: AgentActivation["direction"], messageSeq: number): AgentActivation {
+	private newAgentActivation(request: AgentRequest, direction: AgentActivation["direction"], source: number | { readonly seq: number }): AgentActivation {
 		const id = crypto.randomUUID();
 		const targetConv = direction === "reply" ? request.requesterConv : request.targetConv;
 		const ordinal = this.db.query<{ n: number }, [string, string]>("SELECT COALESCE(max(ordinal),0)+1 n FROM agent_activations WHERE request_id=? AND direction=?").get(request.id, direction)?.n ?? 1;
-		const intent: CollaborationIntent = { origin: "agent_collaboration", requestId: request.id, activationId: id, direction, messageSeq };
-		const input = this.appendEvent(targetConv, "agent.collaboration.input", intent);
+		const input = typeof source === "number" ? this.appendEvent(targetConv, "agent.collaboration.input", {
+			origin: "agent_collaboration", requestId: request.id, activationId: id, direction, messageSeq: source } satisfies CollaborationIntent) : source;
 		const activation: AgentActivation = { id, requestId: request.id, direction, ordinal, inputId: crypto.randomUUID(), inputSeq: input.seq, targetConv, binding: null, state: "queued", revision: 1, consumedEntry: null, quiesced: false };
 		this.db.query("INSERT INTO agent_activations(id,data) VALUES (?,?)").run(id, JSON.stringify(activation));
 		return activation;
@@ -1039,7 +1131,8 @@ export class Store {
 				this.db.query("UPDATE agent_artifacts SET data=? WHERE id=? AND request_id IS NULL").run(JSON.stringify(committed), artifact.id);
 				this.createAgentGrant(committed, { convId: target.convId, lifecycleEpoch: target.lifecycleEpoch, authorityEpoch });
 			}
-			const data = { requestId: id, rootId, direction: "request", text: payload.text, files: input.files, trust: "delegated", actor: { kind: binding.agentId === null ? "main" : "agent", id: binding.agentId } };
+			const data = { requestId: id, rootId, direction: "request", text: payload.text, files: input.files, trust: "delegated",
+				src: { channel: "gateway", adapter: "agent-collaboration" }, actor: { kind: binding.agentId === null ? "main" : "agent", id: binding.agentId } };
 			this.appendEvent(binding.convId, "message.collaboration", { ...data, outgoing: true });
 			const message = this.appendEvent(target.convId, "message.collaboration", { ...data, outgoing: false });
 			this.newAgentActivation(request, "request", message.seq);
@@ -1763,8 +1856,34 @@ export class Store {
 		}).immediate();
 	}
 
-	dispatchArtifactRead(holdId: string, binding: CollaborationBinding, gate: CollaborationGate): ArtifactSecurityHold {
+	nextArtifactReadInput(conv: string): { readonly hold: ArtifactSecurityHold; readonly seq: number } | null {
+		const row = this.db.query<{ data: string; seq: number }, [string]>(`
+			SELECT h.data,e.seq FROM events e JOIN security_holds h ON h.id=json_extract(e.data,'$.holdId')
+			WHERE e.conv=? AND e.type='agent.collaboration.input' AND json_extract(e.data,'$.origin')='collaboration_artifact_read'
+			AND json_extract(h.data,'$.state')='allowed' AND json_extract(h.data,'$.continuation.state')='queued'
+			ORDER BY e.seq LIMIT 1`).get(conv);
+		return row ? { hold: JSON.parse(row.data), seq: row.seq } : null;
+	}
+
+	admitArtifactRead(input: { readonly holdId: string; readonly expectedRevision: number; readonly previousBinding: CollaborationBinding;
+		readonly wireMessage: string }, fresh: CollaborationBinding, gate: CollaborationGate): StoredEvent {
 		return this.db.transaction(() => {
+			const next = this.nextArtifactReadInput(fresh.convId);
+			if (!next || next.hold.id !== input.holdId || next.hold.revision !== input.expectedRevision ||
+				!isDeepStrictEqual(this.agentBinding(fresh.convId), input.previousBinding)) throw new CollaborationStoreError("artifact_resume_conflict");
+			if (this.lastSeq(fresh.convId, "message.user") !== fresh.ownerInputRevision ||
+				this.pendingMainUsers(fresh.convId).length || this.mainTurn(fresh.convId)) throw new CollaborationStoreError("conversation_busy");
+			const hold = this.dispatchArtifactRead({ holdId: input.holdId, fresh }, input.previousBinding, gate);
+			const source: MainInputSource = { origin: "collaboration_artifact_read", input_ref: { holdId: hold.id, readOperationId: hold.readOperationId,
+				continuationId: hold.continuation.id, reviewedScopeDigest: hold.scopeDigest } };
+			return this.appendEvent(fresh.convId, "main.input", { ...source, session_path: fresh.sessionPath, handoff: null,
+				input_id: fresh.inputId, wire_message: input.wireMessage, native_identity: true, authored_binding: fresh });
+		}).immediate();
+	}
+
+	dispatchArtifactRead(input: string | { readonly holdId: string; readonly fresh: CollaborationBinding }, binding: CollaborationBinding, gate: CollaborationGate): ArtifactSecurityHold {
+		return this.db.transaction(() => {
+			const holdId = typeof input === "string" ? input : input.holdId;
 			const hold = this.artifactSecurityHold(holdId);
 			if (!hold || hold.state !== "allowed" || hold.continuation.state !== "queued" || !hold.continuation.settledReceipt || hold.continuation.targetBinding !== null) throw new CollaborationStoreError("artifact_resume_conflict");
 			this.assertArtifactHold(hold, binding, gate);
@@ -1773,7 +1892,9 @@ export class Store {
 				const active = this.getAgentActivation(binding.activationId);
 				if (!active?.quiesced) throw new CollaborationStoreError("request_blocked");
 			}
-			const fresh: CollaborationBinding = { ...binding, inputId: crypto.randomUUID(), activationId: null, readContinuationId: hold.continuation.id };
+			const fresh: CollaborationBinding = { ...binding, inputId: typeof input === "string" ? crypto.randomUUID() : input.fresh.inputId,
+				activationId: null, readContinuationId: hold.continuation.id };
+			if (typeof input !== "string" && (!isDeepStrictEqual(fresh, input.fresh) || fresh.inputId === binding.inputId)) throw new CollaborationStoreError("artifact_review_stale");
 			const targetBinding: ArtifactReadBinding = { inputId: fresh.inputId, activationId: fresh.activationId, managedBindingDigest: collaborationDigest(fresh) };
 			const dispatch = this.appendEvent(binding.convId, "agent.collaboration.read.dispatch", { holdId, readOperationId: hold.readOperationId, continuationId: hold.continuation.id, targetBinding });
 			this.recordAgentBinding(fresh);
@@ -1849,6 +1970,34 @@ export class Store {
 			type Receipt = { readonly decisionId: string; readonly continuationId: string; readonly inputSeq: number };
 			const prior = this.agentOperation<Receipt>(key, outcome);
 			if (prior) return prior;
+			this.assertCollaborationPermission(outcome, binding, gate);
+			const intent: CollaborationIntent = { origin: "agent_tool_permission", outcome };
+			const input = this.appendEvent(binding.convId, "agent.collaboration.input", intent);
+			return this.saveAgentOperation(binding.convId, { key, payload: outcome, receipt: { decisionId: outcome.decisionId, continuationId: outcome.continuationId, inputSeq: input.seq } });
+		}).immediate();
+	}
+
+	/** Only the shared dispatcher allocates the continuation, once per exact stored outcome. */
+	dispatchCollaborationPermission(outcome: CollaborationPermissionOutcome, binding: CollaborationBinding, gate: CollaborationGate): AgentActivation {
+		return this.db.transaction(() => {
+			const key = JSON.stringify(["permission-dispatch", outcome.decisionId, outcome.decisionRevision, outcome.continuationId]);
+			const prior = this.agentOperation<{ readonly activationId: string }>(key, outcome);
+			if (prior) {
+				const activation = this.getAgentActivation(prior.activationId);
+				if (!activation) throw new CollaborationStoreError("activation_not_found");
+				return activation;
+			}
+			this.assertCollaborationPermission(outcome, binding, gate);
+			const blocked = this.getAgentActivation(outcome.blockedActivationId), request = this.getAgentRequest(outcome.collaborationRequestId);
+			if (!blocked?.quiesced || !request) throw new CollaborationStoreError("request_blocked");
+			const accepted = this.acceptCollaborationPermissionOutcome(outcome, binding, gate);
+			const activation = this.newAgentActivation(request, "owner_answer", { seq: accepted.inputSeq });
+			this.saveAgentOperation(binding.convId, { key, payload: outcome, receipt: { activationId: activation.id } });
+			return activation;
+		}).immediate();
+	}
+
+	private assertCollaborationPermission(outcome: CollaborationPermissionOutcome, binding: CollaborationBinding, gate: CollaborationGate): void {
 			if (gate.mode !== "authority" || binding.agentId === null) throw new CollaborationStoreError("authority_adapter_required", 503);
 			if (!gate.permissionOutcome || !isDeepStrictEqual(gate.permissionOutcome(this.db, outcome.decisionId), outcome)) throw new CollaborationStoreError("permission_outcome_conflict");
 			this.assertAgentBinding(binding);
@@ -1866,11 +2015,6 @@ export class Store {
 				access.authorityEpoch !== outcome.authorityEpoch || access.policyRevision !== outcome.policyRevision) throw new CollaborationStoreError("permission_outcome_conflict");
 			if (access.accessState !== "open") throw new CollaborationStoreError("agent_access_blocked", 403);
 			if (agentRequestTerminal(request.state) || request.state === "cancel_requested" || this.agentRequestBlocked(request.id)) throw new CollaborationStoreError("request_blocked");
-			// The provider supplies the actual stored typed outcome; its correlation is not a grant or a model restart.
-			const intent: CollaborationIntent = { origin: "agent_tool_permission", outcome };
-			const input = this.appendEvent(binding.convId, "agent.collaboration.input", intent);
-			return this.saveAgentOperation(binding.convId, { key, payload: outcome, receipt: { decisionId: decision.id, continuationId: outcome.continuationId, inputSeq: input.seq } });
-		}).immediate();
 	}
 
 	securityAllowedValues(): { revision: number; values: AllowedValue[] } {
@@ -2305,14 +2449,25 @@ export class Store {
 		const sources = (inputs.length ? inputs : events.filter((event) => event.type === "turn.started"))
 			.map((event) => event.data as Partial<MainInputSource>);
 		const explicit = [...sources].reverse().find((source) => source.origin === "user")
-			?? sources.find((source) => source.origin === "work_update");
-		const source: MainInputSource = explicit?.origin === "work_update" && explicit.input_ref
-			? { origin: "work_update", input_ref: explicit.input_ref }
-			: {
-				origin: "user",
-				input_ref: explicit?.origin === "user" && explicit.input_ref
-					? explicit.input_ref : { message_seq: this.lastSeq(conv, "message.user") },
-			};
+			?? sources.find((source) => source.origin !== undefined);
+		let source: MainInputSource;
+		switch (explicit?.origin) {
+			case "user": source = { origin: explicit.origin, input_ref: explicit.input_ref ?? { message_seq: this.lastSeq(conv, "message.user") } }; break;
+			case "work_update":
+				if (!explicit.input_ref) throw new CollaborationStoreError("input_source_missing");
+				source = { origin: explicit.origin, input_ref: explicit.input_ref }; break;
+			case "agent_collaboration":
+				if (!explicit.input_ref) throw new CollaborationStoreError("input_source_missing");
+				source = { origin: explicit.origin, input_ref: explicit.input_ref }; break;
+			case "agent_tool_permission":
+				if (!explicit.input_ref) throw new CollaborationStoreError("input_source_missing");
+				source = { origin: explicit.origin, input_ref: explicit.input_ref }; break;
+			case "collaboration_artifact_read":
+				if (!explicit.input_ref) throw new CollaborationStoreError("input_source_missing");
+				source = { origin: explicit.origin, input_ref: explicit.input_ref }; break;
+			case undefined: source = { origin: "user", input_ref: { message_seq: this.lastSeq(conv, "message.user") } }; break;
+			default: return collaborationNever(explicit);
+		}
 		const report = events.filter((event) => event.type === "message.final"
 			&& Array.isArray((event.data as { work_update_ids?: unknown }).work_update_ids)).at(-1);
 		return { seq: first.seq, source, inputs, reportEventSeq: report?.seq ?? null };
@@ -2324,11 +2479,47 @@ export class Store {
 	}
 
 	/** Exact native message/history proves consumption; a queue ACK alone does not. */
-	consumeMainInput(input: StoredEvent): StoredEvent | null {
+	consumeMainInput(input: StoredEvent, native?: { readonly entry: LedgerEntry; readonly durableId: string }): StoredEvent | null {
 		return this.db.transaction(() => {
+			const source: MainInput = JSON.parse(JSON.stringify(input.data));
+			switch (source.origin) {
+				case "user": case "work_update": break;
+				case "agent_collaboration": case "agent_tool_permission": {
+					const activation = this.getAgentActivation(source.input_ref.activation_id);
+					const ledger = this.getLedger(input.conv);
+					const stored = source.input_id ? this.ledgerUser(source.session_path, { clientInputId: source.input_id }) : null;
+					if (!activation?.binding || !native || native.entry.sessionPath !== source.session_path ||
+						native.durableId !== activation.binding.durableSessionId || native.entry.role !== "user" ||
+						ledger?.durableId !== native.durableId || ledger.sessionPath !== source.session_path ||
+						(source.native_identity && stored?.entryId !== native.entry.entryId) ||
+						(source.native_identity ? native.entry.clientInputId !== source.input_id : native.entry.text !== source.wire_message)) {
+						throw new CollaborationStoreError("consumption_evidence_required");
+					}
+					this.recordAgentActivationEvidence({ activationId: activation.id, expectedRevision: activation.revision,
+						state: "consumed", consumedEntry: native.entry.entryId }, activation.binding);
+					break;
+				}
+				case "collaboration_artifact_read": {
+					const hold = this.artifactSecurityHold(source.input_ref.holdId), binding = source.authored_binding;
+					const ledger = this.getLedger(input.conv);
+					if (!native || !binding || !hold || hold.readOperationId !== source.input_ref.readOperationId ||
+						hold.continuation.id !== source.input_ref.continuationId || hold.scopeDigest !== source.input_ref.reviewedScopeDigest ||
+						hold.continuation.targetBinding?.managedBindingDigest !== collaborationDigest(binding) ||
+						hold.continuation.targetBinding.inputId !== source.input_id || native.durableId !== binding.durableSessionId ||
+						ledger?.durableId !== native.durableId || native.entry.sessionPath !== source.session_path ||
+						native.entry.clientInputId !== source.input_id || native.entry.role !== "user" ||
+						this.ledgerUser(source.session_path, { clientInputId: binding.inputId })?.entryId !== native.entry.entryId) {
+						throw new CollaborationStoreError("consumption_evidence_required");
+					}
+					break;
+				}
+				default: return collaborationNever(source);
+			}
 			this.ackMainInput(input);
 			if (this.mainInputConsumed(input)) return null;
-			return this.appendEvent(input.conv, "main.input.consumed", { input_seq: input.seq });
+			return this.appendEvent(input.conv, "main.input.consumed", { input_seq: input.seq,
+				...(native ? { input_id: source.input_id, entry_id: native.entry.entryId, session_path: native.entry.sessionPath,
+					durable_session_id: native.durableId, source: mainInputSource(source) } : {}) });
 		}).immediate();
 	}
 
@@ -2336,7 +2527,7 @@ export class Store {
 	mainUserInput(conv: string, sessionPath: string, text: string, clientInputId?: string): StoredEvent | null {
 		return this.mainTurn(conv)?.inputs.find((input) => {
 			const data = input.data as MainInput;
-			return data.origin === "user" && data.session_path === sessionPath &&
+			return data.origin !== "work_update" && data.session_path === sessionPath &&
 				typeof data.input_id === "string" && (data.native_identity
 					? data.input_id === clientInputId : data.wire_message === text);
 		}) ?? null;
@@ -2347,8 +2538,7 @@ export class Store {
 		if (!turn) return null;
 		const inputs = turn.inputs.filter((input) => this.mainInputConsumed(input));
 		const data = ([...inputs].reverse().find((input) => (input.data as MainInput).origin === "user") ?? inputs[0])?.data as MainInput | undefined;
-		if (data?.origin === "user") return { origin: "user", input_ref: data.input_ref };
-		if (data?.origin === "work_update") return { origin: "work_update", input_ref: data.input_ref };
+		if (data) return mainInputSource(data);
 		// Older persisted turn.started events predate the durable input ledger.
 		return turn.inputs.length === 0 ? turn.source : null;
 	}

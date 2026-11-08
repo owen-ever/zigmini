@@ -7,10 +7,10 @@ import type { Store } from "../store.ts";
 import { AgentArtifacts } from "./artifacts.ts";
 import { AgentContentError, AgentContentFiles } from "./file-core.ts";
 import type { AgentFileStore } from "./files.ts";
-import { mergeAgentDefinition } from "./definition.ts";
 import { ManagedCallError } from "./managed-call.ts";
 import { CollaborationStoreError, collaborationNever, type AgentArtifact, type CollaborationGate } from "./collaboration-types.ts";
 import { CollaborationSessions, collaborationRecord as record, collaborationText as text } from "./collaboration-session.ts";
+import { CollaborationAdmission, type CollaborationAuthority } from "./collaboration-admission.ts";
 
 const invalid = (): never => { throw new CollaborationStoreError("invalid_payload", 400); };
 function keys(value: unknown, allowed: readonly string[]): Record<string, unknown> {
@@ -87,9 +87,19 @@ const unavailable = (capability: string) => Response.json({ error: "capability_u
 /** HTTP boundary only. Hub owns execution; Store owns admission, lineage, grants and state transitions. */
 export class AgentCollaboration {
 	private readonly sessions: CollaborationSessions;
-	constructor(private readonly host: { readonly hub: Hub; readonly store: Store; readonly files: AgentFileStore }, private readonly token: string) {
+	private readonly admission: CollaborationAdmission;
+	constructor(private readonly host: { readonly hub: Hub; readonly store: Store; readonly files: AgentFileStore;
+		readonly authority?: CollaborationAuthority;
+		readonly artifactReadAdmission?: (hold: import("../security-allow.ts").ArtifactSecurityHold) => CollaborationGate }, private readonly token: string) {
 		this.sessions = new CollaborationSessions(host.hub, host.store);
-		host.hub.attachCollaboration({ bind: (conv, input) => this.sessions.bind(conv, input), retire: conv => this.sessions.retire(conv) });
+		this.admission = new CollaborationAdmission(host.store, host.files, host.authority);
+		host.hub.attachCollaboration({ bind: (conv, input, dispatch) => this.sessions.bind(conv, input, dispatch),
+			retire: conv => this.sessions.retire(conv), gate: request => this.admission.gate(request),
+			permission: outcome => this.admission.permission(outcome),
+			artifactRead: hold => {
+				if (!host.artifactReadAdmission) throw new CollaborationStoreError("document_representations_unavailable", 503);
+				return host.artifactReadAdmission(hold);
+			} });
 	}
 	async handle(req: Request, trusted: boolean): Promise<Response> {
 		const denied = maintenanceAuth(req, trusted, this.token);
@@ -132,22 +142,18 @@ export class AgentCollaboration {
 				...(uploaded ? { fileSha256: createHash("sha256").update(uploaded).digest("hex") } : {}) };
 			const call = await this.sessions.authenticate({ method: req.method, route: url.pathname + url.search, operation: payload.operation, body, proof, logicalPayload });
 			if (!download && (envelope.sourceSessionPath !== call.binding.sessionPath || envelope.toolCallId !== call.verified.toolCallId ||
-				!isDeepStrictEqual(envelope.context, { requestId: null, rootId: null, binding: call.binding }))) return invalid();
+				!isDeepStrictEqual(envelope.context, { requestId: call.requestId, rootId: call.rootId, binding: call.binding }))) return invalid();
 			call.assertCurrent();
 			const { store, files, hub } = this.host;
-			const gate: CollaborationGate = { mode: "standalone", assertAccess: (_tx, source, target) => {
+			const policy = this.admission.gate();
+			const gate: CollaborationGate = { ...policy, assertAccess: (tx, source, target) => {
 				call.assertCurrent();
-				if (source.agentId !== null) {
-					const fields = mergeAgentDefinition(files.read(source.agentId), files.readDefaults()).fields;
-					const collaboration = fields.collaboration;
-					if (!record(collaboration) || !Array.isArray(collaboration.targets) || !collaboration.targets.includes(target.agentId)) {
-						throw new CollaborationStoreError("target_forbidden");
-					}
-				}
+				policy.assertAccess(tx, source, target);
 				return undefined;
 			} };
 			switch (payload.operation) {
 				case "request": {
+					hub.checkCollaborationText(payload.text);
 					const cursors = new Map(store.listConversations().map(c => [c.id, store.recentEvents(c.id, 1).at(-1)?.seq ?? 0]));
 					const before = new Set(store.eventsAfter(call.binding.convId, 0).flatMap(event =>
 						event.type === "message.collaboration" && record(event.data) && text(event.data.requestId) ? [event.data.requestId] : []));

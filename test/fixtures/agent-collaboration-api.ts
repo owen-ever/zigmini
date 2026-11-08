@@ -62,6 +62,11 @@ export async function apiWorld(modules: Modules, role: "main" | "agent" = "main"
 			let result: unknown;
 			switch (type) {
 				case "open_session":
+					if (params.sessionPath !== path) {
+						// This wire fixture models an independently busy target; real owner barriers live in api-native.
+						result = { sessionId: `busy-${targetConv}`, state: { sessionId: `durable-${targetConv}`, clientInputIdentity: true, isStreaming: true, pendingQuestions: [] } };
+						break;
+					}
 					control.start(ctx); control.applied({ definitionSha: "a".repeat(64), fingerprint: "b".repeat(64) });
 					result = { sessionId, state: { sessionId: durable, clientInputIdentity: true, isStreaming: false, pendingQuestions: [] } }; break;
 				case "list_sessions": result = { sessions: current ? [{ sessionId, sessionPath: path, status: "open" }] : [] }; break;

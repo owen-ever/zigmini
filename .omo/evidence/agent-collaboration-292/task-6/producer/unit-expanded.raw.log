@@ -1,0 +1,65 @@
+Monitor registration: Monitor started with ID: mon_BYCNRN5D849BD1XN
+status: completed exit_code: 0
+$ bun host/heavy-slot.ts run test -- bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" bash -c "R=\$(mktemp -d /tmp/t6.XXXXXX); mkdir -p \"\$R/home\" \"\$R/runtime\" \"\$R/cache\"; env HOME=\"\$R/home\" TMPDIR=\"\$R\" ZIGMINI_HOME=\"\$R/runtime\" ZGW_HOME=\"\$R/runtime\" NODE_COMPILE_CACHE=\"\$R/cache/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"\$R/cache/bun\" ZGW_OMO_BIN='~/.zigmini/omo/5.1.51-zgw.4/node_modules/.bin/omo' perl -e 'alarm shift; exec @ARGV' 120 bun test test/unit/agent-collaboration-admission.test.ts; rc=\$?; printf 'OWNED_ROOT_TO_TRASH=%s\\n' \"\$R\"; /usr/bin/trash \"\$R\"; cleanup=\$?; printf 'T6_RESULT label=unit-expanded exit=%s cleanup=%s\\n' \"\$rc\" \"\$cleanup\"; [ \"\$cleanup\" -eq 0 ] || exit \"\$cleanup\"; exit \"\$rc\""
+
+RESOURCE_PRE
+2026-11-08T19:03:40Z
+SHELL_PID=6876 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 64%
+vm.swapusage: total = 3072.00M  used = 1978.56M  free = 1093.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 424546504  14790048    97% 7344966 147900480    5%   /System/Volumes/Data
+/dev/disk3s5   482797652 424546504  14790048    97% 7344966 147900480    5%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+ 5847  5838 479104   0.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+17451 17448 1037872   8.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 710896   8.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2896992  33.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 180544   1.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1  10320   0.8 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-collaboration-admission.test.ts:
+✓ authored source remains delegated through turn and consumption [12.29ms]
+✓ FIFO rejects a later activation without changing its journal [8.60ms]
+✓ cancelled head leaves the next eligible request runnable [7.53ms]
+✓ binding CAS rejects an observed generation replacement [6.38ms]
+✓ owner admission wins before peer claim [6.49ms]
+✓ stale request revision cannot allocate an input [6.48ms]
+✓ equal text with another native input cannot prove consumption [7.70ms]
+✓ consumption requires the actual persisted native entry [8.07ms]
+✓ consumed before ACK retains exact journal source and monotonic evidence [7.61ms]
+✓ a second peer cannot claim an unquiesced conversation [7.17ms]
+✓ owner replacement interrupts only the bound collaboration request [6.90ms]
+✓ permission dispatcher allocates one exact continuation [7.99ms]
+✓ permission outcome rejects every changed provenance field [7.09ms]
+✓ permission changed policy after queue cannot cross admission [6.86ms]
+✓ combined capability absence cannot fall back to standalone [7.36ms]
+
+ 15 pass
+ 0 fail
+ 52 expect() calls
+Ran 15 tests across 1 file. [134.00ms]
+OWNED_ROOT_TO_TRASH=/tmp/t6.okdMAF
+T6_RESULT label=unit-expanded exit=0 cleanup=0
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-08T19:03:40Z
+SHELL_PID=6876 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 63%
+vm.swapusage: total = 3072.00M  used = 1978.56M  free = 1093.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 424554156  14782396    97% 7345078 147823960    5%   /System/Volumes/Data
+/dev/disk3s5   482797652 424554156  14782396    97% 7345078 147823960    5%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+ 5847  5838 479104   0.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+17451 17448 1038848  60.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 710896   4.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2897232  17.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 180544   0.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1  10400   3.6 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd

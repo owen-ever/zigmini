@@ -1,0 +1,43 @@
+Monitor registration: Monitor started with ID: mon_P6AGJ5WGH0V8RN08
+status: completed exit_code: 0
+$ bun host/heavy-slot.ts run test -- bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" bash -c "R=\$(mktemp -d /tmp/t6.XXXXXX); mkdir -p \"\$R/home\" \"\$R/runtime\" \"\$R/cache\"; env HOME=\"\$R/home\" TMPDIR=\"\$R\" ZIGMINI_HOME=\"\$R/runtime\" ZGW_HOME=\"\$R/runtime\" NODE_COMPILE_CACHE=\"\$R/cache/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"\$R/cache/bun\" ZGW_OMO_BIN='~/.zigmini/omo/5.1.51-zgw.4/node_modules/.bin/omo' perl -e 'alarm shift; exec @ARGV' 210 bun run typecheck; rc=\$?; printf 'OWNED_ROOT_TO_TRASH=%s\\n' \"\$R\"; /usr/bin/trash \"\$R\"; cleanup=\$?; printf 'T6_RESULT label=r1-type-initial exit=%s cleanup=%s\\n' \"\$rc\" \"\$cleanup\"; [ \"\$cleanup\" -eq 0 ] || exit \"\$cleanup\"; exit \"\$rc\""
+
+RESOURCE_PRE
+2026-11-08T19:42:16Z
+SHELL_PID=13091 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 61%
+vm.swapusage: total = 3072.00M  used = 1978.56M  free = 1093.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 425633216  13703336    97% 7406913 137033360    5%   /System/Volumes/Data
+/dev/disk3s5   482797652 425633216  13703336    97% 7406913 137033360    5%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 1545952  46.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 776336   6.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39336     1 116848   1.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 4748688  18.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 276080   2.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   9008   2.2 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+$ tsc --noEmit
+OWNED_ROOT_TO_TRASH=/tmp/t6.x7OYMJ
+T6_RESULT label=r1-type-initial exit=0 cleanup=0
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-08T19:42:17Z
+SHELL_PID=13091 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 61%
+vm.swapusage: total = 3072.00M  used = 1978.56M  free = 1093.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 425648864  13687688    97% 7407389 136876880    5%   /System/Volumes/Data
+/dev/disk3s5   482797652 425648864  13687688    97% 7407389 136876880    5%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 1488272  13.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 661984   0.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39336     1 114112   0.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 4376832  11.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 244320   1.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   9024   8.8 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd

@@ -1,0 +1,120 @@
+PARTIAL ARCHIVE EXPORT — NOT A COMPLETE ORIGINAL CAPTURE
+Original session: 01a1bc99-9089-7ea7-9303-4c19fb3d276f
+Original child: st_01a1bc99
+Original monitor: mon_BJN0R7FEP7GMC4DC
+Original terminal: bash_2
+Original JSONL: ~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a1bc99/sessions/st_01a1bc99/2026-11-08T19-19-03.021Z_781fab6f-4638-4a61-98e7-42584399f0a5.jsonl
+The ORIGINAL bash_2 was resolved from the retained registration result and
+JSONL:76. No command was rerun. No PRE values were generated or substituted.
+Home prefix is normalized to ~. Three conversation-bearing trace payloads
+are omitted below; all other retained tail lines are preserved.
+
+=== ORIGINAL COMMAND NOTIFICATION — JSONL:83, entry 5a759403, 2026-11-08T19:21:42.672Z ===
+<system-reminder>Monitor event(T6 work-routing 동결 입력 회귀): $ bun host/heavy-slot.ts run test -- bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" bash -c "R=\$(mktemp -d /tmp/t6verify-routing.XXXXXX); mkdir -p \"\$R/home\" \"\$R/runtime\" \"\$R/cache\"; printf 'T6_VERIFY_ROOT=%s\\n' \"\$R\"; env HOME=\"\$R/home\" TMPDIR=\"\$R\" ZIGMINI_HOME=\"\$R/runtime\" ZGW_HOME=\"\$R/runtime\" XDG_CACHE_HOME=\"\$R/cache\" NODE_COMPILE_CACHE=\"\$R/cache/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"\$R/cache/bun\" ZGW_OMO_BIN='~/.zigmini/omo/5.1.51-zgw.4/node_modules/.bin/omo' perl -e 'alarm shift; exec @ARGV' 300 bun test test/contract/work-routing.contract.test.ts; rc=\$?; printf 'OWNED_ROOT_TO_TRASH=%s\\n' \"\$R\"; /usr/bin/trash \"\$R\"; cleanup=\$?; printf 'T6_VERIFY_RESULT label=work-routing exit=%s cleanup=%s\\n' \"\$rc\" \"\$cleanup\"; [ \"\$cleanup\" -eq 0 ] || exit \"\$cleanup\"; exit \"\$rc\""</system-reminder>
+
+=== ORIGINAL COMPLETION NOTIFICATION — JSONL:103, entry b9956415, 2026-11-08T19:22:20.082Z ===
+<system-reminder>Monitor event(T6 work-routing 동결 입력 회귀):  13 pass
+ 0 fail
+T6_VERIFY_RESULT label=work-routing exit=0 cleanup=0
+watcher completed (exit code 0)</system-reminder>
+
+=== ORIGINAL PERSISTED LOG RESPONSE — JSONL:106, entry a57a5dae, 2026-11-08T19:22:24.953Z ===
+status: completed exit_code: 0
+✓ production task tools route ten durable starts through real authenticated HTTP and recover a lost report HTTP response [13407.86ms]
+COLD_MAIN_PUBLISH_TRACE [conversation-bearing payload omitted]
+✓ native cold-main consumption retains publication provenance (mixed=false) [3046.02ms]
+COLD_MAIN_PUBLISH_TRACE [conversation-bearing payload omitted]
+✓ native cold-main consumption retains publication provenance (mixed=true) [2676.42ms]
+✓ a native main precomment reaches chat from the tool argument alone, before the unchanged final answer [2735.50ms]
+NATIVE_PERMISSION_TRACE {"always":{"outgoing":{"type":"extension_ui_response","id":"f4296031-bf4b-48bc-82a2-4517b3389c28","sessionId":"rpc-52","value":"Allow always"},"source":{"rpcRequestId":"f4296031-bf4b-48bc-82a2-4517b3389c28","nativeRequestId":"permission-1","nativeSessionId":"01a1bc9c-5c3a-7fb8-b6c5-f1478760ec65","routingSessionId":"rpc-52","toolCallId":"call_1"},"receipt":{"requestID":"permission-1","sessionID":"01a1bc9c-5c3a-7fb8-b6c5-f1478760ec65","reply":"always"}},"deny":{"outgoing":{"type":"extension_ui_response","id":"79b24f2f-c47d-429c-8fb1-95893f131119","sessionId":"rpc-53","value":"Deny"},"source":{"rpcRequestId":"79b24f2f-c47d-429c-8fb1-95893f131119","nativeRequestId":"permission-1","nativeSessionId":"01a1bc9c-5ce0-71a8-9d90-1c415e5d90cf","routingSessionId":"rpc-53","toolCallId":"call_1"},"receipt":{"requestID":"permission-1","sessionID":"01a1bc9c-5ce0-71a8-9d90-1c415e5d90cf","reply":"reject"}},"cancel":{"outgoing":{"type":"extension_ui_response","id":"ba61a416-02b3-4f42-8b0f-e95f970f87a0","sessionId":"rpc-54","cancelled":true},"source":{"rpcRequestId":"ba61a416-02b3-4f42-8b0f-e95f970f87a0","nativeRequestId":"permission-1","nativeSessionId":"01a1bc9c-67a3-746f-b6a2-f8f1eb6c8dac","routingSessionId":"rpc-54","toolCallId":"call_1"},"receipt":{"requestID":"permission-1","sessionID":"01a1bc9c-67a3-746f-b6a2-f8f1eb6c8dac","reply":"reject"}},"missing":{"outgoing":{"type":"extension_ui_response","id":"289b760a-2916-42a8-9499-eeaea9622177","sessionId":"rpc-55"},"source":{"rpcRequestId":"289b760a-2916-42a8-9499-eeaea9622177","nativeRequestId":"permission-1","nativeSessionId":"01a1bc9c-682d-7d95-83b9-7e883d2519b9","routingSessionId":"rpc-55","toolCallId":"call_1"},"receipt":{"requestID":"permission-1","sessionID":"01a1bc9c-682d-7d95-83b9-7e883d2519b9","reply":"reject"}}}
+✓ work routing pinned permission contract > correlates real outgoing intent and native receipts across simultaneous, stale, cancel, missing, and late responses [3280.70ms]
+ROLE_TOOL_TRACE {"worker":["zgw_work_report","zgw_worker_probe","zgw_dialog_probe"],"main":["zgw_main_probe"]}
+✓ work routing extension and session capabilities > separates role tools and preserves worker context plus custom entries across attach and cold reopen [330.51ms]
+✓ work routing extension and session capabilities > worker question stays pending while main continues and only a complete owning response resolves it [530.20ms]
+TIMEOUT_TRACE {"select":{"id":"5b23dbd6-d08d-406f-b4b4-f5c9aabff857","result":{"kind":"timeout_select"}},"question":{"id":"e41a0842-323c-4369-8530-7af6c533d756","resolution":{"type":"question_resolved","id":"e41a0842-323c-4369-8530-7af6c533d756","requestId":"zgw-contract-timeout-question","toolCallId":"zgw-contract-timeout-question","outcome":"timed_out","answers":{},"unanswered":["q1"],"deadlineAtMs":1794165730699,"sessionId":"rpc-60"},"result":{"kind":"timeout_question","result":{"status":"timed_out","answers":{},"unanswered":["q1"],"autoResolvedAfterMs":26}}}}
+✓ work routing extension and session capabilities > executes select and question timeouts through the real runtime context with exact resolution events [295.53ms]
+ORDINARY_TOOL_DIALOG_TRACE [conversation-bearing payload omitted]
+✓ work routing extension and session capabilities > correlates ordinary dialogs to real owning tool execution results and toolCallIds [1772.80ms]
+TRIGGER_TRACE {"idleSteer":{"disposition":"started"},"idleTriggerSession":"rpc-68","busySession":"rpc-69","busyTurnStarts":3,"customDelivered":true}
+✓ work routing extension and session capabilities > starts idle steer and idle triggerTurn, then runs busy custom follow-up after its current turn [966.11ms]
+✓ work routing extension and session capabilities > observes and clears busy input queues, then aborts without writing [359.02ms]
+ACK_DISCONNECT_TRACE {"sourceSessionId":"rpc-71","attachedSessionId":"rpc-71","ack":{"disposition":"started"},"wasStreamingOnAttach":false,"userRetained":true,"assistantCompleted":true}
+✓ work routing extension and session capabilities > retains and completes a prompt acknowledged at the disconnect boundary [276.20ms]
+
+ 13 pass
+ 0 fail
+ 194 expect() calls
+Ran 13 tests across 1 file. [38.18s]
+OWNED_ROOT_TO_TRASH=/tmp/t6verify-routing.Pzdwtn
+T6_VERIFY_RESULT label=work-routing exit=0 cleanup=0
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-08T19:22:16Z
+SHELL_PID=9786 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 57%
+vm.swapusage: total = 3072.00M  used = 1978.56M  free = 1093.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 425465948  13870604    97% 7397067 138706040    5%   /System/Volumes/Data
+/dev/disk3s5   482797652 425465948  13870604    97% 7397067 138706040    5%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 538784   7.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 542736   5.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1783312   7.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 119152   0.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1  10368  26.8 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+
+[Showing lines 27-71 of 71; earlier output dropped]
+
+=== RECOVERY SCREEN — ORIGINAL bash_2, JSONL:175, entry e486696c, 2026-11-08T19:31:25.841Z ===
+status: completed exit_code: 0
+"toolCallId":"call_dialog_select_b"}}]}]
+✓ work routing extension and session capabilities > correlates ordinary dialogs to real owning tool execution results an
+d toolCallIds [1772.80ms]
+TRIGGER_TRACE {"idleSteer":{"disposition":"started"},"idleTriggerSession":"rpc-68","busySession":"rpc-69","busyTurnStart
+s":3,"customDelivered":true}
+✓ work routing extension and session capabilities > starts idle steer and idle triggerTurn, then runs busy custom follow
+-up after its current turn [966.11ms]
+✓ work routing extension and session capabilities > observes and clears busy input queues, then aborts without writing [
+359.02ms]
+ACK_DISCONNECT_TRACE {"sourceSessionId":"rpc-71","attachedSessionId":"rpc-71","ack":{"disposition":"started"},"wasStream
+ingOnAttach":false,"userRetained":true,"assistantCompleted":true}
+✓ work routing extension and session capabilities > retains and completes a prompt acknowledged at the disconnect bounda
+ry [276.20ms]
+
+ 13 pass
+ 0 fail
+ 194 expect() calls
+Ran 13 tests across 1 file. [38.18s]
+OWNED_ROOT_TO_TRASH=/tmp/t6verify-routing.Pzdwtn
+T6_VERIFY_RESULT label=work-routing exit=0 cleanup=0
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-08T19:22:16Z
+SHELL_PID=9786 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 57%
+vm.swapusage: total = 3072.00M  used = 1978.56M  free = 1093.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 425465948  13870604    97% 7397067 138706040    5%   /System/Volumes/Data
+/dev/disk3s5   482797652 425465948  13870604    97% 7397067 138706040    5%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 538784   7.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 542736   5.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1783312   7.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 119152   0.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1  10368  26.8 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Vers
+ions/A/Support/fseventsd
+
+=== LIMITATION ===
+The original retained screen begins inside the late dialog trace and has no PRE.
+The original persisted log response has the 26-line truncation marker.
+Original command/completion notifications retain no PRE fields.
+The exact child artifact references inspected did not supply the missing PRE.
+No original PRE timestamp, memory-pressure/free-memory/swap values, filesystem
+rows, PRE process table or reconnect measurement was recovered.
+This export is deliberately not labeled a full original capture.

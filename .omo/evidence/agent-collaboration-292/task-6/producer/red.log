@@ -1,0 +1,51 @@
+Monitor started with ID: mon_3RKQJSD836SH7SY9
+bash_id: bash_2
+command: bun test test/unit/agent-collaboration-admission.test.ts
+Runtime: bun test v1.4.2 (744846f84)
+Wrapper: parent resource-observed.sh, shared heavy test slot, clean isolated HOME/runtime/cache, actual USER/LOGNAME.
+Inner limit: 120 seconds; monitor deadline: 1800000 milliseconds (separate slot wait).
+
+RESOURCE_PRE
+2026-11-08T18:52:49Z
+SHELL_PID=3622 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 65%
+vm.swapusage: total = 3072.00M used = 1978.56M free = 1093.44M (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+/dev/disk3s5 482797652 424273628 15062924 97% 7325845 150629240 5% /System/Volumes/Data
+PID PPID RSS_KB CPU COMM
+17451 17448 885152 35.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 1125408 3.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39336 1 107056 0.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 3497552 10.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486 1 271968 0.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958 1 10320 1.0 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+
+test/unit/agent-collaboration-admission.guards.ts:23:26
+error: expect(received).toEqual(expected)
+- origin: agent_collaboration
+- input_ref: {activation_id: activation, direction: request, message_seq: 1, request_id: request}
++ origin: user
++ input_ref: {message_seq: 0}
+0 pass
+1 fail
+1 expect() calls
+Ran 1 test across 1 file. [26.00ms]
+OWNED_ROOT_TO_TRASH=/tmp/t6.ze7L9Y
+T6_RESULT label=red exit=1 cleanup=0
+WORK_EXIT=1
+
+RESOURCE_POST
+2026-11-08T18:52:49Z
+SHELL_PID=3622 SLOT_KIND=test
+System-wide memory free percentage: 65%
+vm.swapusage: total = 3072.00M used = 1978.56M free = 1093.44M (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+/dev/disk3s5 482797652 424275108 15061444 97% 7325876 150614440 5% /System/Volumes/Data
+17451 17448 886976 39.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 1125408 2.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39336 1 107056 0.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 3497728 9.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486 1 271968 0.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958 1 10320 2.9 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+watcher exited_1 (exit code 1)

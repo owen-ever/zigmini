@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 1,
+  "level": "CONFIRMED",
+  "evidenceDirectory": ".omo/evidence/agent-collaboration-292/task-6/verification",
+  "scope": "Recover only the original V1 work-routing PRE evidence",
+  "verdict": "NeedsFix",
+  "recoveryStatus": "PARTIAL_ARCHIVE_ONLY_PRE_NOT_RECOVERED",
+  "completeOriginalCapture": false,
+  "writtenLast": true,
+  "runtime": {
+    "provider": "chatgpt-subscription",
+    "model": "gpt-6.1-sol",
+    "source": "Actual existing verifier process environment",
+    "accountLabelGuessed": false
+  },
+  "original": {
+    "childTaskId": "st_01a1bc99",
+    "sessionId": "01a1bc99-9089-7ea7-9303-4c19fb3d276f",
+    "sessionFile": "~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a1bc99/sessions/st_01a1bc99/2026-11-08T19-19-03.021Z_781fab6f-4638-4a61-98e7-42584399f0a5.jsonl",
+    "monitorId": "mon_BJN0R7FEP7GMC4DC",
+    "terminalId": "bash_2",
+    "terminalIdentityBasis": "Original retained workMonitor.details.bash_id and original JSONL registration result line 76; not a guessed handle or another session's terminal",
+    "registration": {
+      "assistantCallLine": 73,
+      "assistantEntryId": "48b105b6",
+      "resultLine": 76,
+      "resultEntryId": "ddde3239",
+      "timestamp": "2026-11-08T19:21:37.840Z",
+      "toolCallId": "call_wezrRyESD9jmQ3cSQatxKsic|fc_0958d9e342b1110d016af0cbc1756487d0acf9b2ae6ab5a976",
+      "innerMonitorCallId": "js-0cfe0bc5-41f7-485e-a004-b2a53bd248ed",
+      "filter": "T6_VERIFY_RESULT|RESOURCE_BLOCK|fail|pass",
+      "command": "bun test test/contract/work-routing.contract.test.ts",
+      "innerLimitSeconds": 300,
+      "monitorDeadlineMs": 1800000,
+      "rawCommandReference": "work-routing-recovered.raw.log:12-13"
+    },
+    "commandNotification": {
+      "queuedLine": 80,
+      "queuedEntryId": "c4a9470a",
+      "queuedAt": "2026-11-08T19:21:39.838Z",
+      "deliveredLine": 83,
+      "deliveredEntryId": "5a759403",
+      "deliveredAt": "2026-11-08T19:21:42.672Z",
+      "ticketId": "626e39f6-9cb7-4212-bbd9-52438c701551",
+      "sourceTerminalId": "bash_2",
+      "prePresent": false
+    },
+    "completionNotification": {
+      "monitorCustodyPassiveLine": 95,
+      "monitorCustodyEntryId": "7f33ff8b",
+      "monitorCustodyPassiveAt": "2026-11-08T19:22:16.146Z",
+      "queuedLine": 100,
+      "queuedEntryId": "103bd2fc",
+      "queuedAt": "2026-11-08T19:22:18.070Z",
+      "deliveredLine": 103,
+      "deliveredEntryId": "b9956415",
+      "deliveredAt": "2026-11-08T19:22:20.082Z",
+      "ticketId": "e4d7d80d-b33b-41b2-93d6-e79b2deeebf4",
+      "sourceTerminalId": "bash_2",
+      "eventCount": 4,
+      "kinds": ["line", "summary"],
+      "exitCode": 0,
+      "passed": 13,
+      "failed": 0,
+      "cleanupExitCode": 0,
+      "prePresent": false
+    },
+    "persistedLogResponse": {
+      "line": 106,
+      "entryId": "a57a5dae",
+      "timestamp": "2026-11-08T19:22:24.953Z",
+      "toolCallId": "call_VyxbTKz3TELLDURzj6YVUASd|fc_0958d9e342b1110d016af0cbf0c4f487d08be9efceb3b5b320",
+      "toolName": "bash_output",
+      "truncationMarker": "[Showing lines 27-71 of 71; earlier output dropped]",
+      "prePresent": false,
+      "originalTextSha256": "3aea824f55dbc7adab3f2b9836d2975f9e33598f47c82cbc721e62e0594a11a8",
+      "rawExportReference": "work-routing-recovered.raw.log:21-69"
+    }
+  },
+  "recoveryScreen": {
+    "call": "bash_output({bash_id: 'bash_2', view: 'screen'})",
+    "originalTerminalUsed": true,
+    "resultLine": 175,
+    "resultEntryId": "e486696c",
+    "timestamp": "2026-11-08T19:31:25.841Z",
+    "toolCallId": "call_4GAxNFMtiNzC4PnUpV0DBcH9|fc_0958d9e342b1110d016af0ce0d82f087d0b82f7c325a0afd5e",
+    "innerCallId": "js-59eddd5a-c884-43ff-85e2-84ac79d606f2",
+    "status": "completed",
+    "exitCode": 0,
+    "originalTextSha256": "2eb6ccf937b57122eb45f19e82aefc513051623e872285dd73189e9470036508",
+    "rawExportReference": "work-routing-recovered.raw.log:71-111",
+    "firstVisibleText": "\"toolCallId\":\"call_dialog_select_b\"}}]}]",
+    "lastVisibleText": "ions/A/Support/fseventsd",
+    "prePresent": false,
+    "limitation": "The retained screen is the final visible grid, beginning inside a late dialog trace and ending at the wrapped POST process table. It does not show the beginning of the original command output."
+  },
+  "archiveInspection": {
+    "exactChildJsonlLinesInspected": [73, 74, 76, 77, 78, 79, 80, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 106, 161, 162, 163, 175],
+    "originalArtifactDirectory": "~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a1bc99/sessions/st_01a1bc99/2026-11-08T19-19-03.021Z_781fab6f-4638-4a61-98e7-42584399f0a5-artifacts",
+    "referencedOriginalFullOutputArtifacts": [
+      {
+        "sourceJsonlLine": 86,
+        "name": "eval-e68fa89d-5099-4d2f-9e68-24d945020740.log",
+        "purpose": "Producer frames/native/mutation read output, not the work-routing command archive"
+      },
+      {
+        "sourceJsonlLine": 90,
+        "name": "eval-ec552f61-2c0d-47d2-b824-f0a1488f2d5a.log",
+        "purpose": "Producer mutation/source read output, not the work-routing command archive"
+      }
+    ],
+    "originalArtifactWithRoutingReferences": "eval-96850e44-5b45-40b3-954a-8f928889a93c.log",
+    "originalArtifactWithRoutingReferencesPurpose": "Earlier inspection of registration and original command/completion notification records; no missing PRE observation was present",
+    "originalBashOutputFullArtifactReference": null,
+    "terminalSidecarDirectoryListed": "extensions/terminal",
+    "terminalSidecarListing": ["01a1bc99-9089-7ea7-9303-4c19fb3d276f.lease"],
+    "restoredNotificationRecords": {
+      "lines": [162, 163],
+      "entries": ["123bbfa3", "6f57de5f"],
+      "prePresent": false
+    },
+    "conclusion": "The inspected original screen, persisted response, original notification messages and exact referenced artifacts do not prove a complete capture.",
+    "priorOverstatement": "The earlier assertion that the full retained buffer has no exposed read tool was not established and is withdrawn. This recovery reports only what the original screen and inspected archives actually contain; it does not claim that no other archive could exist."
+  },
+  "preRecovery": {
+    "recoveredFields": [],
+    "missingFields": [
+      "Original RESOURCE_PRE timestamp",
+      "Original PRE shell/slot line as an actual PRE observation",
+      "Original PRE memory_pressure output and free-memory percentage",
+      "Original PRE vm.swapusage output",
+      "Original PRE kern.memorystatus_vm_pressure_level",
+      "Original PRE filesystem disk/inode rows",
+      "Original PRE fseventsd and large Bun/node process table",
+      "Other missing early terminal lines, including the reconnect measurement and root-start output"
+    ],
+    "preTimestamp": null,
+    "substituteValuesUsed": false,
+    "postValuesReusedAsPre": false,
+    "commandRegistrationTimeUsedAsPreTime": false,
+    "v1Resolved": false
+  },
+  "preservedResult": {
+    "commandExitCode": 0,
+    "passed": 13,
+    "failed": 0,
+    "assertions": 194,
+    "reportedDurationMs": 38180,
+    "originalPostAt": "2026-11-08T19:22:16Z",
+    "originalTrashRoot": "/tmp/t6verify-routing.Pzdwtn",
+    "originalCleanupExitCode": 0,
+    "matchingProducerPasses": "Stand unchanged",
+    "independentFrozenSourceCodeReview": "Proceeds independently"
+  },
+  "export": {
+    "path": "work-routing-recovered.raw.log",
+    "sha256": "62ae0135297acc6cb6a8ad8dd8939fbc4ad4f475fa0a2ac774d0938d3faeb29f",
+    "lines": 120,
+    "completeCaptureClaimed": false,
+    "actualPreservedSections": ["Original command notification", "Original completion notification", "Original persisted truncated log response", "Original bash_2 recovery screen"],
+    "sectionTextMatchesInspectedOriginals": true,
+    "normalization": "Home prefix replaced with ~",
+    "redactions": "Two COLD_MAIN_PUBLISH_TRACE payloads and one ORDINARY_TOOL_DIALOG_TRACE payload omitted because they contain conversation/dialog body text",
+    "originalScreenWrappingPreserved": true
+  },
+  "historicalFiles": {
+    "verification.json": "Preserved without edits",
+    "work-routing.raw.log": "Preserved without edits",
+    "otherExistingEvidence": "Preserved without edits"
+  },
+  "actionsNotTaken": {
+    "regressionReruns": 0,
+    "otherTests": 0,
+    "typechecks": 0,
+    "mutationRuns": 0,
+    "sourceAudits": 0,
+    "cleanupRuns": 0,
+    "processProbes": 0,
+    "sourceEdits": 0,
+    "newAgents": 0,
+    "paidApiCalls": 0,
+    "resetLoginOrGlobalSettingsChanges": 0,
+    "commits": 0
+  }
+}

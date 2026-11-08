@@ -1,0 +1,81 @@
+Monitor registration: Monitor started with ID: mon_X18V935C2PN1R7A1
+status: completed exit_code: 0
+$ bun host/heavy-slot.ts run test -- bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" bash -c "R=\$(mktemp -d /tmp/t6.XXXXXX); mkdir -p \"\$R/home\" \"\$R/runtime\" \"\$R/cache\"; env HOME=\"\$R/home\" TMPDIR=\"\$R\" ZIGMINI_HOME=\"\$R/runtime\" ZGW_HOME=\"\$R/runtime\" NODE_COMPILE_CACHE=\"\$R/cache/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"\$R/cache/bun\" ZGW_OMO_BIN='~/.zigmini/omo/5.1.51-zgw.4/node_modules/.bin/omo' perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-admission.test.ts test/contract/agent-collaboration-admission.contract.test.ts; rc=\$?; printf 'OWNED_ROOT_TO_TRASH=%s\\n' \"\$R\"; /usr/bin/trash \"\$R\"; cleanup=\$?; printf 'T6_RESULT label=direct-frozen exit=%s cleanup=%s\\n' \"\$rc\" \"\$cleanup\"; [ \"\$cleanup\" -eq 0 ] || exit \"\$cleanup\"; exit \"\$rc\""
+
+RESOURCE_PRE
+2026-11-08T19:12:31Z
+SHELL_PID=8295 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 62%
+vm.swapusage: total = 3072.00M  used = 1978.56M  free = 1093.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 424884560  14451992    97% 7366363 144519920    5%   /System/Volumes/Data
+/dev/disk3s5   482797652 424884560  14451992    97% 7366363 144519920    5%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 928608  34.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 725552   1.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2752560  25.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 197408   0.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   9296   1.2 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-collaboration-admission.test.ts:
+✓ artifact admission binds one read-only native identity without an owner message [22.84ms]
+✓ artifact admission rejects an unapproved binding transition [9.41ms]
+✓ typed agent_tool_permission ACK is not owner input or consumption [5.61ms]
+✓ typed collaboration_artifact_read ACK is not owner input or consumption [5.77ms]
+✓ permission denied continues the operation without terminating its request [8.11ms]
+✓ permission cancelled continues the operation without terminating its request [7.96ms]
+✓ definitely rejected head preserves independent FIFO work [7.00ms]
+✓ authored source remains delegated through turn and consumption [5.14ms]
+✓ FIFO rejects a later activation without changing its journal [6.58ms]
+✓ cancelled head leaves the next eligible request runnable [6.85ms]
+✓ binding CAS rejects an observed generation replacement [5.79ms]
+✓ owner admission wins before peer claim [6.37ms]
+✓ stale request revision cannot allocate an input [5.70ms]
+✓ equal text with another native input cannot prove consumption [8.24ms]
+✓ consumption requires the actual persisted native entry [8.79ms]
+✓ consumed before ACK retains exact journal source and monotonic evidence [9.10ms]
+✓ a second peer cannot claim an unquiesced conversation [9.40ms]
+✓ owner replacement interrupts only the bound collaboration request [8.68ms]
+✓ permission dispatcher allocates one exact continuation [10.95ms]
+✓ permission outcome rejects every changed provenance field [8.80ms]
+✓ permission changed policy after queue cannot cross admission [9.43ms]
+✓ combined capability absence cannot fall back to standalone [9.50ms]
+
+test/contract/agent-collaboration-admission.contract.test.ts:
+omo history read {"conv":"cmw87lw0k2","kind":"full","entries":24}
+omo history read {"conv":"cmw87lw0k2","kind":"since","entries":6}
+omo history read {"conv":"cmw87lw0k2","kind":"since","entries":6}
+omo history read {"conv":"cmw87lw0k2","kind":"since","entries":6}
+ADMISSION_RESULTS {"first":"df38565b-4ab8-4188-8d69-c19602123356","second":"6916fb59-7961-4c98-8552-65a9dd7c7d14","consumedBeforeAck":true,"ownerBarrier":true,"fifo":true,"reads":[{"requestId":"3df0cb3e-c25e-448b-9a22-d60554842c3e","state":"running"},{"requestId":"d7c52427-7acb-4337-8934-23c60b225ef1","state":"running"}],"priorSettleIgnored":true,"generationChangeQueued":"61c931b5-fac4-436f-aa37-f3287c71dcdc","concurrentStarts":0,"receipts":[{"id":"df38565b-4ab8-4188-8d69-c19602123356","requestId":"3df0cb3e-c25e-448b-9a22-d60554842c3e","direction":"request","ordinal":1,"inputId":"bda72f92-cd9f-4fe2-9c92-bdb7b5d92c26","inputSeq":38,"targetConv":"cmw87lw0k2","binding":{"convId":"cmw87lw0k2","agentId":"02e7b884","lifecycleEpoch":1,"inputId":"bda72f92-cd9f-4fe2-9c92-bdb7b5d92c26","activationId":"df38565b-4ab8-4188-8d69-c19602123356","sessionPath":"<fixture>/omo-agent/sessions/zgw-cmw87lw0k2.jsonl","durableSessionId":"01a1bc93-9c5a-7567-bf76-5ba8e8414d49","gatewayGeneration":"a0527b87-45ab-4dfa-92ba-dea0e8fa8b5f:0","definitionSha":"5860cf9b7f5e2998633a338747317c51b7393d67ed3f0830b73781e64ee6595d","ownerInputRevision":1},"state":"consumed","revision":5,"consumedEntry":"0c0c355f","quiesced":true,"consumed":{"input_seq":38,"input_id":"bda72f92-cd9f-4fe2-9c92-bdb7b5d92c26","entry_id":"0c0c355f","session_path":"<fixture>/omo-agent/sessions/zgw-cmw87lw0k2.jsonl","durable_session_id":"01a1bc93-9c5a-7567-bf76-5ba8e8414d49","source":{"origin":"agent_collaboration","input_ref":{"request_id":"3df0cb3e-c25e-448b-9a22-d60554842c3e","activation_id":"df38565b-4ab8-4188-8d69-c19602123356","direction":"request","message_seq":23}}}},{"id":"6916fb59-7961-4c98-8552-65a9dd7c7d14","requestId":"d7c52427-7acb-4337-8934-23c60b225ef1","direction":"request","ordinal":1,"inputId":"bbf6f6bf-6a23-4146-af12-05b4fc70cb5c","inputSeq":52,"targetConv":"cmw87lw0k2","binding":{"convId":"cmw87lw0k2","agentId":"02e7b884","lifecycleEpoch":1,"inputId":"bbf6f6bf-6a23-4146-af12-05b4fc70cb5c","activationId":"6916fb59-7961-4c98-8552-65a9dd7c7d14","sessionPath":"<fixture>/omo-agent/sessions/zgw-cmw87lw0k2.jsonl","durableSessionId":"01a1bc93-9c5a-7567-bf76-5ba8e8414d49","gatewayGeneration":"a0527b87-45ab-4dfa-92ba-dea0e8fa8b5f:0","definitionSha":"5860cf9b7f5e2998633a338747317c51b7393d67ed3f0830b73781e64ee6595d","ownerInputRevision":1},"state":"consumed","revision":6,"consumedEntry":"12fe3880","quiesced":true,"consumed":{"input_seq":52,"input_id":"bbf6f6bf-6a23-4146-af12-05b4fc70cb5c","entry_id":"12fe3880","session_path":"<fixture>/omo-agent/sessions/zgw-cmw87lw0k2.jsonl","durable_session_id":"01a1bc93-9c5a-7567-bf76-5ba8e8414d49","source":{"origin":"agent_collaboration","input_ref":{"request_id":"d7c52427-7acb-4337-8934-23c60b225ef1","activation_id":"6916fb59-7961-4c98-8552-65a9dd7c7d14","direction":"request","message_seq":30}}}}]}
+ADMISSION_NATIVE_ROOT_TO_TRASH /private/tmp/t6.6VAS7g/zgw-contract-IMScUI
+ADMISSION_FRAMES {"prompts":[{"sessionId":"rpc-1","inputId":"6d6e06d4-c723-468f-8401-0757509a9402","peer":false,"messageSha":"76fcb968924ffc38598ccbeb5ecc69427a91009d6760ebce9eb707cd57b1000b"},{"sessionId":"rpc-2","inputId":"c3a4f655-0b46-4bb7-940e-627cf0646ef4","peer":false,"messageSha":"d15c6b0c4b4241f9a2a8a4479d7c7e8370206c63f1f94eb6da6c37bbac564e9e"},{"sessionId":"rpc-1","inputId":"bda72f92-cd9f-4fe2-9c92-bdb7b5d92c26","peer":true,"messageSha":"1234caeb98852e6316d93795272992429098fb497c01862ed9fe9570e4a1804c"},{"sessionId":"rpc-1","inputId":"bbf6f6bf-6a23-4146-af12-05b4fc70cb5c","peer":true,"messageSha":"b146563d8472280dbdb33bce6f78d460f7eb6ea0f37a8c7c77620586444188b5"},{"sessionId":"rpc-2","inputId":"41e771b5-b04a-429f-acf9-523bb3d3b65b","peer":false,"messageSha":"f3ba15d97e1fe1af3ea012029329faee0108235d1b453111f38ab9535c3eb241"}],"frames":[{"type":"entry_appended","sessionId":"rpc-1"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"message_end","sessionId":"rpc-1"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"agent_start","sessionId":"rpc-1"},{"type":"message_end","sessionId":"rpc-1"},{"type":"message_end","sessionId":"rpc-1","clientInputId":"6d6e06d4-c723-468f-8401-0757509a9402"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"message_end","sessionId":"rpc-1"},{"type":"entry_appended","sessionId":"rpc-2"},{"type":"entry_appended","sessionId":"rpc-2"},{"type":"entry_appended","sessionId":"rpc-2"},{"type":"entry_appended","sessionId":"rpc-2"},{"type":"message_end","sessionId":"rpc-2"},{"type":"entry_appended","sessionId":"rpc-2"},{"type":"entry_appended","sessionId":"rpc-2"},{"type":"entry_appended","sessionId":"rpc-2"},{"type":"agent_start","sessionId":"rpc-2"},{"type":"message_end","sessionId":"rpc-2"},{"type":"message_end","sessionId":"rpc-2","clientInputId":"c3a4f655-0b46-4bb7-940e-627cf0646ef4"},{"type":"entry_appended","sessionId":"rpc-2"},{"type":"message_end","sessionId":"rpc-2"},{"type":"message_end","sessionId":"rpc-2"},{"type":"entry_appended","sessionId":"rpc-2"},{"type":"tool_execution_start","sessionId":"rpc-2"},{"type":"entry_appended","sessionId":"rpc-2"},{"type":"tool_execution_end","sessionId":"rpc-2"},{"type":"message_end","sessionId":"rpc-2"},{"type":"entry_appended","sessionId":"rpc-2"},{"type":"message_end","sessionId":"rpc-2"},{"type":"entry_appended","sessionId":"rpc-2"},{"type":"tool_execution_start","sessionId":"rpc-2"},{"type":"entry_appended","sessionId":"rpc-2"},{"type":"tool_execution_end","sessionId":"rpc-2"},{"type":"message_end","sessionId":"rpc-2"},{"type":"entry_appended","sessionId":"rpc-2"},{"type":"message_end","sessionId":"rpc-1"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"agent_settled","sessionId":"rpc-1"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"agent_start","sessionId":"rpc-1"},{"type":"message_end","sessionId":"rpc-1","clientInputId":"bda72f92-cd9f-4fe2-9c92-bdb7b5d92c26"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"message_end","sessionId":"rpc-1"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"tool_execution_start","sessionId":"rpc-1"},{"type":"tool_execution_end","sessionId":"rpc-1"},{"type":"message_end","sessionId":"rpc-1"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"message_end","sessionId":"rpc-1"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"agent_settled","sessionId":"rpc-1"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"agent_start","sessionId":"rpc-1"},{"type":"message_end","sessionId":"rpc-1","clientInputId":"bbf6f6bf-6a23-4146-af12-05b4fc70cb5c"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"message_end","sessionId":"rpc-1"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"tool_execution_start","sessionId":"rpc-1"},{"type":"tool_execution_end","sessionId":"rpc-1"},{"type":"message_end","sessionId":"rpc-1"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"message_end","sessionId":"rpc-1"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"agent_settled","sessionId":"rpc-1"},{"type":"entry_appended","sessionId":"rpc-1"},{"type":"message_end","sessionId":"rpc-2"},{"type":"entry_appended","sessionId":"rpc-2"},{"type":"entry_appended","sessionId":"rpc-2"},{"type":"entry_appended","sessionId":"rpc-2"},{"type":"agent_settled","sessionId":"rpc-2"},{"type":"entry_appended","sessionId":"rpc-2"},{"type":"entry_appended","sessionId":"rpc-2"},{"type":"entry_appended","sessionId":"rpc-2"},{"type":"agent_start","sessionId":"rpc-2"},{"type":"message_end","sessionId":"rpc-2","clientInputId":"41e771b5-b04a-429f-acf9-523bb3d3b65b"},{"type":"entry_appended","sessionId":"rpc-2"},{"type":"message_end","sessionId":"rpc-2"},{"type":"entry_appended","sessionId":"rpc-2"},{"type":"tool_execution_start","sessionId":"rpc-2"},{"type":"entry_appended","sessionId":"rpc-2"},{"type":"tool_execution_end","sessionId":"rpc-2"},{"type":"message_end","sessionId":"rpc-2"},{"type":"entry_appended","sessionId":"rpc-2"},{"type":"message_end","sessionId":"rpc-2"},{"type":"entry_appended","sessionId":"rpc-2"},{"type":"entry_appended","sessionId":"rpc-2"},{"type":"entry_appended","sessionId":"rpc-2"}],"http":[{"route":"/internal/agent/02e7b884","status":200},{"route":"/api/profile","status":404},{"route":"/internal/agent/02e7b884","status":200},{"route":"/api/profile","status":404},{"route":"/internal/agent-collaboration","status":202},{"route":"/internal/agent-collaboration","status":202},{"route":"/api/profile","status":404},{"route":"/internal/agent/02e7b884","status":200},{"route":"/internal/agent-collaboration","status":200},{"route":"/api/profile","status":404},{"route":"/internal/agent/02e7b884","status":200},{"route":"/internal/agent-collaboration","status":200},{"route":"/api/profile","status":404},{"route":"/internal/agent-collaboration","status":202}]}
+ADMISSION_CLEANUP {"processesStopped":true,"serverStopped":true,"storeClosed":true,"listeners":0,"pendingEvents":0,"closedPorts":[60805,60806,60807],"remainingOwnedPorts":[],"processReceipt":["[owned-cleanup] {\"root\": \"/private/tmp/t6.6VAS7g/zgw-contract-IMScUI\", \"remaining\": [], \"stopped\": [8370, 8375, 8392, 8396]}"]}
+✓ registered native admission preserves owner barrier FIFO and consumed before ACK [4954.77ms]
+
+ 23 pass
+ 0 fail
+ 111 expect() calls
+Ran 23 tests across 2 files. [5.18s]
+OWNED_ROOT_TO_TRASH=/tmp/t6.6VAS7g
+T6_RESULT label=direct-frozen exit=0 cleanup=0
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-08T19:12:36Z
+SHELL_PID=8295 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 62%
+vm.swapusage: total = 3072.00M  used = 1978.56M  free = 1093.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 425026960  14309592    97% 7375974 143095920    5%   /System/Volumes/Data
+/dev/disk3s5   482797652 425026960  14309592    97% 7375974 143095920    5%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 929728   1.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 725552   0.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2752928   2.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 197440   0.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   9984  20.4 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd

@@ -1,0 +1,99 @@
+R1 original monitor: mon_M8NEE90QTQ1HC1RW
+R1 original terminal: bash_1
+Frozen manifest SHA-256: 6e0f7238f61642e07f68990800c7e402c0b4f9e78e3c57920da79061ce7bdc93
+Command: bun test test/contract/work-routing.contract.test.ts
+This is new changed-input R1 evidence, not a replacement for historical V1.
+
+=== ORIGINAL PRE MONITOR EVENT — PRESERVED ON DELIVERY ===
+RESOURCE_PRE
+2026-11-08T19:56:30Z
+SHELL_PID=14804 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 60%
+vm.swapusage: total = 3072.00M  used = 1978.56M  free = 1093.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 426513676  12822876    98% 7460421 128228760    5%   /System/Volumes/Data
+/dev/disk3s5   482797652 426513676  12822876    98% 7460421 128228760    5%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 1126432   6.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 672080   0.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2769664  14.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 238000   0.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   9248   0.1 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+T6_R1_ROOT=/tmp/t6verify-r1-routing.bskZFT
+
+=== ORIGINAL COMPLETION / POST MONITOR EVENT — PRESERVED ON DELIVERY ===
+Ran 13 tests across 1 file. [37.27s]
+OWNED_ROOT_TO_TRASH=/tmp/t6verify-r1-routing.bskZFT
+T6_R1_RESULT label=work-routing exit=0 cleanup=0
+WORK_EXIT=0
+RESOURCE_POST
+2026-11-08T19:57:07Z
+SHELL_PID=14804 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 55%
+vm.swapusage: total = 3072.00M  used = 1978.56M  free = 1093.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 426747780  12588772    98% 7467985 125887720    6%   /System/Volumes/Data
+/dev/disk3s5   482797652 426747780  12588772    98% 7467985 125887720    6%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 549264   4.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 450480   1.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1344912   4.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 119200   0.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   9376  36.9 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+watcher completed (exit code 0)
+
+=== ORIGINAL R1 bash_1 RETAINED SCREEN — NO COMMAND REPLAY ===
+status: completed exit_code: 0
+"toolCallId":"call_dialog_select_b"}}]}]
+✓ work routing extension and session capabilities > correlates ordinary dialogs to real owning tool execution results an
+d toolCallIds [1802.79ms]
+TRIGGER_TRACE {"idleSteer":{"disposition":"started"},"idleTriggerSession":"rpc-68","busySession":"rpc-69","busyTurnStart
+s":3,"customDelivered":true}
+✓ work routing extension and session capabilities > starts idle steer and idle triggerTurn, then runs busy custom follow
+-up after its current turn [935.97ms]
+✓ work routing extension and session capabilities > observes and clears busy input queues, then aborts without writing [
+342.27ms]
+ACK_DISCONNECT_TRACE {"sourceSessionId":"rpc-71","attachedSessionId":"rpc-71","ack":{"disposition":"started"},"wasStream
+ingOnAttach":false,"userRetained":true,"assistantCompleted":true}
+✓ work routing extension and session capabilities > retains and completes a prompt acknowledged at the disconnect bounda
+ry [248.19ms]
+
+ 13 pass
+ 0 fail
+ 194 expect() calls
+Ran 13 tests across 1 file. [37.27s]
+OWNED_ROOT_TO_TRASH=/tmp/t6verify-r1-routing.bskZFT
+T6_R1_RESULT label=work-routing exit=0 cleanup=0
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-08T19:57:07Z
+SHELL_PID=14804 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 55%
+vm.swapusage: total = 3072.00M  used = 1978.56M  free = 1093.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 426747780  12588772    98% 7467985 125887720    6%   /System/Volumes/Data
+/dev/disk3s5   482797652 426747780  12588772    98% 7467985 125887720    6%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 549264   4.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 450480   1.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1344912   4.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 119200   0.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   9376  36.9 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Vers
+ions/A/Support/fseventsd
+
+=== CAPTURE METHOD ===
+The monitor subscribed to every required original PRE/POST row before execution.
+Both complete resource events were preserved directly, not reconstructed from
+another run or from POST. The first explicitly filtered log-cursor read returned
+no delta; it is not used as result evidence. The ORIGINAL R1 bash_1 screen above
+independently preserves 13 pass / 0 fail, exit0, cleanup0 and the matching POST.
+Verbose conversation-bearing trace payloads are not exported. This file contains
+complete mandatory resource/result evidence, not a claim of the full verbose
+test-console transcript. The earlier V1 capture remains incomplete and unchanged.

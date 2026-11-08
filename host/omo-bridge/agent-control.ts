@@ -343,7 +343,10 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	});
 	pi.on("tool_call", async (event) => {
 		if (!ready || !tools.includes(event.toolName)) return blocked("agent_tool_not_allowed");
-		try { if (!COLLABORATION_TOOLS.includes(event.toolName)) collaboration?.assertGeneralTool(); }
+		try {
+			if (collaboration?.isPeer()) collaboration.observeClientInput();
+			if (!COLLABORATION_TOOLS.includes(event.toolName)) collaboration?.assertGeneralTool();
+		}
 		catch (error) { if (error instanceof CollaborationExtensionError) return blocked(error.code); throw error; }
 		if (!["read", "write", "edit"].includes(event.toolName)) return;
 		if (collaboration?.isPeer()) return;

@@ -65,11 +65,14 @@ export async function peerPathStage(root: string) {
 		const binding = { convId: "agent-conv", agentId: "agent", lifecycleEpoch: 1, inputId, activationId: requestId,
 			sessionPath: manager.getSessionFile(), durableSessionId: durable, gatewayGeneration: "fixture-generation",
 			definitionSha: "a".repeat(64), ownerInputRevision: 1 };
-		control.bind({ identity: { role: "agent", convId: binding.convId, agentId: binding.agentId, lifecycleEpoch: 1,
+		const reservationId = randomUUID();
+		const identity = { role: "agent", convId: binding.convId, agentId: binding.agentId, lifecycleEpoch: 1,
 			inputId, activationId: requestId, sessionPath: binding.sessionPath, durableSessionId: durable,
 			gatewayGeneration: binding.gatewayGeneration, convEpoch: 1, sessionIncarnation: "fixture-incarnation",
-			toolCallId: "binding", logicalCallId: "binding" }, binding, requestId, rootId: requestId,
+			toolCallId: "binding", logicalCallId: "binding" };
+		control.bind({ identity, binding, requestId, rootId: requestId, reservationId,
 			secret: randomBytes(32).toString("hex"), inputEvidence: "client_entry" });
+		control.reservation({ action: "arm", reservationId, identity });
 		control.input({ inputId: `${durable}:37` });
 		let lockOwned = true, policyCalls = 0;
 		new CollaborationSnapshots({ root, control, queue: sdk.withFileMutationQueue,

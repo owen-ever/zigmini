@@ -34,6 +34,7 @@ type Bound = {
 	readonly requestId: string | null; readonly rootId: string | null; readonly secret: ReturnType<typeof createSecretKey>;
 	readonly read: Readonly<Record<string, unknown>> | null;
 	readonly inputEvidence: "native_event" | "client_entry";
+	readonly reservationId?: string;
 };
 export class CollaborationExtensionError extends Error {
 	constructor(readonly code: string) { super(code); this.name = "CollaborationExtensionError"; }
@@ -118,6 +119,7 @@ export function registerAgentCollaboration(api: CollaborationApi, send: (call: C
 	api.rpc.handle("zgw.agent_collaboration_identity", () => control.identity());
 	api.rpc.handle("zgw.agent_collaboration_runtime", () => control.runtimeInfo());
 	api.rpc.handle("zgw.agent_collaboration_bind", data => control.bind(data));
+	api.rpc.handle("zgw.agent_collaboration_reservation", data => control.reservation(data));
 	api.rpc.handle("zgw.agent_collaboration_revoke", () => { control.revoke(); return { revoked: true }; });
 	api.rpc.handle("zgw.agent_snapshot", data => control.takeSnapshot(data));
 	for (const op of OPERATIONS) {
@@ -138,6 +140,8 @@ export class CollaborationControl {
 	private consumed = false;
 	private consumedEntry: string | undefined;
 	private readonly retiredClientInputs = new Set<string>();
+	private readonly reservations = new Map<string, { readonly identity: ManagedCallIdentity; readonly bound: Bound; state: "reserved" | "armed" | "released" }>();
+	private readonly releasedInputs = new Map<string, ManagedCallIdentity>();
 	private retiredPeer = false;
 	private snapshotHandler: ((data: unknown) => Promise<SnapshotResult>) | undefined;
 	private fileActivity = () => 0;
@@ -163,10 +167,18 @@ export class CollaborationControl {
 		if (!runtime || !record(data) || !record(data.binding) || !text(data.secret) || !/^[a-f0-9]{64}$/.test(data.secret) ||
 			!(data.requestId === null || text(data.requestId)) || !(data.rootId === null || text(data.rootId))) return fail("invalid_binding");
 		const identity = parseManagedCallIdentity(data.identity);
+		const reservationId = data.reservationId;
+		if (reservationId !== undefined && (!text(reservationId) || this.reservations.has(reservationId))) return fail("binding_conflict");
+		const reusable = this.releasedInputs.get(identity.inputId);
+		if (reusable && (!text(reservationId) || !isDeepStrictEqual(reusable, identity))) return fail("binding_conflict");
 		if (data.inputEvidence !== undefined && data.inputEvidence !== "client_entry") return fail("invalid_binding");
 		if (data.inputEvidence === "client_entry" && (this.retiredClientInputs.has(identity.inputId) ||
 			this.bound?.identity.inputId === identity.inputId)) return fail("binding_conflict");
 		const b = data.binding;
+		if (data.inputEvidence === "client_entry" && (identity.activationId !== null || b.readContinuationId !== undefined) &&
+			!text(reservationId)) return fail("reservation_required");
+		if (reservationId !== undefined && (data.inputEvidence !== "client_entry" ||
+			(identity.activationId === null && b.readContinuationId === undefined))) return fail("invalid_binding");
 		if (identity.role !== this.role || identity.sessionPath !== runtime.sessionManager.getSessionFile() ||
 			identity.durableSessionId !== runtime.sessionManager.getSessionId()) return fail("native_context_mismatch");
 		for (const key of ["convId", "agentId", "lifecycleEpoch", "inputId", "activationId", "sessionPath", "durableSessionId", "gatewayGeneration"] as const) {
@@ -186,11 +198,40 @@ export class CollaborationControl {
 		this.retiredPeer = false;
 		this.bound = Object.freeze({ identity, binding, requestId: data.requestId, rootId: data.rootId,
 			read: record(data.read) ? Object.freeze(structuredClone(data.read)) : null, secret: createSecretKey(Buffer.from(data.secret, "hex")),
-			inputEvidence: data.inputEvidence === "client_entry" ? "client_entry" : "native_event" });
+			inputEvidence: data.inputEvidence === "client_entry" ? "client_entry" : "native_event",
+			...(text(reservationId) ? { reservationId } : {}) });
+		if (text(reservationId)) {
+			this.reservations.set(reservationId, { identity, bound: this.bound, state: "reserved" });
+			this.releasedInputs.delete(identity.inputId);
+		}
 		return this.identity();
 	}
+	/** Only an exact, unarmed reservation can be released. An empty transcript is not enough. */
+	reservation(data: unknown) {
+		if (!record(data) || !text(data.reservationId) || !this.runtime) return fail("reservation_conflict");
+		const saved = this.reservations.get(data.reservationId);
+		const identity = parseManagedCallIdentity(data.identity);
+		if (!saved || !isDeepStrictEqual(saved.identity, identity) || identity.sessionPath !== this.runtime.sessionManager.getSessionFile() ||
+			identity.durableSessionId !== this.runtime.sessionManager.getSessionId()) return fail("reservation_conflict");
+		switch (data.action) {
+			case "arm":
+				if (saved.state !== "reserved" || this.bound !== saved.bound || this.retiredClientInputs.has(identity.inputId)) return fail("reservation_conflict");
+				saved.state = "armed";
+				return { inputId: identity.inputId, state: saved.state };
+			case "release":
+				if (saved.state !== "reserved") return fail("reservation_conflict");
+				if (this.runtime.sessionManager.getEntries().some(entry => record(entry) && entry.type === "message" &&
+					record(entry.message) && entry.message.clientInputId === identity.inputId)) return fail("reservation_conflict");
+				if (this.bound === saved.bound) this.revoke();
+				saved.state = "released";
+				this.releasedInputs.set(identity.inputId, identity);
+				this.retiredClientInputs.delete(identity.inputId);
+				return { inputId: identity.inputId, state: saved.state };
+			default: return fail("reservation_conflict");
+		}
+	}
 	input(event: unknown): boolean {
-		if (this.bound?.inputEvidence === "client_entry" && !this.consumed) return false;
+		if (this.bound?.inputEvidence === "client_entry" && !this.consumed) return this.isPeer();
 		if (record(event) && this.bound && event.inputId === this.bound.identity.inputId) { this.consumed = true; return true; }
 		this.revoke(); this.retiredPeer = false; return false;
 	}
@@ -199,9 +240,31 @@ export class CollaborationControl {
 		this.retiredPeer = this.isPeer(); this.bound = undefined; this.consumed = false; this.consumedEntry = undefined; this.frozen = undefined;
 	}
 	settle(): void { this.revoke(); }
+	/** Tool admission runs after native persisted the real input and assistant tool call. */
+	observeClientInput(): void {
+		const bound = this.bound, runtime = this.runtime;
+		if (!bound || bound.inputEvidence !== "client_entry" || !runtime) return;
+		const manager = runtime.sessionManager;
+		if (!("getLeafId" in manager) || typeof manager.getLeafId !== "function") return fail("native_context_mismatch");
+		let cursor: unknown = manager.getLeafId();
+		const entries = new Map(manager.getEntries().filter(record).map(entry => [entry.id, entry]));
+		const seen = new Set<string>();
+		while (text(cursor) && !seen.has(cursor)) {
+			seen.add(cursor);
+			const entry = entries.get(cursor);
+			if (!entry) break;
+			if (entry.type === "message" && record(entry.message) && entry.message.role === "user") {
+				if (entry.message.clientInputId !== bound.identity.inputId || !text(entry.id)) return fail("native_input_mismatch");
+				this.consumed = true; this.consumedEntry = entry.id; return;
+			}
+			cursor = entry.parentId;
+		}
+		return fail("native_input_mismatch");
+	}
 	capture() {
 		const bound = this.bound;
 		if (!bound || !this.consumed) return fail("binding_missing");
+		this.assertReservationArmed();
 		return { ...bound, assertCurrent: () => {
 			if (this.bound !== bound || !this.consumed) fail("binding_missing");
 		}, assertWritable: () => {
@@ -215,8 +278,12 @@ export class CollaborationControl {
 		return this.capture();
 	}
 	isPeer(): boolean { return this.retiredPeer || Boolean(this.bound?.identity.activationId || this.bound?.binding.readContinuationId); }
+	private assertReservationArmed(): void {
+		if (this.bound?.reservationId && this.reservations.get(this.bound.reservationId)?.state !== "armed") fail("binding_unarmed");
+	}
 	assertGeneralTool(): void {
 		if (this.retiredPeer && !this.bound) fail("binding_missing");
+		this.assertReservationArmed();
 		if (this.bound?.binding.readContinuationId) fail("read_only_continuation");
 		if (this.frozen) fail("request_blocked");
 	}

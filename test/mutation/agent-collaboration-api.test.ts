@@ -12,7 +12,7 @@ const targets = [
 		values: ["false", "listed === undefined"], guard: "native retirement prevents" },
 	{ file: "src/agent/collaboration-session.ts", anchor: "if (this.sessions.get(session.binding.convId)", match: /!session\.lease\.current\(\)/g,
 		values: ["false", "session.lease.current === undefined"], guard: "owner steer during evidence" },
-	{ file: "src/agent/collaboration.ts", anchor: "if (!record(collaboration) ||", match: /!collaboration\.targets\.includes\(target\.agentId\)/g,
+	{ file: "src/agent/collaboration-admission.ts", anchor: "!Array.isArray(collaboration.targets)", match: /!collaboration\.targets\.includes\(recipient\)/g,
 		values: ["false", "collaboration.targets.length < 0"], guard: "directed target revocation" },
 	{ file: "src/agent/collaboration.ts", anchor: "if (!record(value) || Object.keys", match: /Object\.keys\(value\)\.some\(key => !allowed\.includes\(key\)\)/g,
 		values: ["false", "Object.keys(value).length < 0"], guard: "wire rejects parent" },

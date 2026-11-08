@@ -1,0 +1,60 @@
+Monitor registration: Monitor started with ID: mon_VPAJDGP8642RNSPG
+status: completed exit_code: 0
+Path normalization only: actual home prefix replaced with ~.
+$ bun host/heavy-slot.ts run test -- bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" bash -c "R=\$(mktemp -d /tmp/t6verify-pending.XXXXXX); mkdir -p \"\$R/home\" \"\$R/runtime\" \"\$R/cache\"; printf 'T6_VERIFY_ROOT=%s\\n' \"\$R\"; env HOME=\"\$R/home\" TMPDIR=\"\$R\" ZIGMINI_HOME=\"\$R/runtime\" ZGW_HOME=\"\$R/runtime\" XDG_CACHE_HOME=\"\$R/cache\" NODE_COMPILE_CACHE=\"\$R/cache/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"\$R/cache/bun\" ZGW_OMO_BIN='~/.zigmini/omo/5.1.51-zgw.4/node_modules/.bin/omo' perl -e 'alarm shift; exec @ARGV' 120 bun test test/unit/pending-main-users.test.ts; rc=\$?; printf 'OWNED_ROOT_TO_TRASH=%s\\n' \"\$R\"; /usr/bin/trash \"\$R\"; cleanup=\$?; printf 'T6_VERIFY_RESULT label=pending-main-users exit=%s cleanup=%s\\n' \"\$rc\" \"\$cleanup\"; [ \"\$cleanup\" -eq 0 ] || exit \"\$cleanup\"; exit \"\$rc\""
+
+RESOURCE_PRE
+2026-11-08T19:20:53Z
+SHELL_PID=9724 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 63%
+vm.swapusage: total = 3072.00M  used = 1978.56M  free = 1093.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 425228276  14108276    97% 7389484 141082760    5%   /System/Volumes/Data
+/dev/disk3s5   482797652 425228276  14108276    97% 7389484 141082760    5%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17448 39337 103392   1.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+17451 17448 1099760  51.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 726608   3.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 3087520   7.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 207024   0.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1  10096   0.6 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+T6_VERIFY_ROOT=/tmp/t6verify-pending.2EzqOx
+bun test v1.4.2 (744846f84)
+
+test/unit/pending-main-users.test.ts:
+✓ guard (unmutated): no-pending-gives-nothing [10.84ms]
+✓ guard (unmutated): several-pending-in-seq-order-skip-dispatched [5.65ms]
+✓ guard (unmutated): null-or-missing-message-seq-never-hides-or-adds [5.04ms]
+✓ guard (unmutated): conversations-stay-separate-even-with-stray-intents [5.37ms]
+✓ guard (unmutated): a-duplicated-pending-intent-still-yields-the-message-once [5.09ms]
+✓ guard (unmutated): events-come-back-whole-with-parsed-data [4.55ms]
+✓ guard (unmutated): reopened-store-keeps-pending-until-dispatched [6.94ms]
+✓ bug 99: pendingMainUsers on a 50k-event conversation stays far below the event-loop stall it used to cause [374.53ms]
+
+ 8 pass
+ 0 fail
+ 2 expect() calls
+Ran 8 tests across 1 file. [433.00ms]
+OWNED_ROOT_TO_TRASH=/tmp/t6verify-pending.2EzqOx
+T6_VERIFY_RESULT label=pending-main-users exit=0 cleanup=0
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-08T19:20:54Z
+SHELL_PID=9724 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 62%
+vm.swapusage: total = 3072.00M  used = 1978.56M  free = 1093.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 425229284  14107268    97% 7389512 141072680    5%   /System/Volumes/Data
+/dev/disk3s5   482797652 425229284  14107268    97% 7389512 141072680    5%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17448 39337 103392   0.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+17451 17448 1099760  15.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 726608   1.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 3087520  18.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 207024   0.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1  10176   0.2 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd

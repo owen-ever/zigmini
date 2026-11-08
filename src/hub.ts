@@ -24,6 +24,7 @@ import { join } from "node:path";
 import { mergeAgentDefinition, AgentDefinitionError, type MergedAgentDefinition } from "./agent/definition.ts";
 import { AgentFileStore } from "./agent/files.ts";
 import type { CollaborationLifecycle } from "./agent/collaboration-session.ts";
+import { CollaborationStoreError, collaborationNever } from "./agent/collaboration-types.ts";
 import { type Language, say, serverLanguage, type Text, textIn } from "./server-text.ts";
 
 class AgentSessionError extends Error {
@@ -480,6 +481,8 @@ export function modelOptions(models: OmoModel[]): ModelChoice[] {
 
 export class Hub {
 	private collaboration: CollaborationLifecycle | undefined;
+	private readonly collaborationFlights = new Map<string, Promise<void>>();
+	private readonly settling = new Map<string, number>();
 	private readonly collaborationGeneration = crypto.randomUUID();
 	private readonly collaborationIncarnations = new Map<string, string>();
 	private readonly runtime = new Map<string, ConvRuntime>();
@@ -533,6 +536,19 @@ export class Hub {
 
 	attachCollaboration(lifecycle: CollaborationLifecycle): void { this.collaboration = lifecycle; }
 
+	checkCollaborationText(text: string): void {
+		// Artifact/peer review is not an owner message closure. T7 owns that purpose-specific ingress.
+		if (this.options.guard?.check([text])) throw new CollaborationStoreError("collaboration_security_review_required");
+	}
+
+	/** Internal 294 consumer. This is not an owner answer endpoint or an ordinary permission router. */
+	acceptCollaborationPermission(outcome: import("./agent/collaboration-types.ts").CollaborationPermissionOutcome) {
+		if (!this.collaboration) throw new CollaborationStoreError("authority_adapter_required", 503);
+		const activation = this.collaboration.permission(outcome);
+		void this.dispatchCollaboration(activation.targetConv);
+		return { activationId: activation.id, inputId: activation.inputId, state: activation.state };
+	}
+
 	/** A lease of an already-open native session; HTTP callers cannot open or select another conversation. */
 	collaborationSession(convId: string) {
 		const conv = this.store.listConversations(false).find(row => row.id === convId), rt = this.runtime.get(convId);
@@ -562,6 +578,78 @@ export class Hub {
 				if (typeof data === "object" && data !== null && "requestId" in data && data.requestId === requestId) this.publishStored(event);
 			}
 		}
+		const request = this.store.getAgentRequest(requestId);
+		if (request) void this.dispatchCollaboration(request.targetConv);
+	}
+
+	/** Only Hub opens the existing conversation. A queued peer never steers an active owner. */
+	dispatchCollaboration(convId: string): Promise<void> {
+		const active = this.collaborationFlights.get(convId);
+		if (active) return active;
+		const lifecycle = this.collaboration, rt = this.rt(convId);
+		const available = () => this.omoStatus === "ready" && !this.maintenanceId && !rt.rotating &&
+			!this.closeUncertain(convId) && !rt.running && rt.admitting === 0 && !rt.waking && !rt.wake &&
+			!this.settling.get(convId) && !this.store.mainTurn(convId) && this.store.pendingMainUsers(convId).length === 0;
+		const first = this.store.nextAgentInput(convId);
+		const firstRead = this.store.nextArtifactReadInput(convId);
+		if (!lifecycle || !available() || (!first && !firstRead)) return Promise.resolve();
+		const generation = this.generation, run = rt.run;
+		const flight = (async () => {
+			const conv = this.store.getConversation(convId);
+			if (!conv) return;
+			let readable = firstRead;
+			if (readable) {
+				try { lifecycle.artifactRead(readable.hold); }
+				catch (error) {
+					if (!(error instanceof CollaborationStoreError) || error.status !== 503) throw error;
+					this.emit(convId, "agent.collaboration.blocked", { code: error.code, holdId: readable.hold.id });
+					readable = null;
+				}
+			}
+			if (!first && !readable) return;
+			const { sessionId } = await this.ensureSession(conv);
+			const state = await this.requireOmo().command<{ isStreaming?: boolean; pendingMessageCount?: number; isCompacting?: boolean;
+				isBashRunning?: boolean }>("get_state", { sessionId });
+			const runtime = await this.requireOmo().command<{ ownedInFlight?: number }>("extension_request",
+				{ sessionId, name: "zgw.agent_collaboration_runtime" });
+			if (generation !== this.generation || rt.run !== run || rt.sessionId !== sessionId || !available() ||
+				state.isStreaming !== false || state.pendingMessageCount !== 0 || state.isCompacting || state.isBashRunning ||
+				runtime.ownedInFlight !== 0) return;
+			const next = this.store.nextAgentInput(convId);
+			const read = readable && this.store.nextArtifactReadInput(convId);
+			if (read && (!next || read.seq < next.activation.inputSeq)) {
+				const body = `ZGW_COLLABORATION_INPUT ${JSON.stringify({ origin: "collaboration_artifact_read",
+					holdId: read.hold.id, readOperationId: read.hold.readOperationId, continuationId: read.hold.continuation.id,
+					reviewedScopeDigest: read.hold.scopeDigest, read: read.hold.readArguments, trust: "delegated" })}`;
+				await this.prompt(convId, body, { artifactRead: read.hold });
+				return;
+			}
+			if (!next) return;
+			const event = this.store.getEvent(next.activation.inputSeq);
+			const intent: import("./agent/collaboration-types.ts").CollaborationIntent = JSON.parse(JSON.stringify(event?.data));
+			let payload: unknown;
+			switch (intent.origin) {
+				case "agent_collaboration": payload = this.store.getEvent(intent.messageSeq)?.data; break;
+				case "agent_tool_permission": payload = intent.outcome; break;
+				case "collaboration_artifact_read": case "collaboration_stage": throw new CollaborationStoreError("input_source_mismatch");
+				default: return collaborationNever(intent);
+			}
+			// A single JSON value keeps slash/control/envelope-looking peer bytes literal.
+			const body = `ZGW_COLLABORATION_INPUT ${JSON.stringify({ origin: intent.origin, requestId: next.request.id,
+				rootId: next.request.rootId, activationId: next.activation.id, trust: "delegated", payload })}`;
+			await this.prompt(convId, body, { collaboration: next });
+		})().catch(error => {
+			if (!(error instanceof CollaborationStoreError)) throw error;
+			if (generation === this.generation) this.emit(convId, "agent.collaboration.blocked", { code: error.code });
+		}).finally(() => {
+			if (this.collaborationFlights.get(convId) !== flight) return;
+			this.collaborationFlights.delete(convId);
+			// A settle before the prompt ACK must not lose the wake for the next FIFO item.
+			if (available() && (this.store.nextAgentInput(convId)?.activation.id !== first?.activation.id ||
+				this.store.nextArtifactReadInput(convId)?.hold.id !== firstRead?.hold.id)) void this.dispatchCollaboration(convId);
+		});
+		this.collaborationFlights.set(convId, flight);
+		return flight;
 	}
 
 	/** Explicit mode activation snapshots every existing main source before admitting new occurrences. */
@@ -616,7 +704,7 @@ export class Hub {
 	async dispatchDecisionMain(input: StoredEvent): Promise<void> {
 		const data = input.data as { text: string };
 		this.publishStored(input);
-		await this.prompt(input.conv, data.text, [], input.seq, true);
+		await this.prompt(input.conv, data.text, { messageSeq: input.seq, admitted: true });
 	}
 
 	/**
@@ -1036,7 +1124,7 @@ export class Hub {
 					for (const user of pendingUsers) {
 						const data = user.data as { text: string; images?: string[]; references?: MessageReference[] };
 						const input = referencedInput(data.text, data.images ?? [], data.references);
-						await this.prompt(conv.id, input.text, input.images, user.seq, true);
+						await this.prompt(conv.id, input.text, { images: input.images, messageSeq: user.seq, admitted: true });
 					}
 				} else if (this.hasUnfinishedTurn(conv.id)) await this.recoverConversation(current);
 				else if (this.openQuestionCards(conv.id, this.conversationScope(conv.id)).size > 0) await this.ensureSession(current);
@@ -1055,6 +1143,7 @@ export class Hub {
 				}
 				// Opening main comes first. A notification ACK or worker reconciliation cannot hold readiness.
 				void this.notifyWorkUpdates(conv.id);
+				void this.dispatchCollaboration(conv.id);
 			} catch (error) {
 				if (generation === this.generation && activityRecovery === this.activityRecoveryGeneration) {
 					this.activityRecoveryFailedGeneration = activityRecovery;
@@ -1120,7 +1209,8 @@ export class Hub {
 					message: say(HUB_TEXT.closeChecking) });
 				return;
 			}
-			await this.prompt(convId, prompt.text, prompt.images, input.seq, true, attachmentSnapshot, receipt !== undefined);
+			await this.prompt(convId, prompt.text, { images: prompt.images, messageSeq: input.seq, admitted: true,
+				attachmentSnapshot, protectedPayload: receipt !== undefined });
 		};
 		// The approved closure owns the inspected references, body and image bytes. Never re-resolve reference ids.
 		const found = checked ? null : this.options.guard?.check([prompt.text]);
@@ -1166,6 +1256,8 @@ export class Hub {
 	notifyWorkUpdates(convId: string): Promise<void> {
 		if (this.maintenanceId) return Promise.resolve();
 		const rt = this.rt(convId);
+		const source = this.store.mainTurn(convId)?.source;
+		if (source && source.origin !== "user" && source.origin !== "work_update") return Promise.resolve();
 		if (this.omoStatus !== "ready") return Promise.resolve();
 		if (rt.rotating || this.closeUncertain(convId)) return Promise.resolve();
 		if (rt.waking) return rt.waking;
@@ -1275,6 +1367,45 @@ export class Hub {
 		const generation = this.generation;
 		const run = rt.run;
 		const wake = rt.wake;
+		const authored = this.store.mainTurn(conv)?.inputs.filter(input => {
+			const data: MainInput = JSON.parse(JSON.stringify(input.data));
+			return data.origin !== "user" && data.origin !== "work_update";
+		}) ?? [];
+		if (authored.length) {
+			const [ledger, state, runtime] = await Promise.all([
+				this.currentLedger(conv, sessionId, generation),
+				this.requireOmo().command<{ isStreaming?: boolean; pendingMessageCount?: number }>("get_state", { sessionId }),
+				this.requireOmo().command<{ ownedInFlight?: number }>("extension_request", { sessionId, name: "zgw.agent_collaboration_runtime" }),
+			]);
+			if (!ledger || generation !== this.generation || rt.sessionId !== sessionId || rt.run !== run ||
+				state.isStreaming !== false || state.pendingMessageCount !== 0 || runtime.ownedInFlight !== 0) return;
+			for (const input of authored) {
+				const data: MainInput = JSON.parse(JSON.stringify(input.data));
+				const entry = this.ledgerInputEntry(ledger, data);
+				const after = entry && this.ledgerAfter(ledger, entry);
+				if (!entry || !after || !turnFinished(after)) return;
+				const consumed = this.store.consumeMainInput(input, { entry, durableId: ledger.durableId });
+				if (consumed) this.publishStored(consumed);
+				switch (data.origin) {
+					case "agent_collaboration": case "agent_tool_permission": {
+						const activation = this.store.getAgentActivation(data.input_ref.activation_id);
+						if (activation?.binding && activation.state === "consumed" && !activation.quiesced) {
+							this.store.settleAgentActivation({ activationId: activation.id, expectedRevision: activation.revision,
+								settlementId: `${ledger.durableId}:${ledger.leafId}`, ownedInFlight: runtime.ownedInFlight, reconciled: true }, activation.binding);
+						}
+						break;
+					}
+					case "collaboration_artifact_read": {
+						const binding = this.store.agentBinding(conv);
+						if (binding && binding.inputId === data.input_id) this.store.settleArtifactRead(data.input_ref.holdId,
+							{ settlementId: `${ledger.durableId}:${ledger.leafId}`, ownedInFlight: runtime.ownedInFlight, reconciled: true }, binding);
+						break;
+					}
+					case "user": case "work_update": break;
+					default: return collaborationNever(data);
+				}
+			}
+		}
 		try {
 			if (this.store.mainConsumedSource(conv)?.origin !== "user" &&
 				wake && !this.store.mainInputConsumed(wake.input)) {
@@ -1985,13 +2116,19 @@ export class Hub {
 	}
 
 	/** Sends input once. Native same-session compaction owns overflow recovery, never gateway replay. */
-	private async prompt(convId: string, body: string, images: string[] = [], messageSeq?: number, admitted = false, attachmentSnapshot?: ReturnType<Hub["attachments"]>, protectedPayload = false): Promise<void> {
+	private async prompt(convId: string, body: string, options: { readonly images?: string[]; readonly messageSeq?: number;
+		readonly admitted?: boolean; readonly attachmentSnapshot?: ReturnType<Hub["attachments"]>; readonly protectedPayload?: boolean;
+	} & ({ readonly collaboration?: NonNullable<ReturnType<Store["nextAgentInput"]>>; readonly artifactRead?: never } |
+		{ readonly artifactRead: import("./security-allow.ts").ArtifactSecurityHold; readonly collaboration?: never }) = {}): Promise<void> {
+		const { images = [], messageSeq, admitted = false, attachmentSnapshot, protectedPayload = false, collaboration, artifactRead } = options;
+		const authored = collaboration !== undefined || artifactRead !== undefined;
 		this.requireVisibleAgent(convId);
 		const conv = this.store.getConversation(convId);
 		if (!conv) return;
 		const rt = this.rt(convId);
 		if (rt.rotating) return; // Accepted user intent remains definitely unsent until rotation finishes.
 		const generation = this.generation;
+		const run = rt.run;
 		let input: StoredEvent | null = null;
 		let nativeCommand = false;
 		let sessionId: string | null = null;
@@ -2008,25 +2145,52 @@ export class Hub {
 			// sendText and reconnect recovery can share admission; only one may cross the write boundary.
 			if (admitted && this.store.mainUserDispatched(convId, reference)) return;
 			const commandName = body.slice(1).split(" ", 1)[0];
-			nativeCommand = (body === "." && images.length === 0) ||
-				(body.startsWith("/") && (await this.commands(convId)).some((command) => command.name === commandName));
+			nativeCommand = !authored && ((body === "." && images.length === 0) ||
+				(body.startsWith("/") && (await this.commands(convId)).some((command) => command.name === commandName)));
 			if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId) return;
 			if (admitted && this.store.mainUserDispatched(convId, reference)) return;
-			const handoff = nativeCommand ? null : this.store.getSessionMeta(convId).handoff;
+			const handoff = nativeCommand || authored ? null : this.store.getSessionMeta(convId).handoff;
 			const attached = attachmentSnapshot ?? this.attachments(images);
 			const text = [body, attached.note].filter(Boolean).join("\n\n");
 			const context = handoff ? `${handoff}\n\nZGW_WORK_STATE ${JSON.stringify(this.workSummary(convId))}` : null;
-			const inputId = crypto.randomUUID();
+			const inputId = collaboration?.activation.inputId ?? crypto.randomUUID();
 			const message = context ? `${context}\n\n[이번 메시지]\n${text}` : text;
 			const wire = nativeCommand || rt.clientInputIdentity ? message : `ZGW_MAIN_INPUT ${JSON.stringify({ input_id: inputId, message_seq: reference })}\n${message}`;
 			const params: Record<string, unknown> = {
 				sessionId, message: wire,
 				streamingBehavior: "steer",
-				sessionTitlePrompt: body,
+				...(!authored ? { sessionTitlePrompt: body } : {}),
 				...(rt.clientInputIdentity ? { clientInputId: inputId } : {}),
 			};
 			if (attached.images.length) params.images = attached.images;
-			input = this.emit(convId, "main.input", {
+			if (authored) {
+				const lifecycle = this.collaboration;
+				if (!lifecycle) throw new CollaborationStoreError("collaboration_session_unavailable", 503);
+				this.checkCollaborationText(body);
+				const previousBinding = this.store.agentBinding(convId);
+				if (!rt.clientInputIdentity) throw new CollaborationStoreError("client_input_identity_unavailable", 503);
+				const context = collaboration ? { activationId: collaboration.activation.id,
+					requestId: collaboration.activation.direction === "reply" ? collaboration.request.parentId : collaboration.request.id,
+					rootId: collaboration.request.rootId } : { activationId: null, requestId: null, rootId: null };
+				await lifecycle.bind(convId, inputId, { ...context,
+					...(artifactRead ? { read: { continuationId: artifactRead.continuation.id, arguments: artifactRead.readArguments } } : {}),
+					claim: binding => {
+						if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId ||
+							rt.running || rt.run !== run || rt.admitting !== 1 || rt.rotating || this.maintenanceId) {
+							throw new CollaborationStoreError("conversation_busy");
+						}
+						if (collaboration) {
+							const { activation, request } = collaboration;
+							input = this.store.admitAgentInput({ activationId: activation.id, activationRevision: activation.revision,
+								requestRevision: request.revision, previousBinding, wireMessage: wire, nativeIdentity: rt.clientInputIdentity },
+							binding, lifecycle.gate(request));
+						} else if (artifactRead && previousBinding) {
+							input = this.store.admitArtifactRead({ holdId: artifactRead.id, expectedRevision: artifactRead.revision,
+								previousBinding, wireMessage: wire }, binding, lifecycle.artifactRead(artifactRead));
+						} else throw new CollaborationStoreError("artifact_resume_conflict");
+						this.publishStored(input);
+					} });
+			} else input = this.emit(convId, "main.input", {
 				origin: "user", input_ref: { message_seq: reference },
 				session_path: this.store.getConversation(convId)?.threadId, handoff,
 				...(!nativeCommand || rt.clientInputIdentity ? {
@@ -2034,11 +2198,18 @@ export class Hub {
 				} : {}),
 			});
 			if (admitted) this.store.appendEvent(convId, "main.user.dispatched", { message_seq: reference, input_seq: input?.seq });
-			if (!nativeCommand && rt.clientInputIdentity) await this.collaboration?.bind(convId, inputId);
-			else this.collaboration?.retire(convId);
+			if (!authored) {
+				if (!nativeCommand && rt.clientInputIdentity) await this.collaboration?.bind(convId, inputId);
+				else this.collaboration?.retire(convId);
+			}
 			const receipt = await this.requireOmo().command<{ disposition?: string }>("prompt", params);
 			if (input && generation === this.generation && this.omoStatus === "ready" && rt.sessionId === sessionId) {
 				this.store.ackMainInput(input);
+				if (collaboration) {
+					const activation = this.store.getAgentActivation(collaboration.activation.id);
+					if (activation?.binding) this.store.recordAgentActivationEvidence({ activationId: activation.id,
+						expectedRevision: activation.revision, state: "acknowledged" }, activation.binding);
+				}
 				if (nativeCommand && receipt?.disposition === "handled") this.emit(convId, "main.input.handled", { input_seq: input.seq });
 				if (!rt.running && receipt?.disposition === "queued") void this.reconcileMainUsers(convId, sessionId, generation);
 			}
@@ -2054,11 +2225,33 @@ export class Hub {
 			if (refused && input) this.emit(convId, "main.input.handled", { input_seq: input.seq, reason: "prompt_rejected" });
 			if (protectedPayload) throw new SecurityRuntimeError("dispatch_unknown");
 			if (retired) return;
+			if (collaboration) {
+				const activation = this.store.getAgentActivation(collaboration.activation.id);
+				if (error instanceof CollaborationStoreError && ["target_forbidden", "lifecycle_conflict", "agent_access_blocked",
+					"authority_epoch_mismatch", "collaboration_security_review_required"].includes(error.code)) {
+					this.store.rejectQueuedAgentInput(collaboration.activation.id, error.code);
+				}
+				if (activation?.binding && activation.state !== "queued") this.store.recordAgentActivationEvidence({
+					activationId: activation.id, expectedRevision: activation.revision, state: "unknown" }, activation.binding);
+				if (error instanceof CollaborationStoreError) this.emit(convId, "agent.collaboration.blocked", { code: error.code });
+				else this.emit(convId, "agent.collaboration.blocked", { code: "dispatch_unknown" });
+				return;
+			}
+			if (artifactRead) {
+				const hold = this.store.artifactSecurityHold(artifactRead.id);
+				if (hold?.continuation.state === "dispatched" && hold.continuation.targetBinding) this.store.recordArtifactDelivery({
+					holdId: hold.id, dispatchReceiptId: hold.continuation.dispatchReceiptId,
+					releaseReceiptId: hold.continuation.releaseReceiptId, state: "unknown" }, hold.continuation.targetBinding);
+				this.emit(convId, "agent.collaboration.blocked", { code: error instanceof CollaborationStoreError ? error.code : "dispatch_unknown",
+					holdId: artifactRead.id });
+				return;
+			}
 			if (error instanceof AgentSessionError) return; // The definition failure was already persisted and broadcast.
 			const message = errorMessage(error);
 			this.emit(convId, "error", refused ? { kind: "compaction-required", message: say(COMPACTION_REQUIRED_MESSAGE) } : this.continuityError(message));
 		} finally {
 			releaseAdmission();
+			if (!authored) void this.dispatchCollaboration(convId);
 		}
 	}
 
@@ -2205,7 +2398,7 @@ export class Hub {
 		return this.dialogs.answer(request.actionId, answer);
 	}
 
-	onEvent(event: OmoEvent): void | Promise<void> {
+	async onEvent(event: OmoEvent): Promise<void> {
 		this.eventCount += 1;
 		const sessionId = typeof event.sessionId === "string" ? event.sessionId : null;
 		const conv = sessionId ? this.sessionToConv.get(sessionId) : undefined;
@@ -2275,7 +2468,20 @@ export class Hub {
 				if (message?.role === "user") {
 					const input = this.store.mainUserInput(conv, owner.sessionPath, contentText(message.content), message.clientInputId);
 					if (input) {
-						const consumed = this.store.consumeMainInput(input);
+						const data: MainInput = JSON.parse(JSON.stringify(input.data));
+						let native: { entry: LedgerEntry; durableId: string } | undefined;
+						switch (data.origin) {
+							case "user": case "work_update": break;
+							case "agent_collaboration": case "agent_tool_permission": case "collaboration_artifact_read": {
+								const ledger = await this.currentLedger(conv, sessionId, this.generation);
+								const entry = ledger && this.ledgerInputEntry(ledger, data);
+								if (!ledger || !entry) return;
+								native = { entry, durableId: ledger.durableId };
+								break;
+							}
+							default: return collaborationNever(data);
+						}
+						const consumed = this.store.consumeMainInput(input, native);
 						if (consumed) this.publishStored(consumed);
 						this.startMainTurn(conv);
 					}
@@ -2372,6 +2578,13 @@ export class Hub {
 				return;
 			}
 			case "agent_settled": {
+				const source = this.store.mainTurn(conv)?.source;
+				if (source && source.origin !== "user" && source.origin !== "work_update") {
+					const generation = this.generation, run = rt.run;
+					const state = await this.requireOmo().command<{ isStreaming?: boolean; pendingMessageCount?: number }>("get_state", { sessionId });
+					if (generation !== this.generation || rt.run !== run || rt.sessionId !== sessionId ||
+						state.isStreaming !== false || state.pendingMessageCount !== 0) return;
+				}
 				this.collaboration?.retire(conv);
 				rt.running = false;
 				rt.statsTurnId = null;
@@ -2384,7 +2597,13 @@ export class Hub {
 						.then(() => this.decisions?.settled(owner.scope))
 						.catch((error) => console.error("main decision reconciliation:", error));
 				}
-				const settled = this.settleMainTurn(conv, sessionId);
+				this.settling.set(conv, (this.settling.get(conv) ?? 0) + 1);
+				const settled = this.settleMainTurn(conv, sessionId).finally(() => {
+					const remaining = (this.settling.get(conv) ?? 1) - 1;
+					if (remaining) this.settling.set(conv, remaining);
+					else this.settling.delete(conv);
+					void this.dispatchCollaboration(conv);
+				});
 				return conv === "main" && this.modelPending
 					? Promise.all([settled, this.refreshPendingModel()]).then(() => undefined)
 					: settled;
@@ -2681,6 +2900,20 @@ export class Hub {
 		if (!ledger) throw new Error("session_history_unavailable");
 		const currentTurn = this.store.mainTurn(conv.id);
 		if (!currentTurn || currentTurn.seq !== turn.seq) return;
+		switch (turn.source.origin) {
+			case "agent_collaboration": case "agent_tool_permission": case "collaboration_artifact_read":
+				// Reconcile exact evidence only. Recovery never creates a replacement peer input.
+				for (const input of turn.inputs) {
+					const data: MainInput = JSON.parse(JSON.stringify(input.data));
+					const entry = this.ledgerInputEntry(ledger, data);
+					if (!entry) continue;
+					const consumed = this.store.consumeMainInput(input, { entry, durableId: ledger.durableId });
+					if (consumed) this.publishStored(consumed);
+				}
+				return;
+			case "user": case "work_update": break;
+			default: return collaborationNever(turn.source);
+		}
 		const workInputs = turn.inputs.filter((input) => (input.data as MainInput).origin === "work_update");
 		for (const input of workInputs) {
 			const data = input.data as MainInput;
@@ -2773,7 +3006,7 @@ export class Hub {
 		const lastUser = this.store.getEvent(turn.source.input_ref.message_seq)?.data as { text?: string; images?: string[] } | undefined;
 		const message = promptReached || !lastUser?.text ? CONTINUE_PROMPT : lastUser.text;
 		this.emit(conv.id, "notice", { kind: "auto-continue", level: "warning", message: say(HUB_TEXT.autoContinue, { attempt: tries + 1, limit: AUTO_CONTINUE_LIMIT, recovered: recoveredNote(recovered) }) });
-		await this.prompt(conv.id, message, promptReached ? [] : lastUser?.images ?? [], turn.source.input_ref.message_seq);
+		await this.prompt(conv.id, message, { images: promptReached ? [] : lastUser?.images ?? [], messageSeq: turn.source.input_ref.message_seq });
 	}
 
 	private hasUnfinishedTurn(conv: string): boolean {
@@ -2897,7 +3130,12 @@ export class Hub {
 	}
 
 	private ledgerInputEntry(ledger: LedgerState, data: MainInput): LedgerEntry | null {
-		if (data.origin !== "user" || typeof data.input_id !== "string") return null;
+		switch (data.origin) {
+			case "work_update": return null;
+			case "user": case "agent_collaboration": case "agent_tool_permission": case "collaboration_artifact_read": break;
+			default: return collaborationNever(data);
+		}
+		if (typeof data.input_id !== "string" || data.session_path !== ledger.sessionPath) return null;
 		if (data.native_identity) return this.store.ledgerUser(ledger.sessionPath, { clientInputId: data.input_id });
 		return typeof data.wire_message === "string" ? this.store.ledgerUser(ledger.sessionPath, { text: data.wire_message }) : null;
 	}

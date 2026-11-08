@@ -1,8 +1,10 @@
+export {};
 type Step = { readonly name: string; readonly arguments: Readonly<Record<string, unknown>> };
 let steps: readonly Step[] = [];
 let index = 0;
 let finished = Promise.withResolvers<readonly unknown[]>();
 let release = Promise.withResolvers<void>();
+const parked = new Map<string, ReturnType<typeof Promise.withResolvers<void>>>();
 const results: unknown[] = [];
 function record(value: unknown): value is Record<string, unknown> {
 	return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -11,6 +13,9 @@ Bun.serve({
 	hostname: "127.0.0.1", port: Number(process.env.FAKE_MODEL_PORT), idleTimeout: 0,
 	async fetch(request) {
 		const path = new URL(request.url).pathname;
+		if (path.startsWith("/__park/")) { parked.set(path.slice(8), release); return Response.json({ parked: true }); }
+		if (path.startsWith("/__unpark/")) { parked.get(path.slice(10))?.resolve(); return Response.json({ released: true }); }
+		if (path === "/__release-all") { release.resolve(); for (const hold of parked.values()) hold.resolve(); return Response.json({ released: true }); }
 		if (path === "/__plan") {
 			const value: unknown = await request.json();
 			if (!Array.isArray(value) || !value.every((s): s is Step => record(s) && typeof s.name === "string" && record(s.arguments))) {

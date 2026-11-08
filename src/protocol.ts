@@ -11,8 +11,8 @@ export const ROTATION_HELD_MESSAGE: Text = {
 	ko: "진행 중이거나 확인되지 않은 작업이 있어 같은 세션을 유지합니다.",
 };
 
-export type Channel = "web" | "app" | "home" | "hud" | "discord";
-export type Trust = "owner" | "owner-voice" | "unknown";
+export type Channel = "web" | "app" | "home" | "hud" | "discord" | "gateway";
+export type Trust = "owner" | "owner-voice" | "unknown" | "delegated";
 
 export interface Source {
 	channel: Channel;
