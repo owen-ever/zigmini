@@ -1,0 +1,67 @@
+{
+  "node": "reverify-t16",
+  "date": "2026-11-09",
+  "verdict": "confirmed",
+  "failure_class": "none",
+  "confidence": "high",
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5" },
+  "findings": [
+    { "severity": "note", "claim": "CONFIRMED", "text": "src/hub.ts prompt의 dispatchDocuments 호출은 AttachmentStoreError를 잡고 문서 없이 진행합니다. rt.clientInputIdentity가 없을 때도 문서를 넘기지 않습니다. 이때 모델은 메타데이터만 받고, 회수된 경우 zgw_attachment_read가 410으로 거절합니다. C3의 라벨은 엔진 요청 시점에 적용되므로 이 짧은 경합에서는 라벨이 없을 수 있어 항목 11에서 보기를 권합니다. 내용 유출은 없습니다." },
+    { "severity": "note", "claim": "CONFIRMED", "text": "다른 확장이 -e로 agent-control보다 먼저 resolver를 등록하면 installAttachmentRead가 던져 agent-control 전체가 적재되지 않습니다. 제 프로브에서 bind는 Unknown extension RPC로 실패했고, Hub는 이 경우 rt.documentResolver를 false로 두어 닫힙니다. 운영 bridge의 -e 목록(host/omo-bridge/bridge.ts:88)에는 해당 확장이 없습니다." },
+    { "severity": "note", "claim": "CONFIRMED", "text": "src/attachments/selector-port.ts는 done-claim.json changed_files의 해시(47079408...)와 현재 값(377d283b...)이 다릅니다. native_route.note가 changed_files 일부가 이전 값이라고 밝혔고, 이 파일은 native_route.source_sha256에 없습니다. 파일 내용은 패키지 검증 함수 verifiedSelectorPort 추가이며 F16 경로와 무관합니다." },
+    { "severity": "note", "claim": "CONFIRMED", "text": "공개 anthropic-messages 경로는 실제 호스트로 돌리지 않았습니다. 근거는 경로 선택 단위 시험(test/unit/attachment-api.guards.ts:290-291)과 어댑터 계약 시험입니다. 실제 호스트 시험의 공개 경로는 openai-responses입니다. 제출자도 같은 한계를 적었습니다." },
+    { "severity": "note", "claim": "CONFIRMED", "text": "Hub의 dispatch 연결은 FakeOmo 단위 시험과 변이로 확인했고, 실제 호스트 시험은 service.dispatchDocuments로 같은 입력을 보냅니다. 웹 Send부터 실제 호스트까지의 전 구간은 제출자가 항목 11로 적었고 통과로 주장하지 않습니다." },
+    { "severity": "note", "claim": "GUESS", "text": "estimatedTokens의 쪽당 3000은 제출자가 적은 추정치이며 실제 모델 토큰과 대조하지 않았습니다. 바이트 상한 검사는 이 값과 별개로 동작합니다." }
+  ],
+  "checks": {
+    "route_from_live_session": "CONFIRMED: src/hub.ts:1155 documentRoute는 활성 세션 get_state의 model.provider, api, input과 bind 응답 및 엔진 capability만 씁니다. 인수는 convId뿐이고 클라이언트 값은 없습니다. 능력을 알 수 없으면 src/attachments/service.ts route가 ocr로 닫힙니다.",
+    "route_table": "CONFIRMED: 공개 openai-responses와 anthropic-messages는 native-document, 구독 경로는 pages, 이미지 입력 없음은 ocr입니다(test/unit/attachment-api.guards.ts:275-295). 실제 호스트에서 input_file과 PDF base64가 제공자 요청에 있고, local-pages로 바꾸면 input_image입니다.",
+    "serialized_budget": "CONFIRMED: 엔진 패치 resolveDocumentMessages가 기존 메시지 전체의 직렬화 바이트에 base64 확장(Math.ceil(bytes/3)*4)을 더해 경로 상한과 비교하고, 실제 표현을 받은 뒤 다시 바이트와 컨텍스트를 검사합니다. 초과면 제공자 호출 전에 pages로 바꿉니다. assertDocumentRequestBudget이 최종 페이로드를 다시 잽니다. 근거: omo-5.1.51-documents.patch:680-693, 714-765.",
+    "no_retry": "CONFIRMED: 300쪽 실제 호스트 시험에서 제공자 요청은 1건이고 input_file이 없으며 게이트웨이 mode 순서는 native-document, pages입니다.",
+    "history_reference_vs_inline_ingress": "CONFIRMED: C3와 일치한다고 판단합니다. C3의 요구는 이력에 grant 참조를 저장하고 base64를 모든 이벤트에 복제하지 않으며 제공자 요청 직전에 해석하는 것입니다. main.input 이벤트에는 documents가 없고(src/hub.ts 이벤트 필드), 세션 jsonl에는 origin owner-attachment만 있고 base64가 없습니다. 제공자로 가는 바이트는 요청 시점 해석기가 공급합니다. RPC prompt로 한 번 넘기는 사본은 저장되는 이력이 아니라 C3의 dispatch 시점 최상위 입력입니다.",
+    "revoked_label": "CONFIRMED: 실제 호스트에서 회수 뒤 요청에 attachment_revoked 라벨이 있고 base64가 없습니다.",
+    "provider_change": "CONFIRMED: 같은 참조가 set_model 뒤 pages로 다시 선택되고 input_file과 base64가 사라집니다.",
+    "R5-02_R5-F16-01_only_managed_registers": "CONFIRMED: installAttachmentRead는 sessionKind interactive이고 zgw_conv와 main 또는 agent 역할이 있을 때만 진행하며, 그 밖에는 setDocumentResolver 호출 전에 반환합니다(host/omo-bridge/attachment-read.ts). work 세션은 실제 엔진 계약에서 bind가 거절됩니다.",
+    "R5-F16-02_live_checks": "CONFIRMED: managedDocument가 서명 검증 뒤 grantReceipt, 원본 digest, 대화와 수신자 에포크를 매 호출 확인하고, representation이 준비 digest를 대조하며, 해제 직전 isCurrent와 releaseRead를 다시 확인합니다. 에포크와 표현 변조, 회수, 다른 세션 입력은 바이트 없이 거절됩니다(unit F16 시험, 변이 처치).",
+    "R5-F16-03_owner_on_real_listen_host": "CONFIRMED: 제 프로브에서 실제 --listen 호스트의 cwd 자동 발견 확장은 document_resolver_already_registered로 거절되고 gateway 확장이 소유합니다(bind documentResolver true, 해석 호출은 gateway로 감). 게이트웨이가 소유권을 잃는 경우에는 bind가 실패해 Hub가 native 경로를 쓰지 않으며 제공자에 바이트가 가지 않았습니다.",
+    "R5-F16-04": "CONFIRMED: 등록 요구를 이번 검증 기준에 명시했습니다(R5-F16-01~03 항목).",
+    "mutation": "CONFIRMED: 새 시드로 다시 실행했습니다. API seed 3125535944 변이 31 처치 31 생존 0 시간초과 0, 승인 seed 2271117846 변이 4 처치 4 생존 0. 대조 실행 통과, 제외 없음. publicRoute, documentResolver, native 필터, 해석기 consumed 분기 규칙이 포함됩니다. 제출자의 새 시험 11건 중 감시 5건(45%)은 제출자 집계입니다.",
+    "orphan_fix": "CONFIRMED: 제 계약 실행 뒤, 프로브 뒤, 변이 뒤 모두 후보 경로와 attachment-rpc의 고아 프로세스가 0개입니다(reverify-t16-orphans.txt). 시간 초과 경로의 회수는 제출자도 적었듯 실제로 일으켜 시험하지 않았습니다."
+  },
+  "repro": [
+    { "command": "heavy test: bun test test/unit/attachment-api.test.ts test/unit/attachment-admission.test.ts test/unit/attachment-lifecycle.test.ts", "exit": 0, "result": "84 pass, 0 fail", "log": "reverify-t16-unit.log" },
+    { "command": "heavy test: bun test/fixtures/attachments/engine/run.ts bun test test/contract/attachment-engine.contract.test.ts", "exit": 0, "result": "25 pass, 0 fail, F16 5건 포함, T5_COMMAND_EXIT 0", "log": "reverify-t16-contract.log" },
+    { "command": "heavy test: bun test ./.omo/evidence/attachments-293/takeover/verification/reverify-t16-probe.test.ts", "exit": 0, "result": "2 pass. 관찰값은 로그의 T16_PROBE 행", "log": "reverify-t16-probe.log" },
+    { "command": "heavy mutation: bun test test/mutation/attachment-api.test.ts", "exit": 0, "result": "seed 3125535944, 31/31, 생존 0", "log": "reverify-t16-mutation-api.log" },
+    { "command": "heavy mutation: bun test test/mutation/attachment-admission.test.ts", "exit": 0, "result": "seed 2271117846, 4/4, 생존 0", "log": "reverify-t16-mutation-admission.log" }
+  ],
+  "evidence": [
+    ".omo/evidence/attachments-293/takeover/t6-impl/done-claim.json (native_route)",
+    ".omo/evidence/attachments-293/takeover/verification/reverify-t5.json (f16_verifier_requirements, documented_properties)",
+    "~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/plans/local-file-attachment-57e12875.md:124-176",
+    "host/omo-check/patches/attachments-293/omo-5.1.51-documents.patch",
+    ".omo/evidence/attachments-293/takeover/verification/reverify-t16-orphans.txt"
+  ],
+  "probes": {
+    "stale_state": "CONFIRMED: native_route.source_sha256 13개가 현재 파일과 모두 일치합니다. 검토 전후 30개 파일 해시 변경 0건입니다(reverify-t16-sha-before.txt, reverify-t16-sha-after.txt). changed_files의 selector-port.ts 값만 오래됐고 findings에 적었습니다.",
+    "dirty_worktree": "CONFIRMED: 모든 변경은 커밋되지 않은 상태이고 항목 10 등 형제 작업의 변경이 같은 트리에 있습니다. 검토 중 대상 파일의 변경은 없었습니다.",
+    "misleading_success_output": "CONFIRMED: 제출자의 실제 호스트 시험은 service.dispatchDocuments를 직접 부르며, Hub 전 구간이 아니라는 점을 limits에 밝혔습니다. anthropic-messages의 실제 호스트 미실행도 밝혔습니다. 통과로 과장한 항목은 찾지 못했습니다."
+  },
+  "source_sha256_file": ".omo/evidence/attachments-293/takeover/verification/reverify-t16-sha-after.txt",
+  "source_sha256": {
+    "src/attachments/service.ts": "ebb10458183cdbe0320da46c224c1251e930e5c78f730e3cd5afd5eb03e6637c",
+    "src/attachments/store.ts": "09215231374ed4ec6d0efab2793ef475c7fc2cd100e0c3d541ee03e277296052",
+    "src/attachments/api.ts": "925a74d30d9772725230465910aa97c24355405933bf909296b83a072f6be31e",
+    "src/attachments/managed-binding.ts": "68643c8160dc689c627b1bd5f163dd1e37ed7c5c7fc561a8815a30f33dd7b31c",
+    "src/hub.ts": "d46419c0473b74ab187e944c4d1ea233a08775a5bc9118123741feec5472cecc",
+    "src/main.ts": "c020513596af72b98d6d74bfc9a2aa2bfdb6a3396d6c1ad02c57e12ed3fbfb8a",
+    "host/omo-bridge/attachment-read.ts": "4e8dbfdacc425e8c99992112b376a2c1e4429f8425204cb5391961e60559520a",
+    "test/contract/attachment-engine.contract.test.ts": "d9cd4c52181b672fc4a2841cdf95af6449ef2aa5e35701e093ffcf694d2094be",
+    "test/unit/attachment-api.guards.ts": "7aafca69f0057afe5b77f68b1caae8a1477021ef56fd4f412a0a8fe22a635681",
+    "test/unit/attachment-api-pdf.guards.ts": "40c2dbcd74e45bb0b6fbe16e3f105d36b9a4c5b0747c8582f4f71858fd8aa0d6",
+    "test/mutation/attachment-api.test.ts": "f1358aecfd64bd6e45bf80e005a21fc614451de78ff13141c610ea080bff1988",
+    "test/fixtures/attachments/api/world.ts": "ea5e3c032668488fc9db0edca97bf54dec23fc6f41bd4419935f49d697b1b4a6",
+    "test/fixtures/attachments/engine/real-rpc.ts": "6f1c5a9670ab5967cf60fbef7e8ea7a3091baa3a21f2c126a3447bc98242659a"
+  },
+  "cleanup": "CONFIRMED: 프로브 임시 폴더는 ~/.Trash로 옮겼고 남은 프로세스는 0개입니다. 제품 파일과 reverify-t6.json은 고치지 않았고 커밋하지 않았습니다."
+}

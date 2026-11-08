@@ -20,11 +20,15 @@ export interface Source {
 	device?: string;
 }
 
+import type { AttachmentMetadata } from "./attachments/types.ts";
+
 export interface MessageReference {
 	readonly seq: number;
 	readonly role: "user" | "assistant";
 	readonly text: string;
 	readonly images?: readonly string[];
+	/** Immutable metadata copied from the referenced message; a new Send still gets its own grant. */
+	readonly attachments?: readonly AttachmentMetadata[];
 }
 
 /** Measured across one native response turn, including its model calls around tools. */
@@ -161,7 +165,7 @@ export type ClientMessage =
 	| { type: "client.presence"; data: { visible: boolean } }
 	| { type: "history.get"; conv: string; before?: number; after?: number; limit?: number }
 	| { type: "conversation.create"; data: { title: string } }
-	| { type: "input.text"; conv: string; data: { text: string; images?: string[]; references?: number[]; submissionId?: string } }
+	| { type: "input.text"; conv: string; data: { text: string; images?: string[]; references?: number[]; submissionId?: string; attachments?: string[] } }
 	| { type: "input.action"; conv: string; data: ActionAnswerData }
 	| { type: "input.interrupt"; conv: string; data: Record<string, never> }
 	// open: open the agent conversation's next session right after the rotation; any other present value is refused.

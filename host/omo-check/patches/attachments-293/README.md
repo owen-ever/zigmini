@@ -54,7 +54,11 @@ references and owner/input provenance even after the resident mirror is trimmed.
 session replacement. Bare `append_user_message` cannot invent document
 provenance; it remains text/image-only.
 
-A trusted host registers `AgentSession.setDocumentResolver(resolve)`.
+The gateway extension registers the resolver with
+`pi.setDocumentResolver(resolve)`, either while the extension loads or later.
+Only one extension owns it per session; another owner gets
+`document_resolver_already_registered`. An in-process host may call
+`AgentSession.setDocumentResolver(resolve)` directly.
 The resolver receives the current native session/input identity, the originating
 input ID, exact reference, selected model, mode and cancellation signal. It must
 use the verified managed binding and active grant ledger. A filename, attachment

@@ -39,7 +39,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/agent-session.js",
       "originalSha256": "6bc07b317862db56e6277767320673ac87cdc637751f365c00ad861df39f22e0",
-      "patchedSha256": "c0861be2aef0825377c62e1fb1d05bb9c472dba1fc5088e9e287ce69297bd2c7"
+      "patchedSha256": "71405a9529d261f6f6a141c246ab0c2c5c72154608c75ea282912c571e60374b"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/auth-storage.js",
@@ -279,12 +279,22 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/runner.js",
       "originalSha256": "b46fb6d7c52ceb1dd453ebde2868c37f13fd4a9df5dccab971a805d2facade71",
-      "patchedSha256": "0a9e02368a6b6e7dd02ce8f7e449cd02fce177363e19f7251d292e8f16c214e6"
+      "patchedSha256": "012fbac229c05d6fab934cf97ad85f2b7e881f9cfa4d985d19f01c89a6d90c83"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/loader.js",
+      "originalSha256": "4169f5091ebf6558e44701f49fd553862dcf852781bd66b0e86bf84e9db73efb",
+      "patchedSha256": "c52b331c933af5d3b9c5b6b19dd4a380bf170ffd2bcb7a3da573c5b6f059babe"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-capabilities.js",
+      "originalSha256": "edb28bbd00fa2ce03df8309a1bbb62bf57fd8937be6f558cf7a5dad5393dbde7",
+      "patchedSha256": "001f360d9ce8130c6eacb986c5d35c47bf21a67ade2b4999bf1fa08bd61670e0"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/types.d.ts",
       "originalSha256": "ae1efdb5f5f68c3aa0d147d8f2828552ebcb6ec95b54817cb90393b927abcc20",
-      "patchedSha256": "a8c90acd1c4325130d98a0a10840bf35ca5f81b6d6e63592d2581db276482fb4"
+      "patchedSha256": "8c11f5804df37faff960a6438b3a144b7b1fd76c1c60266b26f63f7e31a2d7b8"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/held-inputs.js",
@@ -455,7 +465,7 @@
     },
     {
       "path": "omo-5.1.51-documents.patch",
-      "sha256": "06316ba8d86ccb09bcbabdf53c7596e6340c458c70d8ebac7dc743cbb586785e"
+      "sha256": "fc4e40b7890618eeb28ff76075cd1e466025eeb65700c2d3b8bcecae081645c4"
     }
   ]
 }

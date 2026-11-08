@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { dlopen } from "bun:ffi";
 
 const MAX = 10 * 1024 * 1024;
+const MAX_PICKERS = 8;
+const MAX_HANDLES = 20_000;
 const STREAM_MAX = 16 * 1024 * 1024;
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 type Root = "home" | "computer" | "downloads";
@@ -321,6 +323,7 @@ export class HostPicker {
 			currentDirectoryToken = home.entryToken;
 		}
 		this.scope(s);
+		this.evict(s.ownerPrincipal);
 		this.pickers.set(pickerId, p);
 		return { pickerId, rootEntries: roots, currentDirectoryToken, revision: 1 };
 	}
@@ -338,6 +341,7 @@ export class HostPicker {
 		if (input.cursor !== undefined && (!cursor || cursor.token !== token || cursor.query !== query || cursor.hidden !== hidden)) fail("invalid_cursor");
 		const result = await this.options.native.list(handle, query, hidden, cursor?.after, p.abort.signal);
 		this.picker(s, id);
+		if (p.handles.size + result.entries.length > MAX_HANDLES || p.cursors.size >= MAX_HANDLES) fail("picker_expired");
 		const entries = result.entries.map(row => {
 			const entryToken = randomUUID();
 			p.handles.set(entryToken, { root: handle.root, segments: [...handle.segments, row.name], row, parent: token });
@@ -351,9 +355,27 @@ export class HostPicker {
 		}
 		return { entries, ...(handle.parent ? { parentToken: handle.parent } : {}), ...(nextCursor ? { nextCursor } : {}) };
 	}
-	resolveSelection(s: PickerScope, id: string, token: string): SelectedSource {
-		const p = this.picker(s, id);
+	resolveSelection(s: PickerScope, id: string, token: string, retry = false): SelectedSource {
+		const p = this.picker(s, id, retry);
 		return this.selected(p, token);
+	}
+	/** The scope this principal opened the picker with; no other principal learns that it exists. */
+	scopeOf(ownerPrincipal: string, id: string): PickerScope {
+		const p = this.pickers.get(id);
+		if (!p || p.scope.ownerPrincipal !== ownerPrincipal) return fail("picker_scope_mismatch");
+		return p.scope;
+	}
+	/** Records live only for this process; expired ones go first and a principal keeps a bounded number. */
+	private evict(ownerPrincipal: string): void {
+		const mine: string[] = [];
+		for (const [id, p] of this.pickers) {
+			if (this.now() - p.touched >= 15 * 60_000) { p.abort.abort(); this.pickers.delete(id); }
+			else if (p.scope.ownerPrincipal === ownerPrincipal) mine.push(id);
+		}
+		for (const id of mine.slice(0, Math.max(0, mine.length - (MAX_PICKERS - 1)))) {
+			this.pickers.get(id)?.abort.abort();
+			this.pickers.delete(id);
+		}
 	}
 	private selected(p: PickerRecord, token: string): SelectedSource {
 		const handle = p.handles.get(token);

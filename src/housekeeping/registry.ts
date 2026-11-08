@@ -1,6 +1,7 @@
 import { agentDrafts } from "./collectors/agent-drafts.ts";
 import { agentFileTrash } from "./collectors/agent-file-trash.ts";
 import { agentTrash } from "./collectors/agent-trash.ts";
+import { attachmentCleanup, type AttachmentCleanupDeps } from "./collectors/attachment-cleanup.ts";
 import { dbBackup } from "./collectors/db-backup.ts";
 import { dockerBuildCache } from "./collectors/docker-build-cache.ts";
 import { type DockerDeps, dockerImage } from "./collectors/docker-image.ts";
@@ -39,6 +40,7 @@ export interface RegistryDeps {
 	readonly worktree: WorktreeDeps;
 	readonly docker: DockerDeps;
 	readonly reconcile: ReconcileWorkDeps;
+	readonly attachments?: AttachmentCleanupDeps;
 }
 
 /**
@@ -53,5 +55,6 @@ export function registry(deps: RegistryDeps): BoundCollector[] {
 		bind(dockerImage, deps.docker),
 		bind(dockerBuildCache, deps.docker),
 		bind(reconcileWork, deps.reconcile),
+		...(deps.attachments ? [bind(attachmentCleanup, deps.attachments)] : []),
 	];
 }

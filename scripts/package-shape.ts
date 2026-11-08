@@ -1,4 +1,8 @@
 import { spawnSync } from "node:child_process";
+import { createHash, randomUUID } from "node:crypto";
+import { existsSync, lstatSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 /** Package shape rules for the public `zigmini` npm package (plan npm-distribution, Todo 4). Nothing here publishes. */
 
@@ -21,6 +25,17 @@ export const FORBIDDEN_BASENAMES: readonly string[] = [
 export const FORBIDDEN_PATHS: readonly string[] = ["host/omo-check/patches/README.md"];
 export const FORBIDDEN_PATH_PREFIXES: readonly string[] = ["host/launchd/"];
 export const FORBIDDEN_SCRIPTS: readonly string[] = ["preinstall", "install", "postinstall", "prepare", "prepublish", "prepublishOnly"];
+
+export const DOCUMENT_ASSET_DIR = "assets/document-reader";
+export const DOCUMENT_READER = "document-reader";
+export const HOST_SELECTOR = "host-selector";
+export const DOCUMENT_MANIFEST = "manifest.json";
+export const DOCUMENT_TARGET = "arm64-apple-macosx13.0";
+export const DOCUMENT_EXECUTABLES: readonly string[] = [DOCUMENT_READER, HOST_SELECTOR];
+export const DOCUMENT_REQUIRED_FILES: readonly string[] = [...DOCUMENT_EXECUTABLES, DOCUMENT_MANIFEST].map((name) => `${DOCUMENT_ASSET_DIR}/${name}`);
+/** PATH for every helper launch: the helpers must start with no compiler and no developer tools reachable. */
+export const NO_COMPILER_PATH = "/nonexistent/no-compiler";
+const HELPER_LAUNCH_MS = 120_000;
 
 export interface PackInfo {
 	readonly files: readonly string[];
@@ -58,6 +73,138 @@ export function findPackViolations(info: PackInfo): string[] {
 	for (const path of info.files) if (forbidden(path)) problems.push(`forbidden: ${path}`);
 	if (info.size > MAX_PACKED_BYTES) problems.push(`too_large: ${info.size} > ${MAX_PACKED_BYTES}`);
 	return problems;
+}
+
+/** Problems in the packed file list for the document helpers. Kept apart from REQUIRED_FILES so only package gates need the binaries. */
+export function findDocumentPackViolations(info: PackInfo): string[] {
+	return DOCUMENT_REQUIRED_FILES.filter((file) => !info.files.includes(file)).map((file) => `missing: ${file}`);
+}
+
+interface DocumentIdentity { readonly sourceSha256?: unknown; readonly buildSha256?: unknown }
+interface DocumentManifest extends DocumentIdentity { readonly target?: unknown; readonly executables?: Record<string, DocumentIdentity | undefined> }
+
+function helperSha(bytes: Uint8Array): string {
+	return createHash("sha256").update(bytes).digest("hex");
+}
+
+function parseObject<T extends object>(text: string): T | null {
+	try {
+		const parsed: unknown = JSON.parse(text);
+		return typeof parsed === "object" && parsed !== null ? parsed as T : null;
+	} catch {
+		return null;
+	}
+}
+
+/** File-level problems of a helper folder; an empty array means both helpers match the manifest. */
+export function documentAssetProblems(dir: string): string[] {
+	const file = join(dir, DOCUMENT_MANIFEST);
+	if (!existsSync(file)) return ["manifest_missing"];
+	const text = readFileSync(file, "utf8");
+	const manifest = parseObject<DocumentManifest>(text);
+	if (manifest === null || typeof manifest.executables !== "object" || manifest.executables === null) return ["manifest_invalid"];
+	const problems: string[] = [];
+	if (/\/Users\/|\/home\//.test(text)) problems.push("manifest_home_path");
+	if (manifest.target !== DOCUMENT_TARGET) problems.push("target_mismatch");
+	const reader = manifest.executables[DOCUMENT_READER];
+	if (manifest.sourceSha256 !== reader?.sourceSha256 || manifest.buildSha256 !== reader?.buildSha256) problems.push("manifest_reader_identity");
+	for (const name of DOCUMENT_EXECUTABLES) {
+		const path = join(dir, name);
+		if (!existsSync(path)) {
+			problems.push(`missing:${name}`);
+			continue;
+		}
+		if (!lstatSync(path).isFile()) {
+			problems.push(`not_regular:${name}`);
+			continue;
+		}
+		if ((statSync(path).mode & 0o111) !== 0o111) problems.push(`not_executable:${name}`);
+		const bytes = readFileSync(path);
+		if (helperSha(bytes) !== manifest.executables[name]?.buildSha256) problems.push(`hash_mismatch:${name}`);
+		if (bytes.includes("/Users/") || bytes.includes("/home/")) problems.push(`binary_home_path:${name}`);
+		if (name === HOST_SELECTOR && (bytes.includes("PDFKit.framework") || bytes.includes("Vision.framework"))) problems.push("selector_links_parser");
+	}
+	return problems;
+}
+
+export interface SelfTestReport { readonly ocrRevision: number; readonly ocrLanguages: readonly string[] }
+
+/** Judges one `document-reader --self-test` run. A null status means the launch timed out or could not start. */
+export function selfTestProblems(status: number | null, stdout: string): string[] {
+	if (status === null) return ["self_test_timeout"];
+	const problems = status === 0 ? [] : [`self_test_exit:${status}`];
+	const report = parseObject<{ type?: unknown; pdfkit?: unknown; sandbox?: unknown; ocr?: Record<string, unknown> }>(stdout);
+	if (report === null || report.type !== "self-test" || typeof report.ocr !== "object" || report.ocr === null) return [...problems, "self_test_output"];
+	if (report.pdfkit !== true) problems.push("pdfkit_not_ready");
+	if (report.sandbox !== true) problems.push("sandbox_failed");
+	if (report.ocr.recognized !== true) problems.push("ocr_not_recognized");
+	for (const language of ["ko-KR", "en-US"]) if (report.ocr[language] !== true) problems.push(`ocr_unsupported:${language}`);
+	return problems;
+}
+
+function launchHelper(executable: string, args: readonly string[], home: string, input?: string): { readonly status: number | null; readonly stdout: string } {
+	const run = spawnSync(executable, [...args], {
+		env: { HOME: home, TMPDIR: home, LANG: "en_US.UTF-8", PATH: NO_COMPILER_PATH },
+		input: input ?? "", encoding: "utf8", timeout: HELPER_LAUNCH_MS, killSignal: "SIGKILL", maxBuffer: 1024 * 1024,
+	});
+	return { status: run.status, stdout: run.stdout ?? "" };
+}
+
+/** Starts both helpers separately with no compiler on PATH. Each one must refuse the other one's operations. */
+export function documentLaunchProblems(dir: string, home: string): { readonly problems: string[]; readonly selfTest: SelfTestReport | null } {
+	const selfTest = launchHelper(join(dir, DOCUMENT_READER), ["--self-test"], home);
+	const problems = selfTestProblems(selfTest.status, selfTest.stdout);
+	const requestId = randomUUID();
+	const documentRequest = JSON.stringify({ version: 1, requestId, operation: "document.inspect", originalBase64: "JVBERi0=", options: { format: "pdf" } });
+	const selectorRefusal = launchHelper(join(dir, HOST_SELECTOR), [], home, documentRequest);
+	if (selectorRefusal.status === 0 || selectorRefusal.status === null || selectorRefusal.stdout !== "") problems.push("selector_accepted_document_operation");
+	const selectorRequest = JSON.stringify({ version: 1, requestId, operation: "selector.list", root: "home", segments: [], query: "", showHidden: false });
+	const readerRefusal = launchHelper(join(dir, DOCUMENT_READER), [], home, selectorRequest);
+	if (readerRefusal.status === 0 || readerRefusal.status === null || readerRefusal.stdout !== "") problems.push("reader_accepted_selector_operation");
+	if (problems.length > 0) return { problems, selfTest: null };
+	const parsed = JSON.parse(selfTest.stdout) as { ocr: { revision: number } };
+	return { problems, selfTest: { ocrRevision: parsed.ocr.revision, ocrLanguages: ["ko-KR", "en-US"] } };
+}
+
+export interface DocumentProbeReport {
+	readonly ocrRevision: number;
+	readonly ocrLanguages: readonly string[];
+	readonly manifestSha256: string;
+	readonly executables: Record<string, { readonly sha256: string; readonly mode: string; readonly size: number }>;
+}
+export interface DocumentProbe { readonly problems: string[]; readonly report: DocumentProbeReport | null }
+
+/** The whole helper gate for one folder: files first, then real launches under a throwaway home. */
+export function probeDocumentDir(dir: string): DocumentProbe {
+	const problems = documentAssetProblems(dir);
+	if (problems.length > 0) return { problems, report: null };
+	const home = mkdtempSync(join(tmpdir(), "zgw-docprobe-"));
+	try {
+		const launched = documentLaunchProblems(dir, home);
+		if (launched.selfTest === null) return { problems: launched.problems, report: null };
+		const executables: DocumentProbeReport["executables"] = {};
+		for (const name of DOCUMENT_EXECUTABLES) {
+			const path = join(dir, name), stat = statSync(path);
+			executables[name] = { sha256: helperSha(readFileSync(path)), mode: (stat.mode & 0o777).toString(8), size: stat.size };
+		}
+		return { problems: [], report: { ...launched.selfTest, manifestSha256: helperSha(readFileSync(join(dir, DOCUMENT_MANIFEST))), executables } };
+	} finally {
+		rmSync(home, { recursive: true });
+	}
+}
+
+/** Extracts a package tarball with no install step and probes the helpers it carries. */
+export function probeDocumentTarball(tarball: string, maxBytes: number = MAX_PACKED_BYTES): DocumentProbe & { readonly size: number } {
+	const size = statSync(tarball).size;
+	if (size > maxBytes) return { problems: [`too_large: ${size} > ${maxBytes}`], report: null, size };
+	const dir = mkdtempSync(join(tmpdir(), "zgw-docprobe-"));
+	try {
+		const extracted = spawnSync("/usr/bin/tar", ["-xzf", tarball, "-C", dir, "package"], { encoding: "utf8" });
+		if (extracted.status !== 0) return { problems: ["tarball_extract_failed"], report: null, size };
+		return { ...probeDocumentDir(join(dir, "package", DOCUMENT_ASSET_DIR)), size };
+	} finally {
+		rmSync(dir, { recursive: true });
+	}
 }
 
 /** Problems in package.json fields that decide installability. */

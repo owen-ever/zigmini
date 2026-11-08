@@ -1,10 +1,12 @@
 import { expect, test } from "bun:test";
 import "../fixtures/attachments/engine/boundary-contracts.ts";
 import { join } from "node:path";
+import { secondOwnerExtensions } from "../fixtures/attachments/engine/resolver-paths.ts";
 import { candidateRoot } from "../fixtures/attachments/engine/candidate.ts";
 import { withNativeEngine, document as runtimeDocument, attachment, inputId, representation, sha, publicModel } from "../fixtures/attachments/engine/runtime.ts";
 import { AdapterPreparationError, captureAdapter } from "../fixtures/attachments/engine/payload.ts";
 import { envelope, firstChunk, history } from "../fixtures/attachments/engine/boundary.ts";
+import { documentParams, withRealRpcHost } from "../fixtures/attachments/engine/real-rpc.ts";
 
 const engine = process.env.ATTACHMENT_ENGINE_ROOT ?? join(candidateRoot, "omo", "5.1.51-zgw.4");
 const modules = join(engine, "node_modules");
@@ -261,6 +263,53 @@ test("reader representation digest is preserved separately from the delivery env
 	expect(JSON.parse(result[0].content[0].text).representationSha256).toBe(readerDigest);
 });
 
+test("F16 real RPC host resolves documents through an extension-registered resolver at request time", async () => {
+	await withRealRpcHost(async fixture => {
+		const protocol = await fixture.command("get_protocol_info");
+		expect(protocol.capabilities).toContain("document_content_v1");
+		await fixture.prompt(documentParams);
+		const native = JSON.stringify(fixture.payloads.at(-1));
+		expect(native).toContain('"type":"input_file"');
+		expect(native).toContain(runtimeDocument.data);
+		expect(native).not.toContain("attachment_unavailable");
+		expect(fixture.resolutions().at(-1)).toMatchObject({ mode: "native-document", originInputId: inputId });
+		expect(fixture.transcript()).toContain('"origin":"owner-attachment"');
+		expect(fixture.transcript()).not.toContain(runtimeDocument.data);
+
+		await fixture.command("set_model", { provider: "local-pages", modelId: publicModel.id });
+		await fixture.prompt({ message: "Read the granted reference on the page route." });
+		const pages = JSON.stringify(fixture.payloads.at(-1));
+		expect(pages).toContain('"type":"input_image"');
+		expect(pages).not.toContain("image/pdf");
+		expect(pages).not.toContain("application/pdf");
+		expect(fixture.resolutions().at(-1)).toMatchObject({ mode: "pages", originInputId: inputId });
+
+		fixture.setStatus("attachment_revoked");
+		await fixture.prompt({ message: "Check the revoked reference." });
+		const revoked = JSON.stringify(fixture.payloads.at(-1));
+		expect(revoked).toContain("attachment_revoked");
+		expect(revoked).not.toContain(runtimeDocument.data);
+		expect(fixture.transcript()).not.toContain(runtimeDocument.data);
+	});
+}, 90_000);
+
+test("F16 a host without a registered resolver labels the document unavailable and sends no bytes", async () => {
+	await withRealRpcHost(async fixture => {
+		await fixture.prompt(documentParams);
+		const sent = JSON.stringify(fixture.payloads.at(-1));
+		expect(sent).toContain("attachment_unavailable");
+		expect(sent).not.toContain(runtimeDocument.data);
+	}, { extensions: [] });
+}, 90_000);
+
+test("F16 a second extension cannot replace the registered document resolver", async () => {
+	await withRealRpcHost(async fixture => {
+		expect(fixture.second()).toBe("document_resolver_already_registered");
+		await fixture.prompt(documentParams);
+		expect(JSON.stringify(fixture.payloads.at(-1))).toContain(runtimeDocument.data);
+	}, { extensions: secondOwnerExtensions });
+}, 90_000);
+
 test("V5-01 whitespace-only text labelled as read is refused before any HTTP dispatch", async () => {
 	const module = await import(`${ai}/types.js`);
 	const messages = history(module);
@@ -311,3 +360,198 @@ test("a native document exceeding the context budget selects pages before any pr
 	expect(result[0].content.some((block: { type: string }) => block.type === "image")).toBe(true);
 	expect(result[0].content.some((block: { type: string }) => block.type === "document")).toBe(false);
 });
+
+
+import { mkdirSync, writeFileSync as writeContractFile } from "node:fs";
+import { startHarness } from "./harness.ts";
+import { definition as agentDefinition } from "../fixtures/agent-control.ts";
+import { load as loadApiModules, world as apiWorld } from "../fixtures/attachments/api/world.ts";
+
+test("real engine lets the bound recipient read its grant while foreign grants and generic external read stay denied", async () => {
+	// Given: the real gateway attachment routes behind a recorded HTTP boundary and the real bridge extensions.
+	const w = apiWorld(await loadApiModules(join(import.meta.dir, "../../src")));
+	const agentId = "fixture", convId = "agent-conv";
+	w.store.createConversation(convId, "agent", agentId);
+	const own = await w.select("own.txt", "CONTRACT_SENTINEL_OWN", "11111111-1111-4111-8111-111111111112", convId);
+	const foreign = await w.select("foreign.txt", "CONTRACT_SENTINEL_FOREIGN");
+	await w.send({ convId, attachments: [own.attachmentId], submissionId: "aaaaaaaa-0000-4000-8000-00000000c001" });
+	await w.send({ attachments: [foreign.attachmentId], submissionId: "aaaaaaaa-0000-4000-8000-00000000c002" });
+	let bridgeToken = "";
+	const reads: number[] = [];
+	const gateway = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
+		const path = new URL(request.url).pathname;
+		if (path === "/api/profile") return Response.json({ nickname: "N", agentName: "A" });
+		if (request.headers.get("authorization") !== `Bearer ${bridgeToken}`) return new Response("unauthorized", { status: 401 });
+		if (path === "/internal/attachment-read") {
+			const headers = new Headers(request.headers);
+			headers.set("authorization", "Bearer bridge-token");
+			const response = await w.api.internalRead(new Request(request.url, { method: "POST", headers, body: await request.arrayBuffer() }), true);
+			reads.push(response.status);
+			return response;
+		}
+		return Response.json(agentDefinition());
+	} });
+	const h = await startHarness({ workUrl: `http://127.0.0.1:${gateway.port}`, modelFixture: new URL("../fixtures/attachments/api/read-model.ts", import.meta.url).pathname });
+	try {
+		bridgeToken = h.token;
+		const knowledge = join(h.home, "agents", agentId, "knowledge");
+		mkdirSync(join(knowledge, "source"), { recursive: true });
+		const outside = join(h.home, "outside-secret.txt");
+		writeContractFile(outside, "CONTRACT_OUTSIDE_SECRET");
+		const sessionPath = join(h.sessionDir, "attachment-contract.jsonl");
+		const opened = await h.omo.command<{ sessionId: string; state: { sessionId: string } }>("open_session", { sessionPath, cwd: knowledge, kind: "interactive", promptSurface: "app", permissionPreset: "full-access", retain_on_disconnect: true,
+			context: { zgw_conv: convId, zgw_role: "agent", zgw_agent: agentId } });
+		const issued = w.bindings.bind({ role: "agent", agentId, convId, convEpoch: 1, lifecycleEpoch: 1, sessionPath, durableSessionId: opened.state.sessionId }, () => true);
+		const event = w.store.appendEvent(convId, "main.input", { input_id: "contract-input" });
+		w.store.consumeMainInput(event);
+		w.bindings.setInput(convId, issued.identity.sessionIncarnation, "contract-input", event.seq);
+		await h.omo.command("extension_request", { sessionId: opened.sessionId, name: "zgw.attachment_bind", data: { secret: issued.secret, identity: issued.identity, inputId: "contract-input" } });
+		const nativeState = await h.omo.command<{ model?: { input?: unknown } }>("get_state", { sessionId: opened.sessionId });
+		expect(Array.isArray(nativeState.model?.input)).toBe(true);
+		const settled = h.waitForEvent("attachment turn settled", e => e.sessionId === opened.sessionId && e.type === "agent_settled", 60_000);
+		// When: the scripted model asks the real engine for its grant, another conversation's grant and an outside path.
+		await h.omo.command("prompt", { sessionId: opened.sessionId, message: `OWN=${own.attachmentId} FOREIGN=${foreign.attachmentId} OUTSIDE=${outside}` });
+		await settled;
+		const ends = h.events.filter(e => e.sessionId === opened.sessionId && e.type === "tool_execution_end");
+		const order = ["own-read", "foreign-read", "outside-read"];
+		const result = (name: string) => JSON.stringify(ends[order.indexOf(name)]);
+		expect(ends.length).toBe(3);
+		// Then: only the recipient's own grant yields bytes.
+		expect(result("own-read")).toContain("CONTRACT_SENTINEL_OWN");
+		expect(result("own-read")).toContain('"isError":false');
+		expect(result("foreign-read")).toContain('"isError":true');
+		expect(result("foreign-read")).not.toContain("CONTRACT_SENTINEL_FOREIGN");
+		expect(result("outside-read")).toContain('"isError":true');
+		expect(result("outside-read")).not.toContain("CONTRACT_OUTSIDE_SECRET");
+		expect(reads).toEqual([200, 410]);
+		// And: a work session has no bind handler, so it can never hold a read secret.
+		const workPath = join(h.sessionDir, "attachment-work.jsonl");
+		const work = await h.omo.command<{ sessionId: string }>("open_session", { sessionPath: workPath, cwd: h.workDir, kind: "interactive", promptSurface: "app", context: { zgw_conv: "work-conv", zgw_role: "work" } });
+		await expect(h.omo.command("extension_request", { sessionId: work.sessionId, name: "zgw.attachment_bind", data: { secret: issued.secret, identity: issued.identity, inputId: null } })).rejects.toThrow();
+	} finally {
+		await h.stop();
+		await gateway.stop(true);
+		w.close();
+	}
+}, 120_000);
+
+import { mkdtempSync, readFileSync, realpathSync, renameSync as moveContractPath } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { basename } from "node:path";
+import { build as buildDocumentHelper, cleanup as cleanDocumentHelper, fixture as documentFixture, nativeBuild } from "../fixtures/attachments/documents/native-harness.ts";
+
+const realHostScenario = async (name: string, run: (scene: {
+	w: ReturnType<typeof apiWorld>; fixture: Parameters<Parameters<typeof withRealRpcHost>[0]>[0]; statuses: { mode: string; status: string }[];
+	send(fixtureName: string, text: string): Promise<{ bytes: Uint8Array; attachmentId: string; grantId: string; prompt(message: string): Promise<void> }>;
+	turn(message: string): Promise<void>;
+	setModel(provider: string): Promise<void>;
+	transcript(): string;
+}) => Promise<void>) => {
+	await buildDocumentHelper();
+	const w = apiWorld(await loadApiModules(join(import.meta.dir, "../../src")), { helper: await nativeBuild() });
+	const home = realpathSync(mkdtempSync(join(tmpdir(), "attachment-native-route-")));
+	mkdirSync(join(home, "secrets"));
+	writeContractFile(join(home, "secrets/omo-ws-token"), "bridge-token");
+	const statuses: { mode: string; status: string }[] = [];
+	const gateway = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
+		if (new URL(request.url).pathname !== "/internal/attachment-document") return new Response("not found", { status: 404 });
+		const body = await request.clone().json() as { mode: string };
+		const response = await w.api.internalDocument(request, true);
+		statuses.push({ mode: body.mode, status: String((await response.clone().json() as { status?: string }).status) });
+		return response;
+	} });
+	try {
+		await withRealRpcHost(async fixture => {
+			const sessionPath = join(home, `${name}.jsonl`);
+			const opened = await fixture.command("open_session", { sessionId: undefined, sessionPath, cwd: home, kind: "interactive", promptSurface: "app", permissionPreset: "full-access", retain_on_disconnect: true, context: { zgw_conv: "main", zgw_role: "main" } });
+			const sessionId = String(opened.sessionId), durable = String((opened.state as { sessionId: string }).sessionId);
+			await fixture.command("set_model", { sessionId, provider: "openai", modelId: publicModel.id });
+			const state = await fixture.command("get_state", { sessionId });
+			expect(state.model).toMatchObject({ provider: "openai", api: "openai-responses" });
+			const issued = w.bindings.bind({ role: "main", agentId: null, convId: "main", convEpoch: 1, lifecycleEpoch: 1, sessionPath, durableSessionId: durable }, () => true);
+			const bound = await fixture.command("extension_request", { sessionId, name: "zgw.attachment_bind", data: { secret: issued.secret, identity: issued.identity, inputId: null } });
+			expect(bound.documentResolver).toBe(true);
+			const mark = async (id: string) => {
+				const event = w.store.appendEvent("main", "main.input", { input_id: id });
+				w.bindings.setInput("main", issued.identity.sessionIncarnation, id, event.seq);
+				await fixture.command("extension_request", { sessionId, name: "zgw.attachment_input", data: { sessionIncarnation: issued.identity.sessionIncarnation, inputId: id } });
+			};
+			const transcript = () => readFileSync(sessionPath, "utf8");
+			await run({ w, fixture, statuses, transcript,
+				async setModel(provider) { await fixture.command("set_model", { sessionId, provider, modelId: publicModel.id }); },
+				async send(fixtureName, text) {
+					const bytes = await documentFixture(fixtureName);
+					const { attachmentId } = await w.select(`${fixtureName}.pdf`, bytes);
+					const accepted = await w.send({ attachments: [attachmentId], text });
+					const grantId = accepted.attachments[0].grantId;
+					return { bytes, attachmentId, grantId, async prompt(message) {
+						const id = crypto.randomUUID();
+						await mark(id);
+						await fixture.prompt({ sessionId, message, clientInputId: id, ...w.service.dispatchDocuments("main", accepted.attachments) });
+					} };
+				},
+				async turn(message) {
+					const id = crypto.randomUUID();
+					await mark(id);
+					await fixture.prompt({ sessionId, message, clientInputId: id });
+				},
+			});
+		}, { extensions: [join(import.meta.dir, "../../host/omo-bridge/agent-control.ts")], env: { ZIGMINI_HOME: home, ZGW_WORK_URL: `http://127.0.0.1:${gateway.port}` } });
+	} finally {
+		await gateway.stop(true);
+		w.close();
+		cleanDocumentHelper();
+		moveContractPath(home, join(homedir(), ".Trash", `${basename(home)}-${crypto.randomUUID()}`));
+	}
+};
+
+test("F16 real RPC host delivers grant-bound native bytes at request time, keeps references and labels revocation", async () => {
+	await realHostScenario("native", async ({ w, fixture, statuses, send, turn, setModel, transcript }) => {
+		// Given: the live model routes natively and the real gateway resolver is registered.
+		w.routes.mode = "native-document";
+		const sent = await send("text", "read this");
+		const base64 = Buffer.from(sent.bytes).toString("base64");
+		// When: the admitted document reaches the provider through the real RPC host.
+		await sent.prompt("read it");
+		// Then: inline bytes appear only in the provider request, and history keeps a reference.
+		const native = JSON.stringify(fixture.payloads.at(-1));
+		expect(native).toContain('"type":"input_file"');
+		expect(native).toContain(base64);
+		expect(statuses.at(-1)).toEqual({ mode: "native-document", status: "ready" });
+		expect(transcript()).toContain('"origin":"owner-attachment"');
+		expect(transcript()).not.toContain(base64);
+		// When: the provider changes, the same reference reselects the page route.
+		await setModel("local-pages");
+		await turn("read on the page route");
+		const pages = JSON.stringify(fixture.payloads.at(-1));
+		expect(pages).toContain('"type":"input_image"');
+		expect(pages).not.toContain('"type":"input_file"');
+		expect(pages).not.toContain(base64);
+		expect(statuses.at(-1)).toEqual({ mode: "pages", status: "ready" });
+		// Then: revocation becomes a labelled unavailable attachment with no bytes.
+		const revoked = await w.web(`/api/attachments/${sent.attachmentId}/revoke`, { body: { grantId: sent.grantId, expectedRevision: 1 } });
+		expect(revoked.status).toBe(200);
+		await turn("check after revoke");
+		const after = JSON.stringify(fixture.payloads.at(-1));
+		expect(after).toContain("attachment_revoked");
+		expect(after).not.toContain(base64);
+		expect(statuses.at(-1)?.status).toBe("attachment_revoked");
+		expect(transcript()).not.toContain(base64);
+	});
+}, 180_000);
+
+test("F16 real RPC host falls back to the page reader before dispatch when the native document does not fit", async () => {
+	await realHostScenario("fallback", async ({ w, fixture, statuses, send }) => {
+		// Given: 300 pages estimate above the fixture model's context window.
+		w.routes.mode = "native-document";
+		const sent = await send("limit300", "read this");
+		const requestsBefore = fixture.payloads.length;
+		await sent.prompt("read it");
+		// Then: one provider request carries page images, never the native file.
+		expect(fixture.payloads.length).toBe(requestsBefore + 1);
+		const sentBody = JSON.stringify(fixture.payloads.at(-1));
+		expect(sentBody).toContain('"type":"input_image"');
+		expect(sentBody).not.toContain('"type":"input_file"');
+		expect(statuses.map(row => row.mode)).toEqual(["native-document", "pages"]);
+	});
+}, 240_000);

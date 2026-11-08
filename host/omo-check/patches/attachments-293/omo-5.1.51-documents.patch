@@ -108,6 +108,9 @@
 +                ...documentInputMetadata(input), ...clientMessageIdentity(input),
 +                customType: HELD_INPUT_ENTRY,
 +                content: [{ type: "text", text }, ...(input.images ?? []), ...(input.documents ?? [])],
+@@ -9634,1 +9663,2 @@
+             setThinkingLevel: (level) => this.setThinkingLevel(level),
++            setDocumentResolver: (resolve) => this.setDocumentResolver(resolve),
 --- a/@code-yeongyu/senpi/dist/core/compaction/compaction.js
 +++ b/@code-yeongyu/senpi/dist/core/compaction/compaction.js
 @@ -289,3 +289,6 @@
@@ -192,10 +195,41 @@
 +                        (block.type === "text" && typeof block.text === "string") || documentReferenceSchema.safeParse(block).success))))
 --- a/@code-yeongyu/senpi/dist/core/extensions/runner.js
 +++ b/@code-yeongyu/senpi/dist/core/extensions/runner.js
-@@ -1876,1 +1876,2 @@
+@@ -386,1 +386,5 @@
+         this.runtime.setThinkingLevel = actions.setThinkingLevel;
++        const pendingDocumentResolver = this.runtime.pendingDocumentResolver;
++        this.runtime.setDocumentResolver = actions.setDocumentResolver;
++        if (pendingDocumentResolver !== undefined)
++            actions.setDocumentResolver(pendingDocumentResolver);
+@@ -1876,1 +1880,2 @@
 -        const transformedMessages = await this.emitContext(messages, excludeExtensionPath, "projection");
 +        const projectedMessages = await this.emitContext(messages, excludeExtensionPath, "projection");
 +        const transformedMessages = this.resolveDocuments ? await this.resolveDocuments(projectedMessages) : projectedMessages;
+--- a/@code-yeongyu/senpi/dist/core/extensions/loader.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/loader.js
+@@ -199,1 +199,2 @@
+         setThinkingLevel: notInitialized,
++        setDocumentResolver: (resolve) => { runtime.pendingDocumentResolver = resolve; },
+@@ -604,1 +605,10 @@
+         },
++        setDocumentResolver(resolve) {
++            assertActive();
++            if (resolve !== undefined && typeof resolve !== "function")
++                throw new TypeError("document_resolver_invalid");
++            if (runtime.documentResolverOwner !== undefined && runtime.documentResolverOwner !== extension.path)
++                throw new Error("document_resolver_already_registered");
++            runtime.documentResolverOwner = resolve === undefined ? undefined : extension.path;
++            applyRuntimeChange(() => runtime.setDocumentResolver(resolve === undefined ? undefined : ownedBy(extension, resolve)));
++        },
+--- a/@code-yeongyu/senpi/dist/core/extensions/types.d.ts
++++ b/@code-yeongyu/senpi/dist/core/extensions/types.d.ts
+@@ -2222,1 +2222,6 @@
+     setThinkingLevel(level: ThinkingLevel): void;
++    /**
++     * Register this session's grant-bound document resolver. The engine calls it at provider request time.
++     * One extension owns it per session; another extension gets document_resolver_already_registered.
++     */
++    setDocumentResolver(resolve: import("@earendil-works/pi-ai").DocumentResolver | undefined): void;
 --- a/@code-yeongyu/senpi/dist/core/held-inputs.js
 +++ b/@code-yeongyu/senpi/dist/core/held-inputs.js
 @@ -1,1 +1,2 @@
@@ -304,6 +338,11 @@
 -                                "multi_session",
 +                                "multi_session",
 +                                "document_content_v1",
+--- a/@code-yeongyu/senpi/dist/modes/rpc/host-capabilities.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/host-capabilities.js
+@@ -23,1 +23,2 @@
+             "snapshot_cursor",
++            "document_content_v1",
 --- a/@code-yeongyu/senpi/dist/modes/rpc/rpc-input-validation.js
 +++ b/@code-yeongyu/senpi/dist/modes/rpc/rpc-input-validation.js
 @@ -1,2 +1,3 @@

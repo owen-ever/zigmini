@@ -260,9 +260,48 @@ private func documentSandboxFreeError(_ error: UnsafeMutablePointer<CChar>?)
         guard result == 0 else { throw DocumentReadFailure.isolation }
         DocumentRead.event("isolated")
     }
+    // Package gate. Fixed synthetic data only: it reads no stdin, user path or document.
+    static func selfTest() -> Never {
+        var korean = false, english = false
+        for revision in VNRecognizeTextRequest.supportedRevisions {
+            let request = VNRecognizeTextRequest()
+            request.revision = revision
+            request.recognitionLevel = .accurate
+            guard let supported = try? request.supportedRecognitionLanguages() else { continue }
+            korean = korean || supported.contains("ko-KR")
+            english = english || supported.contains("en-US")
+        }
+        let recognizer = try? DocumentRead.bootstrap()
+        var sandbox = false
+        if (try? isolate(ocr: recognizer != nil)) != nil {
+            let descriptor = open("/private/etc/hosts", O_RDONLY)
+            sandbox = descriptor < 0 && (errno == EPERM || errno == EACCES)
+            if descriptor >= 0 { close(descriptor) }
+        }
+        let bytes = NSMutableData()
+        var box = CGRect(x: 0, y: 0, width: 72, height: 72)
+        var pdfkit = false
+        if let consumer = CGDataConsumer(data: bytes), let context = CGContext(consumer: consumer, mediaBox: &box, nil) {
+            context.beginPDFPage(nil)
+            context.endPDFPage()
+            context.closePDF()
+            pdfkit = PDFDocument(data: bytes as Data)?.pageCount == 1
+        }
+        var recognized = false
+        if let recognizer, let image = (try? DocumentRead.bitmap(width: 200, height: 80))?.makeImage() {
+            recognized = (try? DocumentRead.recognize(image, with: recognizer)) != nil
+        }
+        let ok = pdfkit && sandbox && recognized && korean && english
+        print("{\"type\":\"self-test\",\"version\":1,\"pdfkit\":\(pdfkit),\"ocr\":{\"revision\":\(recognizer?.revision ?? 0),\"recognized\":\(recognized),\"ko-KR\":\(korean),\"en-US\":\(english)},\"sandbox\":\(sandbox),\"ok\":\(ok)}")
+        exit(ok ? 0 : 1)
+    }
     static func main() {
         do {
             let arguments = Array(CommandLine.arguments.dropFirst())
+            if arguments == ["--self-test"] {
+                alarm(60)
+                selfTest()
+            }
             guard arguments.isEmpty || arguments == ["--ocr"] || arguments == ["--isolation-probe"]
                     || arguments == ["--isolation-probe", "--ocr"] else { exit(64) }
             alarm(60)

@@ -36,7 +36,7 @@ export function representation(mode: string, bytes = pdf) {
 		estimatedTokens: 1000, content, coverage };
 }
 
-function responseEvents(api: string): Response {
+export function responseEvents(api: string): Response {
 	if (api === "anthropic-messages") {
 		const events = [
 			{ type: "message_start", message: { id: "msg_fixture", type: "message", role: "assistant", model: "fixture-vision",

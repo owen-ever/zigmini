@@ -1,5 +1,6 @@
 import type { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
+import type { SecurityReceipt } from "../security-allow.ts";
 import type { StoredEvent } from "../store.ts";
 import {
 	AttachmentStoreError, type AttachmentAccepted, type AttachmentAdmission, type AttachmentCAS, type AttachmentCurrent,
@@ -57,7 +58,7 @@ const preparation = (r: Row): AttachmentPreparation => {
 
 /** Owns no connection. The parent Store installs this additive schema and supplies its existing acceptance. */
 export class AttachmentStore {
-	constructor(private readonly db: Database, private readonly accept: (conv: string, data: unknown) => StoredEvent) {}
+	constructor(private readonly db: Database, private readonly accept: (conv: string, data: unknown, receipt?: (ref: SecurityReceipt) => void) => StoredEvent) {}
 
 	migrate(): void {
 		this.db.transaction(() => this.db.exec(`
@@ -75,6 +76,7 @@ export class AttachmentStore {
 				CHECK(sha256 IS NULL OR (length(sha256)=64 AND sha256 NOT GLOB '*[^a-f0-9]*'))
 			);
 			CREATE INDEX IF NOT EXISTS attachment_staging ON attachments(owner_principal,state);
+			CREATE TABLE IF NOT EXISTS attachment_selectors (hash TEXT PRIMARY KEY);
 			CREATE TABLE IF NOT EXISTS attachment_operations (
 				principal TEXT NOT NULL, draft_id TEXT NOT NULL, operation_id TEXT NOT NULL, request_digest TEXT NOT NULL,
 				attachment_id TEXT NOT NULL REFERENCES attachments(id), receipt_json TEXT NOT NULL,
@@ -95,6 +97,7 @@ export class AttachmentStore {
 				id TEXT PRIMARY KEY REFERENCES attachments(id), digest TEXT, submission_keys_json TEXT NOT NULL,
 				reason TEXT NOT NULL, created_at TEXT NOT NULL
 			);
+			CREATE TABLE IF NOT EXISTS attachment_recipient_epochs (recipient_id TEXT PRIMARY KEY, epoch INTEGER NOT NULL CHECK(epoch>1));
 			CREATE TABLE IF NOT EXISTS attachment_read_leases (
 				id TEXT PRIMARY KEY, attachment_id TEXT NOT NULL REFERENCES attachments(id), receipt_json TEXT NOT NULL
 			);
@@ -114,6 +117,8 @@ export class AttachmentStore {
 					NEW.preparation_encoding IS NOT OLD.preparation_encoding)
 			BEGIN SELECT RAISE(ABORT,'attachment_immutable_preparation'); END;
 		`)).immediate();
+		const columns = this.db.query<{ name: string }, []>("PRAGMA table_info(attachment_tombstones)").all().map(column => column.name);
+		if (!columns.includes("trashed_at")) this.db.exec("ALTER TABLE attachment_tombstones ADD COLUMN trashed_at TEXT");
 	}
 
 	private row(id: string): Row {
@@ -186,7 +191,7 @@ export class AttachmentStore {
 			const old = this.operation(input.scope, input.operationId, requestDigest);
 			if (old) return old;
 			const quota = this.db.query<{ count: number; bytes: number }, [string]>(
-				"SELECT count(*) count,coalesce(sum(bytes),0) bytes FROM attachments WHERE owner_principal=? AND state NOT IN ('bound','revoked','discarded')")
+				"SELECT count(*) count,coalesce(sum(bytes),0) bytes FROM attachments WHERE owner_principal=? AND state NOT IN ('bound','revoked','discarded') AND id NOT IN (SELECT id FROM attachment_tombstones WHERE trashed_at IS NOT NULL)")
 				.get(input.scope.ownerPrincipal);
 			if (!quota || quota.count >= 16 || quota.bytes + input.bytes > 64 * 1024 * 1024) fail("staging_quota_exceeded", 429);
 			const id = crypto.randomUUID(), s = input.scope;
@@ -267,6 +272,7 @@ export class AttachmentStore {
 			this.current(scope, gate);
 			const r = this.row(id);
 			this.owns(r, scope);
+			this.live(id);
 			if (this.db.query("SELECT id FROM attachment_grants WHERE attachment_id=?").get(id)) fail("attachment_already_bound");
 			if (r.revision !== expectedRevision || r.state === "discarded") fail("attachment_cas_conflict");
 			this.db.query("UPDATE attachments SET state='discarded',revision=revision+1,job_generation=? WHERE id=?").run(crypto.randomUUID(), id);
@@ -321,7 +327,110 @@ export class AttachmentStore {
 		}
 		return ids;
 	}
-	admit(admission: AttachmentAdmission, data: Readonly<Record<string, unknown>>, gate: AttachmentGate): AttachmentAccepted {
+	selectorKnown(hash: string): boolean { return this.db.query("SELECT hash FROM attachment_selectors WHERE hash=?").get(hash) !== null; }
+	/** Keeps the newest browser contexts only, so an endless stream of new sockets cannot grow the table. */
+	registerSelector(hash: string): void {
+		this.db.transaction(() => {
+			this.db.query("INSERT OR IGNORE INTO attachment_selectors (hash) VALUES (?)").run(hash);
+			this.db.query("DELETE FROM attachment_selectors WHERE rowid NOT IN (SELECT rowid FROM attachment_selectors ORDER BY rowid DESC LIMIT 256)").run();
+		}).immediate();
+	}
+	/** Ledger digest of the OCR text that passed inspection; the derived file alone proves nothing. */
+	lateOcrDigest(id: string, revision: number): string | null {
+		return this.db.query<{ request_digest: string }, [string]>("SELECT request_digest FROM attachment_operations WHERE principal='late-ocr' AND draft_id='late-ocr' AND operation_id=?").get(`${id}:${revision}`)?.request_digest ?? null;
+	}
+	recordLateOcr(id: string, revision: number, digest: string): void {
+		this.db.query("INSERT OR REPLACE INTO attachment_operations VALUES ('late-ocr','late-ocr',?,?,?,'{}')").run(`${id}:${revision}`, digest, id);
+	}
+	/** Owner lookup that hides another principal's attachment behind the same not-found answer. */
+	ownedScope(id: string, principal: string): AttachmentScope {
+		const r = this.db.query<Row, [string]>("SELECT * FROM attachments WHERE id=?").get(id);
+		if (!r || r.owner_principal !== principal) return fail("attachment_not_found", 404);
+		return rowScope(r);
+	}
+	/** Exact current manifest of one owned attachment, for the admission planner. */
+	manifest(id: string, principal: string): { readonly scope: AttachmentScope; readonly manifest: AttachmentManifest; readonly preparation: AttachmentPreparation; readonly name: string } {
+		const scope = this.ownedScope(id, principal), r = this.row(id);
+		if (r.state === "revoked") fail("attachment_revoked", 410);
+		if ((r.state !== "ready" && r.state !== "bound") || !r.sha256) fail("attachment_not_ready");
+		const p = preparation(r);
+		return { scope, preparation: p, name: r.original_name, manifest: { attachmentId: id, expectedRevision: r.revision,
+			preparationRevision: r.preparation_revision, originalSha256: r.sha256, representationSha256: p.representationSha256 } };
+	}
+	preparationOf(id: string): AttachmentPreparation { return preparation(this.row(id)); }
+	info(id: string): { readonly format: AttachmentFormat; readonly name: string; readonly state: AttachmentState; readonly sha256: string | null; readonly bytes: number; readonly draftId: string } {
+		const r = this.row(id);
+		return { format: r.format, name: r.original_name, state: r.state, sha256: r.sha256, bytes: r.bytes, draftId: r.draft_id };
+	}
+	/** A selection or sealed record whose worker died with the previous gateway process. */
+	unsettled(): readonly { readonly id: string; readonly revision: number }[] {
+		return this.db.query<{ id: string; revision: number }, []>("SELECT id,revision FROM attachments WHERE state IN ('snapshotting','sealed','preparing')").all();
+	}
+	/** The stable retry digest covers client intent, not row revisions that binding itself advances. */
+	retryReceipt(convId: string, submissionId: string, stableDigest: string): AttachmentAccepted | null {
+		const old = this.db.query<{ request_digest: string }, [string, string]>(
+			"SELECT request_digest FROM attachment_operations WHERE principal=? AND draft_id='submission' AND operation_id=?")
+			.get(`submission:${convId}`, submissionId);
+		if (!old) return null;
+		if (old.request_digest !== stableDigest) return fail("submission_conflict");
+		const row = this.db.query<{ receipt_json: string }, [string, string]>(
+			"SELECT receipt_json FROM attachment_submissions WHERE conv_id=? AND submission_id=?").get(convId, submissionId);
+		if (!row) return fail("submission_conflict");
+		return JSON.parse(row.receipt_json);
+	}
+	/** Message, grants, submission digest, pending dispatch and retry digest commit together or not at all. */
+	admitOnce(admission: AttachmentAdmission, data: Readonly<Record<string, unknown>>, gate: AttachmentGate, stableDigest: string,
+		receipt?: (ref: SecurityReceipt) => void): AttachmentAccepted {
+		return this.db.transaction(() => {
+			const accepted = this.admit(admission, data, gate, receipt);
+			this.db.query("INSERT INTO attachment_operations VALUES (?,?,?,?,?,?)").run(`submission:${admission.convId}`, "submission",
+				admission.submissionId, stableDigest, admission.attachments[0]?.attachmentId ?? "", "{}");
+			return accepted;
+		}).immediate();
+	}
+	/** The newest active grant held by exactly this conversation and recipient. */
+	activeGrant(attachmentId: string, convId: string, recipient: { readonly kind: "main" | "agent"; readonly id: string }, gate: AttachmentGate): SelectedAttachmentExport {
+		return this.db.transaction(() => {
+			const r = this.db.query<Row, [string]>("SELECT * FROM attachments WHERE id=?").get(attachmentId);
+			if (!r) return fail("attachment_revoked", 410);
+			const grant = this.db.query<Grant, [string, string, string]>(
+				"SELECT * FROM attachment_grants WHERE attachment_id=? AND conv_id=? AND recipient_id=? AND revoked_at IS NULL ORDER BY message_seq DESC LIMIT 1")
+				.get(attachmentId, convId, recipient.id);
+			if (!grant || !r.sha256 || r.recipient_kind !== recipient.kind) return fail("attachment_revoked", 410);
+			const receipt: SelectedAttachmentExport = { attachmentId, sourceGrantId: grant.id, sourceGrantRevision: grant.revision, originMessageSeq: grant.message_seq,
+				sourceConvId: r.conv_id, sourceRecipientId: r.recipient_id, sourceConvEpoch: r.conv_epoch, sourceRecipientEpoch: r.recipient_epoch,
+				originalSha256: r.sha256, bytes: r.bytes, format: r.format, name: r.original_name };
+			this.assertSelectedExportEligible(this.db, receipt, gate);
+			return receipt;
+		}).immediate();
+	}
+	/** The exact grant a stored reference names; a newer grant on the same file never stands in for it. */
+	grantReceipt(grantId: string, attachmentId: string, convId: string, recipient: { readonly kind: "main" | "agent"; readonly id: string }, gate: AttachmentGate): SelectedAttachmentExport {
+		return this.db.transaction(() => {
+			const grant = this.grant(grantId), r = this.row(attachmentId);
+			if (grant.attachment_id !== attachmentId || grant.conv_id !== convId || grant.recipient_id !== recipient.id || r.recipient_kind !== recipient.kind || !r.sha256) return fail("attachment_reference_unavailable", 410);
+			if (grant.revoked_at !== null) return fail("attachment_revoked", 410);
+			const receipt: SelectedAttachmentExport = { attachmentId, sourceGrantId: grant.id, sourceGrantRevision: grant.revision, originMessageSeq: grant.message_seq,
+				sourceConvId: r.conv_id, sourceRecipientId: r.recipient_id, sourceConvEpoch: r.conv_epoch, sourceRecipientEpoch: r.recipient_epoch,
+				originalSha256: r.sha256, bytes: r.bytes, format: r.format, name: r.original_name };
+			this.assertSelectedExportEligible(this.db, receipt, gate);
+			return receipt;
+		}).immediate();
+	}
+	/** Idempotent 292-facing export ledger: same key and same canonical request keep one receipt. */
+	recordExport(key: string, requestDigest: string, attachmentId: string, receipt: SelectedAttachmentExport): SelectedAttachmentExport {
+		return this.db.transaction(() => {
+			const old = this.db.query<{ request_digest: string; receipt_json: string }, [string]>(
+				"SELECT request_digest,receipt_json FROM attachment_operations WHERE principal='export' AND draft_id='export' AND operation_id=?").get(key);
+			if (old) {
+				if (old.request_digest !== requestDigest) return fail("operation_conflict");
+				return JSON.parse(old.receipt_json);
+			}
+			this.db.query("INSERT INTO attachment_operations VALUES ('export','export',?,?,?,?)").run(key, requestDigest, attachmentId, JSON.stringify(receipt));
+			return receipt;
+		}).immediate();
+	}
+	admit(admission: AttachmentAdmission, data: Readonly<Record<string, unknown>>, gate: AttachmentGate, receipt?: (ref: SecurityReceipt) => void): AttachmentAccepted {
 		validateScope(admission);
 		if (!UUID.test(admission.submissionId) || !SHA.test(admission.requestDigest) || !SHA.test(admission.inspectedTextSha256) ||
 			typeof admission.text !== "string" || !object(data) || data.text !== admission.text || !Array.isArray(admission.attachments) ||
@@ -377,7 +486,7 @@ export class AttachmentStore {
 			});
 			if (gate.inspect(this.db, admission, rows.map(preparation)) !== undefined) fail("attachment_provider_invalid", 503);
 			const metadata = rows.map(r => this.metadata(r, crypto.randomUUID()));
-			const message = this.accept(admission.convId, { ...data, origin: "owner-attachment", attachments: metadata });
+			const message = this.accept(admission.convId, { ...data, origin: "owner-attachment", attachments: metadata }, receipt);
 			const pending = this.db.query<{ seq: number }, [string, number]>(
 				"SELECT seq FROM events WHERE conv=? AND type='main.user.pending' AND json_extract(data,'$.message_seq')=?")
 				.get(admission.convId, message.seq);
@@ -387,11 +496,11 @@ export class AttachmentStore {
 					admission.recipient.id, message.seq, admission.convEpoch, admission.recipient.epoch, current.authority?.epoch ?? null);
 				this.db.query("UPDATE attachments SET state='bound',revision=revision+1 WHERE id=? AND state='ready'").run(meta.id);
 			}
-			const receipt: AttachmentAccepted = { convId: admission.convId, submissionId: admission.submissionId,
+			const accepted: AttachmentAccepted = { convId: admission.convId, submissionId: admission.submissionId,
 				messageSeq: message.seq, pendingDispatchSeq: pending.seq, attachments: metadata };
 			this.db.query("INSERT INTO attachment_submissions VALUES (?,?,?,?,?)")
-				.run(admission.convId, admission.submissionId, requestDigest, message.seq, JSON.stringify(receipt));
-			return receipt;
+				.run(admission.convId, admission.submissionId, requestDigest, message.seq, JSON.stringify(accepted));
+			return accepted;
 		}).immediate();
 	}
 	exportEvidence(scope: AttachmentScope, id: string, gate: AttachmentGate): SelectedAttachmentExport {
@@ -429,19 +538,79 @@ export class AttachmentStore {
 			const grant = this.grant(grantId), r = this.row(grant.attachment_id);
 			this.owns(r, scope, false);
 			if (grant.revision !== expectedRevision || grant.revoked_at !== null) fail("attachment_cas_conflict");
-			this.db.query("UPDATE attachment_grants SET revoked_at=?,revision=revision+1 WHERE id=?").run(new Date().toISOString(), grantId);
-			if (!this.db.query("SELECT id FROM attachment_grants WHERE attachment_id=? AND revoked_at IS NULL").get(r.id)) {
-				this.db.query("UPDATE attachments SET state='revoked',revision=revision+1 WHERE id=?").run(r.id);
-			}
-			const attempted = this.db.query("SELECT seq FROM events WHERE conv=? AND type='main.input' AND json_extract(data,'$.input_ref.message_seq')=?")
-				.get(grant.conv_id, grant.message_seq);
-			const dispatched = this.db.query("SELECT seq FROM events WHERE conv=? AND type='main.user.dispatched' AND json_extract(data,'$.message_seq')=?")
-				.get(grant.conv_id, grant.message_seq);
-			if (!attempted && !dispatched) this.db.query("INSERT INTO events(conv,type,data,ts) VALUES (?,'main.user.dispatched',?,?)")
-				.run(grant.conv_id, JSON.stringify({ message_seq: grant.message_seq, reason: "attachment_revoked" }), new Date().toISOString());
-			return { grantId, revision: grant.revision + 1, pendingDelivery: attempted ? "uncertain" : dispatched ? "already_dispatched" : "cancelled" };
+			return { grantId, revision: grant.revision + 1, pendingDelivery: this.retireGrant(grant) };
 		}).immediate();
 	}
+	/** Serialized on this exact grant: a consumed or unknown delivery is reported and no other activation is touched. */
+	private retireGrant(grant: Grant): "consumed" | "uncertain" | "already_dispatched" | "cancelled" {
+		this.db.query("UPDATE attachment_grants SET revoked_at=?,revision=revision+1 WHERE id=?").run(new Date().toISOString(), grant.id);
+		if (!this.db.query("SELECT id FROM attachment_grants WHERE attachment_id=? AND revoked_at IS NULL").get(grant.attachment_id)) {
+			this.db.query("UPDATE attachments SET state='revoked',revision=revision+1 WHERE id=?").run(grant.attachment_id);
+		}
+		const attempted = this.db.query<{ seq: number }, [string, number]>("SELECT seq FROM events WHERE conv=? AND type='main.input' AND json_extract(data,'$.input_ref.message_seq')=?")
+			.get(grant.conv_id, grant.message_seq);
+		const dispatched = this.db.query("SELECT seq FROM events WHERE conv=? AND type='main.user.dispatched' AND json_extract(data,'$.message_seq')=?")
+			.get(grant.conv_id, grant.message_seq);
+		if (!attempted && !dispatched) this.db.query("INSERT INTO events(conv,type,data,ts) VALUES (?,'main.user.dispatched',?,?)")
+			.run(grant.conv_id, JSON.stringify({ message_seq: grant.message_seq, reason: "attachment_revoked" }), new Date().toISOString());
+		if (!attempted) return dispatched ? "already_dispatched" : "cancelled";
+		const consumed = this.db.query("SELECT seq FROM events WHERE conv=? AND type='main.input.consumed' AND json_extract(data,'$.input_seq')=?").get(grant.conv_id, attempted.seq);
+		return consumed ? "consumed" : "uncertain";
+	}
+	recipientEpoch(recipientId: string): number {
+		return this.db.query<{ epoch: number }, [string]>("SELECT epoch FROM attachment_recipient_epochs WHERE recipient_id=?").get(recipientId)?.epoch ?? 1;
+	}
+	/** Called only once the exact session is closed. Visibility, grants, unbound records and the new epoch change together. */
+	retireRecipient(convId: string, recipientId: string, hide: () => void): readonly string[] {
+		return this.db.transaction(() => {
+			hide();
+			for (const grant of this.db.query<Grant, [string, string]>("SELECT * FROM attachment_grants WHERE conv_id=? AND recipient_id=? AND revoked_at IS NULL").all(convId, recipientId)) this.retireGrant(grant);
+			const unbound = this.db.query<{ id: string }, [string, string]>(`SELECT id FROM attachments WHERE conv_id=? AND recipient_id=?
+				AND state NOT IN ('bound','revoked','discarded') AND id NOT IN (SELECT id FROM attachment_tombstones)`).all(convId, recipientId).map(row => row.id);
+			for (const id of unbound) this.db.query("UPDATE attachments SET state='discarded',revision=revision+1,job_generation=? WHERE id=?").run(crypto.randomUUID(), id);
+			this.db.query("INSERT INTO attachment_recipient_epochs VALUES (?,2) ON CONFLICT(recipient_id) DO UPDATE SET epoch=epoch+1").run(recipientId);
+			return unbound;
+		}).immediate();
+	}
+	/** Readers belong to one process; after a restart no lease can still be delivering. */
+	clearReadLeases(): void { this.db.query("DELETE FROM attachment_read_leases").run(); }
+	resumePreparation(id: string, jobGeneration: string): AttachmentJob & { readonly principal: string; readonly convId: string; readonly encoding: AttachmentEncoding | null } {
+		return this.db.transaction(() => {
+			const r = this.row(id);
+			this.live(id);
+			if (r.state !== "sealed" || !r.sha256) fail("attachment_cas_conflict");
+			this.db.query("UPDATE attachments SET state='preparing',revision=revision+1,preparation_revision=preparation_revision+1,prepared_manifest_json=NULL,error_code=NULL,job_generation=? WHERE id=?").run(jobGeneration, id);
+			return { ...job(this.row(id)), principal: r.owner_principal, convId: r.conv_id, encoding: r.preparation_encoding };
+		}).immediate();
+	}
+	/** Sealed records that claim to be usable; startup compares each with its bytes. */
+	integrityRows(): readonly { readonly id: string; readonly bytes: number; readonly sha256: string }[] {
+		return this.db.query<{ id: string; bytes: number; sha256: string }, []>(`SELECT id,bytes,sha256 FROM attachments WHERE state IN ('ready','bound') AND sha256 IS NOT NULL
+			AND error_code IS NULL AND id NOT IN (SELECT id FROM attachment_tombstones)`).all();
+	}
+	/** Bound records keep their state so the owner can still revoke the grants. */
+	markUnavailable(id: string): void {
+		this.db.query("UPDATE attachments SET state=CASE state WHEN 'ready' THEN 'error' ELSE state END,revision=revision+1,error_code='attachment_original_unavailable' WHERE id=?").run(id);
+	}
+	private busy(id: string): { readonly grants: number; readonly readers: number; readonly uncertain: number } {
+		const n = (sql: string) => this.db.query<{ n: number }, [string]>(sql).get(id)?.n ?? 0;
+		return { grants: n("SELECT count(*) n FROM attachment_grants WHERE attachment_id=? AND revoked_at IS NULL"),
+			readers: n("SELECT count(*) n FROM attachment_read_leases WHERE attachment_id=?"),
+			uncertain: n(`SELECT count(*) n FROM events e JOIN attachment_grants g ON json_extract(e.data,'$.input_ref.message_seq')=g.message_seq
+				AND e.conv=g.conv_id WHERE g.attachment_id=? AND e.type='main.input'
+				AND NOT EXISTS (SELECT 1 FROM events settled WHERE settled.conv=e.conv AND settled.type IN ('main.input.ack','main.input.handled')
+					AND json_extract(settled.data,'$.input_seq')=e.seq)`) };
+	}
+	/** Terminal records not yet in the Trash, including a tombstone whose earlier move failed. */
+	cleanupRows() {
+		return this.db.query<{ id: string; state: string; bytes: number }, []>(`SELECT a.id,a.state,a.bytes FROM attachments a LEFT JOIN attachment_tombstones t ON t.id=a.id
+			WHERE t.trashed_at IS NULL AND (t.id IS NOT NULL OR a.state IN ('discarded','revoked','error')) ORDER BY a.rowid`).all().map(row => ({ ...row, busy: this.busy(row.id) }));
+	}
+	tombstoneOf(id: string): { readonly digest: string | null; readonly submissionKeys: readonly string[]; readonly reason: string; readonly createdAt: string; readonly trashed: boolean; readonly trashedAt: string | null } | null {
+		const row = this.db.query<{ digest: string | null; submission_keys_json: string; reason: string; created_at: string; trashed_at: string | null }, [string]>("SELECT * FROM attachment_tombstones WHERE id=?").get(id);
+		return row && { digest: row.digest, submissionKeys: JSON.parse(row.submission_keys_json), reason: row.reason, createdAt: row.created_at, trashed: row.trashed_at !== null, trashedAt: row.trashed_at };
+	}
+	markTrashed(id: string): void { this.db.query("UPDATE attachment_tombstones SET trashed_at=? WHERE id=? AND trashed_at IS NULL").run(new Date().toISOString(), id); }
 	/** Startup supplies a fresh worker generation. No source path is returned or reopened. */
 	recover(id: string, expectedRevision: number, generation: string, gate: AttachmentGate): AttachmentJob {
 		if (!UUID.test(generation)) fail("invalid_attachment_input", 400);
@@ -493,17 +662,20 @@ export class AttachmentStore {
 			const r = this.row(id);
 			this.owns(r, scope, false);
 			if (r.revision !== expectedRevision) fail("attachment_cas_conflict");
-			if (!["discarded", "revoked", "error"].includes(r.state) ||
-				this.db.query("SELECT id FROM attachment_grants WHERE attachment_id=? AND revoked_at IS NULL").get(id) ||
-				this.db.query("SELECT id FROM attachment_read_leases WHERE attachment_id=?").get(id) ||
-				this.db.query(`SELECT e.seq FROM events e JOIN attachment_grants g ON json_extract(e.data,'$.input_ref.message_seq')=g.message_seq
-					AND e.conv=g.conv_id WHERE g.attachment_id=? AND e.type='main.input'
-					AND NOT EXISTS (SELECT 1 FROM events settled WHERE settled.conv=e.conv AND settled.type='main.input.ack'
-						AND json_extract(settled.data,'$.input_seq')=e.seq)`).get(id)) fail("attachment_busy");
-			const keys = this.db.query<{ submission_id: string }, [string]>(`SELECT s.submission_id FROM attachment_submissions s
-				JOIN attachment_grants g ON s.message_seq=g.message_seq WHERE g.attachment_id=?`).all(id).map(r => r.submission_id);
-			this.db.query("INSERT INTO attachment_tombstones VALUES (?,?,?,?,?)")
-				.run(id, r.sha256, JSON.stringify(keys), reason, new Date().toISOString());
+			this.reserveTombstone(r, reason);
 		}).immediate();
+	}
+	/** The authenticated operator route: it also reaches records whose owner or agent scope no longer exists. */
+	operatorTombstone(id: string, reason: string): void {
+		this.db.transaction(() => this.reserveTombstone(this.row(id), reason)).immediate();
+	}
+	private reserveTombstone(r: Row, reason: string): void {
+		this.live(r.id);
+		const busy = this.busy(r.id);
+		if (!["discarded", "revoked", "error"].includes(r.state) || busy.grants > 0 || busy.readers > 0 || busy.uncertain > 0) fail("attachment_busy");
+		const keys = this.db.query<{ submission_id: string }, [string]>(`SELECT s.submission_id FROM attachment_submissions s
+			JOIN attachment_grants g ON s.message_seq=g.message_seq WHERE g.attachment_id=?`).all(r.id).map(row => row.submission_id);
+		this.db.query("INSERT INTO attachment_tombstones (id,digest,submission_keys_json,reason,created_at) VALUES (?,?,?,?,?)")
+			.run(r.id, r.sha256, JSON.stringify(keys), reason, new Date().toISOString());
 	}
 }

@@ -355,6 +355,21 @@ If main uses a Claude (`anthropic-subscription`) model and the context is large,
 - Right event panel: the raw messages exchanged with the gateway. The "이벤트" (Events) button hides it.
 - Inbox: the badge count of undecided items and the list follow the server state. Items do not disappear when you close the window. Submitting an answer is not completion of the run, and it is kept separate from the real receipt confirmation. An expired permission request needs a new request and a new user approval; the earlier approval value is not reused. Of answers submitted at the same time, a revision check accepts only one.
 
+### Mac file attachments
+
+`@` or **Mac files** on the web and on a registered Android app browses files on the gateway Mac, using the access of the macOS account that runs the gateway. It never reads files from the browser's computer or the phone. It adds no folder or device setup. The user manual's "Files on this Mac" section describes the user flow.
+
+- **Limits:** `.html`, `.htm`, `.md`, `.markdown`, `.txt` and `.pdf`; 10 MiB per file; 300 PDF pages; 4 documents per message. Each web or phone client can hold 16 unsent records and 64 MiB. Past that, selection fails with `staging_quota_exceeded`, and nothing is deleted to make room.
+- **Storage:** selecting a file seals an immutable copy under `<gateway home>/attachments/`. Source edits after selection have no effect, and the source file is never moved or changed.
+- **Access:** Send grants read access to the receiving conversation only. Agents read through `zgw_attachment_read`, which takes no host path and returns bounded text or at most 2 page images per read. Agent knowledge, source and memory folders aren't touched.
+- **PDF routes:** chosen from the active session's provider and model, with no model switch or paid fallback. Public `openai-responses` and `anthropic-messages` routes with PDF input get the PDF inline. `chatgpt-subscription` and `anthropic-subscription` routes get PDFKit page text plus page images. Text-only models get page text plus local Vision OCR of every page.
+- **Revocation:** future reads and downloads are denied. Bytes a model already read, its session context, downloaded copies and derivative output can't be erased. Registered-device revocation stops that client at once, and committed grants stay until they're revoked.
+- **Cleanup:** explicit only. Once no live grant, active read, preparation or uncertain reference remains, cleanup moves the original and derived files to the macOS Trash and keeps a small record of the removal. There's no automatic time-based deletion.
+- **`host_access_denied`:** macOS privacy protection (TCC) refused that file or folder, often Downloads, Documents or Desktop when the gateway runs from launchd. Other locations keep working. The remedy is to allow access in System Settings > Privacy & Security. The product never changes System Settings.
+- **Mixed versions:** a client that talks to an older gateway disables the action and says it's unsupported. A document-only message is stored with `[Attached: name]` text, so older clients show that text.
+
+The native helpers ship prebuilt in `assets/document-reader/` with `manifest.json`, which records their target, compiler, SDK and hashes. Install runs no compiler or install script. `document-reader --self-test` checks PDFKit and Vision OCR support on this Mac, including Korean and English recognition. `bun run test:documents:native` is the repository's native check, and it runs locally on macOS rather than in Ubuntu CI.
+
 ### Completed-turn statistics
 
 The engine sends structured `zgw.turn_started` and `zgw.turn_stats` RPC extension

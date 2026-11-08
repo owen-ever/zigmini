@@ -707,7 +707,7 @@ export class Store {
 				id TEXT PRIMARY KEY, source_key TEXT UNIQUE, intent_submission TEXT UNIQUE, data TEXT NOT NULL
 			);
 		`);
-		this.attachments = new AttachmentStore(this.db, (conv, data) => this.acceptMainUser(conv, data));
+		this.attachments = new AttachmentStore(this.db, (conv, data, receipt) => this.acceptMainUser(conv, data, receipt));
 		try {
 			this.attachments.migrate();
 		} catch (error) {

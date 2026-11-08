@@ -1,0 +1,87 @@
+{
+  "task": "t10a-package: plan item 10 packaging part, including the src/main.ts selector wiring",
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5" },
+  "changed_files": [
+    { "path": "src/main.ts", "sha256": "58327c5aab16d87a8b805c8bac971b9dee4f3bd05542880a5b0212c4512f160b", "note": "이번 작업의 변경은 documentHelper()와 documentSelector 부분뿐입니다. 파일의 나머지 차이는 t6-impl의 미커밋 변경입니다." },
+    { "path": "src/attachments/selector-port.ts", "sha256": "377d283b398f249433402069f910f58882fbbf7ec5b4e58355e9bed2ba1f5964" },
+    { "path": "host/document-reader/DocumentRead.swift", "sha256": "374c72c2c2b9c0d022f5b7605951a230f5aa60c0372bea52adea79a2ce3dd91e" },
+    { "path": "scripts/build-document-reader.ts", "sha256": "ebe5cc05a22ff2b05a335d360ae1446b87e5adade9586031cd4c1a009b731fbc" },
+    { "path": "scripts/release-pack.ts", "sha256": "1e6e350209a2ea3b98acf3f4fe6ae3f9bdee8487364baf2998813ae8a26a5112" },
+    { "path": "scripts/fresh-install-check.ts", "sha256": "fd37d2d331c9d4c1aa8ffffb8d7d7e4f3244eb69b2e3f4ff7426585c1a212a49" },
+    { "path": "scripts/package-shape.ts", "sha256": "a9f0ea7e318e3a996b1d8970175ed6a32575258e9183fafd8d60742413665b3a" },
+    { "path": "package.json", "sha256": "bf2355e065c08ea5d2411925d9152d14d439cbad89abb5735786a98796188f18" },
+    { "path": "assets/document-reader/document-reader", "sha256": "af2973837fd6dee11e091389cdd8854717cc71f7608a016e05a025fa16ce2b9c" },
+    { "path": "assets/document-reader/host-selector", "sha256": "4306852f253515aba064c560f02fc27cff253c3a6534dd22994d8b8c3acc9dd9" },
+    { "path": "assets/document-reader/manifest.json", "sha256": "2195693fe67d9025a60a5c19931707fc48c2e3434a5089c72236529e158e53db" },
+    { "path": "test/unit/document-package.test.ts", "sha256": "e910f6b1d8e110936761ea1364262ad11a4db8d96fa7e695873e4309492434fe" },
+    { "path": "test/unit/document-package.guards.ts", "sha256": "908626600336bcebe0f506c25f4c4f40c36f1ed582992be52639e5714619310e" },
+    { "path": "test/unit/document-package.native.ts", "sha256": "00ffa8bd633e0c842e30edc65040f836f551d27bdc633ce35a07e46e6de77e5a" },
+    { "path": "test/mutation/document-package.test.ts", "sha256": "7f0769ac1000b67bc4bd35ad06e80ef8311121a0af8a054be8308f7b625f7765" }
+  ],
+  "verified_hash_delta_for_verifier": {
+    "file": "host/document-reader/DocumentRead.swift",
+    "before_sha256": "28e4d8216d87f8452679420e34f66f4f526ffe5eef0eb44270c742968c01074e",
+    "after_sha256": "374c72c2c2b9c0d022f5b7605951a230f5aa60c0372bea52adea79a2ce3dd91e",
+    "change": "39줄 추가, 삭제 없음. selfTest()와 main()의 --self-test 분기만 추가했습니다.",
+    "protocol_swift_unchanged_sha256": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5",
+    "reader_source_digest_after": "25dd5cefa529d5a5cc9156efd91fb36d37b4fa9fd453a362cf231a611f3de5f8",
+    "consequence": "이전 검증에 고정된 문서 도우미 해시는 무효입니다. 검증자는 새 해시로 다시 확인해야 합니다."
+  },
+  "main_ts_change": {
+    "status": "CONFIRMED 적용 완료",
+    "lookup_contract": "documentHelper()는 manifest.executables의 document-reader와 host-selector 항목을 읽습니다. manifest가 없거나, 두 항목 중 하나가 없거나, darwin이 아니면 null입니다. selector는 verifiedSelectorPort가 join(documentAssets, \"host-selector\")를 lstat으로 일반 파일과 실행 비트를 확인하고 SHA-256이 manifest 값과 같을 때만 만듭니다.",
+    "fail_closed": "manifest 없음, 해시 항목 없음, host-selector 없음, 해시 불일치는 모두 실제 게이트웨이에서 503 host_selector_unavailable입니다(test/unit/document-package.native.ts). document-reader의 해시와 실행 비트는 기존처럼 readNativeDocument가 매번 확인합니다.",
+    "limit": "host-selector 해시는 게이트웨이 시작 때 한 번 확인합니다. 실행 중 파일이 바뀌면 다시 확인하지 않습니다."
+  },
+  "tests": [
+    { "command": "bun test ./test/unit/document-package.native.ts (main.ts 변경 전, heavy test)", "exit": 1, "result": "RED: 정상 selector가 500으로 실패했습니다. 거부 시험 4개는 시험의 응답 필드 이름 오류도 함께 있어 실패했으므로, 정상 경로 1건과 500 상태 3건만 변경 전 실패 근거입니다.", "log": "red-main-wiring.log" },
+    { "command": "env -i ... bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 280 bun test test/unit/attachment-api.test.ts test/unit/host-selector.test.ts", "exit": 0, "result": "46 pass, 0 fail", "log": "unit-attachments.log" },
+    { "command": "env -i ... bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 700 bun run test:documents:native", "exit": 0, "result": "47 pass, 0 fail. 실제 게이트웨이 연결 시험 5건을 포함합니다.", "log": "native2.log" },
+    { "command": "env -i ... bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 200 bun test test/unit/package-shape.test.ts test/unit/document-package.test.ts test/unit/release-pack.test.ts test/unit/fresh-install-check.test.ts", "exit": 0, "result": "110 pass, 0 fail", "log": "unit-last.log" },
+    { "command": "env -i ... bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 280 node_modules/.bin/tsc --noEmit", "exit": 0, "result": "오류 없음", "log": "tsc-final.log" },
+    { "command": "env -i ... ZGW_MUTATION_SEED=2057290040 ZGW_MUTATION_COUNT=100 ... bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 400 bun scripts/mutation-run.ts document-package", "exit": 0, "result": "TS 78/78, selector-port 실제 변이 4/4, Swift 실제 변이 3/3 잡음, 생존 0, 제외 0", "log": "mutation-selector.log" }
+  ],
+  "full_flows": {
+    "isolation": "일회용 저장소 사본에서 실행했습니다. 사본의 커밋과 태그는 임시이며 작업 브랜치에 커밋하지 않았습니다. HOME은 격리했고 PATH 도구 폴더에는 swift, clang, cc, gcc, ld, xcrun 등 컴파일러가 없습니다(command -v 확인). ~/.zigmini는 사용하지 않았습니다.",
+    "release_pack": {
+      "status": "CONFIRMED 통과",
+      "exit": 0,
+      "log": "release-flow.log",
+      "tarball_bytes": 16677978,
+      "cap_bytes": 62914560,
+      "both_executables_launch_from_extracted_package": "CONFIRMED: release-flow-tarball-probe.log",
+      "substitutions": "APK 빌드만 v1.0.0-beta.3 패키지 작업의 기존 서명 APK 복사로 대체했습니다(release-flow.ts). 비공개 목록은 격리를 위해 임시 합성 목록을 사용했으므로, 이 실행은 보안 게이트가 아닙니다. npm 발행은 하지 않았습니다."
+    },
+    "fresh_install": {
+      "status": "부분 통과: 19개 실행 단계 중 18개 통과, gc 1개 실패, voice는 설계상 생략",
+      "exit": 1,
+      "log": "fresh-install-flow-2.log",
+      "tarball_bytes": 16630998,
+      "cap_bytes": 62914560,
+      "document_helpers_step": "CONFIRMED 통과: 설치된 패키지에서 document-reader와 host-selector를 각각 컴파일러 없는 PATH로 실행했고 OCR ko-KR, en-US revision 3입니다.",
+      "gc_failure": "CONFIRMED: GET /api/gc에서 연결이 끊겼습니다(약 23.7초). 이번 변경이 없는 기준 커밋 6eba9a63에서도 같은 실패가 나왔습니다(fresh-install-baseline.log, 약 23.6초). 이번 변경 때문이 아닙니다. GUESS: src/main.ts에 idleTimeout 설정이 없어 Bun 기본 유휴 제한에 걸렸을 수 있습니다. 원인은 확인하지 않았고 수정하지 않았습니다.",
+      "fixed_script_bug": "CONFIRMED: fresh-install-check.ts의 setup 판정이 한국어 '엔진:'만 찾아 영어 출력에서 실패했습니다. '엔진' 또는 'Engine'을 받도록 고쳤습니다. 기존 결함입니다.",
+      "first_runs_preserved": "fresh-install-flow.log는 setup 판정 수정 전 실행 기록입니다.",
+      "observation": "CONFIRMED: update 단계가 이번 트리에서 292,998ms, 기준 커밋에서 12,065ms입니다. 둘 다 통과했습니다. 원인은 확인하지 않았고 각각 한 번씩만 측정했습니다."
+    },
+    "cleanup_after_flows": "CONFIRMED: QA 라벨 0, 포트 0, /tmp/zigmini-qa-32 폴더 0입니다."
+  },
+  "manual_qa": {
+    "artifact": ".omo/evidence/attachments-293/takeover/t10a-package/release-flow-tarball-probe.log",
+    "summary": ".omo/evidence/attachments-293/takeover/t10a-package/task-10-package.json",
+    "scope": "document-reader와 host-selector를 각각 따로 확인했습니다. 추출한 패키지에서는 host-selector의 실행과 문서 요청 거부까지 확인했고, selector 목록 조회는 시험용 빌드로 실제 게이트웨이에서 확인했습니다."
+  },
+  "bugs_to_record_by_later_pass": [
+    "GET /api/gc가 fresh-install 흐름에서 약 23초 뒤 연결이 끊깁니다. 증상과 근거는 fresh-install-baseline.log입니다. 원인은 추정입니다.",
+    "fresh-install-check의 setup 판정이 영어 출력을 인식하지 못했습니다. 이 작업에서 고쳤습니다."
+  ],
+  "cleanup": "t10a-probe, t10a-q17, t10a-flows 임시 폴더를 macOS 휴지통으로 옮겼습니다. 남은 시험 프로세스는 0개입니다. 빌드와 패키지 게이트의 임시 폴더는 제품 코드가 실행 뒤 지웁니다. 운영 홈과 운영 서비스는 사용하지 않았습니다.",
+  "risks": [
+    "CONFIRMED: 소스와 생성 파일은 아직 커밋하지 않았습니다. assets/document-reader의 두 실행 파일이 커밋되어야 package-shape 시험이 Ubuntu에서도 통과합니다.",
+    "CONFIRMED: t6-impl 증거의 browser-gateway.ts는 옛 manifest 형식을 만들므로 새 코드에서는 selector가 닫힙니다. 다시 실행하려면 host-selector와 executables 항목이 필요합니다.",
+    "CONFIRMED: release-pack의 Deps.documentGate는 선택 항목이며 실제 진입점 releaseDeps에서만 항상 넣습니다.",
+    "CONFIRMED: 저장소 전체 보안검사(zigmini scan, test:all)는 실행하지 않았습니다. dev 머지 전 단계의 일입니다.",
+    "GUESS: 배포 대상은 macOS 13.0이지만 실제 실행은 macOS 27에서만 확인했습니다.",
+    "GUESS: self-test의 Vision 초기화는 사용자 ~/Library/Caches의 document-reader 캐시를 쓸 수 있습니다. 사용자 문서는 읽지 않습니다."
+  ]
+}
