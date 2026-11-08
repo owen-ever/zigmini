@@ -1,0 +1,140 @@
+{
+  "scope": "T7 web client only",
+  "provider": { "PI_PROVIDER": "chatgpt-subscription", "PI_MODEL": "gpt-6.1-sol" },
+  "baseline": {
+    "receipt": "~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/evidence/attachments-293/preparation/client-baseline-command12.json",
+    "copiedReceipt": ".omo/evidence/attachments-293/wave2/baseline.json",
+    "checkedFiles": 10,
+    "matchingSha256": 10,
+    "frozenFilesEdited": false
+  },
+  "attempts": [
+    {
+      "kind": "deterministic-red",
+      "command": "bun test test/unit/attachment-compose.test.ts",
+      "result": "Cannot find module ../../web/attachments.js",
+      "exit": 1,
+      "productSourceExisted": false
+    },
+    {
+      "kind": "first-green",
+      "passed": 31,
+      "failed": 1,
+      "reason": "An empty array in Bun test.each became an empty argument tuple; Bun interpreted the callback as a done callback.",
+      "fix": "Wrap each capability fixture value in an object. No timeout increase or skipped assertion."
+    },
+    {
+      "kind": "regression",
+      "command": "bun test test/unit/attachment-compose.test.ts test/unit/slash.test.ts test/unit/reference-upload-web.test.ts test/unit/security-web.test.ts test/unit/decisions-web.test.ts",
+      "passed": 147,
+      "failed": 0,
+      "exit": 0
+    },
+    {
+      "kind": "mutation",
+      "seed": 737667517,
+      "candidateCount": 6,
+      "selectedCount": 4,
+      "survivors": 0,
+      "excluded": [],
+      "watchers": 7,
+      "method": "Load actual web/attachments.js with one equality condition changed in memory. Run the same seven behavioral guards against control and each mutant. No source candidate files or alternate implementation.",
+      "killedConditions": [
+        "Exact numeric capability version",
+        "Server fallback marker",
+        "Exact draft identity",
+        "Unchanged active query span"
+      ],
+      "exit": 0
+    },
+    {
+      "kind": "typecheck",
+      "command": "bun run typecheck",
+      "exit": 0,
+      "lsp": "Unavailable: installed TypeScript 7.0.2 does not provide tsserver.js. The repository compiler is the diagnostic evidence."
+    },
+    {
+      "kind": "browser-routing",
+      "aside": "aside guide repl read first. CLI opened only owned fixture tabs. CLI rejected writing screenshots outside its session directory; its one-shot sessions closed their tabs.",
+      "attached": "Owned unfocused BrowserSkill session rlsi. Actual @ selection and desktop/mobile system-theme captures. ColorScheme override was ignored by the adapter, so it could not prove the required light/dark matrix.",
+      "attachedCleanup": "Emulation off:true; original and fresh same-window normal tab both measured exactly 1728x895 CSS pixels. Session stopped.",
+      "fallback": "Owned headless Google Chrome, isolated generated profile, mute-audio and fake-media flags. No user profile or production tab used."
+    },
+    {
+      "kind": "browser-attempt-1",
+      "result": "Evidence pipeline failure: first phone capture measured 1440 CSS pixels instead of 390.",
+      "productFailure": false,
+      "fix": "Pin device metrics after navigation, because the adapter restores its default viewport during navigation.",
+      "exit": 1,
+      "cleanup": "Browser closed, fixture stopped, owned profile moved to ~/.Trash/attachments293-t7-chrome-4abzH0.",
+      "preserved": "Initial desktop captures remain historical until a complete fresh approving matrix replaces the active evidence."
+    },
+    {
+      "kind": "draft-guard",
+      "command": "check-draft-guard.ts web/attachments.js web/i18n/attachments.js web/app.js web/index.html web/style.css",
+      "exit": 1,
+      "newFindings": 0,
+      "preExistingFindings": [
+        { "selector": ".approval", "finding": "accent left border" },
+        { "selector": ".security-card", "finding": "accent left border" },
+        { "selector": ".tour-ring", "finding": "accent outline" }
+      ],
+      "disposition": "Reported unchanged. These existing approval/security/tour styles are outside T7 attachment behavior. No exemptions or scanner edits."
+    },
+    {
+      "kind": "later-red-green",
+      "failures": [
+        "A natural-language apostrophe prevented an otherwise explicit query.",
+        "An encoding recovery left the previous preparation-error notice visible.",
+        "A cancelled selection with a lost receipt suppressed its error and offered no recovery."
+      ],
+      "fixes": [
+        "Ignore apostrophes within words, while retaining quoted-literal rejection.",
+        "Clear only the resolved item's matching notice after authenticated ready status or successful discard.",
+        "Keep the original selection operation key and expose Retry even after cancellation; recover the receipt and discard that snapshot."
+      ],
+      "proof": "The added apostrophe unit case and actual changed-page encoding/cancel-loss scenarios pass. The cancel-loss red run exited 1 before the catch fix; the green run reached cancelled-lost-receipt and exited 0."
+    },
+    {
+      "kind": "evidence-pipeline-corrections",
+      "failures": [
+        "An overly broad wait mistook a submission-locked host button for unsupported capability.",
+        "A descendant last-child selector chose a chip Remove button instead of the submission Retry button.",
+        "A typed image fixture used a Uint8Array with an incompatible ArrayBuffer generic."
+      ],
+      "fix": "Use exact state predicates and direct-child controls; give the image fixture its actual ArrayBuffer-backed type. No timeout increase, skipped assertion, or production change."
+    },
+    {
+      "kind": "visual-and-semantics",
+      "findings": [
+        "Light document-chip text inherited an unsuitable surrounding dark-app color.",
+        "The main multiline textarea must retain its native textbox role."
+      ],
+      "fix": "Give only the new light component explicit text/surface aliases. Put the combobox role on the visibly labelled picker search input, not on textarea. Preserve surrounding application colors.",
+      "finalContrastMinimum": 8.41600162392949,
+      "contrastScope": "397 sampled non-disabled text nodes in the new component; not a whole-application AA claim"
+    },
+    {
+      "kind": "final-fixed-build",
+      "unitPass": 148,
+      "unitFail": 0,
+      "typecheckExit": 0,
+      "browserMatrixExit": 0,
+      "focusedKeyboardLifecycleExit": 0,
+      "mutationExit": 0,
+      "mutationSeed": 1666081932,
+      "survivors": 0,
+      "evidence": ["done-claim.json", "mutation-final.json", "verification.md", "interfaces.json"],
+      "note": "All product-source edits ended before the final four-way matrix. Only additional fixture assertions for ArrowUp/Down, disabled-row skipping, list end and slash ownership followed; their focused run reused that same product source."
+    }
+  ],
+  "proofBoundary": {
+    "actualSurface": "The repository index.html, boot.js, app.js, attachments.js and style.css, not a recreated UI.",
+    "api": "Synthetic client-only HTTP/WS fixture",
+    "hostRead": false,
+    "authorization": false,
+    "nativeParser": false,
+    "modelComprehension": false,
+    "Q01_Q03": "Remain real integration work."
+  }
+}

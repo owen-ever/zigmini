@@ -16,6 +16,51 @@
 	font-family: Pretendard, "Noto Sans KR", system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
+/* Host documents reuse the chat's tokens, text buttons, and wrapping reference tray.
+   The result list owns its bounded scroll, never the composer or the transcript. */
+.host-file-menu {
+	position: absolute; inset-inline: 0; bottom: calc(100% + 8px); z-index: 12;
+	display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+	max-height: min(440px, 55dvh); padding: 8px; gap: 8px;
+	background: var(--bg-card); color: var(--text); border: 1px solid var(--muted); border-radius: 8px;
+}
+.host-file-menu[hidden], .document-list:empty, .host-file-status:empty { display: none; }
+.host-file-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.host-file-nav strong { flex: 1 0 50%; }
+.host-file-nav label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.host-file-nav input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--accent); }
+.host-file-query-label { flex: 1 0 100%; flex-wrap: wrap; }
+.host-file-query-label input { flex: 1; min-width: 0; min-height: 44px; background: var(--bg-input); color: var(--text); border: 1px solid var(--muted); border-radius: 4px; padding: 8px; font: inherit; }
+#host-file-list { overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
+.host-file-option { display: flex; flex-direction: column; justify-content: center; min-height: 44px; padding: 8px; border-radius: 4px; cursor: pointer; overflow-wrap: anywhere; }
+.host-file-option[aria-selected="true"] { background: var(--bg-input); }
+.host-file-option[aria-selected="true"] > span::before { content: "✓ "; }
+.host-file-option[aria-disabled="true"] { cursor: default; }
+.host-file-option small { color: var(--muted); font-size: 14px; }
+.host-file-status { flex: none; margin: 0 16px 8px; font-size: 14px; color: var(--text); overflow-wrap: anywhere; }
+.host-file-menu .host-file-status { margin: 0; }
+.document-list { flex: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0 16px 8px; list-style: none; max-width: 100%; }
+.document-chip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; max-width: 100%; padding: 8px; background: var(--bg-card); color: var(--text); border: 1px solid var(--muted); border-radius: 4px; font-size: 14px; overflow-wrap: anywhere; }
+.document-chip strong, .document-chip a { min-width: 0; overflow-wrap: anywhere; color: var(--text); }
+.document-chip a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
+.document-chip span { flex: 1 0 100%; }
+.document-chip select { max-width: 100%; min-height: 44px; background: var(--bg-input); color: var(--text); border: 1px solid var(--muted); border-radius: 4px; }
+.document-chip .text-btn, .host-file-nav .text-btn, #host-files { min-width: 44px; min-height: 44px; }
+.document-chip button:hover:not(:disabled), .host-file-nav button:hover:not(:disabled) { background: var(--bg-hover); }
+.document-chip button:active:not(:disabled), .host-file-nav button:active:not(:disabled) { background: var(--bg-input); }
+.document-chip :disabled, .host-file-nav :disabled, #host-files:disabled { color: var(--muted); opacity: 1; cursor: default; }
+.document-chip :focus-visible, .host-file-nav :focus-visible, #host-files:focus-visible, #input:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+@media (max-width: 640px) {
+	.composer:has(.host-file-menu:not([hidden])) { display: flex; }
+	.host-file-menu { position: static; order: -2; flex: 1 0 100%; max-height: 45dvh; }
+	.host-file-option { font-size: 17px; }
+	.document-chip, .host-file-nav, .host-file-status { font-size: 15px; }
+}
+@media (prefers-color-scheme: light) {
+	.host-file-menu, .document-chip {
+		--bg-card: #fff; --bg-input: #e7e9ef; --bg-hover: #f0f1f5; --text: #202124; --muted: #555b66;
+	}
+}
 html, body { margin: 0; height: 100%; background: var(--bg-chat); color: var(--text); }
 body { word-break: keep-all; overflow-wrap: anywhere; overflow: hidden; }
 button { font: inherit; color: inherit; cursor: pointer; }

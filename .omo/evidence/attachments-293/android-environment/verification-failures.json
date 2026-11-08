@@ -1,0 +1,21 @@
+{
+  "attempt": 1,
+  "date": "2026-11-06",
+  "status": "verifier-audit-bug-corrected-before-any-vm-or-adb-start",
+  "monitor": "mon_DYS3Z4D7RHSQ4Q65",
+  "terminal": "bash_2",
+  "exitCode": 1,
+  "source": "verification-run.py:audit",
+  "rawFailure": "assert (package[\"url\"].rsplit(\"/\", 1)[1], package[\"bytes\"], package[\"sha1\"]) in candidates; AssertionError",
+  "cause": "The verifier selected the first matching remotePackage, which is a preview entry. The same official manifest also has the claimed stable package under channel-0.",
+  "correction": "Select channel-0 explicitly and assert its exact major/minor/micro revision before archive identity comparison.",
+  "passedBeforeFailure": "Eight frozen receipt hashes, four authored producer recipe/config hashes and all nine claimed SDK artifact hashes matched.",
+  "ownedRuntimeStarted": false,
+  "completeSdkDownloadedOrCopied": false,
+  "disposableRoot": "~/Developer/zigmini-gateway-wt/attachments293-android-verifier-441e6fd3-v1",
+  "disposition": "Preserved the newly authored verifier AVD config for the corrected single live boot. The final verification receipt records Trash cleanup.",
+  "otherProbeCorrections": [
+    "A read-only resource probe used /usr/bin/df, which does not exist here. /bin/df is present; the producer snapshot invokes df via the clean PATH.",
+    "The prerequisite receipt is task-8/emulator-prerequisites.json, not task-8-android/emulator-prerequisites.json."
+  ]
+}

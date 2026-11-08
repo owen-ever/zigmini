@@ -1,0 +1,115 @@
+{
+  "status": "CONFIRMED",
+  "date": "2026-11-06",
+  "run": "bash_14",
+  "monitor": "mon_WR5S6DRPFEZ34WBR",
+  "exitCode": 0,
+  "provider": "chatgpt-subscription",
+  "model": "gpt-6.1-sol",
+  "pids": {"supervisor": 50752, "privateAdb": 50773, "vm": 50776},
+  "runtime": {
+    "host": "macOS 27.0 arm64",
+    "acceleration": "Hypervisor.Framework OS X Version 27.0",
+    "guestAbi": "arm64-v8a",
+    "guestKernelArchitecture": "aarch64",
+    "guestApi": 36,
+    "bootCompletedProperty": "1",
+    "emulatorBootMilliseconds": 21713,
+    "supervisorReadySeconds": 22.13,
+    "requestedGuestRamMiB": 2048,
+    "effectiveQemuRamMiB": 2560,
+    "ramEvidence": "ENV-V1: preserved producer hardware-qemu.ini:3 reports hw.ramSize = 2560. verification.json:liveCheck.vm independently reports requestedGuestRamMiB=2048, effectiveQemuRamMiB=2560 and actual QEMU -m 2560. The internal SDK rule was not traced. This is a metadata correction, not a new boot.",
+    "vcpus": 2,
+    "display": "720x1280 at 320dpi",
+    "headless": true,
+    "audioDisabled": true,
+    "cameras": "none",
+    "snapshotSaveOrLoad": false,
+    "metrics": false,
+    "crashReporter": "Crashreporting disabled, not reporting crashes."
+  },
+  "privateAdb": {
+    "listenArgument": "-L tcp:15037",
+    "clientArguments": "-H 127.0.0.1 -P 15037 -s emulator-5680",
+    "serverStartup": "fork-server server --reply-fd; bounded pipe ACK OK newline before any client",
+    "usbBackend": "USB_DISABLED",
+    "usbAndDiscoveryEnvironment": {"ADB_USB": "0", "ADB_MDNS": "0", "ADB_EMU": "0", "ADB_LOCAL_TRANSPORT_MAX_PORT": "0", "ADB_MDNS_AUTO_CONNECT": "none"},
+    "initialDeviceListEmpty": true,
+    "readyDeviceCount": 1,
+    "onlyReadyDevice": "emulator-5680",
+    "observedSockets": [
+      "pid=50773 TCP 127.0.0.1:15037 (LISTEN)",
+      "pid=50773 TCP 127.0.0.1:54695->127.0.0.1:5681 (ESTABLISHED)"
+    ],
+    "port5037UsedByOwnedAdb": false,
+    "defaultServerCommandIssued": false,
+    "phoneCommandIssued": false,
+    "portRangeWarning": "5681 is deliberately outside default emulator scan range. Real private adb attachment, wait-for-device and shell checks passed."
+  },
+  "readinessSynchronization": [
+    "Exact private adb startup ACK through inherited descriptor, 20-second bound",
+    "Selector on actual VM stdout; Boot completed in event, 240-second bound",
+    "Explicit private adb wait-for-device, 30-second bound",
+    "Actual getprop sys.boot_completed=1, ro.product.cpu.abi=arm64-v8a, ro.build.version.sdk=36 and uname -m=aarch64",
+    "No sleeps or success polling loops in supervisor"
+  ],
+  "shutdown": {
+    "vmCommand": "private adb -s emulator-5680 emu kill",
+    "vmExit": 0,
+    "serverCommand": "private adb kill-server",
+    "serverExit": 0,
+    "allChildrenReaped": true,
+    "releasedPortsVerifiedByBind": [15037, 5680, 5681],
+    "remainingOwnedVmAdbNetsimCrashpadProcessesObserved": 0,
+    "fallback": "Only owned process groups receive TERM then bounded KILL on failure; final run needed neither.",
+    "scriptAlarmSeconds": 300,
+    "outerCommandBoundSeconds": 360
+  },
+  "resources": {
+    "physicalMemoryBytes": 25769803776,
+    "before": {
+      "availableDiskKiB": 93206932,
+      "memoryPressureFreePercent": 52,
+      "swapUsedMiB": 6999.12,
+      "fseventsdRssKiB": 5200,
+      "largeBunRssKiB": {"31014": 803712, "39337": 1935728, "71432": 1324352}
+    },
+    "ready": {
+      "availableDiskKiB": 93204300,
+      "memoryPressureFreePercent": 43,
+      "swapUsedMiB": 6991.12,
+      "fseventsdRssKiB": 3392,
+      "largeBunRssKiB": {"31014": 319392, "39337": 727296, "71432": 1099504},
+      "vmRssKiB": 2134624,
+      "adbRssKiB": 7712
+    },
+    "afterStop": {
+      "availableDiskKiB": 93204276,
+      "memoryPressureFreePercent": 47,
+      "swapUsedMiB": 6991.12,
+      "fseventsdRssKiB": 3408,
+      "largeBunRssKiB": {"31014": 538432, "39337": 987520, "71432": 1111344}
+    },
+    "attribution": "Concurrent workstation observations, not a claim that this task caused every memory/swap/disk change.",
+    "ramBudget": {
+      "requestedGuestMiB": 2048,
+      "observedEffectiveQemuMiB": 2560,
+      "independentReadyVmRssKiB": 2817344,
+      "independentEvidence": "verification.json:liveCheck.vm, terminal bash_4, exitCode 0",
+      "interpretation": "Guest RAM configuration and host process RSS are different quantities. Producer ready RSS was 2134624KiB; independent ready RSS was 2817344KiB. Account for the observed 2560MiB guest plus variable emulator/graphics and other host overhead, not a 2GiB total budget. These point observations do not establish a future peak or guaranteed bound.",
+      "preflightUnchanged": "memory_pressure free percentage >=25 and free disk >12GiB; admission checks, not a host RSS ceiling or future readiness guarantee"
+    }
+  },
+  "metadataCorrection": {
+    "finding": "ENV-V1",
+    "history": "history/env-v1-before/boot-proof.json",
+    "details": "env-v1-correction.json",
+    "priorIncorrectGuestRamMiB": 2048,
+    "runtimeRerun": false,
+    "independentRecheck": "pending"
+  },
+  "apkInstalled": false,
+  "packageQueryForDevZigminiApp": "empty",
+  "notProven": ["App UI", "Q02", "Q03", "Q15", "Korean IME", "Accessibility", "T6/T11 host I/O and configured-provider inference"],
+  "historicalScopeDeviation": "An earlier run initialized a generic default crash store. Final recipe disables it. Its 4KiB generic parent remains untouched because exclusive ownership was not established; see cleanup-plan.json and failures.md."
+}

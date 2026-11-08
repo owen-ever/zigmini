@@ -1,6 +1,7 @@
 package dev.zigmini.app.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -152,6 +153,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -197,6 +200,16 @@ class AppActions(
     val send: (String) -> Boolean = { true },
     val sendWithImages: (String, () -> Unit) -> Unit = { _, onSent -> onSent() },
     val pickImages: () -> Unit = {},
+    val openHostFiles: (String) -> Unit = {},
+    val closeHostFiles: () -> Unit = {},
+    val listHostFiles: (String?, String, Boolean?, Boolean) -> Unit = { _, _, _, _ -> },
+    val selectHostFile: (dev.zigmini.core.HostEntry, () -> Unit) -> Unit = { _, _ -> },
+    val prepareHostDocument: (String, String) -> Unit = { _, _ -> },
+    val removeHostDocument: (String) -> Unit = {},
+    val retryHostSubmission: () -> Unit = {},
+    val retryHostSelection: (String) -> Unit = {},
+    val refreshHostDocuments: () -> Unit = {},
+    val downloadHostDocument: (dev.zigmini.core.MessageDocument) -> Unit = {},
     val removeAttachment: (String) -> Unit = {},
     val interrupt: () -> Unit = {},
     val answer: (ActionAnswer) -> Unit = {},
@@ -542,10 +555,16 @@ fun ChatScreen(
 ) {
     var draft by rememberSaveable(state.chat.conv, stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
     val menu = remember { SlashMenuState() }
+    var hostDismissed by remember(state.chat.conv) { mutableStateOf(false) }
+    var hostActive by remember(state.chat.conv) { mutableIntStateOf(0) }
+    var hostFocus by remember(state.chat.conv) { mutableStateOf(false) }
+    var hostFromQuery by remember(state.chat.conv) { mutableStateOf(false) }
     val setDraft = { value: TextFieldValue ->
         if (value.text != draft.text) {
             menu.index = 0
             menu.dismissed = false
+            hostDismissed = false
+            hostActive = 0
         }
         draft = value
     }
@@ -553,12 +572,63 @@ fun ChatScreen(
     val menuOpen = query != null && !menu.dismissed
     val commands = remember(state.commands, query) { if (query == null) emptyList() else filterCommands(state.commands.orEmpty(), query) }
     val active = if (commands.isEmpty()) -1 else menu.index.coerceIn(0, commands.lastIndex)
+    val hostSpan = dev.zigmini.core.hostQuery(draft.text, draft.selection.start, draft.composition != null)
+        ?.takeIf { draft.selection.collapsed && !menuOpen }
+    val currentDraft by rememberUpdatedState(draft)
+    val currentConv by rememberUpdatedState(state.chat.conv)
+    val hostEntries = state.hostDraft?.listing?.entries.orEmpty().filter { it.selectable }
+    val hostPick = { entry: dev.zigmini.core.HostEntry ->
+        if (entry.kind == "directory") actions.listHostFiles(entry.entryToken, "", null, false)
+        else {
+            val before = draft
+            val conv = state.chat.conv
+            actions.selectHostFile(entry) {
+                if (currentConv == conv && currentDraft == before && hostSpan != null) {
+                    val text = dev.zigmini.core.removeHostQuery(before.text, hostSpan)
+                    setDraft(TextFieldValue(text, TextRange(hostSpan.start)))
+                }
+            }
+        }
+    }
+    LaunchedEffect(hostSpan?.query, hostDismissed, state.chat.conv) {
+        if (hostSpan != null && !hostDismissed) {
+            hostFromQuery = true
+            actions.openHostFiles(hostSpan.query)
+        } else if (hostSpan == null && hostFromQuery) {
+            hostFromQuery = false
+            actions.closeHostFiles()
+        }
+    }
+    LaunchedEffect(state.hostDraft?.listing) { hostActive = 0 }
     val pick = { command: SlashCommand ->
         val text = commandInsertText(command)
         setDraft(TextFieldValue(text, TextRange(text.length)))
     }
     val onKey = { event: KeyEvent ->
-        if (!menuOpen) {
+        if (event.nativeKeyEvent.keyCode == 229) {
+            true
+        } else if (draft.composition != null) {
+            event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Tab
+        } else if (state.hostDraft?.open == true) {
+            when {
+                event.isShiftPressed && event.key == Key.Enter -> false
+                event.key == Key.Escape -> {
+                    if (event.type == KeyEventType.KeyDown) { hostDismissed = true; actions.closeHostFiles() }
+                    true
+                }
+                event.key == Key.DirectionDown || event.key == Key.DirectionUp -> {
+                    if (event.type == KeyEventType.KeyDown && hostEntries.isNotEmpty())
+                        hostActive = (hostActive + (if (event.key == Key.DirectionDown) 1 else -1) + hostEntries.size) % hostEntries.size
+                    true
+                }
+                event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Tab -> {
+                    if (event.type == KeyEventType.KeyDown && state.hostDraft?.busy == false)
+                        hostEntries.getOrNull(hostActive)?.let { hostPick(it) }
+                    true
+                }
+                else -> false
+            }
+        } else if (!menuOpen) {
             false
         } else when (event.key) {
             Key.Escape -> {
@@ -616,7 +686,17 @@ fun ChatScreen(
         state.notice?.let { NoticeBar(it, state, actions.dismissNotice, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
         val bottom = chatBottomRowsOf(state.memoOpen, state.appUpdate != null)
         if (bottom.appUpdate) state.appUpdate?.let { AppUpdateBar(it.versionName, state.appDownloadBusy, actions.downloadApp, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
-        if (bottom.composer) Composer(state, actions, draft, setDraft, onKey)
+        if (bottom.composer) Column(Modifier.onFocusChanged {
+            if (hostFocus && !it.hasFocus && state.hostDraft?.open == true) {
+                hostDismissed = true
+                actions.closeHostFiles()
+            }
+            hostFocus = it.hasFocus
+        }.focusGroup()) {
+            if (state.hostDraft?.open == true) HostFileSheet(state, actions, hostEntries.getOrNull(hostActive)?.entryToken, hostPick,
+                close = { hostDismissed = true; actions.closeHostFiles() }, modifier = Modifier.onPreviewKeyEvent(onKey))
+            Composer(state, actions, draft, setDraft, onKey)
+        }
     }
 }
 
@@ -1022,7 +1102,10 @@ private fun MessageList(
                 is ChatItem.User -> MessageRow(profile.userName, user, clock(item.ts), if (item.voice) sx("screens.tag.voice") else null, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference, messageKey = item.key, read = item.key == readKey) {
                     item.references.forEach { ReferenceTag(it, Modifier.testTag("sent-reference-${it.seq}")) }
                     if (item.images.isNotEmpty()) UserImages(item.images, serverUrl)
-                    if (item.images.isEmpty() || item.text.isNotBlank()) CopyOnSelect { Text(item.text, color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp) }
+                    item.documents.forEach { document ->
+                        SentHostDocument(document, actions.downloadHostDocument)
+                    }
+                    if ((item.images.isEmpty() && item.documents.isEmpty()) || item.text.isNotBlank()) CopyOnSelect { Text(item.text, color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp) }
                 }
                 is ChatItem.Bot -> if (item.precomment) MessageRow(profile.agentName, agent, clock(item.ts), sx("screens.tag.note"), nameColor = Zig.botName, messageKey = item.key) {
                     Text(item.text, color = Zig.muted, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.testTag("precomment-${item.key}"))
@@ -2095,6 +2178,7 @@ private fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue,
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp).clip(RoundedCornerShape(8.dp)).background(Zig.input).padding(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        HostDocumentChips(state, actions)
         if (state.references.isNotEmpty()) {
             Text(sx("screens.composer.references", "count" to state.references.size.toString()), color = Zig.muted, fontSize = 12.sp,
                 modifier = Modifier.testTag("reference-count").semantics { liveRegion = LiveRegionMode.Polite })
@@ -2127,8 +2211,8 @@ private fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue,
                     }
                 },
             )
-            if (state.attachments.isEmpty()) PillButton(sx("screens.composer.send"), Zig.accent, modifier = Modifier.testTag("send")) { if (actions.send(draft.text)) onDraft(TextFieldValue()) }
-            else PillButton(if (state.sendingImages) sx("screens.photo.uploading") else sx("screens.composer.send"), Zig.accent, enabled = !state.sendingImages && !state.preparingImages, modifier = Modifier.testTag("send-images")) {
+            if (state.attachments.isEmpty() && state.hostDraft?.documents.orEmpty().isEmpty() && state.hostDraft?.operations.orEmpty().isEmpty()) PillButton(sx("screens.composer.send"), Zig.accent, modifier = Modifier.testTag("send")) { if (draft.composition == null && actions.send(draft.text)) onDraft(TextFieldValue()) }
+            else PillButton(if (state.sendingImages) sx("screens.photo.uploading") else sx("screens.composer.send"), Zig.accent, enabled = draft.composition == null && !state.sendingImages && !state.preparingImages && (state.hostDraft?.let { it.documents.isEmpty() || (it.canSend && it.submission == null && state.hostSupported) } != false), modifier = Modifier.testTag("send-images")) {
                 val sentDraft = draft
                 val sentConv = state.chat.conv
                 actions.sendWithImages(sentDraft.text) {
@@ -2137,8 +2221,11 @@ private fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue,
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            val canAttach = !state.sendingImages && !state.preparingImages && state.attachments.size < MAX_ATTACHMENTS
+            val canAttach = !state.sendingImages && !state.preparingImages && state.hostDraft?.submission == null &&
+                state.attachments.size + state.hostDraft?.documents.orEmpty().size < MAX_ATTACHMENTS
             PillButton(if (state.preparingImages) "…" else "📎", Zig.neutral, enabled = canAttach, modifier = Modifier.testTag("attach")) { actions.pickImages() }
+            PillButton(hostLabel("Mac files", "Mac 파일"), Zig.neutral, enabled = state.hostSupported && state.hostDraft?.submission == null,
+                modifier = Modifier.testTag("host-attach")) { actions.openHostFiles("") }
             // Push-to-talk is left out while the gateway's voice setting is off; the spacer keeps 중단 on the right.
             if (state.voiceAvailable) Box(
                 Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).background(pttColor).clickable(enabled = !state.voiceBusy) {
@@ -2150,6 +2237,9 @@ private fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue,
             if (state.recording && state.voiceAvailable) PillButton(sx("screens.cancel"), Zig.neutral, modifier = Modifier.testTag("ptt-cancel")) { actions.pttCancel() }
             if (state.chat.running) PillButton(sx("screens.composer.interrupt"), Zig.danger, modifier = Modifier.testTag("interrupt")) { actions.interrupt() }
         }
+        if (!state.hostSupported) Text(hostLabel("Mac documents are not supported by this gateway. Phone images are available.",
+            "이 게이트웨이는 Mac 문서 첨부를 지원하지 않습니다. 폰 이미지는 첨부할 수 있습니다."),
+            color = Zig.muted, fontSize = 12.sp, modifier = Modifier.testTag("host-unsupported"))
     }
 }
 

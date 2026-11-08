@@ -1,0 +1,160 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-06",
+  "finding": "ENV-V1",
+  "classification": "CONFIRMED",
+  "status": "corrected-producer-frozen-ready-for-narrow-independent-recheck",
+  "independentRecheck": "pending",
+  "t8HandoffAllowed": false,
+  "summaryKo": "요청 RAM2048MiB와 실제 QEMU RAM2560MiB를 분리했습니다. 독립 준비 RSS2817344KiB와 생산자 RSS2134624KiB는 관찰값으로 보존합니다. 기존 실패 판정과 실행 원본을 보존하고, 실행 입력을 바꾸지 않은 정정본을 동결했습니다.",
+  "provider": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6.1-sol",
+    "observation": "Actual correction-session process environment read via eval; no account label inferred.",
+    "routeFailure": false,
+    "fallbackUsed": false
+  },
+  "correctedRam": {
+    "oldIncorrectActualField": "boot-proof.json:runtime.guestRamMiB = 2048",
+    "requestedGuestRamMiB": 2048,
+    "effectiveQemuRamMiB": 2560,
+    "producerReadyVmRssKiB": 2134624,
+    "independentReadyVmRssKiB": 2817344,
+    "requestedInput": "boot.py:102 and unchanged config.ini: hw.ramSize=2048; VM command retains -memory 2048",
+    "producerEffectiveEvidence": {
+      "path": "user/avd/attachments293-api36-arm64.avd/hardware-qemu.ini",
+      "line": 3,
+      "value": "hw.ramSize = 2560",
+      "sha256BeforeAndAfter": "374e18a20ffd5880d2603a92626bc3f5ee71d61c02b3df72a373f794442123f8"
+    },
+    "independentEffectiveEvidence": {
+      "path": "~/.Trash/attachments293-android-verifier-441e6fd3-v1/user/avd/attachments293-api36-arm64.avd/hardware-qemu.ini",
+      "line": 3,
+      "value": "hw.ramSize = 2560",
+      "sha256BeforeAndAfter": "2da33b655ce15dea82054a00f44686796796d0e7f00a831137df0dd73e1f7d61",
+      "runtimeReceipt": "verification.json:liveCheck.vm",
+      "runtimeTerminal": "bash_4",
+      "runtimeExitCode": 0,
+      "actualQemuArgument": "-m 2560",
+      "rssReceipt": "verification.json:liveCheck.vm.vmRssKiBAtReady"
+    },
+    "causeConfirmed": "The request and config.ini value were incorrectly labelled as actual allocation; preserved effective hardware and independent QEMU output show 2560MiB.",
+    "causeNotTraced": "The precise internal SDK rule that raises RAM from the request was not traced.",
+    "budgetInterpretation": "Plan for the observed effective 2560MiB guest plus variable emulator/graphics and other host overhead, not a 2048MiB total budget. Host process RSS and guest RAM configuration are different measurements. The producer and independent ready RSS differ; neither sample is a measured peak, an exact overhead decomposition or a guaranteed future bound.",
+    "thresholdsUnchanged": {
+      "memoryPressureFreePercentAtLeast": 25,
+      "freeDiskGiBStrictlyGreaterThan": 12,
+      "meaning": "Existing preflight admission checks, not an RSS ceiling or future boot guarantee"
+    }
+  },
+  "oldNewSha256": {
+    "boot.py": {
+      "old": "47d95f781835d94bfff737990574f91a13230982bb4c605aa7f74d89c34eafdf",
+      "new": "ee1bbd1924189d388eaeb2e9ce011e45ea5558c07555c5ea9820b59af1ea1cfa",
+      "history": "history/env-v1-before/boot.py",
+      "change": "Only the memory assertion diagnostic and budget log string; requested -memory 2048 remains unchanged"
+    },
+    "boot-proof.json": {
+      "old": "64b275249c9926edf5860c84dadabcb41c5583c9055d69c488ded7d8803c87ac",
+      "new": "8906fbc1940d3325c16b393f32831af88f81957f66ca3192ac3a4c6baeae7d89",
+      "history": "history/env-v1-before/boot-proof.json",
+      "change": "Derived corrected RAM metadata only; all prior execution and resource observations remain unchanged"
+    },
+    "handoff.md": {
+      "old": "96f29f2ff712dfb179c8f522f1882873bdc154982238933e85be96f37f4b13c3",
+      "new": "25841d939f6cf692d79406675accfc4b3d25605a278cafda846ae86701faa7a5",
+      "history": "history/env-v1-before/handoff.md",
+      "change": "Corrected requested/effective RAM, variable RSS/overhead budget and narrow recheck instructions"
+    },
+    "artifact-hashes.json": {
+      "old": "ae4a6e15ee8330cd28544d6296b196ce07e86b7ef1cbdd55478bf95ea3ccb496",
+      "new": "99cf0ea137b2789a7effe22941eaf88c823ed7e28b80bba457fb347609bf865e",
+      "history": "history/env-v1-before/artifact-hashes.json",
+      "change": "Refresh only authored.boot.py hash and explain reuse of unchanged input/SDK/config hashes"
+    },
+    "done-claim.json": {
+      "old": "162777e33b9c9678ffe733e3859f232c9ee19466c24f34341f712fbe5405005e",
+      "new": "54b1596b95e3965deb96a9abeecfcd8284a791434f283c35d8de450b13847ca5",
+      "history": "history/env-v1-before/done-claim.json",
+      "change": "Corrected producer claim awaits narrow independent recheck; no T8 approval"
+    },
+    "freeze.json": {
+      "old": "f7a286f84c8f353c05645df83280ba7e42af4a325b0d606209abd2894041c348",
+      "new": "18a8e17f1eedb89052e4a8a9e38ecea8e6527d30e5f548483cab2f847a07d7e5",
+      "history": "history/env-v1-before/freeze.json",
+      "change": "New producer freeze seals corrected sources, receipts, original histories and existing independent verdict"
+    }
+  },
+  "immutableEvidenceSha256": {
+    "verification.json": "cc81ddffdd22ee8799a2cab8076cb3962ba0132c72afd9d38bcc02e93dda73be",
+    "verification-failures.json": "70a98de76559f5cde47f72f0bcddd862bbfb5363310f3d944d140c9d797e3211",
+    "verification-run.py": "eef310e36572f2e6b704f44617e2e21a560d6a5ef087d361bcf6ed0960409aed",
+    "packages.json": "4311a04da232ffba5ab6d069978d5ce836651b4cfcc6ef4ba28ebe7caa1dfff9",
+    "install-proof.json": "30e6a60823dfe1ddb40a9093fba92d58ccc232efb588f2029f293b588b88d423",
+    "ownership.json": "838a5fb8cc11c70c5beb66ccb56519171da1cb1e99d9a7f5f6ef6c9f6bdbbd19",
+    "cleanup-plan.json": "d4f42c4b9744f208bd5ee37e70ee036f370cf817f814e616579a0b4c0da94c6f",
+    "failures.md": "7a7a8fee2c08f243369c718d31a2be96e2dd153c6c0712b2f054515eb978b678",
+    "prepare.py": "7f79b0974775d096eca2e27e4cbcc3ecec6065b7af95a362ee1cbbb5f0f524da",
+    "user/avd/attachments293-api36-arm64.ini": "7c3b83647e07f7b5c176f2b5a1de59fd26d5b77f0f5aaa31ec362d60b9a598ea",
+    "user/avd/attachments293-api36-arm64.avd/config.ini": "f4fc87d75c3e463538262cb4993c1f163b2ba57fb4f9e9bf385cfb36cb418763"
+  },
+  "immutablePackageAndRuntimeProof": {
+    "sdkAndImageHashes": "artifact-hashes.json:sdkRelative is byte-for-byte the same hash table as history/env-v1-before/artifact-hashes.json:sdkRelative, all nine entries. Input hashes also remain identical. Reuse verification.json:audit successful archive/SDK audit; no repeat large-file hashing, extraction, download or SDK copy.",
+    "producerRuntimeProof": "history/env-v1-before/boot-proof.json retains the exact original SHA256 64b275249c9926edf5860c84dadabcb41c5583c9055d69c488ded7d8803c87ac. The canonical boot-proof.json is corrected metadata derived from it, not a replacement runtime execution.",
+    "independentRuntimeProof": "verification.json remains byte-identical, including actual boot/adb/cleanup success and blocking ENV-V1 failure. No independent verdict was rewritten.",
+    "rawPrivateLogs": "Preserved at their existing generated runtime/Trash roots without reading, copying or proposing their contents as report/source files.",
+    "generatedPrivateKeys": "SDK/AVD private keys and generated user state stay uncommitted runtime artifacts. No generated runtime artifact was added to the correction source list."
+  },
+  "runtimeInputEquivalence": {
+    "classification": "CONFIRMED",
+    "method": "Parse original and corrected boot.py with Python ast. Pair ast.walk nodes, require exactly two differing string Constants at original lines51/52, replace only those diagnostic values in the new in-memory AST with the original values, then require full ast.dump equality.",
+    "pythonVersion": "3.14.3",
+    "normalizedAstSha256": "69f5c668c0b517c510e3fe2f9e118df897dfee000460ae882fc5dda52ab2499e",
+    "sameAfterDiagnosticNormalization": [
+      "VM argument list, including -memory 2048, cores, display/AVD, image selection and private ports",
+      "SDK/AVD/HOME/TMP/cache paths and complete child environment",
+      "All private adb server/client argv and startup ACK",
+      "All readiness events, bounds, properties and socket checks",
+      "All shutdown/TERM/KILL/reap paths and port release checks",
+      "Memory-pressure >=25 percent and disk >12GiB assertions",
+      "All other source AST, imports, constants and control flow"
+    ],
+    "sourceBytesOutsideTwoLinesIdentical": true,
+    "runtimeConfigurationChanged": false,
+    "runtimeReadinessOrCleanupChanged": false,
+    "runtimeReexecuted": false,
+    "newOwnedRuntimeRoots": [],
+    "newOwnedRuntimeProcesses": []
+  },
+  "staticVerification": {
+    "surface": "Authored recipe and receipt metadata only",
+    "pythonSyntax": "PASS; ast.parse and compile(..., mode='exec') on original and corrected text in memory; neither script was imported or executed; no bytecode file generated",
+    "runtimeEquivalence": "PASS; exactly two diagnostic string constants differ and all remaining AST is identical",
+    "originalObservations": "PASS; remove only old guestRamMiB, new requested/effective/ramEvidence, new ramBudget and metadataCorrection, then original and corrected parsed boot proof are identical",
+    "history": "PASS; all six history files match their pre-edit SHA256 exactly",
+    "hashes": "PASS; all four authored source/config hashes and all13 current plus six history freeze entries match",
+    "unchangedEvidence": "PASS; original independent verdict/failures/recipe, package/install/ownership/cleanup proof, prepare.py, AVD config and both observed hardware-qemu.ini hashes remain identical",
+    "lsp": "Unavailable: basedpyright and biome are not installed. No dependency or global tooling changes.",
+    "notRun": ["Environment runtime checks", "SDK/archive re-audit", "VM boot", "APK install", "Product tests", "Model tests", "Mutation tests"],
+    "reasonNotRun": "Only evidence metadata and diagnostic text changed; existing successful environment checks and immutable inputs are reused as requested.",
+    "noHeavyAction": true,
+    "resourceSnapshots": "No download/extraction/boot/heavy action occurred in this correction. Existing producer and independent before/ready/after observations remain in their unchanged runtime proofs; no new memory/swap/disk observation is invented."
+  },
+  "failureAndCleanupLimits": {
+    "priorFailurePreserved": "verification.json retains ENV-V1 blocking=true, verdict=needs-fix and t8HandoffAllowed=false; verification-failures.json and failures.md unchanged",
+    "historicalGenericCrashStore": "/tmp/android-unknown/emu-crash-37.2.13.db",
+    "ownership": "Unproven. Existing disclosure records generic parent4KiB; do not attribute exclusive ownership.",
+    "action": "Not read, deleted, moved or marked cleaned during this correction. Root retains the separate ownership/cleanup decision.",
+    "runtimeCleanup": "No new VM/adb process or disposable runtime root was created. No unrelated file was changed or moved.",
+    "finalConsumerCleanupOwner": "T8/root after independent correction recheck and final consumption; only exact registered generated roots may move to macOS Trash, while authored evidence remains."
+  },
+  "narrowRecheckHandoff": {
+    "producerReceipt": "done-claim.json",
+    "producerFreeze": "freeze.json",
+    "handoff": "handoff.md",
+    "recheck": "Compare corrected requested/effective RAM and budget interpretation against preserved hardware/runtime evidence; verify old/new and freeze hashes plus diagnostic-only recipe equivalence. Do not download, extract, copy SDK, boot, install APK or rerun successful checks.",
+    "approvalOwner": "Independent environment verifier/root",
+    "notClaimed": ["Independent correction approval", "T8/Q02/Q03/Q15 acceptance", "APK or UI acceptance", "T6/T11 host I/O/auth/model acceptance", "Generic crash-store cleanup"],
+    "sealOrder": "This receipt seals freeze.json. It is not itself an entry of freeze.json, so there is no circular hash."
+  }
+}

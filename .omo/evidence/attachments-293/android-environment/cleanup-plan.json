@@ -1,0 +1,42 @@
+{
+  "confirmedStopped": {
+    "finalRun": "bash_14",
+    "vmPid": 50776,
+    "adbPid": 50773,
+    "vmExit": 0,
+    "adbExit": 0,
+    "releasedPorts": [15037, 5680, 5681]
+  },
+  "moveToTrashOnly": [
+    {
+      "source": "~/Developer/zigmini-gateway-wt/attachments293-android-runtime-441e6fd3-env14/downloads",
+      "destination": "~/.Trash/attachments293-env14-downloads-20261106T060300Z",
+      "ownership": "Created by prepare.py in the registered new root; actual archive hashes are in install-proof.json.",
+      "allocatedKiBBeforeMove": 1213836
+    },
+    {
+      "source": "~/Developer/zigmini-gateway-wt/attachments293-android-runtime-441e6fd3-env14/cache",
+      "destination": "~/.Trash/attachments293-env14-cache-20261106T060300Z",
+      "ownership": "Empty directory created by prepare.py in the registered new root.",
+      "allocatedKiBBeforeMove": 0
+    }
+  ],
+  "retainUntilVerifierAndT8Finish": [
+    "sdk",
+    "home",
+    "tmp: raw private adb startup-failure and runtime logs; do not publish their private keys or unredacted logs",
+    "android-environment/user: AVD and test runtime state"
+  ],
+  "historicalUnexpectedPath": {
+    "path": "/tmp/android-unknown/emu-crash-37.2.13.db",
+    "parentAllocatedKiB": 4,
+    "createdLocal": "2026-11-06T14:56:06+0900",
+    "observedChildren": ["attachments", "completed", "new", "pending", "settings.dat"],
+    "cause": "Earlier emulator launch initialized its default crash reporter despite TMPDIR.",
+    "currentFix": "Final boot logs confirm Crashreporting disabled, not reporting crashes; no default crash path announcement.",
+    "cleanup": "Not modified or deleted: this generic path was not registered before launch and exclusive ownership was not established. Root must review the historical scope deviation and decide its final cleanup; do not delete another task's generic temp path.",
+    "isCurrentBootPrerequisite": false
+  },
+  "finalCleanupOwner": "T8/root, after independent environment verifier and T8 consumers finish. Move only registered generated root and generated user/AVD root to macOS Trash; preserve authored evidence.",
+  "noPermanentDeletion": true
+}

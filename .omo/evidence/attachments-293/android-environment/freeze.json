@@ -1,0 +1,50 @@
+{
+  "date": "2026-11-06",
+  "status": "env-v1-corrected-producer-frozen-for-narrow-independent-recheck",
+  "finding": "ENV-V1",
+  "t8HandoffAllowed": false,
+  "independentRecheck": "pending; verification.json retains the original needs-fix verdict",
+  "correctionReceipt": "env-v1-correction.json",
+  "sealOrder": "Source and receipts -> this freeze -> env-v1-correction.json. The correction receipt seals this freeze with its exact old/new SHA256. This freeze does not hash the correction receipt, avoiding a circular hash dependency.",
+  "validation": {
+    "pythonAst": "PASS; exactly two diagnostic string constants changed; all other AST identical",
+    "normalizedRuntimeAndControlFlowAstSha256": "69f5c668c0b517c510e3fe2f9e118df897dfee000460ae882fc5dda52ab2499e",
+    "authoredScriptAndAvdHashesMatched": 4,
+    "originalBootObservationsPreserved": true,
+    "historicalProducerFilesByteIdentical": 6,
+    "runtimeReexecuted": false,
+    "lsp": "Unavailable: biome and basedpyright are not installed; no tooling changes.",
+    "productTests": "Not run: metadata and diagnostic text only; no product code or runtime input changed."
+  },
+  "sha256": {
+    "done-claim.json": "54b1596b95e3965deb96a9abeecfcd8284a791434f283c35d8de450b13847ca5",
+    "handoff.md": "25841d939f6cf692d79406675accfc4b3d25605a278cafda846ae86701faa7a5",
+    "ownership.json": "838a5fb8cc11c70c5beb66ccb56519171da1cb1e99d9a7f5f6ef6c9f6bdbbd19",
+    "packages.json": "4311a04da232ffba5ab6d069978d5ce836651b4cfcc6ef4ba28ebe7caa1dfff9",
+    "install-proof.json": "30e6a60823dfe1ddb40a9093fba92d58ccc232efb588f2029f293b588b88d423",
+    "cleanup-plan.json": "d4f42c4b9744f208bd5ee37e70ee036f370cf817f814e616579a0b4c0da94c6f",
+    "boot-proof.json": "8906fbc1940d3325c16b393f32831af88f81957f66ca3192ac3a4c6baeae7d89",
+    "artifact-hashes.json": "99cf0ea137b2789a7effe22941eaf88c823ed7e28b80bba457fb347609bf865e",
+    "boot.py": "ee1bbd1924189d388eaeb2e9ce011e45ea5558c07555c5ea9820b59af1ea1cfa",
+    "verification.json": "cc81ddffdd22ee8799a2cab8076cb3962ba0132c72afd9d38bcc02e93dda73be",
+    "verification-failures.json": "70a98de76559f5cde47f72f0bcddd862bbfb5363310f3d944d140c9d797e3211",
+    "verification-run.py": "eef310e36572f2e6b704f44617e2e21a560d6a5ef087d361bcf6ed0960409aed",
+    "failures.md": "7a7a8fee2c08f243369c718d31a2be96e2dd153c6c0712b2f054515eb978b678"
+  },
+  "historySha256": {
+    "history/env-v1-before/boot.py": "47d95f781835d94bfff737990574f91a13230982bb4c605aa7f74d89c34eafdf",
+    "history/env-v1-before/boot-proof.json": "64b275249c9926edf5860c84dadabcb41c5583c9055d69c488ded7d8803c87ac",
+    "history/env-v1-before/handoff.md": "96f29f2ff712dfb179c8f522f1882873bdc154982238933e85be96f37f4b13c3",
+    "history/env-v1-before/artifact-hashes.json": "ae4a6e15ee8330cd28544d6296b196ce07e86b7ef1cbdd55478bf95ea3ccb496",
+    "history/env-v1-before/done-claim.json": "162777e33b9c9678ffe733e3859f232c9ee19466c24f34341f712fbe5405005e",
+    "history/env-v1-before/freeze.json": "f7a286f84c8f353c05645df83280ba7e42af4a325b0d606209abd2894041c348"
+  },
+  "reusedRuntimeProof": {
+    "producer": "history/env-v1-before/boot-proof.json, bash_14 exit0; original successful execution and resource observations unchanged",
+    "independent": "verification.json, bash_4 exit0; actual effective QEMU RAM2560MiB and ready RSS2817344KiB",
+    "packageAudit": "verification.json:audit; existing successful package/archive/SDK audit reused, not rerun"
+  },
+  "residual": "Historical generic default crash store parent 4KiB is untouched pending root ownership review. Final recipe disables crash reporting. No cleanup claim is made for that unproven path. This is not independent approval or app/UI/Q02/Q03/Q15 acceptance.",
+  "consumerCleanupOwner": "T8/root",
+  "privateRuntimeArtifacts": "Generated SDK/AVD private keys, runtime logs and user state are uncommitted artifacts, never proposed report/source files."
+}

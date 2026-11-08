@@ -1,0 +1,75 @@
+{
+  "kind": "IndependentAndroidCleanup",
+  "completedAt": "2026-11-06T05:57:31.332Z",
+  "ownedDisposableRoots": [
+    {
+      "source": "/tmp/attachments293-android-verify-st01a1af51",
+      "destination": "~/.Trash/attachments293-android-verify-st01a1af51-20261106",
+      "action": "Move whole owned root with mv -n; no individual file deletion or permanent deletion",
+      "exit": 0,
+      "sourceAbsent": true,
+      "destinationOwnerReceiptRead": true,
+      "snapshotAppModelRestoredBeforeMove": true,
+      "restoredSha256": "fadd6e41c5c5e165bd6f62fdf391af7b3a9f1acb77156fce8cec995a4edfda74",
+      "generatedRawResultsPreservedOutsideTrash": true
+    }
+  ],
+  "processes": {
+    "ownedContainersRemaining": 0,
+    "method": "Inspect container mounts and select only the exact owned Android root",
+    "ownedEmulatorProcesses": 0,
+    "ownedAdbServers": 0,
+    "ownedAvds": 0,
+    "allFourHeavyCommandsExited": true,
+    "sharedGradleLockAbsent": true,
+    "ownedHeavySlots": "Released by the existing wrapper on each observed exit; no slot bypass or manual shared-lock removal",
+    "producerCommandsStoppedOrDuplicated": false
+  },
+  "monitors": [
+    {"id": "mon_5K7VCDTZFMD7GH1X", "status": "timed_out; no process remained"},
+    {"id": "mon_J8TM814TQJ1MQBTW", "status": "receipt create delivered; watcher completed"},
+    {"id": "mon_3QD4PM9DC0PCQW2N", "status": "exited 1"},
+    {"id": "mon_86MBNAAB0HPBACRQ", "status": "exited 1"},
+    {"id": "mon_88SDKY4H6FRZ9036", "status": "completed exit 0"},
+    {"id": "mon_BEVQWHGYQGVY1WM3", "status": "exited 1; expected source-mutant assertion kill"}
+  ],
+  "sourceProtection": {
+    "all16ProducerHashesStillMatch": true,
+    "all10Command12ContractHashesMatched": true,
+    "producerSourceEdits": false,
+    "otherWorktreeEdits": false,
+    "productionDatabaseOpened": false,
+    "productionHomeEnumerated": false,
+    "productionHomeEqualityClaimed": false,
+    "defaultAdbOrPhysicalDeviceTouched": false,
+    "commitsMergesPushesVersionsDeployment": false
+  },
+  "pressure": {
+    "initialBeforeIndependentRuns": {
+      "swapUsedMiB": 6474.62,
+      "swapFreeMiB": 693.38,
+      "diskAvailableGiB": 98,
+      "freePages16KiB": 10363,
+      "fseventsdRssKiB": null
+    },
+    "duringFinalMutation": {
+      "observedAt": "2026-11-06T05:54:40.046Z",
+      "swapUsedMiB": 6737.75,
+      "swapFreeMiB": 430.25,
+      "diskAvailableGiB": 91,
+      "freePages16KiB": 15310,
+      "fseventsdRssKiB": 8160,
+      "largestBunRssKiB": [1936800, 1379968, 699616]
+    },
+    "afterCleanup": {
+      "observedAt": "2026-11-06T05:57:31.332Z",
+      "swapUsedMiB": 7183.12,
+      "swapFreeMiB": 1008.88,
+      "diskAvailableGiB": 89,
+      "fseventsdRssKiB": 5760,
+      "largestBunRssKiB": [1906784, 1189008, 639552]
+    },
+    "perCommandBeforeAfterSamplingComplete": false,
+    "limitation": "Initial, during-final-run and post-cleanup samples exist, not a fresh paired sample around every command. No retrospective sample is invented and concurrent-machine pressure is not attributed solely to this verifier."
+  }
+}

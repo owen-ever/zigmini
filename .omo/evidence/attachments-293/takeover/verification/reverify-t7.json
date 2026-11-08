@@ -1,0 +1,348 @@
+{
+  "task": "T7 수정 재검증 (계획 항목 7, verify-t7 F1-F5, t7-fix DoneClaim) + F1-R1 수정(revision_r1) 변경분 재검증",
+  "verdict": "confirmed",
+  "verdict_scope": "F1-R1 수정분과 이번에 지시된 변경분에 한정합니다. IME-REAL과 TOUCH-NOTE는 증명되지 않은 항목으로 열려 있으며 이 판정에 포함되지 않습니다.",
+  "failure_class": "none",
+  "confidence": "high",
+  "provider": {
+    "PI_PROVIDER": "anthropic-subscription",
+    "PI_MODEL": "claude-opus-5-5",
+    "observedBy": "이번 차례 첫 명령의 출력 (CONFIRMED)"
+  },
+  "summary": "F1-R1은 고쳐졌습니다. 재현 시험 9건과 필수 세 파일 57건이 통과했습니다. 서버 ID가 있는 칩은 × 를 누르면 응답과 관계없이 초안에서 빠지고 전송이 풀립니다. 다만 시드 505156836의 표본 변이 12개는 새 분기를 하나도 뽑지 않았습니다. 새 분기는 생산자의 전수 기록과 이번 검증자의 수동 변이 4개로 확인했습니다. IME-REAL과 TOUCH-NOTE는 열려 있습니다.",
+  "delta_checks": {
+    "chip_with_id_always_leaves": {
+      "result": "pass",
+      "status": "CONFIRMED",
+      "detail": "web/attachments.js:150이 서버 요청 전에 forget을 부릅니다. 재현 시험의 404, 폐기 지속 실패, 응답 유실 경로에서 항목 0개, ready true입니다(reverify-t7-r1-probe.log)."
+    },
+    "discarded_and_not_found_are_done": {
+      "result": "pass",
+      "status": "CONFIRMED",
+      "detail": "web/attachments.js:154, 157. 저장소 감시 machine.ts:323에서 POST discard 0회, 알림 없음입니다."
+    },
+    "other_failures_one_notice_no_auto_delete": {
+      "result": "pass",
+      "status": "CONFIRMED",
+      "detail": "web/attachments.js:158은 draft.notice 한 칸만 씁니다. 감시에서 POST discard 1회, 재시도 없음, 알림은 documents.discardFailed입니다. 코드에 자동 삭제나 재시도 경로가 없습니다."
+    },
+    "late_receipt_cannot_resurrect": {
+      "result": "pass",
+      "status": "CONFIRMED",
+      "detail": "web/attachments.js:169가 removed 항목을 discard로 보냅니다. 폐기가 실패해도 항목 0개, selected 호출 0회입니다. refresh는 초안에 없는 항목을 무시합니다(web/attachments.js:134)."
+    },
+    "send_not_blocked": {
+      "result": "pass",
+      "status": "CONFIRMED",
+      "detail": "위 모든 경로에서 ready()가 true입니다. web/app.js:2020-2021의 비활성 조건은 draft.items가 비면 걸리지 않습니다."
+    },
+    "mutation_seed_505156836": {
+      "result": "partial-by-seed, covered-by-other-records",
+      "status": "CONFIRMED",
+      "detail": "같은 시드로 재실행해 종료 0, 12개 모두 survived false입니다(reverify-t7-r1-mutation.log). 생산자의 17-mutation-runner-r1.log도 시드와 후보 수 6+38이 일치합니다. 그러나 이 시드가 뽑은 표본에는 L154, L157이 없어 시드 실행 자체는 새 분기를 덮지 않습니다.",
+      "new_branch_coverage": "16-machine-mutants-all-r1.log(생산자 전수, 종료 0, 후보 38개)에 L154와 L157 equality-flip의 killedBy가 있습니다. 검증자 수동 변이 L150 forget 삭제, L154 삭제, L157 삭제, L158 알림 삭제 4개는 저장소 감시에 모두 잡혔습니다(reverify-t7-r1-mutants.log). L150과 L158은 MACHINE_REGIONS에 없어 러너의 무작위 표본에는 나오지 않습니다."
+    }
+  },
+  "findings": [
+    {
+      "id": "IME-REAL",
+      "severity": "open-item",
+      "status": "OPEN",
+      "title": "실제 macOS IME QA는 수행되지 않았습니다 (계획 433행 수용 기준 중 IME 부분)",
+      "proven": [
+        "코드: web/attachments.js:296 key()가 조합 중, ev.isComposing, keyCode 229에서 선택을 막습니다 (CONFIRMED). 조합 시작 시 close()로 메뉴를 닫습니다 (CONFIRMED).",
+        "단위 감시: 가짜 DOM에서 keyCode 229와 isComposing 입력이 선택하지 않습니다 (CONFIRMED, 시험 재실행 통과).",
+        "소유 headless Chrome: qa.ts:120이 CDP Input.imeSetComposition을 실제로 호출하고, 11-qa 로그는 종료 0입니다 (CONFIRMED). isTrusted true 값 자체는 생산자 기록이며 제가 값을 따로 읽어 확인하지는 못했습니다 (GUESS)."
+      ],
+      "not_proven": [
+        "macOS 입력 소스(두벌식 등)를 거친 실제 한글 조합과 그 조합 중 Enter",
+        "실제 IME의 조합 확정 순서가 이 코드와 맞물리는지",
+        "Aside 사용자 브라우저에서의 IME 입력 (Aside에는 CDP 세션이 없음, aside-repl.log probe-1)"
+      ],
+      "not_counted_as_proof": "합성 CompositionEvent/KeyboardEvent와 CDP imeSetComposition은 실제 IME 증명으로 세지 않습니다. CDP 경로는 렌더러 쪽 경로만 지나고 운영체제 입력기를 거치지 않습니다.",
+      "tool_evidence": "done-claim.json findings.F3.ime.real_os_ime: aside guide repl·browser skill 명령 목록에 입력 소스 전환 기능이 없고, 입력 소스 전환에는 사용자 키보드 포커스가 필요합니다. 이 도구 목록 조사는 생산자 기록이며 재실행하지 않았습니다(브라우저 실행 금지 지시). 사람이 실제 macOS IME로 확인해야 닫힙니다."
+    },
+    {
+      "id": "TOUCH-NOTE",
+      "severity": "note",
+      "status": "CONFIRMED",
+      "title": "실제 Aside 터치도 증명되지 않았습니다",
+      "detail": "aside-repl.log touch-probe-390의 결과는 pointerType mouse, touchPoints 0입니다. steps.jsonl의 390 단계 'tap-dispatched'는 터치가 아니라 포인터 선택입니다. DoneClaim도 그렇게 밝혔습니다. CDP 터치(qa.ts:88-89)는 소유 headless Chrome의 터치 에뮬레이션이고 실기기 터치가 아닙니다."
+    },
+    {
+      "id": "R1-NOTE-1",
+      "severity": "note",
+      "status": "CONFIRMED",
+      "title": "폐기 실패 뒤 사용자가 다시 시도할 수단이 없습니다",
+      "detail": "칩이 먼저 빠지므로 폐기에 실패한 기록은 묶이지 않은 채 보관 한도(C8: 16건, 64MiB)에 남고, 이 화면에는 다시 폐기할 버튼이 없습니다. 지시된 동작이며 차단 사유가 아닙니다."
+    },
+    {
+      "id": "R1-NOTE-2",
+      "severity": "note",
+      "status": "CONFIRMED",
+      "title": "폐기 실패 알림은 브라우저 캡처가 없습니다",
+      "detail": "DoneClaim revision_r1이 밝힌 대로 r1 뒤 캡처는 다시 찍지 않았고 가짜 DOM 감시로만 확인했습니다. 이번 검증도 브라우저를 실행하지 않았습니다."
+    }
+  ],
+  "probes": {
+    "stale_state": {
+      "result": "clean",
+      "status": "CONFIRMED",
+      "detail": "DoneClaim changed_files의 r1 해시 3개가 현재 파일과 일치합니다. 재현 시험 파일은 r1 수정 전인 21:54:12 이후 바뀌지 않았습니다."
+    },
+    "dirty_worktree": {
+      "result": "expected-uncommitted",
+      "status": "CONFIRMED",
+      "detail": "r1 변경은 미커밋입니다. 검토 전후 해시가 같습니다. 제가 추가한 것은 verification/ 아래 증거뿐입니다."
+    },
+    "misleading_success_output": {
+      "result": "found-minor",
+      "status": "CONFIRMED",
+      "detail": "DoneClaim의 시드 505156836 기록은 새 분기를 덮는 것처럼 읽히지만 실제 표본에는 없습니다. 전수 기록은 스크래치 시험이고 저장소 러너 명령이 아닙니다. 또한 DoneClaim의 F1 본문과 요약은 r1 이전 동작을 설명합니다. revision_r1이 최신입니다."
+    }
+  },
+  "proofBoundary": {
+    "syntheticFixtureOnly": [
+      "호스트 파일 API",
+      "단위 시험의 DOM과 HTTP 대체물",
+      "재현 시험의 HTTP 대체물"
+    ],
+    "notProven": [
+      "IME-REAL",
+      "실기기 터치",
+      "실제 호스트 파일 I/O와 클라이언트·저장소 연결",
+      "폐기 실패 알림의 브라우저 표시",
+      "전수 WCAG 2.2 AA",
+      "bun run test:all"
+    ]
+  },
+  "evidence": [
+    ".omo/evidence/attachments-293/takeover/verification/reverify-t7-r1-probe.log",
+    ".omo/evidence/attachments-293/takeover/verification/reverify-t7-r1-unit.log",
+    ".omo/evidence/attachments-293/takeover/verification/reverify-t7-r1-mutation.log",
+    ".omo/evidence/attachments-293/takeover/verification/reverify-t7-r1-mutants.test.ts",
+    ".omo/evidence/attachments-293/takeover/verification/reverify-t7-r1-mutants.log",
+    ".omo/evidence/attachments-293/takeover/verification/reverify-t7-r1-mutants/",
+    ".omo/evidence/attachments-293/takeover/t7-fix/16-machine-mutants-all-r1.log",
+    ".omo/evidence/attachments-293/takeover/t7-fix/17-mutation-runner-r1.log"
+  ],
+  "repro": {
+    "probe": "env -i ... bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 120 bun test ./.omo/evidence/attachments-293/takeover/verification/reverify-t7-probe.test.ts -> exit 0, 9 pass",
+    "unit": "env -i ... bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 240 bun test test/unit/attachment-compose.test.ts test/unit/slash.test.ts test/unit/reference-upload-web.test.ts -> exit 0, 57 pass",
+    "mutation": "env -i ... ZGW_MUTATION_SEED=505156836 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 280 bun run test:mutation attachment-compose -> exit 0",
+    "manual_mutants": "env -i ... bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 180 bun test ./.omo/evidence/attachments-293/takeover/verification/reverify-t7-r1-mutants.test.ts -> exit 0, 4 pass"
+  },
+  "resources": {
+    "swap": "2655-2679 MiB / 4096 MiB",
+    "diskFreeGiB": 85,
+    "limit": "95%와 20 GiB 미달 (CONFIRMED)"
+  },
+  "notes": [
+    "2026-11-08 22시대 KST: 변경분 재검증으로 판정을 needs-fix에서 confirmed로 갱신했습니다. 이전 판정 전문은 history[0]에 그대로 두었습니다.",
+    "제품 파일은 수정하지 않았습니다. 커밋, 위임, 브라우저 실행은 없습니다."
+  ],
+  "source_sha256": {
+    "web/attachments.js": "12863042562743aa6f8f03a158f5878b922c71a5d0f6b4d83d83301bb22b608b",
+    "web/i18n/attachments.js": "022ca83f23290a7535082652ae1325db2506ab5e62d2e2cdec71dffcb4e52a50",
+    "web/attachments.d.ts": "f6940a45a970e7be4694f5a81458dd37d42e79b12953a61f447edd017e442cf7",
+    "web/app.js": "b15e960ab5eb0ee82b4becc1be04dcdf62c6aaaa06aa6c4e818cefb4f98ea9c4",
+    "web/index.html": "6092da2132a711c08bda6979218258610f5cc3004a8ac94f5342ba7958367b00",
+    "web/style.css": "4a8c5d2977d5292aeca371472a852fd900863576751726ae7ce37206f93e7512",
+    "test/unit/attachment-compose.machine.ts": "c107326b0ed0b99e44b27223304dc83ff3026b6bb111bb689889e4c7c88647c4",
+    "test/unit/attachment-compose.test.ts": "f4140e3b8108fbf23ef8f41ffc7b640b47d347079e5238ac454d6ea1ecbc2918",
+    "test/unit/attachment-compose.guards.ts": "e22af53a5fd8d6d00b863c8fa56514edd5c42495068d82dc9d50d62510677467",
+    "test/mutation/attachment-compose.test.ts": "a744aaab5ce214b0f8b615b2ffe3180f72d2647d851e62940a5362552b83a21d",
+    "test/fixtures/attachments/web/server.ts": "1559a7a628475b4fde6b1e6a883c7df1e52409997be971662f0f04898bb0da67",
+    "test/fixtures/attachments/web/qa.ts": "06c6ad79979774b7e257440e5c88c6d3347aeb076a66fb10e2af90c575759d3c",
+    "test/unit/slash.test.ts": "922e403710433c0c5a151dc3ad675e059145f29c868e5faf9ad1a0ff147209b1",
+    "test/unit/reference-upload-web.test.ts": "a6a67eecbff5e7de52f20479a32ffd5862f3b21062dc12dd7c01d7f14be11467"
+  },
+  "history": [
+    {
+      "recorded": "2026-11-08 첫 재검증",
+      "task": "T7 수정 재검증 (계획 항목 7, verify-t7 F1-F5, t7-fix DoneClaim)",
+      "verdict": "needs-fix",
+      "failure_class": "product",
+      "confidence": "high",
+      "provider": {
+        "PI_PROVIDER": "anthropic-subscription",
+        "PI_MODEL": "claude-opus-5-5",
+        "observedBy": "첫 동작의 출력 (CONFIRMED)"
+      },
+      "summary": "지정 시험 56건과 이전 재현 8건은 통과하고, 새 시드 변이도 생존 0입니다. F4와 F5는 코드에서 확인했습니다. 그러나 F1은 절반만 고쳐졌습니다. 서버 ID가 있는 칩은 상태 조회나 폐기가 계속 실패하면 × 를 눌러도 빠지지 않고, removed 표시 때문에 해당 대화의 전송이 계속 막힙니다. 이 경로의 재현 시험 4건이 실패했습니다. 실제 macOS IME는 IME-REAL로 열려 있습니다.",
+      "findings": [
+        {
+          "id": "F1-R1",
+          "severity": "blocker",
+          "status": "CONFIRMED",
+          "title": "서버 ID가 있는 칩은 폐기 경로가 계속 실패하면 제거되지 않고 전송이 막힙니다",
+          "requirement": "C6 (계획 216행 부근): 부분 실패는 초안을 유지하고 재시도 또는 제거를 요구합니다. 이번 지시의 'a chip with an id, retries that keep failing, Send is not blocked afterwards'.",
+          "cause": "web/attachments.js:144-157 discard는 item.removed=true로 표시한 뒤 ID가 있으면 GET과 POST discard가 모두 성공해야 forget을 부릅니다. 실패하면 catch에서 알림만 띄우고 항목과 removed 표시를 그대로 둡니다.",
+          "effect": "web/attachments.js:84 ready는 removed 항목이 있으면 false이고, web/app.js:2020-2021은 항목이 있고 ready가 false이면 전송을 비활성화합니다. 다시 눌러도 같은 실패가 반복되어 대화의 전송을 복구할 방법이 없습니다.",
+          "reproduced_paths": [
+            "ID 있음, 상태 조회가 계속 attachment_not_found: 세 번 눌러도 항목 1개 남음",
+            "ID 있음, POST discard가 계속 실패: 세 번 눌러도 항목 1개 남음",
+            "ID 있음, 첫 폐기는 서버에 반영됐으나 응답 유실, 이후 GET은 discarded이고 POST는 거부: 항목 1개 남음",
+            "진행 중 제거 뒤 늦은 영수증이 왔으나 폐기가 계속 실패: 항목 1개 남음"
+          ],
+          "real_contract_evidence": "실제 저장소 구현(형제 트리 ~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/src/attachments/store.ts)의 272행은 revision 불일치 또는 state=discarded이면 attachment_cas_conflict로 실패하고, 125행은 없는 기록에 attachment_not_found 404를 돌려줍니다. 따라서 응답 유실 뒤 재시도와 기록 소실은 가상의 경우가 아니라 이 코드 경로가 실제로 내는 응답입니다. 이 클라이언트와 저장소를 실제로 연결해 돌리지는 않았습니다.",
+          "evidence": ".omo/evidence/attachments-293/takeover/verification/reverify-t7-probe.log (Expected 0, Received 1 네 건), reverify-t7-probe.test.ts",
+          "why_existing_proof_missed": "기존 감시 2번과 qa.ts의 제거 흐름은 정상 서버 폐기만 다룹니다. 변이 생존 0은 기존 감시 범위 안에서만 유효하고 이 경로를 덮지 않습니다.",
+          "fix_direction_note": "수정은 생산자 몫입니다. 최소한 GET이 discarded를 돌려주거나 attachment_not_found이면 칩을 지역에서 제거해야 하고, 그 밖의 지속 실패에서 전송을 어떻게 풀지는 C8의 자동 삭제 금지와 함께 결정이 필요합니다."
+        },
+        {
+          "id": "IME-REAL",
+          "severity": "open-item",
+          "status": "OPEN",
+          "title": "실제 macOS IME QA는 수행되지 않았습니다 (계획 433행 수용 기준 중 IME 부분)",
+          "proven": [
+            "코드: web/attachments.js:296 key()가 조합 중, ev.isComposing, keyCode 229에서 선택을 막습니다 (CONFIRMED). 조합 시작 시 close()로 메뉴를 닫습니다 (CONFIRMED).",
+            "단위 감시: 가짜 DOM에서 keyCode 229와 isComposing 입력이 선택하지 않습니다 (CONFIRMED, 시험 재실행 통과).",
+            "소유 headless Chrome: qa.ts:120이 CDP Input.imeSetComposition을 실제로 호출하고, 11-qa 로그는 종료 0입니다 (CONFIRMED). isTrusted true 값 자체는 생산자 기록이며 제가 값을 따로 읽어 확인하지는 못했습니다 (GUESS)."
+          ],
+          "not_proven": [
+            "macOS 입력 소스(두벌식 등)를 거친 실제 한글 조합과 그 조합 중 Enter",
+            "실제 IME의 조합 확정 순서가 이 코드와 맞물리는지",
+            "Aside 사용자 브라우저에서의 IME 입력 (Aside에는 CDP 세션이 없음, aside-repl.log probe-1)"
+          ],
+          "not_counted_as_proof": "합성 CompositionEvent/KeyboardEvent와 CDP imeSetComposition은 실제 IME 증명으로 세지 않습니다. CDP 경로는 렌더러 쪽 경로만 지나고 운영체제 입력기를 거치지 않습니다.",
+          "tool_evidence": "done-claim.json findings.F3.ime.real_os_ime: aside guide repl·browser skill 명령 목록에 입력 소스 전환 기능이 없고, 입력 소스 전환에는 사용자 키보드 포커스가 필요합니다. 이 도구 목록 조사는 생산자 기록이며 재실행하지 않았습니다(브라우저 실행 금지 지시). 사람이 실제 macOS IME로 확인해야 닫힙니다."
+        },
+        {
+          "id": "TOUCH-NOTE",
+          "severity": "note",
+          "status": "CONFIRMED",
+          "title": "실제 Aside 터치도 증명되지 않았습니다",
+          "detail": "aside-repl.log touch-probe-390의 결과는 pointerType mouse, touchPoints 0입니다. steps.jsonl의 390 단계 'tap-dispatched'는 터치가 아니라 포인터 선택입니다. DoneClaim도 그렇게 밝혔습니다. CDP 터치(qa.ts:88-89)는 소유 headless Chrome의 터치 에뮬레이션이고 실기기 터치가 아닙니다."
+        }
+      ],
+      "prior_findings": {
+        "F1": {
+          "status": "partial (CONFIRMED)",
+          "pass": [
+            "ID 없음·진행 중 아님",
+            "다시 시도가 계속 실패한 뒤 ×",
+            "진행 중, 영수증이 나중에 도착(폐기 성공)",
+            "진행 중, 선택이 실패한 뒤 ×",
+            "ID 있음·정상 서버",
+            "이 경로들에서 × 뒤 ready true로 전송 복구"
+          ],
+          "fail": [
+            "F1-R1의 네 경로"
+          ]
+        },
+        "F2": {
+          "status": "confirmed",
+          "detail": "실제 mountHostFiles를 돌리는 감시 시험이 있고 변이 기록이 실재합니다. 다만 F1-R1 경로는 덮지 않습니다."
+        },
+        "F3": {
+          "status": "partial",
+          "detail": "Aside 키보드 4조합은 steps.jsonl에서 실패 검사 0건입니다(CONFIRMED). 터치와 IME는 위 TOUCH-NOTE와 IME-REAL 참조."
+        },
+        "F4": {
+          "status": "confirmed",
+          "detail": "web/attachments.js:106-109 reason이 모르는 코드를 documents.unknownError로 바꿉니다. 238행은 documents.disabled로 대체합니다. i18n 양쪽 언어 키는 DoneClaim이 지정한 24·48행 기준이며 단위 시험이 t() 참조로 확인합니다. 화면 aside/1440-light-error-generic.png에 원시 코드 없이 일반 문구와 다시 시도·× 가 보입니다."
+        },
+        "F5": {
+          "status": "confirmed",
+          "detail": "web/attachments.js:128-131 close가 aria-controls, aria-activedescendant를 지우고 메뉴 내용을 비우며 aria-expanded를 false로 둡니다."
+        }
+      },
+      "checks": {
+        "mutation": {
+          "result": "pass",
+          "status": "CONFIRMED",
+          "seed": 1643548868,
+          "detail": "새 무작위 시드로 재실행해 종료 0, 2 pass, 표본 12개 모두 survived false입니다(reverify-t7-mutation.log). 생산자의 시드 109086552 기록과 09-mutation-runner.log도 실재합니다. 전수 36개 생존 0은 생산자 기록이며 재실행하지 않았습니다."
+        },
+        "bypass": {
+          "result": "pass",
+          "status": "CONFIRMED",
+          "detail": "test/fixtures/attachments/web/에 분할 철자가 없습니다. qa.ts:186·264의 평범한 import('/i18n.js')는 소유 Chrome 절차이고 우회가 아닙니다. aside-repl.log의 분할 철자는 199-1154행뿐이고, 유효 실행(1256행 이후, 12:44:11Z부터)은 fetch(__fixture/strings)를 씁니다."
+        },
+        "screenshots": {
+          "result": "pass",
+          "status": "CONFIRMED",
+          "detail": "aside/1440-light-error-generic, 1440-dark-picker, 390-light-picker, 390-dark-error-removed를 직접 보았습니다. 겹침·잘림은 없습니다. aside/ PNG는 21:44:11-24 KST로 우회 실행(21:41:40-21:42:31)과 픽스처 최종 수정(21:43:45) 뒤입니다. 390-dark-picker는 이전 실행과 해시가 같은데 같은 화면을 다시 찍은 결과와 일치합니다. 앱 전체는 어두운 색이고 light는 새 구성요소에만 적용됩니다(verify-t7과 같은 관찰). 표본 4장만 보았습니다."
+        },
+        "sendNotBlocked": {
+          "result": "partial",
+          "status": "CONFIRMED",
+          "detail": "칩이 빠지는 경로에서는 ready true입니다. F1-R1 경로에서는 전송이 계속 막힙니다."
+        }
+      },
+      "probes": {
+        "stale_state": {
+          "result": "clean",
+          "status": "CONFIRMED",
+          "detail": "DoneClaim의 변경 파일 sha256이 현재 파일과 일치하고, QA 산출물은 최종 제품·픽스처 수정 뒤입니다."
+        },
+        "dirty_worktree": {
+          "result": "expected-uncommitted",
+          "status": "CONFIRMED",
+          "detail": "T7과 Android 변경이 미커밋 상태이며 커밋은 81416c5b입니다. 검토 전후 14개 파일 해시가 같습니다(사후 비교는 앞 16자리). 제가 추가한 파일은 verification/ 아래의 재검증 증거뿐입니다."
+        },
+        "misleading_success_output": {
+          "result": "found",
+          "status": "CONFIRMED",
+          "detail": "DoneClaim의 F1 'fixed (CONFIRMED)'와 complete true는 과장입니다. ID가 있는 칩의 실패 경로는 시험되지 않았고, 56건 통과와 변이 생존 0이 이를 가립니다."
+        }
+      },
+      "proofBoundary": {
+        "syntheticFixtureOnly": [
+          "호스트 파일 API(픽스처 server.ts)",
+          "단위 시험의 DOM과 HTTP 대체물",
+          "재현 시험의 HTTP 대체물"
+        ],
+        "notProven": [
+          "IME-REAL",
+          "실기기 터치",
+          "실제 호스트 파일 I/O와 클라이언트·저장소 연결",
+          "전수 WCAG 2.2 AA",
+          "bun run test:all"
+        ]
+      },
+      "evidence": [
+        ".omo/evidence/attachments-293/takeover/verification/reverify-t7-unit.log",
+        ".omo/evidence/attachments-293/takeover/verification/reverify-t7-repro.log",
+        ".omo/evidence/attachments-293/takeover/verification/reverify-t7-probe.test.ts",
+        ".omo/evidence/attachments-293/takeover/verification/reverify-t7-probe.log",
+        ".omo/evidence/attachments-293/takeover/verification/reverify-t7-mutation.log",
+        ".omo/evidence/attachments-293/takeover/t7-fix/done-claim.json",
+        ".omo/evidence/attachments-293/takeover/t7-fix/aside-repl.log",
+        ".omo/evidence/attachments-293/takeover/t7-fix/aside/steps.jsonl"
+      ],
+      "repro": {
+        "unit": "env -i ... bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 240 bun test test/unit/attachment-compose.test.ts test/unit/slash.test.ts test/unit/reference-upload-web.test.ts → exit 0, 56 pass",
+        "prior_repro": "env -i ... bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 120 bun test ./.omo/evidence/attachments-293/takeover/verification/verify-t7-repro.test.ts → exit 0, 8 pass",
+        "probe": "env -i ... bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 120 bun test ./.omo/evidence/attachments-293/takeover/verification/reverify-t7-probe.test.ts → exit 1, 5 pass, 4 fail",
+        "mutation": "env -i ... bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 280 bun run test:mutation attachment-compose → exit 0, seed 1643548868"
+      },
+      "resources": {
+        "swap": "2719-2727 MiB / 4096 MiB",
+        "diskFreeGiB": 86,
+        "limit": "95%와 20 GiB 미달 (CONFIRMED)"
+      },
+      "notes": [
+        "지시문의 C6 범위 232-243행은 현재 계획 파일에서 C8과 C9입니다. 실제 C6은 211-222행이며 그 구간으로 검증했습니다.",
+        "제품 파일은 수정하지 않았습니다. 커밋, 위임, 브라우저 실행은 없습니다."
+      ],
+      "source_sha256": {
+        "web/attachments.js": "64e2c3e68743c0720950a079b39f9f1661068577f289c833e8c3dd5e940681a7",
+        "web/i18n/attachments.js": "fb78a75b3cd81b4ebe659bf5b2b53bce190b88ecb1262b7a09c8d8139365defa",
+        "web/attachments.d.ts": "f6940a45a970e7be4694f5a81458dd37d42e79b12953a61f447edd017e442cf7",
+        "web/app.js": "b15e960ab5eb0ee82b4becc1be04dcdf62c6aaaa06aa6c4e818cefb4f98ea9c4",
+        "web/index.html": "6092da2132a711c08bda6979218258610f5cc3004a8ac94f5342ba7958367b00",
+        "web/style.css": "4a8c5d2977d5292aeca371472a852fd900863576751726ae7ce37206f93e7512",
+        "test/unit/attachment-compose.machine.ts": "614c2db822cf5f6bc0e14dcfecd1befae2070e1bf759d60ae4ff1f70c8475ca1",
+        "test/unit/attachment-compose.test.ts": "f4140e3b8108fbf23ef8f41ffc7b640b47d347079e5238ac454d6ea1ecbc2918",
+        "test/unit/attachment-compose.guards.ts": "e22af53a5fd8d6d00b863c8fa56514edd5c42495068d82dc9d50d62510677467",
+        "test/mutation/attachment-compose.test.ts": "a744aaab5ce214b0f8b615b2ffe3180f72d2647d851e62940a5362552b83a21d",
+        "test/fixtures/attachments/web/server.ts": "1559a7a628475b4fde6b1e6a883c7df1e52409997be971662f0f04898bb0da67",
+        "test/fixtures/attachments/web/qa.ts": "06c6ad79979774b7e257440e5c88c6d3347aeb076a66fb10e2af90c575759d3c",
+        "test/unit/slash.test.ts": "922e403710433c0c5a151dc3ad675e059145f29c868e5faf9ad1a0ff147209b1",
+        "test/unit/reference-upload-web.test.ts": "a6a67eecbff5e7de52f20479a32ffd5862f3b21062dc12dd7c01d7f14be11467"
+      }
+    }
+  ]
+}

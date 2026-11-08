@@ -32,6 +32,15 @@ class MainActivity : ComponentActivity() {
     private val askMic = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { askBatteryOnce() }
     private val pickImages = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_ATTACHMENTS)) { model.addImages(it) }
+    private var documentDownload: dev.zigmini.core.MessageDocument? = null
+    private var documentDownloadServer: String? = null
+    private val saveDocument = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        val document = documentDownload
+        documentDownload = null
+        val sameServer = documentDownloadServer == model.ui.value.serverUrl
+        documentDownloadServer = null
+        if (uri != null && document != null && sameServer) model.saveHostDocument(document, uri)
+    }
     private val pickMemoImages = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MEMO_MAX_IMAGES)) { model.addMemoImages(it) }
     private val prefs by lazy { getSharedPreferences(PREFS, MODE_PRIVATE) }
     private val scanQr = registerForActivityResult(ScanContract()) { result -> result.contents?.let(model::enrollScanned) }
@@ -76,6 +85,20 @@ class MainActivity : ComponentActivity() {
             addReference = model::addReference,
             removeReference = model::removeReference,
             pickImages = { pickImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+            openHostFiles = model::openHostFiles,
+            closeHostFiles = model::closeHostFiles,
+            listHostFiles = model::loadHostFiles,
+            selectHostFile = model::selectHostFile,
+            prepareHostDocument = model::prepareHostDocument,
+            removeHostDocument = model::removeHostDocument,
+            retryHostSubmission = model::retryHostSubmission,
+            retryHostSelection = model::retryHostSelection,
+            refreshHostDocuments = { model.refreshHostDocuments() },
+            downloadHostDocument = { document ->
+                documentDownload = document
+                documentDownloadServer = model.ui.value.serverUrl
+                saveDocument.launch(document.name)
+            },
             removeAttachment = model::removeAttachment,
             interrupt = model::interrupt,
             answer = model::answer,
