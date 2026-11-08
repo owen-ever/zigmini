@@ -1,0 +1,94 @@
+Monitor: mon_2F8Y9JFJZ4Z0530P, exited_1, exit_code=1.
+Command: bun test test/unit/agent-collaboration-lineage.test.ts
+Wrapper: parent .omo/ulw-execute/resource-observed.sh inside clean heavy test slot.
+Bound: 300 seconds. Runtime/cache/TMPDIR: /tmp/zgw-t3-c18red.fIo89V.
+Production code: unchanged e52ed56c Store, SHA256 f49e3ae750c956be45383a48ce4d15a251758a5df62e9b860efc450aafdca6e0.
+Below: all failure names and diagnostic categories, exact PRE/POST observations.
+The fresh=true case failed in fixture setup, not the product assertion. It is not counted as product red.
+
+RESOURCE_PRE
+2026-11-06T04:22:21Z
+SHELL_PID=92369 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 52%
+vm.swapusage: total = 6144.00M  used = 4976.19M  free = 1167.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 325435868 110753596    75% 5687667 1107535960    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 325435868 110753596    75% 5687667 1107535960    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 1607632  36.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2470224   9.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 147776   0.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   5392   1.3 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 709088   1.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+bun test v1.4.2 (744846f84)
+
+FAIL lineage exact raw exposure when released
+FAIL lineage exact raw exposure when revoked-after-release
+  agent-collaboration-lineage.guards.ts:54
+  AssertionError: Expected values to be strictly equal:
+  + actual - expected
+  + 'source_copy'
+  - 'scoped_document'
+
+FAIL lineage consumed child preserves scoped inputs when files=false
+FAIL lineage consumed child preserves scoped inputs when files=true
+  agent-collaboration-lineage.guards.ts:74
+  AssertionError: Expected values to be strictly equal:
+  + actual - expected
+  + 'source_copy'
+  - 'scoped_document'
+
+FAIL lineage held release joins its original execution when fresh=false
+  agent-collaboration-lineage.guards.ts:126
+  AssertionError: Expected values to be strictly equal:
+  + actual - expected
+  + 'source_copy'
+  - 'scoped_document'
+
+FAIL lineage held release joins its original execution when fresh=true
+  agent-collaboration-lineage.guards.ts:124
+  error: read_only_continuation
+  Fixture defect: the next normal child reply copied the previous read-only binding marker.
+  Fix: construct the new admitted reply binding without readContinuationId.
+  Preserve this failure; rerun only this changed fixture input before changing production.
+
+FAIL lineage managed output rechecks at begin
+  agent-collaboration-lineage.guards.ts:143
+FAIL lineage managed output rechecks at claim
+  agent-collaboration-lineage.guards.ts:149
+FAIL lineage managed output rechecks at seal
+  agent-collaboration-lineage.guards.ts:156
+FAIL lineage managed output rechecks at admission
+  agent-collaboration-lineage.guards.ts:163
+  AssertionError: Missing expected exception.
+
+FAIL freeze wins against a previously started raw release
+  agent-collaboration-lineage-fences.guards.ts:19
+FAIL freeze prevents late held content from reopening result preparation
+  agent-collaboration-lineage-fences.guards.ts:37
+  AssertionError: Missing expected exception.
+
+ 7 pass
+ 12 fail
+Ran 19 tests across 1 file. [230.00ms]
+WORK_EXIT=1
+
+RESOURCE_POST
+2026-11-06T04:22:21Z
+SHELL_PID=92369 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 52%
+vm.swapusage: total = 6144.00M  used = 4976.19M  free = 1167.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 325445640 110743824    75% 5687768 1107438240    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 325445640 110743824    75% 5687768 1107438240    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 1609920  33.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2470480   8.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 147936   0.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   5392   2.4 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 709088   1.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+error: script "heavy" exited with code 1

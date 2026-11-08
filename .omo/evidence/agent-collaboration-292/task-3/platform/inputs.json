@@ -1,0 +1,45 @@
+{
+  "date": "2026-11-06",
+  "base": "e52ed56c4e35b0df9db20bc988f86622ea90bf18",
+  "implementationCommit": null,
+  "planSha256": "49c01ba0ee02eca2578914f4fe149bb29d9f8ec804176318da5873bcdaa43c3a",
+  "contractSha256": "9af1b014e008e867227cd25310cb6c83d6bd67ef08925ca2a4228795d222c4ae",
+  "snapshotAcceptedSha256": "9364bd28e5474ff16a13313695bbbf2f7e01d92421399fd55666eb99abb0ac18",
+  "originalCoreSha256": "0431f7e2eba9e5a113f8e68d842e85734ad66224d127f0d4af28a099ad6530ae",
+  "inputs": {
+    "src/agent/file-core.ts": "c7cda9f2ec12bad827ed0fd63a634fb8b87fd26b9e9af3dd571aa8a7e1533d57",
+    "src/agent/artifacts.ts": "40c3dcd26594d93559bad992ffb3a921f48be6031b1b719ab7c07d3b4d75356f",
+    "src/agent/api.ts": "c5612be2322599dfa6d4250751f2b838cde9d11a8d83824c2ced8a42445f4561",
+    "src/store.ts": "49b3b9084b7bbd3385fa93f0cd5c37a2d7f08f25456ed2c6e04a148224403b8d",
+    "test/mutation/agent-collaboration-artifacts.test.ts": "09d6ce376e7fbb93166bf8dba1a1f0a1a936dfef2bb5927164b5721ec4d0cebe",
+    "test/unit/agent-collaboration-artifacts.guards.ts": "729ff581c28cee93001fdbf28c5a18ac687ff8444f3aa7acc2c8bd71b2339d83",
+    "test/unit/agent-collaboration-artifacts-boundaries.guards.ts": "25c528e26c8af05802dc063c76316cd50eb679c346ffd8ae62ceace886c4aa4a",
+    "test/unit/agent-collaboration-artifacts-api.guards.ts": "b77042a10f01f384b34fe94194f00960167289afcfa87466f0a0b77a1d57523e",
+    "test/unit/agent-collaboration-artifacts.test.ts": "128d8c72ea2581d09f2579dd8d010d2f563ec3e52325a126f8926c63fc56ba86",
+    "test/unit/agent-api.test.ts": "721347a27cd3d05e9eba68c0de58ac3592af137a5cf0ca2423aa02f23d270b39",
+    "test/unit/agent-api.guards.ts": "8bfa5d0d48ea1dd17ceb5557f07dde80afe8ce07c50f193682a085fcd7ea825d",
+    "test/unit/agent-files.test.ts": "1dd81a82657be886aa1d78214025467122bded4b9982b1f60c9a28e7899c3d57",
+    "test/unit/agent-files.guards.ts": "ecd9a2f4538d7d5a7864668800dfc594bb261c21c77da8357ba7ba9ae2fa992a",
+    ".github/workflows/ci.yml": "76096bc3b64ebc5ad4682488560bea9bdc9d122c8f744605919b3b0c46637d00",
+    "package.json": "ee6b36fc47c2def331d0d5bdb6e528c3297a0d5af0eec6bf590125bb1407d0d7"
+  },
+  "resourceWrapperSha256": "c322bcce69fae1b787aa15e579731dfe63eaa69bd7190613ba0c6649de144248",
+  "linux": {
+    "ubuntuImage": "sha256:ac3a3d13e90c660a1cb3e89ec695533399f7378dc1ae5fbdc28eb5781d561594",
+    "bunSourceImage": "sha256:891292c4e226a68b4fe2f070ae8b3c0737de1ca1f335c27a30a5ec9d0914e6f1",
+    "bunBinarySha256": "029ece746ac9f970c76d8f48bdd1b1d0c52f3636b74d19f546f5e7c1165c0abe",
+    "platform": "Linux aarch64",
+    "distribution": "Ubuntu 24.04",
+    "libc": "glibc 2.39",
+    "bun": "1.4.3 (c6da4a4d3)",
+    "docker": "29.2.0"
+  },
+  "host": { "platform": "Darwin arm64", "bun": "1.4.2 (744846f84)" },
+  "sourceReview": {
+    "corePureLoc": 198,
+    "safetyBodyUnchangedExceptNativeRenameAliasAndFlag": true,
+    "lsp": "Unavailable: existing TypeScript 7.0.2 installation provides no tsserver.js.",
+    "typecheckExit": 0,
+    "gitDiffCheckExit": 0
+  }
+}

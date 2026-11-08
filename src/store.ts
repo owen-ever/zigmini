@@ -1091,7 +1091,10 @@ export class Store {
 				this.agentExecutionRequest(activation)?.id !== (stage.originRequestId ?? undefined)) throw new CollaborationStoreError("transfer_scope_changed");
 		}
 		switch (stage.source.kind) {
-			case "agent_path": return;
+			case "agent_path":
+				if (stage.originRequestId !== null && stage.source.path.split(/[\\/]/)[0] === "outputs" &&
+					this.deriveOutputLineage(stage.originRequestId).storageClass === "scoped_document") throw new CollaborationStoreError("scoped_path_requires_artifact", 403);
+				return;
 			case "attachment":
 				if (!gate.assertSelectedExportEligible) throw new CollaborationStoreError("attachment_eligibility_unavailable", 503);
 				gate.assertSelectedExportEligible(this.db, stage.source.origin);
@@ -1424,6 +1427,54 @@ export class Store {
 		return { requests: page.map(row => JSON.parse(row.data)), nextCursor: rows.length > 50 && last ? Buffer.from(JSON.stringify({ createdAt: last.created_at, id: last.id })).toString("base64url") : null };
 	}
 
+	/** Writer-transaction lineage: admitted inputs, actual release claims, and consumed child replies only. */
+	private deriveOutputLineage(requestId: string): { readonly storageClass: AgentArtifact["storageClass"]; readonly inputArtifactIds: readonly string[] } {
+		const inputs = new Set<string>();
+		const pending = new Set([requestId]);
+		for (const id of pending) {
+			const request = this.getAgentRequest(id);
+			if (!request) throw new CollaborationStoreError("request_not_found", 404);
+			for (const artifactId of request.payload.files) inputs.add(artifactId);
+			const activations = this.db.query<{ data: string }, [string, string, string]>(`SELECT a.data FROM agent_activations a
+				JOIN agent_requests r ON r.id=a.request_id WHERE a.target_conv=? AND a.state='consumed' AND (a.request_id=? OR r.parent_id=?)`)
+				.all(request.targetConv, id, id).map(row => {
+					const activation: AgentActivation = JSON.parse(row.data);
+					return activation;
+				});
+			// Both raw and held release use the original reader operation. A fresh held binding does not change its owner.
+			const readers = this.db.query<{ data: string }, [string]>(`SELECT r.data FROM events r JOIN events e
+				ON json_extract(e.data,'$.readOperationId')=json_extract(r.data,'$.readId')
+				LEFT JOIN security_holds h ON h.id=json_extract(e.data,'$.holdId')
+				WHERE r.type='agent.collaboration.reader' AND r.conv=? AND e.type='agent.collaboration.release'
+				AND (json_extract(e.data,'$.holdId') IS NULL OR json_extract(h.data,'$.continuation.releaseReceiptId')=CAST(e.seq AS TEXT))`)
+				.all(request.targetConv).map(row => {
+					const reader: { readonly grant: ArtifactGrant; readonly binding: CollaborationBinding } = JSON.parse(row.data);
+					return reader;
+				});
+			for (const activation of activations) {
+				if (this.agentExecutionRequest(activation)?.id !== id) continue;
+				for (const reader of readers) {
+					if (isDeepStrictEqual(reader.binding, activation.binding)) inputs.add(reader.grant.artifactId);
+				}
+				switch (activation.direction) {
+					case "request": case "owner_answer": break;
+					case "reply": {
+						const row = this.db.query<{ data: string }, [string]>("SELECT data FROM agent_results WHERE request_id=?").get(activation.requestId);
+						if (!row) throw new CollaborationStoreError("result_not_found", 404);
+						const result: AgentResult = JSON.parse(row.data);
+						for (const artifact of result.manifest) inputs.add(artifact.id);
+						// The child's inputs remain relevant even if its committed result has no files.
+						pending.add(activation.requestId);
+						break;
+					}
+					default: collaborationNever(activation.direction);
+				}
+			}
+		}
+		const inputArtifactIds = [...inputs].sort();
+		return { inputArtifactIds, storageClass: inputArtifactIds.some(id => this.agentArtifact(id)?.storageClass === "scoped_document") ? "scoped_document" : "source_copy" };
+	}
+
 	prepareAgentResult(input: { readonly requestId: string; readonly expectedRevision: number; readonly files: readonly { readonly sha256: string; readonly bytes: number; readonly mediaType: string; readonly name: string; readonly sealedName: string }[] }, binding: CollaborationBinding): AgentArtifact[] {
 		return this.db.transaction(() => {
 			if (binding.readContinuationId !== undefined) throw new CollaborationStoreError("read_only_continuation", 403);
@@ -1434,16 +1485,16 @@ export class Store {
 				!isDeepStrictEqual(activation.binding, binding) || binding.lifecycleEpoch !== request.targetLifecycleEpoch ||
 				activation.state !== "consumed" || request.state !== "running" || request.revision !== input.expectedRevision || this.agentRequestBlocked(request.id)) throw new CollaborationStoreError("result_conflict");
 			if (input.files.length > 10) throw new CollaborationStoreError("result_too_large", 413);
-			const scoped = this.db.query("SELECT id FROM agent_artifacts WHERE request_id=? AND storage_class='scoped_document'").get(request.id) !== null;
+			const lineage = this.deriveOutputLineage(request.id);
 			const artifacts = input.files.map((file, ordinal): AgentArtifact => {
 				if (!/^[a-f0-9]{64}$/.test(file.sha256) || !Number.isSafeInteger(file.bytes) || file.bytes < 0 || file.bytes > 10485760 || !file.sealedName) throw new CollaborationStoreError("invalid_artifact", 400);
 				const artifact: AgentArtifact = { id: crypto.randomUUID(), producerConv: binding.convId, requestId: request.id, sha256: file.sha256, bytes: file.bytes, mediaType: file.mediaType,
-					originalName: file.name, sealedName: file.sealedName, state: "staged", lifecycleEpoch: binding.lifecycleEpoch, storageClass: scoped ? "scoped_document" : "source_copy",
+					originalName: file.name, sealedName: file.sealedName, state: "staged", lifecycleEpoch: binding.lifecycleEpoch, storageClass: lineage.storageClass,
 					stageOperationKey: JSON.stringify(["result", activation.id, ordinal]), stagePayloadSha: collaborationDigest(file),
 					provenance: { transferId: null, transferAuthorityRef: null, targetAgentId: request.requesterAgent ?? "main", targetConvId: request.requesterConv,
 						targetLifecycleEpoch: request.requesterAgent ? this.ensureAgentLifecycle(request.requesterAgent) : 1,
 						sourceInputId: binding.inputId, sourceActivationId: activation.id, requestId: request.id, rootId: request.rootId,
-						producedBy: { requestId: request.id, activationId: activation.id, producerConv: binding.convId }, inputArtifactIds: request.payload.files } };
+						producedBy: { requestId: request.id, activationId: activation.id, producerConv: binding.convId }, inputArtifactIds: lineage.inputArtifactIds } };
 				this.db.query("INSERT INTO agent_artifacts(id,data) VALUES (?,?)").run(artifact.id, JSON.stringify(artifact));
 				return artifact;
 			});
@@ -1482,7 +1533,7 @@ export class Store {
 		const execution = this.agentExecutionRequest(activation);
 		if (execution && (execution.state === "cancel_requested" || execution.state === "cancelled")) throw new CollaborationStoreError("read_cancelled");
 		if (execution && (execution.targetConv !== binding.convId || execution.targetLifecycleEpoch !== binding.lifecycleEpoch)) throw new CollaborationStoreError("binding_conflict");
-		if (execution && (agentRequestTerminal(execution.state) || this.agentRequestBlocked(execution.id, hold?.decisionId ?? ""))) throw new CollaborationStoreError("request_blocked");
+		if (execution && (execution.state === "result_preparing" || agentRequestTerminal(execution.state) || this.agentRequestBlocked(execution.id, hold?.decisionId ?? ""))) throw new CollaborationStoreError("request_blocked");
 		return execution;
 	}
 

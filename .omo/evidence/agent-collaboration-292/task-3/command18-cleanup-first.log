@@ -1,0 +1,30 @@
+CONFIRMED owned roots, inode and lsof probes:
+OWNED_ROOT /tmp/zgw-t3-c18red.fIo89V
+INODE=334260691
+LSOF_EXIT=1
+OWNED_ROOT /tmp/zgw-t3-c18freshred.N3oZfT
+INODE=334263548
+LSOF_EXIT=1
+OWNED_ROOT /tmp/zgw-t3-c18green.dCVR2g
+INODE=334264485
+LSOF_EXIT=1
+OWNED_ROOT /tmp/zgw-t3-c18related.chUEez
+INODE=334268549
+LSOF_EXIT=1
+OWNED_ROOT /tmp/zgw-t3-c18type.eFDBCR
+INODE=334269760
+LSOF_EXIT=1
+OWNED_ROOT /tmp/zgw-t3-c18mutation.HpiSLi
+INODE=334269915
+LSOF_EXIT=1
+OWNED_ROOT /tmp/zgw-t3-c18mutfinal.oBJavS
+INODE=334275127
+LSOF_EXIT=1
+OWNED_WRAPPER_PIDS
+ps -p 92369,92602,92951,94146,94622,94654,95702 -o pid=,ppid=,comm=
+No matching process.
+PS_EXIT=1
+Trash binary: /usr/bin/trash
+Action: /usr/bin/trash with exactly the seven roots above, in the listed order.
+TRASH_EXIT=0
+No worktree, evidence file, previous-origin root or sibling root was moved.

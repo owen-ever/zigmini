@@ -1,0 +1,85 @@
+$ bun host/heavy-slot.ts run test -- env "ZIGMINI_HOME=/tmp/zgw-t3-verify.ZKyvUa/home" "ZGW_HOME=/tmp/zgw-t3-verify.ZKyvUa/home" bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" perl -e "alarm shift; exec @ARGV" "300" bun test test/unit/agent-collaboration-artifacts.test.ts
+
+RESOURCE_PRE
+2026-11-06T03:20:38Z
+SHELL_PID=72735 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 54%
+vm.swapusage: total = 6144.00M  used = 5104.19M  free = 1039.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 321916840 114272624    74% 5587302 1142726240    0%   /System/Volumes/Data
+/dev/disk3s5   482797652 321916840 114272624    74% 5587302 1142726240    0%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 631744  22.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2009120  17.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 161152   6.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   5888   1.1 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 761360  12.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-collaboration-artifacts.test.ts:
+(pass) sealed bytes survive caller mutation and exclusive name collisions [2.42ms]
+(pass) artifact file core refuses linked files and linked ancestors [1.11ms]
+(pass) artifact file core enforces ten MiB and rejects traversal [8.87ms]
+T3_MANIFEST {"artifact":{"id":"35fd657d-f9d1-48c1-82c7-4ee683e89a04","producerConv":"main","requestId":null,"sha256":"2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8","bytes":9,"mediaType":"text/plain","originalName":"보고서.txt","sealedName":"a36a01d2-ca79-4f3e-8d73-c906c2e2b3a5","state":"staged","lifecycleEpoch":1,"storageClass":"source_copy","stageOperationKey":"35fc3d1a-6071-4e4b-a94b-5c0b1ad1709c","stagePayloadSha":"528c979998f98a8d326f545b119613f51f8d2ea2403a3c69823b86510ef1590c","provenance":{"transferId":"e0707b95-8246-44ad-9513-39025eaf187b","transferAuthorityRef":null,"targetAgentId":"A","targetConvId":"A","targetLifecycleEpoch":1,"sourceInputId":"owner:main","sourceActivationId":null,"requestId":null,"rootId":null}},"copies":[{"artifactId":"35fd657d-f9d1-48c1-82c7-4ee683e89a04","requestId":"2c883a27-4f54-4f13-8513-03d649399f8c","path":"source/2c883a27--보고서.txt","name":"2c883a27--보고서.txt","sha256":"2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8","bytes":9,"origin":"collaboration-copy"},{"artifactId":"35fd657d-f9d1-48c1-82c7-4ee683e89a04","requestId":"2c883a27-4f54-4f13-8513-03d649399f8c","path":"source/2c883a27--보고서 (2).txt","name":"2c883a27--보고서 (2).txt","sha256":"2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8","bytes":9,"origin":"collaboration-copy"}],"readbackSha":"2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8"}
+T2_DB_CLOSED {"dir":"/tmp/zgw-t3-verify.ZKyvUa/collaboration-store-Cacyef","connections":1}
+(pass) stage seals real bytes and copies only after the request grant commits [23.03ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t3-verify.ZKyvUa/collaboration-store-c4jHMP","connections":1}
+(pass) stage digest mismatch leaves no accepted artifact and is not replayed [9.01ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t3-verify.ZKyvUa/collaboration-store-A2sdyb","connections":1}
+(pass) stage rechecks the binding after its exact provider barrier [10.76ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t3-verify.ZKyvUa/collaboration-store-p3G2An","connections":1}
+(pass) read rejects another request and a revoked exact grant [17.59ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t3-verify.ZKyvUa/collaboration-store-eBilj3","connections":1}
+(pass) result sealing derives producedBy and preserves immutable output bytes [13.69ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t3-verify.ZKyvUa/collaboration-store-6NpTeF","connections":1}
+(pass) source filenames preserve Unicode boundaries and exclusive immutable names [9.01ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t3-verify.ZKyvUa/collaboration-store-vX0gck","connections":1}
+(pass) external growth during descriptor read is rejected without mixed bytes [26.08ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t3-verify.ZKyvUa/collaboration-store-LASsnr","connections":1}
+(pass) result publication failure does not accept a partial manifest [13.84ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t3-verify.ZKyvUa/collaboration-store-RG531v","connections":1}
+(pass) authority epoch changes fence the final bytes release [16.47ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t3-verify.ZKyvUa/collaboration-store-PX8tNH","connections":1}
+(pass) scoped stage waits for authority and never creates a source copy [21.45ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t3-verify.ZKyvUa/collaboration-store-2KDX9E","connections":1}
+(pass) artifact release fences revocation after real readback [27.21ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t3-verify.ZKyvUa/collaboration-store-HZO0Jm","connections":1}
+(pass) result rejects operation limits before publishing any file [36.42ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t3-verify.ZKyvUa/collaboration-store-T08QFH","connections":1}
+(pass) result accepts ten ten-MiB files with one coherent manifest [224.82ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t3-verify.ZKyvUa/collaboration-store-5DMBFM","connections":1}
+(pass) special files fail before a blocking read and stale epochs release no bytes [26.69ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t3-verify.ZKyvUa/collaboration-store-pG795K","connections":1}
+(pass) tampered sealed bytes fail digest readback before release [15.51ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t3-verify.ZKyvUa/collaboration-store-BgfSap","connections":1}
+(pass) managed path restaging is rejected before its provider runs [12.47ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t3-verify.ZKyvUa/collaboration-store-vyqohl","connections":1}
+(pass) an ancestor rename is detected using directory descriptor identity [11.99ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t3-verify.ZKyvUa/collaboration-store-GOdquI","connections":1}
+(pass) interrupted writes leave only unreferenced pending bytes [10.77ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t3-verify.ZKyvUa/collaboration-store-fx5BcB","connections":1}
+(pass) trash protects live grants and preserves tombstones after explicit revoke [19.22ms]
+
+ 22 pass
+ 0 fail
+Ran 22 tests across 1 file. [585.00ms]
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-06T03:20:39Z
+SHELL_PID=72735 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 53%
+vm.swapusage: total = 6144.00M  used = 5104.19M  free = 1039.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 322039200 114150264    74% 5587520 1141502640    0%   /System/Volumes/Data
+/dev/disk3s5   482797652 322039200 114150264    74% 5587520 1141502640    0%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 525568  15.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1734128   5.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 149600   1.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   4688   2.1 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 531408   3.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun

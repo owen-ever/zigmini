@@ -1,0 +1,652 @@
+status: exited_1 exit_code: 1
+OWNED_ROOT=/tmp/t3-platform-linux-before-eVP5tP
+$ bun host/heavy-slot.ts run test -- env "HOME=/tmp/t3-platform-linux-before-eVP5tP/home" "XDG_CACHE_HOME=/tmp/t3-platform-linux-before-eVP5tP/cache" "ZIGMINI_HOME=/tmp/t3-platform-linux-before-eVP5tP/runtime" "ZGW_HOME=/tmp/t3-platform-linux-before-eVP5tP/runtime" bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" perl -e "alarm shift; exec @ARGV" "300" /bin/bash -c "set -eu; t=\"\$1\"; src=\"\$2\"; docker image inspect --format \"IMAGE={{.Id}}\" ubuntu:24.04 zigmini-gateway:dev; docker create --name t3-platform-bun-source-01 --entrypoint /bin/true zigmini-gateway:dev; docker cp t3-platform-bun-source-01:/usr/local/bin/bun \"\$t/bin/bun\"; docker rm t3-platform-bun-source-01; shasum -a 256 \"\$t/bin/bun\" \"\$src/src/agent/file-core.ts\"; docker run --rm --name t3-platform-linux-before-01 --network none --cap-drop ALL --security-opt no-new-privileges --memory 2g --pids-limit 128 --read-only --tmpfs /tmp:rw,size=1g --mount \"type=bind,src=\$t/bin,dst=/runtime,readonly\" --mount \"type=bind,src=\$src,dst=/work,readonly\" -w /work --entrypoint /usr/bin/env ubuntu:24.04 -i HOME=/tmp/home PATH=/runtime:/usr/bin:/bin TMPDIR=/tmp/tests XDG_CACHE_HOME=/tmp/cache ZIGMINI_HOME=/tmp/zgw ZGW_HOME=/tmp/zgw LANG=C.UTF-8 /bin/bash -c \"mkdir -p /tmp/home /tmp/tests /tmp/cache; uname -sm; getconf GNU_LIBC_VERSION; bun --version; bun test test/unit/agent-collaboration-artifacts.test.ts test/unit/agent-api.test.ts test/unit/agent-files.test.ts\"" _ "/tmp/t3-platform-linux-before-eVP5tP" "~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc"
+
+RESOURCE_PRE
+2026-11-06T04:49:55Z
+SHELL_PID=7814 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 46%
+vm.swapusage: total = 6144.00M  used = 4856.19M  free = 1287.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 326869188 109321276    75% 5757235 1093212760    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 326869188 109321276    75% 5757235 1093212760    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 615408  13.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1827872  10.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 145232   1.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   3632   1.4 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 574208   3.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+IMAGE=sha256:ac3a3d13e90c660a1cb3e89ec695533399f7378dc1ae5fbdc28eb5781d561594
+IMAGE=sha256:891292c4e226a68b4fe2f070ae8b3c0737de1ca1f335c27a30a5ec9d0914e6f1
+db0e200b266887081b6b6b80ca9f2f79f3bf8f0ecd0cc753e67f618ef981749a
+Successfully copied 88.5MB to /tmp/t3-platform-linux-before-eVP5tP/bin/bun
+t3-platform-bun-source-01
+029ece746ac9f970c76d8f48bdd1b1d0c52f3636b74d19f546f5e7c1165c0abe  /tmp/t3-platform-linux-before-eVP5tP/bin/bun
+0431f7e2eba9e5a113f8e68d842e85734ad66224d127f0d4af28a099ad6530ae  ~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/src/agent/file-core.ts
+Linux aarch64
+glibc 2.39
+1.4.3
+bun test v1.4.3 (c6da4a4d3)
+
+test/unit/agent-api.test.ts:
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) agent API guard: stale-four-branches-respect-the-last-rotation-and-return-applied-sha [13.10ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) agent API guard: restore-conflict-never-overwrites-the-live-agent [0.59ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) agent API guard: draft-id-must-be-twelve-lowercase-letters-or-digits [0.31ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) agent API guard: an-archived-draft-id-refuses-later-saves-while-a-fresh-id-is-created [0.44ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) agent API guard: file-delete-allows-only-regular-files-in-source-and-outputs [0.23ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) agent API guard: file-archive-round-trips-control-character-names [0.26ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) agent API guard: same-name-upload-and-restore-take-the-next-free-number [0.22ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) agent API guard: file-download-reads-only-regular-files-in-knowledge-areas [0.20ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) agent API guard: list-skips-missing-and-invalid-definitions [0.21ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) agent API guard: defaults-save-skips-broken-orphan-and-hidden-agents [0.15ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) agent API guard: trash-list-skips-unreadable-and-invalid-entries [0.20ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) agent API guard: trusted-only-without-files-or-conversations [0.21ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) agent API guard: source-boundary-rejects-null-missing-and-nonstring [0.13ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) agent API guard: delete-requires-exact-current-name [0.16ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) agent API guard: unfinished-input-and-persisted-question-block-delete [0.12ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) agent API guard: upload-rejects-traversal-empty-hidden-and-oversized-files [0.17ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) agent API guard: source-and-tree-refuse-symlink-targets [0.17ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) agent API guard: list-metadata-and-stale-sha-track-effective-defaults [0.19ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) agent API guard: preview-evaluates-the-text-as-a-save-reads-it-back-and-writes-nothing [0.19ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) agent API guard: defaults-and-detail-answers-carry-the-parsed-shared-layer-the-merge-applies [0.15ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) agent API guard: detail-and-defaults-carry-the-field-registry-the-editor-draws-from [0.18ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) agent detail names the newest dated daily note as lastDaily [0.33ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) a draft round-trips unvalidated, and the list shows the newest change first [0.17ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) a draft source over 64 KB is refused with 413, and a malformed draft body with 400 [0.13ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) creating the agent archives its draft, and DELETE archives a draft too [0.19ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) an archived draft id is closed: a late PUT is refused with 409 draft_closed and recreates nothing [0.23ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) the defaults answer carries the shared layer as the gateway parsed it, and every agent detail carries it as defaultsFields (todo 12 fix 2) [0.18ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) POST /api/agents/preview evaluates the editor's text exactly as a save reads it back, with the current defaults.md, and writes nothing (todo 12 fix 3) [0.15ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) POST /api/agents/preview with kind new evaluates a new agent's capabilities before it has a name or description, leaves those out of the answer and writes nothing (agent-ux int) [0.15ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) restoring under a new id reuses the agent's hidden conversation when no other agent owns it [0.15ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) two archive entries of one id: the second restores beside the first only with newId [0.16ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) the file list names the area of every entry [0.13ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) deleted files are listed newest first with size and time, and restore brings one back to its place [0.17ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) a deleted file whose name holds a newline or another control character is listed and restored exactly [0.17ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) an archive entry with an impossible UTC time is neither listed nor restored [0.15ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) an uploaded name with control characters is stored with each one replaced by an underscore [0.12ms]
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+(fail) an agent's file archive lives outside .trash, so the archived-agent cleanup never sees it [0.13ms]
+
+test/unit/agent-collaboration-artifacts.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+2 | import { createHash, randomUUID } from "node:crypto";
+3 | import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+4 | import { MEDIA_MAX_BYTES } from "../media.ts";
+5 | 
+6 | // macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+7 | const native = dlopen("/usr/lib/libSystem.B.dylib", {
+                   ^
+error: Failed to open library "/usr/lib/libSystem.B.dylib": /usr/lib/libSystem.B.dylib: cannot open shared object file: No such file or directory
+ syscall: "dlopen",
+   errno: 0,
+    code: "ERR_DLOPEN_FAILED"
+
+      at dlopen (bun:ffi:155:28)
+      at /work/src/agent/file-core.ts:7:16
+-------------------------------
+
+
+test/unit/agent-files.test.ts:
+(pass) agent files guard: missing-schema-is-written-as-1 [3.90ms]
+(pass) agent files guard: pre-rename-personas-folder-of-a-test-install-is-migrated [0.53ms]
+(pass) agent files guard: history-retains-exactly-newest-twenty [3.44ms]
+(pass) agent files guard: clone-copies-only-definition-source-and-memory [0.84ms]
+(pass) agent files guard: trash-restores-original-folder-and-refuses-conflicts [0.52ms]
+(pass) agent files guard: symlink-escape-and-traversal-are-rejected [0.30ms]
+(pass) agent files guard: defaults-history-and-hidden-directories-stay-separate [1.83ms]
+(pass) creates a short stable id and empty knowledge layout in the configured home [0.46ms]
+(pass) a save without a schema is recorded as schema 1, and other versions are still refused [0.73ms]
+(pass) listing omits missing and invalid definitions while preserving healthy agents [0.33ms]
+(pass) rejects malformed definitions before creating or updating files [0.24ms]
+(pass) rejects symlinked history before modifying outside content [0.20ms]
+(pass) rejects nested source symlinks before allocating a clone [0.21ms]
+(pass) rejects dangling definition links and linked agent directories [0.24ms]
+(pass) preserves unrelated history files while pruning only timestamp snapshots [1.73ms]
+(pass) history names remain unique after reopening the store [0.34ms]
+
+ 16 pass
+ 38 fail
+ 1 error
+ 30 expect() calls
+Ran 54 tests across 3 files. [128.00ms]
+WORK_EXIT=1
+
+RESOURCE_POST
+2026-11-06T04:49:56Z
+SHELL_PID=7814 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 42%
+vm.swapusage: total = 6144.00M  used = 4832.19M  free = 1311.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 326955900 109234564    75% 5757236 1092345640    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 326955900 109234564    75% 5757236 1092345640    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 464512  10.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1618320  11.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 117392   0.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   4336   0.2 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 463968   2.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+error: script "heavy" exited with code 1
