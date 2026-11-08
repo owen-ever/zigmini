@@ -1,0 +1,210 @@
+{
+  "kind": "NativeProtocolCodeMutationReceipt",
+  "status": "producer_verified_independent_confirmation_pending",
+  "date": "2026-11-06",
+  "seed": 1334824978,
+  "source": "host/document-reader/Protocol.swift",
+  "sourceSha256": "15e0d41252ddc9c894c492ddd64f4b5cd9aaee645729173c917b48d3e761a950",
+  "generation": {
+    "rng": "uint32 LCG: state = (imul(state, 1664525) + 1013904223) >>> 0; choice = state % group.length",
+    "groups": [
+      {
+        "name": "unknown-fields",
+        "choices": [
+          [
+            "original.isEqual(normalized)",
+            "(original.isEqual(normalized) || original.count >= 0)"
+          ],
+          [
+            "original.isEqual(normalized)",
+            "(original.isEqual(normalized) || normalized.count >= 0)"
+          ]
+        ]
+      },
+      {
+        "name": "path-components",
+        "choices": [
+          [
+            " && $0 != \"..\"",
+            ""
+          ],
+          [
+            " && !$0.contains(\"/\")",
+            ""
+          ],
+          [
+            " && !$0.contains(\"\\0\")",
+            ""
+          ]
+        ]
+      },
+      {
+        "name": "decimal-canonical",
+        "choices": [
+          [
+            "String(dev) == device",
+            "!device.isEmpty"
+          ],
+          [
+            "String(ino) == inode",
+            "!inode.isEmpty"
+          ]
+        ]
+      },
+      {
+        "name": "option-bound",
+        "choices": [
+          [
+            "(1...2000).contains($0)",
+            "(1...2001).contains($0)"
+          ],
+          [
+            "(1...2).contains($0)",
+            "(1...3).contains($0)"
+          ],
+          [
+            "(1...300).contains($0)",
+            "(1...301).contains($0)"
+          ]
+        ]
+      },
+      {
+        "name": "duplicate-terminal",
+        "choices": [
+          [
+            "guard !terminal else",
+            "guard !terminal || frame.requestId == request.requestId else"
+          ]
+        ]
+      },
+      {
+        "name": "missing-terminal",
+        "choices": [
+          [
+            "guard terminal else",
+            "guard terminal || nextIndex > 0 else"
+          ],
+          [
+            "guard terminal else",
+            "guard terminal || bytes > 0 else"
+          ]
+        ]
+      }
+    ],
+    "authoredWrites": "All mutant source copies created with apply_patch; production source never mutated.",
+    "normalization": "The initially selected decimal canonical bypass left an unused binding under warnings-as-errors. Preserve it as invalid candidate; deterministic replacement retains String(ino) == inode as the left OR operand.",
+    "trailingNewline": "Initial six artifact files contain one extra trailing LF from the patch encoding. Hashes below are actual file hashes."
+  },
+  "newCases": 22,
+  "designatedWatchers": 7,
+  "watcherPercent": 31.818181818181817,
+  "compiledRuntimeMutants": 6,
+  "killed": 6,
+  "survived": 0,
+  "equivalent": [],
+  "invalidCandidates": [
+    {
+      "id": "decimal-canonical",
+      "reason": "Swift warnings-as-errors rejected unused ino binding; not counted as killed or equivalent.",
+      "replacement": "decimal-canonical-runtime",
+      "log": "runs/bash_11.log"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "unknown-fields",
+      "file": ".omo/evidence/attachments-293/task-3/protocol/mutants/unknown-fields.swift",
+      "sha256": "ca2753c21bfcec79813b6226cafcdce9571948c5b1330be89df6afe55c81a229",
+      "before": "original.isEqual(normalized)",
+      "after": "(original.isEqual(normalized) || normalized.count >= 0)",
+      "line": 270,
+      "compileExit": 0,
+      "guardExit": 1,
+      "verdict": "killed_by_behavior",
+      "log": "runs/bash_11.log"
+    },
+    {
+      "id": "path-components",
+      "file": ".omo/evidence/attachments-293/task-3/protocol/mutants/path-components.swift",
+      "sha256": "929e7a30691542ed1bd95955c27eceac343fade024f1fc82dbe448113f22f160",
+      "before": " && !$0.contains(\"/\")",
+      "after": "",
+      "line": 280,
+      "compileExit": 0,
+      "guardExit": 1,
+      "verdict": "killed_by_behavior",
+      "log": "runs/bash_11.log"
+    },
+    {
+      "id": "decimal-canonical",
+      "file": ".omo/evidence/attachments-293/task-3/protocol/mutants/decimal-canonical.swift",
+      "sha256": "5af7c98b6f84a52a123e4f44ad49293254b65533ac8b12d29a55f04bac340683",
+      "before": "String(ino) == inode",
+      "after": "!inode.isEmpty",
+      "line": 48,
+      "compileExit": 1,
+      "guardExit": 1,
+      "verdict": "invalid_compile_candidate",
+      "log": "runs/bash_11.log"
+    },
+    {
+      "id": "option-bound",
+      "file": ".omo/evidence/attachments-293/task-3/protocol/mutants/option-bound.swift",
+      "sha256": "21ec78181d5276e5531c25420337fad194363643bf559972517525939a0dfd38",
+      "before": "(1...2000).contains($0)",
+      "after": "(1...2001).contains($0)",
+      "line": 295,
+      "compileExit": 0,
+      "guardExit": 1,
+      "verdict": "killed_by_behavior",
+      "log": "runs/bash_11.log"
+    },
+    {
+      "id": "duplicate-terminal",
+      "file": ".omo/evidence/attachments-293/task-3/protocol/mutants/duplicate-terminal.swift",
+      "sha256": "bfd454ebf83b7c8b7c14b2287597204113d9339944cdc48255c6f0bd85c7508b",
+      "before": "guard !terminal else",
+      "after": "guard !terminal || frame.requestId == request.requestId else",
+      "line": 410,
+      "compileExit": 0,
+      "guardExit": 1,
+      "verdict": "killed_by_behavior",
+      "log": "runs/bash_11.log"
+    },
+    {
+      "id": "missing-terminal",
+      "file": ".omo/evidence/attachments-293/task-3/protocol/mutants/missing-terminal.swift",
+      "sha256": "24b1a2f5315439bb3f3a4af4ff0c3b52c5024d278d3549eb3445e9250c98f688",
+      "before": "guard terminal else",
+      "after": "guard terminal || nextIndex > 0 else",
+      "line": 455,
+      "compileExit": 0,
+      "guardExit": 1,
+      "verdict": "killed_by_behavior",
+      "log": "runs/bash_11.log"
+    },
+    {
+      "id": "decimal-canonical-runtime",
+      "file": ".omo/evidence/attachments-293/task-3/protocol/mutants/decimal-canonical-runtime.swift",
+      "sha256": "68584f69e2a597b78ad2a81513a15445e92080d5c4a329ada7672ef4f2ab39c1",
+      "before": "String(ino) == inode",
+      "after": "(String(ino) == inode || !inode.isEmpty)",
+      "line": 48,
+      "compileExit": 0,
+      "guardExit": 1,
+      "verdict": "killed_by_behavior",
+      "log": "runs/bash_12.log"
+    }
+  ],
+  "control": {
+    "log": "runs/bash_7.log",
+    "exit": 0,
+    "passed": 22,
+    "failed": 0
+  },
+  "replay": {
+    "directory": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+    "commandTemplate": "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 180 env NATIVE_PROTOCOL_SOURCE=<mutant.file> bun test test/native/attachment-protocol.test.ts --test-name-pattern surveillance",
+    "expected": "Each of the six runtime mutants compiles with exit 0 and its watcher process exits 1. A compile failure is not a kill. Fresh sweeps choose a new seed; this fixed seed/specimen set is the replay receipt."
+  }
+}

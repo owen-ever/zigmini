@@ -1,0 +1,178 @@
+{
+  "kind": "Attachment293T2DoneClaim",
+  "status": "independent_work_complete_dependency_recorded_unverified",
+  "independentConfirmation": "pending",
+  "date": "2026-11-06",
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6-astra"
+  },
+  "worktree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "baseCommit": "81416c5b95443ec17cdfd0f981e6b9312c04757b",
+  "implementationCommit": null,
+  "approvedPlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+  "executionPlanSha256": "d8fb839a960d26ab4e9486cf13320ce2b0f44d19928f5071620dcfcd0e59bbc0",
+  "sourceHashes": [
+    {
+      "path": "src/store.ts",
+      "sha256": "ad62b3ee864a535644b1ff2dbbbe366e59ef171d9b9950e44ac6d9d56b10a865"
+    },
+    {
+      "path": "src/attachments/types.ts",
+      "sha256": "8e83331c924d63ba3fe5524ac4d29d6ad6479a50c24264158acc0f89897943ed"
+    },
+    {
+      "path": "src/attachments/store.ts",
+      "sha256": "66330f2f66a87355210bf7196127689f474e9e887954b4338937f3f518f54e82"
+    },
+    {
+      "path": "test/unit/attachment-store.test.ts",
+      "sha256": "2e16b570a7b5cef201720483bcd4cd59c9f47ae82ea35ca4fe0f9a60395b87c1"
+    },
+    {
+      "path": "test/unit/attachment-store.guards.ts",
+      "sha256": "8b49e9dfb15dbb988debce9c983cfd596ea18691fced077d492739da5528d617"
+    },
+    {
+      "path": "test/mutation/attachment-store.test.ts",
+      "sha256": "ed463edcbcd5cca362900b1b43f58ab1f8a3f1da172d28e0403a5c9c57298e6d"
+    },
+    {
+      "path": "test/fixtures/attachments/store/world.ts",
+      "sha256": "f6870608e6d1546694c828fb6ec6db593544fb566c8d3e8252d3ff4804636880"
+    },
+    {
+      "path": "test/fixtures/attachments/store/writer.ts",
+      "sha256": "a7d430894990ff99b1ebddd477146b33365a00cc10f0cde919606e21bdb963e1"
+    },
+    {
+      "path": "test/fixtures/attachments/store/mutant.ts",
+      "sha256": "6a4a895e707e96dd7c0d20fbed7de1e713d4e9995b7103ab616aa0e628db5cf5"
+    }
+  ],
+  "counterpart": {
+    "commit": "2d2afe7982f4a0330c55122601ca2008baeae889",
+    "storeSha256": "f49e3ae750c956be45383a48ce4d15a251758a5df62e9b860efc450aafdca6e0",
+    "evidence": "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/evidence/agent-collaboration-292/task-2/{verification.md,finalization.json}",
+    "imported": false
+  },
+  "checks": {
+    "unit": {
+      "command": "bun test test/unit/attachment-store.test.ts",
+      "invocation": "cd ~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3 && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 180 bash -c 'vm_stat; df -h .; bun test test/unit/attachment-store.test.ts && ./node_modules/.bin/tsc --noEmit --ignoreConfig --target ES2022 --module ESNext --moduleResolution bundler --lib ES2022,DOM --types bun --strict --noUncheckedIndexedAccess --noImplicitOverride --skipLibCheck --allowImportingTsExtensions --verbatimModuleSyntax src/store.ts src/attachments/types.ts src/attachments/store.ts test/unit/attachment-store.test.ts test/unit/attachment-store.guards.ts test/mutation/attachment-store.test.ts test/fixtures/attachments/store/*.ts; r=$?; vm_stat; df -h .; printf \"T2_ACCEPTED-UNIT_EXIT=%s\\n\" \"$r\"; exit \"$r\"'",
+      "pass": 30,
+      "fail": 0,
+      "exitCode": 0,
+      "raw": ".omo/evidence/attachments-293/task-2/accepted-unit.log"
+    },
+    "scopedTypes": {
+      "command": "./node_modules/.bin/tsc --noEmit --ignoreConfig --target ES2022 --module ESNext --moduleResolution bundler --lib ES2022,DOM --types bun --strict --noUncheckedIndexedAccess --noImplicitOverride --skipLibCheck --allowImportingTsExtensions --verbatimModuleSyntax src/store.ts src/attachments/types.ts src/attachments/store.ts test/unit/attachment-store.test.ts test/unit/attachment-store.guards.ts test/mutation/attachment-store.test.ts test/fixtures/attachments/store/*.ts",
+      "exitCode": 0,
+      "raw": ".omo/evidence/attachments-293/task-2/accepted-unit.log",
+      "options": "same strict options as repository tsconfig; explicit T2 entrypoints and their transitive imports"
+    },
+    "wholeTreeTypes": {
+      "command": "bun run typecheck",
+      "exitCode": 1,
+      "raw": ".omo/evidence/attachments-293/task-2/final-unit.log",
+      "unmodifiedFailure": "test/unit/attachment-contract.test.ts:18 TS2769 (frozen T1 expect overload)",
+      "t2Errors": 0,
+      "notWaived": true
+    },
+    "mutation": {
+      "command": "bun test test/mutation/attachment-store.test.ts",
+      "invocation": "cd ~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3 && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 240 bash -c 'vm_stat; df -h .; bun test test/mutation/attachment-store.test.ts; r=$?; vm_stat; df -h .; printf \"T2_ACCEPTED-MUTATION_EXIT=%s\\n\" \"$r\"; exit \"$r\"'",
+      "exitCode": 0,
+      "seed": 3538743566,
+      "killed": 10,
+      "survivors": 0,
+      "timeouts": 0,
+      "excluded": [],
+      "observedWatchers": 9,
+      "newBehaviorCases": 30,
+      "watcherPercent": 30,
+      "raw": ".omo/evidence/attachments-293/task-2/accepted-mutation.log",
+      "parsed": ".omo/evidence/attachments-293/task-2/mutation.json"
+    },
+    "sqlite": {
+      "rows": ".omo/evidence/attachments-293/task-2/task-2-store.json",
+      "q07": "one snapshot, user event, pending intent, submission and grant after retry",
+      "q11": "SIGKILL with open outer SQLite transaction leaves zero admission rows; committed reopen retains original receipt",
+      "rollback": "BEFORE INSERT ABORT at message, pending, grant, submission leaves zero message/grant/submission/pending rows",
+      "concurrency": "two independent Bun processes, READY -> LOCKED -> ATTEMPT -> release barriers; same receipt and one grant. No claim of instrumenting SQLite internal busy handler."
+    },
+    "baselineContracts": {
+      "matchingFiles": 10,
+      "modifiedFiles": 0
+    },
+    "cleanup": {
+      "receipt": ".omo/evidence/attachments-293/task-2/cleanup.json",
+      "rootsMoved": 258,
+      "remainingOwnedRoots": 0,
+      "productionHomeEnumerated": false
+    }
+  },
+  "implemented": [
+    "Additive schema on the existing Store connection; immutable original/scope/preparation SQL triggers",
+    "Owner/draft/conversation/recipient epoch validation through mandatory synchronous real-ledger ports; no new lifecycle counter",
+    "Selection/preparation operation dedup, job/revision CAS, durable encoding choice, sealed-only recovery",
+    "16-record / 64 MiB staging quota; 10 MiB original and four unique attachment admission limits",
+    "Atomic full message data plus metadata, grants, submission and existing pending intent; full images/references/src/trust retained",
+    "Ordered full-payload idempotency, whole-send refusal, direct and referenced same-conversation re-grants",
+    "Private source identity excluded from status/work/export/message metadata",
+    "Synchronous same-Database export eligibility; read lease/revoke linearization; uncertain delivery preserved; durable tombstones"
+  ],
+  "interfaceMatrix": ".omo/evidence/attachments-293/task-2/interface-matrix.md",
+  "failuresPreserved": [
+    "red.log",
+    "boundary-red.log",
+    "boundary2-red.log",
+    "encoding-red.log",
+    "main-scope-red.log",
+    "green1.log",
+    "green2.log",
+    "types2.log",
+    "final-unit.log"
+  ],
+  "resolvedIssues": [
+    "Bound original corruption could incorrectly reopen preparation/discard: historical grant existence now prevents it",
+    "Frozen admission extra fields and unlisted direct attachment IDs now refuse; explicit re-selection remains supported",
+    "Accepted preparation is immutable in SQLite",
+    "Preparation encoding survives Store close/reopen and worker generation recovery",
+    "Main recipient ID is resolved by current-binding provider independently of conversation ID; actual Hub creates multiple non-agent conversations"
+  ],
+  "narrowDependencies": [
+    {
+      "owner": "T1/root",
+      "item": "Resolve frozen attachment-contract.test.ts:18 type overload without editing or weakening its behavioral assertion; whole-tree type gate remains red."
+    },
+    {
+      "owner": "T1/root/T6",
+      "item": "Frozen attachmentStatus requires nonnullable SHA/readMode and positive preparation revision even before sealing/preparation. Internal T2 status truthfully uses null/0 until evidence exists. Reconcile the early-state wire DTO before exposing status; do not invent SHA or read-success placeholders.",
+      "source": "test/fixtures/attachments/contracts/contracts.ts:attachmentStatus; src/attachments/store.ts:276; interface-matrix.md"
+    },
+    {
+      "owner": "T6/T9",
+      "item": "Connect mandatory current/original/inspect ports to actual lifecycle, authenticated owner, sealed-descriptor and security guard services. Physical file seal/Trash, live dispatch/read publication and owner events belong to those integrations."
+    },
+    {
+      "owner": "292 T4",
+      "item": "Managed-call authentication is absent; no duplicate helper or success adapter was created."
+    },
+    {
+      "owner": "294",
+      "item": "Optional authority-epoch field is a typed future port only; no 294 product or successful integration is claimed."
+    }
+  ],
+  "notClaimed": [
+    "independent acceptance",
+    "HTTP/WS or model/provider semantic proof",
+    "native selector/PDF/OCR success",
+    "whole test:all/security/Android gates",
+    "legacy Store/pending test command rerun (existing harness deletes temporary directories; preserved behavior is exercised through the new real Store tests with Trash cleanup)",
+    "production-home equality",
+    "commit/merge/push/version/deployment"
+  ],
+  "authorWritesOutsideAllowedPaths": [],
+  "securityScan": "Not run: no commit or dev merge requested, and this task prohibits production access/default production baseline access."
+}

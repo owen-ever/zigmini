@@ -1,0 +1,71 @@
+{
+  "approvedPlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+  "PI_PROVIDER": "chatgpt-subscription",
+  "PI_MODEL": "gpt-6-astra",
+  "files": [
+    {
+      "path": "src/store.ts",
+      "sha256": "ad62b3ee864a535644b1ff2dbbbe366e59ef171d9b9950e44ac6d9d56b10a865"
+    },
+    {
+      "path": "src/attachments/types.ts",
+      "sha256": "8e83331c924d63ba3fe5524ac4d29d6ad6479a50c24264158acc0f89897943ed"
+    },
+    {
+      "path": "src/attachments/store.ts",
+      "sha256": "66330f2f66a87355210bf7196127689f474e9e887954b4338937f3f518f54e82"
+    },
+    {
+      "path": "test/unit/attachment-contract.test.ts",
+      "sha256": "adb2f261f09c080081e2d4fbf0a72dbaa55eb69e155290da07935e0e69c3d031"
+    },
+    {
+      "path": "test/unit/attachment-contract.guards.ts",
+      "sha256": "469b1cc6ab8872022902d567f98326347550e618db78f721756e7f85377b398d"
+    },
+    {
+      "path": "test/mutation/attachment-contract.test.ts",
+      "sha256": "2210f51df04babcf9bf8d17da4d72193aa60c6f1678212fc0feba2e3d2774162"
+    },
+    {
+      "path": "host/document-reader/Protocol.swift",
+      "sha256": "15e0d41252ddc9c894c492ddd64f4b5cd9aaee645729173c917b48d3e761a950"
+    },
+    {
+      "path": "test/native/attachment-protocol.test.ts",
+      "sha256": "09d13cd438a3dc66bbb3b6f10bfb4c8728039d0c5e58dec855070a40e5e62bb4"
+    },
+    {
+      "path": "test/fixtures/attachments/native-protocol/Driver.swift",
+      "sha256": "39b6498496045e6ce8cf6271417c96ffaa1189d8c5deacd6f5b984528860f5f4"
+    },
+    {
+      "path": "test/fixtures/attachments/native-protocol/harness.ts",
+      "sha256": "3cbc96271f34fd03822457f25633eed7e6a3f7b4ccb186e57c8a35755bc1e5f7"
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/contracts.ts",
+      "sha256": "d2bb435a026b0a1c9ff97bdea2a5da3bc292c6fb5b89660864a5981c8fb19d51"
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/schema.ts",
+      "sha256": "79ba9b385cdf2bc14b8d88b7700d0f85013b5bb6113aed14150abe022e5016db"
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/schemas.json",
+      "sha256": "33725cf42870928e22426c12f2968556f32601ddfa5908c0292172be6933f9bb"
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/recovery.json",
+      "sha256": "9c311c036d610680c16e471bc512fe6effe39bef73336f8e83c5d318a5dae1e3"
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/corpus.json",
+      "sha256": "21e518cd725c5ae32c97517fcd87d92a28bb5edff68d81af71ca2bd67e8ebc40"
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/wire.json",
+      "sha256": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e"
+    }
+  ]
+}

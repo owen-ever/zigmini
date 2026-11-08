@@ -1,0 +1,47 @@
+{
+  "task": "plan item 3, descriptor-safe host picker and sealing",
+  "work": "98016156 command_seq 1, takeover of 441e6fd3",
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5", "source": "CONFIRMED: eval 환경 변수에서 두 값만 읽었습니다." },
+  "gaps_found_in_existing_code": [
+    { "id": "G1", "status": "CONFIRMED", "summary": "실패한 봉인이 attachments/<uuid>/ 폴더와 원본 일부 바이트가 든 .partial을 남겼습니다.", "before": "red-unit.log:52,78", "fix": "src/attachments/host-selector.ts의 discard와 sealOriginal finally" },
+    { "id": "G2", "status": "CONFIRMED", "summary": "복사 중 원본이 커지면 C2의 file_changed 대신 processing_limit을 보고했습니다.", "before": "red-native.log:55", "fix": "host/document-reader/HostSelector.swift의 total <= before.size 검사를 changed로 분리" }
+  ],
+  "red_before_green": {
+    "unit": { "log": "red-unit.log", "exit": 1, "pass": 14, "fail": 2 },
+    "native": { "log": "red-native.log", "exit": 1, "pass": 12, "fail": 1 }
+  },
+  "green": {
+    "unit": { "log": "green-unit.log", "exit": 0, "pass": 16, "fail": 0 },
+    "native": { "log": "green-native.log", "exit": 0, "pass": 13, "fail": 0 },
+    "shipping_build": { "log": "shipping.log", "exit": 0, "binarySha256": "a1c24c31afe4b68e45c471f399bf1c79abcf428d03d97936657f6f902e8cab1e", "parserLinked": false, "testingFlag": false, "documentOperationsRejectedBeforeFilesystem": 4 }
+  },
+  "acceptance": [
+    { "item": "ancestor swap at subscribed barrier", "status": "CONFIRMED", "cases": ["surveillance real subscribed open boundary refuses ancestor with zero outside bytes", "surveillance ancestor nofollow refuses a swapped alias to the same listed inode", "ancestor swap after the directory descriptor is held reads only the held directory"], "file": "test/native/host-selector.test.ts", "log": "green-native.log" },
+    { "item": "leaf swap at subscribed barrier, replacement, hardlink, FIFO", "status": "CONFIRMED", "cases": ["surveillance real subscribed open boundary refuses leaf|replacement|hardlink|fifo with zero outside bytes"], "file": "test/native/host-selector.test.ts", "log": "green-native.log", "zero_outside_bytes": "거부 사례의 프레임에 chunk가 하나도 없음을 단언합니다. 뒤늦은 조상 교체 사례는 보유한 디렉터리의 원래 바이트만 반환함을 단언합니다." },
+    { "item": "Q01 and Q02 path navigation and seal at selector level", "status": "CONFIRMED", "case": "Q01 Q02 web and Android principals navigate one level and seal exact HTML Markdown text", "file": "test/unit/host-selector.guards.ts", "log": "green-unit.log", "limit": "선택기 모듈 수준 증거입니다. 실제 웹 @ 입력, 앱 인증, HTTP 경로는 T6 범위이며 이 작업에서 시험하지 않았습니다." },
+    { "item": "Q08 sibling unchanged and two same-name Unicode files", "status": "CONFIRMED", "cases": ["Q08 same-name Unicode files stay separate and a refused sibling leaves the first snapshot unchanged", "same name files seal to separate UUID originals with private modes"], "file": "test/unit/host-selector.guards.ts", "log": "green-unit.log" },
+    { "item": "source modification during copy", "status": "CONFIRMED", "cases": ["surveillance source modified during copy fails and leaves no partial bytes", "surveillance same descriptor mutation after first chunk refuses successful completion", "surveillance source growth at copy boundary reports file_changed without a chunk"], "logs": ["green-unit.log", "green-native.log"] }
+  ],
+  "mutation": {
+    "log": "mutation.log",
+    "exit": 0,
+    "seed": 2344537357,
+    "mutants": 10,
+    "killed": 10,
+    "survived": 0,
+    "timeouts": 0,
+    "equivalent": [],
+    "total_cases": 29,
+    "watcher_cases": 10,
+    "watcher_ratio": 0.3448,
+    "new_cases_this_takeover": 5,
+    "new_watcher_cases_this_takeover": 2,
+    "new_case_watcher_ratio": 0.4,
+    "note": "새 사례 5건은 unit 3건, native 2건입니다. native 2건 중 1건은 기존 증가 시험을 file_changed 단언으로 고쳐 쓴 것입니다."
+  },
+  "not_covered": [
+    "CONFIRMED: 독립 검증자의 판정은 아직 없습니다. 이 파일은 실행자 증거입니다.",
+    "CONFIRMED: rootEntries는 Home, Computer, Downloads 세 항목입니다. C1 문구는 Home과 Computer를 표시하라고 하며, 기존 코드와 시험을 유지했습니다. T6 UI 연결 때 표시 여부를 정해야 합니다.",
+    "GUESS: same-user 악성 프로세스의 고의적 APFS 경쟁은 C2가 범위 밖으로 둡니다. 시험하지 않았습니다."
+  ]
+}

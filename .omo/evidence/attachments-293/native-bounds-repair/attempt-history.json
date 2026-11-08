@@ -1,0 +1,29 @@
+{
+  "kind": "NativeBoundsMutationAttemptHistory",
+  "finding": "PROTOCOL-C11-F1",
+  "attempts": [
+    {
+      "seed": 685910012,
+      "status": "incomplete",
+      "controlExit": 0,
+      "killedMutantsObserved": 3,
+      "survivorsObserved": 0,
+      "reason": "The original monitored command lost its terminal completion record during a session transition after three mutant events. It was not treated as complete."
+    },
+    {
+      "seed": 1865102643,
+      "status": "failed-bound",
+      "controlExit": 0,
+      "killedMutantsObserved": 8,
+      "survivorsObserved": 0,
+      "exit": 1,
+      "reason": "The mutation test retained its historical 240 second test timeout after candidates increased from four to nine. The ninth candidate was interrupted by that inner bound.",
+      "changedCondition": "The candidate count increased from four to nine. The inner Bun test timeout was raised to 360 seconds while the command retains its 420 second outer alarm and each candidate retains its 100 second supervisor bound.",
+      "cleanup": {
+        "runningOwnedProcesses": 0,
+        "rootsMovedToTrash": 8
+      }
+    }
+  ],
+  "authority": "Neither incomplete attempt is the final mutation proof. The final fresh-seed run in done-claim.json is authoritative."
+}

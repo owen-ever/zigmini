@@ -1,0 +1,72 @@
+{
+  "kind": "IndependentMutationAudit",
+  "command": 11,
+  "executedFreshMutationInThisAttempt": false,
+  "reason": "COMMAND11의 동일 소스 성공 증거 재사용 지시. 새 검증 테스트 작성 0건이며, 수정 생산자의 새 seed 실행과 소스 변이·검출 원문을 독립 대조했습니다.",
+  "repair": {
+    "seed": 1417773439,
+    "generated": 7,
+    "killed": 7,
+    "survivors": 0,
+    "timeouts": 0,
+    "equivalents": [],
+    "newBehavioral": 14,
+    "newMutationRunnerCases": 2,
+    "newWatchers": 7,
+    "inclusivePercent": 43.75,
+    "storeContractSlice": {
+      "newLifecycleGuards": 3,
+      "newRealStoreProjectionCases": 4,
+      "newMutationRunnerCases": 1,
+      "watchers": 3,
+      "denominator": 8,
+      "percent": 37.5,
+      "actualCodeMutants": [
+        {
+          "name": "boolean-flip",
+          "sourceSha256": "225bc8b2c77cf98220ce5e6063d87634efa8055ce84198c5ec44990183c7647e",
+          "candidateSha256": "8c263bca71e4df0b5def2abcaa9dbc40667bbcfbdb258ea6dac794e6b244e039",
+          "matchesReceipt": true,
+          "exactMatches": 1
+        },
+        {
+          "name": "allow-zero-ready-revision",
+          "sourceSha256": "225bc8b2c77cf98220ce5e6063d87634efa8055ce84198c5ec44990183c7647e",
+          "candidateSha256": "7215c74f44e52d5cd39e6674ca2f588d8ed32942ae10472d2925a2ae1d23fef9",
+          "matchesReceipt": true,
+          "exactMatches": 1
+        },
+        {
+          "name": "reject-truthful-null",
+          "sourceSha256": "225bc8b2c77cf98220ce5e6063d87634efa8055ce84198c5ec44990183c7647e",
+          "candidateSha256": "024be094675367070f1bf7dfffef91be4186e294b5a6dc582056060f9a688f44",
+          "matchesReceipt": true,
+          "exactMatches": 1
+        }
+      ]
+    },
+    "raw": ".omo/evidence/attachments-293/contract-repair/mutation.log",
+    "rawSha256": "17947d0bc393535db5ee77da0094c14b4d2f0e7af4f157771b77f5c128d5f9cb",
+    "receipt": ".omo/evidence/attachments-293/contract-repair/mutation.json"
+  },
+  "unchangedStore": {
+    "seed": 3538743566,
+    "killed": 10,
+    "survivors": 0,
+    "watchers": 9,
+    "cases": 30,
+    "percent": 30,
+    "raw": ".omo/evidence/attachments-293/task-2/accepted-mutation.log"
+  },
+  "unchangedIndependent": {
+    "seed": 3689923628,
+    "killed": 2,
+    "survivors": 0,
+    "watchers": 2,
+    "cases": 6,
+    "percent": 33.333333333333336,
+    "raw": "store-command10-mutation.log"
+  },
+  "noFixtureMutationClaimedAsStoreCodeMutation": true,
+  "scope": "schema.ts 코드 변이는 DTO 검증만 증명합니다. SQLite 권한/입장 코드 변이는 이전 Store 원본 해시의 별도 증거이며 native/model 의미를 대신하지 않습니다."
+}

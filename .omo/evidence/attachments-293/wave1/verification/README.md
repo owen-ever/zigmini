@@ -1,0 +1,1 @@
+Wave1 independent verifier receipts live here. A file is a claim until the parent reads its verdict and evidence. Protocol source is consumed only after protocol.json confirms it. Store, selector, documents and engine each require their own confirmed receipt. No partial verdict closes a plan task.

@@ -1,0 +1,31 @@
+{
+  "kind": "IndependentStoreCleanup",
+  "command": 11,
+  "checkedAt": "2026-11-06T04:57:14.533Z",
+  "roots": [
+    {
+      "source": "/private/tmp/attachment-store-UuASje",
+      "destination": "~/.Trash/attachment-store-UuASje",
+      "sourceAbsent": true,
+      "trashPresent": true
+    }
+  ],
+  "remainingOwnedRoots": 0,
+  "ownedRoots": 1,
+  "processes": [
+    {
+      "monitor": "mon_FNFGDGJMFZ2HY3F5",
+      "bashId": "bash_1",
+      "status": "completed",
+      "exitCode": 0,
+      "raw": "store-command11-focused.log",
+      "childWritersSpawned": 0
+    }
+  ],
+  "pendingOwnedCommands": 0,
+  "productionHomeEnumerated": false,
+  "productionHomeEquality": "미관찰/미주장; 운영 홈 접근 금지",
+  "protectedContainersCreated": [],
+  "cleanupMethod": "기존 world.close가 SQLite를 닫고 정확한 소유 루트를 출력한 뒤 macOS Trash로 이동했습니다. 검증자는 해당 한 경로만 확인했습니다.",
+  "heavySlots": "clean env -> 기존 heavy test wrapper; total2/test2; 명령 종료 확인. 수동 슬롯 변경 없음."
+}

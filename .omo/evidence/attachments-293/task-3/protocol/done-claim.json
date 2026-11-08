@@ -1,0 +1,204 @@
+{
+  "kind": "Attachment293T3ProtocolDoneClaim",
+  "date": "2026-11-06",
+  "task": "T3 shared native protocol only",
+  "status": "ready_for_independent_review",
+  "producerChecksPassed": true,
+  "independentConfirmation": false,
+  "wholeT3Complete": false,
+  "sourceFrozen": true,
+  "provider": "chatgpt-subscription",
+  "model": "gpt-6-astra",
+  "worktree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "implementationCommit": null,
+  "approvedPlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+  "changedProductFiles": [
+    "host/document-reader/Protocol.swift"
+  ],
+  "changedTests": [
+    "test/native/attachment-protocol.test.ts",
+    "test/fixtures/attachments/native-protocol/Driver.swift",
+    "test/fixtures/attachments/native-protocol/harness.ts"
+  ],
+  "changedEvidenceRoot": ".omo/evidence/attachments-293/task-3/protocol",
+  "sourceHashes": {
+    "host/document-reader/Protocol.swift": "15e0d41252ddc9c894c492ddd64f4b5cd9aaee645729173c917b48d3e761a950",
+    "test/native/attachment-protocol.test.ts": "09d13cd438a3dc66bbb3b6f10bfb4c8728039d0c5e58dec855070a40e5e62bb4",
+    "test/fixtures/attachments/native-protocol/Driver.swift": "39b6498496045e6ce8cf6271417c96ffaa1189d8c5deacd6f5b984528860f5f4",
+    "test/fixtures/attachments/native-protocol/harness.ts": "3cbc96271f34fd03822457f25633eed7e6a3f7b4ccb186e57c8a35755bc1e5f7",
+    "test/fixtures/attachments/contracts/contracts.ts": "d2bb435a026b0a1c9ff97bdea2a5da3bc292c6fb5b89660864a5981c8fb19d51"
+  },
+  "interface": {
+    "path": "interfaces.md",
+    "sha256": "fa9fcb8afa8230215b8f3e1cf0a59e973afbb9d85a489c17c6d784231d9610cb",
+    "provider": "T3 Protocol.swift",
+    "consumers": [
+      "T3 selector entrypoint and HostSelector",
+      "T4 privilege-separated document entrypoint and DocumentRead"
+    ],
+    "handlers": [
+      "HostSelector.handle(_ request: SelectorRequest, emit: (HelperFrame) throws -> Void) throws",
+      "DocumentRead.handle(_ request: DocumentRequest, emit: (HelperFrame) throws -> Void) throws"
+    ],
+    "handlerImplementationsIncluded": false,
+    "request": "HelperRequest.selector(SelectorRequest) | HelperRequest.document(DocumentRequest)",
+    "decode": "HelperCodec.readRequest(from: FileHandle, privilege: HelperPrivilege) throws -> HelperRequest",
+    "writer": "HelperFrameWriter(request: HelperRequest, output: FileHandle) throws; emit(_ frame: HelperFrame) throws; finish() throws",
+    "stream": "HelperCodec.readFrames(from: FileHandle, request: HelperRequest, emit: (HelperFrame) throws -> Void) throws",
+    "contractVocabulary": "Frozen helperRequest/helperFrame version 1; exact flat operation/type discriminators. No alternate request or frame protocol.",
+    "identity": "Int32 device / UInt64 inode canonical decimal strings; exact full Int64-seconds timespec nanoseconds composed without floating point or 64-bit multiply.",
+    "terminal": "Require operation-specific success terminal AND complete valid EOF AND successful process exit. Error terminal remains operation failure."
+  },
+  "platform": {
+    "os": "macOS 27.0",
+    "sdk": "27.0",
+    "compiler": "Apple Swift 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)",
+    "target": "arm64-apple-macosx27.0",
+    "driverOnlyExplicitDeploymentTarget": true,
+    "globalMinimumChanged": false,
+    "runtime": "Bun 1.4.2 (744846f84)"
+  },
+  "commands": {
+    "cleanPrefix": "cd ~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3 && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8",
+    "native": "bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 180 bun test test/native/attachment-protocol.test.ts",
+    "finalCombined": "bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 240 sh -c 'bun test test/native/attachment-protocol.test.ts && ./node_modules/.bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution bundler --types bun --skipLibCheck --allowImportingTsExtensions --verbatimModuleSyntax test/native/attachment-protocol.test.ts'",
+    "mutation": "See mutation-plan.json replay template and runs/bash_11.log, runs/bash_12.log; same native suite uses actual source mutants in a separate clean mutation slot."
+  },
+  "verification": {
+    "native": {
+      "exit": 0,
+      "passed": 22,
+      "failed": 0,
+      "assertions": 134,
+      "log": "runs/bash_7.log",
+      "surface": "Owned Swift driver compiled with warnings-as-errors; actual child stdin JSON and NDJSON stdout decoded/encoded by production Protocol.swift. Test assertions compare output to frozen T1 schemas and exact synthetic inputs."
+    },
+    "typescript": {
+      "exit": 0,
+      "scope": "Focused test and its imports",
+      "log": "runs/bash_7.log",
+      "lsp": "Unavailable: installed TypeScript 7.0.2 has no tsserver.js. Actual tsc CLI passed; no type suppression or dependency installation."
+    },
+    "swiftDiagnostics": {
+      "result": "No diagnostics found",
+      "compilerWarningsAsErrors": true
+    },
+    "jsonDiagnostics": {
+      "lsp": "Biome is not installed. Evidence JSON serialized with JSON.stringify; no installation performed."
+    },
+    "redGreen": [
+      {
+        "log": "runs/bash_3.log",
+        "exit": 1,
+        "reason": "Before implementation: actual compiler rejected missing Protocol.swift."
+      },
+      {
+        "log": "runs/bash_4.log",
+        "exit": 0,
+        "reason": "Initial implementation: 20 real native tests passed."
+      },
+      {
+        "log": "runs/bash_5.log",
+        "exit": 1,
+        "reason": "Focused tsc found readonly argv/expectation mismatches; fixed without suppressions."
+      },
+      {
+        "log": "runs/bash_6.log",
+        "exit": 1,
+        "reason": "Two actual-output regressions: response line limit and requested page range were accepted incorrectly."
+      },
+      {
+        "log": "runs/bash_7.log",
+        "exit": 0,
+        "reason": "Both response-bound defects fixed; all 22 native tests and focused tsc passed."
+      }
+    ],
+    "mutation": {
+      "receipt": "mutation-plan.json",
+      "seed": 1334824978,
+      "runtimeCompiled": 6,
+      "killed": 6,
+      "survived": 0,
+      "invalidCompileCandidates": 1,
+      "designatedWatchers": 7,
+      "newCases": 22,
+      "percent": 31.818181818181817,
+      "equivalent": [],
+      "note": "The invalid unused-binding candidate is preserved and excluded from kill count; its valid runtime replacement was caught by the canonical identity watcher."
+    },
+    "adversarial": [
+      "unknown request and nested authority/path fields",
+      "unknown operations, wrong versions and missing fields",
+      "selector/document privilege crossing both directions",
+      "invalid JSON types, malformed/trailing JSON and NDJSON",
+      "dot/dotdot/slash/NUL components, component/query limits",
+      "native signed/unsigned/timespec boundaries, canonical syntax and overflow",
+      "decoded original/Base64/stdin bounds",
+      "integer size, page, line options and response page/line/text/image bounds",
+      "request ID mismatch, wrong operation frame, unknown nested frame fields",
+      "chunk index/byte/digest/before-after identity mismatch",
+      "duplicate terminal, post-error frame, missing terminal, incomplete final line",
+      "ordered duplicate image/text preservation",
+      "typed error terminal preserved without content success"
+    ]
+  },
+  "semanticConflict": {
+    "status": "reported_to_parent_not_silently_changed",
+    "source": "test/fixtures/attachments/contracts/contracts.ts:139-141,147",
+    "finding": "Frozen document.text has no cursor/offset and document.complete no nextCursor, while C3 requires bounded continuation within giant lines and prepared text up to20MiB.",
+    "action": "T4/parent must settle consumer-side preparation/paging or coordinate a contract amendment. This unit rejects invented fields and enforces 48KiB/line bounds.",
+    "blocksThisCodecProof": false,
+    "claimsT4Completed": false
+  },
+  "cleanup": {
+    "receipt": "resources.json",
+    "ownedRunningProcesses": 0,
+    "ownedRootsMovedToTrash": 12,
+    "productionAccess": false,
+    "productionHomeEqualityClaim": false,
+    "protectedContainerCreated": false
+  },
+  "failuresPreserved": [
+    {
+      "log": "runs/bash_9.log",
+      "reason": "Shell quoting expanded loop variables too early. The run was tree-killed; its sole owned temporary root was moved to Trash. No mutation result counted."
+    },
+    {
+      "log": "runs/bash_11.log",
+      "reason": "One unused-binding mutant did not compile; preserved as invalid, not a behavioral kill."
+    }
+  ],
+  "unverified": [
+    "Independent protocol confirmation",
+    "T3 selector execution/no-follow descriptor races and sealing adapter",
+    "T4 decoding/PDF/OCR/sandbox execution and continued-text consumer seam",
+    "Actual authorization, supervisor cancellation/RSS/time limits, representation digest semantics",
+    "Whole-feature T12 gates, production/provider/model semantics"
+  ],
+  "outOfScopeUntouched": [
+    "host/document-reader/main.swift",
+    "host/document-reader/HostSelector.swift",
+    "host/document-reader/DocumentRead.swift",
+    "other product files",
+    "CHANGELOG.md",
+    "docs/patch-notes-next.md"
+  ],
+  "noCommitMergePushVersionPaidCallProduction": true,
+  "quality": {
+    "singleResponsibility": "Native helper wire codec and exchange validation",
+    "boundary": "Strict typed Codable boundary with recursive JSON-shape equality; untyped Foundation dictionary remains private to that boundary.",
+    "sizeException": "467 nonblank/noncomment source lines: mandated single shared Protocol.swift freeze; no alternate abstraction or out-of-scope source split.",
+    "determinism": "No sleeps/polls in tests; actual pipe EOF and process exit are awaited.",
+    "securityGate": "Full repository security gate not run in this unit; no commit or integration performed and production access was prohibited."
+  },
+  "artifactHashes": {
+    "runs/bash_3.log": "d29c525b8625089bde7697db9d404ce2c6612ef04077b67e3460ada2a4472f7f",
+    "runs/bash_4.log": "d98820c468f6eb883b113e996faba0b38c7e8d2ed23efa89228ba5c3416e464d",
+    "runs/bash_5.log": "33910910b046b66eaf8c6a859bee194fcd4c0f69b7ed8fe257bff29141509a78",
+    "runs/bash_6.log": "72001d153b207f8d8303447a3c814826be8ab957a23dd58a7810a3ef09afb6ef",
+    "runs/bash_7.log": "f50fa1065a3d1bb9b36a559838582118f776498ac2e69b78fb536601c4251554",
+    "runs/bash_9.log": "e171ba497557207074e1d22093a03bd119f295af34f84b5724d80f3c827a9a09",
+    "runs/bash_11.log": "29114911105745cab33f718cc4fc26f9c69afd7d6a5d1fd1d60b97bcc7b87702",
+    "runs/bash_12.log": "2ca841d54cc546da0460e97f03c9273907fb3bfc480e6432333489ac62e65b6c"
+  }
+}

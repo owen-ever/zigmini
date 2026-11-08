@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "kind": "EngineEvidence",
+  "task": "T5 (plan item 5, lines 405-414, evidence named at line 412)",
+  "work": "98016156, takeover of 441e6fd3",
+  "date": "2026-11-08",
+  "resolves": "R5-01 in .omo/evidence/attachments-293/takeover/verification/reverify-t5.json",
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5" },
+  "valueSources": "CONFIRMED: manifest, patch, types, executable, sourceSet 해시는 이 파일을 쓰기 직전에 디스크의 파일에서 다시 계산했습니다. tree, files, links, bytes는 t5-fix2/fingerprint.log의 T5_FINGERPRINT 줄 값입니다. 시험 값은 t5-fix2의 로그에서 읽었습니다.",
+  "candidate": {
+    "path": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/task-5/attempt-4/82a8b16e95a7190a0873cb61c270afae30bd4817eaf78ee1aa0712aab9d3956c/omo/5.1.51-zgw.4",
+    "label": "5.1.51-zgw.4",
+    "status": "UNRELEASED_TEST_CANDIDATE",
+    "unpublished": true,
+    "revisionReserved": false,
+    "sourceSha256": "ef5c9e240a3045d7064a2c1d3b05cbdc40b537296615e863203f080438c1989f",
+    "sourceSha256Algorithm": "SHA256(JSON.stringify(files)), task-5/attempt-4/frozen-sources.json의 경로 목록과 순서, 각 경로의 현재 파일 해시",
+    "manifestSha256": "82a8b16e95a7190a0873cb61c270afae30bd4817eaf78ee1aa0712aab9d3956c",
+    "patchSha256": "06316ba8d86ccb09bcbabdf53c7596e6340c458c70d8ebac7dc743cbb586785e",
+    "typesSha256": "aea8468f54da78747ee2e1d46ca29cc84536a6a85d68df64a2eb4a57edff5fb0",
+    "buildSha256": "dc20e7911ad39cf173bdc61633ffd2a4e1bbda2f38e6bf1f9b6aabad0ecfd6d6",
+    "buildSha256Meaning": "fingerprint.ts의 후보 트리 전체 treeSha256입니다.",
+    "executable": "node_modules/omo-ai/bin/omo.js",
+    "executableSha256": "cb68c40e583323c95095d7ab1461e11c34bbf7ed6fbf235af1ded05a99c5f2b5",
+    "files": 29692,
+    "links": 13,
+    "bytes": 503661086,
+    "buildCommand": "bun test/fixtures/attachments/engine/candidate.ts",
+    "buildEvidence": ".omo/evidence/attachments-293/takeover/t5-fix2/build.log",
+    "fingerprintEvidence": ".omo/evidence/attachments-293/takeover/t5-fix2/fingerprint.log"
+  },
+  "contract": {
+    "command": "cd ~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3 && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 240 bun test/fixtures/attachments/engine/run.ts bun test test/contract/attachment-engine.contract.test.ts",
+    "exit": 0,
+    "cases": 19,
+    "pass": 19,
+    "fail": 0,
+    "expectCalls": 111,
+    "artifact": ".omo/evidence/attachments-293/takeover/t5-fix2/contract.log",
+    "sha256": "68c4caa22cf8edca5c9ae70c23818f0217f42bc322332b4d4d7832affd69a612",
+    "logCaptureNote": "CONFIRMED: 이 로그를 저장할 때 실행 도구가 시스템 임시 폴더 경로를 $TMPDIR로, 홈을 ~로, 사용자 이름을 <user>로 바꿨습니다. 시험 결과 줄은 바꾸지 않았습니다. run.ts 자체는 홈만 치환합니다."
+  },
+  "mutation": {
+    "command": "cd ~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3 && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 240 bun test/fixtures/attachments/engine/run.ts bun test test/unit/attachment-engine.test.ts test/mutation/attachment-engine.test.ts",
+    "exit": 0,
+    "seed": 1382002916,
+    "cases": 10,
+    "killed": 9,
+    "survivors": 0,
+    "equivalents": [],
+    "sourceSha256": "aea8468f54da78747ee2e1d46ca29cc84536a6a85d68df64a2eb4a57edff5fb0",
+    "artifact": ".omo/evidence/attachments-293/takeover/t5-fix2/mutation.log",
+    "sha256": "a2a11ec59e5bbf8a1509554f33f8bc594c75bb12ad5803bfd93070f86cc066b7",
+    "independentRun": "CONFIRMED: reverify-t5.json은 새 시드 1174615318에서 9개 변이 전부 잡힘, 생존 0을 기록했습니다."
+  },
+  "movedToTask6": [
+    { "id": "R5-T6-01", "text": "resolver는 응답을 만들기 전에 active grant 원장의 grantRevision, 준비된 표현의 representationSha256을 검증하고, 불일치는 ready로 반환하지 않습니다. 전체 범위를 담은 응답에는 nextCursor를 붙이지 않습니다. 각 불일치에 대해 provider 요청 0건을 시험합니다." },
+    { "id": "R5-T6-02", "text": "zgw_attachment_read의 이어 읽기는 cursor를 grant, attachment, representation digest에 묶어 검증하고, 다른 grant나 회수된 grant의 cursor, 조각 불일치를 거절합니다. 엔진 resolver가 이 검사를 해 준다고 가정하지 않습니다." },
+    { "id": "R5-T6-03", "text": "vision 경로에서는 요청 페이지 범위의 렌더 이미지를 전달합니다. native-text만으로 응답해 스캔 본문을 빠뜨리지 않아야 하고, verified-blank는 빈 native text만으로 붙이지 않습니다(C3 '빈 native text만으로 blank 표시 금지')." },
+    { "id": "R5-T6-04", "text": "엔진은 응답 전체에 보이는 text가 하나라도 있는지만 봅니다. 재현 결과 두 OCR 페이지 중 한 페이지 text만 공백이어도 전송되고(one-blank-of-two-ocr-pages requests 1), U+200B만 있는 text도 전송됩니다(zero-width-only-ocr requests 1). reader와 T6는 페이지별로 내용 없는 OCR을 ocr-text로 표시하지 않아야 하며 폭 없는 문자만 있는 경우도 빈 내용으로 처리합니다." }
+  ],
+  "movedToTask6Source": ".omo/evidence/attachments-293/takeover/verification/reverify-t5.json t6_requirements",
+  "limits": [
+    "CONFIRMED: 실제 모델 의미 검증, PDFKit과 Vision 실출력, T6 인증은 이 증거에 들어 있지 않습니다.",
+    "CONFIRMED: reverify-t5.json에 따르면 old RPC 거절과 제공자 충돌 거절은 검증자 probe로 확인됐고, 제출된 계약 시험의 사례로는 들어 있지 않습니다."
+  ]
+}

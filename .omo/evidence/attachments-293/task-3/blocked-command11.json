@@ -1,0 +1,132 @@
+{
+  "kind": "DoneClaim",
+  "node": "T3-selector",
+  "status": "blocked-prerequisite",
+  "observedAt": "2026-11-06T05:17:27.672Z",
+  "worktree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "complete": false,
+  "independentReady": false,
+  "independentConfirmation": false,
+  "implementationCommit": null,
+  "approvedPlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6-astra",
+    "source": "Actual eval process environment; only these two variables were read.",
+    "accountSelection": "not inferred",
+    "paidCalls": 0
+  },
+  "summary": "CONFIRMED: 현재 Protocol.swift 해시는 COMMAND11 독립 검증 대상과 일치하지만 판정은 needs-fix입니다. confirmed 선행 조건을 충족하지 못하여 T3 소스 구현과 실행 시험을 시작하지 않았습니다. 이 문서는 완료 또는 독립 검토 준비 완료 주장이 아닙니다.",
+  "blocker": {
+    "id": "PROTOCOL-C11-F1",
+    "classification": "CONFIRMED prerequisite failure",
+    "authority": ".omo/evidence/attachments-293/wave1/verification/protocol.json:4-8",
+    "finding": ".omo/evidence/attachments-293/wave1/verification/protocol.json:121-154",
+    "source": "host/document-reader/Protocol.swift:488-509",
+    "actualVerdict": "needs-fix",
+    "requiredVerdict": "confirmed",
+    "sourceSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+    "hashMatchesVerifier": true,
+    "hashMatchesProducer": true,
+    "description": "부분 textRange가 전체로 신고한 byte 수를 이미 소진했는데도 남은 scalar를 선언하는 모순을 codec이 허용합니다. 검증자의 기존 재현을 읽었으며 이 lane에서 재실행하지 않았습니다.",
+    "existingReproducer": ".omo/evidence/attachments-293/wave1/verification/protocol/command11-probe.ts:190-199",
+    "existingRawEvidence": ".omo/evidence/attachments-293/wave1/verification/protocol/command11-probe.log:81-83",
+    "owner": "Parent-coordinated contract-repair / Protocol.swift owner",
+    "requiredAction": "공유 계약 소유자가 잔여 scalar 수와 잔여 UTF-8 byte 수의 가능한 범위를 함께 검증하고 회귀 시험을 추가한 뒤, 독립 검증자가 정확한 수정 해시를 confirmed로 승인해야 합니다.",
+    "laneDecision": "Protocol.swift와 다른 lane을 수정하지 않습니다. 과거 protocol receipt를 현재 승인으로 대체하지 않습니다.",
+    "scopeNote": "발견된 결함은 document continuation 검사에 있습니다. selector 권한 우회가 확인됐다는 뜻은 아닙니다. 중단 근거는 현재 명령이 요구한 공유 프로토콜 confirmed 조건입니다."
+  },
+  "prerequisiteHashes": [
+    {
+      "path": "host/document-reader/Protocol.swift",
+      "sha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3"
+    },
+    {
+      "path": ".omo/evidence/attachments-293/wave1/verification/protocol.json",
+      "sha256": "f0a645060e6b6aa8b72a6c9d8c22f07b3e90479340c5e89642671dc59546700d"
+    },
+    {
+      "path": ".omo/evidence/attachments-293/contract-repair/done-claim.json",
+      "sha256": "a9d8d25c2df8561f1a19333ed5819c455f4300244d6063f601f87ca5d0b95f83"
+    },
+    {
+      "path": ".omo/evidence/attachments-293/contract-repair/interfaces.md",
+      "sha256": "4257bc6ea4293feba4e786ed8761ddf1ec075350e53872d8b3c17dfc6ffe83bf"
+    },
+    {
+      "path": ".omo/evidence/attachments-293/task-3/protocol/done-claim.json",
+      "sha256": "2f48ac613f936bdc8701ece999f307fef8d8e5f105a539e686f660a5d7532255",
+      "role": "historical only; not the current hash authority"
+    }
+  ],
+  "interfaceMatrix": [
+    {
+      "planSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+      "implementationCommit": null,
+      "provider": "contract-repair / Protocol.swift",
+      "providerSourceSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+      "consumer": "T3 selector entrypoint, HostSelector and gateway host-selector",
+      "pathApiData": "host/document-reader/Protocol.swift; SelectorRequest; HelperCodec; HelperFrameWriter; bounded selector request and NDJSON frame transport",
+      "compatibility": "Producer interfaces.md reports unchanged selector shapes; current shared protocol acceptance is needs-fix, so no runtime compatibility claim is made.",
+      "conflict": "Required independent confirmation absent.",
+      "repairOwner": "Parent-coordinated contract-repair / Protocol.swift owner",
+      "verification": "Existing independent PROTOCOL-C11-F1; T3 native and sealing acceptance not run.",
+      "remainingDependency": "confirmed verification/protocol.json bound to the exact amended source hash"
+    }
+  ],
+  "inventory": {
+    "observation": "Direct read returned ENOENT for every listed source/test path before any T3 edit.",
+    "absent": [
+      "src/attachments/host-selector.ts",
+      "host/document-reader/main.swift",
+      "host/document-reader/HostSelector.swift",
+      "test/unit/host-selector.test.ts",
+      "test/native/host-selector.test.ts"
+    ]
+  },
+  "changedPaths": [
+    ".omo/evidence/attachments-293/task-3/done-claim.json"
+  ],
+  "sourceChanges": [],
+  "testChanges": [],
+  "checksRun": [
+    "Read worker rules, command11-recovery, wave1, full execution plan and worktree AGENTS.",
+    "Read current contract-repair DoneClaim/interfaces and current independent protocol verdict.",
+    "Computed SHA256 of the five named prerequisite files and matched current Swift source to producer and verifier.",
+    "Directly checked existing T3 source, test and DoneClaim paths; all six returned ENOENT."
+  ],
+  "commands": [],
+  "unrunCommands": [
+    "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 240 bun test test/unit/host-selector.test.ts",
+    "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 240 bun test test/native/host-selector.test.ts"
+  ],
+  "unprovedAcceptance": [
+    "C1/C2 opaque token maps, principal/draft/conversation/recipient/generation scope",
+    "Home/Computer/Downloads navigation, bounded current-directory query, page50, hidden default off, bytewise order and disabled rows",
+    "Native component openat/O_NOFOLLOW, regular single-link identity match, same-descriptor bounded copy",
+    "Subscribed-boundary leaf and ancestor swaps, hardlinks, FIFO, replacement and zero outside sentinel",
+    "UUID partial/hash/fsync/atomic no-overwrite seal, 0700/0600, 1 byte through 10 MiB, PDF magic and unchanged legacy text bytes",
+    "Actual CLI/native and TS picker/seal same-name collision, source mutation, cancellation and original retry receipt",
+    "Fresh bounded real-code mutation run and at least 20 percent surveillance",
+    "Independent T3 source/native/seal acceptance"
+  ],
+  "cleanup": {
+    "commandsStarted": 0,
+    "ownedProcesses": [],
+    "ownedTemporaryRoots": [],
+    "trashMoves": [],
+    "cleanupRequired": false,
+    "productionAccess": false,
+    "productionHomeEquality": "not observed or claimed",
+    "protectedContainerCreated": false
+  },
+  "boundaries": {
+    "delegation": false,
+    "commitsMergesPushesVersions": false,
+    "sharedContractEdits": false,
+    "documentParserCompiledOrExecuted": false,
+    "apiAuthWiring": "T6; untouched",
+    "storeHubEngineDocsEdits": false
+  },
+  "resume": "부모가 공유 프로토콜 수정과 독립 승인을 조율한 뒤, 동일 T3 lane에서 최신 승인 해시를 확인하고 원래 구현·시험 범위를 재개합니다. 이 기록은 T3 완료 처리의 근거가 아닙니다."
+}

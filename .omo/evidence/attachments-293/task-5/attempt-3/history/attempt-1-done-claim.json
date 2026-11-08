@@ -1,0 +1,103 @@
+{
+  "schema": 1,
+  "task": "T5",
+  "date": "2026-11-06",
+  "status": "blocked",
+  "completionClaimed": false,
+  "independentlyConfirmed": false,
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6-astra"
+  },
+  "worktree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "planSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+  "blocker": {
+    "kind": "candidate_identity_authorization",
+    "evidence": ".omo/evidence/attachments-293/task-5/blocker.md",
+    "summary": "현행 빌더는 release revision과 분리된 미출하 후보 식별자를 받지 않습니다. 새 revision 예약과 기존 불변 식별자 재배정을 피하는 빌더 변경은 허용 쓰기 범위 밖입니다.",
+    "requiredDecision": "부모 작업이 별도 격리 후보 식별자 지원 범위 또는 명시적 후보 이름 사용 방식을 결정해야 합니다.",
+    "affectedOutsideScope": [
+      "src/engine/install.ts",
+      "src/engine/build-id.ts"
+    ]
+  },
+  "candidate": {
+    "path": null,
+    "sourceSha256": null,
+    "buildSha256": null,
+    "reason": "후보를 생성하지 않았습니다."
+  },
+  "sourceReceipts": [
+    {
+      "path": "src/engine/compat.json",
+      "sha256": "ec95a9e90ba965c22fceaac57405da46696ccd025a1daeab736a0f76d2113816"
+    },
+    {
+      "path": "src/engine/build-id.ts",
+      "sha256": "5acb1b7a23c36b82f4e2687acdd4edc1471ecbf0e447f328431b03941f041310"
+    },
+    {
+      "path": "src/engine/install.ts",
+      "sha256": "10ad969f85ee1483300ecaef5221f39bce4ca9943a4d4eee2d254c3887c2a09d"
+    },
+    {
+      "path": "src/engine/apply-patch.ts",
+      "sha256": "1ef532a8cbc8f2f1dd9772bf52c4026c0e40f92fe129fe225972fc1cb4f66488"
+    },
+    {
+      "path": "host/omo-check/check.ts",
+      "sha256": "d0239d5b468e50d2388c8dd024488ce1bf996eb049a46d88d5dc543fa7a69fe3"
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.51-gateway-port.manifest.json",
+      "sha256": "317ce1e220ea1d89a95c9bfd948c858d29491658e04667a2676e839edfd4f8f9"
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/contracts.ts",
+      "sha256": "d2bb435a026b0a1c9ff97bdea2a5da3bc292c6fb5b89660864a5981c8fb19d51"
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/wire.json",
+      "sha256": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e"
+    }
+  ],
+  "observations": [
+    {
+      "kind": "read_only_actual_function",
+      "expression": "engineBuildId('5.1.51', 4)",
+      "result": "5.1.51-zgw.4"
+    },
+    {
+      "kind": "read_only_actual_function",
+      "expression": "engineBuildId('5.1.51', 'attachments-293-task-5')",
+      "error": "engine_revision_invalid"
+    }
+  ],
+  "verification": {
+    "candidateContractCommand": "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 600 bun test test/contract/attachment-engine.contract.test.ts",
+    "commandExecuted": false,
+    "exitCode": null,
+    "deterministicRedGreen": "not_run",
+    "mutation": "not_run_no_new_test_cases",
+    "outboundPayloads": "not_captured",
+    "Q18": "not_run",
+    "managedCallAuthentication": "not_run_292_T4_owned",
+    "configuredProviderCalls": 0,
+    "securityScan": "not_run",
+    "jsonLsp": "unavailable_biome_not_installed",
+    "independentConfirmation": "pending"
+  },
+  "changedPaths": [
+    ".omo/evidence/attachments-293/task-5/blocker.md",
+    ".omo/evidence/attachments-293/task-5/done-claim.json"
+  ],
+  "productChanges": [],
+  "cleanup": {
+    "ownedProcessesStarted": 0,
+    "temporaryRuntimeRootsCreated": 0,
+    "containersCreated": 0,
+    "trashRequired": false,
+    "productionHomeEnumerated": false,
+    "productionHomeEqualityClaimed": false
+  }
+}

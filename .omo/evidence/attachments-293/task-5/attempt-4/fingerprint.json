@@ -1,0 +1,10 @@
+{
+  "manifestSha256": "7e9e2a69239b9ccb27a797be3069fe80eac97c5675538572fd726c44c5b53187",
+  "treeSha256": "fdf0a069f024110fb93f588167008bc017f5462e254ae737acd864a82e9bae3e",
+  "files": 29692,
+  "links": 13,
+  "bytes": 503661016,
+  "executable": "node_modules/omo-ai/bin/omo.js",
+  "executableSha256": "cb68c40e583323c95095d7ab1461e11c34bbf7ed6fbf235af1ded05a99c5f2b5",
+  "root": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/task-5/attempt-4/7e9e2a69239b9ccb27a797be3069fe80eac97c5675538572fd726c44c5b53187/omo/5.1.51-zgw.4"
+}

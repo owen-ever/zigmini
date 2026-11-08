@@ -1,0 +1,91 @@
+/** UNRELEASED declarations appended to pi-ai/dist/types.d.ts, in its type scope. */
+export interface DocumentProvenance {
+    readonly attachmentId: string;
+    readonly grantId: string;
+    readonly originalSha256: string;
+}
+export interface DocumentContent {
+    readonly type: "document";
+    readonly mimeType: "application/pdf";
+    readonly name: string;
+    readonly data: string;
+    readonly provenance: DocumentProvenance;
+}
+export interface DocumentReference {
+    readonly type: "document";
+    readonly mimeType: "application/pdf";
+    readonly name: string;
+    readonly source: DocumentProvenance & { readonly kind: "attachment" };
+}
+export interface DocumentAttachment {
+    readonly id: string;
+    readonly grantId: string;
+    readonly name: string;
+    readonly format: "html" | "md" | "txt" | "pdf";
+    readonly bytes: number;
+    readonly sha256: string;
+    readonly readMode: "text" | "native-document" | "pages" | "ocr";
+    readonly pageCount?: number;
+}
+export interface DocumentCoverage {
+    readonly totalPages: number;
+    readonly pages: readonly {
+        readonly page: number;
+        readonly representation: "native-text" | "rendered-image" | "ocr-text" | "verified-blank";
+    }[];
+}
+export interface DocumentRepresentation {
+    readonly status: "ready";
+    readonly originalSha256: string;
+    readonly representationSha256: string;
+    /** Delivery content/coverage/cursor digest; separate from the reader's full representation digest. */
+    readonly payloadSha256: string;
+    readonly grantRevision: number;
+    readonly estimatedTokens: number;
+    readonly content: readonly (TextContent | ImageContent | DocumentContent)[];
+    readonly coverage: DocumentCoverage;
+    readonly nextCursor?: string;
+}
+/** The caller MUST authorize against the current managed binding and grant before releasing bytes. */
+export type DocumentResolver = (request: {
+    readonly reference: DocumentReference;
+    readonly mode: "native-document" | "pages" | "ocr";
+    readonly sessionId: string;
+    readonly inputId: string | undefined;
+    readonly originInputId: string;
+    readonly model: Model<Api>;
+    readonly signal: AbortSignal | undefined;
+}) => Promise<DocumentRepresentation | {
+    readonly status: "attachment_revoked" | "attachment_unavailable" | "attachment_text_held";
+}>;
+export declare class DocumentInputError extends Error {
+    readonly code: string;
+    constructor(code: string);
+}
+export declare const documentReferenceSchema: import("zod").ZodType<DocumentReference>;
+export declare const documentContentSchema: import("zod").ZodType<DocumentContent>;
+export declare const documentAttachmentSchema: import("zod").ZodType<DocumentAttachment>;
+export declare function checkedDocument(value: unknown): DocumentContent;
+export declare function normalizeDocumentInput(input: {
+    readonly clientInputId?: string;
+    readonly documents?: readonly unknown[];
+    readonly attachments?: readonly unknown[];
+}, references?: boolean): {
+    readonly documents?: DocumentReference[];
+    readonly attachments?: DocumentAttachment[];
+    readonly origin?: "owner-attachment";
+};
+export declare function documentInputMetadata(input?: {
+    readonly documents?: readonly unknown[];
+    readonly attachments?: readonly DocumentAttachment[];
+}): { readonly origin?: "owner-attachment"; readonly attachments?: readonly DocumentAttachment[] };
+export declare function documentReadMode(model: Model<Api>): "native-document" | "pages" | "ocr";
+export declare function hasDocuments(messages: readonly Message[]): boolean;
+export declare function documentRequestLimit(model: Model<Api>): number;
+export declare function assertDocumentRequestBudget(payload: unknown, model: Model<Api>, messages: readonly Message[]): void;
+export declare function resolveDocumentMessages(messages: readonly Message[], model: Model<Api>, boundary: {
+    readonly resolve?: DocumentResolver;
+    readonly sessionId: string;
+    readonly inputId?: string;
+    readonly signal?: AbortSignal;
+}): Promise<Message[]>;

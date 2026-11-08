@@ -1,0 +1,30 @@
+{
+  "scope": "PROTOCOL-C11-F1 only",
+  "runtime": { "PI_PROVIDER": "chatgpt-subscription", "PI_MODEL": "gpt-6.1-sol", "accountSelection": "not inferred" },
+  "red": "Reuse red.json and its immutable captured actual-native sources.",
+  "green": {
+    "command": "bun test test/native/attachment-protocol.test.ts",
+    "runs": 1,
+    "target": "Real Swift codec with -warnings-as-errors on Darwin arm64",
+    "pass": "All existing cases plus impossible minimum/maximum and feasible 1-4 byte prefix/suffix boundaries pass; rejected streams emit no success frame."
+  },
+  "mutation": {
+    "command": "bun test test/mutation/attachment-protocol.test.ts",
+    "seed": "Fresh random seed printed by existing mutation runner; replay through ZGW_MUTATION_SEED.",
+    "candidateCount": 9,
+    "outerBoundSeconds": 420,
+    "perCandidateBoundSeconds": 100,
+    "testBoundSeconds": 360,
+    "pass": "Control passes; all actual Swift mutants compile and fail their designated behavioral watcher, without timeout or survivors.",
+    "newCaseWatchers": "3/3 new behavioral groups; minimum, maximum, omitted-prefix, exclusive-minimum and exclusive-maximum mutations."
+  },
+  "execution": "Clean env -i; shared heavy test/mutation slots (total2); bounded background with completion delivery; PRE/POST fseventsd RSS, large Node/Bun RSS, vm_stat, swap and disk.",
+  "cleanup": "Existing native harness and mutation runner reap children, list owned roots and move each root to macOS Trash; independently check emitted roots and no remaining processes.",
+  "compatibility": "Only insert residual-byte guard in HelperCodec.validate; keep every wire field, signature, initializer, cursor/digest/terminal/image/original/prepared limit. Freeze new Protocol.swift hash for readers.",
+  "reuseUnchanged": "Historical Store/contract/engine results remain historical; no unrelated suites or whole-repository typecheck.",
+  "before": {
+    "host/document-reader/Protocol.swift": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+    "test/native/attachment-protocol.test.ts": "83e279e3ccff1707e5c397c591f875f937e8515000d661587f9b283bc0207bfe",
+    "test/mutation/attachment-protocol.test.ts": "3d5614e0f517f4f8d16fbb6e4de43161a2e5bbd0c9cd04b5377e1f097c09af43"
+  }
+}

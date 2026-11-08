@@ -1,0 +1,10 @@
+{
+  "green": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && pressure() { printf 'PRESSURE %s\\n' \"$1\"; date -u '+%Y-%m-%dT%H:%M:%SZ'; ps -axo pid,ppid,rss,comm | awk '$4 ~ /fseventsd$/ || ($3 >= 262144 && $4 ~ /(node|bun)$/) {print $1, $2, $3, $4}'; vm_stat; sysctl vm.swapusage; df -k .; }; pressure PRE; env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 180 bun test test/native/attachment-protocol.test.ts; rc=$?; pressure POST; printf 'NATIVE_BOUNDS_EXIT green %s\\n' \"$rc\"; exit \"$rc\"",
+  "mutation": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && pressure() { printf 'PRESSURE %s\\n' \"$1\"; date -u '+%Y-%m-%dT%H:%M:%SZ'; ps -axo pid,ppid,rss,comm | awk '$4 ~ /fseventsd$/ || ($3 >= 262144 && $4 ~ /(node|bun)$/) {print $1, $2, $3, $4}'; vm_stat; sysctl vm.swapusage; df -k .; }; pressure PRE; env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 420 bun test test/mutation/attachment-protocol.test.ts; rc=$?; pressure POST; printf 'NATIVE_BOUNDS_EXIT mutation %s\\n' \"$rc\"; exit \"$rc\"",
+  "typecheck": "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 120 ./node_modules/.bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution bundler --types bun --skipLibCheck --allowImportingTsExtensions --verbatimModuleSyntax test/native/attachment-protocol.test.ts test/mutation/attachment-protocol.test.ts",
+  "nativeRuns": 1,
+  "mutationOuterSeconds": 420,
+  "mutationTestSeconds": 360,
+  "mutationCandidateSeconds": 100,
+  "unrelatedRuns": 0
+}

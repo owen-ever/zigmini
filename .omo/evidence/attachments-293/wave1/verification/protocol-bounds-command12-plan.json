@@ -1,0 +1,161 @@
+{
+  "scope": "PROTOCOL-C11-F1 only",
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6-astra"
+  },
+  "sourceSha256": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5",
+  "priorSourceSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+  "sourceDelta": {
+    "insertedBlock": "                let remainingScalars = range.totalScalars - (range.end - range.start)\n                let remainingBytes = range.totalBytes - textBytes\n                guard remainingBytes >= remainingScalars,\n                      remainingBytes <= remainingScalars * 4 else { throw HelperProtocolError.invalidBounds }\n",
+    "removedInsertionSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+    "exactlyOneInsertion": true
+  },
+  "sourceFiles": [
+    {
+      "path": "src/store.ts",
+      "command11": "ad62b3ee864a535644b1ff2dbbbe366e59ef171d9b9950e44ac6d9d56b10a865",
+      "command12": "ad62b3ee864a535644b1ff2dbbbe366e59ef171d9b9950e44ac6d9d56b10a865"
+    },
+    {
+      "path": "src/attachments/types.ts",
+      "command11": "8e83331c924d63ba3fe5524ac4d29d6ad6479a50c24264158acc0f89897943ed",
+      "command12": "8e83331c924d63ba3fe5524ac4d29d6ad6479a50c24264158acc0f89897943ed"
+    },
+    {
+      "path": "src/attachments/store.ts",
+      "command11": "66330f2f66a87355210bf7196127689f474e9e887954b4338937f3f518f54e82",
+      "command12": "66330f2f66a87355210bf7196127689f474e9e887954b4338937f3f518f54e82"
+    },
+    {
+      "path": "test/unit/attachment-contract.test.ts",
+      "command11": "e3d9ff9f7882a65ccba52c09577ab3f2598ee187bb91e6f98b0cb73bfd7cab32",
+      "command12": "e3d9ff9f7882a65ccba52c09577ab3f2598ee187bb91e6f98b0cb73bfd7cab32"
+    },
+    {
+      "path": "test/unit/attachment-contract.guards.ts",
+      "command11": "3d3f94e8850dad3b6528206d8b8a99a6fdd61912029268157f75be94ce961955",
+      "command12": "3d3f94e8850dad3b6528206d8b8a99a6fdd61912029268157f75be94ce961955"
+    },
+    {
+      "path": "test/mutation/attachment-contract.test.ts",
+      "command11": "1a5dfa4af0a056d16af01dd2c4664cdfb8f4427962981acaeb99f1b0850b91e9",
+      "command12": "1a5dfa4af0a056d16af01dd2c4664cdfb8f4427962981acaeb99f1b0850b91e9"
+    },
+    {
+      "path": "host/document-reader/Protocol.swift",
+      "command11": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+      "command12": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5"
+    },
+    {
+      "path": "test/native/attachment-protocol.test.ts",
+      "command11": "83e279e3ccff1707e5c397c591f875f937e8515000d661587f9b283bc0207bfe",
+      "command12": "67cacc4512a9124dba42e2641b44a5c4266c7ba1402040bdf186237b82e5397e"
+    },
+    {
+      "path": "test/fixtures/attachments/native-protocol/Driver.swift",
+      "command11": "31409bcb23d45e330a590989b5586183a103f59d5c120bdaaa5681e5529511ad",
+      "command12": "31409bcb23d45e330a590989b5586183a103f59d5c120bdaaa5681e5529511ad"
+    },
+    {
+      "path": "test/fixtures/attachments/native-protocol/harness.ts",
+      "command11": "3cbc96271f34fd03822457f25633eed7e6a3f7b4ccb186e57c8a35755bc1e5f7",
+      "command12": "3cbc96271f34fd03822457f25633eed7e6a3f7b4ccb186e57c8a35755bc1e5f7"
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/contracts.ts",
+      "command11": "12f592b687160593b3971ecabafac91e667505ae3b6bbd0d0a93c39241e06a8f",
+      "command12": "12f592b687160593b3971ecabafac91e667505ae3b6bbd0d0a93c39241e06a8f"
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/schema.ts",
+      "command11": "225bc8b2c77cf98220ce5e6063d87634efa8055ce84198c5ec44990183c7647e",
+      "command12": "225bc8b2c77cf98220ce5e6063d87634efa8055ce84198c5ec44990183c7647e"
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/schemas.json",
+      "command11": "65b532f342618564476cae938dc1c61f85d5387ffca3b78e9c781bc0f8cc6bd3",
+      "command12": "65b532f342618564476cae938dc1c61f85d5387ffca3b78e9c781bc0f8cc6bd3"
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/recovery.json",
+      "command11": "5fbdf56f8c2aeca0ec8e53c3887c4c81fb4c6547e708d3c585a1f65ebba74393",
+      "command12": "5fbdf56f8c2aeca0ec8e53c3887c4c81fb4c6547e708d3c585a1f65ebba74393"
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/corpus.json",
+      "command11": "21e518cd725c5ae32c97517fcd87d92a28bb5edff68d81af71ca2bd67e8ebc40",
+      "command12": "21e518cd725c5ae32c97517fcd87d92a28bb5edff68d81af71ca2bd67e8ebc40"
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/wire.json",
+      "command11": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e",
+      "command12": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e"
+    },
+    {
+      "path": "test/fixtures/attachments/native-protocol/text.ts",
+      "command11": "9d1dad8d62bcb7434ace53d4d059e49b3a8e0309fc4cb57f09e0b3124ea149de",
+      "command12": "9d1dad8d62bcb7434ace53d4d059e49b3a8e0309fc4cb57f09e0b3124ea149de"
+    },
+    {
+      "path": "test/mutation/attachment-protocol.test.ts",
+      "command11": "3d5614e0f517f4f8d16fbb6e4de43161a2e5bbd0c9cd04b5377e1f097c09af43",
+      "command12": "871ce96b87a9e29d367c015c00242053d7e012befa031aac8fd9e534008eaedf"
+    }
+  ],
+  "reuse": [
+    {
+      "path": "protocol/command11-focused.log",
+      "sha256": "3d9d8a43d0948eb87719e762ecbaa109b971daf78574fc22eaf93a0c053eab35",
+      "actual": "3d9d8a43d0948eb87719e762ecbaa109b971daf78574fc22eaf93a0c053eab35"
+    },
+    {
+      "path": "protocol/command11-probe.log",
+      "sha256": "8658d8f4f8c745bd7759ad1453d8daf96cad53dd8fc8e785984a2bbc90e2d5cb",
+      "actual": "8658d8f4f8c745bd7759ad1453d8daf96cad53dd8fc8e785984a2bbc90e2d5cb"
+    },
+    {
+      "path": "protocol/command11-mutation.log",
+      "sha256": "e7657a033784dd27878a2bfba4b39d975f7b0df56abe2f57e48faa4e2d6406c0",
+      "actual": "e7657a033784dd27878a2bfba4b39d975f7b0df56abe2f57e48faa4e2d6406c0"
+    },
+    {
+      "path": "protocol/command11-cleanup.json",
+      "sha256": "8f45d77c82710098d015bae0e0a30048dcdc73eea25c961ad3577b114d5bbb9a",
+      "actual": "8f45d77c82710098d015bae0e0a30048dcdc73eea25c961ad3577b114d5bbb9a"
+    },
+    {
+      "path": "protocol/command11-source-identity.json",
+      "sha256": "078176d6533e93c0aef22b31a3b03a808b37f17d28a352e4fe94467dae341230",
+      "actual": "078176d6533e93c0aef22b31a3b03a808b37f17d28a352e4fe94467dae341230"
+    },
+    {
+      "path": "protocol/command11-mutation.json",
+      "sha256": "838a0b5e13e8b283d7b4a3b797e682ec42aefb3bee67298e44b4cd9443eaefcc",
+      "actual": "838a0b5e13e8b283d7b4a3b797e682ec42aefb3bee67298e44b4cd9443eaefcc"
+    },
+    {
+      "path": "protocol/command11-probe.ts",
+      "sha256": "f6bd7d33b80042342073cedbe64654fa823226dbafc942e10685c56d5638a51c",
+      "actual": "f6bd7d33b80042342073cedbe64654fa823226dbafc942e10685c56d5638a51c"
+    }
+  ],
+  "checks": [
+    {
+      "name": "same-command11-counterexample",
+      "expected": "exit 1, stdout empty, invalid_bounds; identical JSON values and scalar/byte accounting, key order explicitly not part of native JSON contract"
+    },
+    {
+      "name": "residual-boundary-matrix",
+      "expected": "actual UTF-8 representations at min/max/interior for suffix/prefix/both, byte-for-byte content and decoded frame equality; invalid lower/upper exit 1 before emit"
+    },
+    {
+      "name": "giant-line-continuation",
+      "expected": "exact scalar offset, <=49152 bytes, monotonic progress, exact concatenation+SHA+coverage; normal EOF exit 0"
+    }
+  ],
+  "mutation": "Inspect producer affected 5 mutations and retained exact source. Reuse unchanged command11 exact-source 4 mutants. Add targeted mutants only for an uncovered changed condition.",
+  "commands": "One strict isolated TypeScript check + one actual Swift compile/probe under heavy test, clean env and PRE/POST resource snapshots; per native 15s, compile120s, outer240s. No full repository rerun.",
+  "cleanup": "Probe finally reaps every child and moves its registered owned root to Trash; verify process inventory. No production home enumeration.",
+  "finalization": "Require producer done-claim, unchanged final source/interface hashes and all applicable protocol criteria; save full receipt and raw evidence before final protocol.json write."
+}

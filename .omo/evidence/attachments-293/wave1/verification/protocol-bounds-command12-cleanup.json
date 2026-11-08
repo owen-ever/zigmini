@@ -1,0 +1,77 @@
+{
+  "kind": "IndependentProtocolCleanup",
+  "checkedAt": "2026-11-06T05:44:13.693Z",
+  "complete": true,
+  "ownedRoots": [
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/verify-protocol-command12-1Qq1z2",
+      "destination": "~/.Trash/verify-protocol-command12-1Qq1z2",
+      "sourceExists": false,
+      "trashExists": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/verify-protocol-command12-oOmq6m",
+      "destination": "~/.Trash/verify-protocol-command12-oOmq6m",
+      "sourceExists": false,
+      "trashExists": true
+    }
+  ],
+  "remainingOwnedProcesses": [],
+  "processEvidence": {
+    "command": "ps -axo pid=,ppid=,comm=",
+    "checkedNativePids": [
+      32861,
+      32868,
+      32869,
+      32870,
+      32871,
+      32872,
+      32874,
+      32875,
+      32876,
+      32877,
+      32878,
+      32879,
+      32880,
+      32881,
+      32882,
+      32883,
+      32884,
+      32885,
+      32886,
+      32887,
+      32888,
+      32889
+    ],
+    "checkedCompilerPids": [
+      29750,
+      32109
+    ],
+    "probeGuarantee": "Every spawned child is awaited through child.exited; finally kills only a still-live owned child and awaits exit. Both command monitors completed exit 0.",
+    "rootScan": "Process command paths were checked for both exact registered source and Trash roots; none remained."
+  },
+  "commands": [
+    {
+      "monitor": "mon_Q579R0YW03RD42FQ",
+      "exit": 0,
+      "rawComplete": false,
+      "evidence": "protocol-bounds-command12-capture1-incomplete.log"
+    },
+    {
+      "monitor": "mon_TN10S9TV9HYHKM68",
+      "exit": 0,
+      "rawComplete": true,
+      "evidence": "protocol-bounds-command12-native.log"
+    }
+  ],
+  "productionHome": "Not enumerated or inspected. Only documented heavy-slot wrapper used; no equality claim.",
+  "completedDependencyMonitor": {
+    "id": "mon_2ND7R0E0AA3JPQV3",
+    "kind": "file-create",
+    "purpose": "native-bounds-repair/done-claim.json",
+    "process": false,
+    "disposition": "Producer done-claim creation event received; watcher completed. No pending monitor or compiler/native child remains."
+  },
+  "artifactsPreserved": true,
+  "permanentDeletes": 0
+}

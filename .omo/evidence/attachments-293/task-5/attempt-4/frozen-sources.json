@@ -1,0 +1,237 @@
+{
+  "schema": 1,
+  "attempt": "attempt-4",
+  "sourceSetSha256": "7038b3b9dcd7f85fa466b21a627993e14ca4b0f9b7761ef9779d944696695a8d",
+  "sourceSetAlgorithm": "SHA256(JSON.stringify(files)), files in listed order with path and sha256 only",
+  "files": [
+    {
+      "path": "host/omo-check/patches/attachments-293/document-content.js",
+      "sha256": "66e616e82d3ece3c0aae99668aea1ee260eaecacd871dd68e5ecebd9918469a6"
+    },
+    {
+      "path": "host/omo-check/patches/attachments-293/document-content.types.txt",
+      "sha256": "ee6e3882cd06516cf4575361bf8f70af7d9484183d41375f3ffdf7ef7d29f702"
+    },
+    {
+      "path": "host/omo-check/patches/attachments-293/omo-5.1.51-documents.patch",
+      "sha256": "32cf0200fb6718908b1a7c26cba7499123938492d856c31c832aa69428fccc2a"
+    },
+    {
+      "path": "host/omo-check/patches/attachments-293/omo-5.1.51-gateway-port.manifest.json",
+      "sha256": "7e9e2a69239b9ccb27a797be3069fe80eac97c5675538572fd726c44c5b53187"
+    },
+    {
+      "path": "test/contract/attachment-engine.contract.test.ts",
+      "sha256": "9ab27600cb201957cb7ee42a528e9aaa35b5196753116771c42f00553f32f9c8"
+    },
+    {
+      "path": "test/fixtures/attachments/engine/candidate.ts",
+      "sha256": "c62e26f6d08a337d1cca69d20483cf1dd228917fd7f065bebd8e8799f5b5ecca"
+    },
+    {
+      "path": "test/fixtures/attachments/engine/run.ts",
+      "sha256": "de87a34fe23e2b53c54f3089fe837f7d615b8392a00506478957f35b400c60bc"
+    },
+    {
+      "path": "test/fixtures/attachments/engine/runtime.ts",
+      "sha256": "f86c0c993ab9087c6003dae2916b354700792a5be9ac3d6fde42529876c7cb1a"
+    },
+    {
+      "path": "test/fixtures/attachments/engine/payload.ts",
+      "sha256": "10e5d968863bdd86d928a7459ac3afcbc1eb3dbc8245ed5fc69f198c7c9723aa"
+    },
+    {
+      "path": "test/fixtures/attachments/engine/fingerprint.ts",
+      "sha256": "e32fc74c22854c62dbcba976dd9be1598c9626e0c5c9a78974706c83e1f78a7f"
+    },
+    {
+      "path": "test/unit/attachment-engine.guards.ts",
+      "sha256": "0ffefaeb3bbd826eba1382e871bbf7c9567c22294ca2d399cb4b06a43ef85fd3"
+    },
+    {
+      "path": "test/unit/attachment-engine.test.ts",
+      "sha256": "c0f9fd3ff24291650269f94da494fb153f62e6f9140406dc25e9f151585825d7"
+    },
+    {
+      "path": "test/mutation/attachment-engine.test.ts",
+      "sha256": "d8c2ff8eac5e18544159f5f40bba310e6c9ed39a076a6eeba2a6c7fc06608ac5"
+    },
+    {
+      "path": "host/omo-check/patches/attachments-293/README.md",
+      "sha256": "f1d39d192ea2b07e5b5db6a7e5d160b07b12b90c891131f137124f94190ed665"
+    },
+    {
+      "path": "test/fixtures/attachments/engine/boundary.ts",
+      "sha256": "bc939eaae18f9e8d729fe5d128b71fdaee010b76ee94af7fc3d7273142040f50"
+    },
+    {
+      "path": "test/fixtures/attachments/engine/boundary-contracts.ts",
+      "sha256": "51a0af0a2306bd604c291fec7b7d5862d25ba3d908a889e8005fe69f073d219b"
+    }
+  ],
+  "deltaFromAttempt3": [
+    {
+      "path": "host/omo-check/patches/attachments-293/document-content.js",
+      "sha256": "66e616e82d3ece3c0aae99668aea1ee260eaecacd871dd68e5ecebd9918469a6",
+      "pureLines": 227,
+      "beforeSha256": "fca5965cb0780ce671d06054450ac31ed202770cda1ddbf431d9111d7be6cdec"
+    },
+    {
+      "path": "host/omo-check/patches/attachments-293/omo-5.1.51-documents.patch",
+      "sha256": "32cf0200fb6718908b1a7c26cba7499123938492d856c31c832aa69428fccc2a",
+      "pureLines": 792,
+      "beforeSha256": "2f2ce4171f02e83cd33b4c562e5b77d88c8bdd1a44dd249dcabba4768420e655"
+    },
+    {
+      "path": "host/omo-check/patches/attachments-293/omo-5.1.51-gateway-port.manifest.json",
+      "sha256": "7e9e2a69239b9ccb27a797be3069fe80eac97c5675538572fd726c44c5b53187",
+      "pureLines": 461,
+      "beforeSha256": "4affe4d98efb3e06f18f70973394024c76e4d79415f52993af411106147207ff"
+    },
+    {
+      "path": "test/contract/attachment-engine.contract.test.ts",
+      "sha256": "9ab27600cb201957cb7ee42a528e9aaa35b5196753116771c42f00553f32f9c8",
+      "pureLines": 255,
+      "beforeSha256": "2c894a80702cc90d71f0929ef10daf5286d9a1e479dfd89ce77458698210564f"
+    },
+    {
+      "path": "test/fixtures/attachments/engine/candidate.ts",
+      "sha256": "c62e26f6d08a337d1cca69d20483cf1dd228917fd7f065bebd8e8799f5b5ecca",
+      "pureLines": 37,
+      "beforeSha256": "0cf636496050e93da2a80124ff0e27db93a1fb241e566ef1a448dccc42cda867"
+    },
+    {
+      "path": "test/fixtures/attachments/engine/payload.ts",
+      "sha256": "10e5d968863bdd86d928a7459ac3afcbc1eb3dbc8245ed5fc69f198c7c9723aa",
+      "pureLines": 65,
+      "beforeSha256": "8ae3f6c98dab6116f47212491c21e9362465442478ab60cca3eee8e9da5c2f15"
+    },
+    {
+      "path": "test/unit/attachment-engine.guards.ts",
+      "sha256": "0ffefaeb3bbd826eba1382e871bbf7c9567c22294ca2d399cb4b06a43ef85fd3",
+      "pureLines": 49,
+      "beforeSha256": "82ee16fe75c2f80844f55ce93b768cfeee30129b1405dafb74a234f6bfb8e7dd"
+    },
+    {
+      "path": "test/mutation/attachment-engine.test.ts",
+      "sha256": "d8c2ff8eac5e18544159f5f40bba310e6c9ed39a076a6eeba2a6c7fc06608ac5",
+      "pureLines": 64,
+      "beforeSha256": "a4ebc51ee778e6a89f66175b16fa416464f51e839db05c3cc64f7c6859b19f92"
+    },
+    {
+      "path": "host/omo-check/patches/attachments-293/README.md",
+      "sha256": "f1d39d192ea2b07e5b5db6a7e5d160b07b12b90c891131f137124f94190ed665",
+      "pureLines": 105,
+      "beforeSha256": "0eca22743390358a96feb2ced2d658516e5ec725b6b071194d437a8a9c51bdff"
+    },
+    {
+      "path": "test/fixtures/attachments/engine/boundary.ts",
+      "sha256": "bc939eaae18f9e8d729fe5d128b71fdaee010b76ee94af7fc3d7273142040f50",
+      "pureLines": 33,
+      "beforeSha256": null
+    },
+    {
+      "path": "test/fixtures/attachments/engine/boundary-contracts.ts",
+      "sha256": "51a0af0a2306bd604c291fec7b7d5862d25ba3d908a889e8005fe69f073d219b",
+      "pureLines": 85,
+      "beforeSha256": null
+    }
+  ],
+  "preservedSources": [
+    {
+      "path": "src/engine/compat.json",
+      "expectedSha256": "ec95a9e90ba965c22fceaac57405da46696ccd025a1daeab736a0f76d2113816",
+      "actualSha256": "ec95a9e90ba965c22fceaac57405da46696ccd025a1daeab736a0f76d2113816",
+      "unchanged": true
+    },
+    {
+      "path": "src/engine/build-id.ts",
+      "expectedSha256": "5acb1b7a23c36b82f4e2687acdd4edc1471ecbf0e447f328431b03941f041310",
+      "actualSha256": "5acb1b7a23c36b82f4e2687acdd4edc1471ecbf0e447f328431b03941f041310",
+      "unchanged": true
+    },
+    {
+      "path": "src/engine/install.ts",
+      "expectedSha256": "10ad969f85ee1483300ecaef5221f39bce4ca9943a4d4eee2d254c3887c2a09d",
+      "actualSha256": "10ad969f85ee1483300ecaef5221f39bce4ca9943a4d4eee2d254c3887c2a09d",
+      "unchanged": true
+    },
+    {
+      "path": "src/engine/apply-patch.ts",
+      "expectedSha256": "1ef532a8cbc8f2f1dd9772bf52c4026c0e40f92fe129fe225972fc1cb4f66488",
+      "actualSha256": "1ef532a8cbc8f2f1dd9772bf52c4026c0e40f92fe129fe225972fc1cb4f66488",
+      "unchanged": true
+    },
+    {
+      "path": "host/omo-check/check.ts",
+      "expectedSha256": "d0239d5b468e50d2388c8dd024488ce1bf996eb049a46d88d5dc543fa7a69fe3",
+      "actualSha256": "d0239d5b468e50d2388c8dd024488ce1bf996eb049a46d88d5dc543fa7a69fe3",
+      "unchanged": true
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.51-gateway-port.manifest.json",
+      "expectedSha256": "317ce1e220ea1d89a95c9bfd948c858d29491658e04667a2676e839edfd4f8f9",
+      "actualSha256": "317ce1e220ea1d89a95c9bfd948c858d29491658e04667a2676e839edfd4f8f9",
+      "unchanged": true
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.51-rpc-port.patch",
+      "expectedSha256": "e31aa3e7c8fb58782d7d5df8a6f52ce6115f196b0c68e9d13c9eb07af26e0ec0",
+      "actualSha256": "e31aa3e7c8fb58782d7d5df8a6f52ce6115f196b0c68e9d13c9eb07af26e0ec0",
+      "unchanged": true
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.51-compaction-port.patch",
+      "expectedSha256": "62ae12bbb3b5570ee6b0f9eaa88ab4fea55b373a5ea09f81e7026babc6846971",
+      "actualSha256": "62ae12bbb3b5570ee6b0f9eaa88ab4fea55b373a5ea09f81e7026babc6846971",
+      "unchanged": true
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.51-provider-port.patch",
+      "expectedSha256": "e49200d896f0d3d71a5ac72256f18667ecc3a653a7734c22061330da363d43ec",
+      "actualSha256": "e49200d896f0d3d71a5ac72256f18667ecc3a653a7734c22061330da363d43ec",
+      "unchanged": true
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.51-runtime-compat.patch",
+      "expectedSha256": "da868c1df88bbc74269aa6ee2e19ed20a6a51789199bb02ef9fe96bc76ab705d",
+      "actualSha256": "da868c1df88bbc74269aa6ee2e19ed20a6a51789199bb02ef9fe96bc76ab705d",
+      "unchanged": true
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.51-compaction-recovery.patch",
+      "expectedSha256": "8db48bcf2dc7d2018e326df4671910219835c3fb46437a782d3e59bb5a486c42",
+      "actualSha256": "8db48bcf2dc7d2018e326df4671910219835c3fb46437a782d3e59bb5a486c42",
+      "unchanged": true
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.51-provider-failover.patch",
+      "expectedSha256": "71e7be462215a53c4ab4a1c5e1f23aa4d1d7d5143952fe3489f254b43f6a2a30",
+      "actualSha256": "71e7be462215a53c4ab4a1c5e1f23aa4d1d7d5143952fe3489f254b43f6a2a30",
+      "unchanged": true
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.51-compaction-long-context.patch",
+      "expectedSha256": "533f871732d582ad643b634b065d4b8fc1a619b4a92f3c5354879e8fde76bbf2",
+      "actualSha256": "533f871732d582ad643b634b065d4b8fc1a619b4a92f3c5354879e8fde76bbf2",
+      "unchanged": true
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.51-chatgpt-terra.patch",
+      "expectedSha256": "bde2b4f6ea04264ca0e970c19458273372a94a3f1aafe10defad0d762be3789c",
+      "actualSha256": "bde2b4f6ea04264ca0e970c19458273372a94a3f1aafe10defad0d762be3789c",
+      "unchanged": true
+    }
+  ],
+  "originalSourceFileSetSha256": "9b7924b77b525181257c3f312e8a5ec6a2a86a29c8073ae9b57c1e0242cdf288",
+  "candidateManifestSha256": "7e9e2a69239b9ccb27a797be3069fe80eac97c5675538572fd726c44c5b53187",
+  "candidatePatchSha256": "32cf0200fb6718908b1a7c26cba7499123938492d856c31c832aa69428fccc2a",
+  "candidateTypesSha256": "4e381610e66cd2d727a4252727253ab39b43bdfdb92e1c0260536e38f8eb08d7",
+  "candidateTreeSha256": "fdf0a069f024110fb93f588167008bc017f5462e254ae737acd864a82e9bae3e",
+  "sourceFrozenAt": "2026-11-06T06:19:58.014Z",
+  "counterpart": {
+    "path": ".omo/evidence/attachments-293/contract-repair/interfaces.md",
+    "sha256": "4257bc6ea4293feba4e786ed8761ddf1ec075350e53872d8b3c17dfc6ffe83bf"
+  },
+  "independentlyConfirmed": false
+}

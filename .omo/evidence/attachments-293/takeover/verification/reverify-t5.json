@@ -1,0 +1,167 @@
+{
+  "node": "reverify-t5",
+  "task": "계획 항목 5 엔진 문서 내용 재검증 (계획 405-414행, C3 124-176행)",
+  "work": "98016156 command_seq 2",
+  "date": "2026-11-08",
+  "verdict": "confirmed",
+  "recommendation": "APPROVE",
+  "failure_class": "none",
+  "confidence": "high",
+  "verdict_reason": "CONFIRMED: 유일한 차단 사유 R5-01이 해소됐습니다. task-5-engine.json의 해시와 식별값이 디스크의 후보와 실제 로그에 일치하고, 검토한 제품 파일은 이전 검토 이후 바뀌지 않았습니다. 제품이 바뀌지 않았으므로 계약 시험은 다시 돌리지 않았고 아래 evidence의 이전 실행 결과가 그대로 유효합니다. V5-03, V5-04, V5-05와 R5-T6-04는 해결된 것이 아니라 t6_requirements의 T6 요구로 남습니다.",
+  "delta_notes": [
+    {
+      "date": "2026-11-08",
+      "scope": "task-5-engine.json 증거 파일만 재확인했습니다. 계약 시험과 변이는 다시 돌리지 않았습니다.",
+      "artifact": ".omo/evidence/attachments-293/task-5/task-5-engine.json",
+      "artifact_sha256": "acef11ec58b6345a5e7d36333f092ee175a39cf339a5c39a6f5ae8646d3856ac",
+      "checks": [
+        "CONFIRMED: reverify-t5-sha-before.txt의 검토 대상 17개 파일 해시와 현재 해시가 같습니다.",
+        "CONFIRMED: 후보 types.js aea8468f...와 executable cb68c40e...를 디스크에서 다시 계산해 증거 파일과 일치함을 확인했습니다. manifest 82a8b16e...와 patch 06316ba8...는 위 17개 파일 비교에 포함되어 일치합니다.",
+        "CONFIRMED: sourceSha256 ef5c9e24...는 이전 검토에서 재계산한 값과 같고 입력 파일은 바뀌지 않았습니다.",
+        "CONFIRMED: tree dc20e791..., files 29692, links 13, bytes 503661086은 제가 돌린 reverify-t5-fingerprint.log 및 t5-fix2/fingerprint.log와 같습니다. 후보 폴더 안에 reverify-t5-sha-before.txt보다 새로운 항목은 0개이므로 전체 tree 해시를 다시 계산하지 않았습니다.",
+        "CONFIRMED: 계약 시험 19 pass, 0 fail, 111 expect, 종료 코드 0과 t5-fix2/contract.log 해시 68c4caa2...가 실제 로그와 같습니다.",
+        "CONFIRMED: 변이 시드 1382002916, 10 pass, 0 fail, 종료 코드 0과 t5-fix2/mutation.log 해시 a2a11ec5...가 실제 로그와 같습니다. 증거 파일이 인용한 독립 실행 시드 1174615318도 reverify-t5-mutation.log와 같습니다.",
+        "CONFIRMED: 증거 파일의 movedToTask6 4건은 이 판정의 t6_requirements와 같은 내용이며 해결로 표시하지 않았습니다. limits는 old RPC와 제공자 충돌이 검증자 probe로만 확인됐음을 밝힙니다.",
+        "CONFIRMED: ~/.zigmini/omo/current는 5.1.51-zgw.4이고 그 폴더에서 2026-11-05 이후 수정된 항목은 0개입니다."
+      ],
+      "remaining_note": "GUESS: 증거 파일은 contract.log의 임시 경로 치환을 실행 도구가 저장 시 수행했다고 설명합니다. 이전 notes의 '손으로 치환' 추정을 대체할 수 있는 설명이지만 제가 직접 증명하지는 못했습니다. 또한 해당 로그에 <user> 표기는 0건입니다. 시험 결과에는 영향이 없습니다."
+    }
+  ],
+  "verdict_history": [
+    {
+      "date": "2026-11-08",
+      "verdict": "needs-fix",
+      "recommendation": "REJECT",
+      "failure_class": "product",
+      "confidence": "high",
+      "verdict_reason": "CONFIRMED: 제품 동작은 항목 5 기준을 충족합니다. V5-01, V5-02, E2-01, E2-02, 후보 해시, 변이, 운영 엔진 격리를 직접 재현했습니다. CONFIRMED: 다만 계획 412행과 514행(IS-3)이 요구한 증거 파일 task-5-engine.json이 없습니다. 지시된 판정 규칙상 기준이 요구한 산출물의 부재는 차단 사유이므로 confirmed로 판정하지 않습니다. 코드 수정은 필요하지 않고, 현재 후보의 패치 해시를 담은 이 파일을 만든 뒤 해시만 재확인하면 됩니다.",
+      "blockers": [
+        {
+          "id": "R5-01",
+          "violatedCriterion": "계획 항목 5 QA: Evidence task-5-engine.json records built patch hashes (계획 412행, IS-3 514행)",
+          "observation": "CONFIRMED: .omo/evidence/attachments-293 아래(엔진 후보 폴더 제외)에 task-5-engine 이름의 파일이 없고 이 이름을 참조하는 증거도 없습니다. 해시는 t5-fix2/done-claim.json에 있지만 계획이 정한 산출물을 대신한다는 결정 기록이 없습니다.",
+          "evidencePointer": ".omo/evidence/attachments-293/task-5/ 목록; ~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/plans/local-file-attachment-57e12875.md:412,514",
+          "required_fix": "task-5-engine.json을 만들어 manifest 82a8b16e..., patch 06316ba8..., types aea8468f..., tree dc20e791..., executable cb68c40e...를 기록합니다. root가 DoneClaim으로 대체하기로 결정한다면 그 결정을 기록해야 합니다.",
+          "status": "resolved (delta_notes 참조)"
+        }
+      ]
+    }
+  ],
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5" },
+  "tree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "originalIntent": "PDF 문서 입력을 재현 가능한 엔진 패치로 추가해, 공개 경로는 네이티브 문서로, 구독 경로는 페이지 이미지로, 재시작과 재생 뒤에도 손실 없이 전달하는 것입니다.",
+  "desiredOutcome": "실제 패치 후보가 로컬 provider fixture에서 올바른 wire 형식을 내보내고, 내용 없는 표현과 충돌 입력은 전송 전에 거절하며, 빌드 해시가 증거 파일에 기록되는 상태입니다.",
+  "userOutcomeReview": "CONFIRMED: 엔진 동작은 사용자가 기대한 결과와 맞습니다. 실제 모델 의미 검증과 PDFKit, Vision 실출력은 이 항목의 증거가 아니며 T4와 이후 단계에 남아 있습니다.",
+  "blockers": [],
+  "findings": [
+    {
+      "id": "V5-01",
+      "status": "resolved",
+      "classification": "CONFIRMED",
+      "evidence": "verify-t5 probe에서 whitespace-only-ocr-text가 accepted false, requests 0, attachment_coverage_incomplete입니다. 추가 probe에서 NBSP와 U+3000만 있는 text, verified-blank 옆 공백 OCR, rendered-image 옆 공백 native-text도 requests 0으로 거절됩니다. 실제 text와 rendered-image 조합, verified-blank만 있는 응답은 통과합니다.",
+      "artifact": "reverify-t5-verify-probe.log, reverify-t5-own-probe.log",
+      "residual_for_t6": "R5-T6-04 참조"
+    },
+    {
+      "id": "V5-02",
+      "status": "resolved",
+      "classification": "CONFIRMED",
+      "evidence": "새 시드 1174615318에서 visible_text와 text_page_kinds를 포함한 9개 변이가 모두 잡혔고 생존 0입니다. text_page_kinds는 생산자 실행과 다른 변이(native-text 제거)가 선택되어 시드가 실제로 변이를 바꿈을 확인했습니다.",
+      "artifact": "reverify-t5-mutation.log"
+    },
+    {
+      "id": "V5-03",
+      "status": "T6로 이관 인정, 미해결",
+      "classification": "CONFIRMED",
+      "decision": "CONFIRMED: 엔진에는 기대 representationSha256과 grantRevision이 없고 grant 원장은 gateway 소유입니다(C4, 계획 188행과 252행). 재현 결과 형식만 맞는 잘못된 digest, grantRevision 999, 전체 범위의 cursor가 모두 requests 1로 전송됩니다.",
+      "t6_requirement": "R5-T6-01"
+    },
+    {
+      "id": "V5-04",
+      "status": "T6로 이관 인정, 미해결",
+      "classification": "CONFIRMED",
+      "decision": "CONFIRMED: zgw_attachment_read는 C4 계획 188행에서 gateway가 등록하는 도구이고, 이어 읽기 결과는 엔진 resolver를 지나지 않습니다.",
+      "t6_requirement": "R5-T6-02"
+    },
+    {
+      "id": "V5-05",
+      "status": "엔진 차단 사유 아님, 설계 일치 주장은 인정하지 않고 T6 요구로 기록",
+      "classification": "GUESS",
+      "decision": "CONFIRMED: pages 경로에서 native-text만 또는 verified-blank만 표시하면 이미지 없이 전송됩니다(requests 1). GUESS: C3의 구독 경로는 페이지 text와 렌더 이미지를 함께 요구하고 머리글만 native text인 스캔 페이지가 있을 수 있으므로, 생산자의 '설계와 일치' 판단은 공급자가 올바른 표현을 고른다는 전제에서만 맞습니다. 엔진은 페이지의 실제 내용을 알 수 없어 이 전제는 gateway 쪽 책임입니다.",
+      "t6_requirement": "R5-T6-03"
+    }
+  ],
+  "t6_requirements": [
+    { "id": "R5-T6-01", "text": "resolver는 응답을 만들기 전에 active grant 원장의 grantRevision, 준비된 표현의 representationSha256을 검증하고, 불일치는 ready로 반환하지 않습니다. 전체 범위를 담은 응답에는 nextCursor를 붙이지 않습니다. 각 불일치에 대해 provider 요청 0건을 시험합니다." },
+    { "id": "R5-T6-02", "text": "zgw_attachment_read의 이어 읽기는 cursor를 grant, attachment, representation digest에 묶어 검증하고, 다른 grant나 회수된 grant의 cursor, 조각 불일치를 거절합니다. 엔진 resolver가 이 검사를 해 준다고 가정하지 않습니다." },
+    { "id": "R5-T6-03", "text": "vision 경로에서는 요청 페이지 범위의 렌더 이미지를 전달합니다. native-text만으로 응답해 스캔 본문을 빠뜨리지 않아야 하고, verified-blank는 빈 native text만으로 붙이지 않습니다(C3 '빈 native text만으로 blank 표시 금지')." },
+    { "id": "R5-T6-04", "text": "엔진은 응답 전체에 보이는 text가 하나라도 있는지만 봅니다. 재현 결과 두 OCR 페이지 중 한 페이지 text만 공백이어도 전송되고(one-blank-of-two-ocr-pages requests 1), U+200B만 있는 text도 전송됩니다(zero-width-only-ocr requests 1). reader와 T6는 페이지별로 내용 없는 OCR을 ocr-text로 표시하지 않아야 하며 폭 없는 문자만 있는 경우도 빈 내용으로 처리합니다." }
+  ],
+  "notes": [
+    "CONFIRMED: 계획 412행의 old RPC 거절은 후보에서 동작합니다. 실제 rpcCommandPayloadError가 clientInputId 없음, attachments 없음이나 빈 배열, documents 없음, images로 넣은 문서를 모두 attachment_document_identity로 거절합니다. 다만 제출된 계약 시험에는 이 사례가 없고 이 판정의 probe로만 증명되어 있습니다.",
+    "CONFIRMED: 제공자 충돌은 이전 probe(engine-attempt3-probe.test.ts:137,141)가 attachment_document_route로 거절함을 이번 실행에서도 통과했습니다. 이것도 제출된 계약 시험에는 없습니다.",
+    "CONFIRMED: t5-fix2/contract.log의 임시 경로는 $TMPDIR로 치환되어 있습니다. 같은 명령의 제 실행 로그에는 line 27에 /var/folders 경로가 7회 나옵니다. run.ts는 HOME만 치환하므로 실행 뒤 손으로 치환한 것으로 보이며(GUESS), DoneClaim의 설명(cleanup 줄 수정)은 이 치환을 밝히지 않았습니다. 시험 결과에는 영향이 없습니다(제 실행도 19 pass).",
+    "CONFIRMED: 이번 reverify-t5-contract.log에도 /var/folders 경로가 있습니다. 사용자 이름이나 /Users/ 일치는 0건이지만 커밋 전 보안 검사에서 처리해야 합니다.",
+    "슬롭 점검: CONFIRMED: V5-01 시험 2개는 거절과 정상 통과를 모두 HTTP 경계에서 확인하고, 변이는 실제 코드를 바꿉니다. 삭제 확인용이거나 구현을 그대로 옮긴 시험은 찾지 못했습니다. 별도 코드 리뷰 보고서와 수동 QA 표는 입력에 없어 그 범위의 skill 관점 확인은 대조하지 못했습니다."
+  ],
+  "evidence": {
+    "contract": { "command": "test 슬롯, run.ts, bun test test/contract/attachment-engine.contract.test.ts", "exit": 0, "result": "19 pass, 0 fail", "classification": "CONFIRMED", "artifact": "reverify-t5-contract.log", "sha256": "950e4d16b46af35a6b8c3ed052aa5a2793b765d25ea4152ec636366cb057d3b2" },
+    "verifier_probe": { "command": "test 슬롯, run.ts, bun test ./.omo/evidence/attachments-293/takeover/verification/verify-t5-probe.test.ts", "exit": 0, "result": "11 pass, 0 fail", "classification": "CONFIRMED", "artifact": "reverify-t5-verify-probe.log", "sha256": "f95340fe253a224457fa7b4bfc6bb1f28aa443b3a11d4a2a1bc0c61b94b1f6e6" },
+    "own_probe": { "exit": 0, "result": "1 pass, 관찰 7건", "classification": "CONFIRMED", "artifact": "reverify-t5-own-probe.log", "sha256": "36b8e3222530dde192dec3182c301bd69df2f9693d895f374d499a6a08e6b9db" },
+    "rpc_probe": { "exit": 0, "result": "1 pass", "classification": "CONFIRMED", "artifact": "reverify-t5-rpc-probe.log", "sha256": "a836e7703cc73188011aa79ac59b5773249d42d540fab86c3bf18b2f8bcf23cb" },
+    "mutation": { "command": "mutation 슬롯, run.ts, bun test test/unit/attachment-engine.test.ts test/mutation/attachment-engine.test.ts", "exit": 0, "seed": 1174615318, "killed": 9, "survivors": 0, "equivalents": [], "sourceSha256": "aea8468f54da78747ee2e1d46ca29cc84536a6a85d68df64a2eb4a57edff5fb0", "classification": "CONFIRMED", "artifact": "reverify-t5-mutation.log", "sha256": "672415799fe5555455ca09de15d3cf1d304cdcb0cd39a64d7c68827dd32cc144" },
+    "candidate_hashes": { "result": "일치", "classification": "CONFIRMED", "detail": "fingerprint 재실행으로 manifest 82a8b16e..., tree dc20e791..., files 29692, links 13, bytes 503661086, executable cb68c40e...가 DoneClaim과 같습니다. 후보 types.js는 aea8468f...이고 수정 조건을 포함합니다. sourceSha256 ef5c9e24...는 frozen-sources 경로의 현재 해시로 재계산해 일치합니다. 패치와 manifest도 일치합니다. 후보를 처음부터 다시 빌드하지는 않았습니다.", "artifact": "reverify-t5-fingerprint.log", "sha256": "f0bc70ae89c7b66ad89aa46abc971b642992d2f4fcb6664eac4fbfe675ae2097" },
+    "installed_engine": { "result": "변경 없음", "classification": "CONFIRMED", "detail": "~/.zigmini/omo/5.1.51-zgw.3와 zgw.4 안에서 2026-11-05 이후 수정된 항목은 0개이고, current는 5.1.51-zgw.4이며 zgw.5 폴더는 없습니다. 후보는 task-5/attempt-4/<manifest>/ 아래에 있습니다." },
+    "E2-01": { "result": "유지", "classification": "CONFIRMED", "detail": "이미지 수 불일치, text만 있는 rendered-image, PNG가 아닌 바이트가 requests 0으로 거절되고 실제 이미지는 전송됩니다.", "artifact": "reverify-t5-verify-probe.log" },
+    "E2-02": { "result": "유지", "classification": "CONFIRMED", "detail": "커서 형식과 봉인 뒤 변경, digest, grant, UTF-8 한도 거절이 통과하고 49152바이트 경계도 통과합니다.", "artifact": "reverify-t5-verify-probe.log" },
+    "task_5_engine": { "result": "일치", "classification": "CONFIRMED", "detail": "delta_notes의 비교 결과입니다.", "artifact": ".omo/evidence/attachments-293/task-5/task-5-engine.json", "sha256": "acef11ec58b6345a5e7d36333f092ee175a39cf339a5c39a6f5ae8646d3856ac" }
+  },
+  "probes": {
+    "stale_state": "CONFIRMED: 후보 해시를 다시 계산했고 t5-repair의 이전 후보(7e9e2a69...)가 아니라 현재 manifest의 후보를 시험했습니다. 시험 결과는 이번 실행 로그로만 판단했습니다. 생산자의 sourceSha256은 frozen-sources.json에 기록된 7038b3b9...와 다르지만 같은 경로의 현재 파일 해시로 계산한 값으로 일치합니다.",
+    "dirty_worktree": "CONFIRMED: T5 파일은 커밋되지 않은 상태입니다. 검토 대상 17개 파일의 해시가 시작과 끝에서 같고, 증거 파일 재확인 때도 같습니다(reverify-t5-sha-before.txt, reverify-t5-sha-after.txt). 저는 제품 파일을 수정하지 않았고, 쓴 파일은 verification 폴더의 probe, 로그, 이 판정뿐입니다.",
+    "misleading_success_output": "CONFIRMED: 통과 수에 의존하지 않고 관찰 줄의 accepted, requests, code를 직접 읽었습니다. notes의 contract.log 치환이 유일한 불일치이며 결과를 바꾸지 않습니다. 또한 V5-03, V5-04, V5-05는 해결이 아니라 T6 요구로 기록했습니다."
+  },
+  "repro": {
+    "wrapper": "cd ~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3 && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy <kind> -- perl -e 'alarm shift; exec @ARGV' <bound> bun test/fixtures/attachments/engine/run.ts <command>"
+  },
+  "checked_artifacts": [
+    ".omo/evidence/attachments-293/task-5/task-5-engine.json",
+    ".omo/evidence/attachments-293/takeover/t5-fix2/done-claim.json",
+    ".omo/evidence/attachments-293/takeover/t5-fix2/contract.log",
+    ".omo/evidence/attachments-293/takeover/t5-fix2/mutation.log",
+    ".omo/evidence/attachments-293/takeover/t5-fix2/fingerprint.log",
+    ".omo/evidence/attachments-293/takeover/t5-repair/done-claim.json",
+    ".omo/evidence/attachments-293/task-5/done-claim.json",
+    ".omo/evidence/attachments-293/task-5/attempt-4/frozen-sources.json",
+    ".omo/evidence/attachments-293/takeover/verification/verify-t5.json",
+    "host/omo-check/patches/attachments-293/"
+  ],
+  "evidence_gaps": [
+    "해소됨: task-5-engine.json 부재 (R5-01, delta_notes 참조).",
+    "별도 코드 리뷰 보고서와 수동 QA 표가 입력에 없어 대조하지 못했습니다.",
+    "후보를 원본에서 다시 빌드해 재현성을 확인하지 않았습니다. 전체 tree 해시 재계산까지만 했습니다.",
+    "실제 모델 호출과 PDFKit, Vision 실출력은 이 항목에서 시험하지 않았습니다."
+  ],
+  "resources": "CONFIRMED: 각 무거운 명령 전 swap 사용 약 2.8GiB/4.0GiB(약 69%), 디스크 여유 90GiB입니다. 중단 기준에 닿지 않았습니다. 증거 파일 재확인에는 무거운 명령을 쓰지 않았습니다.",
+  "cleanup": "CONFIRMED: 시작한 프로세스는 모두 끝났거나 제가 중지했고 run.ts 프로세스는 0개입니다. 임시 폴더는 fixture가 휴지통으로 옮깁니다. 제품 파일 수정, 커밋, 머지, push는 없습니다.",
+  "source_sha256": {
+    "host/omo-check/patches/attachments-293/README.md": "56231a71d7e28efb01b3205a8f12831c3a442724ce2725b5729ed4e491c8be60",
+    "host/omo-check/patches/attachments-293/document-content.js": "57e12b048b6cb625ff41514654f83d3879a7a07385c27530758d1b7c58fb1b28",
+    "host/omo-check/patches/attachments-293/document-content.types.txt": "ee6e3882cd06516cf4575361bf8f70af7d9484183d41375f3ffdf7ef7d29f702",
+    "host/omo-check/patches/attachments-293/omo-5.1.51-documents.patch": "06316ba8d86ccb09bcbabdf53c7596e6340c458c70d8ebac7dc743cbb586785e",
+    "host/omo-check/patches/attachments-293/omo-5.1.51-gateway-port.manifest.json": "82a8b16e95a7190a0873cb61c270afae30bd4817eaf78ee1aa0712aab9d3956c",
+    "test/contract/attachment-engine.contract.test.ts": "a7d08b314f7fbce35e7006f6b9b07effa5d9c549625793116c3575f1e0b54c65",
+    "test/unit/attachment-engine.guards.ts": "f4beb8e75b507aa77549c6002e705e9953d5f94d5cf604829dc0a88f4d784c08",
+    "test/unit/attachment-engine.test.ts": "c0f9fd3ff24291650269f94da494fb153f62e6f9140406dc25e9f151585825d7",
+    "test/mutation/attachment-engine.test.ts": "b44a23bdfa881abe9e91611dcb62f45a3f373acd825e60c6aaec2f9b8b7e07f5",
+    "test/fixtures/attachments/engine/boundary-contracts.ts": "51a0af0a2306bd604c291fec7b7d5862d25ba3d908a889e8005fe69f073d219b",
+    "test/fixtures/attachments/engine/boundary.ts": "bc939eaae18f9e8d729fe5d128b71fdaee010b76ee94af7fc3d7273142040f50",
+    "test/fixtures/attachments/engine/candidate.ts": "c62e26f6d08a337d1cca69d20483cf1dd228917fd7f065bebd8e8799f5b5ecca",
+    "test/fixtures/attachments/engine/fingerprint.ts": "e32fc74c22854c62dbcba976dd9be1598c9626e0c5c9a78974706c83e1f78a7f",
+    "test/fixtures/attachments/engine/payload.ts": "10e5d968863bdd86d928a7459ac3afcbc1eb3dbc8245ed5fc69f198c7c9723aa",
+    "test/fixtures/attachments/engine/run.ts": "de87a34fe23e2b53c54f3089fe837f7d615b8392a00506478957f35b400c60bc",
+    "test/fixtures/attachments/engine/runtime.ts": "8ce219ff795850a6ff82a5166fc1ee076929112ca9c20109a1ab9b02efa46dee",
+    ".omo/evidence/attachments-293/takeover/verification/verify-t5-probe.test.ts": "af6b5040464cb4783c077bba3c95cafaca4f152060d5a064c0952cf4bb8c3712",
+    ".omo/evidence/attachments-293/task-5/task-5-engine.json": "acef11ec58b6345a5e7d36333f092ee175a39cf339a5c39a6f5ae8646d3856ac"
+  }
+}

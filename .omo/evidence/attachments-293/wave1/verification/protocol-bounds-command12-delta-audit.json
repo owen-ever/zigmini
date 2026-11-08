@@ -1,0 +1,94 @@
+{
+  "kind": "IndependentProtocolDeltaAudit",
+  "sourceSha256": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5",
+  "historicalSourceSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+  "exactGuardRemovalReproducesHistoricalSource": true,
+  "sourceLocations": {
+    "newGuard": "host/document-reader/Protocol.swift:496-499",
+    "priorRangeChecks": "host/document-reader/Protocol.swift:488-495",
+    "decoder": "host/document-reader/Protocol.swift:440-450",
+    "state": "host/document-reader/Protocol.swift:553-556",
+    "writer": "host/document-reader/Protocol.swift:625-639"
+  },
+  "invariant": {
+    "unseenScalars": "start + (totalScalars - end)",
+    "unseenBytes": "totalBytes - UTF8(chunk).count",
+    "interval": "unseenScalars <= unseenBytes <= 4 * unseenScalars",
+    "necessity": "Every valid Unicode scalar uses one through four UTF-8 bytes. Both omitted prefix and suffix are part of the complete representation.",
+    "sufficiency": "Any integer byte count in this interval can be represented by that many valid scalars using widths 1,2,3,4. This proves feasible accounting, not authenticity of unseen content; final reassembly SHA remains a consumer check.",
+    "overflow": "Earlier guards imply 0 <= start <= end <= totalScalars <= totalBytes <= 20971520. Subtraction is nonnegative and multiplying unseenScalars by4 is <=83886080, inside Swift Int on this native target.",
+    "beforeEmit": "decodeFrame validates before HelperFrameState.accept and emit. Writer independently validates before write. No IO occurs inside this new guard."
+  },
+  "unchangedBehaviorProof": {
+    "scope": "All other Swift bytes unchanged, including request/privilege/schema/digest/sequence/EOF/limits/PreparedDocumentText. Original test body reconstructed by removing only three C11 tests.",
+    "oldNativeTestsSha256": "83e279e3ccff1707e5c397c591f875f937e8515000d661587f9b283bc0207bfe",
+    "oldNativeTestsMatch": true,
+    "priorEightTargetedPassesReused": true,
+    "priorNineIndependentGroupsReused": true,
+    "priorInvalidGroupReexecuted": true,
+    "reason": "Added guard only rejects mathematically infeasible textRange totals; valid exact UTF-8 chunks and all non-textRange paths retain their old behavior. Current-source independent boundary and giant-line controls test this implication."
+  },
+  "historicalMutationAudit": [
+    {
+      "name": "line-overrun",
+      "actualSha256": "ed37f15d267a4f3d9115b4d02007c6fee3ba6c9d8a1df869d0d507e340a24d56",
+      "expectedSha256": "ed37f15d267a4f3d9115b4d02007c6fee3ba6c9d8a1df869d0d507e340a24d56",
+      "exact": true,
+      "compiled": true,
+      "killed": true
+    },
+    {
+      "name": "prepared-byte-overrun",
+      "actualSha256": "dde998e21f408bec4f8449418c55fadc448ab398e4891cdf7e5b588f36be891f",
+      "expectedSha256": "dde998e21f408bec4f8449418c55fadc448ab398e4891cdf7e5b588f36be891f",
+      "exact": true,
+      "compiled": true,
+      "killed": true
+    },
+    {
+      "name": "scalar-position-overrun",
+      "actualSha256": "e21890ed5257bc4d7716996144eb0a55e33f8eb781edc6831bf60ae011ea6c27",
+      "expectedSha256": "e21890ed5257bc4d7716996144eb0a55e33f8eb781edc6831bf60ae011ea6c27",
+      "exact": true,
+      "compiled": true,
+      "killed": true
+    },
+    {
+      "name": "text-byte-overrun",
+      "actualSha256": "67742e6478fdf5daae36985453453c1608498f19b4547cb45fbc5421c96b6b3b",
+      "expectedSha256": "67742e6478fdf5daae36985453453c1608498f19b4547cb45fbc5421c96b6b3b",
+      "exact": true,
+      "compiled": true,
+      "killed": true
+    }
+  ],
+  "interface": {
+    "path": ".omo/evidence/attachments-293/contract-repair/interfaces.md",
+    "sha256": "4257bc6ea4293feba4e786ed8761ddf1ec075350e53872d8b3c17dfc6ffe83bf",
+    "compatibilityReceiptSha256": "3ab24f012519ee7771a289350d546f3c2938cc3521e74b182c60de10b14c1f06",
+    "compatible": true,
+    "providers": [
+      "T3 codec"
+    ],
+    "consumers": [
+      "T3 selector",
+      "T4 reader"
+    ],
+    "unchanged": [
+      "wire field names/types",
+      "DocumentOptions/DocumentComplete initializers",
+      "PreparedDocumentText init/frame",
+      "HelperCodec/HelperFrameState/HelperFrameWriter entrypoints",
+      "privilege separation"
+    ],
+    "supersession": "Historical Protocol.swift hash superseded only by the four-line residual guard; no other contract change."
+  },
+  "excludedClaims": [
+    "actual PDF/OCR parsing",
+    "runtime supervisor sandbox/time/RSS",
+    "selector filesystem authority",
+    "live grant/external opaque cursor authority",
+    "model semantic success",
+    "whole repository/engine gate success"
+  ]
+}

@@ -1,0 +1,300 @@
+{
+  "level": "T1-schema-only",
+  "positive": {
+    "attachmentAdmission": {
+      "convId": "fixture-conversation",
+      "draftId": "20000000-0000-4000-8000-000000000001",
+      "ownerPrincipal": "synthetic-owner-reference",
+      "convEpoch": 1,
+      "recipient": {
+        "kind": "agent",
+        "id": "fixture-agent",
+        "epoch": 2
+      },
+      "submissionId": "40000000-0000-4000-8000-000000000001",
+      "requestDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "inspectedTextSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "text": "",
+      "attachments": [
+        {
+          "attachmentId": "00000000-0000-4000-8000-000000000004",
+          "expectedRevision": 4,
+          "preparationRevision": 2,
+          "originalSha256": "794abaa4f6f06fc519895c22944a0ab43ad02b4fb32bdefa1952ce81613cb47b",
+          "representationSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      ]
+    },
+    "attachmentAccepted": {
+      "convId": "fixture-conversation",
+      "submissionId": "40000000-0000-4000-8000-000000000001",
+      "messageSeq": 7,
+      "pendingDispatchSeq": 8,
+      "attachments": [
+        {
+          "format": "pdf",
+          "name": "note.pdf",
+          "id": "00000000-0000-4000-8000-000000000004",
+          "grantId": "10000000-0000-4000-8000-000000000004",
+          "bytes": 193,
+          "sha256": "794abaa4f6f06fc519895c22944a0ab43ad02b4fb32bdefa1952ce81613cb47b",
+          "readMode": "pages"
+        }
+      ]
+    },
+    "documentContent": {
+      "type": "document",
+      "mimeType": "application/pdf",
+      "name": "note.pdf",
+      "data": "JVBERi0xLjQKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqCjIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iagozIDAgb2JqPDwvVHlwZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgMjAwIDIwMF0+PmVuZG9iagp0cmFpbGVyPDwvUm9vdCAxIDAgUj4+CiUlRU9GCg==",
+      "provenance": {
+        "attachmentId": "00000000-0000-4000-8000-000000000004",
+        "grantId": "10000000-0000-4000-8000-000000000004",
+        "originalSha256": "794abaa4f6f06fc519895c22944a0ab43ad02b4fb32bdefa1952ce81613cb47b"
+      }
+    },
+    "documentReference": {
+      "type": "document",
+      "mimeType": "application/pdf",
+      "name": "note.pdf",
+      "source": {
+        "kind": "attachment",
+        "attachmentId": "00000000-0000-4000-8000-000000000004",
+        "grantId": "10000000-0000-4000-8000-000000000004",
+        "originalSha256": "794abaa4f6f06fc519895c22944a0ab43ad02b4fb32bdefa1952ce81613cb47b"
+      }
+    },
+    "documentRpc": {
+      "sessionId": "fixture-managed-session",
+      "message": "",
+      "streamingBehavior": "steer",
+      "clientInputId": "90000000-0000-4000-8000-000000000001",
+      "sessionTitlePrompt": "",
+      "documents": [
+        {
+          "type": "document",
+          "mimeType": "application/pdf",
+          "name": "note.pdf",
+          "data": "JVBERi0xLjQKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqCjIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iagozIDAgb2JqPDwvVHlwZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgMjAwIDIwMF0+PmVuZG9iagp0cmFpbGVyPDwvUm9vdCAxIDAgUj4+CiUlRU9GCg==",
+          "provenance": {
+            "attachmentId": "00000000-0000-4000-8000-000000000004",
+            "grantId": "10000000-0000-4000-8000-000000000004",
+            "originalSha256": "794abaa4f6f06fc519895c22944a0ab43ad02b4fb32bdefa1952ce81613cb47b"
+          }
+        }
+      ],
+      "attachments": [
+        {
+          "format": "pdf",
+          "name": "note.pdf",
+          "id": "00000000-0000-4000-8000-000000000004",
+          "grantId": "10000000-0000-4000-8000-000000000004",
+          "bytes": 193,
+          "sha256": "794abaa4f6f06fc519895c22944a0ab43ad02b4fb32bdefa1952ce81613cb47b",
+          "readMode": "pages"
+        }
+      ]
+    },
+    "documentHistory": {
+      "role": "user",
+      "clientInputId": "90000000-0000-4000-8000-000000000001",
+      "origin": "owner-attachment",
+      "content": [
+        {
+          "type": "text",
+          "text": ""
+        },
+        {
+          "type": "document",
+          "mimeType": "application/pdf",
+          "name": "note.pdf",
+          "source": {
+            "kind": "attachment",
+            "attachmentId": "00000000-0000-4000-8000-000000000004",
+            "grantId": "10000000-0000-4000-8000-000000000004",
+            "originalSha256": "794abaa4f6f06fc519895c22944a0ab43ad02b4fb32bdefa1952ce81613cb47b"
+          }
+        }
+      ],
+      "attachments": [
+        {
+          "format": "pdf",
+          "name": "note.pdf",
+          "id": "00000000-0000-4000-8000-000000000004",
+          "grantId": "10000000-0000-4000-8000-000000000004",
+          "bytes": 193,
+          "sha256": "794abaa4f6f06fc519895c22944a0ab43ad02b4fb32bdefa1952ce81613cb47b",
+          "readMode": "pages"
+        }
+      ]
+    }
+  },
+  "negative": [
+    {
+      "key": "documentContent",
+      "payload": {
+        "type": "image",
+        "mimeType": "application/pdf",
+        "name": "note.pdf",
+        "data": "JVBERi0xLjQKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqCjIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iagozIDAgb2JqPDwvVHlwZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgMjAwIDIwMF0+PmVuZG9iagp0cmFpbGVyPDwvUm9vdCAxIDAgUj4+CiUlRU9GCg==",
+        "provenance": {
+          "attachmentId": "00000000-0000-4000-8000-000000000004",
+          "grantId": "10000000-0000-4000-8000-000000000004",
+          "originalSha256": "794abaa4f6f06fc519895c22944a0ab43ad02b4fb32bdefa1952ce81613cb47b"
+        }
+      }
+    },
+    {
+      "key": "documentContent",
+      "payload": {
+        "type": "document",
+        "mimeType": "application/pdf",
+        "name": "note.pdf",
+        "data": "JVBERi0xLjQKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqCjIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iagozIDAgb2JqPDwvVHlwZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgMjAwIDIwMF0+PmVuZG9iagp0cmFpbGVyPDwvUm9vdCAxIDAgUj4+CiUlRU9GCg==",
+        "provenance": {
+          "attachmentId": "00000000-0000-4000-8000-000000000004",
+          "grantId": "10000000-0000-4000-8000-000000000004",
+          "originalSha256": "794abaa4f6f06fc519895c22944a0ab43ad02b4fb32bdefa1952ce81613cb47b"
+        },
+        "path": "/synthetic/outside.pdf"
+      }
+    },
+    {
+      "key": "documentReference",
+      "payload": {
+        "type": "document",
+        "mimeType": "application/pdf",
+        "name": "note.pdf",
+        "source": {
+          "kind": "attachment",
+          "attachmentId": "00000000-0000-4000-8000-000000000004",
+          "grantId": "10000000-0000-4000-8000-000000000004",
+          "originalSha256": "794abaa4f6f06fc519895c22944a0ab43ad02b4fb32bdefa1952ce81613cb47b"
+        },
+        "data": "JVBERi0xLjQKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqCjIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iagozIDAgb2JqPDwvVHlwZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgMjAwIDIwMF0+PmVuZG9iagp0cmFpbGVyPDwvUm9vdCAxIDAgUj4+CiUlRU9GCg=="
+      }
+    },
+    {
+      "key": "attachmentAdmission",
+      "payload": {
+        "convId": "fixture-conversation",
+        "draftId": "20000000-0000-4000-8000-000000000001",
+        "ownerPrincipal": "synthetic-owner-reference",
+        "convEpoch": 1,
+        "recipient": {
+          "kind": "agent",
+          "id": "fixture-agent",
+          "epoch": 2
+        },
+        "submissionId": "40000000-0000-4000-8000-000000000001",
+        "requestDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "inspectedTextSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "text": "",
+        "attachments": [
+          {
+            "attachmentId": "00000000-0000-4000-8000-000000000004",
+            "expectedRevision": 4,
+            "preparationRevision": 2,
+            "originalSha256": "794abaa4f6f06fc519895c22944a0ab43ad02b4fb32bdefa1952ce81613cb47b",
+            "representationSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        ],
+        "verifiedManagedCall": {
+          "trusted": true
+        }
+      }
+    },
+    {
+      "key": "documentRpc",
+      "payload": {
+        "sessionId": "fixture-managed-session",
+        "message": "",
+        "documents": [
+          {
+            "type": "document",
+            "mimeType": "application/pdf",
+            "name": "note.pdf",
+            "data": "JVBERi0xLjQKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqCjIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iagozIDAgb2JqPDwvVHlwZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgMjAwIDIwMF0+PmVuZG9iagp0cmFpbGVyPDwvUm9vdCAxIDAgUj4+CiUlRU9GCg==",
+            "provenance": {
+              "attachmentId": "00000000-0000-4000-8000-000000000004",
+              "grantId": "10000000-0000-4000-8000-000000000004",
+              "originalSha256": "794abaa4f6f06fc519895c22944a0ab43ad02b4fb32bdefa1952ce81613cb47b"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "documentHistory",
+      "payload": {
+        "role": "user",
+        "clientInputId": "90000000-0000-4000-8000-000000000001",
+        "origin": "owner-attachment",
+        "content": [
+          {
+            "type": "document",
+            "mimeType": "application/pdf",
+            "name": "note.pdf",
+            "data": "JVBERi0xLjQKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqCjIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iagozIDAgb2JqPDwvVHlwZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgMjAwIDIwMF0+PmVuZG9iagp0cmFpbGVyPDwvUm9vdCAxIDAgUj4+CiUlRU9GCg==",
+            "provenance": {
+              "attachmentId": "00000000-0000-4000-8000-000000000004",
+              "grantId": "10000000-0000-4000-8000-000000000004",
+              "originalSha256": "794abaa4f6f06fc519895c22944a0ab43ad02b4fb32bdefa1952ce81613cb47b"
+            }
+          }
+        ],
+        "attachments": [
+          {
+            "format": "pdf",
+            "name": "note.pdf",
+            "id": "00000000-0000-4000-8000-000000000004",
+            "grantId": "10000000-0000-4000-8000-000000000004",
+            "bytes": 193,
+            "sha256": "794abaa4f6f06fc519895c22944a0ab43ad02b4fb32bdefa1952ce81613cb47b",
+            "readMode": "pages"
+          }
+        ]
+      }
+    },
+    {
+      "key": "documentRpc",
+      "payload": {
+        "sessionId": "fixture-managed-session",
+        "message": "",
+        "streamingBehavior": "steer",
+        "clientInputId": "90000000-0000-4000-8000-000000000001",
+        "sessionTitlePrompt": "",
+        "documents": [
+          {
+            "type": "document",
+            "mimeType": "application/pdf",
+            "name": "note.pdf",
+            "data": "JVBERi0xLjQKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqCjIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iagozIDAgb2JqPDwvVHlwZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgMjAwIDIwMF0+PmVuZG9iagp0cmFpbGVyPDwvUm9vdCAxIDAgUj4+CiUlRU9GCg==",
+            "provenance": {
+              "attachmentId": "00000000-0000-4000-8000-000000000004",
+              "grantId": "10000000-0000-4000-8000-000000000004",
+              "originalSha256": "794abaa4f6f06fc519895c22944a0ab43ad02b4fb32bdefa1952ce81613cb47b"
+            }
+          }
+        ],
+        "attachments": [
+          {
+            "format": "pdf",
+            "name": "note.pdf",
+            "id": "00000000-0000-4000-8000-000000000004",
+            "grantId": "10000000-0000-4000-8000-000000000004",
+            "bytes": 193,
+            "sha256": "794abaa4f6f06fc519895c22944a0ab43ad02b4fb32bdefa1952ce81613cb47b",
+            "readMode": "pages"
+          }
+        ],
+        "images": [
+          {
+            "type": "text",
+            "text": "not an image"
+          }
+        ]
+      }
+    }
+  ]
+}

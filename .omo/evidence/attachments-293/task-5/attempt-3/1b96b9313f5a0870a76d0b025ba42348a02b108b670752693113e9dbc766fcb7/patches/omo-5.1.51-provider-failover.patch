@@ -1,0 +1,50 @@
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/errors.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/errors.js
+@@ -90,7 +90,9 @@ function classifyErrorKind(error) {
+     const text = errorText(error).toLowerCase();
+     // Claude Code reports an account without the 1M window under the rate_limit code. It is a window
+     // entitlement, not a limit: retry at the standard window instead of blocking the account (senpi#3408).
+-    if (/\b(?:extra usage|usage credits) (?:is|are) required for long context\b/.test(text)) {
++    // Claude Code also words it "Usage credits required for 1M context · turn on usage credits".
++    if (/\b(?:extra usage|usage credits) (?:is|are) required for long context\b/.test(text) ||
++        /\busage credits required for 1m context\b/.test(text)) {
+         return { kind: "long_context_unavailable", retryable: true };
+     }
+     if (/\b(enotfound|eai_again|econnreset|econnrefused|etimedout|enetunreach|ehostunreach|und_err_connect_timeout|und_err_socket)\b|fetch failed|socket hang up|connection reset by peer/.test(text)) {
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/failover.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/failover.js
+@@ -366,6 +366,13 @@ export async function* runFailover(options) {
+                     event.nextAccount = options.selectFn(accounts);
+                 }
+             }
++            catch (selectError) {
++                // Keep the failure that blocked this account: without it the caller sees only
++                // "all accounts blocked" and loses the provider's own reason.
++                if (selectError !== null && typeof selectError === "object" && selectError.original === undefined)
++                    selectError.original = classified;
++                throw selectError;
++            }
+             finally {
+                 await options.onFailover?.(event);
+             }
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js
+@@ -1,4 +1,4 @@
+-import { sanitizeAnthropicToolPairs as sanitizeAnthropicPayload, } from "@earendil-works/pi-ai";
++import { sanitizeAnthropicToolPairs as sanitizeAnthropicPayload, uuidv7, } from "@earendil-works/pi-ai";
+ import { stream } from "@earendil-works/pi-ai/compat";
+ import { estimateTokens } from "../../../compaction/compaction.js";
+ import { consumeStreamWithIdleTimeout, DEFAULT_SUMMARIZATION_IDLE_TIMEOUT_MS, summarizationMaxDurationMs, } from "../../../compaction/stream-watchdog.js";
+@@ -122,7 +122,12 @@ export async function generateSummaryMessage(options) {
+         const headers = providerRequest
+             ? await providerRequest.transformHeaders(options.auth.headers ?? {})
+             : options.auth.headers;
++        // Same request identity split as completeSummarization: a fresh request id, with account
++        // affinity and failover blocks bound to the caller's session instead of the shared store.
++        const affinitySessionId = options.context.sessionManager?.getSessionId?.();
+         const responseStream = summarizationStream(options.context, options.snapshot.model, requestContext, {
++            sessionId: uuidv7(),
++            ...(affinitySessionId ? { affinitySessionId } : {}),
+             apiKey: options.auth.apiKey,
+             headers,
+             extraBody: options.auth.extraBody,

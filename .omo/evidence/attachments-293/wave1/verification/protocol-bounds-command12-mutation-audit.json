@@ -1,0 +1,295 @@
+{
+  "kind": "IndependentAffectedMutationAudit",
+  "status": "confirmed",
+  "sourceSha256": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5",
+  "producerReceiptSha256": "47d36e9ffdbf0e874b0fdbecee834cb47ed2224504d68f18eca144213c5e8135",
+  "producerSummary": "../../native-bounds-repair/mutation.json",
+  "rawLog": "protocol-bounds-command12-producer-mutation-raw.log",
+  "rawLogSha256": "a163e5bba86e6f9bbed2ec2dfdad31bfbf16e9b185fcddc673c4e6209a24adb0",
+  "provenance": {
+    "session": "~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a1af4d/sessions/st_01a1af4d/2026-11-06T05-30-43.805Z_69dc9024-e358-420f-a186-02e1aeaa873b.jsonl",
+    "events": [
+      {
+        "event": "58339005",
+        "timestamp": "2026-11-06T05:42:52.014Z"
+      },
+      {
+        "event": "7cb19ed5",
+        "timestamp": "2026-11-06T05:43:48.077Z"
+      },
+      {
+        "event": "3f7cbba8",
+        "timestamp": "2026-11-06T05:44:15.585Z"
+      },
+      {
+        "event": "163dfea8",
+        "timestamp": "2026-11-06T05:44:32.878Z"
+      },
+      {
+        "event": "000f74d3",
+        "timestamp": "2026-11-06T05:44:45.950Z"
+      },
+      {
+        "event": "9f6623dd",
+        "timestamp": "2026-11-06T05:45:16.042Z"
+      },
+      {
+        "event": "2f66c09f",
+        "timestamp": "2026-11-06T05:45:53.563Z"
+      },
+      {
+        "event": "e6a9a083",
+        "timestamp": "2026-11-06T05:46:04.373Z"
+      },
+      {
+        "event": "8f040901",
+        "timestamp": "2026-11-06T05:46:17.732Z"
+      },
+      {
+        "event": "5cd17b42",
+        "timestamp": "2026-11-06T05:46:46.498Z"
+      }
+    ],
+    "method": "Only raw bash_output tool result text from final mutation command extracted. No assistant prose or conversation content copied; framing SOURCE_EVENT identifies exact transcript event."
+  },
+  "seed": 357757112,
+  "mutants": [
+    {
+      "name": "prepared-byte-overrun",
+      "seed": 357757112,
+      "sourceBeforeSha256": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5",
+      "sourceAfterSha256": "b0fd2d3c27cc6577d327e37030c106fa7363cad9b21e821e759f9ca562f797e4",
+      "retainedSource": "~/.Trash/attachment-protocol-mutant-GCGLcu/Protocol.swift",
+      "expectedSourceSha256": "b0fd2d3c27cc6577d327e37030c106fa7363cad9b21e821e759f9ca562f797e4",
+      "exactSingleMutation": true,
+      "before": "static let preparedTextBytes = 20 * 1024 * 1024",
+      "after": "static let preparedTextBytes = 23 * 1024 * 1024",
+      "watcher": "C3 surveillance: prepared text",
+      "compileExit": 0,
+      "exit": 1,
+      "killed": true,
+      "survived": 0,
+      "excluded": [],
+      "rawEvent": "7cb19ed5",
+      "rawTimestamp": "2026-11-06T05:43:48.077Z"
+    },
+    {
+      "name": "scalar-position-overrun",
+      "seed": 357757112,
+      "sourceBeforeSha256": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5",
+      "sourceAfterSha256": "b9042f3a23ad2fdd9f52fabfb6435a092aa1f4fa699e933389bd4a2e8ea43bda",
+      "retainedSource": "~/.Trash/attachment-protocol-mutant-7hTt6x/Protocol.swift",
+      "expectedSourceSha256": "b9042f3a23ad2fdd9f52fabfb6435a092aa1f4fa699e933389bd4a2e8ea43bda",
+      "exactSingleMutation": true,
+      "before": "end += 1",
+      "after": "end += 4",
+      "watcher": "C3 surveillance: cursor cannot",
+      "compileExit": 0,
+      "exit": 1,
+      "killed": true,
+      "survived": 0,
+      "excluded": [],
+      "rawEvent": "3f7cbba8",
+      "rawTimestamp": "2026-11-06T05:44:15.585Z"
+    },
+    {
+      "name": "partial-minimum-missing",
+      "seed": 357757112,
+      "sourceBeforeSha256": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5",
+      "sourceAfterSha256": "d12e3dcd372471bb163839d1c4e0303036eb84057e4b81a3dab7c89cd8838c2b",
+      "retainedSource": "~/.Trash/attachment-protocol-mutant-vMRnVR/Protocol.swift",
+      "expectedSourceSha256": "d12e3dcd372471bb163839d1c4e0303036eb84057e4b81a3dab7c89cd8838c2b",
+      "exactSingleMutation": true,
+      "before": "remainingBytes >= remainingScalars",
+      "after": "remainingBytes >= remainingScalars - 3",
+      "watcher": "C11 surveillance: partial ranges reject impossible minimum",
+      "compileExit": 0,
+      "exit": 1,
+      "killed": true,
+      "survived": 0,
+      "excluded": [],
+      "rawEvent": "163dfea8",
+      "rawTimestamp": "2026-11-06T05:44:32.878Z"
+    },
+    {
+      "name": "partial-maximum-missing",
+      "seed": 357757112,
+      "sourceBeforeSha256": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5",
+      "sourceAfterSha256": "802a6fc4afd5c0d2ee17336c7a4d40200214a65d727f99883c5cecbbb3f9d82e",
+      "retainedSource": "~/.Trash/attachment-protocol-mutant-f3pI2g/Protocol.swift",
+      "expectedSourceSha256": "802a6fc4afd5c0d2ee17336c7a4d40200214a65d727f99883c5cecbbb3f9d82e",
+      "exactSingleMutation": true,
+      "before": "remainingBytes <= remainingScalars * 4",
+      "after": "remainingBytes <= remainingScalars * 4 + 3",
+      "watcher": "C11 surveillance: partial ranges reject impossible maximum",
+      "compileExit": 0,
+      "exit": 1,
+      "killed": true,
+      "survived": 0,
+      "excluded": [],
+      "rawEvent": "000f74d3",
+      "rawTimestamp": "2026-11-06T05:44:45.950Z"
+    },
+    {
+      "name": "partial-prefix-omitted",
+      "seed": 357757112,
+      "sourceBeforeSha256": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5",
+      "sourceAfterSha256": "73001fea8120916e573a3176a324237c8d314fdd4accefa22e84c8a0f032bdf7",
+      "retainedSource": "~/.Trash/attachment-protocol-mutant-2eAIxH/Protocol.swift",
+      "expectedSourceSha256": "73001fea8120916e573a3176a324237c8d314fdd4accefa22e84c8a0f032bdf7",
+      "exactSingleMutation": true,
+      "before": "range.totalScalars - (range.end - range.start)",
+      "after": "range.totalScalars - range.end",
+      "watcher": "C11 surveillance: partial ranges reject impossible minimum",
+      "compileExit": 0,
+      "exit": 1,
+      "killed": true,
+      "survived": 0,
+      "excluded": [],
+      "rawEvent": "9f6623dd",
+      "rawTimestamp": "2026-11-06T05:45:16.042Z"
+    },
+    {
+      "name": "partial-minimum-exclusive",
+      "seed": 357757112,
+      "sourceBeforeSha256": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5",
+      "sourceAfterSha256": "d1cb3f86a57e90f23989680fc6fc56c2f4eaf62256f5cde5556be61381a8d49e",
+      "retainedSource": "~/.Trash/attachment-protocol-mutant-knpPg0/Protocol.swift",
+      "expectedSourceSha256": "d1cb3f86a57e90f23989680fc6fc56c2f4eaf62256f5cde5556be61381a8d49e",
+      "exactSingleMutation": true,
+      "before": "remainingBytes >= remainingScalars",
+      "after": "remainingBytes > remainingScalars",
+      "watcher": "C11 surveillance: feasible multibyte",
+      "compileExit": 0,
+      "exit": 1,
+      "killed": true,
+      "survived": 0,
+      "excluded": [],
+      "rawEvent": "2f66c09f",
+      "rawTimestamp": "2026-11-06T05:45:53.563Z"
+    },
+    {
+      "name": "partial-maximum-exclusive",
+      "seed": 357757112,
+      "sourceBeforeSha256": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5",
+      "sourceAfterSha256": "b4e4363ee16ff4054cae2343429932f061849efff4ca2df206e214581e38c5e7",
+      "retainedSource": "~/.Trash/attachment-protocol-mutant-8KU7ex/Protocol.swift",
+      "expectedSourceSha256": "b4e4363ee16ff4054cae2343429932f061849efff4ca2df206e214581e38c5e7",
+      "exactSingleMutation": true,
+      "before": "remainingBytes <= remainingScalars * 4",
+      "after": "remainingBytes < remainingScalars * 4",
+      "watcher": "C11 surveillance: feasible multibyte",
+      "compileExit": 0,
+      "exit": 1,
+      "killed": true,
+      "survived": 0,
+      "excluded": [],
+      "rawEvent": "e6a9a083",
+      "rawTimestamp": "2026-11-06T05:46:04.373Z"
+    },
+    {
+      "name": "text-byte-overrun",
+      "seed": 357757112,
+      "sourceBeforeSha256": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5",
+      "sourceAfterSha256": "3273bb9703132febd7002f4e21b3a22f2d85bba830391c5561a67437dc7e7f6b",
+      "retainedSource": "~/.Trash/attachment-protocol-mutant-Ieyhd0/Protocol.swift",
+      "expectedSourceSha256": "3273bb9703132febd7002f4e21b3a22f2d85bba830391c5561a67437dc7e7f6b",
+      "exactSingleMutation": true,
+      "before": "static let textBytes = 48 * 1024",
+      "after": "static let textBytes = 51 * 1024",
+      "watcher": "C3 surveillance: giant Unicode",
+      "compileExit": 0,
+      "exit": 1,
+      "killed": true,
+      "survived": 0,
+      "excluded": [],
+      "rawEvent": "8f040901",
+      "rawTimestamp": "2026-11-06T05:46:17.732Z"
+    },
+    {
+      "name": "line-overrun",
+      "seed": 357757112,
+      "sourceBeforeSha256": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5",
+      "sourceAfterSha256": "027561522925ebff6c3c1f875fd26a0d6a10a0b20fa2ead9319b4b266c7e72ec",
+      "retainedSource": "~/.Trash/attachment-protocol-mutant-HX2QWD/Protocol.swift",
+      "expectedSourceSha256": "027561522925ebff6c3c1f875fd26a0d6a10a0b20fa2ead9319b4b266c7e72ec",
+      "exactSingleMutation": true,
+      "before": "lines < (request.options.lineLimit ?? 2000)",
+      "after": "lines < ((request.options.lineLimit ?? 2000) + 3)",
+      "watcher": "C3 surveillance: line limits",
+      "compileExit": 0,
+      "exit": 1,
+      "killed": true,
+      "survived": 0,
+      "excluded": [],
+      "rawEvent": "5cd17b42",
+      "rawTimestamp": "2026-11-06T05:46:46.498Z"
+    }
+  ],
+  "control": {
+    "stdout": "bun test v1.4.2 (744846f84)\nPROTOCOL_RESOURCE /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-protocol-fliC3e\nPROTOCOL_BUILD {\"target\":\"arm64-apple-macosx27.0\",\"exit\":0,\"source\":\"~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/host/document-reader/Protocol.swift\"}\nPROTOCOL_CLEANUP {\"source\":\"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-protocol-fliC3e\",\"destination\":\"~/.Trash/attachment-protocol-fliC3e\"}\n",
+    "stderr": "\ntest/native/attachment-protocol.test.ts:\n(pass) C11 surveillance: partial ranges reject impossible minimum bytes [489.11ms]\n(pass) C11 surveillance: partial ranges reject impossible maximum bytes [19.75ms]\n(pass) C11 surveillance: feasible multibyte prefix suffix boundaries roundtrip [77.35ms]\n(pass) C3 surveillance: giant Unicode lines progress without loss within 48KiB [45.89ms]\n(pass) C3 surveillance: line limits stop at exact newline barriers [21.60ms]\n(pass) C3 surveillance: prepared text enforces the 20MiB cap independently [1280.96ms]\n(pass) C3 surveillance: cursor cannot select another original representation or position [108.97ms]\n\n 7 pass\n 25 filtered out\n 0 fail\n 103 expect() calls\nRan 7 tests across 1 file. [39.95s]\n",
+    "exit": 0
+  },
+  "coverage": {
+    "changedConditions": [
+      "minimum residual bytes",
+      "maximum residual bytes",
+      "prefix included in remaining scalar count",
+      "inclusive minimum",
+      "inclusive maximum"
+    ],
+    "missing": [],
+    "newIndependentMutants": 0,
+    "reason": "All five changed-condition mutations have exact current-source hashes, successful actual Swift compilation and failing behavioral watcher output. No missing changed-condition coverage justifies another native mutant run.",
+    "producerNewGroups": 3,
+    "producerWatchedGroups": 3,
+    "independentProbeGroups": 8,
+    "includingMutationRunnerConservativePercent": 25
+  },
+  "historicalReuse": {
+    "seed": 919496725,
+    "rawLog": "protocol/command11-mutation.log",
+    "sourceSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+    "exactSourceChecks": [
+      {
+        "name": "line-overrun",
+        "actualSha256": "ed37f15d267a4f3d9115b4d02007c6fee3ba6c9d8a1df869d0d507e340a24d56",
+        "expectedSha256": "ed37f15d267a4f3d9115b4d02007c6fee3ba6c9d8a1df869d0d507e340a24d56",
+        "exact": true,
+        "compiled": true,
+        "killed": true
+      },
+      {
+        "name": "prepared-byte-overrun",
+        "actualSha256": "dde998e21f408bec4f8449418c55fadc448ab398e4891cdf7e5b588f36be891f",
+        "expectedSha256": "dde998e21f408bec4f8449418c55fadc448ab398e4891cdf7e5b588f36be891f",
+        "exact": true,
+        "compiled": true,
+        "killed": true
+      },
+      {
+        "name": "scalar-position-overrun",
+        "actualSha256": "e21890ed5257bc4d7716996144eb0a55e33f8eb781edc6831bf60ae011ea6c27",
+        "expectedSha256": "e21890ed5257bc4d7716996144eb0a55e33f8eb781edc6831bf60ae011ea6c27",
+        "exact": true,
+        "compiled": true,
+        "killed": true
+      },
+      {
+        "name": "text-byte-overrun",
+        "actualSha256": "67742e6478fdf5daae36985453453c1608498f19b4547cb45fbc5421c96b6b3b",
+        "expectedSha256": "67742e6478fdf5daae36985453453c1608498f19b4547cb45fbc5421c96b6b3b",
+        "exact": true,
+        "compiled": true,
+        "killed": true
+      }
+    ]
+  },
+  "priorFailures": {
+    "path": "../../native-bounds-repair/attempt-history.json",
+    "incompleteSeed": 685910012,
+    "boundFailureSeed": 1865102643,
+    "disposition": "Preserved; neither counts as successful evidence. Final nine-candidate run is separately complete. Candidate cardinality grew from four to nine; producer raised only whole mutation-suite bound from240s to360s, retaining per-child100s and outer420s. No behavior assertion or timeout failure is counted as a mutant kill."
+  }
+}

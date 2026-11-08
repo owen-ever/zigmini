@@ -1,0 +1,21 @@
+{
+  "kind": "FocusedTypeScriptCheck",
+  "status": "passed",
+  "finding": "PROTOCOL-C11-F1",
+  "startedAt": "2026-11-06T05:41:42Z",
+  "finishedAt": "2026-11-06T05:41:42Z",
+  "exit": 0,
+  "command": "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 120 ./node_modules/.bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution bundler --types bun --skipLibCheck --allowImportingTsExtensions --verbatimModuleSyntax test/native/attachment-protocol.test.ts test/mutation/attachment-protocol.test.ts",
+  "files": [
+    "test/native/attachment-protocol.test.ts",
+    "test/mutation/attachment-protocol.test.ts"
+  ],
+  "correctedFailure": {
+    "code": "TS2488",
+    "source": "test/native/attachment-protocol.test.ts:334",
+    "correction": "The three prefix/suffix cases are explicitly typed as readonly two-string tuples. Runtime boundary values and assertions are unchanged."
+  },
+  "diagnostics": [],
+  "resourceEvidence": "The command recorded PRE and POST fseventsd, large Bun RSS, vm_stat, swap and disk in the owned terminal output.",
+  "unrelatedSuites": "No Store, contract, engine or whole-repository suite was run."
+}

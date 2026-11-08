@@ -1,0 +1,198 @@
+{
+  "approvedPlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+  "changedKeys": [
+    "attachmentUpdated",
+    "attachmentStatus",
+    "helperRequest",
+    "helperFrame"
+  ],
+  "contracts": [
+    {
+      "key": "pickerCreate",
+      "beforeSha256": "372a62b5fa27698314ea60b20ab77ca96af3ec970611c8f7d4b66e3ab94f6b23",
+      "afterSha256": "372a62b5fa27698314ea60b20ab77ca96af3ec970611c8f7d4b66e3ab94f6b23",
+      "unchanged": true
+    },
+    {
+      "key": "pickerCreated",
+      "beforeSha256": "3ae12bbdfb21052dac2531b179ee70ae5db6a59a6a00acdf899143478773c7ff",
+      "afterSha256": "3ae12bbdfb21052dac2531b179ee70ae5db6a59a6a00acdf899143478773c7ff",
+      "unchanged": true
+    },
+    {
+      "key": "pickerList",
+      "beforeSha256": "1f8f78502027f2df8b47cd15435dcfb8561b8d38a2a90731235819a541f08803",
+      "afterSha256": "1f8f78502027f2df8b47cd15435dcfb8561b8d38a2a90731235819a541f08803",
+      "unchanged": true
+    },
+    {
+      "key": "pickerListed",
+      "beforeSha256": "02c6b0a870a18d6df5169fd7cc462421097c7c0d3a6339e59d5e0be22230be95",
+      "afterSha256": "02c6b0a870a18d6df5169fd7cc462421097c7c0d3a6339e59d5e0be22230be95",
+      "unchanged": true
+    },
+    {
+      "key": "select",
+      "beforeSha256": "540bb0b208921b668a256b41c5e2581ad699980f740559a6ea4c499ad72c23fc",
+      "afterSha256": "540bb0b208921b668a256b41c5e2581ad699980f740559a6ea4c499ad72c23fc",
+      "unchanged": true
+    },
+    {
+      "key": "selectionReceipt",
+      "beforeSha256": "f3e86d741e91ee8ca07517d9d82999b1a84bcb565e666b4e895f6cbe28cdff58",
+      "afterSha256": "f3e86d741e91ee8ca07517d9d82999b1a84bcb565e666b4e895f6cbe28cdff58",
+      "unchanged": true
+    },
+    {
+      "key": "attachmentUpdated",
+      "beforeSha256": "fa2890cc20124c53a9bab924da3b8e63fbf124ec4b4cb7004e08e20d4013cbef",
+      "afterSha256": "7618de75244464fe93584d98fdbb6032818b642cae494fdbab0a4df383b34e10",
+      "unchanged": false
+    },
+    {
+      "key": "prepare",
+      "beforeSha256": "30ad9f9cd7a2d9d069f273c5558a0a64bdf8af8aa777ee2536df6184a2d21aea",
+      "afterSha256": "30ad9f9cd7a2d9d069f273c5558a0a64bdf8af8aa777ee2536df6184a2d21aea",
+      "unchanged": true
+    },
+    {
+      "key": "discard",
+      "beforeSha256": "5d595c33deaf226956cef54bb3ff46fb0515ede0d4a20adb847c917bbef2e3bc",
+      "afterSha256": "5d595c33deaf226956cef54bb3ff46fb0515ede0d4a20adb847c917bbef2e3bc",
+      "unchanged": true
+    },
+    {
+      "key": "revoke",
+      "beforeSha256": "9e9ae935dc2723e80fd2ce5c0a8e2aeaee93fc3a3948140529c17ccf3bf86047",
+      "afterSha256": "9e9ae935dc2723e80fd2ce5c0a8e2aeaee93fc3a3948140529c17ccf3bf86047",
+      "unchanged": true
+    },
+    {
+      "key": "attachmentStatus",
+      "beforeSha256": "f4dbd79bbcfe8ab0a4fd8ee7d292cb40eb8d01ada139234c175d688d20dee0dd",
+      "afterSha256": "1c96a00b694253927bb8b10719faf04e4025d9c92c220c569704bd8e212086eb",
+      "unchanged": false
+    },
+    {
+      "key": "input",
+      "beforeSha256": "ab469f32aefe01734d8cd79611f6e16d0cb95dd8bae46381cc4d6249cbdfaf79",
+      "afterSha256": "ab469f32aefe01734d8cd79611f6e16d0cb95dd8bae46381cc4d6249cbdfaf79",
+      "unchanged": true
+    },
+    {
+      "key": "ownerDocument",
+      "beforeSha256": "625e77e61e2e243053fdf48fbd08cdf047f7e722c19a610d98751babe807d4b5",
+      "afterSha256": "625e77e61e2e243053fdf48fbd08cdf047f7e722c19a610d98751babe807d4b5",
+      "unchanged": true
+    },
+    {
+      "key": "ownerMessage",
+      "beforeSha256": "e9510250da69a021f76e7b400d1f20ed9bcfd104de6f0fe4fc8764ffcae98e20",
+      "afterSha256": "e9510250da69a021f76e7b400d1f20ed9bcfd104de6f0fe4fc8764ffcae98e20",
+      "unchanged": true
+    },
+    {
+      "key": "attachmentAdmission",
+      "beforeSha256": "91fb23bd512c216071614868417938ac63ecd65b7c8caa9a1aea16d042d97271",
+      "afterSha256": "91fb23bd512c216071614868417938ac63ecd65b7c8caa9a1aea16d042d97271",
+      "unchanged": true
+    },
+    {
+      "key": "attachmentAccepted",
+      "beforeSha256": "c0e5e869bcb27541206918ac31bdfb3d564853d72a2eb9c3be74d8aab033861c",
+      "afterSha256": "c0e5e869bcb27541206918ac31bdfb3d564853d72a2eb9c3be74d8aab033861c",
+      "unchanged": true
+    },
+    {
+      "key": "documentContent",
+      "beforeSha256": "3d9ccd2c6965d4235597edc74fd9fe5eba2508030642f1433b2f7bd7ae9d296b",
+      "afterSha256": "3d9ccd2c6965d4235597edc74fd9fe5eba2508030642f1433b2f7bd7ae9d296b",
+      "unchanged": true
+    },
+    {
+      "key": "documentReference",
+      "beforeSha256": "6d9cbfe6f6d5c80c9128dac93193a8285bc2fe0b1f653494aebc5265c2fa245b",
+      "afterSha256": "6d9cbfe6f6d5c80c9128dac93193a8285bc2fe0b1f653494aebc5265c2fa245b",
+      "unchanged": true
+    },
+    {
+      "key": "documentRpc",
+      "beforeSha256": "6c51844e31176ccbb7234802c25e32fdb92020b7ee967d9ad1aa2bcbc5b38121",
+      "afterSha256": "6c51844e31176ccbb7234802c25e32fdb92020b7ee967d9ad1aa2bcbc5b38121",
+      "unchanged": true
+    },
+    {
+      "key": "documentHistory",
+      "beforeSha256": "596ac9f5620801cb7f94333248fe263e01d5b10e7a5fa16894f298b46016c0a0",
+      "afterSha256": "596ac9f5620801cb7f94333248fe263e01d5b10e7a5fa16894f298b46016c0a0",
+      "unchanged": true
+    },
+    {
+      "key": "read",
+      "beforeSha256": "f15dcc0f9e5bc91a3569d05bab3ce756f03324d6c12e8aa8288407d2ab4e35ed",
+      "afterSha256": "f15dcc0f9e5bc91a3569d05bab3ce756f03324d6c12e8aa8288407d2ab4e35ed",
+      "unchanged": true
+    },
+    {
+      "key": "ownerRead",
+      "beforeSha256": "b17d9704d946fc9913754f00e6268483daa61cb788b45e8e90f4566654a63603",
+      "afterSha256": "b17d9704d946fc9913754f00e6268483daa61cb788b45e8e90f4566654a63603",
+      "unchanged": true
+    },
+    {
+      "key": "artifactRead",
+      "beforeSha256": "72d2d39d969c62049a4d69347ed08bd1e6ef21264f89aa51bf510dab3ae85955",
+      "afterSha256": "72d2d39d969c62049a4d69347ed08bd1e6ef21264f89aa51bf510dab3ae85955",
+      "unchanged": true
+    },
+    {
+      "key": "stage",
+      "beforeSha256": "a58138e5c6302b94681e3359029aeaf966a207ee92cd13a7a05dfe25a546621c",
+      "afterSha256": "a58138e5c6302b94681e3359029aeaf966a207ee92cd13a7a05dfe25a546621c",
+      "unchanged": true
+    },
+    {
+      "key": "artifactReadRequest",
+      "beforeSha256": "908fa70b1608d022d72b1e77d20d13e2512d3fc947d739d7e603ef78e702cd29",
+      "afterSha256": "908fa70b1608d022d72b1e77d20d13e2512d3fc947d739d7e603ef78e702cd29",
+      "unchanged": true
+    },
+    {
+      "key": "privateIdentity",
+      "beforeSha256": "a6befd03e7058c6154f0f8dff37a0f84a726a3cd60c442dbf34e70dc5ecad27c",
+      "afterSha256": "a6befd03e7058c6154f0f8dff37a0f84a726a3cd60c442dbf34e70dc5ecad27c",
+      "unchanged": true
+    },
+    {
+      "key": "exportReceipt",
+      "beforeSha256": "3328af74a32f1dd7ee68a4fdac0da4ae64abda427707d14a497bc3de44322f31",
+      "afterSha256": "3328af74a32f1dd7ee68a4fdac0da4ae64abda427707d14a497bc3de44322f31",
+      "unchanged": true
+    },
+    {
+      "key": "resourceRef",
+      "beforeSha256": "78ded2e58a55efd994a8bd1b3ee192edb5af90f6df500061bb84388dc2fe1594",
+      "afterSha256": "78ded2e58a55efd994a8bd1b3ee192edb5af90f6df500061bb84388dc2fe1594",
+      "unchanged": true
+    },
+    {
+      "key": "cas",
+      "beforeSha256": "98be6f00ce6b05e653095f603e0ae002beb4bb12d2aabbc69f2a2214ea5cfb52",
+      "afterSha256": "98be6f00ce6b05e653095f603e0ae002beb4bb12d2aabbc69f2a2214ea5cfb52",
+      "unchanged": true
+    },
+    {
+      "key": "helperRequest",
+      "beforeSha256": "f207cbfffc6916be590f12af744e82c584b19b61de62fc69016ea82a94780286",
+      "afterSha256": "c40bdc0ab80d84251fa0d7da6b63c7278e18bac80fcbbde58250e0d021fedb77",
+      "unchanged": false
+    },
+    {
+      "key": "helperFrame",
+      "beforeSha256": "b27ffb75861479223ae121b7d3d8ae8470392d6094325aad5611b2fea47fbb0b",
+      "afterSha256": "1e83c1939738a1ffc7fc1a297815458ab7ff0a7bcc8eaa8cc8fffa120e9a3299",
+      "unchanged": false
+    }
+  ],
+  "normalizedEngineShapesUnchanged": true
+}

@@ -1,0 +1,48 @@
+{
+  "kind": "NativeBoundsCleanup",
+  "status": "complete",
+  "finalMutation": {
+    "seed": 357757112,
+    "rootsMovedToTrash": [
+      "attachment-protocol-fliC3e",
+      "attachment-protocol-H9cw30",
+      "attachment-protocol-mutant-GCGLcu",
+      "attachment-protocol-GnaiLF",
+      "attachment-protocol-mutant-7hTt6x",
+      "attachment-protocol-MblNN1",
+      "attachment-protocol-mutant-vMRnVR",
+      "attachment-protocol-Fu8xtM",
+      "attachment-protocol-mutant-f3pI2g",
+      "attachment-protocol-0BnQ1Q",
+      "attachment-protocol-mutant-2eAIxH",
+      "attachment-protocol-8Fz5bP",
+      "attachment-protocol-mutant-knpPg0",
+      "attachment-protocol-DFJTsy",
+      "attachment-protocol-mutant-8KU7ex",
+      "attachment-protocol-DmCMhF",
+      "attachment-protocol-mutant-Ieyhd0",
+      "attachment-protocol-wdvRit",
+      "attachment-protocol-mutant-HX2QWD"
+    ]
+  },
+  "failedAttempts": {
+    "rootsMovedToTrashManually": [
+      "attachment-protocol-9ZGims",
+      "attachment-protocol-H1ny4a",
+      "attachment-protocol-crTSSu",
+      "attachment-protocol-kxyxBU",
+      "attachment-protocol-mutant-7KmKBU",
+      "attachment-protocol-mutant-ZgjIlg",
+      "attachment-protocol-mutant-o5dH1n",
+      "attachment-protocol-qImldJ"
+    ]
+  },
+  "postRunObservation": {
+    "ownedRunningProcesses": 0,
+    "ownedTempRoots": 0,
+    "observation": "ps and the exact TMPDIR attachment-protocol-* prefix returned no owned process or directory after the final command."
+  },
+  "protectedContainerCreated": false,
+  "productionHomeAccess": false,
+  "productionHomeEqualityClaim": false
+}
