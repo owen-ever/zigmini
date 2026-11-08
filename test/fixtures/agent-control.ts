@@ -14,6 +14,15 @@ export async function loadNativeSdk(): Promise<Control.AgentSdk & {
 // Unit CI has no OMO installation. This in-memory SDK fake implements exact, disjoint replacements;
 // the separate native contract checks BOM/CRLF/fuzzy semantics against the actual pinned editor.
 const fakeSdk: Control.AgentSdk = {
+	// These metadata-only unit fixtures never execute native file definitions. Real execution is covered by the SDK contract.
+	createReadToolDefinition: () => ({ name: "read", label: "read", description: "native fixture", parameters: {},
+		async execute() { throw new Error("native_file_contract_required"); } }),
+	createWriteToolDefinition: () => ({ name: "write", label: "write", description: "native fixture", parameters: {},
+		async execute() { throw new Error("native_file_contract_required"); } }),
+	createEditToolDefinition: () => ({ name: "edit", label: "edit", description: "native fixture", parameters: {},
+		async execute() { throw new Error("native_file_contract_required"); } }),
+	async withFileMutationQueue() { throw new Error("native_queue_contract_required"); },
+	createReadOnlyTools: (cwd, options) => [fakeSdk.createReadToolDefinition(cwd, options?.read)],
 	createEditTool(_cwd, { operations }) {
 		return { async execute(_id, { path, edits }) {
 			const original = (await operations.readFile(path)).toString("utf8");
@@ -39,10 +48,10 @@ export class FakeExtension implements Api {
 	readonly entries: { name: string; data: unknown }[] = [];
 	readonly emitted: { name: string; data: unknown }[] = [];
 	readonly notices: { message: string; level: string }[] = [];
-	readonly rpcHandlers = new Map<string, () => unknown>();
+	readonly rpcHandlers = new Map<string, (data?: unknown) => unknown>();
 	readonly rpc = {
 		emit: (name: string, data: unknown) => { this.emitted.push({ name, data }); },
-		handle: (name: string, handler: () => unknown) => { this.rpcHandlers.set(name, handler); },
+		handle: (name: string, handler: (data: unknown) => unknown) => { this.rpcHandlers.set(name, handler); },
 	};
 	active: string[] = [];
 	policy: Parameters<Api["registerFilesystemPolicy"]>[0] | undefined;
@@ -93,7 +102,8 @@ export async function withAgent<T>(m: typeof Control, run: (fixture: {
 		process.env.ZGW_OMO_TOKEN_FILE = join(home, "secrets/omo-ws-token");
 		process.env.ZGW_WORK_URL = `http://127.0.0.1:${server.port}`;
 		const start = async (sessionId = "session-a") => {
-			const api = new FakeExtension({ cwd: knowledge, sessionManager: { getSessionId: () => sessionId } });
+			const manager = { getSessionId: () => sessionId, getSessionFile: () => join(home, `${sessionId}.jsonl`), getEntries: () => [] };
+			const api = new FakeExtension({ cwd: knowledge, sessionManager: manager });
 			m.default(api, options.loadSdk ?? (async () => fakeSdk), options.now);
 			sessions.push(api);
 			await api.emit("session_start");

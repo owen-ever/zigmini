@@ -84,6 +84,17 @@ export function validateAgentFields(fields: DefinitionFields, kind: DefinitionKi
 	if (typeof maxBytes === "number" && (maxBytes < 0 || maxBytes > 32768)) throw new AgentDefinitionError("memory.maxBytes", "expected 0..32768");
 	const schema = fields.schema;
 	if (schema !== undefined && schema !== AGENT_SCHEMA) throw new AgentDefinitionError("schema", "unsupported version");
+	const targets = at(fields, "collaboration.targets");
+	if (Array.isArray(targets) && (targets.some(id => typeof id !== "string" || !/^[a-f0-9]{8}$/.test(id)) || new Set(targets).size !== targets.length))
+		throw new AgentDefinitionError("collaboration.targets", "expected distinct stable agent IDs");
+}
+
+/** Save/admission callers supply their current catalogue; names never substitute for stable IDs. */
+export function validateCollaborationTargets(input: { readonly agentId: string | null; readonly fields: DefinitionFields; readonly knownIds: ReadonlySet<string> }): void {
+	const targets = at(input.fields, "collaboration.targets");
+	if (!Array.isArray(targets)) return;
+	if (targets.some(id => id === input.agentId || !input.knownIds.has(id)))
+		throw new AgentDefinitionError("collaboration.targets", "self or unknown agent");
 }
 
 /** Read-time migration seam. A missing schema is the original v1 format; never mutates the caller's object. */

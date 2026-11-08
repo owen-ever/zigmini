@@ -1,0 +1,55 @@
+{
+  "command_seq": 21,
+  "status": "CONFIRMED_PROVIDER_DELIVERED",
+  "provider": "T3 mutable core",
+  "consumer": "T4 registered SDK read/write/edit and snapshot",
+  "commit": "ed56c7e86f5fd23caf3a66d9e2d7b9821052652a",
+  "tree": "9e706638342e63aa0c5bf970277cf463651b3fa2",
+  "parent": "06a07dfdd83c15c9cac6e3d85d670daf3b4dcee7",
+  "coreSha256": "080c706386bf13e6ad375bb4c0e8416082a4270300dcecd253512227a789c8ad",
+  "api": {
+    "readWithIdentity": "parts -> {bytes,identity}",
+    "identity": ["dev", "ino", "size", "mtimeNs", "ctimeNs", "ancestry"],
+    "write": "{segments,bytes,expectedIdentity?,beforeMutation} -> void",
+    "staleEdit": "file_changed, status 409",
+    "beforeMutation": "synchronous once before first mutation; callback error propagates"
+  },
+  "independentReview": {
+    "reviewer": "st_01a1bb36",
+    "verdict": "APPROVE / CONFIRMED",
+    "receipt": ".omo/evidence/agent-collaboration-292/task-3/mutable/reviews.md",
+    "B1": "root and ancestor stat failure descriptor leaks fixed and independently confirmed"
+  },
+  "verification": {
+    "macOSDirect": 35,
+    "existingRegressions": 76,
+    "linuxChangedCases": 4,
+    "linuxPriorUnchangedCases": 31,
+    "typeExit": 0,
+    "mutationSeed": 318590292,
+    "assertionKilled": 11,
+    "survivors": 0,
+    "securityExit": 0,
+    "findings": 0,
+    "securityBaseline": "default revision 4, freshness verified",
+    "scannedTreeEqualsCommittedTree": true,
+    "finalizationReceipt": "~/Developer/zigmini-gateway-wt/collaboration292-mutable-core-5b22e7fc/.omo/evidence/agent-collaboration-292/task-3/mutable/finalization.json"
+  },
+  "delivery": {
+    "featureAndExtensionHeadsConfirmed": true,
+    "method": "fast-forward after frozen no-edit/no-test handoff",
+    "frozenConsumerSourcesMatchedBefore": 17,
+    "dirtyDiffAndUntrackedNamesSha256BeforeAfter": "59ac00fe2dba3110628443590d5f91fc22aa9c639ba2abb8bea232cb45905997",
+    "existingEditsPreserved": true
+  },
+  "remaining": [
+    "actual production registered SDK definitions and private outputs mapping",
+    "snapshot handler installation using same SDK instance and queue",
+    "actual writer/snapshot competition and postcancel/result write rejection",
+    "native read settlement, foreign lock and unchanged user file behavior",
+    "frozen final T4 DoneClaim and independent verification"
+  ],
+  "fullT3": false,
+  "fullT4": false,
+  "devIntegrated": false
+}

@@ -96,11 +96,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}
 	} },
 	{ name: "registry-complete-metadata", run(m) {
-		strictEqual(m.AGENT_FIELDS.length, 19);
+		strictEqual(m.AGENT_FIELDS.length, 21);
 		for (const row of m.AGENT_FIELDS) {
 			strictEqual(row.required, row.name === "name" || row.name === "description");
 			strictEqual(row.forbidden, row.name === "tools.bash" || row.name === "tools.eval");
-			strictEqual(row.merge, ["model", "tools", "rules", "memory"].includes(row.name) ? "keys" : "replace");
+			strictEqual(row.merge, ["model", "tools", "rules", "memory", "collaboration"].includes(row.name) ? "keys" : "replace");
 		}
 	} },
 ];
