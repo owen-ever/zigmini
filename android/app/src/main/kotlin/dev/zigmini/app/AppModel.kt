@@ -279,6 +279,24 @@ data class UiState(
  * Test-only I/O boundary for AppModel regressions. Production keeps using GatewayApi/GatewaySocket/ReplyPlayer;
  * tests replace only those external effects while exercising the actual AppModel state and event wiring.
  */
+internal sealed interface HostStep {
+    data class Root(val name: String) : HostStep
+    data object Up : HostStep
+    data class Into(val name: String) : HostStep
+}
+
+/** Picker tokens die with their picker, so the place the user browsed to is remembered as steps a fresh picker can repeat. */
+internal object HostLocationTrail {
+    fun after(trail: List<HostStep>, token: String, roots: List<HostEntry>, listing: dev.zigmini.core.HostListing): List<HostStep> {
+        roots.firstOrNull { it.entryToken == token }?.let { return listOf(HostStep.Root(it.name)) }
+        if (token == listing.parentToken) return if (trail.lastOrNull() is HostStep.Into) trail.dropLast(1) else trail + HostStep.Up
+        val entered = listing.entries.firstOrNull { it.entryToken == token && it.kind == "directory" } ?: return trail
+        return trail + HostStep.Into(entered.name)
+    }
+
+    fun dead(error: String): Boolean = error == "invalid_token" || error == "picker_expired"
+}
+
 /** Remembers which exact selections the user cancelled, so a later reopen of the picker cannot revive them. */
 internal class HostSelectionCancels {
     private val cancelled = mutableSetOf<String>()
@@ -737,7 +755,7 @@ class AppModel internal constructor(
                 connection = state,
                 hostSupported = if (state == GatewaySocket.State.OPEN) it.hostSupported else false,
                 hostDrafts = if (state == GatewaySocket.State.OPEN) it.hostDrafts else it.hostDrafts.mapValues { (_, d) ->
-                    d.copy(open = false, picker = null, busy = false, request = d.request + 1)
+                    d.copy(open = false, picker = null, directory = null, listing = dev.zigmini.core.HostListing(emptyList()), busy = false, request = d.request + 1)
                 },
                 activity = if (state == GatewaySocket.State.OPEN) it.activity else null,
                 inbox = if (state == GatewaySocket.State.OPEN) it.inbox else it.inbox.dropDetailRequests(),
@@ -1443,10 +1461,13 @@ class AppModel internal constructor(
         scope.launch {
             try {
                 val picker = draft.picker ?: if (testHooks != null) testHooks.hostCreate(draft.conv, draft.draftId) else remote { createHostPicker(draft.conv, draft.draftId) }
-                val token = directory ?: draft.directory ?: picker.currentDirectoryToken
+                val token = if (draft.picker == null) reopenHostLocation(draft.draftId, picker, hidden ?: draft.showHidden)
+                    else directory ?: draft.directory ?: picker.currentDirectoryToken
                 val cursor = if (more) draft.listing.nextCursor else null
-                val listing = if (testHooks != null) testHooks.hostList(picker.pickerId, token, query, hidden ?: draft.showHidden, cursor)
-                    else remote { listHostFiles(picker.pickerId, token, query, hidden ?: draft.showHidden, cursor) }
+                val listing = hostListing(picker.pickerId, token, query, hidden ?: draft.showHidden, cursor)
+                if (draft.picker != null && directory != null && _ui.value.hostDrafts[draft.conv]?.request == request) {
+                    hostTrails[draft.draftId] = HostLocationTrail.after(hostTrails[draft.draftId].orEmpty(), directory, picker.rootEntries, draft.listing)
+                }
                 if (session !== owner) return@launch
                 changeHost(draft.conv) {
                     if (it.draftId != draft.draftId || it.request != request || !it.open) it
@@ -1455,10 +1476,47 @@ class AppModel internal constructor(
             } catch (e: CancellationException) { throw e
             } catch (e: Exception) {
                 if (session === owner) changeHost(draft.conv) {
-                    if (it.draftId == draft.draftId && it.request == request) it.copy(busy = false, error = hostError(e)) else it
+                    if (it.draftId != draft.draftId || it.request != request) it
+                    else if (HostLocationTrail.dead(hostError(e))) it.copy(picker = null, directory = null, listing = dev.zigmini.core.HostListing(emptyList()), busy = false, error = hostError(e))
+                    else it.copy(busy = false, error = hostError(e))
                 }
             }
         }
+    }
+
+    private val hostTrails = mutableMapOf<String, List<HostStep>>()
+
+    private suspend fun hostListing(pickerId: String, token: String, query: String, hidden: Boolean, cursor: String?): dev.zigmini.core.HostListing =
+        if (testHooks != null) testHooks.hostList(pickerId, token, query, hidden, cursor)
+        else remote { listHostFiles(pickerId, token, query, hidden, cursor) }
+
+    /** Walks a fresh picker back to the remembered place and stops at the deepest folder that still exists. It only lists; it never selects. */
+    private suspend fun reopenHostLocation(draftId: String, picker: dev.zigmini.core.HostPicker, hidden: Boolean): String {
+        val trail = hostTrails[draftId].orEmpty()
+        var token = picker.currentDirectoryToken
+        trail.forEachIndexed { index, step ->
+            val next = when (step) {
+                is HostStep.Root -> picker.rootEntries.firstOrNull { it.name == step.name }?.entryToken
+                HostStep.Up -> hostListing(picker.pickerId, token, "", hidden, null).parentToken
+                is HostStep.Into -> findHostFolder(picker.pickerId, token, step.name, hidden)
+            }
+            if (next == null) {
+                hostTrails[draftId] = trail.take(index)
+                return token
+            }
+            token = next
+        }
+        return token
+    }
+
+    private suspend fun findHostFolder(pickerId: String, token: String, name: String, hidden: Boolean): String? {
+        var cursor: String? = null
+        do {
+            val page = hostListing(pickerId, token, name, hidden, cursor)
+            page.entries.firstOrNull { it.kind == "directory" && it.name == name }?.let { return it.entryToken }
+            cursor = page.nextCursor
+        } while (cursor != null)
+        return null
     }
 
     /** Retrying an uncertain selection uses the exact original entry and operation UUID, never another file. */

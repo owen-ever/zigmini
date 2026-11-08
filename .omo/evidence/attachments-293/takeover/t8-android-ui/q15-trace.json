@@ -1,0 +1,1071 @@
+{
+ "trace": [
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/enroll/exchange",
+   "status": 200,
+   "requestBytes": 151,
+   "responseBytes": 175,
+   "contentType": "application/json"
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/device/status",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 20,
+   "contentType": null
+  },
+  {
+   "dir": "up",
+   "type": "hello",
+   "altered": false,
+   "capabilities": {
+    "hostFileAttachments": 1
+   },
+   "dataKeys": []
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/memo",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 67,
+   "contentType": null
+  },
+  {
+   "dir": "down",
+   "type": "state.snapshot",
+   "conv": "*",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/gateway",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 108,
+   "contentType": null
+  },
+  {
+   "dir": "up",
+   "type": "hello",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "state.snapshot",
+   "conv": "*",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/profile/icon",
+   "status": 404,
+   "requestBytes": 0,
+   "responseBytes": 26,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/decisions",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 117,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/profile",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 52,
+   "contentType": null
+  },
+  {
+   "dir": "up",
+   "type": "history.get",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "history",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/voice/install",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 21,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/notifications",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 21,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/voice",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 16,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/update/status",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 222,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/app/version",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 38,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/language",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 17,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/security-check/allowed-values",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 26,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/security-check",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 16,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/formal-verification",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 326,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/repo-security-check",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 16,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/security-check/held",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 11,
+   "contentType": null
+  },
+  {
+   "dir": "down",
+   "type": "conversation.thread",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "conversation.thread",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/model",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 213,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/upload",
+   "status": 200,
+   "requestBytes": 995,
+   "responseBytes": 42,
+   "contentType": "multipart/form-data"
+  },
+  {
+   "dir": "up",
+   "type": "input.text",
+   "conv": "main",
+   "altered": false,
+   "text": "q15 phone image unsupported",
+   "dataKeys": [
+    "images"
+   ],
+   "images": [
+    "up-20261108T162108-dee618c7.jpg"
+   ]
+  },
+  {
+   "dir": "down",
+   "type": "message.user",
+   "conv": "main",
+   "altered": false,
+   "text": "q15 phone image unsupported",
+   "dataKeys": [
+    "images"
+   ],
+   "images": [
+    "up-20261108T162108-dee618c7.jpg"
+   ]
+  },
+  {
+   "dir": "down",
+   "type": "message.user",
+   "conv": "main",
+   "altered": false,
+   "text": "q15 phone image unsupported",
+   "dataKeys": [
+    "images"
+   ],
+   "images": [
+    "up-20261108T162108-dee618c7.jpg"
+   ]
+  },
+  {
+   "dir": "down",
+   "type": "main.input",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "main.input",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/media/up-20261108T162108-dee618c7.jpg",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 785,
+   "contentType": null
+  },
+  {
+   "dir": "down",
+   "type": "activity.updated",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "work.status",
+   "conv": "*",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "activity.updated",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "work.status",
+   "conv": "*",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "main.input.consumed",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "turn.started",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "main.input.consumed",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "turn.started",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "message.delta",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "message.delta",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "message.final",
+   "conv": "main",
+   "altered": false,
+   "text": "Hello from the fake model. Done.",
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "message.delta",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "message.delta",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "message.final",
+   "conv": "main",
+   "altered": false,
+   "text": "Hello from the fake model. Done.",
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "message.stats",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "message.stats",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "activity.updated",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "turn.completed",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "work.status",
+   "conv": "*",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "activity.updated",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "turn.completed",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "work.status",
+   "conv": "*",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "control",
+   "strip": false
+  },
+  {
+   "dir": "up",
+   "type": "hello",
+   "altered": false,
+   "capabilities": {
+    "hostFileAttachments": 1
+   },
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "state.snapshot",
+   "conv": "*",
+   "altered": true,
+   "capabilities": {
+    "hostFileAttachments": 1
+   },
+   "dataKeys": []
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/gateway",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 108,
+   "contentType": null
+  },
+  {
+   "dir": "up",
+   "type": "hello",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "up",
+   "type": "history.get",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "state.snapshot",
+   "conv": "*",
+   "altered": true,
+   "capabilities": {
+    "hostFileAttachments": 1
+   },
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "history",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/security-check/allowed-values",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 26,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/decisions",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 117,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/security-check",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 16,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/voice",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 16,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/formal-verification",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 326,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/profile/icon",
+   "status": 404,
+   "requestBytes": 0,
+   "responseBytes": 26,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/update/status",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 222,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/profile",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 52,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/app/version",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 38,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/repo-security-check",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 16,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/notifications",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 21,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/language",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 17,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/voice/install",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 21,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/security-check/held",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 11,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/upload",
+   "status": 200,
+   "requestBytes": 995,
+   "responseBytes": 42,
+   "contentType": "multipart/form-data"
+  },
+  {
+   "dir": "up",
+   "type": "input.text",
+   "conv": "main",
+   "altered": false,
+   "text": "q15 phone image injected",
+   "dataKeys": [
+    "images"
+   ],
+   "images": [
+    "up-20261108T162127-6c7a7326.jpg"
+   ]
+  },
+  {
+   "dir": "down",
+   "type": "message.user",
+   "conv": "main",
+   "altered": false,
+   "text": "q15 phone image injected",
+   "dataKeys": [
+    "images"
+   ],
+   "images": [
+    "up-20261108T162127-6c7a7326.jpg"
+   ]
+  },
+  {
+   "dir": "down",
+   "type": "message.user",
+   "conv": "main",
+   "altered": false,
+   "text": "q15 phone image injected",
+   "dataKeys": [
+    "images"
+   ],
+   "images": [
+    "up-20261108T162127-6c7a7326.jpg"
+   ]
+  },
+  {
+   "dir": "down",
+   "type": "main.input",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "main.input",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "activity.updated",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "work.status",
+   "conv": "*",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "activity.updated",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "work.status",
+   "conv": "*",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "main.input.consumed",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "turn.started",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "main.input.consumed",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "turn.started",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "message.delta",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "message.delta",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "message.delta",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "message.final",
+   "conv": "main",
+   "altered": false,
+   "text": "Hello from the fake model. Done.",
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "message.delta",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "message.final",
+   "conv": "main",
+   "altered": false,
+   "text": "Hello from the fake model. Done.",
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "message.stats",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "message.stats",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "activity.updated",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "turn.completed",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "work.status",
+   "conv": "*",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "activity.updated",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "turn.completed",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "work.status",
+   "conv": "*",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/media/up-20261108T162127-6c7a7326.jpg",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 785,
+   "contentType": null
+  },
+  {
+   "dir": "control",
+   "strip": true
+  },
+  {
+   "dir": "up",
+   "type": "hello",
+   "altered": false,
+   "capabilities": {
+    "hostFileAttachments": 1
+   },
+   "dataKeys": []
+  },
+  {
+   "dir": "up",
+   "type": "history.get",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "state.snapshot",
+   "conv": "*",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "history",
+   "conv": "main",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/decisions",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 117,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/language",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 17,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/voice",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 16,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/profile",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 52,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/repo-security-check",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 16,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/security-check/allowed-values",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 26,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/notifications",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 21,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/voice/install",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 21,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/update/status",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 222,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/security-check",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 16,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/gateway",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 108,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/profile/icon",
+   "status": 404,
+   "requestBytes": 0,
+   "responseBytes": 26,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/formal-verification",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 326,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/app/version",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 38,
+   "contentType": null
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/security-check/held",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 11,
+   "contentType": null
+  },
+  {
+   "dir": "up",
+   "type": "hello",
+   "altered": false,
+   "dataKeys": []
+  },
+  {
+   "dir": "down",
+   "type": "state.snapshot",
+   "conv": "*",
+   "altered": false,
+   "dataKeys": []
+  }
+ ],
+ "modelRequests": [
+  {
+   "count": 2,
+   "userMessages": [
+    "<omo-senpi-task>\nBackground task results are automatically delivered: an idle session is always woken, and a running turn receives them at its next tool boundar"
+   ]
+  },
+  {
+   "count": 4,
+   "userMessages": [
+    "<omo-senpi-task>\nBackground task results are automatically delivered: an idle session is always woken, and a running turn receives them at its next tool boundar",
+    "q15 phone image injected\n\n[첨부 이미지 1장: <tmp>"
+   ]
+  }
+ ]
+}

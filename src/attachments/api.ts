@@ -29,6 +29,11 @@ function contentDisposition(name: string): string {
 	return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name).replace(/['()*]/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}`;
 }
 
+/** Snapshot field for a client that declared the feature; absent means the client shows the unsupported state. */
+export function snapshotCapabilities(hello: { readonly capabilities?: { readonly hostFileAttachments?: unknown } }, available: boolean): { capabilities?: { hostFileAttachments: 1 } } {
+	return hello.capabilities?.hostFileAttachments === 1 && available ? { capabilities: { hostFileAttachments: 1 } } : {};
+}
+
 export class AttachmentApi {
 	private readonly hosts: ReadonlySet<string>;
 	constructor(private readonly d: Deps) { this.hosts = new Set(d.webOrigins.map(origin => new URL(origin).host)); }

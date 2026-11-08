@@ -1109,7 +1109,7 @@ export class Hub {
 	 * Documents enter through one Store transaction after the exact manifest is inspected. This path has no command
 	 * shortcuts, and a held send keeps its fixed plan: release fails if the prepared content changed meanwhile.
 	 */
-	async sendDocuments(input: { convId: string; text: string; src: Source; trust: Trust; images: string[]; referenceIds: unknown; attachments: string[]; submissionId: string | undefined; principal: string | null }): Promise<void> {
+	async sendDocuments(input: { convId: string; text: string; src: Source; trust: Trust; images: string[]; referenceIds: unknown; attachments: string[]; submissionId: string | undefined; principal: string | null; reply?: (frame: unknown) => void }): Promise<void> {
 		const { convId, text, src, trust, images, referenceIds, attachments, submissionId, principal } = input;
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
 		this.requireVisibleAgent(convId);
@@ -1119,7 +1119,9 @@ export class Hub {
 		if (submissionId === undefined) throw new AttachmentStoreError("invalid_attachment_input", 400);
 		const context = { key: JSON.stringify(["message", convId, submissionId]), submissionId,
 			snapshot: structuredClone({ text, src, trust, images, referenceIds, attachments }) };
-		if (this.options.guard?.existing(context)) return;
+		// An approved hold is already an accepted submission: the plan below returns its receipt or refuses a changed payload.
+		const held = this.options.guard?.existing(context);
+		if (held && held.status !== "sent") return;
 		const references = structuredClone(resolveMessageReferences(this.store, convId, referenceIds));
 		const dir = this.options.media?.dir;
 		const attached = dir ? [...new Set(images)].filter((n) => mediaFile(dir, n)) : [];
@@ -1128,9 +1130,14 @@ export class Hub {
 		const send = async (receipt?: (ref: SecurityReceipt) => void) => {
 			this.requireVisibleAgent(convId);
 			const accepted = documents.commit(plan, receipt);
-			if (!accepted.fresh) return;
 			const stored = this.store.getEvent(accepted.messageSeq);
-			if (stored) this.publishStored(stored);
+			// Only the live frame names the submission: the stored message and its request digest keep their shape.
+			const echoed = stored && { ...stored, data: { ...(stored.data as Record<string, unknown>), submissionId } };
+			if (!accepted.fresh) {
+				if (echoed) input.reply?.({ v: PROTOCOL_VERSION, id: this.nextId("e"), ts: echoed.ts, conv: echoed.conv, type: echoed.type, data: echoed.data, seq: echoed.seq });
+				return;
+			}
+			if (echoed) this.publishStored(echoed);
 			this.decisions?.refresh();
 			const rotationDone = this.rt(convId).rotationDone;
 			if (rotationDone) await rotationDone;

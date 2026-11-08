@@ -1,0 +1,106 @@
+{
+  "task": "8 Android attachment interoperability, emulator UI proof (Q02, Q03, Q15)",
+  "status": "BLOCKED_PARTIAL",
+  "tree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "head": "18eaaecd97844607e78dd10550636e10c6f8bb6c",
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5" },
+  "blockers": [
+    {
+      "id": "B1-shipping-selector-not-isolated",
+      "state": "CONFIRMED",
+      "affects": ["Q02 host selection and digest", "Q03 Android selection path", "device revoke, interrupted selection, conversation switch after selection"],
+      "fact": "The shipping host-selector takes home and Downloads from getpwuid, so an isolated HOME has no effect. Opening the picker from an isolated gateway would list the real account's folders.",
+      "citations": ["host/document-reader/HostSelector.swift:43-53", "src/attachments/selector-port.ts:7-13", "src/main.ts:234-236", "src/attachments/host-selector.ts:320"],
+      "not_done_on_purpose": "The picker was never opened. No fixture was placed in real folders. The helper and manifest were not replaced.",
+      "decision_needed": "The parent must choose one: (a) allow a HOST_SELECTOR_TESTING build for this run, which needs an owned manifest or gateway copy and is not the packaged helper, (b) allow an owned fixture in the real ~/Downloads, accepting that real file names reach the emulator and evidence, or (c) run under a separate macOS account, which needs administrator action."
+    },
+    {
+      "id": "B2-gateway-never-advertises-capability",
+      "state": "CONFIRMED",
+      "class": "product defect, not fixed because android and gateway sources are outside this write scope",
+      "symptom": "On an unmodified gateway the enrolled app shows 'Mac documents are not supported by this gateway.' and the Mac files control is disabled.",
+      "cause": "state.snapshot has no capabilities field. Clients require capabilities.hostFileAttachments === 1. The string hostFileAttachments does not occur under src/.",
+      "citations": ["src/main.ts:534-536", "android/core/src/main/kotlin/dev/zigmini/core/HostDocuments.kt:12-17", "android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt:793-797", "web/attachments.js:35", "q15-result.json step gateway_capability"],
+      "reproduction": "Enroll the app against the isolated gateway with the relay in pass-through mode: 4 unaltered state.snapshot frames, 0 carrying capabilities.",
+      "impact": "GUESS: the web client has the same disabled state, because web/attachments.js:35 applies the same check. Web was not run here. Host file attachment cannot be reached from either client on this tree until the gateway advertises the capability."
+    }
+  ],
+  "scenario_results": {
+    "Q15": {
+      "state": "PASS_WITH_LIMIT",
+      "proved": [
+        "Phone image attach through the real system photo picker, upload 200, image and text in chat, with and without the capability (03-image-sent.png, 06-image-sent.png, q15-trace.json).",
+        "Without the capability the app shows the unsupported notice and disables Mac files, not an empty success (02-unmodified-gateway-unsupported.png).",
+        "Reconnect re-negotiates in both directions (05-injected-capability-enabled.png, 08-reconnected-unsupported.png)."
+      ],
+      "limit": "The enabled state exists only through relay injection, because of B2. The old-server state is the current gateway's own snapshot, not an older gateway build. Held-message approval from the Q15 row was not exercised."
+    },
+    "Q02": {
+      "state": "PARTIAL",
+      "proved": "Unenrolled, browser-origin and forged-bearer POST /api/host-file-pickers on the app port each returned 401 device_not_approved with no host metadata (q15-result.json step q02_refusals_partial). These requests went to the app port directly from the fixture on the Mac, not from the emulator.",
+      "not_proved": "Selecting HTML, MD and TXT and matching the digest. Blocked by B1 and B2."
+    },
+    "Q03": { "state": "NOT_RUN", "reason": "Needs host selection. Blocked by B1 and B2." },
+    "failure_cases": {
+      "reconnect": "PASS for capability negotiation only, no selection in progress",
+      "old_server": "PASS, see Q15",
+      "device_revoke": "NOT_RUN, needs selection",
+      "interrupted_selection": "NOT_RUN, needs selection",
+      "conversation_switch": "NOT_RUN, needs selection"
+    }
+  },
+  "changed_files": [
+    { "path": "test/fixtures/attachments/android/q15-gateway.ts", "sha256": "0359596fd5941fb07fe96f12c623d4748645cf5a3fcbccdd5c9c45f5f4e84fb5" },
+    { "path": "test/fixtures/attachments/android/q15_runner.py", "sha256": "002ecd60234e0598e28bb17de3dab6cd71bd8cf33af5ae28648ac6c5daf0954e" }
+  ],
+  "tests": [
+    {
+      "command": "CLEAN bun run heavy android -- perl alarm 1200 ./android/build.sh apk",
+      "exit": 0,
+      "result": "APK sha256 bf4f53e208f72173d26b7f50bf0f26eba01b4831a07f6b28a54f745751647cc0"
+    },
+    {
+      "command": "CLEAN bun run heavy android -- perl alarm 900 /usr/bin/python3 -B test/fixtures/attachments/android/q15_runner.py",
+      "exit": 0,
+      "result": "Final run passed. Five earlier attempts failed or were refused and are not hidden: wrong button matching in the runner, port probe without SO_REUSEADDR, backslash in the typed enrollment text, assertion that exposed B2, and leftover app data before pm clear was added."
+    },
+    {
+      "command": "CLEAN bun run heavy android -- perl alarm 1200 ./android/build.sh test",
+      "exit": 0,
+      "result": "BUILD SUCCESSFUL, 698 test cases in result XML, 0 failures or errors"
+    }
+  ],
+  "mutation": {
+    "new_test_cases": 0,
+    "seed": null,
+    "mutants": [],
+    "survivors": [],
+    "note": "This task added one scenario runner and one fixture, and no test cases, so the 20 percent rule has no cases to apply to. The earlier Android mutation evidence was not re-run."
+  },
+  "manual_qa": {
+    "engine": "owned AVD attachments293-api36-arm64, private adb on port 15037, serial emulator-5680",
+    "artifacts": [
+      "01-pairing.png", "02-unmodified-gateway-unsupported.png", "03-image-draft.png", "03-image-sent.png",
+      "05-injected-capability-enabled.png", "06-image-draft.png", "06-image-sent.png", "08-reconnected-unsupported.png",
+      "q15-result.json", "q15-trace.json"
+    ],
+    "attempt_leftovers": ["failure.png", "failure-hierarchy.xml", "failure-trace.json"],
+    "trace_sha256": { "q15-trace.json": "d037da94d132be757ff01ac7a713125557e023569e21e692c685e1fbb8193509", "q15-result.json": "8b4854bc41ae8e52a9f7eef2e60202c626489ecb74d82c047b189c5fd5242f10" },
+    "picker_requests_in_trace": 0
+  },
+  "cleanup": {
+    "emulator_adb_gateway_exit_codes": { "gateway": 0, "vm": 0, "adb": 0 },
+    "ports_15037_5680_5681_listeners": 0,
+    "owned_processes_left": 0,
+    "android_toolchain_containers_left": 0,
+    "owned_temp": "CONFIRMED: no zgw-android-q15 root remains in TMPDIR. GUESS: the harness roots went to macOS Trash by the same call, but ~/.Trash cannot be listed from this session (Operation not permitted).",
+    "not_mine": "One live process and the newest zgw-contract root (01:23) match a generic pattern. GUESS: they belong to the sibling worker, because the process started after my runner exited. They were not touched.",
+    "kept_on_purpose": "The owned SDK, AVD and installed debug app stay in place for the Q02 and Q03 rerun after B1 and B2 are decided.",
+    "real_phone_default_adb_shared_sdk_production_gateway": "not touched"
+  },
+  "risks": [
+    "A device UI has no subscribable event over adb, so the runner re-reads the hierarchy until a bounded deadline. This is a limit of the surface.",
+    "The relay is between the app and the gateway for every step. HTTP and WebSocket frames pass through it unchanged except for the 2 altered snapshots counted in the trace.",
+    "CHANGELOG.md and docs/patch-notes-next.md were not edited in this sub-task. The parent owns recording B2 as a bug."
+  ]
+}

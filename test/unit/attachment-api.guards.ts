@@ -305,6 +305,14 @@ export const GUARDS = [
 		const source = { attachmentId: "a", grantId: "g", originalSha256: "s" };
 		assert.deepEqual(await registered[0]?.({ reference: { source }, mode: "native-document", sessionId: "x" }), { status: "attachment_unavailable" });
 	}),
+	scenario("the snapshot capability needs both the client declaration and an available service", async w => {
+		const { snapshotCapabilities } = w.modules as unknown as { snapshotCapabilities(hello: unknown, available: boolean): Record<string, unknown> };
+		const declared = { capabilities: { hostFileAttachments: 1 } };
+		assert.deepEqual(snapshotCapabilities(declared, true), { capabilities: { hostFileAttachments: 1 } });
+		assert.deepEqual(snapshotCapabilities(declared, false), {});
+		assert.deepEqual(snapshotCapabilities({}, true), {});
+		assert.deepEqual(snapshotCapabilities({ capabilities: { hostFileAttachments: 2 } }, true), {});
+	}),
 	scenario("the managed reader registers for main and agent only and asks no second permission", async () => {
 		const tools: { name: string; permissionParser: (input: Record<string, unknown>) => { permission: string }[] }[] = [];
 		const pi = (role: string) => ({ sessionKind: "interactive", sessionContext: { zgw_conv: "c", zgw_role: role, ...(role === "agent" ? { zgw_agent: "a" } : {}) },

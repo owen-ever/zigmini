@@ -35,6 +35,8 @@ const rules: readonly Rule[] = [
 	{ file: SERVICE, anchor: "for (const id of request.attachments) await this.prepareForRoute", token: "await this.prepareForRoute(id, request.principal, route)", guard: "B1 a model change to text-only before Send prepares OCR again", changes: ["undefined", "void id"] },
 	{ file: SERVICE, anchor: 'catch { return "ocr"; }', token: 'return "ocr"', guard: "B1 an unknown model capability prepares OCR rather than guessing vision", changes: ['return "pages"', 'return "native-document"'] },
 	{ file: SERVICE, anchor: "sha(derived.prepared.text) !== ledger", token: "sha(derived.prepared.text) !== ledger || derived.prepared.representationSha256 !== ledger", guard: "late OCR is bound to the ledger digest and a swapped file is refused", changes: ["false", 'ledger === ""'] },
+	{ file: API, anchor: "return hello.capabilities?.hostFileAttachments === 1 && available", token: "hello.capabilities?.hostFileAttachments === 1", guard: "the snapshot capability needs both the client declaration and an available service", changes: ["true", "hello.capabilities?.hostFileAttachments !== undefined"] },
+	{ file: API, anchor: "return hello.capabilities?.hostFileAttachments === 1 && available", token: "&& available", guard: "the snapshot capability needs both the client declaration and an available service", changes: ["&& true", "&& !false"] },
 ];
 
 test("fresh seeded authorization mutants are detected by the named guards", () => runMutation("ATTACHMENT_API", rules), 1_700_000);

@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
-import { AttachmentApi } from "./attachments/api.ts";
+import { AttachmentApi, snapshotCapabilities } from "./attachments/api.ts";
 import type { NativeDocumentBuild } from "./attachments/document-reader.ts";
 import { ManagedBindings } from "./attachments/managed-binding.ts";
 import type { DeviceRecord } from "./store.ts";
@@ -533,7 +533,7 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 				for (const r of reminders.pending(Date.now())) ws.send(envelope("reminder", r));
 				return;
 			}
-			ws.send(envelope("state.snapshot", { ...snapshot, workStatus: workStatus.refresh() }));
+			ws.send(envelope("state.snapshot", { ...snapshot, workStatus: workStatus.refresh(), ...snapshotCapabilities(msg.data, documentSelector !== null) }));
 			if (ws.data.trusted) {
 				expirePairing();
 				ws.send(envelope("device.list", store.listDevices().map(publicDevice)));
@@ -581,7 +581,7 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 				const documents = Array.isArray(msg.data.attachments) ? msg.data.attachments.filter((id): id is string => typeof id === "string") : [];
 				await hub.admitNative(() => documents.length
 					? hub.sendDocuments({ convId: msg.conv, text, src: WEB_SOURCE, trust: "owner", images, referenceIds: msg.data.references,
-						attachments: documents, submissionId: msg.data.submissionId, principal: ws.data.attachmentPrincipal })
+						attachments: documents, submissionId: msg.data.submissionId, principal: ws.data.attachmentPrincipal, reply: frame => ws.send(JSON.stringify(frame)) })
 					: hub.sendText(msg.conv, text, WEB_SOURCE, "owner", images, msg.data.references, false, msg.data.submissionId, ws.data.attachmentPrincipal));
 			} catch (error) {
 				if (!(error instanceof AttachmentStoreError)) throw error;

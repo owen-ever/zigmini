@@ -1,0 +1,103 @@
+{
+  "task": "8 Android attachment interoperability, emulator UI proof and fixes for D1 and D2",
+  "status": "DONE",
+  "tree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "head": "18eaaecd97844607e78dd10550636e10c6f8bb6c, with uncommitted changes; no commit, merge or push was made",
+  "supersedes": "history/done-claim-r2.json (full Q02, Q03, Q15 and failure-case results of the previous round) and history/done-claim-r1.json",
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5" },
+  "selector_build": "CONFIRMED: the emulator rerun used the compile-time HOST_SELECTOR_TESTING fixture build of host-selector in an owned ZGW_DOCUMENT_READER_DIR. The shipping selector was not opened and assets/document-reader was not changed.",
+  "fixes": {
+    "D1_document_send_never_settled": {
+      "state": "FIXED, CONFIRMED",
+      "decision": "Server side. C4 gives each document input a submissionId and both clients settle on it (android AppModel settlement check, web/app.js:2108). The gateway never returned it.",
+      "change": "src/hub.ts sendDocuments adds submissionId to the published live message.user frame.",
+      "why_not_service_ts": "src/attachments/service.ts was left unchanged. Adding the value to its data object would put it in the stored message and in attachmentRequestDigest, so the request digest of an existing submission would change. The live frame reaches both clients without that.",
+      "web": "CONFIRMED same dependency at web/app.js:1428, 2105 and 2108, also reported by t11-channels. web/** was not edited. GUESS: the same server echo clears the web tray, because the frame now has the field web checks; the web UI was not run here.",
+      "preserved": "A duplicate submission publishes no new message and a changed one is refused with error carrying submissionId (submission-echo-ws.test.ts). The stored message has no submissionId. Image-only and plain messages do not pass through this code."
+    },
+    "D2_sheet_unusable_after_reconnect": {
+      "state": "FIXED, CONFIRMED",
+      "change": "android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt. The disconnect path also clears directory and listing. HostLocationTrail remembers the place as Root, Up and Into steps. The next explicit open walks a fresh picker back to that place and stops at the deepest folder that still exists. invalid_token and picker_expired drop the dead picker and rows and wait for the next explicit action.",
+      "never_selects": "The walk only lists. HostPickerReopenTest asserts no selection call in every case."
+    }
+  },
+  "tests": [
+    { "command": "CLEAN bun run heavy test -- perl alarm 200 bun test test/fixtures/attachments/android/submission-echo.test.ts", "phase": "red before fix", "exit": 1, "result": "1 fail: submissionId undefined. r3/red-hub.log" },
+    { "command": "CLEAN ECHO_GATEWAY_ENTRY=<unfixed HEAD extract>/src/main.ts bun run heavy test -- perl alarm 320 bun test test/fixtures/attachments/android/submission-echo-ws.test.ts", "phase": "red on real WebSocket path against unfixed committed source", "exit": 1, "result": "1 fail: submissionId undefined. r3/red-ws.log" },
+    { "command": "CLEAN bun run heavy android -- perl alarm 780 ./android/build.sh app-test dev.zigmini.app.HostPickerReopenTest", "phase": "red before fix", "exit": 1, "result": "4 of 4 failed. r3/red-appmodel.log" },
+    { "command": "CLEAN bun run heavy test -- perl alarm 200 bun test test/fixtures/attachments/android/submission-echo.test.ts test/unit/attachment-api.test.ts", "phase": "green", "exit": 0, "result": "38 pass, 0 fail. r3/green-hub.log" },
+    { "command": "CLEAN bun run heavy test -- perl alarm 320 bun test test/fixtures/attachments/android/submission-echo-ws.test.ts", "phase": "green on real WebSocket path", "exit": 0, "result": "1 pass. r3/green-ws.log" },
+    { "command": "CLEAN bun run heavy android -- perl alarm 600 ./android/build.sh app-test dev.zigmini.app.Host*", "phase": "green", "exit": 0, "result": "BUILD SUCCESSFUL. r3/green-appmodel.log" },
+    { "command": "CLEAN UI_AFFECTED=1 bun run heavy android -- perl alarm 1200 /usr/bin/python3 -B test/fixtures/attachments/android/ui_runner.py", "phase": "emulator, affected scenarios once", "exit": 0, "result": "Q02, document send and unlock, reconnect. r3/q15-result.json" },
+    { "command": "CLEAN bun run heavy android -- perl alarm 1200 ./android/build.sh test", "phase": "final", "exit": 0, "result": "BUILD SUCCESSFUL, 702 test cases in result XML, 0 failures or errors. r3/final-android-test.log" }
+  ],
+  "note_on_red": "D1 could not be shown red with an AppModel test: AppModel already settles correctly when the frame carries submissionId, and HostDocumentModelTest covers that. The defect was in the gateway, so its red is at the Hub and on the real WebSocket path. D2 is red in a real AppModel test.",
+  "emulator_rerun_r3": {
+    "q02": "PASS. HTML, MD and TXT selected on the real sheet; status, real download and fixture sha256 are equal for 3 files; sentinels in tool results.",
+    "document_send_and_unlock": "PASS. draftSettled q02 true without an app restart; composer and Mac files enabled (r3/15-q02-sent.png). In the trace, 1 input.text submissionId equals 1 message.user submissionId.",
+    "reconnect": "PASS. The draft chip survives, the sheet lists after reopening with no invalid_token, and a file chosen from the reopened sheet reached state ready on the gateway (r3/14-draft-after-reconnect.png, r3/14b-sheet-after-reconnect.png, r3/14c-selected-after-reconnect.png).",
+    "same_location_scope": "The folder walk (subfolder, parent, missing folder, expired picker) is proved by HostPickerReopenTest. The emulator reconnect stayed in the default folder, so it did not exercise a walk.",
+    "not_rerun": "Q03, Q15 held approval, older gateway, interrupted selection, gateway switch and device revoke: results from history/done-claim-r2.json. Their code paths were not changed except that the held path now also carries the echo through the same send closure."
+  },
+  "mutation": {
+    "seed": 1418298352,
+    "command": "CLEAN ZGW_MUTATION_EVIDENCE_DIR=r3 bun run heavy android -- perl alarm 600 ./android/build.sh mutation 1418298352 dev.zigmini.app.HostLocationMutationTest",
+    "exit": 0,
+    "mutants_chosen": 12,
+    "candidates": 12,
+    "survivors": 0,
+    "equivalents": 0,
+    "artifact": "r3/mutation-seed-1418298352.txt",
+    "new_test_cases": { "total": 9, "mutation_surveillance": 1, "percent": 11 },
+    "shortfall": "Only 1 of 9 new test cases is a mutation surveillance case, 11 percent, under the required 20 percent. The cases are 4 in HostPickerReopenTest, 3 in submission-echo.test.ts, 1 in submission-echo-ws.test.ts and 1 mutation case. The Kotlin case covers HostLocationTrail with 12 real code mutants. The hub.ts echo has no seeded mutant; its only change-detection evidence is the red run against unfixed source."
+  },
+  "changed_files": [
+    { "path": "android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt", "sha256": "2ffd841c28b88165ceb6bf0a504346f8d076087df10e55f052e199923d76fce0" },
+    { "path": "src/hub.ts", "sha256": "2784612c981685632757be6727649c6c467d34a0aa4a6e8ec8d32bd40823756c" },
+    { "path": "android/app/src/test/kotlin/dev/zigmini/app/HostPickerReopenTest.kt", "sha256": "9b92691403fb196bef701365572f3ec6b9493f1354b8a61719994c9e31408254" },
+    { "path": "android/app/src/test/kotlin/dev/zigmini/app/HostLocationMutationTest.kt", "sha256": "8612413b9dad4d7ed25d5fb0a049cf63353f5cf399d37daa73b6d8219ec2d853" },
+    { "path": "test/fixtures/attachments/android/submission-echo.test.ts", "sha256": "d9bf6e002a073c06a58d6c4ee6091df642c00aa74df08da27f58bd58b0c0065b" },
+    { "path": "test/fixtures/attachments/android/submission-echo-ws.test.ts", "sha256": "3e7571cebc01774de65440296298a50dd1b1981589807ab270beae703d3908ea" },
+    { "path": "test/fixtures/attachments/android/ui_runner.py", "sha256": "fada4f6e359715f18787bbda3400486cc11f21115e523120d2b2687fd55735d0" },
+    { "path": "test/fixtures/attachments/android/ui-world.ts", "sha256": "850e3b58cec28a2a859ec691624033f41233c3e646bdc65da9213f59c50352e8" }
+  ],
+  "not_changed_by_this_task": "src/protocol.ts shows as modified from the earlier t6-impl capability fix. This task did not edit it, src/attachments/service.ts or web/**.",
+  "manual_qa": {
+    "engine": "owned AVD attachments293-api36-arm64, private adb on port 15037, serial emulator-5680",
+    "apk_sha256": "9fd1af8dc30658223a066c52747f91f949a54fa776f6cd9c50d8f4cfc4c171d5",
+    "artifacts_dir": "r3/",
+    "sha256": {
+      "r3/trace.json": "cbb13bd5d3310de0daa445286689fbdb06d57be849882b1d6f11dd0f78bf7a52",
+      "r3/model-log.json": "efe253c9afbec3679b8e95a32c1a58ebf823ab6cd262a7677adae98faab8314a",
+      "r3/q15-result.json": "40d21d60a29c432ccc3b726c04beab1d6b1e582c5163b280ec08726bbca93228"
+    }
+  },
+  "cleanup": {
+    "emulator_adb_gateway_exit_codes": { "gateway": 0, "vm": 0, "adb": 0 },
+    "ports_15037_5680_5681_listeners": 0,
+    "owned_processes_left": 0,
+    "android_toolchain_containers_left": 0,
+    "owned_zgw_android_temp_left": 0,
+    "disk_free_gib_at_end": 20.4,
+    "unproven_ownership_folders": {
+      "listed_as_requested": [
+        "$TMPDIR/host-selector-4PDuvf",
+        "$TMPDIR/host-selector-lE7Gtw",
+        "$TMPDIR/host-selector-CdzkXx",
+        "$TMPDIR/host-selector-FHQJQ0",
+        "$TMPDIR/zgw-contract-3bBIpF"
+      ],
+      "sixth_folder": "One attachment-corpus-* folder. Its exact name was not recorded when it was counted, so it cannot be listed.",
+      "state_at_final_check": "CONFIRMED: none of the 5 named folders exists any more, and no attachment-corpus-* folder changed in the last 3 hours. This task did not move or delete them. GUESS: the concurrent t11-channels worker cleaned them up."
+    },
+    "kept_on_purpose": "The owned SDK and AVD and the installed debug app remain in place.",
+    "real_phone_default_adb_shared_sdk_production_gateway_shipping_selector": "not touched"
+  },
+  "risks": [
+    "Mutation surveillance is 11 percent of the new test cases, under the 20 percent rule. See mutation.shortfall.",
+    "r3/14c-selected-after-reconnect.png was taken while the app still showed 'Selection outcome pending'. The gateway row was ready at that moment, but the app chip for that second selection was not asserted afterwards. GUESS: the message is the normal in-flight state.",
+    "If a client loses the live message.user frame and retries the same submission, the server publishes nothing new by the existing duplicate rule, so that draft stays locked until the app restarts. The instruction was to keep duplicate behavior, so this was not changed.",
+    "The stored message has no submissionId, so a client that learns of acceptance only from history replay cannot settle by it.",
+    "CHANGELOG.md and docs/patch-notes-next.md were not edited in this sub-task. The parent owns recording these fixes."
+  ]
+}
