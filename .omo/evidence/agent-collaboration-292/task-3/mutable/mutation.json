@@ -1,0 +1,94 @@
+{
+  "status": "confirmed",
+  "seed": 386352014,
+  "sourceSha256": "f3277202b04d1a088f1c2beedc1a6ef912688f97a17437c9809b082e84235f5a",
+  "runner": "bun run test:mutation agent-collaboration-mutable-core agent-collaboration-artifacts",
+  "monitor": "mon_VVKSN5VQRN177EGD",
+  "startedAt": "2026-11-08T12:25:20Z",
+  "endedAt": "2026-11-08T12:25:23Z",
+  "candidates": 10,
+  "selected": 9,
+  "watchers": 9,
+  "denominator": 32,
+  "ratio": 0.28125,
+  "survivors": [],
+  "equivalent": [],
+  "compilerOrTimeoutKills": 0,
+  "results": [
+    {
+      "id": "truncate", "file": "src/agent/file-core.ts", "line": 259,
+      "before": "\t\t\t\t\tif (!created) ftruncateSync(fd, 0);",
+      "after": "\t\t\t\t\tif (!created) void 0;",
+      "killedBy": "mutable overwrite preserves the same name and truncates old tail: Got unwanted exception.",
+      "verdict": "killed", "ms": 37, "controlMs": 36
+    },
+    {
+      "id": "expected-version", "file": "src/agent/file-core.ts", "line": 245,
+      "before": "\t\t\t\t\tif (expected && (expected.ancestry !== ancestry || !fileStamp(expected, before))) throw new AgentContentError(\"file_changed\", 409);",
+      "after": "\t\t\t\t\tif (false && (expected.ancestry !== ancestry || !fileStamp(expected, before))) throw new AgentContentError(\"file_changed\", 409);",
+      "killedBy": "mutable stale size rejects the old edit: Missing expected exception.",
+      "verdict": "killed", "ms": 37, "controlMs": 36
+    },
+    {
+      "id": "ancestor-version", "file": "src/agent/file-core.ts", "line": 245,
+      "before": "\t\t\t\t\tif (expected && (expected.ancestry !== ancestry || !fileStamp(expected, before))) throw new AgentContentError(\"file_changed\", 409);",
+      "after": "\t\t\t\t\tif (expected && (false || !fileStamp(expected, before))) throw new AgentContentError(\"file_changed\", 409);",
+      "killedBy": "mutable stale ancestor rejects even when the leaf version is unchanged: Missing expected exception.",
+      "verdict": "killed", "ms": 38, "controlMs": 35
+    },
+    {
+      "id": "admission", "file": "src/agent/file-core.ts", "line": 224,
+      "before": "\t\t\ttry { input.beforeMutation(); }",
+      "after": "\t\t\ttry { void 0; }",
+      "killedBy": "mutable denied callback leaves file and directories untouched: Missing expected exception.",
+      "verdict": "killed", "ms": 38, "controlMs": 34
+    },
+    {
+      "id": "nofollow", "file": "src/agent/file-core.ts", "line": 122,
+      "before": "\t\tconst fd = native.openat(parent, component(name), flags | constants.O_NOFOLLOW, 0o600);",
+      "after": "\t\tconst fd = native.openat(parent, component(name), flags, 0o600);",
+      "killedBy": "mutable rejects leaf symlink without touching the target: Missing expected exception (AgentContentError).",
+      "verdict": "killed", "ms": 38, "controlMs": 35
+    },
+    {
+      "id": "create-admission", "file": "src/agent/file-core.ts", "line": 150,
+      "before": "\t\t\t\t\t\tcreate();",
+      "after": "\t\t\t\t\t\tvoid 0;",
+      "killedBy": "mutable denied callback leaves missing/nested/new and directories untouched: Expected values to be strictly deep-equal:",
+      "verdict": "killed", "ms": 38, "controlMs": 33
+    },
+    {
+      "id": "exclusive", "file": "src/agent/file-core.ts", "line": 238,
+      "before": "\t\t\t\t\tfd = this.open(parent, name, constants.O_RDWR | constants.O_NONBLOCK | constants.O_CREAT | constants.O_EXCL);",
+      "after": "\t\t\t\t\tfd = this.open(parent, name, constants.O_RDWR | constants.O_NONBLOCK | constants.O_CREAT);",
+      "killedBy": "mutable exclusive create preserves a callback-created occupant: Expected values to be strictly equal:",
+      "verdict": "killed", "ms": 37, "controlMs": 34
+    },
+    {
+      "id": "read-size", "file": "src/agent/file-core.ts", "line": 200,
+      "before": "\t\t\t\t\tdev: before.dev, ino: before.ino, size: before.size, mtimeNs: before.mtimeNs, ctimeNs: before.ctimeNs, ancestry,",
+      "after": "\t\t\t\t\tdev: before.dev, ino: before.ino, size: before.size + 1n, mtimeNs: before.mtimeNs, ctimeNs: before.ctimeNs, ancestry,",
+      "killedBy": "mutable read returns exact bytes and descriptor version: Expected values to be strictly equal:",
+      "verdict": "killed", "ms": 42, "controlMs": 34
+    },
+    {
+      "id": "root-link", "file": "src/agent/file-core.ts", "line": 133,
+      "before": "\t\t\t\tif (!identity(this.rootIdentity, fstatSync(root, { bigint: true }))) throw new AgentContentError(\"file_changed\", 409);",
+      "after": "\t\t\t\tif (false) throw new AgentContentError(\"file_changed\", 409);",
+      "killedBy": "mutable detects root replacement before overwriting: Missing expected exception.",
+      "verdict": "killed", "ms": 38, "controlMs": 35
+    }
+  ],
+  "previousPassingRun": {
+    "seed": 623040689, "killed": 9, "survivors": 0,
+    "note": "Before the additional oversized-existing-file guard. Replaced by the final input run, not a retry of a failed mutant."
+  },
+  "existingPublicationSuite": {
+    "seed": 1113394986, "killed": 9, "survivors": 0,
+    "limitMutationLine": 275,
+    "limitBefore": "if (input.bytes.byteLength > MEDIA_MAX_BYTES) throw new AgentContentError(\"too_large\", 413);",
+    "limitAfter": "if (input.bytes.byteLength >= MEDIA_MAX_BYTES) throw new AgentContentError(\"too_large\", 413);",
+    "limitKilledBy": "artifact file core enforces ten MiB and rejects traversal: too_large",
+    "note": "Existing suite retains its domain-error kill convention. It is excluded from the new mutable watcher ratio."
+  }
+}

@@ -16,7 +16,7 @@ test("artifact guards kill seeded source changes at the filesystem and grant bou
 	const cases = [
 		{ id: "hardlink-check", file: core, anchor: "if (!before.isFile()", before: "before.nlink !== 1n", after: "false", guard: "artifact file core refuses linked files", boundary: false },
 		{ id: "collision-number", file: core, anchor: "if (ordinal === 1)", before: "ordinal === 1", after: "ordinal <= 2", guard: "sealed bytes survive caller mutation", boundary: false },
-		{ id: "exact-file-limit", file: core, anchor: "if (input.bytes.byteLength >", before: "> MEDIA_MAX_BYTES", after: ">= MEDIA_MAX_BYTES", guard: "artifact file core enforces ten MiB", boundary: false },
+		{ id: "exact-file-limit", file: core, anchor: "publish(input: ContentPublication)", offset: 1, before: "> MEDIA_MAX_BYTES", after: ">= MEDIA_MAX_BYTES", guard: "artifact file core enforces ten MiB", boundary: false },
 		{ id: "scoped-copy", file: artifacts, anchor: 'if (artifact.storageClass === "scoped_document")', before: 'artifact.storageClass === "scoped_document"', after: "false", guard: "scoped stage waits for authority", boundary: true },
 		{ id: "operation-count", file: artifacts, anchor: "if (input.length > 10", before: "input.length > 10", after: "input.length > 11", guard: "result rejects operation limits", boundary: true },
 		{ id: "exclusive-publication", file: core, anchor: "if (native.renameExclusive(parent", before: "native.exclusive", after: "0", guard: "sealed bytes survive caller mutation", boundary: false },
@@ -29,7 +29,7 @@ test("artifact guards kill seeded source changes at the filesystem and grant bou
 	];
 	const mutants = cases.map(item => {
 		const lines = readFileSync(join(import.meta.dir, "../..", item.file), "utf8").split("\n");
-		const index = lines.findIndex(line => line.includes(item.anchor));
+		const index = lines.findIndex(line => line.includes(item.anchor)) + (item.offset ?? 0);
 		const before = lines[index];
 		if (before === undefined || !before.includes(item.before)) throw new TypeError(`mutation_anchor_missing:${item.id}`);
 		return { id: item.id, file: item.file, line: index + 1, operator: "boundary-regression", before, after: before.replace(item.before, item.after) } satisfies Mutant;

@@ -1,6 +1,6 @@
 import { dlopen, read as nativeRead } from "bun:ffi";
 import { createHash, randomUUID } from "node:crypto";
-import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, ftruncateSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
 import { MEDIA_MAX_BYTES } from "../media.ts";
 
 export class AgentContentError extends Error {
@@ -82,8 +82,18 @@ export function contentIdentity(stat: BigIntStats): string {
 	return `${stat.dev}:${stat.ino}:${stat.birthtimeNs}`;
 }
 
-function fileStamp(a: BigIntStats, b: BigIntStats): boolean {
-	return identity(a, b) && a.size === b.size && a.mtimeNs === b.mtimeNs && a.ctimeNs === b.ctimeNs && b.nlink === 1n;
+export interface ContentVersion {
+	readonly dev: bigint;
+	readonly ino: bigint;
+	readonly size: bigint;
+	readonly mtimeNs: bigint;
+	readonly ctimeNs: bigint;
+	/** Opaque root/ancestor identity captured by readWithIdentity; keep it with the version. */
+	readonly ancestry: string;
+}
+
+function fileStamp(a: Omit<ContentVersion, "ancestry">, b: BigIntStats): boolean {
+	return a.dev === b.dev && a.ino === b.ino && a.size === b.size && a.mtimeNs === b.mtimeNs && a.ctimeNs === b.ctimeNs && b.nlink === 1n;
 }
 
 export interface ContentPublication {
@@ -96,13 +106,15 @@ export interface ContentPublication {
 }
 
 /** All names are relative to a gateway-owned root; no caller-selected host path reader. */
+// allow: SIZE_OK - one descriptor lifecycle; this task permits only this product file, not a separate filesystem layer.
 export class AgentContentFiles implements Disposable {
 	private readonly fd: number;
 	private readonly rootIdentity: BigIntStats;
 
 	constructor(private readonly root: string) {
 		this.fd = openRoot(root);
-		this.rootIdentity = fstatSync(this.fd, { bigint: true });
+		try { this.rootIdentity = fstatSync(this.fd, { bigint: true }); }
+		catch (error) { closeSync(this.fd); throw error; }
 	}
 
 	[Symbol.dispose](): void { closeSync(this.fd); }
@@ -113,7 +125,7 @@ export class AgentContentFiles implements Disposable {
 		return fd;
 	}
 
-	private directory<T>(parts: readonly string[], create: boolean, action: (fd: number) => T): T {
+	private directory<T>(parts: readonly string[], create: boolean | (() => void), action: (fd: number, check: () => void, ancestry: string) => T): T {
 		const chain: { readonly parent: number; readonly name: string; readonly fd: number; readonly stat: BigIntStats }[] = [];
 		let parent = this.fd;
 		const check = () => {
@@ -130,13 +142,29 @@ export class AgentContentFiles implements Disposable {
 		};
 		try {
 			for (const part of parts) {
-				if (create && native.mkdirat(parent, component(part), 0o700) < 0 && errno() !== 17) throw new AgentContentError("directory_create_failed", 503);
-				const fd = this.open(parent, part, DIRECTORY);
-				chain.push({ parent, name: part, fd, stat: fstatSync(fd, { bigint: true }) });
+				let fd: number;
+				if (typeof create === "function") {
+					try { fd = this.open(parent, part, DIRECTORY); }
+					catch (error) {
+						if (!(error instanceof AgentContentError) || error.errno !== 2) throw error;
+						check();
+						create();
+						check();
+						if (native.mkdirat(parent, component(part), 0o700) < 0) throw new AgentContentError("directory_create_failed", 503, errno());
+						fd = this.open(parent, part, DIRECTORY);
+					}
+				} else {
+					if (create && native.mkdirat(parent, component(part), 0o700) < 0 && errno() !== 17) throw new AgentContentError("directory_create_failed", 503);
+					fd = this.open(parent, part, DIRECTORY);
+				}
+				try { chain.push({ parent, name: part, fd, stat: fstatSync(fd, { bigint: true }) }); }
+				catch (error) { closeSync(fd); throw error; }
 				parent = fd;
 			}
 			check();
-			const result = action(parent);
+			const ancestry = JSON.stringify([String(this.rootIdentity.dev), String(this.rootIdentity.ino),
+				...chain.map(entry => [entry.name, String(entry.stat.dev), String(entry.stat.ino)])]);
+			const result = action(parent, check, ancestry);
 			check();
 			return result;
 		} finally {
@@ -145,9 +173,13 @@ export class AgentContentFiles implements Disposable {
 	}
 
 	read(parts: readonly string[]): Buffer {
+		return this.readWithIdentity(parts).bytes;
+	}
+
+	readWithIdentity(parts: readonly string[]): { readonly bytes: Buffer; readonly identity: ContentVersion } {
 		const name = parts.at(-1);
 		if (name === undefined) throw new AgentContentError("invalid_path");
-		return this.directory(parts.slice(0, -1), false, parent => {
+		return this.directory(parts.slice(0, -1), false, (parent, _check, ancestry) => {
 			// NONBLOCK ensures a substituted FIFO cannot hang before fstat rejects it.
 			const fd = this.open(parent, name, constants.O_RDONLY | constants.O_NONBLOCK);
 			try {
@@ -166,9 +198,79 @@ export class AgentContentFiles implements Disposable {
 				try {
 					if (!fileStamp(before, fstatSync(current, { bigint: true }))) throw new AgentContentError("file_changed", 409);
 				} finally { closeSync(current); }
-				return bytes.subarray(0, length);
+				return { bytes: bytes.subarray(0, length), identity: Object.freeze({
+					dev: before.dev, ino: before.ino, size: before.size, mtimeNs: before.mtimeNs, ctimeNs: before.ctimeNs, ancestry,
+				}) };
 			} finally { closeSync(fd); }
 		});
+	}
+
+	/** Synchronous admission precedes the first mutation, including mkdir. No awaits or second SDK queue. */
+	write(input: {
+		readonly segments: readonly string[];
+		readonly bytes: Uint8Array;
+		readonly expectedIdentity?: ContentVersion;
+		readonly beforeMutation: () => void;
+	}): void {
+		const parts = [...input.segments];
+		const name = parts.at(-1);
+		if (name === undefined) throw new AgentContentError("invalid_path");
+		for (const part of parts) component(part);
+		if (input.bytes.byteLength > MEDIA_MAX_BYTES) throw new AgentContentError("too_large", 413);
+		const bytes = Buffer.from(input.bytes);
+		const expected = input.expectedIdentity;
+		let admitted = false;
+		let callbackFailure: unknown;
+		const admit = () => {
+			if (admitted) return;
+			try { input.beforeMutation(); }
+			catch (error) { callbackFailure = error; throw error; }
+			admitted = true;
+		};
+		try {
+			this.directory(parts.slice(0, -1), expected ? false : admit, (parent, check, ancestry) => {
+				let fd: number;
+				let created = false;
+				try { fd = this.open(parent, name, constants.O_RDWR | constants.O_NONBLOCK); }
+				catch (error) {
+					if (!(error instanceof AgentContentError) || error.errno !== 2 || expected) throw error;
+					check();
+					admit();
+					check();
+					fd = this.open(parent, name, constants.O_RDWR | constants.O_NONBLOCK | constants.O_CREAT | constants.O_EXCL);
+					created = true;
+				}
+				try {
+					// Match publish: set the mode on the newly owned fd before reopening it.
+					if (created) fchmodSync(fd, 0o600);
+					const before = fstatSync(fd, { bigint: true });
+					if (expected && (expected.ancestry !== ancestry || !fileStamp(expected, before))) throw new AgentContentError("file_changed", 409);
+					if (!before.isFile() || before.nlink !== 1n) throw new AgentContentError("not_single_regular_file");
+					if (before.size > BigInt(MEDIA_MAX_BYTES)) throw new AgentContentError("too_large", 413);
+					const verify = (stamp: Omit<ContentVersion, "ancestry">) => {
+						check();
+						const current = this.open(parent, name, constants.O_RDONLY | constants.O_NONBLOCK);
+						try {
+							if (!fileStamp(stamp, fstatSync(fd, { bigint: true })) || !fileStamp(stamp, fstatSync(current, { bigint: true }))) throw new AgentContentError("file_changed", 409);
+						} finally { closeSync(current); }
+					};
+					verify(before);
+					admit();
+					verify(before);
+					// Never O_TRUNC on open: the same validated fd is mutated only after admission.
+					if (!created) ftruncateSync(fd, 0);
+					writeFileSync(fd, bytes);
+					fsyncSync(fd);
+					const written = fstatSync(fd, { bigint: true });
+					if (written.size !== BigInt(bytes.length)) throw new AgentContentError("file_changed", 409);
+					verify(written);
+				} finally { closeSync(fd); }
+			});
+		} catch (error) {
+			if (expected && error !== callbackFailure && error instanceof AgentContentError &&
+				["unsafe_path", "unsafe_root", "not_single_regular_file", "too_large"].includes(error.code)) throw new AgentContentError("file_changed", 409);
+			throw error;
+		}
 	}
 
 	publish(input: ContentPublication): { readonly name: string; readonly sha256: string; readonly bytes: number; readonly fileIdentity: string } {

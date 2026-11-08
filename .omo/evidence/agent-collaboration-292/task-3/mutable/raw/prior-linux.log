@@ -1,0 +1,42 @@
+Linux aarch64
+glibc 2.39
+1.4.3
+bun test v1.4.3 (c6da4a4d3)
+
+test/unit/agent-collaboration-mutable-core.test.ts:
+(pass) mutable read returns exact bytes and descriptor version [2.07ms]
+(pass) mutable overwrite preserves the same name and truncates old tail [1.34ms]
+(pass) mutable nested create admits before making any directory [0.66ms]
+(pass) mutable edit accepts its unchanged read identity [0.19ms]
+(pass) mutable stale size rejects the old edit [0.33ms]
+(pass) mutable stale mtime rejects the old edit [0.13ms]
+(pass) mutable stale ctime rejects the old edit [0.11ms]
+(pass) mutable stale inode rejects the old edit [0.12ms]
+(pass) mutable stale missing rejects the old edit [0.10ms]
+(pass) mutable stale hardlink rejects the old edit [0.21ms]
+(pass) mutable stale ancestor rejects even when the leaf version is unchanged [0.28ms]
+(pass) mutable rejects leaf symlink without touching the target [0.08ms]
+(pass) mutable rejects ancestor symlink without touching the target [0.06ms]
+(pass) mutable rejects hardlink without touching the target [0.05ms]
+(pass) mutable rejects directory leaf without touching the target [0.04ms]
+(pass) mutable refuses a FIFO without blocking or writing [1.16ms]
+(pass) mutable denied callback leaves file and directories untouched [0.23ms]
+(pass) mutable denied callback leaves new and directories untouched [0.08ms]
+(pass) mutable denied callback leaves missing/nested/new and directories untouched [0.48ms]
+(pass) mutable detects leaf replacement inside the admission callback [0.12ms]
+(pass) mutable detects ancestor replacement inside the admission callback [0.21ms]
+(pass) mutable exclusive create preserves a callback-created occupant [0.15ms]
+(pass) mutable detects root replacement before overwriting [0.13ms]
+(pass) mutable exact limit succeeds without byte normalization [28.44ms]
+(pass) mutable oversized input creates no directories [0.53ms]
+(pass) mutable oversized existing file is never truncated [14.77ms]
+(pass) mutable invalid later component creates no earlier directory [1.32ms]
+(pass) mutable cancellation handoff rejects a queued old operation [0.68ms]
+(pass) mutable releases descriptors after success [0.62ms]
+(pass) mutable releases descriptors after denial [0.22ms]
+(pass) mutable releases descriptors after io failure [0.13ms]
+
+ 31 pass
+ 0 fail
+Ran 31 tests across 1 file. [98.00ms]
+WORK_EXIT=0
