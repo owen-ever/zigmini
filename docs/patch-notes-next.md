@@ -295,6 +295,16 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
+### 300. 엔진의 기억 용량 경고가 합의 기록 영수증 줄까지 셈
+
+- **증상:** 세션에 "system memory ~30986 tokens exceeds advisory 30000; consider /doctor" 경고가 표시됩니다.
+- **원인(확인됨):** 기억 식별자 `zigmini-gateway-dfe44029`의 `system/agreements.md`에는 합의 64건과 `<!-- agreement-event: hash -->` 줄 989개가 있습니다. 이 줄이 전체 110,162바이트 중 89,999바이트입니다. 엔진(omo 5.1.51 `plugin/extensions/omo.js`, 함수 `L1`)은 `system/*.md` 전체 바이트를 4로 나누어 토큰을 추정하므로 이 줄도 셉니다. 이 줄은 합의 횟수의 중복 방지 영수증입니다. 영수증은 기한 없이 남고, 기억 도구는 이 줄의 편집을 거절합니다. 추정치는 2026-10-29의 약 6,564토큰에서 2026-11-09의 30,986토큰으로 늘었습니다.
+- **원인(추정):** 영수증 줄은 프롬프트에 들어가지 않으므로 실제 프롬프트 비용은 약 8,500토큰입니다.
+- **영향 범위:** 경고가 실제 비용을 잘못 알립니다. 80% 기준(24,000토큰)을 넘으면 압박 드림(dream) 실행을 요청할 수 있습니다.
+- **함께 확인한 사실(확인됨):** `/doctor`의 스킬 머리말(frontmatter) 복구는 기억 저장소에 커밋하지 않은 변경을 남깁니다. 이 변경이 있는 동안 기억 도구는 실행을 거절하고, 사실(facts) 묶음 처리는 `parent_dirty`로 재시도 대기(backoff)에 들어갑니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `system/agreements.md`의 줄 수와 바이트 측정(2026-11-09), omo 5.1.51 `plugin/extensions/omo.js`의 함수 `L1`.
+
 ### 296. 끝에서 끝 시험 픽스처가 TMPDIR이 없으면 임시 폴더를 정리하지 못함
 
 - **증상:** `test/fixtures/agent-ux-qa.ts`의 `trash()`가 `/private/tmp` 경로를 거절합니다. `TMPDIR`이 없으면 `os.tmpdir()`이 그 경로를 돌려주므로, 시험이 만든 임시 폴더(`zgw-inbox-server-*`)가 남습니다.
