@@ -295,6 +295,14 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
+### 298. 한글 슬래시 명령을 조합을 끝내는 Enter가 고를 수 있음
+
+- **증상(코드 검토로 확인됨, 실행 재현은 안 함):** `옵션`, `기기` 같은 한글 슬래시 명령을 입력할 때 Safari의 이벤트 순서와 macOS Chrome의 이중 keydown에서는 조합을 끝내는 Enter가 메뉴의 명령을 고를 수 있습니다.
+- **원인(검토로 확인됨):** `web/slash.js`와 `web/app.js`의 슬래시 키 처리 경로에는 조합을 끝내는 Enter를 막는 장치가 없습니다. `compositionend`가 다시 그린 슬래시 메뉴(`web/app.js:2522`)에서 `slashMenuKey`(`web/app.js:2486`)가 Enter로 항목을 고릅니다.
+- **영향 범위:** 슬래시 메뉴만 해당합니다. 첨부 기능 293 이전부터 있던 결함입니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/attachments-293/takeover/verification/reverify-t7.json`의 finding `SLASH-IME`.
+
 ### 297. 새 설치 점검의 `/api/gc` 요청이 약 23.7초 뒤 소켓 닫힘 오류로 실패함
 
 - **증상(확인됨):** 새 설치 점검(fresh-install check)에서 `/api/gc`만 약 23.7초 뒤 socket closed 오류로 실패합니다. 격리 실행 결과는 18 통과, 1 실패, 1 건너뜀이고 실패 시간은 23,721ms입니다. 첫 실행의 현재 트리는 23,764ms, 기준 실행은 23,608ms입니다.
