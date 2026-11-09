@@ -173,6 +173,10 @@ export function mountHostFiles(ui, context) {
 		} catch (e) { item.state = "error"; item.error = e instanceof Error ? e.message : "selection_failed"; error(draft, e); }
 		finally { item.busy = false; notify(); }
 	}
+	function refuseSend(reason) {
+		current().notice = t(reason === "limit" ? "documents.limit" : "documents.pending");
+		notify();
+	}
 	async function choose(index) {
 		const p = picker, row = p?.entries[index], draft = current();
 		if (!p || !row?.selectable || draft.submission || composing || queryComposing || context.locked?.()) return;
@@ -293,7 +297,7 @@ export function mountHostFiles(ui, context) {
 	ui.input.addEventListener("keyup", ev => { if (!LETTER.test(ev.key ?? "")) committed = false; });
 	ui.input.addEventListener("blur", () => { committed = false; });
 	const api = {
-		drafts, current, render: notify, close, open, choose,
+		drafts, current, render: notify, refuseSend, close, open, choose,
 		get visible() { return !!picker; },
 		get composing() { return composing || queryComposing; },
 		composition(active) { composing = active; committed = !active; if (active) close(); else this.input(); },

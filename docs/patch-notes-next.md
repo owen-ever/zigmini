@@ -295,6 +295,14 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
+### 299. test:mutation이 dev의 7개 파일에서 실패하고 변이 10건이 살아남음
+
+- **증상(확인됨):** `test:mutation`이 7개 파일에서 실패합니다. 살아남은 변이는 5개 파일에서 모두 10건입니다. `test/mutation/agent-rules.test.ts` 6건, `test/mutation/agent-web.test.ts` 1건, `test/mutation/gc.test.ts` 1건, `test/mutation/security-check.test.ts` 1건, `test/mutation/ui-language.test.ts` 1건입니다. 나머지 2개 파일인 `test/mutation/release-publish.test.ts`와 `test/mutation/security-web.test.ts`는 변이 없는 대조 실행에서 `mutation_control_killed`로 실패합니다.
+- **원인(일부만 확인됨):** 같은 파일과 시드가 깨끗한 origin/dev(`2183330a`)에서도 실패하는 것만 확인했습니다. 파일별 근본 원인은 분석하지 않았습니다.
+- **영향 범위:** dev 머지 전 로컬 뮤테이션 검사가 dev 자체에서 통과하지 않습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/attachments-293/takeover/final/gates.json`의 `repair` 절, `.omo/evidence/attachments-293/takeover/verification/reverify-t12-repair.json`.
+
 ### 298. 한글 슬래시 명령을 조합을 끝내는 Enter가 고를 수 있음
 
 - **증상(코드 검토로 확인됨, 실행 재현은 안 함):** `옵션`, `기기` 같은 한글 슬래시 명령을 입력할 때 Safari의 이벤트 순서와 macOS Chrome의 이중 keydown에서는 조합을 끝내는 Enter가 메뉴의 명령을 고를 수 있습니다.

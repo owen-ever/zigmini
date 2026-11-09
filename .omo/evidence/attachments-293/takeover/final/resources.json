@@ -1,0 +1,206 @@
+{
+  "head_sha": "7f9187095640599e2894420a5280233ad2286759",
+  "expected_head_sha": "7f9187095640599e2894420a5280233ad2286759",
+  "origin_dev_sha": "2183330ae32fd661ea8442e79a2a79f2d629317f",
+  "origin_dev_is_ancestor": true,
+  "provider": {
+    "PI_PROVIDER": "anthropic-subscription",
+    "PI_MODEL": "claude-opus-5-5"
+  },
+  "command": "df, sysctl vm.swapusage, ps (fseventsd, bun/node RSS over 1GiB), find ~/.zigmini excluding data",
+  "exit_code": 0,
+  "duration_s": 2491,
+  "raw_log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/resources.log",
+  "summary": "게이트 전후 모두 디스크 15GiB 이상, 스왑 95% 미만이었습니다. ~/.zigmini에 새로 생기거나 사라진 항목은 0/0건입니다(~/.zigmini/data 제외).",
+  "samples": [
+    {
+      "phase": "before",
+      "at": "2026-11-09T04:57:30.666Z",
+      "free_disk_gib": 104.3,
+      "swap_total_mib": 3072,
+      "swap_used_mib": 1914.5,
+      "swap_pct": 62.3,
+      "fseventsd": "0.0   6000 fseventsd",
+      "large_bun_node": "39337 2046016 /opt/homebrew/Cellar/bun/1.4.2/bin/bun"
+    },
+    {
+      "phase": "before:test_all",
+      "at": "2026-11-09T04:57:43.288Z",
+      "free_disk_gib": 104.3,
+      "swap_total_mib": 3072,
+      "swap_used_mib": 1914.5,
+      "swap_pct": 62.3,
+      "fseventsd": "5.0   6240 fseventsd",
+      "large_bun_node": "39337 2357936 /opt/homebrew/Cellar/bun/1.4.2/bin/bun"
+    },
+    {
+      "phase": "after:test_all",
+      "at": "2026-11-09T05:03:09.917Z",
+      "free_disk_gib": 103.8,
+      "swap_total_mib": 3072,
+      "swap_used_mib": 1914.5,
+      "swap_pct": 62.3,
+      "fseventsd": "0.1   5104 fseventsd",
+      "large_bun_node": "39337 1882816 /opt/homebrew/Cellar/bun/1.4.2/bin/bun"
+    },
+    {
+      "phase": "before:documents_native",
+      "at": "2026-11-09T05:03:16.944Z",
+      "free_disk_gib": 103.8,
+      "swap_total_mib": 3072,
+      "swap_used_mib": 1914.5,
+      "swap_pct": 62.3,
+      "fseventsd": "0.0   5232 fseventsd",
+      "large_bun_node": "39337 1884480 /opt/homebrew/Cellar/bun/1.4.2/bin/bun"
+    },
+    {
+      "phase": "after:documents_native",
+      "at": "2026-11-09T05:04:55.857Z",
+      "free_disk_gib": 103.1,
+      "swap_total_mib": 3072,
+      "swap_used_mib": 1914.5,
+      "swap_pct": 62.3,
+      "fseventsd": "1.1   6800 fseventsd",
+      "large_bun_node": "39337 1741264 /opt/homebrew/Cellar/bun/1.4.2/bin/bun"
+    },
+    {
+      "phase": "before:android",
+      "at": "2026-11-09T05:04:55.912Z",
+      "free_disk_gib": 103.1,
+      "swap_total_mib": 3072,
+      "swap_used_mib": 1914.5,
+      "swap_pct": 62.3,
+      "fseventsd": "1.1   6800 fseventsd",
+      "large_bun_node": "39337 1741264 /opt/homebrew/Cellar/bun/1.4.2/bin/bun"
+    },
+    {
+      "phase": "after:android",
+      "at": "2026-11-09T05:05:14.232Z",
+      "free_disk_gib": 103.1,
+      "swap_total_mib": 3072,
+      "swap_used_mib": 1914.5,
+      "swap_pct": 62.3,
+      "fseventsd": "0.0   7008 fseventsd",
+      "large_bun_node": "39337 1741616 /opt/homebrew/Cellar/bun/1.4.2/bin/bun"
+    },
+    {
+      "phase": "before:mutation",
+      "at": "2026-11-09T05:05:23.665Z",
+      "free_disk_gib": 103.1,
+      "swap_total_mib": 3072,
+      "swap_used_mib": 1914.5,
+      "swap_pct": 62.3,
+      "fseventsd": "0.9   6992 fseventsd",
+      "large_bun_node": "39337 1743248 /opt/homebrew/Cellar/bun/1.4.2/bin/bun"
+    },
+    {
+      "phase": "after:mutation",
+      "at": "2026-11-09T05:34:39.287Z",
+      "free_disk_gib": 98.1,
+      "swap_total_mib": 3072,
+      "swap_used_mib": 1914.5,
+      "swap_pct": 62.3,
+      "fseventsd": "11.6   8816 fseventsd",
+      "large_bun_node": "39337 1877552 /opt/homebrew/Cellar/bun/1.4.2/bin/bun"
+    },
+    {
+      "phase": "before:attachment_runtime",
+      "at": "2026-11-09T05:35:05.259Z",
+      "free_disk_gib": 98.1,
+      "swap_total_mib": 3072,
+      "swap_used_mib": 1914.5,
+      "swap_pct": 62.3,
+      "fseventsd": "0.6   8864 fseventsd",
+      "large_bun_node": "39337 1879488 /opt/homebrew/Cellar/bun/1.4.2/bin/bun"
+    },
+    {
+      "phase": "after:attachment_runtime",
+      "at": "2026-11-09T05:36:47.622Z",
+      "free_disk_gib": 97.3,
+      "swap_total_mib": 3072,
+      "swap_used_mib": 1914.5,
+      "swap_pct": 62.3,
+      "fseventsd": "196.6  13120 fseventsd",
+      "large_bun_node": "39337 1892448 /opt/homebrew/Cellar/bun/1.4.2/bin/bun"
+    },
+    {
+      "phase": "before:attachment_contract",
+      "at": "2026-11-09T05:36:47.674Z",
+      "free_disk_gib": 97.3,
+      "swap_total_mib": 3072,
+      "swap_used_mib": 1914.5,
+      "swap_pct": 62.3,
+      "fseventsd": "122.9  13120 fseventsd",
+      "large_bun_node": "39337 1892448 /opt/homebrew/Cellar/bun/1.4.2/bin/bun"
+    },
+    {
+      "phase": "after:attachment_contract",
+      "at": "2026-11-09T05:37:20.033Z",
+      "free_disk_gib": 97,
+      "swap_total_mib": 3072,
+      "swap_used_mib": 1914.5,
+      "swap_pct": 62.3,
+      "fseventsd": "5.9  13152 fseventsd",
+      "large_bun_node": "39337 1892608 /opt/homebrew/Cellar/bun/1.4.2/bin/bun"
+    },
+    {
+      "phase": "before:scan_tree",
+      "at": "2026-11-09T05:37:20.084Z",
+      "free_disk_gib": 97,
+      "swap_total_mib": 3072,
+      "swap_used_mib": 1914.5,
+      "swap_pct": 62.3,
+      "fseventsd": "3.4  13152 fseventsd",
+      "large_bun_node": "39337 1892608 /opt/homebrew/Cellar/bun/1.4.2/bin/bun"
+    },
+    {
+      "phase": "after:scan_tree",
+      "at": "2026-11-09T05:38:48.896Z",
+      "free_disk_gib": 97,
+      "swap_total_mib": 3072,
+      "swap_used_mib": 1914.5,
+      "swap_pct": 62.3,
+      "fseventsd": "0.0  11984 fseventsd",
+      "large_bun_node": "39337 1880192 /opt/homebrew/Cellar/bun/1.4.2/bin/bun"
+    },
+    {
+      "phase": "before:scan_dev",
+      "at": "2026-11-09T05:38:48.947Z",
+      "free_disk_gib": 97,
+      "swap_total_mib": 3072,
+      "swap_used_mib": 1914.5,
+      "swap_pct": 62.3,
+      "fseventsd": "0.0  11984 fseventsd",
+      "large_bun_node": "39337 1880192 /opt/homebrew/Cellar/bun/1.4.2/bin/bun"
+    },
+    {
+      "phase": "after:scan_dev",
+      "at": "2026-11-09T05:39:56.994Z",
+      "free_disk_gib": 97,
+      "swap_total_mib": 3072,
+      "swap_used_mib": 1906.5,
+      "swap_pct": 62.1,
+      "fseventsd": "0.0  11360 fseventsd",
+      "large_bun_node": "39337 1839904 /opt/homebrew/Cellar/bun/1.4.2/bin/bun"
+    },
+    {
+      "phase": "after",
+      "at": "2026-11-09T05:40:08.423Z",
+      "free_disk_gib": 97,
+      "swap_total_mib": 3072,
+      "swap_used_mib": 1906.5,
+      "swap_pct": 62.1,
+      "fseventsd": "0.1  11408 fseventsd",
+      "large_bun_node": "39337 1847936 /opt/homebrew/Cellar/bun/1.4.2/bin/bun"
+    }
+  ],
+  "zigmini_home": {
+    "entries_before": 66711,
+    "new": [],
+    "gone": [],
+    "data_opened": false
+  },
+  "processes": "실행 뒤 남은 python 프로세스는 이 작업 시작 전(2026-11-08 이전)부터 있던 것입니다. 이 작업이 시작한 프로세스는 남아 있지 않습니다.",
+  "temp": "이 작업이 직접 만든 임시 폴더는 없습니다. 하네스가 만든 host-selector 임시 폴더는 하네스가 휴지통으로 옮겼습니다.",
+  "duration_note": "각 게이트 실행 시간의 합입니다."
+}

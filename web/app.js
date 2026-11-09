@@ -2059,10 +2059,10 @@ function referencedDocuments() {
 async function sendDocumentComposition() {
 	const draft = documents.current();
 	if (draft.submission || attach.busy) return;
-	if (!documents.ready()) { draft.notice = t("documents.pending"); documents.render(); return; }
+	if (!documents.ready()) { documents.refuseSend("pending"); return; }
 	const ids = draft.items.map(i => i.id);
 	if (new Set([...ids, ...referencedDocuments().map(d => d.id)]).size > 4) {
-		draft.notice = t("documents.limit"); documents.render(); return;
+		documents.refuseSend("limit"); return;
 	}
 	// Preserve the existing image+reference preflight and upload semantics.
 	const plan = planSend(els.input.value, refs.state, () => null, attach.items.length);

@@ -204,7 +204,7 @@ Type `@` in the web or registered Android input box, or use **Mac files**, to at
 - **Access:** Send lets only the receiving conversation's agent read the file, through the narrow `zgw_attachment_read` tool.
 - **PDF routes:** public API routes with PDF input get the PDF, subscription routes get page text and page images, and text-only models get page text with OCR done on the Mac.
 - **Keeping and removing:** the original stays available for download. Revoking denies future reads, but can't erase what a model already read, downloads, or anything made from the file. Cleanup is explicit and moves files to the macOS Trash. Nothing is deleted automatically.
-- **Mac access denied:** that's macOS privacy protection (`host_access_denied`). Allow the location in System Settings > Privacy & Security yourself; zigmini doesn't change System Settings.
+- **Mac access denied:** that's macOS privacy protection (`host_access_denied`). Allow the location in System Settings > Privacy & Security yourself; the gateway doesn't change System Settings.
 - **Older versions:** an older gateway shows that Mac file attachments aren't supported. An older app shows a sent file as `[Attached: name]` text.
 
 Details are in "Files on this Mac" in the [user manual](docs/manual.md).
