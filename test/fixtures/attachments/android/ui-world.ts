@@ -76,8 +76,10 @@ function relay(appUrl: string) {
 			close(ws) { sockets.delete(ws); ws.data.up.close(); },
 		},
 	});
+	const { port } = server;
+	if (port === undefined) throw new Error("relay_port_missing");
 	return {
-		port: server.port, trace, selected,
+		port, trace, selected,
 		headers: () => device,
 		drop() { for (const ws of [...sockets]) ws.close(); trace.push({ dir: "control", drop: true }); },
 		lose() { loseNextMessage = true; },
@@ -151,7 +153,7 @@ for await (const line of console) {
 		else if (command === "probe") {
 			const post = (headers: Record<string, string>) => fetch(`${world.server.appUrl}/api/host-file-pickers`, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify({ convId: "main", draftId: crypto.randomUUID() }) });
 			const rows = [];
-			for (const [label, headers] of Object.entries({ unenrolled: {}, browserOrigin: { origin: world.server.appUrl, "user-agent": "Mozilla/5.0" }, forgedBearer: { authorization: ["Bearer", "forged-not-a-device"].join(" ") } })) {
+			for (const [label, headers] of Object.entries<Record<string, string>>({ unenrolled: {}, browserOrigin: { origin: world.server.appUrl, "user-agent": "Mozilla/5.0" }, forgedBearer: { authorization: ["Bearer", "forged-not-a-device"].join(" ") } })) {
 				const response = await post(headers);
 				rows.push({ label, status: response.status, body: (await response.text()).slice(0, 200) });
 			}

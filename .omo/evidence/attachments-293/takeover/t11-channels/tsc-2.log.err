@@ -1,0 +1,3 @@
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "500" sh -c "bun run tsc --noEmit"
+error: "tsc" exited with code 1
+error: script "heavy" exited with code 1

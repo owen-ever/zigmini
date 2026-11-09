@@ -1,0 +1,1 @@
+const lst=await listBrowserTabs(); console.log('OWNED_TABS '+lst.filter(t=>(t.url||'').includes(':59590')).length)

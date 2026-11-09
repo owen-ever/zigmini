@@ -1,0 +1,1 @@
+const lst=await listBrowserTabs(); const mine=lst.filter(t=>(t.url||'').startsWith("http://127.0.0.1:52895")); console.log('OWN',mine.length); for (const t of mine){const pg=await attachBrowserTab(t.targetId); await closeTab(pg);} console.log('closed')

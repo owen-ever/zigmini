@@ -1,0 +1,30 @@
+{
+ "J01": {
+  "status": "exercised in part",
+  "detail": "Compose behavior through Q04 and Q15 inputs; the full 295 UX join is outside this item"
+ },
+ "J02": {
+  "status": "unexercised",
+  "dep": "294 access fence AgentAccessView; preparation/interface-matrix.md line 11 records 294 as design only"
+ },
+ "J03-a/b/c/d": {
+  "status": "unexercised",
+  "dep": "292 stage and admission consumer of exportSelectedAttachment; implementation absent per interface-matrix.md line 9. The 293 provider exists at src/attachments/service.ts exportSelectedAttachment"
+ },
+ "J04-a/b/c": {
+  "status": "unexercised",
+  "dep": "292 artifact read consumer; implementation absent per interface-matrix.md line 10. src/attachments/service.ts readAuthorizedDocument returns 501 for collaboration_artifact"
+ },
+ "J05": {
+  "status": "unexercised",
+  "dep": "294 access fence and 292 artifact read (J05-c)"
+ },
+ "J06": {
+  "status": "unexercised",
+  "dep": "292 agent_lifecycle.epoch provider pending and 294 access fence; interface-matrix.md lines 11 and 12"
+ },
+ "J07": {
+  "status": "unexercised",
+  "dep": "292 lifecycle provider pending; interface-matrix.md line 12"
+ }
+}

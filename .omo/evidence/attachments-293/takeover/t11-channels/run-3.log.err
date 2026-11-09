@@ -1,0 +1,11 @@
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "1200" sh -c "bun scripts/check-attachments.ts --scenario Q03,Q05,Q08,Q10,Q11,Q12,Q18 --provider fixture"
+31 | 	socket.onopen = () => opened.resolve();
+32 | 	socket.onerror = () => opened.reject(new Error("inbox_socket_error"));
+33 | 	socket.onclose = (event) => {
+34 | 		closed.resolve({ code: event.code, reason: event.reason });
+35 | 		opened.reject(new Error(`inbox_socket_closed:${event.code}`));
+36 | 		for (const waiter of [...waiters]) waiter.reject(new Error(`inbox_socket_closed:${event.code}`));
+                                                            ^
+error: inbox_socket_closed:1006
+      at <anonymous> (~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/test/fixtures/inbox-server.ts:36:56)
+error: script "heavy" exited with code 1
