@@ -1,0 +1,8 @@
+menuRowHeightMutants seed=680126751 (replay: ZGW_MUTATION_SEED=680126751)
+menuRowHeight seed=680126751 candidates=5 chosen=5 equivalents=0
+menuRowMinHeightDp@BIPUSH#0:48to49 killed:AssertionError
+menuRowMinHeightDp@IFEQ#0:negate killed:AssertionError
+menuRowMinHeightDp@ICONST_0#0:0to-1 killed:AssertionError
+menuRowMinHeightDp@ICONST_0#0:0to1 killed:AssertionError
+menuRowMinHeightDp@BIPUSH#0:48to47 killed:AssertionError
+menuRowHeight seed=680126751 survivors=0

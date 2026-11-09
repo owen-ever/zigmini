@@ -240,7 +240,7 @@ export function mountHostFiles(ui, context) {
 		p.entries.forEach((entry, i) => {
 			const row = node("div", undefined, "host-file-option"); row.id = `host-file-option-${i}`;
 			row.setAttribute("role", "option"); row.setAttribute("aria-selected", String(i === p.index)); row.setAttribute("aria-disabled", String(!entry.selectable || p.loading));
-			row.append(node("span", `${entry.kind === "directory" ? "▸ " : ""}${entry.name}`));
+			const name = node("span", `${entry.kind === "directory" ? "▸ " : ""}${entry.name}`); name.title = entry.name; row.append(name);
 			if (!entry.selectable) row.append(node("small", reason(entry.reason ?? "disabled", "documents.disabled")));
 			row.onpointerdown = ev => { ev.preventDefault(); if (!p.loading) void choose(i); }; rows.append(row);
 		});

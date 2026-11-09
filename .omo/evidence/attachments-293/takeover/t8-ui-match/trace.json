@@ -1,0 +1,410 @@
+{
+ "trace": [
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/enroll/exchange",
+   "status": 200,
+   "requestBytes": 151,
+   "responseBytes": 175
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/device/status",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 20
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/memo",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 67
+  },
+  {
+   "dir": "up",
+   "type": "hello",
+   "capabilities": {
+    "hostFileAttachments": 1
+   }
+  },
+  {
+   "dir": "down",
+   "type": "state.snapshot",
+   "conv": "*",
+   "capabilities": {
+    "hostFileAttachments": 1
+   }
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/gateway",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 108
+  },
+  {
+   "dir": "up",
+   "type": "hello"
+  },
+  {
+   "dir": "up",
+   "type": "history.get",
+   "conv": "main"
+  },
+  {
+   "dir": "down",
+   "type": "history",
+   "conv": "main"
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/profile/icon",
+   "status": 404,
+   "requestBytes": 0,
+   "responseBytes": 26
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/decisions",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 2563
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/profile",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 52
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/voice",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 16
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/repo-security-check",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 16
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/update/status",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 176
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/app/version",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 38
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/notifications",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 21
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/voice/install",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 21
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/language",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 17
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/security-check/allowed-values",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 26
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/formal-verification",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 326
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/security-check",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 16
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/model",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 213
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/security-check/held",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 11
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/commands",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 15049
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/26136840-1c5b-490f-959f-7d63c556b9eb/list",
+   "status": 200,
+   "requestBytes": 87,
+   "responseBytes": 773
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/26136840-1c5b-490f-959f-7d63c556b9eb/list",
+   "status": 200,
+   "requestBytes": 87,
+   "responseBytes": 773
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/26136840-1c5b-490f-959f-7d63c556b9eb/list",
+   "status": 200,
+   "requestBytes": 87,
+   "responseBytes": 773
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/26136840-1c5b-490f-959f-7d63c556b9eb/list",
+   "status": 200,
+   "requestBytes": 87,
+   "responseBytes": 773
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/26136840-1c5b-490f-959f-7d63c556b9eb/list",
+   "status": 200,
+   "requestBytes": 87,
+   "responseBytes": 153
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/26136840-1c5b-490f-959f-7d63c556b9eb/list",
+   "status": 200,
+   "requestBytes": 87,
+   "responseBytes": 876
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/26136840-1c5b-490f-959f-7d63c556b9eb/list",
+   "status": 200,
+   "requestBytes": 86,
+   "responseBytes": 876
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/26136840-1c5b-490f-959f-7d63c556b9eb/list",
+   "status": 200,
+   "requestBytes": 87,
+   "responseBytes": 876
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/26136840-1c5b-490f-959f-7d63c556b9eb/list",
+   "status": 200,
+   "requestBytes": 88,
+   "responseBytes": 876
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/26136840-1c5b-490f-959f-7d63c556b9eb/list",
+   "status": 200,
+   "requestBytes": 89,
+   "responseBytes": 876
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/26136840-1c5b-490f-959f-7d63c556b9eb/list",
+   "status": 200,
+   "requestBytes": 91,
+   "responseBytes": 549
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/26136840-1c5b-490f-959f-7d63c556b9eb/list",
+   "status": 200,
+   "requestBytes": 90,
+   "responseBytes": 549
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/26136840-1c5b-490f-959f-7d63c556b9eb/list",
+   "status": 200,
+   "requestBytes": 94,
+   "responseBytes": 549
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/26136840-1c5b-490f-959f-7d63c556b9eb/list",
+   "status": 200,
+   "requestBytes": 92,
+   "responseBytes": 549
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/26136840-1c5b-490f-959f-7d63c556b9eb/list",
+   "status": 200,
+   "requestBytes": 93,
+   "responseBytes": 549
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/26136840-1c5b-490f-959f-7d63c556b9eb/list",
+   "status": 200,
+   "requestBytes": 96,
+   "responseBytes": 549
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/26136840-1c5b-490f-959f-7d63c556b9eb/list",
+   "status": 200,
+   "requestBytes": 95,
+   "responseBytes": 549
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/26136840-1c5b-490f-959f-7d63c556b9eb/list",
+   "status": 200,
+   "requestBytes": 98,
+   "responseBytes": 227
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/26136840-1c5b-490f-959f-7d63c556b9eb/list",
+   "status": 200,
+   "requestBytes": 97,
+   "responseBytes": 227
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/26136840-1c5b-490f-959f-7d63c556b9eb/list",
+   "status": 200,
+   "requestBytes": 99,
+   "responseBytes": 227
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/26136840-1c5b-490f-959f-7d63c556b9eb/select",
+   "status": 202,
+   "requestBytes": 106,
+   "responseBytes": 91
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/attachments/5c5cc068-e809-4233-8eff-2fd2e3539d86",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 206
+  },
+  {
+   "dir": "down",
+   "type": "attachment.updated",
+   "conv": "main",
+   "state": "sealed",
+   "attachmentId": "5c5cc068-e809-4233-8eff-2fd2e3539d86"
+  },
+  {
+   "dir": "down",
+   "type": "attachment.updated",
+   "conv": "main",
+   "state": "ready",
+   "attachmentId": "5c5cc068-e809-4233-8eff-2fd2e3539d86"
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/attachments/5c5cc068-e809-4233-8eff-2fd2e3539d86",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 261
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/attachments/5c5cc068-e809-4233-8eff-2fd2e3539d86",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 261
+  }
+ ],
+ "selected": [
+  "5c5cc068-e809-4233-8eff-2fd2e3539d86"
+ ]
+}

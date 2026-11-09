@@ -12,7 +12,8 @@ import q15_runner as q
 
 DUPLICATE = os.environ.get("UI_AFFECTED") == "2"
 AFFECTED = DUPLICATE or os.environ.get("UI_AFFECTED") == "1"
-q.OUT = q.TREE / ".omo/evidence/attachments-293/takeover/t8-android-ui" / ("r4" if DUPLICATE else "r3" if AFFECTED else "r2")
+MATCH = os.environ.get("UI_AFFECTED") == "3"
+q.OUT = q.TREE / ".omo/evidence/attachments-293/takeover" / ("t8-ui-match" if MATCH else "t8-android-ui/r4" if DUPLICATE else "t8-android-ui/r3" if AFFECTED else "t8-android-ui/r2")
 result = q.result
 result["scenario"] = "Q02,Q03,failures,Q15-held,Q15-older-gateway"
 result["selectorBuild"] = "HOST_SELECTOR_TESTING fixture build in an owned ZGW_DOCUMENT_READER_DIR"
@@ -269,6 +270,78 @@ def duplicate_retry(gw) -> None:
     q.step("send_unlock_after_retry", settled=result["draftSettled"]["after_retry"])
 
 
+def row_height(node) -> int:
+    top, bottom = [int(v) for i, v in enumerate(re.findall(r"\d+", node.get("bounds"))) if i in (1, 3)]
+    return bottom - top
+
+
+def check_list_scrolls() -> None:
+    names = list(SENTINELS)
+    first = q.wait_for("first file row", lambda a: entry_row(a, "q02-note.html"), 60)
+    nodes = q.nodes()
+    px_per_dp = int(q.shell("wm", "density").split()[-1]) / 160
+    visible = [name for name in names if (row := entry_row(nodes, name)) is not None and row_height(row) >= 48 * px_per_dp]
+    x = q.center(first)[0]
+    top = int(re.findall(r"\d+", first.get("bounds"))[1])
+    span = int(96 * px_per_dp)
+    for _ in range(4):
+        q.shell("input", "swipe", x, str(top + span), x, str(top + 8), "400")
+        if entry_row(q.nodes(), "q03-text.pdf") is not None:
+            break
+    assert entry_row(q.nodes(), "q03-text.pdf") is not None, "list did not scroll to a later file"
+    q.shot("file-scrolled")
+    q.step("list_scrolls", fullyVisibleRows=len(visible), rows=visible, totalFiles=len(names), reachedByScroll="q03-text.pdf")
+    close_sheet()
+    open_sheet()
+    q.wait_for("list reopened", lambda a: entry_row(a, "q02-note.html"), 60)
+
+
+def hidden_checkbox(nodes):
+    labels = q.by_text(nodes, ["Show hidden files", "숨김 파일 표시"])
+    if not labels:
+        return None
+    y = int(q.center(labels[0])[1])
+    near = [n for n in nodes if n.get("checkable") == "true" and abs(int(q.center(n)[1]) - y) < 40]
+    return near[0] if near else None
+
+
+def picker_match(gw) -> None:
+    for theme, night in (("dark", "yes"), ("light", "no")):
+        q.shell("cmd", "uimode", "night", night)
+        launch()
+        q.wait_for("Mac files enabled", lambda a: enabled(a, q.SUPPORTED), 60)
+        q.tap(q.wait_for("composer", lambda a: edit_fields(a)[-1] if edit_fields(a) else None))
+        type_text("/")
+        q.wait_for("skill rows", lambda a: [n for n in a if (n.get("text") or "").startswith("/") and n.get("class") != "android.widget.EditText"], 60)
+        q.shot(f"skill-{theme}")
+        q.shell("input", "keyevent", "KEYCODE_DEL")
+        open_sheet()
+        q.wait_for("file rows", lambda a: entry_row(a, "q02-note.html"), 60)
+        q.shot(f"file-{theme}")
+        close_sheet()
+        q.step("captured", theme=theme)
+    open_sheet()
+    check_list_scrolls()
+    q.tap(q.wait_for("Home root", lambda a: q.button(a, ["Home", "홈"])))
+    q.tap(q.wait_for("Downloads folder row", lambda a: entry_row(a, "Downloads"), 60))
+    q.wait_for("folder navigation by a real tap", lambda a: entry_row(a, "q02-note.md"), 60)
+    q.shot("file-folder-navigated")
+    hidden = q.wait_for("hidden files control", lambda a: hidden_checkbox(a))
+    q.tap(hidden)
+    q.wait_for("list after hidden toggle", lambda a: entry_row(a, "q02-note.md") and not q.by_text(a, ["invalid_token"]), 60)
+    q.tap(hidden)
+    row = filter_to("q02-note.txt")
+    q.shot("file-search")
+    before = len(gw.ask("status", "status")["status"])
+    q.tap(row)
+    poll("selection by a real tap on a floating row", lambda: len(gw.ask("status", "status")["status"]) > before)
+    close_sheet()
+    selected = poll("selected file ready", lambda: (r := latest(gw, "q02-note.txt")) and r["state"] == "ready" and r)
+    q.wait_for("status text on the chip", lambda a: q.by_text(a, ["Ready", "준비 완료"]), 60)
+    q.shot("file-chip-after-select")
+    q.step("behaviors_after_match", navigated=True, search=True, hiddenToggle=True, selected=selected["name"], state=selected["state"])
+
+
 def open_connection_screen() -> None:
     q.tap(q.wait_for("connection status", lambda a: q.button(a, ["Engine connected", "엔진 연결됨"])))
 
@@ -346,9 +419,9 @@ def scenario(gw) -> None:
     hello = [t for t in trace if t.get("type") == "hello" and t.get("dir") == "up"]
     assert snapshots and snapshots[-1].get("capabilities") == {"hostFileAttachments": 1}, snapshots[-1:]
     q.step("real_capability", snapshotCapabilities=snapshots[-1]["capabilities"], helloFrames=len(hello), relayAltersFrames=False)
-    if AFFECTED:
+    if AFFECTED or MATCH:
         assert gw.ask("release", "released")["released"] is True
-    plan = [("duplicate_retry", duplicate_retry)] if DUPLICATE else [("q02", q02), ("reconnect", reconnect)] if AFFECTED else [
+    plan = [("picker_match", picker_match)] if MATCH else [("duplicate_retry", duplicate_retry)] if DUPLICATE else [("q02", q02), ("reconnect", reconnect)] if AFFECTED else [
         ("interrupted", interrupted_selection), ("q02", q02), ("q03", q03), ("held", held_approval),
         ("switch_and_older", gateway_switch_and_older_gateway), ("reconnect", reconnect), ("revoke", revoke)]
     for name, action in plan:

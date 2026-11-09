@@ -1,0 +1,58 @@
+{
+  "task": "T7 UI 재스타일 재검증 (명령 11: 파일 첨부 UI를 스킬 메뉴에 맞춤), 트리 attachments293-wave1-441e6fd3",
+  "verdict": "confirmed",
+  "verdict_scope": "캡처한 화면, 코드, 원시 로그에 한정합니다. 소유자의 실제 브라우저 확인과 실제 IME 확인(IME-REAL)은 포함되지 않습니다.",
+  "failure_class": "none",
+  "confidence": "high",
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5", "observedBy": "이번 차례 첫 명령의 출력 (CONFIRMED)" },
+  "summary": "파일 메뉴는 패널, 위치, 색, 글꼴, 행, 선택 행에서 스킬 메뉴와 같은 계열로 보이고, CSS도 슬래시 규칙의 선택자 목록을 공유합니다. Mac 파일 버튼은 1440과 390에서 옆 버튼과 높이가 같습니다. 동작 코드의 변경은 행 이름의 title 한 줄입니다. 다만 'composer' 캡처 파일은 작성창이 아니라 화면 상단을 찍은 것이어서 버튼 판단은 전체 화면 캡처와 측정값으로 했습니다.",
+  "checks": {
+    "1_visual_family": { "result": "pass", "status": "CONFIRMED", "detail": "after의 side-by-side 4장, files, files-folder, slash와 before의 대응 캡처를 직접 보았습니다. 파일 메뉴는 슬래시 메뉴와 같은 짙은 패널, 같은 테두리와 모서리, 작성창 바로 위 같은 폭, 고정폭 13px 이름, 배경만 있는 선택 행을 씁니다. 툴바는 작은 대문자 제목과 테두리 태그 버튼으로 슬래시 메뉴의 Skill 태그와 어울립니다. 거부된 모습(흰 패널, 44px 행과 버튼, ✓ 표시)은 사라졌습니다. 겹침과 잘림은 없습니다. 390 after의 dark와 light 쌍은 composer, files, files-folder, slash가 바이트까지 같아 한 장씩만 보았습니다." },
+    "2_mac_files_button": { "result": "pass", "status": "CONFIRMED", "detail": "steps.jsonl after: 1440에서 Memo 63x27, Image 63x27, Mac files 81x27, Mic 46x27이고, 390에서 네 버튼 모두 높이 36입니다. before의 Mac files 높이는 44였습니다. 전체 화면 캡처에서도 버튼 높이와 기준선이 맞습니다. 글자, 배경, 모서리, 안쪽 여백도 같습니다. web/index.html:118은 class=mic입니다." },
+    "3_css_shared_no_slash_regression": { "result": "pass", "status": "CONFIRMED", "detail": "web/style.css:227-234가 슬래시 규칙의 선택자 목록에 파일 메뉴를 추가했습니다. HEAD와 비교해 슬래시 규칙 7개의 선언이 같습니다(.slash-desc는 제 비교 명령이 hidden 문구로 걸러 빈 값이 나왔고, diff의 원래 줄과 대조해 같음을 확인). 슬래시의 패널, 행, 활성 색, 글꼴 측정값은 before와 after가 같습니다. 패널 위치가 11px 내려간 것은 작성창이 44px 버튼 때문에 높았던 것이 줄어든 결과입니다. 툴바 전용 규칙은 슬래시에 대응 요소가 없어 별도로 있고, 색 값 #949ba4와 #4e5058을 literal로 쓰는 것은 슬래시 규칙과 같은 방식입니다." },
+    "4_measured_and_light": { "result": "pass", "status": "CONFIRMED", "detail": "DoneClaim의 패널, 행, 버튼 값이 steps.jsonl의 facts와 일치합니다. 행 높이는 파일 29px, 슬래시 30px입니다. 28px 검색 입력과 14px 체크박스는 측정 항목에 없고 CSS 값으로만 확인했습니다. light에서 슬래시 메뉴 배경은 rgb(43,45,49)이고 파일 메뉴도 after에서 같은 값입니다(before는 rgb(255,255,255)). 캡처로도 같습니다. 앱 전체에 light 테마가 없다는 설명은 캡처와 맞습니다." },
+    "5_behavior_unchanged": { "result": "pass", "status": "CONFIRMED", "detail": "HEAD 대비 web/attachments.js의 변경은 행 이름 span에 title을 넣는 한 줄입니다(HEAD 해시 b0bb7b80은 직전 판정의 파일과 같음). 폴더 탐색, 숨김 파일, 검색 처리기, combobox, listbox, option 역할과 IME committed 가드(299, 308행)는 그대로이고 기존 감시를 포함한 60건이 통과했습니다." },
+    "6_tests": { "result": "pass", "status": "CONFIRMED", "detail": "01 로그(13:11:47)는 attachments.js 수정(13:11:53) 전이고 종료 1, 59 pass 1 fail이며 새 행 구조 감시만 실패했습니다. 02와 06은 종료 0, 60 pass입니다. 04는 시드 955547794, 종료 0, 12개 모두 survived false이고 표본에 새 243행이 포함됩니다. 03은 전수 후보 53개에서 killedBy가 빈 항목이 없습니다. 05는 typecheck 종료 0입니다. 03-06은 최종 수정 뒤이고 해시가 DoneClaim과 일치합니다. 이번 차례에는 재실행하지 않았습니다. 빨강 시험은 title과 행 구조만 다루며 CSS 시각은 캡처로만 증명됩니다." },
+    "7_aside_cleanup": { "result": "pass", "status": "CONFIRMED", "detail": "steps.jsonl 9개 단계와 aside-repl.log의 TABS에서 탭 수 20에서 20, 제 탭 잔여 0, 사용자 활성 탭 변화 없음입니다. 실패한 첫 after 시도(about:blank 시간 초과)도 제 탭을 닫았습니다. /tmp/t7-ui-world* 없음, browser-world 프로세스 없음, heavy 잠금 없음을 확인했습니다. 휴지통 안의 존재는 이 환경에서 ~/.Trash 읽기가 거부되어 확인하지 못했고 DoneClaim 기록만 있습니다." }
+  },
+  "findings": [
+    { "id": "UI-NOTE-1", "severity": "note-evidence", "status": "CONFIRMED", "title": "composer 캡처는 작성창을 찍지 않았습니다", "detail": "aside/before와 after의 composer 이미지 8장(해시 중복 제외 5종)은 모두 화면 상단(zigmini 제목과 fake-1 도구 줄)입니다. DoneClaim은 이를 작성창 요소 캡처라고 설명합니다. 버튼 판단은 전체 화면 캡처와 측정값으로 했으므로 결론은 바뀌지 않습니다." },
+    { "id": "UI-NOTE-2", "severity": "note-gap", "status": "CONFIRMED", "title": "캡처되지 않은 상태가 있습니다", "detail": "after 캡처에는 상위 폴더와 다음 50개 버튼, 비활성 행 설명, 오류 상태 줄, 긴 목록 스크롤이 없습니다. CSS로는 공유 규칙과 툴바 규칙이 적용되지만 화면으로는 증명되지 않았습니다. 패널이 390에서 static에서 absolute로 바뀌었으므로 50행 스크롤은 소유자 확인에 포함하면 좋습니다." },
+    { "id": "UI-NOTE-3", "severity": "note-scope", "status": "CONFIRMED", "title": "트레이 칩도 함께 바뀌었으나 캡처가 없습니다", "detail": "style.css:21-31의 .document-chip이 지시 범위 밖에서 바뀌었고 DoneClaim이 밝혔습니다. after 캡처에 칩이 없어 눈으로 확인하지 못했습니다." },
+    { "id": "UI-NOTE-4", "severity": "note-owner", "status": "CONFIRMED", "title": "숨김 파일 체크박스는 어두운 패널에서 흰 네모로 보입니다", "detail": "브라우저 기본 모양입니다. 앱의 다른 체크박스(.pe-skill input, style.css:722)와 같은 처리이고 color-scheme 지정이 없어 앱 안에서는 일관됩니다. 스타일 누락으로 보지 않았지만 메뉴에서 가장 밝은 요소입니다." },
+    { "id": "UI-NOTE-5", "severity": "note-accessibility", "status": "CONFIRMED", "title": "터치 대상이 44px에서 24-29px로 줄었습니다", "detail": "스킬 메뉴(30px 행)에 맞춘 결과입니다. WCAG 2.2 AA의 24px은 충족합니다. 폰에서의 터치 정확도는 실기기로 확인되지 않았습니다." },
+    { "id": "IME-REAL", "severity": "open-item", "status": "OPEN", "title": "실제 macOS 한국어 IME 확인은 이번 재스타일로 달라지지 않았고 여전히 열려 있습니다", "detail": "reverify-t7.json 기록을 따릅니다." }
+  ],
+  "probes": {
+    "stale_state": { "result": "clean", "status": "CONFIRMED", "detail": "DoneClaim의 해시 3개가 현재 파일과 일치합니다. after 캡처(13:14-13:15)와 최종 로그(13:16)는 최종 제품 수정(13:11:53) 뒤입니다." },
+    "dirty_worktree": { "result": "expected-uncommitted", "status": "CONFIRMED", "detail": "style.css, attachments.js, machine.ts가 미커밋입니다. Android 등 다른 변경은 범위 밖입니다. 검토 전후 해시가 같습니다." },
+    "misleading_success_output": { "result": "found-minor", "status": "CONFIRMED", "detail": "UI-NOTE-1의 composer 캡처 설명입니다. 60 pass는 CSS 시각을 시험하지 않습니다." }
+  },
+  "evidence": [
+    ".omo/evidence/attachments-293/takeover/t7-ui/done-claim.json",
+    ".omo/evidence/attachments-293/takeover/t7-ui/aside/steps.jsonl",
+    ".omo/evidence/attachments-293/takeover/t7-ui/aside-repl.log",
+    ".omo/evidence/attachments-293/takeover/t7-ui/aside/after/",
+    ".omo/evidence/attachments-293/takeover/t7-ui/aside/before/",
+    ".omo/evidence/attachments-293/takeover/t7-ui/01-red-row-idiom-before-change.log",
+    ".omo/evidence/attachments-293/takeover/t7-ui/03-machine-mutants-all.log",
+    ".omo/evidence/attachments-293/takeover/t7-ui/04-mutation-runner.log",
+    ".omo/evidence/attachments-293/takeover/t7-ui/05-typecheck.log",
+    ".omo/evidence/attachments-293/takeover/t7-ui/06-unit-final.log"
+  ],
+  "repro": { "reused": "명령을 재실행하지 않았습니다. 해시와 시각으로 기존 로그가 최종 소스의 것임을 확인했습니다.", "reproduce_mutation": "ZGW_MUTATION_SEED=955547794 bun run test:mutation attachment-compose" },
+  "notes": ["2026-11-09 KST 검증입니다. ~/.zigmini/data를 열지 않았습니다. 임시 폴더는 만들지 않았고 제품 파일 수정, 커밋, 위임, 브라우저 실행은 없습니다."],
+  "source_sha256": {
+    "web/style.css": "69d00772f3442d18651c6e291ec651c0b468e5ff4ffc792236af800374549e5c",
+    "web/attachments.js": "7b6c554d5b956473604ea5fbec6a68b7625904e5a2b26462557ad638f445af67",
+    "web/index.html": "6092da2132a711c08bda6979218258610f5cc3004a8ac94f5342ba7958367b00",
+    "web/app.js": "b15e960ab5eb0ee82b4becc1be04dcdf62c6aaaa06aa6c4e818cefb4f98ea9c4",
+    "web/i18n/attachments.js": "022ca83f23290a7535082652ae1325db2506ab5e62d2e2cdec71dffcb4e52a50",
+    "test/unit/attachment-compose.machine.ts": "5e6e6bc55b71cc54f4f60e3ec111900b3ef7ac20fa6aa251f4598095851517ec",
+    "test/unit/attachment-compose.test.ts": "f4140e3b8108fbf23ef8f41ffc7b640b47d347079e5238ac454d6ea1ecbc2918",
+    "test/unit/attachment-compose.guards.ts": "e22af53a5fd8d6d00b863c8fa56514edd5c42495068d82dc9d50d62510677467",
+    "test/mutation/attachment-compose.test.ts": "a744aaab5ce214b0f8b615b2ffe3180f72d2647d851e62940a5362552b83a21d",
+    "test/unit/slash.test.ts": "922e403710433c0c5a151dc3ad675e059145f29c868e5faf9ad1a0ff147209b1",
+    "test/unit/reference-upload-web.test.ts": "a6a67eecbff5e7de52f20479a32ffd5862f3b21062dc12dd7c01d7f14be11467"
+  }
+}

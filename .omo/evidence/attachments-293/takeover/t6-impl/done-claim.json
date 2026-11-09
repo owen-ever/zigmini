@@ -70,6 +70,18 @@
     "패키지 항목 10: assets/document-reader가 없어 운영에서 selector는 503, PDF 준비는 native_reader_unavailable입니다. main.ts는 manifest의 sourceSha256, buildSha256 키를 가정합니다. GUESS: 항목 10이 이름을 맞춰야 합니다. ZGW_DOCUMENT_READER_DIR은 격리 시험 전용입니다.",
     "웹과 Android(T7, T8): attachment.updated 소비와 attachment-text-held 안내 문구 현지화는 해당 작업 몫입니다."
   ],
+  "capability_fix": {
+    "status": "fixed",
+    "behavior": "CONFIRMED: hello에서 capabilities.hostFileAttachments = 1을 선언한 notify 아닌 연결의 state.snapshot에만, 선택기가 검증된 때(documentSelector가 null이 아님) capabilities { hostFileAttachments: 1 }이 실립니다. 선언하지 않은 이전 클라이언트는 변화가 없습니다.",
+    "code": "src/attachments/api.ts snapshotCapabilities(sha256 832ce3d350a4a69c...), src/main.ts(781480baf9b1c72b...), src/protocol.ts(34fbce8e5bfefa9a...)",
+    "tests": [
+      { "stage": "red", "command": "heavy test: bun test test/unit/attachment-api.test.ts", "exit": 1, "result": "33 pass, 2 fail", "log": "capability-red.log" },
+      { "stage": "green", "command": "heavy test: bun test test/unit/attachment-api.test.ts", "exit": 0, "result": "35 pass, 0 fail. 실제 게이트웨이 WS로 선언+사용 가능, 미선언, 도우미 없음을 확인", "log": "capability-unit.log" },
+      { "stage": "mutation", "command": "heavy mutation: bun test test/mutation/attachment-api.test.ts", "exit": 0, "result": "seed 1654859267, 변이 33, 처치 33, 생존 0. 새 규칙 2개", "log": "capability-mutation.log" },
+      { "stage": "typecheck", "command": "heavy test: bunx tsc --noEmit", "exit": 1, "result": "이 수정의 파일에는 오류가 없습니다. 전체 종료 코드는 다른 작업자의 파일 test/fixtures/attachments/runtime/model.ts 오류 때문에 1입니다. 그 파일은 이 작업 범위 밖이라 고치지 않았습니다.", "log": "capability-tsc.log" }
+    ],
+    "limit": "CONFIRMED: 시험 자산은 가짜 실행 파일과 manifest로 선택기 검증을 통과시켰습니다. 실제 패키지 도우미로 파일을 고르는 것은 이 수정의 시험 범위가 아닙니다."
+  },
   "native_route": {
     "status": "implemented",
     "candidate": { "manifestSha256": "cf4295a06e045bb41cb350060c804b9b7324b7c8cb2aecc4444317b8fd6d12c5", "note": "t5-fix3 후보입니다. 미발행 시험 후보입니다." },

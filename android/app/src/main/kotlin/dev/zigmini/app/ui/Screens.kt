@@ -108,6 +108,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import dev.zigmini.app.InboxNotice
 import dev.zigmini.app.MAX_ATTACHMENTS
 import dev.zigmini.app.inboxFocusDone
@@ -382,7 +383,7 @@ internal fun PillButton(
 
 /** The small outlined label beside a message name, also used for an inbox item's kind and state. */
 @Composable
-private fun OutlineTag(text: String, color: Color = Zig.muted, modifier: Modifier = Modifier) {
+internal fun OutlineTag(text: String, color: Color = Zig.muted, modifier: Modifier = Modifier) {
     Text(text, color = color, fontSize = 11.sp, modifier = modifier.border(1.dp, Zig.neutral, RoundedCornerShape(4.dp)).padding(horizontal = 4.dp))
 }
 
@@ -396,7 +397,7 @@ private fun ChoiceTag(label: String, description: String? = null, modifier: Modi
 }
 
 @Composable
-private fun fieldColors() = OutlinedTextFieldDefaults.colors(
+internal fun fieldColors() = OutlinedTextFieldDefaults.colors(
     focusedTextColor = Zig.text,
     unfocusedTextColor = Zig.text,
     focusedContainerColor = Zig.input,
@@ -694,7 +695,7 @@ fun ChatScreen(
             hostFocus = it.hasFocus
         }.focusGroup()) {
             if (state.hostDraft?.open == true) HostFileSheet(state, actions, hostEntries.getOrNull(hostActive)?.entryToken, hostPick,
-                close = { hostDismissed = true; actions.closeHostFiles() }, modifier = Modifier.onPreviewKeyEvent(onKey))
+                close = { hostDismissed = true; actions.closeHostFiles() }, modifier = Modifier.onPreviewKeyEvent(onKey).floatAbove())
             Composer(state, actions, draft, setDraft, onKey)
         }
     }
@@ -724,8 +725,7 @@ private fun SlashMenu(
         if (!shown) list.scrollToItem(active)
     }
     Column(
-        modifier.fillMaxWidth().padding(horizontal = 12.dp).heightIn(max = 280.dp).clip(RoundedCornerShape(8.dp)).background(Zig.card)
-            .border(1.dp, Zig.neutral, RoundedCornerShape(8.dp)).padding(4.dp).testTag("slash-menu"),
+        modifier.zigMenuSurface().testTag("slash-menu"),
     ) {
         LazyColumn(Modifier.weight(1f, fill = false), state = list) {
             itemsIndexed(items) { i, command ->
@@ -751,24 +751,46 @@ private fun SlashMenu(
 
 @Composable
 private fun SlashRow(command: SlashCommand, active: Boolean, pick: () -> Unit) {
+    MenuRow(active, "slash-item", pick = pick) {
+        MenuRowLabels("/${command.name}", command.description, codeLabel("source", command.source, LocalUiLanguage.current) ?: command.source)
+    }
+}
+
+/** The surface every list menu over the composer shares. */
+internal fun Modifier.zigMenuSurface(): Modifier =
+    fillMaxWidth().padding(horizontal = 12.dp).heightIn(max = 280.dp).clip(RoundedCornerShape(8.dp)).background(Zig.card)
+        .border(1.dp, Zig.neutral, RoundedCornerShape(8.dp)).padding(4.dp)
+
+/** Draws above its place in a column without taking height, so a menu covers the chat instead of shrinking it. */
+internal fun Modifier.floatAbove(): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, 0) { placeable.place(0, -placeable.height) }
+}
+
+@Composable
+internal fun MenuRow(active: Boolean, tag: String, enabled: Boolean = true, role: Role? = null, touchTarget: Boolean = false, pick: () -> Unit, content: @Composable RowScope.() -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(if (active) Zig.highlight else Color.Transparent)
-            .clickable(onClick = pick).padding(horizontal = 10.dp, vertical = 7.dp).semantics { selected = active }.testTag("slash-item"),
+        Modifier.fillMaxWidth().heightIn(min = menuRowMinHeightDp(touchTarget).dp).clip(RoundedCornerShape(6.dp)).background(if (active) Zig.highlight else Color.Transparent)
+            .clickable(enabled = enabled, role = role, onClick = pick).padding(horizontal = 10.dp, vertical = 7.dp).semantics { selected = active }.testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(
-            "/${command.name}",
-            color = Zig.text,
-            fontFamily = FontFamily.Monospace,
-            fontSize = 13.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.widthIn(max = 200.dp),
-        )
-        Text(command.description, color = Zig.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        OutlineTag(codeLabel("source", command.source, LocalUiLanguage.current) ?: command.source)
-    }
+        content = content,
+    )
+}
+
+@Composable
+internal fun RowScope.MenuRowLabels(name: String, detail: String, tag: String?) {
+    Text(
+        name,
+        color = Zig.text,
+        fontFamily = FontFamily.Monospace,
+        fontSize = 13.sp,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.widthIn(max = 200.dp),
+    )
+    Text(detail, color = Zig.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+    tag?.let { OutlineTag(it) }
 }
 
 @Composable

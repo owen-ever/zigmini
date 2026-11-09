@@ -669,6 +669,26 @@ export const MACHINE_GUARDS: readonly Guard<Module>[] = [
 		strictEqual(box.key("Enter", { keyCode: 13 }), true);
 		strictEqual(selects(box).length, 1);
 	} },
+	{ name: "rows render in the shared menu idiom: one name span titled with the full name, directories marked, reasons as descriptions", async run(m) {
+		// Given: a listing with a directory, a plain file and a disabled entry.
+		const s = machine(m, { list: () => ({ entries: [{ entryToken: "d", name: "Documents", kind: "directory", selectable: true }, file("f", "분석 보고서.pdf"), { entryToken: "x", name: "linked.txt", kind: "disabled", selectable: false, reason: "symlink_not_allowed" }] }) });
+		await s.open();
+		const [dir, doc, link] = s.rows();
+		strictEqual(dir?.children.length, 1);
+		strictEqual(dir?.children[0]?.textContent, "▸ Documents");
+		strictEqual(dir?.children[0]?.title, "Documents");
+		strictEqual(doc?.children.length, 1);
+		strictEqual(doc?.children[0]?.textContent, "분석 보고서.pdf");
+		strictEqual(doc?.children[0]?.title, "분석 보고서.pdf");
+		strictEqual(link?.children.length, 2);
+		strictEqual(link?.children[1]?.tagName, "SMALL");
+		strictEqual(link?.children[1]?.textContent, t("documents.symlink_not_allowed"));
+		strictEqual(link?.getAttribute("aria-disabled"), "true");
+		// Then: the panel keeps its three regions in order (toolbar, listbox, status) and the status is empty while rows exist.
+		strictEqual(s.ui.menu.children.length, 3);
+		strictEqual(s.ui.menu.children[1]?.id, "host-file-list");
+		strictEqual(s.status().textContent, "");
+	} },
 	{ name: "a late listing after close does not reopen or repaint the menu", async run(m) {
 		// Given: a listing request that answers only after the menu closed.
 		const held = gate<{ entries: unknown[] }>();
@@ -721,6 +741,7 @@ export const MACHINE_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/attachments.js", anchor: 'ui.input.addEventListener("keyup", ev => { if (!LETTER.test(ev.key ?? "")) committed = false; });', lines: 2 },
 	{ file: "web/attachments.js", anchor: "query.oncompositionend = () => { if (picker === p) { queryComposing = false; committed = true;", lines: 1 },
 	{ file: "web/attachments.js", anchor: 'query.onkeyup = ev => { if (!LETTER.test(ev.key ?? "")) committed = false; };', lines: 1 },
+	{ file: "web/attachments.js", anchor: 'const name = node("span", `${entry.kind === "directory"', lines: 1 },
 	{ file: "web/attachments.js", anchor: "if (!entry.selectable) row.append", lines: 1 },
 	{ file: "web/attachments.js", anchor: "!!draft.submission || !!(item.removed && item.busy)", lines: 1 },
 	{ file: "web/attachments.js", anchor: "if (composing || queryComposing || ev.isComposing", lines: 1 },

@@ -2,20 +2,19 @@ package dev.zigmini.app.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -63,6 +63,20 @@ private fun hostStateLabel(value: String): String = when (value) {
     else -> value
 }
 
+internal const val HOST_ROW_FOLDER = "folder"
+
+/** File rows keep the approved 48dp touch height; other menu rows stay as tall as their text. */
+internal fun menuRowMinHeightDp(touchTarget: Boolean): Int = if (touchTarget) 48 else 0
+
+internal fun hostRowDetail(entry: HostEntry): String =
+    listOfNotNull(entry.relativeDisplay.takeIf { it != entry.name }, entry.size?.let { "$it B" }, entry.reason).joinToString(" · ")
+
+internal fun hostRowKind(entry: HostEntry): String? = when (entry.kind) {
+    "directory" -> HOST_ROW_FOLDER
+    "file" -> entry.name.substringAfterLast('.', "").uppercase().takeIf { it.isNotEmpty() }
+    else -> null
+}
+
 @Composable
 internal fun HostFileSheet(
     state: UiState, actions: AppActions, activeToken: String?, pick: (HostEntry) -> Unit,
@@ -76,10 +90,10 @@ internal fun HostFileSheet(
         if (index >= 0) list.scrollToItem(index)
     }
     BackHandler(onBack = close)
-    Column(modifier.fillMaxWidth().heightIn(max = 320.dp).background(Zig.card).padding(12.dp).testTag("host-sheet"),
+    Column(modifier.zigMenuSurface().testTag("host-sheet"),
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(hostLabel("Files on this gateway Mac", "현재 게이트웨이 Mac 파일"), color = Zig.text,
+        Row(Modifier.fillMaxWidth().padding(start = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(hostLabel("Files on this gateway Mac", "현재 게이트웨이 Mac 파일"), color = Zig.muted, fontSize = 12.sp,
                 modifier = Modifier.weight(1f).semantics { heading() })
             PillButton(hostLabel("Close", "닫기"), Zig.neutral, modifier = Modifier.testTag("host-close"), onClick = close)
         }
@@ -95,13 +109,14 @@ internal fun HostFileSheet(
                 }
             }
         }
-        OutlinedTextField(draft.query, { actions.listHostFiles(null, it, null, false) },
-            label = { Text(hostLabel("Search this directory", "현재 폴더 검색")) },
-            singleLine = true, modifier = Modifier.fillMaxWidth().testTag("host-query"))
-        Row {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(draft.query, { actions.listHostFiles(null, it, null, false) },
+                label = { Text(hostLabel("Search this directory", "현재 폴더 검색"), fontSize = 12.sp) },
+                singleLine = true, colors = fieldColors(), textStyle = LocalTextStyle.current.copy(fontSize = 13.sp),
+                modifier = Modifier.weight(1f).testTag("host-query"))
             Checkbox(draft.showHidden, { actions.listHostFiles(null, draft.query, it, false) },
                 modifier = Modifier.testTag("host-hidden").semantics { contentDescription = hiddenLabel })
-            Text(hiddenLabel, color = Zig.text, modifier = Modifier.padding(top = 12.dp))
+            Text(hiddenLabel, color = Zig.muted, fontSize = 12.sp)
         }
         if (draft.busy) Text(hostLabel("Loading or selecting...", "불러오거나 선택 중입니다."), color = Zig.muted,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("host-loading"))
@@ -115,14 +130,8 @@ internal fun HostFileSheet(
             collectionInfo = CollectionInfo(draft.listing.entries.size, 1)
         }, state = list) {
             items(draft.listing.entries, key = { it.entryToken }) { entry ->
-                Column(Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp)
-                    .background(if (entry.entryToken == activeToken) Zig.highlight else Zig.card)
-                    .clickable(enabled = entry.selectable && !draft.busy, role = Role.Button) { pick(entry) }
-                    .semantics { selected = entry.entryToken == activeToken }
-                    .padding(8.dp).testTag("host-entry-${entry.entryToken}")) {
-                    Text(entry.name, color = Zig.text)
-                    Text(listOfNotNull(entry.relativeDisplay, entry.size?.let { "$it B" }, entry.reason).joinToString(" · "),
-                        color = Zig.muted, fontSize = 12.sp)
+                MenuRow(entry.entryToken == activeToken, "host-entry-${entry.entryToken}", enabled = entry.selectable && !draft.busy, role = Role.Button, touchTarget = true, pick = { pick(entry) }) {
+                    MenuRowLabels(entry.name, hostRowDetail(entry), hostRowKind(entry)?.let { if (it == HOST_ROW_FOLDER) hostLabel("Folder", "폴더") else it })
                 }
             }
         }
