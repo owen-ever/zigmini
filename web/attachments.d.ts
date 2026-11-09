@@ -76,6 +76,7 @@ export interface HostFileComposer {
 	readonly composing: boolean;
 	current(): AttachmentDraft;
 	render(): void;
+	refuseSend(reason: "limit" | "pending"): void;
 	close(): void;
 	open(span?: AttachmentSpan | null): Promise<void>;
 	choose(index: number): Promise<void>;

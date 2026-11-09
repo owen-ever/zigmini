@@ -272,6 +272,19 @@ const selects = (s: Machine) => s.calls.filter(call => call.path.endsWith("/sele
 const discards = (s: Machine) => s.calls.filter(call => call.path.endsWith("/discard"));
 const settled = (s: Machine) => s.item(0)?.busy === false;
 const noDom = { querySelectorAll: () => [] };
+/** Four settled chips and a refused fifth pick: the limit notice is showing and the menu is still open. */
+async function atTheLimit(m: Module): Promise<Machine> {
+	let n = 0;
+	const ids = Array.from({ length: 5 }, (_, i) => `00000000-0000-4000-8000-00000000000${i + 1}`);
+	const s = machine(m, { list: () => ({ entries: ids.map((_, i) => file(`e${i}`, `${i}.txt`)) }), select: () => receipt(ids[n++]!) });
+	for (let i = 0; i < 5; i++) {
+		await s.open();
+		strictEqual(s.key("Enter"), true);
+		await s.until(() => s.draft().items.every(item => item.busy === false), `selection ${i}`);
+	}
+	strictEqual(s.draft().items.length, 4);
+	return s;
+}
 
 export const MACHINE_GUARDS: readonly Guard<Module>[] = [
 	{ name: "a failed selection chip leaves locally and send recovers", async run(m) {
@@ -976,6 +989,59 @@ export const MACHINE_GUARDS: readonly Guard<Module>[] = [
 		s.ui.tray.rect.top = 400; await s.open();
 		strictEqual(composer.style.getPropertyValue("--menu-room"), "386px");
 	} },
+	{ name: "the four-file limit notice ends with the count: a removal below the limit clears it from the draft and the note", async run(m) {
+		// Given: four chips and a refused fifth pick, so the limit notice is showing.
+		const s = await atTheLimit(m);
+		strictEqual(s.draft().notice, t("documents.limit"));
+		strictEqual(s.ui.note.textContent, t("documents.limit"));
+		// When: one chip is removed. Then: the count is below the limit and the notice leaves the draft and the note at once.
+		s.chip(0).remove.onclick?.({});
+		strictEqual(s.draft().items.length, 3);
+		strictEqual(s.draft().notice, "");
+		strictEqual(s.ui.note.textContent, "");
+		await s.idle();
+		// When: every other chip goes too. Then: the tray is empty and nothing brings the notice back.
+		for (let left = 3; left > 0; left--) { s.chip(0).remove.onclick?.({}); await s.idle(); }
+		strictEqual(s.ui.tray.children.length, 0);
+		strictEqual(s.ui.note.textContent, "");
+		// Given: the same notice raised by a refused send, where referenced documents made up the rest of the count.
+		const sent = machine(m);
+		await sent.open(); strictEqual(sent.key("Enter"), true);
+		await sent.until(() => settled(sent), "one chip");
+		sent.api.refuseSend("limit");
+		strictEqual(sent.ui.note.textContent, t("documents.limit"));
+		// When: its chip is removed. Then: that notice clears the same way.
+		sent.chip(0).remove.onclick?.({});
+		strictEqual(sent.draft().notice, "");
+		strictEqual(sent.ui.note.textContent, "");
+		await sent.idle();
+	} },
+	{ name: "only the limit notice ends with the count: another notice survives a removal, and a draft still at the limit keeps it", async run(m) {
+		// Given: a chip and a notice about something else (an over-long query).
+		const other = machine(m);
+		await other.open(); strictEqual(other.key("Enter"), true);
+		await other.until(() => settled(other), "one chip");
+		await other.open(`@${"x".repeat(201)}`);
+		strictEqual(other.draft().notice, t("documents.queryLong"));
+		// When: the chip is removed. Then: that notice stays.
+		other.chip(0).remove.onclick?.({});
+		strictEqual(other.draft().items.length, 0);
+		strictEqual(other.draft().notice, t("documents.queryLong"));
+		strictEqual(other.ui.note.textContent, t("documents.queryLong"));
+		await other.idle();
+		// Given: one chip more than the picker allows, so that a removal leaves the draft exactly at the limit.
+		const s = await atTheLimit(m);
+		s.draft().items.push({ key: "extra", name: "extra.txt", revision: 0, state: "ready" });
+		// When: a removal leaves four. Then: the notice stays.
+		s.chip(0).remove.onclick?.({});
+		strictEqual(s.draft().items.length, 4);
+		strictEqual(s.draft().notice, t("documents.limit"));
+		// When: the next removal takes the count below four. Then: it clears.
+		s.chip(0).remove.onclick?.({});
+		strictEqual(s.draft().items.length, 3);
+		strictEqual(s.draft().notice, "");
+		await s.idle();
+	} },
 ];
 
 /** One-line regions of the state machine; every candidate is killed by MACHINE_GUARDS (see the mutation evidence). */
@@ -983,6 +1049,7 @@ export const MACHINE_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/attachments.js", anchor: "return t(key) === key ?", lines: 1 },
 	{ file: "web/attachments.js", anchor: "ui.menu.hidden = true; ui.menu.replaceChildren();", lines: 2 },
 	{ file: "web/attachments.js", anchor: "if (draft.notice === reason(item.error)) draft.notice", lines: 1 },
+	{ file: "web/attachments.js", anchor: 'if (draft.notice === t("documents.limit") && draft.items.length < MAX_DOCUMENTS)', lines: 1 },
 	{ file: "web/attachments.js", anchor: "if (!item.id) { if (!item.busy) forget", lines: 1 },
 	{ file: "web/attachments.js", anchor: "if (item.removed || !draft.items.includes(item))", lines: 1 },
 	{ file: "web/attachments.js", anchor: 'if (latest.state === "discarded") return;', lines: 1 },

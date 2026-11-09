@@ -9,6 +9,7 @@ const FORMATS = ["html", "md", "txt", "pdf"];
 const positive = n => Number.isSafeInteger(n) && n > 0;
 const LETTER = /^\p{L}$/u;
 const terminal = state => ["discarded", "revoked", "bound"].includes(state);
+const MAX_DOCUMENTS = 4;
 
 /** Only an explicit, unquoted query before this caret is a selector, never a pasted path. */
 export function attachmentQuery(text, caret) {
@@ -191,7 +192,10 @@ export function mountHostFiles(ui, context) {
 	}
 	function forget(draft, item) {
 		if (draft.notice === reason(item.error)) draft.notice = "";
-		draft.items = draft.items.filter(i => i !== item); notify();
+		draft.items = draft.items.filter(i => i !== item);
+		// The limit notice describes the count, so it ends with it. This is the only place a draft's count falls.
+		if (draft.notice === t("documents.limit") && draft.items.length < MAX_DOCUMENTS) draft.notice = "";
+		notify();
 	}
 	async function discard(draft, item) {
 		item.removed = true;
@@ -231,7 +235,7 @@ export function mountHostFiles(ui, context) {
 		const p = picker, row = p?.entries[index], draft = current();
 		if (!p || !row?.selectable || draft.submission || composing || queryComposing || context.locked?.()) return;
 		if (row.kind === "directory") { await enter(row.entryToken); return; }
-		if (draft.items.length >= 4) { draft.notice = t("documents.limit"); notify(); return; }
+		if (draft.items.length >= MAX_DOCUMENTS) { draft.notice = t("documents.limit"); notify(); return; }
 		const item = { key: crypto.randomUUID(), pickerId: p.id, entryToken: row.entryToken,
 			name: row.name, bytes: row.size, state: "selecting", revision: 0, removed: false };
 		draft.items.push(item); close(); ui.input.focus();

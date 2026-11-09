@@ -1,10 +1,25 @@
-# F2 final code review, attachments 293 (fourth review)
+# F2 final code review, attachments 293 (fifth review)
 
 - Tree: `~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3`
-- Reviewed: HEAD `b2429ba75399b38b55ca9c884de30292d08a8241` plus uncommitted changes, compared with `origin/dev` (`d80f8429`)
+- Reviewed: HEAD `f6b1bd9a85306b5b59401146d0597083aebcc6bd` plus uncommitted changes, compared with `origin/dev` (`d80f8429`)
 - recommendation: APPROVE
 - verdict: confirmed
 - blockers: none
+
+## Fifth review: D7
+
+**Verdict: correct and minimal, no blocker.**
+
+- **Cause and fix:** the limit notice had no path that ended it. `web/attachments.js:193-198` now clears it in `forget()` when the count falls below `MAX_DOCUMENTS`. `forget()` is the only code that shrinks `draft.items`, so the × button and a removal during selection are both covered, and the following `notify()` redraws the note.
+- **Minimal:** the production change is that one condition plus one constant, also used by the existing limit check at `:238`. `web/attachments.d.ts:79` only declares the already exported `refuseSend`, with no runtime effect.
+- **No regression:** the IME guards in `key` and `composition` and the chip rendering are untouched by the diff. Only the limit notice is cleared, and the guard proves another notice survives a removal.
+- **Evidence:** `r3-d7-01-red.log` shows 70 pass, 2 fail, with both new guards failing. `r3-d7-02-green.log` shows 72 pass, 0 fail, across the compose, slash and reference suites. `r3-d7-03-machine-mutants-all.log`, `r3-d7-04-mutation-runner.log` and `r3-d7-06-boundary.log` pass. The done claim records typecheck exit 0, and 64 mutants killed in the full enumeration.
+
+**Ruling on the recorded follow-up: non-blocking, keep as a follow-up.** Removing only a reference does not pass through `forget()`, and `renderReferences` does not redraw the document note, so the notice stays until the next chip removal or Send. The same mismatch appears the other way: with 3 chips and 3 distinct referenced documents, removing a chip clears the notice while the total is still over the limit. Both are display-only. The notice does not block Send, the send path at `web/app.js:2062-2065` re-evaluates the real total on every attempt, and no plan criterion requires the note to track references. D7 did not make either case worse. Fixing it needs a combined count port in `web/app.js` and a browser check.
+
+A smaller existing limit: the notice is compared as translated text, so changing language after it appears leaves it in place until the next send.
+
+Everything below is carried from the fourth review, which covered D6, the mutation runtime and D5.
 
 ## originalIntent
 

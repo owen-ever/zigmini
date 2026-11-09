@@ -1,0 +1,46 @@
+{
+	"task": "D7 (final/qa.md 17·93행, 낮음): 4개 제한 알림이 칩을 모두 지워도 남음. 원인에서 고쳐 개수가 제한 아래로 내려가면 알림이 사라지게 함",
+	"node": "f-fix-web (round r3-d7)",
+	"previous_claims": ["done-claim.json (1차: D1·D2·D3·B1·F3)", "done-claim-r1-b1r.json (B1-R)", "done-claim-r2-d5.json (D5)"],
+	"tree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3 (head f6b1bd9a, 이번 라운드 변경은 작업 트리 미커밋)",
+	"provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-fable-5-1", "observedBy": "이 라운드 첫 동작의 eval 출력 (CONFIRMED)" },
+	"status": "done-and-verified-by-tests; no commit; 브라우저는 지시대로 쓰지 않음",
+	"complete": true,
+	"cause": "CONFIRMED: draft.notice는 문자열 하나이고, 제한 알림을 넣는 곳은 둘입니다(web/attachments.js:238 choose()의 다섯 번째 선택 거절, :231 refuseSend(\"limit\")). 초안의 개수가 줄어드는 곳은 forget() 하나뿐인데(web/attachments.js:193-199, draft.items를 줄이는 유일한 코드), 수정 전 forget()은 알림이 그 칩의 오류 문구와 같을 때만 지웠습니다. 그래서 제한 알림을 끝내는 경로가 없었습니다. 빨간 실행이 재현했습니다(r3-d7-01-red.log: 기대 '' / 실제 'A message can include at most four distinct documents.').",
+	"fix": "forget()에서 칩을 뺀 뒤, 알림이 제한 알림이고 남은 개수가 제한 아래이면 알림을 비웁니다(web/attachments.js:197). 칩 제거는 모두 forget()을 지나므로(× 버튼, 선택 중 제거 뒤 늦은 영수증) 경로별 처리가 필요 없고, 이어지는 notify()가 #document-note를 바로 다시 그립니다. 거절 조건과 해제 조건이 어긋나지 않도록 숫자 4를 MAX_DOCUMENTS 하나로 묶었습니다(:12, :197, :238). 다른 알림은 그대로 둡니다.",
+	"changed_files": {
+		"web/attachments.js": { "sha256": "6e0b190c518870be2c974f23906a541d4c4e6228566ff2df0a1705fd7731abbc", "change": "12행 MAX_DOCUMENTS; 195-198행 forget()의 해제 규칙; 238행 choose()가 같은 상수 사용(동작 변화 없음)." },
+		"web/attachments.d.ts": { "sha256": "0e7d6523299076a2ef4f22e0e1a145bd062d536de9617302b0ad8a3f59297f52", "change": "79행 HostFileComposer에 refuseSend 선언 추가. api가 이미 내보내는 메서드인데 선언이 빠져 있어 새 시험의 typecheck에 필요했습니다. 지시의 쓰기 범위에 이름이 없는 파일이지만 같은 모듈의 타입 선언이고 런타임 영향이 없습니다(1차·B1-R 라운드와 같은 처리)." },
+		"test/unit/attachment-compose.machine.ts": { "sha256": "021cd2aad83438e95efc65724aa22b30ccc65c215b500426a34fa2adfb021325", "change": "276행 atTheLimit 도우미(칩 4개 + 다섯 번째 거절); 992행 감시 '제한 알림은 개수와 함께 끝난다'(칩 하나 제거로 초안과 #document-note에서 즉시 사라짐, 칩을 모두 지워도 돌아오지 않음, refuseSend(\"limit\")로 낸 알림도 같음); 1019행 감시 '제한 알림만 개수와 함께 끝난다'(다른 알림은 제거 뒤에도 남음, 제거 뒤 개수가 제한과 같으면 유지되고 아래로 내려가면 사라짐); 1052행 변이 영역 1곳 추가." }
+	},
+	"unchanged": {
+		"web/style.css": "35bd2bd2aa707be2f18c6d138e3ec952070cae7f84d55e356010ad7259e70a89 (r2-d5와 같음, 메뉴 모양 변경 없음)",
+		"web/app.js": "47033a407fbcdc378d5b909541385c4fe2cdb287e7ece922f6ae000e9c766d43 (수정 없음)",
+		"web/i18n/attachments.js": "11dd440de85fcb9b97180b05ef6d0659c763a45ddd04693ac993be7349cf7501 (문구 변경 없음 → 문서 변경 없음)",
+		"test/unit/attachment-compose.test.ts": "f4140e3b8108fbf23ef8f41ffc7b640b47d347079e5238ac454d6ea1ecbc2918 (MACHINE_GUARDS 루프가 새 감시를 자동 등록)",
+		"test/mutation/attachment-compose.test.ts": "a744aaab5ce214b0f8b615b2ffe3180f72d2647d851e62940a5362552b83a21d",
+		"IME 가드": "web/attachments.js:404 committed 처리와 키 처리는 건드리지 않았고 관련 감시가 그대로 통과합니다. 재확인이 필요한 소유자 검증 단계는 없습니다.",
+		"src, android": "손대지 않음"
+	},
+	"tests": [
+		{ "name": "red (failing first, 제품 코드 수정 전)", "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 240 bun test test/unit/attachment-compose.test.ts test/unit/slash.test.ts test/unit/reference-upload-web.test.ts", "exit": 1, "result": "70 pass, 2 fail (새 감시 2개 모두 제한 알림이 남아 실패)", "log": "r3-d7-01-red.log" },
+		{ "name": "compose command (green, 최종 소스)", "command": "같은 명령", "exit": 0, "result": "72 pass, 0 fail. 이 실행 뒤 소스를 고치지 않았으므로(파일 수정 시각이 로그보다 앞섬, CONFIRMED) 같은 명령을 다시 돌리지 않았습니다.", "log": "r3-d7-02-green.log" },
+		{ "name": "full mutant enumeration (scratch)", "command": "env -i … bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 280 bun test ./.omo/evidence/attachments-293/takeover/f-fix-web/scratch/machine-mutants-all.test.ts", "exit": 0, "result": "후보 64개 전부 killed, 생존 0. 새 197행의 equality-flip killedBy 2, logical-flip killedBy 1", "log": "r3-d7-03-machine-mutants-all.log" },
+		{ "name": "mutation runner (fresh seed)", "command": "env -i … bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 280 bun run test:mutation attachment-compose", "exit": 0, "result": "seed 746272385, 4/4 + 8/8 killed, 생존 0. 이 시드의 표본에는 197행 변이가 뽑히지 않았고, 197행은 위 전수 실행이 확인합니다.", "log": "r3-d7-04-mutation-runner.log" },
+		{ "name": "typecheck", "command": "env -i … bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 280 bun run typecheck", "exit": 0, "result": "통과", "log": "r3-d7-05-typecheck.log" },
+		{ "name": "boundary mutants (scratch)", "command": "env -i … bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 200 bun test ./.omo/evidence/attachments-293/takeover/f-fix-web/scratch/r3-d7-boundary.test.ts", "exit": 0, "result": "기본 변이 연산자가 바꾸지 않는 경계를 손으로 만든 변이 6개로 확인: < → <= (killedBy 1), < → >= (2), < → > (2), 제한 3 (2), 제한 5 (2), 해제 줄 삭제 (2). 생존 0", "log": "r3-d7-06-boundary.log" }
+	],
+	"mutation": { "new_cases": { "total": 2, "mutation_watchers": 2, "watcher_share": "100%" }, "regions_added": ["web/attachments.js:197 제한 알림 해제 조건"], "excluded_equivalent": [], "reproduce": "ZGW_MUTATION_SEED=746272385" },
+	"manual_qa": { "browser": "실행하지 않음(지시: 시험이 보여 줄 수 없을 때만). 게이트웨이도 띄우지 않았습니다.", "covered_by_test": "감시 1이 실제 mountHostFiles를 돌려 #document-note에 쓰이는 값 ui.note.textContent가 ''가 되는 것까지 확인합니다.", "relies_on": "빈 알림이 화면에서 사라지는 것은 수정하지 않은 기존 규칙 web/style.css:20 `.host-file-status:empty { display: none; }`에 따릅니다(규칙 존재는 CONFIRMED, F3가 qa.md 17행에서 같은 규칙으로 판단). 이번 라운드에서 화면 재측정은 하지 않았습니다." },
+	"known_limits": [
+		"보내기 거절 쪽 제한은 칩과 참조 문서를 합쳐 셉니다(web/app.js:2064-2065). 참조만 지우면 forget()을 지나지 않고 renderReferences(web/app.js:1939-1947)가 문서 알림을 다시 그리지도 않아, 알림이 다음 칩 제거나 다음 전송 시도까지 남습니다. 칩 3개 + 서로 다른 참조 문서 3개처럼 합계가 여전히 넘을 때 칩을 지우면 알림이 먼저 사라지고 다음 전송에서 다시 나옵니다. 코드로 확인했고(CONFIRMED) 실행해 보지는 않았습니다. 알림은 전송을 막지 않으므로 표시 문제입니다. 고치려면 app.js에 개수 포트와 참조 제거 뒤 다시 그리기를 넣어야 하고 시험이 보여 줄 수 없어 브라우저 확인이 필요하므로, D7 범위 밖의 후속 항목으로 남겼습니다. docs/patch-notes-next.md는 조정자 소유라 적지 않았습니다.",
+		"일반 흐름에서는 칩이 최대 4개라 제거 뒤 개수는 항상 제한 아래입니다. '제거 뒤에도 제한과 같으면 유지'는 시험에서 칩을 하나 더 넣어 만든 상태로 경계만 확인합니다.",
+		"알림은 번역된 문자열로 저장됩니다. 알림이 뜬 뒤 언어를 바꾸고 칩을 지우면 문구 비교가 맞지 않아 알림이 남습니다. 바로 위 줄의 오류 문구 비교(:194)와 같은 기존 제약입니다(코드로 CONFIRMED, 실행하지 않음)."
+	],
+	"cleanup": { "gateway": "띄우지 않음", "browser_tabs": "열지 않음", "temp": "만든 임시 폴더 없음", "locks_slots": "/tmp/zgw-heavy.lock 없음, 이 트리에서 도는 시험 프로세스 없음", "privacy_scan": "증거 폴더에서 홈 절대경로·로컬 사용자 이름·개인 이메일·Aside 계정 줄 패턴 없음(CONFIRMED)", "disk": "43 GiB 여유(15 GiB 한계 미달 없음)", "left_in_place": "scratch/r3-d7-boundary.test.ts(증거)" },
+	"risks": [
+		"문구 비교로 제한 알림을 알아봅니다. documents.limit 사전 값을 바꾸면 비교 양쪽이 같이 바뀌므로 영향이 없습니다.",
+		"위 known_limits의 참조 경로는 이번 변경으로 나빠지지 않았고 그대로입니다."
+	],
+	"no_commit": "커밋·머지·push 없음. 위임 없음. 운영 게이트웨이·~/.zigmini/data 접근 없음. src·android·web/app.js·web/style.css 수정 없음."
+}

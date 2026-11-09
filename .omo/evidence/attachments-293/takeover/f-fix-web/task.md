@@ -55,3 +55,7 @@ Return one line: DONE path or BLOCKED exact reason.
 - [x] --menu-room + max-height bound: red r2-d5-01 (69/1) -> green r2-d5-02 (70 pass); enumeration 62/62; runner seed 99128439; typecheck 0; final 70 pass
 - [x] captures aside/r2-d5-{390-dark,390-light,1440-dark}-{files-4chips-50rows,slash-4chips}.png looked at; gateway stopped; /tmp/f-fix-web-world-1794221197395 -> ~/.Trash
 - [x] done-claim-r2-d5.json written (2026-11-09T10:49:19.352Z)
+
+## r3-d7 (limit notice)
+- [x] forget() ends the limit notice below MAX_DOCUMENTS: red r3-d7-01 (70/2) -> green r3-d7-02 (72 pass, final sources); enumeration 64/64; runner seed 746272385; typecheck 0; boundary mutants 6/6 killed
+- [x] no browser (tests show the note value); done-claim-r3-d7.json written (2026-11-09T11:32:07.179Z)

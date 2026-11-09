@@ -1,181 +1,264 @@
 {
  "node": "F3",
- "task": "attachments-293 final verification F3: real manual QA (independent tester)",
- "combined_sha": "9975f987463f22419c863fde89b8de4274734f24",
+ "task": "첨부 기능 293 최종 검증 F3: 실제 수동 QA(독립 검증자), 수정 코드 3차 재검증",
+ "combined_sha": "f6b1bd9a85306b5b59401146d0597083aebcc6bd",
  "tree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
- "verdict": "needs-fix",
- "failure_class": "product",
+ "verdict": "needs-human-review",
+ "failure_class": "none",
  "confidence": "high",
+ "conclusion": "도구로 확인할 수 있는 F3 항목은 이 HEAD에서 모두 통과했고, 막는 제품 결함은 없습니다(CONFIRMED). 남은 것은 소유자가 실제 macOS 한글 입력기로 takeover/t11-channels/ime-test-steps.md 5번 단계를 다시 확인하는 일 하나입니다. real-provider Q03은 실행하지 않았습니다(NOT RUN).",
  "provider": {
   "PI_PROVIDER": "anthropic-subscription",
   "PI_MODEL": "claude-fable-5-1",
   "paid_or_real_model_called": false
  },
  "provider_modes": {
-  "web_runs": "fixture-provider (scripted replies via test/fixtures/attachments/runtime/model.ts; real engine, native selector/reader, HTTP/WS/UI)",
-  "semantic_response_proof": "none - fixture replies (T11_TURN_END) are not document understanding",
-  "real_provider_Q03": "NOT RUN (no execution-time authorization; no paid or real model called)"
+  "web_runs": "fixture-provider: 공급자 답변만 각본(test/fixtures/attachments/runtime/model.ts)이고 엔진·네이티브 선택기·문서 읽기 도구·HTTP/WS/UI는 실제입니다.",
+  "payload_proof": "모델 공급자 페이로드 증명: fixture-provider 요청 기록에서 실제 zgw_attachment_read 결과를 확인했습니다(runtime/model-logs/host-selector-Jwy6E4-ocr.json).",
+  "semantic_response_proof": "없음. 화면의 T11_TURN_END는 픽스처 각본이며 문서 이해의 증거가 아닙니다.",
+  "real_provider_Q03": "NOT RUN: 실행 시점 허가가 없었고 유료·실제 모델을 호출하지 않았습니다."
  },
  "evidence": {
   "qa": ".omo/evidence/attachments-293/takeover/final/qa.md",
-  "artifacts": ".omo/evidence/attachments-293/takeover/final/qa/",
-  "model_log": ".omo/evidence/attachments-293/runtime/model-logs/host-selector-BBYOif-ocr.json",
-  "prior_runtime_coverage": ".omo/evidence/attachments-293/takeover/final/run-9975f987/runtime/coverage.json",
-  "prior_browser": ".omo/evidence/attachments-293/takeover/t11-channels/browser/results.json"
+  "run3_artifacts": ".omo/evidence/attachments-293/takeover/final/qa/run3-f6b1bd9a/",
+  "run2_artifacts": ".omo/evidence/attachments-293/takeover/final/qa/run2-b2429ba7/",
+  "run1_artifacts": ".omo/evidence/attachments-293/takeover/final/qa/",
+  "model_logs": {
+   "run3": ".omo/evidence/attachments-293/runtime/model-logs/host-selector-Jwy6E4-ocr.json",
+   "run2": ".omo/evidence/attachments-293/runtime/model-logs/host-selector-q6Upcd-ocr.json",
+   "run1": ".omo/evidence/attachments-293/runtime/model-logs/host-selector-BBYOif-ocr.json"
+  },
+  "owner_pass_records": [
+   ".omo/evidence/attachments-293/takeover/t7-ime/owner-real-ime.json",
+   ".omo/evidence/attachments-293/takeover/t7-ui/owner-retest.json"
+  ]
  },
- "surface": {
-  "runner": "env -i ... bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 3600 bun test/fixtures/attachments/runtime/browser-world.ts <stop> <state>",
-  "stop": "stop file final/qa/stop; exit 0; /tmp/zgw-heavy.lock released",
-  "browser": "aside repl (rank 1); owned tabs only, all closed; 14 user tabs untouched; lower-rank engines not used",
-  "viewports": [
-   "1440x1000 light",
-   "1440x1000 dark",
-   "390x844 light",
-   "390x844 dark"
+ "repro": {
+  "gateway": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 3600 bun test/fixtures/attachments/runtime/browser-world.ts <stop> <state>",
+  "inputs": "소유한 격리 홈의 Downloads에 many/row-01..60.txt, sub/inner.md, sub/deeper/leaf.txt, .secret.txt, photo.jpg, archive.zip, readme.html과 코퍼스 all.pdf의 사본 four.pdf(sha256 03dac7e03ae9d8c49af056a05a66bba4666213fbcef28f4b89742a681960f747)를 넣었습니다.",
+  "flows": [
+   "final/qa/run3-f6b1bd9a/D5-phone.js",
+   "final/qa/run3-f6b1bd9a/D6-smoke.js"
   ],
-  "light_dark_note": "web/style.css has no prefers-color-scheme rule; both schemes render the same palette (body rgb(49,51,56))"
+  "browser": "aside repl(1순위)로 제가 연 탭만 썼고 흐름마다 닫았습니다. 하위 순위 엔진은 쓰지 않았습니다."
  },
- "findings": [
+ "retests_run3": {
+  "D5": {
+   "status": "해결 CONFIRMED",
+   "observed": "390x844 light·dark, 칩 4개에 루트 11행과 many/ 50행 모두 메뉴 top 8, bottom 317.5, 높이 309.5(--menu-room 309.5px, --menu-lift 417.5px)입니다. 제목·닫기 버튼·검색 입력이 뷰포트 안이고, 목록은 메뉴 안에서 스크롤되며(루트 320/204, many 1450/174), ArrowUp으로 row-50이 목록 안에 보입니다. 트레이 상단 323.5와 제한 알림은 덮이지 않습니다.",
+   "evidence": [
+    "final/qa/run3-f6b1bd9a/D5-phone.out",
+    "final/qa/run3-f6b1bd9a/D5-phone-light-root-4chips.png",
+    "final/qa/run3-f6b1bd9a/D5-phone-light-many-4chips-bottom.png",
+    "final/qa/run3-f6b1bd9a/D5-phone-dark-root-4chips.png",
+    "final/qa/run3-f6b1bd9a/D5-phone-dark-many-4chips-bottom.png"
+   ]
+  },
+  "D6": {
+   "status": "해결 CONFIRMED",
+   "observed": "OCR 경로의 실제 읽기 결과는 originalSha256이 원본과 같고 coverage 4/4이며, [page 1..4: ocr-text] 블록이 순서대로 한 번씩 있습니다. NATIVE ORCHID 742는 1회, NATIVE HEADER 829는 1회입니다. 스캔 본문이 2쪽과 3쪽에 있는 것은 픽스처의 혼합 쪽 설계입니다. 공급자 답변은 픽스처입니다.",
+   "evidence": [
+    "final/qa/run3-f6b1bd9a/D6-smoke.out",
+    "runtime/model-logs/host-selector-Jwy6E4-ocr.json (세 번째 요청, 2026-11-09T20:11:44+09:00)"
+   ]
+  },
+  "smoke": {
+   "status": "통과 CONFIRMED",
+   "observed": "@보고서 Tab 직후 입력창이 비고 칩 1개가 생겼습니다. Ready 뒤 전송하면 트레이와 입력창이 비고 Retry가 없습니다. 보낸 칩의 Revoke를 승인하면 Unavailable, 전달 메모와 경고가 보이고 링크·버튼이 사라지며, 다운로드는 410 attachment_revoked, 상태는 revoked입니다.",
+   "confirm_handling": "Aside가 네이티브 confirm에 자동 응답하므로 페이지 안 window.confirm 스텁으로 답하고 문구를 기록했습니다. 네이티브 대화상자의 외관은 캡처하지 못했습니다.",
+   "evidence": [
+    "final/qa/run3-f6b1bd9a/D6-smoke.out",
+    "final/qa/run3-f6b1bd9a/D6-smoke-smoke-revoked.png"
+   ]
+  }
+ },
+ "carried_forward_run2": {
+  "note": "D1-D4, 권한별 새로고침, 선택 중 칩 제거는 b2429ba7에서 확인했습니다. b2429ba7..f6b1bd9a의 web/attachments.js 변경은 lift()와 창 크기 리스너뿐이라 그 경로를 건드리지 않습니다(git diff, CONFIRMED). 3차에서는 스모크 범위만 다시 봤습니다.",
+  "evidence": "final/qa/run2-b2429ba7/"
+ },
+ "resolved_findings": [
   {
    "id": "D1",
-   "status": "CONFIRMED",
-   "severity": "medium",
-   "class": "product",
-   "title": "Refused-type rows show the gateway-level unsupported message",
-   "observed": "photo.jpg / archive.zip rows are aria-disabled with label 'This gateway does not support Mac file attachments.'",
-   "cause": "web/attachments.js:107-109 reason() resolves documents.<code> first; native reason 'unsupported' (host/document-reader/HostSelector.swift:119) collides with web/i18n/attachments.js:4 documents.unsupported",
-   "repro": [
-    "put photo.jpg in the picker root",
-    "type @ in the composer",
-    "read the right-hand label of the photo.jpg row"
-   ],
-   "evidence": [
-    "final/qa/d-light-menus-host-menu-root.png",
-    "final/qa/d-light-menus.out rows[].label"
-   ]
+   "status": "해결 CONFIRMED",
+   "verified_on": "b2429ba7"
   },
   {
    "id": "D2",
-   "status": "CONFIRMED",
-   "severity": "medium",
-   "class": "product",
-   "title": "Entering a folder from a typed @query keeps the query as the folder filter",
-   "observed": "@many + Enter enters many/ but lists nothing ('No matching files in this directory.'); composer keeps @many; clearing the search box shows the 50 rows; pointer entry from bare @ works",
-   "cause": "web/attachments.js:183 choose() calls list(row.entryToken) for directories without resetting p.query/span; :194 sends query: p.query ?? p.span?.query",
-   "repro": [
-    "create folder many/ with row-01..60.txt",
-    "type @many, press Enter on the '▸ many' row"
-   ],
-   "evidence": [
-    "final/qa/d-light-folder-enter-enter-folder-with-query.png",
-    "final/qa/d-light-folder-enter.out"
-   ]
+   "status": "해결 CONFIRMED",
+   "verified_on": "b2429ba7"
   },
   {
    "id": "D3",
-   "status": "CONFIRMED",
-   "severity": "low",
-   "class": "product",
-   "title": "Open file menu covers the lower tray chips and the 4-file limit notice",
-   "observed": "menu rect 790-925 covers #document-note (895-923) and chips keep.txt/drop.txt; elementFromPoint returns menu nodes; notice for the refused 5th file is invisible while the menu stays open",
-   "cause": "web/style.css:227 .host-file-menu absolute, bottom: calc(100% + 6px), z-index 10 above the tray/note",
-   "repro": [
-    "select 4 files",
-    "type @readme and press Tab",
-    "look for the limit notice while the menu is open"
-   ],
-   "evidence": [
-    "final/qa/d-dark.out overlap",
-    "final/qa/d-dark-menu-over-tray.png",
-    "final/qa/d-light-send-tray-4chips-limit-notice.png"
-   ]
+   "status": "해결 CONFIRMED",
+   "verified_on": "b2429ba7"
   },
   {
    "id": "D4",
-   "status": "GUESS",
-   "severity": "low",
-   "class": "product",
-   "title": "Late select receipt may strip the '@' of a query typed right after a selection",
-   "observed": "seen once: touch-select then immediate @보고서 did not open the menu (p-light.out repl.js:9); retry that waited for the receipt passed",
-   "cause": "web/attachments.js:171 context.selected(draft, item.span) runs on receipt; replaceAttachmentQuery (:31-34) only checks the slice equals span.raw ('@')",
-   "repro": [
-    "select a file via bare @ and a folder row",
-    "within ~100 ms type @x"
-   ],
-   "evidence": [
-    "final/qa/p-light.out",
-    "final/qa/p-light-b.out"
-   ]
+   "status": "해소 CONFIRMED",
+   "verified_on": "b2429ba7"
+  },
+  {
+   "id": "D5",
+   "status": "해결 CONFIRMED",
+   "verified_on": "f6b1bd9a"
+  },
+  {
+   "id": "D6",
+   "status": "해결 CONFIRMED",
+   "verified_on": "f6b1bd9a"
   }
  ],
- "passed": [
-  "@ menu at 4 viewports inside viewport, no horizontal overflow",
-  "file menu matches slash menu container/geometry/row styles (desktop and phone)",
-  "folder navigation (pointer), Parent, Home/Computer roots, reopen starts at Downloads",
-  "50-row page with list scrolling, ArrowUp/Down wrap + scrollIntoView, wheel scroll, Next 50 -> rows 51-60, select from page 2",
-  "hidden-file toggle",
-  "folder search (filter, empty state, case-insensitive), inline @query filter mirrored in search box, Escape from search",
-  "keyboard and touch selection, query removed ~120 ms after select receipt",
-  "tray chips Selecting->Ready with encoding selector and Remove buttons; 4 chips; 5th refused with limit notice",
-  "remove chips (desktop click, phone tap, during Preparing)",
-  "6 sends: message document block, tray/composer cleared, no Retry button",
-  "same-origin status/download 200 with header, 403 without, cookie not script-visible",
-  "payload proof: provider request carries attachment listing + zgw_attachment_read tool; real tool read of 보고서.txt returned header sha 9e7fdd09… == source sha and body sentinel"
+ "findings": [
+  {
+   "id": "D7",
+   "status": "CONFIRMED",
+   "severity": "low",
+   "class": "product",
+   "blocking": false,
+   "title": "4개 제한 알림이 칩을 모두 지운 뒤에도 남습니다",
+   "observed": "칩 0개에서 #document-note가 표시 중입니다(top 705, --menu-lift 36px; web/style.css:20의 .host-file-status:empty면 숨겨지므로 내용이 있는 상태). 알림 문구 자체는 이 시점에 캡처하지 않았습니다.",
+   "cause": "web/attachments.js:234가 알림을 넣고, 칩 제거 경로 forget()(web/attachments.js:193)은 그 칩의 오류 문구와 같을 때만 지웁니다.",
+   "repro": [
+    "칩 4개를 고릅니다",
+    "5번째 파일을 골라 제한 알림을 띄웁니다",
+    "칩을 모두 지웁니다"
+   ],
+   "evidence": [
+    "final/qa/run3-f6b1bd9a/D5-phone.out bare_light, bare_dark"
+   ],
+   "note": "요청 범위 밖의 작은 표시 문제입니다. 검증자는 쓰기 범위가 없어 패치 예정 노트에 적지 않았고, 상위 작업이 기록해 주셔야 합니다."
+  }
+ ],
+ "owner_pass": {
+  "look_pass": {
+   "still_applies": true,
+   "reason": "메뉴·버튼 스타일은 그대로이고 메뉴의 bottom에 --menu-lift, max-height에 --menu-room이 더해졌을 뿐입니다. 들어 올린 자리는 데스크톱·폰, light·dark 캡처로 확인했습니다(CONFIRMED).",
+   "human_recheck_needed": false
+  },
+  "real_ime_pass": {
+   "still_applies": "일부",
+   "unchanged": [
+    "키 처리, keyCode 229와 committed 로직, attachmentQuery는 b2429ba7과 f6b1bd9a의 변경에 없습니다(git diff, CONFIRMED).",
+    "조합 중 Enter는 선택하지 않음, 이메일 형태의 시험 입력(ime-test-steps.md 6번 단계)에 메뉴가 열리지 않음, 일반 문장(안녕)은 Enter 한 번에 전송됨은 그대로 유효합니다."
+   ],
+   "changed": "choose()가 조합 확정 뒤 Enter keydown 안에서 입력창 값을 동기적으로 다시 씁니다. 소유자가 시험할 때는 선택 영수증 뒤(약 120ms 뒤)에 지웠습니다.",
+   "human_recheck_needed": true,
+   "single_step": "takeover/t11-channels/ime-test-steps.md 5번: 실제 macOS 한글 입력기로 조합을 끝낸 뒤 Enter를 한 번 더 누르면 보고서.txt 칩이 생기고 입력창의 @보고서가 남는 자모·중복 글자·캐럿 이상 없이 지워져야 합니다. 2·3·4·6번은 다시 할 필요가 없습니다."
+  }
+ },
+ "blockers": [
+  "소유자 재확인 1건: takeover/t11-channels/ime-test-steps.md 5번(실제 macOS 한글 입력기). 도구로는 대신할 수 없습니다."
+ ],
+ "non_blocking_open": [
+  "real-provider Q03 NOT RUN: 별도의 실행 시점 허가가 필요하며 미실행으로 계속 표기합니다.",
+  "D7 낮은 관찰: 상위 작업의 패치 예정 노트 기록이 필요합니다."
  ],
  "not_run": [
   "real-provider Q03",
-  "Q02/Q15 Android surfaces (t8 node evidence)",
-  "Q06/Q07/Q10/Q11/Q16/Q18 adversarial lifecycle cases in the UI (runtime harness/lifecycle evidence cited)",
-  "Q09/Q13/Q14 hostile/limit/sandbox cases (native evidence cited); big.pdf 300-page limit outcome not observed within 90 s",
-  "image attach/paste/drop and held-message approval (Q15)"
- ],
- "blockers": [
-  "D1 and D2 are user-visible defects on the primary web flow (Q01/Q04/Q08 labels and keyboard folder entry) and need a product fix before F3 can be confirmed; D3 is a visibility defect for the Q12 limit notice",
-  "real-provider Q03 remains not run and must stay listed as such",
-  "cross-reference: final/gates.json (gates node) reports overall=fail (test_all fail, mutation fail) at this SHA; not re-judged by F3"
+  "Q02/Q15 Android 화면(t8 노드 증거)",
+  "Q06/Q07/Q10/Q11/Q18 UI 적대 사례(런타임 하네스 증거)",
+  "Q09/Q13/Q14 적대·한도·샌드박스 사례(네이티브 증거), 300쪽 한도 결과는 F3에서 관찰하지 못했습니다",
+  "Q15 이미지 첨부·붙여넣기·드롭, 보류 승인",
+  "실제 macOS 한글 입력기 입력(도구로 불가능)",
+  "3차에서는 D5·D6·스모크 외 항목을 다시 실행하지 않았습니다"
  ],
  "stale_state_probe": {
-  "head_before": "9975f987463f22419c863fde89b8de4274734f24",
-  "head_after": "9975f987463f22419c863fde89b8de4274734f24",
+  "head_before": "f6b1bd9a85306b5b59401146d0597083aebcc6bd",
+  "head_after": "f6b1bd9a85306b5b59401146d0597083aebcc6bd",
   "reviewed_sources_changed_during_review": [],
-  "product_or_test_paths_dirty_from_f3": false,
-  "sibling_untracked_noted": [
-   "test/fixtures/engine/request-rules/evidence/*.json",
-   "test/fixtures/engine/turn-stats/evidence/*.json"
-  ]
+  "dirty_worktree": {
+   "product_or_test_paths_edited_by_f3": false,
+   "sibling_untracked_seed_files": 6,
+   "other_changes": []
+  }
  },
- "misleading_success_probe": "fixture replies are labelled fixture; passes are tied to DOM/HTTP/log observations in final/qa/*.out, never to the canned final text",
+ "misleading_success_probe": "픽스처 답변은 픽스처로 표기했고, 모든 통과는 run3-f6b1bd9a/*.out의 DOM·HTTP 관찰과 모델 요청 기록에 묶여 있으며 각본 답변을 근거로 삼지 않았습니다. D5-phone.out의 D5_light_noChipsMenuOnScreen과 D5_dark_noChipsMenuOnScreen이 false인 것은 제 점검식의 기대값(lift 0px) 오류이고, 그때 메뉴는 top 339로 화면 안이었습니다.",
  "source_sha256": {
-  "web/attachments.js": "784cc0657226542bc17f1c29339a972f23442684f1bd0d08b69900f7baabcfb4",
-  "web/i18n/attachments.js": "022ca83f23290a7535082652ae1325db2506ab5e62d2e2cdec71dffcb4e52a50",
-  "web/style.css": "69d00772f3442d18651c6e291ec651c0b468e5ff4ffc792236af800374549e5c",
-  "web/index.html": "6092da2132a711c08bda6979218258610f5cc3004a8ac94f5342ba7958367b00",
-  "host/document-reader/HostSelector.swift": "f07970527ac6a4438312396f3a9296b18d418a0213cd7a5a19c5c7171ec90c9b",
-  "src/attachments/host-selector.ts": "53c5c78feca3d351925207cb5aea5549d86bdcbd1924bd1c74ad888bdd79659b",
+  "web/attachments.js": "36347f6c50b9dcd36f5a217a89f6fc966739a6ad2ef87831164371420d43f939",
+  "web/style.css": "35bd2bd2aa707be2f18c6d138e3ec952070cae7f84d55e356010ad7259e70a89",
+  "web/i18n/attachments.js": "11dd440de85fcb9b97180b05ef6d0659c763a45ddd04693ac993be7349cf7501",
+  "src/attachments/service.ts": "6a9cecb1b9edfc122c82823789e735f225424f573068b7bd545edc5c4545c7ab",
+  "host/document-reader/DocumentRead.swift": "8bd6af674956dce1037f1883b5d7135c65c6f03607d9dfa6a1f56e35c1fb3b61",
+  "assets/document-reader/manifest.json": "9bba097a0ee9c6a6e5bdf41b8e8e8ce43805683f84751563cdc6f81de9d33f70",
   "test/fixtures/attachments/runtime/browser-world.ts": "6eda25e3eab5b63f79a549ed282367d1eb03c5e3cbb70005b4d3fba2f1bbcd56",
   "test/fixtures/attachments/runtime/world.ts": "202edcc080a6252abd76bba49a32bc35056378c5801fb1f176037333268b80c2",
-  "test/fixtures/attachments/host-selector/harness.ts": "9f8ec5d1c01723a21fb06397462bddeb303c62034648b9d6d8fe5d81691222ad"
+  "test/fixtures/attachments/runtime/model.ts": "749ec5dbb36a8c3cd6fead21f580533a768a02d431adcc824ecd870cdfb211f5"
  },
  "cleanup": {
-  "processes": "gateway 50069, fixture model 50053, browser-world: none left",
+  "processes": "게이트웨이 91095, 픽스처 모델, browser-world가 모두 종료됐습니다(GATEWAY_EXIT=0, CONFIRMED).",
   "temp_roots": {
-   "host-selector-BBYOif": "trashed by harness to ~/.Trash/host-selector-BBYOif (gateway.log SELECTOR_TRASH)",
-   "zgw-contract-Bhx0N7": "gone from $TMPDIR (CONFIRMED); destination ~/.Trash per runtime/world.ts:21-24 trash() (GUESS: ~/.Trash not listable from this process)"
+   "host-selector-Jwy6E4": "하네스가 ~/.Trash/host-selector-Jwy6E4로 옮겼습니다(gateway.log SELECTOR_TRASH, CONFIRMED).",
+   "zgw-contract-GRECUm": "$TMPDIR에서 사라졌습니다(CONFIRMED). 목적지 ~/.Trash는 하네스 코드 기준입니다(GUESS, 이 프로세스는 ~/.Trash를 나열할 수 없습니다).",
+   "attachment-corpus-0e0001f6e5b62e16": "$TMPDIR에서 사라졌습니다(CONFIRMED). 목적지 ~/.Trash는 releaseCorpus() 기준입니다(GUESS)."
   },
-  "direct_deletes": "none (only /tmp/zgw-heavy.lock removed as the lock protocol requires)",
-  "production_home": "only ~/.zigmini/heavy-slots changed (permitted slot folder); ~/.zigmini/data not opened",
+  "direct_deletes": "없습니다. /tmp/zgw-heavy.lock만 잠금 절차대로 해제했습니다.",
+  "production_home": "~/.zigmini는 허용된 heavy-slots 폴더만 바뀌었고(0개 남음), ~/.zigmini/data는 열지 않았습니다(CONFIRMED).",
+  "aside_tabs_after": {
+   "total": 14,
+   "owned": 0
+  },
   "resources": {
-   "swap_used_mib_before_after": [
-    1818.5,
-    1818.5
-   ],
-   "disk_free_gib_before_after": [
-    77,
-    76
-   ],
-   "heavy_lock_after": "absent"
+   "swap_used_mib": 1933.5,
+   "swap_total_mib": 3072,
+   "disk_free_gib": 43
   },
-  "home_paths": "final/qa/gateway.err command echo rewritten to ~; no other home paths in final/qa/ or the model log"
+  "home_paths": "run3-f6b1bd9a/gateway.err의 명령 echo 1줄을 ~로 바꿨습니다. run3 산출물과 이 파일에 홈 절대경로가 없습니다(grep, CONFIRMED)."
  },
- "written_at": "2026-11-09T07:48:33.810Z"
+ "previous_runs": [
+  {
+   "combined_sha": "b2429ba75399b38b55ca9c884de30292d08a8241",
+   "verdict": "needs-fix",
+   "written_at": "2026-11-09T10:41:08.489Z",
+   "findings": [
+    {
+     "id": "D5",
+     "title": "Phone: lifted menu header clipped above the viewport with 4 chips and a long list",
+     "status_now": "3차 f6b1bd9a에서 해결 확인 (CONFIRMED)"
+    },
+    {
+     "id": "D6",
+     "title": "OCR route repeats a page's native text three times inside its own block",
+     "status_now": "3차 f6b1bd9a에서 해결 확인 (CONFIRMED)"
+    }
+   ]
+  },
+  {
+   "combined_sha": "9975f987463f22419c863fde89b8de4274734f24",
+   "verdict": "needs-fix",
+   "written_at": "2026-11-09T07:48:33.810Z",
+   "findings": [
+    {
+     "id": "D1",
+     "title": "Refused-type rows show the gateway-level unsupported message",
+     "status_now": "fixed (CONFIRMED run 2)"
+    },
+    {
+     "id": "D2",
+     "title": "Entering a folder from a typed @query keeps the query as the folder filter",
+     "status_now": "fixed (CONFIRMED run 2)"
+    },
+    {
+     "id": "D3",
+     "title": "Open file menu covers the lower tray chips and the 4-file limit notice",
+     "status_now": "fixed (CONFIRMED run 2)"
+    },
+    {
+     "id": "D4",
+     "title": "Late select receipt may strip the '@' of a query typed right after a selection",
+     "status_now": "resolved by choose-time selection (CONFIRMED run 2)"
+    }
+   ]
+  }
+ ],
+ "written_at": "2026-11-09T11:21:01.256Z",
+ "security_scan": {
+  "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 900 bin/zigmini scan <tree> --scope all",
+  "exit_code": 0,
+  "rules": {},
+  "counts": {
+   "total": 0
+  },
+  "complete": true,
+  "note": "원본 출력은 증거에 넣지 않았고 종료 코드·규칙·건수만 적었습니다. 검사 규칙은 건드리지 않았습니다."
+ }
 }
