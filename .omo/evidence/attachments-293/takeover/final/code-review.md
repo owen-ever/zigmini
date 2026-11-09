@@ -1,7 +1,7 @@
-# F2 final code review, attachments 293 (third review)
+# F2 final code review, attachments 293 (fourth review)
 
 - Tree: `~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3`
-- Reviewed: HEAD `9975f987463f22419c863fde89b8de4274734f24` plus uncommitted changes, compared with `origin/dev` (`2183330a`)
+- Reviewed: HEAD `b2429ba75399b38b55ca9c884de30292d08a8241` plus uncommitted changes, compared with `origin/dev` (`d80f8429`)
 - recommendation: APPROVE
 - verdict: confirmed
 - blockers: none
@@ -16,73 +16,66 @@ The agent receives the selected document's content page by page, correctly label
 
 ## userOutcomeReview
 
-The last blocker is closed. OCR started by a tool read now shares the two processing slots, runs once per document, and stops when its readers leave or the last grant is revoked. Each sent chip now reports its own grant after a reload. All earlier blockers (B1, B2, B3, R1) are fixed.
+This delta removes repeated text on the OCR route and keeps the file and slash menus on screen on a phone-width layout. The mutation speed-up dropped no mutant. Earlier blockers B1, B2, B3 and R1 stay fixed, and nothing in this delta reopens them.
 
-## R1: FIXED at the cause
+## (1) D6: FIXED at the cause
 
-| Question | Finding | Basis |
-| --- | --- | --- |
-| Same limit for preparation and tool reads | Yes. `track` and OCR both go through `inProcessingSlot`. | `service.ts:202,212,229` |
-| One job per document | Yes. The same key joins the running job, and a different key waits for it. | `service.ts:219-238` |
-| All tool-read OCR routed | Yes, both late OCR and on-demand OCR. | `service.ts:580,655` |
-| Deadlock | None found. No slot holder acquires another slot, and `documentOcr` waits outside the slots. | `service.ts:212-238` |
-| Starvation | Bounded. Slots wake in FIFO order and each job has the 600 s document limit, so preparation can wait for up to that long behind two OCR jobs. | `service.ts:212-216,287` |
-| Cancellation reaches the reader | Yes. The request signal releases the reader, the last reader leaving aborts the job signal, and `readNativeDocument` kills the child with SIGKILL. | `api.ts:139,142`; `service.ts:244-248`; `document-reader.ts` `abort` |
-| Revoke and recipient retirement | Stop the job only when no live grant is left. | `service.ts:240,407,459` |
-| Job queued when its last reader leaves | Starts with an aborted signal and fails at the first helper admission check. | `document-reader.ts`, start of `readNativeDocument` |
+- **Cause:** the service joined the `document.text` result to the `document.ocr` result, and the helper's OCR result already held the native section plus Vision's reading of the same text.
+- **Fix:** `service.ts:355` uses the OCR result alone. `DocumentRead.swift:140,198` writes only recognized lines that the native text lacks.
+- **C3:** the plan requires OCR on every page and page-labelled native and OCR blocks, with no content dropped by a threshold heuristic. Both labels remain and every page is still recognized. The filter removes only whole lines equal to a native line, ignoring whitespace and case, so the dropped text is still present in the native section. Lines Vision splits or reads differently are kept, so a repeat can remain but content is not lost.
+- **Real fixtures:** the new guards run the real helper and `AttachmentService.pdfDocument` on `all.pdf`. The text page's line and the mixed page's header each appear once, and the mixed and scanned pages keep their scan lines, including Korean.
+- **Red then green:** `d6-red.log` shows 12 pass, 3 fail, with exactly the duplicate cases failing. `d6-green.log` shows 15 pass, 0 fail. `d6-documents-native.log` shows 47 pass and `d6-affected.log` 181 pass.
+- **Changed expectation:** the dense-page test moved from 2 x 70,000 to 70,000 bytes. That is justified, because the old value assumed the duplication. 70,000 is still above the 48 KiB single-response limit, so truncation is still caught.
+- **Binaries:** the recomputed reader source digest `4985f907...` and binary `39aff6bd...` match `manifest.json`. `strings` finds no test-only marker in the shipped reader.
 
-**Evidence.** `r1-b1r-red.log` shows 1 pass, 12 fail. `r1-b1r-green.log` shows 15 pass, 0 fail. `r1-b1r-affected.log` shows 199 pass, 0 fail. `r1-b1r-mutation.log` passes.
-
-**The gap the done claim left open is closed by this review.** It said no test proved that `Bun.serve` fires `req.signal` on a real disconnect. I ran a probe on the tree's Bun 1.4.2 through the test heavy slot, using the same default server options as `src/main.ts:1081`:
-
-- A client that aborted at 1 s fired `req.signal` on the server at 1002 ms.
-- A client that stayed connected through a 16 s silent wait was not aborted, and received 200 at 16004 ms. The default idle timeout therefore does not cancel a long OCR read that is still wanted.
-
-The probe was a scratch script, moved to macOS Trash by exact path. It did not go through the bridge's 120 s path.
-
-## `grantRevoked` and `revokedGrantIds`
+## (2) Mutation runtime: no weakening found
 
 | Question | Finding | Basis |
 | --- | --- | --- |
-| Correctness | Read from the exact grant row. A missing row reports revoked, which fails safe. References report their own grants. | `store.ts:299-313` |
-| History and live frames | Applied in `history` (all modes), `publishStored` and the retry reply. `message.user` frames reach clients through these paths. | `hub.ts:811,1136,3274-3278` |
-| Not persisted | The stored event is copied, not changed. Admission reads raw stored references, so digests are unaffected. | `store.ts:304-310`; `hub.ts:3277`; guard "not written into the stored message" |
-| Query cost | One primary-key lookup per attachment on `message.user` events only: at most 4 direct and 16 referenced per message. Acceptable for a history page. | `store.ts:299` |
-| Authorization | No leak beyond existing visibility. Conversation subscribers already receive the grant ID in the message, and the field adds one boolean. `revokedGrantIds` goes only to the owning principal's sockets. | `service.ts:179` |
-| Backward compatibility | Additive and optional. Android uses `ignoreUnknownKeys` and a nullable field. Web `validDocument` ignores extras. An absent field keeps the old behaviour. | `Protocol.kt:22`; `HostDocuments.kt:86-90`; `web/attachments.js:38-41,168` |
+| No mutant dropped | Confirmed. `attachment-pdf-budget` went from 8 to 10 rules, `attachment-read-ocr` stays at 14, and the API rule files are unchanged. | rule counts against HEAD; `mutation-time-{before,after}-*.log` (17, 16, 4, 8, 14 in both) |
+| Survivors | 0 in every after run, and `d6-mutation.log` reports 10 mutants, 0 survivors. | logs listed above |
+| Swift mutants still rebuild | Confirmed by reading. A Swift mutant receives only `shared.fixtures` plus `DOCUMENT_READER_SOURCE`, with no `DOCUMENT_READER_PREBUILT`, so `build()` compiles it. If a prebuilt were supplied, the pinned source digest would fail the assertion. | `native-harness.ts:45-58,82-84`; `attachment-pdf-budget.test.ts` `run` |
+| Reuse is safe | The child verifies both the source and binary digests before reuse. | `native-harness.ts:47-49` |
+| Broken guard still caught | Confirmed for all five files: each run exits 1 and reports `survived`. | `mutation-time-broken-guard-*.log` |
+| Kill check | Still requires the named watcher to appear in `killedBy`. The clean control still runs every guard. | `attachment-pdf-budget.test.ts:89`; `attachment-read-ocr.test.ts:72` |
 
-The consumers are correct: web settles the chip when `grantRevoked` is true, and Android's `sentDisplayStatus` shows Unavailable and removes Revoke. This resolves the reload cases of W1 and A2.
+The kill check is unchanged in strength, but a mutant now runs only its named watcher, so the record no longer shows whether other guards would also catch it. That is disclosed and non-blocking.
+
+## (3) D5: correct and bounded
+
+- `--menu-lift` keeps its previous value: `top - min(top, ...above)` equals the old `max(0, top - above)`.
+- `--menu-room` is `max(0, edge - 14)`, the 6 px gap plus an 8 px margin, so it cannot go negative.
+- `max-height` is `min(360px, 45vh, var(--menu-room, 360px))`. Where the room is 360 px or more the old value applies, and if the variable is absent the fallback leaves the old behaviour.
+- **Slash menu:** it shares the rule and the variable. The implementer's browser measurements show it at 8 to 353.5 px on 390 x 844 with its own scrolling, and unchanged at 360 px on 1440 x 1000.
+- `resize` is registered once at mount. Lift and room are also recalculated on render and when opening the file menu.
+- **Evidence:** `r2-d5-01-red.log` shows 69 pass, 1 fail, and `r2-d5-02-green.log` 70 pass. The browser figures come from the done claim and were not repeated here.
 
 ## Non-blocking findings
 
 | ID | Status | Finding | Location |
 | --- | --- | --- | --- |
-| R2 | CONFIRMED (read) | A read that arrives after the last reader left, but before the aborted job has settled, joins that job and gets `cancelled`, returned as HTTP 500. The next retry works. | `service.ts:219-221,244-248`; `api.ts` `failure` |
-| R3 | CONFIRMED (read) | A revoke during OCR reports `cancelled` (500) to the tool read rather than revoked. No content is released. | `service.ts:240`; `api.ts` `failure` |
-| R4 | CONFIRMED (read, disclosed) | `document.pages` tool renders stay outside the two slots and use a never-aborted signal, at most two pages per call. | `service.ts` `readAuthorizedDocument` |
-| R5 | CONFIRMED (read) | No client consumes `revokedGrantIds`. A second connected tab or session of the same owner stays stale on a multi-grant file until reload, and web's W1 message can still appear there. | grep across `web`, `android` |
-| W2 | CONFIRMED (read) | The web confirm text still says the file can no longer be downloaded. Download is refused only when every grant is revoked. | `web/i18n/attachments.js` `revokeConfirm` |
-| W3 | CONFIRMED (read) | Web shows Revoke on a file another principal sent, then a "no record" message. | `web/attachments.js` `sentDocumentRow` |
+| M1 | CONFIRMED (read) | `await build()` sits outside the `try` in the two mutation tests, so a failed build leaves that run's temporary root for manual cleanup. | `test/mutation/attachment-pdf-budget.test.ts`, `attachment-read-ocr.test.ts` |
+| D5a | GUESS | The composer growing as text wraps moves the tray without a tray resize, so an open slash menu's room can be stale by that growth until the next render. Only matters on a phone-width layout with chips. | `web/attachments.js` `lift` |
+| D5b | CONFIRMED (read, disclosed) | When the edge is near the top of the screen, the room shrinks toward 0 and the menu may be too short to show its header. | `web/attachments.js` `lift` |
 
-Also unchanged from earlier reviews: N1 to N14 except where noted, W4, W5 and A1. N2, N3 and N9 remain follow-ups. N12 and N14, W4 and W5 are GUESS.
-
-The revision-1 ruling from the previous review stands.
+Carried from the third review and unchanged: R2 to R5, W2, W3, W5, A1, and N1 to N14 except where earlier reviews closed them. W4 is addressed by D5.
 
 ## Slop and overfit pass
 
-The `remove-ai-slops` and `programming` skills were not available, so their criteria were applied to the production changes. `revokedGrantIds` has no client yet (R5), but it is a small documented part of the live contract. The new guard file's names and mutation results were read; its bodies were not read in full.
+The `remove-ai-slops` and `programming` skills were not available, so their criteria were applied directly. The new D6 guards assert behaviour on real PDFs, and the D5 guard fixes computed values in four layouts. No deletion-only or tautological tests were found in this delta.
 
 ## Checked artifact paths
 
-- `.omo/evidence/attachments-293/takeover/f-fix-documents/done-claim-r1-b1r.json` and `r1-b1r-{red,green,affected,mutation}.log`
-- Working-tree diff of `src/attachments/{api,document-reader,store,types}.ts` and `src/hub.ts`; `src/attachments/service.ts` lines 60-265 and the read path to the end of the file
-- Consumers: `web/attachments.js:38-41,160-170`, `web/attachments.d.ts`, `android/core/.../HostDocuments.kt:84-98`, `android/app/.../ui/HostDocuments.kt:219-247`, `AppModel.kt:1654-1682`
+- `.omo/evidence/attachments-293/takeover/f-fix-documents/done-claim-mutation-time.json`, `d6-{red,green,mutation,documents-native,affected}.log`, `mutation-time-{before,after,broken-guard}-*.log`
+- `.omo/evidence/attachments-293/takeover/f-fix-web/done-claim-r2-d5.json` (its red and green results were taken from the claim)
+- Working-tree diff of `host/document-reader/DocumentRead.swift`, `src/attachments/service.ts`, `web/attachments.js`, `web/style.css`, `test/mutation/attachment-{pdf-budget,read-ocr}.test.ts` and `test/fixtures/attachments/{api,documents}/**`, plus the new guard in `test/unit/attachment-compose.machine.ts`
+- `test/fixtures/attachments/documents/native-harness.ts:30-60`
 
 ## Evidence gaps
 
-- Q03 passed on the previous tree and was not re-run after this round. The OCR-route `representation` branch changed only to go through `documentOcr`, and the contract suite in `r1-b1r-affected.log` passed.
-- `bun run test:all`, the security scan and the full runtime suite were not run by this review.
-- The web and Android changes since the previous review were reviewed only for the `grantRevoked` consumers. Their hashes are recorded in `f2.json`.
-- The bridge's 120 s abort was not exercised end to end. The disconnect-to-signal step was proved by the probe.
+- No command was run in this review. Reading and the raw logs settled each point.
+- Q03 was not re-run after D6. Its OCR-route sentinels are covered by the real-fixture guards, but the end-to-end scenario itself has not run on this tree.
+- `bun run test:all`, the full `bun run test:mutation`, the security scan and the full runtime suite were not run by this review, and the done claim records that the full mutation run was not done.
+- Browser and screenshot results for D5 were not repeated, and screenshots were not opened.
 - Plan lines 268-522 were not read, apart from references in the done claims.
 - No real or paid model was called, and `~/.zigmini/data` was not opened.

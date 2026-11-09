@@ -956,6 +956,26 @@ export const MACHINE_GUARDS: readonly Guard<Module>[] = [
 		ok(b.row(2).link); strictEqual(b.row(2).revoke?.disabled, false);
 		strictEqual(b.row(0).revoke, undefined);
 	} },
+	{ name: "the menus' room is what is left above the tray edge, so a long list scrolls instead of leaving the screen", async run(m) {
+		// Given: a phone-like layout: composer top 800, four chips lifting the edge to 324, the notice at 705.
+		const s = machine(m);
+		const composer = new FakeElement("form"); composer.append(s.ui.menu);
+		composer.rect.top = 800; s.ui.tray.rect.top = 324; s.ui.note.rect.top = 705;
+		s.ui.tray.offsetParent = composer; s.ui.note.offsetParent = composer;
+		s.api.render();
+		// Then: the lift is unchanged and the room stops 6px gap + 8px margin short of the screen top.
+		strictEqual(composer.style.getPropertyValue("--menu-lift"), "476px");
+		strictEqual(composer.style.getPropertyValue("--menu-room"), "310px");
+		// When: nothing stands above the composer, the room is everything above it.
+		s.ui.tray.offsetParent = null; s.ui.note.offsetParent = null; s.api.render();
+		strictEqual(composer.style.getPropertyValue("--menu-room"), "786px");
+		// When: the edge is at the very top, the room never goes negative.
+		s.ui.tray.offsetParent = composer; s.ui.tray.rect.top = 10; s.api.render();
+		strictEqual(composer.style.getPropertyValue("--menu-room"), "0px");
+		// And: opening the menu measures again.
+		s.ui.tray.rect.top = 400; await s.open();
+		strictEqual(composer.style.getPropertyValue("--menu-room"), "386px");
+	} },
 ];
 
 /** One-line regions of the state machine; every candidate is killed by MACHINE_GUARDS (see the mutation evidence). */
@@ -982,7 +1002,7 @@ export const MACHINE_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/attachments.js", anchor: 'if (ev.key === "Enter" || ev.key === "Tab") {', lines: 1 },
 	{ file: "web/attachments.js", anchor: "const key = `documents.entry.${code}`; return t(key) === key", lines: 1 },
 	{ file: "web/attachments.js", anchor: 'const query = span?.query ?? "", changed = query !== picker.query;', lines: 3 },
-	{ file: "web/attachments.js", anchor: "const rise = [ui.tray, ui.note].filter(el => el.offsetParent !== null)", lines: 2 },
+	{ file: "web/attachments.js", anchor: "const above = [ui.tray, ui.note].filter(el => el.offsetParent !== null)", lines: 4 },
 	{ file: "web/attachments.js", anchor: 'if (!actions.confirm(t("documents.revokeConfirm"', lines: 1 },
 	{ file: "web/attachments.js", anchor: 'if (status.state === "revoked") { unavailable(null); return; }', lines: 1 },
 	{ file: "web/attachments.js", anchor: 'if (code === "attachment_cas_conflict") {', lines: 2 },

@@ -340,13 +340,19 @@ export function mountHostFiles(ui, context) {
 		try { await context.request(`/api/attachments/${encodeURIComponent(item.id)}/prepare`, { encoding, operationId: op.key, expectedRevision: op.revision }); await refresh(draft, item); }
 		catch (e) { error(draft, e); } finally { item.busy = false; notify(); }
 	}
-	/** Both menus float above whatever stands between the composer and the log (tray chips, the limit notice), never over it. */
+	/**
+	 * Both menus float above whatever stands between the composer and the log (tray chips, the limit notice), never over
+	 * it, and never past the top of the screen: their room is what is left above that edge (less the 6px gap and an 8px
+	 * margin), so a long list scrolls inside the menu instead of pushing its header out of view.
+	 */
 	function lift() {
 		const host = ui.menu.parentElement;
 		if (!host?.getBoundingClientRect) return;
 		const top = host.getBoundingClientRect().top;
-		const rise = [ui.tray, ui.note].filter(el => el.offsetParent !== null).map(el => top - el.getBoundingClientRect().top);
-		host.style.setProperty("--menu-lift", `${Math.max(0, ...rise)}px`);
+		const above = [ui.tray, ui.note].filter(el => el.offsetParent !== null).map(el => el.getBoundingClientRect().top);
+		const edge = Math.min(top, ...above);
+		host.style.setProperty("--menu-lift", `${top - edge}px`);
+		host.style.setProperty("--menu-room", `${Math.max(0, edge - 6 - 8)}px`);
 	}
 	function render() {
 		const draft = current(); ui.button.disabled = !supported || !online || !!draft.submission || !!context.locked?.();
@@ -377,6 +383,7 @@ export function mountHostFiles(ui, context) {
 	ui.input.addEventListener("keyup", ev => { if (!LETTER.test(ev.key ?? "")) committed = false; });
 	ui.input.addEventListener("blur", () => { committed = false; });
 	if (typeof ResizeObserver === "function") { const sizes = new ResizeObserver(lift); sizes.observe(ui.tray); sizes.observe(ui.note); }
+	if (typeof window === "object" && typeof window.addEventListener === "function") window.addEventListener("resize", lift);
 	const api = {
 		drafts, current, render: notify, refuseSend, close, open, choose,
 		get visible() { return !!picker; },

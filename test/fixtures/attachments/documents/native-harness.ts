@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { createHash } from "node:crypto";
-import { mkdtempSync, realpathSync, renameSync, mkdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, realpathSync, renameSync, mkdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
@@ -12,6 +12,7 @@ export const sha = (value: string | Uint8Array): string => createHash("sha256").
 export let owned: string | undefined;
 export let binary: string | undefined;
 let sourceSha256: string | undefined;
+let fixtureRoot: string | undefined;
 export const children = new Map<number, { kill: (signal: "SIGKILL") => void; exited: Promise<number> }>();
 
 export async function command(args: readonly string[], input?: Uint8Array, extra: Record<string, string> = {}) {
@@ -59,6 +60,11 @@ export async function build() {
 	assert.equal(sha(await readFile(sourcePath)), sha(source), "native source changed during compile");
 	console.log("DOCUMENT_NATIVE_IDENTITY", JSON.stringify({ sourceSha256, buildSha256: sha(await readFile(binary)),
 		protocolSha256: sha(protocol), target: "arm64-apple-macosx27.0" }));
+	// A mutation run generates the corpus once; every child reads that same exact directory.
+	if (process.env.DOCUMENT_FIXTURES_PREBUILT !== undefined) {
+		fixtureRoot = process.env.DOCUMENT_FIXTURES_PREBUILT;
+		return;
+	}
 	const generator = join(owned, "generate");
 	const generated = await command([...common, join(import.meta.dir, "Generate.swift"), "-o", generator,
 		"-framework", "PDFKit", "-framework", "CoreText"]);
@@ -68,7 +74,14 @@ export async function build() {
 
 export async function fixture(name: string): Promise<Uint8Array> {
 	assert(owned);
-	return readFile(join(owned, "fixtures", name + ".pdf"));
+	return readFile(join(fixtureRoot ?? join(owned, "fixtures"), name + ".pdf"));
+}
+/** After build(): lets a mutant child reuse this exact helper and corpus. Swift mutants take only `fixtures`. */
+export function sharedBuild(): { readonly fixtures: Record<string, string>; readonly helper: Record<string, string> } {
+	assert(owned && binary && sourceSha256);
+	const fixtures = { DOCUMENT_FIXTURES_PREBUILT: join(owned, "fixtures") };
+	return { fixtures, helper: { ...fixtures, DOCUMENT_READER_PREBUILT: binary,
+		DOCUMENT_READER_PREBUILT_SOURCE_SHA256: sourceSha256, DOCUMENT_READER_PREBUILT_SHA256: sha(readFileSync(binary)) } };
 }
 export async function nativeBuild(): Promise<NativeDocumentBuild> {
 	assert(owned && binary && sourceSha256);
@@ -94,5 +107,5 @@ export async function cleanup() {
 	const destination = join(homedir(), ".Trash", basename(exact));
 	console.log("DOCUMENT_NATIVE_CLEANUP", JSON.stringify({ source: safe(exact), destination: safe(destination), remainingChildren: 0 }));
 	renameSync(exact, destination);
-	owned = undefined; binary = undefined;
+	owned = undefined; binary = undefined; fixtureRoot = undefined;
 }

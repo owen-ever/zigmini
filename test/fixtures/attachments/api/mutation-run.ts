@@ -4,6 +4,8 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync
 import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { enumerateMutants, sampleMutants } from "../../mutation.ts";
+import { build, cleanup, sharedBuild } from "../documents/native-harness.ts";
+import { GUARDS as PDF } from "../../../unit/attachment-api-pdf.guards.ts";
 
 export interface Rule { readonly file: string; readonly anchor: string; readonly span?: number; readonly token: string; readonly changes: readonly [string, string]; readonly guard: string }
 const root = join(import.meta.dir, "../../../..");
@@ -12,9 +14,13 @@ const root = join(import.meta.dir, "../../../..");
 export async function runMutation(label: string, rules: readonly Rule[]): Promise<void> {
 	const seed = process.env.ZGW_MUTATION_SEED === undefined ? randomInt(2 ** 32) : Number(process.env.ZGW_MUTATION_SEED);
 	const temp = mkdtempSync(join(tmpdir(), "attachment-api-mutants-"));
+	// These rules change TypeScript only, so one helper build and corpus serve every PDF mutant in this run.
+	const usesHelper = rules.some(rule => PDF.some(guard => guard.name === rule.guard));
+	if (usesHelper) await build();
+	const shared = usesHelper ? sharedBuild().helper : {};
 	const run = async (src: string, guard?: string) => {
 		const child = Bun.spawn([process.execPath, join(root, "test/fixtures/attachments/api/mutant.ts"), src, ...(guard ? [guard] : [])],
-			{ stdin: "ignore", stdout: "pipe", stderr: "pipe", env: { ...process.env, TMPDIR: temp } });
+			{ stdin: "ignore", stdout: "pipe", stderr: "pipe", env: { ...process.env, ...shared, TMPDIR: temp } });
 		const timer = setTimeout(() => child.kill("SIGKILL"), 300_000);
 		try {
 			const [exit, stdout, stderr] = await Promise.all([child.exited, new Response(child.stdout).text(), new Response(child.stderr).text()]);
@@ -49,5 +55,8 @@ export async function runMutation(label: string, rules: readonly Rule[]): Promis
 			results.push({ id: mutant.id, operator: mutant.operator, killedBy: result.killedBy });
 		}
 		console.log(`${label}_MUTATION`, JSON.stringify({ seed, control: "passed", mutations: results, killed: results.length, survivors: 0, timeouts: 0, excluded: [] }));
-	} finally { renameSync(temp, join(homedir(), ".Trash", `${basename(temp)}-${Date.now()}`)); }
+	} finally {
+		if (usesHelper) await cleanup();
+		renameSync(temp, join(homedir(), ".Trash", `${basename(temp)}-${Date.now()}`));
+	}
 }

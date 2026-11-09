@@ -4,16 +4,19 @@ import { build, cleanup, fixture, invoke, nativeBuild } from "./native-harness.t
 import { PDF_BUDGET_GUARDS } from "./pdf-budget-guards.ts";
 import type { AttachmentService } from "../../../../src/attachments/service.ts";
 
-const paths = process.argv.slice(2);
-if (paths.length === 0) throw new Error("usage: pdf-budget-mutant.ts <service.ts>...");
+const raw = process.argv[2];
+if (!raw) throw new Error("usage: pdf-budget-mutant.ts '[{\"path\":...,\"guards\":[...]|null}]'");
+const targets = JSON.parse(raw) as { readonly path: string; readonly guards: readonly string[] | null }[];
 const verdicts: { readonly path: string; readonly killedBy: readonly string[] }[] = [];
 await build();
 try {
 	const helper = await nativeBuild();
-	for (const path of paths) {
+	for (const { path, guards } of targets) {
+		const selected = guards ? PDF_BUDGET_GUARDS.filter(guard => guards.includes(guard.name)) : PDF_BUDGET_GUARDS;
+		if (guards && selected.length !== guards.length) throw new Error(`unknown guard in ${JSON.stringify(guards)}`);
 		const { AttachmentService: Service } = await import(pathToFileURL(path).href) as { AttachmentService: typeof AttachmentService };
 		const killedBy: string[] = [];
-		for (const guard of PDF_BUDGET_GUARDS) {
+		for (const guard of selected) {
 			try { await guard.run({ Service, helper, fixture, invoke }); }
 			catch (error) {
 				const typed = error as { code?: unknown };

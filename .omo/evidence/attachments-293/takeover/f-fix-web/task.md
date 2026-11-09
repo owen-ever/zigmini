@@ -50,3 +50,8 @@ Return one line: DONE path or BLOCKED exact reason.
 - [x] grantRevoked rendering: red r1-b1r-01 (67/2) -> green r1-b1r-02 (69 pass); enumeration 62/62; runner seed 1075965694; typecheck 0; final 69 pass
 - [x] reload proof aside/r1-b1r-1440-dark-reload.png (facts in steps.jsonl); gateway stopped; /tmp/f-fix-web-world-1794215117925 -> ~/.Trash
 - [x] done-claim-r1-b1r.json written (2026-11-09T09:07:11.916Z)
+
+## r2-d5 (menu room)
+- [x] --menu-room + max-height bound: red r2-d5-01 (69/1) -> green r2-d5-02 (70 pass); enumeration 62/62; runner seed 99128439; typecheck 0; final 70 pass
+- [x] captures aside/r2-d5-{390-dark,390-light,1440-dark}-{files-4chips-50rows,slash-4chips}.png looked at; gateway stopped; /tmp/f-fix-web-world-1794221197395 -> ~/.Trash
+- [x] done-claim-r2-d5.json written (2026-11-09T10:49:19.352Z)

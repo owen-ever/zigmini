@@ -4,6 +4,7 @@ import { randomInt } from "node:crypto";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
+import { build, cleanup, sharedBuild } from "../fixtures/attachments/documents/native-harness.ts";
 
 const native = process.platform === "darwin" && process.arch === "arm64";
 const repo = resolve(import.meta.dir, "../..");
@@ -34,6 +35,7 @@ test.skipIf(!native)("fresh seed selects real source mutants of read OCR limits 
 	const root = realpathSync(mkdtempSync(join(tmpdir(), "read-ocr-mutants-")));
 	symlinkSync(join(repo, "node_modules"), join(root, "node_modules"));
 	const results: unknown[] = [];
+	await build();
 	try {
 		const candidates = rules.map((rule, index) => {
 			const after = rule.changes[(seed >>> index) & 1];
@@ -50,8 +52,8 @@ test.skipIf(!native)("fresh seed selects real source mutants of read OCR limits 
 		const control = join(repo, "src");
 		// When: one child runs the clean control and every selected mutant against the real helper.
 		const { DOCUMENT_READER_SOURCE: _unused, ...inherited } = process.env;
-		const child = Bun.spawn([process.execPath, join(repo, "test/fixtures/attachments/documents/read-ocr-mutant.ts"), control, ...candidates.map(item => item.source)],
-			{ cwd: repo, stdin: "ignore", stdout: "pipe", stderr: "pipe", env: { ...inherited, TMPDIR: root } });
+		const child = Bun.spawn([process.execPath, join(repo, "test/fixtures/attachments/documents/read-ocr-mutant.ts"), JSON.stringify([{ source: control, guards: null }, ...candidates.map(item => ({ source: item.source, guards: [item.rule.watcher] }))])],
+			{ cwd: repo, stdin: "ignore", stdout: "pipe", stderr: "pipe", env: { ...inherited, ...sharedBuild().helper, TMPDIR: root } });
 		const timer = setTimeout(() => child.kill("SIGKILL"), 270_000);
 		let stdout = "";
 		try {
@@ -72,6 +74,7 @@ test.skipIf(!native)("fresh seed selects real source mutants of read OCR limits 
 		}
 		console.log("READ_OCR_MUTATION_JSON", JSON.stringify({ seed, control: "passed", mutants: results.length, survivors: 0, equivalents: [], mutations: results }));
 	} finally {
+		await cleanup();
 		const destination = join(homedir(), ".Trash", basename(root));
 		console.log("READ_OCR_MUTATION_CLEANUP", JSON.stringify({ source: root.replaceAll(homedir(), "~"), destination: destination.replaceAll(homedir(), "~") }));
 		renameSync(root, destination);

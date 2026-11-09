@@ -4,6 +4,7 @@ import { randomInt } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
+import { build, cleanup, sharedBuild } from "../fixtures/attachments/documents/native-harness.ts";
 
 const native = process.platform === "darwin" && process.arch === "arm64";
 const repo = resolve(import.meta.dir, "../..");
@@ -11,6 +12,8 @@ const attachments = join(repo, "src/attachments");
 type Rule = { readonly file: "service" | "reader" | "swift"; readonly before: string; readonly changes: readonly [string, string]; readonly watcher: string | readonly [string, string] };
 const rules: readonly Rule[] = [
 	{ file: "swift", before: "if ranged && !(first..<end).contains(index + 1) { continue }", changes: ["if request.operation == .pages && !(first..<end).contains(index + 1) { continue }", "if false && !(first..<end).contains(index + 1) { continue }"], watcher: "ranged text call returns only the requested page" },
+	{ file: "swift", before: ".filter { !known.contains(squash($0)) }", changes: [".filter { known.contains(squash($0)) || !known.contains(squash($0)) }", ".filter { known.contains(squash($0)) && !known.contains(squash($0)) }"], watcher: ["helper OCR output omits lines native text already holds", "OCR route keeps every recognized line of a scanned page"] },
+	{ file: "service", before: 'if (VISIBLE.test(ocr)) { text = ocr; representation', changes: ['if (VISIBLE.test(ocr)) { text = `${text}\\n${ocr}`; representation', 'if (VISIBLE.test(ocr)) { text = text + ocr; representation'], watcher: "OCR route holds a text page's native line once" },
 	{ file: "service", before: "PDF_PREPARATION_MS = 600_000", changes: ["PDF_PREPARATION_MS = 1_200_000", "PDF_PREPARATION_MS = 60_000"], watcher: "finished document cancels its deadline" },
 	{ file: "service", before: "finally { cancelDeadline(); }", changes: ["finally { }", "finally { void cancelDeadline; }"], watcher: "finished document cancels its deadline" },
 	{ file: "reader", before: 'context.deadline?.addEventListener("abort", expire, { once: true });', changes: ["", "void expire;"], watcher: "document deadline kills the running helper and ends preparation" },
@@ -29,11 +32,13 @@ test.skipIf(!native)("fresh seed selects real source mutants of the PDF document
 	const root = realpathSync(mkdtempSync(join(tmpdir(), "pdf-budget-mutants-")));
 	const servicePath = join(attachments, "service.ts"), readerPath = join(attachments, "document-reader.ts"), swiftPath = join(repo, "host/document-reader/DocumentRead.swift");
 	const service = readFileSync(servicePath, "utf8"), reader = readFileSync(readerPath, "utf8"), swift = readFileSync(swiftPath, "utf8");
-	async function run(targets: readonly string[], swiftSource?: string): Promise<ReadonlyMap<string, readonly string[]>> {
+	await build();
+	const shared = sharedBuild();
+	async function run(targets: readonly { path: string; guards: readonly string[] | null }[], swiftSource?: string): Promise<ReadonlyMap<string, readonly string[]>> {
 		const { DOCUMENT_READER_SOURCE: _unused, ...inherited } = process.env;
-		const child = Bun.spawn([process.execPath, join(repo, "test/fixtures/attachments/documents/pdf-budget-mutant.ts"), ...targets],
+		const child = Bun.spawn([process.execPath, join(repo, "test/fixtures/attachments/documents/pdf-budget-mutant.ts"), JSON.stringify(targets)],
 			{ cwd: repo, stdin: "ignore", stdout: "pipe", stderr: "pipe",
-				env: { ...inherited, TMPDIR: root, ...(swiftSource ? { DOCUMENT_READER_SOURCE: swiftSource } : {}) } });
+				env: { ...inherited, TMPDIR: root, ...(swiftSource ? { ...shared.fixtures, DOCUMENT_READER_SOURCE: swiftSource } : shared.helper) } });
 		const timer = setTimeout(() => child.kill("SIGKILL"), 140_000);
 		try {
 			const [exit, stdout, stderr] = await Promise.all([child.exited, new Response(child.stdout).text(), new Response(child.stderr).text()]);
@@ -70,10 +75,10 @@ test.skipIf(!native)("fresh seed selects real source mutants of the PDF document
 			candidates.push({ rule, after, watcher, target: serviceTarget, ...(swiftTarget ? { swiftTarget } : {}) });
 		}
 		const typescript = candidates.filter(item => !item.swiftTarget);
-		const verdicts = new Map(await run([servicePath, ...typescript.map(item => item.target)]));
+		const verdicts = new Map(await run([{ path: servicePath, guards: null }, ...typescript.map(item => ({ path: item.target, guards: [item.watcher] }))]));
 		assert.deepEqual(verdicts.get(servicePath), []);
 		for (const item of candidates.filter(entry => entry.swiftTarget)) {
-			const killedBy = (await run([servicePath], item.swiftTarget)).get(servicePath);
+			const killedBy = (await run([{ path: servicePath, guards: [item.watcher] }], item.swiftTarget)).get(servicePath);
 			assert(killedBy);
 			verdicts.set(item.target + item.after, killedBy);
 		}
@@ -86,6 +91,7 @@ test.skipIf(!native)("fresh seed selects real source mutants of the PDF document
 		}
 		console.log("PDF_BUDGET_MUTATION_JSON", JSON.stringify({ seed, control: "passed", mutants: results.length, survivors: 0, equivalents: [], mutations: results }));
 	} finally {
+		await cleanup();
 		const destination = join(homedir(), ".Trash", basename(root));
 		console.log("PDF_BUDGET_MUTATION_CLEANUP", JSON.stringify({ source: root.replaceAll(homedir(), "~"), destination: destination.replaceAll(homedir(), "~") }));
 		renameSync(root, destination);

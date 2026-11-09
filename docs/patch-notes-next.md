@@ -305,7 +305,7 @@
 
 ### 299. test:mutation이 dev의 7개 파일에서 실패하고 변이 10건이 살아남음
 
-- **증상(확인됨):** `test:mutation`이 7개 파일에서 실패합니다. 살아남은 변이는 5개 파일에서 모두 10건입니다. `test/mutation/agent-rules.test.ts` 6건, `test/mutation/agent-web.test.ts` 1건, `test/mutation/gc.test.ts` 1건, `test/mutation/security-check.test.ts` 1건, `test/mutation/ui-language.test.ts` 1건입니다. 이후 최종 검사에서 `test/mutation/release-pack.test.ts`의 살아남은 변이도 같은 시드의 origin/dev에서 재현되어 이 목록에 더했습니다. 나머지 2개 파일인 `test/mutation/release-publish.test.ts`와 `test/mutation/security-web.test.ts`는 변이 없는 대조 실행에서 `mutation_control_killed`로 실패합니다.
+- **증상(확인됨):** `test:mutation`이 7개 파일에서 실패합니다. 살아남은 변이는 5개 파일에서 모두 10건입니다. `test/mutation/agent-rules.test.ts` 6건, `test/mutation/agent-web.test.ts` 1건, `test/mutation/gc.test.ts` 1건, `test/mutation/security-check.test.ts` 1건, `test/mutation/ui-language.test.ts` 1건입니다. 이후 최종 검사에서 `test/mutation/release-pack.test.ts`의 살아남은 변이도 같은 시드의 origin/dev에서 재현되어 이 목록에 더했습니다. `test/mutation/agent-web.test.ts`에서는 살아남은 변이 `web/agents.js#equality-flip#0#lane.saved = result !== false;`와 `web/agents.js#boolean-flip#0#lane.saved = result !== false;`도 같은 시드의 origin/dev에서 재현되어 더했습니다. 나머지 2개 파일인 `test/mutation/release-publish.test.ts`와 `test/mutation/security-web.test.ts`는 변이 없는 대조 실행에서 `mutation_control_killed`로 실패합니다.
 - **원인(일부만 확인됨):** 같은 파일과 시드가 깨끗한 origin/dev(`2183330a`)에서도 실패하는 것만 확인했습니다. 파일별 근본 원인은 분석하지 않았습니다.
 - **영향 범위:** dev 머지 전 로컬 뮤테이션 검사가 dev 자체에서 통과하지 않습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.

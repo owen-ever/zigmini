@@ -352,7 +352,7 @@ export class AttachmentService {
 			let representation: DerivedPage["representation"] = VISIBLE.test(text) ? "native-text" : "rendered-image";
 			if (ocrPages(page, text)) {
 				const ocr = await pageText("document.ocr", page);
-				if (VISIBLE.test(ocr)) { text = representation === "native-text" ? `${text}\n${ocr}` : ocr; representation = "ocr-text"; }
+				if (VISIBLE.test(ocr)) { text = ocr; representation = "ocr-text"; }
 			}
 			pages.push({ page, representation });
 			const block = `[page ${page}: ${representation}]\n${representation === "rendered-image" ? "[no extractable text; use view=pages]" : text}`;

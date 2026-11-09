@@ -4,16 +4,19 @@ import { READ_OCR_GUARDS, type ReadOcrContext } from "./read-ocr-guards.ts";
 import { load as loadApi } from "../api/world.ts";
 import { load as loadStore } from "../../../unit/attachment-store.guards.ts";
 
-const sources = process.argv.slice(2);
-if (sources.length === 0) throw new Error("usage: read-ocr-mutant.ts <src>...");
+const raw = process.argv[2];
+if (!raw) throw new Error("usage: read-ocr-mutant.ts '[{\"source\":...,\"guards\":[...]|null}]'");
+const targets = JSON.parse(raw) as { readonly source: string; readonly guards: readonly string[] | null }[];
 const verdicts: { readonly source: string; readonly killedBy: readonly string[] }[] = [];
 await build();
 try {
 	const helper = await nativeBuild();
-	for (const source of sources) {
+	for (const { source, guards } of targets) {
+		const selected = guards ? READ_OCR_GUARDS.filter(guard => guards.includes(guard.name)) : READ_OCR_GUARDS;
+		if (guards && selected.length !== guards.length) throw new Error(`unknown guard in ${JSON.stringify(guards)}`);
 		const context: ReadOcrContext = { modules: { ...await loadApi(source), ...await loadStore(source) } as ReadOcrContext["modules"], helper };
 		const killedBy: string[] = [];
-		for (const guard of READ_OCR_GUARDS) {
+		for (const guard of selected) {
 			let bound: ReturnType<typeof setTimeout> | undefined;
 			const expired = new Promise<never>((_, reject) => { bound = setTimeout(() => reject(new AssertionError({ message: "guard bound" })), 8_000); });
 			try { await Promise.race([guard.run(context), expired]); }

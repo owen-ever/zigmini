@@ -136,6 +136,12 @@ enum DocumentRead {
         }
         return text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
     }
+    // Vision also reads a page's selectable text. Only whole lines the native text lacks are new content.
+    static func addedLines(_ recognized: String, beyond native: String) -> String {
+        let squash = { (line: Substring) in line.filter { !$0.isWhitespace }.lowercased() }
+        let known = Set(native.split(separator: "\n").map(squash))
+        return recognized.split(separator: "\n").filter { !known.contains(squash($0)) }.joined(separator: "\n")
+    }
     static func handle(_ request: DocumentRequest, recognizer: VNRecognizeTextRequest?,
                        emit: (HelperFrame) throws -> Void) throws {
         let original = try request.originalBytes()
@@ -189,7 +195,7 @@ enum DocumentRead {
                     guard let recognizer else { throw DocumentReadFailure.failed(.ocrFailed) }
                     event("ocr", page: index + 1)
                     let recognized = try recognize(raster(page, ocr: true), with: recognizer)
-                    text = "[Page \(index + 1) native]\n\(native)\n[Page \(index + 1) OCR]\n\(recognized)\n"
+                    text = "[Page \(index + 1) native]\n\(native)\n[Page \(index + 1) OCR]\n\(addedLines(recognized, beyond: native))\n"
                     representation = .ocrText
                 }
                 // Empty native text is not a verified blank page. It remains native-text.

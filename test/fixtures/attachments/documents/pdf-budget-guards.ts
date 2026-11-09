@@ -24,6 +24,7 @@ function subject(world: PdfBudgetWorld, deadline?: Deadline, preparedTextBytes?:
 }
 const deadlineDouble = (): Deadline => ({ expire: () => assert.fail("deadline was never armed"), armed: [], cancelled: 0 });
 const never = () => new AbortController().signal;
+const occurrences = (text: string, needle: string) => text.split(needle).length - 1;
 function section(text: string, page: number): string {
 	const start = text.indexOf(`[page ${page}: `);
 	assert(start >= 0, `missing heading for page ${page}`);
@@ -153,9 +154,47 @@ export const PDF_BUDGET_GUARDS: readonly { readonly name: string; readonly run: 
 	{ name: "OCR page longer than one response is read to its end", async run(world) {
 		// Given: one real page with about 70 KB of text, more than one 48 KiB response.
 		const original = await world.fixture("dense");
-		// When: the text-only route prepares it, so the OCR result repeats the native block.
+		// When: the text-only route prepares it.
 		const derived = await subject(world)(original, () => true, never(), () => true);
-		// Then: both the native block and the whole OCR block are present.
-		assert(derived.prepared.bytes >= 2 * 70_000, `prepared only ${derived.prepared.bytes} bytes`);
+		// Then: the page is whole, past the first response's 48 KiB.
+		assert(derived.prepared.bytes >= 70_000, `prepared only ${derived.prepared.bytes} bytes`);
+	} },
+	{ name: "OCR route holds a text page's native line once", async run(world) {
+		// Given: a real PDF whose first page is selectable text.
+		const original = await world.fixture("all");
+		// When: the text-only route prepares every page with OCR.
+		const { prepared } = await subject(world)(original, () => true, never(), () => true);
+		// Then: the page's line appears once, though Vision also read it.
+		assert.equal(occurrences(section(prepared.text, 1), "NATIVE ORCHID 742"), 1);
+	} },
+	{ name: "OCR route holds a mixed page's header once and keeps its scan", async run(world) {
+		// Given: a real mixed page with a native header over a scanned body.
+		const original = await world.fixture("all");
+		// When: the text-only route prepares it.
+		const block = section((await subject(world)(original, () => true, never(), () => true)).prepared.text, 3);
+		// Then: the header appears once, and OCR adds only the scanned text.
+		assert.equal(occurrences(block, "NATIVE HEADER 829"), 1);
+		assert.equal(occurrences(block, "BLUE ORCHID SEVEN"), 1);
+		assert.match(block, /파란 하늘 문서 확인/);
+	} },
+	{ name: "OCR route keeps every recognized line of a scanned page", async run(world) {
+		// Given: a real scanned page with no native text.
+		const original = await world.fixture("all");
+		// When: the text-only route prepares it.
+		const block = section((await subject(world)(original, () => true, never(), () => true)).prepared.text, 2);
+		// Then: OCR supplies all of the page's content.
+		assert.match(block, /BLUE ORCHID SEVEN/);
+		assert.match(block, /파란 하늘 문서 확인/);
+	} },
+	{ name: "helper OCR output omits lines native text already holds", async run(world) {
+		// Given: a real text page.
+		const original = await world.fixture("all");
+		// When: the real helper runs OCR on that page alone.
+		const result = await world.invoke(original, "document.ocr", { format: "pdf", firstPage: 1, pageLimit: 1 });
+		// Then: the OCR section is present and adds no repeat of the native line.
+		assert.equal(result.exit, 0);
+		const text: string = JSON.parse(result.stdout.trim()).content[0].text;
+		assert.match(text, /\[Page 1 OCR\]/);
+		assert.equal(occurrences(text, "NATIVE ORCHID 742"), 1);
 	} },
 ];

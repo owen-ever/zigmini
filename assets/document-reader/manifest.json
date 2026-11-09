@@ -3,12 +3,12 @@
   "target": "arm64-apple-macosx13.0",
   "compiler": "Apple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)",
   "sdk": "macosx 27.0 (26A425)",
-  "sourceSha256": "c284b897246edd7f0be4002f794fafddc34fcc355f1502cd54a3012ffec95cfa",
-  "buildSha256": "774b7ebbe67c13b22915a03a413e83dda677e2de4711b21dc148be203732f301",
+  "sourceSha256": "4985f9079724f5922709936bc60d0d246a92d4cc9d887660d0339b16196a78f7",
+  "buildSha256": "39aff6bd0c804b5682ea72688c3c9424d3a0858211625d8fe1898ed6c1ddb1ee",
   "executables": {
     "document-reader": {
-      "sourceSha256": "c284b897246edd7f0be4002f794fafddc34fcc355f1502cd54a3012ffec95cfa",
-      "buildSha256": "774b7ebbe67c13b22915a03a413e83dda677e2de4711b21dc148be203732f301",
+      "sourceSha256": "4985f9079724f5922709936bc60d0d246a92d4cc9d887660d0339b16196a78f7",
+      "buildSha256": "39aff6bd0c804b5682ea72688c3c9424d3a0858211625d8fe1898ed6c1ddb1ee",
       "sources": [
         "Protocol.swift",
         "DocumentRead.swift"
