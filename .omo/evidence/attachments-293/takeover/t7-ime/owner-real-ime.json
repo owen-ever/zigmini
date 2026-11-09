@@ -1,0 +1,14 @@
+{
+ "event": "owner-real-ime",
+ "at": "2026-11-09T03:49:56.744314+00:00",
+ "tester": "the operator",
+ "surface": "isolated test gateway from tree W, real macOS Korean IME",
+ "steps": [
+  "Enter during @보고서 composition does not select",
+  "next Enter creates 보고서.txt chip",
+  "plain 안녕 sends with one Enter"
+ ],
+ "result": "all passed",
+ "decision_tool_call": "toolu_01UXbsbnN8SBv1ggC7BsKSfp follow-up, IME 재시험: 모두 통과",
+ "web_attachments_js_sha256": "b0bb7b8073f090ce69ee4410c1291c20ba05444b744369fabf629694a167203b"
+}

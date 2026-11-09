@@ -25,7 +25,7 @@ export class FakeElement {
 	selectionStart: number | null = 0; selectionEnd: number | null = 0;
 	innerHTMLWrites = 0;
 	onclick: Handler | null = null; oninput: Handler | null = null; onchange: Handler | null = null; onkeydown: Handler | null = null;
-	onpointerdown: Handler | null = null; oncompositionstart: Handler | null = null; oncompositionend: Handler | null = null;
+	onpointerdown: Handler | null = null; oncompositionstart: Handler | null = null; oncompositionend: Handler | null = null; onkeyup: Handler | null = null;
 	constructor(tag: string) { this.tagName = tag.toUpperCase(); }
 	set innerHTML(_html: string) { this.innerHTMLWrites++; }
 	get innerHTML(): string { return ""; }
@@ -38,7 +38,7 @@ export class FakeElement {
 	removeAttribute(name: string): void { this.attrs.delete(name); }
 	hasAttribute(name: string): boolean { return this.attrs.has(name); }
 	addEventListener(type: string, fn: Handler): void { const list = this.listeners.get(type) ?? []; list.push(fn); this.listeners.set(type, list); }
-	dispatchEvent(ev: { type: string }): boolean {
+	dispatchEvent<E extends { readonly type: string }>(ev: E): boolean {
 		const own = (this as unknown as Record<string, unknown>)[`on${ev.type}`];
 		if (typeof own === "function") own.call(this, ev);
 		for (const fn of this.listeners.get(ev.type) ?? []) fn.call(this, ev as Record<string, unknown>);
@@ -491,6 +491,184 @@ export const MACHINE_GUARDS: readonly Guard<Module>[] = [
 		await s.until(() => settled(s), "selection after reopen");
 		strictEqual(s.item(0)?.state, "ready");
 	} },
+	{ name: "the key that ends an IME composition only finishes it; a later separate Enter selects", async run(m) {
+		// Given: "@보고서" typed through an IME; the last syllable is still composing, so the menu is closed.
+		const compose = async (s: Machine) => {
+			s.ui.input.value = "@보고"; s.ui.input.selectionStart = 3;
+			s.api.composition(true);
+			strictEqual(s.api.visible, false);
+			s.ui.input.value = "@보고서"; s.ui.input.selectionStart = 4;
+		};
+		const keyup = (s: Machine, key: string) => s.ui.input.dispatchEvent({ type: "keyup", key });
+		// Safari order (WebKit 165004): compositionend first, then the committing keydown with isComposing false and keyCode 13,
+		// after the listing already arrived (the race the owner hit). Then: that Enter is consumed and selects nothing.
+		const s = machine(m);
+		await compose(s);
+		s.api.composition(false);
+		await s.idle();
+		strictEqual(s.api.visible, true);
+		strictEqual(s.ui.input.getAttribute("aria-activedescendant"), "host-file-option-0");
+		strictEqual(s.key("Enter", { keyCode: 13 }), true);
+		strictEqual(selects(s).length, 0);
+		strictEqual(s.draft().items.length, 0);
+		strictEqual(s.api.visible, true);
+		keyup(s, "Enter");
+		// When: a later, separate Enter arrives. Then: it selects as designed.
+		strictEqual(s.key("Enter", { keyCode: 13 }), true);
+		strictEqual(selects(s).length, 1);
+		// Chrome on macOS with Korean input: keydown 229 (composing) -> compositionend -> second keydown 13 -> keyup.
+		const k = machine(m);
+		await compose(k);
+		strictEqual(k.key("Enter", { keyCode: 229, isComposing: true }), false);
+		k.api.composition(false);
+		await k.idle();
+		strictEqual(k.key("Enter", { keyCode: 13 }), true);
+		strictEqual(selects(k).length, 0);
+		keyup(k, "Enter");
+		strictEqual(k.key("Enter", { keyCode: 13 }), true);
+		strictEqual(selects(k).length, 1);
+		// Spec order (Chrome, Edge, Firefox): keydown 229 -> compositionend -> keyup; the next Enter selects.
+		const c = machine(m);
+		await compose(c);
+		strictEqual(c.key("Enter", { keyCode: 229, isComposing: true }), false);
+		c.api.composition(false);
+		await c.idle();
+		keyup(c, "Enter");
+		strictEqual(c.key("Enter", { keyCode: 13 }), true);
+		strictEqual(selects(c).length, 1);
+		// A composition ended by Space in the inverted order: the trailing Space passes through, its keyup releases the guard.
+		const sp = machine(m);
+		await compose(sp);
+		sp.api.composition(false);
+		await sp.idle();
+		strictEqual(sp.key(" ", { keyCode: 32 }), false);
+		strictEqual(sp.api.visible, true);
+		keyup(sp, " ");
+		strictEqual(sp.key("Enter", { keyCode: 13 }), true);
+		strictEqual(selects(sp).length, 1);
+		// A composition ended without any keyup (mouse commit): the next distinct keydown releases the guard.
+		const mouse = machine(m);
+		await compose(mouse);
+		mouse.api.composition(false);
+		await mouse.idle();
+		strictEqual(mouse.key("a", { keyCode: 65 }), false);
+		strictEqual(mouse.api.visible, true);
+		strictEqual(mouse.key("Enter", { keyCode: 13 }), true);
+		strictEqual(selects(mouse).length, 1);
+		// Focus leaving the textarea releases the guard as well.
+		const away = machine(m);
+		await compose(away);
+		away.api.composition(false);
+		await away.idle();
+		away.ui.input.dispatchEvent({ type: "blur" });
+		strictEqual(away.key("Enter", { keyCode: 13 }), true);
+		strictEqual(selects(away).length, 1);
+		// Tab as the committing key closes the menu without selecting and is not consumed (focus may move).
+		const tb = machine(m);
+		await compose(tb);
+		tb.api.composition(false);
+		await tb.idle();
+		strictEqual(tb.key("Tab", { keyCode: 9 }), false);
+		strictEqual(selects(tb).length, 0);
+		strictEqual(tb.api.visible, false);
+		// A new composition clears any stale guard: Enter during it is still ignored, its own ending is guarded again.
+		const again = machine(m);
+		await compose(again);
+		again.api.composition(false);
+		again.api.composition(true);
+		strictEqual(again.key("Enter", { keyCode: 229, isComposing: true }), false);
+		again.api.composition(false);
+		await again.idle();
+		strictEqual(again.key("Enter", { keyCode: 13 }), true);
+		strictEqual(selects(again).length, 0);
+		// The popup search box has the same guard: compositionend there, then the committing Enter, then its keyup.
+		const q = machine(m);
+		await q.open();
+		q.query().oncompositionstart?.({});
+		q.query().oncompositionend?.({});
+		await q.idle();
+		strictEqual(q.key("Enter", { keyCode: 13 }), true);
+		strictEqual(selects(q).length, 0);
+		q.query().onkeyup?.({ type: "keyup", key: "Enter" });
+		strictEqual(q.key("Enter", { keyCode: 13 }), true);
+		strictEqual(selects(q).length, 1);
+	} },
+	{ name: "with no @ flow the key that ends an IME composition is left alone, so Enter still sends", async run(m) {
+		const plain = (s: Machine) => { s.ui.input.value = "안녕하세"; s.ui.input.selectionStart = 4; s.api.composition(true); s.ui.input.value = "안녕하세요"; s.ui.input.selectionStart = 5; };
+		const at = (s: Machine) => { s.ui.input.value = "@보고"; s.ui.input.selectionStart = 3; s.api.composition(true); s.ui.input.value = "@보고서"; s.ui.input.selectionStart = 4; };
+		// Given: an ordinary message whose last syllable is composing; no @ query, no menu. Safari order: compositionend, then
+		// the committing Enter with isComposing false. Then: key() leaves it alone, so app.js sends exactly as before.
+		const s = machine(m);
+		plain(s);
+		s.api.composition(false);
+		await s.idle();
+		strictEqual(s.api.visible, false);
+		strictEqual(s.key("Enter", { keyCode: 13 }), false);
+		strictEqual(s.calls.length, 0);
+		// Chrome on macOS with Korean input: keydown 229 -> compositionend -> keydown 13; the second keydown is left alone too.
+		const k = machine(m);
+		plain(k);
+		strictEqual(k.key("Enter", { keyCode: 229, isComposing: true }), false);
+		k.api.composition(false);
+		await k.idle();
+		strictEqual(k.key("Enter", { keyCode: 13 }), false);
+		strictEqual(k.calls.length, 0);
+		// An @ query that cannot open a picker (host files unsupported) owns no keys either.
+		const off = machine(m);
+		off.api.snapshot({ capabilities: {} });
+		at(off);
+		off.api.composition(false);
+		await off.idle();
+		strictEqual(off.api.visible, false);
+		strictEqual(off.key("Enter", { keyCode: 13 }), false);
+		// A picker that failed to open closed the menu before the trailing keydown: that Enter is left alone.
+		const failed = machine(m, { picker: () => { throw fail("picker_failed"); } });
+		at(failed);
+		failed.api.composition(false);
+		await failed.idle();
+		strictEqual(failed.api.visible, false);
+		strictEqual(failed.key("Enter", { keyCode: 13 }), false);
+		// While the @ listing is still pending the flow owns the keys: the committing Enter is consumed, the later one selects.
+		const held = gate<{ entries: unknown[] }>();
+		const pending = machine(m, { list: held.hold });
+		at(pending);
+		pending.api.composition(false);
+		await held.reached();
+		strictEqual(pending.api.visible, true);
+		strictEqual(pending.key("Enter", { keyCode: 13 }), true);
+		held.resolve({ entries: [file("entry-a", "a.txt")] });
+		await pending.idle();
+		strictEqual(selects(pending).length, 0);
+		pending.ui.input.dispatchEvent({ type: "keyup", key: "Enter" });
+		strictEqual(pending.key("Enter", { keyCode: 13 }), true);
+		strictEqual(selects(pending).length, 1);
+		// A rolled-over letter keyup between compositionend and the committing Enter does not release the guard.
+		const roll = machine(m);
+		at(roll);
+		roll.api.composition(false);
+		await roll.idle();
+		roll.ui.input.dispatchEvent({ type: "keyup", key: "ㅓ" });
+		strictEqual(roll.key("Enter", { keyCode: 13 }), true);
+		strictEqual(selects(roll).length, 0);
+		roll.ui.input.dispatchEvent({ type: "keyup", key: "Enter" });
+		strictEqual(roll.key("Enter", { keyCode: 13 }), true);
+		strictEqual(selects(roll).length, 1);
+		// The popup search box follows the same keyup rule: a rolled-over letter keyup keeps the guard, the Enter keyup releases it.
+		const box = machine(m);
+		await box.open();
+		box.query().oncompositionstart?.({});
+		box.query().oncompositionend?.({});
+		await box.idle();
+		box.query().onkeyup?.({ type: "keyup", key: "ㅓ" });
+		strictEqual(box.key("Enter", { keyCode: 13 }), true);
+		strictEqual(selects(box).length, 0);
+		box.query().oncompositionstart?.({});
+		box.query().oncompositionend?.({});
+		await box.idle();
+		box.query().onkeyup?.({ type: "keyup", key: "Enter" });
+		strictEqual(box.key("Enter", { keyCode: 13 }), true);
+		strictEqual(selects(box).length, 1);
+	} },
 	{ name: "a late listing after close does not reopen or repaint the menu", async run(m) {
 		// Given: a listing request that answers only after the menu closed.
 		const held = gate<{ entries: unknown[] }>();
@@ -538,6 +716,11 @@ export const MACHINE_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/attachments.js", anchor: "if (item.removed || !draft.items.includes(item))", lines: 1 },
 	{ file: "web/attachments.js", anchor: 'if (latest.state === "discarded") return;', lines: 1 },
 	{ file: "web/attachments.js", anchor: 'if ((e?.code ?? e?.message) === "attachment_not_found") return;', lines: 1 },
+	{ file: "web/attachments.js", anchor: "composition(active) { composing = active; committed = !active;", lines: 1 },
+	{ file: "web/attachments.js", anchor: "if (committed) { committed = false;", lines: 1 },
+	{ file: "web/attachments.js", anchor: 'ui.input.addEventListener("keyup", ev => { if (!LETTER.test(ev.key ?? "")) committed = false; });', lines: 2 },
+	{ file: "web/attachments.js", anchor: "query.oncompositionend = () => { if (picker === p) { queryComposing = false; committed = true;", lines: 1 },
+	{ file: "web/attachments.js", anchor: 'query.onkeyup = ev => { if (!LETTER.test(ev.key ?? "")) committed = false; };', lines: 1 },
 	{ file: "web/attachments.js", anchor: "if (!entry.selectable) row.append", lines: 1 },
 	{ file: "web/attachments.js", anchor: "!!draft.submission || !!(item.removed && item.busy)", lines: 1 },
 	{ file: "web/attachments.js", anchor: "if (composing || queryComposing || ev.isComposing", lines: 1 },

@@ -7,6 +7,7 @@ const SHA = /^[0-9a-f]{64}$/;
 const MODES = ["text", "pages", "ocr", "native-document"];
 const FORMATS = ["html", "md", "txt", "pdf"];
 const positive = n => Number.isSafeInteger(n) && n > 0;
+const LETTER = /^\p{L}$/u;
 const terminal = state => ["discarded", "revoked", "bound"].includes(state);
 
 /** Only an explicit, unquoted query before this caret is a selector, never a pasted path. */
@@ -120,7 +121,7 @@ export function sentDocumentBlock(documents) {
 // allow: SIZE_OK - the scoped picker state machine and its DOM adapter are kept in the single authorized browser module.
 export function mountHostFiles(ui, context) {
 	const drafts = createAttachmentDrafts();
-	let supported = false, online = false, composing = false, queryComposing = false, serial = 0, picker = null, painting = false;
+	let supported = false, online = false, composing = false, queryComposing = false, committed = false, serial = 0, picker = null, painting = false;
 	const current = () => drafts.get(context.conv());
 	const notify = () => { render(); context.changed?.(); };
 	const error = (draft, e) => { if (!(e instanceof Error)) throw e; draft.notice = reason(e.code ?? e.message); notify(); };
@@ -228,8 +229,9 @@ export function mountHostFiles(ui, context) {
 			p.query = query.value; void list(p.directory);
 		};
 		query.oncompositionstart = () => { if (picker === p) queryComposing = true; };
-		query.oncompositionend = () => { if (picker === p) { queryComposing = false; query.dispatchEvent(new Event("input")); } };
+		query.oncompositionend = () => { if (picker === p) { queryComposing = false; committed = true; query.dispatchEvent(new Event("input")); } };
 		query.onkeydown = ev => { if (api.key(ev)) { ev.preventDefault(); ev.stopPropagation(); if (ev.key === "Escape") ui.input.focus(); } };
+		query.onkeyup = ev => { if (!LETTER.test(ev.key ?? "")) committed = false; };
 		for (const root of (p.roots ?? [])) nav.append(action(root.name === "Home" ? t("documents.home") : root.name === "Computer" ? t("documents.computer") : root.name, () => void list(root.entryToken), p.loading));
 		if (p.parent) nav.append(action(t("documents.parent"), () => void list(p.parent), p.loading));
 		const hidden = node("label", t("documents.hidden")); const toggle = node("input"); toggle.id = "host-file-hidden"; toggle.type = "checkbox"; toggle.checked = p.hidden;
@@ -288,14 +290,22 @@ export function mountHostFiles(ui, context) {
 	ui.menu.addEventListener("pointerdown", ev => { if (ev.target.closest("[role=option]")) ev.preventDefault(); });
 	ui.menu.addEventListener("keydown", ev => { if (ev.key === "Escape") { ev.preventDefault(); close(); ui.input.focus(); } });
 	ui.menu.addEventListener("focusout", ev => { if (!painting && ev.relatedTarget !== ui.input && !ui.menu.contains(ev.relatedTarget)) close(); });
+	ui.input.addEventListener("keyup", ev => { if (!LETTER.test(ev.key ?? "")) committed = false; });
+	ui.input.addEventListener("blur", () => { committed = false; });
 	const api = {
 		drafts, current, render: notify, close, open, choose,
 		get visible() { return !!picker; },
 		get composing() { return composing || queryComposing; },
-		composition(active) { composing = active; if (active) close(); else this.input(); },
+		composition(active) { composing = active; committed = !active; if (active) close(); else this.input(); },
 		input() { if (composing) return; const span = attachmentQuery(ui.input.value, ui.input.selectionStart); if (span) { context.closeSlash(); void open(span); } else close(); },
 		key(ev) {
 			if (composing || queryComposing || ev.isComposing || ev.keyCode === 229 || ev.shiftKey) return false;
+			// The key that ends an IME composition can arrive after compositionend with isComposing false (Safari, WebKit 165004;
+			// Chrome on macOS with Korean input sends a second keydown). Only while this menu owns the keys (open, or an @ listing
+			// pending) does that key merely finish the composition; otherwise it is left to the composer. The flag set at
+			// compositionend is cleared by a non-letter keyup (a rolled-over letter keyup is not the committing key), by blur, or
+			// by the next distinct keydown; no timer is involved.
+			if (committed) { committed = false; if (picker) { if (ev.key === "Enter") return true; if (ev.key === "Tab") { close(); return false; } } }
 			if (!picker) return false;
 			if (ev.key === "Escape") { close(); return true; }
 			if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
