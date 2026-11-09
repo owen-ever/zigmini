@@ -8,7 +8,9 @@ import { basename, join } from "node:path";
 import { enumerateMutants, sampleMutants } from "../../mutation.ts";
 
 interface Rule { file: string; anchor: string; token: string; change: string; scenario: string; label: string; expect: RegExp }
-const RULES: readonly Rule[] = [
+const ALL_RULES: readonly Rule[] = [
+	{ label: "ux-source-trash", file: "src/agent/api.ts", anchor: 'renameSync(target.file, this.path([".file-trash", id, entry]));', token: 'renameSync(target.file, this.path([".file-trash", id, entry]));', change: 'void entry;', scenario: "J01-ux", expect: /source not moved to its Trash/ },
+	{ label: "attachment-dir", file: "src/attachments/service.ts", anchor: 'private attachmentDir(id: string): string { return join(this.o.runtimeHome, "attachments", id); }', token: 'join(this.o.runtimeHome, "attachments", id)', change: 'join(this.o.runtimeHome, "agents")', scenario: "J01-revoke", expect: /the cleanup removed a UX source|agent_not_found/ },
 	{ label: "idempotency", file: "src/attachments/store.ts", anchor: "if (old.request_digest !== stableDigest)", token: "old.request_digest !== stableDigest", change: "false", scenario: "Q07", expect: /refusal_timeout/ },
 	{ label: "grant-binding", file: "src/attachments/store.ts", anchor: "AND conv_id=? AND recipient_id=? AND revoked_at IS NULL ORDER BY message_seq", token: "AND conv_id=? AND recipient_id=?", change: "AND (conv_id=? OR 1=1) AND (recipient_id=? OR 1=1)", scenario: "Q06", expect: /agent B read agent C's attachment/ },
 	{ label: "document-cap", file: "src/attachments/service.ts", anchor: "if (ids.length === 0 || ids.length + request.images.length > 4)", token: "request.images.length > 4", change: "request.images.length > 400", scenario: "Q12", expect: /refusal_timeout|images plus documents/ },
@@ -17,6 +19,8 @@ const RULES: readonly Rule[] = [
 	{ label: "reference-unavailable", file: "src/attachments/service.ts", anchor: "if (referenced.includes(id) && !request.attachments.includes(id) && error instanceof AttachmentStoreError)", token: "referenced.includes(id) && !request.attachments.includes(id) && error instanceof AttachmentStoreError", change: "false", scenario: "Q12", expect: /wrong reference refusal code/ },
 	{ label: "integrity", file: "src/attachments/service.ts", anchor: "if (original?.bytes !== row.bytes || original.sha256 !== row.sha256)", token: "original?.bytes !== row.bytes || original.sha256 !== row.sha256", change: "false", scenario: "Q11", expect: /a corrupted sealed blob stayed ready/ },
 ];
+const only = process.env.ATTACHMENT_RUNTIME_RULES?.split(",");
+const RULES = only ? ALL_RULES.filter(rule => only.includes(rule.label)) : ALL_RULES;
 const root = join(import.meta.dir, "../../../..");
 const seed = process.env.ZGW_MUTATION_SEED === undefined ? randomInt(2 ** 32) : Number(process.env.ZGW_MUTATION_SEED);
 const count = Number(process.env.ATTACHMENT_RUNTIME_MUTANTS ?? RULES.length);

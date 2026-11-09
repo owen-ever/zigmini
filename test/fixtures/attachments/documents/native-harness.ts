@@ -35,7 +35,7 @@ export async function build() {
 	mkdirSync(join(owned, "fixtures"));
 	binary = join(owned, "document-reader");
 	const protocol = await readFile(join(repo, "host/document-reader/Protocol.swift"));
-	assert.equal(sha(protocol), "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5");
+	assert.equal(sha(protocol), "2a6d06239010096ae314a7a60142d46b843d0164b6e70284e0de61b4a716c121");
 	const common = ["xcrun", "swiftc", "-parse-as-library", "-target", "arm64-apple-macosx27.0", "-warnings-as-errors",
 		"-module-cache-path", join(owned, "module-cache")];
 	const sourcePath = process.env.DOCUMENT_READER_SOURCE ?? join(repo, "host/document-reader/DocumentRead.swift");

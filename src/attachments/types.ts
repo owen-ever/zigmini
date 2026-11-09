@@ -40,6 +40,8 @@ export interface AttachmentMetadata {
 	readonly sha256: string;
 	readonly readMode: AttachmentReadMode;
 	readonly pageCount?: number;
+	/** Client frames only. Read from this grant's row when sent; never stored in the message. */
+	readonly grantRevoked?: boolean;
 }
 export interface AttachmentAccepted {
 	readonly convId: string;

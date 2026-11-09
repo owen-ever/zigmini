@@ -1,0 +1,122 @@
+{
+  "task": "F2 차단 결함 B1, B2, B3 수정 (첨부 293 문서 읽기)",
+  "tree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "base_head": "9975f987463f22419c863fde89b8de4274734f24",
+  "committed": false,
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5", "source": "실행 환경 변수를 eval로 직접 읽었습니다" },
+  "defects": [
+    {
+      "id": "B1",
+      "status": "CONFIRMED, 수정 완료",
+      "cause": "document.text와 document.ocr가 firstPage/pageLimit을 무시하여 호출마다 문서 전체를 반환했습니다. 근거: 수정 전 host/document-reader/DocumentRead.swift:169-170. 또한 Protocol.swift의 PreparedDocumentText가 page == index + 1과 totalPages == pages.count를 강제하여, 뒤쪽 페이지만 담은 결과를 만들 수 없었습니다 (red 로그의 exit 70).",
+      "fix": [
+        "host/document-reader/DocumentRead.swift:169 (범위 판정), :171, :173 (범위 밖 페이지 건너뜀), :206 (전체 페이지 수 전달)",
+        "host/document-reader/Protocol.swift:253 (totalPages 인자), :259 (페이지 번호 증가 검사), :309 (coverage의 전체 페이지 수)",
+        "test/fixtures/attachments/documents/native-harness.ts:38 (Protocol.swift 변경에 맞춘 SHA 고정값 갱신)"
+      ],
+      "red_log": ".omo/evidence/attachments-293/takeover/f-fix-documents/red-all-before-fix.log",
+      "green_log": ".omo/evidence/attachments-293/takeover/f-fix-documents/green-all.log"
+    },
+    {
+      "id": "B2",
+      "status": "CONFIRMED, 수정 완료",
+      "cause": "600초 타이머가 readNativeDocument 안에 있어 헬퍼 프로세스마다 새로 시작했고, 문서 전체에 대한 시간 한도가 없었습니다. 근거: 수정 전 src/attachments/document-reader.ts:234, src/attachments/service.ts:276-299.",
+      "fix": [
+        "src/attachments/service.ts:72 (600초 상수), :287 (문서당 시간 한도 1개 시작), :289 (완료 시 해제)",
+        "src/attachments/document-reader.ts:41 (deadline 입력), :212 (시작 전 거부), :237, :239 (실행 중 헬퍼 종료), :322 (리스너 해제)"
+      ],
+      "test_signal": "고정 대기를 쓰지 않습니다. 주입한 documentDeadline의 expire를 헬퍼의 isolated 장벽에서 호출되는 isCurrent 안에서 직접 실행합니다.",
+      "red_log": ".omo/evidence/attachments-293/takeover/f-fix-documents/b2-b3-red-after-b1-fix.log",
+      "green_log": ".omo/evidence/attachments-293/takeover/f-fix-documents/green-all.log"
+    },
+    {
+      "id": "B3",
+      "status": "CONFIRMED, 수정 완료",
+      "cause": "페이지별 결과를 이어 붙인 PDF 준비 텍스트의 크기를 확인하지 않았습니다. 근거: 수정 전 src/attachments/service.ts:276-299.",
+      "fix": [
+        "src/attachments/service.ts:73 (20 MiB 상수), :316 (제목과 구분자를 포함한 누적 UTF-8 바이트 검사, 초과 시 processing_limit/output_bytes)"
+      ],
+      "red_log": ".omo/evidence/attachments-293/takeover/f-fix-documents/b2-b3-red-after-b1-fix.log",
+      "green_log": ".omo/evidence/attachments-293/takeover/f-fix-documents/green-all.log"
+    }
+  ],
+  "related_fix": {
+    "status": "CONFIRMED, 수정 완료",
+    "what": "OCR 호출이 커서를 따라가지 않아 페이지의 OCR 결과가 첫 48 KiB에서 잘렸습니다. B3의 누적 크기가 실제와 달라지므로 같은 함수에서 text와 OCR을 같은 커서 반복으로 읽게 했습니다.",
+    "where": "src/attachments/service.ts:294",
+    "red_log": ".omo/evidence/attachments-293/takeover/f-fix-documents/b2-b3-red-after-b1-fix.log"
+  },
+  "changed_files": [
+    { "path": "host/document-reader/DocumentRead.swift", "sha256": "10574d0e620abc4602bb22d7855d1ff5a6913cf66fe2273dd6160ab586efd4cc" },
+    { "path": "host/document-reader/Protocol.swift", "sha256": "2a6d06239010096ae314a7a60142d46b843d0164b6e70284e0de61b4a716c121" },
+    { "path": "src/attachments/service.ts", "sha256": "8d5e78181824988fca2f2a15e7380d35b666c85846f356bd971d525718b0f243" },
+    { "path": "src/attachments/document-reader.ts", "sha256": "39effe3d83c89369f77ee9aa3cd734022b9f19434d61475efae76503ecd909f2" },
+    { "path": "test/fixtures/attachments/documents/Generate.swift", "sha256": "0e0001f6e5b62e1662ded3b719135c83ab7aacedee755abe068975560217b125" },
+    { "path": "test/fixtures/attachments/documents/native-harness.ts", "sha256": "04c7b1e1f4ae24551d4c90115951aa4a3db6145a8d1717e9676322e33529ac2e" },
+    { "path": "test/fixtures/attachments/documents/pdf-budget-guards.ts", "sha256": "987d569ad24a250573cb3e1cbaf8fa305e97ba26544d420de63c297084f28058" },
+    { "path": "test/fixtures/attachments/documents/pdf-budget-mutant.ts", "sha256": "a98b74651fc0fe734cd756ac04a61c39a0f4d29114dd21b83061f8b7b8f048e3" },
+    { "path": "test/unit/attachment-pdf-budget.test.ts", "sha256": "257709deb10332b4513975a1ceaef440de429958f1a6c182acdabca151b86cd6" },
+    { "path": "test/mutation/attachment-pdf-budget.test.ts", "sha256": "df04a5fae1ab6af5c4fef60dc36e63096ff43202c30e99a2d71fcb412125bba7" }
+  ],
+  "generated_outside_authored_scope": {
+    "reason": "지시된 test:documents:native가 소스 다이제스트 변경을 감지하여 패키지 헬퍼를 다시 빌드했습니다. 다시 빌드하지 않으면 패키지 헬퍼에 B1이 남습니다. Protocol.swift를 공유하므로 host-selector도 바뀌었습니다.",
+    "files": [
+      { "path": "assets/document-reader/document-reader", "sha256": "774b7ebbe67c13b22915a03a413e83dda677e2de4711b21dc148be203732f301" },
+      { "path": "assets/document-reader/host-selector", "sha256": "e8f2e83153c0aa64500444b3220e86986b7239ba78e09b52c77bc0b3544b64e7" },
+      { "path": "assets/document-reader/manifest.json", "sha256": "360ba2d6984e4b2c1fa2e24f2ca0341088057b161b76e76bad9a642415af31b7" }
+    ]
+  },
+  "tests": [
+    { "command": "bun run heavy test -- perl alarm 600 bun test test/unit/attachment-pdf-budget.test.ts (수정 전)", "exit": 1, "result": "0 pass, 8 fail (당시 사례 8개)", "log": "red-all-before-fix.log" },
+    { "command": "같은 명령 (B1 수정 뒤, 사례 11개로 확장)", "exit": 1, "result": "5 pass, 6 fail: B1 4건과 cap 경계 1건 통과, B2 3건과 B3 2건과 OCR 이어읽기 1건 실패", "log": "b2-b3-red-after-b1-fix.log" },
+    { "command": "같은 명령 (전체 수정 뒤)", "exit": 0, "result": "11 pass, 0 fail", "log": "green-all.log" },
+    { "command": "bun run heavy mutation -- perl alarm 295 bun test test/mutation/attachment-pdf-budget.test.ts", "exit": 0, "result": "1 pass, 0 fail", "log": "mutation.log" },
+    { "command": "bun run heavy test -- perl alarm 300 bun run typecheck", "exit": 0, "result": "tsc 오류 없음", "log": "typecheck.log" },
+    { "command": "bun run heavy test -- perl alarm 900 bun run test:documents:native", "exit": 0, "result": "47 pass, 0 fail", "log": "documents-native.log" },
+    { "command": "bun run heavy test -- perl alarm 600 bun test test/native/attachment-protocol.test.ts test/unit/document-prepare.test.ts test/unit/attachment-api-pdf.test.ts test/unit/attachment-api.test.ts test/unit/document-package.test.ts test/unit/attachment-pdf-budget.test.ts", "exit": 0, "result": "162 pass, 0 fail", "log": "affected.log" }
+  ],
+  "test_environment": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8, 명령마다 heavy 슬롯 하나, 실제 PDFKit/Vision 헬퍼를 소스에서 빌드",
+  "mutation": {
+    "seed": 1872386010,
+    "mutants": 8,
+    "killed": 8,
+    "survivors": 0,
+    "equivalents": [],
+    "new_cases": 12,
+    "surveillance_cases": 8,
+    "surveillance_ratio": "8/12 (66.7%)",
+    "selected": [
+      "swift: if ranged && ... -> if request.operation == .pages && ...",
+      "service: PDF_PREPARATION_MS = 600_000 -> 60_000",
+      "service: finally { cancelDeadline(); } -> finally { }",
+      "reader: deadline addEventListener -> void expire;",
+      "reader: 시작 전 deadline 거부 -> if (false) throw new Error();",
+      "service: bytes > cap -> bytes >= cap",
+      "service: PDF_PREPARED_TEXT_BYTES 20 MiB -> 40 MiB",
+      "service: OCR pageText 이어읽기 -> 단일 호출"
+    ],
+    "earlier_attempts_preserved": [
+      { "seed": 508442842, "log": "mutation-attempt1-runner-timeout.log", "cause": "CONFIRMED: 타이머를 해제하지 않는 변이가 자식 프로세스를 종료하지 못하게 하여 시험 실행기의 120초 한도로 강제 종료되었습니다. 제품 결함이 아닙니다." },
+      { "seed": 2205469238, "log": "mutation-attempt2-watcher-table.log", "cause": "CONFIRMED: 'bytes > cap + 1' 변이는 다른 감시 시험이 잡았으나 규칙표가 감시 시험을 하나로 고정해 실패로 보고되었습니다. 변이별 감시 시험을 지정하도록 고쳤고 기준은 낮추지 않았습니다." }
+    ]
+  },
+  "manual_qa": {
+    "artifact": ".omo/evidence/attachments-293/takeover/f-fix-documents/green-all.log",
+    "note": "실제 헬퍼와 실제 AttachmentService.pdfDocument로 4페이지 혼합 PDF를 읽었습니다. 화면 QA와 실제 모델 호출은 하지 않았습니다."
+  },
+  "cleanup": {
+    "temp_roots": "시험 임시 폴더는 document-reader-t4-*, pdf-budget-mutants-*이며 정확한 경로로 ~/.Trash로 옮겼습니다. 각 경로는 각 로그의 CLEANUP 행에 있습니다.",
+    "verified": "CONFIRMED: TMPDIR에 해당 폴더 0개, 관련 프로세스 0개. GUESS: ~/.Trash 목록 조회 결과는 0건이었고 권한 제한 때문으로 보이므로, 이동 성공은 renameSync 예외가 없었다는 점으로 판단합니다.",
+    "deleted_directly": "없음",
+    "disk_free_gib_before_each_heavy": "76-70",
+    "production_data": "~/.zigmini/data를 열지 않았습니다. 유료 또는 실제 모델을 호출하지 않았습니다."
+  },
+  "risks": [
+    "CONFIRMED: 실제 20 MiB 전체 경로는 실행하지 않았습니다. hugetext.pdf는 첫 document.inspect에서 헬퍼의 1 GiB RSS 한도로 먼저 거부되어 서비스의 상한까지 가지 못합니다. 대신 실제 PDF에 cap 옵션을 주입해 경계(정확히 같으면 통과, 1바이트 초과면 거부)를 검사했고, 기본값 20 MiB는 별도로 검사했습니다.",
+    "CONFIRMED: document.inspect가 native 텍스트 전체를 20 MiB로 제한하므로, 서비스 상한은 주로 페이지 제목과 OCR 추가분이 합쳐질 때 작동합니다.",
+    "CONFIRMED: 범위 밖으로 둔 F2 지적이 남아 있습니다. service.ts의 lateOcr는 취소되지 않는 signal을 쓰고 maxInFlight 밖에서 돕니다. 브리지의 120초 포기와 게이트웨이 작업 지속도 그대로입니다. 이제 lateOcr는 문서당 600초 한도 안에서 끝납니다.",
+    "CONFIRMED: N1(OCR 결과가 없는 페이지가 ocr-text로 표시됨)은 고치지 않았습니다.",
+    "CONFIRMED: test/unit/attachment-pdf-budget.test.ts는 Mac에서 swiftc 빌드를 하므로 bun 단위 시험 시간이 늘어납니다. Mac arm64가 아닌 환경에서는 건너뜁니다.",
+    "CONFIRMED: bun run test:all, 보안검사, dev 머지는 이 작업에서 실행하지 않았습니다."
+  ]
+}

@@ -48,10 +48,53 @@ data class HostDocument(
 
 /** Unknown message keys are ignored; malformed chips never authorize hiding stored owner text. */
 @Serializable
+data class HostRevocation(val grantId: String, val revision: Long, val pendingDelivery: String, val limits: List<String> = emptyList())
+
+/** A grant's revision changes only when it is revoked, so a live grant is always at its first revision. */
+const val HOST_GRANT_FIRST_REVISION = 1L
+
+const val SENT_CHECKING = "checking"
+const val SENT_ACTIVE = "active"
+const val SENT_REVOKING = "revoking"
+const val SENT_REVOKED = "revoked"
+const val SENT_UNAVAILABLE = "unavailable"
+const val SENT_NOT_OWNED = "not_owned"
+
+data class SentDocumentState(
+    val attachmentId: String, val status: String, val pendingDelivery: String? = null, val error: String? = null,
+)
+
+enum class HostRevokeFailure { Already, Gone, Blocked, Retry }
+
+/** A first-revision revoke that conflicts means this grant was revoked already: nothing else changes a grant's revision. */
+fun hostRevokeFailure(code: String): HostRevokeFailure = when (code) {
+    "attachment_cas_conflict", "attachment_revoked" -> HostRevokeFailure.Already
+    "attachment_tombstoned", "attachment_reference_unavailable", "attachment_not_found", "attachment_original_unavailable" -> HostRevokeFailure.Gone
+    "attachment_owner_inactive", "agent_access_blocked", "attachment_scope_mismatch", "authority_epoch_mismatch", "device_not_approved" -> HostRevokeFailure.Blocked
+    else -> HostRevokeFailure.Retry
+}
+
+fun sentDocumentStatus(state: String): String = when (state) {
+    "revoked" -> SENT_REVOKED
+    "bound" -> SENT_ACTIVE
+    else -> SENT_UNAVAILABLE
+}
+
+@Serializable
 data class MessageDocument(
     val id: String, val grantId: String, val name: String, val format: String, val bytes: Long,
-    val sha256: String, val readMode: String, val pageCount: Int? = null,
+    val sha256: String, val readMode: String, val pageCount: Int? = null, val grantRevoked: Boolean? = null,
 )
+
+/** The server's per-grant answer. An absent field, from an older server, says nothing. */
+fun sentGrantIsLive(document: MessageDocument): Boolean = document.grantRevoked != true
+
+/** A revoke seen in this session keeps its receipt wording; otherwise a revoked grant is unavailable, whatever the file's other grants do. */
+fun sentDisplayStatus(document: MessageDocument, sent: SentDocumentState?): String? = when {
+    sent?.status == SENT_REVOKED -> SENT_REVOKED
+    !sentGrantIsLive(document) -> SENT_UNAVAILABLE
+    else -> sent?.status
+}
 
 fun messageDocuments(data: JsonObject): List<MessageDocument> =
     (data["attachments"] as? JsonArray).orEmpty().mapNotNull {

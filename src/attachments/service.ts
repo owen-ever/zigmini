@@ -49,6 +49,9 @@ interface Options {
 	readonly beforeRelease?: () => void | Promise<void>;
 	readonly trash?: Trash;
 	readonly generation?: string;
+	/** Starts the whole-document preparation limit and returns its cancel. Tests drive expiry directly. */
+	readonly documentDeadline?: (expire: () => void, ms: number) => () => void;
+	readonly preparedTextBytes?: number;
 }
 export interface SendRequest {
 	readonly convId: string; readonly principal: string; readonly text: string; readonly images: readonly string[];
@@ -66,6 +69,18 @@ const VISIBLE = /[^\s\u00a0\u180e\u200b-\u200f\u2028-\u202f\u205f-\u206f\u3000\u
 const NO_HELPER = sha("zigmini-no-native-document-helper");
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const maxInFlight = 2;
+interface OcrJob { readonly key: string; readonly abort: AbortController; waiters: number; readonly promise: Promise<Derived> }
+function untilAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+	return new Promise<T>((resolve, reject) => {
+		const cancel = () => reject(new NativeDocumentError("cancelled"));
+		if (signal.aborted) { cancel(); return; }
+		signal.addEventListener("abort", cancel, { once: true });
+		work.then(resolve, reject).finally(() => signal.removeEventListener("abort", cancel));
+	});
+}
+const PDF_PREPARATION_MS = 600_000;
+const PDF_PREPARED_TEXT_BYTES = 20 * 1024 * 1024;
+const timerDeadline = (expire: () => void, ms: number) => { const timer = setTimeout(expire, ms); return () => clearTimeout(timer); };
 /** What a revoke or cleanup cannot take back; the owner sees these with every receipt. */
 export const REVOCATION_LIMITS = ["model_context_already_supplied", "downloaded_copies", "user_derived_outputs", "committed_collaboration_copies"] as const;
 const object = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -77,12 +92,15 @@ export class AttachmentService {
 	private readonly running = new Map<string, Promise<void>>();
 	private readonly aborts = new Map<string, AbortController>();
 	private readonly cleaning = new Map<string, Promise<void>>();
+	private readonly ocrJobs = new Map<string, OcrJob>();
 	private active = 0;
 	private readonly waiting: (() => void)[] = [];
 	readonly generation: string;
 	readonly gate: AttachmentGate;
+	private readonly preparedTextBytes: number;
 	constructor(private readonly o: Options) {
 		this.generation = o.generation ?? randomUUID();
+		this.preparedTextBytes = o.preparedTextBytes ?? PDF_PREPARED_TEXT_BYTES;
 		this.gate = { current: (tx, scope) => this.current(tx, scope), original: (_tx, id) => this.originalFacts(id),
 			inspect: (_tx, admission, preparations) => {
 				if (admission.inspectedTextSha256 !== inspectionDigest(admission.text, preparations)) throw new AttachmentStoreError("attachment_manifest_conflict");
@@ -158,7 +176,7 @@ export class AttachmentService {
 		const scope = this.o.store.attachments.ownedScope(id, principal);
 		const s = this.o.store.attachments.status(scope, id, this.gate);
 		this.o.emit(principal, { v: PROTOCOL_VERSION, id: randomUUID(), ts: new Date().toISOString(), conv, type: "attachment.updated",
-			data: { draftId: scope.draftId, attachmentId: id, revision: s.revision, state: s.state, preparation: s.preparation, readMode: s.readMode,
+			data: { draftId: scope.draftId, attachmentId: id, revision: s.revision, state: s.state, preparation: s.preparation, readMode: s.readMode, revokedGrantIds: this.o.store.attachments.revokedGrantIds(id),
 				...(s.error ? { error: s.error } : {}) } });
 	}
 	private safely(principal: string, id: string, conv: string): void {
@@ -181,18 +199,52 @@ export class AttachmentService {
 		this.aborts.get(id)?.abort();
 		this.aborts.set(id, abort);
 		const run = (async () => {
-			if (this.active >= maxInFlight) await new Promise<void>(resolve => this.waiting.push(resolve));
-			this.active += 1;
-			try { await work(abort.signal); }
+			try { await this.inProcessingSlot(() => work(abort.signal)); }
 			finally {
-				this.active -= 1;
-				this.waiting.shift()?.();
 				if (this.aborts.get(id) === abort) this.aborts.delete(id);
 				this.safely(principal, id, conv);
 			}
 		})();
 		this.running.set(id, run);
 		void run.finally(() => { if (this.running.get(id) === run) this.running.delete(id); });
+	}
+	/** C8: every preparation and OCR started by a read shares these two slots. */
+	private async inProcessingSlot<T>(work: () => Promise<T>): Promise<T> {
+		while (this.active >= maxInFlight) await new Promise<void>(resolve => this.waiting.push(resolve));
+		this.active += 1;
+		try { return await work(); }
+		finally { this.active -= 1; this.waiting.shift()?.(); }
+	}
+	/** One job per document. Later reads with the same key join it; any other work on the document finishes first. */
+	private async documentOcr(id: string, key: string, signal: AbortSignal, work: (signal: AbortSignal) => Promise<Derived>): Promise<Derived> {
+		for (;;) {
+			const current = this.ocrJobs.get(id);
+			if (current?.key === key) return this.joinOcr(current, signal);
+			const busy = this.running.get(id);
+			if (!busy) break;
+			await untilAborted(busy, signal);
+		}
+		if (signal.aborted) throw new NativeDocumentError("cancelled");
+		const abort = new AbortController();
+		const promise = this.inProcessingSlot(() => work(abort.signal)).finally(() => {
+			if (this.ocrJobs.get(id) === job) this.ocrJobs.delete(id);
+			if (this.running.get(id) === settled) this.running.delete(id);
+		});
+		const job: OcrJob = { key, abort, waiters: 0, promise };
+		const settled = promise.then(() => undefined, () => undefined);
+		this.ocrJobs.set(id, job);
+		this.running.set(id, settled);
+		return this.joinOcr(job, signal);
+	}
+	/** With no live grant left, nothing can receive this OCR. Another grant of the file keeps it running. */
+	private stopOcrIfRevoked(id: string): void {
+		if (this.o.store.attachments.info(id).state === "revoked") this.ocrJobs.get(id)?.abort.abort();
+	}
+	/** The job stops when its last reader has gone, so a shared job survives one reader's disconnect. */
+	private async joinOcr(job: OcrJob, signal: AbortSignal): Promise<Derived> {
+		job.waiters += 1;
+		try { return await untilAborted(job.promise, signal); }
+		finally { if (--job.waiters === 0) job.abort.abort(); }
 	}
 	/** Resolves when no worker for this attachment is left. */
 	async whenSettled(id: string): Promise<void> { for (let run = this.running.get(id); run; run = this.running.get(id)) await run; }
@@ -268,33 +320,48 @@ export class AttachmentService {
 				...(derived.pages ? { pageCount: derived.pages.length } : {}) });
 		} catch (error) { this.fail(id, cas, error); }
 	}
-	private async native(original: Uint8Array, operation: "document.inspect" | "document.text" | "document.pages" | "document.ocr", options: Record<string, unknown>, signal: AbortSignal, isCurrent: () => boolean): Promise<NativeDocumentResult> {
+	private async native(original: Uint8Array, operation: "document.inspect" | "document.text" | "document.pages" | "document.ocr", options: Record<string, unknown>, signal: AbortSignal, isCurrent: () => boolean, deadline?: AbortSignal): Promise<NativeDocumentResult> {
 		if (!this.o.helper) throw new NativeDocumentError("native_reader_unavailable");
-		return readNativeDocument(this.o.helper, { original, operation, options: { format: "pdf", ...options } }, { signal, isCurrent });
+		return readNativeDocument(this.o.helper, { original, operation, options: { format: "pdf", ...options } }, { signal, isCurrent, ...(deadline ? { deadline } : {}) });
 	}
 	/** Per-page native text and OCR. A page without visible text is never reported as read: it stays rendered-image. */
 	private async pdfDocument(original: Uint8Array, ocrPages: (page: number, nativeText: string) => boolean, signal: AbortSignal, isCurrent: () => boolean): Promise<Derived> {
-		const inspected = await this.native(original, "document.inspect", {}, signal, isCurrent);
+		// One limit covers every helper this document starts; each helper alone is far below it.
+		const deadline = new AbortController();
+		const cancelDeadline = (this.o.documentDeadline ?? timerDeadline)(() => deadline.abort(), PDF_PREPARATION_MS);
+		try { return await this.readPdfPages(original, ocrPages, signal, isCurrent, deadline.signal); }
+		finally { cancelDeadline(); }
+	}
+	private async readPdfPages(original: Uint8Array, ocrPages: (page: number, nativeText: string) => boolean, signal: AbortSignal, isCurrent: () => boolean, deadline: AbortSignal): Promise<Derived> {
+		const inspected = await this.native(original, "document.inspect", {}, signal, isCurrent, deadline);
 		const total = inspected.coverage.totalPages;
-		const pages: { page: number; representation: DerivedPage["representation"]; text: string }[] = [];
-		for (let page = 1; page <= total; page++) {
+		const pageText = async (operation: "document.text" | "document.ocr", page: number): Promise<string> => {
 			let text = "";
 			let cursor: NativeDocumentResult["nextCursor"];
 			do {
-				const part = await this.native(original, "document.text", { firstPage: page, pageLimit: 1, ...(cursor ? { cursor } : {}) }, signal, isCurrent);
+				const part = await this.native(original, operation, { firstPage: page, pageLimit: 1, ...(cursor ? { cursor } : {}) }, signal, isCurrent, deadline);
 				text += part.content.flatMap(item => item.type === "text" ? [item.text] : []).join("");
 				cursor = part.nextCursor;
 			} while (cursor);
+			return text;
+		};
+		const pages: { page: number; representation: DerivedPage["representation"] }[] = [], blocks: string[] = [];
+		let bytes = 0;
+		for (let page = 1; page <= total; page++) {
+			let text = await pageText("document.text", page);
 			let representation: DerivedPage["representation"] = VISIBLE.test(text) ? "native-text" : "rendered-image";
 			if (ocrPages(page, text)) {
-				const part = await this.native(original, "document.ocr", { firstPage: page, pageLimit: 1 }, signal, isCurrent);
-				const ocr = part.content.flatMap(item => item.type === "text" ? [item.text] : []).join("");
+				const ocr = await pageText("document.ocr", page);
 				if (VISIBLE.test(ocr)) { text = representation === "native-text" ? `${text}\n${ocr}` : ocr; representation = "ocr-text"; }
 			}
-			pages.push({ page, representation, text });
+			pages.push({ page, representation });
+			const block = `[page ${page}: ${representation}]\n${representation === "rendered-image" ? "[no extractable text; use view=pages]" : text}`;
+			bytes += Buffer.byteLength(block) + (blocks.length > 0 ? 2 : 0);
+			if (bytes > this.preparedTextBytes) throw new NativeDocumentError("processing_limit", "output_bytes");
+			blocks.push(block);
 		}
-		const text = pages.map(p => `[page ${p.page}: ${p.representation}]\n${p.representation === "rendered-image" ? "[no extractable text; use view=pages]" : p.text}`).join("\n\n");
-		const bytes = Buffer.byteLength(text), originalSha256 = sha(original), representationSha256 = sha(text), build = this.build();
+		const text = blocks.join("\n\n");
+		const originalSha256 = sha(original), representationSha256 = sha(text), build = this.build();
 		const optionsSha256 = sha(JSON.stringify({ version: 1, format: "pdf", ocrPages: pages.filter(p => p.representation === "ocr-text").map(p => p.page) }));
 		const prepared: PreparedText = { format: "txt", encoding: "utf-8", originalSha256, representationSha256, optionsSha256, ...build,
 			representationKey: sha(JSON.stringify([originalSha256, build.helperSourceSha256, build.helperBuildSha256, optionsSha256])),
@@ -337,6 +404,7 @@ export class AttachmentService {
 		if (!object(body) || typeof body.grantId !== "string" || typeof body.expectedRevision !== "number") throw new AttachmentApiError("invalid_input", 400);
 		const attachments = this.o.store.attachments, scope = attachments.ownedScope(id, principal);
 		const receipt = attachments.revoke(scope, body.grantId, body.expectedRevision, this.gate);
+		this.stopOcrIfRevoked(id);
 		this.update(principal, id, scope.convId);
 		return { ...receipt, limits: REVOCATION_LIMITS };
 	}
@@ -388,6 +456,7 @@ export class AttachmentService {
 	/** The caller has closed the exact session first; this never touches another conversation's activation. */
 	retireRecipient(convId: string, recipientId: string, hide: () => void): void {
 		for (const id of this.o.store.attachments.retireRecipient(convId, recipientId, hide)) this.aborts.get(id)?.abort();
+		for (const id of [...this.ocrJobs.keys()]) this.stopOcrIfRevoked(id);
 		this.o.bindings.retire(convId);
 	}
 	download(principal: string, id: string): { readonly bytes: Uint8Array; readonly name: string; readonly format: AttachmentFormat } {
@@ -501,25 +570,28 @@ export class AttachmentService {
 			...(part.nextCursor ? { nextCursor: this.encodeCursor({ ...expected, v: "text", o: part.nextCursor.offset }) } : {}) };
 	}
 	/** Later text OCR is inspected on its own; an earlier approval never covers it. */
-	private async lateOcr(attachmentId: string, receipt: SelectedAttachmentExport, derived: Derived, conv: string): Promise<void> {
+	private async lateOcr(attachmentId: string, receipt: SelectedAttachmentExport, derived: Derived, conv: string, signal: AbortSignal): Promise<void> {
 		const revision = this.o.store.attachments.preparationOf(attachmentId).preparationRevision;
 		if (!this.o.helper || !derived.pages?.some(page => page.representation === "rendered-image") ||
 			this.readLateOcr(attachmentId, revision, receipt.originalSha256)) return;
 		const original = this.readOriginal(attachmentId);
 		if (!original) return;
 		const rendered = new Set(derived.pages.filter(page => page.representation === "rendered-image").map(page => page.page));
-		const updated = await this.pdfDocument(original, page => rendered.has(page), new AbortController().signal, () => true);
-		if (updated.prepared.originalSha256 !== receipt.originalSha256) throw new AttachmentApiError("representation_mismatch", 409);
-		if (this.o.guard?.check([updated.prepared.text])) {
-			this.o.notice?.(conv, "attachment_text_held");
-			throw new AttachmentApiError("attachment_text_held", 409);
-		}
-		const manifest = this.o.store.attachments.preparationOf(attachmentId);
-		writeFileSync(this.lateOcrFile(attachmentId, manifest.preparationRevision), JSON.stringify(updated), { mode: 0o600 });
-		this.o.store.attachments.recordLateOcr(attachmentId, manifest.preparationRevision, updated.prepared.representationSha256);
+		await this.documentOcr(attachmentId, `late:${revision}`, signal, async jobSignal => {
+			const updated = await this.pdfDocument(original, page => rendered.has(page), jobSignal, () => true);
+			if (updated.prepared.originalSha256 !== receipt.originalSha256) throw new AttachmentApiError("representation_mismatch", 409);
+			if (this.o.guard?.check([updated.prepared.text])) {
+				this.o.notice?.(conv, "attachment_text_held");
+				throw new AttachmentApiError("attachment_text_held", 409);
+			}
+			const manifest = this.o.store.attachments.preparationOf(attachmentId);
+			writeFileSync(this.lateOcrFile(attachmentId, manifest.preparationRevision), JSON.stringify(updated), { mode: 0o600 });
+			this.o.store.attachments.recordLateOcr(attachmentId, manifest.preparationRevision, updated.prepared.representationSha256);
+			return updated;
+		});
 	}
 	/** Managed tool entry: authenticated identity selects the recipient, and revocation decides at the release instant. */
-	async managedRead(call: VerifiedManagedCall, params: unknown): Promise<Record<string, unknown>> {
+	async managedRead(call: VerifiedManagedCall, params: unknown, signal: AbortSignal = new AbortController().signal): Promise<Record<string, unknown>> {
 		if (!object(params) || Object.keys(params).some(key => !["attachmentId", "view", "cursor", "limit"].includes(key)) ||
 			typeof params.attachmentId !== "string" || (params.view !== "text" && params.view !== "pages")) throw new AttachmentApiError("invalid_read_input", 400);
 		if (call.operation !== "attachment.read") throw new AttachmentApiError("invalid_read_input", 400);
@@ -532,7 +604,7 @@ export class AttachmentService {
 			const manifest = attachments.preparationOf(attachmentId);
 			if (params.view === "text") {
 				const derived = this.readDerived(attachmentId, manifest.preparationRevision);
-				if (derived) await this.lateOcr(attachmentId, receipt, derived, call.convId);
+				if (derived) await this.lateOcr(attachmentId, receipt, derived, call.convId, signal);
 			}
 			const result = await this.readAuthorizedDocument({ resourceRef: { kind: "owner_attachment", attachmentId }, authorizationReceipt: receipt, view: params.view, cursor: params.cursor, limit: params.limit });
 			await this.o.beforeRelease?.();
@@ -560,11 +632,10 @@ export class AttachmentService {
 		return bytes;
 	}
 	/** One delivery in the engine's envelope. Called only after the grant was confirmed for this provider request. */
-	private async representation(receipt: SelectedAttachmentExport, mode: DocumentRoute): Promise<Record<string, unknown>> {
+	private async representation(receipt: SelectedAttachmentExport, mode: DocumentRoute, signal: AbortSignal): Promise<Record<string, unknown>> {
 		const id = receipt.attachmentId, manifest = this.o.store.attachments.preparationOf(id), derived = this.readDerived(id, manifest.preparationRevision);
 		if (!derived?.pages || sha(derived.prepared.text) !== manifest.representationSha256) throw new AttachmentApiError("representation_mismatch", 409);
 		const totalPages = derived.pages.length, bytes = this.sealed(receipt);
-		const signal = new AbortController().signal;
 		let content: readonly unknown[], pages: readonly { page: number; representation: string }[], nextCursor: string | undefined, estimatedTokens: number;
 		if (mode === "native-document") {
 			content = [{ type: "document", mimeType: "application/pdf", name: receipt.name, data: Buffer.from(bytes).toString("base64"),
@@ -581,7 +652,7 @@ export class AttachmentService {
 			if (count < totalPages) nextCursor = this.encodeCursor({ g: receipt.sourceGrantId, a: id, r: manifest.representationSha256, v: "pages", o: count + 1 });
 			estimatedTokens = count * 3000;
 		} else {
-			const ocr = manifest.readMode === "ocr" ? derived : await this.pdfDocument(bytes, () => true, signal, () => true);
+			const ocr = manifest.readMode === "ocr" ? derived : await this.documentOcr(id, `full:${manifest.preparationRevision}`, signal, jobSignal => this.pdfDocument(bytes, () => true, jobSignal, () => true));
 			if (manifest.readMode !== "ocr" && this.o.guard?.check([ocr.prepared.text])) throw new AttachmentApiError("attachment_text_held", 409);
 			if (ocr.pages?.some(page => page.representation !== "ocr-text")) throw new AttachmentApiError("representation_incomplete", 409);
 			const part = readPreparedText(ocr.prepared, {});
@@ -596,7 +667,7 @@ export class AttachmentService {
 			payloadSha256: sha(JSON.stringify({ content, coverage, ...cursor })), grantRevision: receipt.sourceGrantRevision, estimatedTokens, content, coverage, ...cursor };
 	}
 	/** Engine resolver entry: signed session, exact live grant, epochs and digest, decided again at release. */
-	async managedDocument(call: VerifiedManagedCall, params: unknown): Promise<Record<string, unknown>> {
+	async managedDocument(call: VerifiedManagedCall, params: unknown, signal: AbortSignal = new AbortController().signal): Promise<Record<string, unknown>> {
 		if (!object(params) || Object.keys(params).some(key => !["attachmentId", "grantId", "originalSha256", "mode"].includes(key)) || call.operation !== "attachment.document" ||
 			typeof params.attachmentId !== "string" || typeof params.grantId !== "string" || typeof params.originalSha256 !== "string" ||
 			(params.mode !== "native-document" && params.mode !== "pages" && params.mode !== "ocr")) throw new AttachmentApiError("invalid_read_input", 400);
@@ -615,7 +686,7 @@ export class AttachmentService {
 			lease = attachments.acquireRead(receipt, this.gate);
 		} catch (error) { return label(error); }
 		try {
-			const result = await this.representation(receipt, params.mode);
+			const result = await this.representation(receipt, params.mode, signal);
 			await this.o.beforeRelease?.();
 			if (!this.o.bindings.isCurrent(call)) { attachments.abandonRead(lease); return unavailable; }
 			attachments.releaseRead(lease, this.gate);

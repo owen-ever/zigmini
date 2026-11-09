@@ -233,6 +233,11 @@ class GatewayApi(
     fun discardHostDocument(id: String, revision: Long): JsonObject =
         hostPost(hostPath("api/attachments", id, "discard"), buildJsonObject { put("expectedRevision", revision) })
 
+    fun revokeHostDocument(id: String, grantId: String, revision: Long): HostRevocation =
+        GatewayJson.decodeFromJsonElement(HostRevocation.serializer(), hostPost(hostPath("api/attachments", id, "revoke"), buildJsonObject {
+            put("grantId", grantId); put("expectedRevision", revision)
+        }))
+
     /** Download stays on this authenticated gateway, never a browser or document-provided URL. */
     fun downloadHostDocument(id: String, expectedSha256: String): ByteArray =
         call(request(hostPath("api/attachments", id, "download")).header("X-Zigmini-Host-Files", "1").get()).use { res ->

@@ -24,6 +24,12 @@ export class FakeElement {
 	hidden = false; disabled = false; checked = false;
 	selectionStart: number | null = 0; selectionEnd: number | null = 0;
 	innerHTMLWrites = 0;
+	/** Layout stand-ins: a rect for measurement and an offsetParent that is null while the element is not displayed. */
+	rect = { top: 0, left: 0, width: 0, height: 0 };
+	offsetParent: FakeElement | null = null;
+	readonly style = { props: new Map<string, string>(), setProperty(name: string, value: string): void { this.props.set(name, value); }, getPropertyValue(name: string): string { return this.props.get(name) ?? ""; } };
+	get parentElement(): FakeElement | null { return this.parent; }
+	getBoundingClientRect(): { top: number; left: number; width: number; height: number } { return this.rect; }
 	onclick: Handler | null = null; oninput: Handler | null = null; onchange: Handler | null = null; onkeydown: Handler | null = null;
 	onpointerdown: Handler | null = null; oncompositionstart: Handler | null = null; oncompositionend: Handler | null = null; onkeyup: Handler | null = null;
 	constructor(tag: string) { this.tagName = tag.toUpperCase(); }
@@ -113,6 +119,48 @@ export function gate<T = unknown>() {
 	const promise = new Promise<T>((res, rej) => { resolve = res; reject = rej; });
 	const arrival = new Promise<void>(res => { arrive = res; });
 	return { reached: () => bounded(arrival, "held request"), resolve, reject, hold: (): Promise<T> => { arrive(); return promise; } };
+}
+
+export const GRANT1 = "00000000-0000-4000-8000-00000000000a";
+/** One granted document as the sent message carries it (plan line 184). */
+export const DOC = { id: ID1, grantId: GRANT1, name: "report.txt", format: "txt", bytes: 3, sha256: "a".repeat(64), readMode: "text" };
+export const boundStatus = (id = ID1, state = "bound") => ({ ...readyStatus(id, 3), state });
+export const revokeReceipt = (over: Record<string, unknown> = {}) => ({ grantId: GRANT1, revision: 2, pendingDelivery: "cancelled", limits: ["model_context_already_supplied", "downloaded_copies", "user_derived_outputs", "committed_collaboration_copies"], ...over });
+export interface SentPort { status?: (id: string, call: number) => unknown; revoke?: (id: string, body: unknown) => unknown; confirm?: (text: string) => boolean; }
+export interface SentRow { readonly el: FakeElement; readonly link: FakeElement | undefined; readonly revoke: FakeElement | undefined; readonly text: string; }
+export interface SentBlock { readonly list: FakeElement; readonly calls: Call[]; readonly confirms: string[]; row(index: number): SentRow; idle(): Promise<void>; }
+/** Renders a sent message's document block over the fake DOM with a synthetic request port and a scripted confirm dialog. */
+export function sentBlock(m: Module, documents: unknown[], port: SentPort = {}): SentBlock {
+	installDom();
+	const calls: Call[] = [], confirms: string[] = [], idlers: Array<() => void> = [];
+	let pending = 0, statusCalls = 0;
+	const list = m.sentDocumentBlock(documents, {
+		confirm: text => { confirms.push(text); return port.confirm ? port.confirm(text) : true; },
+		request: async (path, body) => {
+			pending++; calls.push({ path, body });
+			try {
+				const match = /^\/api\/attachments\/([^/]+)(?:\/(revoke))?$/.exec(path);
+				if (!match) throw fail("unexpected_path");
+				const id = decodeURIComponent(match[1]!);
+				if (match[2] === "revoke") return await (port.revoke ?? (() => revokeReceipt()))(id, body);
+				return await (port.status ?? ((status: string) => boundStatus(status)))(id, ++statusCalls);
+			} finally { pending--; if (pending === 0) for (const idler of idlers.splice(0)) idler(); }
+		},
+	}) as unknown as FakeElement;
+	return {
+		list, calls, confirms,
+		row(index) {
+			const el = list.children[index];
+			if (!el) throw new AssertionError({ message: "missing_row" });
+			return { el, link: el.children.find(c => c.tagName === "A"), revoke: el.children.find(c => c.tagName === "BUTTON"), text: el.text };
+		},
+		async idle() {
+			do {
+				if (pending > 0) await bounded(new Promise<void>(res => idlers.push(res)), "requests settled");
+				await new Promise(res => setTimeout(res, 0));
+			} while (pending > 0);
+		},
+	};
 }
 
 export interface Port {
@@ -284,7 +332,8 @@ export const MACHINE_GUARDS: readonly Guard<Module>[] = [
 		held.resolve(receipt());
 		await s.until(() => s.draft().items.length === 0 || settled(s), "late receipt");
 		strictEqual(s.draft().items.length, 0);
-		deepStrictEqual(s.selected, []);
+		// The selector text was consumed once, when the row was chosen; the late receipt rewrites nothing.
+		deepStrictEqual(s.selected, ["A"]);
 		await s.idle();
 		strictEqual(discards(s).length, 1);
 		strictEqual(s.ui.tray.children.length, 0);
@@ -316,7 +365,8 @@ export const MACHINE_GUARDS: readonly Guard<Module>[] = [
 		second.resolve(receipt());
 		await s.until(() => s.draft().items.length === 0 || settled(s), "retry receipt");
 		strictEqual(s.draft().items.length, 0);
-		deepStrictEqual(s.selected, []);
+		// One hand-over at the choice; neither the failure nor the retried receipt touches the text again.
+		deepStrictEqual(s.selected, ["A"]);
 		await s.idle();
 		strictEqual(discards(s).length, 1);
 	} },
@@ -366,7 +416,7 @@ export const MACHINE_GUARDS: readonly Guard<Module>[] = [
 		await late.until(() => late.draft().items.length === 0 || settled(late), "late receipt");
 		await late.idle();
 		strictEqual(late.draft().items.length, 0);
-		deepStrictEqual(late.selected, []);
+		deepStrictEqual(late.selected, ["A"]);
 		strictEqual(discards(late).length, 1);
 		strictEqual(late.draft().notice, t("documents.discardFailed"));
 		strictEqual(late.api.ready(), true);
@@ -682,7 +732,7 @@ export const MACHINE_GUARDS: readonly Guard<Module>[] = [
 		strictEqual(doc?.children[0]?.title, "분석 보고서.pdf");
 		strictEqual(link?.children.length, 2);
 		strictEqual(link?.children[1]?.tagName, "SMALL");
-		strictEqual(link?.children[1]?.textContent, t("documents.symlink_not_allowed"));
+		strictEqual(link?.children[1]?.textContent, t("documents.entry.symlink_not_allowed"));
 		strictEqual(link?.getAttribute("aria-disabled"), "true");
 		// Then: the panel keeps its three regions in order (toolbar, listbox, status) and the status is empty while rows exist.
 		strictEqual(s.ui.menu.children.length, 3);
@@ -725,6 +775,187 @@ export const MACHINE_GUARDS: readonly Guard<Module>[] = [
 		strictEqual(s.ui.tray.children.length, 0);
 		strictEqual(s.api.ready(), true);
 	} },
+	{ name: "a refused row names its own entry reason, never the gateway-wide unsupported text or a raw code", async run(m) {
+		// Given: a refused row for every reason the Mac selector emits, plus one reason the dictionary does not know.
+		const refused = (token: string, reason: string) => ({ entryToken: token, name: `${token}.bin`, kind: "disabled", selectable: false, reason });
+		const codes = ["unsupported", "size_limit", "hardlink", "nonregular", "host_access_denied", "symlink_not_allowed"];
+		const s = machine(m, { list: () => ({ entries: [...codes.map(code => refused(code, code)), refused("odd", "mystery_reason")] }) });
+		await s.open();
+		const rows = s.rows();
+		// Then: each row carries its own entry reason, which is neither the gateway-wide sentence nor a code or key.
+		codes.forEach((code, i) => {
+			const small = rows[i]?.children[1];
+			strictEqual(small?.tagName, "SMALL", code);
+			strictEqual(small?.textContent, t(`documents.entry.${code}`), code);
+			ok(small?.textContent !== t("documents.unsupported"), code);
+			ok(small?.textContent !== code && small?.textContent !== `documents.entry.${code}`, code);
+		});
+		strictEqual(rows[codes.length]?.children[1]?.textContent, t("documents.disabled"));
+		// And: both languages know every entry reason.
+		const before = getLanguage();
+		try { for (const lang of ["en", "ko"] as const) { ok(setLanguage(lang, noDom)); for (const code of codes) ok(t(`documents.entry.${code}`) !== `documents.entry.${code}`, `${lang} ${code}`); } }
+		finally { setLanguage(before, noDom); }
+	} },
+	{ name: "entering a folder consumes the typed query: the listing is unfiltered and the selector keeps only its @", async run(m) {
+		// Given: a root holding the "many" folder; folders answer only an empty query, as the Mac filter would.
+		const dir = { entryToken: "dir-many", name: "many", kind: "directory", selectable: true };
+		const s = machine(m, {
+			picker: () => ({ pickerId: "picker-1", currentDirectoryToken: "dir-root", rootEntries: [{ name: "Home", entryToken: "dir-home" }] }),
+			list: body => body.directoryToken === "dir-root" ? { entries: [dir] } : body.query === "" ? { entries: [file(`${body.directoryToken}-1`, `${body.directoryToken}-1.txt`)] } : { entries: [] },
+		});
+		await s.open("@many");
+		// When: Enter enters the highlighted folder.
+		strictEqual(s.key("Enter"), true);
+		// Then: the consumed query text is handed over at once and leaves the "@" standing.
+		deepStrictEqual(s.spans, [{ start: 1, end: 5, query: "many", raw: "many" }]);
+		strictEqual(m.replaceAttachmentQuery("@many", s.spans[0]!), "@");
+		await s.idle();
+		const lists = () => s.calls.filter(c => c.path.endsWith("/list")).map(c => c.body as Record<string, unknown>);
+		deepStrictEqual(lists().at(-1), { directoryToken: "dir-many", query: "", showHidden: false });
+		deepStrictEqual(s.rows().map(row => row.text), ["dir-many-1.txt"]);
+		strictEqual(s.query().value, "");
+		// And: the composer's own input event for the rewritten text lists nothing again.
+		const count = lists().length;
+		s.ui.input.value = "@"; s.ui.input.selectionStart = 1; s.api.input(); await s.idle();
+		strictEqual(lists().length, count);
+		// When: a folder search is typed and Home is pressed, that search is consumed as well.
+		s.query().value = "zz"; s.query().oninput?.({ isComposing: false }); await s.idle();
+		strictEqual(s.rows().length, 0);
+		const home = s.ui.menu.querySelectorAll("button").find(b => b.textContent === t("documents.home"));
+		ok(home); home.onclick?.({}); await s.idle();
+		deepStrictEqual(lists().at(-1), { directoryToken: "dir-home", query: "", showHidden: false });
+		deepStrictEqual(s.rows().map(row => row.text), ["dir-home-1.txt"]);
+		strictEqual(s.spans.length, 1);
+	} },
+	{ name: "the menus are lifted above the visible tray and notice by their measured height", async run(m) {
+		// Given: the composer hosting the menu, with the tray 100px and the notice 30px above its top edge.
+		const s = machine(m);
+		const composer = new FakeElement("form"); composer.append(s.ui.menu);
+		composer.rect.top = 800; s.ui.tray.rect.top = 700; s.ui.note.rect.top = 770;
+		s.ui.tray.offsetParent = composer; s.ui.note.offsetParent = composer;
+		s.api.render();
+		strictEqual(composer.style.getPropertyValue("--menu-lift"), "100px");
+		// When: the tray empties (not displayed, so no offsetParent), only the notice lifts the menu.
+		s.ui.tray.offsetParent = null; s.api.render();
+		strictEqual(composer.style.getPropertyValue("--menu-lift"), "30px");
+		// When: nothing stands above the composer, the menu sits at its usual place.
+		s.ui.note.offsetParent = null; s.api.render();
+		strictEqual(composer.style.getPropertyValue("--menu-lift"), "0px");
+		// And: opening the menu measures again, so chips added since are never covered.
+		s.ui.tray.offsetParent = composer; s.ui.tray.rect.top = 760;
+		await s.open();
+		strictEqual(composer.style.getPropertyValue("--menu-lift"), "40px");
+	} },
+	{ name: "the typed selector is consumed when a row is chosen, so a late receipt cannot touch text typed after it", async run(m) {
+		// Given: a bare "@" selection whose receipt is held.
+		const held = gate<ReturnType<typeof receipt>>();
+		const s = machine(m, { select: held.hold });
+		await s.open("@");
+		strictEqual(s.key("Enter"), true);
+		// Then: the selector text is handed over before any receipt.
+		deepStrictEqual(s.spans, [{ start: 0, end: 1, query: "", raw: "@" }]);
+		await held.reached();
+		// When: the owner types a new selector where the old one stood and the receipt arrives late.
+		s.ui.input.value = "@x"; s.ui.input.selectionStart = 2;
+		held.resolve(receipt());
+		await s.until(() => settled(s), "late receipt");
+		// Then: nothing is handed over a second time and the fresh text is intact.
+		strictEqual(s.spans.length, 1);
+		strictEqual(s.ui.input.value, "@x");
+		strictEqual(s.item(0)?.state, "ready");
+	} },
+	{ name: "revoke is a separate owner action: confirm, then the grant is revoked at its revision and the sent chip shows the revoked state and the caveat", async run(m) {
+		// Given: a sent message with one granted document.
+		const b = sentBlock(m, [DOC]);
+		const before = b.row(0);
+		strictEqual(before.link?.textContent, DOC.name);
+		strictEqual(before.revoke?.textContent, t("documents.revoke"));
+		strictEqual(before.revoke?.getAttribute("aria-label"), t("documents.revokeLabel", { name: DOC.name }));
+		ok(before.text.includes(t("documents.text")));
+		// When: the owner confirms the revocation.
+		before.revoke?.onclick?.({});
+		deepStrictEqual(b.confirms, [t("documents.revokeConfirm", { name: DOC.name })]);
+		await b.idle();
+		// Then: the current state was read first, and the grant was revoked at its revision.
+		deepStrictEqual(b.calls.map(c => c.path), [`/api/attachments/${ID1}`, `/api/attachments/${ID1}/revoke`]);
+		deepStrictEqual(b.calls[1]?.body, { grantId: GRANT1, expectedRevision: 1 });
+		// And: the chip stays with the message as unavailable, without a download link or a second revoke, and names what is not taken back.
+		const after = b.row(0);
+		strictEqual(after.link, undefined); strictEqual(after.revoke, undefined);
+		ok(after.text.includes(DOC.name));
+		ok(after.text.includes(t("documents.revoked")));
+		ok(after.text.includes(t("documents.delivery.cancelled")));
+		ok(after.text.includes(t("documents.revokeCaveat")));
+	} },
+	{ name: "a declined confirmation or an already revoked grant changes nothing on the server", async run(m) {
+		// Given: the owner declines.
+		const declined = sentBlock(m, [DOC], { confirm: () => false });
+		declined.row(0).revoke?.onclick?.({});
+		await declined.idle();
+		deepStrictEqual(declined.calls, []);
+		ok(declined.row(0).link); strictEqual(declined.row(0).revoke?.disabled, false);
+		// Given: a grant already revoked elsewhere; the state says so before any revoke is posted.
+		const revoked = sentBlock(m, [DOC], { status: id => boundStatus(id, "revoked") });
+		revoked.row(0).revoke?.onclick?.({});
+		await revoked.idle();
+		deepStrictEqual(revoked.calls.map(c => c.path), [`/api/attachments/${ID1}`]);
+		strictEqual(revoked.row(0).revoke, undefined);
+		ok(revoked.row(0).text.includes(t("documents.revoked")));
+		ok(revoked.row(0).text.includes(t("documents.revokeCaveat")));
+		// Given: the grant moved under the owner's hand (409 conflict): the state is read again and shown, never guessed.
+		const raced = sentBlock(m, [DOC], { status: (id, call) => boundStatus(id, call === 1 ? "bound" : "revoked"), revoke: () => { throw fail("attachment_cas_conflict"); } });
+		raced.row(0).revoke?.onclick?.({});
+		await raced.idle();
+		deepStrictEqual(raced.calls.map(c => c.path), [`/api/attachments/${ID1}`, `/api/attachments/${ID1}/revoke`, `/api/attachments/${ID1}`]);
+		strictEqual(raced.row(0).revoke, undefined);
+		ok(raced.row(0).text.includes(t("documents.revoked")));
+	} },
+	{ name: "every revoke error the API defines is shown in words, never as a raw code, and the action stays available unless the file is gone", async run(m) {
+		// Given: each answer the revoke route can give that leaves the grant in place.
+		const retryable = ["attachment_not_found", "attachment_scope_mismatch", "attachment_owner_inactive", "attachment_provider_invalid", "attachment_cas_conflict", "invalid_input", "HTTP 500"];
+		for (const code of retryable) {
+			const b = sentBlock(m, [DOC], { revoke: () => { throw fail(code); } });
+			b.row(0).revoke?.onclick?.({});
+			await b.idle();
+			const row = b.row(0);
+			ok(!row.text.includes(code), code);
+			const expected = ["invalid_input", "HTTP 500"].includes(code) ? t("documents.unknownError") : t(`documents.${code}`);
+			ok(expected !== `documents.${code}` && row.text.includes(expected), `${code} -> ${expected}`);
+			ok(row.link, code); strictEqual(row.revoke?.disabled, false, code);
+		}
+		// Given: answers that say the file is gone for good: the chip settles as unavailable with no further action.
+		for (const code of ["attachment_tombstoned", "attachment_reference_unavailable", "attachment_revoked"]) {
+			const b = sentBlock(m, [DOC], { revoke: () => { throw fail(code); } });
+			b.row(0).revoke?.onclick?.({});
+			await b.idle();
+			const row = b.row(0);
+			ok(row.text.includes(t(`documents.${code}`)) && !row.text.includes(code), code);
+			strictEqual(row.revoke, undefined, code); strictEqual(row.link, undefined, code);
+		}
+	} },
+	{ name: "after a reload a grant the server reports revoked renders unavailable at once: no link, no revoke action, no request", async run(m) {
+		// Given: history replayed after a reload, where the message carries grantRevoked for its own grant.
+		const b = sentBlock(m, [{ ...DOC, grantRevoked: true }]);
+		const row = b.row(0);
+		strictEqual(row.link, undefined); strictEqual(row.revoke, undefined);
+		ok(row.text.includes(DOC.name) && row.text.includes(t("documents.revoked")) && row.text.includes(t("documents.revokeCaveat")));
+		strictEqual(row.el.className, "document-chip revoked");
+		deepStrictEqual(b.calls, []);
+	} },
+	{ name: "grants of the same file render independently: a revoked, an active and an unreported (older server) grant side by side", async run(m) {
+		// Given: one attachment granted by three messages; only the first grant is revoked, the third frame has no field at all.
+		const other = "00000000-0000-4000-8000-00000000000b";
+		const b = sentBlock(m, [{ ...DOC, grantRevoked: true }, { ...DOC, grantId: other, grantRevoked: false }, { ...DOC }], { revoke: (_id, body) => revokeReceipt({ grantId: (body as { grantId: string }).grantId }) });
+		strictEqual(b.row(0).revoke, undefined); strictEqual(b.row(0).link, undefined);
+		ok(b.row(1).link); strictEqual(b.row(1).revoke?.textContent, t("documents.revoke"));
+		ok(b.row(2).link); strictEqual(b.row(2).revoke?.textContent, t("documents.revoke"));
+		// When: the active grant is revoked. Then: only its own chip changes; the unreported one keeps today's behavior.
+		b.row(1).revoke?.onclick?.({}); await b.idle();
+		deepStrictEqual(b.calls.map(c => c.body).filter(Boolean), [{ grantId: other, expectedRevision: 1 }]);
+		strictEqual(b.row(1).revoke, undefined); ok(b.row(1).text.includes(t("documents.revoked")));
+		ok(b.row(2).link); strictEqual(b.row(2).revoke?.disabled, false);
+		strictEqual(b.row(0).revoke, undefined);
+	} },
 ];
 
 /** One-line regions of the state machine; every candidate is killed by MACHINE_GUARDS (see the mutation evidence). */
@@ -749,4 +980,11 @@ export const MACHINE_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/attachments.js", anchor: 'if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {', lines: 3 },
 	{ file: "web/attachments.js", anchor: 'if (ev.key === "Tab" && (picker.loading || picker.index < 0))', lines: 1 },
 	{ file: "web/attachments.js", anchor: 'if (ev.key === "Enter" || ev.key === "Tab") {', lines: 1 },
+	{ file: "web/attachments.js", anchor: "const key = `documents.entry.${code}`; return t(key) === key", lines: 1 },
+	{ file: "web/attachments.js", anchor: 'const query = span?.query ?? "", changed = query !== picker.query;', lines: 3 },
+	{ file: "web/attachments.js", anchor: "const rise = [ui.tray, ui.note].filter(el => el.offsetParent !== null)", lines: 2 },
+	{ file: "web/attachments.js", anchor: 'if (!actions.confirm(t("documents.revokeConfirm"', lines: 1 },
+	{ file: "web/attachments.js", anchor: 'if (status.state === "revoked") { unavailable(null); return; }', lines: 1 },
+	{ file: "web/attachments.js", anchor: 'if (code === "attachment_cas_conflict") {', lines: 2 },
+	{ file: "web/attachments.js", anchor: "if (d.grantRevoked === true) unavailable(null);", lines: 1 },
 ];

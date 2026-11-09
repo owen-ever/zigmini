@@ -1,0 +1,1 @@
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "3600" bun test/fixtures/attachments/runtime/browser-world.ts "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/qa/stop" "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/qa/state.json"

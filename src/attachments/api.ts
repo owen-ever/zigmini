@@ -136,10 +136,10 @@ export class AttachmentApi {
 	}
 	/** Listener and bearer come first, then the signed session identity. Neither alone yields content. */
 	internalRead(req: Request, trusted: boolean): Promise<Response> {
-		return this.managed(req, trusted, READ_ROUTE, "attachment.read", (call, params) => this.d.service.managedRead(call, params));
+		return this.managed(req, trusted, READ_ROUTE, "attachment.read", (call, params) => this.d.service.managedRead(call, params, req.signal));
 	}
 	internalDocument(req: Request, trusted: boolean): Promise<Response> {
-		return this.managed(req, trusted, DOCUMENT_ROUTE, "attachment.document", (call, params) => this.d.service.managedDocument(call, params));
+		return this.managed(req, trusted, DOCUMENT_ROUTE, "attachment.document", (call, params) => this.d.service.managedDocument(call, params, req.signal));
 	}
 	private async managed(req: Request, trusted: boolean, route: string, operation: string, run: (call: VerifiedManagedCall, params: unknown) => Promise<Record<string, unknown>>): Promise<Response> {
 		const denied = maintenanceAuth(req, trusted, this.d.omoToken);

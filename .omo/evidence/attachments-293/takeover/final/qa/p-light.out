@@ -1,0 +1,7 @@
+✔︎ Opened a new tab and set it active: tabs[0], page → zigmini gateway (http://127.0.0.1:50128/)
+PNG:p-light-menu-root:iVBORw0KGgoAAAANSUhEUgAAAwwAAAaYCAIAAA...[png bytes written to file]
+PNG:p-light-many-page1:iVBORw0KGgoAAAANSUhEUgAAAwwAAAaYCAIAA...[png bytes written to file]
+[system] last tab closed. `page` is now null. call openTab(url) to open a new one.
+[system] no current open tabs in this session.
+RESULT {"name":"p-light","checks":{"phoneMenuInsideViewport":true,"phoneFolderPageInsideViewport":true,"touchSelectAddsChip":true},"notes":{"phoneMenuInsideViewport":{"l":8,"r":382,"t":375,"b":735,"w":374,"inView":true,"docScrollW":390,"innerW":390,"rowH":29,"navWrap":[389,383,413,447,447,447]},"phoneFolderPageInsideViewport":{"l":8,"r":382,"t":375,"b":735,"w":374,"inView":true,"docScrollW":390,"innerW":390,"rowH":29,"navWrap":[389,383,413,447,447,447,447,477]}},"dims":{"w":390,"h":844,"dark":false},"menuRoot":{"l":8,"r":382,"t":375,"b":735,"w":374,"inView":true,"docScrollW":390,"innerW":390,"rowH":29,"navWrap":[389,383,413,447,447,447]},"rootRows":["archive.zip","big.pdf","drop.txt","keep.txt","▸ many","photo.jpg","qa report.txt","readme.html","▸ sub","보고서.txt"],"menuMany":{"l":8,"r":382,"t":375,"b":735,"w":374,"inView":true,"docScrollW":390,"innerW":390,"rowH":29,"navWrap":[389,383,413,447,447,447,447,477]},"error":"    at <anonymous> (repl.js:9:29)\n"}
+[2m[ok | 16113ms][0m

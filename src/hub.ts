@@ -807,7 +807,8 @@ export class Hub {
 	 */
 	history(conv: string, query: HistoryQuery = {}): HistoryPage {
 		const limit = Math.min(Math.max(Math.trunc(query.limit ?? HISTORY_PAGE), 1), HISTORY_MAX_PAGE);
-		const toEnvelope = (e: StoredEvent): Envelope => {
+		const toEnvelope = (stored: StoredEvent): Envelope => {
+			const e = this.withAttachmentState(stored);
 			const action = e.data;
 			if (e.type !== "action.request" || typeof action !== "object" || action === null || Array.isArray(action) ||
 				!("actionId" in action) || typeof action.actionId !== "string" || "decisionId" in action) {
@@ -1132,7 +1133,7 @@ export class Hub {
 			const accepted = documents.commit(plan, receipt);
 			const stored = this.store.getEvent(accepted.messageSeq);
 			// Only the live frame names the submission: the stored message and its request digest keep their shape.
-			const echoed = stored && { ...stored, data: { ...(stored.data as Record<string, unknown>), submissionId } };
+			const echoed = stored && { ...stored, data: { ...(this.withAttachmentState(stored).data as Record<string, unknown>), submissionId } };
 			if (!accepted.fresh) {
 				if (echoed) input.reply?.({ v: PROTOCOL_VERSION, id: this.nextId("e"), ts: echoed.ts, conv: echoed.conv, type: echoed.type, data: echoed.data, seq: echoed.seq });
 				return;
@@ -3270,7 +3271,11 @@ export class Hub {
 				console.error(`transcript append failed (${conv}): ${errorMessage(error)}`);
 			}
 		}
-		this.broadcast({ v: PROTOCOL_VERSION, id: this.nextId("e"), ts: stored.ts, conv, type, data, seq: stored.seq });
+		this.broadcast({ v: PROTOCOL_VERSION, id: this.nextId("e"), ts: stored.ts, conv, type, data: this.withAttachmentState(stored).data, seq: stored.seq });
+	}
+
+	private withAttachmentState(stored: StoredEvent): StoredEvent {
+		return stored.type === "message.user" ? { ...stored, data: this.store.attachments.withGrantState(stored.data) } : stored;
 	}
 }
 

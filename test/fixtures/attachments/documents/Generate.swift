@@ -60,6 +60,26 @@ import CoreText
         output.closePDF()
         return data as Data
     }
+    // One page small enough to rasterize for OCR, with more text than one 48 KiB response.
+    static func denseText() throws -> Data {
+        let data = NSMutableData()
+        guard let consumer = CGDataConsumer(data: data) else { throw CocoaError(.fileWriteUnknown) }
+        var box = CGRect(x: 0, y: 0, width: 800, height: 800)
+        guard let output = CGContext(consumer: consumer, mediaBox: &box, nil) else { throw CocoaError(.fileWriteUnknown) }
+        let font = CTFontCreateWithName("Helvetica" as CFString, 1, nil)
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: String(repeating: "a", count: 1000), attributes: [
+            NSAttributedString.Key(kCTFontAttributeName as String): font,
+            NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(gray: 0, alpha: 1)
+        ]))
+        output.beginPDFPage(nil)
+        for row in 0..<75 {
+            output.textPosition = CGPoint(x: 20, y: CGFloat(row) * 10 + 20)
+            CTLineDraw(line, output)
+        }
+        output.endPDFPage()
+        output.closePDF()
+        return data as Data
+    }
     // Incompressible page: the rendered JPEG cannot be made small by its content.
     static func noise() throws -> Data {
         let side = 1568
@@ -83,6 +103,7 @@ import CoreText
         guard CommandLine.arguments.count == 2 else { throw CocoaError(.fileWriteUnknown) }
         let root = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
         try hugeText().write(to: root.appendingPathComponent("hugetext.pdf"))
+        try denseText().write(to: root.appendingPathComponent("dense.pdf"))
         try noise().write(to: root.appendingPathComponent("noise.pdf"))
         try pdf(["text"], width: 2400, height: 800).write(to: root.appendingPathComponent("large.pdf"))
         for (name, kinds) in [

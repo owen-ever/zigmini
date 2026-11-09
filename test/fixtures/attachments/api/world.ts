@@ -148,12 +148,12 @@ export function world(m: Modules, options: { helper?: unknown } = {}) {
 			currentIdentity: () => identity }, { method: "POST", route, operation, body, nonce });
 		return { proof: Buffer.from(JSON.stringify(proof)).toString("base64"), nonce };
 	}
-	async function read(b: Bound, args: unknown, options: { identity?: Record<string, unknown>; secret?: string; bearer?: string; origin?: string; nonce?: string; trusted?: boolean } = {}) {
+	async function read(b: Bound, args: unknown, options: { identity?: Record<string, unknown>; secret?: string; bearer?: string; origin?: string; nonce?: string; trusted?: boolean; signal?: AbortSignal } = {}) {
 		const body = new TextEncoder().encode(JSON.stringify(args));
 		const { proof, nonce } = proofHeader(b, body, options.identity, options.secret, options.nonce);
 		const headers: Record<string, string> = { authorization: `Bearer ${options.bearer ?? "bridge-token"}`, "x-zigmini-managed-call": proof };
 		if (options.origin) headers.origin = options.origin;
-		const response = await api.internalRead(new Request(`${ORIGIN}/internal/attachment-read`, { method: "POST", headers, body }), options.trusted ?? true);
+		const response = await api.internalRead(new Request(`${ORIGIN}/internal/attachment-read`, { method: "POST", headers, body, ...(options.signal ? { signal: options.signal } : {}) }), options.trusted ?? true);
 		return { response, nonce };
 	}
 	async function document(b: Bound, args: unknown, identity: Record<string, unknown> = {}) {

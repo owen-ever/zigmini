@@ -1,0 +1,28 @@
+{
+ "resources": [
+  {
+   "kind": "selector-cache",
+   "path": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-selector-8f62efc88a961917",
+   "state": "created"
+  },
+  {
+   "kind": "gateway",
+   "pid": 90204,
+   "state": "started"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-nNIGN5",
+   "state": "trashed:~/.Trash/zgw-contract-nNIGN5-1794212388152"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-zHp0r0",
+   "state": "trashed:~/.Trash/zgw-inbox-server-zHp0r0-1794212388153"
+  },
+  {
+   "kind": "gateway",
+   "state": "stopped"
+  }
+ ]
+}

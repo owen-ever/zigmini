@@ -248,21 +248,24 @@ struct PreparedDocumentText {
     let bytes: Int
     let scalars: Int
     let sha256: String
+    let totalPages: Int
 
-    init(pages: [PreparedTextPage]) throws {
-        guard (1...300).contains(pages.count) else { throw HelperProtocolError.invalidBounds }
-        var bytes = 0, scalars = 0
+    init(pages: [PreparedTextPage], totalPages: Int? = nil) throws {
+        let total = totalPages ?? pages.count
+        guard (1...300).contains(pages.count), (pages.count...300).contains(total) else { throw HelperProtocolError.invalidBounds }
+        var bytes = 0, scalars = 0, previous = 0
         var digest = SHA256()
-        for (index, page) in pages.enumerated() {
-            guard page.page == index + 1, !page.text.contains("\0"),
+        for page in pages {
+            guard page.page > previous, page.page <= total, !page.text.contains("\0"),
                   page.representation != .renderedImage,
                   page.representation != .verifiedBlank || page.text.isEmpty else { throw HelperProtocolError.invalidShape }
             bytes += page.text.utf8.count
             guard bytes <= HelperLimits.preparedTextBytes else { throw HelperProtocolError.invalidBounds }
             scalars += page.text.unicodeScalars.count
             digest.update(data: Data(page.text.utf8))
+            previous = page.page
         }
-        self.pages = pages; self.bytes = bytes; self.scalars = scalars
+        self.pages = pages; self.bytes = bytes; self.scalars = scalars; self.totalPages = total
         self.sha256 = digest.finalize().map({ String(format: "%02x", $0) }).joined()
     }
 
@@ -303,7 +306,7 @@ struct PreparedDocumentText {
         }
         let next = end < scalars ? DocumentTextCursor(originalSha256: original, representationSha256: sha256, offset: end) : nil
         let result = HelperFrame.documentComplete(DocumentComplete(requestId: request.requestId, originalSha256: original,
-            representationSha256: sha256, coverage: DocumentCoverage(totalPages: pages.count, pages: coverage),
+            representationSha256: sha256, coverage: DocumentCoverage(totalPages: totalPages, pages: coverage),
             content: [.text(text)], textRange: DocumentTextRange(start: start, end: end, totalScalars: scalars, totalBytes: bytes),
             nextCursor: next))
         var state = try HelperFrameState(request: .document(request))

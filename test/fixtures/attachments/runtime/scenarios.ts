@@ -643,6 +643,128 @@ export const SCENARIOS: Record<string, (trace: Trace) => Promise<Outcome>> = {
 	}, "pages"),
 };
 
+// J01 is 293 plus the agent files UX: these use the real files API and agent file tools, with only provider replies scripted.
+type TreeRow = { path: string; type: string; size: number };
+const agentApi = (world: RuntimeWorld, id: string, path: string, init?: RequestInit) => fetch(`${world.server.webUrl}/api/agents/${id}${path}`, init);
+async function tree(world: RuntimeWorld, id: string): Promise<TreeRow[]> {
+	const response = await agentApi(world, id, "/files");
+	assert.equal(response.status, 200, await response.clone().text());
+	return (await response.json() as TreeRow[]).filter(row => !row.path.split("/").some(part => part.startsWith(".lock"))).map(({ path, type, size }) => ({ path, type, size })).sort((a, b) => a.path.localeCompare(b.path));
+}
+const uxArea = (rows: TreeRow[]) => rows.filter(row => /^(source|outputs)(\/|$)/.test(row.path));
+async function seededAgent(world: RuntimeWorld, name: string) {
+	const created = await agent(world, name);
+	const form = new FormData();
+	form.append("file", new Blob(["J01_SOURCE_BYTES\n"]), "note.txt");
+	const uploaded = await agentApi(world, created.id, "/source", { method: "POST", body: form });
+	assert.equal(uploaded.status, 201, await uploaded.clone().text());
+	const sourceName = (await uploaded.json() as { name: string }).name;
+	const outputs = join(world.server.harness.home, "agents", created.id, "knowledge", "outputs");
+	mkdirSync(outputs, { recursive: true });
+	writeFileSync(join(outputs, "result.txt"), "J01_OUTPUT_BYTES\n");
+	return { ...created, source: `source/${sourceName}`, output: "outputs/result.txt" };
+}
+const download = async (world: RuntimeWorld, id: string, path: string) => {
+	const response = await agentApi(world, id, `/files/download?path=${encodeURIComponent(path)}`);
+	assert.equal(response.status, 200, `${path}: ${await response.clone().text()}`);
+	return response.text();
+};
+const J01_NAME = "j01-private-attachment.txt", J01_BYTES = "J01_ATTACHMENT_SENTINEL\n";
+async function attachToAgent(world: RuntimeWorld, conv: string): Promise<string> {
+	const id = await ready(world, conv, world.draft(), J01_NAME, J01_BYTES);
+	await turn(world, conv, script(), [id]);
+	assert(toolResults(world).join("").includes("J01_ATTACHMENT_SENTINEL"), "the owning agent could not read its attachment");
+	return id;
+}
+
+// A read outside knowledge stops at an owner prompt. The proof is that no bytes reach the model while that prompt is unanswered.
+async function promptedRead(world: RuntimeWorld, conv: string, source: string, path: string): Promise<{ title: string; detail: string; results: string[] }> {
+	const socket = world.web.socket!;
+	const mark = socket.events.length;
+	const prompted = socket.wait(event => event.type === "action.request" && event.conv === conv, mark, 60_000);
+	world.send(conv, script({ calls: [{ name: "read", args: { path: source } }, { name: "read", args: { path } }] }), []);
+	const card = await prompted;
+	const decisionId = (card.data as { decisionId?: string }).decisionId;
+	assert(decisionId, "the permission card has no decision");
+	const decision = await (await fetch(`${world.server.webUrl}/api/decisions/${decisionId}`)).json() as { payload: { title?: string; detail?: string } };
+	return { title: decision.payload.title ?? "", detail: decision.payload.detail ?? "", results: toolResults(world) };
+}
+
+export const J01_SCENARIOS: Record<string, (trace: Trace) => Promise<Outcome>> = {
+	"J01-ux": () => withWorld(async world => {
+		await connected(world);
+		const a = await seededAgent(world, "J01 UX");
+		const before = uxArea(await tree(world, a.id));
+		assert(before.some(row => row.path === a.source) && before.some(row => row.path === a.output), "the seeded files are not listed");
+		await attachToAgent(world, a.convId);
+		assert.deepEqual(uxArea(await tree(world, a.id)), before, "an attachment changed the source and outputs list");
+		assert.equal(await download(world, a.id, a.source), "J01_SOURCE_BYTES\n");
+		assert.equal(await download(world, a.id, a.output), "J01_OUTPUT_BYTES\n");
+		const removed = await agentApi(world, a.id, "/files/delete", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ path: a.source }) });
+		assert.equal(removed.status, 200, await removed.clone().text());
+		const { entry } = await removed.json() as { entry: string };
+		assert(!(await tree(world, a.id)).some(row => row.path === a.source), "source not moved to its Trash: still listed");
+		const trashed = await (await agentApi(world, a.id, "/files/trash")).json() as { entry: string; path: string }[];
+		assert(trashed.some(row => row.entry === entry && row.path === a.source), "source not moved to its Trash: no entry");
+		const restored = await agentApi(world, a.id, `/files/trash/${encodeURIComponent(entry)}/restore`, { method: "POST" });
+		assert.equal(restored.status, 200, await restored.clone().text());
+		assert.deepEqual(uxArea(await tree(world, a.id)), before, "restore did not bring the list back");
+		assert.equal(await download(world, a.id, a.source), "J01_SOURCE_BYTES\n");
+		return { status: "passed", proof: { listed: before.map(row => row.path), trashEntry: entry } };
+	}),
+	"J01-isolation": () => withWorld(async world => {
+		await connected(world);
+		const a = await seededAgent(world, "J01 Isolation");
+		const id = await attachToAgent(world, a.convId);
+		const carries = (rows: TreeRow[]) => rows.some(row => row.path.includes(J01_NAME) || row.path.includes(id));
+		assert(!carries(await tree(world, a.id)), "the attachment appeared in the agent files list");
+		const cloned = await agentApi(world, a.id, "/clone", { method: "POST" });
+		assert.equal(cloned.status, 200, await cloned.clone().text());
+		const clone = await cloned.json() as { id: string };
+		assert(!carries(await tree(world, clone.id)), "the attachment appeared in a clone's files list");
+		const absolute = join(world.server.harness.home, "attachments", id, "original");
+		const stopped = await promptedRead(world, a.convId, a.source, absolute);
+		assert(/external_directory/.test(stopped.title), `unexpected prompt: ${stopped.title}`);
+		assert(stopped.detail.includes(id), "the prompt does not name the attachment path");
+		assert(stopped.results.some(text => text.includes("J01_SOURCE_BYTES")), "the read tool does not work on knowledge");
+		assert.equal(stopped.results.length, 2, "a result for the outside read reached the model before the owner answered");
+		assert(!stopped.results.slice(1).some(text => text.includes("J01_ATTACHMENT_SENTINEL")), "knowledge read reached the attachment without an owner prompt");
+		const byName = await agentApi(world, a.id, `/files/download?path=${encodeURIComponent(`source/${J01_NAME}`)}`);
+		assert.notEqual(byName.status, 200, "the attachment was downloadable through the agent files API");
+		return { status: "passed", proof: { promptTitle: stopped.title, toolResultsBeforeAnswer: stopped.results.length, byNameStatus: byName.status } };
+	}),
+	"J01-traversal": () => withWorld(async world => {
+		await connected(world);
+		const a = await seededAgent(world, "J01 Traversal");
+		const id = await attachToAgent(world, a.convId);
+		const stopped = await promptedRead(world, a.convId, a.source, `../../../attachments/${id}/original`);
+		assert(/external_directory/.test(stopped.title), `unexpected prompt: ${stopped.title}`);
+		assert.equal(stopped.results.length, 2, "a result for the traversal read reached the model before the owner answered");
+		assert(!stopped.results.slice(1).some(text => text.includes("J01_ATTACHMENT_SENTINEL")), "a traversal read reached the attachment without an owner prompt");
+		return { status: "passed", proof: { promptTitle: stopped.title, toolResultsBeforeAnswer: stopped.results.length } };
+	}),
+	"J01-revoke": () => withWorld(async world => {
+		await connected(world);
+		const a = await seededAgent(world, "J01 Revoke");
+		const id = await attachToAgent(world, a.convId);
+		const before = uxArea(await tree(world, a.id));
+		const revoked = await world.web.post(`/api/attachments/${id}/revoke`, { grantId: grantOf(world, a.convId, id), expectedRevision: 1 });
+		assert.equal(revoked.status, 200, await revoked.clone().text());
+		assert.deepEqual(uxArea(await tree(world, a.id)), before, "the revoke changed the source and outputs list");
+		assert.equal(await download(world, a.id, a.source), "J01_SOURCE_BYTES\n", "the revoke changed a source");
+		const cleaned = await world.web.post(`/api/attachments/${id}/cleanup`, { reason: "j01" });
+		assert.equal(cleaned.status, 200, await cleaned.clone().text());
+		const after = await agentApi(world, a.id, "/files");
+		assert.equal(after.status, 200, "the cleanup removed a UX source");
+		assert.deepEqual(uxArea(await tree(world, a.id)), before, "the cleanup removed a UX source");
+		assert.equal(await download(world, a.id, a.source), "J01_SOURCE_BYTES\n", "the cleanup removed a UX source");
+		assert.equal(await download(world, a.id, a.output), "J01_OUTPUT_BYTES\n", "the cleanup removed a UX source");
+		assert.notEqual((await world.web.get(`/api/attachments/${id}/download`)).status, 200, "a cleaned attachment is still downloadable");
+		return { status: "passed", proof: { listed: before.map(row => row.path), revokeStatus: revoked.status, cleanupStatus: cleaned.status } };
+	}),
+};
+Object.assign(SCENARIOS, J01_SCENARIOS);
+
 async function turnWithImages(world: RuntimeWorld, documents: string[], images: string[]): Promise<number> {
 	const socket = world.web.socket!;
 	const mark = socket.events.length;

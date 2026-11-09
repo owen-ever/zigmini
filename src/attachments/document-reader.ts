@@ -37,6 +37,8 @@ export interface NativeDocumentBuild {
 }
 export interface DocumentReadContext {
 	readonly signal: AbortSignal;
+	/** Aborts when the whole-document time limit that spans several helpers has passed. */
+	readonly deadline?: AbortSignal;
 	/** Preparation revision/job-generation check, not file-read authority. No publication occurs here. */
 	readonly isCurrent: () => boolean;
 	/** Observation only; cancellation tests subscribe to actual native barriers before requesting abort. */
@@ -207,6 +209,7 @@ export async function readNativeDocument(build: NativeDocumentBuild,
 	if (original.length === 0 || original.length > 10 * 1024 * 1024) throw new NativeDocumentError("processing_limit", "original_bytes");
 	const sealed = Uint8Array.from(original);
 	if (context.signal.aborted) throw new NativeDocumentError("cancelled");
+	if (context.deadline?.aborted) throw new NativeDocumentError("processing_limit", "total_time");
 	if (!context.isCurrent()) throw new NativeDocumentError("stale_preparation");
 	const originalSha256 = hash(sealed);
 	if (selected.cursor && selected.cursor.originalSha256 !== originalSha256) throw new NativeDocumentError("invalid_cursor");
@@ -229,8 +232,11 @@ export async function readNativeDocument(build: NativeDocumentBuild,
 	let failure: NativeDocumentError | undefined, peakRss = 0, rssSamples = 0, isolated = false, ocrRevision = 0;
 	const stop = (error: NativeDocumentError) => { failure ??= error; child.kill("SIGKILL"); };
 	const abort = () => stop(new NativeDocumentError("cancelled"));
+	const expire = () => stop(new NativeDocumentError("processing_limit", "total_time"));
 	context.signal.addEventListener("abort", abort, { once: true });
+	context.deadline?.addEventListener("abort", expire, { once: true });
 	if (context.signal.aborted) abort();
+	if (context.deadline?.aborted) expire();
 	const totalTimer = setTimeout(() => stop(new NativeDocumentError("processing_limit", "total_time")), 600_000);
 	let pageTimer: ReturnType<typeof setTimeout> | undefined;
 	const measureRss = () => {
@@ -313,6 +319,7 @@ export async function readNativeDocument(build: NativeDocumentBuild,
 	} finally {
 		clearInterval(rssTimer); clearTimeout(totalTimer); clearTimeout(pageTimer);
 		context.signal.removeEventListener("abort", abort);
+		context.deadline?.removeEventListener("abort", expire);
 		child.kill("SIGKILL"); await child.exited; usage.close();
 	}
 }

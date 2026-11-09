@@ -12,6 +12,8 @@ export interface OwnerDocument {
 	readonly bytes: number;
 	readonly sha256: string;
 	readonly readMode: "text" | "pages" | "ocr" | "native-document";
+	/** Per-grant state the server adds to message frames (absent on older servers). */
+	readonly grantRevoked?: boolean;
 }
 export interface AttachmentItem {
 	key: string;
@@ -44,7 +46,13 @@ export function visibleOwnerText(value: unknown): string;
 export function createAttachmentDrafts(uuid?: () => string): AttachmentDrafts;
 export class HostFileError extends Error { readonly code: string; constructor(code: string); }
 export function hostFileRequest(path: string, body?: unknown): Promise<unknown>;
-export function sentDocumentBlock(documents: unknown): HTMLUListElement;
+/** Ports of the sent document block: the chat's confirm dialog and the authenticated request; tests inject both. */
+export interface DocumentActions {
+	readonly request: (path: string, body?: unknown) => Promise<unknown>;
+	readonly confirm: (text: string) => boolean;
+}
+export const documentActions: DocumentActions;
+export function sentDocumentBlock(documents: unknown, actions?: DocumentActions): HTMLUListElement;
 export interface HostFileUI {
 	readonly input: HTMLTextAreaElement;
 	readonly menu: HTMLElement;

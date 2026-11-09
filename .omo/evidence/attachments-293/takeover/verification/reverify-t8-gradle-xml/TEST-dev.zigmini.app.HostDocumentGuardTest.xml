@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.zigmini.app.HostDocumentGuardTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-08T18:01:25.762Z" hostname="d643b2533a32" time="0.047">
+  <properties/>
+  <testcase name="missingCapabilityStaysDisabled" classname="dev.zigmini.app.HostDocumentGuardTest" time="0.022"/>
+  <testcase name="onlyStrictlyNewerRevisionsApply" classname="dev.zigmini.app.HostDocumentGuardTest" time="0.021"/>
+  <testcase name="notifyOnlyCannotEnableHostFiles" classname="dev.zigmini.app.HostDocumentGuardTest" time="0.001"/>
+  <testcase name="numericCapabilityIsExact" classname="dev.zigmini.app.HostDocumentGuardTest" time="0.001"/>
+  <testcase name="eventsStayInTheirConversationAndDraft" classname="dev.zigmini.app.HostDocumentGuardTest" time="0.001"/>
+  <testcase name="eventsMatchOneAttachmentOnly" classname="dev.zigmini.app.HostDocumentGuardTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

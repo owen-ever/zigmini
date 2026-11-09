@@ -181,7 +181,7 @@ How a PDF reaches the model depends on the model in use. The gateway decides thi
 
 The gateway keeps your original copy, and a sent file's name in the message downloads it. HTML is only downloaded, never opened as a page.
 
-Revoking a sent file denies future reads and future downloads. It can't erase what a model has already read, files you've already downloaded, or anything made from the file. Cleanup happens only when you ask for it and moves the files to the macOS Trash. Nothing is deleted automatically.
+To revoke a sent file, press **Revoke** on that file in your sent message and confirm. The file then shows **Unavailable**, whether its delivery was still pending, and what revocation does not take back. Revoking a sent file denies future reads and future downloads. It can't erase what a model has already read, files you've already downloaded, or anything made from the file. Cleanup happens only when you ask for it and moves the files to the macOS Trash. Nothing is deleted automatically.
 
 If a row or chip says **Mac access denied**, macOS privacy protection blocked that location. Other locations keep working. See 5.4.
 

@@ -1,0 +1,47 @@
+{
+  "task": "F2 final code review, attachments 293 (third review: R1 and per-grant message state)",
+  "head_sha": "9975f987463f22419c863fde89b8de4274734f24",
+  "uncommitted_changes_reviewed": true,
+  "origin_dev_sha": "2183330ae32fd661ea8442e79a2a79f2d629317f",
+  "verdict": "confirmed",
+  "recommendation": "APPROVE",
+  "report": ".omo/evidence/attachments-293/takeover/final/code-review.md",
+  "originalIntent": "Select a gateway Mac file with @ from existing web or enrolled Android with no setup; the recipient agent reads only that sealed copy, including text, scanned and mixed PDFs.",
+  "desiredOutcome": "The agent receives the selected document's content page by page, correctly labelled, within the plan's budgets and authority limits, and the owner can revoke a sent file.",
+  "userOutcomeReview": "All earlier blockers are fixed. Tool-read OCR shares the two processing slots, runs once per document and stops when its readers leave or the last grant is revoked. Sent chips report their own grant after reload.",
+  "blockers": [],
+  "earlier_blockers": { "B1": "fixed", "B2": "fixed", "B3": "fixed", "R1": "fixed" },
+  "disconnect_probe": {
+    "runtime": "Bun 1.4.2 through the test heavy slot with default Bun.serve options",
+    "client_abort_at_1s": "req.signal fired on the server at 1002 ms",
+    "connected_client_silent_16s": "not aborted; received 200 at 16004 ms",
+    "note": "Scratch script moved to macOS Trash by exact path; the bridge's 120 s path was not exercised."
+  },
+  "notes": ["R2-R5, W2, W3 and carried earlier findings are non-blocking; see the report"],
+  "source_sha256": {
+    "diff_merge_base_to_worktree_excluding_omo_and_engine_evidence": "2fb01781578ebe2e6644ff56f14774004a122a9177e78d698dbcb91816a20bfe",
+    "untracked_source_files_excluding_omo_and_engine_evidence": "5bc3a67f45bcb8c7c7dde50b7a04c13899cfeeb0526fe20277aaf6c325ee6d20",
+    "service_ts": "e96e3bcae46fea12395ab2808597d7d7dade29ec8e53c396658c0309d44e7df8",
+    "api_ts": "66337255244c4165a831dd153e13b7f7233c7d4454fee2d67c85594320398918",
+    "store_ts": "17b68688f7747f97fd9d47fa1edd12aa9814c1c7b9ae4ecfbcda6c23525aa56c",
+    "types_ts": "3bd048b2f5ee811c6fcd9f702231474b0c7dc070ac53fccb432a4f32a0dd333f",
+    "document_reader_ts": "39effe3d83c89369f77ee9aa3cd734022b9f19434d61475efae76503ecd909f2",
+    "hub_ts": "002d9160b374be0f95117ba11b0aebe5c067b120405bcf9b8bd87f133fe64079",
+    "web_attachments_js": "dad1351201807a120d89f2c48d495ca059f21efc154d56d78bb9db21061f5b99",
+    "android_core_host_documents": "2bf34841450e88b4af081dc253439068dfd2e9e867e7941a8c19a50e792f4db5",
+    "android_app_model": "0ebc0ffeb7d2072f9faef38be92e963c213c474efe16546b9e15de74ac086132",
+    "document_reader_sources": "c284b897246edd7f0be4002f794fafddc34fcc355f1502cd54a3012ffec95cfa",
+    "host_selector_sources": "8f62efc88a9619172305bfc60eb11300fdb8d1be92ccb4708ae2084cc5093537",
+    "document_reader_binary": "774b7ebbe67c13b22915a03a413e83dda677e2de4711b21dc148be203732f301",
+    "host_selector_binary": "e8f2e83153c0aa64500444b3220e86986b7239ba78e09b52c77bc0b3544b64e7",
+    "manifest": "360ba2d6984e4b2c1fa2e24f2ca0341088057b161b76e76bad9a642415af31b7"
+  },
+  "evidence_gaps": [
+    "Q03 passed on the previous tree and was not re-run after this round",
+    "test:all, security scan and the full runtime suite not run by this review",
+    "Web and Android changes since the previous review reviewed only for the grantRevoked consumers",
+    "Bridge 120 s abort not exercised end to end",
+    "Plan lines 268-522 not read",
+    "remove-ai-slops and programming skills unavailable; criteria applied directly"
+  ]
+}

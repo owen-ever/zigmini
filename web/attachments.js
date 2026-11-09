@@ -107,15 +107,66 @@ function action(text, run, disabled = false) {
 const reason = (code, fallback = "documents.unknownError") => {
 	const key = `documents.${code}`; return t(key) === key ? t(fallback) : t(key);
 };
-export function sentDocumentBlock(documents) {
+/** A refused row explains itself with its own entry reason; gateway-wide and chip states never leak into it. */
+const entryReason = code => {
+	const key = `documents.entry.${code}`; return t(key) === key ? t("documents.disabled") : t(key);
+};
+/** A grant's revision starts at 1 and moves only when the grant is revoked (store: attachment_grants revision). */
+const GRANT_INITIAL_REVISION = 1;
+const DELIVERIES = ["consumed", "uncertain", "already_dispatched", "cancelled"];
+/** Answers after which the file is gone for good: the chip settles as unavailable and offers nothing further. */
+const SETTLED = new Set(["attachment_tombstoned", "attachment_reference_unavailable", "attachment_revoked"]);
+/** The sent block's ports: the chat's own confirm dialog and the authenticated request; tests inject both. */
+export const documentActions = { request: (path, body) => hostFileRequest(path, body), confirm: text => globalThis.confirm(text) };
+const summary = (d, ...extra) => [d.format.toUpperCase(), `${d.bytes} B`, reason(d.readMode), ...extra].filter(Boolean).join(" · ");
+export function sentDocumentBlock(documents, actions = documentActions) {
 	const list = node("ul", undefined, "document-list");
-	for (const d of (Array.isArray(documents) ? documents : []).filter(validDocument)) {
-		const row = node("li", undefined, "document-chip");
-		const link = node("a", d.name); link.href = `/api/attachments/${encodeURIComponent(d.id)}/download`;
-		link.download = d.name; row.append(link, node("span", `${d.format.toUpperCase()} · ${d.bytes} B · ${reason(d.readMode)}`));
-		list.append(row);
-	}
+	for (const d of (Array.isArray(documents) ? documents : []).filter(validDocument)) list.append(sentDocumentRow(d, actions));
 	return list;
+}
+/**
+ * The preserved user message keeps its chip. Revoke is the owner's own action, separate from discard and cleanup (C5): it
+ * reads the current state, revokes the grant at its revision, then shows the precise outcome and what revocation cannot
+ * take back (Q16). A revision conflict is re-read as state, never guessed.
+ */
+function sentDocumentRow(d, actions) {
+	const row = node("li", undefined, "document-chip");
+	const link = node("a", d.name); link.href = `/api/attachments/${encodeURIComponent(d.id)}/download`; link.download = d.name;
+	const meta = node("span", summary(d));
+	const revoke = action(t("documents.revoke"), () => void run());
+	revoke.setAttribute("aria-label", t("documents.revokeLabel", { name: d.name })); revoke.title = revoke.getAttribute("aria-label");
+	row.append(link, meta, revoke);
+	const read = () => actions.request(`/api/attachments/${encodeURIComponent(d.id)}`);
+	const settle = (state, note) => {
+		meta.textContent = summary(d, state); row.className = "document-chip revoked";
+		row.replaceChildren(node("strong", d.name), meta, ...(note ? [node("span", note, "document-caveat")] : []));
+	};
+	const unavailable = receipt => settle(t("documents.revoked"), [receipt ? t(`documents.delivery.${receipt.pendingDelivery}`) : "", t("documents.revokeCaveat")].filter(Boolean).join(" "));
+	async function run() {
+		if (!actions.confirm(t("documents.revokeConfirm", { name: d.name }))) return;
+		revoke.disabled = true; meta.textContent = summary(d, t("documents.revoking"));
+		try {
+			const status = await read();
+			if (!validAttachmentStatus(status) || status.id !== d.id) throw new HostFileError("invalid_attachment_status");
+			if (status.state === "revoked") { unavailable(null); return; }
+			const receipt = await actions.request(`/api/attachments/${encodeURIComponent(d.id)}/revoke`, { grantId: d.grantId, expectedRevision: GRANT_INITIAL_REVISION });
+			if (receipt?.grantId !== d.grantId || !positive(receipt.revision) || !DELIVERIES.includes(receipt.pendingDelivery) || !Array.isArray(receipt.limits)) throw new HostFileError("invalid_revoke_receipt");
+			unavailable(receipt);
+		} catch (e) {
+			if (!(e instanceof Error)) throw e;
+			const code = e.code ?? e.message;
+			if (code === "attachment_cas_conflict") {
+				const latest = await read().catch(() => null);
+				if (latest?.state === "revoked") { unavailable(null); return; }
+			}
+			if (SETTLED.has(code)) { settle(reason(code), ""); return; }
+			meta.textContent = summary(d, reason(code)); revoke.disabled = false;
+		}
+	}
+	// The server reports each message's own grant (B1-R); a same-file grant of another message is judged by its own field.
+	// An older server sends no field, and the chip then behaves as before.
+	if (d.grantRevoked === true) unavailable(null);
+	return row;
 }
 
 // allow: SIZE_OK - the scoped picker state machine and its DOM adapter are kept in the single authorized browser module.
@@ -168,7 +219,6 @@ export function mountHostFiles(ui, context) {
 			if (!UUID.test(receipt.attachmentId) || !positive(receipt.revision)) throw new HostFileError("invalid_selection_receipt");
 			Object.assign(item, { id: receipt.attachmentId, revision: receipt.revision, state: receipt.state });
 			if (item.removed || !draft.items.includes(item)) { await discard(draft, item); return; }
-			context.selected(draft, item.span);
 			await refresh(draft, item);
 		} catch (e) { item.state = "error"; item.error = e instanceof Error ? e.message : "selection_failed"; error(draft, e); }
 		finally { item.busy = false; notify(); }
@@ -180,18 +230,32 @@ export function mountHostFiles(ui, context) {
 	async function choose(index) {
 		const p = picker, row = p?.entries[index], draft = current();
 		if (!p || !row?.selectable || draft.submission || composing || queryComposing || context.locked?.()) return;
-		if (row.kind === "directory") { await list(row.entryToken); return; }
+		if (row.kind === "directory") { await enter(row.entryToken); return; }
 		if (draft.items.length >= 4) { draft.notice = t("documents.limit"); notify(); return; }
-		const item = { key: crypto.randomUUID(), pickerId: p.id, entryToken: row.entryToken, span: p.span,
+		const item = { key: crypto.randomUUID(), pickerId: p.id, entryToken: row.entryToken,
 			name: row.name, bytes: row.size, state: "selecting", revision: 0, removed: false };
-		draft.items.push(item); close(); ui.input.focus(); await select(draft, item);
+		draft.items.push(item); close(); ui.input.focus();
+		// The selector text is consumed now, so a receipt arriving later never touches what the owner types meanwhile.
+		context.selected(draft, p.span);
+		await select(draft, item);
+	}
+	/**
+	 * Entering a folder consumes the query: the folder lists unfiltered, the search box empties, and a typed selector keeps
+	 * only its "@" (what is typed next searches this folder). The span takes that shape first, so the composer's input
+	 * event for the rewrite finds nothing changed and lists nothing itself.
+	 */
+	async function enter(directory) {
+		const p = picker, span = p?.span; if (!p) return;
+		p.query = "";
+		if (span?.query) { p.span = { ...span, end: span.start + 1, query: "", raw: "@" }; context.selected(current(), { ...span, start: span.start + 1, raw: span.raw.slice(1) }); }
+		await list(directory);
 	}
 	async function list(directory, cursor) {
 		const p = picker; if (!p) return;
 		const ticket = ++serial; p.loading = true; p.notice = ""; renderMenu();
 		try {
 			const result = await context.request(`/api/host-file-pickers/${encodeURIComponent(p.id)}/list`,
-				{ directoryToken: directory, query: p.query ?? p.span?.query ?? "", showHidden: p.hidden, ...(cursor ? { cursor } : {}) });
+				{ directoryToken: directory, query: p.query, showHidden: p.hidden, ...(cursor ? { cursor } : {}) });
 			if (picker !== p || ticket !== serial) return;
 			if (!Array.isArray(result.entries) || result.entries.length > 50 || !result.entries.every(e =>
 				typeof e.entryToken === "string" && typeof e.name === "string" && typeof e.selectable === "boolean"
@@ -204,9 +268,15 @@ export function mountHostFiles(ui, context) {
 	async function open(span = attachmentQuery(ui.input.value, ui.input.selectionStart)) {
 		if (!supported || !online || composing || current().submission || context.locked?.()) return;
 		if (span && [...span.query].length > 200) { current().notice = t("documents.queryLong"); notify(); return; }
-		if (picker?.conv === context.conv()) { picker.span = span; picker.query = span?.query ?? ""; if (picker.id) await list(picker.directory); return; }
+		if (picker?.conv === context.conv()) {
+			// Only a changed query lists again; the composer's input event for a consumed selector finds nothing to do.
+			const query = span?.query ?? "", changed = query !== picker.query;
+			picker.span = span; picker.query = query;
+			if (picker.id && changed) await list(picker.directory);
+			return;
+		}
 		const draft = current(), ticket = ++serial;
-		picker = { conv: draft.conv, span, hidden: false, entries: [], index: -1, loading: true }; renderMenu();
+		picker = { conv: draft.conv, span, query: span?.query ?? "", hidden: false, entries: [], index: -1, loading: true }; renderMenu();
 		try {
 			const result = await context.request("/api/host-file-pickers", { convId: draft.conv, draftId: draft.id });
 			if (ticket !== serial || context.conv() !== draft.conv) return;
@@ -217,6 +287,7 @@ export function mountHostFiles(ui, context) {
 	}
 	function renderMenu() {
 		const p = picker; if (!p) return;
+		lift();
 		const focus = ui.menu.contains(document.activeElement) ? document.activeElement : null;
 		if (focus) p.focusTarget = { id: focus.id, tag: focus.tagName, text: focus.textContent, caret: focus.selectionStart };
 		else if (document.activeElement === ui.input) p.focusTarget = null;
@@ -224,7 +295,7 @@ export function mountHostFiles(ui, context) {
 		const nav = node("div", undefined, "host-file-nav");
 		nav.append(node("strong", t("documents.title")), action(t("documents.close"), () => { close(); ui.input.focus(); }));
 		const queryLabel = node("label", t("documents.query"), "host-file-query-label");
-		const query = node("input"); query.id = "host-file-query"; query.type = "text"; query.value = p.query ?? p.span?.query ?? "";
+		const query = node("input"); query.id = "host-file-query"; query.type = "text"; query.value = p.query;
 		query.setAttribute("role", "combobox"); query.setAttribute("aria-autocomplete", "list"); query.setAttribute("aria-expanded", "true"); query.setAttribute("aria-controls", "host-file-list");
 		queryLabel.append(query); nav.append(queryLabel);
 		query.oninput = ev => {
@@ -236,8 +307,8 @@ export function mountHostFiles(ui, context) {
 		query.oncompositionend = () => { if (picker === p) { queryComposing = false; committed = true; query.dispatchEvent(new Event("input")); } };
 		query.onkeydown = ev => { if (api.key(ev)) { ev.preventDefault(); ev.stopPropagation(); if (ev.key === "Escape") ui.input.focus(); } };
 		query.onkeyup = ev => { if (!LETTER.test(ev.key ?? "")) committed = false; };
-		for (const root of (p.roots ?? [])) nav.append(action(root.name === "Home" ? t("documents.home") : root.name === "Computer" ? t("documents.computer") : root.name, () => void list(root.entryToken), p.loading));
-		if (p.parent) nav.append(action(t("documents.parent"), () => void list(p.parent), p.loading));
+		for (const root of (p.roots ?? [])) nav.append(action(root.name === "Home" ? t("documents.home") : root.name === "Computer" ? t("documents.computer") : root.name, () => void enter(root.entryToken), p.loading));
+		if (p.parent) nav.append(action(t("documents.parent"), () => void enter(p.parent), p.loading));
 		const hidden = node("label", t("documents.hidden")); const toggle = node("input"); toggle.id = "host-file-hidden"; toggle.type = "checkbox"; toggle.checked = p.hidden;
 		toggle.onchange = () => { p.hidden = toggle.checked; void list(p.directory); }; toggle.disabled = !p.id; hidden.prepend(toggle); nav.append(hidden);
 		const rows = node("div"); rows.id = "host-file-list"; rows.setAttribute("role", "listbox"); rows.setAttribute("aria-label", t("documents.title"));
@@ -245,7 +316,7 @@ export function mountHostFiles(ui, context) {
 			const row = node("div", undefined, "host-file-option"); row.id = `host-file-option-${i}`;
 			row.setAttribute("role", "option"); row.setAttribute("aria-selected", String(i === p.index)); row.setAttribute("aria-disabled", String(!entry.selectable || p.loading));
 			const name = node("span", `${entry.kind === "directory" ? "▸ " : ""}${entry.name}`); name.title = entry.name; row.append(name);
-			if (!entry.selectable) row.append(node("small", reason(entry.reason ?? "disabled", "documents.disabled")));
+			if (!entry.selectable) row.append(node("small", entryReason(entry.reason)));
 			row.onpointerdown = ev => { ev.preventDefault(); if (!p.loading) void choose(i); }; rows.append(row);
 		});
 		const status = node("div", p.loading ? t("documents.loading") : p.notice || (p.entries.length ? "" : t("documents.empty")), "host-file-status"); status.setAttribute("role", "status");
@@ -269,6 +340,14 @@ export function mountHostFiles(ui, context) {
 		try { await context.request(`/api/attachments/${encodeURIComponent(item.id)}/prepare`, { encoding, operationId: op.key, expectedRevision: op.revision }); await refresh(draft, item); }
 		catch (e) { error(draft, e); } finally { item.busy = false; notify(); }
 	}
+	/** Both menus float above whatever stands between the composer and the log (tray chips, the limit notice), never over it. */
+	function lift() {
+		const host = ui.menu.parentElement;
+		if (!host?.getBoundingClientRect) return;
+		const top = host.getBoundingClientRect().top;
+		const rise = [ui.tray, ui.note].filter(el => el.offsetParent !== null).map(el => top - el.getBoundingClientRect().top);
+		host.style.setProperty("--menu-lift", `${Math.max(0, ...rise)}px`);
+	}
 	function render() {
 		const draft = current(); ui.button.disabled = !supported || !online || !!draft.submission || !!context.locked?.();
 		ui.button.textContent = t("documents.button"); ui.button.title = !online ? t("documents.offline") : !supported ? t("documents.unsupported") : t("documents.title");
@@ -288,6 +367,7 @@ export function mountHostFiles(ui, context) {
 			const remove = action("×", () => void discard(draft, item), !!draft.submission || !!(item.removed && item.busy)); remove.setAttribute("aria-label", t("documents.remove", { name: item.name })); remove.title = remove.getAttribute("aria-label"); chip.append(remove); ui.tray.append(chip);
 		}
 		if (draft.submission) ui.tray.append(action(t("documents.retrySubmission"), () => context.retry(draft), !supported || !online || draft.submission.state !== "uncertain"));
+		lift();
 	}
 	ui.input.setAttribute("aria-autocomplete", "list"); ui.button.setAttribute("aria-expanded", "false"); ui.button.setAttribute("aria-controls", "host-file-menu");
 	ui.button.onclick = () => { context.closeSlash(); ui.input.focus(); void open(null); };
@@ -296,6 +376,7 @@ export function mountHostFiles(ui, context) {
 	ui.menu.addEventListener("focusout", ev => { if (!painting && ev.relatedTarget !== ui.input && !ui.menu.contains(ev.relatedTarget)) close(); });
 	ui.input.addEventListener("keyup", ev => { if (!LETTER.test(ev.key ?? "")) committed = false; });
 	ui.input.addEventListener("blur", () => { committed = false; });
+	if (typeof ResizeObserver === "function") { const sizes = new ResizeObserver(lift); sizes.observe(ui.tray); sizes.observe(ui.note); }
 	const api = {
 		drafts, current, render: notify, refuseSend, close, open, choose,
 		get visible() { return !!picker; },

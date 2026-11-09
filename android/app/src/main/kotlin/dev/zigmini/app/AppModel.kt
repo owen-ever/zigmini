@@ -213,6 +213,8 @@ data class UiState(
     val attachments: List<Attachment> = emptyList(),
     val hostSupported: Boolean = false,
     val hostDrafts: Map<String, HostDraft> = emptyMap(),
+    /** What this device knows about each sent document, by grant. */
+    val sentDocuments: Map<String, dev.zigmini.core.SentDocumentState> = emptyMap(),
     val preparingImages: Boolean = false,
     val sendingImages: Boolean = false,
     /** The confirmation inbox: the gateway's unresolved decisions, independent of the loaded chat page. */
@@ -345,6 +347,7 @@ internal data class AppModelTestHooks(
     val hostStatus: suspend (String) -> HostDocument = { error("host status unavailable") },
     val hostPrepare: suspend (String, Long, String, String) -> Unit = { _, _, _, _ -> error("host preparation unavailable") },
     val hostDiscard: suspend (String, Long) -> Unit = { _, _ -> error("host discard unavailable") },
+    val hostRevoke: suspend (String, String, Long) -> dev.zigmini.core.HostRevocation = { _, _, _ -> error("host revoke unavailable") },
     /** Replaces the content-resolver decode of a picked memo photo (production reads it off the main thread). */
     val prepare: ((Uri) -> Attachment)? = null,
     /** `GET /api/settings/voice` as [GatewayApi.voiceEnabled] answers it: null when unknown. */
@@ -732,7 +735,7 @@ class AppModel internal constructor(
         connectionGeneration++
         _ui.update {
             it.copy(
-                hostSupported = false, hostDrafts = emptyMap(),
+                hostSupported = false, hostDrafts = emptyMap(), sentDocuments = emptyMap(),
                 inbox = InboxState(), inboxOpen = false, inboxLoading = false, inboxError = null, focusAction = null,
                 security = SecurityHolds(), allowedValues = SecurityAllowedValues(), securityBaseline = SecurityBaseline(),
                 commands = null, commandsLoading = false, commandsError = null, activity = null,
@@ -813,6 +816,12 @@ class AppModel internal constructor(
                 d.copy(open = false, busy = false, request = d.request + 1)
             }) }
             if (_ui.value.hostSupported) refreshHostDocuments()
+        }
+        if (e.type == "attachment.updated" && e.str("state") == "revoked") {
+            val id = e.str("attachmentId")
+            _ui.update { state -> state.copy(sentDocuments = state.sentDocuments.mapValues { (_, sent) ->
+                if (sent.attachmentId == id && sent.status != dev.zigmini.core.SENT_REVOKED) sent.copy(status = dev.zigmini.core.SENT_REVOKED, error = null) else sent
+            }) }
         }
         if (e.type == "attachment.updated") {
             val draft = _ui.value.hostDrafts[e.conv] ?: return
@@ -1633,6 +1642,61 @@ class AppModel internal constructor(
             } catch (e: CancellationException) { throw e
             } catch (e: Exception) {
                 if (session === owner) changeHost(draft.conv) { if (it.draftId == draft.draftId) it.copy(busy = false, error = hostError(e)) else it }
+            }
+        }
+    }
+
+    private fun setSent(grantId: String, sent: dev.zigmini.core.SentDocumentState?) = _ui.update {
+        it.copy(sentDocuments = if (sent == null) it.sentDocuments - grantId else it.sentDocuments + (grantId to sent))
+    }
+
+    /** Asks the gateway once per grant. A connection failure stays unknown, so the next connection can ask again. */
+    fun loadSentDocument(document: dev.zigmini.core.MessageDocument) {
+        val state = _ui.value
+        if (!dev.zigmini.core.sentGrantIsLive(document) || !state.hostSupported || state.connection != GatewaySocket.State.OPEN || state.sentDocuments.containsKey(document.grantId)) return
+        val owner = session
+        setSent(document.grantId, dev.zigmini.core.SentDocumentState(document.id, dev.zigmini.core.SENT_CHECKING))
+        scope.launch {
+            try {
+                val status = if (testHooks != null) testHooks.hostStatus(document.id) else remote { hostDocument(document.id) }
+                if (session === owner) setSent(document.grantId, dev.zigmini.core.SentDocumentState(document.id, dev.zigmini.core.sentDocumentStatus(status.state)))
+            } catch (e: CancellationException) { throw e
+            } catch (e: GatewayException) {
+                if (session !== owner) return@launch
+                val kind = dev.zigmini.core.hostRevokeFailure(e.error)
+                val status = when {
+                    e.error == "attachment_not_found" || kind == dev.zigmini.core.HostRevokeFailure.Blocked -> dev.zigmini.core.SENT_NOT_OWNED
+                    kind == dev.zigmini.core.HostRevokeFailure.Gone -> dev.zigmini.core.SENT_UNAVAILABLE
+                    kind == dev.zigmini.core.HostRevokeFailure.Already -> dev.zigmini.core.SENT_REVOKED
+                    else -> null
+                }
+                setSent(document.grantId, status?.let { dev.zigmini.core.SentDocumentState(document.id, it) })
+            } catch (e: Exception) {
+                if (session === owner) setSent(document.grantId, null)
+            }
+        }
+    }
+
+    fun revokeHostDocument(document: dev.zigmini.core.MessageDocument) {
+        val state = _ui.value
+        if (!dev.zigmini.core.sentGrantIsLive(document) || !state.hostSupported || state.connection != GatewaySocket.State.OPEN || state.sentDocuments[document.grantId]?.status != dev.zigmini.core.SENT_ACTIVE) return
+        val owner = session
+        setSent(document.grantId, dev.zigmini.core.SentDocumentState(document.id, dev.zigmini.core.SENT_REVOKING))
+        scope.launch {
+            try {
+                val receipt = if (testHooks != null) testHooks.hostRevoke(document.id, document.grantId, dev.zigmini.core.HOST_GRANT_FIRST_REVISION)
+                    else remote { revokeHostDocument(document.id, document.grantId, dev.zigmini.core.HOST_GRANT_FIRST_REVISION) }
+                if (receipt.grantId != document.grantId) throw GatewayException(409, "attachment_receipt_mismatch")
+                if (session === owner) setSent(document.grantId, dev.zigmini.core.SentDocumentState(document.id, dev.zigmini.core.SENT_REVOKED, receipt.pendingDelivery))
+            } catch (e: CancellationException) { throw e
+            } catch (e: Exception) {
+                if (session !== owner) return@launch
+                val code = hostError(e)
+                setSent(document.grantId, dev.zigmini.core.SentDocumentState(document.id, when (dev.zigmini.core.hostRevokeFailure(code)) {
+                    dev.zigmini.core.HostRevokeFailure.Already -> dev.zigmini.core.SENT_REVOKED
+                    dev.zigmini.core.HostRevokeFailure.Gone -> dev.zigmini.core.SENT_UNAVAILABLE
+                    else -> dev.zigmini.core.SENT_ACTIVE
+                }, error = code.takeIf { dev.zigmini.core.hostRevokeFailure(it) != dev.zigmini.core.HostRevokeFailure.Already }))
             }
         }
     }

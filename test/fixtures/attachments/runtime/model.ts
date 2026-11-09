@@ -11,7 +11,7 @@ export const FINAL = "T11_TURN_END";
 type Part = Record<string, unknown>;
 interface Message { role: string; text: string; toolCallId?: string; toolName?: string }
 interface Op { id?: string; view?: "text" | "pages" }
-interface Script { reads?: Op[]; hold?: string }
+interface Script { reads?: Op[]; hold?: string; calls?: { name: string; args: unknown }[] }
 
 type Held = ReturnType<typeof Promise.withResolvers<void>>;
 const gates = new Map<string, { entered: Held; released: Held }>();
@@ -118,7 +118,8 @@ Bun.serve({
 			held.entered.resolve();
 			await held.released.promise;
 		}
-		const call = nextCall(messages, markerAt, script);
+		const scripted = script.calls?.[messages.slice(markerAt + 1).filter(message => message.role === "tool").length];
+		const call = script.calls ? (scripted ? { id: `t11_call_${markerAt}_${messages.length}`, ...scripted } : null) : nextCall(messages, markerAt, script);
 		return stream(call ? [call] : [], FINAL);
 	},
 });

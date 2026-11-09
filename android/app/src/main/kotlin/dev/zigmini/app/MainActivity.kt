@@ -99,6 +99,8 @@ class MainActivity : ComponentActivity() {
                 documentDownloadServer = model.ui.value.serverUrl
                 saveDocument.launch(document.name)
             },
+            loadSentDocument = model::loadSentDocument,
+            revokeHostDocument = model::revokeHostDocument,
             removeAttachment = model::removeAttachment,
             interrupt = model::interrupt,
             answer = model::answer,

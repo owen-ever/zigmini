@@ -28,6 +28,7 @@
 .document-chip button:hover:not(:disabled) { background: var(--bg-hover); }
 .document-chip button:active:not(:disabled) { background: var(--bg-input); }
 .document-chip :disabled { color: var(--muted); opacity: 1; cursor: default; }
+.document-chip.revoked strong { color: var(--muted); }
 .document-chip :focus-visible, #input:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 html, body { margin: 0; height: 100%; background: var(--bg-chat); color: var(--text); }
 body { word-break: keep-all; overflow-wrap: anywhere; overflow: hidden; }
@@ -224,7 +225,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .composer.transitioning { opacity: 0.72; }
 .composer :disabled { cursor: default; }
 /* The slash menu and the @ file menu share one idiom: panel, rows, active row, names, descriptions and notes. */
-.slash-menu, .host-file-menu { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 10; max-height: min(360px, 45vh); overflow-y: auto; background: #2b2d31; border: 1px solid #4e5058; border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); padding: 4px; }
+.slash-menu, .host-file-menu { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px + var(--menu-lift, 0px)); z-index: 10; max-height: min(360px, 45vh); overflow-y: auto; background: #2b2d31; border: 1px solid #4e5058; border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); padding: 4px; }
 .slash-menu[hidden], .host-file-menu[hidden] { display: none; }
 .slash-item, .host-file-option { display: flex; align-items: baseline; gap: 10px; padding: 7px 10px; border-radius: 6px; cursor: pointer; }
 .slash-item.active, .host-file-option[aria-selected="true"] { background: #404249; }

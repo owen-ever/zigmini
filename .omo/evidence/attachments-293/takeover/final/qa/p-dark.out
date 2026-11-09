@@ -1,0 +1,10 @@
+✔︎ Opened a new tab and set it active: tabs[0], page → zigmini gateway (http://127.0.0.1:50128/)
+PNG:p-dark-menu-root:iVBORw0KGgoAAAANSUhEUgAAAwwAAAaYCAIAAAC...[png bytes written to file]
+PNG:p-dark-slash-menu:iVBORw0KGgoAAAANSUhEUgAAAwwAAAaYCAIAAA...[png bytes written to file]
+PNG:p-dark-many-page1-bottom:iVBORw0KGgoAAAANSUhEUgAAAwwAAAa...[png bytes written to file]
+PNG:p-dark-tray-2chips:iVBORw0KGgoAAAANSUhEUgAAAwwAAAaYCAIAA...[png bytes written to file]
+PNG:p-dark-sent:iVBORw0KGgoAAAANSUhEUgAAAwwAAAaYCAIAAACl0sze...[png bytes written to file]
+[system] last tab closed. `page` is now null. call openTab(url) to open a new one.
+[system] no current open tabs in this session.
+RESULT {"name":"p-dark","checks":{"phoneDarkMenuInsideViewport":true,"phoneSlashAndFileMenuSameFrame":true,"phoneDarkSendClearsTray":true},"notes":{"phoneDarkMenuInsideViewport":{"l":8,"r":382,"t":375,"b":735,"inView":true,"docScrollW":390},"phoneSlashAndFileMenuSameFrame":{"slash":{"l":8,"r":382,"b":735},"file":{"l":8,"r":382,"t":375,"b":735,"inView":true,"docScrollW":390}},"phoneDarkSendClearsTray":{"chips":0,"value":"","retry":false,"overflow":true,"block":["row-50.txt\nTXT · 10 B · Text","qa report.txt\nTXT · 18 B · Text"]}},"dims":{"w":390,"h":844,"dark":true,"bodyBg":"rgb(49, 51, 56)"},"menuRoot":{"l":8,"r":382,"t":375,"b":735,"inView":true,"docScrollW":390},"slashGeom":{"l":8,"r":382,"b":735},"tray":"row-50.txt\nTXT · 10 B · Ready · Text\nChoose encoding\nutf-8\nutf-16le\nutf-16be\neuc-kr\ncp949\n×\nqa report.txt\nTXT · 18 B · Ready · Text\nChoose encoding\nutf-8\nutf-16le\nutf-16be\neuc-kr\ncp949\n×","sent":{"chips":0,"value":"","retry":false,"overflow":true,"block":["row-50.txt\nTXT · 10 B · Text","qa report.txt\nTXT · 18 B · Text"]}}
+[2m[ok | 3164ms][0m

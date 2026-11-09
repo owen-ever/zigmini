@@ -295,9 +295,17 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
+### 301. 에이전트 대화의 권한 요청에 답해도 엔진에 전달되지 않음
+
+- **증상(확인됨):** 에이전트 대화에서 나온 권한 요청에 답해도 그 답이 엔진에 전달되지 않습니다.
+- **원인(코드와 재현으로 확인됨):** `host/omo-bridge/task-control.ts:137-139`가 agent 역할 세션에서 먼저 돌아가서 `task-control.ts:147-154`의 `permission_asked` 수신기가 등록되지 않습니다. 그래서 `src/decisions.ts:347-348`이 연결 상태를 `unknown`으로 저장합니다.
+- **영향 범위:** 에이전트 대화의 권한 요청입니다. origin/dev에도 같은 파일이 있지만 그곳에서 실행해 보지는 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/attachments-293/takeover/t11-channels/product-defects.md`.
+
 ### 299. test:mutation이 dev의 7개 파일에서 실패하고 변이 10건이 살아남음
 
-- **증상(확인됨):** `test:mutation`이 7개 파일에서 실패합니다. 살아남은 변이는 5개 파일에서 모두 10건입니다. `test/mutation/agent-rules.test.ts` 6건, `test/mutation/agent-web.test.ts` 1건, `test/mutation/gc.test.ts` 1건, `test/mutation/security-check.test.ts` 1건, `test/mutation/ui-language.test.ts` 1건입니다. 나머지 2개 파일인 `test/mutation/release-publish.test.ts`와 `test/mutation/security-web.test.ts`는 변이 없는 대조 실행에서 `mutation_control_killed`로 실패합니다.
+- **증상(확인됨):** `test:mutation`이 7개 파일에서 실패합니다. 살아남은 변이는 5개 파일에서 모두 10건입니다. `test/mutation/agent-rules.test.ts` 6건, `test/mutation/agent-web.test.ts` 1건, `test/mutation/gc.test.ts` 1건, `test/mutation/security-check.test.ts` 1건, `test/mutation/ui-language.test.ts` 1건입니다. 이후 최종 검사에서 `test/mutation/release-pack.test.ts`의 살아남은 변이도 같은 시드의 origin/dev에서 재현되어 이 목록에 더했습니다. 나머지 2개 파일인 `test/mutation/release-publish.test.ts`와 `test/mutation/security-web.test.ts`는 변이 없는 대조 실행에서 `mutation_control_killed`로 실패합니다.
 - **원인(일부만 확인됨):** 같은 파일과 시드가 깨끗한 origin/dev(`2183330a`)에서도 실패하는 것만 확인했습니다. 파일별 근본 원인은 분석하지 않았습니다.
 - **영향 범위:** dev 머지 전 로컬 뮤테이션 검사가 dev 자체에서 통과하지 않습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.

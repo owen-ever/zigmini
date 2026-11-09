@@ -1,0 +1,38 @@
+{
+ "resources": [
+  {
+   "kind": "selector-cache",
+   "path": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-selector-32dfda802280e8e8",
+   "state": "created"
+  },
+  {
+   "kind": "gateway",
+   "pid": 42100,
+   "state": "started"
+  },
+  {
+   "kind": "pdf-corpus",
+   "path": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-corpus-51f8ea76bc75d801",
+   "state": "created"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-tqOxXN",
+   "state": "trashed:~/.Trash/zgw-contract-tqOxXN-1794194820783"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-POuBpg",
+   "state": "trashed:~/.Trash/zgw-inbox-server-POuBpg-1794194820783"
+  },
+  {
+   "kind": "gateway",
+   "state": "stopped"
+  },
+  {
+   "kind": "pdf-corpus",
+   "path": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-corpus-51f8ea76bc75d801",
+   "state": "trashed:~/.Trash/attachment-corpus-51f8ea76bc75d801-1794194820785"
+  }
+ ]
+}

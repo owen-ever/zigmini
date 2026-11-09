@@ -295,6 +295,23 @@ export class AttachmentStore {
 		if (!grant) return fail("attachment_reference_unavailable", 410);
 		return grant;
 	}
+	/** A grant with no row is treated as revoked, so a client never shows it as active. */
+	private grantRevoked(grantId: string): boolean {
+		const row = this.db.query<{ revoked_at: string | null }, [string]>("SELECT revoked_at FROM attachment_grants WHERE id=?").get(grantId);
+		return !row || row.revoked_at !== null;
+	}
+	/** A copy of a stored message for clients, with each attachment's own grant state. The stored message is not changed. */
+	withGrantState(data: unknown): unknown {
+		if (!object(data)) return data;
+		const mark = (items: unknown) => Array.isArray(items)
+			? items.map(item => object(item) && typeof item.grantId === "string" ? { ...item, grantRevoked: this.grantRevoked(item.grantId) } : item) : items;
+		return { ...data,
+			...("attachments" in data ? { attachments: mark(data.attachments) } : {}),
+			...(Array.isArray(data.references) ? { references: data.references.map(reference => object(reference) && "attachments" in reference ? { ...reference, attachments: mark(reference.attachments) } : reference) } : {}) };
+	}
+	revokedGrantIds(attachmentId: string): string[] {
+		return this.db.query<{ id: string }, [string]>("SELECT id FROM attachment_grants WHERE attachment_id=? AND revoked_at IS NOT NULL ORDER BY message_seq").all(attachmentId).map(row => row.id);
+	}
 	private metadata(r: Row, grantId: string): AttachmentMetadata {
 		const p = preparation(r);
 		if (!r.sha256) return fail("attachment_not_ready");

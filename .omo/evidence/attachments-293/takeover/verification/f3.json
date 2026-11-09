@@ -1,0 +1,181 @@
+{
+ "node": "F3",
+ "task": "attachments-293 final verification F3: real manual QA (independent tester)",
+ "combined_sha": "9975f987463f22419c863fde89b8de4274734f24",
+ "tree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+ "verdict": "needs-fix",
+ "failure_class": "product",
+ "confidence": "high",
+ "provider": {
+  "PI_PROVIDER": "anthropic-subscription",
+  "PI_MODEL": "claude-fable-5-1",
+  "paid_or_real_model_called": false
+ },
+ "provider_modes": {
+  "web_runs": "fixture-provider (scripted replies via test/fixtures/attachments/runtime/model.ts; real engine, native selector/reader, HTTP/WS/UI)",
+  "semantic_response_proof": "none - fixture replies (T11_TURN_END) are not document understanding",
+  "real_provider_Q03": "NOT RUN (no execution-time authorization; no paid or real model called)"
+ },
+ "evidence": {
+  "qa": ".omo/evidence/attachments-293/takeover/final/qa.md",
+  "artifacts": ".omo/evidence/attachments-293/takeover/final/qa/",
+  "model_log": ".omo/evidence/attachments-293/runtime/model-logs/host-selector-BBYOif-ocr.json",
+  "prior_runtime_coverage": ".omo/evidence/attachments-293/takeover/final/run-9975f987/runtime/coverage.json",
+  "prior_browser": ".omo/evidence/attachments-293/takeover/t11-channels/browser/results.json"
+ },
+ "surface": {
+  "runner": "env -i ... bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 3600 bun test/fixtures/attachments/runtime/browser-world.ts <stop> <state>",
+  "stop": "stop file final/qa/stop; exit 0; /tmp/zgw-heavy.lock released",
+  "browser": "aside repl (rank 1); owned tabs only, all closed; 14 user tabs untouched; lower-rank engines not used",
+  "viewports": [
+   "1440x1000 light",
+   "1440x1000 dark",
+   "390x844 light",
+   "390x844 dark"
+  ],
+  "light_dark_note": "web/style.css has no prefers-color-scheme rule; both schemes render the same palette (body rgb(49,51,56))"
+ },
+ "findings": [
+  {
+   "id": "D1",
+   "status": "CONFIRMED",
+   "severity": "medium",
+   "class": "product",
+   "title": "Refused-type rows show the gateway-level unsupported message",
+   "observed": "photo.jpg / archive.zip rows are aria-disabled with label 'This gateway does not support Mac file attachments.'",
+   "cause": "web/attachments.js:107-109 reason() resolves documents.<code> first; native reason 'unsupported' (host/document-reader/HostSelector.swift:119) collides with web/i18n/attachments.js:4 documents.unsupported",
+   "repro": [
+    "put photo.jpg in the picker root",
+    "type @ in the composer",
+    "read the right-hand label of the photo.jpg row"
+   ],
+   "evidence": [
+    "final/qa/d-light-menus-host-menu-root.png",
+    "final/qa/d-light-menus.out rows[].label"
+   ]
+  },
+  {
+   "id": "D2",
+   "status": "CONFIRMED",
+   "severity": "medium",
+   "class": "product",
+   "title": "Entering a folder from a typed @query keeps the query as the folder filter",
+   "observed": "@many + Enter enters many/ but lists nothing ('No matching files in this directory.'); composer keeps @many; clearing the search box shows the 50 rows; pointer entry from bare @ works",
+   "cause": "web/attachments.js:183 choose() calls list(row.entryToken) for directories without resetting p.query/span; :194 sends query: p.query ?? p.span?.query",
+   "repro": [
+    "create folder many/ with row-01..60.txt",
+    "type @many, press Enter on the '▸ many' row"
+   ],
+   "evidence": [
+    "final/qa/d-light-folder-enter-enter-folder-with-query.png",
+    "final/qa/d-light-folder-enter.out"
+   ]
+  },
+  {
+   "id": "D3",
+   "status": "CONFIRMED",
+   "severity": "low",
+   "class": "product",
+   "title": "Open file menu covers the lower tray chips and the 4-file limit notice",
+   "observed": "menu rect 790-925 covers #document-note (895-923) and chips keep.txt/drop.txt; elementFromPoint returns menu nodes; notice for the refused 5th file is invisible while the menu stays open",
+   "cause": "web/style.css:227 .host-file-menu absolute, bottom: calc(100% + 6px), z-index 10 above the tray/note",
+   "repro": [
+    "select 4 files",
+    "type @readme and press Tab",
+    "look for the limit notice while the menu is open"
+   ],
+   "evidence": [
+    "final/qa/d-dark.out overlap",
+    "final/qa/d-dark-menu-over-tray.png",
+    "final/qa/d-light-send-tray-4chips-limit-notice.png"
+   ]
+  },
+  {
+   "id": "D4",
+   "status": "GUESS",
+   "severity": "low",
+   "class": "product",
+   "title": "Late select receipt may strip the '@' of a query typed right after a selection",
+   "observed": "seen once: touch-select then immediate @보고서 did not open the menu (p-light.out repl.js:9); retry that waited for the receipt passed",
+   "cause": "web/attachments.js:171 context.selected(draft, item.span) runs on receipt; replaceAttachmentQuery (:31-34) only checks the slice equals span.raw ('@')",
+   "repro": [
+    "select a file via bare @ and a folder row",
+    "within ~100 ms type @x"
+   ],
+   "evidence": [
+    "final/qa/p-light.out",
+    "final/qa/p-light-b.out"
+   ]
+  }
+ ],
+ "passed": [
+  "@ menu at 4 viewports inside viewport, no horizontal overflow",
+  "file menu matches slash menu container/geometry/row styles (desktop and phone)",
+  "folder navigation (pointer), Parent, Home/Computer roots, reopen starts at Downloads",
+  "50-row page with list scrolling, ArrowUp/Down wrap + scrollIntoView, wheel scroll, Next 50 -> rows 51-60, select from page 2",
+  "hidden-file toggle",
+  "folder search (filter, empty state, case-insensitive), inline @query filter mirrored in search box, Escape from search",
+  "keyboard and touch selection, query removed ~120 ms after select receipt",
+  "tray chips Selecting->Ready with encoding selector and Remove buttons; 4 chips; 5th refused with limit notice",
+  "remove chips (desktop click, phone tap, during Preparing)",
+  "6 sends: message document block, tray/composer cleared, no Retry button",
+  "same-origin status/download 200 with header, 403 without, cookie not script-visible",
+  "payload proof: provider request carries attachment listing + zgw_attachment_read tool; real tool read of 보고서.txt returned header sha 9e7fdd09… == source sha and body sentinel"
+ ],
+ "not_run": [
+  "real-provider Q03",
+  "Q02/Q15 Android surfaces (t8 node evidence)",
+  "Q06/Q07/Q10/Q11/Q16/Q18 adversarial lifecycle cases in the UI (runtime harness/lifecycle evidence cited)",
+  "Q09/Q13/Q14 hostile/limit/sandbox cases (native evidence cited); big.pdf 300-page limit outcome not observed within 90 s",
+  "image attach/paste/drop and held-message approval (Q15)"
+ ],
+ "blockers": [
+  "D1 and D2 are user-visible defects on the primary web flow (Q01/Q04/Q08 labels and keyboard folder entry) and need a product fix before F3 can be confirmed; D3 is a visibility defect for the Q12 limit notice",
+  "real-provider Q03 remains not run and must stay listed as such",
+  "cross-reference: final/gates.json (gates node) reports overall=fail (test_all fail, mutation fail) at this SHA; not re-judged by F3"
+ ],
+ "stale_state_probe": {
+  "head_before": "9975f987463f22419c863fde89b8de4274734f24",
+  "head_after": "9975f987463f22419c863fde89b8de4274734f24",
+  "reviewed_sources_changed_during_review": [],
+  "product_or_test_paths_dirty_from_f3": false,
+  "sibling_untracked_noted": [
+   "test/fixtures/engine/request-rules/evidence/*.json",
+   "test/fixtures/engine/turn-stats/evidence/*.json"
+  ]
+ },
+ "misleading_success_probe": "fixture replies are labelled fixture; passes are tied to DOM/HTTP/log observations in final/qa/*.out, never to the canned final text",
+ "source_sha256": {
+  "web/attachments.js": "784cc0657226542bc17f1c29339a972f23442684f1bd0d08b69900f7baabcfb4",
+  "web/i18n/attachments.js": "022ca83f23290a7535082652ae1325db2506ab5e62d2e2cdec71dffcb4e52a50",
+  "web/style.css": "69d00772f3442d18651c6e291ec651c0b468e5ff4ffc792236af800374549e5c",
+  "web/index.html": "6092da2132a711c08bda6979218258610f5cc3004a8ac94f5342ba7958367b00",
+  "host/document-reader/HostSelector.swift": "f07970527ac6a4438312396f3a9296b18d418a0213cd7a5a19c5c7171ec90c9b",
+  "src/attachments/host-selector.ts": "53c5c78feca3d351925207cb5aea5549d86bdcbd1924bd1c74ad888bdd79659b",
+  "test/fixtures/attachments/runtime/browser-world.ts": "6eda25e3eab5b63f79a549ed282367d1eb03c5e3cbb70005b4d3fba2f1bbcd56",
+  "test/fixtures/attachments/runtime/world.ts": "202edcc080a6252abd76bba49a32bc35056378c5801fb1f176037333268b80c2",
+  "test/fixtures/attachments/host-selector/harness.ts": "9f8ec5d1c01723a21fb06397462bddeb303c62034648b9d6d8fe5d81691222ad"
+ },
+ "cleanup": {
+  "processes": "gateway 50069, fixture model 50053, browser-world: none left",
+  "temp_roots": {
+   "host-selector-BBYOif": "trashed by harness to ~/.Trash/host-selector-BBYOif (gateway.log SELECTOR_TRASH)",
+   "zgw-contract-Bhx0N7": "gone from $TMPDIR (CONFIRMED); destination ~/.Trash per runtime/world.ts:21-24 trash() (GUESS: ~/.Trash not listable from this process)"
+  },
+  "direct_deletes": "none (only /tmp/zgw-heavy.lock removed as the lock protocol requires)",
+  "production_home": "only ~/.zigmini/heavy-slots changed (permitted slot folder); ~/.zigmini/data not opened",
+  "resources": {
+   "swap_used_mib_before_after": [
+    1818.5,
+    1818.5
+   ],
+   "disk_free_gib_before_after": [
+    77,
+    76
+   ],
+   "heavy_lock_after": "absent"
+  },
+  "home_paths": "final/qa/gateway.err command echo rewritten to ~; no other home paths in final/qa/ or the model log"
+ },
+ "written_at": "2026-11-09T07:48:33.810Z"
+}

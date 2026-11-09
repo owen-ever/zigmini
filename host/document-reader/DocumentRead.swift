@@ -165,9 +165,12 @@ enum DocumentRead {
         var bytes = 0
         let first = request.options.firstPage ?? 1
         let end = min(first + (request.options.pageLimit ?? 2), pdf.pageCount + 1)
-        if request.operation == .pages && first >= end { throw HelperProtocolError.invalidBounds }
+        // A text or OCR call without a range reads the whole document. Pages always use a range.
+        let ranged = request.operation == .pages || (request.operation != .inspect
+            && (request.options.firstPage != nil || request.options.pageLimit != nil))
+        if ranged && first >= end { throw HelperProtocolError.invalidBounds }
         for index in 0..<pdf.pageCount {
-            if request.operation == .pages && !(first..<end).contains(index + 1) { continue }
+            if ranged && !(first..<end).contains(index + 1) { continue }
             try autoreleasepool {
                 event("page-start", page: index + 1)
                 defer { event("page-end", page: index + 1) }
@@ -200,7 +203,7 @@ enum DocumentRead {
         }
         switch request.operation {
         case .text, .ocr:
-            try emit(PreparedDocumentText(pages: prepared).frame(for: request))
+            try emit(PreparedDocumentText(pages: prepared, totalPages: pdf.pageCount).frame(for: request))
         case .inspect:
             let representation = try PreparedDocumentText(pages: prepared)
             try emit(.documentComplete(DocumentComplete(requestId: request.requestId, originalSha256: digest(original),

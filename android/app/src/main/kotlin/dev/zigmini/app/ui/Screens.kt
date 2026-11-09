@@ -211,6 +211,8 @@ class AppActions(
     val retryHostSelection: (String) -> Unit = {},
     val refreshHostDocuments: () -> Unit = {},
     val downloadHostDocument: (dev.zigmini.core.MessageDocument) -> Unit = {},
+    val loadSentDocument: (dev.zigmini.core.MessageDocument) -> Unit = {},
+    val revokeHostDocument: (dev.zigmini.core.MessageDocument) -> Unit = {},
     val removeAttachment: (String) -> Unit = {},
     val interrupt: () -> Unit = {},
     val answer: (ActionAnswer) -> Unit = {},
@@ -669,7 +671,7 @@ fun ChatScreen(
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             messages.SaveableStateProvider("messages") {
-                MessageList(state.chat.items, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox, state.security, online = state.connection == GatewaySocket.State.OPEN, referencesEnabled = !state.sendingImages)
+                MessageList(state.chat.items, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox, state.security, online = state.connection == GatewaySocket.State.OPEN, referencesEnabled = !state.sendingImages, sentDocuments = state.sentDocuments, hostSupported = state.hostSupported)
             }
             if (state.memoOpen) {
                 BackHandler { actions.setMemoOpen(false) }
@@ -1084,6 +1086,8 @@ private fun MessageList(
     security: dev.zigmini.core.SecurityHolds,
     online: Boolean,
     referencesEnabled: Boolean,
+    sentDocuments: Map<String, dev.zigmini.core.SentDocumentState>,
+    hostSupported: Boolean,
 ) {
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -1125,7 +1129,7 @@ private fun MessageList(
                     item.references.forEach { ReferenceTag(it, Modifier.testTag("sent-reference-${it.seq}")) }
                     if (item.images.isNotEmpty()) UserImages(item.images, serverUrl)
                     item.documents.forEach { document ->
-                        SentHostDocument(document, actions.downloadHostDocument)
+                        SentHostDocument(document, sentDocuments[document.grantId], hostSupported, actions.downloadHostDocument, actions.loadSentDocument, actions.revokeHostDocument)
                     }
                     if ((item.images.isEmpty() && item.documents.isEmpty()) || item.text.isNotBlank()) CopyOnSelect { Text(item.text, color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp) }
                 }

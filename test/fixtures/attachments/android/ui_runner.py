@@ -13,7 +13,8 @@ import q15_runner as q
 DUPLICATE = os.environ.get("UI_AFFECTED") == "2"
 AFFECTED = DUPLICATE or os.environ.get("UI_AFFECTED") == "1"
 MATCH = os.environ.get("UI_AFFECTED") == "3"
-q.OUT = q.TREE / ".omo/evidence/attachments-293/takeover" / ("t8-ui-match" if MATCH else "t8-android-ui/r4" if DUPLICATE else "t8-android-ui/r3" if AFFECTED else "t8-android-ui/r2")
+REVOKE = os.environ.get("UI_AFFECTED") == "4"
+q.OUT = q.TREE / ".omo/evidence/attachments-293/takeover" / ("f-fix-android" if REVOKE else "t8-ui-match" if MATCH else "t8-android-ui/r4" if DUPLICATE else "t8-android-ui/r3" if AFFECTED else "t8-android-ui/r2")
 result = q.result
 result["scenario"] = "Q02,Q03,failures,Q15-held,Q15-older-gateway"
 result["selectorBuild"] = "HOST_SELECTOR_TESTING fixture build in an owned ZGW_DOCUMENT_READER_DIR"
@@ -296,6 +297,41 @@ def check_list_scrolls() -> None:
     q.wait_for("list reopened", lambda a: entry_row(a, "q02-note.html"), 60)
 
 
+def revoke_flow(gw) -> None:
+    row = select(gw, "q02-note.txt")
+    send(MARK)
+    q.wait_for("turn ended", lambda a: q.by_text(a, ["T11_TURN_END"]), 90)
+    revoke_label = ["Revoke", "회수"]
+    q.tap(q.wait_for("revoke action", lambda a: q.button(a, revoke_label) if enabled(a, revoke_label) else None, 30))
+    caveat = ["Revoking stops new reads", "회수하면 이 파일을"]
+    keep = q.wait_for("confirmation with caveat", lambda a: q.by_text(a, caveat) and q.button(a, ["Keep", "유지"]), 30)
+    q.shot("41-confirm-with-caveat")
+    q.tap(keep)
+    q.wait_for("confirmation closed", lambda a: not q.by_text(a, caveat) and q.button(a, revoke_label) is not None, 30)
+    assert not [t for t in gw.ask("trace", "trace")["trace"] if str(t.get("path", "")).endswith("/revoke")], "Keep sent a revoke"
+    q.shot("40-active-sent-block")
+    q.tap(q.wait_for("revoke action again", lambda a: q.button(a, revoke_label), 30))
+    q.tap(q.wait_for("confirm control", lambda a: q.button(a, ["Revoke access", "읽기 권한 회수"]), 30))
+    q.wait_for("revoked state with caveat", lambda a: q.by_text(a, ["Revoked", "회수됨"]) and q.by_text(a, caveat), 60)
+    nodes = q.nodes()
+    save = q.button(nodes, ["Save original", "원본 저장"])
+    assert save is not None and save.get("enabled") == "false", "download still offered after revoke"
+    assert q.button(nodes, revoke_label) is None, "revoke still offered"
+    q.shot("42-revoked")
+    posts = [t for t in gw.ask("trace", "trace")["trace"] if str(t.get("path", "")).endswith("/revoke")]
+    assert len(posts) == 1 and posts[0]["status"] == 200 and posts[0]["method"] == "POST", posts
+    served = [d for d in gw.ask("digests", "digests")["digests"] if d["name"] == row["name"]]
+    assert served and served[-1]["state"] == "revoked" and served[-1]["downloadSha256"] is None and served[-1]["status"] == 410, served
+    status_reads = lambda: len([t for t in gw.ask("trace", "trace")["trace"] if t.get("method") == "GET" and re.fullmatch(r"/api/attachments/[0-9a-f-]{36}", str(t.get("path", "")))])
+    reads_before = status_reads()
+    q.shell("am", "force-stop", q.PACKAGE)
+    launch()
+    q.wait_for("grant shown unavailable after restart", lambda a: q.by_text(a, ["Unavailable", "사용 불가"]) and q.by_text(a, caveat) and q.button(a, revoke_label) is None, 90)
+    q.shot("44-grant-unavailable-after-restart")
+    assert status_reads() == reads_before, "state came from a status read, not the grant field"
+    q.step("revoke_flow", revokePosts=len(posts), status=posts[0]["status"], attachmentState=served[-1]["state"], downloadStatusAfter=served[-1]["status"], persistedAfterRestart=True)
+
+
 def hidden_checkbox(nodes):
     labels = q.by_text(nodes, ["Show hidden files", "숨김 파일 표시"])
     if not labels:
@@ -419,9 +455,9 @@ def scenario(gw) -> None:
     hello = [t for t in trace if t.get("type") == "hello" and t.get("dir") == "up"]
     assert snapshots and snapshots[-1].get("capabilities") == {"hostFileAttachments": 1}, snapshots[-1:]
     q.step("real_capability", snapshotCapabilities=snapshots[-1]["capabilities"], helloFrames=len(hello), relayAltersFrames=False)
-    if AFFECTED or MATCH:
+    if AFFECTED or MATCH or REVOKE:
         assert gw.ask("release", "released")["released"] is True
-    plan = [("picker_match", picker_match)] if MATCH else [("duplicate_retry", duplicate_retry)] if DUPLICATE else [("q02", q02), ("reconnect", reconnect)] if AFFECTED else [
+    plan = [("revoke_flow", revoke_flow)] if REVOKE else [("picker_match", picker_match)] if MATCH else [("duplicate_retry", duplicate_retry)] if DUPLICATE else [("q02", q02), ("reconnect", reconnect)] if AFFECTED else [
         ("interrupted", interrupted_selection), ("q02", q02), ("q03", q03), ("held", held_approval),
         ("switch_and_older", gateway_switch_and_older_gateway), ("reconnect", reconnect), ("revoke", revoke)]
     for name, action in plan:

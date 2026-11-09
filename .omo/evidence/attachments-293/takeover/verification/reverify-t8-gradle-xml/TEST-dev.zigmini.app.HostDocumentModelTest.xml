@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.zigmini.app.HostDocumentModelTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-11-08T18:01:25.833Z" hostname="d643b2533a32" time="0.26">
+  <properties/>
+  <testcase name="incompletePreparationAndOldServerCannotSendDocuments" classname="dev.zigmini.app.HostDocumentModelTest" time="0.068"/>
+  <testcase name="enqueueIsNotAcceptanceAndRetryReusesExactSubmission" classname="dev.zigmini.app.HostDocumentModelTest" time="0.089"/>
+  <testcase name="disconnectClosesPickerAndCannotRetryUntilRenegotiated" classname="dev.zigmini.app.HostDocumentModelTest" time="0.054"/>
+  <testcase name="differentDraftAndConversationUpdatesNeverAddDocuments" classname="dev.zigmini.app.HostDocumentModelTest" time="0.048"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
