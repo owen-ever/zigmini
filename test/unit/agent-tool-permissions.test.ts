@@ -222,14 +222,14 @@ describe("migration and the 292 lifecycle accessor", () => {
 	test("lifecycleEpoch reads 292 agent_lifecycle when it exists and is 1 before it does", () => {
 		const db = new Database(":memory:");
 		expect(tools.lifecycleEpoch(db, "a")).toBe(1);
-		db.exec("CREATE TABLE agent_lifecycle (agent_id TEXT PRIMARY KEY, epoch INTEGER NOT NULL); INSERT INTO agent_lifecycle VALUES ('a', 3)");
+		db.exec("CREATE TABLE IF NOT EXISTS agent_lifecycle (agent_id TEXT PRIMARY KEY, epoch INTEGER NOT NULL); INSERT OR REPLACE INTO agent_lifecycle (agent_id, epoch) VALUES ('a', 3)");
 		expect(tools.lifecycleEpoch(db, "a")).toBe(3);
 		db.close();
 	});
 
 	test("Q09: a grant answered after the agent lifecycle moved is refused", () => withWorld(modules, (t) => {
 		const req = t.request();
-		t.db().exec("CREATE TABLE agent_lifecycle (agent_id TEXT PRIMARY KEY, epoch INTEGER NOT NULL); INSERT INTO agent_lifecycle VALUES ('agent-a', 2)");
+		t.db().exec("CREATE TABLE IF NOT EXISTS agent_lifecycle (agent_id TEXT PRIMARY KEY, epoch INTEGER NOT NULL); INSERT OR REPLACE INTO agent_lifecycle (agent_id, epoch) VALUES ('agent-a', 2)");
 		expect(() => t.store.answerAgentToolDecision(req.decisionId, t.allow(req.decisionId, req.proposalDigest) as Parameters<typeof t.store.answerAgentToolDecision>[1], OWNER))
 			.toThrow("lifecycle_epoch_mismatch");
 		expect(t.count("agent_tool_grants")).toBe(0);

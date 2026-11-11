@@ -294,9 +294,9 @@ afterAll(async () => {
 		for (const key of Object.keys(process.env)) if (!(key in savedEnv)) delete process.env[key];
 		Object.assign(process.env, savedEnv);
 		store?.close();
-		const out = join(REPO, ".omo/evidence/agent-tool-permissions-294/implementation/resume-contract.json");
-		mkdirSync(join(out, ".."), { recursive: true });
-		writeFileSync(out, JSON.stringify({ test: "test/contract/agent-tool-resume.contract.test.ts", engine: SOURCE.replace(REAL_HOME, "~") + " (APFS clone, agent-tool-authority patch applied)",
+		const out = process.env.ZGW_AGENT_TOOL_EVIDENCE_DIR ? join(process.env.ZGW_AGENT_TOOL_EVIDENCE_DIR, "resume-contract.json") : null;
+		if (out) mkdirSync(join(out, ".."), { recursive: true });
+		if (out) writeFileSync(out, JSON.stringify({ test: "test/contract/agent-tool-resume.contract.test.ts", engine: SOURCE.replace(REAL_HOME, "~") + " (APFS clone, agent-tool-authority patch applied)",
 			model: "local scripted HTTP fixture (no paid or subscription model)", scenarios: evidence }, null, 2) + "\n");
 		if (temp) {
 			const trash = join(REAL_HOME, ".Trash", basename(temp) + "-" + crypto.randomUUID());

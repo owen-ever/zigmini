@@ -170,7 +170,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "Q09: after the lifecycle moved an allow is refused but a deny is still recorded without a grant", run: (m) => withWorld(m, (t) => {
 		const a = t.request();
 		const d = t.request();
-		t.db().exec("CREATE TABLE agent_lifecycle (agent_id TEXT PRIMARY KEY, epoch INTEGER NOT NULL); INSERT INTO agent_lifecycle VALUES ('agent-a', 2)");
+		t.db().exec("CREATE TABLE IF NOT EXISTS agent_lifecycle (agent_id TEXT PRIMARY KEY, epoch INTEGER NOT NULL); INSERT OR REPLACE INTO agent_lifecycle (agent_id, epoch) VALUES ('agent-a', 2)");
 		strictEqual(code(m, () => t.store.answerAgentToolDecision(a.decisionId, t.allow(a.decisionId, a.proposalDigest) as Parameters<Store["answerAgentToolDecision"]>[1], OWNER)), "lifecycle_epoch_mismatch");
 		const deny = { ...t.allow(d.decisionId, d.proposalDigest), response: { toolGrant: { choice: "deny", proposalDigest: d.proposalDigest } } };
 		strictEqual(t.store.answerAgentToolDecision(d.decisionId, deny as Parameters<Store["answerAgentToolDecision"]>[1], OWNER).result?.outcome, "denied");

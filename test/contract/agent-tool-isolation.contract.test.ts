@@ -11,7 +11,7 @@ import * as execution from "../../host/omo-bridge/agent-execution.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
 const ENGINE = process.env.AGENT_TOOL_ENGINE_SOURCE ?? join(homedir(), ".zigmini/omo/5.1.51-zgw.4");
-const EVIDENCE = join(REPO, ".omo/evidence/agent-tool-permissions-294/implementation/isolation.json");
+const EVIDENCE = process.env.ZGW_AGENT_TOOL_EVIDENCE_DIR ? join(process.env.ZGW_AGENT_TOOL_EVIDENCE_DIR, "isolation.json") : null;
 const HOME = homedir();
 const tilde = (text: string) => text.replaceAll(HOME, "~");
 
@@ -43,8 +43,8 @@ beforeAll(async () => {
 afterAll(async () => {
 	globalThis.fetch = realFetch;
 	delete process.env.ZGW_TOKEN;
-	mkdirSync(join(REPO, ".omo/evidence/agent-tool-permissions-294/implementation"), { recursive: true });
-	writeFileSync(EVIDENCE, `${tilde(JSON.stringify({
+	if (EVIDENCE) mkdirSync(join(EVIDENCE, ".."), { recursive: true });
+	if (EVIDENCE) writeFileSync(EVIDENCE, `${tilde(JSON.stringify({
 		task: "294 item 6 isolation (Q11/Q12)", engine: ENGINE, profile: "host/omo-bridge/agent-execution.sb",
 		at: new Date().toISOString(), cases, fetchCalls, authorityCalls, grantCountBefore: 1, grantCountAfter: grants.size,
 		temp, trashed: true,
