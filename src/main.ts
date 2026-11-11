@@ -473,8 +473,14 @@ const agentToolInternal = new AgentToolInternalApi({
 	store, resolver: agentToolBindings.resolver, omoToken, changed: () => decisions.refresh(), policy: enginePolicy,
 });
 // 294 item 5: an owner allow delivers the stored call once and continues the original work once (no automatic retry).
+// C8: an action execution carries its consumed one-shot ticket to the session; C5: an unprovable outcome becomes one needs_review card.
 const agentToolDeliverer = createAgentToolDeliverer({ ledger: store.toolPermissions, engine: (convId) => hub.agentToolEngine(convId), generation: Math.floor(Date.now() / 1000),
-	target: (invocationId) => sessionAsideTarget(store.asideTargets.boundCall(invocationId), asideRegistry) });
+	target: (invocationId) => sessionAsideTarget(store.asideTargets.boundCall(invocationId), asideRegistry),
+	action: (invocationId) => store.toolPermissions.actionCarry(invocationId),
+	review: (invocationId, reason) => {
+		store.reviewAgentToolOutcome(invocationId, reason);
+		decisions.refresh();
+	} });
 function logAgentToolDelivery(outcome: unknown): void { console.log(`agent tool delivery: ${JSON.stringify(outcome)}`); }
 function logAgentToolFailure(error: unknown): void { console.error(`agent tool delivery failed: ${error instanceof Error ? error.message : String(error)}`); }
 decisions.useToolGranted((invocationId) => { void agentToolDeliverer.deliver(invocationId).then(logAgentToolDelivery, logAgentToolFailure); });

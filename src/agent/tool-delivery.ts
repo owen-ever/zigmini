@@ -39,6 +39,8 @@ const usable = (view: AgentAccessView, grant: GrantView, agentId: string) =>
 
 /** The engine's operation id of a held direct call (agent-session.js `agent-op:${toolCall.id}`). The ledger stores it as the logical call. */
 export const agentToolOperationId = (toolCallId: string) => `agent-op:${toolCallId}`;
+/** The engine operation the session records for a click/fill awaiting its one-shot confirmation (C8); the ledger stores it as the logical call. */
+export const agentToolActionId = (toolCallId: string) => `agent-action:${toolCallId}`;
 
 /**
  * Tools an agent session runs without a persistent grant: ask_user_question (bootstrap communication, C1) and
@@ -141,7 +143,7 @@ export const resultRef = (result: unknown) => `sha256:${createHash("sha256").upd
  * success only re-delivers the stored continuation (the engine deduplicates by continuation id); nothing re-runs.
  */
 export async function deliverGrantedOperation(
-	ports: { ledger: AgentToolLedgerPort; engine: AgentToolEnginePort },
+	ports: { ledger: AgentToolLedgerPort; engine: AgentToolEnginePort; beforeExecute?: () => Promise<unknown> },
 	input: { invocationId: string; operationId: string; generation: number; collaboration: boolean },
 ): Promise<DeliveryOutcome> {
 	const { ledger, engine } = ports;
@@ -169,6 +171,8 @@ export async function deliverGrantedOperation(
 	await ledger.reserve(input.invocationId, input.generation);
 	const started = await ledger.start(input.invocationId, input.generation);
 	if (started.state === "cancelled") return { state: "cancelled", reason: started.reason };
+	// C8: an action's one-shot confirmation reaches the session only after start consumed its ticket.
+	await ports.beforeExecute?.();
 	let executed: Awaited<ReturnType<AgentToolEnginePort["execute"]>>;
 	try {
 		executed = await engine.execute(input.operationId);
@@ -246,6 +250,10 @@ export interface DeliveryLedger {
 	reserve(id: string, generation: number): unknown;
 	start(id: string, generation: number, ack: { durableSessionId: string }): { state: "started" } | { state: "cancelled"; reason: string };
 	result(id: string, generation: number, outcome: { state: "succeeded" | "failed" | "outcome_unknown"; resultRef: string }): { continuationId: string };
+	/** C4 queued -> continued, persisted once the engine accepted the continuation or already had it. */
+	continued(continuationId: string): unknown;
+	/** Started executions a generation that is not live in this process left without a result (C5: outcome unknown). */
+	staleStarted(convId: string): string[];
 }
 export type ProductionDelivery = DeliveryOutcome | { readonly state: "collaboration_owned" } | { readonly state: "engine_unavailable" } | { readonly state: "in_flight" };
 
@@ -260,6 +268,10 @@ export function createAgentToolDeliverer(deps: {
 	generation: number;
 	/** D4: the tab the owner bound to the call (sessionAsideTarget over the gateway registry); null for other calls. */
 	target?: (invocationId: string) => { args: unknown; target: SessionAsideTarget } | { unavailable: string } | null;
+	/** C8: the stored args and ticket of an action execution (ledger actionCarry); null for other executions. */
+	action?: (invocationId: string) => { args: unknown; ticket: string } | null;
+	/** C5: an outcome that cannot be proven goes to the owner's needs_review surface (Store.reviewAgentToolOutcome). */
+	review?: (invocationId: string, reason: string) => void;
 }) {
 	const flying = new Set<string>();
 	const bindings = new Map<string, Promise<unknown>>();
@@ -272,41 +284,67 @@ export function createAgentToolDeliverer(deps: {
 		if (flying.has(invocationId)) return { state: "in_flight" };
 		flying.add(invocationId);
 		try {
-			const { ledger } = deps;
-			const run = () => deliverGrantedOperation({
-				engine: engineCommands(command),
-				ledger: {
-					invocation: (id) => ledger.invocation(id),
-					policy: (agentId) => ledger.policyGrants(agentId),
-					policyAck: (revision) => { ledger.ackPolicy(target.durableSessionId, target.agentId, revision); },
-					reserve: (id, generation) => ledger.reserve(id, generation),
-					start: (id, generation) => ledger.start(id, generation, { durableSessionId: target.durableSessionId }),
-					result: (id, generation, outcome) => ledger.result(id, generation, outcome),
-				},
-			}, { invocationId, operationId: target.operationId, generation: deps.generation, collaboration: false });
-			const bound = deps.target?.(invocationId) ?? null;
-			if (bound === null) return await run();
-			// A bound tab that can no longer be used never starts the call; the execution stays ready for a new selection.
-			if ("unavailable" in bound) return { state: "not_deliverable", reason: `target_${bound.unavailable}` };
-			// The engine runs the stored args unchanged; the session matches the carried tab to the call by those args, so
-			// target-bound deliveries of one conversation run one at a time.
-			const turn = (bindings.get(target.convId) ?? Promise.resolve()).then(async () => {
-				await command("extension_request", { name: "zgw.aside_target", data: bound });
-				try {
-					return await run();
-				} finally {
-					await command("extension_request", { name: "zgw.aside_target", data: { args: bound.args, target: null } })
-						.catch((error: unknown) => console.error(`aside target clear failed (${target.convId}): ${error instanceof Error ? error.message : String(error)}`));
-				}
-			});
-			bindings.set(target.convId, turn.then(() => undefined, () => undefined));
-			return await turn;
+			const outcome = await deliverOnce(invocationId, target, command);
+			// C4: the accepted (or already held) continuation is persisted, so a restart never delivers it again.
+			if (outcome.state === "resumed" || outcome.state === "duplicate") deps.ledger.continued(outcome.continuationId);
+			if (outcome.state === "outcome_unknown") deps.review?.(invocationId, outcome.reason);
+			return outcome;
 		} finally {
 			flying.delete(invocationId);
 		}
 	};
+	const deliverOnce = async (invocationId: string, target: NonNullable<ReturnType<DeliveryLedger["deliveryTarget"]>>,
+		command: (type: string, params: Record<string, unknown>) => Promise<unknown>): Promise<ProductionDelivery> => {
+		const { ledger } = deps;
+		const action = deps.action?.(invocationId) ?? null;
+		const carry = (data: unknown) => command("extension_request", { name: "zgw.aside_action", data });
+		const run = async () => {
+			try {
+				return await deliverGrantedOperation({
+					engine: engineCommands(command),
+					ledger: {
+						invocation: (id) => ledger.invocation(id),
+						policy: (agentId) => ledger.policyGrants(agentId),
+						policyAck: (revision) => { ledger.ackPolicy(target.durableSessionId, target.agentId, revision); },
+						reserve: (id, generation) => ledger.reserve(id, generation),
+						start: (id, generation) => ledger.start(id, generation, { durableSessionId: target.durableSessionId }),
+						result: (id, generation, outcome) => ledger.result(id, generation, outcome),
+					},
+					...(action ? { beforeExecute: () => carry(action) } : {}),
+				}, { invocationId, operationId: target.operationId, generation: deps.generation, collaboration: false });
+			} finally {
+				if (action) await carry({ args: action.args, ticket: null })
+					.catch((error: unknown) => console.error(`aside action clear failed (${target.convId}): ${error instanceof Error ? error.message : String(error)}`));
+			}
+		};
+		const bound = deps.target?.(invocationId) ?? null;
+		if (bound === null) return await run();
+		// A bound tab that can no longer be used never starts the call; the execution stays ready for a new selection.
+		if ("unavailable" in bound) return { state: "not_deliverable", reason: `target_${bound.unavailable}` };
+		// The engine runs the stored args unchanged; the session matches the carried tab to the call by those args, so
+		// target-bound deliveries of one conversation run one at a time.
+		const turn = (bindings.get(target.convId) ?? Promise.resolve()).then(async () => {
+			await command("extension_request", { name: "zgw.aside_target", data: bound });
+			try {
+				return await run();
+			} finally {
+				await command("extension_request", { name: "zgw.aside_target", data: { args: bound.args, target: null } })
+					.catch((error: unknown) => console.error(`aside target clear failed (${target.convId}): ${error instanceof Error ? error.message : String(error)}`));
+			}
+		});
+		bindings.set(target.convId, turn.then(() => undefined, () => undefined));
+		return await turn;
+	};
+	/**
+	 * When the conversation's session opens: every execution still owed a delivery (ready, a dead reservation, a stored
+	 * result whose continuation is queued) is delivered once; a dead generation's start without a result goes to review.
+	 */
 	const deliverReady = async (convId: string): Promise<ProductionDelivery[]> => {
 		const out: ProductionDelivery[] = [];
+		for (const id of deps.ledger.staleStarted(convId)) {
+			deps.review?.(id, "started_without_result");
+			out.push({ state: "outcome_unknown", reason: "started_without_result" });
+		}
 		for (const id of deps.ledger.readyInvocations(convId)) out.push(await deliver(id));
 		return out;
 	};

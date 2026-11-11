@@ -10,7 +10,8 @@ import { ATTACHMENT_READ_TOOL, installAttachmentRead, type AttachmentExtension }
 import { AsyncLocalStorage } from "node:async_hooks";
 import { agentToolGatewayClient, installAgentToolBinding, type AgentToolBindExtension, type AgentToolRoute } from "./agent-tool-permissions.ts";
 import { AsideAdapter, asideBin } from "./agent-aside.ts";
-import { ActionTickets, AsideTargetRegistry } from "../../src/agent/aside-targets.ts";
+import { ActionTickets, AsideTargetRegistry, actionDigest } from "../../src/agent/aside-targets.ts";
+import { agentToolActionId } from "../../src/agent/tool-delivery.ts";
 import { ASIDE_OPERATIONS, heldToolRequest } from "../../src/agent/tool-catalog.ts";
 import type { ToolSourceKind } from "../../src/agent/tool-permission-types.ts";
 import { ASIDE_DESCRIPTION, ASIDE_PARAMETERS, ASIDE_TOOL, asideAccount, asideGrantedOperations, asidePermits, carriedAsideTarget, heldOperation, withCarriedTarget } from "./agent-aside-tool.ts";
@@ -228,9 +229,25 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		else carried.set(key, target);
 		return { ok: true };
 	});
+	// C8: the one-shot confirmation the gateway carries for an action execution, by the call's stored args (zgw.aside_action).
+	// The gateway sends it only after its start transaction consumed the ledger ticket; the execution consumes it once.
+	const asideTickets = new ActionTickets();
+	const carriedActions = new Map<string, string>();
+	(pi.rpc as unknown as { handle(name: string, handler: (data: unknown) => unknown): void }).handle("zgw.aside_action", (data) => {
+		const value = data as { args?: unknown; ticket?: unknown } | null;
+		if (!value || typeof value !== "object" || !("args" in value) || (value.ticket !== null && (typeof value.ticket !== "string" || value.ticket === ""))) {
+			throw new Error("aside_action_invalid");
+		}
+		const key = canonicalJson(value.args);
+		if (value.ticket === null) carriedActions.delete(key);
+		else carriedActions.set(key, value.ticket as string);
+		return { ok: true };
+	});
+	// Click/fill calls of this session already sent to the gateway as a confirmation card, by engine operation id.
+	const actionRequested = new Set<string>();
 	const asideScope = new AsyncLocalStorage<readonly string[]>();
 	const asideAdapter = () => aside ??= new AsideAdapter({
-		registry: asideRegistry, tickets: new ActionTickets(), host: "local", gatewayOrigins: [new URL(gatewayBase()).origin],
+		registry: asideRegistry, tickets: asideTickets, host: "local", gatewayOrigins: [new URL(gatewayBase()).origin],
 		confirmedAccount: () => asideAccount(asideBin()),
 		// The adapter asks per permission class; the call's scope is the grant read for this exact call.
 		authorize: (permission) => asidePermits(asideScope.getStore() ?? [], permission),
@@ -247,12 +264,47 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			const adapter = asideAdapter();
 			if (bound) asideRegistry.adopt(bound);
 			const input = bound ? withCarriedTarget(params, bound) : params;
-			const result = needed !== null && granted.includes(needed)
-				? await asideScope.run(granted, () => adapter.invoke({ agentId: id, incarnation: toolBinding.lifecycleEpoch() ?? 0 }, input))
-				: { ok: false, refused: "permission_denied" };
+			const ctx = { agentId: id, incarnation: toolBinding.lifecycleEpoch() ?? 0 };
+			const carriedTicket = carriedActions.get(canonicalJson(input));
+			carriedActions.delete(canonicalJson(input));
+			let result: unknown;
+			if (needed === null || !granted.includes(needed)) {
+				result = { ok: false, refused: "permission_denied" };
+			} else if ((input.operation === "click" || input.operation === "fill") && carriedTicket === undefined) {
+				result = await asideScope.run(granted, () => requestAction(toolCallId, ctx, adapter, input));
+			} else {
+				const actionTicket = carriedTicket === undefined ? undefined : asideTickets.issue(actionDigest(String(input.targetHandle), input.operation as "click" | "fill",
+					String(input.ref), String(input.snapshotRevision), input.operation === "fill" ? String(input.text) : null));
+				result = await asideScope.run(granted, () => adapter.invoke({ ...ctx, ...(actionTicket ? { actionTicket } : {}) }, input));
+			}
 			return { content: [{ type: "text", text: JSON.stringify(result) }], details: result };
 		},
 	});
+	/**
+	 * C8: a click/fill without its confirmation. The call is checked and described (never run), recorded once as the engine
+	 * operation agent-action:<toolCallId> with its exact input, and sent to the gateway as one agent_tool_action card. After
+	 * the owner allows, the gateway executes that operation once with the consumed ticket and continues the original work.
+	 */
+	async function requestAction(toolCallId: string, ctx: { agentId: string; incarnation: number }, adapter: AsideAdapter, input: Record<string, unknown>): Promise<unknown> {
+		const prepared = adapter.prepareAction(ctx, input);
+		if (!prepared.ok) return prepared;
+		const operationId = agentToolActionId(toolCallId);
+		if (!actionRequested.has(operationId)) {
+			actionRequested.add(operationId);
+			pi.appendEntry("agent_tool_operation", { operationId, requestId: `agent-tool-request:${operationId}`, toolName: ASIDE_TOOL, toolCallId, input, path: "operation" });
+		}
+		const info = pi.getAllTools?.().find((tool) => tool.name === ASIDE_TOOL);
+		const source = info?.sourceInfo?.source;
+		const sourceKind = source === "builtin" || source === "extension" || source === "mcp" ? source as ToolSourceKind : undefined;
+		const { toolKey } = heldToolRequest({ name: ASIDE_TOOL, parameters: info?.parameters ?? null, ...(sourceKind ? { sourceKind } : {}) }, input);
+		try {
+			const card = await gateway("action", toolCallId, { operation: input.operation, toolKey, args: input, target: { origin: prepared.target.origin }, element: prepared.element }) as
+				{ requestId?: unknown; decisionId?: unknown };
+			return { ok: false, state: "action_confirmation_pending", targetHandle: prepared.target.handle, requestId: card.requestId, operationId };
+		} catch (error) {
+			return { ok: false, refused: "action_ticket_required", targetHandle: prepared.target.handle, reason: error instanceof Error ? error.message : "unknown" };
+		}
+	}
 	// zgw_aside is offered once the Hub pushed a policy (a managed agent): the engine authority then holds or allows it.
 	const activeTools = () => [...new Set([...(attachmentRead.bound() ? [...tools, ATTACHMENT_READ_TOOL] : tools), ...grantedTools.names,
 		...(grantedTools.revision >= 1 ? [ASIDE_TOOL] : [])])];

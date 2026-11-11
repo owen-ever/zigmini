@@ -12,39 +12,30 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileS
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import type { OmoEvent } from "../../src/omo/client.ts";
-import { applyPatch } from "../../src/engine/apply-patch.ts";
-import { manifestOf, verifyHashes } from "../../src/engine/install.ts";
 import { Store } from "../../src/store.ts";
-import { AgentToolBindings, AgentToolInternalApi } from "../../src/hub.ts";
+import { DecisionService } from "../../src/decisions.ts";
+import { AgentToolBindings, AgentToolInternalApi, agentSessionPreset } from "../../src/hub.ts";
 import { createAgentToolDeliverer, engineCommands, enginePolicy, pushSessionPolicy } from "../../src/agent/tool-delivery.ts";
 import { AsideCandidates, asideTargetHttp, bridgeTabPort, sessionAsideTarget } from "../../src/agent/aside-target-routes.ts";
 import { AsideTargetRegistry } from "../../src/agent/aside-targets.ts";
+import { heldToolRequest } from "../../src/agent/tool-catalog.ts";
+import { ASIDE_PARAMETERS } from "../../host/omo-bridge/agent-aside-tool.ts";
 import { definition as agentDefinition } from "../fixtures/agent-control.ts";
 import { startHarness } from "./harness.ts";
+import { buildEngineClone } from "../fixtures/agent-tool-engine.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
-const PATCHES = join(REPO, "host/omo-check/patches");
-const PATCH = "omo-5.1.51-agent-tool-authority.patch";
 const SOURCE = process.env.AGENT_TOOL_ENGINE_SOURCE ?? join(homedir(), ".zigmini/omo/5.1.51-zgw.4");
 const OWNER = { ownerRef: "owner", client: "web", credentialRevision: "fixture", sessionRef: "web:fixture" } as const;
 const AGENT = "aside-agent";
 const CONV = "aside-conv";
 
-function buildCandidate(temp: string): string {
-	const manifest = manifestOf("5.1.51", PATCHES);
-	if (!manifest) throw new Error("manifest_missing");
-	const root = join(temp, "engine");
-	const copy = Bun.spawnSync(["cp", "-cR", SOURCE, root]);
-	if (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);
-	if (manifest.patches.includes(PATCH)) {
-		const base = join(root, manifest.patchRoot);
-		for (const [path, text] of applyPatch(readFileSync(join(PATCHES, PATCH), "utf8"), (path) => readFileSync(join(base, path), "utf8"))) writeFileSync(join(base, path), text);
-	}
-	verifyHashes(root, manifest, "patchedSha256");
-	return root;
-}
+const buildCandidate = (temp: string): string => buildEngineClone(temp);
 
-test("D1/D2: a fresh agent session lists zgw_aside, holds the ungranted call as one decision, and after allow runs it once and answers once", async () => {
+// The gateway's own default preset (src/config.ts) is read-only; an install sets full-access (src/cli/setup.ts). The session
+// opens with the Hub's production choice (agentSessionPreset), and the owner allow must deliver the held call under both
+// gateway presets while the agent session is live and its held turn has finished.
+for (const preset of ["full-access", "read-only"] as const) test(`D1/D2 (${preset}): a fresh agent session lists zgw_aside, holds the ungranted call as one decision, and after the owner's allow through the answer route runs it once and answers once`, async () => {
 	const temp = mkdtempSync(join(tmpdir(), "agent-tool-aside-hold-"));
 	const store = new Store(join(temp, "store"));
 	const bindings = new AgentToolBindings();
@@ -75,7 +66,7 @@ test("D1/D2: a fresh agent session lists zgw_aside, holds the ungranted call as 
 		mkdirSync(join(knowledge, "source"), { recursive: true });
 		const sessionPath = join(h.sessionDir, "aside-hold.jsonl");
 		const opened = await h.omo.command<{ sessionId: string; state: { sessionId: string } }>("open_session", { sessionPath, cwd: knowledge, kind: "interactive",
-			promptSurface: "app", permissionPreset: "full-access", retain_on_disconnect: true, context: { zgw_conv: CONV, zgw_role: "agent", zgw_agent: AGENT } });
+			promptSurface: "app", permissionPreset: agentSessionPreset(preset, store.toolPermissions.mode(AGENT)), retain_on_disconnect: true, context: { zgw_conv: CONV, zgw_role: "agent", zgw_agent: AGENT } });
 		const sessionId = opened.sessionId;
 		const command = (type: string, params: Record<string, unknown>) => h.omo.command(type, { ...params, sessionId });
 		const since = (from: number, label: string, pred: (e: OmoEvent) => boolean) =>
@@ -108,16 +99,35 @@ test("D1/D2: a fresh agent session lists zgw_aside, holds the ungranted call as 
 		const decision = store.getDecision(rows[0]!.decision_id)!;
 		expect(decision.status).toBe("pending");
 		expect(log().filter((r) => r.kind === "final")).toHaveLength(0);
-		// When: the owner allows; the production deliverer runs the stored call.
+		// When: the held turn has finished and the agent session stays live and idle, the owner allows through the real answer
+		// route (POST /api/decisions/:id/answer); the production listener (src/main.ts useToolGranted) starts the delivery with
+		// the production deliverer options. Nothing here calls deliver() by hand.
 		const record = store.toolPermissions.requestByDecision(rows[0]!.decision_id)!;
-		const answered = store.answerAgentToolDecision(rows[0]!.decision_id, { expectedRevision: decision.revision, submissionId: crypto.randomUUID(), mode: "answer",
-			response: { toolGrant: { choice: "allow", proposalDigest: record.proposalDigest } } }, OWNER);
-		const invocationId = answered.result!.invocationId!;
-		const deliverer = createAgentToolDeliverer({ ledger: store.toolPermissions, engine: () => command, generation: 7 });
+		const registry = new AsideTargetRegistry();
+		const deliverer = createAgentToolDeliverer({ ledger: store.toolPermissions, engine: () => command, generation: 7,
+			target: (id) => sessionAsideTarget(store.asideTargets.boundCall(id), registry), action: (id) => store.toolPermissions.actionCarry(id),
+			review: (id, reason) => { store.reviewAgentToolOutcome(id, reason); } });
+		const service = new DecisionService(store, { liveBinding: () => undefined, sendLive: () => true, dispatchWork: async () => {}, dispatchMain: async () => {},
+			reconcile: async () => {} }, () => {}, { onError: (error) => { throw error; } });
+		const deliveries: Promise<unknown>[] = [];
+		service.useToolPrincipal(() => OWNER);
+		service.useToolGranted((id) => { deliveries.push(deliverer.deliver(id)); });
 		const resumeTurn = h.events.length;
 		const resumed = since(resumeTurn, "continuation settled", (e) => e.type === "agent_settled");
-		const outcome = await deliverer.deliver(invocationId);
+		// A failure below must stay this test's: the pending waiter's own timeout never surfaces in a later test.
+		resumed.catch(() => undefined);
+		const allowed = await service.handleHttp(new Request(`http://127.0.0.1:8700/api/decisions/${rows[0]!.decision_id}/answer`, { method: "POST",
+			body: JSON.stringify({ expectedRevision: decision.revision, submissionId: crypto.randomUUID(), mode: "answer",
+				response: { toolGrant: { choice: "allow", proposalDigest: record.proposalDigest } } }) }));
+		expect(allowed.status).toBe(200);
+		expect(deliveries).toHaveLength(1);
+		const invocationId = store.toolPermissions.invocationByRequest(record.id)!.id;
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const outcome = await Promise.race([deliveries[0] as Promise<Awaited<ReturnType<typeof deliverer.deliver>>>,
+			new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`delivery_not_settled_after_allow:${preset}`)), 60_000); })])
+			.finally(() => clearTimeout(timer));
 		await resumed;
+		service.stop();
 		// The first delivery of a real engine continuation is reported as resumed (C4), never as a duplicate.
 		expect(outcome).toEqual({ state: "resumed", continuationId: expect.any(String) });
 		// Then (c): the real adapter ran exactly once (no Aside CLI in the fixture home, so it reports the account as unclear)
@@ -144,7 +154,7 @@ test("D1/D2: a fresh agent session lists zgw_aside, holds the ungranted call as 
 		const out = process.env.ZGW_AGENT_TOOL_EVIDENCE_DIR;
 		if (out) {
 			mkdirSync(out, { recursive: true });
-			writeFileSync(join(out, "aside-hold-contract.json"), `${JSON.stringify({ test: "test/contract/agent-tool-aside-hold.contract.test.ts",
+			writeFileSync(join(out, preset === "full-access" ? "aside-hold-contract.json" : `aside-hold-contract-${preset}.json`), `${JSON.stringify({ test: "test/contract/agent-tool-aside-hold.contract.test.ts",
 				engine: `${SOURCE.replace(homedir(), "~")} (APFS clone, agent-tool-authority patch applied)`, model: "local scripted HTTP fixture (no paid or subscription model)", evidence }, null, 2)}\n`);
 		}
 		renameSync(temp, join(homedir(), ".Trash", `${basename(temp)}-${crypto.randomUUID()}`));
@@ -249,6 +259,155 @@ test("D4/C1: the bridge lists tabs for the picker, the gateway binds one, and th
 		if (out) {
 			mkdirSync(out, { recursive: true });
 			writeFileSync(join(out, "aside-bind-contract.json"), `${JSON.stringify({ test: "test/contract/agent-tool-aside-hold.contract.test.ts (D4/C1)",
+				engine: `${SOURCE.replace(homedir(), "~")} (APFS clone, agent-tool-authority patch applied)`, model: "local scripted HTTP fixture (no paid or subscription model)",
+				aside: "fake CLI script in the fixture home (no real browser)", evidence }, null, 2)}\n`);
+		}
+		renameSync(temp, join(homedir(), ".Trash", `${basename(temp)}-${crypto.randomUUID()}`));
+	}
+}, 300_000);
+
+/** A fake official CLI (`aside account status` and a persistent `aside repl`): one work tab whose first element is a button; clicks are logged. */
+function fakeAsideCli(bin: string): string {
+	mkdirSync(bin, { recursive: true });
+	const clicks = join(bin, "clicks.log");
+	writeFileSync(join(bin, "repl.ts"), `import { appendFileSync } from "node:fs";
+const [cmd, sub] = process.argv.slice(2);
+if (cmd === "account" && sub === "status") { console.log("* u0  fixture  signed in  profiles: Profile 0"); process.exit(0); }
+if (cmd !== "repl") process.exit(9);
+const tabs = new Map();
+for await (const line of console) {
+	const b64 = /Buffer\\.from\\("([^"]+)", "base64"\\)/.exec(line)?.[1];
+	if (!b64) continue;
+	const code = Buffer.from(b64, "base64").toString("utf8");
+	const seq = /"ZGW_ASIDE_END " \\+ (\\d+)/.exec(code)?.[1];
+	const A = JSON.parse(/const A = (.*);\\n/.exec(code)?.[1] ?? "{}");
+	const seen = { targetId: A.targetId ?? null, url: tabs.get(A.targetId) ?? "" };
+	let out = {};
+	if (code.includes("await openTab(A.url)")) { tabs.set("T9", A.url); out = { opened: { targetId: "T9", url: A.url } }; }
+	else if (code.includes("el.click()")) { appendFileSync(${JSON.stringify(clicks)}, JSON.stringify({ targetId: A.targetId, index: A.index }) + "\\n"); out = { pre: seen, acted: true, post: seen }; }
+	else if (code.includes("mainDocument(p, A.limit)")) out = { pre: seen, post: seen, doc: { title: "Fixture", text: "hello", textLength: 5, frames: 0,
+		items: [{ ref: "e0", tag: "button", role: "", name: "Post" }] } };
+	else if (code.includes("closeTab(p)")) { tabs.delete(A.targetId); out = { pre: seen, closed: true }; }
+	console.log("ZGW_ASIDE_RESULT " + JSON.stringify(out));
+	console.log("ZGW_ASIDE_END " + seq);
+}
+`);
+	writeFileSync(join(bin, "aside"), `#!/bin/sh\nexec "${process.execPath}" "${join(bin, "repl.ts")}" "$@"\n`);
+	chmodSync(join(bin, "aside"), 0o755);
+	return clicks;
+}
+
+test("C8: a click on a granted owned tab opens one agent_tool_action card; the owner's allow issues a ledger ticket the start consumes; the click runs once and the work continues once", async () => {
+	const temp = mkdtempSync(join(tmpdir(), "agent-tool-aside-act-"));
+	const store = new Store(join(temp, "store"));
+	const bindings = new AgentToolBindings();
+	let api: AgentToolInternalApi | null = null;
+	const actionStatuses: number[] = [];
+	const gateway = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
+		const path = new URL(request.url).pathname;
+		if (path === "/api/profile") return Response.json({ nickname: "N", agentName: "A" });
+		if (AgentToolInternalApi.route(path)) {
+			if (!api) return new Response("not ready", { status: 503 });
+			const response = await api.handle(request, true);
+			if (path === "/internal/agent-tools/action") actionStatuses.push(response.status);
+			return response;
+		}
+		if (path === `/internal/agent/${AGENT}`) return Response.json(agentDefinition());
+		return new Response("not found", { status: 404 });
+	} });
+	const evidence: Record<string, unknown> = {};
+	const h = await startHarness({ workUrl: `http://127.0.0.1:${gateway.port}`, omoBin: join(buildCandidate(temp), "node_modules/.bin/omo"),
+		modelFixture: join(REPO, "test/fixtures/agent-tool-aside-model.ts"), extensions: [join(REPO, "host/omo-bridge/agent-control.ts")] });
+	try {
+		api = new AgentToolInternalApi({ store, resolver: bindings.resolver, omoToken: h.token, changed: () => {}, policy: enginePolicy });
+		const clicks = fakeAsideCli(join(dirname(h.home), "home", ".local", "bin"));
+		const clickCount = () => { try { return readFileSync(clicks, "utf8").trim().split("\n").filter(Boolean).length; } catch { return 0; } };
+		// Given: a managed agent that already holds Aside grants for open_owned, read and click (the tool grants C7 needs first).
+		store.createConversation(CONV, "agent", AGENT);
+		store.toolPermissions.startManaged(AGENT);
+		store.appendEvent(CONV, "message.user", { text: "ASIDE_ACT" });
+		for (const operation of ["open_owned", "read", "click"]) {
+			const { toolKey, operation: catalog } = heldToolRequest({ name: "zgw_aside", parameters: ASIDE_PARAMETERS, sourceKind: "extension" }, { operation });
+			const req = store.createAgentToolRequest({ agentId: AGENT, convId: CONV, originInputSeq: 1, originKind: "user", durableSessionId: "seed", logicalCallId: `seed-${operation}`,
+				sourceToolCallId: `seed-${operation}`, toolKey, operation: catalog, args: { operation }, scope: null });
+			store.answerAgentToolDecision(req.decisionId, { expectedRevision: store.getDecision(req.decisionId)!.revision, submissionId: crypto.randomUUID(), mode: "answer",
+				response: { toolGrant: { choice: "allow", proposalDigest: req.proposalDigest } } }, OWNER);
+		}
+		const knowledge = join(h.home, "agents", AGENT, "knowledge");
+		mkdirSync(join(knowledge, "source"), { recursive: true });
+		const sessionPath = join(h.sessionDir, "aside-act.jsonl");
+		const opened = await h.omo.command<{ sessionId: string; state: { sessionId: string } }>("open_session", { sessionPath, cwd: knowledge, kind: "interactive",
+			promptSurface: "app", permissionPreset: "full-access", retain_on_disconnect: true, context: { zgw_conv: CONV, zgw_role: "agent", zgw_agent: AGENT } });
+		const sessionId = opened.sessionId;
+		const command = (type: string, params: Record<string, unknown>) => h.omo.command(type, { ...params, sessionId });
+		const since = (from: number, label: string, pred: (e: OmoEvent) => boolean) =>
+			h.waitForEvent(label, (e) => h.events.indexOf(e) >= from && e.sessionId === sessionId && pred(e), 90_000);
+		const issued = bindings.bind({ role: "agent", agentId: AGENT, convId: CONV, convEpoch: 1, lifecycleEpoch: store.toolPermissions.policyGrants(AGENT).view.lifecycleEpoch,
+			sessionPath, durableSessionId: opened.state.sessionId }, () => true);
+		await command("extension_request", { name: "zgw.agent_tool_bind", data: { secret: issued.secret, identity: issued.identity } });
+		expect((await pushSessionPolicy({ ledger: store.toolPermissions, engine: engineCommands(command) }, { agentId: AGENT, durableSessionId: opened.state.sessionId })).state).toBe("applied");
+		// When: the model opens a work tab, reads it and clicks its button.
+		const first = h.events.length;
+		const settled = since(first, "act turn settled", (e) => e.type === "agent_settled");
+		await command("prompt", { message: "ASIDE_ACT click the post button" });
+		await settled;
+		const log = () => h.fakeModelRequests() as unknown as { kind: string; last: string }[];
+		const ends = h.events.filter((e, i) => i >= first && e.sessionId === sessionId && e.type === "tool_execution_end");
+		// Then: open and read ran; the click did not run but opened exactly one agent_tool_action card naming the element.
+		expect(ends).toHaveLength(3);
+		expect(JSON.stringify(ends[2])).toContain("action_confirmation_pending");
+		expect(clickCount()).toBe(0);
+		expect(actionStatuses).toEqual([200]);
+		const db = (store as unknown as { db: import("bun:sqlite").Database }).db;
+		const rows = db.query<{ decision_id: string; logical_call_id: string; operation: string; scope_json: string }, []>(
+			"SELECT decision_id, logical_call_id, operation, scope_json FROM agent_tool_requests WHERE logical_call_id LIKE 'agent-action:%'").all();
+		expect(rows).toHaveLength(1);
+		expect(rows[0]!.logical_call_id).toBe("agent-action:call_act_3");
+		expect(rows[0]!.operation).toBe("click");
+		expect(store.toolPermissions.purpose(rows[0]!.decision_id)).toBe("agent_tool_action");
+		const decision = store.getDecision(rows[0]!.decision_id)!;
+		expect(decision.status).toBe("pending");
+		expect((decision.payload as { scope: Record<string, unknown> }).scope).toMatchObject({ targetLabel: "https://example.com", element: "button \"Post\"" });
+		const record = store.toolPermissions.requestByDecision(rows[0]!.decision_id)!;
+		// When: the owner allows the action; the production deliverer runs the recorded operation.
+		const answered = store.answerAgentToolDecision(rows[0]!.decision_id, { expectedRevision: decision.revision, submissionId: crypto.randomUUID(), mode: "answer",
+			response: { toolGrant: { choice: "allow", proposalDigest: record.proposalDigest } } }, OWNER);
+		const invocationId = answered.result!.invocationId!;
+		const ticketOf = () => db.query<{ state: string; invocation_id: string | null }, [string]>(
+			"SELECT t.state, t.invocation_id FROM agent_tool_action_tickets t JOIN agent_tool_invocations i ON i.action_ticket_id = t.id WHERE i.id = ?").get(invocationId);
+		expect(ticketOf()).toEqual({ state: "unused", invocation_id: null });
+		const deliverer = createAgentToolDeliverer({ ledger: store.toolPermissions, engine: () => command, generation: 11,
+			action: (id) => store.toolPermissions.actionCarry(id), review: (id, reason) => { store.reviewAgentToolOutcome(id, reason); } });
+		const resumeTurn = h.events.length;
+		const resumed = since(resumeTurn, "action continuation settled", (e) => e.type === "agent_settled");
+		const outcome = await deliverer.deliver(invocationId);
+		await resumed;
+		// Then: the start consumed the ticket, the click ran exactly once on the work tab, and the original work answered once.
+		expect(outcome).toEqual({ state: "resumed", continuationId: expect.any(String) });
+		expect(ticketOf()).toEqual({ state: "consumed", invocation_id: invocationId });
+		expect(clickCount()).toBe(1);
+		expect(store.toolPermissions.invocation(invocationId)!.state).toBe("succeeded");
+		const finals = log().filter((r) => r.kind === "final");
+		expect(finals).toHaveLength(1);
+		expect(finals[0]!.last).toContain("acted");
+		// And: delivering again, or the engine asked to execute the operation again, never clicks again.
+		const repeat = await deliverer.deliver(invocationId);
+		expect(repeat.state).toBe("duplicate");
+		expect(await command("zgw.agent_tool_execute", { operationId: "agent-action:call_act_3" })).toMatchObject({ executed: false });
+		expect(clickCount()).toBe(1);
+		const entries = readFileSync(sessionPath, "utf8").trim().split("\n").map((line) => JSON.parse(line) as { type: string; customType?: string; data?: { operationId?: string } });
+		expect(entries.filter((e) => e.customType === "agent_tool_started" && e.data?.operationId === "agent-action:call_act_3")).toHaveLength(1);
+		expect(store.toolPermissions.readyInvocations(CONV).includes(invocationId)).toBe(false);
+		Object.assign(evidence, { cardScope: (decision.payload as { scope: unknown }).scope, actionStatuses, clicksBeforeAllow: 0, outcome, ticket: ticketOf(), clicks: clickCount(),
+			repeat: repeat.state, finals: finals.length, finalResult: finals[0]!.last.slice(0, 300) });
+	} finally {
+		await h.stop();
+		await gateway.stop(true);
+		store.close();
+		const out = process.env.ZGW_AGENT_TOOL_EVIDENCE_DIR;
+		if (out) {
+			mkdirSync(out, { recursive: true });
+			writeFileSync(join(out, "aside-action-contract.json"), `${JSON.stringify({ test: "test/contract/agent-tool-aside-hold.contract.test.ts (C8 action)",
 				engine: `${SOURCE.replace(homedir(), "~")} (APFS clone, agent-tool-authority patch applied)`, model: "local scripted HTTP fixture (no paid or subscription model)",
 				aside: "fake CLI script in the fixture home (no real browser)", evidence }, null, 2)}\n`);
 		}
