@@ -1,0 +1,2574 @@
+{
+  "task": "agent-collaboration-292 owner gap (takeover 56c69b17): Q-17 sealed download digest + cards once across switch/reload/reconnect; Q-11 web owner cancel cancel_requested -> cancelled and honest refusal without the owner client",
+  "engine": "Aside CLI repl (browser order 1); own tabs only, each closed in its step; no page.route in Aside, so the refusal step blocks the issue call inside the page and every step logs the page's own fetches",
+  "browser": {
+    "url": "http://localhost:53035",
+    "host": "localhost",
+    "why": "the agent-tool client cookie is host-scoped; 127.0.0.1 would share it with the operator's gateway at 127.0.0.1:8700 in the same browser"
+  },
+  "widths": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "colorSchemes": [
+    "dark",
+    "light"
+  ],
+  "palette": "the web UI ships one dark palette; light is the prefers-color-scheme emulation of the same page",
+  "seed": {
+    "path": "Store admission methods before the gateway opened the database (acceptAgentRequest, claim, consume, settle, prepare/commit result, owner cancel); the live request settles during the restart (settleLiveRequest); engine path is task 12",
+    "requests": {
+      "completed": "5314be5e-43ae-4037-b0e7-4c6db852352b",
+      "failed": "b8c87a7f-240f-45eb-98f0-08f3ff9d5b55",
+      "running": "843bd46a-7694-414f-95e0-f9b7bf2fcd11",
+      "cancelRequested": "daf7b863-c824-48c2-9cba-c6b592d554f4",
+      "unresolved": "169db68b-0690-46c1-b258-04dceec50ac5",
+      "live": "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1"
+    },
+    "artifact": {
+      "id": "e59482ca-35cb-47e5-9b59-59ef2245ddef",
+      "sha256": "0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660",
+      "name": "summary.md"
+    },
+    "agents": {
+      "a": "899566b6",
+      "b": "e12eb1b5",
+      "c": "6464cf0c"
+    }
+  },
+  "ownerProof": "web/app.js collaborationOwnerHeaders/collaborationFetch: POST /api/agent-tool-client (HttpOnly SameSite=Strict cookie + page nonce) before the first owner call, one renewal after a 403 agent_tool_client_required/page_nonce_invalid",
+  "environment": {
+    "scrubbed": [],
+    "engine": {
+      "bin": "~/.zigmini-gateway/omo/current/node_modules/.bin/omo",
+      "omo": "5.1.51",
+      "senpi": "2026.10.27-1",
+      "pin": "5.1.51",
+      "pinned": true
+    }
+  },
+  "pass": true,
+  "viewportReset": {
+    "pass": true,
+    "before": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 2,
+      "dark": false,
+      "secure": true,
+      "host": "localhost:53035"
+    },
+    "after": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 2,
+      "dark": false,
+      "secure": true,
+      "host": "localhost:53035"
+    }
+  },
+  "api": {
+    "checks": [
+      {
+        "name": "cancel without the custom header is refused: 403 custom_header_required",
+        "pass": true,
+        "detail": {
+          "status": 403,
+          "body": {
+            "error": "custom_header_required"
+          }
+        }
+      },
+      {
+        "name": "cancel without the client cookie is refused: 403 agent_tool_client_required",
+        "pass": true,
+        "detail": {
+          "status": 403,
+          "body": {
+            "error": "agent_tool_client_required"
+          }
+        }
+      },
+      {
+        "name": "POST /api/agent-tool-client with the same origin issues the web client: HttpOnly SameSite=Strict cookie and a page nonce",
+        "pass": true,
+        "detail": {
+          "status": 200,
+          "client": "web",
+          "nonceLength": 32,
+          "cookie": {
+            "name": "zigmini_agent_tool",
+            "valueLength": 64,
+            "attrs": [
+              "Path=/",
+              "HttpOnly",
+              "SameSite=Strict"
+            ]
+          }
+        }
+      },
+      {
+        "name": "cancel with the cookie but no page nonce is refused: 403 page_nonce_invalid",
+        "pass": true,
+        "detail": {
+          "status": 403,
+          "body": {
+            "error": "page_nonce_invalid"
+          }
+        }
+      },
+      {
+        "name": "the sealed result file is served to the proven owner with the digest header; its bytes hash to the result digest",
+        "pass": true,
+        "detail": {
+          "status": 200,
+          "header": "0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660",
+          "bodySha256": "0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660",
+          "bytes": 155,
+          "disposition": "attachment; filename*=UTF-8''summary.md",
+          "type": "text/markdown"
+        }
+      },
+      {
+        "name": "the refusals changed nothing: the live request is still running",
+        "pass": true,
+        "detail": {
+          "live": {
+            "requestId": "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+            "rootId": "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+            "parentId": null,
+            "kind": "task",
+            "state": "running",
+            "revision": 2,
+            "resultId": null,
+            "text": "오늘 회의의 결정 사항을 기록해 주세요.",
+            "files": []
+          }
+        }
+      }
+    ],
+    "pass": true,
+    "download": {
+      "header": "0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660",
+      "bodySha256": "0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660",
+      "bytes": 155
+    }
+  },
+  "digest": {
+    "result": "0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660",
+    "apiHeader": "0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660",
+    "apiBody": "0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660",
+    "apiBytes": 155,
+    "browserBlobs": [
+      {
+        "step": "desktop-1440-dark-owner-actions",
+        "name": "summary.md",
+        "file": "downloads/desktop-1440-dark-owner-actions-summary.md",
+        "bytes": 155,
+        "sha256": "0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660"
+      },
+      {
+        "step": "desktop-1440-dark-reconnect",
+        "name": "summary.md",
+        "file": "downloads/desktop-1440-dark-reconnect-summary.md",
+        "bytes": 155,
+        "sha256": "0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660"
+      }
+    ],
+    "browserSavedFiles": {
+      "files": [
+        {
+          "name": "summary.md",
+          "bytes": 155,
+          "sha256": "0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660",
+          "mtime": "2026-11-11T13:36:46.336Z",
+          "ours": true
+        },
+        {
+          "name": "summary (1).md",
+          "bytes": 155,
+          "sha256": "0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660",
+          "mtime": "2026-11-11T13:36:48.961Z",
+          "ours": true
+        },
+        {
+          "name": "summary (2).md",
+          "bytes": 155,
+          "sha256": "0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660",
+          "mtime": "2026-11-11T13:36:50.920Z",
+          "ours": true
+        }
+      ],
+      "copied": [
+        "downloads/saved-summary.md",
+        "downloads/saved-summary_(1).md",
+        "downloads/saved-summary_(2).md"
+      ],
+      "trashed": [
+        "~/Downloads/summary.md",
+        "~/Downloads/summary (1).md",
+        "~/Downloads/summary (2).md"
+      ],
+      "trashExit": 0,
+      "pass": true
+    },
+    "pass": true
+  },
+  "restarts": [
+    {
+      "ok": true,
+      "settled": {
+        "requestId": "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+        "before": "cancel_requested",
+        "after": "cancelled",
+        "activationId": "26965475-1eb4-4306-89da-3bd0722c6226"
+      },
+      "ms": 73,
+      "gatewayPid": 88953,
+      "at": "2026-11-11T13:36:49.237Z"
+    }
+  ],
+  "steps": [
+    {
+      "name": "reference-viewport",
+      "ok": true,
+      "checks": [
+        {
+          "name": "reference viewport before any override",
+          "pass": true,
+          "detail": {
+            "width": 1440,
+            "height": 900,
+            "dpr": 2,
+            "dark": false,
+            "secure": true,
+            "host": "localhost:53035"
+          }
+        }
+      ],
+      "shots": [],
+      "files": [],
+      "error": null,
+      "ms": 1630
+    },
+    {
+      "name": "desktop-1440-dark-main",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport 1440x900 dark",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": {
+              "width": 1440,
+              "height": 900,
+              "dpr": 2,
+              "dark": true,
+              "secure": true,
+              "host": "localhost:53035"
+            },
+            "scheme": "dark:set"
+          }
+        },
+        {
+          "name": "one card per seeded request, none duplicated or blank",
+          "pass": true,
+          "detail": [
+            [
+              "5314be5e-43ae-4037-b0e7-4c6db852352b",
+              157
+            ],
+            [
+              "b8c87a7f-240f-45eb-98f0-08f3ff9d5b55",
+              114
+            ],
+            [
+              "843bd46a-7694-414f-95e0-f9b7bf2fcd11",
+              77
+            ],
+            [
+              "169db68b-0690-46c1-b258-04dceec50ac5",
+              143
+            ],
+            [
+              "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+              72
+            ]
+          ]
+        },
+        {
+          "name": "state words: completed, failed, running, delivery unconfirmed, live 진행 중; nothing uncertain reads as done",
+          "pass": true,
+          "detail": [
+            [
+              "5314be5e-43ae-4037-b0e7-4c6db852352b",
+              "완료",
+              "completed"
+            ],
+            [
+              "b8c87a7f-240f-45eb-98f0-08f3ff9d5b55",
+              "실패",
+              "failed"
+            ],
+            [
+              "843bd46a-7694-414f-95e0-f9b7bf2fcd11",
+              "진행 중",
+              "running"
+            ],
+            [
+              "169db68b-0690-46c1-b258-04dceec50ac5",
+              "전달 미확인",
+              "unresolved_delivery"
+            ],
+            [
+              "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+              "진행 중",
+              "running"
+            ]
+          ]
+        },
+        {
+          "name": "kind tags from the listing: task, task, task, question, task",
+          "pass": true,
+          "detail": [
+            "작업",
+            "작업",
+            "작업",
+            "질문",
+            "작업"
+          ]
+        },
+        {
+          "name": "main's cards are sent requests naming the sender and the other side",
+          "pass": true,
+          "detail": [
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트"
+          ]
+        },
+        {
+          "name": "cancel only on the requests that can still move; recheck on every card",
+          "pass": true,
+          "detail": [
+            [
+              "5314be5e-43ae-4037-b0e7-4c6db852352b",
+              0,
+              1
+            ],
+            [
+              "b8c87a7f-240f-45eb-98f0-08f3ff9d5b55",
+              0,
+              1
+            ],
+            [
+              "843bd46a-7694-414f-95e0-f9b7bf2fcd11",
+              1,
+              1
+            ],
+            [
+              "169db68b-0690-46c1-b258-04dceec50ac5",
+              1,
+              1
+            ],
+            [
+              "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+              1,
+              1
+            ]
+          ]
+        },
+        {
+          "name": "the completed card carries the result text and its file (manifest digest) with a download action",
+          "pass": true,
+          "detail": {
+            "id": "5314be5e-43ae-4037-b0e7-4c6db852352b",
+            "state": "완료",
+            "stateKey": "completed",
+            "kind": "작업",
+            "title": "보낸 협업 요청",
+            "parties": "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "cancel": 0,
+            "recheck": 1,
+            "files": [
+              "e59482ca-35cb-47e5-9b59-59ef2245ddef"
+            ],
+            "fileDigests": [
+              {
+                "id": "e59482ca-35cb-47e5-9b59-59ef2245ddef",
+                "name": "summary.md",
+                "sha256": "0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660"
+              }
+            ],
+            "downloads": 1,
+            "result": "요약: 협업 요청은 한 장의 카드로 보이고, 상태는 점과 단어로 읽히며, 결과 파일은 검증값으로 확인합니다.",
+            "notes": [],
+            "line": "",
+            "textLength": 157,
+            "left": 580,
+            "right": 1220,
+            "top": -82,
+            "bottom": 163,
+            "overflow": false,
+            "viewport": 1440
+          }
+        },
+        {
+          "name": "the failed card carries the failure text",
+          "pass": true,
+          "detail": "report.pdf가 자료 폴더에 없어 요약하지 못했습니다."
+        },
+        {
+          "name": "the unconfirmed card explains itself",
+          "pass": true,
+          "detail": [
+            "에이전트가 이 요청을 받았는지 게이트웨이가 확인하지 못했습니다. 저절로 다시 보내지 않으니, 나중에 다시 확인하거나 취소하세요."
+          ]
+        },
+        {
+          "name": "no card clips or overflows at this width",
+          "pass": true,
+          "detail": [
+            [
+              580,
+              1220,
+              1440,
+              false
+            ],
+            [
+              580,
+              1220,
+              1440,
+              false
+            ],
+            [
+              580,
+              1220,
+              1440,
+              false
+            ],
+            [
+              580,
+              1220,
+              1440,
+              false
+            ],
+            [
+              580,
+              1220,
+              1440,
+              false
+            ]
+          ]
+        }
+      ],
+      "shots": [
+        "desktop-dark.png"
+      ],
+      "files": [],
+      "error": null,
+      "ms": 1934
+    },
+    {
+      "name": "desktop-1440-light-main",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport 1440x900 light",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": {
+              "width": 1440,
+              "height": 900,
+              "dpr": 2,
+              "dark": false,
+              "secure": true,
+              "host": "localhost:53035"
+            },
+            "scheme": "light:set"
+          }
+        },
+        {
+          "name": "one card per seeded request, none duplicated or blank",
+          "pass": true,
+          "detail": [
+            [
+              "5314be5e-43ae-4037-b0e7-4c6db852352b",
+              157
+            ],
+            [
+              "b8c87a7f-240f-45eb-98f0-08f3ff9d5b55",
+              114
+            ],
+            [
+              "843bd46a-7694-414f-95e0-f9b7bf2fcd11",
+              77
+            ],
+            [
+              "169db68b-0690-46c1-b258-04dceec50ac5",
+              143
+            ],
+            [
+              "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+              72
+            ]
+          ]
+        },
+        {
+          "name": "state words: completed, failed, running, delivery unconfirmed, live 진행 중; nothing uncertain reads as done",
+          "pass": true,
+          "detail": [
+            [
+              "5314be5e-43ae-4037-b0e7-4c6db852352b",
+              "완료",
+              "completed"
+            ],
+            [
+              "b8c87a7f-240f-45eb-98f0-08f3ff9d5b55",
+              "실패",
+              "failed"
+            ],
+            [
+              "843bd46a-7694-414f-95e0-f9b7bf2fcd11",
+              "진행 중",
+              "running"
+            ],
+            [
+              "169db68b-0690-46c1-b258-04dceec50ac5",
+              "전달 미확인",
+              "unresolved_delivery"
+            ],
+            [
+              "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+              "진행 중",
+              "running"
+            ]
+          ]
+        },
+        {
+          "name": "kind tags from the listing: task, task, task, question, task",
+          "pass": true,
+          "detail": [
+            "작업",
+            "작업",
+            "작업",
+            "질문",
+            "작업"
+          ]
+        },
+        {
+          "name": "main's cards are sent requests naming the sender and the other side",
+          "pass": true,
+          "detail": [
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트"
+          ]
+        },
+        {
+          "name": "cancel only on the requests that can still move; recheck on every card",
+          "pass": true,
+          "detail": [
+            [
+              "5314be5e-43ae-4037-b0e7-4c6db852352b",
+              0,
+              1
+            ],
+            [
+              "b8c87a7f-240f-45eb-98f0-08f3ff9d5b55",
+              0,
+              1
+            ],
+            [
+              "843bd46a-7694-414f-95e0-f9b7bf2fcd11",
+              1,
+              1
+            ],
+            [
+              "169db68b-0690-46c1-b258-04dceec50ac5",
+              1,
+              1
+            ],
+            [
+              "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+              1,
+              1
+            ]
+          ]
+        },
+        {
+          "name": "the completed card carries the result text and its file (manifest digest) with a download action",
+          "pass": true,
+          "detail": {
+            "id": "5314be5e-43ae-4037-b0e7-4c6db852352b",
+            "state": "완료",
+            "stateKey": "completed",
+            "kind": "작업",
+            "title": "보낸 협업 요청",
+            "parties": "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "cancel": 0,
+            "recheck": 1,
+            "files": [
+              "e59482ca-35cb-47e5-9b59-59ef2245ddef"
+            ],
+            "fileDigests": [
+              {
+                "id": "e59482ca-35cb-47e5-9b59-59ef2245ddef",
+                "name": "summary.md",
+                "sha256": "0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660"
+              }
+            ],
+            "downloads": 1,
+            "result": "요약: 협업 요청은 한 장의 카드로 보이고, 상태는 점과 단어로 읽히며, 결과 파일은 검증값으로 확인합니다.",
+            "notes": [],
+            "line": "",
+            "textLength": 157,
+            "left": 580,
+            "right": 1220,
+            "top": -82,
+            "bottom": 163,
+            "overflow": false,
+            "viewport": 1440
+          }
+        },
+        {
+          "name": "the failed card carries the failure text",
+          "pass": true,
+          "detail": "report.pdf가 자료 폴더에 없어 요약하지 못했습니다."
+        },
+        {
+          "name": "the unconfirmed card explains itself",
+          "pass": true,
+          "detail": [
+            "에이전트가 이 요청을 받았는지 게이트웨이가 확인하지 못했습니다. 저절로 다시 보내지 않으니, 나중에 다시 확인하거나 취소하세요."
+          ]
+        },
+        {
+          "name": "no card clips or overflows at this width",
+          "pass": true,
+          "detail": [
+            [
+              580,
+              1220,
+              1440,
+              false
+            ],
+            [
+              580,
+              1220,
+              1440,
+              false
+            ],
+            [
+              580,
+              1220,
+              1440,
+              false
+            ],
+            [
+              580,
+              1220,
+              1440,
+              false
+            ],
+            [
+              580,
+              1220,
+              1440,
+              false
+            ]
+          ]
+        }
+      ],
+      "shots": [
+        "desktop-light.png"
+      ],
+      "files": [],
+      "error": null,
+      "ms": 1945
+    },
+    {
+      "name": "desktop-1440-dark-agents-editor",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport 1440x900 dark",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": {
+              "width": 1440,
+              "height": 900,
+              "dpr": 2,
+              "dark": true,
+              "secure": true,
+              "host": "localhost:53035"
+            },
+            "scheme": "dark:set"
+          }
+        },
+        {
+          "name": "요약가 shows three received requests and the one it sent, none duplicated, nothing from the other conversations",
+          "pass": true,
+          "detail": [
+            [
+              "5314be5e-43ae-4037-b0e7-4c6db852352b",
+              "받은 협업 요청"
+            ],
+            [
+              "b8c87a7f-240f-45eb-98f0-08f3ff9d5b55",
+              "받은 협업 요청"
+            ],
+            [
+              "daf7b863-c824-48c2-9cba-c6b592d554f4",
+              "보낸 협업 요청"
+            ],
+            [
+              "169db68b-0690-46c1-b258-04dceec50ac5",
+              "받은 협업 요청"
+            ]
+          ]
+        },
+        {
+          "name": "received cards name main as the sender and 요약가 as the recipient",
+          "pass": true,
+          "detail": [
+            "보낸 쪽 Zig→받는 쪽 요약가",
+            "보낸 쪽 Zig→받는 쪽 요약가",
+            "보낸 쪽 요약가→받는 쪽 다른 에이전트",
+            "보낸 쪽 Zig→받는 쪽 요약가"
+          ]
+        },
+        {
+          "name": "the answered requests read as replied and the cancelled one as cancel requested with its cancel still offered",
+          "pass": true,
+          "detail": [
+            [
+              "5314be5e-43ae-4037-b0e7-4c6db852352b",
+              "완료",
+              [
+                "회신 보냄"
+              ],
+              0
+            ],
+            [
+              "b8c87a7f-240f-45eb-98f0-08f3ff9d5b55",
+              "실패",
+              [
+                "회신 보냄"
+              ],
+              0
+            ],
+            [
+              "daf7b863-c824-48c2-9cba-c6b592d554f4",
+              "취소 요청됨",
+              [],
+              1
+            ],
+            [
+              "169db68b-0690-46c1-b258-04dceec50ac5",
+              "전달 미확인",
+              [
+                "이 요청을 전달하는 중에 연결이 끊겨 전달 여부를 확인하지 못했습니다.",
+                "에이전트가 이 요청을 받았는지 게이트웨이가 확인하지 못했습니다. 저절로 다시 보내지 않으니, 나중에 다시 확인하거나 취소하세요."
+              ],
+              1
+            ]
+          ]
+        },
+        {
+          "name": "the delivery the gateway could not confirm is marked on the receiving side too",
+          "pass": true,
+          "detail": {
+            "id": "169db68b-0690-46c1-b258-04dceec50ac5",
+            "state": "전달 미확인",
+            "stateKey": "unresolved_delivery",
+            "kind": "질문",
+            "title": "받은 협업 요청",
+            "parties": "보낸 쪽 Zig→받는 쪽 요약가",
+            "cancel": 1,
+            "recheck": 1,
+            "files": [],
+            "fileDigests": [],
+            "downloads": 0,
+            "result": "",
+            "notes": [
+              "이 요청을 전달하는 중에 연결이 끊겨 전달 여부를 확인하지 못했습니다.",
+              "에이전트가 이 요청을 받았는지 게이트웨이가 확인하지 못했습니다. 저절로 다시 보내지 않으니, 나중에 다시 확인하거나 취소하세요."
+            ],
+            "line": "",
+            "textLength": 178,
+            "left": 580,
+            "right": 1220,
+            "top": 555,
+            "bottom": 752,
+            "overflow": false,
+            "viewport": 1440
+          }
+        },
+        {
+          "name": "no card clips in the agent conversation",
+          "pass": true,
+          "detail": [
+            [
+              580,
+              1220,
+              false
+            ],
+            [
+              580,
+              1220,
+              false
+            ],
+            [
+              580,
+              1220,
+              false
+            ],
+            [
+              580,
+              1220,
+              false
+            ]
+          ]
+        },
+        {
+          "name": "검토자 shows the question from 요약가 (cancel requested) and the running task from main, none from other conversations",
+          "pass": true,
+          "detail": [
+            [
+              "843bd46a-7694-414f-95e0-f9b7bf2fcd11",
+              "진행 중",
+              "보낸 쪽 Zig→받는 쪽 검토자"
+            ],
+            [
+              "daf7b863-c824-48c2-9cba-c6b592d554f4",
+              "취소 요청됨",
+              "보낸 쪽 요약가→받는 쪽 검토자"
+            ]
+          ]
+        },
+        {
+          "name": "기록자 shows only the live task it received from main, running with its cancel offered",
+          "pass": true,
+          "detail": [
+            [
+              "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+              "받은 협업 요청",
+              "진행 중",
+              "보낸 쪽 Zig→받는 쪽 기록자"
+            ]
+          ]
+        },
+        {
+          "name": "the targets row lists 검토자 checked, 기록자 unchecked, the deleted id as missing, and never 요약가 itself",
+          "pass": true,
+          "detail": [
+            {
+              "id": "deadbeef",
+              "name": "deadbeef",
+              "checked": true,
+              "missing": true,
+              "tag": "없음"
+            },
+            {
+              "id": "e12eb1b5",
+              "name": "검토자",
+              "checked": true,
+              "missing": false,
+              "tag": null
+            },
+            {
+              "id": "6464cf0c",
+              "name": "기록자",
+              "checked": false,
+              "missing": false,
+              "tag": null
+            }
+          ]
+        },
+        {
+          "name": "the row is labelled in Korean with its one-way explanation",
+          "pass": true,
+          "detail": {
+            "label": "요청을 보낼 수 있는 에이전트",
+            "help": "이 에이전트가 요청을 보낼 수 있는 에이전트를 고르세요. 허용은 한 방향입니다. 상대가 되물으려면 상대의 설정에서 이 에이전트를 골라야 합니다. 저장하면 새 요청부터 바로 적용되고, 이미 전달된 내용은 되돌리지 않습니다.",
+            "group": true
+          }
+        },
+        {
+          "name": "unchecking and checking a target round-trips without touching the other entries",
+          "pass": true,
+          "detail": {
+            "afterUncheck": [
+              [
+                "deadbeef",
+                true
+              ],
+              [
+                "e12eb1b5",
+                false
+              ],
+              [
+                "6464cf0c",
+                false
+              ]
+            ],
+            "afterCheck": [
+              [
+                "deadbeef",
+                true
+              ],
+              [
+                "e12eb1b5",
+                true
+              ],
+              [
+                "6464cf0c",
+                false
+              ]
+            ]
+          }
+        },
+        {
+          "name": "source files carry their origin: the upload and the collaboration copy",
+          "pass": true,
+          "detail": [
+            {
+              "path": "source/my-notes.md",
+              "origin": "직접 올림"
+            },
+            {
+              "path": "source/received-brief.txt",
+              "origin": "협업 사본"
+            }
+          ]
+        },
+        {
+          "name": "deleting a collaboration copy explains that only this copy goes, not the sender's original",
+          "pass": true,
+          "detail": "삭제한 파일은 30일 동안 '삭제한 파일'에서 되살릴 수 있습니다. 그 뒤에는 설정의 '정리'에서 휴지통으로 옮길 수 있습니다. 이 파일은 협업 사본입니다. 지우면 이 에이전트의 사본만 사라지고, 보낸 쪽의 원본과 에이전트가 이미 읽은 내용은 그대로입니다."
+        },
+        {
+          "name": "the editor does not overflow with the new row",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "desktop-dark-agent-a.png",
+        "desktop-dark-agent-b.png",
+        "desktop-dark-agent-c.png",
+        "desktop-dark-editor-targets.png",
+        "desktop-dark-editor-files.png"
+      ],
+      "files": [],
+      "error": null,
+      "ms": 3753
+    },
+    {
+      "name": "mobile-390-dark-main",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport 390x844 dark",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844
+            ],
+            "viewport": "set",
+            "size": {
+              "width": 390,
+              "height": 844,
+              "dpr": 2,
+              "dark": true,
+              "secure": true,
+              "host": "localhost:53035"
+            },
+            "scheme": "dark:set"
+          }
+        },
+        {
+          "name": "one card per seeded request, none duplicated or blank",
+          "pass": true,
+          "detail": [
+            [
+              "5314be5e-43ae-4037-b0e7-4c6db852352b",
+              157
+            ],
+            [
+              "b8c87a7f-240f-45eb-98f0-08f3ff9d5b55",
+              114
+            ],
+            [
+              "843bd46a-7694-414f-95e0-f9b7bf2fcd11",
+              77
+            ],
+            [
+              "169db68b-0690-46c1-b258-04dceec50ac5",
+              143
+            ],
+            [
+              "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+              72
+            ]
+          ]
+        },
+        {
+          "name": "state words: completed, failed, running, delivery unconfirmed, live 진행 중; nothing uncertain reads as done",
+          "pass": true,
+          "detail": [
+            [
+              "5314be5e-43ae-4037-b0e7-4c6db852352b",
+              "완료",
+              "completed"
+            ],
+            [
+              "b8c87a7f-240f-45eb-98f0-08f3ff9d5b55",
+              "실패",
+              "failed"
+            ],
+            [
+              "843bd46a-7694-414f-95e0-f9b7bf2fcd11",
+              "진행 중",
+              "running"
+            ],
+            [
+              "169db68b-0690-46c1-b258-04dceec50ac5",
+              "전달 미확인",
+              "unresolved_delivery"
+            ],
+            [
+              "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+              "진행 중",
+              "running"
+            ]
+          ]
+        },
+        {
+          "name": "kind tags from the listing: task, task, task, question, task",
+          "pass": true,
+          "detail": [
+            "작업",
+            "작업",
+            "작업",
+            "질문",
+            "작업"
+          ]
+        },
+        {
+          "name": "main's cards are sent requests naming the sender and the other side",
+          "pass": true,
+          "detail": [
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트"
+          ]
+        },
+        {
+          "name": "cancel only on the requests that can still move; recheck on every card",
+          "pass": true,
+          "detail": [
+            [
+              "5314be5e-43ae-4037-b0e7-4c6db852352b",
+              0,
+              1
+            ],
+            [
+              "b8c87a7f-240f-45eb-98f0-08f3ff9d5b55",
+              0,
+              1
+            ],
+            [
+              "843bd46a-7694-414f-95e0-f9b7bf2fcd11",
+              1,
+              1
+            ],
+            [
+              "169db68b-0690-46c1-b258-04dceec50ac5",
+              1,
+              1
+            ],
+            [
+              "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+              1,
+              1
+            ]
+          ]
+        },
+        {
+          "name": "the completed card carries the result text and its file (manifest digest) with a download action",
+          "pass": true,
+          "detail": {
+            "id": "5314be5e-43ae-4037-b0e7-4c6db852352b",
+            "state": "완료",
+            "stateKey": "completed",
+            "kind": "작업",
+            "title": "보낸 협업 요청",
+            "parties": "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "cancel": 0,
+            "recheck": 1,
+            "files": [
+              "e59482ca-35cb-47e5-9b59-59ef2245ddef"
+            ],
+            "fileDigests": [
+              {
+                "id": "e59482ca-35cb-47e5-9b59-59ef2245ddef",
+                "name": "summary.md",
+                "sha256": "0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660"
+              }
+            ],
+            "downloads": 1,
+            "result": "요약: 협업 요청은 한 장의 카드로 보이고, 상태는 점과 단어로 읽히며, 결과 파일은 검증값으로 확인합니다.",
+            "notes": [],
+            "line": "",
+            "textLength": 157,
+            "left": 16,
+            "right": 318,
+            "top": -512,
+            "bottom": -146,
+            "overflow": false,
+            "viewport": 390
+          }
+        },
+        {
+          "name": "the failed card carries the failure text",
+          "pass": true,
+          "detail": "report.pdf가 자료 폴더에 없어 요약하지 못했습니다."
+        },
+        {
+          "name": "the unconfirmed card explains itself",
+          "pass": true,
+          "detail": [
+            "에이전트가 이 요청을 받았는지 게이트웨이가 확인하지 못했습니다. 저절로 다시 보내지 않으니, 나중에 다시 확인하거나 취소하세요."
+          ]
+        },
+        {
+          "name": "no card clips or overflows at this width",
+          "pass": true,
+          "detail": [
+            [
+              16,
+              318,
+              390,
+              false
+            ],
+            [
+              16,
+              318,
+              390,
+              false
+            ],
+            [
+              16,
+              318,
+              390,
+              false
+            ],
+            [
+              16,
+              318,
+              390,
+              false
+            ],
+            [
+              16,
+              318,
+              390,
+              false
+            ]
+          ]
+        }
+      ],
+      "shots": [
+        "mobile-dark.png"
+      ],
+      "files": [],
+      "error": null,
+      "ms": 1699
+    },
+    {
+      "name": "mobile-390-light-main",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport 390x844 light",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844
+            ],
+            "viewport": "set",
+            "size": {
+              "width": 390,
+              "height": 844,
+              "dpr": 2,
+              "dark": false,
+              "secure": true,
+              "host": "localhost:53035"
+            },
+            "scheme": "light:set"
+          }
+        },
+        {
+          "name": "one card per seeded request, none duplicated or blank",
+          "pass": true,
+          "detail": [
+            [
+              "5314be5e-43ae-4037-b0e7-4c6db852352b",
+              157
+            ],
+            [
+              "b8c87a7f-240f-45eb-98f0-08f3ff9d5b55",
+              114
+            ],
+            [
+              "843bd46a-7694-414f-95e0-f9b7bf2fcd11",
+              77
+            ],
+            [
+              "169db68b-0690-46c1-b258-04dceec50ac5",
+              143
+            ],
+            [
+              "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+              72
+            ]
+          ]
+        },
+        {
+          "name": "state words: completed, failed, running, delivery unconfirmed, live 진행 중; nothing uncertain reads as done",
+          "pass": true,
+          "detail": [
+            [
+              "5314be5e-43ae-4037-b0e7-4c6db852352b",
+              "완료",
+              "completed"
+            ],
+            [
+              "b8c87a7f-240f-45eb-98f0-08f3ff9d5b55",
+              "실패",
+              "failed"
+            ],
+            [
+              "843bd46a-7694-414f-95e0-f9b7bf2fcd11",
+              "진행 중",
+              "running"
+            ],
+            [
+              "169db68b-0690-46c1-b258-04dceec50ac5",
+              "전달 미확인",
+              "unresolved_delivery"
+            ],
+            [
+              "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+              "진행 중",
+              "running"
+            ]
+          ]
+        },
+        {
+          "name": "kind tags from the listing: task, task, task, question, task",
+          "pass": true,
+          "detail": [
+            "작업",
+            "작업",
+            "작업",
+            "질문",
+            "작업"
+          ]
+        },
+        {
+          "name": "main's cards are sent requests naming the sender and the other side",
+          "pass": true,
+          "detail": [
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트"
+          ]
+        },
+        {
+          "name": "cancel only on the requests that can still move; recheck on every card",
+          "pass": true,
+          "detail": [
+            [
+              "5314be5e-43ae-4037-b0e7-4c6db852352b",
+              0,
+              1
+            ],
+            [
+              "b8c87a7f-240f-45eb-98f0-08f3ff9d5b55",
+              0,
+              1
+            ],
+            [
+              "843bd46a-7694-414f-95e0-f9b7bf2fcd11",
+              1,
+              1
+            ],
+            [
+              "169db68b-0690-46c1-b258-04dceec50ac5",
+              1,
+              1
+            ],
+            [
+              "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+              1,
+              1
+            ]
+          ]
+        },
+        {
+          "name": "the completed card carries the result text and its file (manifest digest) with a download action",
+          "pass": true,
+          "detail": {
+            "id": "5314be5e-43ae-4037-b0e7-4c6db852352b",
+            "state": "완료",
+            "stateKey": "completed",
+            "kind": "작업",
+            "title": "보낸 협업 요청",
+            "parties": "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "cancel": 0,
+            "recheck": 1,
+            "files": [
+              "e59482ca-35cb-47e5-9b59-59ef2245ddef"
+            ],
+            "fileDigests": [
+              {
+                "id": "e59482ca-35cb-47e5-9b59-59ef2245ddef",
+                "name": "summary.md",
+                "sha256": "0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660"
+              }
+            ],
+            "downloads": 1,
+            "result": "요약: 협업 요청은 한 장의 카드로 보이고, 상태는 점과 단어로 읽히며, 결과 파일은 검증값으로 확인합니다.",
+            "notes": [],
+            "line": "",
+            "textLength": 157,
+            "left": 16,
+            "right": 318,
+            "top": -512,
+            "bottom": -146,
+            "overflow": false,
+            "viewport": 390
+          }
+        },
+        {
+          "name": "the failed card carries the failure text",
+          "pass": true,
+          "detail": "report.pdf가 자료 폴더에 없어 요약하지 못했습니다."
+        },
+        {
+          "name": "the unconfirmed card explains itself",
+          "pass": true,
+          "detail": [
+            "에이전트가 이 요청을 받았는지 게이트웨이가 확인하지 못했습니다. 저절로 다시 보내지 않으니, 나중에 다시 확인하거나 취소하세요."
+          ]
+        },
+        {
+          "name": "no card clips or overflows at this width",
+          "pass": true,
+          "detail": [
+            [
+              16,
+              318,
+              390,
+              false
+            ],
+            [
+              16,
+              318,
+              390,
+              false
+            ],
+            [
+              16,
+              318,
+              390,
+              false
+            ],
+            [
+              16,
+              318,
+              390,
+              false
+            ],
+            [
+              16,
+              318,
+              390,
+              false
+            ]
+          ]
+        }
+      ],
+      "shots": [
+        "mobile-light.png"
+      ],
+      "files": [],
+      "error": null,
+      "ms": 1818
+    },
+    {
+      "name": "mobile-390-dark-editor",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport 390x844 dark",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844
+            ],
+            "viewport": "set",
+            "size": {
+              "width": 390,
+              "height": 844,
+              "dpr": 2,
+              "dark": true,
+              "secure": true,
+              "host": "localhost:53035"
+            },
+            "scheme": "dark:set"
+          }
+        },
+        {
+          "name": "the targets row fits the phone width with all three entries",
+          "pass": true,
+          "detail": {
+            "left": 16,
+            "right": 374,
+            "viewport": 390,
+            "inputsRight": [
+              43,
+              43,
+              43
+            ],
+            "formOverflow": false,
+            "docOverflow": false,
+            "targets": 3
+          }
+        }
+      ],
+      "shots": [
+        "mobile-dark-editor-targets.png"
+      ],
+      "files": [],
+      "error": null,
+      "ms": 2026
+    },
+    {
+      "name": "desktop-1440-dark-owner-refused",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport 1440x900 dark",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": {
+              "width": 1440,
+              "height": 900,
+              "dpr": 2,
+              "dark": true,
+              "secure": true,
+              "host": "localhost:53035"
+            },
+            "scheme": "dark:set"
+          }
+        },
+        {
+          "name": "the observation hooks are installed with the issue call blocked",
+          "pass": true
+        },
+        {
+          "name": "cancel without the owner client: the page tried the issue call (blocked), the gateway answered 403 to every cancel, the card says the browser was not accepted and keeps its state",
+          "pass": true,
+          "detail": {
+            "line": "게이트웨이가 이 브라우저를 소유자로 인정하지 않아 요청을 취소하지 못했습니다.",
+            "state": "진행 중",
+            "cancel": 1,
+            "issue": [
+              {
+                "url": "/api/agent-tool-client",
+                "method": "POST",
+                "status": 0,
+                "code": "qa_helper_blocked"
+              },
+              {
+                "url": "/api/agent-tool-client",
+                "method": "POST",
+                "status": 0,
+                "code": "qa_helper_blocked"
+              }
+            ],
+            "cancels": [
+              {
+                "url": "/api/agent-collaboration/requests/09da5f32-e0b1-44bc-9cea-128a4ad7a6d1/cancel",
+                "method": "POST",
+                "status": 403,
+                "code": "page_nonce_invalid"
+              },
+              {
+                "url": "/api/agent-collaboration/requests/09da5f32-e0b1-44bc-9cea-128a4ad7a6d1/cancel",
+                "method": "POST",
+                "status": 403,
+                "code": "page_nonce_invalid"
+              }
+            ]
+          }
+        },
+        {
+          "name": "download without the owner client: the gateway answered 403, nothing was handed to the browser's save path, the card says why",
+          "pass": true,
+          "detail": {
+            "line": "summary.md을(를) 내려받지 못했습니다: 이 브라우저가 소유자로 인정되지 않았습니다",
+            "downloads": [
+              {
+                "url": "/api/agent-collaboration/artifacts/e59482ca-35cb-47e5-9b59-59ef2245ddef",
+                "method": "POST",
+                "status": 403,
+                "code": "page_nonce_invalid"
+              },
+              {
+                "url": "/api/agent-collaboration/artifacts/e59482ca-35cb-47e5-9b59-59ef2245ddef",
+                "method": "POST",
+                "status": 403,
+                "code": "page_nonce_invalid"
+              }
+            ],
+            "blobs": 0
+          }
+        }
+      ],
+      "shots": [
+        "desktop-dark-owner-refused.png"
+      ],
+      "files": [],
+      "error": null,
+      "ms": 2515
+    },
+    {
+      "name": "desktop-1440-dark-owner-actions",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport 1440x900 dark",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": {
+              "width": 1440,
+              "height": 900,
+              "dpr": 2,
+              "dark": true,
+              "secure": true,
+              "host": "localhost:53035"
+            },
+            "scheme": "dark:set"
+          }
+        },
+        {
+          "name": "the observation hooks are installed",
+          "pass": true
+        },
+        {
+          "name": "owner cancel of the running request: the page took its client from POST /api/agent-tool-client (200) before the cancel, the gateway accepted it (200) and the card reads cancel requested with the cancel still offered",
+          "pass": true,
+          "detail": {
+            "state": "취소 요청됨",
+            "stateKey": "cancel_requested",
+            "line": "취소를 요청했습니다. 에이전트가 멈추면 상태가 확정됩니다.",
+            "cancel": 1,
+            "calls": [
+              {
+                "url": "/api/agent-tool-client",
+                "method": "POST",
+                "status": 200,
+                "code": null
+              },
+              {
+                "url": "/api/agent-collaboration/requests/09da5f32-e0b1-44bc-9cea-128a4ad7a6d1/cancel",
+                "method": "POST",
+                "status": 200,
+                "code": null
+              }
+            ]
+          }
+        },
+        {
+          "name": "download of the sealed result file: the gateway served it to the proven owner (200), the page verified header, manifest and its own digest, and the bytes it handed to the browser's save path hash to the result digest",
+          "pass": true,
+          "detail": {
+            "line": "summary.md을(를) 저장했습니다. 검증값이 일치합니다.",
+            "downloads": [
+              {
+                "url": "/api/agent-collaboration/artifacts/e59482ca-35cb-47e5-9b59-59ef2245ddef",
+                "method": "POST",
+                "status": 200,
+                "code": null
+              }
+            ],
+            "blob": {
+              "size": 155,
+              "type": "text/markdown",
+              "sha256": "0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660",
+              "secure": true
+            },
+            "saved": [
+              {
+                "download": "summary.md",
+                "scheme": "blob"
+              }
+            ],
+            "manifest": [
+              {
+                "id": "e59482ca-35cb-47e5-9b59-59ef2245ddef",
+                "name": "summary.md",
+                "sha256": "0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660"
+              }
+            ]
+          }
+        },
+        {
+          "name": "the download reused the client the cancel obtained: no second issue call",
+          "pass": true,
+          "detail": {
+            "issues": 1
+          }
+        },
+        {
+          "name": "a reload replays the same events once: five cards, none duplicated; the cancelled request reads cancel requested, the others keep their states",
+          "pass": true,
+          "detail": [
+            [
+              "5314be5e-43ae-4037-b0e7-4c6db852352b",
+              "완료"
+            ],
+            [
+              "b8c87a7f-240f-45eb-98f0-08f3ff9d5b55",
+              "실패"
+            ],
+            [
+              "843bd46a-7694-414f-95e0-f9b7bf2fcd11",
+              "진행 중"
+            ],
+            [
+              "169db68b-0690-46c1-b258-04dceec50ac5",
+              "전달 미확인"
+            ],
+            [
+              "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+              "취소 요청됨"
+            ]
+          ]
+        }
+      ],
+      "shots": [
+        "desktop-dark-owner-actions.png",
+        "desktop-dark-owner-actions-reload.png"
+      ],
+      "files": [
+        {
+          "name": "summary.md",
+          "file": "downloads/desktop-1440-dark-owner-actions-summary.md",
+          "bytes": 155,
+          "sha256": "0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660"
+        }
+      ],
+      "error": null,
+      "ms": 2874
+    },
+    {
+      "name": "desktop-1440-dark-reconnect",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport 1440x900 dark",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": {
+              "width": 1440,
+              "height": 900,
+              "dpr": 2,
+              "dark": true,
+              "secure": true,
+              "host": "localhost:53035"
+            },
+            "scheme": "dark:set"
+          }
+        },
+        {
+          "name": "the observation hooks are installed",
+          "pass": true
+        },
+        {
+          "name": "before the restart: the page obtains a client and the download verifies",
+          "pass": true,
+          "detail": {
+            "blob": {
+              "size": 155,
+              "type": "text/markdown",
+              "sha256": "0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660",
+              "secure": true
+            },
+            "calls": [
+              {
+                "url": "/api/agent-tool-client",
+                "method": "POST",
+                "status": 200,
+                "code": null
+              },
+              {
+                "url": "/api/agent-collaboration/artifacts/e59482ca-35cb-47e5-9b59-59ef2245ddef",
+                "method": "POST",
+                "status": 200,
+                "code": null
+              }
+            ]
+          }
+        },
+        {
+          "name": "the gateway restarted; while it was stopped the live request's execution settled and the store finalized it: cancel_requested -> cancelled",
+          "pass": true,
+          "detail": {
+            "ok": true,
+            "settled": {
+              "requestId": "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+              "before": "cancel_requested",
+              "after": "cancelled",
+              "activationId": "26965475-1eb4-4306-89da-3bd0722c6226"
+            },
+            "ms": 73,
+            "gatewayPid": 88953,
+            "at": "2026-11-11T13:36:49.237Z"
+          }
+        },
+        {
+          "name": "after the reconnect the same screen shows each card once; the cancelled request reads cancelled (no cancel offered), the others keep their states",
+          "pass": true,
+          "detail": {
+            "states": [
+              [
+                "5314be5e-43ae-4037-b0e7-4c6db852352b",
+                "완료"
+              ],
+              [
+                "b8c87a7f-240f-45eb-98f0-08f3ff9d5b55",
+                "실패"
+              ],
+              [
+                "843bd46a-7694-414f-95e0-f9b7bf2fcd11",
+                "진행 중"
+              ],
+              [
+                "169db68b-0690-46c1-b258-04dceec50ac5",
+                "전달 미확인"
+              ],
+              [
+                "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+                "취소됨"
+              ]
+            ],
+            "conn": [
+              true,
+              false,
+              true
+            ]
+          }
+        },
+        {
+          "name": "after the restart the old client is refused once (403 agent_tool_client_required), the page renews it (POST /api/agent-tool-client 200) and the download succeeds with the same digest",
+          "pass": true,
+          "detail": {
+            "after": [
+              {
+                "url": "/api/agent-collaboration/artifacts/e59482ca-35cb-47e5-9b59-59ef2245ddef",
+                "method": "POST",
+                "status": 403,
+                "code": "agent_tool_client_required"
+              },
+              {
+                "url": "/api/agent-tool-client",
+                "method": "POST",
+                "status": 200,
+                "code": null
+              },
+              {
+                "url": "/api/agent-collaboration/artifacts/e59482ca-35cb-47e5-9b59-59ef2245ddef",
+                "method": "POST",
+                "status": 200,
+                "code": null
+              }
+            ],
+            "blob": {
+              "size": 155,
+              "type": "text/markdown",
+              "sha256": "0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660",
+              "secure": true
+            }
+          }
+        }
+      ],
+      "shots": [
+        "desktop-dark-reconnect.png"
+      ],
+      "files": [
+        {
+          "name": "summary.md",
+          "file": "downloads/desktop-1440-dark-reconnect-summary.md",
+          "bytes": 155,
+          "sha256": "0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660"
+        }
+      ],
+      "error": null,
+      "ms": 4049
+    },
+    {
+      "name": "desktop-1440-dark-after-restart-agents",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport 1440x900 dark",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": {
+              "width": 1440,
+              "height": 900,
+              "dpr": 2,
+              "dark": true,
+              "secure": true,
+              "host": "localhost:53035"
+            },
+            "scheme": "dark:set"
+          }
+        },
+        {
+          "name": "기록자 shows the task it received from main as cancelled, once, with no cancel offered and nothing from other conversations",
+          "pass": true,
+          "detail": [
+            [
+              "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+              "받은 협업 요청",
+              "취소됨",
+              "보낸 쪽 Zig→받는 쪽 기록자"
+            ]
+          ]
+        },
+        {
+          "name": "검토자 still shows its two requests with unchanged states and nothing of the cancelled task",
+          "pass": true,
+          "detail": [
+            [
+              "843bd46a-7694-414f-95e0-f9b7bf2fcd11",
+              "진행 중"
+            ],
+            [
+              "daf7b863-c824-48c2-9cba-c6b592d554f4",
+              "취소 요청됨"
+            ]
+          ]
+        },
+        {
+          "name": "요약가 still shows its four requests once and nothing of the cancelled task",
+          "pass": true,
+          "detail": [
+            [
+              "5314be5e-43ae-4037-b0e7-4c6db852352b",
+              "완료"
+            ],
+            [
+              "b8c87a7f-240f-45eb-98f0-08f3ff9d5b55",
+              "실패"
+            ],
+            [
+              "daf7b863-c824-48c2-9cba-c6b592d554f4",
+              "취소 요청됨"
+            ],
+            [
+              "169db68b-0690-46c1-b258-04dceec50ac5",
+              "전달 미확인"
+            ]
+          ]
+        },
+        {
+          "name": "back in main after the switches: five cards once, the cancelled task reads cancelled",
+          "pass": true,
+          "detail": [
+            [
+              "5314be5e-43ae-4037-b0e7-4c6db852352b",
+              "완료"
+            ],
+            [
+              "b8c87a7f-240f-45eb-98f0-08f3ff9d5b55",
+              "실패"
+            ],
+            [
+              "843bd46a-7694-414f-95e0-f9b7bf2fcd11",
+              "진행 중"
+            ],
+            [
+              "169db68b-0690-46c1-b258-04dceec50ac5",
+              "전달 미확인"
+            ],
+            [
+              "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+              "취소됨"
+            ]
+          ]
+        }
+      ],
+      "shots": [
+        "desktop-dark-after-agent-c.png",
+        "desktop-dark-after-main.png"
+      ],
+      "files": [],
+      "error": null,
+      "ms": 2147
+    },
+    {
+      "name": "mobile-390-dark-main-after",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport 390x844 dark",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844
+            ],
+            "viewport": "set",
+            "size": {
+              "width": 390,
+              "height": 844,
+              "dpr": 2,
+              "dark": true,
+              "secure": true,
+              "host": "localhost:53035"
+            },
+            "scheme": "dark:set"
+          }
+        },
+        {
+          "name": "one card per seeded request, none duplicated or blank",
+          "pass": true,
+          "detail": [
+            [
+              "5314be5e-43ae-4037-b0e7-4c6db852352b",
+              157
+            ],
+            [
+              "b8c87a7f-240f-45eb-98f0-08f3ff9d5b55",
+              114
+            ],
+            [
+              "843bd46a-7694-414f-95e0-f9b7bf2fcd11",
+              77
+            ],
+            [
+              "169db68b-0690-46c1-b258-04dceec50ac5",
+              143
+            ],
+            [
+              "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+              66
+            ]
+          ]
+        },
+        {
+          "name": "state words: completed, failed, running, delivery unconfirmed, live 취소됨; nothing uncertain reads as done",
+          "pass": true,
+          "detail": [
+            [
+              "5314be5e-43ae-4037-b0e7-4c6db852352b",
+              "완료",
+              "completed"
+            ],
+            [
+              "b8c87a7f-240f-45eb-98f0-08f3ff9d5b55",
+              "실패",
+              "failed"
+            ],
+            [
+              "843bd46a-7694-414f-95e0-f9b7bf2fcd11",
+              "진행 중",
+              "running"
+            ],
+            [
+              "169db68b-0690-46c1-b258-04dceec50ac5",
+              "전달 미확인",
+              "unresolved_delivery"
+            ],
+            [
+              "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+              "취소됨",
+              "cancelled"
+            ]
+          ]
+        },
+        {
+          "name": "kind tags from the listing: task, task, task, question, task",
+          "pass": true,
+          "detail": [
+            "작업",
+            "작업",
+            "작업",
+            "질문",
+            "작업"
+          ]
+        },
+        {
+          "name": "main's cards are sent requests naming the sender and the other side",
+          "pass": true,
+          "detail": [
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트"
+          ]
+        },
+        {
+          "name": "cancel only on the requests that can still move; recheck on every card",
+          "pass": true,
+          "detail": [
+            [
+              "5314be5e-43ae-4037-b0e7-4c6db852352b",
+              0,
+              1
+            ],
+            [
+              "b8c87a7f-240f-45eb-98f0-08f3ff9d5b55",
+              0,
+              1
+            ],
+            [
+              "843bd46a-7694-414f-95e0-f9b7bf2fcd11",
+              1,
+              1
+            ],
+            [
+              "169db68b-0690-46c1-b258-04dceec50ac5",
+              1,
+              1
+            ],
+            [
+              "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "name": "the completed card carries the result text and its file (manifest digest) with a download action",
+          "pass": true,
+          "detail": {
+            "id": "5314be5e-43ae-4037-b0e7-4c6db852352b",
+            "state": "완료",
+            "stateKey": "completed",
+            "kind": "작업",
+            "title": "보낸 협업 요청",
+            "parties": "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "cancel": 0,
+            "recheck": 1,
+            "files": [
+              "e59482ca-35cb-47e5-9b59-59ef2245ddef"
+            ],
+            "fileDigests": [
+              {
+                "id": "e59482ca-35cb-47e5-9b59-59ef2245ddef",
+                "name": "summary.md",
+                "sha256": "0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660"
+              }
+            ],
+            "downloads": 1,
+            "result": "요약: 협업 요청은 한 장의 카드로 보이고, 상태는 점과 단어로 읽히며, 결과 파일은 검증값으로 확인합니다.",
+            "notes": [],
+            "line": "",
+            "textLength": 157,
+            "left": 16,
+            "right": 318,
+            "top": -512,
+            "bottom": -146,
+            "overflow": false,
+            "viewport": 390
+          }
+        },
+        {
+          "name": "the failed card carries the failure text",
+          "pass": true,
+          "detail": "report.pdf가 자료 폴더에 없어 요약하지 못했습니다."
+        },
+        {
+          "name": "the unconfirmed card explains itself",
+          "pass": true,
+          "detail": [
+            "에이전트가 이 요청을 받았는지 게이트웨이가 확인하지 못했습니다. 저절로 다시 보내지 않으니, 나중에 다시 확인하거나 취소하세요."
+          ]
+        },
+        {
+          "name": "no card clips or overflows at this width",
+          "pass": true,
+          "detail": [
+            [
+              16,
+              318,
+              390,
+              false
+            ],
+            [
+              16,
+              318,
+              390,
+              false
+            ],
+            [
+              16,
+              318,
+              390,
+              false
+            ],
+            [
+              16,
+              318,
+              390,
+              false
+            ],
+            [
+              16,
+              318,
+              390,
+              false
+            ]
+          ]
+        }
+      ],
+      "shots": [
+        "mobile-dark-after.png"
+      ],
+      "files": [],
+      "error": null,
+      "ms": 1746
+    },
+    {
+      "name": "desktop-1440-light-main-after",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport 1440x900 light",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": {
+              "width": 1440,
+              "height": 900,
+              "dpr": 2,
+              "dark": false,
+              "secure": true,
+              "host": "localhost:53035"
+            },
+            "scheme": "light:set"
+          }
+        },
+        {
+          "name": "one card per seeded request, none duplicated or blank",
+          "pass": true,
+          "detail": [
+            [
+              "5314be5e-43ae-4037-b0e7-4c6db852352b",
+              157
+            ],
+            [
+              "b8c87a7f-240f-45eb-98f0-08f3ff9d5b55",
+              114
+            ],
+            [
+              "843bd46a-7694-414f-95e0-f9b7bf2fcd11",
+              77
+            ],
+            [
+              "169db68b-0690-46c1-b258-04dceec50ac5",
+              143
+            ],
+            [
+              "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+              66
+            ]
+          ]
+        },
+        {
+          "name": "state words: completed, failed, running, delivery unconfirmed, live 취소됨; nothing uncertain reads as done",
+          "pass": true,
+          "detail": [
+            [
+              "5314be5e-43ae-4037-b0e7-4c6db852352b",
+              "완료",
+              "completed"
+            ],
+            [
+              "b8c87a7f-240f-45eb-98f0-08f3ff9d5b55",
+              "실패",
+              "failed"
+            ],
+            [
+              "843bd46a-7694-414f-95e0-f9b7bf2fcd11",
+              "진행 중",
+              "running"
+            ],
+            [
+              "169db68b-0690-46c1-b258-04dceec50ac5",
+              "전달 미확인",
+              "unresolved_delivery"
+            ],
+            [
+              "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+              "취소됨",
+              "cancelled"
+            ]
+          ]
+        },
+        {
+          "name": "kind tags from the listing: task, task, task, question, task",
+          "pass": true,
+          "detail": [
+            "작업",
+            "작업",
+            "작업",
+            "질문",
+            "작업"
+          ]
+        },
+        {
+          "name": "main's cards are sent requests naming the sender and the other side",
+          "pass": true,
+          "detail": [
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "보낸 쪽 Zig→받는 쪽 다른 에이전트"
+          ]
+        },
+        {
+          "name": "cancel only on the requests that can still move; recheck on every card",
+          "pass": true,
+          "detail": [
+            [
+              "5314be5e-43ae-4037-b0e7-4c6db852352b",
+              0,
+              1
+            ],
+            [
+              "b8c87a7f-240f-45eb-98f0-08f3ff9d5b55",
+              0,
+              1
+            ],
+            [
+              "843bd46a-7694-414f-95e0-f9b7bf2fcd11",
+              1,
+              1
+            ],
+            [
+              "169db68b-0690-46c1-b258-04dceec50ac5",
+              1,
+              1
+            ],
+            [
+              "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "name": "the completed card carries the result text and its file (manifest digest) with a download action",
+          "pass": true,
+          "detail": {
+            "id": "5314be5e-43ae-4037-b0e7-4c6db852352b",
+            "state": "완료",
+            "stateKey": "completed",
+            "kind": "작업",
+            "title": "보낸 협업 요청",
+            "parties": "보낸 쪽 Zig→받는 쪽 다른 에이전트",
+            "cancel": 0,
+            "recheck": 1,
+            "files": [
+              "e59482ca-35cb-47e5-9b59-59ef2245ddef"
+            ],
+            "fileDigests": [
+              {
+                "id": "e59482ca-35cb-47e5-9b59-59ef2245ddef",
+                "name": "summary.md",
+                "sha256": "0fa29b4d9c542164e8dc19175ec3c099067551c53a1adb3b535860e6458b6660"
+              }
+            ],
+            "downloads": 1,
+            "result": "요약: 협업 요청은 한 장의 카드로 보이고, 상태는 점과 단어로 읽히며, 결과 파일은 검증값으로 확인합니다.",
+            "notes": [],
+            "line": "",
+            "textLength": 157,
+            "left": 580,
+            "right": 1220,
+            "top": -82,
+            "bottom": 163,
+            "overflow": false,
+            "viewport": 1440
+          }
+        },
+        {
+          "name": "the failed card carries the failure text",
+          "pass": true,
+          "detail": "report.pdf가 자료 폴더에 없어 요약하지 못했습니다."
+        },
+        {
+          "name": "the unconfirmed card explains itself",
+          "pass": true,
+          "detail": [
+            "에이전트가 이 요청을 받았는지 게이트웨이가 확인하지 못했습니다. 저절로 다시 보내지 않으니, 나중에 다시 확인하거나 취소하세요."
+          ]
+        },
+        {
+          "name": "no card clips or overflows at this width",
+          "pass": true,
+          "detail": [
+            [
+              580,
+              1220,
+              1440,
+              false
+            ],
+            [
+              580,
+              1220,
+              1440,
+              false
+            ],
+            [
+              580,
+              1220,
+              1440,
+              false
+            ],
+            [
+              580,
+              1220,
+              1440,
+              false
+            ],
+            [
+              580,
+              1220,
+              1440,
+              false
+            ]
+          ]
+        }
+      ],
+      "shots": [
+        "desktop-light-after.png"
+      ],
+      "files": [],
+      "error": null,
+      "ms": 1951
+    },
+    {
+      "name": "viewport-reset",
+      "ok": true,
+      "checks": [
+        {
+          "name": "fresh tab after every override was released",
+          "pass": true,
+          "detail": {
+            "width": 1440,
+            "height": 900,
+            "dpr": 2,
+            "dark": false,
+            "secure": true,
+            "host": "localhost:53035"
+          }
+        }
+      ],
+      "shots": [],
+      "files": [],
+      "error": null,
+      "ms": 1494
+    }
+  ],
+  "listing": {
+    "before": {
+      "requests": [
+        {
+          "requestId": "169db68b-0690-46c1-b258-04dceec50ac5",
+          "rootId": "169db68b-0690-46c1-b258-04dceec50ac5",
+          "parentId": null,
+          "kind": "question",
+          "state": "unresolved_delivery",
+          "revision": 3,
+          "resultId": null,
+          "text": "요약에 쓴 문서 이름을 알려 주세요.",
+          "files": []
+        },
+        {
+          "requestId": "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+          "rootId": "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+          "parentId": null,
+          "kind": "task",
+          "state": "running",
+          "revision": 2,
+          "resultId": null,
+          "text": "오늘 회의의 결정 사항을 기록해 주세요.",
+          "files": []
+        },
+        {
+          "requestId": "843bd46a-7694-414f-95e0-f9b7bf2fcd11",
+          "rootId": "843bd46a-7694-414f-95e0-f9b7bf2fcd11",
+          "parentId": null,
+          "kind": "task",
+          "state": "running",
+          "revision": 2,
+          "resultId": null,
+          "text": "요약가의 결과를 검토하고 빠진 점을 적어 주세요.",
+          "files": []
+        },
+        {
+          "requestId": "b8c87a7f-240f-45eb-98f0-08f3ff9d5b55",
+          "rootId": "b8c87a7f-240f-45eb-98f0-08f3ff9d5b55",
+          "parentId": null,
+          "kind": "task",
+          "state": "failed",
+          "revision": 3,
+          "resultId": "5a7c52a8-dc64-4633-904b-d0c9f486fc73",
+          "text": "outputs/에 없는 파일 report.pdf를 요약해 주세요.",
+          "files": []
+        },
+        {
+          "requestId": "5314be5e-43ae-4037-b0e7-4c6db852352b",
+          "rootId": "5314be5e-43ae-4037-b0e7-4c6db852352b",
+          "parentId": null,
+          "kind": "task",
+          "state": "completed",
+          "revision": 4,
+          "resultId": "45849241-0572-437a-8c5e-ee3b75593876",
+          "text": "올린 자료 brief.txt를 세 문장으로 요약해 주세요.",
+          "files": []
+        }
+      ],
+      "nextCursor": null
+    },
+    "after": {
+      "requests": [
+        {
+          "requestId": "169db68b-0690-46c1-b258-04dceec50ac5",
+          "rootId": "169db68b-0690-46c1-b258-04dceec50ac5",
+          "parentId": null,
+          "kind": "question",
+          "state": "unresolved_delivery",
+          "revision": 3,
+          "resultId": null,
+          "text": "요약에 쓴 문서 이름을 알려 주세요.",
+          "files": []
+        },
+        {
+          "requestId": "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+          "rootId": "09da5f32-e0b1-44bc-9cea-128a4ad7a6d1",
+          "parentId": null,
+          "kind": "task",
+          "state": "cancelled",
+          "revision": 4,
+          "resultId": null,
+          "text": "오늘 회의의 결정 사항을 기록해 주세요.",
+          "files": []
+        },
+        {
+          "requestId": "843bd46a-7694-414f-95e0-f9b7bf2fcd11",
+          "rootId": "843bd46a-7694-414f-95e0-f9b7bf2fcd11",
+          "parentId": null,
+          "kind": "task",
+          "state": "running",
+          "revision": 2,
+          "resultId": null,
+          "text": "요약가의 결과를 검토하고 빠진 점을 적어 주세요.",
+          "files": []
+        },
+        {
+          "requestId": "b8c87a7f-240f-45eb-98f0-08f3ff9d5b55",
+          "rootId": "b8c87a7f-240f-45eb-98f0-08f3ff9d5b55",
+          "parentId": null,
+          "kind": "task",
+          "state": "failed",
+          "revision": 3,
+          "resultId": "5a7c52a8-dc64-4633-904b-d0c9f486fc73",
+          "text": "outputs/에 없는 파일 report.pdf를 요약해 주세요.",
+          "files": []
+        },
+        {
+          "requestId": "5314be5e-43ae-4037-b0e7-4c6db852352b",
+          "rootId": "5314be5e-43ae-4037-b0e7-4c6db852352b",
+          "parentId": null,
+          "kind": "task",
+          "state": "completed",
+          "revision": 4,
+          "resultId": "45849241-0572-437a-8c5e-ee3b75593876",
+          "text": "올린 자료 brief.txt를 세 문장으로 요약해 주세요.",
+          "files": []
+        }
+      ],
+      "nextCursor": null
+    }
+  },
+  "at": "2026-11-11T13:36:58.589Z"
+}

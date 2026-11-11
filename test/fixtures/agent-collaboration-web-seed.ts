@@ -7,11 +7,11 @@ import { contentIdentity } from "../../src/agent/file-core.ts";
 import type { CollaborationBinding, CollaborationGate } from "../../src/agent/collaboration-types.ts";
 
 /**
- * The display seed of the agent collaboration browser QA (agent-collaboration-292 task 11): two agents and five
+ * The display seed of the agent collaboration browser QA (agent-collaboration-292 task 11): three agents and six
  * requests written through the real Store admission path (acceptAgentRequest, claim, consume, settle, prepare/commit
  * result, owner cancel) into a gateway data directory before the gateway opens it. The engine path is task 12's proof.
  */
-export interface Seed { readonly agentA: string; readonly agentB: string; readonly convA: string; readonly convB: string; readonly requests: Record<string, string>; readonly artifact: { readonly id: string; readonly sha256: string; readonly name: string } }
+export interface Seed { readonly agentA: string; readonly agentB: string; readonly agentC: string; readonly convA: string; readonly convB: string; readonly convC: string; readonly requests: Record<string, string>; readonly artifact: { readonly id: string; readonly sha256: string; readonly name: string } }
 
 const gate: CollaborationGate = { mode: "standalone", assertAccess: () => undefined, assertSelectedExportEligible: () => undefined };
 
@@ -40,14 +40,16 @@ function settle(store: Store, bound: CollaborationBinding): void {
 }
 
 /**
- * Two agents (요약가 asks 검토자; one saved target id no longer exists) and five requests in the states the cards must tell
- * apart: completed with a result file, failed, cancel requested, running, and a delivery the gateway marks unconfirmed at
- * start-up (claimed, never consumed). Every activation the gateway could still drive is quiescent, so nothing dispatches.
- * `mainPath` must be the main conversation's thread path already set in the store.
+ * Three agents (요약가 asks 검토자; one saved target id no longer exists; 기록자 only receives) and six requests in the states
+ * the cards must tell apart: completed with a result file, failed, cancel requested, running, a delivery the gateway marks
+ * unconfirmed at start-up (claimed, never consumed), and a running request whose execution has not settled (the one the
+ * owner cancels in the browser: cancel_requested until its settle). Every activation the gateway could still drive is
+ * quiescent, so nothing dispatches. `mainPath` must be the main conversation's thread path already set in the store.
  */
 export function seed(home: string, dataDir: string, mainPath: string, sessionDir: string): Seed {
 	const files = new AgentFileStore({ ZIGMINI_HOME: home });
 	const agentB = files.create("---\nname: 검토자\ndescription: 요약의 기준과 빠진 점을 검토합니다\nrules: {gateway: false, install: false}\n---\n너는 검토자다.\n");
+	const agentC = files.create("---\nname: 기록자\ndescription: 회의의 결정 사항을 기록합니다\nrules: {gateway: false, install: false}\n---\n너는 기록자다.\n");
 	const agentA = files.create(`---\nname: 요약가\ndescription: 올린 문서를 요약합니다\nrules: {gateway: false, install: false}\ncollaboration:\n  targets:\n    - ${agentB}\n---\n너는 요약가다.\n`);
 	// A target whose agent was removed later stays in the saved definition (the gateway refuses new requests to it; the editor marks it).
 	writeFileSync(join(files.root, agentA, "agent.md"), `---\nschema: 1\nname: 요약가\ndescription: 올린 문서를 요약합니다\nrules: {gateway: false, install: false}\ncollaboration:\n  targets:\n    - ${agentB}\n    - deadbeef\n---\n너는 요약가다.\n`);
@@ -56,17 +58,20 @@ export function seed(home: string, dataDir: string, mainPath: string, sessionDir
 	writeFileSync(copyPath, "INPUT_292 brief received through collaboration\n");
 	const store = new Store(dataDir);
 	try {
-		const convA = "cseedaaaa", convB = "cseedbbbb";
+		const convA = "cseedaaaa", convB = "cseedbbbb", convC = "cseedcccc";
 		store.createConversation(convA, "요약가", agentA);
 		store.createConversation(convB, "검토자", agentB);
-		const threadA = join(sessionDir, "zgw-seed-agent-a.jsonl"), threadB = join(sessionDir, "zgw-seed-agent-b.jsonl");
+		store.createConversation(convC, "기록자", agentC);
+		const threadA = join(sessionDir, "zgw-seed-agent-a.jsonl"), threadB = join(sessionDir, "zgw-seed-agent-b.jsonl"), threadC = join(sessionDir, "zgw-seed-agent-c.jsonl");
 		store.setThread(convA, threadA);
 		store.setThread(convB, threadB);
+		store.setThread(convC, threadC);
 		store.appendEvent(convA, "agent.collaboration.materialized", { fileIdentity: contentIdentity(lstatSync(copyPath, { bigint: true })), path: "source/received-brief.txt" });
 		const main = binding("main", null, mainPath, 1);
 		const a = binding(convA, agentA, threadA, store.ensureAgentLifecycle(agentA));
 		const b = binding(convB, agentB, threadB, store.ensureAgentLifecycle(agentB));
-		for (const bound of [main, a, b]) store.recordAgentBinding(bound);
+		const c = binding(convC, agentC, threadC, store.ensureAgentLifecycle(agentC));
+		for (const bound of [main, a, b, c]) store.recordAgentBinding(bound);
 		const requests: Record<string, string> = {};
 		// R1: main -> 요약가, completed with one result file.
 		const r1 = store.acceptAgentRequest({ toolCallId: "seed:r1", targetAgentId: agentA, kind: "task", text: "올린 자료 brief.txt를 세 문장으로 요약해 주세요.", files: [] }, main, gate);
@@ -121,7 +126,33 @@ export function seed(home: string, dataDir: string, mainPath: string, sessionDir
 		const attempted = { ...a, activationId: queued.id, inputId: queued.inputId };
 		store.recordAgentBinding(attempted);
 		store.claimAgentActivation({ activationId: queued.id, expectedRevision: queued.revision, requestRevision: store.getAgentRequest(r4.requestId)!.revision }, attempted, gate);
-		return { agentA, agentB, convA, convB, requests, artifact: { id: artifact.id, sha256: artifact.sha256, name: artifact.originalName } };
+		// R6: main -> 기록자 task, consumed and still executing (its turn has not settled). A conversation holds one unsettled
+		// activation (claimAgentActivation: conversation_busy), so the live request has its own agent. The browser QA cancels it as
+		// the owner: cancel_requested while the execution is live, cancelled once settleLiveRequest settles it.
+		const r6 = store.acceptAgentRequest({ toolCallId: "seed:r6", targetAgentId: agentC, kind: "task", text: "오늘 회의의 결정 사항을 기록해 주세요.", files: [] }, main, gate);
+		requests.live = r6.requestId;
+		consume(store, r6.requestId, "request");
+		return { agentA, agentB, agentC, convA, convB, convC, requests, artifact: { id: artifact.id, sha256: artifact.sha256, name: artifact.originalName } };
+	} finally {
+		store.close();
+	}
+}
+
+/**
+ * The live request's execution ends while the gateway is stopped: its activation settles and is finalized the way
+ * Hub.finalizeCollaboration does after a settled turn (Store.settleAgentActivation, then finalizeAgentActivation). A
+ * request the owner had cancelled meanwhile (cancel_requested) becomes cancelled; the gateway serves that state when it
+ * starts again. Returns the request state before and after.
+ */
+export function settleLiveRequest(dataDir: string, requestId: string): { readonly requestId: string; readonly before: string | null; readonly after: string | null; readonly activationId: string } {
+	const store = new Store(dataDir);
+	try {
+		const before = store.getAgentRequest(requestId)?.state ?? null;
+		const activation = store.agentActivations(requestId).find((row) => row.direction === "request" && row.state === "consumed" && !row.quiesced);
+		if (!activation?.binding) throw new Error(`live_activation_missing:${requestId}`);
+		store.settleAgentActivation({ activationId: activation.id, expectedRevision: activation.revision, settlementId: `settled:${activation.id}`, ownedInFlight: 0, reconciled: true }, activation.binding);
+		store.finalizeAgentActivation(activation.id, () => gate);
+		return { requestId, before, after: store.getAgentRequest(requestId)?.state ?? null, activationId: activation.id };
 	} finally {
 		store.close();
 	}
