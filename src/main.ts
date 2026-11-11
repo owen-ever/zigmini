@@ -27,6 +27,8 @@ import { OmoCheckNotifications } from "./omo-check-notifications.ts";
 import { MAX_PAIRING_ATTEMPTS, pairingMsLeft, publicDevice } from "./devices.ts";
 import { AgentToolClients, agentToolHttp, agentToolRoute, type AgentToolRequestContext, type PolicyUpdatedData } from "./agent/tool-permissions.ts";
 import { createAgentToolDeliverer, enginePolicy } from "./agent/tool-delivery.ts";
+import { AsideCandidates, asideTargetHttp, asideTargetRoute, bridgeTabPort, sessionAsideTarget, type AsideTargetHttpDeps } from "./agent/aside-target-routes.ts";
+import { AsideTargetRegistry } from "./agent/aside-targets.ts";
 import { deviceRevision } from "./attachments/service.ts";
 import {
 	accessUrl,
@@ -441,6 +443,15 @@ const agentToolClients = new AgentToolClients({
 });
 const requestContexts = new WeakMap<Request, AgentToolRequestContext>();
 decisions.useToolPrincipal((req) => agentToolClients.principal(req, requestContexts.get(req) ?? { trusted: false, device: null }));
+// 294 D4: the one gateway-owned Aside target registry. The tab picker binds a tab here; delivery carries it to the session.
+const asideRegistry = new AsideTargetRegistry();
+const asideTargetDeps: AsideTargetHttpDeps = {
+	clients: agentToolClients, decisions: store.asideTargets, registry: asideRegistry, candidates: new AsideCandidates(), host: "local",
+	gatewayOrigins: [`http://127.0.0.1:${config.port}`, `http://localhost:${config.port}`],
+	// The bridge runs the Aside CLI listing for the picker; no agent session is needed.
+	tabs: bridgeTabPort((type, params) => omo.command(type, params)),
+	view: (decision) => decisions.info(decision), changed: () => decisions.refresh(),
+};
 async function agentToolOwnerHttp(req: Request, trusted: boolean): Promise<Response> {
 	let device: DeviceRecord | null = null;
 	if (!trusted) {
@@ -462,7 +473,8 @@ const agentToolInternal = new AgentToolInternalApi({
 	store, resolver: agentToolBindings.resolver, omoToken, changed: () => decisions.refresh(), policy: enginePolicy,
 });
 // 294 item 5: an owner allow delivers the stored call once and continues the original work once (no automatic retry).
-const agentToolDeliverer = createAgentToolDeliverer({ ledger: store.toolPermissions, engine: (convId) => hub.agentToolEngine(convId), generation: Math.floor(Date.now() / 1000) });
+const agentToolDeliverer = createAgentToolDeliverer({ ledger: store.toolPermissions, engine: (convId) => hub.agentToolEngine(convId), generation: Math.floor(Date.now() / 1000),
+	target: (invocationId) => sessionAsideTarget(store.asideTargets.boundCall(invocationId), asideRegistry) });
 function logAgentToolDelivery(outcome: unknown): void { console.log(`agent tool delivery: ${JSON.stringify(outcome)}`); }
 function logAgentToolFailure(error: unknown): void { console.error(`agent tool delivery failed: ${error instanceof Error ? error.message : String(error)}`); }
 decisions.useToolGranted((invocationId) => { void agentToolDeliverer.deliver(invocationId).then(logAgentToolDelivery, logAgentToolFailure); });
@@ -959,6 +971,7 @@ async function runtimeApi(req: Request, trusted: boolean): Promise<Response> {
 }
 
 async function routeApi(req: Request, url: URL): Promise<Response> {
+	if (asideTargetRoute(url.pathname)) return asideTargetHttp(req, requestContexts.get(req) ?? { trusted: false, device: null }, asideTargetDeps);
 	if (url.pathname === "/api/decisions" || url.pathname.startsWith("/api/decisions/")) {
 		return decisions.handleHttp(req);
 	}

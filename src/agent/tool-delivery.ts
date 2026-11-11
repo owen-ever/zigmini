@@ -12,6 +12,7 @@
  */
 import { createHash } from "node:crypto";
 import type { AgentAccessView } from "./tool-permission-types.ts";
+import type { SessionAsideTarget } from "./aside-target-routes.ts";
 
 export interface GrantView {
 	readonly id: string;
@@ -257,8 +258,11 @@ export function createAgentToolDeliverer(deps: {
 	ledger: DeliveryLedger;
 	engine: (convId: string) => ((type: string, params: Record<string, unknown>) => Promise<unknown>) | null;
 	generation: number;
+	/** D4: the tab the owner bound to the call (sessionAsideTarget over the gateway registry); null for other calls. */
+	target?: (invocationId: string) => { args: unknown; target: SessionAsideTarget } | { unavailable: string } | null;
 }) {
 	const flying = new Set<string>();
+	const bindings = new Map<string, Promise<unknown>>();
 	const deliver = async (invocationId: string): Promise<ProductionDelivery> => {
 		const target = deps.ledger.deliveryTarget(invocationId);
 		if (!target) return { state: "not_deliverable", reason: "invocation_not_found" };
@@ -269,7 +273,7 @@ export function createAgentToolDeliverer(deps: {
 		flying.add(invocationId);
 		try {
 			const { ledger } = deps;
-			return await deliverGrantedOperation({
+			const run = () => deliverGrantedOperation({
 				engine: engineCommands(command),
 				ledger: {
 					invocation: (id) => ledger.invocation(id),
@@ -280,6 +284,23 @@ export function createAgentToolDeliverer(deps: {
 					result: (id, generation, outcome) => ledger.result(id, generation, outcome),
 				},
 			}, { invocationId, operationId: target.operationId, generation: deps.generation, collaboration: false });
+			const bound = deps.target?.(invocationId) ?? null;
+			if (bound === null) return await run();
+			// A bound tab that can no longer be used never starts the call; the execution stays ready for a new selection.
+			if ("unavailable" in bound) return { state: "not_deliverable", reason: `target_${bound.unavailable}` };
+			// The engine runs the stored args unchanged; the session matches the carried tab to the call by those args, so
+			// target-bound deliveries of one conversation run one at a time.
+			const turn = (bindings.get(target.convId) ?? Promise.resolve()).then(async () => {
+				await command("extension_request", { name: "zgw.aside_target", data: bound });
+				try {
+					return await run();
+				} finally {
+					await command("extension_request", { name: "zgw.aside_target", data: { args: bound.args, target: null } })
+						.catch((error: unknown) => console.error(`aside target clear failed (${target.convId}): ${error instanceof Error ? error.message : String(error)}`));
+				}
+			});
+			bindings.set(target.convId, turn.then(() => undefined, () => undefined));
+			return await turn;
 		} finally {
 			flying.delete(invocationId);
 		}

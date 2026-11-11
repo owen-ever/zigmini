@@ -1,7 +1,7 @@
 import type { Database } from "bun:sqlite";
 import { createHash, randomUUID } from "node:crypto";
 import type { Decision } from "../store.ts";
-import { type AsideTargetRegistry, isProtectedUrl, originOf } from "./aside-targets.ts";
+import { type AsideTarget, type AsideTargetRegistry, isProtectedUrl, originOf } from "./aside-targets.ts";
 import { access, canonicalJson, lifecycleEpoch, type AgentToolClients, type AgentToolRequestContext } from "./tool-permissions.ts";
 
 // 294 C7 (defect D4): the owner routes behind the web tab picker of a pending zgw_aside grant card.
@@ -92,6 +92,17 @@ export class SqliteAsideDecisions implements AsideDecisionStore {
 		};
 	}
 
+	/** The request behind an invocation, for carrying its bound tab at execution (D4). The stored args are read, never changed. */
+	boundCall(invocationId: string): BoundAsideCall | null {
+		const row = this.db.query<{ agent_id: string; incarnation: number; tool_key_json: string; operation: string; args_json: string; scope_json: string }, [string]>(
+			`SELECT r.agent_id, r.incarnation, r.tool_key_json, r.operation, r.args_json, r.scope_json
+			FROM agent_tool_invocations i JOIN agent_tool_requests r ON r.id = i.request_id WHERE i.id = ?`).get(invocationId);
+		if (!row) return null;
+		const toolKey = JSON.parse(row.tool_key_json) as { originalName?: unknown } | null;
+		return { agentId: row.agent_id, incarnation: row.incarnation, operation: row.operation, args: JSON.parse(row.args_json) as unknown,
+			scope: JSON.parse(row.scope_json) as unknown, toolName: typeof toolKey?.originalName === "string" ? toolKey.originalName : "" };
+	}
+
 	rebind(decisionId: string, input: { expectedRevision: number; expectedDigest: string; scope: Record<string, unknown> }): RebindResult {
 		return this.db.transaction((): RebindResult => {
 			const current = this.db.query<DecisionRow, [string]>("SELECT revision, status, submission_id, payload FROM decisions WHERE id = ?").get(decisionId);
@@ -113,6 +124,64 @@ export class SqliteAsideDecisions implements AsideDecisionStore {
 			return { ok: true, decision: this.get(decisionId)! };
 		}).immediate();
 	}
+}
+
+/** The parts of a granted call the deliverer needs to carry its bound tab to the session (D4). */
+export interface BoundAsideCall {
+	readonly agentId: string;
+	readonly incarnation: number;
+	readonly toolName: string;
+	readonly operation: string;
+	readonly args: unknown;
+	readonly scope: unknown;
+}
+
+/** What the session adopts under the same handle; the model never sees anything but the handle. */
+export type SessionAsideTarget = Pick<AsideTarget, "handle" | "kind" | "host" | "account" | "targetId" | "origin" | "agentId" | "incarnation" | "selectionSeq">;
+
+/**
+ * D4: the tab the owner bound to this call, resolved in the gateway registry for the call's own agent incarnation. null when
+ * the call names no bound tab (owned tabs, other tools); `unavailable` when the bound tab can no longer be used, so the
+ * call is not started.
+ */
+export function sessionAsideTarget(call: BoundAsideCall | null, registry: AsideTargetRegistry):
+	{ readonly args: unknown; readonly target: SessionAsideTarget } | { readonly unavailable: string } | null {
+	if (!call || call.toolName !== ASIDE_TOOL || OWNED_OPERATIONS.has(call.operation)) return null;
+	const handle = record(call.scope) ? call.scope.targetHandle : undefined;
+	if (typeof handle !== "string" || handle === "") return null;
+	const target = registry.resolve(handle, call.agentId, call.incarnation);
+	if ("refused" in target) return { unavailable: target.refused };
+	const { kind, host, account, targetId, origin, agentId, incarnation, selectionSeq } = target;
+	return { args: call.args, target: { handle: target.handle, kind, host, account, targetId, origin, agentId, incarnation, selectionSeq } };
+}
+
+/**
+ * D4: the picker's tab port over the gateway<->bridge channel. The bridge answers `zgw_aside_tabs` with the confirmed CLI
+ * account and the open tabs from one listing; the routes ask account() then listTabs(), so both read that one answer.
+ */
+export function bridgeTabPort(command: (type: string, params: Record<string, unknown>) => Promise<unknown>): AsideTabPort {
+	let last: Promise<{ account: string | null; tabs: readonly BrowserTab[] }> | null = null;
+	const fetchTabs = async () => {
+		const answer = await command("zgw_aside_tabs", {});
+		const value = record(answer) ? answer : {};
+		const tabs = Array.isArray(value.tabs) ? value.tabs : [];
+		return {
+			account: typeof value.account === "string" && value.account !== "" ? value.account : null,
+			tabs: tabs.filter((tab): tab is Record<string, unknown> => record(tab) && typeof tab.targetId === "string" && typeof tab.url === "string")
+				.map((tab) => ({ targetId: tab.targetId as string, url: tab.url as string, title: typeof tab.title === "string" ? tab.title : "" })),
+		};
+	};
+	return {
+		account: async () => {
+			last = fetchTabs();
+			return (await last).account;
+		},
+		listTabs: async () => {
+			const pending = last ?? fetchTabs();
+			last = null;
+			return (await pending).tabs;
+		},
+	};
 }
 
 interface Listing {

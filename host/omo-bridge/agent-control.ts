@@ -13,7 +13,9 @@ import { AsideAdapter, asideBin } from "./agent-aside.ts";
 import { ActionTickets, AsideTargetRegistry } from "../../src/agent/aside-targets.ts";
 import { ASIDE_OPERATIONS, heldToolRequest } from "../../src/agent/tool-catalog.ts";
 import type { ToolSourceKind } from "../../src/agent/tool-permission-types.ts";
-import { ASIDE_DESCRIPTION, ASIDE_PARAMETERS, ASIDE_TOOL, asideAccount, asideGrantedOperations, asidePermits, heldOperation } from "./agent-aside-tool.ts";
+import { ASIDE_DESCRIPTION, ASIDE_PARAMETERS, ASIDE_TOOL, asideAccount, asideGrantedOperations, asidePermits, carriedAsideTarget, heldOperation, withCarriedTarget } from "./agent-aside-tool.ts";
+import { canonicalJson } from "../../src/agent/tool-permissions.ts";
+import type { SessionAsideTarget } from "../../src/agent/aside-target-routes.ts";
 import { agentNamePrompt, agentNicknamePrompt, readAgentPromptName, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
 
 type Entry = { readonly type: string; readonly customType?: string; readonly data?: Record<string, unknown> };
@@ -59,6 +61,13 @@ const DAILY_RULES = "Record each day's facts, results and decisions chronologica
 export const RESEARCH_RULES = "When you research on the web, write the results to notes/companies/<company>.md " +
 	"(other topics notes/research/<topic>.md) and put each source URL on the line of the fact it supports.";
 export const WRITE_SCOPE_REASON = "agent_write_outside_outputs: Write result files under outputs/ and notes under notes/.";
+/**
+ * C1: daily-note and research write instructions (and the daily reminder) ask for writes. A managed agent (the Hub pushed a
+ * policy) gets them only while write or edit is granted; a legacy agent keeps them.
+ */
+export function writeInstructionsAllowed(granted: { readonly revision: number; readonly names: readonly string[] }): boolean {
+	return granted.revision < 1 || granted.names.includes("write") || granted.names.includes("edit");
+}
 export const WRITE_DOTDOT_REASON = "agent_path_dotdot: A write path must not contain a .. segment; name the file under outputs/ or notes/ directly.";
 /** The KST calendar date (YYYY-MM-DD) of a time; daily notes are named by it. */
 export function kstDate(ms: number): string { return new Date(ms + 9 * 60 * 60 * 1000).toISOString().slice(0, 10); }
@@ -190,7 +199,9 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			return { content: [{ type: "text", text: JSON.stringify(result) }], details: result };
 		},
 	});
-	let root = "", sessionId = "", prompt = "", ready = false, agentName = "";
+	let root = "", sessionId = "", ready = false, agentName = "";
+	// The role prompt sections of this session; the write-instruction sections are filtered per turn (C1).
+	let promptParts: string[] = [];
 	let maxBytes = 0;
 	let tools: string[] = [], skills: string[] = [];
 	// The narrow reader is offered only once the gateway bound this session; it never widens the file policy below.
@@ -208,9 +219,18 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	};
 	// 294 D1/C7: one adapter per session (it owns the persistent `aside repl` process and the tabs it opened).
 	let aside: AsideAdapter | null = null;
+	let asideRegistry = new AsideTargetRegistry();
+	// D4: owner-bound tabs the gateway carried for granted calls, by the call's stored args; consumed by that execution.
+	const carried = new Map<string, SessionAsideTarget>();
+	(pi.rpc as unknown as { handle(name: string, handler: (data: unknown) => unknown): void }).handle("zgw.aside_target", (data) => {
+		const { key, target } = carriedAsideTarget(data, id);
+		if (target === null) carried.delete(key);
+		else carried.set(key, target);
+		return { ok: true };
+	});
 	const asideScope = new AsyncLocalStorage<readonly string[]>();
 	const asideAdapter = () => aside ??= new AsideAdapter({
-		registry: new AsideTargetRegistry(), tickets: new ActionTickets(), host: "local", gatewayOrigins: [new URL(gatewayBase()).origin],
+		registry: asideRegistry, tickets: new ActionTickets(), host: "local", gatewayOrigins: [new URL(gatewayBase()).origin],
 		confirmedAccount: () => asideAccount(asideBin()),
 		// The adapter asks per permission class; the call's scope is the grant read for this exact call.
 		authorize: (permission) => asidePermits(asideScope.getStore() ?? [], permission),
@@ -221,8 +241,14 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			// The engine authority already allowed the tool; the operation must also be one the current grant names.
 			const granted = asideGrantedOperations(await gateway("policy", toolCallId, null));
 			const needed = typeof params.operation === "string" && Object.hasOwn(ASIDE_OPERATIONS, params.operation) ? ASIDE_OPERATIONS[params.operation]! : null;
+			const key = canonicalJson(params);
+			const bound = carried.get(key);
+			carried.delete(key);
+			const adapter = asideAdapter();
+			if (bound) asideRegistry.adopt(bound);
+			const input = bound ? withCarriedTarget(params, bound) : params;
 			const result = needed !== null && granted.includes(needed)
-				? await asideScope.run(granted, () => asideAdapter().invoke({ agentId: id, incarnation: toolBinding.lifecycleEpoch() ?? 0 }, params))
+				? await asideScope.run(granted, () => adapter.invoke({ agentId: id, incarnation: toolBinding.lifecycleEpoch() ?? 0 }, input))
 				: { ok: false, refused: "permission_denied" };
 			return { content: [{ type: "text", text: JSON.stringify(result) }], details: result };
 		},
@@ -350,7 +376,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 				else sections.push(`<agent-memory>\n${snapshot.toString("utf8")}\n</agent-memory>`);
 			}
 		}
-		prompt = sections.join("\n\n");
+		promptParts = sections;
 		if (!claimLock(root, sessionId)) warn("knowledge_locked");
 		// Agents made before outputs/ existed get the folder from the lock owner.
 		else {
@@ -365,6 +391,8 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		ready = false;
 		void aside?.shutdown("session_shutdown");
 		aside = null;
+		asideRegistry = new AsideTargetRegistry();
+		carried.clear();
 	});
 	const requestRules = loadRequestRules();
 	pi.on("before_provider_request", (event) => applyRequestRules(event, requestRules));
@@ -384,7 +412,10 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		// A broken listing must not stop the turn; the warning names the cause and the block is left out.
 		try { files = filesBlock(root); } catch { warn("knowledge_listing_failed"); }
 		// A reminder raised on an earlier KST day is dropped; it is shown once.
-		const reminder = remind === kstDate(now()) ? dailyReminder(remind) : "";
+		// C1: write instructions only when this agent may write (legacy, or a managed agent with write/edit granted).
+		const writes = writeInstructionsAllowed(grantedTools);
+		const prompt = promptParts.filter((part) => writes || (part !== DAILY_RULES && part !== RESEARCH_RULES)).join("\n\n");
+		const reminder = writes && remind === kstDate(now()) ? dailyReminder(remind) : "";
 		remind = undefined;
 		// The nickname line is the agent variant: the role instructions in `prompt` may set another form of address (todo 9).
 		return { systemPrompt: [base, prompt, selected, files, agentNamePrompt(agentName), agentNicknamePrompt(profile.nickname), reminder].filter(Boolean).join("\n\n") };

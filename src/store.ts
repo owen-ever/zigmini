@@ -2,6 +2,7 @@ import { Database } from "bun:sqlite";
 import { AttachmentStore } from "./attachments/store.ts";
 import { AgentToolPermissionStore, type AgentToolGrantAnswer, type AgentToolRequestInput, type AgentToolRequestRecord, type AnswerResult, type GrantEditInput, type GrantEditResult, type OwnerPrincipal } from "./agent/tool-permissions.ts";
 import type { AgentToolMigrationCard } from "./agent/tool-permissions.ts";
+import { SqliteAsideDecisions } from "./agent/aside-target-routes.ts";
 import type { LegacyScopeItem } from "./agent/definition.ts";
 import { say, type Text } from "./server-text.ts";
 import { OMO_CHECK_BASELINE, omoCheckActionable, omoCheckDaytime } from "./omo-check-policy.ts";
@@ -696,6 +697,7 @@ export class Store {
 			throw error;
 		}
 		this.toolPermissions = new AgentToolPermissionStore(this.db);
+		this.asideTargets = new SqliteAsideDecisions(this.db, (id) => this.getDecision(id));
 		try {
 			this.toolPermissions.migrate();
 		} catch (error) {
@@ -1904,6 +1906,9 @@ export class Store {
 
 	/** 294 permission ledger on this connection (src/agent/tool-permissions.ts). */
 	readonly toolPermissions: AgentToolPermissionStore;
+
+	/** 294 D4: the Aside tab picker's card rebind and bound-call reads on this connection (no second connection). */
+	readonly asideTargets: SqliteAsideDecisions;
 
 	/** Records the tool request and its gateway-owned inbox card (purpose agent_tool_grant) in one transaction. */
 	createAgentToolRequest(input: AgentToolRequestInput): AgentToolRequestRecord {

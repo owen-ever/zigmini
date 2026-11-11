@@ -138,6 +138,18 @@ export class AsideTargetRegistry {
 		return this.add("borrowed", input, input.selectionSeq);
 	}
 
+	/**
+	 * D4: a target the gateway registry bound (C7 picker), carried to the session that executes the granted call under the
+	 * same handle. A handle this registry already knows keeps its own record, so a suspension or close here is never undone.
+	 */
+	adopt(input: Pick<AsideTarget, "handle" | "kind" | "host" | "account" | "targetId" | "origin" | "agentId" | "incarnation" | "selectionSeq">): AsideTarget {
+		const known = this.targets.get(input.handle);
+		if (known) return known;
+		const target: AsideTarget = { ...input, state: "active", snapshotRevision: null };
+		this.targets.set(target.handle, target);
+		return target;
+	}
+
 	registerOwned(input: { host: string; account: string; targetId: string; url: string; agentId: string; incarnation: number }): AsideTarget {
 		return this.add("owned", input, null);
 	}

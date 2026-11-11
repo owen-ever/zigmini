@@ -21,6 +21,8 @@ Bun.serve({
 		const body = await request.json() as Body;
 		const last = body.messages.at(-1);
 		const tools = (body.tools ?? []).map((tool) => tool.function?.name ?? "");
+		const daily = body.messages.filter((message) => message.role === "system" || message.role === "developer").some((message) => text(message).includes("notes/daily/YYYY-MM-DD.md"));
+		const systemSeen = body.messages.some((message) => (message.role === "system" || message.role === "developer") && text(message).includes("ROLE_FIXTURE"));
 		let kind: string;
 		let response: Response;
 		if (last?.role === "tool") {
@@ -35,11 +37,16 @@ Bun.serve({
 			const args = JSON.stringify({ operation: "open_owned", url: "https://example.com/" });
 			response = respond(chunk({ role: "assistant", tool_calls: [{ index: 0, id: "call_aside_1", type: "function", function: { name: "zgw_aside", arguments: args } }] }, null) +
 				chunk({}, "tool_calls"));
+		} else if (text(last).includes("ASIDE_READ")) {
+			kind = "call";
+			const args = JSON.stringify({ operation: "read" });
+			response = respond(chunk({ role: "assistant", tool_calls: [{ index: 0, id: "call_aside_2", type: "function", function: { name: "zgw_aside", arguments: args } }] }, null) +
+				chunk({}, "tool_calls"));
 		} else {
 			kind = "other";
 			response = say("OK");
 		}
-		if (process.env.FAKE_MODEL_LOG) appendFileSync(process.env.FAKE_MODEL_LOG, `${JSON.stringify({ kind, tools, last: text(last).slice(0, 2000) })}\n`);
+		if (process.env.FAKE_MODEL_LOG) appendFileSync(process.env.FAKE_MODEL_LOG, `${JSON.stringify({ kind, tools, daily, systemSeen, last: text(last).slice(0, 2000) })}\n`);
 		return response;
 	},
 });
