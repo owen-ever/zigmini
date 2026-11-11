@@ -115,6 +115,8 @@ export default {
 		"agents.tool.error.expired": "This screen's confirmation session expired. A new session is ready; press again.", "agents.tool.error.forbidden": "Tool permissions cannot be changed from this screen. Use the web screen opened directly at the gateway address.",
 		"agents.tool.error.blocked": "All tool access of this agent is blocked.", "agents.tool.error.operation": "The same operation was already processed with different content. The latest content was reloaded.",
 		"agents.tool.error.invalid": "The gateway did not accept the request format. Reload the page and try again.", "agents.tool.error.network": "Could not reach the gateway. Nothing changed.", "agents.tool.error.generic": "The gateway could not process the request. Nothing changed.",
+		"agents.changedElsewhere": "This agent's definition was changed elsewhere. Your unsaved edits are kept; saving them writes this editor's version over that change.",
+		"agents.changedElsewhere.reloaded": "This agent's definition was changed elsewhere, so the editor now shows the saved definition.",
 	},
 	ko: {
 		"agents.origin.package": "패키지 기본값", "agents.origin.defaults": "공통", "agents.origin.agent": "에이전트", "agents.origin.none": "값 없음",
@@ -232,5 +234,7 @@ export default {
 		"agents.tool.error.expired": "이 화면의 확인 세션이 만료되었습니다. 새 세션을 받았으니 다시 눌러 주세요.", "agents.tool.error.forbidden": "이 화면에서는 도구 권한을 바꿀 수 없습니다. 게이트웨이 주소로 직접 연 웹 화면에서 바꿔 주세요.",
 		"agents.tool.error.blocked": "이 에이전트의 도구 접근이 전체 차단되어 있습니다.", "agents.tool.error.operation": "같은 작업이 다른 내용으로 이미 처리되었습니다. 최신 내용을 다시 불러왔습니다.",
 		"agents.tool.error.invalid": "요청 형식을 게이트웨이가 받지 않았습니다. 화면을 새로 고친 뒤 다시 시도해 주세요.", "agents.tool.error.network": "게이트웨이에 연결하지 못했습니다. 바뀐 것은 없습니다.", "agents.tool.error.generic": "게이트웨이가 요청을 처리하지 못했습니다. 바뀐 것은 없습니다.",
+		"agents.changedElsewhere": "이 에이전트의 정의가 다른 곳에서 바뀌었습니다. 저장하지 않은 수정은 그대로 두었고, 저장하면 이 편집기의 내용이 그 변경을 덮어씁니다.",
+		"agents.changedElsewhere.reloaded": "이 에이전트의 정의가 다른 곳에서 바뀌어 편집기를 저장된 내용으로 다시 불러왔습니다.",
 	},
 };

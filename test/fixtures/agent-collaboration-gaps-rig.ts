@@ -8,7 +8,7 @@ import { AgentFileStore } from "../../src/agent/files.ts";
 import { mergeAgentDefinition } from "../../src/agent/definition.ts";
 import { AgentCollaboration } from "../../src/agent/collaboration.ts";
 import { startHarness, type Harness } from "../contract/harness.ts";
-import type { OmoEvent } from "../../src/omo/client.ts";
+import { OmoClient, type OmoEvent } from "../../src/omo/client.ts";
 import type { MessageGuard } from "../../src/security-check.ts";
 import type { NativeDocumentBuild } from "../../src/attachments/document-reader.ts";
 
@@ -20,6 +20,8 @@ type Hooks = {
 	/** Delays handing this engine frame (and every later one, in order) to the Hub until the returned promise settles. */
 	readonly holdFrame?: (event: OmoEvent) => Promise<void> | undefined;
 	readonly afterIngress?: (status: number) => void;
+	/** Sees an unread copy of every collaboration HTTP request before the ingress handles it (a wire capture). */
+	readonly onIngress?: (request: Request) => void;
 	/** The gateway message security check given to the Hub, as main.ts wires it. */
 	readonly guard?: Pick<MessageGuard, "check" | "hold" | "existing">;
 	/** The 293 native document reader for files.read text/pages; built from the rig home. */
@@ -33,10 +35,13 @@ export async function gapsRig(label: string, intercept?: (command: Command, forw
 	const prompts: { readonly sessionId: unknown; readonly collaboration: boolean }[] = [];
 	const poke = () => { for (const waiter of [...waiters]) waiter(); };
 	let files: AgentFileStore | undefined, token = "", frames: Promise<unknown> | undefined;
+	// Each connected Hub gets its own engine handle; a crash retires it, so the dead gateway's pending work never acts again.
+	let epoch = 0;
 	const server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
 		const path = new URL(request.url).pathname, id = path.match(/^\/internal\/agent\/([a-f0-9]{8})$/)?.[1];
 		try {
 			if (path.startsWith("/internal/agent-collaboration") && ingress) {
+				hooks.onIngress?.(request.clone());
 				const response = await ingress.handle(request, true);
 				hooks.afterIngress?.(response.status);
 				return response;
@@ -49,7 +54,14 @@ export async function gapsRig(label: string, intercept?: (command: Command, forw
 	const h: Harness = await startHarness({
 		modelFixture: join(import.meta.dir, "agent-collaboration-gaps-model.ts"), workUrl: server.url.origin,
 		compactionSettings: { enabled: false, speculativeEnabled: false, idleCompactionEnabled: false },
-		onEvent(event) {
+		onEvent: event => route(event),
+		async cleanupRoot(root) {
+			const child = Bun.spawn(["/usr/bin/trash", root], { stdout: "ignore", stderr: "pipe" });
+			const [exit, stderr] = await Promise.all([child.exited, new Response(child.stderr).text()]);
+			expect(exit, stderr).toBe(0);
+		},
+	}).catch(error => { server.stop(true); throw error; });
+	function route(event: OmoEvent): void {
 			poke();
 			if (!hub) return;
 			const held = hooks.holdFrame?.(event);
@@ -63,20 +75,20 @@ export async function gapsRig(label: string, intercept?: (command: Command, forw
 			const job = hub.onEvent(event);
 			work.add(job);
 			void job.catch(error => { errors.push(error); }).finally(() => { work.delete(job); poke(); });
-		},
-		async cleanupRoot(root) {
-			const child = Bun.spawn(["/usr/bin/trash", root], { stdout: "ignore", stderr: "pipe" });
-			const [exit, stderr] = await Promise.all([child.exited, new Response(child.stderr).text()]);
-			expect(exit, stderr).toBe(0);
-		},
-	}).catch(error => { server.stop(true); throw error; });
-	const command = h.omo.command.bind(h.omo);
-	h.omo.command = async <T>(type: string, params: Record<string, unknown> = {}): Promise<T> => {
-		if (type === "prompt") prompts.push({ sessionId: params.sessionId,
-			collaboration: typeof params.message === "string" && params.message.startsWith("ZGW_COLLABORATION_INPUT ") });
-		const forward = () => command<unknown>(type, params);
-		return (intercept ? await intercept({ type, params }, forward) : await forward()) as T;
+	}
+	// The gateway's engine connection; a crash replaces it with a new one, as a restarted gateway process opens.
+	let client = h.omo;
+	const wrap = (target: OmoClient) => {
+		const raw = target.command.bind(target);
+		target.command = async <T>(type: string, params: Record<string, unknown> = {}): Promise<T> => {
+			if (type === "prompt") prompts.push({ sessionId: params.sessionId,
+				collaboration: typeof params.message === "string" && params.message.startsWith("ZGW_COLLABORATION_INPUT ") });
+			const forward = () => raw<unknown>(type, params);
+			return (intercept ? await intercept({ type, params }, forward) : await forward()) as T;
+		};
+		return raw;
 	};
+	let command = wrap(client);
 	const store = new Store(join(h.home, `${label}-db`));
 	files = new AgentFileStore({ ZIGMINI_HOME: h.home }); token = h.token;
 	const agentFiles = files;
@@ -107,7 +119,36 @@ export async function gapsRig(label: string, intercept?: (command: Command, forw
 		},
 		redefine(id: string, actor: string, targets: readonly string[], revision: number): void { agentFiles.save(id, definition(actor, targets, revision)); },
 		appliedSha: (id: string) => mergeAgentDefinition(agentFiles.read(id), agentFiles.readDefaults()).sha,
-		async connect() { const local = rig.hub(); local.attachOmo(h.omo); await local.onOmoStatus("ready"); },
+		async connect() {
+			const local = rig.hub(), mine = epoch;
+			local.attachOmo(new Proxy(client, { get(target, prop) {
+				// A command of a crashed gateway never reaches the engine and never answers, like a killed process.
+				if (prop === "command") return (type: string, params?: Record<string, unknown>) => mine === epoch ? target.command(type, params) : new Promise(() => {});
+				const value: unknown = Reflect.get(target, prop, target);
+				return typeof value === "function" ? value.bind(target) : value;
+			} }));
+			await local.onOmoStatus("ready");
+		},
+		/**
+		 * The gateway process dies: no disconnect handling runs, its pending engine commands never answer, no later engine
+		 * frame or HTTP call reaches it, and its engine connection closes. The engine, its sessions and the committed Store
+		 * survive; the next gateway gets a new engine connection here and starts with rebuild() and connect().
+		 */
+		async crash() {
+			epoch += 1;
+			service?.stop();
+			hub = undefined; service = undefined; ingress = undefined; frames = undefined;
+			work.clear();
+			client.stop();
+			const ready = Promise.withResolvers<void>();
+			const next = new OmoClient(h.url, h.token, {
+				onEvent: event => { h.events.push(event); route(event); },
+				onStatus: (status, detail) => { if (status === "ready") ready.resolve(); else if (detail) ready.reject(new Error(`omo reconnect failed: ${detail}`)); },
+			});
+			next.start();
+			await ready.promise;
+			client = next; command = wrap(next);
+		},
 		async disconnect() {
 			service?.stop();
 			await hub?.onOmoStatus("disconnected");
@@ -131,7 +172,7 @@ export async function gapsRig(label: string, intercept?: (command: Command, forw
 			if (!found) throw new Error(`session_missing:${conv}`);
 			return found.sessionId;
 		},
-		native: command,
+		native: <T>(type: string, params: Record<string, unknown> = {}) => command<T>(type, params),
 		/** Resolves when `pred` holds; re-checked on every engine frame, Hub broadcast, HTTP call and settled Hub task. */
 		waitUntil(name: string, pred: () => boolean, timeoutMs = 120000): Promise<void> {
 			if (pred()) return Promise.resolve();
@@ -159,7 +200,7 @@ export async function gapsRig(label: string, intercept?: (command: Command, forw
 			await fetch(`${h.fakeModelUrl}/__release-all`, { method: "POST", signal: AbortSignal.timeout(10000) }).catch(() => undefined);
 			await rig.disconnect();
 			// Stop the engine first: a late native frame must never reach a closed Store and skip the owned cleanup.
-			try { await h.stop(); } finally { server.stop(true); store.close(); }
+			try { if (client !== h.omo) client.stop(); await h.stop(); } finally { server.stop(true); store.close(); }
 		},
 	};
 	return rig;
