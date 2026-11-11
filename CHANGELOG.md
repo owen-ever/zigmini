@@ -3,7 +3,7 @@
 Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch-notes-next.md).
 
 ## Unreleased
-- Docs (bug 311): the patch notes now record that a `visual-engineering` sub-task switched to a paid API model when it resumed. Record only; no behavior change.
+- Docs (bug 312): the patch notes now record that a `visual-engineering` sub-task switched to a paid API model when it resumed. Record only; no behavior change.
 - Docs (agent collaboration, T13): the user manual (English and Korean, section 2.13) explains who may ask whom, the cards and states, owner questions, result files and collaboration copies, cancel and recheck, the owner sign-in requirement, deletion limits, and cost limits. The agent session design document now describes the real collaboration contract instead of the earlier future example tool.
 - Fix (agent collaboration, T7 on the real engine): a question asked while the collaboration input still awaits its consumption evidence now links to that request. Before this fix the full-flow test showed the request ending as `result_missing` instead of waiting for the owner. Tests (T12): a real-engine test now runs request, owner question, inbox answer, sealed result and reply end to end. No migration.
 - Add (agent collaboration, T9 recovery): after a gateway start or engine reconnect, a collaboration input that had crossed into the engine without consumption evidence becomes `unknown` and its request `unresolved_delivery`. It is never sent again automatically. Deleting an agent that still owes collaboration work now returns 409 `agent_collaboration_busy` and keeps its files. Restoring a deleted agent starts a new lifecycle, so earlier requests never revive. Not deployed; no migration.
