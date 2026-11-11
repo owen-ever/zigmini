@@ -305,6 +305,14 @@
 - **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
 - **근거:** 커밋 2b977572(dev 머지 e05280fa), `test/contract/update-restart-continuity.contract.test.ts`의 `mainRequests`(bug 311 주석), 작업 8352a70a의 재현 실행(2026-11-11).
 
+### 320. private-strings 뮤테이션 시험에서 repo-scan.ts의 조건 변이가 살아남음
+
+- **증상(확인됨):** 전체 `bun run test:mutation`에서 `test/mutation/private-strings.test.ts`가 시드 `30951180`로 20개 중 19개만 잡고 실패합니다. 살아남은 변이는 `src/security/repo-scan.ts:128`의 `if (start !== undefined && end !== undefined)`를 `||`로 바꾼 변이(`logical-flip#0`)입니다. dev(09050faf)에서도 같은 시드로 같은 변이가 살아남습니다.
+- **원인(추정):** `mapped.starts`와 `mapped.ends`가 같은 범위에서 함께 채워지면 한쪽만 `undefined`인 입력이 없어 동등 변이에 가까울 수 있습니다. 동등 변이이면 근거와 함께 `EQUIVALENT` 제외 목록에 넣습니다. 아니면 한쪽만 비는 입력을 넣는 감시 테스트를 보강합니다. 버그 287(같은 파일의 보안 기준 salt 판별 변이)과는 다른 변이입니다.
+- **영향 범위:** 이 시드에서 전체 뮤테이션 시험 게이트가 dev 기준으로 실패합니다. 기능 동작 영향은 확인되지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정(발견: 개선 294 도구 권한 작업) / 미정 / 미착수.
+- **근거:** 개선 294 도구 권한 작업 통합 트리의 `.omo/evidence/agent-tool-permissions-294/implementation/gate-test-mutation-run1.log`(4008-4056행, `MUTATION_RESULT seed=30951180 killed=19/20`)와 같은 트리의 `.omo/evidence/mutation/2026-11-11T163001.177Z-private-strings-seed30951180.json`. 두 파일은 그 작업 worktree에만 있습니다.
+
 ### 319. main 도구 zgw_work_list·zgw_work_get 결과가 너무 커서 대화 요약(컴팩션)이 연속 실패함
 
 - **증상(확인됨):** 2026-11-12 KST 00:52에 시작한 main 세션이 약 25분 뒤 'Prompt is too long (invalid_request)' 오류를 냈습니다. 대화 요약이 2번 연속 실패했습니다(요약 결과가 대화 모델의 입력 한도에 맞지 않음). 게이트웨이가 main 세션을 새 세션으로 교체했습니다.
