@@ -335,7 +335,7 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/agent-collaboration-292/takeover-56c69b17/task-14/mutation-triage.json`, `triage/` 로그(작업 56c69b17, 2026-11-11).
 
-### 312. visual-engineering 범주 하위 작업이 재개될 때 유료 API 모델로 바뀜
+### 319. visual-engineering 범주 하위 작업이 재개될 때 유료 API 모델로 바뀜
 
 - **증상(확인됨):** 범주 `visual-engineering`으로 띄운 하위 작업이 처음에는 `anthropic-subscription / claude-fable-5-1`로 돌았습니다. 부모가 조종 메시지를 보내 이어진 재개 차례는 `anthropic / claude-opus-5`(유료 API)로 표시되었고, 7회 모두 "The anthropic account usage limit has been reached"로 멈췄습니다. 각 차례의 도구 호출은 0건입니다.
 - **원인(추정):** 재개 때 범주의 모델 경로를 다시 고르면서 대체 체인(`fallback: google/gemini-4-argon -> anthropic/claude-opus-5`)의 유료 anthropic 모델이 선택되는 것으로 보입니다. 코드로는 확인하지 않았습니다.
