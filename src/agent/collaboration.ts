@@ -8,7 +8,7 @@ import { AgentArtifacts } from "./artifacts.ts";
 import { AgentContentError, AgentContentFiles } from "./file-core.ts";
 import type { AgentFileStore } from "./files.ts";
 import { ManagedCallError } from "./managed-call.ts";
-import { CollaborationStoreError, collaborationNever, type AgentArtifact, type CollaborationGate } from "./collaboration-types.ts";
+import { CollaborationStoreError, collaborationDigest, collaborationNever, type AgentArtifact, type CollaborationGate } from "./collaboration-types.ts";
 import { CollaborationSessions, collaborationRecord as record, collaborationText as text } from "./collaboration-session.ts";
 import { CollaborationAdmission, type CollaborationAuthority } from "./collaboration-admission.ts";
 
@@ -172,7 +172,30 @@ export class AgentCollaboration {
 					const request = store.getAgentRequest(payload.requestId);
 					if (!request) throw new CollaborationStoreError("request_not_found", 404);
 					if (request.targetConv !== call.binding.convId || call.binding.activationId === null) throw new CollaborationStoreError("result_forbidden", 403);
-					return unavailable("collaboration_result_intent");
+					const submitted = { requestId: request.id, toolCallId: call.verified.toolCallId, outcome: payload.status, text: payload.text };
+					const prior = store.agentResultIntent(call.binding.activationId);
+					if (prior) {
+						// A wire retry of the same submission returns its receipt; it never seals the outputs again.
+						return Response.json(store.recordAgentResultIntent({ ...prior, ...submitted, expectedRevision: prior.expectedRevision }, call.binding), { status: 200 });
+					}
+					// The extension froze further writes at this result execute; it drains and seals the exact listed outputs.
+					const sealed = await hub.collaborationSnapshot(call.binding.convId, { requestId: request.id, requestRevision: request.revision,
+						operationKey: call.operationKey, bindingDigest: collaborationDigest(call.binding), paths: payload.outputs });
+					call.assertCurrent();
+					if (!sealed.ok) throw new CollaborationStoreError(sealed.error, sealed.error === "file_not_found" ? 404 : sealed.error === "file_too_large" ? 413 : 409);
+					const outputs = (() => {
+						using core = new AgentContentFiles(files.root);
+						return sealed.files.map(file => {
+							const bytes = core.read([".collaboration", "artifacts", file.sealedName]);
+							if (bytes.length !== file.bytes || createHash("sha256").update(bytes).digest("hex") !== file.sha256) throw new CollaborationStoreError("file_changed");
+							return { sha256: file.sha256, bytes: file.bytes, mediaType: file.mediaType, name: file.name, sealedName: file.sealedName };
+						});
+					})();
+					const artifacts = store.prepareAgentResult({ requestId: request.id, expectedRevision: request.revision, files: outputs }, call.binding);
+					const prepared = store.getAgentRequest(request.id);
+					if (!prepared) throw new CollaborationStoreError("request_not_found", 404);
+					const receipt = store.recordAgentResultIntent({ ...submitted, expectedRevision: prepared.revision, artifacts: artifacts.map(a => a.id) }, call.binding);
+					return Response.json({ ...receipt, files: artifacts.map(metadata) }, { status: 202 });
 				}
 				case "files.stage": {
 					switch (payload.source.kind) {

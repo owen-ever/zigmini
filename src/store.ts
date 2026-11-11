@@ -1456,6 +1456,71 @@ export class Store {
 		}).immediate();
 	}
 
+	agentResult(id: string): AgentResult | null {
+		const row = this.db.query<{ data: string }, [string]>("SELECT data FROM agent_results WHERE id=?").get(id);
+		return row ? JSON.parse(row.data) : null;
+	}
+
+	/** The explicit result the executing activation submitted, committed only after that activation settles. */
+	agentResultIntent(activationId: string): AgentResultInput | null {
+		const row = this.db.query<{ data: string }, [string]>("SELECT data FROM events WHERE type='agent.collaboration.result_intent' AND json_extract(data,'$.activationId')=? ORDER BY seq DESC LIMIT 1").get(activationId);
+		return row ? (JSON.parse(row.data) as { input: AgentResultInput }).input : null;
+	}
+
+	/** One explicit result per activation: the same submission returns its receipt, a different one is a conflict. */
+	recordAgentResultIntent(input: AgentResultInput, binding: CollaborationBinding): AgentReceipt {
+		return this.db.transaction(() => {
+			if (binding.readContinuationId !== undefined) throw new CollaborationStoreError("read_only_continuation", 403);
+			this.assertAgentBinding(binding);
+			const activation = binding.activationId === null ? null : this.getAgentActivation(binding.activationId);
+			const request = this.getAgentRequest(input.requestId);
+			if (!activation || !request || this.agentExecutionRequest(activation)?.id !== request.id || request.targetConv !== binding.convId ||
+				!isDeepStrictEqual(activation.binding, binding) || activation.state !== "consumed") throw new CollaborationStoreError("result_binding_conflict");
+			const prior = this.agentResultIntent(activation.id);
+			if (prior) {
+				if (prior.toolCallId !== input.toolCallId || collaborationDigest({ ...prior, expectedRevision: 0 }) !== collaborationDigest({ ...input, expectedRevision: 0 })) {
+					throw new CollaborationStoreError("result_conflict");
+				}
+				return { requestId: request.id, state: request.state, revision: request.revision };
+			}
+			if (request.state !== "result_preparing" || request.revision !== input.expectedRevision || request.resultId !== null ||
+				activation.quiesced) throw new CollaborationStoreError("result_conflict");
+			if (Buffer.byteLength(input.text) > 65536 || input.artifacts.length > 10) throw new CollaborationStoreError("result_too_large", 413);
+			for (const id of input.artifacts) {
+				const artifact = this.agentArtifact(id);
+				if (!artifact || artifact.requestId !== request.id || artifact.provenance.producedBy?.activationId !== activation.id || artifact.state !== "staged") {
+					throw new CollaborationStoreError("result_artifact_conflict");
+				}
+			}
+			this.appendEvent(binding.convId, "agent.collaboration.result_intent", { activationId: activation.id, input });
+			return { requestId: request.id, state: request.state, revision: request.revision };
+		}).immediate();
+	}
+
+	/**
+	 * After the executing activation settled: commit its submitted result (and the reply outbox) once, or mark a running
+	 * request that ended without a result as interrupted/result_missing. Waiting requests keep waiting; nothing reruns.
+	 */
+	finalizeAgentActivation(activationId: string, gateFor: (request: AgentRequest) => CollaborationGate): { readonly result: AgentResult | null; readonly missing: boolean } {
+		return this.db.transaction(() => {
+			const none = { result: null, missing: false };
+			const activation = this.getAgentActivation(activationId);
+			if (!activation?.binding || !activation.quiesced || activation.state !== "consumed") return none;
+			const request = this.agentExecutionRequest(activation);
+			if (!request || request.targetConv !== activation.targetConv) return none;
+			const intent = this.agentResultIntent(activation.id);
+			if (intent) {
+				if (request.state !== "result_preparing" || request.resultId !== null) return none;
+				return { result: this.commitAgentResult({ ...intent, expectedRevision: request.revision }, activation.binding, gateFor(request)), missing: false };
+			}
+			if (request.state !== "running" || this.agentRequestBlocked(request.id) ||
+				this.db.query("SELECT id FROM agent_requests WHERE parent_id=? AND state NOT IN ('completed','failed','cancelled')").get(request.id)) return none;
+			this.writeAgentRequest({ ...request, state: "interrupted", revision: request.revision + 1, cancelReason: "result_missing" }, request.revision);
+			this.appendEvent(request.targetConv, "agent.collaboration.result_missing", { requestId: request.id, activationId: activation.id });
+			return { result: null, missing: true };
+		}).immediate();
+	}
+
 	commitAgentResult(input: AgentResultInput, binding: CollaborationBinding, gate: CollaborationGate): AgentResult {
 		return this.db.transaction(() => {
 			if (binding.readContinuationId !== undefined) throw new CollaborationStoreError("read_only_continuation", 403);

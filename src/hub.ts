@@ -590,6 +590,25 @@ export class Hub {
 		if (request) void this.dispatchCollaboration(request.targetConv);
 	}
 
+	/** Asks the conversation's current extension to drain and seal the outputs listed by its frozen result execute. */
+	async collaborationSnapshot(convId: string, call: { readonly requestId: string; readonly requestRevision: number; readonly operationKey: string;
+		readonly bindingDigest: string; readonly paths: readonly string[] }): Promise<
+		{ readonly ok: true; readonly files: readonly { readonly sealedName: string; readonly sha256: string; readonly bytes: number; readonly mediaType: string; readonly name: string }[] } |
+		{ readonly ok: false; readonly error: string }> {
+		const sessionId = this.rt(convId).sessionId;
+		if (!sessionId || this.omoStatus !== "ready") throw new CollaborationStoreError("collaboration_session_unavailable", 503);
+		return this.requireOmo().command("extension_request", { sessionId, name: "zgw.agent_snapshot", data: { ...call, paths: [...call.paths] } });
+	}
+
+	/** A settled execution commits its explicit result once (waking the requester) or records result_missing. */
+	private finalizeCollaboration(activationId: string): void {
+		const lifecycle = this.collaboration;
+		if (!lifecycle) return;
+		const finished = this.store.finalizeAgentActivation(activationId, request => lifecycle.gate(request));
+		const request = finished.result ? this.store.getAgentRequest(finished.result.requestId) : null;
+		if (request) void this.dispatchCollaboration(request.requesterConv);
+	}
+
 	/** Only Hub opens the existing conversation. A queued peer never steers an active owner. */
 	dispatchCollaboration(convId: string): Promise<void> {
 		const active = this.collaborationFlights.get(convId);
@@ -1511,6 +1530,7 @@ export class Hub {
 						if (activation?.binding && activation.state === "consumed" && !activation.quiesced) {
 							this.store.settleAgentActivation({ activationId: activation.id, expectedRevision: activation.revision,
 								settlementId: `${ledger.durableId}:${ledger.leafId}`, ownedInFlight: runtime.ownedInFlight, reconciled: true }, activation.binding);
+							this.finalizeCollaboration(activation.id);
 						}
 						break;
 					}
